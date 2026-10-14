@@ -47,6 +47,8 @@ default and no installed data is touched.
   synthetic-root allowlist (MEDIUM), and minor claim/format issues.
 - Report: `V2_LIVE_PILOT_PREP_REPORT.md`. `ARCHITECTURE_V2.md` §M records the
   implemented preparation.
+- Preparation source revision: `f4dc3f78a96bd536c1bc6c9a2d2c4f85b2f774a1`
+  (master, pushed 2026-10-14). No live request made.
 
 ## Unreleased - V2 Phase 7: controlled runtime integration & synthetic end-to-end qualification
 

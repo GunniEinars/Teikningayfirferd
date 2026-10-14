@@ -319,8 +319,9 @@ qualified commit → push, per `GIT_WORKFLOW.md`. Only sanitized source, tests,
 tools and documentation are staged. No installers, databases, credentials, client
 content or generated confidential artifacts are committed.
 
-- Preparation source revision: recorded in the `CHANGELOG.md` entry after commit
-  (commit SHA, `master`, pushed to `origin`). Baseline entering the phase:
+- Preparation source revision: `f4dc3f78a96bd536c1bc6c9a2d2c4f85b2f774a1`
+  (`master`, pushed to `origin`, 2026-10-14 UTC), recorded in `CHANGELOG.md`.
+  Baseline entering the phase:
   `b8a1aefe0e0165bdda001bf8e3da54c2e207227e`.
 
 ---
