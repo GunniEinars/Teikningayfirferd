@@ -1355,6 +1355,34 @@ components; a new behavior is a new version, never a silent reinterpretation.
 - **Verdict:** LIVE SYNTHETIC PILOT **PARTIALLY PASSED**. Report:
   `V2_LIVE_PILOT_REPORT.md`.
 
+### Phase 8 (remediation) -- live-pilot response-contract correction (no live call)
+
+- **Diagnosis (proven offline).** Both live responses were `unusable_response`
+  because the V2 dispatch request carried **no output schema and no evidence
+  contract**: `v2_provider_integration.build_provider_task` sent a one-line user
+  prompt (the shared, versioned discovery schema was never included), so the model
+  could not know the mandatory `observations[].text_seen` / `evidence_text` fields —
+  the exact gate that rejected all seven of its readings. A second, latent adapter
+  defect: the V2 dispatch supplied a bare `ValidationContext` (no render, no render
+  regime, no native text), so even a schema-perfect reading could not be
+  coordinate-mapped and a genuine localized label read was quarantined as
+  overview-only text. The evidence ladder was **not** weakened: the observed failure
+  shape is still rejected.
+- **Corrections.** A versioned `region_read_user_prompt`
+  (`V2_REGION_READ_PROMPT_VERSION`, part of the request fingerprint) embeds the
+  shared schema plus an explicit evidence contract; a necessary V2 read supplies the
+  real validation context (render transform, render kind, native text,
+  known/manifest/allowed identifiers). The render regime stays the honest
+  `page_overview` — a necessary region is the whole page, and a whole-page image is
+  not a localized crop, so a short numeric label read from it is quarantined rather
+  than trusted (a genuinely localized crop is required to trust a short label). See
+  `V2_LIVE_PILOT_REMEDIATION_REPORT.md`.
+- **Diagnostic capture.** A default-off, synthetic-root-confined, credential-free
+  pilot capture (`v2_diagnostic_capture.py`) retains the raw response for a *future*
+  authorized synthetic pilot only; it never touches canonical evidence.
+- **No live request** was made in this remediation. V2 remains off by default.
+- **Verdict:** READY FOR SECOND LIVE SYNTHETIC PILOT AUTHORIZATION.
+
 
 ---
 

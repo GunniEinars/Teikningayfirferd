@@ -49,6 +49,16 @@ _TOKEN_SHAPE = re.compile(
     re.IGNORECASE,
 )
 
+# Authentication header / assignment shapes that must be scrubbed from free text
+# even when the credential value and its env-var name are unknown: a provider that
+# echoes back the request headers (e.g. ``Authorization: ApiKey …``,
+# ``x-api-key: …``, ``api_key=…``) must not leak them into a log or diagnostic.
+_HEADER_SHAPE = re.compile(
+    r"(?i)\b(?:authorization|x-api-key|api[_-]?key|apikey)\b\s*[:=]\s*"
+    r"(?:[A-Za-z]+\s+)?[^\s,;\"']{4,}"
+    r"|\b(?:bearer|apikey|token|api[_-]?key)\s+[^\s,;\"']{6,}",
+)
+
 
 def is_secret_name(name: str | None) -> bool:
     if not name:
@@ -104,6 +114,7 @@ def redact_text(text: str | None, secrets: list[str] | None = None,
         if value:
             out = out.replace(value, REDACTED)
     out = _TOKEN_SHAPE.sub(REDACTED, out)
+    out = _HEADER_SHAPE.sub(REDACTED, out)
     return out
 
 

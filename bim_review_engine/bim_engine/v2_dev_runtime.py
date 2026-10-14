@@ -60,6 +60,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Mapping, Sequence
 
+from .constants import VTASK_PAGE_OVERVIEW
 from .cross_drawing import build_cross_drawing_graph
 from .drawing_model import build_collection_model
 from .index_store import stable_hash
@@ -117,7 +118,20 @@ ENV_V2_SYNTHETIC_ROOTS = "BIM_V2_SYNTHETIC_ROOTS"
 _INSTALLED_FOLDER_NAME = "Teikningayfirferd"
 _PORTABLE_FOLDER_NAME = ".teikningayfirferd"
 
-_RENDER_KIND = "page_overview"
+#: The render regime for a *necessary* V2 read.
+#:
+#: The V2 necessary region is a *whole page* (a readability gap has no crop
+#: geometry: the follow-up's only source is ``page:<uid>``). A whole-page render is
+#: an orientation image, so it is labelled ``page_overview`` — the honest regime.
+#: Labelling it a localized high-resolution ``region_discovery`` (as the shipped V1
+#: pipeline does only for an actual *crop*) would overstate the resolution and — per
+#: ``visual_schema.verify_short_label_evidence`` — would make *any* short numeric
+#: label trusted without requiring any source binding, i.e. it would let a model
+#: fabricate a trusted dimension. Under ``page_overview`` a short label read from a
+#: whole page is quarantined (`overview_only_small_text`) rather than trusted, which
+#: is the evidence-integrity-safe behaviour; a genuinely localized crop is required
+#: before a short label can be trusted.
+_RENDER_KIND = VTASK_PAGE_OVERVIEW
 
 
 class V2DevError(RuntimeError):
@@ -614,8 +628,12 @@ def _render_regions(
     dpi: float = 120.0,
     max_pixels: int = 6_000_000,
     cancel_event: threading.Event | None = None,
-) -> tuple[dict[str, tuple[ImageInput, ...]], dict[str, str]]:
-    """Render each requested page as a full-page image (real renderer, no network).
+) -> tuple[
+    dict[str, tuple[ImageInput, ...]],
+    dict[str, ValidationContext],
+    dict[str, str],
+]:
+    """Render each requested page as a real image (real renderer, no network).
 
     Reuses the shipped :class:`~bim_engine.visual_controller.VisualController`
     page-metadata and rendering path so the DEV runtime sends exactly the kind of
@@ -625,14 +643,22 @@ def _render_regions(
     is set, no further page is rendered and the partial result is returned (the
     caller then skips dispatch).
 
-    Returns ``(images_by_page, failed_pages)``. A page whose source cannot be
-    rendered is returned in ``failed_pages`` (with the reason) rather than
-    aborting the pass: the region stays a *visible* necessary inspection and
-    coverage stays partial, which is the honest outcome. A page with no source
-    binding at all is a hard error (the run's evidence is inconsistent).
+    Returns ``(images_by_page, contexts_by_page, failed_pages)``. The
+    ``ValidationContext`` for a page carries the render that was actually sent
+    (so the model's pixel coordinates can be mapped back to source through the
+    provider-normalized transform), the render regime, and the page's native
+    extracted text (untrusted corroboration only). Without the render, a valid
+    reading with coordinates could not be mapped and would be rejected — the
+    adapter defect the first live pilot exposed alongside the missing schema.
+
+    A page whose source cannot be rendered is returned in ``failed_pages`` (with
+    the reason) rather than aborting the pass: the region stays a *visible*
+    necessary inspection and coverage stays partial, which is the honest outcome. A
+    page with no source binding at all is a hard error (the run's evidence is
+    inconsistent).
     """
     if not page_uids:
-        return {}, {}
+        return {}, {}, {}
     from .visual_controller import VisualController
 
     vision_config = VisionConfig(
@@ -644,7 +670,14 @@ def _render_regions(
     if run is None:
         raise V2DevError(f"run not found: {run_id!r}")
     page_meta = controller._page_meta(run_id)
+    # Identifier evidence must be validated against the run's real identities and
+    # the page's printed references, exactly as the shipped V1 path does
+    # (``visual_controller._execute_claimed``): a claimed identifier then gets the
+    # same corroboration/quarantine treatment instead of being unreviewed because
+    # the context was empty.
+    known_ids = controller._known_identifiers(run_id)
     out: dict[str, tuple[ImageInput, ...]] = {}
+    contexts: dict[str, ValidationContext] = {}
     failed: dict[str, str] = {}
     for page_uid in sorted(set(page_uids)):
         if cancel_event is not None and cancel_event.is_set():
@@ -668,7 +701,16 @@ def _render_regions(
                 approximate=image.approximate,
             ),
         )
-    return out, failed
+        contexts[page_uid] = ValidationContext(
+            page_uid=page_uid,
+            render=image,
+            render_kind=image.render_kind,
+            source_text=controller._page_source_text(page_uid),
+            known_identifiers=set(known_ids),
+            allowed_identifiers=controller._allowed_identifiers(run_id, page_uid),
+            manifest_identifiers=set(known_ids),
+        )
+    return out, contexts, failed
 
 
 # ---------------------------------------------------------------------------
@@ -737,6 +779,7 @@ def run_v2_dev_analysis(
     prior_rounds: Sequence[Any] = (),
     live_authorization: Any = None,
     dispatch_vision_config: Any = None,
+    diagnostic_capture: Any = None,
 ) -> V2DevReport:
     """Run one complete V2 analysis pass on an already-ingested run.
 
@@ -767,6 +810,7 @@ def run_v2_dev_analysis(
         prior_region_keys=prior_region_keys, prior_evidence_keys=prior_evidence_keys,
         prior_rounds=prior_rounds, live_authorization=live_authorization,
         dispatch_vision_config=dispatch_vision_config,
+        diagnostic_capture=diagnostic_capture,
     )
     return report
 
@@ -837,6 +881,7 @@ def _run_pass(
     prior_rounds: Sequence[Any] = (),
     live_authorization: Any = None,
     dispatch_vision_config: Any = None,
+    diagnostic_capture: Any = None,
 ):
     """One full pass; returns ``(report, execution)`` for callers that need both."""
     require_dev(env)
@@ -918,7 +963,7 @@ def _run_pass(
         )
         required_pages = sorted({page_by_region[r] for r in to_render})
         t0 = time.perf_counter()
-        images_by_page, failed_pages = _render_regions(
+        images_by_page, contexts_by_page, failed_pages = _render_regions(
             db, config, run_id, required_pages, cancel_event=cancel_event
         )
         timings["render"] = (time.perf_counter() - t0) * 1000.0
@@ -939,8 +984,14 @@ def _run_pass(
             # render *failure*.
         unrenderable = tuple(sorted(bad))
         rendered_regions = len(images)
+        # Every dispatchable page has a real ValidationContext carrying the render
+        # that was actually sent (coordinate mapping), the render regime, and the
+        # page's native source text (untrusted corroboration only). A committed
+        # region whose page was not re-rendered still needs a context, but its
+        # result is reused without consulting the context.
         contexts = {
-            page: ValidationContext(page_uid=page) for page in required_pages
+            page: contexts_by_page.get(page, ValidationContext(page_uid=page))
+            for page in required_pages
         }
         view = _dispatch_view(execution, dispatchable)
         # A cancel that arrived *during* rendering must also stop the paid
@@ -954,6 +1005,7 @@ def _run_pass(
                 contexts=contexts, images=images,
                 page_by_region={r: page_by_region[r] for r in dispatchable},
                 cancel_event=cancel_event, live_authorization=live_authorization,
+                diagnostic_capture=diagnostic_capture,
             )
             timings["provider_dispatch"] = (time.perf_counter() - t0) * 1000.0
 

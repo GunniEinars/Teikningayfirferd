@@ -4,6 +4,56 @@ Factual version history. Historical benchmark outcomes and limitations are
 preserved as recorded; they are not rewritten. Where a phase produced a report,
 the report file is named.
 
+## Unreleased - V2 live-pilot response-contract remediation (no new live call)
+
+Diagnoses and corrects why both first-pilot DeepSeek responses were
+`unusable_response`. Reading the provider path shows the failure was **ours, not
+the model's**: the V2 dispatch request
+(`bim_engine/v2_provider_integration.build_provider_task`) sent an ad-hoc one-line
+user prompt that carried **no output schema and no evidence-field contract**, so the
+model could not know that `observations[].text_seen` / `evidence_text` are required
+— which is exactly the gate (`visual_schema._validate_observation`) that rejected
+all 7 of its readings. A second, latent adapter defect: the V2 dispatch supplied a
+bare `ValidationContext` (no render, no render regime, no native text), so even a
+schema-perfect reading could not be coordinate-mapped and a genuine localized label
+read was quarantined as overview-only text. Both are reproduced offline and fixed.
+No live request was made; V2 stays off by default; no installed data is touched.
+
+- `bim_engine/v2_provider_integration.py`: new `region_read_user_prompt` (versioned
+  via `V2_REGION_READ_PROMPT_VERSION`) that names the region/page/reason and embeds
+  the shared `DISCOVERY_SCHEMA_DOC` plus an explicit evidence contract (verbatim
+  `text_seen`, visual `evidence_text`, pixel location, uncertainty via
+  `requires_further_inspection`, empty `observations` when unsupported). The
+  evidence ladder is **not** relaxed: the observed failure shape is still rejected.
+- `bim_engine/v2_provider_boundary.py`: `V2_REGION_READ_PROMPT_VERSION` is part of
+  the request fingerprint, so a result produced under a superseded contract is never
+  reused as current.
+- `bim_engine/v2_dev_runtime.py`: a necessary V2 read now supplies the real
+  `ValidationContext` (render transform, render kind, the page's native source text,
+  known/allowed/manifest identifiers), so a coordinate-bound reading maps to the
+  source and a fabricated identifier is quarantined. The render regime stays the
+  honest **`page_overview`** (a necessary region is the whole page — there is no
+  crop geometry), so a *short* numeric label read from a whole-page image is
+  quarantined (`overview_only_small_text`) rather than trusted; labelling a full
+  page a localized high-resolution `region_discovery` would have made any short
+  label trusted without any source binding (an independent review confirmed the
+  false-acceptance path). A coordinate-bound non-fragment read (note, view label,
+  identifier) is admitted as `evidence_localized` / `ai_supported_candidate`.
+- New `bim_engine/v2_diagnostic_capture.py`: a narrowly-scoped, **default-off**
+  pilot diagnostic capture (opt-in `BIM_V2_LIVE_PILOT_DIAGNOSTIC_DIR`, confined to an
+  authorized synthetic root, credential-free via the existing redactor, stored as
+  hashes/diagnostic record, separate from canonical evidence). Wired optionally
+  through `dispatch_task`/`dispatch_provider_requests`/`run_v2_dev_analysis`/
+  `run_live_pilot`/`tools/v2_live_pilot_run.py`; default `None`.
+- New regressions: `tests/test_v2_response_contract.py` (15),
+  `tests/test_v2_diagnostic_capture.py` (7), `tests/test_v2_pilot_accounting.py` (3)
+  reproduce the pilot failure shape, false-acceptance/false-rejection boundaries,
+  truncation/malformed handling, durable reuse, canonical-evidence consumption and
+  the paid-attempt accounting. They fail against the pre-fix code.
+- Engine suite 1254 passed / 6 skipped; Rust 107 passed / 1 ignored; desktop
+  typecheck + layout contract passed.
+- Report: `V2_LIVE_PILOT_REMEDIATION_REPORT.md`.
+
 ## Unreleased - V2 first live DeepSeek synthetic pilot: execution & report-path correction
 
 Runs the one authorized live DeepSeek synthetic pilot against the prepared

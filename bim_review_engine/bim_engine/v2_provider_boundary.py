@@ -36,6 +36,14 @@ V2_PROVIDER_BOUNDARY_VERSION = "1.0.0"
 #: before any live call (AGENTS.md: no unauthorized cloud transmission).
 V2_PROVIDER_DISPATCH_ENABLED = False
 
+#: Version of the V2 region-read *request contract* (the user prompt that names the
+#: exact region/question and carries the mandatory evidence-field schema). It is
+#: part of the request *identity* below: a task dispatched under a superseded
+#: contract must never be treated as equivalent to one under the current contract,
+#: otherwise a stale (e.g. unusable-schema) result could be reused as current.
+#: Bumped when the region-read prompt/schema contract changes materially.
+V2_REGION_READ_PROMPT_VERSION = "2.0.0"
+
 
 @dataclass(frozen=True)
 class ProviderDispatchPlan:
@@ -54,6 +62,8 @@ class ProviderDispatchPlan:
     max_output_tokens: int
     authorized: bool
     dispatch_allowed: bool
+    #: The version of the V2 region-read request contract this task is built under.
+    region_read_prompt_version: str = V2_REGION_READ_PROMPT_VERSION
 
     def to_dict(self) -> dict:
         return {
@@ -70,6 +80,7 @@ class ProviderDispatchPlan:
             "max_output_tokens": self.max_output_tokens,
             "authorized": self.authorized,
             "dispatch_allowed": self.dispatch_allowed,
+            "region_read_prompt_version": self.region_read_prompt_version,
         }
 
 
@@ -106,7 +117,7 @@ def _request_fingerprint(
         # The versioned provenance is part of the identity: a request under a
         # superseded prompt/schema must never be considered equivalent to a new
         # one (otherwise a stale result would be reused and billed as current).
-        PROMPT_VERSION, VISUAL_SCHEMA_VERSION,
+        PROMPT_VERSION, VISUAL_SCHEMA_VERSION, V2_REGION_READ_PROMPT_VERSION,
         question_id, region_key, provider, model or "", str(thinking),
         reasoning_effort or "", str(max_output_tokens), evidence_digest,
     )
@@ -185,6 +196,7 @@ def plan_provider_dispatch(
                 # Fail closed: dispatch is disabled unless a future phase enables
                 # it explicitly *and* the operator authorized a live call.
                 dispatch_allowed=bool(V2_PROVIDER_DISPATCH_ENABLED and authorized),
+                region_read_prompt_version=V2_REGION_READ_PROMPT_VERSION,
             )
         )
     return ProviderBoundaryReport(

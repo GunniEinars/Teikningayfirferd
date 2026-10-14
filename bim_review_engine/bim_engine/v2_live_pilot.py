@@ -274,6 +274,7 @@ def run_live_pilot(
     max_workers: int = 1,
     cancel_event: Any = None,
     render: bool = True,
+    diagnostic_capture: Any = None,
 ) -> Any:
     """Run one bounded, authorized live pilot pass and return the honest report.
 
@@ -312,6 +313,7 @@ def run_live_pilot(
         cancel_event=cancel_event,
         env=env,
         render=render,
+        diagnostic_capture=diagnostic_capture,
     )
 
 

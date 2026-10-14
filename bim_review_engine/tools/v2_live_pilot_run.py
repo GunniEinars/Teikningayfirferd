@@ -42,6 +42,10 @@ from bim_engine.v2_dev_runtime import (  # noqa: E402
     authorize_synthetic_data_dir,
     require_dev,
 )
+from bim_engine.v2_diagnostic_capture import (  # noqa: E402
+    V2DiagnosticError,
+    diagnostic_capture_from_env,
+)
 from bim_engine.v2_live_pilot import (  # noqa: E402
     V2LivePilotError,
     authorize_live_pilot,
@@ -68,14 +72,27 @@ def run(data_dir: str, run_id: str, *, env=None) -> int:
         )
         authorization = authorize_live_pilot(snapshot, env)
         session = build_deepseek_provider(authorization, env=env)
+        # Diagnostic capture is off unless the operator explicitly points
+        # BIM_V2_LIVE_PILOT_DIAGNOSTIC_DIR at a directory inside the authorized
+        # synthetic root; it is credential-free and separate from canonical evidence.
+        capture = diagnostic_capture_from_env(env)
         report = run_live_pilot(
-            db, config, run_id, authorization=authorization, session=session, env=env
+            db, config, run_id, authorization=authorization, session=session, env=env,
+            diagnostic_capture=capture,
         )
+        diagnostic_path = None
+        if capture is not None:
+            diagnostic_path = str(capture.save())
         print(json.dumps({
             "ok": True,
             "pilot_id": authorization.pilot_id,
             "content_fingerprint": authorization.content_fingerprint,
             "max_authorized_requests": authorization.max_requests,
+            "diagnostic_capture": {
+                "enabled": capture is not None,
+                "record_count": capture.count if capture is not None else 0,
+                "path": diagnostic_path,
+            },
             "report": report.to_dict(),
         }, indent=2, default=str))
         return 0
@@ -90,7 +107,7 @@ def main(argv=None) -> int:
     args = parser.parse_args(argv)
     try:
         return run(args.data_dir, args.run_id)
-    except (V2DevError, V2LivePilotError) as exc:
+    except (V2DevError, V2LivePilotError, V2DiagnosticError) as exc:
         print(json.dumps({"ok": False, "error": str(exc)}))
         return 2
 

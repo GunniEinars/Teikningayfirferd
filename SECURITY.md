@@ -37,6 +37,15 @@ transmission. Historical authorization is **not** consent for changed files.
 - The provider is DeepSeek via HTTPS; requests carry the user's key.
 - Raw responses are stored locally for audit (`visual_model_responses`,
   `raw_response_store.py`); this is local persistence, not further transmission.
+- **V2 pilot diagnostic capture** (`v2_diagnostic_capture.py`) is a separate,
+  **default-off** diagnostic side channel. It is enabled only by
+  `BIM_V2_LIVE_PILOT_DIAGNOSTIC_DIR` pointing **inside an authorized synthetic
+  root** (fail-closed otherwise), writes one JSON document in that pilot
+  directory, stores only redacted text and image **hashes** (via
+  `raw_response_store.build_record` + `redaction.redact_text`), never a credential
+  or `Authorization` header, and never touches the durable ledger, canonical
+  evidence or `visual_observations`. Diagnostic artifacts must not be published to
+  GitHub.
 - No telemetry or analytics is sent anywhere.
 
 ## 4. DeepSeek key management
