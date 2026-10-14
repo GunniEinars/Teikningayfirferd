@@ -1,0 +1,106 @@
+{
+  "manifest_kind": "v2_phase9_deepseek_qualification_proposal",
+  "manifest_version": "1.0.0",
+  "status": "PROPOSED — NOT AUTHORIZED — NO LIVE CALL MAY BE MADE FROM THIS FILE",
+  "phase": "Phase 9 — Localized Visual Intelligence, Evidence Upgrades & Reliable Provider Reuse",
+  "repository": "https://github.com/GunniEinars/Teikningayfirfer-.git",
+  "prepared_against_source_revision": "PENDING (recorded at commit time; see PHASE9_LOCALIZED_VISUAL_INTELLIGENCE_REPORT.md §M)",
+  "authorization": {
+    "required": true,
+    "kind": "explicit, content-bound, cumulative request authorization",
+    "operator_action": "Authorize THIS manifest's exact synthetic content fingerprints and the cumulative request ceiling below, for this exact source revision only.",
+    "historical_authorization_is_not_consent": true,
+    "no_installed_or_client_content": true,
+    "paused_demo21_untouched": true
+  },
+  "content": {
+    "all_synthetic": true,
+    "fixtures": [
+      "tests/_v2_pilot_fixture.project_deepseek_pilot (native conflict + equivalent band + one raster-only scanned sheet)",
+      "tests/_v2_phase6_fixtures.project_visual_only_conflict (a conflict that exists only in pixels)",
+      "tests/_pdfgen.make_pdf labelled localized sheets (small dimensions, adjacent similar labels, rotated annotations, grid references)"
+    ],
+    "source_fingerprints": {
+      "note": "Exact SHA-256 of every synthetic source PDF, recorded at authorization time from tests/_v2_pilot_fixture.source_pdf_sha256(fixture_root). No placeholder may be sent before it is filled.",
+      "pinned_at_authorization": false,
+      "algorithm": "sha256",
+      "value": null
+    },
+    "projection_scheme_fingerprint": {
+      "note": "The v2-dev source-snapshot identity (bim_engine.v2_dev_runtime.source_snapshot_id) for the pinned collection.",
+      "value": null
+    }
+  },
+  "inspection_plan": {
+    "regimes": ["page_overview (orientation only)", "region (genuine localized crop; the accepted localized regime)"],
+    "rules": [
+      "overview first: a whole-page read is for orientation and locates candidate regions",
+      "localized second: a low-trust overview read of a bounded element is escalated ONCE to a genuine crop of that region (localized_escalation=True)",
+      "a crop equal to the whole page is never treated as localized proof",
+      "a localized reading outside the requested crop is refused",
+      "equivalent whole-page requests and identical crops are never dispatched twice"
+    ],
+    "escalation_flag": "localized_escalation=True",
+    "scenarios": [
+      {"id": "S1", "goal": "small dimension readable only in a crop", "inspection": ["page_overview", "region"], "ground_truth": "exact printed value; correct source-element binding"},
+      {"id": "S2", "goal": "two similar labels in adjacent regions", "inspection": ["page_overview", "region"], "ground_truth": "each label bound to its own element; no cross-binding"},
+      {"id": "S3", "goal": "conflicting overview vs crop measurement", "inspection": ["page_overview", "region"], "ground_truth": "contradiction preserved, never resolved by confidence/recency"},
+      {"id": "S4", "goal": "rotated annotation / rotated sheet", "inspection": ["region"], "ground_truth": "reading mapped to the correct unrotated source coordinate"},
+      {"id": "S5", "goal": "grid-line reference", "inspection": ["page_overview", "region"], "ground_truth": "grid reference text and its source element"},
+      {"id": "S6", "goal": "native-readable control (no crop needed)", "inspection": ["native"], "ground_truth": "zero provider calls; native value unchanged"},
+      {"id": "S7", "goal": "partially scanned / completely unreadable", "inspection": ["page_overview", "region"], "ground_truth": "unresolved evidence stays unresolved; no false completeness"}
+    ]
+  },
+  "provider_settings": {
+    "provider": "deepseek",
+    "model": "deepseek-chat (current documented DeepSeek vision-capable model id at authorization time)",
+    "prompt_version": "see bim_engine.constants.PROMPT_VERSION",
+    "response_schema_version": "see bim_engine.constants.VISUAL_SCHEMA_VERSION",
+    "region_read_prompt_version": "see bim_engine.v2_provider_boundary.V2_REGION_READ_PROMPT_VERSION",
+    "boundary_version": "see bim_engine.v2_provider_boundary.V2_PROVIDER_BOUNDARY_VERSION",
+    "thinking": null,
+    "reasoning_effort": null,
+    "max_output_tokens": null,
+    "dpi": 144.0,
+    "timeout_s": 120.0,
+    "json_mode": true
+  },
+  "execution_policy": {
+    "concurrency": 1,
+    "retries": "provider-documented default; a malformed/unusable response is retried as a visible failure, never committed as a resolved result",
+    "cumulative_request_authorization": 40,
+    "per_run_request_ceiling": 12,
+    "abort_conditions": [
+      "any source fingerprint mismatch (fail closed)",
+      "provider or model mismatch versus this manifest",
+      "request ceiling reached (region left necessary and unresolved; reported honestly)",
+      "operator cancellation",
+      "a changed installed/authorized state"
+    ],
+    "recovery": "a crash in any materialization window must reuse the already-committed durable result (zero new requests); escalated crops are bound by the source-scoped request identity"
+  },
+  "expected_evidence_improvements": [
+    "a short label read from a localized crop is trusted where the same read from an overview is quarantined",
+    "a genuinely different acquisition of a claim coexists with, and is not discarded by, an earlier quarantined read (finding A1)",
+    "the overview->localized escalation converges and never re-crops a region forever (Phase 9 review finding)",
+    "provider request identity is stable across a canonical-materialization crash window; a committed result is reused, not re-billed (finding A2)"
+  ],
+  "ground_truth_measurements": [
+    "exact text recognition against the synthetic ground truth",
+    "correct source-element binding (a measurement is never counted if bound to the wrong element/relationship)",
+    "dimension and unit interpretation",
+    "engineering discrepancy recall / false positives / false negatives",
+    "evidence authority correctness (model observation never verified_fact)",
+    "crop necessity and reuse (unique new observations per crop)",
+    "coverage / question-resolution correctness",
+    "provider-request deduplication (no duplicate compatible dispatch)"
+  ],
+  "telemetry": {
+    "tokens": "per request (prompt/completion/total) and cumulative",
+    "latency_ms": "per request and aggregate",
+    "requests": "counted by provider_called outcomes (never a derived counter)",
+    "amortized_cost_per_admissible_observation": true,
+    "memory_and_render_overhead": "crop render time and peak RSS recorded"
+  },
+  "authorization_scope": "This file proposes an experiment. It authorizes NOTHING. A separate, explicit, content-bound operator authorization referencing the exact pinned fingerprints and the cumulative ceiling is required before any transmission."
+}

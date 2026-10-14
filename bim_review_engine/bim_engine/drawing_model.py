@@ -447,6 +447,12 @@ class ObservationEvidence:
     skill_id: str | None
     skill_version: str | None
     producer: ProducerIdentity
+    #: Phase 9 (A1): the versioned acquisition provenance (source content
+    #: fingerprint, source region/crop, image identity, task kind and the
+    #: provider/prompt/schema/validator versions) that produced this reading, when
+    #: the row carries one. It distinguishes an overview-derived reading from a
+    #: localized-crop-derived reading of the same claim.
+    acquisition: dict | None = None
 
     def to_dict(self) -> dict:
         return {
@@ -478,6 +484,7 @@ class ObservationEvidence:
             "skill_id": self.skill_id,
             "skill_version": self.skill_version,
             "producer": self.producer.to_dict(),
+            "acquisition": self.acquisition,
         }
 
 
@@ -859,6 +866,7 @@ def _observations(
                 skill_id=_row(row, "skill_id"),
                 skill_version=_row(row, "skill_version"),
                 producer=_obs_producer(row),
+                acquisition=_json_obj(_row(row, "region_json")).get("acquisition"),
             )
         )
     out.sort(key=lambda o: (o.identity_key, o.observation_id))
@@ -914,7 +922,38 @@ def derive_questions(
                 subject_key=ref.reference_key,
             )
         )
+    # Phase 9 (A1): a weaker reading is superseded only by a *trusted reading of
+    # the same subject* — the same claim identity AND approximately the same source
+    # coordinate. A trusted reading of the same text elsewhere on the sheet must not
+    # suppress a genuinely unresolved reading of a different element (Phase 9
+    # review, finding A1-F1). A claim with no trusted sibling keeps its open
+    # question: genuinely unresolved evidence stays unresolved.
+    def _same_subject(a, b, tol: float = 2.0) -> bool:
+        if (
+            a.pdf_x is None and b.pdf_x is None
+            and a.pdf_y is None and b.pdf_y is None
+        ):
+            return True
+        if a.pdf_x is None or b.pdf_x is None:
+            return False
+        return (
+            abs(float(a.pdf_x) - float(b.pdf_x)) <= tol
+            and abs(float(a.pdf_y or 0.0) - float(b.pdf_y or 0.0)) <= tol
+        )
+
+    trusted_by_key: dict = {}
     for obs in model.observations:
+        if obs.validation_status in _OBSERVATION_TRUSTED:
+            trusted_by_key.setdefault(obs.identity_key, []).append(obs)
+    for obs in model.observations:
+        if (
+            obs.validation_status not in _OBSERVATION_TRUSTED
+            and any(
+                _same_subject(obs, t)
+                for t in trusted_by_key.get(obs.identity_key, ())
+            )
+        ):
+            continue
         if obs.validation_status in VALID_UNTRUSTED or obs.evidence_level == OBS_EVIDENCE_QUARANTINED:
             questions.append(
                 QuestionEvidence(
@@ -1319,6 +1358,10 @@ def _drawing_envelopes(model: DrawingModel) -> list[EvidenceEnvelope]:
                     "validation_status": obs.validation_status,
                     "recognition_basis": obs.recognition_basis,
                     "coordinate_approximate": obs.coordinate_approximate,
+                    # Phase 9 (A1): the versioned acquisition provenance
+                    # distinguishes an overview-derived reading from a
+                    # localized-crop-derived reading of the same claim.
+                    "acquisition": obs.acquisition,
                 },
             )
         )

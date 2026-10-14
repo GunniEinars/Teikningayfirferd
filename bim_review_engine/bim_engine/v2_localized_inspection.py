@@ -1,0 +1,255 @@
+"""V2 Phase 9 — genuinely localized visual inspection (off by default).
+
+A whole-page overview is for orientation only: small measurements, grid labels and
+annotations cannot be read reliably from it, and the shipped validator quarantines
+small text read from an overview (``overview_only_small_text``). This module adds a
+**genuine bounded crop** regime so a justified follow-up can be read from a real
+part of the source page:
+
+* a deterministic, page-bound **region identity** derived from the source page and
+  the crop geometry (so two different crops, or two pages, are never equivalent);
+* a bounded, **padded and clamped** crop rendered through the shipped PyMuPDF
+  renderer (:mod:`bim_engine.visual_rendering`), which already neutralises page
+  rotation in memory and records the full coordinate transform;
+* a **containment check** that a claimed reading actually falls inside the
+  requested source region (the model's pixel coordinates are mapped back to PDF
+  points through the render's transform; a reading outside the crop is not a
+  localized reading of that region);
+* an explicit distinction between an **overview** and a **localized-crop**
+  acquisition, so the canonical materializer treats them as separate acquisitions
+  and never mistakes an enlarged whole page for localized proof.
+
+This module is **pure/read-only bar rendering**: it performs no network call,
+imports no provider, and is only reached from the opt-in V2 DEV runtime. It
+introduces no second renderer, no second scheduler and no second evidence model.
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+from typing import Any, Sequence
+
+from .index_store import stable_hash
+
+LOCALIZED_INSPECTION_VERSION = "1.0.0"
+
+#: The render regime of a genuine localized crop. This is an *existing* regime
+#: already recognised by the shipped (frozen) short-label validator as
+#: high-resolution/localized, so defining it here does not modify a frozen
+#: artifact — a bounded crop rendered under it is trusted where a whole-page
+#: overview is not.
+LOCALIZED_RENDER_KIND = "region"
+#: The render regime of a whole-page orientation render.
+OVERVIEW_RENDER_KIND = "page_overview"
+
+#: Default context bleed around a target element (~12.7 mm at 72 dpi), matching the
+#: shipped tile overlap so adjacent annotation context is included.
+DEFAULT_CONTEXT_PT = 36.0
+#: The smallest crop the renderer will accept, kept above the renderer's own floor.
+MIN_CROP_PT = 8.0
+
+
+def is_localized_kind(render_kind: str | None) -> bool:
+    return str(render_kind or "").lower() == LOCALIZED_RENDER_KIND
+
+
+def is_overview_kind(render_kind: str | None) -> bool:
+    return str(render_kind or "").lower() in {OVERVIEW_RENDER_KIND, "overview"}
+
+
+def _round4(bbox: Sequence[float]) -> tuple[float, float, float, float]:
+    x0, y0, x1, y1 = (float(v) for v in bbox)
+    return (round(x0, 2), round(y0, 2), round(x1, 2), round(y1, 2))
+
+
+@dataclass(frozen=True)
+class LocalizedRegion:
+    """A page-bound localized crop request (the source region of one inspection)."""
+
+    page_uid: str
+    region_key: str
+    source_bbox: tuple[float, float, float, float]
+    crop_bbox: tuple[float, float, float, float]
+    reason: str
+    subject_key: str | None = None
+    page_bounds: tuple[float, float, float, float] | None = None
+
+    @property
+    def render_kind(self) -> str:
+        return LOCALIZED_RENDER_KIND
+
+    def contains_pdf(self, x: float | None, y: float | None, *, tol: float = 1.0) -> bool:
+        """True when a *source* PDF coordinate lies inside the requested crop.
+
+        This is the containment proof: a reading claimed at a coordinate outside
+        the crop the model actually saw is not localized evidence of this region.
+        """
+        if x is None or y is None:
+            return False
+        x0, y0, x1, y1 = self.crop_bbox
+        return (x0 - tol) <= float(x) <= (x1 + tol) and (y0 - tol) <= float(y) <= (y1 + tol)
+
+    @property
+    def area_pt2(self) -> float:
+        x0, y0, x1, y1 = self.crop_bbox
+        return max(0.0, x1 - x0) * max(0.0, y1 - y0)
+
+    @property
+    def is_whole_page(self) -> bool:
+        """True when the crop covers the whole page frame, so it is NOT localized.
+
+        A "crop" equal to the page is a whole-page render under a localized label;
+        it must never be treated as localized proof (a stricter check than "higher
+        resolution").
+        """
+        if self.page_bounds is None:
+            return False
+        return all(
+            abs(self.crop_bbox[i] - self.page_bounds[i]) <= 0.5 for i in range(4)
+        )
+
+    def digest(self) -> str:
+        return stable_hash(
+            "v2-localized-region",
+            LOCALIZED_INSPECTION_VERSION,
+            self.page_uid,
+            self.reason,
+            *self.crop_bbox,
+        )
+
+    def to_dict(self) -> dict:
+        return {
+            "inspection_version": LOCALIZED_INSPECTION_VERSION,
+            "page_uid": self.page_uid,
+            "region_key": self.region_key,
+            "source_bbox": list(self.source_bbox),
+            "crop_bbox": list(self.crop_bbox),
+            "reason": self.reason,
+            "subject_key": self.subject_key,
+            "render_kind": self.render_kind,
+            "region_digest": self.digest(),
+        }
+
+
+def _clamp_bbox(
+    bbox: tuple[float, float, float, float],
+    bounds: tuple[float, float, float, float] | None,
+) -> tuple[float, float, float, float]:
+    x0, y0, x1, y1 = bbox
+    if x1 < x0:
+        x0, x1 = x1, x0
+    if y1 < y0:
+        y0, y1 = y1, y0
+    if bounds is not None:
+        bx0, by0, bx1, by1 = bounds
+        x0 = max(bx0, x0)
+        y0 = max(by0, y0)
+        x1 = min(bx1, x1)
+        y1 = min(by1, y1)
+    return (x0, y0, x1, y1)
+
+
+def plan_localized_region(
+    page_uid: str,
+    *,
+    reason: str,
+    centre_pt: tuple[float, float] | None = None,
+    source_bbox: Sequence[float] | None = None,
+    context_pt: float = DEFAULT_CONTEXT_PT,
+    min_pt: float = MIN_CROP_PT,
+    bounds: Sequence[float] | None = None,
+    subject_key: str | None = None,
+) -> LocalizedRegion:
+    """Plan a deterministic, page-bound, padded and clamped localized crop.
+
+    Either an explicit ``source_bbox`` (the element's own region) or a ``centre_pt``
+    (a point, e.g. a low-trust observation's coordinate) must be supplied. The crop
+    is padded by ``context_pt`` on every side so adjacent annotation context is
+    included (a crop is not trusted merely because it is higher-resolution), then
+    clamped into ``bounds`` (the page frame) and grown to at least ``min_pt``.
+    """
+    if source_bbox is not None:
+        x0, y0, x1, y1 = (float(v) for v in source_bbox)
+    elif centre_pt is not None:
+        cx, cy = (float(v) for v in centre_pt)
+        x0 = y0 = 0.0
+        x1 = y1 = 0.0
+        x0 = cx - context_pt
+        y0 = cy - context_pt
+        x1 = cx + context_pt
+        y1 = cy + context_pt
+    else:
+        raise ValueError("plan_localized_region requires source_bbox or centre_pt")
+
+    # Pad an explicit source bbox by the context bleed on every side.
+    if source_bbox is not None:
+        x0 -= context_pt
+        y0 -= context_pt
+        x1 += context_pt
+        y1 += context_pt
+
+    x0, y0, x1, y1 = _clamp_bbox((x0, y0, x1, y1), tuple(bounds) if bounds else None)
+
+    # Enforce a minimum size about the centre (never below the renderer's floor).
+    cx, cy = (x0 + x1) / 2.0, (y0 + y1) / 2.0
+    if (x1 - x0) < min_pt:
+        x0, x1 = cx - min_pt / 2.0, cx + min_pt / 2.0
+    if (y1 - y0) < min_pt:
+        y0, y1 = cy - min_pt / 2.0, cy + min_pt / 2.0
+    x0, y0, x1, y1 = _clamp_bbox((x0, y0, x1, y1), tuple(bounds) if bounds else None)
+
+    crop = _round4((x0, y0, x1, y1))
+    src = _round4(tuple(source_bbox)) if source_bbox is not None else crop
+    region_key = stable_hash(
+        "v2-localized-region-key", str(page_uid or ""), LOCALIZED_INSPECTION_VERSION, *crop
+    )
+    return LocalizedRegion(
+        page_uid=str(page_uid or ""),
+        region_key=region_key,
+        source_bbox=src,
+        crop_bbox=crop,
+        reason=str(reason or ""),
+        subject_key=subject_key,
+        page_bounds=_round4(tuple(bounds)) if bounds is not None else None,
+    )
+
+
+def render_localized_region(
+    doc: Any,
+    page_index: int,
+    region: LocalizedRegion,
+    *,
+    dpi: float = 144.0,
+    max_pixels: int = 6_000_000,
+):
+    """Render the crop through the shipped renderer (real PyMuPDF, no network)."""
+    from .visual_rendering import render_region
+
+    return render_region(
+        doc, page_index, region.page_uid, list(region.crop_bbox),
+        dpi=dpi, max_pixels=max_pixels, render_kind=LOCALIZED_RENDER_KIND,
+    )
+
+
+def dispatch_acquisition(region: LocalizedRegion, image: Any) -> dict:
+    """The acquisition provenance of a localized render (for the evidence identity)."""
+    return {
+        "image_sha256": str(getattr(image, "image_sha256", "") or ""),
+        "render_kind": str(getattr(image, "render_kind", LOCALIZED_RENDER_KIND) or ""),
+        "clip": list(getattr(image, "clip", region.crop_bbox) or region.crop_bbox),
+    }
+
+
+__all__ = [
+    "LOCALIZED_INSPECTION_VERSION",
+    "LOCALIZED_RENDER_KIND",
+    "OVERVIEW_RENDER_KIND",
+    "DEFAULT_CONTEXT_PT",
+    "MIN_CROP_PT",
+    "is_localized_kind",
+    "is_overview_kind",
+    "LocalizedRegion",
+    "plan_localized_region",
+    "render_localized_region",
+    "dispatch_acquisition",
+]

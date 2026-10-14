@@ -104,6 +104,15 @@ from .vision import (
     ScriptedVisionProvider,
     VisionConfig,
 )
+from .v2_localized_inspection import (
+    DEFAULT_CONTEXT_PT,
+    LOCALIZED_INSPECTION_VERSION,
+    MIN_CROP_PT,
+    LOCALIZED_RENDER_KIND,
+    plan_localized_region,
+    render_localized_region,
+)
+from .visual_rendering import open_page_frame
 from .visual_schema import ValidationContext
 
 V2_DEV_RUNTIME_VERSION = "1.0.0"
@@ -819,6 +828,151 @@ def _render_regions(
     return out, contexts, failed
 
 
+def _escalation_descriptors(
+    collection: Any, execution: Any, regions: Sequence[str]
+) -> dict[str, tuple[str, float, float, str]]:
+    """Eligible low-trust regions mapped to a source coordinate for a localized crop.
+
+    A region is escalated only when its *authoritative* necessary question is a
+    ``low_trust_observation`` whose subject resolves to a stored observation with a
+    known source coordinate. Everything else falls back to the whole-page render,
+    so escalation is justified by the evidence, never blanket-applied.
+    """
+    q_by_id = {
+        str(q.get("question_id")): q
+        for q in (getattr(execution, "questions", ()) or ())
+    }
+    authoritative: dict[str, Any] = {}
+    for f in getattr(execution, "follow_up", ()) or ():
+        if getattr(f, "necessary", False):
+            authoritative.setdefault(str(f.region_key), f)
+    obs_by_key = {
+        (d.page_uid, o.identity_key): o
+        for d in getattr(collection, "drawings", ()) or ()
+        for o in getattr(d, "observations", ()) or ()
+    }
+    wanted = set(regions)
+    out: dict[str, tuple[str, float, float, str]] = {}
+    for region, f in authoritative.items():
+        if region not in wanted:
+            continue
+        q = q_by_id.get(str(f.question_id))
+        if q is None or str(q.get("origin")) != "low_trust_observation":
+            continue
+        page = str(q.get("page_uid") or "")
+        subject = str(q.get("subject_key") or "")
+        obs = obs_by_key.get((page, subject))
+        if obs is None or obs.pdf_x is None or obs.pdf_y is None:
+            continue
+        out[region] = (page, float(obs.pdf_x), float(obs.pdf_y), subject)
+    return out
+
+
+def _render_inspections(
+    db: Database,
+    config: Any,
+    run_id: str,
+    regions: Sequence[str],
+    descriptors: Mapping[str, tuple[str, float, float, str]],
+    *,
+    page_by_region: Mapping[str, str],
+    dpi: float = 120.0,
+    max_pixels: int = 6_000_000,
+    cancel_event: threading.Event | None = None,
+) -> tuple[
+    dict[str, tuple[ImageInput, ...]],
+    dict[str, ValidationContext],
+    dict[str, str],
+]:
+    """Render one image per *region* (a localized crop when escalated, else a page).
+
+    Reuses the shipped controller source-opening and metadata helpers. The
+    ``ValidationContext`` for a crop carries the crop's own render so the model's
+    pixel coordinates map back through the crop transform (which is genuinely
+    localized). A region whose page cannot be opened stays a visible failure.
+    """
+    from .visual_controller import VisualController
+
+    vision_config = VisionConfig(
+        provider=PROVIDER_SCRIPTED, model="v2-dev-mock-v1", authorized=False,
+        dpi=dpi, max_pixels=max_pixels,
+    )
+    controller = VisualController(db, config, vision_config=vision_config, provider=None)
+    run = db.get_run(run_id)
+    if run is None:
+        raise V2DevError(f"run not found: {run_id!r}")
+    page_meta = controller._page_meta(run_id)
+    known_ids = controller._known_identifiers(run_id)
+    images: dict[str, tuple[ImageInput, ...]] = {}
+    contexts: dict[str, ValidationContext] = {}
+    failed: dict[str, str] = {}
+    page_cache: dict[str, Any] = {}
+    for region in sorted(set(regions)):
+        if cancel_event is not None and cancel_event.is_set():
+            break
+        page_uid = str(page_by_region.get(region) or "")
+        meta = page_meta.get(page_uid)
+        if meta is None:
+            failed[region] = f"page {page_uid!r} has no source binding"
+            continue
+        try:
+            if region in descriptors:
+                _, cx, cy, subject = descriptors[region]
+                doc = controller._open_source(run, meta)
+                try:
+                    frame = open_page_frame(doc, meta["page_index"])
+                    localized = plan_localized_region(
+                        page_uid, reason="low_trust_observation",
+                        centre_pt=(cx, cy), bounds=frame.rect, subject_key=subject,
+                    )
+                    if localized.is_whole_page:
+                        # A crop equal to the page is NOT localized proof (e.g. a tiny
+                        # page): render the honest page regime so a short label read
+                        # from it is not falsely trusted.
+                        image = controller._render_full(
+                            run, page_meta, page_uid, _RENDER_KIND
+                        )
+                    else:
+                        if frame.rotation:
+                            # ``open_page_frame`` neutralised rotation in memory;
+                            # restore it so the renderer re-captures the true
+                            # rotation provenance on its own open.
+                            doc[meta["page_index"]].set_rotation(frame.rotation)
+                        image = render_localized_region(
+                            doc, meta["page_index"], localized,
+                            dpi=dpi, max_pixels=max_pixels,
+                        )
+                finally:
+                    doc.close()
+            else:
+                image = page_cache.get(page_uid)
+                if image is None:
+                    image = controller._render_full(run, page_meta, page_uid, _RENDER_KIND)
+                    page_cache[page_uid] = image
+        except Exception as exc:  # noqa: BLE001 - surfaced, never hidden
+            failed[region] = f"{type(exc).__name__}: {exc}"
+            continue
+        images[region] = (
+            ImageInput(
+                media_type="image/png",
+                data=image.image_bytes,
+                label=image.render_kind,
+                page_uid=page_uid,
+                approximate=image.approximate,
+            ),
+        )
+        contexts[region] = ValidationContext(
+            page_uid=page_uid,
+            render=image,
+            render_kind=image.render_kind,
+            source_text=controller._page_source_text(page_uid),
+            known_identifiers=set(known_ids),
+            allowed_identifiers=controller._allowed_identifiers(run_id, page_uid),
+            manifest_identifiers=set(known_ids),
+        )
+    return images, contexts, failed
+
+
 # ---------------------------------------------------------------------------
 # Provider dispatch view
 # ---------------------------------------------------------------------------
@@ -892,6 +1046,7 @@ def _consume_materialized_evidence(
     prior_rounds: Sequence[Any],
     prior_region_keys: Sequence[str],
     prior_evidence_keys: Sequence[str] | None,
+    localized_escalation: bool = False,
 ) -> tuple[Any, Any, Any, Any, Any]:
     """Re-derive the deterministic synthesis over the *enriched* evidence.
 
@@ -915,6 +1070,7 @@ def _consume_materialized_evidence(
         max_workers=max_workers, cancel_event=cancel_event,
         prior_rounds=prior_rounds, prior_region_keys=prior_region_keys,
         prior_evidence_keys=prior_evidence_keys,
+        localized_escalation=localized_escalation,
     )
     _mirror_results(durable, plan, execution)
     return collection, graph, plan, snapshot, execution
@@ -936,6 +1092,7 @@ def run_v2_dev_analysis(
     live_authorization: Any = None,
     dispatch_vision_config: Any = None,
     diagnostic_capture: Any = None,
+    localized_escalation: bool = False,
 ) -> V2DevReport:
     """Run one complete V2 analysis pass on an already-ingested run.
 
@@ -967,6 +1124,7 @@ def run_v2_dev_analysis(
         prior_rounds=prior_rounds, live_authorization=live_authorization,
         dispatch_vision_config=dispatch_vision_config,
         diagnostic_capture=diagnostic_capture,
+        localized_escalation=localized_escalation,
     )
     return report
 
@@ -1038,6 +1196,7 @@ def _run_pass(
     live_authorization: Any = None,
     dispatch_vision_config: Any = None,
     diagnostic_capture: Any = None,
+    localized_escalation: bool = False,
 ):
     """One full pass; returns ``(report, execution)`` for callers that need both."""
     require_dev(env)
@@ -1084,6 +1243,7 @@ def _run_pass(
         max_workers=max_workers, cancel_event=cancel_event,
         prior_rounds=prior_rounds, prior_region_keys=prior_region_keys,
         prior_evidence_keys=prior_evidence_keys,
+        localized_escalation=localized_escalation,
     )
     timings["orchestrate"] = (time.perf_counter() - t0) * 1000.0
 
@@ -1103,6 +1263,12 @@ def _run_pass(
     cancelled = cancel_event is not None and cancel_event.is_set()
     if provider is not None and necessary and render and not cancelled:
         page_by_region = _page_by_region(execution)
+        # Phase 9 (A2): the provider request identity is bound to the *source
+        # content* (the drawing bytes), never to the mutable derived evidence
+        # state. ``source_snapshot_id`` is stable across canonical materialization,
+        # so a crash inside the materialization window cannot change the request
+        # fingerprint and force a duplicate paid dispatch.
+        provider_source_digest = source_snapshot_id(snapshot)
         if dispatch_vision_config is not None:
             # The live-pilot path supplies the *real* provider configuration so the
             # dispatch-intent fingerprint reflects the actual provider/model/prompt
@@ -1112,10 +1278,33 @@ def _run_pass(
             vision_config = VisionConfig(
                 provider=PROVIDER_SCRIPTED, model=provider.model, authorized=True,
             )
+        # Phase 9 (localized escalation): when enabled, a necessary region whose
+        # authoritative question is a low-trust observation with a known source
+        # coordinate is escalated to a genuine bounded crop of that region (rather
+        # than a whole-page overview), so the shipped validator can *trust* the
+        # reading. The crop geometry is part of the provider request identity, so a
+        # crop is never mistaken for an equivalent page read.
+        descriptors: dict[str, tuple[str, float, float, str]] = {}
+        region_digests: dict[str, str] = {}
+        if localized_escalation:
+            descriptors = _escalation_descriptors(
+                collection, execution, tuple(page_by_region)
+            )
+            region_digests = {
+                r: stable_hash(
+                    "v2-localized-request", LOCALIZED_INSPECTION_VERSION,
+                    d[0], round(d[1], 2), round(d[2], 2),
+                    DEFAULT_CONTEXT_PT, MIN_CROP_PT,
+                )
+                for r, d in descriptors.items()
+            }
         # A region whose identical request is already durably committed is reused
         # without consulting the renderer again (no re-render, no re-bill). The
         # request fingerprint is stable regardless of how the view is filtered.
-        intents = plan_provider_dispatch(execution, vision_config).plans
+        intents = plan_provider_dispatch(
+            execution, vision_config, source_digest=provider_source_digest,
+            region_digests=region_digests or None,
+        ).plans
         committed_regions = {
             i.region_key for i in intents
             if durable.provider_result(i.request_fingerprint) is not None
@@ -1123,38 +1312,50 @@ def _run_pass(
         to_render = sorted(
             r for r in page_by_region if r not in committed_regions
         )
-        required_pages = sorted({page_by_region[r] for r in to_render})
-        t0 = time.perf_counter()
-        images_by_page, contexts_by_page, failed_pages = _render_regions(
-            db, config, run_id, required_pages, cancel_event=cancel_event
-        )
-        timings["render"] = (time.perf_counter() - t0) * 1000.0
         dispatchable: set[str] = set(committed_regions)
         images: dict[str, tuple[ImageInput, ...]] = {}
         bad: list[str] = []
-        for region in to_render:
-            page = page_by_region[region]
-            if page in images_by_page:
-                images[region] = images_by_page[page]
-                dispatchable.add(region)
-            elif page in failed_pages:
-                # The page could not be rendered: keep the region a visible,
-                # unresolved necessary inspection (never silently dropped).
-                bad.append(region)
-            # else: the page was not rendered because the pass was cancelled
-            # mid-render; the region stays necessary and unresolved but is not a
-            # render *failure*.
+        if localized_escalation:
+            t0 = time.perf_counter()
+            images, contexts, failed_regions = _render_inspections(
+                db, config, run_id, to_render, descriptors,
+                page_by_region=page_by_region, cancel_event=cancel_event,
+            )
+            timings["render"] = (time.perf_counter() - t0) * 1000.0
+            for region in to_render:
+                if region in images:
+                    dispatchable.add(region)
+                elif region in failed_regions:
+                    # The region could not be rendered: keep it a visible,
+                    # unresolved necessary inspection (never silently dropped).
+                    bad.append(region)
+        else:
+            required_pages = sorted({page_by_region[r] for r in to_render})
+            t0 = time.perf_counter()
+            images_by_page, contexts_by_page, failed_pages = _render_regions(
+                db, config, run_id, required_pages, cancel_event=cancel_event
+            )
+            timings["render"] = (time.perf_counter() - t0) * 1000.0
+            for region in to_render:
+                page = page_by_region[region]
+                if page in images_by_page:
+                    images[region] = images_by_page[page]
+                    dispatchable.add(region)
+                elif page in failed_pages:
+                    bad.append(region)
+                # else: not rendered because the pass was cancelled mid-render; the
+                # region stays necessary and unresolved but is not a render failure.
+            # Every dispatchable page has a real ValidationContext carrying the
+            # render that was actually sent (coordinate mapping), the render regime,
+            # and the page's native source text (untrusted corroboration only). A
+            # committed region whose page was not re-rendered still needs a context,
+            # but its result is reused without consulting the context.
+            contexts = {
+                page: contexts_by_page.get(page, ValidationContext(page_uid=page))
+                for page in required_pages
+            }
         unrenderable = tuple(sorted(bad))
         rendered_regions = len(images)
-        # Every dispatchable page has a real ValidationContext carrying the render
-        # that was actually sent (coordinate mapping), the render regime, and the
-        # page's native source text (untrusted corroboration only). A committed
-        # region whose page was not re-rendered still needs a context, but its
-        # result is reused without consulting the context.
-        contexts = {
-            page: contexts_by_page.get(page, ValidationContext(page_uid=page))
-            for page in required_pages
-        }
         view = _dispatch_view(execution, dispatchable)
         # A cancel that arrived *during* rendering must also stop the paid
         # dispatch: no region is read once the operator has stopped the pass.
@@ -1168,6 +1369,8 @@ def _run_pass(
                 page_by_region={r: page_by_region[r] for r in dispatchable},
                 cancel_event=cancel_event, live_authorization=live_authorization,
                 diagnostic_capture=diagnostic_capture,
+                source_digest=provider_source_digest,
+                region_digests=region_digests or None,
             )
             timings["provider_dispatch"] = (time.perf_counter() - t0) * 1000.0
 
@@ -1181,6 +1384,9 @@ def _run_pass(
         materialization = materialize_provider_outcomes(
             db, run_id, outcomes=provider_report.outcomes,
             source_identifiers=_page_source_identifiers(collection),
+            source_fingerprints=dict(
+                getattr(snapshot, "page_source_fingerprints", ()) or ()
+            ),
             is_live=bool(provider_report.live),
         )
         if materialization.materialized:
@@ -1197,6 +1403,7 @@ def _run_pass(
                 # equivalent follow-up is re-authorized.
                 prior_region_keys=prior_region_keys,
                 prior_evidence_keys=prior_evidence_keys,
+                localized_escalation=localized_escalation,
             )
             timings["reassess"] = (time.perf_counter() - t0) * 1000.0
             remaining_necessary = tuple(

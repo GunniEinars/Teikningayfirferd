@@ -31,7 +31,7 @@ from .constants import PROMPT_VERSION, VISUAL_SCHEMA_VERSION
 from .index_store import stable_hash
 from .vision import resolve_max_output_tokens
 
-V2_PROVIDER_BOUNDARY_VERSION = "1.0.0"
+V2_PROVIDER_BOUNDARY_VERSION = "2.0.0"
 #: Dispatch is never enabled here: a separate, explicit authorization is required
 #: before any live call (AGENTS.md: no unauthorized cloud transmission).
 V2_PROVIDER_DISPATCH_ENABLED = False
@@ -64,6 +64,12 @@ class ProviderDispatchPlan:
     dispatch_allowed: bool
     #: The version of the V2 region-read request contract this task is built under.
     region_read_prompt_version: str = V2_REGION_READ_PROMPT_VERSION
+    #: Phase 9 (A2): the requested work kind and the source/region identity the
+    #: request fingerprint is bound to. Retained for provenance so a reviewer can
+    #: see exactly *what* a request's stable identity was computed from.
+    task_kind: str = "follow_up_inspection"
+    region_digest: str = ""
+    source_digest: str = ""
 
     def to_dict(self) -> dict:
         return {
@@ -81,6 +87,9 @@ class ProviderDispatchPlan:
             "authorized": self.authorized,
             "dispatch_allowed": self.dispatch_allowed,
             "region_read_prompt_version": self.region_read_prompt_version,
+            "task_kind": self.task_kind,
+            "region_digest": self.region_digest,
+            "source_digest": self.source_digest,
         }
 
 
@@ -107,10 +116,32 @@ class ProviderBoundaryReport:
 
 
 def _request_fingerprint(
-    *, question_id: str, region_key: str, provider: str, model: str | None,
+    *, question_id: str, region_key: str, region_digest: str, task_kind: str,
+    provider: str, model: str | None,
     thinking: bool | None, reasoning_effort: str | None, max_output_tokens: int,
-    evidence_digest: str,
+    source_digest: str,
 ) -> str:
+    """The stable, versioned identity of one provider request.
+
+    Phase 9 (A2): the identity is determined by the **authorized source and the
+    requested visual work**, never by mutable intermediate projection state:
+
+    * ``source_digest`` — a *source-content* identity (the drawing bytes under the
+      projection scheme), **not** ``EvidenceSnapshot.fingerprint()``, which embeds
+      the derived envelope set (and therefore the materialized ``visual_run_id``)
+      and thus changes when a paid result is materialized;
+    * ``region_key``/``region_digest`` — the page-bound region and its requested
+      crop/geometry, so two different crops (or an overview vs a localized read)
+      are never considered equivalent;
+    * ``task_kind`` — the requested work kind;
+    * the provider/model/reasoning/output settings and the prompt/schema/contract
+      versions, so a request under a superseded contract is never reused as
+      current.
+
+    A crash that changes only the derived evidence state therefore reproduces this
+    identity exactly, and the already-committed paid result is reused instead of
+    being dispatched (and billed) again.
+    """
     return stable_hash(
         "v2-provider-dispatch",
         V2_PROVIDER_BOUNDARY_VERSION,
@@ -118,8 +149,9 @@ def _request_fingerprint(
         # superseded prompt/schema must never be considered equivalent to a new
         # one (otherwise a stale result would be reused and billed as current).
         PROMPT_VERSION, VISUAL_SCHEMA_VERSION, V2_REGION_READ_PROMPT_VERSION,
-        question_id, region_key, provider, model or "", str(thinking),
-        reasoning_effort or "", str(max_output_tokens), evidence_digest,
+        question_id, region_key, region_digest, task_kind,
+        provider, model or "", str(thinking),
+        reasoning_effort or "", str(max_output_tokens), source_digest,
     )
 
 
@@ -129,6 +161,9 @@ def plan_provider_dispatch(
     *,
     task_kind: str = "follow_up_inspection",
     evidence_digest: str | None = None,
+    source_digest: str | None = None,
+    region_digest: str | None = None,
+    region_digests: "Mapping[str, str] | None" = None,
 ) -> ProviderBoundaryReport:
     """Record the dispatch-intent plan for a run's *necessary* follow-ups.
 
@@ -136,6 +171,14 @@ def plan_provider_dispatch(
     about it, so equivalent provider work can never be authorized twice. Nothing
     is dispatched: every plan is ``dispatch_allowed=False`` and
     ``provider_requests`` is necessarily ``0``.
+
+    ``source_digest`` is the **stable, source-content-scoped** identity that the
+    request fingerprint is bound to (Phase 9, A2). It is required in spirit: when
+    omitted, the boundary falls back to ``evidence_digest`` and finally to the
+    mutable ``execution.snapshot_id`` — a *documented limitation* for a legacy
+    caller, not a silent guarantee. The V2 DEV runtime always supplies the source
+    digest so a crash inside the canonical-materialization window cannot change the
+    request identity.
     """
     authorized = bool(getattr(vision_config, "authorized", False))
     provenance = (
@@ -152,7 +195,13 @@ def plan_provider_dispatch(
         thinking=thinking,
         reasoning_effort=reasoning_effort,
     )
-    digest = evidence_digest or str(getattr(execution, "snapshot_id", "") or "")
+    digest = (
+        source_digest
+        or evidence_digest
+        or str(getattr(execution, "snapshot_id", "") or "")
+    )
+    region_digest = str(region_digest or "")
+    region_digests = dict(region_digests or {})
 
     proposals: Sequence[Any] = getattr(execution, "follow_up", ()) or ()
     plans: list[ProviderDispatchPlan] = []
@@ -174,13 +223,15 @@ def plan_provider_dispatch(
         # A region is authorized at most once, no matter how many specialists
         # proposed an equivalent question about it.
         necessary_regions.append(region)
+        rd = str(region_digests.get(region, region_digest))
         plans.append(
             ProviderDispatchPlan(
                 request_fingerprint=_request_fingerprint(
                     question_id=authoritative.question_id, region_key=region,
+                    region_digest=rd, task_kind=task_kind,
                     provider=provider, model=model, thinking=thinking,
                     reasoning_effort=reasoning_effort,
-                    max_output_tokens=max_output_tokens, evidence_digest=digest,
+                    max_output_tokens=max_output_tokens, source_digest=digest,
                 ),
                 question_id=authoritative.question_id,
                 region_key=region,
@@ -197,6 +248,9 @@ def plan_provider_dispatch(
                 # it explicitly *and* the operator authorized a live call.
                 dispatch_allowed=bool(V2_PROVIDER_DISPATCH_ENABLED and authorized),
                 region_read_prompt_version=V2_REGION_READ_PROMPT_VERSION,
+                task_kind=task_kind,
+                region_digest=rd,
+                source_digest=digest,
             )
         )
     return ProviderBoundaryReport(

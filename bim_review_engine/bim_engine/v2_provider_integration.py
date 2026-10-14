@@ -167,6 +167,12 @@ class DispatchOutcome:
     #: reuse is False. The live-pilot request ceiling counts this flag, never a
     #: derived counter, so a reused result can never consume the budget.
     provider_called: bool = False
+    #: Phase 9 (A1): the *render acquisition* provenance actually sent for this
+    #: region — the rendered image's SHA-256, its render regime and its crop clip.
+    #: Retained on the durable result and returned verbatim on a reuse, so the
+    #: canonical evidence identity is reproducible across a replay/restart even
+    #: when the region is not re-rendered.
+    acquisition: Mapping[str, Any] | None = None
 
     def to_dict(self) -> dict:
         return {
@@ -180,6 +186,7 @@ class DispatchOutcome:
             "result_fingerprint": self.result_fingerprint,
             "resolved_question": self.resolved_question,
             "provider_called": self.provider_called,
+            "acquisition": dict(self.acquisition) if self.acquisition else None,
         }
 
 
@@ -538,6 +545,7 @@ def dispatch_task(
     images: Sequence[ImageInput],
     live_authorization=None,
     diagnostic_capture=None,
+    acquisition: Mapping[str, Any] | None = None,
 ) -> DispatchOutcome:
     """Dispatch one task through the existing provider abstraction.
 
@@ -575,6 +583,10 @@ def dispatch_task(
             result_fingerprint=cached.get("result_fingerprint"),
             resolved_question=bool(cached.get("resolved_question")),
             provider_called=False,
+            # The *originally sent* acquisition is returned verbatim, so the
+            # canonical evidence identity is reproduced without re-rendering the
+            # region (Phase 9, A1 idempotency across a replay/restart).
+            acquisition=cached.get("acquisition") or acquisition,
         )
 
     if not images:
@@ -632,6 +644,7 @@ def dispatch_task(
         "errors": list(assessment.errors),
         "usage": usage,
         "provenance": provenance,
+        "acquisition": dict(acquisition) if acquisition else None,
         "resolved_question": resolved,
     }
     fingerprint = None
@@ -652,6 +665,7 @@ def dispatch_task(
         result_fingerprint=fingerprint,
         resolved_question=resolved,
         provider_called=True,
+        acquisition=acquisition,
     )
 
 
@@ -667,6 +681,10 @@ def dispatch_provider_requests(
     cancel_event: Any = None,
     live_authorization=None,
     diagnostic_capture=None,
+    source_digest: str | None = None,
+    region_digest: str | None = None,
+    region_digests: Mapping[str, str] | None = None,
+    task_kind: str = "follow_up_inspection",
 ) -> ProviderIntegrationReport:
     """Dispatch the run's *necessary* provider intents through the provider.
 
@@ -692,7 +710,11 @@ def dispatch_provider_requests(
     max_live_requests = (
         int(live_authorization.max_requests) if live_authorization is not None else 0
     )
-    boundary = plan_provider_dispatch(execution, vision_config)
+    boundary = plan_provider_dispatch(
+        execution, vision_config, task_kind=task_kind,
+        source_digest=source_digest, region_digest=region_digest,
+        region_digests=region_digests,
+    )
     open_question_ids = {
         str(q.get("question_id"))
         for q in getattr(execution, "questions", ())
@@ -768,11 +790,30 @@ def dispatch_provider_requests(
                     f"region {intent.region_key!r} is bound to page {page_uid!r} but its "
                     f"image claims page {image.page_uid!r}; refusing to dispatch"
                 )
-        ctx = contexts.get(page_uid, ValidationContext(page_uid=page_uid))
+        # A localized crop's context is keyed by region; a whole-page context is
+        # keyed by page. Prefer the region key so a crop's own render transform is
+        # used to map the model's pixel coordinates (Phase 9, localized escalation).
+        ctx = (
+            contexts.get(intent.region_key)
+            or contexts.get(page_uid)
+            or ValidationContext(page_uid=page_uid)
+        )
+        # The render acquisition provenance: exactly which image (content hash),
+        # under which regime and crop clip, was sent for this region. It becomes
+        # part of the canonical evidence identity and is retained durably so a
+        # replay reproduces the identity without re-rendering (Phase 9, A1).
+        render = getattr(ctx, "render", None)
+        acquisition = None
+        if render is not None:
+            acquisition = {
+                "image_sha256": str(getattr(render, "image_sha256", "") or ""),
+                "render_kind": str(getattr(render, "render_kind", "") or ""),
+                "clip": list(getattr(render, "clip", ()) or ()),
+            }
         outcome = dispatch_task(
             task, provider=provider, durable=durable, ctx=ctx,
             images=region_images, live_authorization=live_authorization,
-            diagnostic_capture=diagnostic_capture,
+            diagnostic_capture=diagnostic_capture, acquisition=acquisition,
         )
         outcomes.append(outcome)
         if outcome.provider_called:

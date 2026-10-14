@@ -977,12 +977,80 @@ def _marginal_resolution_gain(
     return bool(completeness.requires_alternative or not completeness.complete)
 
 
+def _page_observation_evidence(collection: CollectionModel, page_uid: str) -> tuple:
+    for d in getattr(collection, "drawings", ()) or ():
+        if d.page_uid == page_uid:
+            return tuple(getattr(d, "observations", ()) or ())
+    return ()
+
+
+def _localized_escalation_justified(
+    collection: CollectionModel, question: Mapping[str, Any]
+) -> bool:
+    """Whether a low-trust overview reading justifies exactly one localized crop.
+
+    Phase 9 (escalation): a low-trust reading of a whole-page overview is not a
+    final inspection. A *localized* crop of the same region is justified to obtain
+    stronger visual grounding **once**, bounded by two facts stored on the
+    evidence itself:
+
+    * a claim that already carries a *trusted* acquisition is resolved — no crop;
+    * a claim that already carries a *localized* acquisition was escalated once
+      already — no further crop (no uncontrolled re-inspection cycle).
+
+    Only a whole-page overview acquisition (the weak regime) is escalated from.
+    """
+    from .drawing_model import _OBSERVATION_TRUSTED
+    from .v2_localized_inspection import LOCALIZED_RENDER_KIND
+
+    page = str(question.get("page_uid") or "")
+    subject = str(question.get("subject_key") or "")
+    if not page or not subject:
+        return False
+    same = [
+        o for o in _page_observation_evidence(collection, page)
+        if o.identity_key == subject
+    ]
+    if not same:
+        return False
+    if any(o.validation_status in _OBSERVATION_TRUSTED for o in same):
+        return False
+    # Bound escalation to the *region*, not the claim: a localized acquisition
+    # already taken for this exact (page, subject) region satisfies the "one
+    # justified crop" bound even if it read a *different* value. Without this a
+    # crop that disagrees with the overview would re-justify a crop forever
+    # (Phase 9 review: escalation convergence).
+    region_key = stable_hash(
+        "followup-region",
+        page.strip().casefold(),
+        subject.strip().casefold(),
+    )
+    page_observations = _page_observation_evidence(collection, page)
+    if any(
+        str((o.acquisition or {}).get("render_kind") or "") == LOCALIZED_RENDER_KIND
+        and str((o.acquisition or {}).get("region_key") or "") == region_key
+        for o in page_observations
+    ):
+        return False
+    if any(
+        str((o.acquisition or {}).get("render_kind") or "") == LOCALIZED_RENDER_KIND
+        for o in same
+    ):
+        return False
+    return any(
+        str((o.acquisition or {}).get("render_kind") or "")
+        in ("page_overview", "overview", "")
+        for o in same
+    )
+
+
 def propose_follow_up(
     db: Database,
     collection: CollectionModel,
     question: Mapping[str, Any],
     *,
     page_completeness: Mapping[str, Any] | None = None,
+    localized_escalation: bool = False,
 ) -> FollowUpProposal:
     """Build one evidence-driven follow-up proposal for an unresolved question."""
     qid = str(question.get("question_id") or "")
@@ -1017,11 +1085,16 @@ def propose_follow_up(
     # observation is the model's own reading of a region it already looked at, and
     # a question whose equivalent evidence already exists must not be re-cropped
     # either. In all three cases no new paid read is justified.
-    already_investigated = (
-        origin in ("model_requested_followup", "low_trust_observation")
-        or inspected
-        or (equivalent and origin != "identity_missing")
-    )
+    if localized_escalation and origin == "low_trust_observation":
+        # Phase 9: one justified localized crop may follow a low-trust *overview*
+        # read; a claim that is trusted or already localized is not re-read.
+        already_investigated = not _localized_escalation_justified(collection, question)
+    else:
+        already_investigated = (
+            origin in ("model_requested_followup", "low_trust_observation")
+            or inspected
+            or (equivalent and origin != "identity_missing")
+        )
     decision = decide_follow_up(
         question,
         native_answer_available=native_answer,

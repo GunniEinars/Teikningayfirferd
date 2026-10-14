@@ -1078,6 +1078,7 @@ def plan_follow_ups_v3(
     *,
     page_completeness: Mapping[str, Any] | None = None,
     prior_region_keys: Sequence[str] = (),
+    localized_escalation: bool = False,
 ) -> tuple[FollowUpProposalV3, ...]:
     """Plan the evidence-driven follow-ups for the open questions (policy V3).
 
@@ -1093,7 +1094,8 @@ def plan_follow_ups_v3(
         if question.get("status") != QUESTION_OPEN:
             continue
         base = propose_follow_up(
-            db, collection, question, page_completeness=page_completeness
+            db, collection, question, page_completeness=page_completeness,
+            localized_escalation=localized_escalation,
         )
         bases.append((question, base, _region_key(question)))
 
@@ -1679,6 +1681,7 @@ def run_from_plan(
     prior_rounds: Sequence[PlanRound] = (),
     prior_region_keys: Sequence[str] = (),
     prior_evidence_keys: Sequence[str] | None = None,
+    localized_escalation: bool = False,
 ) -> OrchestratorExecution:
     """Run the full Phase 4 workflow for an already-built plan.
 
@@ -1729,6 +1732,7 @@ def run_from_plan(
     follow_up = plan_follow_ups_v3(
         db, collection, questions, page_completeness=complete,
         prior_region_keys=prior_region_keys,
+        localized_escalation=localized_escalation,
     )
     synthesis = synthesize(
         plan.run_id, plan=plan, results=results, analysis=analysis,
@@ -1855,6 +1859,7 @@ def orchestrate(
     prior_rounds: Sequence[PlanRound] = (),
     prior_region_keys: Sequence[str] = (),
     prior_evidence_keys: Sequence[str] | None = None,
+    localized_escalation: bool = False,
 ) -> OrchestratorExecution:
     """The authoritative orchestrator entry point.
 
@@ -1878,6 +1883,7 @@ def orchestrate(
         max_workers=max_workers, cancel_event=cancel_event,
         prior_rounds=prior_rounds, prior_region_keys=prior_region_keys,
         prior_evidence_keys=prior_evidence_keys,
+        localized_escalation=localized_escalation,
     )
 
 

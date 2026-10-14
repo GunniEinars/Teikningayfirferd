@@ -4,6 +4,45 @@ Factual version history. Historical benchmark outcomes and limitations are
 preserved as recorded; they are not rewritten. Where a phase produced a report,
 the report file is named.
 
+## Unreleased - Phase 9 localized visual intelligence, evidence upgrades & reliable provider reuse (offline; V2 off by default)
+
+Corrected the two Phase 8 review limitations and added a genuinely localized
+inspection regime. Report: `PHASE9_LOCALIZED_VISUAL_INTELLIGENCE_REPORT.md`;
+proposed (unauthorized) live manifest: `snapshots/phase9/deepseek-qualification-manifest.json`.
+
+- **IMPLEMENTED (A1).** Versioned observation-evidence identity in new
+  `v2_evidence_identity.py`: identity is `H(claim, acquisition)` (source content,
+  region/crop, image identity, task kind, provider/prompt/schema/validator
+  versions), so a stronger localized read of a claim is no longer discarded by
+  `INSERT OR IGNORE`, an identical acquisition stays idempotent, and a mere
+  validation-status change neither forks the identity nor increases authority.
+  Weaker acquisitions are superseded (never deleted), conflicts are preserved, and
+  a missing/source-mismatched acquisition fails closed.
+- **IMPLEMENTED (A2).** The provider request identity is bound to the *source
+  content* and the requested work (region/crop, task kind, provider/model settings,
+  prompt/schema/contract versions), never to mutable derived state;
+  `V2_PROVIDER_BOUNDARY_VERSION` = `2.0.0`. A crash inside the canonical-
+  materialization window can no longer force a duplicate paid dispatch.
+- **IMPLEMENTED.** `v2_localized_inspection.py`: a genuine bounded crop (page-bound
+  region identity, padded/clamped geometry, rotation-safe render through the
+  shipped PyMuPDF renderer), a source-region containment check, and a whole-page
+  guard. Uses the already-recognised `region` regime; **no frozen artifact changed**.
+- **IMPLEMENTED.** Opt-in overview->localized escalation (`localized_escalation=True`)
+  bounded to one justified crop per region; default V2 behaviour is unchanged.
+- **VERIFIED (offline).** New tests: `test_phase9_evidence_identity.py`,
+  `test_phase9_provider_identity.py`, `test_phase9_localized_inspection.py`,
+  `test_phase9_localized_escalation.py`. Engine suite green; the Phase 5I frozen-
+  artifact guard passes. No live request; installed data, SLN21 and DEMO21 untouched.
+- **ADVERSARIAL REVIEW.** Three independent fresh-context reviews; confirmed
+  findings fixed with regressions: escalation convergence when the crop contradicts
+  the overview (region-bounded), whole-page-crop trust, rotation provenance,
+  enforced source-region containment, claim identity retaining the source
+  coordinate (with subject-aware question supersession), refusal of a
+  `deterministic` provider identity, canonical `normalized_value` serialisation,
+  and fail-closed source binding when no stored page sha exists.
+- **NOT DONE.** Engineering ground-truth harness, per-question coverage accounting,
+  and the live DeepSeek qualification (not authorized). V2 remains off by default.
+
 ## Unreleased - Phase 8 canonical visual-evidence integration (offline; V2 off by default)
 
 Closed the integration gap the second live pilot exposed: validated, committed
