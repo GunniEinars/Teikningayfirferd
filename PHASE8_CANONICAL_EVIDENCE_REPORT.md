@@ -221,8 +221,14 @@ this Python-only change and are reported for completeness.
 
 ## L. Git commits and verified remote state
 
-See the final commit hash and `git status` / `git log origin/master` verification
-recorded at the end of this report.
+- **Commit:** `455fb89` — *feat(v2): materialise committed model observations into
+  canonical evidence* (18 files; source, tests and documentation only — no raw
+  provider payloads, real drawing data, credentials or runtime databases).
+- **Base:** `e3cc78b` (origin/master at the start of the phase).
+- **Remote verified:** `git rev-parse HEAD == git rev-parse origin/master ==
+  455fb89…`; `git status` clean after push (`e3cc78b..455fb89 master -> master`).
+- The private sanitized GitHub repository (`GunniEinars/Teikningayfirfer-`) was
+  preserved; only permitted source/tests/docs and synthetic fixtures were committed.
 
 ## M. Proposed scope for the next live DeepSeek engineering qualification
 
