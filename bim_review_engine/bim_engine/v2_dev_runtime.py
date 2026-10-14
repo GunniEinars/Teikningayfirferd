@@ -989,7 +989,13 @@ def _run_pass(
             provider_report.provider_requests if provider_report is not None else 0
         ),
         provider_outcomes=_provider_outcome_counts(provider_report),
-        provider_telemetry=provider.telemetry if provider is not None else {},
+        # Only the instrumented *mock* exposes a ``telemetry`` property; a live
+        # provider does not. Read it defensively so a live dispatch (whose real
+        # telemetry lives in the durable outcomes/usage) can never crash the
+        # report construction after a paid external request.
+        provider_telemetry=(
+            getattr(provider, "telemetry", None) or {} if provider is not None else {}
+        ),
         provider_live=bool(provider_report.live) if provider_report is not None else False,
         live_requests=(
             provider_report.live_requests if provider_report is not None else 0

@@ -50,7 +50,7 @@ from bim_engine.v2_live_pilot import (
     run_live_pilot,
 )
 from bim_engine.v2_provider_integration import ProviderIntegrationError
-from bim_engine.vision import VisionConfig
+from bim_engine.vision import ScriptedVisionProvider, VisionConfig
 from tests._pdf_fixture import drawing_pdf, run_pdf_run
 from tests._v2_phase6_fixtures import project_visual_only_conflict
 from tests._v2_pilot_fixture import project_deepseek_pilot
@@ -282,6 +282,45 @@ def test_authorized_live_pilot_within_budget_dispatches_all_necessary(tmp_path):
     assert provider.analyze_calls == 2
     assert report.provider_outcomes.get("pilot_budget_exhausted") is None
     assert report.provider_outcomes.get("dispatched") == 2
+
+
+class LiveProviderWithoutTelemetry(ScriptedVisionProvider):
+    """A declared-live provider that exposes no ``telemetry`` property.
+
+    This mirrors the *shipped* DeepSeek provider (only the instrumented mock has
+    ``telemetry``). Regression for the first live pilot, which crashed while
+    building the report *after* a paid external request because the report path
+    assumed every provider exposes ``telemetry``.
+    """
+
+    kind = PROVIDER_DEEPSEEK
+    name = "v2_live_no_telemetry"
+    is_live = True
+    requires_authorization = True
+
+
+def test_live_provider_without_telemetry_still_builds_report(tmp_path):
+    project = project_deepseek_pilot(tmp_path)
+    fingerprint = pilot_content_fingerprint(_snapshot(project))
+    authorization = LivePilotAuthorization(
+        pilot_id="no-telemetry", content_fingerprint=fingerprint, max_requests=3
+    )
+    provider = LiveProviderWithoutTelemetry(
+        {"native_evidence_incomplete": json.dumps(VALID_BODY)}
+    )
+    # The stand-in must not expose telemetry, or the regression is not exercised.
+    assert not hasattr(provider, "telemetry")
+    report = run_v2_dev_analysis(
+        project.db, project.config, project.run_id, provider=provider,
+        live_authorization=authorization, dispatch_vision_config=_live_vision_config(),
+        env=DEV,
+    )
+    assert report.provider_live is True
+    assert report.live_requests == 1
+    # A live provider without telemetry reports an empty telemetry mapping rather
+    # than crashing; the real usage lives in the durable outcomes.
+    assert report.provider_telemetry == {}
+    assert report.provider_outcomes.get("dispatched") == 1
 
 
 def test_exhausted_budget_still_reuses_committed_results(tmp_path):

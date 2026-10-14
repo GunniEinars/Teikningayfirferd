@@ -4,6 +4,34 @@ Factual version history. Historical benchmark outcomes and limitations are
 preserved as recorded; they are not rewritten. Where a phase produced a report,
 the report file is named.
 
+## Unreleased - V2 first live DeepSeek synthetic pilot: execution & report-path correction
+
+Runs the one authorized live DeepSeek synthetic pilot against the prepared
+synthetic collection and corrects a defect the live-only path exposed. Exactly one
+external `deepseek-flash` request was dispatched against the single necessary
+(scanned-sheet) region. It was durably recorded exactly once and validated as
+`unusable_response`: the model returned observation objects that carried neither
+`text_seen` nor `evidence_text`, so the schema admitted none. The run then crashed
+*building its report* because `bim_engine/v2_dev_runtime.py::_run_pass` assumed
+every provider exposes a `telemetry` property — only the instrumented mock does.
+
+- Fix `bim_engine/v2_dev_runtime.py`: `provider_telemetry` is now read defensively
+  (`getattr(provider, "telemetry", None) or {}`), so a live provider (whose real
+  usage lives in the durable dispatch outcomes/usage) can no longer crash report
+  construction after a paid external request. No gate, live-pilot authorization,
+  request ceiling, content binding or durable exactly-once semantics change; the
+  mock's telemetry is still surfaced unchanged.
+- Regression test
+  `tests/test_v2_live_pilot.py::test_live_provider_without_telemetry_still_builds_report`
+  (a declared-live provider with no `telemetry`), which fails against the pre-fix
+  code with the exact observed `AttributeError`. `tests/test_v2_live_pilot.py` now
+  24 tests.
+- Independent adversarial review (read-only, falsification mandate) confirmed the
+  defect, the fix and the regression, and found the `telemetry` access was the
+  only mock-only provider-attribute assumption on the live dispatch path.
+- Engine suite 1229 passed / 6 skipped.
+- Report: `V2_LIVE_PILOT_REPORT.md`. Baseline entering the phase: `b6e2859`.
+
 ## Unreleased - V2 first live DeepSeek synthetic pilot: preparation & authorization gate
 
 Prepares (but does **not** execute) the first model-assisted V2 engineering review
