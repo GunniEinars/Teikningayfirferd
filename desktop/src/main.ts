@@ -34,14 +34,15 @@ import { installDemoMode } from "./demo";
 import { mountVerkefni } from "./views/verkefni";
 import { mountNidurstodur } from "./views/nidurstodur";
 import { mountTeikningayfirferd } from "./views/teikningayfirferd";
+import { mountV2Dev } from "./views/v2dev";
 
-const NAV: { view: View; icon: string; labelKey: string }[] = [
+const BASE_NAV: { view: View; icon: string; labelKey: string }[] = [
   { view: "verkefni", icon: "projects", labelKey: "nav.projects" },
   { view: "nidurstodur", icon: "results", labelKey: "nav.results" },
   { view: "teikningayfirferd", icon: "review", labelKey: "nav.review" },
 ];
 
-function buildShell(): { sidebar: HTMLElement; topbar: HTMLElement; host: HTMLElement } {
+function buildShell(navItems: typeof BASE_NAV): { sidebar: HTMLElement; topbar: HTMLElement; host: HTMLElement } {
   const brand = h(
     "div",
     { class: "brand" },
@@ -57,7 +58,7 @@ function buildShell(): { sidebar: HTMLElement; topbar: HTMLElement; host: HTMLEl
   const nav = h("div", { class: "nav" });
   nav.appendChild(h("div", { class: "nav-label", text: t("nav.section.workspace") }));
   const navButtons = new Map<View, HTMLElement>();
-  for (const item of NAV) {
+  for (const item of navItems) {
     const btn = h(
       "button",
       { class: "nav-item", on: { click: () => setView(item.view) } },
@@ -145,19 +146,27 @@ function buildShell(): { sidebar: HTMLElement; topbar: HTMLElement; host: HTMLEl
   const vProjects = h("div");
   const vResults = h("div");
   const vReview = h("div");
-  host.append(vProjects, vResults, vReview);
+  const vV2Dev = h("div");
+  // Mount the DEV panel ONLY when the backend confirms the V2 development
+  // runtime is enabled (BIM_V2_DEV=1). Otherwise it is never mounted and stays
+  // hidden, so it can never appear in a normal or installed process.
+  const v2DevOn = navItems.some((item) => item.view === "v2dev");
+  if (!v2DevOn) vV2Dev.style.display = "none";
+  host.append(vProjects, vResults, vReview, vV2Dev);
   mountVerkefni(vProjects);
   mountNidurstodur(vResults);
   mountTeikningayfirferd(vReview);
+  if (v2DevOn) mountV2Dev(vV2Dev);
 
   const views: Record<View, HTMLElement> = {
     verkefni: vProjects,
     nidurstodur: vResults,
     teikningayfirferd: vReview,
+    v2dev: vV2Dev,
   };
 
   const applyRoute = () => {
-    for (const item of NAV) {
+    for (const item of navItems) {
       const active = state.view === item.view;
       navButtons.get(item.view)?.classList.toggle("active", active);
       const el = views[item.view];
@@ -168,7 +177,7 @@ function buildShell(): { sidebar: HTMLElement; topbar: HTMLElement; host: HTMLEl
       // root is fixed and scrolls internally, so this is a harmless no-op there.
       if (active && el.scrollTop !== 0) el.scrollTop = 0;
     }
-    const titleKey = NAV.find((n) => n.view === state.view)?.labelKey ?? "app.name";
+    const titleKey = navItems.find((n) => n.view === state.view)?.labelKey ?? "app.name";
     titleEl.textContent = t(titleKey);
     subtitleEl.textContent = t("app.tagline");
     if (state.view === "teikningayfirferd") subtitleEl.textContent = t("review.subtitle");
@@ -240,7 +249,17 @@ async function bootstrap(): Promise<void> {
 
   installDemoMode();
 
-  const { sidebar, topbar, host } = buildShell();
+  const navItems: typeof BASE_NAV = [...BASE_NAV];
+  if (inTauri()) {
+    try {
+      if (await api.v2DevAvailable()) {
+        navItems.push({ view: "v2dev", icon: "review", labelKey: "V2 DEV" });
+      }
+    } catch {
+      // A missing development tool must never break the normal shell.
+    }
+  }
+  const { sidebar, topbar, host } = buildShell(navItems);
   const main = h("div", { class: "main" }, topbar, host);
   const shell = h("div", { class: "app-shell" }, sidebar, main);
   const toastHost = h("div");

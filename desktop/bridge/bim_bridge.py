@@ -1588,6 +1588,156 @@ def cmd_visual_control(args: argparse.Namespace) -> int:
     )
 
 
+# ---------------------------------------------------------------------------
+# V2 development runtime (DEV-only; inert unless BIM_V2_DEV=1)
+#
+# These commands expose the integrated V2 analysis (Phase 7) through the same
+# bridge contract the Tauri shell already uses. They are deliberately:
+#   * gated — every command fails closed unless the process sets BIM_V2_DEV=1;
+#   * mock-only — they never build a live provider, so no content is transmitted
+#     and no cloud authorization is involved;
+#   * honest — they return the engine's own execution-vs-coverage report, never a
+#     fabricated "complete" verdict.
+# ---------------------------------------------------------------------------
+
+ENV_V2_DEV = "BIM_V2_DEV"
+
+
+def _v2_dev_enabled() -> bool:
+    return os.environ.get(ENV_V2_DEV, "").strip() == "1"
+
+
+def cmd_v2_dev_run(args: argparse.Namespace) -> int:
+    """Run the integrated V2 analysis for one already-ingested run (DEV only)."""
+    if not _v2_dev_enabled():
+        return _fail(
+            f"V2 development runtime is disabled (set {ENV_V2_DEV}=1)",
+            2, "v2_dev_disabled",
+        )
+    data_dir = _data_dir(args.data_dir)
+    cfg, db = _open(data_dir, create=False)
+    if db is None:
+        return _fail(f"gagnagrunnur fannst ekki: {data_dir}", 3)
+    try:
+        _ensure_engine_on_path()
+        from bim_engine.v2_dev_runtime import (
+            InstrumentedMockProvider,
+            run_v2_dev_analysis,
+            run_v2_dev_rounds,
+        )
+
+        responses: dict = {}
+        responses_raw = getattr(args, "responses", None)
+        if responses_raw:
+            path = Path(responses_raw).expanduser().resolve()
+            if not path.is_file():
+                return _fail(f"viðbragðsskrá fannst ekki: {path}", 2)
+            try:
+                responses = json.loads(path.read_text(encoding="utf-8"))
+            except Exception as exc:  # noqa: BLE001
+                return _fail(f"ógilt viðbragðsskjal: {exc}", 2)
+        provider = None
+        if not getattr(args, "no_provider", False):
+            provider = InstrumentedMockProvider(responses=responses)
+        max_workers = max(1, int(getattr(args, "max_workers", None) or 1))
+        rounds = int(getattr(args, "rounds", None) or 1)
+        if rounds > 1:
+            reports = run_v2_dev_rounds(
+                db, cfg, args.run_id, provider=provider, max_rounds=rounds,
+                max_workers=max_workers,
+            )
+            return _ok(
+                {
+                    "run_id": args.run_id,
+                    "rounds": [r.to_dict() for r in reports],
+                    "round_count": len(reports),
+                }
+            )
+        report = run_v2_dev_analysis(
+            db, cfg, args.run_id, provider=provider, max_workers=max_workers,
+            render=not getattr(args, "no_render", False),
+        )
+        return _ok(report.to_dict())
+    finally:
+        db.close()
+
+
+def cmd_v2_dev_status(args: argparse.Namespace) -> int:
+    """Durable DEV lifecycle status (no engine work, no provider call)."""
+    if not _v2_dev_enabled():
+        return _fail(
+            f"V2 development runtime is disabled (set {ENV_V2_DEV}=1)",
+            2, "v2_dev_disabled",
+        )
+    data_dir = _data_dir(args.data_dir)
+    cfg, db = _open(data_dir, create=False)
+    if db is None:
+        return _fail(f"gagnagrunnur fannst ekki: {data_dir}", 3)
+    try:
+        _ensure_engine_on_path()
+        from bim_engine.v2_dev_runtime import v2_dev_status
+
+        return _ok(v2_dev_status(db, args.run_id))
+    finally:
+        db.close()
+
+
+def cmd_v2_dev_recover(args: argparse.Namespace) -> int:
+    """Crash recovery: re-queue in-flight V2 work (never touch committed work)."""
+    if not _v2_dev_enabled():
+        return _fail(
+            f"V2 development runtime is disabled (set {ENV_V2_DEV}=1)",
+            2, "v2_dev_disabled",
+        )
+    data_dir = _data_dir(args.data_dir)
+    cfg, db = _open(data_dir, create=False)
+    if db is None:
+        return _fail(f"gagnagrunnur fannst ekki: {data_dir}", 3)
+    try:
+        _ensure_engine_on_path()
+        from bim_engine.v2_dev_runtime import v2_dev_recover
+
+        return _ok(v2_dev_recover(db, args.run_id))
+    finally:
+        db.close()
+
+
+def cmd_v2_dev_control(args: argparse.Namespace) -> int:
+    """Pause / stop / cancel / resume a DEV run through the durable lifecycle."""
+    if not _v2_dev_enabled():
+        return _fail(
+            f"V2 development runtime is disabled (set {ENV_V2_DEV}=1)",
+            2, "v2_dev_disabled",
+        )
+    data_dir = _data_dir(args.data_dir)
+    cfg, db = _open(data_dir, create=False)
+    if db is None:
+        return _fail(f"gagnagrunnur fannst ekki: {data_dir}", 3)
+    try:
+        _ensure_engine_on_path()
+        from bim_engine.v2_dev_runtime import (
+            V2DevError,
+            v2_dev_cancel,
+            v2_dev_pause,
+            v2_dev_resume,
+            v2_dev_stop,
+        )
+
+        action = args.action
+        handlers = {
+            "pause": v2_dev_pause,
+            "stop": v2_dev_stop,
+            "cancel": v2_dev_cancel,
+            "resume": v2_dev_resume,
+        }
+        try:
+            return _ok(handlers[action](db, args.run_id))
+        except V2DevError as exc:
+            return _fail(str(exc), 5, "v2_dev_refused")
+    finally:
+        db.close()
+
+
 def cmd_ai_connection_test(args: argparse.Namespace) -> int:
     """Bounded synthetic visual connection test for the configured provider.
 
@@ -1934,6 +2084,46 @@ def build_parser() -> argparse.ArgumentParser:
     p_vr.add_argument("--run-id", dest="run_id", required=True)
     p_vr.add_argument("--project-root", dest="project_root", required=True)
     p_vr.set_defaults(func=cmd_verify_root)
+
+    p_v2run = sub.add_parser(
+        "v2-dev-run",
+        help="DEV-only: run the integrated V2 analysis (mock provider; requires BIM_V2_DEV=1).",
+    )
+    p_v2run.add_argument("--data-dir", dest="data_dir", required=True)
+    p_v2run.add_argument("--run-id", dest="run_id", required=True)
+    p_v2run.add_argument("--responses", default=None)
+    p_v2run.add_argument("--rounds", type=int, default=1)
+    p_v2run.add_argument("--max-workers", dest="max_workers", type=int, default=1)
+    p_v2run.add_argument("--no-provider", dest="no_provider", action="store_true")
+    p_v2run.add_argument("--no-render", dest="no_render", action="store_true")
+    p_v2run.set_defaults(func=cmd_v2_dev_run)
+
+    p_v2st = sub.add_parser(
+        "v2-dev-status",
+        help="DEV-only: durable V2 lifecycle status (requires BIM_V2_DEV=1).",
+    )
+    p_v2st.add_argument("--data-dir", dest="data_dir", required=True)
+    p_v2st.add_argument("--run-id", dest="run_id", required=True)
+    p_v2st.set_defaults(func=cmd_v2_dev_status)
+
+    p_v2rec = sub.add_parser(
+        "v2-dev-recover",
+        help="DEV-only: recover in-flight V2 work after a crash (requires BIM_V2_DEV=1).",
+    )
+    p_v2rec.add_argument("--data-dir", dest="data_dir", required=True)
+    p_v2rec.add_argument("--run-id", dest="run_id", required=True)
+    p_v2rec.set_defaults(func=cmd_v2_dev_recover)
+
+    p_v2ctl = sub.add_parser(
+        "v2-dev-control",
+        help="DEV-only: pause/stop/cancel/resume a V2 run (requires BIM_V2_DEV=1).",
+    )
+    p_v2ctl.add_argument("--data-dir", dest="data_dir", required=True)
+    p_v2ctl.add_argument("--run-id", dest="run_id", required=True)
+    p_v2ctl.add_argument(
+        "--action", required=True, choices=["pause", "stop", "cancel", "resume"]
+    )
+    p_v2ctl.set_defaults(func=cmd_v2_dev_control)
 
     return parser
 

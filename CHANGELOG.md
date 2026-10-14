@@ -4,6 +4,31 @@ Factual version history. Historical benchmark outcomes and limitations are
 preserved as recorded; they are not rewritten. Where a phase produced a report,
 the report file is named.
 
+## Unreleased - V2 Phase 7: controlled runtime integration & synthetic end-to-end qualification
+
+Adds an explicitly DEV-only path that runs a complete V2 analysis end-to-end
+through the existing application infrastructure, and qualifies it with synthetic
+drawings and a deterministic mock provider. V2 remains off by default, is inert
+unless the process sets `BIM_V2_DEV=1`, makes no live provider call, touches no
+installed data, and is never exposed as an ordinary production option.
+
+- New engine module `bim_engine/v2_dev_runtime.py` (off by default) that reuses
+  canonical evidence, the durable `V2DurableRun` lifecycle, the deterministic
+  orchestrator, the Phase 6 provider boundary and the shipped renderer. It
+  reports `execution_status` and coverage-derived `engineering_complete`
+  separately, so a completed execution is never presented as a completed
+  engineering review while a mandatory question is open.
+- New bridge commands `v2-dev-run`, `v2-dev-status`, `v2-dev-recover`,
+  `v2-dev-control` and Rust commands `v2_dev_available`, `v2_dev_run`,
+  `v2_dev_status` (all env-gated), plus a minimal DEV-only UI panel shown only
+  when `v2_dev_available` is true.
+- New tests: integrated synthetic end-to-end qualification, real subprocess
+  crash/restart lifecycle, and the SLN21-style follow-up-amplification
+  regression. Two isolation-allowlist guards were extended to permit the new
+  off-by-default module (the guard intent is unchanged).
+- New tool `tools/benchmark_v2_phase7.py` -> `snapshots/phase7/v2-performance.json`
+  (synthetic; deterministic; no network).
+- Report: `PHASE7_V2_REPORT.md`.
 ## Unreleased - Repository sanitization for authorized personal-GitHub hosting (published-history rewrite; no application change)
 
 Prepares the project's own source for hosting in the owner's private personal

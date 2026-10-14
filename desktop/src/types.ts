@@ -584,3 +584,50 @@ export interface ReportResult {
   report_type?: string;
   report_version?: string;
 }
+
+// --- V2 development runtime (Phase 7, DEV-only) ---
+export interface V2DevOpenQuestion {
+  question_id: string;
+  origin: string;
+  status: string;
+  page_uid?: string | null;
+  statement?: string;
+}
+
+export interface V2DevCoverageScope {
+  scope_key?: string;
+  completeness?: string;
+  [key: string]: unknown;
+}
+
+export interface V2DevRoundReport {
+  run_id: string;
+  execution_status: string;
+  engineering_complete: boolean;
+  partial_coverage: boolean;
+  necessary_follow_ups: number;
+  unnecessary_follow_ups: number;
+  provider_requests: number;
+  provider_outcomes: Record<string, number>;
+  open_questions: V2DevOpenQuestion[];
+  coverage: V2DevCoverageScope[];
+  findings: unknown[];
+  content_fingerprint: string;
+  durable_counts?: Record<string, number>;
+  suspended?: boolean;
+  [key: string]: unknown;
+}
+
+export interface V2DevRunResult extends V2DevRoundReport {
+  rounds?: V2DevRoundReport[];
+  round_count?: number;
+}
+
+export interface V2DevStatus {
+  available: boolean;
+  run_id?: string;
+  status?: string;
+  counts?: Record<string, number>;
+  content_fingerprint?: string;
+  [key: string]: unknown;
+}

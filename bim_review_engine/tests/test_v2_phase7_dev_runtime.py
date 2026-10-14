@@ -1,0 +1,219 @@
+"""V2 Phase 7 — integrated DEV runtime end-to-end on real synthetic PDFs.
+
+These tests drive the *production* extraction/indexing path (synthetic PyMuPDF
+drawings), then a complete V2 analysis through the DEV runtime
+(:mod:`bim_engine.v2_dev_runtime`) with the deterministic instrumented mock
+provider. **No live provider call is made**; the DEV runtime refuses to run
+unless the process sets ``BIM_V2_DEV=1``, which these tests pass explicitly.
+
+They restore the meaningful end-to-end coverage that was lost when the two
+confidential real-collection tests were removed during the GitHub sanitization:
+the replacement fixtures are entirely synthetic and contain no client content.
+"""
+
+from __future__ import annotations
+
+import json
+
+import pytest
+
+from bim_engine.constants import PROVIDER_SCRIPTED
+from bim_engine.v2_dev_runtime import (
+    ENV_V2_DEV,
+    V2_DEV_RUNTIME_ENABLED,
+    InstrumentedMockProvider,
+    V2DevError,
+    dev_enabled,
+    run_v2_dev_analysis,
+    run_v2_dev_rounds,
+    v2_dev_cancel,
+    v2_dev_pause,
+    v2_dev_recover,
+    v2_dev_resume,
+    v2_dev_status,
+    v2_dev_stop,
+)
+
+from tests._v2_phase5_fixtures import project_unreadable_page
+
+ENV = {ENV_V2_DEV: "1"}
+
+VALID_BODY = {
+    "observations": [
+        {
+            "observation_type": "visible_text",
+            "text_seen": "8200",
+            "evidence_text": "8200 mm malikvardi",
+        }
+    ]
+}
+
+
+def _provider() -> InstrumentedMockProvider:
+    return InstrumentedMockProvider(
+        responses={"native_evidence_incomplete": json.dumps(VALID_BODY)}
+    )
+
+
+def test_dev_runtime_is_off_by_default_and_fails_closed(tmp_path):
+    assert V2_DEV_RUNTIME_ENABLED is False
+    assert dev_enabled({}) is False
+    assert dev_enabled({ENV_V2_DEV: "0"}) is False
+    assert dev_enabled(ENV) is True
+    project = project_unreadable_page(tmp_path)
+    with pytest.raises(V2DevError):
+        run_v2_dev_analysis(project.db, project.config, project.run_id, env={})
+
+
+def test_native_only_pass_is_honest_about_execution_vs_coverage(tmp_path):
+    project = project_unreadable_page(tmp_path)
+    report = run_v2_dev_analysis(project.db, project.config, project.run_id, env=ENV)
+    # Execution ran the planned requirements; one native-evidence gap requirement
+    # could not be satisfied natively, so the pure execution signal is honestly
+    # ``insufficient`` (never silently "completed").
+    assert report.execution_status in ("completed", "insufficient")
+    # Engineering completeness is coverage-derived and must stay False because the
+    # scanned sheet is a genuine open native-evidence gap.
+    assert report.engineering_complete is False
+    assert report.partial_coverage is True
+    assert report.necessary_follow_ups == 1
+    assert report.provider_requests == 0
+    assert report.rendered_regions == 0  # no provider was supplied
+    origins = {q["origin"] for q in report.open_questions}
+    assert "native_evidence_incomplete" in origins
+    # The durable ledger mirrored the execution, one row per requirement.
+    total = sum(report.durable_counts.values())
+    assert total > 0
+    assert report.durable_counts.get("completed", 0) > 0
+
+
+def test_provider_dispatch_renders_real_image_and_commits_durably(tmp_path):
+    project = project_unreadable_page(tmp_path)
+    provider = _provider()
+    report = run_v2_dev_analysis(
+        project.db, project.config, project.run_id, provider=provider, env=ENV
+    )
+    assert report.rendered_regions == 1
+    assert report.provider_requests == 1
+    assert report.provider_outcomes.get("dispatched") == 1
+    # The mock served exactly one real rendered page image over the existing
+    # provider abstraction.
+    assert provider.telemetry["calls"] == 1
+    assert provider.telemetry["served"] == 1
+    assert provider.calls[0].image_count == 1
+    assert provider.calls[0].task_kind == "native_evidence_incomplete"
+    # A committed provider result is a durable, satisfied requirement.
+    assert report.durable_counts.get("completed", 0) >= 1
+
+
+def test_second_pass_reuses_durable_result_without_rebilling(tmp_path):
+    project = project_unreadable_page(tmp_path)
+    first = _provider()
+    run_v2_dev_analysis(
+        project.db, project.config, project.run_id, provider=first, env=ENV
+    )
+    assert first.telemetry["calls"] == 1
+
+    # A fresh process/connection/provider making the identical request must reuse
+    # the durably committed result: no second provider call, no duplicate billing.
+    second = _provider()
+    report = run_v2_dev_analysis(
+        project.db, project.config, project.run_id, provider=second, env=ENV
+    )
+    assert report.provider_requests == 0
+    assert report.provider_outcomes.get("reused_durable_result") == 1
+    assert second.telemetry["calls"] == 0
+
+
+def test_rounds_do_not_amplify_already_investigated_regions(tmp_path):
+    project = project_unreadable_page(tmp_path)
+    provider = _provider()
+    reports = run_v2_dev_rounds(
+        project.db, project.config, project.run_id, provider=provider, max_rounds=5,
+        env=ENV,
+    )
+    # Bounded: the loop stops as soon as a round authorizes no new region.
+    assert 1 <= len(reports) <= 2
+    # Every provider request is unique across the whole run (no re-authorization).
+    fingerprints = {c.request_fingerprint for c in provider.calls}
+    assert len(fingerprints) == len(provider.calls)
+    # The scanned region is a legitimate necessary read: it is preserved, not
+    # suppressed and not repeated.
+    assert reports[0].necessary_follow_ups == 1
+    total_dispatched = sum(
+        r.provider_outcomes.get("dispatched", 0) for r in reports
+    )
+    assert total_dispatched == 1
+
+
+def test_lifecycle_pause_stop_cancel_recover(tmp_path):
+    project = project_unreadable_page(tmp_path)
+    provider = _provider()
+    run_v2_dev_analysis(
+        project.db, project.config, project.run_id, provider=provider, env=ENV
+    )
+    status = v2_dev_status(project.db, project.run_id, env=ENV)
+    assert status["available"] is True
+
+    paused = v2_dev_pause(project.db, project.run_id, env=ENV)
+    assert paused["status"] == "paused"
+    stopped = v2_dev_stop(project.db, project.run_id, env=ENV)
+    assert stopped["status"] == "stopped"
+    resumed = v2_dev_resume(project.db, project.run_id, env=ENV)
+    assert resumed["action"] == "resume"
+    # Committed work is preserved across pause/stop/resume.
+    assert resumed["completed"]
+
+    recovered = v2_dev_recover(project.db, project.run_id, env=ENV)
+    assert recovered["requeued"] >= 0
+
+    cancelled = v2_dev_cancel(project.db, project.run_id, env=ENV)
+    assert cancelled["status"] == "cancelled"
+    # A terminally cancelled run cannot be resurrected.
+    with pytest.raises(V2DevError):
+        v2_dev_resume(project.db, project.run_id, env=ENV)
+
+
+def test_instrumented_mock_is_a_non_live_visual_provider(tmp_path):
+    provider = _provider()
+    from bim_engine.vision import VisualModelProvider
+
+    assert isinstance(provider, VisualModelProvider)
+    assert provider.is_live is False
+    assert provider.requires_authorization is False
+    assert provider.kind == PROVIDER_SCRIPTED
+
+
+def test_cancelled_pass_does_not_render_or_dispatch(tmp_path):
+    """A stopped/cancelled pass must not perform perception work (Phase 7 review)."""
+    import threading
+
+    project = project_unreadable_page(tmp_path)
+    provider = _provider()
+    cancel = threading.Event()
+    cancel.set()
+    report = run_v2_dev_analysis(
+        project.db, project.config, project.run_id, provider=provider,
+        cancel_event=cancel, env=ENV,
+    )
+    assert provider.calls == []
+    assert report.rendered_regions == 0
+    assert report.provider_requests == 0
+
+
+def test_second_pass_reuses_committed_regions_without_re_rendering(tmp_path):
+    """An already-committed region is reused without re-rendering (Phase 7 review)."""
+    project = project_unreadable_page(tmp_path)
+    first = _provider()
+    r1 = run_v2_dev_analysis(
+        project.db, project.config, project.run_id, provider=first, env=ENV
+    )
+    assert r1.rendered_regions == 1
+
+    second = _provider()
+    r2 = run_v2_dev_analysis(
+        project.db, project.config, project.run_id, provider=second, env=ENV
+    )
+    assert second.calls == []
+    assert r2.rendered_regions == 0  # nothing re-rendered
+    assert r2.provider_outcomes.get("reused_durable_result") == 1

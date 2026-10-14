@@ -557,6 +557,9 @@ def test_phase3_module_is_read_only_offline_and_off_by_default(tmp_path):
             importers.append(path.name)
     assert set(importers) <= {
         "orchestrator.py", "v2_qualification.py", "v2_lifecycle.py",
+        # Phase 7: the DEV-only integrated runtime (off by default, inert unless
+        # BIM_V2_DEV=1) consumes the planner through the real engine.
+        "v2_dev_runtime.py",
     }
 
     db, _cfg, run_id, _mapping = _two_sheets(tmp_path)

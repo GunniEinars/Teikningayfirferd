@@ -14,7 +14,7 @@ import type {
   VisualStatus,
 } from "./types";
 
-export type View = "verkefni" | "nidurstodur" | "teikningayfirferd";
+export type View = "verkefni" | "nidurstodur" | "teikningayfirferd" | "v2dev";
 
 export interface ResultFilters {
   q: string;

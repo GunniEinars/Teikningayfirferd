@@ -2158,6 +2158,90 @@ pub fn open_last_report(state: State<'_, AppState>) -> AppResult<bool> {
     Ok(true)
 }
 
+// ---------------------------------------------------------------------------
+// V2 development runtime (Phase 7)
+//
+// One explicitly DEV-only entry point that runs the integrated V2 analysis
+// through the real bridge. It is inert unless the process sets BIM_V2_DEV=1,
+// uses only the offline mock provider, and returns the engine's honest
+// execution-vs-coverage report. It never transmits content and is never a
+// production option.
+// ---------------------------------------------------------------------------
+
+/// Pure gate: only the exact value `1` enables the DEV path (fails closed).
+fn v2_dev_flag(value: Option<&str>) -> bool {
+    value == Some("1")
+}
+
+/// Whether this process has explicitly opted into the V2 development runtime.
+fn v2_dev_enabled() -> bool {
+    v2_dev_flag(std::env::var("BIM_V2_DEV").ok().as_deref())
+}
+
+fn require_v2_dev() -> AppResult<()> {
+    if v2_dev_enabled() {
+        Ok(())
+    } else {
+        Err(AppError::Message(
+            "V2 development runtime is disabled (set BIM_V2_DEV=1).".into(),
+        ))
+    }
+}
+
+/// DEV-only: whether the V2 development runtime is explicitly enabled.
+#[tauri::command]
+pub fn v2_dev_available() -> bool {
+    v2_dev_enabled()
+}
+
+/// DEV-only: run one integrated V2 analysis pass for a registered project.
+#[tauri::command]
+pub fn v2_dev_run(
+    state: State<'_, AppState>,
+    project_id: String,
+    rounds: Option<u32>,
+    mock: Option<bool>,
+    responses: Option<String>,
+) -> AppResult<Value> {
+    require_v2_dev()?;
+    let project = state.project(&project_id)?;
+    let bridge = state.bridge()?;
+    let mut args: Vec<String> = vec![
+        "v2-dev-run".into(),
+        "--data-dir".into(),
+        project.engine_data_dir.clone(),
+        "--run-id".into(),
+        project.run_id.clone(),
+    ];
+    if let Some(r) = rounds.filter(|r| *r > 1) {
+        args.push("--rounds".into());
+        args.push(r.to_string());
+    }
+    if mock == Some(false) {
+        args.push("--no-provider".into());
+    }
+    if let Some(path) = responses.filter(|p| !p.trim().is_empty()) {
+        args.push("--responses".into());
+        args.push(path);
+    }
+    let refs: Vec<&str> = args.iter().map(|s| s.as_str()).collect();
+    bridge.call(&refs)
+}
+
+/// DEV-only: durable V2 lifecycle status for a registered project.
+#[tauri::command]
+pub fn v2_dev_status(state: State<'_, AppState>, project_id: String) -> AppResult<Value> {
+    require_v2_dev()?;
+    let project = state.project(&project_id)?;
+    state.bridge()?.call(&[
+        "v2-dev-status",
+        "--data-dir",
+        &project.engine_data_dir,
+        "--run-id",
+        &project.run_id,
+    ])
+}
+
 #[cfg(test)]
 mod cloud_authorization_tests {
     use super::{
@@ -2455,5 +2539,19 @@ mod migration_tests {
         fs::write(dir.join("bim_review.sqlite3"), b"x").unwrap();
         assert!(looks_like_engine_project(&dir));
         let _ = fs::remove_dir_all(&dir);
+    }
+}
+
+#[cfg(test)]
+mod v2_dev_tests {
+    use super::v2_dev_flag;
+
+    #[test]
+    fn v2_dev_flag_fails_closed() {
+        assert!(v2_dev_flag(Some("1")));
+        assert!(!v2_dev_flag(None));
+        assert!(!v2_dev_flag(Some("0")));
+        assert!(!v2_dev_flag(Some("true")));
+        assert!(!v2_dev_flag(Some("")));
     }
 }

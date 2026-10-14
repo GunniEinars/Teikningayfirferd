@@ -23,6 +23,8 @@ import type {
   RunStatus,
   Settings,
   VisualStatus,
+  V2DevRunResult,
+  V2DevStatus,
 } from "./types";
 
 export function inTauri(): boolean {
@@ -150,6 +152,22 @@ export const api = {
   analysisJob: (projectId: string) => call<JobState | null>("analysis_job", { projectId }),
   stopAnalysis: (projectId: string) => call<boolean>("stop_analysis", { projectId }),
   pauseAnalysis: (projectId: string) => call<boolean>("pause_analysis", { projectId }),
+
+  // Phase 7 - DEV-only V2 runtime. These commands are inert unless the
+  // application process explicitly sets BIM_V2_DEV=1; they never transmit
+  // content and are never exposed as an ordinary production option.
+  v2DevAvailable: () => call<boolean>("v2_dev_available"),
+  v2DevRun: (
+    projectId: string,
+    options?: { rounds?: number; mock?: boolean; responses?: string },
+  ) =>
+    call<V2DevRunResult>("v2_dev_run", {
+      projectId,
+      rounds: options?.rounds ?? null,
+      mock: options?.mock ?? null,
+      responses: options?.responses ?? null,
+    }),
+  v2DevStatus: (projectId: string) => call<V2DevStatus>("v2_dev_status", { projectId }),
 
   // Phase 5D — professional PDF review report. The report is generated entirely
   // locally by the engine; the save location comes from the native save dialog.

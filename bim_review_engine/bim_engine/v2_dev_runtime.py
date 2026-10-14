@@ -1,0 +1,869 @@
+"""V2 Phase 7 — controlled development-runtime integration (DEV-only, off by default).
+
+This is the **smallest correct path** that lets a complete V2 analysis run
+end-to-end through the *existing* application infrastructure — the same
+:class:`~bim_engine.storage.Database`, the same extraction/indexing pipeline, the
+same durable lifecycle and the same provider abstraction — without creating a
+second scheduler, a second task database, a second provider stack or a second
+application.
+
+What it deliberately reuses (adds nothing parallel):
+
+* **Project / document ingestion** — it consumes the canonical evidence the
+  shipped ``ProcessingController`` / ``IndexingController`` already produced for a
+  run; it never extracts or indexes anything itself.
+* **Task identity and persistence** — every requirement and every committed
+  provider result goes through :class:`~bim_engine.v2_durable.V2DurableRun`
+  (the additive ``v2_*`` tables, created only on an explicit opt-in), scoped by
+  ``(run_id, requirement_id, plan_digest)``.
+* **Concurrency** — it hands the bounded worker count to the established
+  orchestrator, which runs dependency waves through its own bounded pool.
+* **Pause / Stop / Resume** — cooperative cancellation (``cancel_event``) plus the
+  durable ``pause``/``stop``/``cancel``/``resume``/``recover`` lifecycle.
+* **Evidence provenance** — the plan digest, evidence snapshot id and provider
+  request fingerprints are pinned and persisted.
+
+Honest boundary (stated, not hidden):
+
+* **DEV-only and opt-in.** :data:`V2_DEV_RUNTIME_ENABLED` is ``False`` and every
+  entry point fails closed unless the process explicitly sets ``BIM_V2_DEV=1``.
+  No production module imports this module.
+* **Mock provider only.** Provider dispatch goes through the Phase 6 boundary,
+  which refuses a *declared* live provider. The mock here is a deterministic
+  scripted provider; **no network call is made** and no client content exists in
+  the fixtures.
+* **Reassessment without re-synthesis.** The provider pass records which
+  questions its returns resolved and which regions were already investigated, so a
+  subsequent round does not re-authorize equivalent work (no amplification). It
+  does **not** re-run deterministic synthesis with model-produced observations as
+  first-class evidence; that remains a documented Phase 6 boundary
+  (``v2_provider_integration`` returns observations *for routing*, and routing
+  model evidence into synthesis is out of this phase's scope).
+* **Exactly-once commitment, not provider-side exactly-once.** A crash during an
+  in-flight external request may make *provider-side* exactly-once execution
+  impossible without provider-supported idempotency. What is guaranteed here is
+  exactly-once **durable result commitment** (a committed result is never
+  re-executed) plus durable reuse of a committed result.
+"""
+
+from __future__ import annotations
+
+import os
+import threading
+import time
+from dataclasses import dataclass
+from typing import Any, Mapping, Sequence
+
+from .cross_drawing import build_cross_drawing_graph
+from .drawing_model import build_collection_model
+from .orchestrator import (
+    ORCHESTRATOR_VERSION,
+    build_evidence_snapshot,
+    dependency_waves,
+    run_from_plan,
+)
+from .specialist_planning import (
+    STATUS_BLOCKED,
+    STATUS_CANCELLED,
+    STATUS_COMPLETED,
+    STATUS_ERROR,
+    STATUS_INSUFFICIENT,
+    STATUS_SKIPPED,
+    plan_specialist_work,
+)
+from .storage import Database
+from .v2_durable import (
+    RUN_CANCELLED,
+    STATE_PENDING,
+    V2DurableError,
+    V2DurableRun,
+)
+from .v2_provider_boundary import plan_provider_dispatch
+from .v2_provider_integration import (
+    ProviderIntegrationReport,
+    dispatch_provider_requests,
+)
+from .vision import (
+    PROVIDER_SCRIPTED,
+    ImageInput,
+    ScriptedVisionProvider,
+    VisionConfig,
+)
+from .visual_schema import ValidationContext
+
+V2_DEV_RUNTIME_VERSION = "1.0.0"
+#: The DEV runtime activates only when a caller opts in explicitly *and* the
+#: process sets the environment flag. It is never a production path.
+V2_DEV_RUNTIME_ENABLED = False
+#: The environment flag a development/testing process must set to enable this path.
+ENV_V2_DEV = "BIM_V2_DEV"
+
+_RENDER_KIND = "page_overview"
+
+
+class V2DevError(RuntimeError):
+    """Raised when the DEV runtime is disabled or cannot run safely."""
+
+
+def dev_enabled(env: Mapping[str, str] | None = None) -> bool:
+    """Whether this process has explicitly opted into the DEV runtime.
+
+    Fails closed: only the literal string ``"1"`` enables it. This keeps the path
+    inert in a normal (installed) process even if the module is accidentally
+    imported.
+    """
+    source = os.environ if env is None else env
+    return str(source.get(ENV_V2_DEV, "")).strip() == "1"
+
+
+def require_dev(env: Mapping[str, str] | None = None) -> None:
+    if not dev_enabled(env):
+        raise V2DevError(
+            "the V2 development runtime is disabled; set "
+            f"{ENV_V2_DEV}=1 in a development/test process only"
+        )
+
+
+# ---------------------------------------------------------------------------
+# Instrumented deterministic mock provider
+# ---------------------------------------------------------------------------
+
+
+@dataclass(frozen=True)
+class ProviderCall:
+    """One recorded (mock) provider call, for honest telemetry."""
+
+    request_fingerprint: str
+    task_kind: str
+    page_uids: tuple[str, ...]
+    image_count: int
+    responded: bool
+
+
+class InstrumentedMockProvider(ScriptedVisionProvider):
+    """A deterministic scripted provider that records every request it served.
+
+    It is a :class:`~bim_engine.vision.VisualModelProvider` subclass with
+    ``is_live = False`` and ``requires_authorization = False``, so it satisfies
+    the Phase 6 boundary's "a declared live provider is refused" guard. It never
+    touches the network. The recorded calls make duplicate/repeat provider work
+    observable without trusting a counter the dispatcher reports.
+    """
+
+    kind = PROVIDER_SCRIPTED
+    name = "v2_instrumented_mock"
+    is_live = False
+    requires_authorization = False
+
+    def __init__(
+        self,
+        responses: dict | None = None,
+        *,
+        model: str = "v2-dev-mock-v1",
+        responder=None,
+        authorized: bool = True,
+    ):
+        super().__init__(
+            responses or {}, model=model, responder=responder, authorized=authorized
+        )
+        self._lock = threading.Lock()
+        self.calls: list[ProviderCall] = []
+        self.served = 0
+        self.missing = 0
+
+    def analyze(self, request):
+        response = super().analyze(request)
+        with self._lock:
+            self.calls.append(
+                ProviderCall(
+                    request_fingerprint=str(
+                        getattr(request, "request_fingerprint", "") or ""
+                    ),
+                    task_kind=str(getattr(request, "task_kind", "") or ""),
+                    page_uids=tuple(
+                        str(getattr(i, "page_uid", "") or "")
+                        for i in getattr(request, "images", ()) or ()
+                    ),
+                    image_count=len(getattr(request, "images", ()) or ()),
+                    responded=bool(getattr(response, "ok", False)),
+                )
+            )
+            if getattr(response, "ok", False):
+                self.served += 1
+            else:
+                self.missing += 1
+        return response
+
+    @property
+    def telemetry(self) -> dict[str, Any]:
+        with self._lock:
+            calls = list(self.calls)
+            served, missing = self.served, self.missing
+        return {
+            "calls": len(calls),
+            "served": served,
+            "missing": missing,
+            "distinct_fingerprints": len({c.request_fingerprint for c in calls}),
+            "by_task_kind": _counts(c.task_kind for c in calls),
+        }
+
+
+def _counts(values) -> dict[str, int]:
+    out: dict[str, int] = {}
+    for v in values:
+        out[str(v)] = out.get(str(v), 0) + 1
+    return dict(sorted(out.items()))
+
+
+def _finding_to_dict(finding: Any) -> dict[str, Any]:
+    if hasattr(finding, "to_dict"):
+        return dict(finding.to_dict())
+    return dict(finding)
+
+
+def _findings_from_execution(execution: Any) -> tuple[Any, ...]:
+    """Normalise the execution's candidates into human-reviewable findings.
+
+    Uses the same production-defined projection the qualification harness uses
+    (``v2_qualification.finding_from_comparison``), so an integrated DEV pass and
+    the A/B harness report the same findings for the same evidence.
+    """
+    from .v2_qualification import finding_from_comparison
+
+    findings: list[Any] = []
+    for candidate in execution.synthesis.candidates:
+        comparison = (candidate.payload or {}).get("comparison") or {}
+        if not comparison:
+            continue
+        findings.append(
+            finding_from_comparison(
+                comparison,
+                severity=candidate.severity,
+                evidence_class=candidate.evidence_class,
+                skill_ids=candidate.supporting_skill_ids,
+            )
+        )
+    return tuple(findings)
+
+
+# ---------------------------------------------------------------------------
+# Report
+# ---------------------------------------------------------------------------
+
+
+@dataclass(frozen=True)
+class V2DevReport:
+    """The honest, execution-vs-coverage report of one DEV runtime pass."""
+
+    run_id: str
+    dev_version: str
+    lifecycle_version: str
+    snapshot_id: str
+    plan_digest: str
+    #: Pure execution signal (``completed``/``insufficient``/``error``/``cancelled``).
+    execution_status: str
+    #: Coverage-derived engineering completeness (never from ``execution_status``).
+    engineering_complete: bool
+    suspended: bool
+    coverage: tuple[Mapping[str, Any], ...]
+    open_questions: tuple[Mapping[str, Any], ...]
+    necessary_follow_ups: int
+    unnecessary_follow_ups: int
+    required_regions: int
+    rendered_regions: int
+    unrenderable_regions: tuple[str, ...]
+    provider_requests: int
+    provider_outcomes: Mapping[str, int]
+    provider_telemetry: Mapping[str, Any]
+    durable_counts: Mapping[str, int]
+    content_fingerprint: str
+    timings_ms: Mapping[str, float]
+    candidates: int
+    contradictions: int
+    #: Human-reviewable findings (advisory), normalised across engines so the
+    #: integrated DEV path can be measured against planted ground truth.
+    findings: tuple[Any, ...] = ()
+
+    @property
+    def partial_coverage(self) -> bool:
+        """True when any coverage scope is not complete (work left unresolved)."""
+        return any(
+            str(c.get("completeness")) not in ("complete",) for c in self.coverage
+        )
+
+    def to_dict(self) -> dict[str, Any]:
+        """A JSON-serialisable view for the bridge/UI.
+
+        ``execution_status`` and ``engineering_complete`` are deliberately both
+        present and distinct: a technically completed execution must never be
+        presented as a completed engineering review while a mandatory question is
+        open.
+        """
+        return {
+            "run_id": self.run_id,
+            "dev_version": self.dev_version,
+            "lifecycle_version": self.lifecycle_version,
+            "snapshot_id": self.snapshot_id,
+            "plan_digest": self.plan_digest,
+            "execution_status": self.execution_status,
+            "engineering_complete": self.engineering_complete,
+            "partial_coverage": self.partial_coverage,
+            "suspended": self.suspended,
+            "coverage": [dict(c) for c in self.coverage],
+            "open_questions": [dict(q) for q in self.open_questions],
+            "necessary_follow_ups": self.necessary_follow_ups,
+            "unnecessary_follow_ups": self.unnecessary_follow_ups,
+            "required_regions": self.required_regions,
+            "rendered_regions": self.rendered_regions,
+            "unrenderable_regions": list(self.unrenderable_regions),
+            "provider_requests": self.provider_requests,
+            "provider_outcomes": dict(self.provider_outcomes),
+            "provider_telemetry": dict(self.provider_telemetry),
+            "durable_counts": dict(self.durable_counts),
+            "content_fingerprint": self.content_fingerprint,
+            "timings_ms": dict(self.timings_ms),
+            "candidates": self.candidates,
+            "contradictions": self.contradictions,
+            "findings": [_finding_to_dict(f) for f in self.findings],
+        }
+
+
+# ---------------------------------------------------------------------------
+# Durable requirement adapter
+# ---------------------------------------------------------------------------
+
+
+@dataclass(frozen=True)
+class _DurableRequirement:
+    """A requirement identity for the durable ledger.
+
+    The durable key is the planner's ``dedupe_key`` (the identity the execution
+    actually merges work under), so two requirements that share a
+    ``requirement_id`` but differ in skill/scope can never collide in the ledger
+    and silently drop work.
+    """
+
+    requirement_id: str
+    skill_id: str | None
+    skill_version: str | None
+
+
+def _dedupe_key(req: Any) -> str:
+    return req.dedupe_key() if hasattr(req, "dedupe_key") else str(req.requirement_id)
+
+
+def _plan_durable(durable: V2DurableRun, plan: Any, snapshot_id: str) -> int:
+    waves = dependency_waves(plan.requirements, plan.dependencies)
+    by_key = {_dedupe_key(r): r for r in plan.requirements}
+    entries: list[tuple[int, _DurableRequirement]] = []
+    for wave in waves:
+        for key in wave.requirement_keys:
+            req = by_key[key]
+            entries.append(
+                (
+                    int(wave.index),
+                    _DurableRequirement(
+                        requirement_id=_dedupe_key(req),
+                        skill_id=req.skill_id,
+                        skill_version=req.skill_version,
+                    ),
+                )
+            )
+    return durable.plan(
+        plan_digest=plan.fingerprint(),
+        snapshot_id=snapshot_id,
+        orchestrator_version=ORCHESTRATOR_VERSION,
+        requirements=entries,
+    )
+
+
+def _mirror_results(
+    durable: V2DurableRun, plan: Any, execution: Any
+) -> dict[str, int]:
+    """Persist every requirement's result in the durable ledger (idempotent).
+
+    The orchestrator returns results in sorted ``dedupe_key`` order (a documented
+    aggregation guarantee); this maps each back onto the durable task identity.
+    Commit is exactly-once: re-running a pass over an unchanged execution commits
+    nothing new and returns the same fingerprints. A result that did not
+    *complete* is recorded as unfinished (failed/blocked/deferred), never as a
+    completed result, so coverage cannot claim work that did not run.
+    """
+    keys = sorted(_dedupe_key(r) for r in plan.requirements)
+    if len(set(keys)) != len(keys):
+        raise V2DevError(
+            "duplicate requirement dedupe keys in the plan; refusing to mirror"
+        )
+    results = list(execution.results)
+    if len(keys) != len(results):
+        raise V2DevError(
+            "orchestrator result count does not match the plan requirement count "
+            f"({len(results)} != {len(keys)}); refusing to mirror"
+        )
+    committed = 0
+    for key, result in zip(keys, results):
+        claim = durable.claim(key)
+        if claim is None:
+            continue  # already completed / terminal: idempotent no-op
+        status = str(getattr(result, "status", ""))
+        error = str(getattr(result, "error", "") or "")
+        if status == STATUS_COMPLETED or (status == STATUS_SKIPPED and not result.skill_id):
+            durable.commit(
+                key,
+                {
+                    "requirement_key": key,
+                    "status": status,
+                    "skill_id": str(getattr(result, "skill_id", "") or ""),
+                    "skill_version": str(getattr(result, "skill_version", "") or ""),
+                    "evidence_refs": list(getattr(result, "evidence_refs", ()) or ()),
+                    "candidate_count": len(getattr(result, "candidates", ()) or ()),
+                },
+            )
+            committed += 1
+        elif status == STATUS_ERROR:
+            durable.mark_failed(key, error or "analysis failed")
+        elif status == STATUS_BLOCKED:
+            durable.mark_blocked(key, error or "blocked by a dependency")
+        elif status == STATUS_CANCELLED:
+            # Cooperative cancellation is not a failure: leave the task
+            # re-queueable so a Stop/Resume can continue it (never commit it).
+            durable._set_state(key, STATE_PENDING)
+        else:  # insufficient / skipped analysis: needs more evidence, not a failure
+            durable.defer(key, error or "insufficient evidence for this requirement")
+    return {"mirrored": committed}
+
+
+# ---------------------------------------------------------------------------
+# Region rendering (reuse the shipped renderer)
+# ---------------------------------------------------------------------------
+
+
+def _render_regions(
+    db: Database,
+    config: Any,
+    run_id: str,
+    page_uids: Sequence[str],
+    *,
+    dpi: float = 120.0,
+    max_pixels: int = 6_000_000,
+) -> tuple[dict[str, tuple[ImageInput, ...]], dict[str, str]]:
+    """Render each requested page as a full-page image (real renderer, no network).
+
+    Reuses the shipped :class:`~bim_engine.visual_controller.VisualController`
+    page-metadata and rendering path so the DEV runtime sends exactly the kind of
+    image the production visual step would.
+
+    Returns ``(images_by_page, failed_pages)``. A page whose source cannot be
+    rendered is returned in ``failed_pages`` (with the reason) rather than
+    aborting the pass: the region stays a *visible* necessary inspection and
+    coverage stays partial, which is the honest outcome. A page with no source
+    binding at all is a hard error (the run's evidence is inconsistent).
+    """
+    if not page_uids:
+        return {}, {}
+    from .visual_controller import VisualController
+
+    vision_config = VisionConfig(
+        provider=PROVIDER_SCRIPTED, model="v2-dev-mock-v1", authorized=False,
+        dpi=dpi, max_pixels=max_pixels,
+    )
+    controller = VisualController(db, config, vision_config=vision_config, provider=None)
+    run = db.get_run(run_id)
+    if run is None:
+        raise V2DevError(f"run not found: {run_id!r}")
+    page_meta = controller._page_meta(run_id)
+    out: dict[str, tuple[ImageInput, ...]] = {}
+    failed: dict[str, str] = {}
+    for page_uid in sorted(set(page_uids)):
+        meta = page_meta.get(page_uid)
+        if meta is None:
+            raise V2DevError(
+                f"page {page_uid!r} has no source binding; cannot render a region"
+            )
+        try:
+            image = controller._render_full(run, page_meta, page_uid, _RENDER_KIND)
+        except Exception as exc:  # noqa: BLE001 - surfaced, never hidden
+            failed[page_uid] = f"{type(exc).__name__}: {exc}"
+            continue
+        out[page_uid] = (
+            ImageInput(
+                media_type="image/png",
+                data=image.image_bytes,
+                label=image.render_kind,
+                page_uid=page_uid,
+                approximate=image.approximate,
+            ),
+        )
+    return out, failed
+
+
+# ---------------------------------------------------------------------------
+# Provider dispatch view
+# ---------------------------------------------------------------------------
+
+
+@dataclass(frozen=True)
+class _DispatchView:
+    """A read-only execution view limited to regions that can actually be read.
+
+    Regions with no renderable page remain visible in the *report* (and keep
+    coverage partial) but are not dispatched, so dispatch can never silently read
+    under a missing region image.
+    """
+
+    questions: tuple[Mapping[str, Any], ...]
+    follow_up: tuple[Any, ...]
+    snapshot_id: str
+
+
+def _dispatch_view(execution: Any, dispatchable_regions: set[str]) -> _DispatchView:
+    follow_up = tuple(
+        f for f in (getattr(execution, "follow_up", ()) or ())
+        if str(getattr(f, "region_key", "")) in dispatchable_regions
+    )
+    return _DispatchView(
+        questions=tuple(getattr(execution, "questions", ()) or ()),
+        follow_up=follow_up,
+        snapshot_id=str(getattr(execution, "snapshot_id", "") or ""),
+    )
+
+
+def _page_by_region(execution: Any) -> dict[str, str]:
+    page_by_question = {
+        str(q.get("question_id")): q.get("page_uid")
+        for q in (getattr(execution, "questions", ()) or ())
+    }
+    out: dict[str, str] = {}
+    for f in (getattr(execution, "follow_up", ()) or ()):
+        if not getattr(f, "necessary", False):
+            continue
+        page = page_by_question.get(str(getattr(f, "question_id", "")))
+        if page:
+            out[str(getattr(f, "region_key", ""))] = str(page)
+    return out
+
+
+# ---------------------------------------------------------------------------
+# The integrated DEV runtime
+# ---------------------------------------------------------------------------
+
+
+def run_v2_dev_analysis(
+    db: Database,
+    config: Any,
+    run_id: str,
+    *,
+    provider: InstrumentedMockProvider | None = None,
+    max_workers: int = 1,
+    cancel_event: threading.Event | None = None,
+    env: Mapping[str, str] | None = None,
+    render: bool = True,
+    prior_region_keys: Sequence[str] = (),
+    prior_evidence_keys: Sequence[str] | None = None,
+    prior_rounds: Sequence[Any] = (),
+) -> V2DevReport:
+    """Run one complete V2 analysis pass on an already-ingested run.
+
+    Steps (all reusing existing machinery):
+
+    1. freeze the specialist plan and the immutable evidence snapshot;
+    2. persist the plan's requirements in the durable ledger (additive opt-in);
+    3. execute the deterministic orchestrator (bounded dependency waves);
+    4. mirror the execution results into the durable ledger (exactly-once);
+    5. render the *necessary* follow-up regions with the shipped renderer;
+    6. dispatch them through the existing provider boundary (mock only), which
+       checks canonical evidence first and persists every result durably;
+    7. return an honest execution/coverage report.
+
+    The optional ``prior_region_keys``/``prior_evidence_keys``/``prior_rounds``
+    feed the orchestrator's existing follow-up-V3 and circuit-breaker controls, so
+    a multi-round caller can prove that already-investigated regions are never
+    re-authorized.
+    """
+    report, _ = _run_pass(
+        db, config, run_id, provider=provider, max_workers=max_workers,
+        cancel_event=cancel_event, env=env, render=render,
+        prior_region_keys=prior_region_keys, prior_evidence_keys=prior_evidence_keys,
+        prior_rounds=prior_rounds,
+    )
+    return report
+
+
+def run_v2_dev_rounds(
+    db: Database,
+    config: Any,
+    run_id: str,
+    *,
+    provider: InstrumentedMockProvider | None = None,
+    max_rounds: int = 3,
+    max_workers: int = 1,
+    env: Mapping[str, str] | None = None,
+) -> list[V2DevReport]:
+    """Run bounded, evidence-driven rounds and prove no follow-up amplification.
+
+    Each round re-derives the plan with the regions *already investigated* passed
+    as ``prior_region_keys``, so the orchestrator's follow-up-V3 policy never
+    re-authorizes equivalent provider work. The loop stops as soon as a round
+    authorizes no new necessary region (or the bounded ``max_rounds`` is reached),
+    which is the SLN21 failure mode this control exists to prevent. No artificial
+    per-page task ceiling is imposed: genuinely necessary reads are preserved.
+    """
+    require_dev(env)
+    reports: list[V2DevReport] = []
+    investigated: list[str] = []
+    prior_rounds: list[Any] = []
+    for _ in range(max(1, int(max_rounds))):
+        report, execution = _run_pass(
+            db, config, run_id, provider=provider, max_workers=max_workers,
+            env=env, render=True, prior_region_keys=investigated,
+            prior_evidence_keys=None, prior_rounds=prior_rounds,
+        )
+        reports.append(report)
+        new_regions = sorted(
+            {
+                str(f.region_key)
+                for f in execution.follow_up
+                if f.necessary and str(f.region_key) not in set(investigated)
+            }
+        )
+        prior_rounds.append(execution.plan_round)
+        investigated.extend(new_regions)
+        if not new_regions:
+            break
+    return reports
+
+
+def _run_pass(
+    db: Database,
+    config: Any,
+    run_id: str,
+    *,
+    provider: InstrumentedMockProvider | None,
+    max_workers: int,
+    cancel_event: threading.Event | None = None,
+    env: Mapping[str, str] | None = None,
+    render: bool = True,
+    prior_region_keys: Sequence[str] = (),
+    prior_evidence_keys: Sequence[str] | None = None,
+    prior_rounds: Sequence[Any] = (),
+):
+    """One full pass; returns ``(report, execution)`` for callers that need both."""
+    require_dev(env)
+    timings: dict[str, float] = {}
+
+    t0 = time.perf_counter()
+    collection = build_collection_model(db, run_id)
+    graph = build_cross_drawing_graph(db, run_id)
+    plan = plan_specialist_work(db, run_id, collection=collection, graph=graph)
+    snapshot = build_evidence_snapshot(db, run_id, collection=collection, graph=graph)
+    timings["plan"] = (time.perf_counter() - t0) * 1000.0
+
+    durable = V2DurableRun(db, run_id)
+    t0 = time.perf_counter()
+    _plan_durable(durable, plan, snapshot.fingerprint())
+    timings["durable_plan"] = (time.perf_counter() - t0) * 1000.0
+
+    t0 = time.perf_counter()
+    execution = run_from_plan(
+        db, plan, collection=collection, graph=graph, snapshot=snapshot,
+        max_workers=max_workers, cancel_event=cancel_event,
+        prior_rounds=prior_rounds, prior_region_keys=prior_region_keys,
+        prior_evidence_keys=prior_evidence_keys,
+    )
+    timings["orchestrate"] = (time.perf_counter() - t0) * 1000.0
+
+    t0 = time.perf_counter()
+    _mirror_results(durable, plan, execution)
+    timings["durable_mirror"] = (time.perf_counter() - t0) * 1000.0
+
+    necessary = tuple(f for f in execution.follow_up if f.necessary)
+    unrenderable: tuple[str, ...] = ()
+    provider_report: ProviderIntegrationReport | None = None
+    rendered_regions = 0
+    # Cooperative cancellation is honoured before any perception work: a stopped
+    # pass must not render or dispatch, even though the deterministic
+    # orchestration above has already been derived.
+    cancelled = cancel_event is not None and cancel_event.is_set()
+    if provider is not None and necessary and render and not cancelled:
+        page_by_region = _page_by_region(execution)
+        vision_config = VisionConfig(
+            provider=PROVIDER_SCRIPTED, model=provider.model, authorized=True,
+        )
+        # A region whose identical request is already durably committed is reused
+        # without consulting the renderer again (no re-render, no re-bill). The
+        # request fingerprint is stable regardless of how the view is filtered.
+        intents = plan_provider_dispatch(execution, vision_config).plans
+        committed_regions = {
+            i.region_key for i in intents
+            if durable.provider_result(i.request_fingerprint) is not None
+        }
+        to_render = sorted(
+            r for r in page_by_region if r not in committed_regions
+        )
+        required_pages = sorted({page_by_region[r] for r in to_render})
+        t0 = time.perf_counter()
+        images_by_page, failed_pages = _render_regions(
+            db, config, run_id, required_pages
+        )
+        timings["render"] = (time.perf_counter() - t0) * 1000.0
+        dispatchable: set[str] = set(committed_regions)
+        images: dict[str, tuple[ImageInput, ...]] = {}
+        bad: list[str] = []
+        for region in to_render:
+            page = page_by_region[region]
+            if page in images_by_page:
+                images[region] = images_by_page[page]
+                dispatchable.add(region)
+            else:
+                # The page could not be rendered: keep the region a visible,
+                # unresolved necessary inspection (never silently dropped).
+                bad.append(region)
+        unrenderable = tuple(sorted(bad))
+        rendered_regions = len(images)
+        contexts = {
+            page: ValidationContext(page_uid=page) for page in required_pages
+        }
+        view = _dispatch_view(execution, dispatchable)
+        t0 = time.perf_counter()
+        provider_report = dispatch_provider_requests(
+            view, vision_config, provider=provider, durable=durable,
+            contexts=contexts, images=images,
+            page_by_region={r: page_by_region[r] for r in dispatchable},
+        )
+        timings["provider_dispatch"] = (time.perf_counter() - t0) * 1000.0
+
+    report = V2DevReport(
+        run_id=run_id,
+        dev_version=V2_DEV_RUNTIME_VERSION,
+        lifecycle_version=durable.lifecycle_version,
+        snapshot_id=execution.snapshot_id,
+        plan_digest=execution.plan_digest,
+        execution_status=execution.status,
+        engineering_complete=bool(execution.engineering_complete()),
+        suspended=bool(execution.suspended),
+        coverage=tuple(c.to_dict() for c in execution.coverage),
+        open_questions=tuple(
+            {
+                "question_id": str(q.get("question_id")),
+                "origin": str(q.get("origin")),
+                "status": str(q.get("status")),
+                "page_uid": q.get("page_uid"),
+                "statement": str(q.get("statement") or ""),
+            }
+            for q in execution.questions
+            if q.get("status") == "open"
+        ),
+        necessary_follow_ups=len(necessary),
+        unnecessary_follow_ups=sum(
+            1 for f in execution.follow_up if not f.necessary
+        ),
+        required_regions=len(necessary),
+        rendered_regions=rendered_regions,
+        unrenderable_regions=unrenderable,
+        provider_requests=(
+            provider_report.provider_requests if provider_report is not None else 0
+        ),
+        provider_outcomes=_provider_outcome_counts(provider_report),
+        provider_telemetry=provider.telemetry if provider is not None else {},
+        durable_counts=durable.task_counts(),
+        content_fingerprint=execution.content_fingerprint(),
+        timings_ms={k: round(v, 3) for k, v in timings.items()},
+        candidates=len(execution.synthesis.candidates),
+        contradictions=len(execution.contradictions),
+        findings=_findings_from_execution(execution),
+    )
+    return report, execution
+
+
+def _provider_outcome_counts(report: ProviderIntegrationReport | None) -> dict[str, int]:
+    if report is None:
+        return {}
+    counts: dict[str, int] = {}
+    for outcome in report.outcomes:
+        counts[outcome.status] = counts.get(outcome.status, 0) + 1
+    return dict(sorted(counts.items()))
+
+
+# ---------------------------------------------------------------------------
+# Durable lifecycle helpers (Pause / Stop / Resume / Cancel / Recover)
+# ---------------------------------------------------------------------------
+
+
+def v2_dev_status(db: Database, run_id: str, *, env=None) -> dict[str, Any]:
+    """The durable lifecycle status of a DEV run (no engine work, no provider)."""
+    require_dev(env)
+    durable = V2DurableRun(db, run_id)
+    try:
+        return {"available": True, **durable.status()}
+    except V2DurableError:
+        return {"available": False, "run_id": run_id}
+
+
+def v2_dev_recover(db: Database, run_id: str, *, env=None) -> dict[str, Any]:
+    """Crash recovery: re-queue in-flight work; never touch committed results."""
+    require_dev(env)
+    durable = V2DurableRun(db, run_id)
+    requeued = durable.recover()
+    return {"run_id": run_id, "requeued": requeued, "counts": durable.task_counts()}
+
+
+def v2_dev_pause(db: Database, run_id: str, *, env=None) -> dict[str, Any]:
+    require_dev(env)
+    durable = V2DurableRun(db, run_id)
+    durable.pause()
+    return {"run_id": run_id, "action": "pause", "status": durable.checkpoint().status}
+
+
+def v2_dev_stop(db: Database, run_id: str, *, env=None) -> dict[str, Any]:
+    """Cooperative, non-destructive stop (in-flight work is re-queued)."""
+    require_dev(env)
+    durable = V2DurableRun(db, run_id)
+    durable.stop()
+    return {"run_id": run_id, "action": "stop", "status": durable.checkpoint().status}
+
+
+def v2_dev_cancel(db: Database, run_id: str, *, env=None) -> dict[str, Any]:
+    """Terminal abandon: every unfinished task is cancelled and cannot be resumed."""
+    require_dev(env)
+    durable = V2DurableRun(db, run_id)
+    cancelled = durable.cancel()
+    return {
+        "run_id": run_id,
+        "action": "cancel",
+        "cancelled": cancelled,
+        "status": durable.checkpoint().status,
+    }
+
+
+def v2_dev_resume(db: Database, run_id: str, *, env=None) -> dict[str, Any]:
+    """Resume a paused/stopped run from its durable checkpoint, failing closed."""
+    require_dev(env)
+    durable = V2DurableRun(db, run_id)
+    checkpoint = durable.checkpoint()
+    if checkpoint.status == RUN_CANCELLED:
+        raise V2DevError(
+            f"run {run_id!r} was terminally cancelled; it cannot be resumed"
+        )
+    result = durable.resume(checkpoint)
+    return {"run_id": run_id, "action": "resume", **result}
+
+
+__all__ = [
+    "V2_DEV_RUNTIME_VERSION",
+    "V2_DEV_RUNTIME_ENABLED",
+    "ENV_V2_DEV",
+    "V2DevError",
+    "dev_enabled",
+    "require_dev",
+    "ProviderCall",
+    "InstrumentedMockProvider",
+    "V2DevReport",
+    "run_v2_dev_analysis",
+    "run_v2_dev_rounds",
+    "v2_dev_status",
+    "v2_dev_recover",
+    "v2_dev_pause",
+    "v2_dev_stop",
+    "v2_dev_cancel",
+    "v2_dev_resume",
+]

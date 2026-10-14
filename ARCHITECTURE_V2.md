@@ -1247,6 +1247,42 @@ ordering.
 
 **Migration principle:** migrate tested capabilities rather than rebuild working
 components; a new behavior is a new version, never a silent reinterpretation.
+### Phase 7 -- Controlled runtime integration & synthetic end-to-end qualification
+
+- **New module:** `bim_engine/v2_dev_runtime.py` (off by default;
+  `V2_DEV_RUNTIME_ENABLED = False`). Every entry point fails closed unless the
+  process sets `BIM_V2_DEV=1` (development/testing only). No production module
+  imports it.
+- **One integrated path, no parallel stack.** It reuses, unchanged: the
+  canonical evidence the shipped `ProcessingController`/`IndexingController`
+  produced; the durable lifecycle `V2DurableRun` (additive `v2_*` tables, no
+  migration, `SCHEMA_VERSION` unchanged); the deterministic orchestrator
+  `orchestrator.run_from_plan` (bounded dependency waves); the Phase 6 provider
+  boundary `dispatch_provider_requests`; and the shipped page renderer.
+- **Honest, orthogonal reporting.** `V2DevReport` carries `execution_status` (a
+  pure execution signal) beside coverage-derived `engineering_complete` and
+  `partial_coverage`. A technically completed execution is never presented as a
+  completed engineering review while a mandatory question is open.
+- **Provider path (mock only).** Necessary follow-up regions are rendered with
+  the real renderer and dispatched through the existing `VisualModelProvider`
+  abstraction with a deterministic instrumented mock; canonical evidence is
+  checked first and every committed result is persisted, so an identical request
+  is reused rather than re-billed. A declared live provider is still refused.
+  No network call is made in this phase.
+- **Lifecycle.** Pause/Stop/Resume via the durable cooperative flags; `recover()`
+  re-queues exactly the in-flight (`running`) row; `cancel()` is terminal and a
+  cancelled run cannot be resumed or committed.
+- **Surface.** Bridge commands `v2-dev-run|v2-dev-status|v2-dev-recover|
+  v2-dev-control` (all env-gated) and Rust commands `v2_dev_available`,
+  `v2_dev_run`, `v2_dev_status` (env-gated); a minimal DEV-only UI panel is shown
+  only when `v2_dev_available` is true, so it never appears in a production
+  process.
+- **Guarantee boundary.** Exactly-once **durable result commitment** is
+  guaranteed; provider-side exactly-once execution after a crash during an
+  in-flight external request is not (it needs provider-supported idempotency).
+- **Anticipated predecessor:** Phase 6 (`PHASE6_V2_REPORT.md`). Report:
+  `PHASE7_V2_REPORT.md`.
+
 
 ---
 

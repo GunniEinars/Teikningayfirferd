@@ -256,7 +256,11 @@ def test_orchestrator_is_read_only_and_makes_no_provider_request(tmp_path):
         text = path.read_text(encoding="utf-8")
         if "orchestrator import" in text or "import orchestrator" in text:
             importers.append(path.name)
-    assert set(importers) <= {"v2_qualification.py", "v2_lifecycle.py"}
+    assert set(importers) <= {
+        "v2_qualification.py", "v2_lifecycle.py",
+        # Phase 7: the DEV-only integrated runtime (off by default).
+        "v2_dev_runtime.py",
+    }
 
     db, _cfg, run_id, _mapping = _two_sheets(tmp_path)
     writes: list[int] = []
