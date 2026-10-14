@@ -4,6 +4,44 @@ Factual version history. Historical benchmark outcomes and limitations are
 preserved as recorded; they are not rewritten. Where a phase produced a report,
 the report file is named.
 
+## Unreleased - Second V2 live DeepSeek synthetic pilot (one authorized request)
+
+Ran the second, separately authorized live DeepSeek synthetic pilot on the
+corrected region-read contract (`898e2bd`), with a one-request ceiling
+(`max_retries=0`). **No source code changed** — the pilot validated existing code.
+Result: the corrected evidence contract is **PROVEN** (the first pilot's
+`unusable_response` did not recur), but the run is **PARTIALLY PASSED** because the
+committed model observations were **not** materialised into the canonical evidence
+model, so coverage did not complete. Report: `V2_LIVE_PILOT_REPORT_2.md`.
+
+- **PROVEN.** Exactly **one** external DeepSeek request (HTTP 200,
+  `finish_reason=stop`, 2556 in / 1390 out tokens, 0.001198584 USD, 5738 ms); one
+  durable `provider_visual_read` row (`completed`, `attempts=0`); the runner is
+  single-pass, so the per-invocation ceiling equals the experiment ceiling; no
+  retry, no duplicate, no amplification.
+- **PROVEN.** The response was schema-conformant: **12** observations, each carrying
+  `text_seen` **and** `evidence_text`; **5** admitted as
+  `validated_coordinate_approximate` (note, view id, sheet number, drawing type,
+  scale) and **7** short labels from the whole-page overview correctly **quarantined**
+  (`overview_only_small_text`) — the honest evidence ladder, unchanged.
+- **PROVEN.** The scanned (raster-only) sheet's visual ground truth was read
+  correctly (sheet number `90071-VS-902-30200-…`, dimension `9500`), but the short
+  dimension is a quarantined candidate, not a verified fact. The deterministic native
+  conflict `GRID A-B` (7200 vs 7500) was found with **no** provider dependency; the
+  equivalent band `GRID B-C` did not fire.
+- **GAP (pre-declared, out of scope).** `visual_observations` stayed **empty**; the
+  scanned page's coverage stayed `not_covered` (`engineering_complete=false`,
+  `partial_coverage=true`, collection 5/6); one question stayed open. This is the
+  documented Phase 6 canonical-routing boundary, not a model or validator failure;
+  the pilot was **not** expanded to close it.
+- Confinement unchanged and verified: `BIM_V2_DEV=1` + synthetic allowlist only;
+  installed/portable/SLN21/DEMO21 data untouched (newest installed file predates the
+  pilot); the only content transmitted was one synthetic page image; the redacted
+  diagnostic capture lives inside the disposable synthetic root and is not committed.
+- New documentation: `V2_LIVE_PILOT_REPORT_2.md`,
+  `PDF_EXPORT_UPGRADE_ASSESSMENT.md` (Part B review; **blocked** pending the missing
+  Verkís reference images — no PDF formatting change was made).
+
 ## Unreleased - V2 live-pilot response-contract remediation (no new live call)
 
 Diagnoses and corrects why both first-pilot DeepSeek responses were
