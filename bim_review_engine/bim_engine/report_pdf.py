@@ -54,6 +54,22 @@ from .storage import Database
 REPORT_TYPE = "bim_review_engine.engineering_review_report"
 REPORT_VERSION = "1.0.0"
 
+#: Report templates. ``default`` is the neutral layout (unchanged); ``verkis``
+#: applies the Verkís-branded header/footer. Company presentation is kept separate
+#: from the engineering content, which is identical for every template — so changing
+#: the template can never change a finding, an evidence reference or the coverage
+#: statement.
+TEMPLATE_DEFAULT = "default"
+TEMPLATE_VERKIS = "verkis"
+REPORT_TEMPLATES = (TEMPLATE_DEFAULT, TEMPLATE_VERKIS)
+
+
+def normalize_template(value: str | None) -> str:
+    """Map an arbitrary template name to a supported one (fail-safe → default)."""
+    v = str(value or "").strip().lower()
+    return v if v in REPORT_TEMPLATES else TEMPLATE_DEFAULT
+
+
 # ---------------------------------------------------------------------------
 # Vocabulary (Icelandic labels; the persisted keys remain the source of truth)
 # ---------------------------------------------------------------------------
@@ -151,6 +167,9 @@ class ReportOptions:
     visual_run_id: str | None = None
     company_name: str | None = None
     logo_path: str | None = None
+    #: Presentation template: ``"default"`` (neutral) or ``"verkis"`` (branded).
+    #: It affects only header/footer/cover chrome, never the engineering content.
+    template: str = TEMPLATE_DEFAULT
 
     _SCOPE_DEFAULTS = {
         "confirmed": {"confirmed": True, "investigation": False,
@@ -195,6 +214,7 @@ class ReportOptions:
             "visual_run_id": self.visual_run_id,
             "company_name": self.company_name,
             "logo": bool(self.logo_path),
+            "template": normalize_template(self.template),
         }
 
 
@@ -211,6 +231,7 @@ class ReportResult:
     generated_at: str
     buckets: dict = field(default_factory=dict)
     warnings: list = field(default_factory=list)
+    template: str = TEMPLATE_DEFAULT
 
     def to_dict(self) -> dict:
         return {
@@ -227,6 +248,7 @@ class ReportResult:
             "warnings": self.warnings,
             "report_type": REPORT_TYPE,
             "report_version": REPORT_VERSION,
+            "template": normalize_template(self.template),
         }
 
 
@@ -503,23 +525,39 @@ RULE = (0.80, 0.83, 0.87)
 ZEBRA = (0.955, 0.965, 0.98)
 HEADER_BG = (0.13, 0.28, 0.45)
 
+# Verkís brand palette, sampled from the supplied header/footer reference. These
+# are used only by the opt-in ``verkis`` template.
+VERKIS_NAVY = (0.09, 0.16, 0.29)   # headings / rule / wordmark
+VERKIS_RED = (0.87, 0.05, 0.11)    # logo chevron
+VERKIS_GREY = (0.36, 0.42, 0.50)   # logo mark / subtitle
+VERKIS_RULE = (0.10, 0.17, 0.30)   # header rule
+VERKIS_FOOT = (0.42, 0.45, 0.50)   # footer text
+
+#: Height (pt) of the branded header band; content starts below it.
+VERKIS_HEADER_RULE_Y = 68.0
+VERKIS_CONTENT_TOP = 86.0
+
 
 class _Writer:
-    def __init__(self, fonts: Fonts) -> None:
+    def __init__(self, fonts: Fonts, *, template: str = TEMPLATE_DEFAULT) -> None:
         import fitz
 
         self.fitz = fitz
         self.fonts = fonts
+        self.template = normalize_template(template)
         self.doc = fitz.open()
         self.page = None
-        self.y = MARGIN_T
+        self._content_top = (
+            VERKIS_CONTENT_TOP if self.template == TEMPLATE_VERKIS else MARGIN_T
+        )
+        self.y = self._content_top
         self._banner_line = ""
 
     # -- pages --------------------------------------------------------------
     def new_page(self) -> None:
         self.page = self.doc.new_page(width=PAGE_W, height=PAGE_H)
         self.fonts.apply(self.page)
-        self.y = MARGIN_T
+        self.y = self._content_top
 
     def ensure(self, height: float) -> None:
         if self.page is None:
@@ -688,8 +726,15 @@ class _Writer:
         return (x0, y0, x0 + w, y0 + h)
 
     # -- header / footer ----------------------------------------------------
-    def finish(self, banner: str, footer_left: str, footer_right: str) -> None:
+    def finish(self, banner: str, footer_left: str, footer_right: str,
+               *, header: dict | None = None) -> None:
         self._banner_line = banner
+        if self.template == TEMPLATE_VERKIS:
+            self._finish_verkis(header or {}, footer_left, footer_right)
+        else:
+            self._finish_default(banner, footer_left, footer_right)
+
+    def _finish_default(self, banner: str, footer_left: str, footer_right: str) -> None:
         total = self.doc.page_count
         for i in range(total):
             page = self.doc[i]
@@ -709,6 +754,133 @@ class _Writer:
             page.insert_text((PAGE_W - MARGIN_R - 150, PAGE_H - 30),
                              self.fonts.sanitize(footer_right),
                              fontname=self.fonts.reg_name, fontsize=7.6, color=MUTED)
+
+    def _finish_verkis(self, header: dict, footer_left: str, footer_right: str) -> None:
+        total = self.doc.page_count
+        title = str(header.get("title") or "Yfirferðarskýrsla")
+        subtitle = str(header.get("subtitle") or "")
+        meta = list(header.get("meta") or [])
+        logo_path = header.get("logo_path")
+        for i in range(total):
+            page = self.doc[i]
+            self.fonts.apply(page)
+            self._verkis_header(page, title, subtitle, meta, logo_path)
+            self._verkis_footer(page, i, total, footer_left, footer_right)
+
+    def _fit(self, text: str, size: float, bold: bool, max_w: float) -> str:
+        """Truncate ``text`` with an ellipsis so it cannot exceed ``max_w``.
+
+        Keeps a long project number / footer value from overlapping the centred
+        chrome; the value is shortened, never allowed to collide.
+        """
+        text = self.fonts.sanitize(str(text))
+        if max_w <= 0:
+            return ""
+        if self.fonts.width(text, size, bold) <= max_w:
+            return text
+        ell = "..."
+        if self.fonts.width(ell, size, bold) > max_w:
+            return ""
+        lo, hi = 0, len(text)
+        while lo < hi:
+            mid = (lo + hi + 1) // 2
+            if self.fonts.width(text[:mid] + ell, size, bold) <= max_w:
+                lo = mid
+            else:
+                hi = mid - 1
+        return text[:lo] + ell
+
+    def _verkis_header(self, page, title: str, subtitle: str, meta: list,
+                       logo_path: str | None = None) -> None:
+        # Logo on the left, as in the supplied reference (caller logo if supplied).
+        _draw_verkis_brand(page, self.fitz, self.fonts, logo_path, MARGIN_L, 22.0, 26.0)
+        tw = self.fonts.width(title, 13.0, True)
+        # Keep the right-aligned metadata clear of the centred title.
+        max_meta_w = (PAGE_W - MARGIN_R) - (PAGE_W / 2.0 + tw / 2.0 + 8.0)
+        y = 31.0
+        for label, value in meta:
+            line = self._fit(f"{label}: {value}", 8.2, True, max_meta_w)
+            wid = self.fonts.width(line, 8.2, True)
+            page.insert_text((PAGE_W - MARGIN_R - wid, y), line,
+                             fontname=self.fonts.bold_name, fontsize=8.2,
+                             color=VERKIS_NAVY)
+            y += 12.0
+        # Centered document title + subtitle.
+        page.insert_text((PAGE_W / 2.0 - tw / 2.0, 42.0), self.fonts.sanitize(title),
+                         fontname=self.fonts.bold_name, fontsize=13.0, color=VERKIS_NAVY)
+        if subtitle:
+            sw = self.fonts.width(subtitle, 8.4)
+            page.insert_text((PAGE_W / 2.0 - sw / 2.0, 58.0),
+                             self.fonts.sanitize(subtitle),
+                             fontname=self.fonts.reg_name, fontsize=8.4,
+                             color=VERKIS_GREY)
+        page.draw_line((MARGIN_L, VERKIS_HEADER_RULE_Y),
+                       (PAGE_W - MARGIN_R, VERKIS_HEADER_RULE_Y),
+                       color=VERKIS_RULE, width=1.6)
+
+    def _verkis_footer(self, page, i: int, total: int,
+                       footer_left: str, footer_right: str) -> None:
+        page.draw_line((MARGIN_L, PAGE_H - 44.0), (PAGE_W - MARGIN_R, PAGE_H - 44.0),
+                       color=RULE, width=0.6)
+        y = PAGE_H - 32.0
+        pg = f"Síða {i + 1} af {total}"
+        pw = self.fonts.width(pg, 7.6)
+        gap = 10.0
+        # Left and right footer text must not run into the centred page number.
+        left = self._fit(footer_left, 7.6, False,
+                         (PAGE_W / 2.0 - pw / 2.0 - gap) - MARGIN_L)
+        page.insert_text((MARGIN_L, y), left,
+                         fontname=self.fonts.reg_name, fontsize=7.6, color=VERKIS_FOOT)
+        page.insert_text((PAGE_W / 2.0 - pw / 2.0, y), self.fonts.sanitize(pg),
+                         fontname=self.fonts.bold_name, fontsize=7.6, color=VERKIS_NAVY)
+        right = self._fit(footer_right, 7.6, False,
+                          (PAGE_W - MARGIN_R) - (PAGE_W / 2.0 + pw / 2.0 + gap))
+        rw = self.fonts.width(right, 7.6)
+        page.insert_text((PAGE_W - MARGIN_R - rw, y), right,
+                         fontname=self.fonts.reg_name, fontsize=7.6, color=VERKIS_FOOT)
+
+
+def _draw_verkis_brand(page, fitz, fonts: "Fonts", logo_path: str | None,
+                       x: float, y: float, h: float) -> None:
+    """Draw the caller's logo when supplied, else the vector Verkís reconstruction."""
+    if logo_path and os.path.isfile(logo_path):
+        try:
+            pix = fitz.Pixmap(logo_path)
+            scale = min(h / max(1, pix.height), 150.0 / max(1, pix.width), 1.0)
+            iw, ih = pix.width * scale, pix.height * scale
+            page.insert_image(fitz.Rect(x, y, x + iw, y + ih), filename=logo_path)
+            return
+        except Exception:  # pragma: no cover - defensive
+            pass
+    _draw_verkis_logo(page, fitz, fonts, x, y, h)
+
+
+def _draw_verkis_logo(page, fitz, fonts: "Fonts", x: float, y: float, h: float) -> None:
+    """Draw the Verkís logo (mark + wordmark) as vector primitives.
+
+    Reconstructed from the supplied header reference so the report carries no
+    stretched low-resolution screenshot and no external asset dependency: an
+    eight-pointed star with the red chevron, followed by the ``VERKÍS`` wordmark.
+    """
+    import math
+
+    r = h * 0.5
+    cx, cy = x + r, y + r
+    pts = []
+    for k in range(16):
+        ang = math.pi / 2.0 + k * math.pi / 8.0
+        rad = r if k % 2 == 0 else r * 0.40
+        pts.append((cx + rad * math.cos(ang), cy - rad * math.sin(ang)))
+    page.draw_polyline(pts, color=None, fill=VERKIS_GREY, closePath=True)
+    # Red chevron "V" across the upper part of the mark.
+    page.draw_line((cx - r * 0.50, cy - r * 0.58), (cx, cy + r * 0.16),
+                   color=VERKIS_RED, width=r * 0.34)
+    page.draw_line((cx + r * 0.50, cy - r * 0.58), (cx, cy + r * 0.16),
+                   color=VERKIS_RED, width=r * 0.34)
+    # Wordmark, vertically centred with the mark.
+    wx = x + 2.0 * r + h * 0.30
+    page.insert_text((wx, y + h * 0.80), fonts.sanitize("VERKÍS"),
+                     fontname=fonts.bold_name, fontsize=h * 0.98, color=VERKIS_NAVY)
 
 
 # ---------------------------------------------------------------------------
@@ -834,7 +1006,7 @@ class _EvidenceRenderer:
 
 def render_report(data: dict, options: ReportOptions, fonts: Fonts,
                   renderer: _EvidenceRenderer | None) -> "object":
-    w = _Writer(fonts)
+    w = _Writer(fonts, template=options.template)
     run = data["run"]
     project = data["project"]
     generated_at = _format_date(data["generated_at"])
@@ -948,10 +1120,32 @@ def render_report(data: dict, options: ReportOptions, fonts: Fonts,
     w.y += 6
     w.callout(DISCLAIMER_IS)
 
-    banner = f"Yfirferðarskýrsla · {project.get('name') or '—'} · Verknr. {project.get('number') or '—'}"
-    footer_left = f"Greining: {run.get('run_id') or '—'} · Útgáfa {revision}"
-    footer_right = generated_at
-    w.finish(banner, footer_left, footer_right)
+    if w.template == TEMPLATE_VERKIS:
+        # Branded header on every page + a footer with page numbering. The header
+        # carries the project metadata that the neutral cover band carries. A
+        # caller-supplied logo/company overrides the reconstruction when present.
+        company = (options.company_name or "").strip() or "Verkís hf."
+        header = {
+            "title": "Yfirferðarskýrsla",
+            "subtitle": "Verkfræðileg yfirferð teikninga",
+            "logo_path": options.logo_path,
+            "meta": [
+                ("Skýrsla nr.", revision),
+                ("Verkefni nr.", project.get("number") or "—"),
+                ("Dagsetning", generated_at),
+            ],
+        }
+        w.finish(
+            "",
+            f"{company} · Yfirferðarskýrsla",
+            f"{project.get('number') or '—'} · Útgáfa {revision} · {generated_at}",
+            header=header,
+        )
+    else:
+        banner = f"Yfirferðarskýrsla · {project.get('name') or '—'} · Verknr. {project.get('number') or '—'}"
+        footer_left = f"Greining: {run.get('run_id') or '—'} · Útgáfa {revision}"
+        footer_right = generated_at
+        w.finish(banner, footer_left, footer_right)
     return w.doc
 
 
@@ -1006,19 +1200,23 @@ def _cover(w: _Writer, data: dict, options: ReportOptions, generated_at: str,
     fitz = w.fitz
     w.new_page()
     page = w.page
-    page.draw_rect(fitz.Rect(0, 0, PAGE_W, 150), color=None, fill=ACCENT)
-    page.insert_text((MARGIN_L, 72), "YFIRFERÐARSKÝRSLA",
-                     fontname=w.fonts.bold_name, fontsize=24, color=(1, 1, 1))
-    page.insert_text((MARGIN_L, 100), "Verkfræðileg yfirferð teikninga",
-                     fontname=w.fonts.reg_name, fontsize=12, color=(0.85, 0.9, 0.97))
-    scope_title = _scope_label(options.scope)
-    page.insert_text((MARGIN_L, 126), f"Umfang: {scope_title}",
-                     fontname=w.fonts.reg_name, fontsize=10.5, color=(0.85, 0.9, 0.97))
-    w.y = 185
-
-    # Optional approved company branding. Never fabricated: only a logo/name the
-    # caller actually supplied is drawn; otherwise the report is clean/unbranded.
-    _cover_branding(w, options)
+    if w.template == TEMPLATE_VERKIS:
+        # The branded header (drawn later by finish()) supplies the document title
+        # and identity; the cover body starts below the header rule.
+        w.y = 104.0
+    else:
+        page.draw_rect(fitz.Rect(0, 0, PAGE_W, 150), color=None, fill=ACCENT)
+        page.insert_text((MARGIN_L, 72), "YFIRFERÐARSKÝRSLA",
+                         fontname=w.fonts.bold_name, fontsize=24, color=(1, 1, 1))
+        page.insert_text((MARGIN_L, 100), "Verkfræðileg yfirferð teikninga",
+                         fontname=w.fonts.reg_name, fontsize=12, color=(0.85, 0.9, 0.97))
+        scope_title = _scope_label(options.scope)
+        page.insert_text((MARGIN_L, 126), f"Umfang: {scope_title}",
+                         fontname=w.fonts.reg_name, fontsize=10.5, color=(0.85, 0.9, 0.97))
+        w.y = 185
+        # Optional approved company branding. Never fabricated: only a logo/name the
+        # caller actually supplied is drawn; otherwise the report is clean/unbranded.
+        _cover_branding(w, options)
 
     project = data["project"]
     w.text(project.get("name") or "Ónefnt verkefni", size=18, bold=True, gap=2)
@@ -1243,6 +1441,7 @@ def build_review_report_pdf(
         generated_at=data["generated_at"],
         buckets={key: len(data["groups"][key]) for key in GROUP_ORDER},
         warnings=warnings,
+        template=normalize_template(options.template),
     )
     return result
 
@@ -1250,6 +1449,10 @@ def build_review_report_pdf(
 __all__ = [
     "REPORT_TYPE",
     "REPORT_VERSION",
+    "TEMPLATE_DEFAULT",
+    "TEMPLATE_VERKIS",
+    "REPORT_TEMPLATES",
+    "normalize_template",
     "ReportOptions",
     "ReportResult",
     "Fonts",

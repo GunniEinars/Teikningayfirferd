@@ -42,6 +42,45 @@ model, so coverage did not complete. Report: `V2_LIVE_PILOT_REPORT_2.md`.
   `PDF_EXPORT_UPGRADE_ASSESSMENT.md` (Part B review; **blocked** pending the missing
   Verkís reference images — no PDF formatting change was made).
 
+## Unreleased - Verkís PDF export template (opt-in)
+
+Added a selectable **Verkís** presentation template to the PDF export, driven by the
+supplied header/footer reference images. It changes only header/footer/cover chrome;
+the engineering content is identical for every template, and the neutral **default**
+template produces identical text/geometry (raw PDF bytes are not stable run-to-run —
+pre-existing). Report: `PDF_EXPORT_UPGRADE_REPORT.md`; the pre-implementation
+`PDF_EXPORT_UPGRADE_ASSESSMENT.md` is preserved as historical evidence, marked
+superseded.
+
+- `bim_engine/report_pdf.py`: `ReportOptions.template` (`default`/`verkis`) with
+  `normalize_template()` fail-safe (unknown → `default`); a branded header (vector
+  Verkís logo, centred title/subtitle, right-aligned metadata, navy rule) and footer
+  (identity + page number) on every page; a template-aware cover. `template` is
+  exposed in `ReportOptions`/`ReportResult`. The default path is preserved exactly
+  (the original header/footer body now lives on unchanged as `_finish_default`).
+  Right-aligned metadata/footer text is width-clamped with an ellipsis; a
+  caller-supplied `logo_path`/`company_name` overrides the reconstruction.
+- The logo is drawn as **vector primitives** — no proprietary asset is committed and
+  no screenshot is stretched.
+- `desktop/bridge/bim_bridge.py`: `--template {default,verkis}`.
+  `desktop/src-tauri/src/commands.rs`: `ReportRequest.template` (forwards only a
+  supported value). `desktop/src/types.ts`, `desktop/src/views/nidurstodur.ts`,
+  `desktop/src/i18n.ts`: small "Snið skýrslu" selector (neutral / Verkís).
+- New regressions `tests/test_pdf_template.py` (7): fail-safe selection, branding +
+  pagination, **content parity** between templates, chrome-never-overlaps-content,
+  multipage pagination, bridge `--template`, long-metadata truncation.
+- Independent adversarial review: all six claims SUPPORTED; findings (chrome overlap
+  at pathological metadata lengths, ignored logo/company, imprecise "byte-for-byte"
+  wording, staged doc deletion, weak parity assertion) all corrected.
+- Engine 1264 passed / 6 skipped; Rust 107 passed / 1 ignored; desktop typecheck
+  passed; layout 27/27.
+- Output visually inspected (both templates, every page of a synthetic 5-page
+  report); previews at `%TEMP%\kilo\pdf-preview\` (not committed).
+- **LIMITATION:** the installed DEV app predates this change, so the selector appears
+  only after a rebuild/installer (no installer was built). The built-in logo is a
+  vector reconstruction, not asserted to be the vendor's exact official artwork (a
+  supplied `logo_path` overrides it).
+
 ## Unreleased - V2 live-pilot response-contract remediation (no new live call)
 
 Diagnoses and corrects why both first-pilot DeepSeek responses were

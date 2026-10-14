@@ -1,6 +1,13 @@
 # PDF EXPORT UPGRADE — ASSESSMENT AND BLOCKER (PART B)
 
-Status: **BLOCKED PENDING REFERENCE IMAGES.** No Part B code change was made.
+> **SUPERSEDED.** This document recorded the B1 review and the blocked state
+> before the Verkís reference images were supplied. The template has since been
+> implemented: see `PDF_EXPORT_UPGRADE_REPORT.md`. This file is preserved as
+> historical evidence of the pre-implementation analysis; its "BLOCKED" status is
+> no longer current.
+
+Status: **BLOCKED PENDING REFERENCE IMAGES** *(historical — superseded).* No Part B
+code change was made at the time this was written.
 
 Per the operator gate (Gate 0, item 7): *"If the images are missing, proceed only
 with Part A and request the images before implementing branded PDF formatting."*

@@ -435,6 +435,7 @@ let reportScope = "confirmed";
 let reportIncludes: ReportIncludeState = { ...REPORT_SCOPE_PRESETS.confirmed };
 let reportIncludeHistory = false;
 let reportIncludeEvidence = true;
+let reportTemplate = "default";
 let reportBusy = false;
 let lastReport: ReportResult | null = null;
 
@@ -458,6 +459,22 @@ function reportSection(_contract: NonNullable<typeof state.contract>): HTMLEleme
   for (const [value, label] of scopeOptions) {
     scopeSelect.appendChild(
       h("option", { attrs: { value, ...(reportScope === value ? { selected: "selected" } : {}) }, text: label }),
+    );
+  }
+
+  // Presentation template: neutral (default) or Verkís-branded. Presentation only;
+  // the engineering content is identical either way.
+  const templateSelect = h("select", {
+    class: "select",
+    on: { change: (e) => { reportTemplate = (e.target as HTMLSelectElement).value; } },
+  }) as HTMLSelectElement;
+  const templateOptions: [string, string][] = [
+    ["default", t("report.template.default")],
+    ["verkis", t("report.template.verkis")],
+  ];
+  for (const [value, label] of templateOptions) {
+    templateSelect.appendChild(
+      h("option", { attrs: { value, ...(reportTemplate === value ? { selected: "selected" } : {}) }, text: label }),
     );
   }
 
@@ -516,6 +533,12 @@ function reportSection(_contract: NonNullable<typeof state.contract>): HTMLEleme
         h("label", { text: t("report.scope") }),
         scopeSelect,
       ),
+      h(
+        "div",
+        { class: "field" },
+        h("label", { text: t("report.template") }),
+        templateSelect,
+      ),
       includes,
       h("div", { class: "row", style: { gap: "10px", alignItems: "center" } }, generateBtn, resultRow),
       h("div", { class: "hint", text: t("report.hint") }),
@@ -540,6 +563,7 @@ async function runReport(): Promise<void> {
       include_evidence: reportIncludeEvidence,
       include_approximate_evidence: true,
       generated_by: "Yfirferðarmaður",
+      template: reportTemplate,
     };
     const res = await api.generateReviewReport(project.id, req);
     if (!res.saved) {

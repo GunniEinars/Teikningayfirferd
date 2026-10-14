@@ -565,6 +565,8 @@ export interface ReportRequest {
   report_revision?: string;
   generated_by?: string;
   company?: string;
+  /** Presentation template: "default" (neutral) or "verkis" (branded). */
+  template?: "default" | "verkis" | string;
 }
 
 /** Result of a report export. `saved` is false when the user cancelled. */

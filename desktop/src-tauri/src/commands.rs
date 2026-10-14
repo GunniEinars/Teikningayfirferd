@@ -1991,6 +1991,10 @@ pub struct ReportRequest {
     pub generated_by: Option<String>,
     #[serde(default)]
     pub company: Option<String>,
+    /// Presentation template: "default" (neutral) or "verkis" (branded).
+    /// Affects only header/footer/cover chrome, never the report's content.
+    #[serde(default)]
+    pub template: Option<String>,
 }
 
 fn report_default_true() -> bool {
@@ -2104,6 +2108,13 @@ pub async fn generate_review_report(
     push_opt("--report-revision", options.report_revision.clone());
     push_opt("--generated-by", options.generated_by.clone());
     push_opt("--company", options.company.clone());
+    // Only forward a template the engine supports; anything else stays default.
+    let template = match options.template.as_deref() {
+        Some("verkis") => "verkis",
+        _ => "default",
+    };
+    args.push("--template".to_string());
+    args.push(template.to_string());
     if let Some(root) = project_root_override(&project) {
         args.push("--project-root".to_string());
         args.push(root);

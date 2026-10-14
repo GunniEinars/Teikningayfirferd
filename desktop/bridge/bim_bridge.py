@@ -641,6 +641,7 @@ def cmd_review_report(args: argparse.Namespace) -> int:
             visual_run_id=getattr(args, "visual_run_id", None),
             company_name=getattr(args, "company", None),
             logo_path=_safe_logo_path(getattr(args, "logo", None), data_dir, project_root),
+            template=getattr(args, "template", None) or "default",
         )
         try:
             result = build_review_report_pdf(
@@ -1894,6 +1895,11 @@ def build_parser() -> argparse.ArgumentParser:
     p_rr.add_argument("--generated-by", dest="generated_by", default=None)
     p_rr.add_argument("--company", dest="company", default=None)
     p_rr.add_argument("--logo", dest="logo", default=None)
+    p_rr.add_argument(
+        "--template", dest="template", default="default",
+        choices=["default", "verkis"],
+        help="Presentation template: neutral (default) or Verkís-branded.",
+    )
     p_rr.add_argument("--project-root", dest="project_root", default=None)
     p_rr.add_argument("--visual-run-id", dest="visual_run_id", default=None)
     p_rr.set_defaults(func=cmd_review_report)
