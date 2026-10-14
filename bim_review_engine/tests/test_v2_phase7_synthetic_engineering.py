@@ -12,15 +12,21 @@ readings), so false negatives are recorded as seriously as false positives.
 
 from __future__ import annotations
 
+import tempfile
+
 import pytest
 
-from bim_engine.v2_dev_runtime import ENV_V2_DEV, run_v2_dev_analysis
+from bim_engine.v2_dev_runtime import (
+    ENV_V2_DEV,
+    ENV_V2_SYNTHETIC_ROOTS,
+    run_v2_dev_analysis,
+)
 from bim_engine.v2_qualification import GroundTruthCase
 
 from tests import _v2_phase5_fixtures as p5
 from tests import _v2_phase6_fixtures as p6
 
-ENV = {ENV_V2_DEV: "1"}
+ENV = {ENV_V2_DEV: "1", ENV_V2_SYNTHETIC_ROOTS: tempfile.gettempdir()}
 
 #: Cases whose planted ground truth is natively readable: a correct review must
 #: find every planted discrepancy and invent nothing.

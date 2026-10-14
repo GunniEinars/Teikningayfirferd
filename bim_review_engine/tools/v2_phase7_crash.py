@@ -32,6 +32,10 @@ from bim_engine.orchestrator import (  # noqa: E402
 )
 from bim_engine.specialist_planning import plan_specialist_work  # noqa: E402
 from bim_engine.storage import Database  # noqa: E402
+from bim_engine.v2_dev_runtime import (  # noqa: E402
+    authorize_synthetic_data_dir,
+    require_dev,
+)
 from bim_engine.v2_durable import V2DurableRun  # noqa: E402
 
 
@@ -65,6 +69,10 @@ def _plan_durable(durable, plan, snapshot_id):
 
 def main(argv):
     data_dir, source_root, run_id, action = argv[1], argv[2], argv[3], argv[4]
+    # Fail closed: this tool writes V2 rows, so it is bound by the same DEV gate
+    # and synthetic-data allowlist as the runtime it simulates a crash for.
+    require_dev()
+    authorize_synthetic_data_dir(data_dir)
     cfg = Config(data_dir=Path(data_dir), source_root=Path(source_root))
     db = Database(cfg.db_path)
     db.init_schema()

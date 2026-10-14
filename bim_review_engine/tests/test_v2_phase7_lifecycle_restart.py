@@ -21,12 +21,14 @@ import json
 import os
 import subprocess
 import sys
+import tempfile
 from pathlib import Path
 
 import pytest
 
 from bim_engine.v2_dev_runtime import (
     ENV_V2_DEV,
+    ENV_V2_SYNTHETIC_ROOTS,
     InstrumentedMockProvider,
     V2DevError,
     run_v2_dev_analysis,
@@ -41,7 +43,7 @@ from tests._v2_phase5_fixtures import project_unreadable_page
 
 ENGINE_DIR = Path(__file__).resolve().parents[1]
 HELPER = ENGINE_DIR / "tools" / "v2_phase7_crash.py"
-ENV = {ENV_V2_DEV: "1"}
+ENV = {ENV_V2_DEV: "1", ENV_V2_SYNTHETIC_ROOTS: tempfile.gettempdir()}
 
 VALID_BODY = {
     "observations": [
@@ -63,6 +65,10 @@ def _provider() -> InstrumentedMockProvider:
 def _run_helper(data_dir, source_root, run_id, action):
     env = dict(os.environ)
     env["PYTHONPATH"] = str(ENGINE_DIR) + os.pathsep + env.get("PYTHONPATH", "")
+    # The helper writes V2 rows, so it obeys the same DEV gate and synthetic-data
+    # allowlist as the runtime it crashes.
+    env[ENV_V2_DEV] = "1"
+    env[ENV_V2_SYNTHETIC_ROOTS] = tempfile.gettempdir()
     proc = subprocess.run(
         [sys.executable, str(HELPER), str(data_dir), str(source_root), run_id, action],
         cwd=str(ENGINE_DIR), capture_output=True, text=True, encoding="utf-8",

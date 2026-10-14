@@ -14,12 +14,14 @@ the replacement fixtures are entirely synthetic and contain no client content.
 from __future__ import annotations
 
 import json
+import tempfile
 
 import pytest
 
 from bim_engine.constants import PROVIDER_SCRIPTED
 from bim_engine.v2_dev_runtime import (
     ENV_V2_DEV,
+    ENV_V2_SYNTHETIC_ROOTS,
     V2_DEV_RUNTIME_ENABLED,
     InstrumentedMockProvider,
     V2DevError,
@@ -36,7 +38,9 @@ from bim_engine.v2_dev_runtime import (
 
 from tests._v2_phase5_fixtures import project_unreadable_page
 
-ENV = {ENV_V2_DEV: "1"}
+# Every V2 pass must be explicitly authorized to run under an isolated synthetic
+# root; the pytest temporary tree is that root here.
+ENV = {ENV_V2_DEV: "1", ENV_V2_SYNTHETIC_ROOTS: tempfile.gettempdir()}
 
 VALID_BODY = {
     "observations": [
@@ -217,3 +221,28 @@ def test_second_pass_reuses_committed_regions_without_re_rendering(tmp_path):
     assert second.calls == []
     assert r2.rendered_regions == 0  # nothing re-rendered
     assert r2.provider_outcomes.get("reused_durable_result") == 1
+
+
+def test_unrenderable_necessary_region_stays_visible_and_partial(tmp_path, monkeypatch):
+    """An unrenderable necessary region must stay a *visible* unresolved inspection
+    (coverage partial), never silently disappear (Phase 7 review, defect #4)."""
+    from bim_engine.visual_controller import VisualController
+
+    def _boom(self, *args, **kwargs):
+        raise RuntimeError("render failed (synthetic)")
+
+    monkeypatch.setattr(VisualController, "_render_full", _boom)
+    project = project_unreadable_page(tmp_path)
+    provider = _provider()
+    report = run_v2_dev_analysis(
+        project.db, project.config, project.run_id, provider=provider, env=ENV
+    )
+    # The region was not rendered and nothing was dispatched under a missing image.
+    assert report.rendered_regions == 0
+    assert provider.calls == []
+    assert report.provider_requests == 0
+    # ...but it is still visible as a necessary, unresolved inspection.
+    assert len(report.unrenderable_regions) == 1
+    assert report.necessary_follow_ups == 1
+    assert report.partial_coverage is True
+    assert report.engineering_complete is False

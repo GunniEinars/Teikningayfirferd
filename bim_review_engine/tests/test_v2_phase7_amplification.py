@@ -19,9 +19,11 @@ No live provider call is made; no client content is involved.
 from __future__ import annotations
 
 import json
+import tempfile
 
 from bim_engine.v2_dev_runtime import (
     ENV_V2_DEV,
+    ENV_V2_SYNTHETIC_ROOTS,
     InstrumentedMockProvider,
     run_v2_dev_analysis,
     run_v2_dev_rounds,
@@ -32,7 +34,7 @@ from tests._v2_phase5_fixtures import (
     project_model_amplification,
 )
 
-ENV = {ENV_V2_DEV: "1"}
+ENV = {ENV_V2_DEV: "1", ENV_V2_SYNTHETIC_ROOTS: tempfile.gettempdir()}
 
 VALID_BODY = {
     "observations": [

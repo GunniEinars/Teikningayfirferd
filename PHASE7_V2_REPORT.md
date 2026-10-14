@@ -343,6 +343,9 @@ and in `CHANGELOG.md` after the commit:
   `v2_*` rows there. No code path does this on its own, and the installed app was
   not touched. A future phase must add a data-dir allowlist before any operator
   use against real data.
+  **[Superseded — see §P: the synthetic data-directory allowlist was added in the
+  Phase 7 final branch review; operator use against non-synthetic data now fails
+  closed.]**
 - **UI** is a minimal DEV-only panel (not a full V2 workspace); the remainder of
   the GUI wiring (coverage ledger persistence, per-page coverage view) is
   documented as deferred.
@@ -412,3 +415,56 @@ unrenderable-region visibility) are corrected with regressions and re-verified.
 
 Stop and await authorization for the small live DeepSeek synthetic pilot (§M) and
 a later separately verified Installed DEV build (§N).
+
+---
+
+## P. Phase 7 final branch review (2026-10-14) — corrections
+
+An independent final branch review of the integrated Phase 7 runtime
+(`98052bf`/`9564f3b`) was performed before authorizing the live synthetic pilot.
+Findings and disposition:
+
+| # | Sev | Finding | Disposition |
+|---|---|---|---|
+| R1 | high | The DEV gate was environment-only: with `BIM_V2_DEV=1`, the DEV runtime and `v2-dev-*` commands would operate on *any* data directory, including an installed production database, creating `v2_*` rows there (§L "Env-gate scope", §I residual) | **Fixed** — fail-closed synthetic data-directory allowlist (§L bullet now superseded) |
+| R2 | medium | The unrenderable-region fix (defect #4, §I) had **no** regression test | **Fixed** — `test_unrenderable_necessary_region_stays_visible_and_partial` added |
+| R3 | low | §J reported the Rust unit-test count (104) without the 3 integration tests; §J's total is 107 passed / 1 ignored | **Corrected** — see §P.2 |
+
+### P.1 Synthetic data-directory allowlist (R1)
+
+The minimum safe control added (R1, now superseding §L's env-gate-scope
+limitation):
+
+- `BIM_V2_SYNTHETIC_ROOTS` (a `os.pathsep`-separated list) authorizes the only
+  directories V2 may operate on. Unset, empty or unmatched **fails closed**.
+- The known installed/portable production roots (`%LOCALAPPDATA%\Teikningayfirferd`,
+  `%USERPROFILE%\.teikningayfirferd`) are refused even if an operator lists them.
+  An unknown production root (e.g. an SLN21 working copy) is excluded because the
+  allowlist is default-deny.
+- Enforced by `authorize_synthetic_data_dir()` at every engine entry point
+  (`run_v2_dev_analysis`, `run_v2_dev_rounds`, all `v2_dev_*` lifecycle helpers),
+  at the bridge `v2-dev-*` commands **before any database access**
+  (`v2_dev_unauthorized_data_dir`), and in `tools/v2_phase7_crash.py`.
+
+Regression proof: `tests/test_v2_phase7_synthetic_allowlist.py` (authorized root
+accepted; no roots / outside-root / production-root rejected;
+`run_v2_dev_analysis`/lifecycle helpers refuse an unauthorized directory) and a
+bridge test asserting the `v2_dev_unauthorized_data_dir` refusal. These fail
+against the pre-correction code (the control did not exist).
+
+### P.2 Test counts and scope (R3)
+
+`cargo test` (Windows GNU) runs 105 lib unit tests (**104 passed, 1 ignored** —
+the pre-existing `#[ignore]` forced-termination helper) **plus** 3 integration
+tests in `tests/ai_credentials.rs` = **107 passed**. The reduced "104" in §J is
+the *unit-test* count only; it is a test-scope reporting difference, not lost
+coverage (103 baseline + 1 new `v2_dev_flag` unit test). The ignored helper is
+not new.
+
+### P.3 Post-correction verification
+
+- Engine: **1200 passed / 6 skipped** (1192 baseline + 8 new regression tests).
+- Rust: 104 unit passed (1 ignored) + 3 integration = 107 passed.
+- Desktop: `npm run typecheck` clean; `npm run test:layout` 27/27.
+- V2 remains off by default; no live provider call; no installed data touched.
+

@@ -1253,6 +1253,16 @@ components; a new behavior is a new version, never a silent reinterpretation.
   `V2_DEV_RUNTIME_ENABLED = False`). Every entry point fails closed unless the
   process sets `BIM_V2_DEV=1` (development/testing only). No production module
   imports it.
+- **Synthetic-data allowlist (final-review correction).** Even when enabled, every
+  entry point (`run_v2_dev_analysis`, `run_v2_dev_rounds` and the
+  `v2_dev_status|recover|pause|stop|cancel|resume` lifecycle helpers) refuses to
+  run unless the target data directory is inside an explicitly authorized
+  synthetic root (`BIM_V2_SYNTHETIC_ROOTS`, a `os.pathsep`-separated path list)
+  and is not a known installed/portable production data root
+  (`%LOCALAPPDATA%\Teikningayfirferd`, `%USERPROFILE%\.teikningayfirferd`). The
+  bridge `v2-dev-*` commands apply the same check before opening any database.
+  Installed production and SLN21 data are therefore excluded by construction,
+  including for a future live synthetic pilot.
 - **One integrated path, no parallel stack.** It reuses, unchanged: the
   canonical evidence the shipped `ProcessingController`/`IndexingController`
   produced; the durable lifecycle `V2DurableRun` (additive `v2_*` tables, no

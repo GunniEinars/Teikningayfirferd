@@ -28,12 +28,13 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from bim_engine.v2_dev_runtime import (  # noqa: E402
     ENV_V2_DEV,
+    ENV_V2_SYNTHETIC_ROOTS,
     InstrumentedMockProvider,
     run_v2_dev_analysis,
 )
 from tests._v2_phase6_fixtures import project_multi_conflict  # noqa: E402
 
-ENV = {ENV_V2_DEV: "1"}
+ENV = {ENV_V2_DEV: "1", ENV_V2_SYNTHETIC_ROOTS: tempfile.gettempdir()}
 RESPONSES = {
     "native_evidence_incomplete": json.dumps(
         {

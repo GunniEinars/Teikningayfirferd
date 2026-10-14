@@ -30,6 +30,29 @@ installed data, and is never exposed as an ordinary production option.
   (synthetic; deterministic; no network).
 - Report: `PHASE7_V2_REPORT.md`.
 - Accepted source revision: 98052bf5df002b887a3d9448ce4daf4f86790114 (master, pushed 2026-10-14).
+
+### V2 Phase 7 final branch review correction: synthetic data-directory allowlist
+
+The final independent branch review of the Phase 7 integration found that the DEV
+gate was environment-only: an operator who set `BIM_V2_DEV=1` and pointed a DEV
+command at an installed database would create `v2_*` rows there. Corrected with a
+fail-closed synthetic-data allowlist, applied at every engine entry point and at
+the bridge `v2-dev-*` commands before any database access:
+
+- New `BIM_V2_SYNTHETIC_ROOTS` (`os.pathsep`-separated) authorizes the only
+  directories V2 may operate on; unset or unmatched fails closed. The known
+  installed/portable production roots (`%LOCALAPPDATA%\Teikningayfirferd`,
+  `%USERPROFILE%\.teikningayfirferd`) are refused even if listed. This is the
+  control that keeps a future live synthetic pilot off installed production and
+  SLN21 data.
+- New `authorize_synthetic_data_dir()` in `bim_engine/v2_dev_runtime.py`; enforced
+  by `run_v2_dev_analysis`, `run_v2_dev_rounds`, all `v2_dev_*` lifecycle helpers,
+  the bridge `v2-dev-*` commands (`v2_dev_unauthorized_data_dir`) and the
+  `tools/v2_phase7_crash.py` helper.
+- New regression tests: `tests/test_v2_phase7_synthetic_allowlist.py`; an
+  unrenderable-necessary-region visibility test and a bridge
+  unauthorized-directory test. Engine suite 1200 passed / 6 skipped.
+
 ## Unreleased - Repository sanitization for authorized personal-GitHub hosting (published-history rewrite; no application change)
 
 Prepares the project's own source for hosting in the owner's private personal

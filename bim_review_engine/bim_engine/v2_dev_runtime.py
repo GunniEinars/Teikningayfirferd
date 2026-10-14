@@ -28,6 +28,11 @@ Honest boundary (stated, not hidden):
 * **DEV-only and opt-in.** :data:`V2_DEV_RUNTIME_ENABLED` is ``False`` and every
   entry point fails closed unless the process explicitly sets ``BIM_V2_DEV=1``.
   No production module imports this module.
+* **Synthetic-data only.** Even when enabled, every entry point refuses to run
+  unless the target data directory is inside an explicitly authorized synthetic
+  root (``BIM_V2_SYNTHETIC_ROOTS``) and is not a known installed/portable
+  production data root. Installed production and SLN21 data are therefore never
+  operated on, including by a future live synthetic pilot.
 * **Mock provider only.** Provider dispatch goes through the Phase 6 boundary,
   which refuses a *declared* live provider. The mock here is a deterministic
   scripted provider; **no network call is made** and no client content exists in
@@ -52,6 +57,7 @@ import os
 import threading
 import time
 from dataclasses import dataclass
+from pathlib import Path
 from typing import Any, Mapping, Sequence
 
 from .cross_drawing import build_cross_drawing_graph
@@ -97,6 +103,18 @@ V2_DEV_RUNTIME_VERSION = "1.0.0"
 V2_DEV_RUNTIME_ENABLED = False
 #: The environment flag a development/testing process must set to enable this path.
 ENV_V2_DEV = "BIM_V2_DEV"
+#: An operator must explicitly authorize every directory V2 may operate on. The
+#: value is a platform path-list (``os.pathsep``-separated) of disposable
+#: *synthetic* roots. Nothing else is authorized, so installed production and
+#: SLN21 data (whose exact path this code does not know) are excluded by
+#: construction. Even a directory that is listed here is refused if it is (or
+#: contains) a known installed/portable production data root.
+ENV_V2_SYNTHETIC_ROOTS = "BIM_V2_SYNTHETIC_ROOTS"
+
+#: Folder names of the known production data roots (see ``desktop/src-tauri/src/
+#: paths.rs``): the installed distribution and the portable/development root.
+_INSTALLED_FOLDER_NAME = "Teikningayfirferd"
+_PORTABLE_FOLDER_NAME = ".teikningayfirferd"
 
 _RENDER_KIND = "page_overview"
 
@@ -122,6 +140,106 @@ def require_dev(env: Mapping[str, str] | None = None) -> None:
             "the V2 development runtime is disabled; set "
             f"{ENV_V2_DEV}=1 in a development/test process only"
         )
+
+
+# ---------------------------------------------------------------------------
+# Synthetic data-directory authorization (fail closed)
+# ---------------------------------------------------------------------------
+
+
+def authorized_synthetic_roots(
+    env: Mapping[str, str] | None = None,
+) -> tuple[Path, ...]:
+    """The explicitly authorized synthetic roots (``BIM_V2_SYNTHETIC_ROOTS``)."""
+    source = os.environ if env is None else env
+    raw = str(source.get(ENV_V2_SYNTHETIC_ROOTS, "") or "")
+    roots: list[Path] = []
+    for part in raw.split(os.pathsep):
+        candidate = part.strip().strip('"')
+        if not candidate:
+            continue
+        try:
+            roots.append(Path(candidate).expanduser().resolve())
+        except OSError:  # pragma: no cover - defensive
+            continue
+    return tuple(roots)
+
+
+def _production_data_roots() -> tuple[Path, ...]:
+    """Known installed/portable production data roots V2 must never touch.
+
+    These are refused even if an operator mistakenly lists one as a synthetic
+    root. An unknown production root (for example an SLN21 working copy) is
+    excluded by the allowlist instead: only explicitly authorized roots are
+    ever accepted.
+    """
+    roots: list[Path] = []
+    local = os.environ.get("LOCALAPPDATA")
+    if local:
+        roots.append(Path(local) / _INSTALLED_FOLDER_NAME)
+    home = os.environ.get("USERPROFILE") or os.path.expanduser("~")
+    if home:
+        roots.append(Path(home) / _PORTABLE_FOLDER_NAME)
+    return tuple(path.resolve() for path in roots)
+
+
+def _is_within(path: Path, root: Path) -> bool:
+    """Whether ``path`` is ``root`` or a descendant of it (case-correct on Windows)."""
+    try:
+        p = os.path.normcase(os.path.abspath(str(path)))
+        r = os.path.normcase(os.path.abspath(str(root)))
+        return os.path.commonpath([p, r]) == r
+    except ValueError:  # different drives / mixed absolute-relative
+        return False
+
+
+def authorize_synthetic_data_dir(
+    data_dir: Any, env: Mapping[str, str] | None = None
+) -> Path:
+    """Return the resolved data dir only if it is an authorized synthetic root.
+
+    Fails closed. The directory must be *inside* one of the explicitly
+    authorized synthetic roots (``BIM_V2_SYNTHETIC_ROOTS``) and must not be, or
+    contain, a known installed/portable production data root. This is the
+    control that keeps V2 (including a future live synthetic pilot) operating
+    only on disposable synthetic projects — never on installed production or
+    SLN21 data.
+    """
+    resolved = Path(data_dir).expanduser().resolve()
+    for production in _production_data_roots():
+        if _is_within(resolved, production) or _is_within(production, resolved):
+            raise V2DevError(
+                "refusing to run V2 against the installed/portable production data "
+                f"root {str(production)!r}; V2 may only operate on an explicitly "
+                "authorized synthetic directory"
+            )
+    roots = authorized_synthetic_roots(env)
+    if not roots:
+        raise V2DevError(
+            "no authorized synthetic data root is configured; set "
+            f"{ENV_V2_SYNTHETIC_ROOTS} to one or more disposable synthetic "
+            "directories before running V2"
+        )
+    if not any(_is_within(resolved, root) for root in roots):
+        raise V2DevError(
+            f"data directory {str(resolved)!r} is not inside an authorized synthetic "
+            f"root ({ENV_V2_SYNTHETIC_ROOTS}); refusing to run V2"
+        )
+    return resolved
+
+
+def _data_dir_for(config: Any, db: Database) -> Path:
+    """The data directory of the run: the config's, else the database's parent."""
+    data_dir = getattr(config, "data_dir", None)
+    if data_dir is None:
+        return Path(db.db_path).resolve().parent
+    return Path(data_dir).resolve()
+
+
+def _require_authorized_db(db: Database, env: Mapping[str, str] | None = None) -> Path:
+    """Require the DEV gate *and* an authorized synthetic data dir for ``db``."""
+    require_dev(env)
+    return authorize_synthetic_data_dir(Path(db.db_path).resolve().parent, env)
 
 
 # ---------------------------------------------------------------------------
@@ -649,6 +767,7 @@ def _run_pass(
 ):
     """One full pass; returns ``(report, execution)`` for callers that need both."""
     require_dev(env)
+    authorize_synthetic_data_dir(_data_dir_for(config, db), env)
     timings: dict[str, float] = {}
 
     t0 = time.perf_counter()
@@ -791,7 +910,7 @@ def _provider_outcome_counts(report: ProviderIntegrationReport | None) -> dict[s
 
 def v2_dev_status(db: Database, run_id: str, *, env=None) -> dict[str, Any]:
     """The durable lifecycle status of a DEV run (no engine work, no provider)."""
-    require_dev(env)
+    _require_authorized_db(db, env)
     durable = V2DurableRun(db, run_id)
     try:
         return {"available": True, **durable.status()}
@@ -801,14 +920,14 @@ def v2_dev_status(db: Database, run_id: str, *, env=None) -> dict[str, Any]:
 
 def v2_dev_recover(db: Database, run_id: str, *, env=None) -> dict[str, Any]:
     """Crash recovery: re-queue in-flight work; never touch committed results."""
-    require_dev(env)
+    _require_authorized_db(db, env)
     durable = V2DurableRun(db, run_id)
     requeued = durable.recover()
     return {"run_id": run_id, "requeued": requeued, "counts": durable.task_counts()}
 
 
 def v2_dev_pause(db: Database, run_id: str, *, env=None) -> dict[str, Any]:
-    require_dev(env)
+    _require_authorized_db(db, env)
     durable = V2DurableRun(db, run_id)
     durable.pause()
     return {"run_id": run_id, "action": "pause", "status": durable.checkpoint().status}
@@ -816,7 +935,7 @@ def v2_dev_pause(db: Database, run_id: str, *, env=None) -> dict[str, Any]:
 
 def v2_dev_stop(db: Database, run_id: str, *, env=None) -> dict[str, Any]:
     """Cooperative, non-destructive stop (in-flight work is re-queued)."""
-    require_dev(env)
+    _require_authorized_db(db, env)
     durable = V2DurableRun(db, run_id)
     durable.stop()
     return {"run_id": run_id, "action": "stop", "status": durable.checkpoint().status}
@@ -824,7 +943,7 @@ def v2_dev_stop(db: Database, run_id: str, *, env=None) -> dict[str, Any]:
 
 def v2_dev_cancel(db: Database, run_id: str, *, env=None) -> dict[str, Any]:
     """Terminal abandon: every unfinished task is cancelled and cannot be resumed."""
-    require_dev(env)
+    _require_authorized_db(db, env)
     durable = V2DurableRun(db, run_id)
     cancelled = durable.cancel()
     return {
@@ -837,7 +956,7 @@ def v2_dev_cancel(db: Database, run_id: str, *, env=None) -> dict[str, Any]:
 
 def v2_dev_resume(db: Database, run_id: str, *, env=None) -> dict[str, Any]:
     """Resume a paused/stopped run from its durable checkpoint, failing closed."""
-    require_dev(env)
+    _require_authorized_db(db, env)
     durable = V2DurableRun(db, run_id)
     checkpoint = durable.checkpoint()
     if checkpoint.status == RUN_CANCELLED:
@@ -852,9 +971,12 @@ __all__ = [
     "V2_DEV_RUNTIME_VERSION",
     "V2_DEV_RUNTIME_ENABLED",
     "ENV_V2_DEV",
+    "ENV_V2_SYNTHETIC_ROOTS",
     "V2DevError",
     "dev_enabled",
     "require_dev",
+    "authorized_synthetic_roots",
+    "authorize_synthetic_data_dir",
     "ProviderCall",
     "InstrumentedMockProvider",
     "V2DevReport",

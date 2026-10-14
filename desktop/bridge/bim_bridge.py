@@ -1594,6 +1594,9 @@ def cmd_visual_control(args: argparse.Namespace) -> int:
 # These commands expose the integrated V2 analysis (Phase 7) through the same
 # bridge contract the Tauri shell already uses. They are deliberately:
 #   * gated — every command fails closed unless the process sets BIM_V2_DEV=1;
+#   * synthetic-only — every command fails closed unless the data directory is
+#     an explicitly authorized synthetic root (BIM_V2_SYNTHETIC_ROOTS) and is not
+#     the installed/portable production data root;
 #   * mock-only — they never build a live provider, so no content is transmitted
 #     and no cloud authorization is involved;
 #   * honest — they return the engine's own execution-vs-coverage report, never a
@@ -1607,6 +1610,23 @@ def _v2_dev_enabled() -> bool:
     return os.environ.get(ENV_V2_DEV, "").strip() == "1"
 
 
+def _require_v2_synthetic_data_dir(data_dir: Path) -> int | None:
+    """Fail closed unless ``data_dir`` is an authorized synthetic root.
+
+    Returns the exit code (already emitted) when refused, or ``None`` when V2 may
+    operate on the directory. Called before any database open, so a production or
+    unknown directory is never touched.
+    """
+    _ensure_engine_on_path()
+    from bim_engine.v2_dev_runtime import V2DevError, authorize_synthetic_data_dir
+
+    try:
+        authorize_synthetic_data_dir(data_dir)
+    except V2DevError as exc:
+        return _fail(str(exc), 2, "v2_dev_unauthorized_data_dir")
+    return None
+
+
 def cmd_v2_dev_run(args: argparse.Namespace) -> int:
     """Run the integrated V2 analysis for one already-ingested run (DEV only)."""
     if not _v2_dev_enabled():
@@ -1615,6 +1635,9 @@ def cmd_v2_dev_run(args: argparse.Namespace) -> int:
             2, "v2_dev_disabled",
         )
     data_dir = _data_dir(args.data_dir)
+    denied = _require_v2_synthetic_data_dir(data_dir)
+    if denied is not None:
+        return denied
     cfg, db = _open(data_dir, create=False)
     if db is None:
         return _fail(f"gagnagrunnur fannst ekki: {data_dir}", 3)
@@ -1670,6 +1693,9 @@ def cmd_v2_dev_status(args: argparse.Namespace) -> int:
             2, "v2_dev_disabled",
         )
     data_dir = _data_dir(args.data_dir)
+    denied = _require_v2_synthetic_data_dir(data_dir)
+    if denied is not None:
+        return denied
     cfg, db = _open(data_dir, create=False)
     if db is None:
         return _fail(f"gagnagrunnur fannst ekki: {data_dir}", 3)
@@ -1690,6 +1716,9 @@ def cmd_v2_dev_recover(args: argparse.Namespace) -> int:
             2, "v2_dev_disabled",
         )
     data_dir = _data_dir(args.data_dir)
+    denied = _require_v2_synthetic_data_dir(data_dir)
+    if denied is not None:
+        return denied
     cfg, db = _open(data_dir, create=False)
     if db is None:
         return _fail(f"gagnagrunnur fannst ekki: {data_dir}", 3)
@@ -1710,6 +1739,9 @@ def cmd_v2_dev_control(args: argparse.Namespace) -> int:
             2, "v2_dev_disabled",
         )
     data_dir = _data_dir(args.data_dir)
+    denied = _require_v2_synthetic_data_dir(data_dir)
+    if denied is not None:
+        return denied
     cfg, db = _open(data_dir, create=False)
     if db is None:
         return _fail(f"gagnagrunnur fannst ekki: {data_dir}", 3)
