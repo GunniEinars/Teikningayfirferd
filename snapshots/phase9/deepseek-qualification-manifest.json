@@ -4,7 +4,7 @@
   "status": "PROPOSED — NOT AUTHORIZED — NO LIVE CALL MAY BE MADE FROM THIS FILE",
   "phase": "Phase 9 — Localized Visual Intelligence, Evidence Upgrades & Reliable Provider Reuse",
   "repository": "https://github.com/GunniEinars/Teikningayfirfer-.git",
-  "prepared_against_source_revision": "PENDING (recorded at commit time; see PHASE9_LOCALIZED_VISUAL_INTELLIGENCE_REPORT.md §M)",
+  "prepared_against_source_revision": "3c56674ef4c805122794ed497728110360b6c87c (Phase 9 completion implementation commit; recorded in PHASE9_COMPLETION_REPORT.md section K)",
   "offline_ground_truth_baseline": {
     "note": "Measured offline by tools/phase9_ground_truth.py before any live run; the live run must be compared against this, not against an assumption. Mock accuracy does NOT predict DeepSeek accuracy.",
     "artifact": "snapshots/phase9/phase9-ground-truth.json",

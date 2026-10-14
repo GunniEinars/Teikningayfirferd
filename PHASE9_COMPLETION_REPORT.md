@@ -292,9 +292,19 @@ Python suite were re-run green.
 
 ## K. Git commits and verified remote synchronization
 
-**[Recorded at commit time.]**
+**PROVEN.**
 
-<!-- GIT_RECORD -->
+- Authoritative repository (from `git rev-parse --show-toplevel`):
+  `…/Yfirferð teikninga númera sniða` (the `…sníða` sibling is stale and unused).
+- Starting revision `60ccf02` (`HEAD == origin/master`, clean tree).
+- Implementation commit **`3c56674`** — `feat(v2): Phase 9 completion — synthetic
+  engineering ground-truth harness & per-question coverage` (16 files, +2660/−30).
+- Pushed `60ccf02..3c56674  master -> master`; verified
+  `HEAD == origin/master == 3c56674ef4c805122794ed497728110360b6c87c` and a clean,
+  fully-synchronized `master`.
+- Only intended files were staged (no `git add -A`). Committed content is synthetic
+  (`phase9-ground-truth.json` has `"synthetic": true, "confidential": false`); no
+  drawings, runtime databases, credentials or proprietary branding assets.
 
 ---
 
