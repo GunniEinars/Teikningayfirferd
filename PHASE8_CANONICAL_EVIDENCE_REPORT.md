@@ -141,7 +141,7 @@ requirement satisfied → question resolved → coverage complete.
 ## G. Synthetic engineering ground-truth results
 
 New offline suite `bim_review_engine/tests/test_v2_phase8_canonical_materialization.py`
-(11 tests) drives the production extraction path and the real DEV runtime with the
+(16 tests) drives the production extraction path and the real DEV runtime with the
 deterministic instrumented mock (no network, no installed data). Ground truth is the
 synthetic fixture's planted discrepancy set and page identities. Cases covered:
 trusted localized read (closes the gap, complete coverage); short-label/whole-page
@@ -330,3 +330,93 @@ safely and meaningfully consumed by the existing canonical engineering-analysis
 system **without** compromising provenance, evidence authority or honest coverage.
 The next live DeepSeek qualification (§M) and any installer build await explicit
 operator authorization; this phase stops here.
+
+---
+
+## P. Independent final review (revision `22129c5`, focused, read-only)
+
+A third, independent, focused final review of the corrected Phase 8 revision was
+performed. It did **not** repeat the architectural review of §J; it targeted the
+five stated priorities and reproduced each behaviour on the production paths
+(offline synthetic fixtures and the deterministic instrumented mock; no network,
+no installed data, no live call). This section records the outcome. It is a
+review record, not an independent production certification.
+
+### P.1 Verified (reproduced on the production path)
+
+- **Engineering completeness (Priority 1).** With the scanned sheet's readability
+  gap closed by a trusted model read **and** an unrelated mandatory question still
+  open (an unresolved cross-reference on a natively readable sheet), coverage stays
+  `partial` and `engineering_complete()` is `False`. Requirement satisfaction is
+  per-requirement (`resolve_requirements` → `build_coverage` →
+  `OrchestratorExecution.engineering_complete`); closing one requirement cannot
+  imply the others.
+- **Evidence authority (Priority 2).** A model observation is capped at
+  `ai_supported_candidate` and never reaches `verified_fact` (the model producer is
+  excluded from the fact branch, and model reads always carry
+  `coordinate_approximate=True`, so no corroboration proof is fabricated); short
+  labels from a whole-page overview stay `overview_only_small_text` →
+  `unsupported`; the transport `resolved_question` flag is never consulted by the
+  materializer or the runtime; a canonical observation bound to a *different* page
+  does not close a page's gap; provenance (page/drawing identity, request
+  fingerprint, region, provider/model/prompt/schema, coordinates) is retained on
+  the row. The `any_of` alternative is level-barred per kind (model alternative
+  requires `ai_supported_candidate`+; the native alternative keeps its permissive
+  bar).
+- **Persistence and replay (Priority 3).** Replay inserts 0 new rows
+  (`deduplicated ≥ 1`); a copied SQLite reopened with a fresh connection
+  reconstructs the same canonical evidence and satisfied coverage; a changed source
+  fails closed (`V2DurableError`); a run cancelled before dispatch stores no
+  observation and reports incomplete; `reopen_deferred` refuses a terminally
+  cancelled run; the materializer fails closed to no write without a provider
+  identity. **Crash-before-materialization recovery works**: after the paid result
+  is committed durably but the canonical projection is absent (no `visual_runs`
+  row), an independent pass reprojects it via `OUTCOME_REUSED_DURABLE` with **zero**
+  new provider calls — so the reuse branch is the recovery path and is not dead.
+- **Follow-up safety (Priority 4).** Region identity is page-bound, so materialized
+  evidence on one page cannot suppress a necessary inspection of another; weak
+  (quarantined) reads leave their open questions visible while suppressing a
+  redundant re-read; the multi-sheet "all preserved, never repeated" behaviour is
+  unchanged.
+- **PDF export (Priority 5).** The neutral `default` render path executes the same
+  code as before the template change (the `template` switch is confined to
+  `_Writer`/`finish`/`_cover`/`report_pdf` branches and never reached for
+  `default`); `tests/test_pdf_template.py` passes 7/7 with the strengthened parity
+  check (cover excluded, body coverage line compared); the synthetic preview PDFs
+  remain under `%TEMP%\kilo\pdf-preview\` for inspection and are not committed.
+
+### P.2 Findings
+
+| # | Sev | Finding | Status |
+|---|---|---|---|
+| 1 | Med (latent) | The canonical observation identity `(visual_run_id, observation_fingerprint)` deliberately omits the validation classification, so `INSERT OR IGNORE` silently discards a later observation that shares the page/type/text/coordinates but carries a **stronger** class — e.g. a trusted localized read of a token previously read only from a whole-page overview. The earlier (quarantined) row keeps the identity, so the trusted upgrade is concealed. **Not reachable through the shipped runtime today** (once a region carries any canonical observation it is not re-proposed), and **fail-closed** (it under-credits, never produces false completeness). It becomes reachable when the proposed localized-crop regime (§N.1) re-reads the same short label under a different regime. | Recorded for the localized-crop phase; recommend a same-identity/incompatible-class detection that fails closed or reconciles explicitly. |
+| 2 | Low/Med | The provider request fingerprint includes an `evidence_digest` (the snapshot fingerprint) that embeds each drawing's `visual_run_id`. A crash **after** the materialized `visual_runs` row is created but **before** its first observation leaves a restart state whose fingerprint differs from the original, so the durable paid result is not reused and a duplicate paid dispatch occurs. The realistic crash-before-materialization path reuses correctly. Bounded by the live-pilot request ceiling. | Recorded; a cost/duplication nuance in an off-by-default DEV path, never a false result. |
+| 3 | Low | Hygiene: `PHASE8_CANONICAL_EVIDENCE_REPORT.md` §G says "11 tests" while the suite has 16; `test_pdf_template._content_lines` documents a "multiset" but returns a set; `test_resolved_question_flag_cannot_close_an_engineered_question` is a weak regression (its observation is quarantined independently of the flag) even though the property holds structurally. | Documented; no behavioural effect. |
+
+Neither finding violates the Phase 8 acceptance invariants: no model observation is
+promoted, no mandatory engineering question is closed by a readability gap, and no
+false completeness is produced. Finding 1 is a prerequisite to address before the
+localized-crop regime is enabled; Finding 2 is a bounded cost nuance.
+
+### P.3 Regressions re-run for this review
+
+| Suite | Command | Result |
+|---|---|---|
+| Engine | `python -m pytest tests -q` | **1281 passed / 6 skipped** |
+| Desktop | `npm run typecheck`; `npm run test:layout` | clean; **27/27** |
+| Rust | `cargo test` (mingw64 on `PATH`) | **107 passed / 1 ignored** |
+
+### P.4 Git and remote state
+
+Tree clean; `HEAD == origin/master == 22129c5` after the review record commit. No
+source, test, migration, schema, installer or runtime-data change was made by this
+review.
+
+### P.5 Verdict
+
+**PHASE 8 ACCEPTED — READY FOR LIVE ENGINEERING QUALIFICATION.** The Phase 8
+acceptance condition (safe, meaningful consumption of committed visual model
+evidence without weakening provenance, authority or honest coverage) is met on the
+reviewed revision. Findings P.2.1 and P.2.2 are recorded conditions for the next
+(localized-crop) phase and do not block the separately-authorized live
+qualification. This review does not itself authorize any live provider call.

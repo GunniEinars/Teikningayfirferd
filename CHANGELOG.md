@@ -26,7 +26,7 @@ evidence model and consumed by the existing deterministic synthesis. Report:
   `V2DurableRun.reopen_deferred`; `pilot_content_fingerprint` is now source-bound
   so derived evidence no longer invalidates content consent.
 - **VERIFIED (offline).** New `tests/test_v2_phase8_canonical_materialization.py`
-(14 tests) plus updated second-pass contract tests; PDF parity check strengthened
+(16 tests) plus updated second-pass contract tests; PDF parity check strengthened
 (cover excluded, coverage statement compared). No live request; installed data,
 SLN21 and DEMO21 untouched.
 - **ADVERSARIAL REVIEW.** An independent read-only review found nine issues; all
@@ -40,6 +40,18 @@ SLN21 and DEMO21 untouched.
   also fails closed on a **skill-version** change; the alternative's evidence-level
   bar is **per kind**, so the native-dimension bar is unchanged). See
   `PHASE8_CANONICAL_EVIDENCE_REPORT.md` §J.
+- **FINAL REVIEW (independent, focused, read-only; revision 22129c5).**
+  Confirmed the acceptance invariants on the production paths: engineering_complete()
+  stays false while any mandatory question is open (closing a readability gap does not
+  close unrelated requirements); model evidence stays quarantined/capped and page-bound;
+  replay, restart, cancellation and crash-before-materialization recovery behave
+  correctly (the durable reuse branch reprojects the paid result with zero new calls).
+  Two non-blocking items recorded for the next phase: a latent, fail-closed
+  observation-identity collision that INSERT OR IGNORE could conceal once a
+  localized-crop regime re-reads the same token (§P.2#1), and a bounded
+  duplicate-dispatch nuance on a crash inside the materialization window (§P.2#2).
+  Engine 1281/6, Rust 107/1, desktop typecheck clean, layout 27/27. See
+  PHASE8_CANONICAL_EVIDENCE_REPORT.md §P.
 
 ## Unreleased - Second V2 live DeepSeek synthetic pilot (one authorized request)
 
