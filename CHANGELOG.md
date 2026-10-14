@@ -29,6 +29,7 @@ installed data, and is never exposed as an ordinary production option.
 - New tool `tools/benchmark_v2_phase7.py` -> `snapshots/phase7/v2-performance.json`
   (synthetic; deterministic; no network).
 - Report: `PHASE7_V2_REPORT.md`.
+- Accepted source revision: 98052bf5df002b887a3d9448ce4daf4f86790114 (master, pushed 2026-10-14).
 ## Unreleased - Repository sanitization for authorized personal-GitHub hosting (published-history rewrite; no application change)
 
 Prepares the project's own source for hosting in the owner's private personal

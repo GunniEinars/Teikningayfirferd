@@ -318,8 +318,8 @@ synthetic benchmark snapshot and documentation. No installers, databases, client
 content or credentials were committed. The exact source revision is recorded here
 and in `CHANGELOG.md` after the commit:
 
-- **Source revision:** the Phase 7 commit on `master`
-  (`git log -1 --format="%H %ci %s"`), pushed to `origin/master`.
+- **Source revision:** `98052bf5df002b887a3d9448ce4daf4f86790114` (2026-10-14 14:56 UTC), pushed to `origin/master`.
+  (`git log -1 --format="%H %ci %s"`)
 
 ---
 
