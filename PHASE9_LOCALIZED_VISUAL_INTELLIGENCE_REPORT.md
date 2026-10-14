@@ -219,9 +219,18 @@ snapshot.
 
 ## M. Git commit SHAs and remote synchronization
 
-**NOT VERIFIED at report-writing time.** The change is committed and pushed after
-this report; the exact SHA and `HEAD == origin/master` confirmation are recorded in
-the follow-up record commit (as in Phase 8's `c4540ce`).
+**PROVEN.**
+
+- Implementation commit: `abda847cd8a2ddfe74d033b0f83cbc68d1f6b618` —
+  "feat(v2): Phase 9 localized visual intelligence, evidence upgrades & reliable
+  provider reuse"; 16 files changed, 2863 insertions(+), 50 deletions(-).
+- Pushed to `origin/master`; after `git fetch origin`, `git rev-parse HEAD` ==
+  `git rev-parse origin/master` (`0  0` ahead/behind).
+- The frozen Phase 5H artifacts (`constants.py`, `visual_schema.py`) remain
+  byte-identical (the Phase 5I guard passes).
+- Rust suite: `cargo test` EXIT 0 (built against an ASCII target dir to avoid the
+  GNU linker's handling of the non-ASCII repository path).
+- Desktop: `npm run typecheck` clean; `npm run test:layout` 27/27.
 
 ## N. Proposed multi-scenario live DeepSeek qualification manifest
 
