@@ -1,0 +1,351 @@
+# TESTING
+
+How the project is tested, what the fixtures are, and what counts as acceptance.
+Tests are proof obligations: a mocked success is plumbing, not production
+correctness.
+
+## 1. Test layers
+
+| Layer | Command | Notes |
+|---|---|---|
+| Python unit + integration | `cd bim_review_engine; python -m pytest tests -q` | Offline and deterministic by default |
+| Rust shell | `cd desktop/src-tauri; cargo test` | Needs MinGW on `PATH` |
+| TypeScript typecheck | `cd desktop; npm run typecheck` | `tsc --noEmit` |
+| Frontend layout contract | `cd desktop; npm run test:layout` | CSS/DOM structural checks |
+| Offline qualification | `python -m tools.phase9_qualification` etc. | Emits `snapshots/*` artifacts |
+
+Current results (this repository state):
+
+- Python: **896 passed, 6 skipped, 0 failed** (Phase 9 closeout, the Phase 10
+  documentation-integrity test, and the Phase 1 V2 foundation tests in §8).
+- Rust: **105 passed, 0 failed, 1 ignored** (75 shell tests before Phase 10; +30
+  for project deletion, orphan cleanup, the safety classifier and job-exclusivity
+  admission).
+- TypeScript typecheck: clean.
+- Layout contract: **27/27 passed**.
+
+The 6 skips are environmental/opt-in only (live provider tests that require
+authorization, a symlink-privilege test, and fixture-absent offline tests).
+
+## 2. Synthetic drawing fixtures and ground truth
+
+Synthetic drawings are built in code (no PDF rendering needed) by driving the
+**production** persistence path (`Database.save_page_extraction` /
+`tests/_seed.seed_run`) — the same code a real run uses.
+
+- `tests/_seed.py` — `seed_run`, `span`, `title_block_spans`, `callout_spans`.
+- **GT-2** (Phase 8/9): a plan prints `7200` for grid A–B, an elevation prints the
+  equivalent `7.2 m`, and a section prints the conflicting `7500`. The genuine
+  discrepancy must surface; the equivalent-unit pair must not.
+- **GT-3** (unit equivalence): `7.2 m ≡ 7200 mm` must be recognised as equal.
+- **GT-1/GT-7**: the matching `5400` (B–C) and the notes-page `7200` must not
+  become false positives.
+
+Ground-truth cases live in the `tests/` modules and in `snapshots/` qualification
+artifacts.
+
+## 3. Regression and qualification
+
+- `tests/test_migration.py` and `tests/test_phase8_engineering_skills.py` cover
+  the **v1→…→v9** migration boundaries. The v8→v9 test builds a **disposable,
+  genuine v8 database in `tmp_path`** and asserts rows and historical records
+  are preserved; it never reads or mutates an installed fixture.
+- `tests/test_phase9_cross_drawing.py` — deterministic cross-drawing graph:
+  attributes, resolution/provenance, missing/ambiguous references, unrelated
+  pairs excluded, determinism, view-kind honesty. Includes a regression that
+  edge-less unresolved references are counted by `missing_references`/
+  `ambiguous_references` and the `to_dict()` counts.
+- `tests/test_phase9_skill_router.py` — router selection/skip reasons,
+  determinism, dedupe stability, insufficient-context honesty, prerequisite
+  reporting, relationship-scope scheduling, the controller's persisted routing
+  audit, and the final-acceptance regressions: duplicate page contexts are
+  de-duplicated and order-independent, relationship scope honours prerequisites,
+  the candidate set is never silently truncated, skill-run audit rows are
+  idempotent per `(skill_id, skill_version)`, and the controller's compared pair
+  set equals the graph's resolved pairs.
+- `tests/test_phase9_qualification.py` — independent synthetic cases:
+  genuine discrepancy, equivalent measurements, incorrectly associated
+  dimensions, unrelated drawings, missing references, routing narrowing, and a
+  byte-for-byte determinism check of the emitted qualification artifact.
+- `tests/test_phase5i_frozen_artifacts.py` — immutable-evidence guard. The frozen
+  Phase 5F/5G artifacts are hashed and never rewritten; the **mutable** code
+  registry (`snapshots/phase5h/phase5h-baseline-manifest.json`) is deliberately
+  rebaselined when tracked code changes, with the transition recorded in
+  `snapshots/phase6d/code-registry-history.json`.
+- `tests/test_phase10_documentation.py` — Phase 10 integrity: the report exists,
+  the documented Rust/TS paths exist, the two removal labels and the orphan
+  cleanup entry point are present, and the changelog records the phase.
+
+### 3.1 Project deletion and orphan cleanup (Phase 10, Rust)
+
+The destructive core is deliberately small and unit-tested with disposable
+synthetic directories under the system temp dir. No test ever touches real
+installed data or `DEMO21`.
+
+- **Safety classifier** (`deletion::plan_deletion`): rejects an empty/relative
+  path, a directory not named for the project id, a target outside/above the
+  engine root (including the engine root itself and a drive root), a source
+  folder that equals/contains/lies inside the data directory, a directory shared
+  with another registration, and a target that is a junction or contains one.
+- **Deletion flow**: removes the target and its contents, keeps the source folder
+  and other projects, reports file/byte counts, and fails closed for an unknown
+  or externally-located project.
+- **Non-destructive remove**: drops the registration and leaves the database and
+  PDFs untouched.
+- **Crash reconciliation**: an interrupted unregistration (directory gone) is
+  completed; a still-present directory keeps its registration.
+- **Job exclusivity** (`jobs`): an exclusive guard refuses a start, refuses a
+  duplicate remove/delete, refuses an active job, and a Stop clears a durable
+  pause so removal cannot deadlock.
+- **Orphans** (`orphans`): safe-component/name validation, refusal of a
+  registered directory, and reporting of a junction as *unsafe* (skipped honestly
+  when junction creation is not permitted).
+
+## 4. Offline vs live qualification
+
+- **Offline** harnesses (`tools/phase8_qualification.py`,
+  `tools/phase9_qualification.py`, `tools/benchmark_visual_concurrency.py`) make
+  **no** model/network call and are byte-for-byte reproducible.
+- **Live** DeepSeek qualification (vision/skill runs) is **opt-in** and requires
+  **explicitly authorized synthetic content** and verification of the exact
+  current content fingerprint before transmission. Historical authorization is
+  **not** consent for changed files. Live results are recorded in
+  `PHASE*_LIVE_*_REPORT.md` and `snapshots/`.
+
+Phase 9 offline qualification (`snapshots/phase9/phase9-qualification.json`)
+reports: TP=1, FP=0, FN=0 for the discrepancy case, candidate pairs 5 vs 10
+exhaustive, and 0 model requests.
+
+Phase 9 **live** qualification (2026-10-13, explicitly authorized,
+`snapshots/phase9/phase9-live-qualification.json`) reports on the synthetic
+`SYNTH-ACCEPT-061` fixture: 59 DeepSeek requests · 283,952 tokens · $0.099290 ·
+182.5 s · 8-worker concurrency; deterministic dimension TP=1/FP=0/FN=0; GT-2
+surfaced, GT-3/GT-1/GT-7 correct; 6/6 cross-drawing comparisons `consistent`.
+One provider `region_discovery` call was truncated at the output-token ceiling
+(section-page coverage `partial`), handled honestly. See
+`PHASE9_FINAL_ACCEPTANCE_REPORT.md` §J.
+
+## 5. Concurrency, pause/stop/resume, recovery
+
+- `tests/test_phase7_concurrency.py`, `tests/test_phase7_crash_recovery.py`,
+  `tests/test_phase7_worker_display.py` — bounded concurrency, atomic claiming,
+  ordering, pause/stop/resume, crash recovery, progress honesty.
+- `tools/benchmark_visual_concurrency.py` — throughput benchmark
+  (`snapshots/phase7/`).
+
+## 6. Migration tests
+
+Every migration boundary is covered by a self-contained test that builds a
+genuine old-version database and asserts additive, non-destructive behaviour and
+row preservation. Validate migrations on **disposable copies**, never on the
+installed database or `DEMO21`.
+
+## 7. Installed Windows GUI acceptance (Installed DEV)
+
+Manual, because it exercises the real installed binary and NSIS install:
+
+1. Build with `./build_release.ps1 -Mode installed -Version <v>`.
+2. Verify installer hash against `build-manifest-<v>.json`.
+3. Install (no admin prompt) and confirm the Start-menu shortcut launches.
+4. Confirm the bundled `bim_bridge.exe` SHA-256 matches the manifest.
+5. Run a small authorized analysis end-to-end; confirm findings, evidence and
+   review flow.
+6. Confirm `%LOCALAPPDATA%\Teikningayfirferd` data (file count, `projects.json`)
+   is unchanged by the install/upgrade.
+
+### 7.1 Verified on Installed DEV 0.6.7 (2026-10-13)
+
+The installed WebView2 UI was driven end-to-end (Windows UI Automation +
+`PrintWindow`) on `SYNTH-ACCEPT-061 (synthetic)`, read-only, with **no** DeepSeek
+request and **no** finding modified:
+
+- **Start-menu launch** of the installed binary: window appears and the last
+  project loads selected (`Lokið`).
+- **Results:** 6 drawings, 30 findings (1 deterministic + 29 visual), 30 need
+  review / 0 reviewed; the "not a confirmed defect" safeguard text is rendered.
+- **GT-2** row `#8` (`conflicting_dimension`) shows source
+  `90001-ST-101-00001-1-00-A01` and related `90001-ST-101-00003-1-00-A01`
+  (7200 vs 7500).
+- **Evidence navigation:** the finding opens a side-by-side source/related
+  drawing view with rendered pages, zoom controls, provenance and an explicit
+  uncertainty block.
+- **PDF export via the native Save As dialog:** exported report text contains the
+  finding, 7200/7500, the 300 mm delta, both drawing numbers and the uncertainty
+  statement (11 pages, 8 embedded evidence images).
+- **Scope safeguard:** the default report scope is *confirmed-only*; the
+  unreviewed GT-2 finding is included only when the operator opts in.
+
+Evidence: `.kilo/phase9-demo-readiness/` (screenshots + element dumps);
+[`PHASE9_FINAL_ACCEPTANCE_REPORT.md`](PHASE9_FINAL_ACCEPTANCE_REPORT.md) §K;
+operator runbook [`DEMO.md`](DEMO.md).
+
+**Not verified:** drawn PDF pages were checked by text extraction and rendered
+thumbnails, not pixel-similarity.
+
+### 7.2 Verified on Installed DEV 0.6.12 — project deletion & orphan cleanup (2026-10-13)
+
+The installed WebView2 UI was driven with Windows UI Automation against a
+**disposable temporary application-data root** (`BIM_APP_ROOT` /
+`BIM_ENGINE_DATA_ROOT`), using synthetic projects only. The real
+`%LOCALAPPDATA%\Teikningayfirferd` data root was never targeted.
+
+Install/integrity:
+
+- Installer `Teikningayfirferd-Setup-0.6.12-x64.exe` (28,076,587 bytes, SHA-256
+  `6E7E3F93…2565`); installed `DisplayVersion` 0.6.12; installed
+  `Teikningayfirferd.exe` and `engine\bim_bridge.exe` hashes equal the manifest.
+- The real data root was unchanged by the upgrade (854 files, same
+  `projects.json` SHA-256 `00000000…0000`, 10 engine directories, `DEMO21`'s
+  database present at 12,345,678 bytes) and the source folder still holds its 116
+  PDFs.
+
+Workflow (all on synthetic data; evidence in `.kilo/phase10-release/`):
+
+- **Remove from application:** the card shows **Fjarlægja úr forriti**; the
+  confirmation explains that analysis data and source PDFs are preserved and that
+  disk space is **not** freed ("losar EKKI um diskpláss"). After confirming, the
+  registration was gone while the project's database, its `visual/` evidence and
+  the source PDF were all still present, and another registered project was
+  untouched.
+- **Permanent delete:** the card shows **Eyða verkefni og greiningargögnum**
+  (danger styling). The modal lists what is deleted and what is preserved,
+  requires typing the project name to enable **Eyða varanlega**, and only then ran.
+  The project's engine directory and database were removed, the source PDF was
+  preserved, and the success toast appeared only after the operation resolved.
+- **Imported project (review fix G1):** a project registered against a directory
+  directly under the engine root whose **name differs from its id** (an import)
+  was permanently deleted through the same UI; its directory and database were
+  removed, its source PDF preserved. (Before G1 the delete failed closed for every
+  imported project.)
+- **Orphan cleanup (Settings → Hreinsa gömul verkefnagögn):** after removing a
+  project, the scan listed it (and a synthetic unregistered directory) with the
+  recovered name (**Heiti (úr gagnagrunni)**), candidate id and disk usage
+  (**Pláss**); verified orphans showed **Gömul gögn — hægt að hreinsa** with a
+  selectable checkbox. Selecting one and typing `eyða gögnum` deleted **only**
+  that directory; the unselected orphan and every source PDF were preserved; the
+  toast reported "Hreinsun lokið: 1 gagnamöppur fjarlægðar."
+
+Reviews and corrections: GUI verification caught a defect in **0.6.8** (the scan
+passed the engine a canonical `\\?\`-verbatim path its read-only SQLite open
+rejects, mis-classifying every orphan as *ambiguous*), fixed in **0.6.9**. A
+fresh-context adversarial review then found further defects (registry write not
+atomic, orphan cleanup counting a non-deletion as success, orphan source-overlap
+and exotic-reparse classification, shared-directory registration on import), fixed
+in **0.6.10**. Two further focused reviews found: imported-project deletion
+unreachable and the registry lock held across the engine probe (**0.6.11**), then
+a nested-registration collateral-deletion defect and a cross-project source-folder
+gap (**0.6.12**) — all corrected and covered by tests in the accepted **0.6.12**
+build verified here.
+
+**Not verified:** a real orphan in the production data root was **not** deleted
+(the user must review and select any real orphan in the installed app); the
+re-import step was not driven through the installed UI (it is covered by the
+Rust/Python suites and documented in `OPERATIONS.md`).
+
+## 8. Release acceptance criteria
+
+A release is acceptable only when: Python/Rust/TypeScript suites pass; frozen
+artifacts are unchanged (guard test green); the installer builds for
+`x86_64-pc-windows-gnu` without admin rights; its hashes match the manifest; the
+Start-menu launch works; existing installed data and `DEMO21` are preserved; and
+the documentation in this repository is current.
+
+For a change that alters the destructive project lifecycle (Phase 10):
+**destructive operations must be verified against the installed application using
+disposable synthetic projects only.** Removing, permanently deleting and orphan
+cleanup are each exercised on synthetic data; original PDFs, other projects,
+credentials and shared resources are confirmed unchanged; `DEMO21` and the real
+drawing folder are confirmed byte-identical before/after. Readiness must not be
+claimed if destructive operations were not verified in the installed app.
+
+## 9. Not claimed
+
+No general engineering-accuracy claim is made from synthetic fixtures. Live
+model behaviour on arbitrary drawings is not validated by offline tests.
+
+## 10. Follow-up eligibility policy (DEMO21 remediation)
+
+`bim_review_engine/tests/test_followup_policy.py` pins the adaptive follow-up
+eligibility policy v2 (`bim_engine/visual_planning.py`):
+
+1. an observation the deterministic validator already accepted does **not**
+   trigger a paid re-crop, even when the model set `requires_further_inspection`;
+2. a validator low-trust read (`quarantined_unverified_identifier`,
+   `overview_only_small_text`, `unverified_target_reference`, `incomplete_output`)
+   **does**;
+3. a `(page, 64 pt cell)` already targeted by a `region_discovery` task is never
+   re-scheduled (anti-amplification);
+4. a model-requested region produced by a follow-up task is excluded, while a
+   first-pass model request is kept;
+5. the per-drawing cap (`DEFAULT_FOLLOWUP_PER_PAGE_CAP`) bounds a round and the
+   skip is recorded in `stats["skipped_by_reason"]`;
+6. `VisualPlanner.followup_reconciliation` classifies pending tasks by their real
+   provenance (kept/cancelled with per-reason counts);
+7. `VisualStore.cancel_pending_tasks` cancels only *pending* tasks and is
+   idempotent.
+
+The policy tests fail against the pre-change planner and pass with it. The
+existing Phase 6D follow-up tests (`test_phase6d_followups.py`,
+`test_phase6d_readiness_retries.py`) and the full engine suite
+(`python -m pytest tests -q`) must also pass.
+
+The reconciliation is additionally demonstrated on a **disposable copy** of a
+paused run; it must never be exercised against `%LOCALAPPDATA%\Teikningayfirferd`
+(`AGENTS.md`). No recall/precision delta is claimed from these tests: fewer tasks
+alone is not evidence of better performance.
+
+## 8. V2 canonical evidence foundation tests
+
+Offline test modules cover the Phase 1 foundation and the Phase 2 native-evidence
+and semantic-corroboration layer (`ARCHITECTURE_V2.md` §M sequencing revision).
+They are part of the default suite:
+
+- `tests/test_v2_evidence_envelope.py` — identity vs generation keys; merge on
+  identity, invalidation on generation/source-fingerprint change; no model sets
+  `verified_fact`; `verified_fact` requires a replayable proof; the orchestrator
+  cannot raise an evidence level; unsupported claims never materialise.
+- `tests/test_v2_drawing_model.py` — projection determinism and stable
+  `fingerprint()`; revision-separated identity; provenance preservation; missing
+  vs insufficient evidence; no writes / schema unchanged; concurrent read safety;
+  the foundation is off by default and network-free.
+- `tests/test_v2_orchestration_contracts.py` — requirement/availability/reuse/
+  follow-up/coverage contracts and the follow-up necessity predicate matrix.
+- `tests/test_v2_evidence_reuse_demo.py` — the synthetic end-to-end evidence-reuse
+  demonstration: two analysis requirements consume one canonical evidence object
+  via the real `SkillRouter`, with zero provider calls and no duplicate
+  perception.
+- `tests/test_v2_native_pdf_evidence.py` (Phase 2) — **real synthetic PDFs**
+  (`tests/_pdf_fixture.py`, driven through `ProcessingController` →
+  `IndexingController`) reach the canonical model: native text/coordinates,
+  identity, dimensions/units, markers, references, relationships, source regions
+  and explicit incompleteness. The live-extraction adapter is proven identical to
+  the database projection, and the manual-seed and real-PDF paths agree.
+- `tests/test_v2_semantic_corroboration.py` (Phase 2) — dimension/reference/marker/
+  identity/edge/observation claims verified by native replay; every fail-closed
+  case (model producer, wrong unit, wrong element, relocated claim, ambiguous
+  measurement, tampered source fingerprint, unresolved reference, unknown marker
+  kind, non-measurement observation, unprovable kind, unbound injected
+  verification, malformed/non-numeric claim, absent source location);
+  determinism/replay; concurrent read safety; the shared unit-normalisation rule
+  agreeing with the extractor on every branch; and per-operation,
+  fingerprint-scoped memoisation (a batch equals per-claim verification).
+- `tests/test_v2_native_reuse_demo.py` (Phase 2) — real-PDF reuse across two
+  specialist requirements with a raising provider (a real, not structural,
+  avoidance of a model request), contradictory measurements detectable, equivalent
+  measurements non-conflicting, revision/generation invalidation, and absent
+  evidence left explicitly unresolved.
+- `tests/test_v2_phase6_status_vs_coverage.py` — the Phase 6 contract that
+  `OrchestratorExecution.status` (execution outcome) and engineering completeness
+  are orthogonal: a `completed` execution with an open mandatory question is
+  **not** engineering-complete; `status` is a pure function of the specialist
+  results and `engineering_complete()` is derived from the coverage ledger only;
+  the qualification, durable-lifecycle and run-status-view consumers keep the two
+  signals separate. The D2 regression fails against the pre-change orchestrator.
+  A final adversarial review (2026-10-14) added regressions that a `skipped`
+  analysis requirement can never read as covered, that a partly-ambiguous
+  (quarantined + comparable) dimension page and a truncated question set stay
+  partial, and that a circuit-breaker suspension is never engineering-complete.
+
+Run: `cd bim_review_engine; python -m pytest tests -q`. No test in this layer
+makes a network or model call, and all databases are temporary (pytest
+`tmp_path`). No recall/precision/cost claim is made from these tests.

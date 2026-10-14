@@ -1,0 +1,1850 @@
+"""SQLite persistence for the BIM drawing ingestion engine.
+
+Design notes
+------------
+* **Content identity is separated from run membership.** ``source_files`` and
+  ``pages`` are keyed by content hash / content-derived page id, so identical
+  PDF content can be reused across runs. ``run_files`` / ``run_pages`` record
+  which of those identities belong to a specific analysis run.
+* **Runs are isolated.** Every extraction artifact is reachable via a single
+  ``run_id``; no query mixes runs implicitly.
+* **Transactions.** Page extraction is written atomically: child rows are
+  replaced and the page/run-page state updated in one transaction, so a crash
+  can never record a partially written page as successful.
+"""
+
+from __future__ import annotations
+
+import sqlite3
+from contextlib import contextmanager
+from datetime import datetime, timezone
+from pathlib import Path
+from typing import Any, Iterable, Iterator
+
+from .constants import (
+    PAGE_FAILED,
+    PAGE_PENDING,
+    PAGE_PROCESSING,
+    PAGE_TERMINAL_STATES,
+    RUN_CREATED,
+    SCHEMA_VERSION,
+)
+
+_SCHEMA_V1_SQL = """
+CREATE TABLE IF NOT EXISTS meta (
+    key   TEXT PRIMARY KEY,
+    value TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS runs (
+    run_id            TEXT PRIMARY KEY,
+    created_at        TEXT NOT NULL,
+    started_at        TEXT,
+    completed_at      TEXT,
+    source_root       TEXT NOT NULL,
+    source_root_hash  TEXT,
+    status            TEXT NOT NULL,
+    engine_version    TEXT NOT NULL,
+    schema_version    INTEGER NOT NULL,
+    min_native_text_chars INTEGER NOT NULL,
+    notes             TEXT,
+    total_files       INTEGER NOT NULL DEFAULT 0,
+    total_pages       INTEGER NOT NULL DEFAULT 0
+);
+
+CREATE TABLE IF NOT EXISTS source_files (
+    sha256            TEXT PRIMARY KEY,
+    size_bytes         INTEGER NOT NULL,
+    page_count         INTEGER,
+    pdf_format         TEXT,
+    is_pdf             INTEGER,
+    is_encrypted       INTEGER,
+    needs_pass         INTEGER,
+    title              TEXT,
+    author             TEXT,
+    subject            TEXT,
+    keywords           TEXT,
+    creator            TEXT,
+    producer           TEXT,
+    creation_date      TEXT,
+    mod_date           TEXT,
+    metadata_json      TEXT,
+    first_seen_at      TEXT NOT NULL,
+    validation_status  TEXT NOT NULL,
+    validation_error   TEXT
+);
+
+CREATE TABLE IF NOT EXISTS pages (
+    page_uid           TEXT PRIMARY KEY,
+    sha256             TEXT NOT NULL REFERENCES source_files(sha256),
+    page_index         INTEGER NOT NULL,
+    width_pt           REAL,
+    height_pt          REAL,
+    media_x0 REAL, media_y0 REAL, media_x1 REAL, media_y1 REAL,
+    crop_x0  REAL, crop_y0  REAL, crop_x1  REAL, crop_y1  REAL,
+    rect_x0  REAL, rect_y0  REAL, rect_x1  REAL, rect_y1  REAL,
+    rotation           INTEGER,
+    coord_origin       TEXT NOT NULL DEFAULT 'top-left',
+    coord_unit         TEXT NOT NULL DEFAULT 'pt',
+    extraction_status  TEXT NOT NULL,
+    requires_alternative INTEGER NOT NULL DEFAULT 0,
+    char_count         INTEGER NOT NULL DEFAULT 0,
+    text_block_count   INTEGER NOT NULL DEFAULT 0,
+    text_line_count    INTEGER NOT NULL DEFAULT 0,
+    span_count         INTEGER NOT NULL DEFAULT 0,
+    image_block_count  INTEGER NOT NULL DEFAULT 0,
+    warnings           TEXT,
+    extracted_at       TEXT,
+    extraction_ms      INTEGER,
+    UNIQUE(sha256, page_index)
+);
+CREATE INDEX IF NOT EXISTS idx_pages_sha ON pages(sha256);
+
+CREATE TABLE IF NOT EXISTS text_blocks (
+    block_id    INTEGER PRIMARY KEY AUTOINCREMENT,
+    page_uid    TEXT NOT NULL REFERENCES pages(page_uid) ON DELETE CASCADE,
+    block_no    INTEGER NOT NULL,
+    block_type  INTEGER NOT NULL,
+    x0 REAL, y0 REAL, x1 REAL, y1 REAL,
+    image_width INTEGER, image_height INTEGER
+);
+CREATE INDEX IF NOT EXISTS idx_blocks_page ON text_blocks(page_uid);
+
+CREATE TABLE IF NOT EXISTS text_lines (
+    line_id     INTEGER PRIMARY KEY AUTOINCREMENT,
+    page_uid    TEXT NOT NULL REFERENCES pages(page_uid) ON DELETE CASCADE,
+    block_no    INTEGER NOT NULL,
+    line_no     INTEGER NOT NULL,
+    x0 REAL, y0 REAL, x1 REAL, y1 REAL,
+    span_count  INTEGER,
+    wmode       INTEGER,
+    direction_x REAL, direction_y REAL
+);
+CREATE INDEX IF NOT EXISTS idx_lines_page ON text_lines(page_uid);
+
+CREATE TABLE IF NOT EXISTS text_spans (
+    span_id     INTEGER PRIMARY KEY AUTOINCREMENT,
+    page_uid    TEXT NOT NULL REFERENCES pages(page_uid) ON DELETE CASCADE,
+    block_no    INTEGER NOT NULL,
+    line_no     INTEGER NOT NULL,
+    span_no     INTEGER NOT NULL,
+    text        TEXT NOT NULL,
+    x0 REAL, y0 REAL, x1 REAL, y1 REAL,
+    origin_x REAL, origin_y REAL,
+    font        TEXT,
+    size        REAL,
+    flags       INTEGER,
+    color       INTEGER,
+    ascender    REAL,
+    descender   REAL,
+    direction_x REAL, direction_y REAL,
+    bidi        INTEGER,
+    char_count  INTEGER
+);
+CREATE INDEX IF NOT EXISTS idx_spans_page ON text_spans(page_uid);
+
+CREATE TABLE IF NOT EXISTS run_files (
+    run_file_id  INTEGER PRIMARY KEY AUTOINCREMENT,
+    run_id       TEXT NOT NULL REFERENCES runs(run_id),
+    rel_path     TEXT NOT NULL,
+    sha256       TEXT REFERENCES source_files(sha256),
+    size_bytes   INTEGER,
+    mtime        REAL,
+    page_count   INTEGER,
+    status       TEXT NOT NULL,
+    discovered_at TEXT NOT NULL,
+    first_error  TEXT,
+    UNIQUE(run_id, rel_path)
+);
+CREATE INDEX IF NOT EXISTS idx_run_files_run ON run_files(run_id);
+
+CREATE TABLE IF NOT EXISTS run_pages (
+    run_page_id  INTEGER PRIMARY KEY AUTOINCREMENT,
+    run_id       TEXT NOT NULL REFERENCES runs(run_id),
+    run_file_id  INTEGER NOT NULL REFERENCES run_files(run_file_id),
+    page_uid     TEXT NOT NULL REFERENCES pages(page_uid),
+    page_index   INTEGER NOT NULL,
+    status       TEXT NOT NULL,
+    reused       INTEGER NOT NULL DEFAULT 0,
+    attempts     INTEGER NOT NULL DEFAULT 0,
+    claimed_at   TEXT,
+    completed_at TEXT,
+    error_count  INTEGER NOT NULL DEFAULT 0,
+    UNIQUE(run_id, page_uid)
+);
+CREATE INDEX IF NOT EXISTS idx_run_pages_run ON run_pages(run_id, status);
+
+CREATE TABLE IF NOT EXISTS processing_errors (
+    error_id     INTEGER PRIMARY KEY AUTOINCREMENT,
+    run_id       TEXT NOT NULL REFERENCES runs(run_id),
+    run_file_id  INTEGER,
+    page_uid     TEXT,
+    page_index   INTEGER,
+    stage        TEXT NOT NULL,
+    error_type   TEXT NOT NULL,
+    message      TEXT NOT NULL,
+    traceback    TEXT,
+    created_at   TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_errors_run ON processing_errors(run_id);
+
+CREATE TABLE IF NOT EXISTS run_events (
+    event_id  INTEGER PRIMARY KEY AUTOINCREMENT,
+    run_id    TEXT NOT NULL REFERENCES runs(run_id),
+    ts        TEXT NOT NULL,
+    kind      TEXT NOT NULL,
+    detail    TEXT
+);
+CREATE INDEX IF NOT EXISTS idx_events_run ON run_events(run_id);
+"""
+
+# ---------------------------------------------------------------------------
+# Schema v2 — Phase 2 drawing intelligence.
+#
+# Design notes
+# ------------
+# * **Layered, not merged.** Original PDF extraction (v1 tables), structured
+#   technical extraction (identity/fields/groups/markers/references) and
+#   relationship resolution (nodes/edges) are separate layers. Derived rows can
+#   be regenerated from the preserved ``text_spans`` without re-extracting PDFs.
+# * **Stable evidence addresses.** Evidence is stored by the stable
+#   (page_uid, block_no, line_no, span_no) address plus the exact bbox, so it
+#   survives a re-extraction that reassigns ``span_id`` values.
+# * **Run-scoped everywhere.** Every row carries ``run_id`` so different
+#   analysis runs can never form links with each other.
+# * **Deterministic keys.** ``*_key`` columns hold a content hash that is used
+#   for UNIQUE constraints, making reindexing idempotent.
+# ---------------------------------------------------------------------------
+_SCHEMA_V2_SQL = """
+CREATE TABLE IF NOT EXISTS index_states (
+    run_id        TEXT NOT NULL REFERENCES runs(run_id),
+    page_uid      TEXT NOT NULL REFERENCES pages(page_uid),
+    status        TEXT NOT NULL,
+    rule_version  TEXT NOT NULL,
+    attempts      INTEGER NOT NULL DEFAULT 0,
+    identity_count   INTEGER NOT NULL DEFAULT 0,
+    group_count      INTEGER NOT NULL DEFAULT 0,
+    marker_count     INTEGER NOT NULL DEFAULT 0,
+    reference_count  INTEGER NOT NULL DEFAULT 0,
+    claimed_at    TEXT,
+    indexed_at    TEXT,
+    error         TEXT,
+    PRIMARY KEY (run_id, page_uid)
+);
+CREATE INDEX IF NOT EXISTS idx_index_states_status ON index_states(run_id, status);
+
+CREATE TABLE IF NOT EXISTS index_run_meta (
+    run_id        TEXT PRIMARY KEY REFERENCES runs(run_id),
+    rule_version  TEXT NOT NULL,
+    profile       TEXT NOT NULL,
+    started_at    TEXT,
+    completed_at  TEXT,
+    status        TEXT NOT NULL,
+    digest        TEXT,
+    notes         TEXT
+);
+
+CREATE TABLE IF NOT EXISTS drawing_identities (
+    identity_id          INTEGER PRIMARY KEY AUTOINCREMENT,
+    run_id               TEXT NOT NULL REFERENCES runs(run_id),
+    page_uid             TEXT NOT NULL REFERENCES pages(page_uid),
+    identity_key         TEXT NOT NULL,
+    full_identifier      TEXT,
+    normalized_identifier TEXT,
+    filename_identifier  TEXT,
+    titleblock_identifier TEXT,
+    identifier_source    TEXT NOT NULL,
+    agreement            TEXT NOT NULL,
+    drawing_title        TEXT,
+    drawing_type         TEXT,
+    drawing_category     TEXT,
+    discipline           TEXT,
+    revision_issue       TEXT,
+    scale                TEXT,
+    confidence           REAL,
+    evidence_json        TEXT,
+    method               TEXT NOT NULL,
+    rule_version         TEXT NOT NULL,
+    created_at           TEXT NOT NULL,
+    UNIQUE(run_id, page_uid, identity_key)
+);
+CREATE INDEX IF NOT EXISTS idx_ident_norm ON drawing_identities(run_id, normalized_identifier);
+CREATE INDEX IF NOT EXISTS idx_ident_page ON drawing_identities(run_id, page_uid);
+
+CREATE TABLE IF NOT EXISTS titleblock_fields (
+    field_id      INTEGER PRIMARY KEY AUTOINCREMENT,
+    run_id        TEXT NOT NULL REFERENCES runs(run_id),
+    page_uid      TEXT NOT NULL REFERENCES pages(page_uid),
+    identity_id   INTEGER REFERENCES drawing_identities(identity_id) ON DELETE CASCADE,
+    field_key     TEXT NOT NULL,
+    field_value   TEXT,
+    label_text    TEXT,
+    x0 REAL, y0 REAL, x1 REAL, y1 REAL,
+    method        TEXT NOT NULL,
+    confidence    REAL,
+    field_key_hash TEXT NOT NULL,
+    UNIQUE(run_id, page_uid, field_key_hash)
+);
+CREATE INDEX IF NOT EXISTS idx_tbfields_page ON titleblock_fields(run_id, page_uid);
+
+CREATE TABLE IF NOT EXISTS text_groups (
+    group_id      INTEGER PRIMARY KEY AUTOINCREMENT,
+    run_id        TEXT NOT NULL REFERENCES runs(run_id),
+    page_uid      TEXT NOT NULL REFERENCES pages(page_uid),
+    group_key     TEXT NOT NULL,
+    group_kind    TEXT NOT NULL,
+    text          TEXT NOT NULL,
+    x0 REAL, y0 REAL, x1 REAL, y1 REAL,
+    member_count  INTEGER NOT NULL,
+    method        TEXT NOT NULL,
+    confidence    REAL,
+    rule_version  TEXT NOT NULL,
+    UNIQUE(run_id, page_uid, group_key)
+);
+CREATE INDEX IF NOT EXISTS idx_groups_page ON text_groups(run_id, page_uid);
+
+CREATE TABLE IF NOT EXISTS evidence_anchors (
+    anchor_id     INTEGER PRIMARY KEY AUTOINCREMENT,
+    run_id        TEXT NOT NULL REFERENCES runs(run_id),
+    page_uid      TEXT NOT NULL REFERENCES pages(page_uid),
+    owner_type    TEXT NOT NULL,
+    owner_key     TEXT NOT NULL,
+    role          TEXT NOT NULL,
+    block_no      INTEGER NOT NULL,
+    line_no       INTEGER NOT NULL,
+    span_no       INTEGER NOT NULL,
+    anchor_text   TEXT NOT NULL,
+    x0 REAL, y0 REAL, x1 REAL, y1 REAL,
+    font          TEXT,
+    size          REAL,
+    anchor_key    TEXT NOT NULL,
+    UNIQUE(run_id, anchor_key)
+);
+CREATE INDEX IF NOT EXISTS idx_anchors_owner ON evidence_anchors(run_id, owner_type, owner_key);
+CREATE INDEX IF NOT EXISTS idx_anchors_page ON evidence_anchors(run_id, page_uid);
+
+CREATE TABLE IF NOT EXISTS markers (
+    marker_id     INTEGER PRIMARY KEY AUTOINCREMENT,
+    run_id        TEXT NOT NULL REFERENCES runs(run_id),
+    page_uid      TEXT NOT NULL REFERENCES pages(page_uid),
+    marker_key    TEXT NOT NULL,
+    marker_kind   TEXT NOT NULL,
+    marker_label  TEXT,
+    raw_text      TEXT,
+    x0 REAL, y0 REAL, x1 REAL, y1 REAL,
+    method        TEXT NOT NULL,
+    confidence    REAL,
+    rule_version  TEXT NOT NULL,
+    UNIQUE(run_id, page_uid, marker_key)
+);
+CREATE INDEX IF NOT EXISTS idx_markers_page ON markers(run_id, page_uid);
+
+CREATE TABLE IF NOT EXISTS "references" (
+    reference_id      INTEGER PRIMARY KEY AUTOINCREMENT,
+    run_id            TEXT NOT NULL REFERENCES runs(run_id),
+    page_uid          TEXT NOT NULL REFERENCES pages(page_uid),
+    reference_key     TEXT NOT NULL,
+    source_identity_id INTEGER REFERENCES drawing_identities(identity_id) ON DELETE SET NULL,
+    marker_id         INTEGER REFERENCES markers(marker_id) ON DELETE SET NULL,
+    reference_type    TEXT NOT NULL,
+    raw_identifier    TEXT NOT NULL,
+    normalized_identifier TEXT NOT NULL,
+    x0 REAL, y0 REAL, x1 REAL, y1 REAL,
+    context_text      TEXT,
+    method            TEXT NOT NULL,
+    confidence        REAL,
+    is_self_reference INTEGER NOT NULL DEFAULT 0,
+    resolution_status TEXT NOT NULL DEFAULT 'pending',
+    resolved_target_page_uid TEXT,
+    candidate_count   INTEGER NOT NULL DEFAULT 0,
+    rule_version      TEXT NOT NULL,
+    created_at        TEXT NOT NULL,
+    UNIQUE(run_id, page_uid, reference_key)
+);
+CREATE INDEX IF NOT EXISTS idx_refs_page ON "references"(run_id, page_uid);
+CREATE INDEX IF NOT EXISTS idx_refs_status ON "references"(run_id, resolution_status);
+CREATE INDEX IF NOT EXISTS idx_refs_norm ON "references"(run_id, normalized_identifier);
+
+CREATE TABLE IF NOT EXISTS reference_candidates (
+    candidate_id  INTEGER PRIMARY KEY AUTOINCREMENT,
+    run_id        TEXT NOT NULL REFERENCES runs(run_id),
+    reference_id  INTEGER NOT NULL REFERENCES "references"(reference_id) ON DELETE CASCADE,
+    target_page_uid   TEXT NOT NULL,
+    target_identity_id INTEGER REFERENCES drawing_identities(identity_id) ON DELETE CASCADE,
+    match_kind    TEXT NOT NULL,
+    match_score   REAL,
+    evidence      TEXT
+);
+CREATE INDEX IF NOT EXISTS idx_refcand_ref ON reference_candidates(reference_id);
+
+CREATE TABLE IF NOT EXISTS relationship_nodes (
+    node_id       INTEGER PRIMARY KEY AUTOINCREMENT,
+    run_id        TEXT NOT NULL REFERENCES runs(run_id),
+    node_type     TEXT NOT NULL,
+    node_key      TEXT NOT NULL,
+    page_uid      TEXT,
+    label         TEXT,
+    attrs_json    TEXT,
+    UNIQUE(run_id, node_type, node_key)
+);
+CREATE INDEX IF NOT EXISTS idx_nodes_run ON relationship_nodes(run_id, node_type);
+
+CREATE TABLE IF NOT EXISTS relationship_edges (
+    edge_id       INTEGER PRIMARY KEY AUTOINCREMENT,
+    run_id        TEXT NOT NULL REFERENCES runs(run_id),
+    edge_type     TEXT NOT NULL,
+    src_node_id   INTEGER NOT NULL REFERENCES relationship_nodes(node_id) ON DELETE CASCADE,
+    dst_node_id   INTEGER NOT NULL REFERENCES relationship_nodes(node_id) ON DELETE CASCADE,
+    basis         TEXT NOT NULL,
+    confidence    REAL,
+    reference_id  INTEGER REFERENCES "references"(reference_id) ON DELETE SET NULL,
+    edge_key      TEXT NOT NULL,
+    evidence_json TEXT,
+    UNIQUE(run_id, edge_key)
+);
+CREATE INDEX IF NOT EXISTS idx_edges_run ON relationship_edges(run_id, edge_type);
+CREATE INDEX IF NOT EXISTS idx_edges_src ON relationship_edges(run_id, src_node_id);
+"""
+
+# ---------------------------------------------------------------------------
+# Schema v3 — Phase 3 deterministic discrepancy detection.
+#
+# Design notes
+# ------------
+# * **Detection is separate from evidence.** Findings never replace the source
+#   evidence or the relationship graph; every finding points back at the exact
+#   reference / marker / anchor rows that produced it.
+# * **Rule evaluation is auditable.** ``rule_evaluations`` records, per rule and
+#   scope, what was checked and what could not be checked (not-applicable,
+#   insufficient, deferred). A rule that evaluated nothing must not look like it
+#   covered the collection.
+# * **Findings are stable and human-review-safe.** A finding is keyed by a
+#   content-derived fingerprint unique per run; re-running detection updates
+#   ``last_seen_detection_id`` but never overwrites a human review status.
+# * **Run isolation.** Every row is scoped by ``run_id``; findings can never
+#   link records from two runs.
+# ---------------------------------------------------------------------------
+_SCHEMA_V3_SQL = """
+CREATE TABLE IF NOT EXISTS rule_definitions (
+    rule_id        TEXT NOT NULL,
+    rule_version   TEXT NOT NULL,
+    category       TEXT NOT NULL,
+    title_is       TEXT NOT NULL,
+    description_is TEXT NOT NULL,
+    default_severity TEXT NOT NULL,
+    requires_json  TEXT,
+    created_at     TEXT NOT NULL,
+    PRIMARY KEY (rule_id, rule_version)
+);
+
+CREATE TABLE IF NOT EXISTS detection_runs (
+    detection_id      TEXT PRIMARY KEY,
+    run_id            TEXT NOT NULL REFERENCES runs(run_id),
+    rule_set_version  TEXT NOT NULL,
+    status            TEXT NOT NULL,
+    started_at        TEXT,
+    completed_at      TEXT,
+    manifest_fingerprint TEXT,
+    index_digest      TEXT,
+    engine_version    TEXT NOT NULL,
+    schema_version    INTEGER NOT NULL,
+    notes             TEXT
+);
+CREATE INDEX IF NOT EXISTS idx_det_runs_run ON detection_runs(run_id, status);
+
+CREATE TABLE IF NOT EXISTS detection_states (
+    detection_id  TEXT NOT NULL REFERENCES detection_runs(detection_id) ON DELETE CASCADE,
+    rule_id       TEXT NOT NULL,
+    rule_version  TEXT NOT NULL,
+    status        TEXT NOT NULL,
+    claimed_at    TEXT,
+    completed_at  TEXT,
+    evaluated_count INTEGER NOT NULL DEFAULT 0,
+    finding_count INTEGER NOT NULL DEFAULT 0,
+    error         TEXT,
+    PRIMARY KEY (detection_id, rule_id, rule_version)
+);
+
+CREATE TABLE IF NOT EXISTS rule_evaluations (
+    evaluation_id     INTEGER PRIMARY KEY AUTOINCREMENT,
+    detection_id      TEXT NOT NULL REFERENCES detection_runs(detection_id) ON DELETE CASCADE,
+    run_id            TEXT NOT NULL,
+    rule_id           TEXT NOT NULL,
+    rule_version      TEXT NOT NULL,
+    scope_kind        TEXT NOT NULL,
+    scope_key         TEXT NOT NULL,
+    outcome           TEXT NOT NULL,
+    records_examined  INTEGER NOT NULL DEFAULT 0,
+    records_applicable INTEGER NOT NULL DEFAULT 0,
+    reason            TEXT,
+    details_json      TEXT,
+    created_at        TEXT NOT NULL,
+    UNIQUE(detection_id, rule_id, scope_kind, scope_key)
+);
+CREATE INDEX IF NOT EXISTS idx_rule_evals_det ON rule_evaluations(detection_id, rule_id);
+CREATE INDEX IF NOT EXISTS idx_rule_evals_outcome ON rule_evaluations(run_id, rule_id, outcome);
+
+CREATE TABLE IF NOT EXISTS findings (
+    finding_id       INTEGER PRIMARY KEY AUTOINCREMENT,
+    run_id           TEXT NOT NULL REFERENCES runs(run_id),
+    detection_id     TEXT NOT NULL,
+    first_seen_detection_id TEXT NOT NULL,
+    last_seen_detection_id  TEXT NOT NULL,
+    finding_fingerprint TEXT NOT NULL,
+    group_key        TEXT,
+    rule_id          TEXT NOT NULL,
+    rule_version     TEXT NOT NULL,
+    rule_set_version TEXT NOT NULL,
+    category         TEXT NOT NULL,
+    confidence       TEXT NOT NULL,
+    severity         TEXT NOT NULL,
+    machine_status   TEXT NOT NULL DEFAULT 'machine_detected',
+    review_status    TEXT NOT NULL DEFAULT 'unreviewed',
+    review_note      TEXT,
+    reviewed_by      TEXT,
+    reviewed_at      TEXT,
+    title_is         TEXT NOT NULL,
+    summary_is       TEXT NOT NULL,
+    detail_is        TEXT NOT NULL,
+    reviewer_action_is TEXT,
+    uncertainty_is   TEXT,
+    source_identifier TEXT,
+    target_identifiers_json TEXT,
+    comparison_json  TEXT,
+    created_at       TEXT NOT NULL,
+    updated_at       TEXT NOT NULL,
+    UNIQUE(run_id, finding_fingerprint)
+);
+CREATE INDEX IF NOT EXISTS idx_findings_run ON findings(run_id, rule_id, severity);
+CREATE INDEX IF NOT EXISTS idx_findings_det ON findings(detection_id);
+CREATE INDEX IF NOT EXISTS idx_findings_group ON findings(run_id, group_key);
+CREATE INDEX IF NOT EXISTS idx_findings_review ON findings(run_id, review_status);
+
+CREATE TABLE IF NOT EXISTS finding_groups (
+    group_id      INTEGER PRIMARY KEY AUTOINCREMENT,
+    run_id        TEXT NOT NULL REFERENCES runs(run_id),
+    group_key     TEXT NOT NULL,
+    rule_id       TEXT NOT NULL,
+    category      TEXT NOT NULL,
+    label_is      TEXT,
+    member_count  INTEGER NOT NULL DEFAULT 0,
+    UNIQUE(run_id, group_key)
+);
+CREATE INDEX IF NOT EXISTS idx_finding_groups_run ON finding_groups(run_id, rule_id);
+
+CREATE TABLE IF NOT EXISTS finding_drawings (
+    drawing_link_id INTEGER PRIMARY KEY AUTOINCREMENT,
+    finding_id      INTEGER NOT NULL REFERENCES findings(finding_id) ON DELETE CASCADE,
+    relation        TEXT NOT NULL,
+    ordinal         INTEGER NOT NULL DEFAULT 0,
+    page_uid        TEXT,
+    drawing_identifier TEXT,
+    rel_path        TEXT
+);
+CREATE INDEX IF NOT EXISTS idx_finding_drawings ON finding_drawings(finding_id);
+
+CREATE TABLE IF NOT EXISTS finding_evidence (
+    evidence_id   INTEGER PRIMARY KEY AUTOINCREMENT,
+    finding_id    INTEGER NOT NULL REFERENCES findings(finding_id) ON DELETE CASCADE,
+    side          TEXT NOT NULL,
+    role          TEXT NOT NULL,
+    ordinal       INTEGER NOT NULL DEFAULT 0,
+    page_uid      TEXT,
+    rel_path      TEXT,
+    block_no      INTEGER,
+    line_no       INTEGER,
+    span_no       INTEGER,
+    anchor_key    TEXT,
+    reference_id  INTEGER,
+    marker_id     INTEGER,
+    target_identifier TEXT,
+    anchor_text   TEXT NOT NULL,
+    x0 REAL, y0 REAL, x1 REAL, y1 REAL,
+    note          TEXT
+);
+CREATE INDEX IF NOT EXISTS idx_finding_evidence ON finding_evidence(finding_id, side);
+"""
+
+# ---------------------------------------------------------------------------
+# Schema v4 — Phase 4 visual AI analysis.
+#
+# Design notes
+# ------------
+# * **Additive and non-destructive.** v4 only adds tables. Phase 1-3 rows are
+#   never altered, dropped or rewritten, so an existing run stays fully
+#   readable and the deterministic findings can be regenerated at any time.
+# * **A new pass never overwrites an old one.** Every visual artifact is scoped
+#   by ``visual_run_id``; changing the model or prompt starts a new pass and the
+#   previous one remains intact.
+# * **Human state is protected.** Visually discovered findings carry their own
+#   ``review_status``; Phase 3 review columns are untouched by this layer.
+# * **Evidence is anchored.** Observations point at a concrete ``visual_renders``
+#   row (image + crop) and, where verifiable, at PDF coordinates, so every claim
+#   can be traced back to a rendered region of the source drawing.
+# ---------------------------------------------------------------------------
+_SCHEMA_V4_SQL = """
+CREATE TABLE IF NOT EXISTS visual_runs (
+    visual_run_id        TEXT PRIMARY KEY,
+    run_id               TEXT NOT NULL REFERENCES runs(run_id),
+    phase                TEXT NOT NULL,
+    status               TEXT NOT NULL,
+    provider             TEXT,
+    model                TEXT,
+    model_version        TEXT,
+    prompt_version       TEXT NOT NULL,
+    response_schema_version TEXT NOT NULL,
+    visual_rule_version  TEXT NOT NULL,
+    visual_config_json   TEXT,
+    manifest_fingerprint TEXT,
+    index_digest         TEXT,
+    detection_id         TEXT,
+    engine_version       TEXT NOT NULL,
+    schema_version       INTEGER NOT NULL,
+    authorized           INTEGER NOT NULL DEFAULT 0,
+    is_live              INTEGER NOT NULL DEFAULT 0,
+    budget_json          TEXT,
+    started_at           TEXT,
+    completed_at         TEXT,
+    notes                TEXT
+);
+CREATE INDEX IF NOT EXISTS idx_vruns_run ON visual_runs(run_id, status);
+
+CREATE TABLE IF NOT EXISTS visual_model_configs (
+    config_id            INTEGER PRIMARY KEY AUTOINCREMENT,
+    visual_run_id        TEXT NOT NULL REFERENCES visual_runs(visual_run_id) ON DELETE CASCADE,
+    provider             TEXT NOT NULL,
+    model                TEXT,
+    model_version        TEXT,
+    endpoint_host        TEXT,
+    params_json          TEXT,
+    prompt_version       TEXT NOT NULL,
+    response_schema_version TEXT NOT NULL,
+    capabilities_json    TEXT,
+    created_at           TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_vconfig_run ON visual_model_configs(visual_run_id);
+
+CREATE TABLE IF NOT EXISTS visual_tasks (
+    task_id              INTEGER PRIMARY KEY AUTOINCREMENT,
+    visual_run_id        TEXT NOT NULL REFERENCES visual_runs(visual_run_id) ON DELETE CASCADE,
+    run_id               TEXT NOT NULL,
+    task_kind            TEXT NOT NULL,
+    page_uid             TEXT,
+    target_page_uid      TEXT,
+    finding_id           INTEGER,
+    relationship_edge_id INTEGER,
+    region_json          TEXT,
+    context_json         TEXT,
+    priority             INTEGER NOT NULL DEFAULT 100,
+    status               TEXT NOT NULL,
+    attempts             INTEGER NOT NULL DEFAULT 0,
+    max_attempts         INTEGER NOT NULL DEFAULT 2,
+    claimed_at           TEXT,
+    completed_at         TEXT,
+    error                TEXT,
+    dedupe_key           TEXT NOT NULL,
+    created_at           TEXT NOT NULL,
+    UNIQUE(visual_run_id, dedupe_key)
+);
+CREATE INDEX IF NOT EXISTS idx_vtasks_run ON visual_tasks(visual_run_id, status);
+CREATE INDEX IF NOT EXISTS idx_vtasks_page ON visual_tasks(visual_run_id, page_uid);
+-- Supports the concurrent claim path's ordered pending lookup
+-- (`WHERE visual_run_id=? AND status='pending' ORDER BY priority, task_id LIMIT 1`)
+-- so a claim is an index seek rather than a filter-and-sort of the pending set.
+CREATE INDEX IF NOT EXISTS idx_vtasks_claim
+    ON visual_tasks(visual_run_id, status, priority, task_id);
+
+CREATE TABLE IF NOT EXISTS visual_renders (
+    render_id            INTEGER PRIMARY KEY AUTOINCREMENT,
+    visual_run_id        TEXT NOT NULL REFERENCES visual_runs(visual_run_id) ON DELETE CASCADE,
+    task_id              INTEGER,
+    page_uid             TEXT NOT NULL,
+    render_kind          TEXT NOT NULL,
+    dpi                  REAL,
+    zoom                 REAL,
+    crop_x0 REAL, crop_y0 REAL, crop_x1 REAL, crop_y1 REAL,
+    page_x0 REAL, page_y0 REAL, page_x1 REAL, page_y1 REAL,
+    page_width REAL, page_height REAL,
+    rotation             INTEGER,
+    cropbox_json         TEXT,
+    mediabox_json        TEXT,
+    img_width            INTEGER,
+    img_height           INTEGER,
+    image_sha256         TEXT,
+    image_path           TEXT,
+    approximate          INTEGER NOT NULL DEFAULT 0,
+    transform_json       TEXT,
+    created_at           TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_vrenders_run ON visual_renders(visual_run_id, page_uid);
+CREATE INDEX IF NOT EXISTS idx_vrenders_sha ON visual_renders(visual_run_id, image_sha256);
+
+CREATE TABLE IF NOT EXISTS visual_observations (
+    observation_id       INTEGER PRIMARY KEY AUTOINCREMENT,
+    visual_run_id        TEXT NOT NULL REFERENCES visual_runs(visual_run_id) ON DELETE CASCADE,
+    run_id               TEXT NOT NULL,
+    task_id              INTEGER,
+    render_id            INTEGER,
+    page_uid             TEXT NOT NULL,
+    source_identifier    TEXT,
+    observation_type     TEXT NOT NULL,
+    view_label           TEXT,
+    text_seen            TEXT,
+    target_identifier    TEXT,
+    target_page_uid      TEXT,
+    region_json          TEXT,
+    image_x0 REAL, image_y0 REAL, image_x1 REAL, image_y1 REAL,
+    pdf_x0 REAL, pdf_y0 REAL, pdf_x1 REAL, pdf_y1 REAL,
+    coordinate_approximate INTEGER NOT NULL DEFAULT 1,
+    evidence_text        TEXT,
+    comparison_json      TEXT,
+    uncertainty          TEXT,
+    confidence           TEXT,
+    explanation_is       TEXT,
+    requires_further_inspection INTEGER NOT NULL DEFAULT 0,
+    provider             TEXT,
+    model                TEXT,
+    prompt_version       TEXT NOT NULL,
+    response_schema_version TEXT NOT NULL,
+    input_fingerprint    TEXT NOT NULL,
+    validation_status    TEXT NOT NULL,
+    validation_note      TEXT,
+    observation_fingerprint TEXT NOT NULL,
+    created_at           TEXT NOT NULL,
+    UNIQUE(visual_run_id, observation_fingerprint)
+);
+CREATE INDEX IF NOT EXISTS idx_vobs_run ON visual_observations(visual_run_id, observation_type);
+CREATE INDEX IF NOT EXISTS idx_vobs_page ON visual_observations(visual_run_id, page_uid);
+
+CREATE TABLE IF NOT EXISTS visual_symbols (
+    symbol_id            INTEGER PRIMARY KEY AUTOINCREMENT,
+    visual_run_id        TEXT NOT NULL REFERENCES visual_runs(visual_run_id) ON DELETE CASCADE,
+    observation_id       INTEGER,
+    page_uid             TEXT NOT NULL,
+    symbol_kind          TEXT NOT NULL,
+    label                TEXT,
+    x0 REAL, y0 REAL, x1 REAL, y1 REAL,
+    view_context         TEXT,
+    confidence           TEXT,
+    created_at           TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_vsymbols_run ON visual_symbols(visual_run_id, page_uid);
+
+CREATE TABLE IF NOT EXISTS visual_evidence_anchors (
+    anchor_id            INTEGER PRIMARY KEY AUTOINCREMENT,
+    visual_run_id        TEXT NOT NULL REFERENCES visual_runs(visual_run_id) ON DELETE CASCADE,
+    observation_id       INTEGER,
+    render_id            INTEGER,
+    anchor_kind          TEXT NOT NULL,
+    anchor_text          TEXT,
+    image_x0 REAL, image_y0 REAL, image_x1 REAL, image_y1 REAL,
+    pdf_x0 REAL, pdf_y0 REAL, pdf_x1 REAL, pdf_y1 REAL,
+    approximate          INTEGER NOT NULL DEFAULT 1,
+    validation_status    TEXT NOT NULL,
+    anchor_key           TEXT NOT NULL,
+    created_at           TEXT NOT NULL,
+    UNIQUE(visual_run_id, anchor_key)
+);
+CREATE INDEX IF NOT EXISTS idx_vanc_run ON visual_evidence_anchors(visual_run_id, observation_id);
+
+CREATE TABLE IF NOT EXISTS visual_model_responses (
+    response_id          INTEGER PRIMARY KEY AUTOINCREMENT,
+    visual_run_id        TEXT NOT NULL REFERENCES visual_runs(visual_run_id) ON DELETE CASCADE,
+    task_id              INTEGER,
+    attempt              INTEGER NOT NULL DEFAULT 1,
+    request_fingerprint  TEXT NOT NULL,
+    provider             TEXT,
+    model                TEXT,
+    http_status          INTEGER,
+    ok                   INTEGER NOT NULL DEFAULT 0,
+    transport_status     TEXT,
+    raw_response         TEXT,
+    parsed_ok            INTEGER NOT NULL DEFAULT 0,
+    validation_errors_json TEXT,
+    usage_json           TEXT,
+    latency_ms           INTEGER,
+    created_at           TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_vresp_run ON visual_model_responses(visual_run_id, task_id);
+
+CREATE TABLE IF NOT EXISTS visual_comparisons (
+    comparison_id        INTEGER PRIMARY KEY AUTOINCREMENT,
+    visual_run_id        TEXT NOT NULL REFERENCES visual_runs(visual_run_id) ON DELETE CASCADE,
+    run_id               TEXT NOT NULL,
+    comparison_kind      TEXT NOT NULL DEFAULT 'cross_drawing',
+    source_page_uid      TEXT,
+    target_page_uid      TEXT,
+    relationship_edge_id INTEGER,
+    both_sides_examined  INTEGER NOT NULL DEFAULT 0,
+    outcome              TEXT NOT NULL,
+    confidence           TEXT,
+    explanation_is       TEXT,
+    source_value         TEXT,
+    target_value         TEXT,
+    limitations_is       TEXT,
+    observation_id       INTEGER,
+    created_at           TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_vcmp_run ON visual_comparisons(visual_run_id, outcome);
+CREATE INDEX IF NOT EXISTS idx_vcmp_pages ON visual_comparisons(visual_run_id, source_page_uid);
+
+CREATE TABLE IF NOT EXISTS visual_assessments (
+    assessment_id        INTEGER PRIMARY KEY AUTOINCREMENT,
+    visual_run_id        TEXT NOT NULL REFERENCES visual_runs(visual_run_id) ON DELETE CASCADE,
+    run_id               TEXT NOT NULL,
+    finding_id           INTEGER NOT NULL,
+    finding_fingerprint  TEXT NOT NULL,
+    assessment           TEXT NOT NULL,
+    confidence           TEXT,
+    both_sides_examined  INTEGER NOT NULL DEFAULT 0,
+    observation_id       INTEGER,
+    explanation_is       TEXT,
+    limitations_is       TEXT,
+    source_evidence_json TEXT,
+    target_evidence_json TEXT,
+    provider             TEXT,
+    model                TEXT,
+    prompt_version       TEXT,
+    created_at           TEXT NOT NULL,
+    UNIQUE(visual_run_id, finding_id)
+);
+CREATE INDEX IF NOT EXISTS idx_vassess_run ON visual_assessments(run_id, finding_id);
+
+CREATE TABLE IF NOT EXISTS visual_findings (
+    visual_finding_id     INTEGER PRIMARY KEY AUTOINCREMENT,
+    visual_run_id         TEXT NOT NULL REFERENCES visual_runs(visual_run_id) ON DELETE CASCADE,
+    run_id                TEXT NOT NULL,
+    fingerprint           TEXT NOT NULL,
+    category              TEXT NOT NULL,
+    confidence            TEXT,
+    severity              TEXT,
+    title_is              TEXT NOT NULL,
+    summary_is            TEXT NOT NULL,
+    detail_is             TEXT,
+    reviewer_action_is    TEXT,
+    uncertainty_is        TEXT,
+    source_identifier     TEXT,
+    source_page_uid       TEXT,
+    target_identifiers_json TEXT,
+    target_page_uids_json TEXT,
+    comparison_json       TEXT,
+    observation_id        INTEGER,
+    provider              TEXT,
+    model                 TEXT,
+    prompt_version        TEXT,
+    response_schema_version TEXT,
+    review_status         TEXT NOT NULL DEFAULT 'unreviewed',
+    review_note           TEXT,
+    reviewed_by           TEXT,
+    reviewed_at           TEXT,
+    duplicate_of_finding_id INTEGER,
+    duplicate_group_key   TEXT,
+    created_at            TEXT NOT NULL,
+    updated_at            TEXT NOT NULL,
+    UNIQUE(run_id, fingerprint)
+);
+CREATE INDEX IF NOT EXISTS idx_vfind_run ON visual_findings(run_id, category, severity);
+CREATE INDEX IF NOT EXISTS idx_vfind_review ON visual_findings(run_id, review_status);
+
+CREATE TABLE IF NOT EXISTS visual_usage (
+    usage_id             INTEGER PRIMARY KEY AUTOINCREMENT,
+    visual_run_id        TEXT NOT NULL REFERENCES visual_runs(visual_run_id) ON DELETE CASCADE,
+    task_id              INTEGER,
+    provider             TEXT,
+    model                TEXT,
+    input_tokens         INTEGER,
+    output_tokens        INTEGER,
+    total_tokens         INTEGER,
+    images               INTEGER,
+    cost_estimate        REAL,
+    currency             TEXT,
+    raw_usage_json       TEXT,
+    created_at           TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_vusage_run ON visual_usage(visual_run_id);
+
+CREATE TABLE IF NOT EXISTS visual_task_errors (
+    error_id             INTEGER PRIMARY KEY AUTOINCREMENT,
+    visual_run_id        TEXT NOT NULL REFERENCES visual_runs(visual_run_id) ON DELETE CASCADE,
+    task_id              INTEGER,
+    attempt              INTEGER,
+    error_type           TEXT NOT NULL,
+    message              TEXT,
+    created_at           TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_verr_run ON visual_task_errors(visual_run_id, task_id);
+
+CREATE TABLE IF NOT EXISTS visual_coverage (
+    coverage_id          INTEGER PRIMARY KEY AUTOINCREMENT,
+    visual_run_id        TEXT NOT NULL REFERENCES visual_runs(visual_run_id) ON DELETE CASCADE,
+    run_id               TEXT NOT NULL,
+    scope_kind           TEXT NOT NULL,
+    scope_key            TEXT NOT NULL,
+    status               TEXT NOT NULL,
+    detail_json          TEXT,
+    updated_at           TEXT NOT NULL,
+    UNIQUE(visual_run_id, scope_kind, scope_key)
+);
+CREATE INDEX IF NOT EXISTS idx_vcov_run ON visual_coverage(visual_run_id, status);
+
+CREATE TABLE IF NOT EXISTS visual_links (
+    link_id              INTEGER PRIMARY KEY AUTOINCREMENT,
+    visual_run_id        TEXT NOT NULL REFERENCES visual_runs(visual_run_id) ON DELETE CASCADE,
+    run_id               TEXT NOT NULL,
+    source_page_uid      TEXT,
+    target_identifier    TEXT,
+    target_page_uid      TEXT,
+    link_kind            TEXT NOT NULL,
+    observation_id       INTEGER,
+    confidence           TEXT,
+    created_at           TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_vlinks_run ON visual_links(visual_run_id, source_page_uid);
+"""
+
+# v5 (Phase 4B.1): higher-resolution re-inspection regions. Kept in its own
+# versioned step so opening a v4 database performs an explicit migration rather
+# than the new table appearing as a side effect of the always-run schema script.
+_SCHEMA_V5_SQL = """
+CREATE TABLE IF NOT EXISTS visual_regions (
+    region_id            INTEGER PRIMARY KEY AUTOINCREMENT,
+    visual_run_id        TEXT NOT NULL REFERENCES visual_runs(visual_run_id) ON DELETE CASCADE,
+    run_id               TEXT NOT NULL,
+    page_uid             TEXT,
+    task_id              INTEGER,
+    observation_id       INTEGER,
+    source              TEXT NOT NULL,          -- model_requested | quarantined_identifier | failed_tile
+    reason               TEXT,
+    pdf_x0 REAL, pdf_y0 REAL, pdf_x1 REAL, pdf_y1 REAL,
+    image_x0 REAL, image_y0 REAL, image_x1 REAL, image_y1 REAL,
+    status               TEXT NOT NULL,          -- required | resolved | unreadable | unsupported
+    created_at           TEXT NOT NULL,
+    updated_at           TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_vregions_run ON visual_regions(visual_run_id, status);
+"""
+
+# v6 (Phase 4C.1): comparison reliability. Additive columns only; no table is
+# dropped or rewritten. `visual_comparisons` gains the deterministic verdict,
+# comparison type, disagreement status and rule identity; `visual_symbols`
+# gains the short-label validation status. ALTER TABLE is used so an existing
+# v5 database keeps every prior row.
+_SCHEMA_V6_SQL = """
+ALTER TABLE visual_comparisons ADD COLUMN comparison_type TEXT;
+ALTER TABLE visual_comparisons ADD COLUMN deterministic_outcome TEXT;
+ALTER TABLE visual_comparisons ADD COLUMN disagreement_status TEXT;
+ALTER TABLE visual_comparisons ADD COLUMN deterministic_json TEXT;
+ALTER TABLE visual_comparisons ADD COLUMN rule_version TEXT;
+ALTER TABLE visual_symbols ADD COLUMN validation_status TEXT;
+ALTER TABLE visual_symbols ADD COLUMN validation_note TEXT;
+ALTER TABLE visual_symbols ADD COLUMN requires_further_inspection INTEGER NOT NULL DEFAULT 0;
+"""
+
+# v7 (Phase 4D.1): crop-aware, two-sided comparison. Additive columns only; no
+# table is dropped or rewritten. `visual_observations` gains the structured
+# element/property/value/unit/datum fields and the comparison side, so a per-side
+# observation read from a targeted crop is persisted once and reused by the
+# deterministic comparison layer. `visual_comparisons` gains the completeness
+# record, the final comparison state, the linked observation ids, the source/
+# target crop geometry and a bounded-follow-up flag. ALTER TABLE preserves every
+# existing row.
+_SCHEMA_V7_SQL = """
+ALTER TABLE visual_observations ADD COLUMN comparison_type TEXT;
+ALTER TABLE visual_observations ADD COLUMN element_identifier TEXT;
+ALTER TABLE visual_observations ADD COLUMN property_name TEXT;
+ALTER TABLE visual_observations ADD COLUMN unit TEXT;
+ALTER TABLE visual_observations ADD COLUMN datum TEXT;
+ALTER TABLE visual_observations ADD COLUMN normalized_value_json TEXT;
+ALTER TABLE visual_observations ADD COLUMN comparison_group TEXT;
+ALTER TABLE visual_observations ADD COLUMN comparison_role TEXT;
+ALTER TABLE visual_comparisons ADD COLUMN comparison_state TEXT;
+ALTER TABLE visual_comparisons ADD COLUMN completeness_json TEXT;
+ALTER TABLE visual_comparisons ADD COLUMN source_observation_id INTEGER;
+ALTER TABLE visual_comparisons ADD COLUMN target_observation_id INTEGER;
+ALTER TABLE visual_comparisons ADD COLUMN followup_required INTEGER NOT NULL DEFAULT 0;
+ALTER TABLE visual_comparisons ADD COLUMN source_region_json TEXT;
+ALTER TABLE visual_comparisons ADD COLUMN target_region_json TEXT;
+"""
+
+# v8 (Phase 5C): human review workflow. Additive and non-destructive:
+# * `findings` and `visual_findings` gain a `review_revision` counter (optimistic
+#   concurrency for human writes); no existing row is altered beyond the default.
+# * `review_events` is an append-only audit of every human review decision. It
+#   never rewrites AI observations, never touches the source PDFs, never changes
+#   a fingerprint, and it is enforced append-only by triggers so a prior decision
+#   can never be erased — a correction appends a new event.
+#
+# The migration only adds a column and a table; every historical review value
+# (review_status/review_note/reviewed_by/reviewed_at) is left exactly as-is.
+_SCHEMA_V8_SQL = """
+ALTER TABLE findings ADD COLUMN review_revision INTEGER NOT NULL DEFAULT 0;
+ALTER TABLE visual_findings ADD COLUMN review_revision INTEGER NOT NULL DEFAULT 0;
+
+CREATE TABLE IF NOT EXISTS review_events (
+    event_id            INTEGER PRIMARY KEY AUTOINCREMENT,
+    run_id              TEXT NOT NULL REFERENCES runs(run_id),
+    finding_kind        TEXT NOT NULL,
+    finding_id          INTEGER NOT NULL,
+    visual_run_id       TEXT,
+    finding_fingerprint TEXT,
+    previous_status     TEXT NOT NULL,
+    new_status          TEXT NOT NULL,
+    previous_note       TEXT,
+    note                TEXT,
+    reviewed_by         TEXT NOT NULL,
+    reviewed_at         TEXT NOT NULL,
+    expected_revision   INTEGER,
+    resulting_revision  INTEGER NOT NULL,
+    origin              TEXT NOT NULL,
+    created_at          TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_review_events_finding
+    ON review_events(run_id, finding_kind, finding_id, event_id);
+CREATE INDEX IF NOT EXISTS idx_review_events_run
+    ON review_events(run_id, reviewed_at);
+
+CREATE TRIGGER IF NOT EXISTS review_events_append_only_update
+BEFORE UPDATE ON review_events
+BEGIN
+    SELECT RAISE(ABORT, 'review_events is append-only');
+END;
+CREATE TRIGGER IF NOT EXISTS review_events_append_only_delete
+BEFORE DELETE ON review_events
+BEGIN
+    SELECT RAISE(ABORT, 'review_events is append-only');
+END;
+"""
+
+# v9 (Phase 8): versioned Engineering Skills. Additive and non-destructive:
+# * `visual_runs` records whether the run was created with the Engineering
+#   Skills stage enabled. A run created *without* it (and every historical run)
+#   keeps ``skills_enabled = 0`` and is never retroactively reprocessed by a
+#   newer skill version on resume.
+# * `visual_tasks`, `visual_observations`, `visual_findings` and
+#   `visual_comparisons` gain the skill identifier/version that produced them, so
+#   every analysis record is attributable to an exact skill version.
+# * `visual_skill_runs` is a per-run provenance record for one deterministic
+#   skill execution (inputs, counts, outcome). It never rewrites an observation
+#   or a finding; a re-run is idempotent and appends at most one row per skill.
+# No prior table is dropped or rewritten and every historical row is preserved.
+_SCHEMA_V9_SQL = """
+ALTER TABLE visual_runs ADD COLUMN skills_enabled INTEGER NOT NULL DEFAULT 0;
+ALTER TABLE visual_tasks ADD COLUMN skill_id TEXT;
+ALTER TABLE visual_tasks ADD COLUMN skill_version TEXT;
+ALTER TABLE visual_observations ADD COLUMN skill_id TEXT;
+ALTER TABLE visual_observations ADD COLUMN skill_version TEXT;
+ALTER TABLE visual_findings ADD COLUMN skill_id TEXT;
+ALTER TABLE visual_findings ADD COLUMN skill_version TEXT;
+ALTER TABLE visual_comparisons ADD COLUMN skill_id TEXT;
+ALTER TABLE visual_comparisons ADD COLUMN skill_version TEXT;
+
+CREATE TABLE IF NOT EXISTS visual_skill_runs (
+    skill_run_id         INTEGER PRIMARY KEY AUTOINCREMENT,
+    visual_run_id        TEXT NOT NULL REFERENCES visual_runs(visual_run_id) ON DELETE CASCADE,
+    run_id               TEXT NOT NULL,
+    skill_id             TEXT NOT NULL,
+    skill_version        TEXT NOT NULL,
+    status               TEXT NOT NULL,
+    parameters_json      TEXT,
+    observations         INTEGER NOT NULL DEFAULT 0,
+    comparisons          INTEGER NOT NULL DEFAULT 0,
+    candidates           INTEGER NOT NULL DEFAULT 0,
+    detail_json          TEXT,
+    created_at           TEXT NOT NULL,
+    completed_at         TEXT
+);
+CREATE INDEX IF NOT EXISTS idx_vskill_run ON visual_skill_runs(visual_run_id, skill_id);
+"""
+
+_SCHEMA_SQL = _SCHEMA_V1_SQL + _SCHEMA_V2_SQL + _SCHEMA_V3_SQL + _SCHEMA_V4_SQL
+
+
+def utcnow() -> str:
+    return datetime.now(timezone.utc).isoformat()
+
+
+# Milliseconds a connection waits for the WAL write lock before giving up. With
+# concurrent visual workers each write is a very short transaction, so this is
+# generous headroom that turns lock contention into a wait, never a failed task.
+_BUSY_TIMEOUT_MS = 30_000
+
+
+def _iter_sql_statements(script: str) -> Iterator[str]:
+    """Split a DDL script into complete statements.
+
+    ``sqlite3.complete_statement`` understands semicolons inside ``CREATE
+    TRIGGER ... BEGIN ... END;`` bodies, so trigger definitions are not split
+    mid-body. This lets the schema be applied statement-by-statement on a single
+    connection, inside one explicit transaction (which ``executescript`` cannot
+    guarantee: it commits any pending transaction first and then runs in
+    autocommit mode).
+    """
+    buffer = ""
+    for line in script.splitlines(keepends=True):
+        buffer += line
+        if sqlite3.complete_statement(buffer):
+            statement = buffer.strip()
+            if statement:
+                yield statement
+            buffer = ""
+    tail = buffer.strip()
+    if tail:
+        yield tail
+
+
+class Database:
+    """Thin, explicit SQLite wrapper. One connection, explicit transactions."""
+
+    def __init__(self, db_path: str | Path, *, check_same_thread: bool = True):
+        self.db_path = Path(db_path)
+        self.db_path.parent.mkdir(parents=True, exist_ok=True)
+        # Worker connections are created on one thread but closed by the
+        # coordinator after the run; ``check_same_thread=False`` allows that
+        # close. Each connection is still only ever *used* by a single thread at
+        # a time (the worker), so this does not enable cross-thread sharing.
+        self.conn = sqlite3.connect(
+            str(self.db_path), isolation_level=None, check_same_thread=check_same_thread
+        )
+        self.conn.row_factory = sqlite3.Row
+        self.conn.execute("PRAGMA foreign_keys = ON")
+        self.conn.execute("PRAGMA journal_mode = WAL")
+        self.conn.execute("PRAGMA synchronous = NORMAL")
+        # Concurrency: multiple worker connections write short, serialized
+        # transactions. Wait (rather than immediately raising "database is
+        # locked") while another connection briefly holds the WAL write lock.
+        # A single-connection run is unaffected (no contention is possible).
+        self.conn.execute("PRAGMA busy_timeout = %d" % _BUSY_TIMEOUT_MS)
+
+    # -- lifecycle ---------------------------------------------------------
+    def close(self) -> None:
+        try:
+            self.conn.close()
+        except sqlite3.Error:  # pragma: no cover
+            pass
+
+    @classmethod
+    def open_readonly(cls, db_path: str | Path) -> "Database":
+        """Open an existing database strictly read-only, **without migration**.
+
+        Uses a ``mode=ro`` SQLite URI and ``PRAGMA query_only``. The write-capable
+        constructor (which forces the WAL journal mode and creates directories)
+        and :meth:`init_schema` are never run, so a historical database is never
+        migrated by a read and the file is left byte-for-byte unchanged. Any
+        schema version opens; callers must degrade gracefully on missing
+        features. Raises ``sqlite3.OperationalError`` if a read-only connection
+        cannot be established (the caller must fail closed, never write instead).
+        """
+        path = Path(db_path)
+        db = cls.__new__(cls)
+        db.db_path = path
+        conn = sqlite3.connect(
+            path.as_uri() + "?mode=ro", uri=True, isolation_level=None
+        )
+        conn.row_factory = sqlite3.Row
+        conn.execute("PRAGMA query_only = ON")
+        db.conn = conn
+        return db
+
+    def __enter__(self) -> "Database":
+        return self
+
+    def __exit__(self, *exc: Any) -> None:
+        self.close()
+
+    @contextmanager
+    def transaction(self, immediate: bool = True) -> Iterator[sqlite3.Cursor]:
+        cur = self.conn.cursor()
+        cur.execute("BEGIN IMMEDIATE" if immediate else "BEGIN")
+        try:
+            yield cur
+            self.conn.commit()
+        except Exception:
+            self.conn.rollback()
+            raise
+        finally:
+            cur.close()
+
+    def init_schema(self) -> None:
+        # Version-driven: a fresh database is built once at the current version;
+        # an existing database is only ever changed through an explicit migration.
+        # Opening a database no longer re-runs the whole schema script, so no new
+        # table appears as a side effect of a read-only command.
+        try:
+            current = self.get_meta("schema_version")
+        except sqlite3.OperationalError:
+            current = None  # brand-new file: meta table does not exist yet
+        if current is None:
+            # Build the whole current schema AND record the version in ONE atomic
+            # transaction. An interrupted fresh build therefore leaves nothing
+            # half-created (and no version stamp), so it is simply retried.
+            self._apply_ddl(
+                _SCHEMA_SQL + _SCHEMA_V5_SQL + _SCHEMA_V6_SQL + _SCHEMA_V7_SQL
+                + _SCHEMA_V8_SQL + _SCHEMA_V9_SQL + self._version_stamp_sql()
+            )
+        else:
+            version = int(current)
+            if version > SCHEMA_VERSION:
+                raise RuntimeError(
+                    f"Database schema version {version} is newer than this engine "
+                    f"supports ({SCHEMA_VERSION}). Refusing to open."
+                )
+            if version < SCHEMA_VERSION:
+                self._migrate(version)
+        self.conn.execute("PRAGMA user_version = %d" % SCHEMA_VERSION)
+        # Idempotently ensure the claim-support index exists on databases created
+        # before it was added. This is a purely additive, non-destructive index
+        # (no data or version change) and is skipped on databases that predate the
+        # ``visual_tasks`` table.
+        try:
+            self.conn.execute(
+                "CREATE INDEX IF NOT EXISTS idx_vtasks_claim "
+                "ON visual_tasks(visual_run_id, status, priority, task_id)"
+            )
+        except sqlite3.OperationalError:
+            pass
+
+    @staticmethod
+    def _version_stamp_sql() -> str:
+        """The version stamp appended to a migration so it commits atomically."""
+        return (
+            "\nINSERT OR REPLACE INTO meta(key, value) VALUES('schema_version', "
+            f"'{SCHEMA_VERSION}');\nPRAGMA user_version = {SCHEMA_VERSION};\n"
+        )
+
+    def _apply_ddl(self, script: str) -> None:
+        """Apply a DDL script atomically and idempotently.
+
+        ``sqlite3.executescript`` commits any pending transaction before it runs
+        and then executes the statements in autocommit mode, so wrapping it in a
+        transaction does **not** make the schema change atomic. Here the script is
+        split into complete statements and executed on this connection inside a
+        single explicit ``BEGIN IMMEDIATE ... COMMIT``, so an interrupted or
+        failing migration rolls back completely and cannot leave a partial
+        schema behind.
+
+        ``ALTER TABLE ... ADD COLUMN`` statements that are already present are
+        skipped, so a database left partially migrated by an older, non-atomic
+        build is repaired instead of raising ``duplicate column name``. ``CREATE
+        TABLE/INDEX/TRIGGER`` statements already use ``IF NOT EXISTS``.
+        """
+        statements = list(_iter_sql_statements(script))
+        self.conn.execute("BEGIN IMMEDIATE")
+        try:
+            for statement in statements:
+                try:
+                    self.conn.execute(statement)
+                except sqlite3.OperationalError as exc:
+                    if "duplicate column name" in str(exc).lower():
+                        continue
+                    raise
+            self.conn.commit()
+        except Exception:
+            try:
+                self.conn.rollback()
+            except sqlite3.Error:  # pragma: no cover - defensive
+                pass
+            raise
+
+    def _migrate(self, from_version: int) -> None:
+        """Apply ordered migrations from ``from_version`` to SCHEMA_VERSION.
+
+        Only additive, non-destructive migrations are allowed here: existing
+        Phase 1 extraction rows (``text_spans`` and friends) must remain intact
+        and readable after migration.
+
+        Every required step and the final version bump are applied in a single
+        atomic transaction, so an interruption leaves the database at its
+        original version and the migration can be safely retried.
+        """
+        if from_version < 1:
+            raise RuntimeError(f"Unsupported schema version: {from_version}")
+        parts: list[str] = []
+        if from_version < 2:
+            # v2 only adds new tables; no v1 table is altered or dropped.
+            parts.append(_SCHEMA_V2_SQL)
+        if from_version < 3:
+            # v3 only adds new tables; no v1/v2 table is altered or dropped.
+            parts.append(_SCHEMA_V3_SQL)
+        if from_version < 4:
+            # v4 only adds new tables; no v1/v2/v3 table is altered or dropped.
+            parts.append(_SCHEMA_V4_SQL)
+        if from_version < 5:
+            # v5 adds the visual_regions table only; no prior table is altered.
+            parts.append(_SCHEMA_V5_SQL)
+        if from_version < 6:
+            # v6 adds comparison/symbol columns only; no prior table is dropped
+            # or rewritten and every existing row is preserved.
+            parts.append(_SCHEMA_V6_SQL)
+        if from_version < 7:
+            # v7 adds structured-observation and comparison-completeness columns
+            # only; no prior table is dropped or rewritten.
+            parts.append(_SCHEMA_V7_SQL)
+        if from_version < 8:
+            # v8 adds the human-review revision counter and the append-only
+            # review_events audit table; no prior table/row is dropped, rewritten
+            # or reinterpreted and every historical review value is preserved.
+            parts.append(_SCHEMA_V8_SQL)
+        if from_version < 9:
+            # v9 adds the Engineering Skills provenance columns and the
+            # visual_skill_runs table; no prior table/row is dropped, rewritten or
+            # reinterpreted. Historical visual runs keep skills_enabled = 0 and are
+            # never retroactively reprocessed by a newer skill version.
+            parts.append(_SCHEMA_V9_SQL)
+        self._apply_ddl("".join(parts) + self._version_stamp_sql())
+
+    def integrity_check(self) -> str:
+        row = self.conn.execute("PRAGMA integrity_check").fetchone()
+        return row[0] if row else "unknown"
+
+    # -- meta --------------------------------------------------------------
+    def get_meta(self, key: str) -> str | None:
+        row = self.conn.execute("SELECT value FROM meta WHERE key = ?", (key,)).fetchone()
+        return row["value"] if row else None
+
+    def set_meta(self, key: str, value: str) -> None:
+        with self.transaction() as cur:
+            cur.execute(
+                "INSERT OR REPLACE INTO meta(key, value) VALUES(?, ?)", (key, value)
+            )
+
+    # -- runs --------------------------------------------------------------
+    def create_run(
+        self,
+        run_id: str,
+        source_root: str,
+        engine_version: str,
+        min_native_text_chars: int,
+        source_root_hash: str | None = None,
+        notes: str | None = None,
+    ) -> None:
+        with self.transaction() as cur:
+            cur.execute(
+                """
+                INSERT INTO runs (run_id, created_at, source_root, source_root_hash,
+                    status, engine_version, schema_version, min_native_text_chars, notes)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+                """,
+                (
+                    run_id,
+                    utcnow(),
+                    source_root,
+                    source_root_hash,
+                    RUN_CREATED,
+                    engine_version,
+                    SCHEMA_VERSION,
+                    min_native_text_chars,
+                    notes,
+                ),
+            )
+
+    def get_run(self, run_id: str) -> sqlite3.Row | None:
+        return self.conn.execute(
+            "SELECT * FROM runs WHERE run_id = ?", (run_id,)
+        ).fetchone()
+
+    def list_runs(self) -> list[sqlite3.Row]:
+        return list(
+            self.conn.execute("SELECT * FROM runs ORDER BY created_at DESC").fetchall()
+        )
+
+    _RUN_UPDATABLE = {
+        "status",
+        "started_at",
+        "completed_at",
+        "notes",
+        "source_root_hash",
+        "total_files",
+        "total_pages",
+    }
+
+    def update_run(self, run_id: str, **fields: Any) -> None:
+        bad = set(fields) - self._RUN_UPDATABLE
+        if bad:
+            raise ValueError(f"Cannot update run fields: {sorted(bad)}")
+        if not fields:
+            return
+        cols = ", ".join(f"{k} = ?" for k in fields)
+        with self.transaction() as cur:
+            cur.execute(
+                f"UPDATE runs SET {cols} WHERE run_id = ?",
+                (*fields.values(), run_id),
+            )
+
+    def add_event(self, run_id: str, kind: str, detail: str | None = None) -> None:
+        with self.transaction() as cur:
+            cur.execute(
+                "INSERT INTO run_events(run_id, ts, kind, detail) VALUES (?, ?, ?, ?)",
+                (run_id, utcnow(), kind, detail),
+            )
+
+    def get_events(self, run_id: str) -> list[sqlite3.Row]:
+        return list(
+            self.conn.execute(
+                "SELECT * FROM run_events WHERE run_id = ? ORDER BY event_id", (run_id,)
+            ).fetchall()
+        )
+
+    # -- source files ------------------------------------------------------
+    def has_source_file(self, sha256: str) -> bool:
+        return (
+            self.conn.execute(
+                "SELECT 1 FROM source_files WHERE sha256 = ?", (sha256,)
+            ).fetchone()
+            is not None
+        )
+
+    def upsert_source_file(
+        self,
+        sha256: str,
+        size_bytes: int,
+        info: Any,
+        validation_status: str,
+        validation_error: str | None = None,
+    ) -> None:
+        """Insert a content identity if new; enrich metadata if it already exists."""
+        meta = getattr(info, "metadata", {}) or {}
+        now = utcnow()
+        existing = self.conn.execute(
+            "SELECT validation_status FROM source_files WHERE sha256 = ?", (sha256,)
+        ).fetchone()
+        if existing is None:
+            with self.transaction() as cur:
+                cur.execute(
+                    """
+                    INSERT INTO source_files (
+                        sha256, size_bytes, page_count, pdf_format, is_pdf, is_encrypted,
+                        needs_pass, title, author, subject, keywords, creator, producer,
+                        creation_date, mod_date, metadata_json, first_seen_at,
+                        validation_status, validation_error)
+                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                    """,
+                    (
+                        sha256,
+                        size_bytes,
+                        getattr(info, "page_count", None),
+                        meta.get("format"),
+                        int(bool(getattr(info, "is_pdf", False))),
+                        int(bool(getattr(info, "is_encrypted", False))),
+                        int(bool(getattr(info, "needs_pass", False))),
+                        meta.get("title"),
+                        meta.get("author"),
+                        meta.get("subject"),
+                        meta.get("keywords"),
+                        meta.get("creator"),
+                        meta.get("producer"),
+                        meta.get("creationDate"),
+                        meta.get("modDate"),
+                        _json_dumps(meta),
+                        now,
+                        validation_status,
+                        validation_error,
+                    ),
+                )
+        elif existing["validation_status"] != validation_status:
+            with self.transaction() as cur:
+                cur.execute(
+                    "UPDATE source_files SET validation_status = ?, validation_error = ? "
+                    "WHERE sha256 = ?",
+                    (validation_status, validation_error, sha256),
+                )
+
+    def get_source_file(self, sha256: str) -> sqlite3.Row | None:
+        return self.conn.execute(
+            "SELECT * FROM source_files WHERE sha256 = ?", (sha256,)
+        ).fetchone()
+
+    # -- pages -------------------------------------------------------------
+    def page_status(self, page_uid: str) -> str | None:
+        row = self.conn.execute(
+            "SELECT extraction_status FROM pages WHERE page_uid = ?", (page_uid,)
+        ).fetchone()
+        return row["extraction_status"] if row else None
+
+    def ensure_page(self, page_uid: str, sha256: str, page_index: int) -> None:
+        with self.transaction() as cur:
+            cur.execute(
+                """
+                INSERT OR IGNORE INTO pages (page_uid, sha256, page_index, extraction_status)
+                VALUES (?, ?, ?, ?)
+                """,
+                (page_uid, sha256, page_index, PAGE_PENDING),
+            )
+
+    def get_page(self, page_uid: str) -> sqlite3.Row | None:
+        return self.conn.execute(
+            "SELECT * FROM pages WHERE page_uid = ?", (page_uid,)
+        ).fetchone()
+
+    def get_pages_for_sha(self, sha256: str) -> list[sqlite3.Row]:
+        return list(
+            self.conn.execute(
+                "SELECT * FROM pages WHERE sha256 = ? ORDER BY page_index", (sha256,)
+            ).fetchall()
+        )
+
+    def save_page_extraction(
+        self,
+        page_uid: str,
+        geometry: dict[str, Any],
+        status: str,
+        requires_alternative: bool,
+        warnings: list[str],
+        blocks: Iterable[Any],
+        lines: Iterable[Any],
+        spans: Iterable[Any],
+        extraction_ms: int,
+    ) -> None:
+        """Atomically replace all extracted content for one page."""
+        now = utcnow()
+        with self.transaction() as cur:
+            cur.execute("DELETE FROM text_spans WHERE page_uid = ?", (page_uid,))
+            cur.execute("DELETE FROM text_lines WHERE page_uid = ?", (page_uid,))
+            cur.execute("DELETE FROM text_blocks WHERE page_uid = ?", (page_uid,))
+
+            cur.executemany(
+                """
+                INSERT INTO text_blocks (page_uid, block_no, block_type, x0, y0, x1, y1,
+                    image_width, image_height)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+                """,
+                [
+                    (
+                        page_uid, b.block_no, b.block_type, b.x0, b.y0, b.x1, b.y1,
+                        b.image_width, b.image_height,
+                    )
+                    for b in blocks
+                ],
+            )
+            cur.executemany(
+                """
+                INSERT INTO text_lines (page_uid, block_no, line_no, x0, y0, x1, y1,
+                    span_count, wmode, direction_x, direction_y)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                """,
+                [
+                    (
+                        page_uid, l.block_no, l.line_no, l.x0, l.y0, l.x1, l.y1,
+                        l.span_count, l.wmode, l.direction_x, l.direction_y,
+                    )
+                    for l in lines
+                ],
+            )
+            cur.executemany(
+                """
+                INSERT INTO text_spans (page_uid, block_no, line_no, span_no, text,
+                    x0, y0, x1, y1, origin_x, origin_y, font, size, flags, color,
+                    ascender, descender, direction_x, direction_y, bidi, char_count)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                """,
+                [
+                    (
+                        page_uid, s.block_no, s.line_no, s.span_no, s.text,
+                        s.x0, s.y0, s.x1, s.y1, s.origin_x, s.origin_y, s.font,
+                        s.size, s.flags, s.color, s.ascender, s.descender,
+                        s.direction_x, s.direction_y, s.bidi, s.char_count,
+                    )
+                    for s in spans
+                ],
+            )
+            cur.execute(
+                """
+                UPDATE pages SET
+                    width_pt = ?, height_pt = ?,
+                    media_x0 = ?, media_y0 = ?, media_x1 = ?, media_y1 = ?,
+                    crop_x0 = ?, crop_y0 = ?, crop_x1 = ?, crop_y1 = ?,
+                    rect_x0 = ?, rect_y0 = ?, rect_x1 = ?, rect_y1 = ?,
+                    rotation = ?,
+                    extraction_status = ?, requires_alternative = ?,
+                    char_count = ?, text_block_count = ?, text_line_count = ?,
+                    span_count = ?, image_block_count = ?, warnings = ?,
+                    extracted_at = ?, extraction_ms = ?
+                WHERE page_uid = ?
+                """,
+                (
+                    geometry["width_pt"], geometry["height_pt"],
+                    *geometry["mediabox"], *geometry["cropbox"], *geometry["rect"],
+                    geometry["rotation"],
+                    status, int(requires_alternative),
+                    geometry["char_count"], geometry["text_block_count"],
+                    geometry["text_line_count"], geometry["span_count"],
+                    geometry["image_block_count"],
+                    _json_dumps(warnings) if warnings else None,
+                    now, extraction_ms, page_uid,
+                ),
+            )
+
+    def mark_page_failed(self, page_uid: str) -> None:
+        with self.transaction() as cur:
+            cur.execute(
+                "UPDATE pages SET extraction_status = ? WHERE page_uid = ?",
+                (PAGE_FAILED, page_uid),
+            )
+
+    def mark_page_processing(self, page_uid: str) -> None:
+        with self.transaction() as cur:
+            cur.execute(
+                "UPDATE pages SET extraction_status = ? WHERE page_uid = ?",
+                (PAGE_PROCESSING, page_uid),
+            )
+
+    # -- run files ---------------------------------------------------------
+    def add_run_file(
+        self,
+        run_id: str,
+        rel_path: str,
+        sha256: str | None,
+        size_bytes: int | None,
+        mtime: float | None,
+        page_count: int | None,
+        status: str,
+        first_error: str | None = None,
+    ) -> int:
+        with self.transaction() as cur:
+            cur.execute(
+                """
+                INSERT INTO run_files (run_id, rel_path, sha256, size_bytes, mtime,
+                    page_count, status, discovered_at, first_error)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+                """,
+                (
+                    run_id, rel_path, sha256, size_bytes, mtime, page_count,
+                    status, utcnow(), first_error,
+                ),
+            )
+            return int(cur.lastrowid)
+
+    def get_run_files(self, run_id: str) -> list[sqlite3.Row]:
+        return list(
+            self.conn.execute(
+                "SELECT * FROM run_files WHERE run_id = ? ORDER BY rel_path", (run_id,)
+            ).fetchall()
+        )
+
+    def get_run_file_by_path(self, run_id: str, rel_path: str) -> sqlite3.Row | None:
+        return self.conn.execute(
+            "SELECT * FROM run_files WHERE run_id = ? AND rel_path = ?",
+            (run_id, rel_path),
+        ).fetchone()
+
+    def update_run_file_status(
+        self, run_file_id: int, status: str, first_error: str | None = None
+    ) -> None:
+        with self.transaction() as cur:
+            if first_error is not None:
+                cur.execute(
+                    "UPDATE run_files SET status = ?, first_error = ? WHERE run_file_id = ?",
+                    (status, first_error, run_file_id),
+                )
+            else:
+                cur.execute(
+                    "UPDATE run_files SET status = ? WHERE run_file_id = ?",
+                    (status, run_file_id),
+                )
+
+    def manifest(self, run_id: str) -> dict[str, str | None]:
+        return {
+            r["rel_path"]: r["sha256"] for r in self.get_run_files(run_id)
+        }
+
+    # -- run pages ---------------------------------------------------------
+    def add_run_page(
+        self,
+        run_id: str,
+        run_file_id: int,
+        page_uid: str,
+        page_index: int,
+        status: str,
+        reused: bool = False,
+    ) -> int:
+        with self.transaction() as cur:
+            cur.execute(
+                """
+                INSERT OR IGNORE INTO run_pages
+                    (run_id, run_file_id, page_uid, page_index, status, reused)
+                VALUES (?, ?, ?, ?, ?, ?)
+                """,
+                (run_id, run_file_id, page_uid, page_index, status, int(reused)),
+            )
+            if cur.rowcount == 0:
+                row = self.conn.execute(
+                    "SELECT run_page_id FROM run_pages WHERE run_id = ? AND page_uid = ?",
+                    (run_id, page_uid),
+                ).fetchone()
+                return int(row["run_page_id"])
+            return int(cur.lastrowid)
+
+    def get_run_pages(
+        self, run_id: str, statuses: Iterable[str] | None = None
+    ) -> list[sqlite3.Row]:
+        if statuses:
+            placeholders = ",".join("?" for _ in statuses)
+            return list(
+                self.conn.execute(
+                    f"SELECT * FROM run_pages WHERE run_id = ? AND status IN ({placeholders}) "
+                    "ORDER BY run_file_id, page_index",
+                    (run_id, *statuses),
+                ).fetchall()
+            )
+        return list(
+            self.conn.execute(
+                "SELECT * FROM run_pages WHERE run_id = ? ORDER BY run_file_id, page_index",
+                (run_id,),
+            ).fetchall()
+        )
+
+    def get_run_page(self, run_page_id: int) -> sqlite3.Row | None:
+        return self.conn.execute(
+            "SELECT * FROM run_pages WHERE run_page_id = ?", (run_page_id,)
+        ).fetchone()
+
+    def get_run_pages_for_file(self, run_file_id: int) -> list[sqlite3.Row]:
+        return list(
+            self.conn.execute(
+                "SELECT * FROM run_pages WHERE run_file_id = ? ORDER BY page_index",
+                (run_file_id,),
+            ).fetchall()
+        )
+
+    def count_reused_run_pages(self, run_id: str) -> int:
+        row = self.conn.execute(
+            "SELECT COUNT(*) AS n FROM run_pages WHERE run_id = ? AND reused = 1",
+            (run_id,),
+        ).fetchone()
+        return int(row["n"]) if row else 0
+
+    def reset_processing_run_pages(self, run_id: str) -> int:
+        """Recover pages left mid-flight by an interrupted process."""
+        with self.transaction() as cur:
+            cur.execute(
+                "UPDATE run_pages SET status = ?, claimed_at = NULL "
+                "WHERE run_id = ? AND status = ?",
+                (PAGE_PENDING, run_id, PAGE_PROCESSING),
+            )
+            reverted = cur.rowcount
+            cur.execute(
+                "UPDATE pages SET extraction_status = ? WHERE page_uid IN "
+                "(SELECT page_uid FROM run_pages WHERE run_id = ? AND status = ?)",
+                (PAGE_PENDING, run_id, PAGE_PENDING),
+            )
+            return reverted
+
+    def claim_run_page(self, run_page_id: int) -> None:
+        with self.transaction() as cur:
+            cur.execute(
+                "UPDATE run_pages SET status = ?, claimed_at = ?, attempts = attempts + 1 "
+                "WHERE run_page_id = ?",
+                (PAGE_PROCESSING, utcnow(), run_page_id),
+            )
+
+    def complete_run_page(self, run_page_id: int, status: str, reused: bool | None = None) -> None:
+        with self.transaction() as cur:
+            if reused is None:
+                cur.execute(
+                    "UPDATE run_pages SET status = ?, completed_at = ? WHERE run_page_id = ?",
+                    (status, utcnow(), run_page_id),
+                )
+            else:
+                cur.execute(
+                    "UPDATE run_pages SET status = ?, completed_at = ?, reused = ? "
+                    "WHERE run_page_id = ?",
+                    (status, utcnow(), int(reused), run_page_id),
+                )
+
+    def mark_run_page_failed(self, run_page_id: int) -> None:
+        with self.transaction() as cur:
+            cur.execute(
+                "UPDATE run_pages SET status = ?, completed_at = ?, error_count = error_count + 1 "
+                "WHERE run_page_id = ?",
+                (PAGE_FAILED, utcnow(), run_page_id),
+            )
+
+    # -- errors ------------------------------------------------------------
+    def add_error(
+        self,
+        run_id: str,
+        stage: str,
+        error_type: str,
+        message: str,
+        run_file_id: int | None = None,
+        page_uid: str | None = None,
+        page_index: int | None = None,
+        traceback_text: str | None = None,
+    ) -> int:
+        with self.transaction() as cur:
+            cur.execute(
+                """
+                INSERT INTO processing_errors (run_id, run_file_id, page_uid, page_index,
+                    stage, error_type, message, traceback, created_at)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+                """,
+                (
+                    run_id, run_file_id, page_uid, page_index, stage, error_type,
+                    message, traceback_text, utcnow(),
+                ),
+            )
+            return int(cur.lastrowid)
+
+    def get_errors(self, run_id: str) -> list[sqlite3.Row]:
+        return list(
+            self.conn.execute(
+                "SELECT * FROM processing_errors WHERE run_id = ? ORDER BY error_id",
+                (run_id,),
+            ).fetchall()
+        )
+
+    # -- coverage / reporting ---------------------------------------------
+    def count_run_pages_by_status(self, run_id: str) -> dict[str, int]:
+        rows = self.conn.execute(
+            "SELECT status, COUNT(*) AS n FROM run_pages WHERE run_id = ? GROUP BY status",
+            (run_id,),
+        ).fetchall()
+        return {r["status"]: r["n"] for r in rows}
+
+    def count_run_files_by_status(self, run_id: str) -> dict[str, int]:
+        rows = self.conn.execute(
+            "SELECT status, COUNT(*) AS n FROM run_files WHERE run_id = ? GROUP BY status",
+            (run_id,),
+        ).fetchall()
+        return {r["status"]: r["n"] for r in rows}
+
+    def count_run_spans(self, run_id: str) -> int:
+        row = self.conn.execute(
+            """
+            SELECT COUNT(*) AS n FROM text_spans s
+            JOIN run_pages rp ON rp.page_uid = s.page_uid
+            WHERE rp.run_id = ?
+            """,
+            (run_id,),
+        ).fetchone()
+        return int(row["n"]) if row else 0
+
+    def total_pages_for_run(self, run_id: str) -> int:
+        row = self.conn.execute(
+            "SELECT COUNT(*) AS n FROM run_pages WHERE run_id = ?", (run_id,)
+        ).fetchone()
+        return int(row["n"]) if row else 0
+
+    def get_spans(self, page_uid: str, limit: int | None = None) -> list[sqlite3.Row]:
+        sql = (
+            "SELECT * FROM text_spans WHERE page_uid = ? "
+            "ORDER BY block_no, line_no, span_no"
+        )
+        if limit is not None:
+            sql += f" LIMIT {int(limit)}"
+        return list(self.conn.execute(sql, (page_uid,)).fetchall())
+
+    def run_page_ids_for_status(self, run_id: str, status: str) -> list[int]:
+        return [
+            int(r["run_page_id"])
+            for r in self.conn.execute(
+                "SELECT run_page_id FROM run_pages WHERE run_id = ? AND status = ? "
+                "ORDER BY run_file_id, page_index",
+                (run_id, status),
+            ).fetchall()
+        ]
+
+
+def _json_dumps(value: Any) -> str:
+    import json
+
+    return json.dumps(value, ensure_ascii=False, sort_keys=True, default=str)

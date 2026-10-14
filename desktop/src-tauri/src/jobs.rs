@@ -1,0 +1,1158 @@
+//! Background analysis job runner.
+//!
+//! Drives the engine's supported "Grunngreining" pipeline (extract -> index ->
+//! detect) as a sequence of child processes, so the UI can show genuine
+//! progress from the engine's own persisted state and can stop the job. No
+//! progress value is invented here: the frontend reads coverage counters from
+//! the engine database via the `run_status` command.
+
+use std::collections::{HashMap, HashSet};
+use std::io::Read;
+use std::process::Child;
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::{mpsc, Arc, Mutex};
+use std::thread;
+use std::time::Duration;
+
+use serde::{Deserialize, Serialize};
+
+use crate::bridge::Bridge;
+use crate::error::{AppError, AppResult};
+use crate::registry::now_iso;
+
+/// Bounded production concurrency for the visual step.
+///
+/// Selected from the Phase F offline benchmark (concurrency 1/2/4/8 over a
+/// deterministic, latency-injected fixture): 8 was the fastest configuration
+/// that was demonstrably stable and persisted equivalent analysis content
+/// (measured 4.68x wall-clock speedup vs the serial baseline). The deterministic
+/// baseline (`1`) remains available as an explicit override and as the safe
+/// fallback. Rate limits are handled by the engine's shared 429 brake.
+pub const DEFAULT_VISUAL_CONCURRENCY: u32 = 8;
+
+/// Hard ceiling on worker threads; matches the engine's clamp.
+pub const MAX_VISUAL_CONCURRENCY: u32 = 32;
+
+#[derive(Debug, Clone, Serialize)]
+pub struct JobState {
+    pub project_id: String,
+    pub active: bool,
+    pub level: String,
+    pub phase: String,
+    pub step: Option<String>,
+    pub steps: Vec<String>,
+    pub message: String,
+    pub started_at: String,
+    pub finished_at: Option<String>,
+    pub error: Option<String>,
+    /// Honest per-step completion facts (never invented).
+    pub completed_steps: Vec<String>,
+    pub failed_step: Option<String>,
+    /// True when a finished `heild` run left unresolved visual-analysis work
+    /// (failed/skipped/pending tasks, blocked authorization, or pages without
+    /// full coverage). When set, `phase` reports completion *only in part* so a
+    /// parent job never misleadingly implies the visual stage succeeded.
+    pub visual_incomplete: bool,
+    /// True while the current job is in a durable cooperative Pause (the engine
+    /// settled in-flight work and stopped dispatching; the run stays resumable).
+    pub paused: bool,
+}
+
+/// Options that shape *how* the supported analysis steps run. The cloud flags
+/// are only ever set after a valid, project-specific authorization has been
+/// recorded and verified.
+#[derive(Debug, Clone, Default, Deserialize, Serialize)]
+pub struct JobOptions {
+    #[serde(default)]
+    pub authorize: bool,
+    #[serde(default)]
+    pub collection_authorized: bool,
+    /// Explicit new-run vs resume decision. Only meaningful for the visual
+    /// step: when true the engine reuses the latest compatible persisted visual
+    /// run (reusing completed work) instead of planning a brand-new run.
+    #[serde(default)]
+    pub resume: bool,
+    #[serde(default)]
+    pub provider: Option<String>,
+    #[serde(default)]
+    pub max_requests: Option<u32>,
+    #[serde(default)]
+    pub max_cost: Option<f64>,
+    /// Explicit decision to run the visual (paid) step to its natural end
+    /// without a task/cost ceiling. This is only ever set by `start_analysis`
+    /// after the project's cloud-consent has been recorded and verified; it is
+    /// never a disguised budget. The engine still enforces its technical loop
+    /// guards (duplicate-call detection, bounded retries, finite task plan).
+    #[serde(default)]
+    pub allow_unbounded: bool,
+    /// Bounded number of independent visual tasks executed concurrently. `None`
+    /// resolves to `DEFAULT_VISUAL_CONCURRENCY`; `Some(1)` is the deterministic
+    /// serial baseline. Independent tasks run in parallel within a priority
+    /// band; ordering between bands is preserved by the engine.
+    #[serde(default)]
+    pub max_concurrency: Option<u32>,
+    /// Phase 8: enable the versioned Engineering Skills stage for a **new**
+    /// visual run. The engine records the choice on the visual run itself and a
+    /// resumed historical run that was created without it is never retroactively
+    /// reprocessed, so forwarding it on a resume is a no-op.
+    #[serde(default)]
+    pub skills: bool,
+}
+
+/// Terminal outcome of a multi-step job, distinct from an error.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum JobOutcome {
+    Completed,
+    Cancelled,
+    Paused,
+}
+
+struct JobHandle {
+    state: Mutex<JobState>,
+    child: Mutex<Option<Child>>,
+    cancel: Arc<AtomicBool>,
+}
+
+#[derive(Default)]
+pub struct JobManager {
+    jobs: Mutex<HashMap<String, Arc<JobHandle>>>,
+    /// Serializes start admission. Two concurrent starts must not both pass the
+    /// "no active job" check, and a stale-pause clear must be ordered strictly
+    /// before the moment a job becomes active.
+    lifecycle: Mutex<()>,
+    /// Project ids with an accepted "remove from application" or "permanent
+    /// delete" in progress. A start for such a project is refused, so a
+    /// destructive operation can never race a new engine process that would
+    /// write into (or issue provider requests against) a directory being
+    /// removed. Held for the whole operation via [`Exclusive`].
+    deleting: Mutex<HashSet<String>>,
+    /// Test-only: how many times an *accepted* start attempted to clear a stale
+    /// pause request. Lets a regression test prove that a rejected start never
+    /// touches an active job's control state.
+    #[cfg(test)]
+    clear_attempts: std::sync::atomic::AtomicUsize,
+}
+
+/// RAII guard proving a project is exclusively owned by a remove/delete
+/// operation: no analysis may start for it while the guard is held, and the
+/// duplicate-operation guard is released even if the operation fails or panics.
+pub struct Exclusive<'a> {
+    jobs: &'a JobManager,
+    id: String,
+}
+
+impl Drop for Exclusive<'_> {
+    fn drop(&mut self) {
+        self.jobs.deleting.lock().unwrap().remove(&self.id);
+    }
+}
+
+/// The supported analysis levels and their fixed engine steps.
+///
+/// `grunn` runs only deterministic stages; `heild` additionally runs the
+/// authorized visual pass. A level must never claim work it did not run: the
+/// completed steps are recorded explicitly.
+pub fn steps_for_level(level: &str) -> Option<(Vec<&'static str>, Vec<&'static str>)> {
+    // (steps, icelandic phase labels)
+    match level {
+        "grunn" => Some((
+            vec!["extract", "index", "detect"],
+            vec![
+                "Lestur og greining",
+                "Greining teikninga og vensla",
+                "Ákvörðunarbundin greining",
+            ],
+        )),
+        "heild" => Some((
+            vec!["extract", "index", "detect", "visual"],
+            vec![
+                "Lestur og greining",
+                "Greining teikninga og vensla",
+                "Ákvörðunarbundin greining",
+                "Myndgreining og samanburður teikninga",
+            ],
+        )),
+        _ => None,
+    }
+}
+
+impl JobManager {
+    pub fn is_active(&self, project_id: &str) -> bool {
+        self.jobs
+            .lock()
+            .unwrap()
+            .get(project_id)
+            .map(|h| h.state.lock().unwrap().active)
+            .unwrap_or(false)
+    }
+
+    /// True while the project's job is in a durable cooperative Pause that is
+    /// still held in this session (the engine settled in-flight work and the run
+    /// is resumable). A Stop clears this.
+    pub fn is_paused(&self, project_id: &str) -> bool {
+        self.jobs
+            .lock()
+            .unwrap()
+            .get(project_id)
+            .map(|h| h.state.lock().unwrap().paused)
+            .unwrap_or(false)
+    }
+
+    /// Admit an exclusive remove/delete for `project_id`.
+    ///
+    /// Fails closed when an analysis is active or durably paused in this session
+    /// (the engine must be stopped before its data can be touched), and when
+    /// another remove/delete for the same project is already in progress (so two
+    /// concurrent submissions cannot both proceed). On success the returned
+    /// guard holder is registered, and [`JobManager::start`] refuses any start
+    /// for the project until the guard is dropped.
+    pub fn begin_exclusive(&self, project_id: &str) -> AppResult<Exclusive<'_>> {
+        let _admission = self.lifecycle.lock().unwrap();
+        if self.deleting.lock().unwrap().contains(project_id) {
+            return Err(AppError::Message(
+                "Aðgerð er þegar í gangi fyrir þetta verkefni.".to_string(),
+            ));
+        }
+        if self.is_active(project_id) {
+            return Err(AppError::Message(
+                "Stöðvaðu greiningu áður en verkefnið er fjarlægt eða eytt.".to_string(),
+            ));
+        }
+        if self.is_paused(project_id) {
+            return Err(AppError::Message(
+                "Greiningin er í bið. Stöðvaðu hana áður en verkefnið er fjarlægt eða eytt."
+                    .to_string(),
+            ));
+        }
+        self.deleting
+            .lock()
+            .unwrap()
+            .insert(project_id.to_string());
+        Ok(Exclusive {
+            jobs: self,
+            id: project_id.to_string(),
+        })
+    }
+
+    pub fn start(
+        &self,
+        project_id: &str,
+        level: &str,
+        bridge: Bridge,
+        data_dir: String,
+        run_id: String,
+        options: JobOptions,
+    ) -> AppResult<JobState> {
+        let (steps, labels) = steps_for_level(level)
+            .ok_or_else(|| AppError::Message(format!("Óþekkt greiningarstig: {level}")))?;
+
+        // Admit the start under a lifecycle lock: two concurrent starts must not
+        // both pass the active check, and the stale-pause clear below must be
+        // ordered strictly before the job becomes active.
+        let _admission = self.lifecycle.lock().unwrap();
+        // A project under an accepted remove/delete is exclusively owned by that
+        // operation: no analysis may start until the guard is released.
+        if self.deleting.lock().unwrap().contains(project_id) {
+            return Err(AppError::Message(
+                "Verkefni er verið að fjarlægja eða eyða.".to_string(),
+            ));
+        }
+        if self.is_active(project_id) {
+            // A rejected start must have NO effect on the running job's control
+            // state — in particular it must never clear an active job's Pause.
+            return Err(AppError::Message(
+                "Greining er þegar í gangi fyrir þetta verkefni.".to_string(),
+            ));
+        }
+
+        // Only a genuinely accepted (new or resumed) `heild` start clears a stale
+        // cooperative-pause request, and it clears it *before* the job is
+        // registered active, so a Pause requested after acceptance is honoured.
+        if level == "heild" {
+            #[cfg(test)]
+            self.clear_attempts
+                .fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+            self.clear_pause(&bridge, &data_dir, &run_id);
+        }
+
+        let handle = Arc::new(JobHandle {
+            state: Mutex::new(JobState {
+                project_id: project_id.to_string(),
+                active: true,
+                level: level.to_string(),
+                phase: "Undirbúningur".to_string(),
+                step: None,
+                steps: steps.iter().map(|s| s.to_string()).collect(),
+                message: "Greining hefst…".to_string(),
+                started_at: now_iso(),
+                finished_at: None,
+                error: None,
+                completed_steps: Vec::new(),
+                failed_step: None,
+                visual_incomplete: false,
+                paused: false,
+            }),
+            child: Mutex::new(None),
+            cancel: Arc::new(AtomicBool::new(false)),
+        });
+
+        self.jobs
+            .lock()
+            .unwrap()
+            .insert(project_id.to_string(), handle.clone());
+
+        let snapshot = handle.state.lock().unwrap().clone();
+
+        let cancel = handle.cancel.clone();
+        let is_heild = level == "heild";
+        thread::spawn(move || {
+            let result = run_steps(
+                &handle, &bridge, &data_dir, &run_id, &steps, &labels, &cancel, &options,
+            );
+            // A stopped or crashed visual step may have left an in-flight task
+            // marked `running` with no durable response. Mark such tasks
+            // recoverable (never successful) before reporting the outcome, so a
+            // later resume cannot treat an abandoned task as actively running.
+            // A cooperative Pause is NOT a crash: the engine already settled
+            // in-flight work and persisted a `paused` status, so running
+            // `visual-recover` would needlessly downgrade that honest state.
+            let stopped_or_failed = matches!(result, Ok(JobOutcome::Cancelled) | Err(_));
+            if is_heild && stopped_or_failed {
+                let _ = bridge.call(&[
+                    "visual-recover",
+                    "--data-dir",
+                    &data_dir,
+                    "--run-id",
+                    &run_id,
+                ]);
+            }
+            // Even when every step's child process exited 0, the visual stage may
+            // have failed, been blocked, left work pending, or covered only some
+            // pages. The parent job must not then claim "Lokið". The engine's
+            // persisted `visual-status` is the authority; a read failure is
+            // treated as *incomplete* (never as proof of success).
+            let visual_incomplete = is_heild
+                && matches!(result, Ok(JobOutcome::Completed))
+                && visual_stage_incomplete(&bridge, &data_dir, &run_id);
+            let mut st = handle.state.lock().unwrap();
+            st.active = false;
+            st.step = None;
+            st.finished_at = Some(now_iso());
+            // Never drop an in-band pause request: a Stop clears it, but a plain
+            // Pause leaves it for the durable `paused` state.
+            match result {
+                Ok(JobOutcome::Completed) if visual_incomplete => {
+                    st.visual_incomplete = true;
+                    st.phase = "Lokið að hluta".to_string();
+                    st.message =
+                        "Greiningu lokið að hluta: myndgreining á eftir óleystum atriðum."
+                            .to_string();
+                }
+                Ok(JobOutcome::Completed) => {
+                    st.phase = "Lokið".to_string();
+                    st.message = "Greiningu lokið.".to_string();
+                }
+                Ok(JobOutcome::Paused) if cancel.load(Ordering::SeqCst) => {
+                    // A Stop that arrived while the visual step was settling a
+                    // Pause wins: the job is stopped, not durably paused.
+                    st.paused = false;
+                    st.phase = "Stöðvað".to_string();
+                    st.message = "Greiningu var stöðvað. Hægt er að halda áfram.".to_string();
+                }
+                Ok(JobOutcome::Paused) => {
+                    st.paused = true;
+                    st.phase = "Í bið".to_string();
+                    st.message =
+                        "Greiningu er í bið. Hægt er að halda áfram.".to_string();
+                }
+                Ok(JobOutcome::Cancelled) => {
+                    st.phase = "Stöðvað".to_string();
+                    st.message = "Greiningu var stöðvað. Hægt er að halda áfram.".to_string();
+                }
+                Err(err) => {
+                    st.phase = "Villa".to_string();
+                    st.error = Some(err.to_string());
+                    st.message = "Villa kom upp í greiningu.".to_string();
+                }
+            }
+        });
+
+        Ok(snapshot)
+    }
+
+    pub fn status(&self, project_id: &str) -> Option<JobState> {
+        self.jobs
+            .lock()
+            .unwrap()
+            .get(project_id)
+            .map(|h| h.state.lock().unwrap().clone())
+    }
+
+    pub fn stop(&self, project_id: &str) -> bool {
+        let handle = self.jobs.lock().unwrap().get(project_id).cloned();
+        let Some(handle) = handle else { return false };
+        handle.cancel.store(true, Ordering::SeqCst);
+        // A Stop also ends a durable in-session Pause: the job is no longer
+        // resumable in this session and must not keep blocking a subsequent
+        // remove/delete, which would otherwise have no way out of the pause.
+        handle.state.lock().unwrap().paused = false;
+        if let Some(child) = handle.child.lock().unwrap().as_mut() {
+            let _ = child.kill();
+        }
+        true
+    }
+
+    /// Request a durable cooperative Pause for an active job.
+    ///
+    /// Writes the engine's per-run pause request (via the bridge) so the running
+    /// visual step stops dispatching new tasks and settles in-flight work. The
+    /// request is durable: if the app closes first, the next launch still sees a
+    /// `paused` run. Returns `false` when no job is active for the project.
+    pub fn request_pause(
+        &self,
+        project_id: &str,
+        bridge: &Bridge,
+        data_dir: &str,
+        run_id: &str,
+    ) -> AppResult<bool> {
+        if !self.is_active(project_id) {
+            return Ok(false);
+        }
+        bridge.call(&[
+            "visual-control",
+            "--data-dir",
+            data_dir,
+            "--run-id",
+            run_id,
+            "--action",
+            "pause",
+        ])?;
+        Ok(true)
+    }
+
+    /// Clear any pending pause request as part of an *accepted* start.
+    ///
+    /// Private: the only legitimate caller is [`JobManager::start`]'s accepted
+    /// path, which invokes it after the active-job guard and before the job is
+    /// registered active. That ordering guarantees a rejected start cannot
+    /// mutate a running job's control state, and a Pause requested after
+    /// acceptance is not dropped.
+    fn clear_pause(&self, bridge: &Bridge, data_dir: &str, run_id: &str) {
+        let _ = bridge.call(&[
+            "visual-control",
+            "--data-dir",
+            data_dir,
+            "--run-id",
+            run_id,
+            "--action",
+            "clear",
+        ]);
+    }
+}
+
+fn pipeline_args(
+    data_dir: &str,
+    run_id: &str,
+    step: &str,
+    options: &JobOptions,
+) -> Vec<String> {
+    let mut args: Vec<String> = vec![
+        "pipeline".into(),
+        "--data-dir".into(),
+        data_dir.into(),
+        "--run-id".into(),
+        run_id.into(),
+        "--step".into(),
+        step.into(),
+    ];
+    if step == "visual" {
+        // Cloud flags are only present when the caller verified a recorded,
+        // project-specific authorization. The visual step always executes; if
+        // it is not authorized the engine reports `blocked` honestly rather
+        // than silently skipping or transmitting.
+        args.push("--phase".into());
+        args.push("full".into());
+        // The new-run vs resume choice is explicit: `--resume` is only added
+        // when the user genuinely continued an interrupted compatible run, so a
+        // fresh analysis never silently reuses (or re-executes) prior tasks.
+        if options.resume {
+            args.push("--resume".into());
+        }
+        if let Some(provider) = options.provider.as_ref().filter(|p| !p.trim().is_empty()) {
+            args.push("--provider".into());
+            args.push(provider.clone());
+        }
+        if options.authorize {
+            args.push("--authorize".into());
+        }
+        if options.collection_authorized {
+            args.push("--authorize-collection".into());
+        }
+        if let Some(max) = options.max_requests {
+            args.push("--max-tasks".into());
+            args.push(max.to_string());
+        }
+        if let Some(cost) = options.max_cost {
+            args.push("--max-cost".into());
+            args.push(cost.to_string());
+        }
+        // An authorized full analysis with no explicit ceiling runs to the
+        // natural end; the engine's spend gate otherwise refuses an unbounded
+        // paid run. This is an explicit, consent-backed decision, not a budget.
+        if options.allow_unbounded {
+            args.push("--allow-unbounded".into());
+        }
+        // Bounded concurrency. `None` uses the benchmark-selected production
+        // default; `Some(1)` is the deterministic serial baseline.
+        // Clamp to a bounded ceiling (defence in depth; the engine clamps too).
+        let concurrency = options
+            .max_concurrency
+            .unwrap_or(DEFAULT_VISUAL_CONCURRENCY)
+            .clamp(1, MAX_VISUAL_CONCURRENCY);
+        args.push("--max-concurrency".into());
+        args.push(concurrency.to_string());
+        // Phase 8: only a genuinely new run may enable the Engineering Skills
+        // stage; a resume never retroactively enables it for a historical run.
+        if options.skills && !options.resume {
+            args.push("--skills".into());
+        }
+    }
+    args
+}
+
+fn run_steps(
+    handle: &Arc<JobHandle>,
+    bridge: &Bridge,
+    data_dir: &str,
+    run_id: &str,
+    steps: &[&str],
+    labels: &[&str],
+    cancel: &AtomicBool,
+    options: &JobOptions,
+) -> AppResult<JobOutcome> {
+    for (i, step) in steps.iter().enumerate() {
+        if cancel.load(Ordering::SeqCst) {
+            return Ok(JobOutcome::Cancelled);
+        }
+        {
+            let mut st = handle.state.lock().unwrap();
+            st.phase = labels.get(i).copied().unwrap_or(step).to_string();
+            st.step = Some((*step).to_string());
+            st.message = format!("Skref {}/{}: {}", i + 1, steps.len(), st.phase);
+        }
+
+        let args = pipeline_args(data_dir, run_id, step, options);
+        let arg_refs: Vec<&str> = args.iter().map(|s| s.as_str()).collect();
+        let mut child = bridge.spawn(&arg_refs)?;
+
+        // Drain stdout/stderr on threads so a full pipe can never deadlock the
+        // job while we wait, and so a stop can kill the process cleanly.
+        let stdout = child.stdout.take();
+        let stderr = child.stderr.take();
+        let (out_tx, out_rx) = mpsc::channel();
+        if let Some(mut so) = stdout {
+            let tx = out_tx.clone();
+            thread::spawn(move || {
+                let mut buf = String::new();
+                let _ = so.read_to_string(&mut buf);
+                let _ = tx.send(buf);
+            });
+        }
+        if let Some(mut se) = stderr {
+            thread::spawn(move || {
+                let mut buf = String::new();
+                let _ = se.read_to_string(&mut buf);
+                eprintln!("[bim-bridge stderr] {buf}");
+            });
+        }
+
+        {
+            let mut guard = handle.child.lock().unwrap();
+            *guard = Some(child);
+        }
+
+        let status = loop {
+            if cancel.load(Ordering::SeqCst) {
+                if let Some(c) = handle.child.lock().unwrap().as_mut() {
+                    let _ = c.kill();
+                }
+            }
+            let done = {
+                let mut guard = handle.child.lock().unwrap();
+                match guard.as_mut() {
+                    Some(c) => match c.try_wait() {
+                        Ok(Some(status)) => Some(status),
+                        Ok(None) => None,
+                        Err(e) => return Err(AppError::Io(e)),
+                    },
+                    None => None,
+                }
+            };
+            if let Some(status) = done {
+                break status;
+            }
+            if cancel.load(Ordering::SeqCst) {
+                // Give the killed process a moment to be reaped.
+                thread::sleep(Duration::from_millis(200));
+                let reaped = {
+                    let mut guard = handle.child.lock().unwrap();
+                    match guard.as_mut() {
+                        Some(c) => c.try_wait().ok().flatten(),
+                        None => None,
+                    }
+                };
+                if reaped.is_some() {
+                    return Ok(JobOutcome::Cancelled);
+                }
+            }
+            thread::sleep(Duration::from_millis(150));
+        };
+
+        *handle.child.lock().unwrap() = None;
+        let output = out_rx
+            .recv_timeout(Duration::from_secs(30))
+            .unwrap_or_default();
+
+        if cancel.load(Ordering::SeqCst) {
+            return Ok(JobOutcome::Cancelled);
+        }
+        if !status.success() {
+            let reason = bridge_error_reason(&output);
+            {
+                let mut st = handle.state.lock().unwrap();
+                st.failed_step = Some((*step).to_string());
+            }
+            return Err(AppError::Detailed {
+                message: format!(
+                    "Skrefið „{}“ mistókst.",
+                    labels.get(i).copied().unwrap_or(step)
+                ),
+                detail: Some(reason),
+            });
+        }
+        {
+            let mut st = handle.state.lock().unwrap();
+            st.completed_steps.push((*step).to_string());
+        }
+        // A cooperative Pause exits the visual step cleanly (exit 0) with an
+        // explicit `paused` marker in its JSON envelope. It is neither a
+        // completed pass nor a failure: the run is durably resumable.
+        if *step == "visual" && bridge_output_paused(&output) {
+            return Ok(JobOutcome::Paused);
+        }
+    }
+    Ok(JobOutcome::Completed)
+}
+
+/// True when a bridge JSON envelope reports a cooperative Pause.
+fn bridge_output_paused(output: &str) -> bool {
+    for line in output.lines().rev() {
+        let trimmed = line.trim();
+        if trimmed.is_empty() {
+            continue;
+        }
+        if let Ok(value) = serde_json::from_str::<serde_json::Value>(trimmed) {
+            if value.get("paused").and_then(|v| v.as_bool()) == Some(true) {
+                return true;
+            }
+            if let Some(data) = value.get("data") {
+                if data.get("paused").and_then(|v| v.as_bool()) == Some(true)
+                    || data.get("status").and_then(|v| v.as_str()) == Some("paused")
+                {
+                    return true;
+                }
+            }
+            return false;
+        }
+    }
+    false
+}
+
+/// Decide whether a finished `heild` visual stage left unresolved work.
+///
+/// The engine's persisted `visual-status` is authoritative. This never invents a
+/// success: a status that cannot be read, a missing visual run, a non-`completed`
+/// run status, any non-zero failed/skipped/pending task, or any page without full
+/// coverage is reported as incomplete.
+fn visual_stage_incomplete(bridge: &Bridge, data_dir: &str, run_id: &str) -> bool {
+    match bridge.call(&[
+        "visual-status",
+        "--data-dir",
+        data_dir,
+        "--run-id",
+        run_id,
+    ]) {
+        Ok(status) => classify_visual_incomplete(&status),
+        // Cannot prove completion -> never claim it.
+        Err(_) => true,
+    }
+}
+
+/// Pure classification of a `visual-status` payload (unit-testable).
+fn classify_visual_incomplete(status: &serde_json::Value) -> bool {
+    // No persisted visual run at all means the stage produced no usable result.
+    if status
+        .get("visual_run_id")
+        .map(|v| v.is_null())
+        .unwrap_or(true)
+    {
+        return true;
+    }
+    if status.get("available").and_then(|v| v.as_bool()) == Some(false) {
+        return true;
+    }
+    let run_status = status.get("status").and_then(|v| v.as_str()).unwrap_or("");
+    let mut incomplete = run_status != "completed";
+    if let Some(counts) = status.get("task_states").and_then(|v| v.as_object()) {
+        for key in ["pending", "failed", "skipped", "running"] {
+            if counts.get(key).and_then(|v| v.as_i64()).unwrap_or(0) > 0 {
+                incomplete = true;
+            }
+        }
+    }
+    if let Some(coverage) = status.get("coverage").and_then(|v| v.as_object()) {
+        for key in ["partial", "not_covered", "failed", "incomplete_unreadable"] {
+            if coverage.get(key).and_then(|v| v.as_i64()).unwrap_or(0) > 0 {
+                incomplete = true;
+            }
+        }
+    }
+    incomplete
+}
+
+/// Extract the bridge's own error text from its JSON envelope, if present.
+fn bridge_error_reason(output: &str) -> String {
+    let trimmed = output.trim();
+    if let Ok(value) = serde_json::from_str::<serde_json::Value>(trimmed) {
+        if let Some(err) = value.get("error").and_then(|v| v.as_str()) {
+            return crate::paths::redact(err);
+        }
+    }
+    // Fall back to the last part of the raw output (redacted).
+    let tail: String = trimmed
+        .chars()
+        .rev()
+        .take(400)
+        .collect::<String>()
+        .chars()
+        .rev()
+        .collect();
+    format!("(engin ítarleg skýring) {}", crate::paths::redact(&tail))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn test_bridge() -> Bridge {
+        Bridge {
+            python: std::path::PathBuf::from("bim-test-nonexistent-bridge.exe"),
+            script: None,
+            engine_dir: None,
+            api_key: crate::credentials::SecretString::default(),
+        }
+    }
+
+    /// An active, paused job handle (a running analysis with a Pause requested)
+    /// with no child process, used to exercise the start-admission guard.
+    fn active_paused_handle(project_id: &str) -> Arc<JobHandle> {
+        Arc::new(JobHandle {
+            state: Mutex::new(JobState {
+                project_id: project_id.to_string(),
+                active: true,
+                level: "heild".to_string(),
+                phase: "Myndgreining".to_string(),
+                step: Some("visual".to_string()),
+                steps: vec!["visual".to_string()],
+                message: String::new(),
+                started_at: now_iso(),
+                finished_at: None,
+                error: None,
+                completed_steps: Vec::new(),
+                failed_step: None,
+                visual_incomplete: false,
+                paused: true,
+            }),
+            child: Mutex::new(None),
+            cancel: Arc::new(AtomicBool::new(false)),
+        })
+    }
+
+    #[test]
+    fn duplicate_start_is_rejected_without_clearing_the_active_jobs_pause() {
+        // An analysis is already active and the user has requested Pause.
+        let manager = JobManager::default();
+        manager
+            .jobs
+            .lock()
+            .unwrap()
+            .insert("prj-p".to_string(), active_paused_handle("prj-p"));
+        let before = manager.clear_attempts.load(Ordering::Relaxed);
+
+        // A duplicate Start must be rejected...
+        let result = manager.start(
+            "prj-p",
+            "heild",
+            test_bridge(),
+            "D:/data".to_string(),
+            "run-1".to_string(),
+            JobOptions::default(),
+        );
+        assert!(
+            result.is_err(),
+            "a second start for an already-active project must be rejected"
+        );
+
+        // ...and must NOT clear the running job's pause request.
+        assert_eq!(
+            manager.clear_attempts.load(Ordering::Relaxed),
+            before,
+            "a rejected start must not touch the active job's control state"
+        );
+        assert!(manager.is_active("prj-p"));
+        assert!(manager.status("prj-p").unwrap().paused);
+    }
+
+    #[test]
+    fn accepted_heild_start_clears_a_stale_pause() {
+        let manager = JobManager::default();
+        let state = manager
+            .start(
+                "prj-q",
+                "heild",
+                test_bridge(),
+                "D:/data".to_string(),
+                "run-1".to_string(),
+                JobOptions::default(),
+            )
+            .expect("the first start must be accepted");
+        assert!(state.active);
+        assert!(
+            manager.clear_attempts.load(Ordering::Relaxed) >= 1,
+            "an accepted heild start must clear a stale pause request"
+        );
+        manager.stop("prj-q");
+    }
+
+    #[test]
+    fn deterministic_start_never_clears_a_pause() {
+        let manager = JobManager::default();
+        manager
+            .start(
+                "prj-r",
+                "grunn",
+                test_bridge(),
+                "D:/data".to_string(),
+                "run-1".to_string(),
+                JobOptions::default(),
+            )
+            .expect("the first start must be accepted");
+        assert_eq!(
+            manager.clear_attempts.load(Ordering::Relaxed),
+            0,
+            "a deterministic (grunn) start has no visual pause to clear"
+        );
+        manager.stop("prj-r");
+    }
+
+    fn visual_args(options: &JobOptions) -> Vec<String> {
+        pipeline_args("D:/data", "run-1", "visual", options)
+    }
+
+    #[test]
+    fn new_visual_run_never_passes_resume() {
+        let args = visual_args(&JobOptions::default());
+        assert!(
+            !args.iter().any(|a| a == "--resume"),
+            "a fresh analysis must not reuse a persisted run: {args:?}"
+        );
+        // The step and phase are still present.
+        assert!(args.iter().any(|a| a == "visual"));
+        assert!(args.iter().any(|a| a == "full"));
+    }
+
+    #[test]
+    fn resume_visual_run_passes_resume() {
+        let options = JobOptions { resume: true, ..JobOptions::default() };
+        let args = visual_args(&options);
+        assert!(
+            args.iter().any(|a| a == "--resume"),
+            "an explicit resume must forward --resume: {args:?}"
+        );
+    }
+
+    #[test]
+    fn deterministic_steps_never_pass_resume_flag() {
+        // `--resume` is only understood by the visual step; other steps must
+        // never receive it (they are already idempotent via controller.resume).
+        for step in ["extract", "index", "detect"] {
+            let options = JobOptions { resume: true, ..JobOptions::default() };
+            let args = pipeline_args("D:/data", "run-1", step, &options);
+            assert!(
+                !args.iter().any(|a| a == "--resume"),
+                "step {step} must not receive --resume: {args:?}"
+            );
+        }
+    }
+
+    #[test]
+    fn resume_still_carries_authorization_and_budget() {
+        let options = JobOptions {
+            resume: true,
+            authorize: true,
+            collection_authorized: true,
+            provider: Some("deepseek".into()),
+            max_requests: Some(7),
+            max_cost: Some(0.25),
+            ..JobOptions::default()
+        };
+        let args = visual_args(&options);
+        for expected in [
+            "--resume",
+            "--authorize",
+            "--authorize-collection",
+            "--provider",
+            "--max-tasks",
+            "--max-cost",
+        ] {
+            assert!(
+                args.iter().any(|a| a == expected),
+                "expected {expected} in {args:?}"
+            );
+        }
+    }
+
+    #[test]
+    fn unbounded_visual_run_passes_allow_unbounded() {
+        // An authorized full analysis with no ceiling must forward the explicit
+        // unbounded decision (never a hidden task cap).
+        let options = JobOptions {
+            authorize: true,
+            collection_authorized: true,
+            provider: Some("deepseek".into()),
+            allow_unbounded: true,
+            ..JobOptions::default()
+        };
+        let args = visual_args(&options);
+        assert!(
+            args.iter().any(|a| a == "--allow-unbounded"),
+            "expected --allow-unbounded in {args:?}"
+        );
+        // No financial ceiling is fabricated in its place.
+        assert!(!args.iter().any(|a| a == "--max-tasks"));
+        assert!(!args.iter().any(|a| a == "--max-cost"));
+    }
+
+    #[test]
+    fn unbounded_flag_is_visual_only() {
+        // The deterministic steps never receive the visual-only flag.
+        for step in ["extract", "index", "detect"] {
+            let options = JobOptions { allow_unbounded: true, ..JobOptions::default() };
+            let args = pipeline_args("D:/data", "run-1", step, &options);
+            assert!(
+                !args.iter().any(|a| a == "--allow-unbounded"),
+                "step {step} must not receive --allow-unbounded: {args:?}"
+            );
+        }
+    }
+
+    #[test]
+    fn parent_job_is_not_complete_when_visual_run_is_partial() {
+        // completed_with_failures with a partial page must never be reported as a
+        // clean completion.
+        let status = serde_json::json!({
+            "visual_run_id": "vis-1",
+            "status": "completed_with_failures",
+            "task_states": {"completed": 7, "failed": 2, "pending": 0},
+            "coverage": {"full": 1, "partial": 1},
+        });
+        assert!(classify_visual_incomplete(&status));
+    }
+
+    #[test]
+    fn parent_job_is_not_complete_when_visual_run_is_blocked() {
+        let status = serde_json::json!({
+            "visual_run_id": "vis-2",
+            "status": "blocked",
+            "task_states": {"pending": 3},
+            "coverage": {},
+        });
+        assert!(classify_visual_incomplete(&status));
+    }
+
+    #[test]
+    fn parent_job_is_not_complete_when_visual_run_is_missing() {
+        let status = serde_json::json!({"visual_run_id": null, "available": false});
+        assert!(classify_visual_incomplete(&status));
+    }
+
+    #[test]
+    fn parent_job_is_complete_only_when_visual_run_is_clean() {
+        let status = serde_json::json!({
+            "visual_run_id": "vis-3",
+            "status": "completed",
+            "task_states": {"completed": 9, "failed": 0, "pending": 0, "skipped": 0},
+            "coverage": {"full": 2},
+        });
+        assert!(!classify_visual_incomplete(&status));
+    }
+
+    #[test]
+    fn completed_status_with_partial_coverage_is_not_a_completed_review() {
+        // The Phase 6 distinction: a `completed` *execution* status is not
+        // engineering completeness. A page without full coverage keeps the
+        // review partial even though the run status reads `completed`.
+        let status = serde_json::json!({
+            "visual_run_id": "vis-4",
+            "status": "completed",
+            "task_states": {"completed": 9, "failed": 0, "pending": 0, "skipped": 0},
+            "coverage": {"full": 1, "partial": 1},
+        });
+        assert!(classify_visual_incomplete(&status));
+    }
+
+    #[test]
+    fn visual_step_gets_bounded_concurrency_by_default() {
+        let args = visual_args(&JobOptions::default());
+        let idx = args
+            .iter()
+            .position(|a| a == "--max-concurrency")
+            .expect("visual step must carry --max-concurrency");
+        assert_eq!(
+            args.get(idx + 1).map(String::as_str),
+            Some(DEFAULT_VISUAL_CONCURRENCY.to_string().as_str())
+        );
+    }
+
+    #[test]
+    fn explicit_concurrency_is_forwarded() {
+        let options = JobOptions { max_concurrency: Some(8), ..JobOptions::default() };
+        let args = visual_args(&options);
+        let idx = args.iter().position(|a| a == "--max-concurrency").unwrap();
+        assert_eq!(args.get(idx + 1).map(String::as_str), Some("8"));
+    }
+
+    #[test]
+    fn concurrency_flag_is_visual_only() {
+        for step in ["extract", "index", "detect"] {
+            let options = JobOptions { max_concurrency: Some(8), ..JobOptions::default() };
+            let args = pipeline_args("D:/data", "run-1", step, &options);
+            assert!(
+                !args.iter().any(|a| a == "--max-concurrency"),
+                "step {step} must not receive --max-concurrency: {args:?}"
+            );
+        }
+    }
+
+    #[test]
+    fn skills_flag_is_forwarded_only_for_new_runs() {
+        // Phase 8: the Engineering Skills stage is opt-in and only ever
+        // enabled for a genuinely new visual run; a resume never retroactively
+        // enables it for a historical run.
+        let new_run = JobOptions { skills: true, ..JobOptions::default() };
+        assert!(visual_args(&new_run).iter().any(|a| a == "--skills"));
+        let resume = JobOptions { skills: true, resume: true, ..JobOptions::default() };
+        assert!(!visual_args(&resume).iter().any(|a| a == "--skills"));
+    }
+
+    #[test]
+    fn skills_flag_is_visual_only() {
+        for step in ["extract", "index", "detect"] {
+            let options = JobOptions { skills: true, ..JobOptions::default() };
+            let args = pipeline_args("D:/data", "run-1", step, &options);
+            assert!(
+                !args.iter().any(|a| a == "--skills"),
+                "step {step} must not receive --skills: {args:?}"
+            );
+        }
+    }
+
+    #[test]
+    fn paused_envelope_is_detected() {
+        let out = r#"{"ok": true, "data": {"step": "visual", "status": "paused", "paused": true}}"#;
+        assert!(bridge_output_paused(out));
+        let envelope = r#"{"ok": true, "paused": true, "data": {"status": "paused"}}"#;
+        assert!(bridge_output_paused(envelope));
+        let normal = r#"{"ok": true, "data": {"status": "completed", "paused": false}}"#;
+        assert!(!bridge_output_paused(normal));
+        assert!(!bridge_output_paused(""));
+    }
+
+    // -- exclusive remove/delete admission (Phase 10) -----------------------
+
+    #[test]
+    fn exclusive_operation_blocks_starts_then_releases() {
+        let manager = JobManager::default();
+        {
+            let _guard = manager.begin_exclusive("prj-x").expect("first admission");
+            // A start while the exclusive guard is held must be refused.
+            let err = manager.start(
+                "prj-x",
+                "grunn",
+                test_bridge(),
+                "D:/data".to_string(),
+                "run-1".to_string(),
+                JobOptions::default(),
+            );
+            assert!(err.is_err(), "a start must be refused during remove/delete");
+            // A concurrent duplicate remove/delete for the same project is refused.
+            assert!(manager.begin_exclusive("prj-x").is_err());
+            // A different project is unaffected.
+            assert!(manager.begin_exclusive("prj-y").is_ok());
+        }
+        // After the guard drops, the project is admitted again.
+        assert!(manager.begin_exclusive("prj-x").is_ok());
+    }
+
+    #[test]
+    fn exclusive_operation_rejects_an_active_job() {
+        let manager = JobManager::default();
+        manager
+            .jobs
+            .lock()
+            .unwrap()
+            .insert("prj-a".to_string(), active_paused_handle("prj-a"));
+        assert!(
+            manager.begin_exclusive("prj-a").is_err(),
+            "an active analysis must block remove/delete"
+        );
+    }
+
+    #[test]
+    fn stop_clears_a_durable_pause_so_removal_is_not_deadlocked() {
+        let manager = JobManager::default();
+        // A settled cooperative Pause: the engine stopped dispatching, the run is
+        // resumable, and no child process remains (active == false).
+        let handle = Arc::new(JobHandle {
+            state: Mutex::new(JobState {
+                project_id: "prj-p".to_string(),
+                active: false,
+                level: "heild".to_string(),
+                phase: "Í bið".to_string(),
+                step: None,
+                steps: vec!["visual".to_string()],
+                message: String::new(),
+                started_at: now_iso(),
+                finished_at: Some(now_iso()),
+                error: None,
+                completed_steps: Vec::new(),
+                failed_step: None,
+                visual_incomplete: false,
+                paused: true,
+            }),
+            child: Mutex::new(None),
+            cancel: Arc::new(AtomicBool::new(false)),
+        });
+        manager
+            .jobs
+            .lock()
+            .unwrap()
+            .insert("prj-p".to_string(), handle);
+        // A paused job blocks an exclusive operation...
+        assert!(manager.begin_exclusive("prj-p").is_err());
+        // ... but a Stop clears the pause, so the operation can then proceed.
+        assert!(manager.stop("prj-p"));
+        assert!(!manager.is_paused("prj-p"));
+        assert!(manager.begin_exclusive("prj-p").is_ok());
+    }
+}

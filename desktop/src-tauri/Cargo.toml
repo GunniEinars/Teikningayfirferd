@@ -1,0 +1,58 @@
+[package]
+name = "bim-teikningar"
+version = "0.5.3"
+description = "Teikningayfirferd - Icelandic Tauri 2 desktop shell for the BIM drawing analysis engine"
+authors = ["BIM Drawing Analysis"]
+edition = "2021"
+rust-version = "1.77"
+
+# The desktop shell is built exclusively for the Windows GNU target:
+#   x86_64-pc-windows-gnu
+# MSVC tooling is not used and must not be introduced.
+#
+# crate-type is deliberately only `rlib`: the default Tauri template also emits
+# `cdylib`/`staticlib` for mobile targets, but on Windows GNU an `cdylib` links a
+# DLL whose export table exceeds the GNU linker's ordinal limit
+# ("export ordinal too large"). This is a desktop-only application, so the
+# cdylib/staticlib artifacts are unnecessary and are omitted.
+[lib]
+name = "bim_teikningar_lib"
+crate-type = ["rlib"]
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[features]
+# Standalone build that embeds the frontend bundle and serves it over the
+# `tauri://` custom protocol. Without this feature Tauri compiles in "dev" mode
+# (`tauri-build::is_dev()` is true), so the executable loads `build.devUrl`
+# (http://127.0.0.1:1420) and refuses to start unless the Vite dev server is
+# running. `tauri build` enables this automatically; the standalone development
+# executable is built with `--features custom-protocol`.
+custom-protocol = ["tauri/custom-protocol"]
+# Selects the installed-distribution data root
+# (`%LOCALAPPDATA%\Teikningayfirferd`) instead of the portable/development root
+# (`%USERPROFILE%\.teikningayfirferd`). Enabled by
+# `tauri.installer.conf.json` (`build.features`) so the installer configuration
+# alone selects the installed variant, independent of any environment variable.
+installed = []
+
+[dependencies]
+tauri = { version = "2", features = [] }
+tauri-plugin-dialog = "2"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+thiserror = "2"
+# Content-derived authorization identity (Phase 5B.3, Checkpoint A). Already
+# present transitively via Tauri; promoted to a direct dependency, no new
+# network fetch. SHA-256 is used to bind a folder consent to the actual bytes
+# of the authorized source PDFs, not merely their paths and sizes.
+sha2 = "0.10"
+hex = "0.4"
+
+[profile.release]
+codegen-units = 1
+lto = true
+opt-level = "s"
+panic = "abort"
+strip = true

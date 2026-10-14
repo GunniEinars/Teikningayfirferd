@@ -1,0 +1,566 @@
+/** Niðurstöður — engineering analysis dashboard for the selected project. */
+
+import { clear, h, icon } from "../dom";
+import { t, vocab } from "../i18n";
+import { formatNumber, formatPercent, stripPdfExtension } from "../format";
+import { api, errorMessage } from "../api";
+import {
+  emit,
+  on,
+  openFindingInReview,
+  resetFilters,
+  setFilters,
+  selectedProject,
+  state,
+  toast,
+} from "../state";
+import type { Finding, ReportRequest, ReportResult } from "../types";
+import {
+  applyFilters,
+  findingStats,
+  uniqueDrawings,
+  uniqueValues,
+} from "../findings";
+import {
+  categoryBadge,
+  confidenceBadge,
+  emptyState,
+  reviewStatusBadge,
+  runStatusBadge,
+  severityBadge,
+} from "../components/ui";
+
+export function mountNidurstodur(container: HTMLElement): void {
+  container.className = "content";
+  const page = h("div", { class: "page" });
+  container.appendChild(page);
+
+  const render = () => {
+    clear(page);
+    const project = selectedProject();
+    const contract = state.contract;
+
+    page.appendChild(
+      h(
+        "div",
+        { class: "page-head" },
+        h(
+          "div",
+          {},
+          h("h1", { text: t("results.title") }),
+          h("div", {
+            class: "sub",
+            text: project ? `${project.name} · ${t("results.subtitle")}` : t("results.subtitle"),
+          }),
+        ),
+        h(
+          "div",
+          { class: "row" },
+          contract ? runStatusBadge(contract.run.status) : null,
+          contract ? h("span", { class: "pill-run", text: contract.run.run_id }) : null,
+        ),
+      ),
+    );
+
+    if (!project) {
+      page.appendChild(
+        h("div", { class: "card" }, emptyState("results", t("results.noProject"), t("results.noProject"))),
+      );
+      return;
+    }
+    if (state.contractLoading) {
+      page.appendChild(loadingCard());
+      return;
+    }
+    if (state.contractError) {
+      page.appendChild(
+        h(
+          "div",
+          { class: "card" },
+          h(
+            "div",
+            { class: "card-body" },
+            h("div", { class: "callout danger" }, icon("alert", 16), h("span", { text: `${t("error.contractLoad")}: ${state.contractError}` })),
+          ),
+        ),
+      );
+      return;
+    }
+    if (!contract) {
+      page.appendChild(
+        h("div", { class: "card" }, emptyState("results", t("results.noRun"), "")),
+      );
+      return;
+    }
+
+    page.appendChild(summarySection(contract));
+    page.appendChild(reviewProgressSection(contract));
+    page.appendChild(reportSection(contract));
+    page.appendChild(findingsSection(contract.findings));
+  };
+
+  render();
+  on("contract", render);
+  on("filters", render);
+  on("project", render);
+  on("runStatus", render);
+}
+
+function loadingCard(): HTMLElement {
+  return h(
+    "div",
+    { class: "card" },
+    h(
+      "div",
+      { class: "card-body stack" },
+      h("div", { class: "row" }, h("span", { class: "spinner" }), h("span", { text: t("results.loading") })),
+      h("div", { class: "skeleton", style: { width: "40%" } }),
+      h("div", { class: "skeleton", style: { width: "70%" } }),
+      h("div", { class: "skeleton", style: { width: "55%" } }),
+    ),
+  );
+}
+
+function statCard(label: string, value: string, accent = false, sub?: string): HTMLElement {
+  return h(
+    "div",
+    { class: `stat${accent ? " accent" : ""}` },
+    h("div", { class: "label", text: label }),
+    h("div", { class: "value", text: value }),
+    sub ? h("div", { class: "hint", text: sub }) : null,
+  );
+}
+
+function summarySection(contract: NonNullable<typeof state.contract>): HTMLElement {
+  const stats = findingStats(contract.findings);
+  const run = state.runStatus;
+  const pages = (run?.page_states ?? {}) as Record<string, number>;
+  const totalPages = Number(run?.total_pages ?? contract.run.total_pages ?? 0);
+  const extracted = Number(pages.extracted ?? 0) + Number(pages.alternative_required ?? 0);
+  const coverageText =
+    run && totalPages > 0
+      ? t("results.covered", { done: formatNumber(extracted), total: formatNumber(totalPages) })
+      : t("results.coverageUnavailable");
+
+  const grid = h(
+    "div",
+    { class: "grid cols-6" },
+    statCard(t("results.sum.teikningar"), formatNumber(contract.run.total_files)),
+    statCard(t("results.sum.athugasemdir"), formatNumber(stats.total), true),
+    statCard(t("results.sum.tharfnast"), formatNumber(stats.needsReview)),
+    statCard(t("results.sum.yfirfarid"), formatNumber(stats.reviewed)),
+    statCard(t("results.sum.ogagn"), formatNumber(stats.insufficient)),
+    h(
+      "div",
+      { class: "stat" },
+      h("div", { class: "label", text: t("results.sum.stada") }),
+      h("div", { style: { marginTop: "4px" } }, runStatusBadge(contract.run.status)),
+      h("div", { class: "hint", style: { marginTop: "6px" }, text: coverageText }),
+    ),
+  );
+
+  const notes = contract.findings.some((f) => f.kind === "visual_finding")
+    ? h("div", { class: "callout warning" }, icon("alert", 16), h("span", { text: t("results.trustNote") }))
+    : null;
+
+  const incomplete = contract.run.status !== "completed" && contract.run.status !== "failed"
+    ? h("div", { class: "callout warning" }, icon("alert", 16), h("span", { text: t("results.coverageNotComplete") }))
+    : null;
+
+  return h(
+    "div",
+    { class: "stack" },
+    h(
+      "div",
+      { class: "card" },
+      h(
+        "div",
+        { class: "card-head" },
+        h("h2", { text: t("results.summary") }),
+        h("div", { class: "spacer" }),
+        h("span", { class: "hint", text: `${t("results.sum.phase3")}: ${formatNumber(contract.counts.phase3)} · ${t("results.sum.visual")}: ${formatNumber(contract.counts.visual)}` }),
+      ),
+      h("div", { class: "card-body" }, grid),
+    ),
+    notes,
+    incomplete,
+  );
+}
+
+/**
+ * Human review progress, computed from the persisted findings.
+ *
+ * This is deliberately separate from the AI severity/confidence columns: it
+ * shows the *human* review state only, so an unreviewed AI finding is never
+ * presented as a confirmed construction error.
+ */
+const REVIEW_STATE_ORDER = [
+  "unreviewed",
+  "open",
+  "accepted",
+  "rejected",
+  "deferred",
+  "resolved",
+] as const;
+
+function reviewProgressSection(contract: NonNullable<typeof state.contract>): HTMLElement {
+  const stats = findingStats(contract.findings);
+  const total = stats.total;
+  const reviewed = stats.reviewed;
+  const rows = REVIEW_STATE_ORDER.filter((s) => (stats.byStatus[s] ?? 0) > 0).map((s) =>
+    h(
+      "div",
+      { class: "review-progress-row" },
+      reviewStatusBadge(s),
+      h(
+        "span",
+        { class: "bar" },
+        h("span", { class: "fill", style: { width: formatPercent(stats.byStatus[s] ?? 0, total) } }),
+      ),
+      h("span", { class: "hint", text: formatNumber(stats.byStatus[s] ?? 0) }),
+    ),
+  );
+  return h(
+    "div",
+    { class: "card" },
+    h(
+      "div",
+      { class: "card-head" },
+      h("h2", { text: t("results.review.title") }),
+      h("div", { class: "spacer" }),
+      h("span", {
+        class: "hint",
+        text: t("results.review.progress", {
+          reviewed: formatNumber(reviewed),
+          total: formatNumber(total),
+        }),
+      }),
+    ),
+    h(
+      "div",
+      { class: "card-body stack" },
+      h(
+        "div",
+        { class: "review-progress-bar", attrs: { role: "progressbar" } },
+        h("span", { class: "fill", style: { width: formatPercent(reviewed, total) } }),
+      ),
+      rows.length ? h("div", { class: "review-progress-list" }, ...rows) : null,
+      h("div", { class: "hint", text: t("results.review.note") }),
+    ),
+  );
+}
+
+function selectField(
+  label: string,
+  value: string,
+  options: [string, string][],
+  onChange: (v: string) => void,
+): HTMLElement {
+  const select = h("select", { class: "select", on: { change: (e) => onChange((e.target as HTMLSelectElement).value) } }) as HTMLSelectElement;
+  select.appendChild(h("option", { attrs: { value: "" }, text: label }));
+  for (const [val, text] of options) {
+    select.appendChild(h("option", { attrs: { value: val, ...(value === val ? { selected: "selected" } : {}) }, text }));
+  }
+  return h("div", { class: "field" }, h("label", { text: label }), select);
+}
+
+function findingsSection(all: Finding[]): HTMLElement {
+  const filters = state.filters;
+  const filtered = applyFilters(all, filters);
+
+  const searchInput = h("input", {
+    class: "input",
+    attrs: { placeholder: t("common.searchPlaceholder"), value: filters.q, "aria-label": t("common.search") },
+    on: { input: (e) => setFilters({ q: (e.target as HTMLInputElement).value }) },
+  }) as HTMLInputElement;
+
+  const filterBar = h(
+    "div",
+    { class: "filter-bar" },
+    h("div", { class: "search" }, icon("search", 16), searchInput),
+    selectField(
+      t("results.filters.drawing"),
+      filters.drawing,
+      uniqueDrawings(all).map((d) => [d, stripPdfExtension(d)] as [string, string]),
+      (v) => setFilters({ drawing: v }),
+    ),
+    selectField(
+      t("results.filters.type"),
+      filters.category,
+      uniqueValues(all, (f) => f.category).map((c) => [c, vocab("category", c)] as [string, string]),
+      (v) => setFilters({ category: v }),
+    ),
+    selectField(
+      t("results.filters.status"),
+      filters.reviewStatus,
+      uniqueValues(all, (f) => f.review_status).map((c) => [c, vocab("reviewStatus", c)] as [string, string]),
+      (v) => setFilters({ reviewStatus: v }),
+    ),
+    selectField(
+      t("results.filters.confidence"),
+      filters.confidence,
+      uniqueValues(all, (f) => f.confidence).map((c) => [c, vocab("confidence", c)] as [string, string]),
+      (v) => setFilters({ confidence: v }),
+    ),
+    selectField(
+      t("results.filters.severity"),
+      filters.severity,
+      uniqueValues(all, (f) => f.severity).map((c) => [c, vocab("severity", c)] as [string, string]),
+      (v) => setFilters({ severity: v }),
+    ),
+    selectField(
+      t("results.filters.availability"),
+      filters.availability === "all" ? "" : filters.availability,
+      [
+        ["source", t("results.filters.availability.source")],
+        ["target", t("results.filters.availability.target")],
+        ["both", t("results.filters.availability.both")],
+        ["missing", t("results.filters.availability.missing")],
+      ],
+      (v) => setFilters({ availability: (v || "all") as typeof filters.availability }),
+    ),
+    h(
+      "button",
+      { class: "btn ghost sm", on: { click: () => resetFilters() } },
+      icon("filter", 14),
+      t("common.resetFilters"),
+    ),
+  );
+
+  const body = h("div", { class: "card-body flush" });
+  if (all.length === 0) {
+    body.appendChild(emptyState("results", t("results.empty.title"), t("results.empty.body")));
+  } else if (filtered.length === 0) {
+    body.appendChild(emptyState("search", t("results.emptyFiltered.title"), t("results.emptyFiltered.body")));
+  } else {
+    body.appendChild(findingsTable(filtered));
+  }
+
+  return h(
+    "div",
+    { class: "card" },
+    h(
+      "div",
+      { class: "card-head" },
+      h("h2", { text: t("results.findings") }),
+      h("div", { class: "spacer" }),
+      h("span", { class: "hint", text: t("results.findingsFiltered", { shown: formatNumber(filtered.length), total: formatNumber(all.length) }) }),
+    ),
+    filterBar,
+    body,
+  );
+}
+
+function findingsTable(findings: Finding[]): HTMLElement {
+  const thead = h(
+    "thead",
+    {},
+    h(
+      "tr",
+      {},
+      h("th", { text: t("results.table.id") }),
+      h("th", { text: t("results.table.source") }),
+      h("th", { text: t("results.table.target") }),
+      h("th", { text: t("results.table.description") }),
+      h("th", { text: t("results.table.category") }),
+      h("th", { text: t("results.table.evidence") }),
+      h("th", { text: t("results.table.severity") }),
+      h("th", { text: t("results.table.status") }),
+    ),
+  );
+  const tbody = h("tbody", {});
+  for (const f of findings) {
+    const source = f.evidence.source?.drawing_identifier || f.evidence.source?.pdf.rel_path || "–";
+    const target = f.evidence.target?.drawing_identifier || f.evidence.target?.pdf.rel_path || "–";
+    const row = h(
+      "tr",
+      {
+        on: { click: () => openFindingInReview(f.kind, f.finding_id) },
+        title: t("results.openInReview"),
+      },
+      h("td", {}, h("span", { class: "cell-id", text: `#${f.finding_id}` }), f.rule_id ? h("div", { class: "cell-sub", text: f.rule_id }) : null),
+      h("td", {}, h("div", { class: "cell-title", text: stripPdfExtension(source) })),
+      h("td", {}, h("div", { class: "cell-sub", text: stripPdfExtension(target) })),
+      h(
+        "td",
+        { style: { maxWidth: "420px" } },
+        h("div", { class: "cell-title", text: f.title_is }),
+        h("div", { class: "cell-sub", text: f.summary_is }),
+      ),
+      h("td", {}, categoryBadge(f.category)),
+      h("td", {}, confidenceBadge(f.confidence)),
+      h("td", {}, severityBadge(f.severity)),
+      h(
+        "td",
+        {},
+        h(
+          "span",
+          { class: "row wrap", style: { gap: "4px" } },
+          reviewStatusBadge(f.review_status),
+          f.machine_stale
+            ? h("span", { class: "badge sev-warning", title: t("results.review.staleHelp"), text: t("results.review.stale") })
+            : null,
+        ),
+      ),
+    );
+    tbody.appendChild(row);
+  }
+  const table = h("table", { class: "data" }, thead, tbody);
+  return h("div", { class: "table-wrap" }, table);
+}
+
+// ---------------------------------------------------------------------------
+// Professional review report (Phase 5D)
+//
+// The report is generated locally by the engine and saved through the native
+// save dialog. The scope select picks a preset; the checkboxes refine exactly
+// which groups are included. Everything is explicit in the UI and in the PDF.
+// ---------------------------------------------------------------------------
+
+interface ReportIncludeState {
+  investigation: boolean;
+  unreviewed: boolean;
+  rejected: boolean;
+  stale: boolean;
+}
+
+const REPORT_SCOPE_PRESETS: Record<string, ReportIncludeState> = {
+  confirmed: { investigation: false, unreviewed: false, rejected: false, stale: false },
+  reviewed: { investigation: true, unreviewed: false, rejected: true, stale: false },
+  reviewed_incl_stale: { investigation: true, unreviewed: false, rejected: true, stale: true },
+  all: { investigation: true, unreviewed: true, rejected: true, stale: true },
+};
+
+let reportScope = "confirmed";
+let reportIncludes: ReportIncludeState = { ...REPORT_SCOPE_PRESETS.confirmed };
+let reportIncludeHistory = false;
+let reportIncludeEvidence = true;
+let reportBusy = false;
+let lastReport: ReportResult | null = null;
+
+function reportSection(_contract: NonNullable<typeof state.contract>): HTMLElement {
+  const scopeSelect = h("select", {
+    class: "select",
+    on: {
+      change: (e) => {
+        reportScope = (e.target as HTMLSelectElement).value;
+        reportIncludes = { ...(REPORT_SCOPE_PRESETS[reportScope] ?? REPORT_SCOPE_PRESETS.confirmed) };
+        emit("contract");
+      },
+    },
+  }) as HTMLSelectElement;
+  const scopeOptions: [string, string][] = [
+    ["confirmed", t("report.scope.confirmed")],
+    ["reviewed", t("report.scope.reviewed")],
+    ["reviewed_incl_stale", t("report.scope.reviewedInclStale")],
+    ["all", t("report.scope.all")],
+  ];
+  for (const [value, label] of scopeOptions) {
+    scopeSelect.appendChild(
+      h("option", { attrs: { value, ...(reportScope === value ? { selected: "selected" } : {}) }, text: label }),
+    );
+  }
+
+  const checkbox = (label: string, checked: boolean, onChange: (v: boolean) => void): HTMLElement => {
+    const input = h("input", {
+      attrs: { type: "checkbox", ...(checked ? { checked: "checked" } : {}) },
+      on: { change: (e) => onChange((e.target as HTMLInputElement).checked) },
+    }) as HTMLInputElement;
+    return h("label", { class: "row", style: { gap: "6px", alignItems: "center" } }, input, h("span", { text: label }));
+  };
+
+  const includes = h(
+    "div",
+    { class: "stack" },
+    checkbox(t("report.include.investigation"), reportIncludes.investigation, (v) => { reportIncludes.investigation = v; }),
+    checkbox(t("report.include.unreviewed"), reportIncludes.unreviewed, (v) => { reportIncludes.unreviewed = v; }),
+    checkbox(t("report.include.rejected"), reportIncludes.rejected, (v) => { reportIncludes.rejected = v; }),
+    checkbox(t("report.include.stale"), reportIncludes.stale, (v) => { reportIncludes.stale = v; }),
+    checkbox(t("report.include.history"), reportIncludeHistory, (v) => { reportIncludeHistory = v; }),
+    checkbox(t("report.include.evidence"), reportIncludeEvidence, (v) => { reportIncludeEvidence = v; }),
+  );
+
+  const generateBtn = h(
+    "button",
+    { class: "btn primary", disabled: reportBusy, on: { click: () => void runReport() } },
+    icon("file", 16),
+    t(reportBusy ? "report.generating" : "report.generate"),
+  );
+
+  const resultRow = lastReport?.saved
+    ? h(
+        "div",
+        { class: "callout" },
+        icon("check", 16),
+        h("span", { text: `${t("report.pages", { n: lastReport.page_count ?? 0 })} · ${lastReport.output_path ?? ""}` }),
+        h("button", { class: "btn ghost sm", on: { click: () => void openReport() } }, icon("external", 14), t("report.open")),
+      )
+    : null;
+
+  return h(
+    "div",
+    { class: "card" },
+    h(
+      "div",
+      { class: "card-head" },
+      h("h2", { text: t("report.title") }),
+      h("div", { class: "spacer" }),
+      h("span", { class: "hint", text: t("report.subtitle") }),
+    ),
+    h(
+      "div",
+      { class: "card-body stack" },
+      h(
+        "div",
+        { class: "field" },
+        h("label", { text: t("report.scope") }),
+        scopeSelect,
+      ),
+      includes,
+      h("div", { class: "row", style: { gap: "10px", alignItems: "center" } }, generateBtn, resultRow),
+      h("div", { class: "hint", text: t("report.hint") }),
+    ),
+  );
+}
+
+async function runReport(): Promise<void> {
+  const project = selectedProject();
+  if (!project || reportBusy) return;
+  reportBusy = true;
+  emit("contract");
+  try {
+    const req: ReportRequest = {
+      scope: reportScope,
+      include_confirmed: true,
+      include_investigation: reportIncludes.investigation,
+      include_unreviewed: reportIncludes.unreviewed,
+      include_rejected: reportIncludes.rejected,
+      include_stale: reportIncludes.stale,
+      include_history: reportIncludeHistory,
+      include_evidence: reportIncludeEvidence,
+      include_approximate_evidence: true,
+      generated_by: "Yfirferðarmaður",
+    };
+    const res = await api.generateReviewReport(project.id, req);
+    if (!res.saved) {
+      toast(t("report.cancelled"), "info");
+    } else {
+      lastReport = res;
+      toast(t("report.saved", { path: res.output_path ?? "" }), "success");
+    }
+  } catch (err) {
+    toast(`${t("report.failed")} ${errorMessage(err)}`, "error");
+  } finally {
+    reportBusy = false;
+    emit("contract");
+  }
+}
+
+async function openReport(): Promise<void> {
+  try {
+    await api.openLastReport();
+    toast(t("report.opened"), "success");
+  } catch (err) {
+    toast(`${t("report.openFailed")} ${errorMessage(err)}`, "error");
+  }
+}

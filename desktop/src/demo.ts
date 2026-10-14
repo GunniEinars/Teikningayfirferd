@@ -1,0 +1,231 @@
+/**
+ * Development-only demo mode.
+ *
+ * When the frontend runs outside the Tauri shell (for example in a browser for
+ * a visual check), the Tauri commands are replaced with representative
+ * read-only sample data derived from a real engine run. This never runs inside
+ * the packaged desktop application.
+ */
+
+import { api, inTauri } from "./api";
+import type {
+  AppInfo,
+  Diagnostics,
+  EngineRunsResponse,
+  FolderInspection,
+  JobState,
+  Project,
+  ProjectDraft,
+  ResolvedFile,
+  ReviewContract,
+  RunStatus,
+  Settings,
+  VisualStatus,
+} from "./types";
+import demo from "./demo-data.json";
+
+function str(v: unknown): string {
+  return typeof v === "string" ? v : String(v);
+}
+
+function defaultSettings(): Settings {
+  return { theme: "system", python_path: null, engine_dir: null, locale: "is" };
+}
+
+/** Build a minimal single-page PDF so the viewer has something to render. */
+function blankSheetPdf(width: number, height: number): ArrayBuffer {
+  const ops: string[] = [];
+  ops.push("0.85 w", "0.72 0.72 0.72 RG");
+  ops.push("8 8 " + (width - 16) + " " + (height - 16) + " re S");
+  ops.push("0.9 w", "0.9 0.9 0.9 RG");
+  for (let x = 40; x < width - 40; x += 80) ops.push(`${x} 40 m ${x} ${height - 40} l S`);
+  for (let y = 40; y < height - 40; y += 80) ops.push(`40 ${y} m ${width - 40} ${y} l S`);
+  ops.push("0.4 0.4 0.4 RG", "1.5 w");
+  ops.push(`${width - 320} 20 ${300} ${120} re S`);
+  const content = ops.join("\n");
+  const objects: string[] = [];
+  objects.push("<< /Type /Catalog /Pages 2 0 R >>");
+  objects.push("<< /Type /Pages /Kids [3 0 R] /Count 1 >>");
+  objects.push(
+    `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${width} ${height}] /Resources << /Font << >> >> /Contents 4 0 R >>`,
+  );
+  objects.push(`<< /Length ${content.length} >>\nstream\n${content}\nendstream`);
+
+  let pdf = "%PDF-1.4\n";
+  const offsets: number[] = [];
+  objects.forEach((body, i) => {
+    offsets.push(pdf.length);
+    pdf += `${i + 1} 0 obj\n${body}\nendobj\n`;
+  });
+  const xrefStart = pdf.length;
+  pdf += `xref\n0 ${objects.length + 1}\n`;
+  pdf += "0000000000 65535 f \n";
+  for (const off of offsets) pdf += `${String(off).padStart(10, "0")} 00000 n \n`;
+  pdf += `trailer\n<< /Size ${objects.length + 1} /Root 1 0 R >>\nstartxref\n${xrefStart}\n%%EOF`;
+  const bytes = new Uint8Array(pdf.length);
+  for (let i = 0; i < pdf.length; i++) bytes[i] = pdf.charCodeAt(i) & 0xff;
+  return bytes.buffer;
+}
+
+export function installDemoMode(): void {
+  if (inTauri()) return;
+  // eslint-disable-next-line no-console
+  console.info("[demo] Tauri ekki tiltækt — notar sýnigögn.");
+
+  const projects = demo.projects as unknown as Project[];
+  const contract = demo.contract as unknown as ReviewContract;
+  const runStatus = demo.run_status as unknown as RunStatus;
+  const settings = defaultSettings();
+
+  // The demo mirrors the backend, which always ships a computed `cloud_consent`
+  // with every project. Authorization toggles the first (DEMO21) project so the
+  // authorized/stale UI can be exercised without relying on the GUI fallback.
+  let cloudAuthorized = !!projects[0]?.cloud_authorized;
+  const withConsent = (): Project[] =>
+    projects.map((p, i) =>
+      i === 0
+        ? {
+            ...p,
+            cloud_authorized: cloudAuthorized,
+            cloud_authorized_run: cloudAuthorized ? p.run_id : null,
+            cloud_consent: cloudAuthorized ? "authorized" : "required",
+          }
+        : p,
+    );
+
+  api.listProjects = async () => withConsent();
+  api.getSettings = async () => settings;
+  api.saveSettings = async (s) => Object.assign(settings, s);
+  api.appInfo = async (): Promise<AppInfo> => ({
+    app_data_dir: "C:\\Users\\demo\\AppData\\Roaming\\is.bimreview.teikningar",
+    engine_data_root: "C:\\Users\\demo\\.teikningayfirferd\\engine",
+    default_engine_data_dir: "C:\\Verkefni\\77031\\engine_data",
+    settings,
+  });
+  api.diagnostics = async (): Promise<Diagnostics> => ({
+    app_version: "0.5.0 (demo)",
+    build_target: "x86_64-pc-windows-gnu",
+    build_host: "x86_64-pc-windows-gnu",
+    is_windows_gnu: true,
+    webview2_loader_filename: "WebView2Loader.dll",
+    debug_build: true,
+    remote_debug_enabled: false,
+    app_data_dir: "C:\\Users\\demo\\AppData\\Roaming\\is.bimreview.teikningar",
+    engine_data_root: "C:\\Users\\demo\\.teikningayfirferd\\engine",
+    python_path: "C:\\Python312\\python.exe (sýnishorn)",
+    python_ok: true,
+    bridge_script: "…\\desktop\\bridge\\bim_bridge.py",
+    engine_dir: "…\\bim_review_engine",
+    engine_importable: true,
+    pymupdf_version: "1.27.2.3",
+    engine_error: null,
+    default_engine_data_dir: "C:\\Verkefni\\77031\\engine_data",
+    startup_ok: true,
+    startup_message_is: "Greiningarvélin er tiltæk.",
+  });
+  api.inspectFolder = async (folder): Promise<FolderInspection> => ({
+    folder,
+    pdf_count: projects[0].pdf_count,
+    total_bytes: projects[0].pdf_total_bytes,
+    files: [],
+    unsupported: [],
+    unsupported_count: 0,
+    inaccessible: [],
+    inaccessible_count: 0,
+    subfolders: [],
+    existing_registrations: [],
+  });
+  api.draftProject = async (folder): Promise<ProjectDraft> => ({
+    source_root: folder,
+    pdf_count: projects[0].pdf_count,
+    total_bytes: projects[0].pdf_total_bytes,
+    sampled: [],
+    fields: [
+      { key: "project", label_is: "Heiti verkefnis", value: "DEMO21", confidence: 0.85, sources: [{ rel_path: "77031-TC-902-20000-1-10-A41.pdf", page_index: 0, text: "DEMO21", x0: 0, y0: 0, x1: 0, y1: 0 }], conflicts: [], complete: true },
+      { key: "project_number", label_is: "Verknúmer", value: "77031", confidence: 0.85, sources: [{ rel_path: "77031-TC-902-20000-1-10-A41.pdf", page_index: 0, text: "77031", x0: 0, y0: 0, x1: 0, y1: 0 }], conflicts: [], complete: true },
+      { key: "discipline", label_is: "Fagsvið / AD", value: "Burðarvirki", confidence: 0.6, sources: [], conflicts: ["90200"], complete: false },
+    ],
+    drawing_numbers: [],
+    warnings: [],
+    ai_used: false,
+    ai_note: null,
+  });
+  api.setCloudAuthorization = async (_id, authorized) => {
+    cloudAuthorized = authorized;
+    // Mirror the backend: the returned project (and any later listProjects call)
+    // carries the computed consent state.
+    return withConsent()[0];
+  };
+  api.visualStatus = async (): Promise<VisualStatus> => ({ run_id: projects[0].run_id, visual_run_id: null, status: "not_started" });
+  api.projectVerify = async () => ({ folder_exists: true, ok: true });
+  api.relinkProject = async () => ({ ok_all: true, total: 116 });
+  api.listEngineRuns = async (dir): Promise<EngineRunsResponse> => ({
+    data_dir: dir,
+    db_path: `${dir}\\bim_review.sqlite3`,
+    db_exists: true,
+    runs: [
+      {
+        run_id: contract.run.run_id,
+        status: contract.run.status,
+        source_root: contract.run.source_root,
+        created_at: "2026-10-08T20:18:26Z",
+        started_at: "2026-10-08T20:18:27Z",
+        completed_at: "2026-10-08T21:12:00Z",
+        total_files: contract.run.total_files,
+        total_pages: contract.run.total_pages,
+        notes: null,
+        page_states: { extracted: contract.run.total_pages },
+        counts: { total: contract.counts.total, phase3: contract.counts.phase3, visual: 0, by_review_status: contract.counts.by_review_status, by_severity: contract.counts.by_severity },
+      },
+    ],
+  });
+  api.chooseFolder = async () => null;
+  api.createProject = async (req) => ({ ...projects[0], id: "demo-new", name: req.name, folder: req.folder });
+  api.importProject = async (req) => ({ ...projects[0], id: "demo-import", name: req.name, run_id: req.runId, engine_data_dir: req.engineDataDir });
+  api.updateProject = async (req) => ({ ...projects[0], id: req.id, name: req.name, description: req.description });
+  api.removeProject = async () => true;
+  api.deleteProjectData = async () => ({ deleted: true, files_removed: 0, bytes_removed: 0, warnings: [] });
+  api.scanOrphanedProjects = async () => ({ engine_data_root: "C:\\demo\\engine", candidates: [] });
+  api.deleteOrphanedProjectData = async () => ({ deleted: true, files_removed: 0, bytes_removed: 0, warnings: [] });
+  api.revealFolder = async () => undefined;
+  api.readReviewContract = async () => contract;
+  api.readDrawingEvidence = async () => ({ demo: true });
+  api.resolveSource = async (_p, relPath): Promise<ResolvedFile> => ({
+    status: "resolved",
+    rel_path: relPath,
+    abs_path: `C:\\Verkefni\\77031\\Drawings (images and pdf)\\${relPath}`,
+    sha256: null,
+    expected_sha256: null,
+    project_root: "C:\\Verkefni\\77031",
+    size_bytes: null,
+    detail: "sýnishorn",
+    ok: true,
+  });
+  api.readSourcePdf = async (_p, relPath): Promise<ArrayBuffer> => {
+    const frame = contract.findings
+      .flatMap((f) => [f.evidence.source, f.evidence.target])
+      .find((s) => s?.pdf.rel_path === relPath)?.frame;
+    const w = Number(frame?.page_rect?.[2] ?? 2384) || 2384;
+    const hgt = Number(frame?.page_rect?.[3] ?? 1684) || 1684;
+    return blankSheetPdf(Math.round(w), Math.round(hgt));
+  };
+  api.runStatus = async () => runStatus;
+  api.startAnalysis = async (): Promise<JobState> => ({
+    project_id: "demo",
+    active: false,
+    level: "grunn",
+    phase: "Lokið",
+    step: null,
+    steps: ["extract", "index", "detect"],
+    message: "Sýnishorn.",
+    started_at: "2026-10-09T09:00:00Z",
+    finished_at: "2026-10-09T09:00:05Z",
+    error: null,
+    completed_steps: ["extract", "index", "detect"],
+    failed_step: null,
+    visual_incomplete: false,
+  });
+  api.analysisJob = async () => null;
+  api.stopAnalysis = async () => true;
+  void str;
+}

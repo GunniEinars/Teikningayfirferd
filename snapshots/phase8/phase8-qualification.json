@@ -1,0 +1,109 @@
+{
+  "fixture_id": "SYNTH-ACCEPT-061",
+  "synthetic": true,
+  "confidential": false,
+  "baseline_0_6_3": {
+    "visual_runs_analyzed": 2,
+    "findings": 7,
+    "comparisons": 17,
+    "gt2_surfaced": false,
+    "gt3_false_positive": false,
+    "gt1_false_positive": false,
+    "gt7_false_positive": false,
+    "usage": {
+      "calls": 100,
+      "input_tokens": 262808,
+      "output_tokens": 235584,
+      "total_tokens": 498392,
+      "cost_estimate": 0.160375
+    }
+  },
+  "skill_enabled": {
+    "dimension_observations": 9,
+    "comparable_observations": 6,
+    "incomparable_observations": 3,
+    "conflicts": 1,
+    "equal_pairs": 3,
+    "pairs_compared": 3,
+    "gt2_surfaced": true,
+    "gt2_evidence": {
+      "element": "GRID A-B",
+      "property": "span_length",
+      "direction": "horizontal",
+      "source": {
+        "drawing": "90001-ST-101-00001-1-00-A01",
+        "value": "7200",
+        "pdf_x": 297.02398681640625,
+        "pdf_y": 689.343994140625
+      },
+      "target": {
+        "drawing": "90001-ST-101-00003-1-00-A01",
+        "value": "7500",
+        "pdf_x": 297.02398681640625,
+        "pdf_y": 689.343994140625
+      },
+      "delta": 300.0
+    },
+    "gt3_equivalent_recognized": true,
+    "gt1_false_positive": false,
+    "gt7_false_positive": false,
+    "unit_normalization": {
+      "7.2 m -> mm": true
+    },
+    "runtime_s": 0.0018,
+    "deterministic_pass": {
+      "model_tokens": 0,
+      "added_model_tasks": 0,
+      "note": "Offline deterministic skill pass over native text + axis geometry; no model or network call. This measures the deterministic half only and must not be read as the whole skill-enabled workflow."
+    },
+    "live_skill_enabled_fallback": {
+      "status": "measured",
+      "model_tasks": 2,
+      "tasks_with_usage": 2,
+      "usage_complete": true,
+      "total_tokens": 3910,
+      "cost_estimate_usd": 0.0013,
+      "source_run": "vis-20261013-082236-1142a3d5",
+      "measured": {
+        "source_run": "vis-20261013-082236-1142a3d5",
+        "model_tasks": 2,
+        "tasks_with_usage": 2,
+        "total_tokens": 3910,
+        "cost_estimate_usd": 0.0013,
+        "usage_complete": true,
+        "matches_recorded_baseline": true
+      },
+      "recorded_historical_baseline": {
+        "source_run": "vis-20261013-082236-1142a3d5",
+        "model_tasks": 2,
+        "total_tokens": 3910,
+        "cost_estimate_usd": 0.0013,
+        "note": "Recorded from the accepted Phase-8 live skill-enabled run (vis-20261013-082236-1142a3d5); kept for reproducibility and NOT a per-run measurement."
+      },
+      "note": "Values measured from persisted visual_tasks/visual_usage for the source run. The complete skill-enabled workflow therefore does NOT always use zero additional model tasks/tokens."
+    }
+  },
+  "skill": {
+    "skill_id": "dimension_consistency",
+    "skill_version": "1.0.0",
+    "category": "conflicting_dimension"
+  },
+  "metrics": {
+    "dimension_discrepancy": {
+      "true_positive": 1,
+      "false_positive": 0,
+      "false_negative": 0
+    },
+    "equivalent_units_correct": true,
+    "baseline_dimension_discrepancy": {
+      "true_positive": 0,
+      "false_positive": 0,
+      "false_negative": 1
+    }
+  },
+  "limitations": [
+    "The skill half measured here is deterministic (native text + axis geometry) and makes no live model call, so it uses 0 model tokens; the model-assisted extraction contract is validated by unit tests, not by this offline run.",
+    "The baseline is the persisted skills-disabled 0.6.3 run(s) only; skill-enabled runs are excluded from the baseline.",
+    "The complete live skill-enabled workflow is NOT 0-token: the dimension skill adds model observation_extract fallback tasks for pages whose native text does not resolve comparable dimensions. The fallback is reported in live_skill_enabled_fallback as measured (from persisted visual_tasks/visual_usage) or as the recorded historical baseline when the source run cannot be measured -- never as a universal zero."
+  ]
+}

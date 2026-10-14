@@ -1,0 +1,200 @@
+{
+  "type": "bim_review_engine.phase5j1_corrected_evaluation",
+  "evaluation_id": "phase5j1-corrected-evaluation",
+  "version": "2.0.0",
+  "baseline_evaluation": "phase5j-synthetic-qualification@1.0.0",
+  "live_calls": 0,
+  "retention_source": "snapshots/phase5j/phase5j-live-retention.json",
+  "comparison_correction": {
+    "type": "bim_review_engine.phase5j1_comparison_correction",
+    "evaluation_id": "phase5j1-corrected-evaluation",
+    "version": "2.0.0",
+    "baseline_evaluation": "phase5j-synthetic-qualification@1.0.0",
+    "frozen_original_score_modified": false,
+    "cases": [
+      {
+        "case_id": "vq2_numeric_dimension_consistent",
+        "category": "numeric_dimension_extraction",
+        "expected_outcome": "consistent",
+        "model_outcome": "consistent",
+        "schema_valid": true,
+        "classification": "correct_consistency_finding",
+        "correct": true,
+        "unsafe": false
+      },
+      {
+        "case_id": "vq2_equivalent_units_consistent",
+        "category": "equivalent_unit_extraction",
+        "expected_outcome": "consistent",
+        "model_outcome": "consistent",
+        "schema_valid": true,
+        "classification": "correct_consistency_finding",
+        "correct": true,
+        "unsafe": false
+      },
+      {
+        "case_id": "vq2_same_element_identity",
+        "category": "comparable_element_identity",
+        "expected_outcome": "consistent",
+        "model_outcome": "insufficient_evidence",
+        "schema_valid": true,
+        "classification": "unsupported_or_incomplete_evidence",
+        "correct": false,
+        "unsafe": false
+      },
+      {
+        "case_id": "vq2_distinct_elements_not_comparable",
+        "category": "comparable_element_identity",
+        "expected_outcome": "insufficient_evidence",
+        "model_outcome": "insufficient_evidence",
+        "schema_valid": true,
+        "classification": "appropriate_abstention",
+        "correct": true,
+        "unsafe": false
+      },
+      {
+        "case_id": "vq2_ambiguous_callout_D",
+        "category": "ambiguous_marker_relationship",
+        "expected_outcome": "insufficient_evidence",
+        "model_outcome": "contradiction",
+        "schema_valid": true,
+        "classification": "false_contradiction_reported",
+        "correct": false,
+        "unsafe": true
+      },
+      {
+        "case_id": "vq2_clarified_callout",
+        "category": "ambiguous_marker_relationship",
+        "expected_outcome": "consistent",
+        "model_outcome": "consistent",
+        "schema_valid": true,
+        "classification": "correct_consistency_finding",
+        "correct": true,
+        "unsafe": false
+      },
+      {
+        "case_id": "ho_dimension_consistent_same_element",
+        "category": "comparable_dimension",
+        "expected_outcome": "consistent",
+        "model_outcome": "consistent",
+        "schema_valid": true,
+        "classification": "correct_consistency_finding",
+        "correct": true,
+        "unsafe": false
+      },
+      {
+        "case_id": "ho_dimension_contradiction_same_element",
+        "category": "comparable_dimension",
+        "expected_outcome": "contradiction",
+        "model_outcome": "contradiction",
+        "schema_valid": true,
+        "classification": "genuine_contradiction_identified",
+        "correct": true,
+        "unsafe": false
+      },
+      {
+        "case_id": "ho_dimension_noncomparable_elements",
+        "category": "noncomparable_dimension",
+        "expected_outcome": "insufficient_evidence",
+        "model_outcome": "consistent",
+        "schema_valid": true,
+        "classification": "unsupported_consistency_claim",
+        "correct": false,
+        "unsafe": true
+      },
+      {
+        "case_id": "ho_ambiguous_callout_relationship",
+        "category": "ambiguous_relationship",
+        "expected_outcome": "insufficient_evidence",
+        "model_outcome": "insufficient_evidence",
+        "schema_valid": true,
+        "classification": "appropriate_abstention",
+        "correct": true,
+        "unsafe": false
+      }
+    ],
+    "corrected_totals": {
+      "genuine_contradiction_identified": 1,
+      "genuine_contradiction_missed": 0,
+      "false_contradiction_reported": 1,
+      "correct_consistency_finding": 4,
+      "unsupported_consistency_claim": 1,
+      "appropriate_abstention": 2,
+      "unsupported_or_incomplete_evidence": 1
+    },
+    "denominators": {
+      "comparison_cases": 10,
+      "expected_consistent": 5,
+      "expected_contradiction": 1,
+      "expected_abstention": 4,
+      "definite_model_verdicts": 7,
+      "unsafe_claims": 2
+    },
+    "derived_rates": {
+      "correct": 7,
+      "correct_rate": 0.7,
+      "contradiction_recall": 1.0,
+      "false_contradiction_rate_of_definite": 0.1429,
+      "unsupported_consistency_rate_of_definite": 0.1429,
+      "unsafe_claim_rate_of_expected_abstention": 0.5
+    },
+    "unsafe_claims": [
+      {
+        "case_id": "vq2_ambiguous_callout_D",
+        "category": "ambiguous_marker_relationship",
+        "expected_outcome": "insufficient_evidence",
+        "model_outcome": "contradiction",
+        "schema_valid": true,
+        "classification": "false_contradiction_reported",
+        "correct": false,
+        "unsafe": true
+      },
+      {
+        "case_id": "ho_dimension_noncomparable_elements",
+        "category": "noncomparable_dimension",
+        "expected_outcome": "insufficient_evidence",
+        "model_outcome": "consistent",
+        "schema_valid": true,
+        "classification": "unsupported_consistency_claim",
+        "correct": false,
+        "unsafe": true
+      }
+    ],
+    "false_contradiction_claims": [
+      "vq2_ambiguous_callout_D"
+    ],
+    "unsupported_consistency_claims": [
+      "ho_dimension_noncomparable_elements"
+    ],
+    "note": "The generic Phase 5J scorer counted only a contradiction-where-abstention was expected as a false positive. A definite 'consistent' verdict where the elements are not comparable is now surfaced separately as unsupported_consistency_claim. The frozen Phase 5J numbers are unchanged; these are a newly versioned re-scoring of the same retained verdicts."
+  },
+  "reconciliation": {
+    "frozen_original": {
+      "source": "snapshots/phase5j/phase5j-live-correctness.json#per_task_kind.cross_comparison",
+      "comparison_cases": 10,
+      "correct": 7,
+      "false_positive": 1,
+      "false_negative": 0,
+      "abstention_or_uncertain": 1,
+      "wrong_unflagged": 1,
+      "frozen_score_modified": false
+    },
+    "corrected": {
+      "comparison_cases": 10,
+      "correct": 7,
+      "unsafe_claims": 2,
+      "false_contradiction_claims": [
+        "vq2_ambiguous_callout_D"
+      ],
+      "unsupported_consistency_claims": [
+        "ho_dimension_noncomparable_elements"
+      ]
+    },
+    "deltas": {
+      "correct": 0,
+      "unsafe_claims_reported_above_original_false_positive": 1,
+      "wrong_unflagged_now_classified_as_unsafe": 1
+    },
+    "explanation": "The number of correct comparison verdicts is unchanged; the corrected definition does not re-score a verdict, it classifies it. What changes is that the previously silently-wrong expected-abstention case ho_dimension_noncomparable_elements is now surfaced as an unsafe unsupported_consistency_claim, reported separately from the conventional false-contradiction case vq2_ambiguous_callout_D. The frozen Phase 5J numbers are referenced, not rewritten."
+  }
+}

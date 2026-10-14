@@ -1,0 +1,348 @@
+"""Phase 3 detection controller: run, resume and repeat discrepancy detection.
+
+Detection reads the Phase 2 drawing-intelligence layer and writes the Phase 3
+finding layer. It never re-extracts PDFs and never mutates Phase 1/2 rows.
+
+The controller is independent of any AI/chat session: all state lives in SQLite,
+so a detection pass can be interrupted and resumed by a fresh process, and
+findings are keyed by content-derived fingerprints so repeated execution is
+idempotent and processing-order independent.
+"""
+
+from __future__ import annotations
+
+import collections
+import time
+import traceback
+import uuid
+from dataclasses import dataclass, field
+from datetime import datetime, timezone
+
+from .config import Config
+from .constants import (
+    DET_COMPLETED,
+    DET_FAILED,
+    DET_RUNNING,
+    DET_RULE_COMPLETED,
+    DET_RULE_FAILED,
+    DET_RULE_PENDING,
+    DET_RULE_RUNNING,
+    RULE_SET_VERSION,
+    SCHEMA_VERSION,
+)
+from .findings import RuleContext
+from .findings_store import FindingsStore
+from .index_store import IndexStore
+from .rules import ALL_RULES, RULES_BY_ID
+from .storage import Database
+
+
+class DetectionRunNotFoundError(Exception):
+    pass
+
+
+class NotIndexedError(Exception):
+    pass
+
+
+def new_detection_id() -> str:
+    stamp = datetime.now(timezone.utc).strftime("%Y%m%d-%H%M%S")
+    return f"det-{stamp}-{uuid.uuid4().hex[:8]}"
+
+
+@dataclass
+class DetectionOutcome:
+    detection_id: str
+    run_id: str
+    status: str
+    rule_set_version: str
+    rules_total: int = 0
+    rules_run: int = 0
+    rules_completed: int = 0
+    rules_failed: int = 0
+    rules_pending: int = 0
+    findings_created: int = 0
+    findings_total: int = 0
+    evaluations: int = 0
+    duration_s: float = 0.0
+    complete: bool = False
+    counts: dict = field(default_factory=dict)
+
+    def to_dict(self) -> dict:
+        return {
+            "detection_id": self.detection_id,
+            "run_id": self.run_id,
+            "status": self.status,
+            "rule_set_version": self.rule_set_version,
+            "rules_total": self.rules_total,
+            "rules_run": self.rules_run,
+            "rules_completed": self.rules_completed,
+            "rules_failed": self.rules_failed,
+            "rules_pending": self.rules_pending,
+            "findings_created": self.findings_created,
+            "findings_total": self.findings_total,
+            "evaluations": self.evaluations,
+            "duration_s": self.duration_s,
+            "complete": self.complete,
+            "counts": self.counts,
+        }
+
+
+class DetectionController:
+    def __init__(self, db: Database, config: Config):
+        self.db = db
+        self.config = config
+        self.store = FindingsStore(db)
+        self.index_store = IndexStore(db)
+
+    # ------------------------------------------------------------------
+    def _build_context(self, run_id: str, detection_id: str) -> RuleContext:
+        identities = self.index_store.iter_identities(run_id)
+        if not identities:
+            raise NotIndexedError(
+                f"Run {run_id} has no indexed drawing identities. Run 'index' (Phase 2) first."
+            )
+        refs = self.index_store.iter_references(run_id)
+        markers = self.index_store.iter_markers(run_id)
+        run_pages = self.db.get_run_pages(run_id)
+
+        rel_path_by_page: dict[str, str] = {}
+        page_index_by_page: dict[str, int] = {}
+        for row in self.db.conn.execute(
+            "SELECT rp.page_uid, rp.page_index, rf.rel_path FROM run_pages rp "
+            "JOIN run_files rf ON rf.run_file_id = rp.run_file_id WHERE rp.run_id = ?",
+            (run_id,),
+        ):
+            rel_path_by_page[row["page_uid"]] = row["rel_path"]
+            page_index_by_page[row["page_uid"]] = int(row["page_index"])
+
+        identity_by_page = {i["page_uid"]: i for i in identities}
+        ref_by_id = {r["reference_id"]: r for r in refs}
+        marker_by_id = {m["marker_id"]: m for m in markers}
+
+        prefixes: set[str] = set()
+        arities = collections.Counter()
+        for ident in identities:
+            full = ident["full_identifier"]
+            if not full:
+                continue
+            parts = full.split("-")
+            prefixes.add(parts[0])
+            arities[len(parts)] += 1
+        canonical_arity = arities.most_common(1)[0][0] if arities else 0
+
+        run = self.db.get_run(run_id)
+        meta = self.index_store.get_index_meta(run_id)
+        return RuleContext(
+            db=self.db,
+            store=self.index_store,
+            run_id=run_id,
+            detection_id=detection_id,
+            rule_set_version=RULE_SET_VERSION,
+            identities=identities,
+            refs=refs,
+            markers=markers,
+            run_pages=run_pages,
+            rel_path_by_page=rel_path_by_page,
+            page_index_by_page=page_index_by_page,
+            identity_by_page=identity_by_page,
+            ref_by_id=ref_by_id,
+            marker_by_id=marker_by_id,
+            collection_prefixes=prefixes,
+            canonical_arity=canonical_arity,
+            manifest_fingerprint=run["source_root_hash"] if run else None,
+        )
+
+    # ------------------------------------------------------------------
+    def detect(
+        self, run_id: str, rule_ids: list[str] | None = None, force: bool = False,
+        limit: int | None = None, detection_id: str | None = None, resume: bool = False,
+        notes: str | None = None,
+    ) -> DetectionOutcome:
+        if self.db.get_run(run_id) is None:
+            raise DetectionRunNotFoundError(run_id)
+
+        selected = self._select_rules(rule_ids)
+        started = time.perf_counter()
+
+        if detection_id:
+            det = self.store.get_detection(detection_id)
+            if det is None or det["run_id"] != run_id:
+                raise DetectionRunNotFoundError(detection_id)
+        elif resume:
+            det = self.store.latest_detection(run_id)
+            if det is None or det["status"] != DET_RUNNING:
+                raise DetectionRunNotFoundError(
+                    f"no incomplete detection pass to resume for run {run_id}"
+                )
+        else:
+            detection_id = new_detection_id()
+            run = self.db.get_run(run_id)
+            meta = self.index_store.get_index_meta(run_id)
+            self.store.create_detection(
+                detection_id=detection_id,
+                run_id=run_id,
+                rule_set_version=RULE_SET_VERSION,
+                engine_version=self.config.engine_version,
+                schema_version=SCHEMA_VERSION,
+                manifest_fingerprint=run["source_root_hash"] if run else None,
+                index_digest=meta["digest"] if meta else None,
+                notes=notes,
+            )
+            det = self.store.get_detection(detection_id)
+
+        assert det is not None
+        detection_id = det["detection_id"]
+        self.store.register_rules(ALL_RULES)
+        self.store.ensure_states(detection_id, selected)
+
+        reverted = self.store.reset_running_rules(detection_id)
+        if reverted:
+            self.db.add_event(run_id, "detection_recovery", f"reverted {reverted} in-flight rule(s)")
+
+        if force:
+            self._reset_rules_to_pending(detection_id, [r.rule_id for r in selected])
+
+        ctx = self._build_context(run_id, detection_id)
+        pending = self.store.pending_rules(detection_id, [r.rule_id for r in selected])
+        pending_by_id = {p["rule_id"]: p for p in pending}
+
+        rules_run = 0
+        findings_created = 0
+        for rule in selected:
+            if rule.rule_id not in pending_by_id:
+                continue
+            if limit is not None and rules_run >= limit:
+                break
+            rules_run += 1
+            self.store.claim_rule(detection_id, rule.rule_id, rule.rule_version)
+            try:
+                result = rule.evaluate(ctx)
+                self.store.record_evaluations(
+                    detection_id, run_id, rule.rule_id, rule.rule_version, result.evaluations
+                )
+                created = 0
+                for cand in result.candidates:
+                    self.store.upsert_finding(
+                        run_id, detection_id, RULE_SET_VERSION, cand,
+                        group_label=cand.title_is,
+                    )
+                    created += 1
+                findings_created += created
+                self.store.complete_rule(
+                    detection_id, rule.rule_id, rule.rule_version,
+                    evaluated=len(result.evaluations), findings=created,
+                )
+            except Exception as exc:  # a failing rule must not abort the pass
+                self.store.fail_rule(detection_id, rule.rule_id, rule.rule_version,
+                                     f"{exc.__class__.__name__}: {exc}")
+                self.db.add_error(
+                    run_id, "detection", f"rule_{exc.__class__.__name__}",
+                    str(exc) or exc.__class__.__name__,
+                    traceback_text=traceback.format_exc(limit=5),
+                )
+
+        states = collections.Counter(
+            s["status"] for s in self.store.rule_states(detection_id)
+        )
+        remaining = states.get(DET_RULE_PENDING, 0) + states.get(DET_RULE_RUNNING, 0)
+        failed = states.get(DET_RULE_FAILED, 0)
+        if remaining:
+            status = DET_RUNNING
+        elif failed:
+            status = DET_FAILED
+        else:
+            status = DET_COMPLETED
+        self.store.set_detection_status(detection_id, status, completed=remaining == 0)
+
+        counts = self.store.finding_counts(run_id)
+        eval_counts = self.store.evaluation_counts(detection_id)
+        total_evals = sum(sum(d.values()) for d in eval_counts.values())
+        outcome = DetectionOutcome(
+            detection_id=detection_id,
+            run_id=run_id,
+            status=status,
+            rule_set_version=RULE_SET_VERSION,
+            rules_total=len(selected),
+            rules_run=rules_run,
+            rules_completed=states.get(DET_RULE_COMPLETED, 0),
+            rules_failed=failed,
+            rules_pending=remaining,
+            findings_created=findings_created,
+            findings_total=counts["total"],
+            evaluations=total_evals,
+            duration_s=round(time.perf_counter() - started, 3),
+            complete=(remaining == 0 and failed == 0),
+            counts=counts,
+        )
+        return outcome
+
+    def _select_rules(self, rule_ids: list[str] | None):
+        if not rule_ids:
+            return list(ALL_RULES)
+        selected = []
+        for rid in rule_ids:
+            rule = RULES_BY_ID.get(rid)
+            if rule is None:
+                raise KeyError(f"unknown rule: {rid}")
+            selected.append(rule)
+        return selected
+
+    def _reset_rules_to_pending(self, detection_id: str, rule_ids: list[str]) -> None:
+        with self.db.transaction() as cur:
+            placeholders = ",".join("?" for _ in rule_ids)
+            cur.execute(
+                f"UPDATE detection_states SET status = ?, completed_at = NULL, claimed_at = NULL, "
+                f"error = NULL WHERE detection_id = ? AND rule_id IN ({placeholders})",
+                (DET_RULE_PENDING, detection_id, *rule_ids),
+            )
+
+    # ------------------------------------------------------------------
+    def status(self, run_id: str, detection_id: str | None = None) -> dict:
+        if self.db.get_run(run_id) is None:
+            raise DetectionRunNotFoundError(run_id)
+        det = self.store.get_detection(detection_id) if detection_id else self.store.latest_detection(run_id)
+        result: dict = {
+            "run_id": run_id,
+            "detection_id": det["detection_id"] if det else None,
+            "status": det["status"] if det else "not_started",
+            "rule_set_version": det["rule_set_version"] if det else RULE_SET_VERSION,
+            "findings": self.store.finding_counts(run_id),
+        }
+        if det:
+            result["rule_states"] = {s["rule_id"]: s["status"] for s in self.store.rule_states(det["detection_id"])}
+            result["evaluation_counts"] = self.store.evaluation_counts(det["detection_id"])
+        return result
+
+
+def finding_signature(store: FindingsStore, run_id: str, detection_id: str | None = None) -> list[tuple]:
+    """Order-independent, id-independent signature of a run's *active* findings.
+
+    Active means re-detected in the given (or latest) detection pass. Findings
+    that are no longer produced (e.g. after a target drawing is indexed later)
+    are retained for review but excluded here, so the signature proves the final
+    result is independent of processing order and batching.
+
+    Two detection passes over the same run with the same rules must produce the
+    same signature regardless of processing order. Used directly by the
+    processing-order-independence tests.
+    """
+    if detection_id is None:
+        det = store.latest_detection(run_id)
+        detection_id = det["detection_id"] if det else None
+    sig = []
+    for f in store.list_findings(run_id):
+        if detection_id is not None and f["last_seen_detection_id"] != detection_id:
+            continue
+        sig.append(
+            (
+                f["rule_id"],
+                f["finding_fingerprint"],
+                f["category"],
+                f["confidence"],
+                f["severity"],
+                f["source_identifier"],
+                f["target_identifiers_json"],
+            )
+        )
+    return sorted(sig, key=lambda t: (t[0], t[1]))

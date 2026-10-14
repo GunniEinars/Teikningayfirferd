@@ -1,0 +1,2459 @@
+//! Tauri command surface.
+//!
+//! These commands are the *only* way the frontend reaches the filesystem or the
+//! Python engine. Every input is validated here; the frontend cannot name an
+//! arbitrary path for reading, and every PDF read goes through the engine's
+//! identity-verifying resolver.
+
+use std::path::{Path, PathBuf};
+use std::sync::Mutex;
+
+use serde::{Deserialize, Serialize};
+use serde_json::{json, Value};
+use tauri::State;
+
+use crate::bridge::Bridge;
+use crate::authorization::{self, SCOPE_PROJECT_METADATA};
+use crate::credentials::{self, CredentialSource, CredentialStore};
+use crate::deletion;
+use crate::error::{AppError, AppResult};
+use crate::jobs::JobState;
+use crate::orphans;
+use crate::paths;
+use crate::registry::{new_project_id, now_iso, CloudConsentState, Project, Registry};
+use crate::settings::{Settings, SettingsStore, UserSettings};
+
+/// Result of verifying the Python interpreter and engine at startup.
+#[derive(Debug, Clone, Serialize)]
+pub struct StartupCheck {
+    pub ok: bool,
+    pub python_path: Option<String>,
+    pub bridge_script: Option<String>,
+    pub engine_dir: Option<String>,
+    pub engine_importable: bool,
+    pub pymupdf_version: Option<String>,
+    /// User-facing Icelandic message (never contains credentials).
+    pub message_is: String,
+    /// Technical detail for the developer diagnostics view (redacted).
+    pub detail: Option<String>,
+}
+
+impl StartupCheck {
+    pub fn run(bridge: AppResult<Bridge>) -> Self {
+        match bridge {
+            Ok(bridge) => {
+                let python = bridge.python.display().to_string();
+                // The bundled frozen engine has no separate script; a `None`
+                // here means the executable itself is the bridge.
+                let script = bridge.script.as_ref().map(|p| p.display().to_string());
+                match bridge.call(&["doctor"]) {
+                    Ok(data) => {
+                        let engine_dir = data
+                            .get("engine_dir")
+                            .and_then(|v| v.as_str())
+                            .map(String::from);
+                        let importable = data
+                            .get("engine_importable")
+                            .and_then(|v| v.as_bool())
+                            .unwrap_or(false);
+                        let pymupdf = data
+                            .get("pymupdf_version")
+                            .and_then(|v| v.as_str())
+                            .map(String::from);
+                        let err = data
+                            .get("engine_import_error")
+                            .and_then(|v| v.as_str())
+                            .map(String::from);
+                        let ok = importable && err.is_none();
+                        Self {
+                            ok,
+                            python_path: Some(python),
+                            bridge_script: script.clone(),
+                            engine_dir,
+                            engine_importable: importable,
+                            pymupdf_version: pymupdf,
+                            message_is: if ok {
+                                "Greiningarvélin er tiltæk.".to_string()
+                            } else {
+                                "Greiningarvélin er ekki tiltæk.".to_string()
+                            },
+                            detail: err.map(|e| paths::redact(&e)),
+                        }
+                    }
+                    Err(err) => Self {
+                        ok: false,
+                        python_path: Some(python),
+                        bridge_script: script,
+                        engine_dir: None,
+                        engine_importable: false,
+                        pymupdf_version: None,
+                        message_is: "Tenging við greiningarvél mistókst.".to_string(),
+                        detail: Some(paths::redact(&err.to_string())),
+                    },
+                }
+            }
+            Err(err) => Self {
+                ok: false,
+                python_path: None,
+                bridge_script: None,
+                engine_dir: None,
+                engine_importable: false,
+                pymupdf_version: None,
+                message_is: "Python-túlkur fannst ekki.".to_string(),
+                detail: Some(paths::redact(&err.to_string())),
+            },
+        }
+    }
+}
+
+pub struct AppState {
+    pub app_data_dir: PathBuf,
+    /// Canonical, non-virtualized root for every project's engine data.
+    pub engine_data_root: PathBuf,
+    pub registry: Registry,
+    /// Pre-registration folder authorizations for AI-assisted creation.
+    pub authorizations: crate::authorization::AuthorizationStore,
+    pub settings: SettingsStore,
+    pub jobs: crate::jobs::JobManager,
+    pub startup: Mutex<Option<StartupCheck>>,
+    /// Server-side path of the most recently generated PDF report, so the
+    /// frontend can reopen it without ever supplying a filesystem path itself.
+    pub last_report: Mutex<Option<String>>,
+}
+
+impl AppState {
+    pub fn bridge(&self) -> AppResult<Bridge> {
+        let settings = self.settings.load();
+        Bridge::new(
+            settings.python_path.as_deref(),
+            settings.engine_dir.as_deref(),
+        )
+    }
+
+    /// A bridge that carries the resolved AI credential in the child
+    /// environment. Precedence is stored (secure) over environment (dev
+    /// fallback). A stored blob that cannot be decrypted is an error, never a
+    /// silent downgrade to the environment.
+    pub fn ai_bridge(&self) -> AppResult<Bridge> {
+        let settings = self.settings.load();
+        let store = CredentialStore::new(&self.app_data_dir)?;
+        let resolved = store.resolve()?;
+        Ok(Bridge::new(
+            settings.python_path.as_deref(),
+            settings.engine_dir.as_deref(),
+        )?
+        .with_api_key(resolved.value))
+    }
+
+    fn project(&self, id: &str) -> AppResult<Project> {
+        self.registry.get(id)
+    }
+}
+
+/// The root under which source files are resolved: the user-directed relink
+/// override if one has been verified, otherwise the registered folder.
+fn project_root_override(project: &Project) -> Option<String> {
+    project
+        .relink_root
+        .clone()
+        .filter(|s| !s.trim().is_empty())
+}
+
+// ---------------------------------------------------------------------------
+// Diagnostics & settings
+// ---------------------------------------------------------------------------
+
+#[derive(Debug, Serialize)]
+pub struct Diagnostics {
+    app_version: String,
+    build_target: String,
+    build_host: String,
+    is_windows_gnu: bool,
+    /// `portable` (development / portable ZIP) or `installed` (NSIS installer).
+    distribution: String,
+    installed: bool,
+    webview2_loader_filename: String,
+    debug_build: bool,
+    remote_debug_enabled: bool,
+    app_data_dir: String,
+    engine_data_root: String,
+    python_path: Option<String>,
+    python_ok: bool,
+    bridge_script: Option<String>,
+    engine_dir: Option<String>,
+    engine_importable: bool,
+    pymupdf_version: Option<String>,
+    engine_error: Option<String>,
+    default_engine_data_dir: Option<String>,
+    startup_ok: bool,
+    startup_message_is: String,
+}
+
+#[tauri::command]
+pub fn diagnostics(state: State<'_, AppState>) -> Diagnostics {
+    let build_target = env!("BUILD_TARGET").to_string();
+    let settings = state.settings.load();
+    // Prefer the startup verification captured at launch; fall back to a fresh
+    // check only if it was not recorded.
+    let startup = {
+        let guard = state.startup.lock().unwrap();
+        guard
+            .clone()
+            .unwrap_or_else(|| StartupCheck::run(state.bridge()))
+    };
+
+    Diagnostics {
+        app_version: env!("CARGO_PKG_VERSION").to_string(),
+        is_windows_gnu: build_target == "x86_64-pc-windows-gnu",
+        build_target,
+        build_host: env!("BUILD_HOST").to_string(),
+        distribution: paths::DISTRIBUTION.to_string(),
+        installed: paths::is_installed(),
+        webview2_loader_filename: "WebView2Loader.dll".to_string(),
+        debug_build: cfg!(debug_assertions),
+        remote_debug_enabled: cfg!(debug_assertions)
+            && std::env::var("BIM_DEBUG_WS_PORT").is_ok()
+            && std::env::var("WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS")
+                .map(|v| v.contains("--remote-debugging-port"))
+                .unwrap_or(false),
+        app_data_dir: state.app_data_dir.display().to_string(),
+        engine_data_root: state.engine_data_root.display().to_string(),
+        python_path: startup.python_path.clone(),
+        python_ok: startup.ok,
+        bridge_script: startup.bridge_script.clone(),
+        engine_dir: startup.engine_dir.clone().or(settings.engine_dir),
+        engine_importable: startup.engine_importable,
+        pymupdf_version: startup.pymupdf_version.clone(),
+        engine_error: startup.detail.clone(),
+        default_engine_data_dir: default_engine_data_dir(&state.engine_data_root),
+        startup_ok: startup.ok,
+        startup_message_is: startup.message_is.clone(),
+    }
+}
+
+/// The engine data directory suggested by the import workflow.
+///
+/// This is the canonical, per-user root under which *this application* stores
+/// every project's engine data. It is resolved at runtime — never a
+/// compile-time development path — so a packaged pilot never points a colleague
+/// at the developer's source tree. It is only a UI prefill; the user may type
+/// any existing engine data directory.
+fn default_engine_data_dir(engine_data_root: &Path) -> Option<String> {
+    Some(engine_data_root.display().to_string())
+}
+
+#[tauri::command]
+pub fn get_settings(state: State<'_, AppState>) -> Settings {
+    state.settings.load()
+}
+
+#[tauri::command]
+pub fn save_settings(
+    state: State<'_, AppState>,
+    settings: UserSettings,
+) -> AppResult<Settings> {
+    // Server-side merge: only the user-editable fields are applied, so a stale
+    // frontend object can never overwrite a newer AI connection status that was
+    // recorded by `test_ai_connection` after the frontend loaded its copy.
+    state.settings.save_user(&settings)
+}
+
+// ---------------------------------------------------------------------------
+// AI settings & secure credential (DeepSeek)
+// ---------------------------------------------------------------------------
+
+/// The single qualified vision provider/model for this phase.
+const AI_PROVIDER: &str = "deepseek";
+const AI_MODEL: &str = "deepseek-flash";
+const AI_MODEL_LABEL: &str = "DeepSeek V4.1 Flash";
+
+/// Safe, non-secret view of the AI configuration. It deliberately has no field
+/// capable of carrying the credential value.
+#[derive(Debug, Serialize)]
+pub struct AiSettings {
+    pub provider: String,
+    pub model: String,
+    pub model_label: String,
+    pub source: CredentialSource,
+    pub source_label: String,
+    pub has_stored_key: bool,
+    pub has_env_key: bool,
+    /// Machine status code of the last connection test (`ok`, `invalid_credentials`, …).
+    pub connection_status: Option<String>,
+    pub last_verified_at: Option<String>,
+}
+
+fn build_ai_settings(state: &AppState) -> AppResult<AiSettings> {
+    let settings = state.settings.load();
+    let store = CredentialStore::new(&state.app_data_dir)?;
+    let has_stored_key = store.has_stored();
+    let has_env_key = credentials::env_api_key().is_some();
+    let source = CredentialSource::resolve(has_stored_key, has_env_key);
+    let provider = if settings.ai_provider.trim().is_empty() {
+        AI_PROVIDER.to_string()
+    } else {
+        settings.ai_provider.clone()
+    };
+    let model = if settings.ai_model.trim().is_empty() {
+        AI_MODEL.to_string()
+    } else {
+        settings.ai_model.clone()
+    };
+    Ok(AiSettings {
+        provider,
+        model,
+        model_label: AI_MODEL_LABEL.to_string(),
+        source,
+        source_label: source.as_is().to_string(),
+        has_stored_key,
+        has_env_key,
+        connection_status: settings.ai_last_status.clone(),
+        last_verified_at: settings.ai_last_verified_at.clone(),
+    })
+}
+
+#[tauri::command]
+pub fn get_ai_settings(state: State<'_, AppState>) -> AppResult<AiSettings> {
+    build_ai_settings(&state)
+}
+
+/// Save (or replace) the API key for the current Windows user. The plaintext is
+/// never written to `settings.json`; only the DPAPI-protected blob is stored.
+#[tauri::command]
+pub fn save_ai_key(state: State<'_, AppState>, api_key: String) -> AppResult<AiSettings> {
+    let store = CredentialStore::new(&state.app_data_dir)?;
+    store.save(&api_key)?;
+    state.settings.update(|settings| {
+        if settings.ai_provider.trim().is_empty() {
+            settings.ai_provider = AI_PROVIDER.to_string();
+        }
+        if settings.ai_model.trim().is_empty() {
+            settings.ai_model = AI_MODEL.to_string();
+        }
+        // A replaced key invalidates any previous verification.
+        settings.ai_last_status = None;
+        settings.ai_last_verified_at = None;
+    })?;
+    build_ai_settings(&state)
+}
+
+#[tauri::command]
+pub fn delete_ai_key(state: State<'_, AppState>) -> AppResult<AiSettings> {
+    let store = CredentialStore::new(&state.app_data_dir)?;
+    store.delete()?;
+    state.settings.update(|settings| {
+        settings.ai_last_status = None;
+        settings.ai_last_verified_at = None;
+    })?;
+    build_ai_settings(&state)
+}
+
+/// Perform one bounded, non-confidential connection test through the real Python
+/// provider. Returns the engine's structured verdict (Icelandic text included)
+/// and records the outcome code + timestamp in the non-secret settings.
+#[tauri::command]
+pub fn test_ai_connection(state: State<'_, AppState>) -> AppResult<Value> {
+    let settings = state.settings.load();
+    let provider = if settings.ai_provider.trim().is_empty() {
+        AI_PROVIDER.to_string()
+    } else {
+        settings.ai_provider.clone()
+    };
+    let model = if settings.ai_model.trim().is_empty() {
+        AI_MODEL.to_string()
+    } else {
+        settings.ai_model.clone()
+    };
+
+    // Verify a credential exists before any network call (fail closed with a
+    // clear message rather than contacting the provider with no key).
+    let store = CredentialStore::new(&state.app_data_dir)?;
+    let resolved = store.resolve()?;
+    if resolved.value.is_none() {
+        return Ok(json!({
+            "ok": false,
+            "status": "not_configured",
+            "status_is": "Enginn API-lykill er stilltur. Vistaðu lykil fyrst.",
+            "provider": provider,
+            "model_requested": model,
+        }));
+    }
+
+    let bridge = state.ai_bridge()?;
+    let mut result = bridge.call(&[
+        "ai-connection-test",
+        "--provider",
+        &provider,
+        "--model",
+        &model,
+    ])?;
+
+    let status = result
+        .get("status")
+        .and_then(|v| v.as_str())
+        .map(String::from);
+    // Record the outcome under the store lock, so a concurrent (stale)
+    // `save_settings` cannot overwrite it with the pre-test value.
+    let verified_at = state.settings.update(|settings| {
+        settings.ai_last_status = status;
+        settings.ai_last_verified_at = Some(now_iso());
+        settings.ai_last_verified_at.clone()
+    })?;
+    if let Some(obj) = result.as_object_mut() {
+        obj.insert("verified_at".into(), json!(verified_at));
+    }
+    Ok(result)
+}
+
+/// Native folder picker (runs on the async runtime, never the main thread).
+#[tauri::command]
+pub async fn choose_folder(app: tauri::AppHandle) -> AppResult<Option<String>> {
+    use tauri_plugin_dialog::DialogExt;
+    let picked = tauri::async_runtime::spawn_blocking(move || {
+        app.dialog().file().blocking_pick_folder()
+    })
+    .await
+    .map_err(|e| AppError::Message(format!("val á möppu mistókst: {e}")))?;
+    Ok(picked
+        .and_then(|f| f.into_path().ok())
+        .map(|p| p.display().to_string()))
+}
+
+// ---------------------------------------------------------------------------
+// Folder inspection & AI-assisted project drafting
+// ---------------------------------------------------------------------------
+
+/// Inspect a candidate drawing folder without modifying anything.
+///
+/// Returns the number of PDFs, total size, unsupported/inaccessible files and
+/// any *existing* project registrations for the same folder, so the UI can warn
+/// about duplicates before a new project is created.
+#[tauri::command]
+pub fn inspect_folder(state: State<'_, AppState>, folder: String) -> AppResult<Value> {
+    let canonical = validate_folder(&folder)?;
+    let canonical_str = canonical.display().to_string();
+    let data = state
+        .bridge()?
+        .call(&["inspect-folder", "--path", &canonical_str])?;
+
+    let existing: Vec<Value> = state
+        .registry
+        .list()?
+        .into_iter()
+        .filter(|p| {
+            p.folder == canonical_str
+                || p.folder == folder
+                || p.relink_root.as_deref() == Some(canonical_str.as_str())
+        })
+        .map(|p| json!({ "id": p.id, "name": p.name, "run_id": p.run_id }))
+        .collect();
+
+    let mut out = data;
+    if let Some(obj) = out.as_object_mut() {
+        obj.insert("existing_registrations".into(), json!(existing));
+    }
+    Ok(out)
+}
+
+#[derive(Debug, Deserialize)]
+pub struct DraftProjectReq {
+    pub folder: String,
+    #[serde(default)]
+    pub limit: Option<u32>,
+}
+
+/// Build a local, evidence-backed project-metadata draft (no model calls).
+#[tauri::command]
+pub fn draft_project(state: State<'_, AppState>, req: DraftProjectReq) -> AppResult<Value> {
+    let canonical = validate_folder(&req.folder)?;
+    let limit = req.limit.unwrap_or(8).clamp(1, 24).to_string();
+    state.bridge()?.call(&[
+        "project-metadata",
+        "--source",
+        &canonical.display().to_string(),
+        "--limit",
+        &limit,
+    ])
+}
+
+fn normalize_scope(scope: Option<String>) -> AppResult<String> {
+    let scope = scope
+        .filter(|s| !s.trim().is_empty())
+        .unwrap_or_else(|| SCOPE_PROJECT_METADATA.to_string());
+    if scope != SCOPE_PROJECT_METADATA {
+        return Err(AppError::Message(format!(
+            "óstudd heimildarsvið: {scope}"
+        )));
+    }
+    Ok(scope)
+}
+
+/// Grant (or refresh) explicit consent to transmit title-block crops from this
+/// folder to the AI provider during project creation. The grant is bound to the
+/// folder's current contents and is single-use (consumed by `create_project`).
+#[tauri::command]
+pub fn authorize_folder_ai(
+    state: State<'_, AppState>,
+    folder: String,
+    scope: Option<String>,
+) -> AppResult<Value> {
+    let canonical = validate_folder(&folder)?;
+    let scope = normalize_scope(scope)?;
+    let fingerprint = authorization::folder_fingerprint(&canonical)?;
+    let entry =
+        state
+            .authorizations
+            .grant(&canonical.display().to_string(), &fingerprint, &scope)?;
+    Ok(json!({
+        "authorized": true,
+        "folder": entry.folder,
+        "fingerprint": entry.fingerprint,
+        "scope": entry.scope,
+        "authorized_at": entry.authorized_at,
+    }))
+}
+
+#[tauri::command]
+pub fn revoke_folder_ai(
+    state: State<'_, AppState>,
+    folder: String,
+    scope: Option<String>,
+) -> AppResult<bool> {
+    let canonical = validate_folder(&folder)?;
+    let scope = normalize_scope(scope)?;
+    state
+        .authorizations
+        .revoke(&canonical.display().to_string(), &scope)
+}
+
+/// Report whether a still-valid creation authorization exists for this folder
+/// *right now* (same contents), without consuming it.
+#[tauri::command]
+pub fn folder_ai_authorization(
+    state: State<'_, AppState>,
+    folder: String,
+) -> AppResult<Value> {
+    let canonical = validate_folder(&folder)?;
+    let fingerprint = authorization::folder_fingerprint(&canonical)?;
+    let found = state.authorizations.find_valid(
+        &canonical.display().to_string(),
+        &fingerprint,
+        SCOPE_PROJECT_METADATA,
+    );
+    Ok(json!({
+        "authorized": found.is_some(),
+        "folder": canonical.display().to_string(),
+        "fingerprint": fingerprint,
+        "scope": SCOPE_PROJECT_METADATA,
+        "authorized_at": found.map(|a| a.authorized_at),
+    }))
+}
+
+/// Local draft plus optional, *authorized* DeepSeek visual refinement.
+///
+/// A live provider is only invoked when a valid, folder-scoped creation
+/// authorization exists; otherwise the engine produces the local-only draft and
+/// transmits nothing.
+#[tauri::command]
+pub fn draft_project_ai(state: State<'_, AppState>, req: DraftProjectReq) -> AppResult<Value> {
+    let canonical = validate_folder(&req.folder)?;
+    let folder_str = canonical.display().to_string();
+    let fingerprint = authorization::folder_fingerprint(&canonical)?;
+    let authorized = state
+        .authorizations
+        .find_valid(&folder_str, &fingerprint, SCOPE_PROJECT_METADATA)
+        .is_some();
+    let limit = req.limit.unwrap_or(8).clamp(1, 24).to_string();
+
+    let mut args: Vec<String> = vec![
+        "project-metadata-ai".into(),
+        "--source".into(),
+        folder_str.clone(),
+        "--limit".into(),
+        limit,
+    ];
+    if authorized {
+        args.push("--authorize".into());
+        args.push("--authorize-collection".into());
+        args.push("--provider".into());
+        args.push("deepseek".into());
+    }
+    // Only an authorized call receives the resolved credential; an unauthorized
+    // call runs through the credential-free bridge and cannot transmit.
+    let bridge = if authorized {
+        state.ai_bridge()?
+    } else {
+        state.bridge()?
+    };
+    let refs: Vec<&str> = args.iter().map(|s| s.as_str()).collect();
+    let mut out = bridge.call(&refs)?;
+    if let Some(obj) = out.as_object_mut() {
+        obj.insert("ai_authorized".into(), json!(authorized));
+        obj.insert("folder_fingerprint".into(), json!(fingerprint));
+        obj.insert("ai_scope".into(), json!(SCOPE_PROJECT_METADATA));
+    }
+    Ok(out)
+}
+
+// ---------------------------------------------------------------------------
+// Projects
+// ---------------------------------------------------------------------------
+
+#[derive(Debug, Deserialize)]
+pub struct CreateProjectReq {
+    pub name: String,
+    #[serde(default)]
+    pub description: String,
+    pub folder: String,
+    #[serde(default)]
+    pub project_number: String,
+    #[serde(default)]
+    pub discipline: String,
+    #[serde(default)]
+    pub work_package: String,
+    #[serde(default)]
+    pub client: String,
+    #[serde(default)]
+    pub stage: String,
+    #[serde(default)]
+    pub metadata_sources: serde_json::Value,
+}
+
+#[derive(Debug, Deserialize)]
+pub struct ImportProjectReq {
+    pub name: String,
+    #[serde(default)]
+    pub description: String,
+    pub engine_data_dir: String,
+    pub run_id: String,
+}
+
+#[derive(Debug, Deserialize)]
+pub struct UpdateProjectReq {
+    pub id: String,
+    pub name: String,
+    #[serde(default)]
+    pub description: String,
+    #[serde(default)]
+    pub project_number: Option<String>,
+    #[serde(default)]
+    pub discipline: Option<String>,
+    #[serde(default)]
+    pub work_package: Option<String>,
+    #[serde(default)]
+    pub client: Option<String>,
+    #[serde(default)]
+    pub stage: Option<String>,
+}
+
+#[tauri::command]
+pub fn list_projects(state: State<'_, AppState>) -> AppResult<Vec<Project>> {
+    Ok(state
+        .registry
+        .list()?
+        .into_iter()
+        .map(with_recorded_consent)
+        .collect())
+}
+
+fn validate_folder(folder: &str) -> AppResult<PathBuf> {
+    let path = Path::new(folder);
+    if !path.exists() {
+        return Err(AppError::InvalidPath(format!("mappan er ekki til: {folder}")));
+    }
+    if !path.is_dir() {
+        return Err(AppError::InvalidPath(format!(
+            "slóðin er ekki mappa: {folder}"
+        )));
+    }
+    path.canonicalize()
+        .map_err(|e| AppError::InvalidPath(format!("{folder}: {e}")))
+}
+
+#[tauri::command]
+pub fn create_project(state: State<'_, AppState>, req: CreateProjectReq) -> AppResult<Project> {
+    if req.name.trim().is_empty() {
+        return Err(AppError::InvalidProject(
+            "nafn verkefnis má ekki vera tómt".into(),
+        ));
+    }
+    let folder = validate_folder(&req.folder)?;
+    let id = new_project_id();
+    // Engine data lives in the canonical, non-virtualized root so Rust and the
+    // Store-Python engine always agree on the same directory.
+    let engine_data_dir = paths::project_engine_dir(&state.engine_data_root, &id);
+    let bridge = state.bridge()?;
+
+    let listing = bridge.call(&["list-folder", "--path", &folder.display().to_string()])?;
+    let pdf_count = listing
+        .get("pdf_count")
+        .and_then(|v| v.as_u64())
+        .unwrap_or(0);
+    let total_bytes = listing
+        .get("total_bytes")
+        .and_then(|v| v.as_u64())
+        .unwrap_or(0);
+    if pdf_count == 0 {
+        return Err(AppError::InvalidProject(
+            "engin PDF-teikning fannst í völdu möppunni".into(),
+        ));
+    }
+
+    let scan = bridge.call(&[
+        "scan",
+        "--data-dir",
+        &engine_data_dir.display().to_string(),
+        "--source",
+        &folder.display().to_string(),
+        "--notes",
+        &req.description,
+    ])?;
+    let run_id = scan
+        .get("run_id")
+        .and_then(|v| v.as_str())
+        .ok_or_else(|| AppError::Message("skráning teikningasafns skilaði engu auðkenni".into()))?
+        .to_string();
+    let source_hash = scan
+        .get("source_root_hash")
+        .and_then(|v| v.as_str())
+        .map(String::from);
+
+    // Consume a single-use, folder-scoped AI-creation authorization if one was
+    // granted for this exact folder identity. It is recorded on the project as
+    // *creation provenance only* and never grants the visual-analysis consent,
+    // which still requires an explicit `set_cloud_authorization`.
+    let canonical_folder = folder.display().to_string();
+    let fingerprint = authorization::folder_fingerprint(&folder).unwrap_or_default();
+    let ai_auth = state
+        .authorizations
+        .consume(&canonical_folder, &fingerprint, SCOPE_PROJECT_METADATA)?;
+
+    let now = now_iso();
+    // Content-bound consent inheritance: if this exact drawing collection was
+    // already authorized in another project (an unchanged re-registration), the
+    // consent carries forward. It is keyed strictly on the content fingerprint,
+    // so a changed collection does not inherit anything.
+    let inherit_fingerprint = source_hash.clone().filter(|h| !h.trim().is_empty());
+    let inherit_authorized = inherit_fingerprint
+        .as_deref()
+        .map(|fp| content_already_authorized(&state.registry.list().unwrap_or_default(), fp))
+        .unwrap_or(false);
+    let project = Project {
+        id,
+        name: req.name.trim().to_string(),
+        description: req.description,
+        folder: folder.display().to_string(),
+        engine_data_dir: engine_data_dir.display().to_string(),
+        run_id: run_id.clone(),
+        kind: "registered".to_string(),
+        registered_at: now.clone(),
+        updated_at: now,
+        pdf_count,
+        pdf_total_bytes: total_bytes,
+        source_folder_hash: source_hash,
+        notes: String::new(),
+        relink_root: None,
+        project_number: req.project_number.trim().to_string(),
+        discipline: req.discipline.trim().to_string(),
+        work_package: req.work_package.trim().to_string(),
+        client: req.client.trim().to_string(),
+        stage: req.stage.trim().to_string(),
+        metadata_sources: req.metadata_sources,
+        cloud_authorized: inherit_authorized,
+        cloud_authorized_run: if inherit_authorized {
+            Some(run_id)
+        } else {
+            None
+        },
+        cloud_authorized_fingerprint: if inherit_authorized {
+            inherit_fingerprint
+        } else {
+            None
+        },
+        ai_metadata_authorized_at: ai_auth.as_ref().map(|a| a.authorized_at.clone()),
+        ai_metadata_scope: ai_auth.as_ref().map(|a| a.scope.clone()),
+        cloud_consent: None,
+    };
+    state.registry.upsert(project.clone())?;
+    Ok(with_consent(project))
+}
+
+#[tauri::command]
+pub fn import_project(state: State<'_, AppState>, req: ImportProjectReq) -> AppResult<Project> {
+    if req.name.trim().is_empty() {
+        return Err(AppError::InvalidProject(
+            "nafn verkefnis má ekki vera tómt".into(),
+        ));
+    }
+    let data_dir = Path::new(&req.engine_data_dir);
+    if !data_dir.is_dir() {
+        return Err(AppError::InvalidPath(format!(
+            "gagnamappa fannst ekki: {}",
+            req.engine_data_dir
+        )));
+    }
+    // Distribution isolation (symmetric): neither build may register a project
+    // that lives inside the *other* distribution's application-data root in
+    // place — that would let the two distributions share and mutate one
+    // database. Containment is decided on canonicalized paths so Windows path
+    // case, 8.3 short names, junctions and symlinks cannot bypass it. A
+    // cross-distribution move must use the verified copy-based `migrate_project`.
+    if let Some(foreign) = paths::foreign_root() {
+        if paths::resolves_within(data_dir, &foreign) {
+            return Err(AppError::InvalidPath(
+                "Gagnamappan er í gagnarót hinnar útgáfunnar (flytjandi eða \
+                 uppsett). Notaðu aðgerðina til að flytja verkefni inn (afrit) \
+                 svo gögnin blandist ekki og frumgögnum sé ekki breytt."
+                    .into(),
+            ));
+        }
+    }
+    // Do not register a directory that is, contains, or is contained by another
+    // project's engine data directory. Two registrations sharing (or nesting)
+    // directories make permanent deletion impossible or destructive (the deletion
+    // classifier refuses an overlapping target) and blur ownership; fail closed at
+    // registration instead.
+    for existing in state.registry.list()? {
+        if crate::deletion::dirs_overlap(data_dir, Path::new(&existing.engine_data_dir)) {
+            return Err(AppError::InvalidProject(
+                "gagnamappan er þegar skráð fyrir annað verkefni (eða skarast á það)".into(),
+            ));
+        }
+    }
+    let bridge = state.bridge()?;
+    let runs = bridge.call(&["runs", "--data-dir", &req.engine_data_dir])?;
+    let run = runs
+        .get("runs")
+        .and_then(|v| v.as_array())
+        .and_then(|arr| {
+            arr.iter()
+                .find(|r| r.get("run_id").and_then(|v| v.as_str()) == Some(req.run_id.as_str()))
+        })
+        .ok_or_else(|| {
+            AppError::InvalidProject(format!(
+                "greining '{}' fannst ekki í gagnamöppunni",
+                req.run_id
+            ))
+        })?;
+    let folder = run
+        .get("source_root")
+        .and_then(|v| v.as_str())
+        .unwrap_or_default()
+        .to_string();
+    let total_files = run.get("total_files").and_then(|v| v.as_u64()).unwrap_or(0);
+    let now = now_iso();
+    let project = Project {
+        id: new_project_id(),
+        name: req.name.trim().to_string(),
+        description: req.description,
+        folder,
+        engine_data_dir: data_dir.display().to_string(),
+        run_id: req.run_id,
+        kind: "imported".to_string(),
+        registered_at: now.clone(),
+        updated_at: now,
+        pdf_count: total_files,
+        pdf_total_bytes: 0,
+        source_folder_hash: None,
+        notes: String::new(),
+        relink_root: None,
+        project_number: String::new(),
+        discipline: String::new(),
+        work_package: String::new(),
+        client: String::new(),
+        stage: String::new(),
+        metadata_sources: Value::Null,
+        cloud_authorized: false,
+        cloud_authorized_run: None,
+        cloud_authorized_fingerprint: None,
+        ai_metadata_authorized_at: None,
+        ai_metadata_scope: None,
+        cloud_consent: None,
+    };
+    state.registry.upsert(project.clone())?;
+    Ok(with_consent(project))
+}
+
+// ---------------------------------------------------------------------------
+// Controlled migration of an existing (portable/development) project
+//
+// The installed distribution keeps its data in a dedicated per-user directory
+// that is deliberately independent of the portable/development root. Migrating
+// an existing project therefore *copies* its engine data directory into the
+// installed root and registers it; the original is never modified or removed.
+// The copy is verified byte-for-byte before a project is registered, and the
+// engine is asked to confirm the database is readable and the run is present.
+// ---------------------------------------------------------------------------
+
+#[derive(Debug, Deserialize)]
+pub struct MigrateProjectReq {
+    pub name: String,
+    #[serde(default)]
+    pub description: String,
+    /// The existing project's engine data directory (portable/development root).
+    pub source_engine_data_dir: String,
+    /// Optional explicit run to attach; the most recent run is used otherwise.
+    #[serde(default)]
+    pub run_id: Option<String>,
+}
+
+fn sha256_file(path: &Path) -> AppResult<String> {
+    use sha2::{Digest, Sha256};
+    use std::io::Read;
+    // Stream the file in bounded chunks rather than reading it wholly into
+    // memory: migration data can contain a large SQLite database and rendered
+    // evidence, and verification hashes several files.
+    let mut file = std::fs::File::open(path)?;
+    let mut hasher = Sha256::new();
+    let mut buf = [0u8; 1024 * 1024];
+    loop {
+        let n = file.read(&mut buf)?;
+        if n == 0 {
+            break;
+        }
+        hasher.update(&buf[..n]);
+    }
+    Ok(hex::encode(hasher.finalize()))
+}
+
+fn list_relative_files(base: &Path) -> AppResult<Vec<PathBuf>> {
+    fn walk(dir: &Path, base: &Path, out: &mut Vec<PathBuf>) -> std::io::Result<()> {
+        for entry in std::fs::read_dir(dir)? {
+            let entry = entry?;
+            let path = entry.path();
+            if entry.file_type()?.is_dir() {
+                walk(&path, base, out)?;
+            } else if let Ok(rel) = path.strip_prefix(base) {
+                out.push(rel.to_path_buf());
+            }
+        }
+        Ok(())
+    }
+    let mut out = Vec::new();
+    walk(base, base, &mut out)?;
+    out.sort();
+    Ok(out)
+}
+
+/// Confirm `dest` is a faithful, byte-for-byte copy of `source`. A faithful
+/// copy preserves the review history and source-file identity stored in the
+/// project database and its evidence files.
+pub fn verify_copy(source: &Path, dest: &Path) -> AppResult<usize> {
+    let files = list_relative_files(source)?;
+    for rel in &files {
+        let target = dest.join(rel);
+        if !target.is_file() {
+            return Err(AppError::Message(format!(
+                "afrit vantar skrá: {}",
+                rel.display()
+            )));
+        }
+        if sha256_file(&source.join(rel))? != sha256_file(&target)? {
+            return Err(AppError::Message(format!(
+                "afrit passar ekki við frumgögn: {}",
+                rel.display()
+            )));
+        }
+    }
+    // The destination must contain exactly the source's files — no extras.
+    if list_relative_files(dest)?.len() != files.len() {
+        return Err(AppError::Message(
+            "afrit inniheldur óvæntar skrár".into(),
+        ));
+    }
+    Ok(files.len())
+}
+
+/// Decide whether a migration source is safe to *copy* (read-only) into this
+/// app's own data root. All paths are expected to be canonicalized. The other
+/// distribution's root is intentionally permitted as a source: copying from it is
+/// exactly the supported cross-distribution transfer (never in-place mutation,
+/// which `import_project` refuses). Returns `Err(reason)` when refused.
+fn classify_migration_source(source: &Path, our_root: &Path, dest: &Path) -> Result<(), String> {
+    if source == our_root || source.starts_with(our_root) {
+        return Err(
+            "gagnamappan er þegar inni í gagnarót þessa forrits; ekkert var gert.".into(),
+        );
+    }
+    if our_root.starts_with(source) {
+        return Err(
+            "gagnamappan er yfirmappa gagnarótar þessa forrits; ekki er flutt (myndi \
+             valda endurkvæmri afritun)."
+                .into(),
+        );
+    }
+    if source == dest || dest.starts_with(source) || source.starts_with(dest) {
+        return Err("gagnamappan skarast á áfangastað; ekki er flutt.".into());
+    }
+    Ok(())
+}
+
+/// True when `dir` looks like an engine project data directory (it contains the
+/// engine database). Guards against copying an arbitrary user directory.
+fn looks_like_engine_project(dir: &Path) -> bool {
+    dir.join("bim_review.sqlite3").is_file()
+}
+
+/// Confirm the copied database is readable, select the run, and register the
+/// project. Split out so the caller can remove the fresh copy if *any* step
+/// here fails (never leaving an orphaned, unregistered data directory).
+fn finish_migration(
+    state: &AppState,
+    req: &MigrateProjectReq,
+    id: &str,
+    dest: &Path,
+    source: &Path,
+    files_copied: usize,
+) -> AppResult<Value> {
+    let bridge = state.bridge()?;
+    let data_dir_str = dest.display().to_string();
+    let runs = bridge.call(&["runs", "--data-dir", &data_dir_str])?;
+    let run_list = runs
+        .get("runs")
+        .and_then(|v| v.as_array())
+        .cloned()
+        .unwrap_or_default();
+    let selected = match req.run_id.as_deref() {
+        Some(wanted) => run_list
+            .iter()
+            .find(|r| r.get("run_id").and_then(|v| v.as_str()) == Some(wanted))
+            .cloned(),
+        None => run_list.first().cloned(),
+    };
+    let run = selected.ok_or_else(|| {
+        AppError::InvalidProject("engin greining fannst í gagnamöppunni sem var flutt inn".into())
+    })?;
+    let run_id = run
+        .get("run_id")
+        .and_then(|v| v.as_str())
+        .unwrap_or_default()
+        .to_string();
+    let folder = run
+        .get("source_root")
+        .and_then(|v| v.as_str())
+        .unwrap_or_default()
+        .to_string();
+    let total_files = run.get("total_files").and_then(|v| v.as_u64()).unwrap_or(0);
+
+    let now = now_iso();
+    let project = Project {
+        id: id.to_string(),
+        name: req.name.trim().to_string(),
+        description: req.description.clone(),
+        folder,
+        engine_data_dir: data_dir_str,
+        run_id: run_id.clone(),
+        kind: "imported".to_string(),
+        registered_at: now.clone(),
+        updated_at: now,
+        pdf_count: total_files,
+        pdf_total_bytes: 0,
+        source_folder_hash: None,
+        notes: String::new(),
+        relink_root: None,
+        project_number: String::new(),
+        discipline: String::new(),
+        work_package: String::new(),
+        client: String::new(),
+        stage: String::new(),
+        metadata_sources: Value::Null,
+        cloud_authorized: false,
+        cloud_authorized_run: None,
+        cloud_authorized_fingerprint: None,
+        ai_metadata_authorized_at: None,
+        ai_metadata_scope: None,
+        cloud_consent: None,
+    };
+    state.registry.upsert(project.clone())?;
+    Ok(json!({
+        "project": with_consent(project),
+        "run_id": run_id,
+        "files_copied": files_copied,
+        "source": source.display().to_string(),
+        "source_preserved": true,
+    }))
+}
+
+/// Copy an existing project's engine data into the installed root, verify it,
+/// and register it. Never modifies or removes the source. Any failure after the
+/// copy removes only the incomplete copy created here.
+#[tauri::command]
+pub fn migrate_project(state: State<'_, AppState>, req: MigrateProjectReq) -> AppResult<Value> {
+    if req.name.trim().is_empty() {
+        return Err(AppError::InvalidProject(
+            "nafn verkefnis má ekki vera tómt".into(),
+        ));
+    }
+    let source_raw = Path::new(&req.source_engine_data_dir);
+    if !source_raw.is_dir() {
+        return Err(AppError::InvalidPath(format!(
+            "gagnamappa fannst ekki: {}",
+            req.source_engine_data_dir
+        )));
+    }
+    let source = source_raw.canonicalize()?;
+    // Fail closed if our own root cannot be resolved: containment must never be
+    // decided against a non-canonical path (that would let the guards fail open).
+    let our_root = std::fs::canonicalize(&state.engine_data_root).map_err(AppError::Io)?;
+
+    let id = new_project_id();
+    let dest = paths::project_engine_dir(&state.engine_data_root, &id);
+
+    // Reject unsafe sources: inside our own root, an ancestor of our root, the
+    // destination itself, or any overlap after canonicalization. This prevents a
+    // recursive self-copy (for example a source of `%LOCALAPPDATA%`). The other
+    // distribution's root is allowed here — copying from it is the supported
+    // cross-distribution transfer; `import_project` refuses in-place registration.
+    classify_migration_source(&source, &our_root, &dest).map_err(AppError::InvalidPath)?;
+
+    if dest.exists() {
+        return Err(AppError::InvalidPath(
+            "áfangastaður er þegar til; ekkert var gert.".into(),
+        ));
+    }
+
+    // The source must look like an engine project data directory (so an arbitrary
+    // user directory is never copied) and must not contain junctions/symlinks
+    // that could recurse or escape the permitted source boundary.
+    if !looks_like_engine_project(&source) {
+        return Err(AppError::InvalidProject(
+            "valin mappa virðist ekki vera greiningargagnmappa (enginn \
+             greiningargagnagrunnur fannst)."
+                .into(),
+        ));
+    }
+    if paths::tree_has_reparse_point(&source).unwrap_or(true) {
+        return Err(AppError::InvalidPath(
+            "gagnamappan inniheldur tengla (junction/symlink); ekki er flutt úr \
+             slíkri möppu."
+                .into(),
+        ));
+    }
+
+    // Copy only; the source is never modified or removed.
+    if let Err(err) = paths::copy_dir_all(&source, &dest) {
+        let _ = std::fs::remove_dir_all(&dest);
+        return Err(AppError::Io(err));
+    }
+    let files_copied = match verify_copy(&source, &dest) {
+        Ok(n) => n,
+        Err(err) => {
+            let _ = std::fs::remove_dir_all(&dest);
+            return Err(err);
+        }
+    };
+
+    // Any failure after the copy must not leave an orphaned, unregistered copy.
+    match finish_migration(&*state, &req, &id, &dest, &source, files_copied) {
+        Ok(value) => Ok(value),
+        Err(err) => {
+            let _ = std::fs::remove_dir_all(&dest);
+            Err(err)
+        }
+    }
+}
+
+#[tauri::command]
+pub fn update_project(state: State<'_, AppState>, req: UpdateProjectReq) -> AppResult<Project> {
+    let mut project = state.project(&req.id)?;
+    if req.name.trim().is_empty() {
+        return Err(AppError::InvalidProject(
+            "nafn verkefnis má ekki vera tómt".into(),
+        ));
+    }
+    project.name = req.name.trim().to_string();
+    project.description = req.description;
+    if let Some(v) = req.project_number {
+        project.project_number = v.trim().to_string();
+    }
+    if let Some(v) = req.discipline {
+        project.discipline = v.trim().to_string();
+    }
+    if let Some(v) = req.work_package {
+        project.work_package = v.trim().to_string();
+    }
+    if let Some(v) = req.client {
+        project.client = v.trim().to_string();
+    }
+    if let Some(v) = req.stage {
+        project.stage = v.trim().to_string();
+    }
+    project.updated_at = now_iso();
+    state.registry.upsert(project.clone())?;
+    Ok(with_consent(project))
+}
+
+/// Remove a project from the application *without* touching any data on disk.
+///
+/// This is the non-destructive project-removal operation. It drops the registry
+/// entry only: the engine database, its WAL/SHM sidecars, stored analysis tasks,
+/// observations, findings, evidence images, caches and locally generated reports
+/// are all preserved, and so are the original source PDFs. The project may be
+/// re-imported later. It does **not** free disk space.
+///
+/// Removal is refused while an analysis for the project is active or durably
+/// paused in this session (the engine must be stopped first), and while another
+/// remove/delete for the same project is already in progress.
+#[tauri::command]
+pub fn remove_project(state: State<'_, AppState>, id: String) -> AppResult<bool> {
+    // A forged/unknown id fails closed (the registration is the source of truth).
+    state.project(&id)?;
+    // Exclude a live/paused analysis and a concurrent remove/delete.
+    let _guard = state.jobs.begin_exclusive(&id)?;
+    state.registry.remove(&id)
+}
+
+/// Permanently delete a registered project's analysis data and registration.
+///
+/// This is the destructive operation. It removes the application-owned engine
+/// data directory for the project (database, WAL/SHM sidecars, stored analysis,
+/// evidence and caches) and then drops the registration. The original source
+/// PDFs and every other registered project are preserved. The operation is
+/// irreversible; see [`crate::deletion`] for the exact scope and safeguards.
+#[tauri::command]
+pub fn delete_project_data(state: State<'_, AppState>, id: String) -> AppResult<Value> {
+    // Must be registered (never accept a path or an unregistered id).
+    state.project(&id)?;
+    // Exclude a live/paused analysis and a concurrent remove/delete, and make it
+    // impossible for a new analysis to start while the directory is removed.
+    let _guard = state.jobs.begin_exclusive(&id)?;
+    let outcome = deletion::delete_registered_project(
+        &state.registry,
+        &state.app_data_dir,
+        &state.engine_data_root,
+        &id,
+    )?;
+    Ok(serde_json::to_value(outcome)?)
+}
+
+// ---------------------------------------------------------------------------
+// Orphaned project data cleanup (Phase 10 addition)
+//
+// A project removed from the application keeps its engine data directory. This
+// read-only scan lists the directories under the canonical engine data root that
+// no registration points at, with engine-verified metadata; deletion is a
+// separate, explicit, per-directory action. Nothing is ever deleted by scanning
+// or at startup, and a registered project is never reported or selected.
+// ---------------------------------------------------------------------------
+
+/// Read-only scan for orphaned engine data directories.
+///
+/// Offloaded off the command thread (`spawn_blocking`): the scan probes the
+/// engine once per candidate and must not block the UI while it runs. It opens
+/// its own read-only [`Registry`] view so it needs no shared state across the
+/// thread boundary; the authoritative mutation lock is only taken later, by
+/// `delete_orphaned_project_data`.
+#[tauri::command]
+pub async fn scan_orphaned_projects(state: State<'_, AppState>) -> AppResult<Value> {
+    let app_data_dir = state.app_data_dir.clone();
+    let engine_root = state.engine_data_root.clone();
+    let bridge = state.bridge()?;
+    let scan = tauri::async_runtime::spawn_blocking(move || {
+        let registry = Registry::new(&app_data_dir)?;
+        orphans::scan(&registry, &bridge, &engine_root)
+    })
+    .await
+    .map_err(|e| AppError::Message(format!("Leit að gömlum gögnum mistókst: {e}")))??;
+    Ok(serde_json::to_value(scan)?)
+}
+
+#[tauri::command]
+pub fn delete_orphaned_project_data(
+    state: State<'_, AppState>,
+    directory_name: String,
+) -> AppResult<Value> {
+    // Serialize duplicate cleanup of the same directory (and any start).
+    let _guard = state.jobs.begin_exclusive(&directory_name)?;
+    orphans::delete_orphaned(
+        &state.registry,
+        &state.app_data_dir,
+        &state.engine_data_root,
+        &state.bridge()?,
+        &directory_name,
+    )
+}
+
+#[tauri::command]
+pub fn project_verify(state: State<'_, AppState>, id: String) -> AppResult<Value> {
+    let mut project = state.project(&id)?;
+    let folder = Path::new(&project.folder);
+    let folder_exists = folder.is_dir();
+
+    // Recovery: if Rust cannot see the engine data directory but a Store-Python
+    // virtualized copy of it exists, copy that data into the canonical root and
+    // re-point the project. The sandbox copy is left untouched (copy, never
+    // move), so nothing is lost and the relocation is reported to the user.
+    let mut recovered = false;
+    let mut recovery_note: Option<String> = None;
+    let engine_dir = PathBuf::from(&project.engine_data_dir);
+    if !engine_dir.is_dir() {
+        if let Some(sandbox) = paths::virtualized_candidates(&engine_dir).into_iter().next() {
+            let target = paths::project_engine_dir(&state.engine_data_root, &project.id);
+            if !target.exists() && paths::copy_dir_all(&sandbox, &target).is_ok() {
+                project.engine_data_dir = target.display().to_string();
+                project.updated_at = now_iso();
+                state.registry.upsert(project.clone())?;
+                recovered = true;
+                recovery_note = Some(
+                    "Gagnamöppu greiningarinnar fannst í sandkassa Python-túlkunnar og var \
+                     afrituð yfir á staðlaða slóð. Frumgögnum var ekki breytt."
+                        .to_string(),
+                );
+            }
+        }
+    }
+
+    let bridge = state.bridge()?;
+    let run = bridge.call(&[
+        "run-status",
+        "--data-dir",
+        &project.engine_data_dir,
+        "--run-id",
+        &project.run_id,
+    ]);
+    Ok(json!({
+        "project_id": project.id,
+        "folder": project.folder,
+        "folder_exists": folder_exists,
+        "relink_root": project.relink_root,
+        "engine_data_dir": project.engine_data_dir,
+        "engine_data_dir_exists": Path::new(&project.engine_data_dir).is_dir(),
+        "recovered": recovered,
+        "recovery_note": recovery_note,
+        "run": run.ok(),
+    }))
+}
+
+/// Verify that a candidate folder still holds the registered drawings (by
+/// content hash), then store it as the resolution root. Nothing is accepted
+/// unless the engine confirms the bytes match.
+#[tauri::command]
+pub fn relink_project(
+    state: State<'_, AppState>,
+    project_id: String,
+    folder: String,
+) -> AppResult<Value> {
+    let mut project = state.project(&project_id)?;
+    let candidate = validate_folder(&folder)?;
+    let bridge = state.bridge()?;
+    let result = bridge.call(&[
+        "verify-root",
+        "--data-dir",
+        &project.engine_data_dir,
+        "--run-id",
+        &project.run_id,
+        "--project-root",
+        &candidate.display().to_string(),
+    ])?;
+    let ok_all = result
+        .get("ok_all")
+        .and_then(|v| v.as_bool())
+        .unwrap_or(false);
+    if !ok_all {
+        return Err(AppError::InvalidPath(
+            "mappan passar ekki við skráð auðkenni teikninganna. Ekkert var endurtengt."
+                .into(),
+        ));
+    }
+    project.relink_root = Some(candidate.display().to_string());
+    project.updated_at = now_iso();
+    state.registry.upsert(project)?;
+    Ok(result)
+}
+
+#[tauri::command]
+pub fn list_engine_runs(state: State<'_, AppState>, engine_data_dir: String) -> AppResult<Value> {
+    let data_dir = Path::new(&engine_data_dir);
+    if !data_dir.is_dir() {
+        return Err(AppError::InvalidPath(format!(
+            "gagnamappa fannst ekki: {engine_data_dir}"
+        )));
+    }
+    state
+        .bridge()?
+        .call(&["runs", "--data-dir", &engine_data_dir])
+}
+
+#[tauri::command]
+pub fn app_info(state: State<'_, AppState>) -> AppResult<Value> {
+    let settings = state.settings.load();
+    Ok(json!({
+        "app_data_dir": state.app_data_dir.display().to_string(),
+        "engine_data_root": state.engine_data_root.display().to_string(),
+        "default_engine_data_dir": default_engine_data_dir(&state.engine_data_root),
+        "settings": settings,
+    }))
+}
+
+#[tauri::command]
+pub fn reveal_folder(path: String) -> AppResult<()> {
+    let p = Path::new(&path);
+    if !p.is_dir() {
+        return Err(AppError::InvalidPath(format!("mappa fannst ekki: {path}")));
+    }
+    #[cfg(windows)]
+    {
+        std::process::Command::new("explorer")
+            .arg(p.as_os_str())
+            .spawn()
+            .map_err(|e| AppError::Message(format!("gat ekki opnað möppu: {e}")))?;
+    }
+    #[cfg(not(windows))]
+    {
+        let _ = p;
+    }
+    Ok(())
+}
+
+// ---------------------------------------------------------------------------
+// Contracts & evidence
+// ---------------------------------------------------------------------------
+
+#[tauri::command]
+pub fn read_review_contract(state: State<'_, AppState>, project_id: String) -> AppResult<Value> {
+    let project = state.project(&project_id)?;
+    state.bridge()?.call(&[
+        "review-contract",
+        "--data-dir",
+        &project.engine_data_dir,
+        "--run-id",
+        &project.run_id,
+    ])
+}
+
+#[tauri::command]
+pub fn read_drawing_evidence(state: State<'_, AppState>, project_id: String) -> AppResult<Value> {
+    let project = state.project(&project_id)?;
+    state.bridge()?.call(&[
+        "drawing-evidence",
+        "--data-dir",
+        &project.engine_data_dir,
+        "--run-id",
+        &project.run_id,
+    ])
+}
+
+// ---------------------------------------------------------------------------
+// Human review (Phase 5C)
+//
+// The frontend may name a project, a finding kind, a finding id, a status, an
+// explanation and an expected revision. It may NOT name a path, a run id, an
+// SQL statement or a reviewer identity: the run and data directory come from the
+// registered project, and the reviewer identity is derived server-side by the
+// engine. Every write is validated here *and* revalidated in the engine.
+// ---------------------------------------------------------------------------
+
+/// The only finding kinds the review workflow accepts.
+const REVIEW_KINDS: [&str; 2] = ["phase3_finding", "visual_finding"];
+
+/// The only review statuses the workflow accepts (engine vocabulary).
+const REVIEW_STATUSES: [&str; 6] = [
+    "unreviewed", "open", "accepted", "rejected", "resolved", "deferred",
+];
+
+/// Maximum length of a human explanation (matches the engine bound).
+const REVIEW_NOTE_MAX_CHARS: usize = 4000;
+
+/// Validate a human review request before any process is spawned.
+///
+/// This is a pure function so it can be unit-tested without a running app.
+pub fn validate_review_request(
+    kind: &str,
+    finding_id: i64,
+    status: &str,
+    note: Option<&str>,
+    expected_revision: Option<i64>,
+) -> AppResult<()> {
+    if !REVIEW_KINDS.contains(&kind) {
+        return Err(AppError::Message(format!(
+            "óþekkt tegund athugasemdar: {kind}"
+        )));
+    }
+    if finding_id <= 0 {
+        return Err(AppError::Message(
+            "auðkenni athugasemdar verður að vera jákvæð heiltala".into(),
+        ));
+    }
+    if !REVIEW_STATUSES.contains(&status) {
+        return Err(AppError::Message(format!(
+            "óþekkt yfirferðarstaða: {status}"
+        )));
+    }
+    if let Some(note) = note {
+        if note.chars().count() > REVIEW_NOTE_MAX_CHARS {
+            return Err(AppError::Message(format!(
+                "skýring er of löng (hámark {REVIEW_NOTE_MAX_CHARS} stafir)"
+            )));
+        }
+    }
+    if let Some(revision) = expected_revision {
+        if revision < 0 {
+            return Err(AppError::Message(
+                "endurskoðunarnúmer má ekki vera neikvætt".into(),
+            ));
+        }
+    }
+    Ok(())
+}
+
+/// Persist one validated, audited human review decision for a finding.
+#[tauri::command]
+pub fn review_finding(
+    state: State<'_, AppState>,
+    project_id: String,
+    kind: String,
+    finding_id: i64,
+    status: String,
+    note: Option<String>,
+    expected_revision: Option<i64>,
+) -> AppResult<Value> {
+    validate_review_request(&kind, finding_id, &status, note.as_deref(), expected_revision)?;
+    // The project must be registered; its run id and data directory are the
+    // authoritative scope, never a frontend-supplied value.
+    let project = state.project(&project_id)?;
+
+    let visual = kind == "visual_finding";
+    let mut args: Vec<String> = vec![
+        if visual { "review-visual-finding" } else { "review-finding" }.to_string(),
+        "--data-dir".to_string(),
+        project.engine_data_dir.clone(),
+        "--run-id".to_string(),
+        project.run_id.clone(),
+        if visual { "--visual-finding-id" } else { "--finding-id" }.to_string(),
+        finding_id.to_string(),
+        "--status".to_string(),
+        status.clone(),
+    ];
+    if let Some(raw) = note {
+        let trimmed = raw.trim();
+        if !trimmed.is_empty() {
+            args.push("--note".to_string());
+            args.push(trimmed.to_string());
+        }
+    }
+    if let Some(revision) = expected_revision {
+        args.push("--expected-revision".to_string());
+        args.push(revision.to_string());
+    }
+    let refs: Vec<&str> = args.iter().map(|s| s.as_str()).collect();
+    state.bridge()?.call(&refs)
+}
+
+/// Read the complete, append-only human review history for one finding.
+#[tauri::command]
+pub fn review_history(
+    state: State<'_, AppState>,
+    project_id: String,
+    kind: String,
+    finding_id: i64,
+) -> AppResult<Value> {
+    if !REVIEW_KINDS.contains(&kind.as_str()) {
+        return Err(AppError::Message(format!(
+            "óþekkt tegund athugasemdar: {kind}"
+        )));
+    }
+    if finding_id <= 0 {
+        return Err(AppError::Message(
+            "auðkenni athugasemdar verður að vera jákvæð heiltala".into(),
+        ));
+    }
+    let project = state.project(&project_id)?;
+    let bridge_kind = if kind == "visual_finding" { "visual" } else { "phase3" };
+    let finding = finding_id.to_string();
+    state.bridge()?.call(&[
+        "review-history",
+        "--data-dir",
+        &project.engine_data_dir,
+        "--run-id",
+        &project.run_id,
+        "--kind",
+        bridge_kind,
+        "--finding-id",
+        &finding,
+    ])
+}
+
+fn resolve_file_args(project: &Project, rel_path: &str) -> Vec<String> {
+    let mut args: Vec<String> = vec![
+        "resolve-file".into(),
+        "--data-dir".into(),
+        project.engine_data_dir.clone(),
+        "--run-id".into(),
+        project.run_id.clone(),
+        "--rel-path".into(),
+        rel_path.to_string(),
+    ];
+    if let Some(root) = project_root_override(project) {
+        args.push("--project-root".into());
+        args.push(root);
+    }
+    args
+}
+
+#[tauri::command]
+pub fn resolve_source(
+    state: State<'_, AppState>,
+    project_id: String,
+    rel_path: String,
+) -> AppResult<Value> {
+    let project = state.project(&project_id)?;
+    let args = resolve_file_args(&project, &rel_path);
+    let refs: Vec<&str> = args.iter().map(|s| s.as_str()).collect();
+    state.bridge()?.call(&refs)
+}
+
+fn resolve_error_icelandic(status: &str, detail: &str) -> String {
+    match status {
+        "missing" => format!(
+            "Teikningin fannst ekki á skráðri slóð. Hún gæti hafa verið flutt. ({detail})"
+        ),
+        "mismatch" => format!(
+            "Innihald teikningarinnar passar ekki við skráð auðkenni; hún hefur breyst. ({detail})"
+        ),
+        "rejected" => format!("Slóð var hafnað af öryggisástæðum. ({detail})"),
+        _ => format!("Teikning er ekki aðgengileg. ({detail})"),
+    }
+}
+
+/// Read the raw bytes of an identity-verified source PDF.
+///
+/// The path is resolved (and the content hash re-verified) by the engine's safe
+/// resolver before any bytes are read. The frontend never supplies a path that
+/// is opened directly.
+#[tauri::command]
+pub fn read_source_pdf(
+    state: State<'_, AppState>,
+    project_id: String,
+    rel_path: String,
+) -> AppResult<tauri::ipc::Response> {
+    let project = state.project(&project_id)?;
+    let args = resolve_file_args(&project, &rel_path);
+    let refs: Vec<&str> = args.iter().map(|s| s.as_str()).collect();
+    let resolved = state.bridge()?.call(&refs)?;
+    let status = resolved
+        .get("status")
+        .and_then(|v| v.as_str())
+        .unwrap_or("");
+    if status != "resolved" && status != "relinked" {
+        let detail = resolved.get("detail").and_then(|v| v.as_str()).unwrap_or("");
+        return Err(AppError::FileUnavailable(resolve_error_icelandic(
+            status, detail,
+        )));
+    }
+    let abs = resolved
+        .get("abs_path")
+        .and_then(|v| v.as_str())
+        .ok_or_else(|| AppError::FileUnavailable("engin slóð skilaðist".into()))?;
+    let bytes = std::fs::read(abs)
+        .map_err(|e| AppError::FileUnavailable(format!("gat ekki lesið teikningu: {e}")))?;
+    Ok(tauri::ipc::Response::new(bytes))
+}
+
+// ---------------------------------------------------------------------------
+// Analysis
+// ---------------------------------------------------------------------------
+
+#[tauri::command]
+pub fn run_status(state: State<'_, AppState>, project_id: String) -> AppResult<Value> {
+    let project = state.project(&project_id)?;
+    state.bridge()?.call(&[
+        "run-status",
+        "--data-dir",
+        &project.engine_data_dir,
+        "--run-id",
+        &project.run_id,
+    ])
+}
+
+#[derive(Debug, Deserialize)]
+pub struct StartAnalysisReq {
+    pub project_id: String,
+    pub level: String,
+    /// Whether the user explicitly requested external (cloud) processing for
+    /// this run. Ignored unless a matching project authorization is recorded.
+    #[serde(default)]
+    pub cloud: bool,
+    /// Explicit new-run vs resume decision. When true the visual step reuses
+    /// the latest compatible persisted visual run instead of planning a new
+    /// one. Defaults to false so a normal start never silently reuses prior
+    /// work.
+    #[serde(default)]
+    pub resume: bool,
+    #[serde(default)]
+    pub provider: Option<String>,
+    #[serde(default)]
+    pub max_requests: Option<u32>,
+    #[serde(default)]
+    pub max_cost: Option<f64>,
+    /// Bounded visual concurrency. Omitted = the benchmark-selected production
+    /// default; `1` = the deterministic serial baseline / safe fallback.
+    #[serde(default)]
+    pub concurrency: Option<u32>,
+}
+
+#[tauri::command]
+pub fn start_analysis(
+    state: State<'_, AppState>,
+    req: StartAnalysisReq,
+) -> AppResult<JobState> {
+    let project = state.project(&req.project_id)?;
+    // The complete ("heild") level runs the authorized visual pass, so it must
+    // carry the resolved credential; deterministic levels never receive it.
+    let bridge = if req.level == "heild" {
+        state.ai_bridge()?
+    } else {
+        state.bridge()?
+    };
+
+    let mut options = crate::jobs::JobOptions::default();
+    // The resume choice is explicit and independent of authorization: a new
+    // analysis must never reuse a persisted visual run by accident.
+    options.resume = req.resume;
+    options.max_concurrency = req.concurrency;
+    // A stale cooperative-pause request is cleared by `JobManager::start` only
+    // once the start has been accepted (after its active-job guard), so a
+    // rejected start can never cancel the Pause of an already-running job.
+    if req.level == "heild" && req.cloud {
+        // Fail closed: cloud execution requires a recorded authorization that is
+        // bound to the *current registered content*, never merely the presence
+        // of a key or a matching run id. A changed or re-added collection, or a
+        // legacy authorization with no content identity, is not authorized and
+        // must be re-confirmed once. The engine independently verifies source
+        // bytes before transmission.
+        match consent_state(&project) {
+            CloudConsentState::Authorized => {}
+            CloudConsentState::Stale => {
+                return Err(AppError::Message(
+                    "Skráðar teikningar hafa breyst frá því heimild var veitt. \
+                     Staðfestu heimild að nýju fyrir þetta teikningasafn áður en \
+                     heildargreining með myndgreiningu er keyrð."
+                        .into(),
+                ));
+            }
+            CloudConsentState::Required => {
+                return Err(AppError::Message(
+                    "Heimild fyrir utanaðkomandi (DeepSeek) vinnslu hefur ekki verið \
+                     staðfest fyrir þetta teikningasafn. Staðfestu heimild áður en \
+                     heildargreining með myndgreiningu er keyrð."
+                        .into(),
+                ));
+            }
+        }
+        options.authorize = true;
+        options.collection_authorized = true;
+        options.provider = Some(
+            req.provider
+                .clone()
+                .filter(|p| !p.trim().is_empty())
+                .unwrap_or_else(|| "deepseek".to_string()),
+        );
+        // The authorized full analysis runs to its natural end: no mandatory
+        // per-run dollar budget and no arbitrary task-count ceiling. The engine
+        // still enforces technical loop guards (duplicate-call detection,
+        // bounded provider retries, a finite task plan derived from the drawing
+        // inventory and necessary follow-ups). A caller may still supply an
+        // explicit ceiling, but it is never required and the GUI does not.
+        options.allow_unbounded = true;
+        options.max_requests = req.max_requests;
+        options.max_cost = req.max_cost;
+        // Phase 8: a new authorized full analysis also enables the versioned
+        // Engineering Skills stage (dimension consistency + evidence validation).
+        // The choice is persisted per visual run; a resumed historical run that
+        // was created without it is never retroactively reprocessed.
+        options.skills = true;
+    }
+
+    state.jobs.start(
+        &req.project_id,
+        &req.level,
+        bridge,
+        project.engine_data_dir.clone(),
+        project.run_id.clone(),
+        options,
+    )
+}
+
+/// The content identity a cloud authorization is bound to.
+///
+/// Prefers the engine's manifest fingerprint (`source_folder_hash`): a hash over
+/// the registered PDF relative paths *and* their content hashes. Falls back to
+/// the content-derived folder fingerprint for imported projects that carry no
+/// scan hash. The result changes when the registered drawings change, which is
+/// exactly what an unchanged re-registration must *not* do.
+fn cloud_content_fingerprint(project: &Project) -> String {
+    if let Some(hash) = project
+        .source_folder_hash
+        .as_deref()
+        .filter(|h| !h.trim().is_empty())
+    {
+        return hash.to_string();
+    }
+    let root = project.relink_root.as_deref().unwrap_or(&project.folder);
+    authorization::folder_fingerprint(Path::new(root)).unwrap_or_default()
+}
+
+/// The authoritative consent state for a project's registered collection.
+///
+/// A recorded authorization is honored only when it is bound to the *content*
+/// identity of the current registered collection. A matching persistent
+/// `run_id` can never override a mismatching fingerprint. A record that carries
+/// no content identity (a legacy authorization written before content binding)
+/// is treated as stale and requires a one-time explicit re-authorization rather
+/// than silently granting indefinite consent.
+pub fn consent_state(project: &Project) -> CloudConsentState {
+    if !project.cloud_authorized {
+        return CloudConsentState::Required;
+    }
+    match project.cloud_authorized_fingerprint.as_deref() {
+        Some(stored) => {
+            let current = cloud_content_fingerprint(project);
+            if !current.is_empty() && current == stored {
+                CloudConsentState::Authorized
+            } else {
+                CloudConsentState::Stale
+            }
+        }
+        None => CloudConsentState::Stale,
+    }
+}
+
+/// Attach the computed consent state to a project before it is returned to the
+/// GUI. The field is transient and stripped again before persistence.
+fn with_consent(mut project: Project) -> Project {
+    project.cloud_consent = Some(consent_state(&project));
+    project
+}
+
+/// A cheap, filesystem-free consent verdict for read-heavy paths such as
+/// `list_projects`.
+///
+/// For registered projects (`source_folder_hash` present) it is identical to the
+/// authoritative [`consent_state`] and still detects drift when the recorded
+/// fingerprint no longer matches the authorization. For imported/migrated
+/// projects — which carry no scan hash and would otherwise force a full-folder
+/// content hash on *every* project-list call — it trusts the recorded
+/// authorization. That is safe because consent enforcement happens before
+/// transmission: `start_analysis` calls the authoritative [`consent_state`], and
+/// the engine independently re-hashes each source file before rendering it
+/// (`visual_controller._verify_source_unchanged`), so a changed collection can
+/// never be transmitted under a stale authorization.
+fn recorded_consent_state(project: &Project) -> CloudConsentState {
+    if !project.cloud_authorized {
+        return CloudConsentState::Required;
+    }
+    match project.cloud_authorized_fingerprint.as_deref() {
+        None => CloudConsentState::Stale,
+        Some(stored) => match project
+            .source_folder_hash
+            .as_deref()
+            .filter(|h| !h.trim().is_empty())
+        {
+            Some(recorded) => {
+                if recorded == stored {
+                    CloudConsentState::Authorized
+                } else {
+                    CloudConsentState::Stale
+                }
+            }
+            None => CloudConsentState::Authorized,
+        },
+    }
+}
+
+/// [`with_consent`], but using the cheap [`recorded_consent_state`] so listing
+/// projects never hashes drawing folders.
+fn with_recorded_consent(mut project: Project) -> Project {
+    project.cloud_consent = Some(recorded_consent_state(&project));
+    project
+}
+
+/// True when the exact drawing collection (by content fingerprint) has already
+/// been explicitly authorized on some project. Used to carry consent forward for
+/// an unchanged re-registration; an empty fingerprint never matches.
+pub(crate) fn content_already_authorized(projects: &[Project], fingerprint: &str) -> bool {
+    !fingerprint.trim().is_empty()
+        && projects.iter().any(|p| {
+            p.cloud_authorized && p.cloud_authorized_fingerprint.as_deref() == Some(fingerprint)
+        })
+}
+
+/// Record (or revoke) explicit, project-specific consent to transmit this
+/// collection to an external provider.
+///
+/// The consent is bound to the project's *content* identity, not to a single
+/// analysis run, so repeated analyses (and re-registration of an unchanged
+/// collection) never re-prompt. Revoking clears it; changing the registered
+/// drawings makes the recorded fingerprint stale and requires a fresh consent.
+#[tauri::command]
+pub fn set_cloud_authorization(
+    state: State<'_, AppState>,
+    project_id: String,
+    authorized: bool,
+) -> AppResult<Project> {
+    let mut project = state.project(&project_id)?;
+    project.cloud_authorized = authorized;
+    if authorized {
+        let fingerprint = cloud_content_fingerprint(&project);
+        if fingerprint.trim().is_empty() {
+            // Never record an authorization that cannot be bound to a content
+            // identity: it could not be verified later and would be misleading.
+            return Err(AppError::Message(
+                "Ekki tókst að ákvarða auðkenni skráðra teikninga; heimild var ekki \
+                 skráð. Athugaðu að teikningamappan sé aðgengileg."
+                    .into(),
+            ));
+        }
+        project.cloud_authorized_run = Some(project.run_id.clone());
+        project.cloud_authorized_fingerprint = Some(fingerprint);
+    } else {
+        project.cloud_authorized_run = None;
+        project.cloud_authorized_fingerprint = None;
+    }
+    project.updated_at = now_iso();
+    state.registry.upsert(project.clone())?;
+    Ok(with_consent(project))
+}
+
+#[tauri::command]
+pub fn visual_status(state: State<'_, AppState>, project_id: String) -> AppResult<Value> {
+    let project = state.project(&project_id)?;
+    state.bridge()?.call(&[
+        "visual-status",
+        "--data-dir",
+        &project.engine_data_dir,
+        "--run-id",
+        &project.run_id,
+    ])
+}
+
+#[tauri::command]
+pub fn analysis_job(state: State<'_, AppState>, project_id: String) -> Option<JobState> {
+    state.jobs.status(&project_id)
+}
+
+#[tauri::command]
+pub fn stop_analysis(state: State<'_, AppState>, project_id: String) -> bool {
+    state.jobs.stop(&project_id)
+}
+
+/// Request a durable cooperative Pause of the active analysis.
+///
+/// Unlike Stop (which terminates the engine process), Pause asks the running
+/// visual step to stop dispatching new tasks and settle in-flight work, then
+/// persists an honest, resumable `paused` state. The request is written next to
+/// the engine data, so it survives an application/OS restart. Returns `false`
+/// when no job is active for the project.
+#[tauri::command]
+pub fn pause_analysis(state: State<'_, AppState>, project_id: String) -> AppResult<bool> {
+    let project = state.project(&project_id)?;
+    let bridge = state.bridge()?;
+    state.jobs.request_pause(
+        &project_id,
+        &bridge,
+        &project.engine_data_dir,
+        &project.run_id,
+    )
+}
+
+// ---------------------------------------------------------------------------
+// Engineering review report (Phase 5D)
+//
+// The report is generated entirely locally by the Python engine from persisted
+// project data. The frontend may choose a *scope* and which groups to include,
+// but it never supplies a read path: the data directory and run id come from the
+// registered project, and the only path forwarded to the engine is the
+// user-chosen *output* destination from the native save dialog.
+// ---------------------------------------------------------------------------
+
+#[derive(Debug, Deserialize)]
+pub struct ReportRequest {
+    #[serde(default)]
+    pub scope: Option<String>,
+    #[serde(default)]
+    pub include_confirmed: Option<bool>,
+    #[serde(default)]
+    pub include_investigation: Option<bool>,
+    #[serde(default)]
+    pub include_unreviewed: Option<bool>,
+    #[serde(default)]
+    pub include_rejected: Option<bool>,
+    #[serde(default)]
+    pub include_stale: Option<bool>,
+    #[serde(default)]
+    pub include_history: bool,
+    #[serde(default = "report_default_true")]
+    pub include_evidence: bool,
+    #[serde(default = "report_default_true")]
+    pub include_approximate_evidence: bool,
+    #[serde(default)]
+    pub report_revision: Option<String>,
+    #[serde(default)]
+    pub generated_by: Option<String>,
+    #[serde(default)]
+    pub company: Option<String>,
+}
+
+fn report_default_true() -> bool {
+    true
+}
+
+/// Reduce a project name to a safe default file stem (Icelandic letters kept).
+fn sanitize_filename(name: &str) -> String {
+    let cleaned: String = name
+        .chars()
+        .map(|c| {
+            if c.is_alphanumeric() || c == ' ' || c == '-' || c == '_' {
+                c
+            } else {
+                '_'
+            }
+        })
+        .collect();
+    let cleaned = cleaned.trim().trim_matches('_').to_string();
+    cleaned.chars().take(80).collect()
+}
+
+/// Generate the professional Icelandic PDF review report and save it.
+#[tauri::command]
+pub async fn generate_review_report(
+    app: tauri::AppHandle,
+    state: State<'_, AppState>,
+    project_id: String,
+    options: ReportRequest,
+) -> AppResult<Value> {
+    let project = state.project(&project_id)?;
+
+    let mut base = sanitize_filename(&project.name);
+    if base.is_empty() {
+        base = project.id.clone();
+    }
+    let default_name = format!("Yfirferdarskyrsla-{base}.pdf");
+
+    let dialog_app = app.clone();
+    let picked = tauri::async_runtime::spawn_blocking(move || {
+        use tauri_plugin_dialog::DialogExt;
+        dialog_app
+            .dialog()
+            .file()
+            .set_file_name(default_name)
+            .add_filter("PDF-skýrsla", &["pdf"])
+            .blocking_save_file()
+    })
+    .await
+    .map_err(|e| AppError::Message(format!("val á skrá mistókst: {e}")))?;
+
+    let Some(file_path) = picked else {
+        // The user cancelled the save dialog: not an error, nothing written.
+        return Ok(json!({ "saved": false }));
+    };
+    let out = file_path
+        .into_path()
+        .map_err(|e| AppError::Message(format!("ógild skráarstaðsetning: {e}")))?;
+
+    let mut args: Vec<String> = vec![
+        "review-report".to_string(),
+        "--data-dir".to_string(),
+        project.engine_data_dir.clone(),
+        "--run-id".to_string(),
+        project.run_id.clone(),
+        "--out".to_string(),
+        out.display().to_string(),
+    ];
+    let scope = match options.scope.as_deref().unwrap_or("confirmed") {
+        "reviewed" => "reviewed",
+        "reviewed_incl_stale" => "reviewed_incl_stale",
+        "all" => "all",
+        _ => "confirmed",
+    };
+    args.push("--scope".to_string());
+    args.push(scope.to_string());
+    for (name, value) in [
+        ("confirmed", options.include_confirmed),
+        ("investigation", options.include_investigation),
+        ("unreviewed", options.include_unreviewed),
+        ("rejected", options.include_rejected),
+        ("stale", options.include_stale),
+    ] {
+        match value {
+            Some(true) => args.push(format!("--include-{name}")),
+            Some(false) => args.push(format!("--exclude-{name}")),
+            None => {}
+        }
+    }
+    if options.include_history {
+        args.push("--include-history".to_string());
+    }
+    if !options.include_evidence {
+        args.push("--no-evidence".to_string());
+    }
+    if !options.include_approximate_evidence {
+        args.push("--no-approximate-evidence".to_string());
+    }
+    let mut push_opt = |flag: &str, value: Option<String>| {
+        if let Some(v) = value.filter(|s| !s.trim().is_empty()) {
+            args.push(flag.to_string());
+            args.push(v);
+        }
+    };
+    push_opt("--project-name", Some(project.name.clone()));
+    push_opt("--project-number", Some(project.project_number.clone()));
+    push_opt("--discipline", Some(project.discipline.clone()));
+    push_opt("--client", Some(project.client.clone()));
+    push_opt("--stage", Some(project.stage.clone()));
+    push_opt("--work-package", Some(project.work_package.clone()));
+    push_opt("--report-revision", options.report_revision.clone());
+    push_opt("--generated-by", options.generated_by.clone());
+    push_opt("--company", options.company.clone());
+    if let Some(root) = project_root_override(&project) {
+        args.push("--project-root".to_string());
+        args.push(root);
+    }
+
+    let bridge = state.bridge()?;
+    let result = tauri::async_runtime::spawn_blocking(move || {
+        let refs: Vec<&str> = args.iter().map(|s| s.as_str()).collect();
+        bridge.call(&refs)
+    })
+    .await
+    .map_err(|e| AppError::Message(format!("skýrslugerð mistókst: {e}")))??;
+
+    if let Some(path) = result.get("output_path").and_then(|v| v.as_str()) {
+        *state.last_report.lock().unwrap() = Some(path.to_string());
+    }
+    Ok(result)
+}
+
+/// Open the most recently generated report (the path is server-side state, not a
+/// frontend-supplied argument).
+#[tauri::command]
+pub fn open_last_report(state: State<'_, AppState>) -> AppResult<bool> {
+    let stored = state.last_report.lock().unwrap().clone();
+    let Some(path) = stored else {
+        return Err(AppError::Message(
+            "Engin skýrsla hefur verið búin til í þessari lotu.".into(),
+        ));
+    };
+    let path = PathBuf::from(path);
+    let is_pdf = path
+        .extension()
+        .and_then(|e| e.to_str())
+        .map(|e| e.eq_ignore_ascii_case("pdf"))
+        == Some(true);
+    if !path.is_file() || !is_pdf {
+        return Err(AppError::FileUnavailable(
+            "Skýrsluskráin fannst ekki eða er ekki PDF.".into(),
+        ));
+    }
+    #[cfg(windows)]
+    {
+        std::process::Command::new("explorer")
+            .arg(path.as_os_str())
+            .spawn()
+            .map_err(|e| AppError::Message(format!("gat ekki opnað skýrsluna: {e}")))?;
+    }
+    #[cfg(not(windows))]
+    {
+        let _ = path;
+    }
+    Ok(true)
+}
+
+#[cfg(test)]
+mod cloud_authorization_tests {
+    use super::{
+        cloud_content_fingerprint, consent_state, content_already_authorized,
+        recorded_consent_state,
+    };
+    use crate::registry::{CloudConsentState, Project};
+
+    fn project(id: &str, authorized: bool, fingerprint: Option<&str>) -> Project {
+        project_with(id, authorized, fingerprint, fingerprint)
+    }
+
+    fn project_with(
+        id: &str,
+        authorized: bool,
+        content_hash: Option<&str>,
+        stored_fingerprint: Option<&str>,
+    ) -> Project {
+        Project {
+            id: id.to_string(),
+            name: id.to_string(),
+            description: String::new(),
+            folder: format!("C:/drawings/{id}"),
+            engine_data_dir: format!("C:/data/{id}"),
+            run_id: format!("run-{id}"),
+            kind: "registered".into(),
+            registered_at: "2026-01-01T00:00:00Z".into(),
+            updated_at: "2026-01-01T00:00:00Z".into(),
+            pdf_count: 1,
+            pdf_total_bytes: 100,
+            source_folder_hash: content_hash.map(str::to_string),
+            notes: String::new(),
+            relink_root: None,
+            project_number: String::new(),
+            discipline: String::new(),
+            work_package: String::new(),
+            client: String::new(),
+            stage: String::new(),
+            metadata_sources: serde_json::Value::Null,
+            cloud_authorized: authorized,
+            cloud_authorized_run: if authorized {
+                Some(format!("run-{id}"))
+            } else {
+                None
+            },
+            cloud_authorized_fingerprint: stored_fingerprint.map(str::to_string),
+            ai_metadata_authorized_at: None,
+            ai_metadata_scope: None,
+            cloud_consent: None,
+        }
+    }
+
+    #[test]
+    fn fingerprint_prefers_the_registered_content_hash() {
+        let p = project("a", true, Some("sha-abc"));
+        assert_eq!(cloud_content_fingerprint(&p), "sha-abc");
+    }
+
+    #[test]
+    fn unchanged_registration_inherits_consent() {
+        let existing = project("a", true, Some("sha-abc"));
+        assert!(content_already_authorized(&[existing], "sha-abc"));
+    }
+
+    #[test]
+    fn changed_collection_does_not_inherit_consent() {
+        let existing = project("a", true, Some("sha-abc"));
+        assert!(!content_already_authorized(&[existing], "sha-CHANGED"));
+    }
+
+    #[test]
+    fn unauthorized_or_empty_fingerprint_never_inherits() {
+        let unauthorized = project("a", false, Some("sha-abc"));
+        assert!(!content_already_authorized(&[unauthorized], "sha-abc"));
+        let authorized = project("a", true, Some("sha-abc"));
+        assert!(!content_already_authorized(&[authorized], ""));
+        assert!(!content_already_authorized(&[], "sha-abc"));
+    }
+
+    // -- authoritative consent state ---------------------------------------
+
+    #[test]
+    fn unchanged_content_is_authorized() {
+        let p = project("a", true, Some("sha-abc"));
+        assert_eq!(consent_state(&p), CloudConsentState::Authorized);
+    }
+
+    #[test]
+    fn revoked_consent_requires_authorization() {
+        let mut p = project("a", true, Some("sha-abc"));
+        p.cloud_authorized = false;
+        assert_eq!(consent_state(&p), CloudConsentState::Required);
+    }
+
+    #[test]
+    fn changed_or_added_drawings_make_consent_stale() {
+        // The registered collection now hashes to sha-NEW but the stored
+        // authorization was bound to sha-OLD (changed, re-added, or re-scanned).
+        let changed = project_with("a", true, Some("sha-NEW"), Some("sha-OLD"));
+        assert_eq!(consent_state(&changed), CloudConsentState::Stale);
+        // A matching run id must never override the mismatching fingerprint.
+        assert_eq!(
+            changed.cloud_authorized_run.as_deref(),
+            Some(changed.run_id.as_str())
+        );
+    }
+
+    #[test]
+    fn legacy_authorization_without_content_identity_is_stale() {
+        // A record written before content binding: authorized + run id, no
+        // fingerprint. It must not be silently honored.
+        let legacy = project_with("a", true, Some("sha-abc"), None);
+        assert_eq!(consent_state(&legacy), CloudConsentState::Stale);
+    }
+
+    #[test]
+    fn empty_current_identity_is_never_authorized() {
+        let p = project_with("a", true, None, Some("sha-abc"));
+        assert_eq!(consent_state(&p), CloudConsentState::Stale);
+    }
+
+    #[test]
+    fn restart_persistence_preserves_authorization() {
+        // Serializing (as the registry does) then reloading must keep the
+        // consent decision identical.
+        let p = project("a", true, Some("sha-abc"));
+        let text = serde_json::to_string(&p).unwrap();
+        let reloaded: Project = serde_json::from_str(&text).unwrap();
+        assert_eq!(consent_state(&reloaded), CloudConsentState::Authorized);
+        // The transient consent view is not serialized into the registry.
+        assert!(!text.contains("cloud_consent"));
+    }
+
+    // -- recorded (list-path) consent state --------------------------------
+
+    #[test]
+    fn recorded_state_matches_authoritative_for_registered_projects() {
+        let ok = project("a", true, Some("sha-abc"));
+        assert_eq!(recorded_consent_state(&ok), CloudConsentState::Authorized);
+        let changed = project_with("a", true, Some("sha-NEW"), Some("sha-OLD"));
+        assert_eq!(recorded_consent_state(&changed), CloudConsentState::Stale);
+        let revoked = project("a", false, Some("sha-abc"));
+        assert_eq!(recorded_consent_state(&revoked), CloudConsentState::Required);
+        let legacy = project_with("a", true, Some("sha-abc"), None);
+        assert_eq!(recorded_consent_state(&legacy), CloudConsentState::Stale);
+    }
+
+    #[test]
+    fn recorded_state_does_not_hash_imported_project_folders() {
+        // An authorized imported project carries no scan hash and its source
+        // folder does not exist. The list path must resolve this without touching
+        // the filesystem (Authorized), whereas the authoritative pre-transmission
+        // check re-derives a content identity and fails closed (Stale).
+        let imported = project_with("imp", true, None, Some("sha-abc"));
+        assert!(!std::path::Path::new(&imported.folder).exists());
+        assert_eq!(
+            recorded_consent_state(&imported),
+            CloudConsentState::Authorized,
+            "list path must trust the recorded authorization without hashing"
+        );
+        assert_eq!(
+            consent_state(&imported),
+            CloudConsentState::Stale,
+            "authoritative path must fail closed when no content identity can be derived"
+        );
+    }
+}
+
+#[cfg(test)]
+mod review_tests {
+    use super::{validate_review_request, REVIEW_NOTE_MAX_CHARS};
+
+    #[test]
+    fn accepts_a_valid_phase3_and_visual_request() {
+        assert!(validate_review_request("phase3_finding", 1, "accepted", Some("x"), Some(0)).is_ok());
+        assert!(validate_review_request("visual_finding", 42, "deferred", None, None).is_ok());
+        assert!(validate_review_request("phase3_finding", 1, "unreviewed", None, Some(3)).is_ok());
+    }
+
+    #[test]
+    fn rejects_unknown_kind_status_and_bad_ids() {
+        assert!(validate_review_request("bogus", 1, "accepted", None, None).is_err());
+        assert!(validate_review_request("phase3_finding", 1, "godkend", None, None).is_err());
+        assert!(validate_review_request("phase3_finding", 0, "accepted", None, None).is_err());
+        assert!(validate_review_request("phase3_finding", -5, "accepted", None, None).is_err());
+    }
+
+    #[test]
+    fn rejects_negative_revision_and_overlong_note() {
+        assert!(validate_review_request("phase3_finding", 1, "accepted", None, Some(-1)).is_err());
+        let long = "x".repeat(REVIEW_NOTE_MAX_CHARS + 1);
+        assert!(validate_review_request("phase3_finding", 1, "accepted", Some(&long), None).is_err());
+        let at_limit = "x".repeat(REVIEW_NOTE_MAX_CHARS);
+        assert!(validate_review_request("phase3_finding", 1, "accepted", Some(&at_limit), None).is_ok());
+    }
+}
+
+#[cfg(test)]
+mod migration_tests {
+    use super::{classify_migration_source, looks_like_engine_project, verify_copy, MigrateProjectReq};
+    use std::fs;
+    use std::path::PathBuf;
+
+    fn temp(tag: &str) -> PathBuf {
+        let d = std::env::temp_dir().join(format!("bim-migrate-{}-{}", tag, std::process::id()));
+        let _ = fs::remove_dir_all(&d);
+        fs::create_dir_all(&d).unwrap();
+        d
+    }
+
+    #[test]
+    fn faithful_copy_verifies_and_tampering_is_detected() {
+        let src = temp("src");
+        let dst = temp("dst");
+        fs::write(src.join("a.txt"), b"hello").unwrap();
+        fs::create_dir_all(src.join("sub")).unwrap();
+        fs::write(src.join("sub").join("b.bin"), [0u8, 1, 2, 3]).unwrap();
+
+        fs::create_dir_all(dst.join("sub")).unwrap();
+        fs::write(dst.join("a.txt"), b"hello").unwrap();
+        fs::write(dst.join("sub").join("b.bin"), [0u8, 1, 2, 3]).unwrap();
+        assert_eq!(verify_copy(&src, &dst).unwrap(), 2);
+
+        // A single changed byte must be rejected.
+        fs::write(dst.join("sub").join("b.bin"), [0u8, 1, 2, 9]).unwrap();
+        assert!(verify_copy(&src, &dst).is_err());
+
+        // A missing file must be rejected.
+        fs::write(dst.join("sub").join("b.bin"), [0u8, 1, 2, 3]).unwrap();
+        fs::remove_file(dst.join("a.txt")).unwrap();
+        assert!(verify_copy(&src, &dst).is_err());
+
+        let _ = fs::remove_dir_all(&src);
+        let _ = fs::remove_dir_all(&dst);
+    }
+
+    #[test]
+    fn migration_source_classification_rejects_unsafe_paths() {
+        let our_root = PathBuf::from(r"C:\Users\x\AppData\Local\Teikningayfirferd\engine");
+        let dest = our_root.join("prj-new");
+        let foreign = PathBuf::from(r"C:\Users\x\.teikningayfirferd");
+
+        // inside our own root
+        assert!(classify_migration_source(&our_root.join("prj-1"), &our_root, &dest).is_err());
+        // equal to our own root
+        assert!(classify_migration_source(&our_root, &our_root, &dest).is_err());
+        // an ancestor of our root (e.g. %LOCALAPPDATA%) -> would recurse
+        assert!(classify_migration_source(
+            &PathBuf::from(r"C:\Users\x\AppData\Local"),
+            &our_root,
+            &dest
+        )
+        .is_err());
+        // the destination itself / overlap
+        assert!(classify_migration_source(&dest, &our_root, &dest).is_err());
+        // the OTHER distribution's root IS an allowed source for the copy-based
+        // migration (that is the supported cross-distribution transfer).
+        assert!(classify_migration_source(
+            &foreign.join("engine").join("prj-2"),
+            &our_root,
+            &dest
+        )
+        .is_ok());
+        // a normal external project directory is accepted
+        assert!(classify_migration_source(&PathBuf::from(r"D:\exports\prj-9"), &our_root, &dest).is_ok());
+    }
+
+    #[test]
+    fn migrate_request_accepts_documented_wire_shape() {
+        let full: MigrateProjectReq = serde_json::from_value(serde_json::json!({
+            "name": "x",
+            "description": "d",
+            "source_engine_data_dir": "C:/src",
+            "run_id": "run-1"
+        }))
+        .unwrap();
+        assert_eq!(full.name, "x");
+        assert_eq!(full.source_engine_data_dir, "C:/src");
+        assert_eq!(full.run_id.as_deref(), Some("run-1"));
+
+        // `run_id` and `description` are optional on the wire.
+        let minimal: MigrateProjectReq = serde_json::from_value(serde_json::json!({
+            "name": "y",
+            "source_engine_data_dir": "C:/src2"
+        }))
+        .unwrap();
+        assert!(minimal.run_id.is_none());
+        assert_eq!(minimal.description, "");
+    }
+
+    #[test]
+    fn engine_project_detection_requires_database() {
+        let dir = temp("proj");
+        assert!(!looks_like_engine_project(&dir));
+        fs::write(dir.join("bim_review.sqlite3"), b"x").unwrap();
+        assert!(looks_like_engine_project(&dir));
+        let _ = fs::remove_dir_all(&dir);
+    }
+}

@@ -1,0 +1,586 @@
+/** TypeScript shapes for the engine's read-only data contracts (v1.1.0). */
+
+export interface Project {
+  id: string;
+  name: string;
+  description: string;
+  folder: string;
+  engine_data_dir: string;
+  run_id: string;
+  kind: string;
+  registered_at: string;
+  updated_at: string;
+  pdf_count: number;
+  pdf_total_bytes: number;
+  source_folder_hash: string | null;
+  notes: string;
+  relink_root: string | null;
+  project_number?: string;
+  discipline?: string;
+  work_package?: string;
+  client?: string;
+  stage?: string;
+  metadata_sources?: unknown;
+  cloud_authorized?: boolean;
+  cloud_authorized_run?: string | null;
+  cloud_authorized_fingerprint?: string | null;
+  /** Authoritative consent state computed by the backend (never persisted). */
+  cloud_consent?: "authorized" | "required" | "stale";
+  ai_metadata_authorized_at?: string | null;
+  ai_metadata_scope?: string | null;
+}
+
+export interface FolderFile {
+  rel_path: string;
+  name: string;
+  size_bytes: number;
+}
+
+export interface ExistingRegistration {
+  id: string;
+  name: string;
+  run_id: string;
+}
+
+export interface FolderInspection {
+  folder: string;
+  pdf_count: number;
+  total_bytes: number;
+  files: FolderFile[];
+  unsupported: string[];
+  unsupported_count: number;
+  inaccessible: string[];
+  inaccessible_count: number;
+  subfolders: string[];
+  existing_registrations: ExistingRegistration[];
+}
+
+export interface DraftSource {
+  rel_path: string;
+  page_index: number;
+  text: string;
+  x0: number;
+  y0: number;
+  x1: number;
+  y1: number;
+  source_kind?: "pdf_text" | "visual" | string;
+}
+
+export interface DraftField {
+  key: string;
+  label_is: string;
+  value: string | null;
+  confidence: number;
+  sources: DraftSource[];
+  conflicts: string[];
+  complete: boolean;
+  visually_inferred?: boolean;
+  visual_value?: string | null;
+  visual_evidence?: string | null;
+  visual_confidence?: number | null;
+}
+
+export interface RefinementReport {
+  provider_calls: number;
+  fields_considered: string[];
+  fields_filled: string[];
+  fields_suggested: string[];
+  truncated: boolean;
+  note_is: string;
+}
+
+export interface ProjectDraft {
+  source_root: string;
+  pdf_count: number;
+  total_bytes: number;
+  sampled: Array<Record<string, unknown>>;
+  fields: DraftField[];
+  drawing_numbers: Array<{ identifier: string; count: number }>;
+  warnings: string[];
+  ai_used: boolean;
+  ai_note: string | null;
+  ai_provider?: string;
+  ai_authorized?: boolean;
+  refinement?: RefinementReport;
+}
+
+export interface FolderAiAuthorization {
+  authorized: boolean;
+  folder: string;
+  fingerprint: string;
+  scope: string;
+  authorized_at: string | null;
+}
+
+export interface ComparisonSummary {
+  relationships_present?: number;
+  pairs_resolved?: number;
+  pairs_fully_located?: number;
+  planned?: number;
+  completed?: number;
+  failed?: number;
+  skipped?: number;
+  pending?: number;
+  coverage_incomplete?: boolean;
+  state?: string;
+  all_planned_comparison_completed?: boolean;
+}
+
+/** Authoritative, engine-derived live progress (never a client estimate). */
+export interface VisualProgress {
+  overall: {
+    total: number;
+    completed: number;
+    failed: number;
+    skipped: number;
+    running: number;
+    pending: number;
+    /** running + pending: work that is not yet terminal. */
+    outstanding?: number;
+    terminal: number;
+    percent: number;
+    initial_planned: number;
+    followup_tasks_added: number;
+    workload_grew: boolean;
+  };
+  workers: { max_concurrency: number | null; active: number };
+  provider: {
+    requests: number;
+    /** Successfully parsed AND consumed responses (ok=1 AND parsed_ok=1). */
+    completed: number;
+    failed: number;
+    /** Transport-OK but unparseable/truncated responses. */
+    parse_failed?: number;
+    transport_ok?: number;
+    transport_failed?: number;
+    rate_limited: number;
+    retried_tasks: number;
+  };
+  timing: {
+    elapsed_s: number | null;
+    throughput_tasks_per_min: number | null;
+    eta_s: number | null;
+  };
+  current_stage: string | null;
+  last_successful_response: { task_id: number | null; at: string } | null;
+  resumable: boolean;
+  paused: boolean;
+}
+
+export interface VisualStatus {
+  run_id?: string;
+  visual_run_id: string | null;
+  status?: string;
+  phase?: string;
+  task_states?: Record<string, number>;
+  task_kinds?: Record<string, number>;
+  observations?: Record<string, number>;
+  visual_findings?: number;
+  coverage?: Record<string, unknown>;
+  comparison_summary?: ComparisonSummary;
+  budget?: Record<string, unknown> | null;
+  /** Interrupted in-flight tasks with no durable response (recoverable). */
+  interrupted_task_count?: number;
+  interrupted_task_ids?: number[];
+  /** Live progress derived from persisted state; present on newer engines. */
+  progress?: VisualProgress;
+  [key: string]: unknown;
+}
+
+export interface Settings {
+  theme: "system" | "light" | "dark";
+  python_path: string | null;
+  engine_dir: string | null;
+  locale: string;
+  ai_provider?: string;
+  ai_model?: string;
+  ai_last_verified_at?: string | null;
+  ai_last_status?: string | null;
+}
+
+export type CredentialSource = "stored" | "env" | "none";
+
+/** Safe, non-secret view of the AI configuration (never carries the key). */
+export interface AiSettings {
+  provider: string;
+  model: string;
+  model_label: string;
+  source: CredentialSource;
+  source_label: string;
+  has_stored_key: boolean;
+  has_env_key: boolean;
+  connection_status: string | null;
+  last_verified_at: string | null;
+}
+
+export interface ConnectionCheck {
+  key: string;
+  ok: boolean;
+  detail_is: string;
+}
+
+export interface ConnectionResult {
+  ok: boolean;
+  status: string;
+  status_is?: string;
+  provider: string;
+  model_requested: string;
+  model_reported?: string | null;
+  latency_ms?: number;
+  http_status?: number | null;
+  checks?: ConnectionCheck[];
+  detail?: string | null;
+  verified_at?: string | null;
+}
+
+export interface Diagnostics {
+  app_version: string;
+  build_target: string;
+  build_host: string;
+  is_windows_gnu: boolean;
+  webview2_loader_filename: string;
+  debug_build: boolean;
+  remote_debug_enabled: boolean;
+  app_data_dir: string;
+  engine_data_root: string;
+  python_path: string | null;
+  python_ok: boolean;
+  bridge_script: string | null;
+  engine_dir: string | null;
+  engine_importable: boolean;
+  pymupdf_version: string | null;
+  engine_error: string | null;
+  default_engine_data_dir: string | null;
+  startup_ok: boolean;
+  startup_message_is: string;
+}
+
+export interface AppInfo {
+  app_data_dir: string;
+  engine_data_root: string;
+  default_engine_data_dir: string | null;
+  settings: Settings;
+}
+
+export interface JobState {
+  project_id: string;
+  active: boolean;
+  level: string;
+  phase: string;
+  step: string | null;
+  steps: string[];
+  message: string;
+  started_at: string;
+  finished_at: string | null;
+  error: string | null;
+  completed_steps: string[];
+  failed_step: string | null;
+  visual_incomplete: boolean;
+  /** True while the job is in a durable cooperative Pause (resumable). */
+  paused?: boolean;
+}
+
+export interface PdfRef {
+  rel_path: string | null;
+  content_sha256: string | null;
+  size_bytes: number | null;
+  available: boolean;
+}
+
+export interface Frame {
+  cropbox?: (number | null)[];
+  mediabox?: (number | null)[];
+  page_rect?: (number | null)[];
+  rotation?: number | null;
+  coordinate_origin?: string;
+  coordinate_unit?: string;
+}
+
+export interface Rect {
+  x0: number;
+  y0: number;
+  x1: number;
+  y1: number;
+  width: number;
+  height: number;
+}
+
+export interface Point {
+  x: number;
+  y: number;
+}
+
+export interface Location {
+  status: "exact" | "approximate" | "sheet_only" | string;
+  reason: string;
+  rect: Rect | null;
+  point: Point | null;
+  source_text: string | null;
+  native_span_anchor: unknown;
+  confidence: string | null;
+  provenance: Record<string, unknown>;
+}
+
+export interface EvidenceSide {
+  role: string;
+  evidence_id: number | null;
+  drawing_identifier: string | null;
+  page_uid: string | null;
+  page_index: number | null;
+  pdf: PdfRef;
+  frame: Frame;
+  location: Location;
+}
+
+export interface LinkedDrawing {
+  relation: string;
+  drawing_identifier: string | null;
+  page_uid: string | null;
+  rel_path: string | null;
+}
+
+export interface Evidence {
+  source: EvidenceSide | null;
+  target: EvidenceSide | null;
+  source_locations: EvidenceSide[];
+  target_locations: EvidenceSide[];
+  linked_drawings: LinkedDrawing[];
+}
+
+export interface Finding {
+  finding_id: number;
+  kind: "phase3_finding" | "visual_finding" | string;
+  rule_id?: string;
+  visual_run_id?: string;
+  category: string;
+  severity: string;
+  confidence: string;
+  machine_status?: string;
+  review_status: string;
+  review_note: string | null;
+  reviewed_by: string | null;
+  reviewed_at: string | null;
+  /** Optimistic-concurrency counter for human review writes. */
+  review_revision: number;
+  /** True when the latest analysis pass no longer re-detects this finding. */
+  machine_stale?: boolean;
+  /** Detection pass that last produced this finding (Phase 3 findings). */
+  last_seen_detection_id?: string | null;
+  title_is: string;
+  summary_is: string;
+  detail_is: string;
+  uncertainty_is: string | null;
+  fingerprint: string;
+  trust_level?: string;
+  evidence: Evidence;
+}
+
+/** One append-only human review decision (never rewritten). */
+export interface ReviewEvent {
+  event_id: number;
+  run_id: string;
+  finding_kind: string;
+  finding_id: number;
+  visual_run_id: string | null;
+  finding_fingerprint: string | null;
+  previous_status: string;
+  new_status: string;
+  previous_note: string | null;
+  note: string | null;
+  reviewed_by: string;
+  reviewed_at: string;
+  expected_revision: number | null;
+  resulting_revision: number;
+  origin: string;
+  created_at: string;
+}
+
+export interface ReviewHistoryResponse {
+  run_id: string;
+  finding_kind: string;
+  finding_id: number;
+  events: ReviewEvent[];
+  event_count: number;
+}
+
+export interface ReviewMutationResult {
+  finding_kind: string;
+  finding_id: number;
+  run_id: string;
+  visual_run_id: string | null;
+  previous_status: string;
+  new_status: string;
+  note: string | null;
+  reviewed_by: string;
+  reviewed_at: string;
+  review_revision: number;
+  event_id: number;
+  history: ReviewEvent[];
+  event_count: number;
+}
+
+export interface RunInfo {
+  run_id: string;
+  source_root: string;
+  status: string;
+  total_files: number;
+  total_pages: number;
+}
+
+export interface CoveragePass {
+  visual_run_id: string;
+  phase?: string;
+  coverage?: Record<string, unknown>;
+  error?: string;
+  [key: string]: unknown;
+}
+
+export interface ReviewContract {
+  contract: string;
+  contract_version: string;
+  evidence_contract_version: string;
+  generated_at: string;
+  run: RunInfo;
+  visual_run_id: string | null;
+  visual_run_ids: string[];
+  analysis: Record<string, unknown>;
+  viewer: Record<string, unknown>;
+  findings: Finding[];
+  counts: {
+    total: number;
+    phase3: number;
+    visual: number;
+    by_review_status: Record<string, number>;
+    by_severity: Record<string, number>;
+  };
+  coverage: { available: boolean; passes?: CoveragePass[]; note?: string };
+  uncertainty: { available: boolean; passes?: unknown[] };
+  notes: string[];
+}
+
+export interface EngineRunSummary {
+  run_id: string;
+  status: string;
+  source_root: string;
+  created_at: string;
+  started_at: string | null;
+  completed_at: string | null;
+  total_files: number;
+  total_pages: number;
+  notes: string | null;
+  page_states: Record<string, number>;
+  counts: {
+    total: number;
+    phase3: number;
+    visual: number;
+    by_review_status: Record<string, number>;
+    by_severity: Record<string, number>;
+  };
+}
+
+export interface EngineRunsResponse {
+  data_dir: string;
+  db_path: string;
+  db_exists: boolean;
+  runs: EngineRunSummary[];
+}
+
+/**
+ * Result of a permanent project-data deletion (Phase 10).
+ *
+ * `warnings` is non-empty when the operation completed with a caveat (for
+ * example the directory was already gone); it is never a disguised success.
+ */
+export interface DeletionResult {
+  project_id?: string;
+  directory_name?: string;
+  registration_removed?: boolean;
+  data_dir?: string;
+  data_dir_existed?: boolean;
+  deleted?: boolean;
+  files_removed: number;
+  bytes_removed: number;
+  source_preserved?: boolean;
+  warnings: string[];
+}
+
+/** One directory found under the engine data root by the orphan scan. */
+export interface OrphanCandidate {
+  directory_name: string;
+  project_id: string | null;
+  recoverable_name: string | null;
+  run_ids: string[];
+  source_root: string | null;
+  status: "orphaned" | "ambiguous" | "unsafe" | string;
+  reason_is: string;
+  deletable: boolean;
+  files: number;
+  bytes: number;
+  db_present: boolean;
+}
+
+export interface OrphanScan {
+  engine_data_root: string;
+  candidates: OrphanCandidate[];
+}
+
+export interface ResolvedFile {
+  status: "resolved" | "relinked" | "missing" | "mismatch" | "rejected" | string;
+  rel_path: string;
+  abs_path: string | null;
+  sha256: string | null;
+  expected_sha256: string | null;
+  project_root: string | null;
+  size_bytes: number | null;
+  detail: string;
+  ok: boolean;
+}
+
+export interface RunStatus {
+  run_id: string;
+  status: string;
+  source_root: string;
+  total_files: number;
+  total_pages: number;
+  page_states: Record<string, number>;
+  file_states: Record<string, number>;
+  spans: number;
+  reused_pages: number;
+  errors: number;
+  counts?: EngineRunSummary["counts"];
+  [key: string]: unknown;
+}
+
+/** Options for the professional PDF review report (Phase 5D). */
+export interface ReportRequest {
+  scope?: "confirmed" | "reviewed" | "reviewed_incl_stale" | "all" | string;
+  include_confirmed?: boolean | null;
+  include_investigation?: boolean | null;
+  include_unreviewed?: boolean | null;
+  include_rejected?: boolean | null;
+  include_stale?: boolean | null;
+  include_history?: boolean;
+  include_evidence?: boolean;
+  include_approximate_evidence?: boolean;
+  report_revision?: string;
+  generated_by?: string;
+  company?: string;
+}
+
+/** Result of a report export. `saved` is false when the user cancelled. */
+export interface ReportResult {
+  saved: boolean;
+  output_path?: string;
+  page_count?: number;
+  included_findings?: number;
+  excluded_findings?: number;
+  evidence_images?: number;
+  evidence_unavailable?: number;
+  sha256?: string;
+  size_bytes?: number;
+  generated_at?: string;
+  buckets?: Record<string, number>;
+  warnings?: string[];
+  report_type?: string;
+  report_version?: string;
+}

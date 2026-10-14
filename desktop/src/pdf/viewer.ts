@@ -1,0 +1,476 @@
+/**
+ * Integrated PDF.js viewer pane with evidence overlay.
+ *
+ * Renders original local PDF drawings bundled with pdfjs-dist (never a CDN or
+ * hosted viewer) and draws evidence locations in the exact page/viewport frame
+ * reported by the engine's Evidence Locator contract. Each pane is fully
+ * independent: page, zoom, rotation and evidence navigation do not assume any
+ * shared scale between the source and target drawings.
+ */
+
+import * as pdfjsLib from "pdfjs-dist";
+import type { PDFDocumentProxy, PageViewport } from "pdfjs-dist";
+import workerUrl from "pdfjs-dist/build/pdf.worker.min.mjs?url";
+
+import type { EvidenceSide, Frame, Rect } from "../types";
+import { api, errorMessage } from "../api";
+import { t } from "../i18n";
+import { clear, h, icon } from "../dom";
+
+pdfjsLib.GlobalWorkerOptions.workerSrc = workerUrl;
+
+const MIN_SCALE = 0.1;
+const MAX_SCALE = 8;
+
+function num(v: number | null | undefined, fallback = 0): number {
+  return typeof v === "number" && Number.isFinite(v) ? v : fallback;
+}
+
+/** Convert a top-left-origin engine rectangle to pdf.js PDF user-space points. */
+function rectToUser(rect: Rect, frame: Frame): [number, number, number, number] {
+  const pageRect = frame.page_rect ?? null;
+  const crop = frame.cropbox ?? null;
+  const rectX0 = num(pageRect?.[0]);
+  const rectY0 = num(pageRect?.[1]);
+  const cropX0 = num(crop?.[0], rectX0);
+  const cropY1 = num(crop?.[3], num(pageRect?.[3]));
+  const ux0 = cropX0 + (rect.x0 - rectX0);
+  const uy0 = cropY1 - (rect.y0 - rectY0);
+  const ux1 = cropX0 + (rect.x1 - rectX0);
+  const uy1 = cropY1 - (rect.y1 - rectY0);
+  return [ux0, uy0, ux1, uy1];
+}
+
+function pointToUser(x: number, y: number, frame: Frame): [number, number] {
+  const pageRect = frame.page_rect ?? null;
+  const crop = frame.cropbox ?? null;
+  const rectX0 = num(pageRect?.[0]);
+  const rectY0 = num(pageRect?.[1]);
+  const cropX0 = num(crop?.[0], rectX0);
+  const cropY1 = num(crop?.[3], num(pageRect?.[3]));
+  return [cropX0 + (x - rectX0), cropY1 - (y - rectY0)];
+}
+
+export interface PdfPaneOptions {
+  title: string;
+  role: "source" | "target";
+  onStatus?: (status: string) => void;
+}
+
+/**
+ * Release a pdf.js document.
+ *
+ * pdfjs-dist v6 no longer exposes `PDFDocumentProxy.destroy()`; the document's
+ * worker is released through `loadingTask.destroy()`. Calling the removed
+ * method threw a TypeError, which aborted pane clearing and left the previous
+ * drawing (and its evidence overlay) on screen when switching findings. This is
+ * the single place a document is torn down.
+ */
+function disposeDocument(doc: PDFDocumentProxy | null): void {
+  if (!doc) return;
+  try {
+    const task = (
+      doc as unknown as { loadingTask?: { destroy?: () => Promise<void> } }
+    ).loadingTask;
+    const result = task?.destroy?.();
+    if (result && typeof result.catch === "function") {
+      void result.catch(() => undefined);
+    }
+  } catch {
+    /* already destroyed or worker gone */
+  }
+}
+
+export class PdfPane {
+  readonly el: HTMLElement;
+  private readonly wrap: HTMLElement;
+  private readonly stage: HTMLElement;
+  private readonly canvas: HTMLCanvasElement;
+  private readonly overlay: HTMLElement;
+  private readonly placeholder: HTMLElement;
+  private readonly loader: HTMLElement;
+  private readonly titleEl: HTMLElement;
+  private readonly subEl: HTMLElement;
+  private readonly pageInput: HTMLInputElement;
+  private readonly pageTotal: HTMLElement;
+  private readonly zoomLabel: HTMLElement;
+
+  private doc: PDFDocumentProxy | null = null;
+  private pageNum = 1;
+  private pages = 0;
+  private scale = 1;
+  private userRotation = 0;
+  private fitMode: "none" | "page" | "width" = "page";
+  private evidence: EvidenceSide[] = [];
+  private activeIndex = 0;
+  private renderToken = 0;
+  private renderTask: { cancel: () => void; promise: Promise<unknown> } | null = null;
+  private loadToken = 0;
+  private projectId: string | null = null;
+  private relPath: string | null = null;
+  private destroyed = false;
+
+  constructor(private opts: PdfPaneOptions) {
+    this.titleEl = h("div", { class: "pane-title" }, icon(opts.role === "source" ? "file" : "link", 15), h("span", { text: opts.title }));
+    this.subEl = h("div", { class: "pane-sub" });
+
+    this.pageInput = h("input", {
+      class: "pdf-page-input",
+      attrs: { type: "text", inputmode: "numeric", "aria-label": t("review.page") },
+      on: {
+        change: () => this.gotoPage(parseInt(this.pageInput.value, 10) || 1),
+        keydown: (e) => {
+          if ((e as KeyboardEvent).key === "Enter") {
+            (e.target as HTMLInputElement).blur();
+          }
+        },
+      },
+    }) as HTMLInputElement;
+    this.pageTotal = h("span", { class: "pane-sub", text: "/ –" });
+    this.zoomLabel = h("span", { class: "pdf-zoom-value", text: "100%" });
+
+    const toolbar = h(
+      "div",
+      { class: "pdf-toolbar" },
+      this.titleEl,
+      this.subEl,
+      h("div", { class: "spacer" }),
+      h("button", { class: "btn ghost icon-only", title: t("review.location.prev"), on: { click: () => this.gotoPage(this.pageNum - 1) } }, icon("chevronLeft", 16)),
+      this.pageInput,
+      this.pageTotal,
+      h("button", { class: "btn ghost icon-only", title: t("review.location.next"), on: { click: () => this.gotoPage(this.pageNum + 1) } }, icon("chevronRight", 16)),
+      h("button", { class: "btn ghost icon-only", title: t("review.zoom.out"), on: { click: () => this.zoomBy(1 / 1.25) } }, icon("zoomOut", 16)),
+      this.zoomLabel,
+      h("button", { class: "btn ghost icon-only", title: t("review.zoom.in"), on: { click: () => this.zoomBy(1.25) } }, icon("zoomIn", 16)),
+      h("button", { class: "btn ghost icon-only", title: t("review.zoom.fitPage"), on: { click: () => this.setFit("page") } }, icon("fitPage", 16)),
+      h("button", { class: "btn ghost icon-only", title: t("review.zoom.fitWidth"), on: { click: () => this.setFit("width") } }, icon("fitWidth", 16)),
+      h("button", { class: "btn ghost icon-only", title: t("review.rotate"), on: { click: () => this.rotate() } }, icon("rotate", 16)),
+    );
+
+    this.canvas = h("canvas", { class: "pdf-canvas" }) as HTMLCanvasElement;
+    this.overlay = h("div", { class: "pdf-overlay" });
+    this.stage = h("div", { class: "pdf-stage" }, this.canvas, this.overlay);
+    this.placeholder = h("div", { class: "pdf-placeholder" });
+    this.loader = h("div", { class: "pdf-loader", attrs: { hidden: "true" } }, h("span", { class: "spinner" }));
+    this.wrap = h("div", { class: "pdf-canvas-wrap" }, this.stage, this.placeholder, this.loader);
+
+    this.el = h("div", { class: "pdf-viewer" }, toolbar, this.wrap);
+
+    this.showPlaceholder(t("review.noFinding"), t("review.noDrawings"));
+    if (typeof ResizeObserver !== "undefined") {
+      let fitTimer: number | null = null;
+      const ro = new ResizeObserver(() => {
+        if (this.fitMode === "none") return;
+        if (fitTimer !== null) window.clearTimeout(fitTimer);
+        fitTimer = window.setTimeout(() => {
+          fitTimer = null;
+          void this.applyFit();
+        }, 80);
+      });
+      ro.observe(this.wrap);
+    }
+  }
+
+  // -- public API ---------------------------------------------------------
+
+  async load(projectId: string, relPath: string): Promise<void> {
+    if (!relPath) {
+      this.clearDoc();
+      this.showPlaceholder(t("review.pdf.notFound"), t("review.noDrawings"));
+      return;
+    }
+    if (this.projectId === projectId && this.relPath === relPath && this.doc) {
+      return; // already loaded
+    }
+    // Generation guard: a newer load() or a clearDoc() invalidates this one, so
+    // a slow overlapping request can never resurrect a document after the pane
+    // has moved on (rapid switching between findings).
+    const token = ++this.loadToken;
+    this.projectId = projectId;
+    this.relPath = relPath;
+    this.setLoading(true);
+    clear(this.placeholder);
+    this.placeholder.setAttribute("hidden", "true");
+    try {
+      const bytes = await api.readSourcePdf(projectId, relPath);
+      if (this.destroyed || token !== this.loadToken) return;
+      const task = pdfjsLib.getDocument({ data: new Uint8Array(bytes) });
+      const doc = await task.promise;
+      if (this.destroyed || token !== this.loadToken) {
+        disposeDocument(doc);
+        return;
+      }
+      this.doc = doc;
+      this.pages = doc.numPages;
+      this.pageNum = Math.min(Math.max(1, this.pageNum), this.pages || 1);
+      this.pageTotal.textContent = `/ ${this.pages}`;
+      this.subEl.textContent = relPath;
+      this.opts.onStatus?.("loaded");
+      if (this.fitMode !== "none") {
+        this.scale = await this.computeFit(this.fitMode);
+      }
+      if (this.destroyed || token !== this.loadToken) return;
+      await this.render();
+      this.updateToolbar();
+    } catch (err) {
+      if (this.destroyed || token !== this.loadToken) return;
+      this.clearDoc();
+      this.showPlaceholder(t("review.pdf.error"), errorMessage(err));
+      this.opts.onStatus?.("error");
+    } finally {
+      if (token === this.loadToken) this.setLoading(false);
+    }
+  }
+
+  /** Provide all evidence locations for this side; the active one is emphasised. */
+  setEvidence(locations: EvidenceSide[], activeIndex: number): void {
+    this.evidence = locations ?? [];
+    this.activeIndex = Math.max(0, Math.min(activeIndex, this.evidence.length - 1));
+    if (this.doc) void this.render();
+  }
+
+  /** Navigate to the page of the active evidence location and re-draw. */
+  async focusActive(): Promise<void> {
+    const ev = this.evidence[this.activeIndex];
+    if (!ev) return;
+    const pageIndex = num(ev.page_index, 0);
+    const target = pageIndex + 1; // contract page_index is 0-based
+    if (target !== this.pageNum && target >= 1 && target <= this.pages) {
+      this.pageNum = target;
+    }
+    if (this.doc) {
+      await this.render();
+      this.updateToolbar();
+    }
+  }
+
+  clearDoc(): void {
+    // Invalidate any in-flight load so it cannot repopulate a cleared pane.
+    this.loadToken++;
+    if (this.renderTask) {
+      try {
+        this.renderTask.cancel();
+      } catch {
+        /* already finished */
+      }
+      this.renderTask = null;
+    }
+    if (this.doc) {
+      const doc = this.doc;
+      this.doc = null;
+      disposeDocument(doc);
+    }
+    this.renderToken++;
+    const ctx = this.canvas.getContext("2d");
+    if (ctx) ctx.clearRect(0, 0, this.canvas.width, this.canvas.height);
+    clear(this.overlay);
+    this.pages = 0;
+    this.subEl.textContent = "";
+    this.setLoading(false);
+  }
+
+  /** Clear the document and show an explicit, honest placeholder message. */
+  showEmpty(big: string, small: string): void {
+    this.clearDoc();
+    this.showPlaceholder(big, small);
+  }
+
+  /** Recompute fit after the pane becomes visible (e.g. on view switch). */
+  refit(): void {
+    if (this.fitMode !== "none") void this.applyFit();
+    else if (this.doc) void this.render();
+  }
+
+  destroy(): void {
+    this.destroyed = true;
+    this.clearDoc();
+  }
+
+  // -- internals ----------------------------------------------------------
+
+  private showPlaceholder(big: string, small: string): void {
+    clear(this.placeholder);
+    this.placeholder.appendChild(h("div", { class: "big", text: big }));
+    if (small) this.placeholder.appendChild(h("div", { class: "small", text: small }));
+    this.placeholder.removeAttribute("hidden");
+  }
+
+  private setLoading(active: boolean): void {
+    if (active) this.loader.removeAttribute("hidden");
+    else this.loader.setAttribute("hidden", "true");
+  }
+
+  private currentRotation(): number {
+    return this.userRotation;
+  }
+
+  private async render(): Promise<void> {
+    if (!this.doc) return;
+    const token = ++this.renderToken;
+    // Cancel any in-flight canvas render: pdf.js refuses a second concurrent
+    // render() on the same canvas, which would otherwise abort the new draw
+    // before the evidence overlay is refreshed (leaving a stale highlight).
+    if (this.renderTask) {
+      try {
+        this.renderTask.cancel();
+      } catch {
+        /* already finished */
+      }
+      this.renderTask = null;
+    }
+    let page;
+    try {
+      page = await this.doc.getPage(this.pageNum);
+    } catch {
+      return;
+    }
+    if (token !== this.renderToken || this.destroyed) return;
+    const dpr = window.devicePixelRatio || 1;
+    const rotation = (((page.rotate + this.currentRotation()) % 360) + 360) % 360;
+    const viewport = page.getViewport({ scale: this.scale, rotation });
+    const w = Math.floor(viewport.width);
+    const hgt = Math.floor(viewport.height);
+    this.stage.style.width = `${w}px`;
+    this.stage.style.height = `${hgt}px`;
+    this.canvas.width = Math.floor(viewport.width * dpr);
+    this.canvas.height = Math.floor(viewport.height * dpr);
+    this.canvas.style.width = `${w}px`;
+    this.canvas.style.height = `${hgt}px`;
+    const ctx = this.canvas.getContext("2d", { alpha: false });
+    if (!ctx) return;
+    ctx.save();
+    ctx.fillStyle = "#ffffff";
+    ctx.fillRect(0, 0, this.canvas.width, this.canvas.height);
+    ctx.restore();
+    // The evidence overlay is independent of the canvas pixel render, so it is
+    // refreshed before the (cancellable) page render. This guarantees the
+    // highlight always matches the active evidence even if the canvas render is
+    // superseded or cancelled during rapid navigation.
+    this.drawOverlay(viewport);
+    try {
+      const task = page.render({
+        canvasContext: ctx,
+        viewport,
+        transform: dpr !== 1 ? [dpr, 0, 0, dpr, 0, 0] : undefined,
+        canvas: this.canvas,
+      });
+      this.renderTask = task as unknown as {
+        cancel: () => void;
+        promise: Promise<unknown>;
+      };
+      await task.promise;
+    } catch {
+      return;
+    }
+    this.renderTask = null;
+    if (token !== this.renderToken || this.destroyed) return;
+    this.updateToolbar();
+  }
+
+  private drawOverlay(viewport: PageViewport): void {
+    clear(this.overlay);
+    this.evidence.forEach((ev, index) => {
+      const loc = ev.location;
+      if (!loc) return;
+      const active = index === this.activeIndex;
+      const opacity = active ? "1" : "0.45";
+      if (loc.rect) {
+        const [ux0, uy0, ux1, uy1] = rectToUser(loc.rect, ev.frame || {});
+        const p1 = viewport.convertToViewportPoint(ux0, uy0);
+        const p2 = viewport.convertToViewportPoint(ux1, uy1);
+        const left = Math.min(p1[0], p2[0]);
+        const top = Math.min(p1[1], p2[1]);
+        const width = Math.abs(p2[0] - p1[0]);
+        const height = Math.abs(p2[1] - p1[1]);
+        const cls =
+          "evidence-box" +
+          (loc.status === "approximate" ? " approximate" : "") +
+          (active ? " pulse" : "");
+        const box = h("div", {
+          class: cls,
+          style: {
+            left: `${left}px`,
+            top: `${top}px`,
+            width: `${Math.max(4, width)}px`,
+            height: `${Math.max(4, height)}px`,
+            opacity,
+          },
+        });
+        if (active) {
+          box.appendChild(
+            h("span", {
+              class: "evidence-label",
+              text: t("review.location.navigator", { n: index + 1, total: this.evidence.length }),
+              style: { left: "0", top: "-4px" },
+            }),
+          );
+        }
+        this.overlay.appendChild(box);
+      } else if (loc.point) {
+        const [ux, uy] = pointToUser(loc.point.x, loc.point.y, ev.frame || {});
+        const p = viewport.convertToViewportPoint(ux, uy);
+        this.overlay.appendChild(
+          h("div", {
+            class: "evidence-marker",
+            style: { left: `${p[0]}px`, top: `${p[1]}px`, opacity },
+          }),
+        );
+      }
+    });
+  }
+
+  private updateToolbar(): void {
+    this.pageInput.value = String(this.pageNum);
+    this.zoomLabel.textContent = `${Math.round(this.scale * 100)}%`;
+  }
+
+  private async computeFit(mode: "page" | "width"): Promise<number> {
+    if (!this.doc) return this.scale;
+    const page = await this.doc.getPage(this.pageNum);
+    const rotation = (((page.rotate + this.currentRotation()) % 360) + 360) % 360;
+    const vp = page.getViewport({ scale: 1, rotation });
+    const pad = 40;
+    const availW = Math.max(80, this.wrap.clientWidth - pad);
+    const availH = Math.max(80, this.wrap.clientHeight - pad);
+    const scale = mode === "width" ? availW / vp.width : Math.min(availW / vp.width, availH / vp.height);
+    return Math.max(MIN_SCALE, Math.min(MAX_SCALE, scale));
+  }
+
+  private async applyFit(): Promise<void> {
+    if (this.fitMode === "none") return;
+    this.scale = await this.computeFit(this.fitMode);
+    await this.render();
+  }
+
+  private setFit(mode: "page" | "width" | "none"): void {
+    this.fitMode = mode;
+    if (mode === "none") {
+      this.updateToolbar();
+      return;
+    }
+    void this.applyFit();
+  }
+
+  private zoomBy(factor: number): void {
+    this.fitMode = "none";
+    this.scale = Math.max(MIN_SCALE, Math.min(MAX_SCALE, this.scale * factor));
+    void this.render();
+  }
+
+  private rotate(): void {
+    this.userRotation = (this.userRotation + 90) % 360;
+    if (this.fitMode !== "none") void this.applyFit();
+    else void this.render();
+  }
+
+  private async gotoPage(n: number): Promise<void> {
+    if (!this.doc) return;
+    const target = Math.max(1, Math.min(this.pages || 1, n));
+    if (target === this.pageNum) {
+      this.updateToolbar();
+      return;
+    }
+    this.pageNum = target;
+    await this.render();
+  }
+}

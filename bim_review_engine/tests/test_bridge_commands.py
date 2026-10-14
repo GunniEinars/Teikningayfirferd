@@ -1,0 +1,85 @@
+"""Regression tests for the desktop bridge commands (Phase 5B).
+
+The bridge is the thin adapter the Tauri shell calls. These run it as a real
+subprocess (the same way Rust does) so the JSON envelope contract is exercised
+end to end, without a GUI.
+"""
+
+from __future__ import annotations
+
+import json
+import subprocess
+import sys
+from pathlib import Path
+
+import fitz
+import pytest
+
+BRIDGE = Path(__file__).resolve().parents[2] / "desktop" / "bridge" / "bim_bridge.py"
+
+
+def _run_bridge(*args: str) -> dict:
+    proc = subprocess.run(
+        [sys.executable, str(BRIDGE), *args],
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        errors="replace",
+    )
+    line = (proc.stdout or "").strip().splitlines()
+    assert line, f"no output; stderr={proc.stderr!r}"
+    return json.loads(line[-1])
+
+
+def _make_sheet(path: Path) -> None:
+    doc = fitz.open()
+    page = doc.new_page(width=600, height=900)
+    y = 60.0
+    for label, value in (
+        ("Verkefni:", "DEMO21"),
+        ("Verknúmer:", "77031"),
+        ("Fagsvið/AD:", "Burðarvirki"),
+        ("Nr. teikningar:", "77031-TC-902-20000-1-10-A41"),
+    ):
+        page.insert_text((40, y), label, fontsize=12)
+        page.insert_text((40, y + 26), value, fontsize=12)
+        y += 90.0
+    doc.save(str(path))
+    doc.close()
+
+
+@pytest.fixture(scope="module")
+def bridge_available() -> bool:
+    if not BRIDGE.is_file():
+        pytest.skip("bridge script not present")
+    return True
+
+
+def test_doctor_reports_engine_importable(bridge_available):
+    out = _run_bridge("doctor")
+    assert out["ok"] is True
+    assert out["data"]["engine_importable"] is True
+
+
+def test_inspect_folder_counts_pdfs(tmp_path, bridge_available):
+    src = tmp_path / "src"
+    src.mkdir()
+    _make_sheet(src / "sheet.pdf")
+    (src / "notes.txt").write_text("ignore me", encoding="utf-8")
+    out = _run_bridge("inspect-folder", "--path", str(src))
+    assert out["ok"] is True
+    assert out["data"]["pdf_count"] == 1
+    assert out["data"]["unsupported_count"] == 1
+    assert out["data"]["inaccessible_count"] == 0
+
+
+def test_project_metadata_is_source_grounded(tmp_path, bridge_available):
+    src = tmp_path / "src"
+    src.mkdir()
+    _make_sheet(src / "77031-TC-902-20000-1-10-A41.pdf")
+    out = _run_bridge("project-metadata", "--source", str(src), "--limit", "2")
+    assert out["ok"] is True
+    fields = {f["key"]: f for f in out["data"]["fields"]}
+    assert fields["project"]["value"] == "DEMO21"
+    assert fields["project"]["sources"], "suggested value must cite a source"
+    assert out["data"]["ai_used"] is False

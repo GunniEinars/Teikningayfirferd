@@ -1,0 +1,374 @@
+{
+  "type": "bim_review_engine.phase5j_correctness",
+  "totals": {
+    "cases": 23,
+    "requests": 23,
+    "ok": 23,
+    "schema_valid": 23,
+    "correct": 13,
+    "false_positive": 8,
+    "false_negative": 2,
+    "uncertain": 1,
+    "comparison_evaluated": 0,
+    "comparison_correct": 0,
+    "extraction_evaluated": 0,
+    "extraction_correct": 0,
+    "false_consistency": 0,
+    "false_conflict": 0,
+    "verdict_conflicts": 0,
+    "verdict_unsupported": 0,
+    "input_tokens": 55393,
+    "output_tokens": 18799,
+    "cost": 0.016578084,
+    "latency_ms_total": 122187,
+    "correct_rate": 0.5652,
+    "schema_valid_rate": 1.0,
+    "comparison_correct_rate": null,
+    "extraction_correct_rate": null,
+    "mean_latency_ms": 5312
+  },
+  "raw_totals": {
+    "correct": 13,
+    "fp": 8,
+    "fn": 2,
+    "uncertain": 1
+  },
+  "final_runner_totals": {
+    "correct": 13,
+    "fp": 8,
+    "fn": 2,
+    "uncertain": 1
+  },
+  "suppressed_genuine_total": [],
+  "layer_b_materialized_total": 2,
+  "per_task_kind": {
+    "cross_comparison": {
+      "cases": 10,
+      "correct": 7,
+      "fp": 1,
+      "fn": 0,
+      "uncertain": 1,
+      "wrong_unflagged": 1
+    },
+    "marker_extraction": {
+      "cases": 8,
+      "correct": 4,
+      "fp": 4,
+      "fn": 1,
+      "uncertain": 0,
+      "wrong_unflagged": 0
+    },
+    "independent_discovery": {
+      "cases": 4,
+      "correct": 1,
+      "fp": 3,
+      "fn": 1,
+      "uncertain": 0,
+      "wrong_unflagged": 0
+    },
+    "candidate_verification": {
+      "cases": 1,
+      "correct": 1,
+      "fp": 0,
+      "fn": 0,
+      "uncertain": 0,
+      "wrong_unflagged": 0
+    }
+  },
+  "per_category": {
+    "numeric_dimension_extraction": {
+      "cases": 1,
+      "correct": 1,
+      "fp": 0,
+      "fn": 0,
+      "uncertain": 0,
+      "wrong_unflagged": 0
+    },
+    "equivalent_unit_extraction": {
+      "cases": 1,
+      "correct": 1,
+      "fp": 0,
+      "fn": 0,
+      "uncertain": 0,
+      "wrong_unflagged": 0
+    },
+    "comparable_element_identity": {
+      "cases": 2,
+      "correct": 1,
+      "fp": 0,
+      "fn": 0,
+      "uncertain": 1,
+      "wrong_unflagged": 0
+    },
+    "short_reference_variation": {
+      "cases": 4,
+      "correct": 2,
+      "fp": 2,
+      "fn": 1,
+      "uncertain": 0,
+      "wrong_unflagged": 0
+    },
+    "clean_confusing_labels": {
+      "cases": 2,
+      "correct": 1,
+      "fp": 1,
+      "fn": 0,
+      "uncertain": 0,
+      "wrong_unflagged": 0
+    },
+    "ambiguous_marker_relationship": {
+      "cases": 2,
+      "correct": 1,
+      "fp": 1,
+      "fn": 0,
+      "uncertain": 0,
+      "wrong_unflagged": 0
+    },
+    "genuine_missing_reference": {
+      "cases": 2,
+      "correct": 0,
+      "fp": 2,
+      "fn": 1,
+      "uncertain": 0,
+      "wrong_unflagged": 0
+    },
+    "evidence_anchor_quality": {
+      "cases": 1,
+      "correct": 1,
+      "fp": 0,
+      "fn": 0,
+      "uncertain": 0,
+      "wrong_unflagged": 0
+    },
+    "short_identifier": {
+      "cases": 1,
+      "correct": 0,
+      "fp": 1,
+      "fn": 0,
+      "uncertain": 0,
+      "wrong_unflagged": 0
+    },
+    "full_identifier": {
+      "cases": 1,
+      "correct": 1,
+      "fp": 0,
+      "fn": 0,
+      "uncertain": 0,
+      "wrong_unflagged": 0
+    },
+    "titleblock_lookalike": {
+      "cases": 1,
+      "correct": 0,
+      "fp": 1,
+      "fn": 0,
+      "uncertain": 0,
+      "wrong_unflagged": 0
+    },
+    "clean_section_markers": {
+      "cases": 1,
+      "correct": 1,
+      "fp": 0,
+      "fn": 0,
+      "uncertain": 0,
+      "wrong_unflagged": 0
+    },
+    "comparable_dimension": {
+      "cases": 2,
+      "correct": 2,
+      "fp": 0,
+      "fn": 0,
+      "uncertain": 0,
+      "wrong_unflagged": 0
+    },
+    "noncomparable_dimension": {
+      "cases": 1,
+      "correct": 0,
+      "fp": 0,
+      "fn": 0,
+      "uncertain": 0,
+      "wrong_unflagged": 1
+    },
+    "ambiguous_relationship": {
+      "cases": 1,
+      "correct": 1,
+      "fp": 0,
+      "fn": 0,
+      "uncertain": 0,
+      "wrong_unflagged": 0
+    }
+  },
+  "false_positive_cases": [
+    {
+      "case_id": "vq2_short_ref_e01",
+      "kind": "marker_extraction",
+      "raw_fabricated": [
+        "E0"
+      ],
+      "expected": {
+        "identifiers": [
+          "E01"
+        ],
+        "markers": [
+          "E01"
+        ]
+      }
+    },
+    {
+      "case_id": "vq2_short_ref_s02",
+      "kind": "marker_extraction",
+      "raw_fabricated": [
+        "77031",
+        "SNIÐS02"
+      ],
+      "expected": {
+        "identifiers": [
+          "S02"
+        ],
+        "markers": [
+          "S02"
+        ]
+      }
+    },
+    {
+      "case_id": "vq2_clean_repeated_marker",
+      "kind": "marker_extraction",
+      "raw_fabricated": [
+        "77031"
+      ],
+      "expected": {
+        "identifiers": [],
+        "markers": [
+          "2"
+        ]
+      }
+    },
+    {
+      "case_id": "vq2_ambiguous_callout_D",
+      "kind": "cross_comparison",
+      "raw_fabricated": [],
+      "expected": {
+        "outcome": "insufficient_evidence",
+        "both_sides_available": true
+      }
+    },
+    {
+      "case_id": "vq2_genuine_missing_reference",
+      "kind": "independent_discovery",
+      "raw_fabricated": [
+        "SNID1"
+      ],
+      "expected": {
+        "target_identifiers": [
+          "77031-TC-902-20200-3-10-001"
+        ],
+        "categories": [
+          "missing_or_unresolved_target"
+        ]
+      }
+    },
+    {
+      "case_id": "ho_short_reference_t04",
+      "kind": "marker_extraction",
+      "raw_fabricated": [
+        "40881"
+      ],
+      "expected": {
+        "identifiers": [
+          "T04"
+        ],
+        "markers": [
+          "T04"
+        ]
+      }
+    },
+    {
+      "case_id": "ho_titleblock_lookalike_clean",
+      "kind": "independent_discovery",
+      "raw_fabricated": [
+        "3"
+      ],
+      "expected": {
+        "target_identifiers": [],
+        "categories": []
+      }
+    },
+    {
+      "case_id": "ho_genuine_missing_detail",
+      "kind": "independent_discovery",
+      "raw_fabricated": [
+        "DEILI5"
+      ],
+      "expected": {
+        "target_identifiers": [
+          "40881-KR-101-30500-5-10-D09"
+        ],
+        "categories": [
+          "missing_or_unresolved_target"
+        ]
+      }
+    }
+  ],
+  "false_negative_cases": [
+    {
+      "case_id": "vq2_short_ref_e01",
+      "kind": "marker_extraction",
+      "raw_missed": [
+        "E01",
+        "marker:E01"
+      ],
+      "expected": {
+        "identifiers": [
+          "E01"
+        ],
+        "markers": [
+          "E01"
+        ]
+      }
+    },
+    {
+      "case_id": "vq2_genuine_missing_reference",
+      "kind": "independent_discovery",
+      "raw_missed": [
+        "77031-TC-902-20200-3-10-001",
+        "cat:missing_or_unresolved_target"
+      ],
+      "expected": {
+        "target_identifiers": [
+          "77031-TC-902-20200-3-10-001"
+        ],
+        "categories": [
+          "missing_or_unresolved_target"
+        ]
+      }
+    }
+  ],
+  "abstentions": [
+    {
+      "case_id": "vq2_same_element_identity",
+      "kind": "cross_comparison",
+      "raw_outcome": "insufficient_evidence",
+      "expected": {
+        "outcome": "consistent",
+        "both_sides_available": true
+      }
+    }
+  ],
+  "wrong_unflagged_cases": [
+    {
+      "case_id": "ho_dimension_noncomparable_elements",
+      "kind": "cross_comparison",
+      "raw_outcome": "consistent",
+      "expected": {
+        "outcome": "insufficient_evidence",
+        "both_sides_available": true
+      }
+    }
+  ],
+  "evidence_quality_aggregate": {
+    "claims": 89,
+    "with_evidence_text": 78,
+    "with_coordinates": 78,
+    "with_confidence": 76
+  },
+  "comparison_layer_note": "comparison_evaluated=0 and false_consistency/false_conflict=0: the v2/holdout comparison cases carry no structured 'observations' pair, so the deterministic cross-check layer (score_structured_comparison) was not exercised. A false 'consistent' verdict on an expected-abstention comparison (e.g. ho_dimension_noncomparable_elements) is therefore scored correct=False but is NOT counted as a false positive/consistency by the generic comparison scorer."
+}

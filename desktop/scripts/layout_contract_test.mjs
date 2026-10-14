@@ -1,0 +1,157 @@
+/**
+ * Layout/scroll contract regression test (dependency-free).
+ *
+ * This guards the root cause of the Phase 6D "content clipped below the window"
+ * defect: the view host between the topbar and the pages must be a *bounded*
+ * flex column so each page's `.content` root (flex:1; min-height:0;
+ * overflow:auto) becomes a real scroll container. If that chain breaks, pages
+ * grow past the window and `.main { overflow:hidden }` clips the lower content
+ * with no way to scroll to it.
+ *
+ * The test is intentionally a static contract check: it pins the structural and
+ * CSS invariants whose removal caused the defect. Rendered geometry is verified
+ * separately by `layout_browser_check.mjs` (when a Chromium is available) and by
+ * the manual GUI acceptance pass documented in the Phase 6D report.
+ *
+ * Run: npm --prefix desktop run test:layout
+ */
+
+import { readFileSync, existsSync } from "node:fs";
+import { fileURLToPath } from "node:url";
+import { dirname, join } from "node:path";
+
+const here = dirname(fileURLToPath(import.meta.url));
+const stylesDir = join(here, "..", "src", "styles");
+const srcDir = join(here, "..", "src");
+
+let failures = 0;
+let checks = 0;
+
+function ok(name, condition, detail = "") {
+  checks++;
+  if (condition) {
+    console.log(`  PASS  ${name}`);
+  } else {
+    failures++;
+    console.log(`  FAIL  ${name}${detail ? ` — ${detail}` : ""}`);
+  }
+}
+
+/** Extract the body of a top-level CSS rule by selector (naive, adequate here). */
+function rule(css, selector) {
+  const idx = css.indexOf(selector + " {");
+  if (idx === -1) return null;
+  const start = css.indexOf("{", idx);
+  const end = css.indexOf("}", start);
+  return css.slice(start + 1, end);
+}
+
+/** Remove block comments so declaration parsing is not confused by prose. */
+function stripComments(css) {
+  return css.replace(/\/\*[\s\S]*?\*\//g, "");
+}
+
+function decls(body) {
+  const out = {};
+  for (const part of (body ?? "").split(";")) {
+    const i = part.indexOf(":");
+    if (i === -1) continue;
+    out[part.slice(0, i).trim()] = part.slice(i + 1).trim();
+  }
+  return out;
+}
+
+function flexGrows(d) {
+  if (d["flex"] && /^[1-9]/.test(d["flex"])) return true;
+  return d["flex-grow"] !== undefined && parseFloat(d["flex-grow"]) > 0;
+}
+
+console.log("layout.css contract");
+const layoutPath = join(stylesDir, "layout.css");
+ok("layout.css exists", existsSync(layoutPath));
+const layout = stripComments(readFileSync(layoutPath, "utf8"));
+
+const viewHost = decls(rule(layout, ".view-host"));
+ok(".view-host declared", rule(layout, ".view-host") !== null);
+ok(".view-host is a flex container", viewHost["display"] === "flex");
+ok(".view-host is a column", viewHost["flex-direction"] === "column");
+ok(".view-host grows to fill .main", flexGrows(viewHost));
+ok(".view-host can shrink below content (min-height:0)", viewHost["min-height"] === "0");
+
+const main = decls(rule(layout, ".main"));
+ok(".main clips overflow (overflow:hidden)", main["overflow"] === "hidden");
+ok(".main is a column flex container", main["display"] === "flex" && main["flex-direction"] === "column");
+ok(".main is full height (height:100%)", main["height"] === "100%");
+
+const content = decls(rule(layout, ".content"));
+ok(".content grows (flex:1)", flexGrows(content));
+ok(".content can shrink (min-height:0)", content["min-height"] === "0");
+ok(".content scrolls (overflow:auto)", content["overflow"] === "auto");
+
+const review = decls(rule(layout, ".review-layout"));
+ok(".review-layout fills its bounded parent (height:100%)", review["height"] === "100%");
+ok(
+  ".review-layout does not re-derive height from 100vh (double-count guard)",
+  !(review["height"] ?? "").includes("100vh"),
+  `height: ${review["height"]}`,
+);
+
+console.log("definite-height chain contract");
+const theme = stripComments(readFileSync(join(stylesDir, "theme.css"), "utf8"));
+ok(
+  "#app has a definite viewport height",
+  /height:\s*100vh/.test(rule(theme, "#app") ?? ""),
+);
+ok("html/body fill the viewport (height:100%)", /height:\s*100%/.test(rule(theme, "html,\nbody") ?? ""));
+const shell = decls(rule(layout, ".app-shell"));
+ok(".app-shell fills #app (height:100%)", shell["height"] === "100%");
+
+console.log("main.ts contract");
+const mainTs = readFileSync(join(srcDir, "main.ts"), "utf8");
+ok(
+  "view host is rendered with the .view-host class",
+  /class:\s*"view-host"/.test(mainTs),
+);
+ok(
+  "view host is mounted inside .main (definite-height parent)",
+  /class:\s*"main"\s*\},\s*topbar,\s*host\)/.test(mainTs),
+);
+ok(
+  "app-shell composes sidebar + main",
+  /class:\s*"app-shell"\s*\},\s*sidebar,\s*main\)/.test(mainTs),
+);
+
+console.log("dialog/drawer overflow contract");
+const comp = stripComments(readFileSync(join(stylesDir, "components.css"), "utf8"));
+const modal = decls(rule(comp, ".modal"));
+const modalMax = parseFloat((modal["max-height"] ?? "").replace("vh", ""));
+ok(".modal is capped to the viewport (0 < max-height <= 100vh)", Number.isFinite(modalMax) && modalMax > 0 && modalMax <= 100, `max-height: ${modal["max-height"]}`);
+const modalBody = decls(rule(comp, ".modal-body"));
+ok(".modal-body scrolls (overflow:auto)", modalBody["overflow"] === "auto");
+const drawerBody = decls(rule(comp, ".drawer-body"));
+ok(".drawer-body scrolls (overflow:auto)", drawerBody["overflow"] === "auto");
+const toasts = decls(rule(comp, ".toasts"));
+ok(".toasts cannot push messages off the top (max-height caps the stack)", /vh/.test(toasts["max-height"] ?? "") && toasts["overflow-y"] === "auto");
+
+console.log("frontend consent/completeness contract");
+const verkefniTs = readFileSync(join(srcDir, "views", "verkefni.ts"), "utf8");
+ok(
+  "GUI consent falls back to fail-closed 'required'",
+  /cloud_consent\s*\?\?\s*"required"/.test(verkefniTs),
+);
+ok(
+  "GUI never upgrades a missing consent to 'authorized'",
+  !/cloud_consent\s*\?\?\s*\(?\s*[^;]*cloud_authorized[^;]*\?\s*"authorized"/.test(verkefniTs),
+);
+ok(
+  "done stage defers to the backend visual_incomplete verdict",
+  /job\?\.visual_incomplete/.test(verkefniTs),
+);
+
+console.log("");
+console.log(`${checks - failures}/${checks} checks passed`);
+if (failures > 0) {
+  console.error(`LAYOUT CONTRACT: FAILED (${failures})`);
+  process.exit(1);
+}
+console.log("LAYOUT CONTRACT: PASSED");

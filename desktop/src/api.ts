@@ -1,0 +1,191 @@
+/** Typed wrappers around the Tauri command surface. */
+
+import { invoke } from "@tauri-apps/api/core";
+import type {
+  AiSettings,
+  AppInfo,
+  ConnectionResult,
+  DeletionResult,
+  Diagnostics,
+  EngineRunsResponse,
+  FolderAiAuthorization,
+  FolderInspection,
+  JobState,
+  OrphanScan,
+  Project,
+  ProjectDraft,
+  ResolvedFile,
+  ReviewContract,
+  ReviewHistoryResponse,
+  ReviewMutationResult,
+  ReportRequest,
+  ReportResult,
+  RunStatus,
+  Settings,
+  VisualStatus,
+} from "./types";
+
+export function inTauri(): boolean {
+  return typeof window !== "undefined" && "__TAURI_INTERNALS__" in window;
+}
+
+async function call<T>(cmd: string, args?: Record<string, unknown>): Promise<T> {
+  return invoke<T>(cmd, args);
+}
+
+export const api = {
+  diagnostics: () => call<Diagnostics>("diagnostics"),
+  getSettings: () => call<Settings>("get_settings"),
+  saveSettings: (settings: Settings) => call<Settings>("save_settings", { settings }),
+  appInfo: () => call<AppInfo>("app_info"),
+
+  // AI settings & secure credential. Note: there is deliberately no command
+  // that returns a saved key; these only expose presence/status.
+  getAiSettings: () => call<AiSettings>("get_ai_settings"),
+  saveAiKey: (apiKey: string) => call<AiSettings>("save_ai_key", { apiKey }),
+  deleteAiKey: () => call<AiSettings>("delete_ai_key"),
+  testAiConnection: () => call<ConnectionResult>("test_ai_connection"),
+
+  listProjects: () => call<Project[]>("list_projects"),
+  createProject: (req: {
+    name: string;
+    description: string;
+    folder: string;
+    project_number?: string;
+    discipline?: string;
+    work_package?: string;
+    client?: string;
+    stage?: string;
+    metadata_sources?: unknown;
+  }) => call<Project>("create_project", { req }),
+  inspectFolder: (folder: string) =>
+    call<FolderInspection>("inspect_folder", { folder }),
+  draftProject: (folder: string, limit?: number) =>
+    call<ProjectDraft>("draft_project", { req: { folder, limit } }),
+  draftProjectAi: (folder: string, limit?: number) =>
+    call<ProjectDraft>("draft_project_ai", { req: { folder, limit } }),
+  folderAiAuthorization: (folder: string) =>
+    call<FolderAiAuthorization>("folder_ai_authorization", { folder }),
+  authorizeFolderAi: (folder: string) =>
+    call<FolderAiAuthorization>("authorize_folder_ai", { folder }),
+  revokeFolderAi: (folder: string) =>
+    call<boolean>("revoke_folder_ai", { folder }),
+  importProject: (req: {
+    name: string;
+    description: string;
+    engineDataDir: string;
+    runId: string;
+  }) =>
+    call<Project>("import_project", {
+      req: {
+        name: req.name,
+        description: req.description,
+        engine_data_dir: req.engineDataDir,
+        run_id: req.runId,
+      },
+    }),
+  updateProject: (req: { id: string; name: string; description: string }) =>
+    call<Project>("update_project", { req }),
+  removeProject: (id: string) => call<boolean>("remove_project", { id }),
+  /**
+   * Permanently delete a registered project's analysis data and registration.
+   * Destructive and irreversible; requires deliberate user confirmation in the
+   * UI. The original source PDFs are always preserved.
+   */
+  deleteProjectData: (id: string) => call<DeletionResult>("delete_project_data", { id }),
+  /** Read-only scan for engine data directories no registration points at. */
+  scanOrphanedProjects: () => call<OrphanScan>("scan_orphaned_projects"),
+  /** Permanently delete one verified orphaned project directory. */
+  deleteOrphanedProjectData: (directoryName: string) =>
+    call<DeletionResult>("delete_orphaned_project_data", { directoryName }),
+  projectVerify: (id: string) => call<Record<string, unknown>>("project_verify", { id }),
+  relinkProject: (projectId: string, folder: string) =>
+    call<Record<string, unknown>>("relink_project", { projectId, folder }),
+  listEngineRuns: (engineDataDir: string) =>
+    call<EngineRunsResponse>("list_engine_runs", { engineDataDir }),
+  revealFolder: (path: string) => call<void>("reveal_folder", { path }),
+  chooseFolder: () => call<string | null>("choose_folder"),
+
+  readReviewContract: (projectId: string) =>
+    call<ReviewContract>("read_review_contract", { projectId }),
+  readDrawingEvidence: (projectId: string) =>
+    call<Record<string, unknown>>("read_drawing_evidence", { projectId }),
+  reviewFinding: (req: {
+    projectId: string;
+    kind: string;
+    findingId: number;
+    status: string;
+    note?: string | null;
+    expectedRevision?: number | null;
+  }) =>
+    call<ReviewMutationResult>("review_finding", {
+      projectId: req.projectId,
+      kind: req.kind,
+      findingId: req.findingId,
+      status: req.status,
+      note: req.note ?? null,
+      expectedRevision: req.expectedRevision ?? null,
+    }),
+  reviewHistory: (projectId: string, kind: string, findingId: number) =>
+    call<ReviewHistoryResponse>("review_history", { projectId, kind, findingId }),
+  resolveSource: (projectId: string, relPath: string) =>
+    call<ResolvedFile>("resolve_source", { projectId, relPath }),
+  readSourcePdf: (projectId: string, relPath: string) =>
+    call<ArrayBuffer>("read_source_pdf", { projectId, relPath }),
+
+  runStatus: (projectId: string) => call<RunStatus>("run_status", { projectId }),
+  visualStatus: (projectId: string) => call<VisualStatus>("visual_status", { projectId }),
+  setCloudAuthorization: (projectId: string, authorized: boolean) =>
+    call<Project>("set_cloud_authorization", { projectId, authorized }),
+  startAnalysis: (req: {
+    project_id: string;
+    level: string;
+    cloud?: boolean;
+    resume?: boolean;
+    provider?: string;
+    max_requests?: number;
+    max_cost?: number;
+    concurrency?: number;
+  }) => call<JobState>("start_analysis", { req }),
+  analysisJob: (projectId: string) => call<JobState | null>("analysis_job", { projectId }),
+  stopAnalysis: (projectId: string) => call<boolean>("stop_analysis", { projectId }),
+  pauseAnalysis: (projectId: string) => call<boolean>("pause_analysis", { projectId }),
+
+  // Phase 5D — professional PDF review report. The report is generated entirely
+  // locally by the engine; the save location comes from the native save dialog.
+  generateReviewReport: (projectId: string, options: ReportRequest) =>
+    call<ReportResult>("generate_review_report", { projectId, options }),
+  openLastReport: () => call<boolean>("open_last_report"),
+};
+
+// The last technical backend detail, kept out of ordinary UI text and shown
+// only in the developer diagnostics view.
+let lastErrorDetail: string | null = null;
+
+export function consumeLastErrorDetail(): string | null {
+  return lastErrorDetail;
+}
+
+/**
+ * Extract the user-facing Icelandic message from an error value.
+ *
+ * The backend serialises unexpected backend exceptions as `{message, detail}`;
+ * the message is shown to the user and the detail is stashed for diagnostics.
+ */
+export function errorMessage(err: unknown): string {
+  if (typeof err === "string") return err;
+  if (err instanceof Error) return err.message;
+  if (err && typeof err === "object") {
+    const maybe = err as { message?: unknown; detail?: unknown };
+    if (typeof maybe.message === "string") {
+      if (typeof maybe.detail === "string") lastErrorDetail = maybe.detail;
+      return maybe.message;
+    }
+    try {
+      return JSON.stringify(err);
+    } catch {
+      return String(err);
+    }
+  }
+  return String(err);
+}

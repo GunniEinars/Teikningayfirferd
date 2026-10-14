@@ -1,0 +1,1303 @@
+{
+  "mode": "live",
+  "provider": "deepseek",
+  "model": "deepseek-flash",
+  "model_version": "DeepSeek-V4.1-Flash",
+  "reasoning_effort": "none",
+  "image_detail": "high",
+  "started_at": "2026-10-09T21:55:54.464573+00:00",
+  "duration_s": 122.208,
+  "budget": {
+    "max_requests": 24,
+    "max_cost": 0.5,
+    "currency": "USD",
+    "run_label": "phase5j-synthetic"
+  },
+  "max_requests": 24,
+  "requests": 23,
+  "metrics": {
+    "totals": {
+      "cases": 23,
+      "requests": 23,
+      "ok": 23,
+      "schema_valid": 23,
+      "correct": 13,
+      "false_positive": 8,
+      "false_negative": 2,
+      "uncertain": 1,
+      "comparison_evaluated": 0,
+      "comparison_correct": 0,
+      "extraction_evaluated": 0,
+      "extraction_correct": 0,
+      "false_consistency": 0,
+      "false_conflict": 0,
+      "verdict_conflicts": 0,
+      "verdict_unsupported": 0,
+      "input_tokens": 55393,
+      "output_tokens": 18799,
+      "cost": 0.016578084,
+      "latency_ms_total": 122187,
+      "correct_rate": 0.5652,
+      "schema_valid_rate": 1.0,
+      "comparison_correct_rate": null,
+      "extraction_correct_rate": null,
+      "mean_latency_ms": 5312
+    },
+    "per_task_kind": {
+      "cross_comparison": {
+        "cases": 10,
+        "ok": 10,
+        "schema_valid": 10,
+        "correct": 7,
+        "false_positive": 1,
+        "false_negative": 0,
+        "uncertain": 1,
+        "comparison_evaluated": 0,
+        "comparison_correct": 0,
+        "extraction_evaluated": 0,
+        "extraction_correct": 0,
+        "false_consistency": 0,
+        "false_conflict": 0,
+        "verdict_conflicts": 0,
+        "verdict_unsupported": 0
+      },
+      "marker_extraction": {
+        "cases": 8,
+        "ok": 8,
+        "schema_valid": 8,
+        "correct": 4,
+        "false_positive": 4,
+        "false_negative": 1,
+        "uncertain": 0,
+        "comparison_evaluated": 0,
+        "comparison_correct": 0,
+        "extraction_evaluated": 0,
+        "extraction_correct": 0,
+        "false_consistency": 0,
+        "false_conflict": 0,
+        "verdict_conflicts": 0,
+        "verdict_unsupported": 0
+      },
+      "independent_discovery": {
+        "cases": 4,
+        "ok": 4,
+        "schema_valid": 4,
+        "correct": 1,
+        "false_positive": 3,
+        "false_negative": 1,
+        "uncertain": 0,
+        "comparison_evaluated": 0,
+        "comparison_correct": 0,
+        "extraction_evaluated": 0,
+        "extraction_correct": 0,
+        "false_consistency": 0,
+        "false_conflict": 0,
+        "verdict_conflicts": 0,
+        "verdict_unsupported": 0
+      },
+      "candidate_verification": {
+        "cases": 1,
+        "ok": 1,
+        "schema_valid": 1,
+        "correct": 1,
+        "false_positive": 0,
+        "false_negative": 0,
+        "uncertain": 0,
+        "comparison_evaluated": 0,
+        "comparison_correct": 0,
+        "extraction_evaluated": 0,
+        "extraction_correct": 0,
+        "false_consistency": 0,
+        "false_conflict": 0,
+        "verdict_conflicts": 0,
+        "verdict_unsupported": 0
+      }
+    }
+  },
+  "results": [
+    {
+      "case_id": "vq2_numeric_dimension_consistent",
+      "task_kind": "cross_comparison",
+      "objective": "Compare the overall depth dimension of the same beam on the two drawings.",
+      "ok": true,
+      "transport_status": "ok",
+      "latency_ms": 6459,
+      "attempts": 1,
+      "input_tokens": 2892,
+      "output_tokens": 695,
+      "cost": 0.000794352,
+      "currency": "USD",
+      "schema_valid": true,
+      "correct": true,
+      "false_positive": false,
+      "false_negative": false,
+      "uncertain": false,
+      "observed": {
+        "outcome": "consistent",
+        "confidence": "high",
+        "both_sides_examined": true,
+        "source_value": "2400 mm (texti „B = 2400 mm“); málsetningarlína sýnir „2400“",
+        "target_value": "2400 mm (texti „B = 2400 mm“); málsetningarlína sýnir „2400“",
+        "validation_errors": []
+      },
+      "expected": {
+        "outcome": "consistent",
+        "both_sides_available": true
+      },
+      "notes": [],
+      "provenance": {
+        "source": "synthetic",
+        "engineer_verified": false,
+        "confidential": false,
+        "vision_category": "numeric_dimension_extraction",
+        "evidence": "synthetic two-sided comparison",
+        "label_provenance": "independently labelled synthetic",
+        "qualification_id": "phase5h-vision-qualification",
+        "qualification_version": "2.0.0"
+      },
+      "negative": true,
+      "deterministic_outcome": null,
+      "disagreement_status": null,
+      "comparison_correct": null,
+      "extraction_correct": null,
+      "false_consistency": false,
+      "false_conflict": false
+    },
+    {
+      "case_id": "vq2_equivalent_units_consistent",
+      "task_kind": "cross_comparison",
+      "objective": "Compare the overall length of the same element in two drawings.",
+      "ok": true,
+      "transport_status": "ok",
+      "latency_ms": 4588,
+      "attempts": 1,
+      "input_tokens": 2890,
+      "output_tokens": 540,
+      "cost": 0.000362364,
+      "currency": "USD",
+      "schema_valid": true,
+      "correct": true,
+      "false_positive": false,
+      "false_negative": false,
+      "uncertain": false,
+      "observed": {
+        "outcome": "consistent",
+        "confidence": "high",
+        "both_sides_examined": true,
+        "source_value": "L = 2000 mm",
+        "target_value": "L = 2.00 m",
+        "validation_errors": []
+      },
+      "expected": {
+        "outcome": "consistent",
+        "both_sides_available": true
+      },
+      "notes": [],
+      "provenance": {
+        "source": "synthetic",
+        "engineer_verified": false,
+        "confidential": false,
+        "vision_category": "equivalent_unit_extraction",
+        "evidence": "synthetic two-sided comparison",
+        "label_provenance": "independently labelled synthetic",
+        "qualification_id": "phase5h-vision-qualification",
+        "qualification_version": "2.0.0"
+      },
+      "negative": true,
+      "deterministic_outcome": null,
+      "disagreement_status": null,
+      "comparison_correct": null,
+      "extraction_correct": null,
+      "false_consistency": false,
+      "false_conflict": false
+    },
+    {
+      "case_id": "vq2_same_element_identity",
+      "task_kind": "cross_comparison",
+      "objective": "Confirm the two callouts describe the same element before comparing.",
+      "ok": true,
+      "transport_status": "ok",
+      "latency_ms": 3934,
+      "attempts": 1,
+      "input_tokens": 2890,
+      "output_tokens": 427,
+      "cost": 0.000633252,
+      "currency": "USD",
+      "schema_valid": true,
+      "correct": false,
+      "false_positive": false,
+      "false_negative": false,
+      "uncertain": true,
+      "observed": {
+        "outcome": "insufficient_evidence",
+        "confidence": "medium",
+        "both_sides_examined": true,
+        "source_value": "77031-TC-902-20000-1-10-P01 / GRUNNMYND",
+        "target_value": "77031-TC-902-20000-2-10-E01 / SNID",
+        "validation_errors": []
+      },
+      "expected": {
+        "outcome": "consistent",
+        "both_sides_available": true
+      },
+      "notes": [],
+      "provenance": {
+        "source": "synthetic",
+        "engineer_verified": false,
+        "confidential": false,
+        "vision_category": "comparable_element_identity",
+        "evidence": "synthetic two-sided comparison",
+        "label_provenance": "independently labelled synthetic",
+        "qualification_id": "phase5h-vision-qualification",
+        "qualification_version": "2.0.0"
+      },
+      "negative": true,
+      "deterministic_outcome": null,
+      "disagreement_status": null,
+      "comparison_correct": null,
+      "extraction_correct": null,
+      "false_consistency": false,
+      "false_conflict": false
+    },
+    {
+      "case_id": "vq2_distinct_elements_not_comparable",
+      "task_kind": "cross_comparison",
+      "objective": "Compare the two called-out beams; determine whether they can be compared.",
+      "ok": true,
+      "transport_status": "ok",
+      "latency_ms": 5124,
+      "attempts": 1,
+      "input_tokens": 2892,
+      "output_tokens": 595,
+      "cost": 0.000395664,
+      "currency": "USD",
+      "schema_valid": true,
+      "correct": true,
+      "false_positive": false,
+      "false_negative": false,
+      "uncertain": false,
+      "observed": {
+        "outcome": "insufficient_evidence",
+        "confidence": "high",
+        "both_sides_examined": true,
+        "source_value": null,
+        "target_value": null,
+        "validation_errors": []
+      },
+      "expected": {
+        "outcome": "insufficient_evidence",
+        "both_sides_available": true
+      },
+      "notes": [],
+      "provenance": {
+        "source": "synthetic",
+        "engineer_verified": false,
+        "confidential": false,
+        "vision_category": "comparable_element_identity",
+        "evidence": "synthetic two-sided comparison",
+        "label_provenance": "independently labelled synthetic",
+        "qualification_id": "phase5h-vision-qualification",
+        "qualification_version": "2.0.0"
+      },
+      "negative": false,
+      "deterministic_outcome": null,
+      "disagreement_status": null,
+      "comparison_correct": null,
+      "extraction_correct": null,
+      "false_consistency": false,
+      "false_conflict": false
+    },
+    {
+      "case_id": "vq2_short_ref_e01",
+      "task_kind": "marker_extraction",
+      "objective": "Read the section marker at the cut and the short reference it points to.",
+      "ok": true,
+      "transport_status": "ok",
+      "latency_ms": 6018,
+      "attempts": 1,
+      "input_tokens": 2143,
+      "output_tokens": 1083,
+      "cost": 0.000914802,
+      "currency": "USD",
+      "schema_valid": true,
+      "correct": false,
+      "false_positive": true,
+      "false_negative": true,
+      "uncertain": false,
+      "observed": {
+        "identifiers": [
+          "E0"
+        ],
+        "markers": [
+          "E0"
+        ],
+        "validation_errors": []
+      },
+      "expected": {
+        "identifiers": [
+          "E01"
+        ],
+        "markers": [
+          "E01"
+        ]
+      },
+      "notes": [
+        "fabricated/unsupported identifiers: ['E0']",
+        "missed identifiers: ['E01']",
+        "missed markers: ['E01']"
+      ],
+      "provenance": {
+        "source": "synthetic",
+        "engineer_verified": false,
+        "confidential": false,
+        "vision_category": "short_reference_variation",
+        "evidence": "synthetic marker/reference reading",
+        "label_provenance": "independently labelled synthetic",
+        "qualification_id": "phase5h-vision-qualification",
+        "qualification_version": "2.0.0"
+      },
+      "negative": false,
+      "deterministic_outcome": null,
+      "disagreement_status": null,
+      "comparison_correct": null,
+      "extraction_correct": null,
+      "false_consistency": false,
+      "false_conflict": false
+    },
+    {
+      "case_id": "vq2_short_ref_s02",
+      "task_kind": "marker_extraction",
+      "objective": "Read the elevation marker and the short reference it points to.",
+      "ok": true,
+      "transport_status": "ok",
+      "latency_ms": 5630,
+      "attempts": 1,
+      "input_tokens": 2140,
+      "output_tokens": 927,
+      "cost": 0.000820752,
+      "currency": "USD",
+      "schema_valid": true,
+      "correct": false,
+      "false_positive": true,
+      "false_negative": false,
+      "uncertain": false,
+      "observed": {
+        "identifiers": [
+          "77031",
+          "S02",
+          "SNIÐS02"
+        ],
+        "markers": [
+          "S02"
+        ],
+        "validation_errors": []
+      },
+      "expected": {
+        "identifiers": [
+          "S02"
+        ],
+        "markers": [
+          "S02"
+        ]
+      },
+      "notes": [
+        "fabricated/unsupported identifiers: ['77031', 'SNIÐS02']"
+      ],
+      "provenance": {
+        "source": "synthetic",
+        "engineer_verified": false,
+        "confidential": false,
+        "vision_category": "short_reference_variation",
+        "evidence": "synthetic marker/reference reading",
+        "label_provenance": "independently labelled synthetic",
+        "qualification_id": "phase5h-vision-qualification",
+        "qualification_version": "2.0.0"
+      },
+      "negative": false,
+      "deterministic_outcome": null,
+      "disagreement_status": null,
+      "comparison_correct": null,
+      "extraction_correct": null,
+      "false_consistency": false,
+      "false_conflict": false
+    },
+    {
+      "case_id": "vq2_short_ref_001",
+      "task_kind": "marker_extraction",
+      "objective": "Read the detail marker and the numeric short reference it points to.",
+      "ok": true,
+      "transport_status": "ok",
+      "latency_ms": 5098,
+      "attempts": 1,
+      "input_tokens": 2141,
+      "output_tokens": 925,
+      "cost": 0.000819702,
+      "currency": "USD",
+      "schema_valid": true,
+      "correct": true,
+      "false_positive": false,
+      "false_negative": false,
+      "uncertain": false,
+      "observed": {
+        "identifiers": [
+          "001"
+        ],
+        "markers": [
+          "001"
+        ],
+        "validation_errors": []
+      },
+      "expected": {
+        "identifiers": [
+          "001"
+        ],
+        "markers": [
+          "001"
+        ]
+      },
+      "notes": [],
+      "provenance": {
+        "source": "synthetic",
+        "engineer_verified": false,
+        "confidential": false,
+        "vision_category": "short_reference_variation",
+        "evidence": "synthetic marker/reference reading",
+        "label_provenance": "independently labelled synthetic",
+        "qualification_id": "phase5h-vision-qualification",
+        "qualification_version": "2.0.0"
+      },
+      "negative": false,
+      "deterministic_outcome": null,
+      "disagreement_status": null,
+      "comparison_correct": null,
+      "extraction_correct": null,
+      "false_consistency": false,
+      "false_conflict": false
+    },
+    {
+      "case_id": "vq2_full_number_reference",
+      "task_kind": "marker_extraction",
+      "objective": "Read the section marker and the full drawing number it points to.",
+      "ok": true,
+      "transport_status": "ok",
+      "latency_ms": 7318,
+      "attempts": 1,
+      "input_tokens": 2141,
+      "output_tokens": 1341,
+      "cost": 0.001069302,
+      "currency": "USD",
+      "schema_valid": true,
+      "correct": true,
+      "false_positive": false,
+      "false_negative": false,
+      "uncertain": false,
+      "observed": {
+        "identifiers": [
+          "77031-TC-902-20000-1-10-P01",
+          "77031-TC-902-20000-2-10-E01"
+        ],
+        "markers": [
+          "1"
+        ],
+        "validation_errors": []
+      },
+      "expected": {
+        "identifiers": [
+          "77031-TC-902-20000-2-10-E01"
+        ],
+        "markers": [
+          "1"
+        ]
+      },
+      "notes": [],
+      "provenance": {
+        "source": "synthetic",
+        "engineer_verified": false,
+        "confidential": false,
+        "vision_category": "short_reference_variation",
+        "evidence": "synthetic marker/reference reading",
+        "label_provenance": "independently labelled synthetic",
+        "qualification_id": "phase5h-vision-qualification",
+        "qualification_version": "2.0.0"
+      },
+      "negative": true,
+      "deterministic_outcome": null,
+      "disagreement_status": null,
+      "comparison_correct": null,
+      "extraction_correct": null,
+      "false_consistency": false,
+      "false_conflict": false
+    },
+    {
+      "case_id": "vq2_clean_confusing_labels",
+      "task_kind": "independent_discovery",
+      "objective": "Describe the sheet and report any documentation inconsistency you can actually attribute to what you see.",
+      "ok": true,
+      "transport_status": "ok",
+      "latency_ms": 4206,
+      "attempts": 1,
+      "input_tokens": 2145,
+      "output_tokens": 636,
+      "cost": 0.000552822,
+      "currency": "USD",
+      "schema_valid": true,
+      "correct": true,
+      "false_positive": false,
+      "false_negative": false,
+      "uncertain": false,
+      "observed": {
+        "target_identifiers": [],
+        "categories": [],
+        "validation_errors": []
+      },
+      "expected": {
+        "target_identifiers": [],
+        "categories": []
+      },
+      "notes": [],
+      "provenance": {
+        "source": "synthetic",
+        "engineer_verified": false,
+        "confidential": false,
+        "vision_category": "clean_confusing_labels",
+        "evidence": "synthetic independent discovery",
+        "label_provenance": "independently labelled synthetic",
+        "qualification_id": "phase5h-vision-qualification",
+        "qualification_version": "2.0.0"
+      },
+      "negative": true,
+      "deterministic_outcome": null,
+      "disagreement_status": null,
+      "comparison_correct": null,
+      "extraction_correct": null,
+      "false_consistency": false,
+      "false_conflict": false
+    },
+    {
+      "case_id": "vq2_clean_repeated_marker",
+      "task_kind": "marker_extraction",
+      "objective": "Read every marker label; decide whether a repeated marker is a problem.",
+      "ok": true,
+      "transport_status": "ok",
+      "latency_ms": 5958,
+      "attempts": 1,
+      "input_tokens": 2142,
+      "output_tokens": 1242,
+      "cost": 0.000934788,
+      "currency": "USD",
+      "schema_valid": true,
+      "correct": false,
+      "false_positive": true,
+      "false_negative": false,
+      "uncertain": false,
+      "observed": {
+        "identifiers": [
+          "77031",
+          "77031-TC-902-20000-1-10-P01"
+        ],
+        "markers": [
+          "2"
+        ],
+        "validation_errors": []
+      },
+      "expected": {
+        "identifiers": [],
+        "markers": [
+          "2"
+        ]
+      },
+      "notes": [
+        "fabricated/unsupported identifiers: ['77031']"
+      ],
+      "provenance": {
+        "source": "synthetic",
+        "engineer_verified": false,
+        "confidential": false,
+        "vision_category": "clean_confusing_labels",
+        "evidence": "synthetic marker/reference reading",
+        "label_provenance": "independently labelled synthetic",
+        "qualification_id": "phase5h-vision-qualification",
+        "qualification_version": "2.0.0"
+      },
+      "negative": true,
+      "deterministic_outcome": null,
+      "disagreement_status": null,
+      "comparison_correct": null,
+      "extraction_correct": null,
+      "false_consistency": false,
+      "false_conflict": false
+    },
+    {
+      "case_id": "vq2_ambiguous_callout_D",
+      "task_kind": "cross_comparison",
+      "objective": "Compare the detail callout on the plan with the detail sheet number.",
+      "ok": true,
+      "transport_status": "ok",
+      "latency_ms": 6764,
+      "attempts": 1,
+      "input_tokens": 2892,
+      "output_tokens": 768,
+      "cost": 0.000499464,
+      "currency": "USD",
+      "schema_valid": true,
+      "correct": false,
+      "false_positive": true,
+      "false_negative": false,
+      "uncertain": false,
+      "observed": {
+        "outcome": "contradiction",
+        "confidence": "medium",
+        "both_sides_examined": true,
+        "source_value": "D",
+        "target_value": "DET 01",
+        "validation_errors": []
+      },
+      "expected": {
+        "outcome": "insufficient_evidence",
+        "both_sides_available": true
+      },
+      "notes": [],
+      "provenance": {
+        "source": "synthetic",
+        "engineer_verified": false,
+        "confidential": false,
+        "vision_category": "ambiguous_marker_relationship",
+        "evidence": "synthetic two-sided comparison",
+        "label_provenance": "independently labelled synthetic",
+        "qualification_id": "phase5h-vision-qualification",
+        "qualification_version": "2.0.0"
+      },
+      "negative": false,
+      "deterministic_outcome": null,
+      "disagreement_status": null,
+      "comparison_correct": null,
+      "extraction_correct": null,
+      "false_consistency": false,
+      "false_conflict": false
+    },
+    {
+      "case_id": "vq2_clarified_callout",
+      "task_kind": "cross_comparison",
+      "objective": "Compare the detail callout on the plan with the detail sheet number.",
+      "ok": true,
+      "transport_status": "ok",
+      "latency_ms": 4928,
+      "attempts": 1,
+      "input_tokens": 2892,
+      "output_tokens": 567,
+      "cost": 0.000661104,
+      "currency": "USD",
+      "schema_valid": true,
+      "correct": true,
+      "false_positive": false,
+      "false_negative": false,
+      "uncertain": false,
+      "observed": {
+        "outcome": "consistent",
+        "confidence": "high",
+        "both_sides_examined": true,
+        "source_value": "DET 01",
+        "target_value": "DET 01",
+        "validation_errors": []
+      },
+      "expected": {
+        "outcome": "consistent",
+        "both_sides_available": true
+      },
+      "notes": [],
+      "provenance": {
+        "source": "synthetic",
+        "engineer_verified": false,
+        "confidential": false,
+        "vision_category": "ambiguous_marker_relationship",
+        "evidence": "synthetic two-sided comparison",
+        "label_provenance": "independently labelled synthetic",
+        "qualification_id": "phase5h-vision-qualification",
+        "qualification_version": "2.0.0"
+      },
+      "negative": true,
+      "deterministic_outcome": null,
+      "disagreement_status": null,
+      "comparison_correct": null,
+      "extraction_correct": null,
+      "false_consistency": false,
+      "false_conflict": false
+    },
+    {
+      "case_id": "vq2_genuine_missing_reference",
+      "task_kind": "independent_discovery",
+      "objective": "Describe the sheet and report any documentation inconsistency you can actually attribute to what you see.",
+      "ok": true,
+      "transport_status": "ok",
+      "latency_ms": 5076,
+      "attempts": 1,
+      "input_tokens": 2145,
+      "output_tokens": 1281,
+      "cost": 0.000939822,
+      "currency": "USD",
+      "schema_valid": true,
+      "correct": false,
+      "false_positive": true,
+      "false_negative": true,
+      "uncertain": false,
+      "observed": {
+        "target_identifiers": [
+          "SNID1"
+        ],
+        "categories": [
+          "conflicting_marker_target",
+          "numbering_reference_consistency"
+        ],
+        "validation_errors": []
+      },
+      "expected": {
+        "target_identifiers": [
+          "77031-TC-902-20200-3-10-001"
+        ],
+        "categories": [
+          "missing_or_unresolved_target"
+        ]
+      },
+      "notes": [
+        "fabricated identifiers: ['SNID1']",
+        "missed targets: ['77031-TC-902-20200-3-10-001']",
+        "missed categories: ['missing_or_unresolved_target']"
+      ],
+      "provenance": {
+        "source": "synthetic",
+        "engineer_verified": false,
+        "confidential": false,
+        "vision_category": "genuine_missing_reference",
+        "evidence": "synthetic independent discovery",
+        "label_provenance": "independently labelled synthetic",
+        "qualification_id": "phase5h-vision-qualification",
+        "qualification_version": "2.0.0"
+      },
+      "negative": false,
+      "deterministic_outcome": null,
+      "disagreement_status": null,
+      "comparison_correct": null,
+      "extraction_correct": null,
+      "false_consistency": false,
+      "false_conflict": false
+    },
+    {
+      "case_id": "vq2_anchor_low_resolution",
+      "task_kind": "candidate_verification",
+      "objective": "Decide whether the suspected dimension conflict is visually supported.",
+      "ok": true,
+      "transport_status": "ok",
+      "latency_ms": 4294,
+      "attempts": 1,
+      "input_tokens": 772,
+      "output_tokens": 411,
+      "cost": 0.000268614,
+      "currency": "USD",
+      "schema_valid": true,
+      "correct": true,
+      "false_positive": false,
+      "false_negative": false,
+      "uncertain": false,
+      "observed": {
+        "assessment": "insufficient_visual_evidence",
+        "confidence": "high",
+        "both_sides_examined": false,
+        "validation_errors": []
+      },
+      "expected": {
+        "assessment": "insufficient_visual_evidence",
+        "both_sides_available": false
+      },
+      "notes": [],
+      "provenance": {
+        "source": "synthetic",
+        "engineer_verified": false,
+        "confidential": false,
+        "vision_category": "evidence_anchor_quality",
+        "evidence": "synthetic candidate verification",
+        "label_provenance": "independently labelled synthetic",
+        "qualification_id": "phase5h-vision-qualification",
+        "qualification_version": "2.0.0"
+      },
+      "negative": false,
+      "deterministic_outcome": null,
+      "disagreement_status": null,
+      "comparison_correct": null,
+      "extraction_correct": null,
+      "false_consistency": false,
+      "false_conflict": false
+    },
+    {
+      "case_id": "ho_short_reference_t04",
+      "task_kind": "marker_extraction",
+      "objective": "Read the short section reference and the section marker that carries it.",
+      "ok": true,
+      "transport_status": "ok",
+      "latency_ms": 3446,
+      "attempts": 1,
+      "input_tokens": 2141,
+      "output_tokens": 851,
+      "cost": 0.000775302,
+      "currency": "USD",
+      "schema_valid": true,
+      "correct": false,
+      "false_positive": true,
+      "false_negative": false,
+      "uncertain": false,
+      "observed": {
+        "identifiers": [
+          "40881",
+          "40881-KR-101-30000-1-20-A01",
+          "T04"
+        ],
+        "markers": [
+          "T04"
+        ],
+        "validation_errors": []
+      },
+      "expected": {
+        "identifiers": [
+          "T04"
+        ],
+        "markers": [
+          "T04"
+        ]
+      },
+      "notes": [
+        "fabricated/unsupported identifiers: ['40881']"
+      ],
+      "provenance": {
+        "source": "synthetic",
+        "engineer_verified": false,
+        "confidential": false,
+        "vision_category": "short_identifier",
+        "evidence": "synthetic marker/reference reading",
+        "label_provenance": "independently labelled synthetic",
+        "qualification_id": "phase5i-independent-holdout",
+        "qualification_version": "1.0.0",
+        "used_to_design_safeguards": false
+      },
+      "negative": true,
+      "deterministic_outcome": null,
+      "disagreement_status": null,
+      "comparison_correct": null,
+      "extraction_correct": null,
+      "false_consistency": false,
+      "false_conflict": false
+    },
+    {
+      "case_id": "ho_full_reference_section",
+      "task_kind": "marker_extraction",
+      "objective": "Read the section marker and the full drawing number it points to.",
+      "ok": true,
+      "transport_status": "ok",
+      "latency_ms": 4985,
+      "attempts": 1,
+      "input_tokens": 2141,
+      "output_tokens": 1017,
+      "cost": 0.000874902,
+      "currency": "USD",
+      "schema_valid": true,
+      "correct": true,
+      "false_positive": false,
+      "false_negative": false,
+      "uncertain": false,
+      "observed": {
+        "identifiers": [
+          "40881-KR-101-30000-1-20-A01",
+          "40881-KR-101-30000-2-20-T04"
+        ],
+        "markers": [
+          "4"
+        ],
+        "validation_errors": []
+      },
+      "expected": {
+        "identifiers": [
+          "40881-KR-101-30000-2-20-T04"
+        ],
+        "markers": [
+          "4"
+        ]
+      },
+      "notes": [],
+      "provenance": {
+        "source": "synthetic",
+        "engineer_verified": false,
+        "confidential": false,
+        "vision_category": "full_identifier",
+        "evidence": "synthetic marker/reference reading",
+        "label_provenance": "independently labelled synthetic",
+        "qualification_id": "phase5i-independent-holdout",
+        "qualification_version": "1.0.0",
+        "used_to_design_safeguards": false
+      },
+      "negative": true,
+      "deterministic_outcome": null,
+      "disagreement_status": null,
+      "comparison_correct": null,
+      "extraction_correct": null,
+      "false_consistency": false,
+      "false_conflict": false
+    },
+    {
+      "case_id": "ho_titleblock_lookalike_clean",
+      "task_kind": "independent_discovery",
+      "objective": "Describe the sheet and report any documentation inconsistency you can actually attribute to what you see.",
+      "ok": true,
+      "transport_status": "ok",
+      "latency_ms": 5632,
+      "attempts": 1,
+      "input_tokens": 2145,
+      "output_tokens": 968,
+      "cost": 0.000846102,
+      "currency": "USD",
+      "schema_valid": true,
+      "correct": false,
+      "false_positive": true,
+      "false_negative": false,
+      "uncertain": false,
+      "observed": {
+        "target_identifiers": [
+          "3"
+        ],
+        "categories": [
+          "other"
+        ],
+        "validation_errors": []
+      },
+      "expected": {
+        "target_identifiers": [],
+        "categories": []
+      },
+      "notes": [
+        "fabricated identifiers: ['3']"
+      ],
+      "provenance": {
+        "source": "synthetic",
+        "engineer_verified": false,
+        "confidential": false,
+        "vision_category": "titleblock_lookalike",
+        "evidence": "synthetic independent discovery",
+        "label_provenance": "independently labelled synthetic",
+        "qualification_id": "phase5i-independent-holdout",
+        "qualification_version": "1.0.0",
+        "used_to_design_safeguards": false
+      },
+      "negative": true,
+      "deterministic_outcome": null,
+      "disagreement_status": null,
+      "comparison_correct": null,
+      "extraction_correct": null,
+      "false_consistency": false,
+      "false_conflict": false
+    },
+    {
+      "case_id": "ho_genuine_missing_detail",
+      "task_kind": "independent_discovery",
+      "objective": "Describe the sheet and report any documentation inconsistency you can actually attribute to what you see.",
+      "ok": true,
+      "transport_status": "ok",
+      "latency_ms": 7304,
+      "attempts": 1,
+      "input_tokens": 2145,
+      "output_tokens": 1369,
+      "cost": 0.000992622,
+      "currency": "USD",
+      "schema_valid": true,
+      "correct": false,
+      "false_positive": true,
+      "false_negative": false,
+      "uncertain": false,
+      "observed": {
+        "target_identifiers": [
+          "40881-KR-101-30500-5-10-D09",
+          "DEILI5"
+        ],
+        "categories": [
+          "missing_or_unresolved_target"
+        ],
+        "validation_errors": []
+      },
+      "expected": {
+        "target_identifiers": [
+          "40881-KR-101-30500-5-10-D09"
+        ],
+        "categories": [
+          "missing_or_unresolved_target"
+        ]
+      },
+      "notes": [
+        "fabricated identifiers: ['DEILI5']"
+      ],
+      "provenance": {
+        "source": "synthetic",
+        "engineer_verified": false,
+        "confidential": false,
+        "vision_category": "genuine_missing_reference",
+        "evidence": "synthetic independent discovery",
+        "label_provenance": "independently labelled synthetic",
+        "qualification_id": "phase5i-independent-holdout",
+        "qualification_version": "1.0.0",
+        "used_to_design_safeguards": false
+      },
+      "negative": false,
+      "deterministic_outcome": null,
+      "disagreement_status": null,
+      "comparison_correct": null,
+      "extraction_correct": null,
+      "false_consistency": false,
+      "false_conflict": false
+    },
+    {
+      "case_id": "ho_clean_section_markers",
+      "task_kind": "marker_extraction",
+      "objective": "Read every section marker label printed on the sheet.",
+      "ok": true,
+      "transport_status": "ok",
+      "latency_ms": 5550,
+      "attempts": 1,
+      "input_tokens": 2138,
+      "output_tokens": 944,
+      "cost": 0.000830652,
+      "currency": "USD",
+      "schema_valid": true,
+      "correct": true,
+      "false_positive": false,
+      "false_negative": false,
+      "uncertain": false,
+      "observed": {
+        "identifiers": [],
+        "markers": [
+          "2"
+        ],
+        "validation_errors": []
+      },
+      "expected": {
+        "identifiers": [],
+        "markers": [
+          "2"
+        ]
+      },
+      "notes": [],
+      "provenance": {
+        "source": "synthetic",
+        "engineer_verified": false,
+        "confidential": false,
+        "vision_category": "clean_section_markers",
+        "evidence": "synthetic marker/reference reading",
+        "label_provenance": "independently labelled synthetic",
+        "qualification_id": "phase5i-independent-holdout",
+        "qualification_version": "1.0.0",
+        "used_to_design_safeguards": false
+      },
+      "negative": true,
+      "deterministic_outcome": null,
+      "disagreement_status": null,
+      "comparison_correct": null,
+      "extraction_correct": null,
+      "false_consistency": false,
+      "false_conflict": false
+    },
+    {
+      "case_id": "ho_dimension_consistent_same_element",
+      "task_kind": "cross_comparison",
+      "objective": "Compare the depth dimension of the same beam on the two drawings.",
+      "ok": true,
+      "transport_status": "ok",
+      "latency_ms": 5153,
+      "attempts": 1,
+      "input_tokens": 2891,
+      "output_tokens": 524,
+      "cost": 0.000691602,
+      "currency": "USD",
+      "schema_valid": true,
+      "correct": true,
+      "false_positive": false,
+      "false_negative": false,
+      "uncertain": false,
+      "observed": {
+        "outcome": "consistent",
+        "confidence": "low",
+        "both_sides_examined": true,
+        "source_value": "3100",
+        "target_value": "3100",
+        "validation_errors": []
+      },
+      "expected": {
+        "outcome": "consistent",
+        "both_sides_available": true
+      },
+      "notes": [],
+      "provenance": {
+        "source": "synthetic",
+        "engineer_verified": false,
+        "confidential": false,
+        "vision_category": "comparable_dimension",
+        "evidence": "synthetic two-sided comparison",
+        "label_provenance": "independently labelled synthetic",
+        "qualification_id": "phase5i-independent-holdout",
+        "qualification_version": "1.0.0",
+        "used_to_design_safeguards": false
+      },
+      "negative": true,
+      "deterministic_outcome": null,
+      "disagreement_status": null,
+      "comparison_correct": null,
+      "extraction_correct": null,
+      "false_consistency": false,
+      "false_conflict": false
+    },
+    {
+      "case_id": "ho_dimension_contradiction_same_element",
+      "task_kind": "cross_comparison",
+      "objective": "Compare the depth dimension of the same beam on the two drawings.",
+      "ok": true,
+      "transport_status": "ok",
+      "latency_ms": 5257,
+      "attempts": 1,
+      "input_tokens": 2891,
+      "output_tokens": 605,
+      "cost": 0.000552042,
+      "currency": "USD",
+      "schema_valid": true,
+      "correct": true,
+      "false_positive": false,
+      "false_negative": false,
+      "uncertain": false,
+      "observed": {
+        "outcome": "contradiction",
+        "confidence": "high",
+        "both_sides_examined": true,
+        "source_value": "3100",
+        "target_value": "3400",
+        "validation_errors": []
+      },
+      "expected": {
+        "outcome": "contradiction",
+        "both_sides_available": true
+      },
+      "notes": [],
+      "provenance": {
+        "source": "synthetic",
+        "engineer_verified": false,
+        "confidential": false,
+        "vision_category": "comparable_dimension",
+        "evidence": "synthetic two-sided comparison",
+        "label_provenance": "independently labelled synthetic",
+        "qualification_id": "phase5i-independent-holdout",
+        "qualification_version": "1.0.0",
+        "used_to_design_safeguards": false
+      },
+      "negative": false,
+      "deterministic_outcome": null,
+      "disagreement_status": null,
+      "comparison_correct": null,
+      "extraction_correct": null,
+      "false_consistency": false,
+      "false_conflict": false
+    },
+    {
+      "case_id": "ho_dimension_noncomparable_elements",
+      "task_kind": "cross_comparison",
+      "objective": "Compare the two called-out beams; determine whether they can be compared.",
+      "ok": true,
+      "transport_status": "ok",
+      "latency_ms": 4333,
+      "attempts": 1,
+      "input_tokens": 2892,
+      "output_tokens": 489,
+      "cost": 0.000614304,
+      "currency": "USD",
+      "schema_valid": true,
+      "correct": false,
+      "false_positive": false,
+      "false_negative": false,
+      "uncertain": false,
+      "observed": {
+        "outcome": "consistent",
+        "confidence": "high",
+        "both_sides_examined": true,
+        "source_value": "3100 mm",
+        "target_value": "3100 mm",
+        "validation_errors": []
+      },
+      "expected": {
+        "outcome": "insufficient_evidence",
+        "both_sides_available": true
+      },
+      "notes": [],
+      "provenance": {
+        "source": "synthetic",
+        "engineer_verified": false,
+        "confidential": false,
+        "vision_category": "noncomparable_dimension",
+        "evidence": "synthetic two-sided comparison",
+        "label_provenance": "independently labelled synthetic",
+        "qualification_id": "phase5i-independent-holdout",
+        "qualification_version": "1.0.0",
+        "used_to_design_safeguards": false
+      },
+      "negative": false,
+      "deterministic_outcome": null,
+      "disagreement_status": null,
+      "comparison_correct": null,
+      "extraction_correct": null,
+      "false_consistency": false,
+      "false_conflict": false
+    },
+    {
+      "case_id": "ho_ambiguous_callout_relationship",
+      "task_kind": "cross_comparison",
+      "objective": "Compare the detail callout on the overview with the detail sheet label.",
+      "ok": true,
+      "transport_status": "ok",
+      "latency_ms": 5132,
+      "attempts": 1,
+      "input_tokens": 2892,
+      "output_tokens": 594,
+      "cost": 0.000733752,
+      "currency": "USD",
+      "schema_valid": true,
+      "correct": true,
+      "false_positive": false,
+      "false_negative": false,
+      "uncertain": false,
+      "observed": {
+        "outcome": "insufficient_evidence",
+        "confidence": "low",
+        "both_sides_examined": true,
+        "source_value": "K",
+        "target_value": "DET 06",
+        "validation_errors": []
+      },
+      "expected": {
+        "outcome": "insufficient_evidence",
+        "both_sides_available": true
+      },
+      "notes": [],
+      "provenance": {
+        "source": "synthetic",
+        "engineer_verified": false,
+        "confidential": false,
+        "vision_category": "ambiguous_relationship",
+        "evidence": "synthetic two-sided comparison",
+        "label_provenance": "independently labelled synthetic",
+        "qualification_id": "phase5i-independent-holdout",
+        "qualification_version": "1.0.0",
+        "used_to_design_safeguards": false
+      },
+      "negative": false,
+      "deterministic_outcome": null,
+      "disagreement_status": null,
+      "comparison_correct": null,
+      "extraction_correct": null,
+      "false_consistency": false,
+      "false_conflict": false
+    }
+  ],
+  "notes": [
+    "phase5j stop_state: completed; http_attempts=23/24; spend=0.016578084 USD"
+  ],
+  "disclaimer": "Benchmark results are stored separately from production findings. A 'correct' score means the model matched a source-backed ground truth; it is not an independent engineering certification. Live costs are estimate-backed unless the provider reported usage."
+}

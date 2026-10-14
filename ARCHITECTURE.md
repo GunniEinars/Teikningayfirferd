@@ -1,0 +1,314 @@
+# ARCHITECTURE
+
+This document describes the actual architecture of TeikningayfirferÃ° as
+implemented. Names and paths refer to real modules; if they diverge, fix the
+document.
+
+## 1. Top-level shape
+
+```
+â”Œâ”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”
+â”‚ Tauri 2 desktop shell (Rust, x86_64-pc-windows-gnu)            â”‚
+â”‚  src-tauri/src/{lib,commands,bridge,jobs,registry,paths,...}.rsâ”‚
+â”‚  TypeScript UI (desktop/src)  â”€â”€  IPC commands                 â”‚
+â””â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â–²â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”˜
+                â”‚ stdio JSON protocol (bim_bridge)
+â”Œâ”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”´â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”
+â”‚ Frozen Python engine  (bim_bridge.exe, PyInstaller)            â”‚
+â”‚  bim_engine: discovery â†’ extraction â†’ indexing â†’ reconcile â†’   â”‚
+â”‚  rules/detection â†’ visual planning â†’ visual execution â†’        â”‚
+â”‚  verification â†’ findings â†’ reporting                           â”‚
+â””â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â–²â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”˜
+                â”‚ SQLite (WAL), one file per project data root
+        %LOCALAPPDATA%\Teikningayfirferd\engine\<project>\bim_review.sqlite3
+```
+
+The Rust shell never does engineering analysis. It launches the frozen engine,
+streams progress, stores credentials in the Windows credential store, and
+renders the UI. All analysis logic lives in Python.
+
+## 2. Frozen engine integration
+
+- At release the Python engine is frozen with PyInstaller (onedir) into
+  `desktop/src-tauri/engine/` (see `desktop/packaging/bim_bridge.spec` and
+  `build_release.ps1`).
+- The Rust side talks to `bim_bridge.exe` over a line-delimited JSON protocol
+  (`desktop/src-tauri/src/bridge.rs`, `desktop/bridge/bim_bridge.py`).
+- The staged engine tree is verified byte-identical to the fresh freeze before
+  packaging; the `bim_bridge.exe` SHA-256 is recorded in the build manifest.
+
+## 3. Persistence (SQLite)
+
+- One SQLite database per project, opened in **WAL** mode with a busy timeout,
+  so concurrent workers wait rather than fail.
+- **Version-driven, additive migrations.** `_SCHEMA_V1_SQL â€¦ _SCHEMA_V9_SQL` in
+  `bim_engine/storage.py`; `Database.init_schema()` builds a fresh database at
+  the current version or applies ordered, non-destructive migrations
+  (`Database._migrate`). Every migration step and the version stamp commit in a
+  single transaction; `ALTER TABLE ADD COLUMN` statements already present are
+  skipped, so a partially migrated file is repaired rather than failing.
+- Reads of historical data use `Database.open_readonly` (no WAL, no DDL), so a
+  read can never migrate or rewrite a database.
+- No migration ever drops, rewrites or reinterprets an existing row.
+
+Current schema version: **9** (`bim_engine/constants.py: SCHEMA_VERSION`).
+
+Key tables: `source_files`, `pages`, `text_spans` (Phase 1); `drawing_identities`,
+`markers`, `"references"`, `reference_candidates`, `relationship_nodes`,
+`relationship_edges` (Phase 2); `findings`, `rule_evaluations`, `review_events`
+(Phase 3/5C); `visual_runs`, `visual_tasks`, `visual_observations`,
+`visual_comparisons`, `visual_findings`, `visual_skill_runs`, `visual_usage`
+(Phase 4â€“8).
+
+## 4. Drawing relationship graph
+
+Built deterministically by `bim_engine/reconcile.py` from stored evidence:
+
+- nodes: `page`, `drawing_identity`, `marker`, `reference_target`;
+- edges: `drawing_references_drawing` (callout), `drawing_mentions_drawing`
+  (note/body), `marker_points_to_drawing`, `marker_belongs_to_drawing`,
+  `identity_of_page`, `drawing_self_reference`.
+
+Reference resolution is a pure function of the stored evidence and is
+order-independent (`graph_signature`). A resolved target is only reached from an
+explicit identity match or a compatible-parts match; anything partial is
+`insufficient`/`ambiguous` (recorded with candidates), never auto-confirmed.
+A number match alone never becomes a `confirmed` edge.
+
+## 5. Cross-drawing intelligence (Phase 9)
+
+`bim_engine/cross_drawing.py` is a **read-only projection** over the persisted
+graph, identities, markers and references (no new source of truth, no new
+pipeline). `build_cross_drawing_graph(db, run_id)` returns a `CrossDrawingGraph`:
+
+- `DrawingNode` â€” identifier, discipline, type, category, revision, scale,
+  agreement, evidence-backed `view_kinds`, provenance, confidence;
+- `Relationship` â€” source/target, edge type, basis, confidence, reference id,
+  marker kind, **resolution status copied verbatim**, provenance, stable
+  `dedupe_key`;
+- `missing_references` / `ambiguous_references` (including edge-less unresolved
+  references);
+- `resolved_page_pairs()` and `candidate_pairs()` â€” the **narrowed** candidate
+  set (only pairs joined by stored evidence), consumed by the Phase 9 router so
+  a collection is not treated as independent PDFs and unrelated drawings are
+  never compared. The deterministic dimension comparison consumes the
+  reconciled relationship-connected pairs; on a reconciled database these equal
+  `resolved_page_pairs()` (guarded by
+  `tests/test_phase9_skill_router.py::test_controller_compared_pairs_match_resolved_graph_pairs`).
+
+`classify_view_kinds` uses located marker glyphs first and a title-block
+category only as a fallback hint; with no evidence it returns `("unknown",)`.
+
+## 6. DeepSeek execution
+
+- Provider access is provider-neutral (`visual_controller.py`,
+  `deepseek.py`, `ai_connection.py`). The controller plans tasks, renders crops,
+  calls the provider, validates the raw response against a schema
+  (`visual_schema.py`), persists the raw response (`raw_response_store.py`) and
+  structured observations, then runs **deterministic** comparison
+  (`visual_comparison.py`).
+- The model never decides a finding; deterministic verification + human review
+  do. Model output that fails validation is rejected/quarantined, never
+  silently accepted.
+
+## 7. Concurrent worker architecture
+
+Implemented in `visual_controller.py` (Phase 7):
+
+- a bounded worker pool (`max_concurrency`, clamped) with **atomic exactly-once
+  task claiming** (`UPDATE â€¦ WHERE status='pending'` and a claim index);
+- per-thread SQLite connections (short serialized WAL transactions);
+- priority bands, dependency-safe dispatch, a shared 429 rate-limit brake, retry
+  budgets, and per-request-fingerprint reservation to prevent duplicate billable
+  calls;
+- durable **Pause/Stop/Resume** via a control file, plus crash recovery
+  (`recover_interrupted`) that never downgrades a paused run;
+- authoritative live progress derived from the database;
+- Rust-side Windows **job objects** (`job_object.rs`) ensure orphaned engine
+  child processes are cleaned up.
+
+A worker is an execution resource, not an autonomous agent. One skill may run on
+many workers; one worker may run many skills.
+
+## 8. Skill registry and routing
+
+- `bim_engine/skills.py` â€” the versioned `Skill` contract, `SkillRegistry`, and
+  the pure `route()` used since Phase 8.
+- `bim_engine/skill_router.py` (Phase 9) â€” `SkillRouter` builds a `RoutingPlan`
+  of `SkillDecision`s for page scope and relationship scope. Each decision
+  records **why** a skill was selected (`reason`), why it was skipped
+  (`skipped_reason`: `not_applicable` / `prerequisite_unmet` /
+  `insufficient_context`), prerequisites, missing context, a stable
+  `dedupe_key` and a `context_digest`. `RoutingPlan.summary()` is the bounded
+  audit projection persisted on the skill-run provenance row.
+- Shipped skills: `dimension_consistency` (v1.0.0) and
+  `evidence_finding_validation` (v1.0.0). The dimension skill declares
+  `relationship_scope = True`, so it is also scheduled across related pairs.
+- See `ENGINEERING_SKILLS.md`.
+
+## 9. Deterministic verification and evidence
+
+- Deterministic comparison (`visual_comparison.py`, `skill_dimension.py`)
+  operates only on validated structured observations with matching
+  element/property/direction and, for cross-drawing work, an explicit
+  relationship edge. It **fails closed** without relatedness.
+- Evidence classification (`skill_evidence.py`): `verified_fact`,
+  `ai_supported_candidate`, `uncertain_observation`, `unsupported_claim`. A
+  model cannot validate its own claim by restating it. Only a candidate that
+  passes the evidence bar is materialised as a finding.
+
+## 10. Human-review pipeline
+
+- `findings.review_status` / `visual_findings.review_status` plus an append-only
+  `review_events` audit (v8) with triggers that forbid UPDATE/DELETE. A
+  correction appends a new event; history can never be erased.
+- Optimistic concurrency via `review_revision`.
+
+## 11. Security boundaries
+
+See `SECURITY.md`. Summary: no cloud transmission without content-bound consent
+recorded on the run; credentials in the Windows credential store, never in the
+repository; content fingerprints verified before transmission; historical data
+is read-only unless an explicit, atomic migration/upgrade command is run.
+
+## 12. Runtime data flows
+
+1. **Ingest:** `discovery` hashes PDFs â†’ `extraction` stores spans/geometry â†’
+   `controller` drives the run and checkpointing.
+2. **Index:** `indexing` writes identities/markers/references; `reconcile` builds
+   the graph.
+3. **Detect:** `detection`/`rules` produce findings with evidence anchors.
+4. **Plan:** `visual_planning` turns the graph into bounded, deduplicated tasks.
+5. **Execute:** concurrent workers call the provider and persist observations.
+6. **Verify:** deterministic comparison + evidence validation.
+7. **Learn:** the Phase 9 skill router (page + relationship scope) decides which
+   skills are scheduled/persisted for each drawing and related pair and records
+   its reasoning; the legacy plan-time skill-extraction fallback
+   (`_skill_model_fallback_pages`) selects any model task.
+8. **Report:** `report_pdf.py` / `findings_report.py` export JSON + PDF.
+9. **Review:** a human accepts/rejects each finding; the decision is appended to
+   `review_events`.
+
+## 13. Project lifecycle: removal, deletion and orphan cleanup (Phase 10)
+
+The Tauri shell exposes three deliberately distinct project-lifecycle operations.
+All three live in the Rust shell; none of them touches engineering data through
+the engine, and none accepts a filesystem path from the frontend.
+
+- **Remove from application** (`commands::remove_project`, non-destructive):
+  drops only the `projects.json` entry (`Registry::remove`). Every file on disk is
+  preserved. Refused while an analysis is active or paused in the session
+  (`JobManager::begin_exclusive`).
+- **Permanent deletion** (`commands::delete_project_data`, `deletion.rs`): removes
+  the app-owned engine data directory (typically
+  `<engine-data-root>/<project-id>`: `bim_review.sqlite3` and its WAL/SHM
+  sidecars, `visual/` evidence and caches, `reports/`) and then the registration.
+  A pure classifier (`plan_deletion`) proves the target before anything is
+  removed: it must be a **direct child of the canonical engine data root**,
+  **exclusively registered** to the project (no other registration shares,
+  contains or is contained by it), and resolve strictly inside the root, without
+  overlapping any registered source folder. Ownership is the registration plus
+  that confinement, not the directory name, so an imported project under the root
+  is deletable while an external directory fails closed; see `SECURITY.md` Â§10.
+- **Orphaned-data cleanup** (`commands::scan_orphaned_projects` /
+  `commands::delete_orphaned_project_data`, `orphans.rs`): a read-only scan (run
+  off the command thread) lists the immediate children of the engine data root
+  that no registration points at, classifying each as *orphaned* (a readable
+  project database â€” deletable), *ambiguous* (no/invalid database, unexpected
+  name), or *unsafe* (a link or an unreadable tree). Deletion probes the engine
+  (bounded, before the lock) and then re-verifies registration, ownership and
+  confinement under the registry mutation lock immediately before removal.
+
+**Crash tolerance.** Permanent deletion is ordered filesystem-first,
+registry-second, with a durable `pending-deletions.json` journal written before the
+directory is removed. `deletion::reconcile_pending_deletions` runs once at startup
+and only completes an interrupted unregistration when the directory is already
+gone; it never removes a directory and never guesses at data.
+
+**Re-import / fresh analysis.** A fresh project is created by `create_project`,
+which calls the engine `scan` to build a brand-new engine database and run under a
+new `prj-*` id. It carries no historical rows. Content-bound cloud consent is
+re-derived from the *current* registry, so deleting the old registration and
+re-importing the same drawings does not inherit the deleted project's consent. A
+new analysis defaults to a new visual run (`resume = false`), so a historical run
+is never silently resumed.
+
+## 14. Adaptive follow-up eligibility and workload control (DEMO21 remediation)
+
+After the main pass, `VisualController.run` may queue bounded higher-resolution
+follow-up rounds (`region_discovery` crops) for unresolved areas. One such round
+on the 116-sheet DEMO21 run added 5,184 tasks (2.4x the initial plan). The
+planner (`bim_engine/visual_planning.py`) now applies **eligibility policy v2**
+before enqueueing:
+
+- **Concrete unresolved only.** A paid crop is scheduled only for: a failed
+  discovery task; an observation whose `validation_status` is low-trust
+  (`quarantined_unverified_identifier`, `overview_only_small_text`,
+  `unverified_target_reference`, `incomplete_output`); a **first-pass**
+  model-requested region; a comparison gap; or an incomplete/unreadable page.
+  An observation the deterministic validator already accepted is never
+  re-inspected merely because the model set `requires_further_inspection`.
+- **Anti-amplification.** A `(page, 64 pt cell)` already targeted by a
+  `region_discovery` task in the run is never re-scheduled; a follow-up's own
+  model request is excluded. At most `DEFAULT_FOLLOWUP_PER_PAGE_CAP` (25) crops
+  per drawing per round, by reason priority.
+- **Versioned + auditable.** Every follow-up task carries
+  `context.followup_policy_version`; `stats["skipped_by_reason"]` records why
+  candidates were skipped; the bridge emits `visual_followup_estimate` and
+  (when an operator budget would be exceeded) `visual_followup_approval_required`.
+- **Operator control.** `--max-followup-tasks` is an approved ceiling: a round
+  that would exceed it is not enqueued and the proposed workload/cost is
+  returned. `VisualPlanner.followup_estimate_for` reports added tasks by kind and
+  drawing, an estimated incremental cost (grounded in the run's measured
+  per-crop cost), already-incurred cost and remaining rounds.
+- **Reconciliation.** `VisualPlanner.followup_reconciliation` is a read-only
+  classifier of *pending* follow-up tasks by their recorded provenance;
+  `VisualStore.cancel_pending_tasks` applies it idempotently (pending-only guard)
+  for a versioned, auditable in-place correction of a paused run. No schema
+  change is required.
+
+The policy constants live in `visual_planning.py`, not `constants.py`, so the
+frozen Phase-5H constants artifact is not disturbed.
+
+## 15. Proposed next-generation architecture (research, not implemented)
+
+[`ARCHITECTURE_V2.md`](ARCHITECTURE_V2.md) is a **decision-ready proposal** for a
+next-generation architecture (a hybrid intelligent engineering orchestrator with
+a canonical shared evidence model and deterministic-first Engineering Skills).
+It is **research**: it changes no production code and does not alter the
+architecture described above. It documents the current architecture's limits
+(from the 2026-10-13 DEMO21 workload and health audits) and a staged
+implementation plan, with five companion independent specialist reports under
+[`architecture_v2/`](architecture_v2/). Production implementation is deferred
+until that package is reviewed.
+
+## 16. V2 canonical evidence foundation (Phases 1–2, off by default)
+
+The approved first two implementation phases of `ARCHITECTURE_V2.md` add a **pure,
+read-only, versioned** foundation layer. It introduces **no table, no migration
+(`SCHEMA_VERSION` stays 9), no scheduler, no provider gate and no autonomous
+agent**, and it is not imported on the live execution path. It is disabled by
+default (`evidence_envelope.V2_EVIDENCE_FOUNDATION_ENABLED is False`) and changes
+no legacy behaviour.
+
+| Module | Responsibility |
+|---|---|
+| `bim_engine/evidence_envelope.py` | Provenance-complete `EvidenceEnvelope`: stable **identity keys** (`run, source_sha256, page_uid, evidence_kind, normalized value, relationship edge`) and **generation keys** (provider/model/prompt/skill/schema), immutable `SourceRef`s, replayable `CorroborationProof`s, and the frozen "who may confirm what" matrix. Owns the new V2 evidence vocabulary so the frozen Phase-5H `constants.py` is untouched. |
+| `bim_engine/drawing_model.py` | Canonical `DrawingModel`/`CollectionModel` projection over existing Phase 1–4 evidence (spans, identities, markers, references, relationship graph, regions, observations), with a deterministic `fingerprint()`, a derived unresolved-question ledger, and `EVIDENCE_CONTRACT` extension points (vector geometry / annotations declared, not fabricated). Phase 2 adds the shared `native_span_anchor_key` and the public `drawing_envelopes` accessor. |
+| `bim_engine/orchestration.py` | Orchestrator/worker/Skill execution **contracts** (`AnalysisRequirement`, `EvidenceAvailability`, `SharedEvidenceUse`, `FollowUpDecision`, `CoverageStatus`, `SpecialistResult`, `TaskDependency`, `OrchestrationPlan`) plus pure decision functions. Phase 3 adds `AnalysisRequirement.evidence_scopes()` (a relationship-scope requirement needs its evidence on **both** endpoints), `AnalysisRequirement.required_evidence_levels` (an optional usable-evidence allow-list), a `materialize_allowed` guard in `resolve_requirements` (an unsupported claim or a proof-less `verified_fact` is not evidence), and `SpecialistResult.observations`/`detail` for structured results. Still no executor here. |
+| `bim_engine/native_evidence.py` (Phase 2) | Native-PDF → canonical-evidence adapters: a live-`PageExtraction` → canonical text/frame adapter that shares the projection's anchor identity; `ExtractionCompleteness` (explicit incomplete-extraction/uncertainty, incl. projection truncation); `NativeSourceRegion` (evidence-bearing source bboxes with provenance); and the composed `NativeEvidenceBundle`. Reuses the production parsers; writes nothing. |
+| `bim_engine/semantic_corroboration.py` (Phase 2) | Replayable semantic corroboration: a frozen capability matrix (proof type → claim kind → required aspects), deterministic per-kind verifiers that re-derive the claim from the drawing's own native evidence, and a fail-closed promotion gate. Only deterministic producers verify; model/ambiguous/unresolved/mislocated claims never do. |
+| `bim_engine/specialist_planning.py` (Phase 3) | Evidence-driven specialist planning/routing/execution: projects the canonical `CollectionModel` into routing contexts, derives requirements from the *selected* deterministic Skill routing, checks canonical evidence prerequisites (both endpoints for relationship scope), dependency-orders the specialists, executes the deterministic engineering analysis over the canonical evidence (`compare_dimension_pairs`, `assess_evidence`, `build_dimension_candidate`) with no re-extraction and no provider call, preserves structured results/candidates/contradictions/unresolved questions, and assembles a reproducible coverage/decision record (`SpecialistPlan`, `SpecialistExecution`, `FollowUpProposal`). Off by default; writes nothing. |
+
+Invariants enforced by construction (and by tests): a model may never set
+`verified_fact`; `verified_fact` requires a replayable corroboration proof, not a
+boolean; **a `verified_fact` additionally requires a semantic proof that re-derives
+the claim from the source** (`semantic_promotion_allowed`); the orchestrator never
+raises an evidence level; identity merges, while a changed source fingerprint or
+producer generation invalidates reuse; missing evidence stays distinguishable from
+confirmed absence.
+
+Sequencing: the original roadmap Stage 1 (evidence reuse / output efficiency /
+resilience) is **deferred, not cancelled** — see `ARCHITECTURE_V2.md` §M. Phases 1
+and 2 are contract/projection/verification layers; they do not enable any
+unfinished V2 pipeline or orchestrator runtime.

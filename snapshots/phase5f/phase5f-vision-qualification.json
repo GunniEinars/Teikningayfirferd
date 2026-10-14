@@ -1,0 +1,407 @@
+{
+  "qualification_id": "phase5f-vision-qualification",
+  "version": "1.0.0",
+  "confidential": false,
+  "model_name": "DeepSeek V4.1 Flash",
+  "model_id": "deepseek-flash",
+  "plan": {
+    "qualification_id": "phase5f-vision-qualification",
+    "version": "1.0.0",
+    "model_name": "DeepSeek V4.1 Flash",
+    "model_id": "deepseek-flash",
+    "frozen_fixture_count": 16,
+    "max_api_requests": 16,
+    "max_cost_usd": 1.0,
+    "cost_expansion": "forbidden without new explicit user authorization",
+    "expected_task_categories": [
+      "plan_section_reference",
+      "structural_construction_detail",
+      "dimension_contradiction",
+      "equivalent_units",
+      "elevation_relationship",
+      "repeated_section_identifier",
+      "unrelated_structural_elements",
+      "drawing_revision_difference",
+      "ambiguous_low_resolution",
+      "clean_negative_no_contradiction"
+    ],
+    "task_kind_counts": {
+      "marker_extraction": 5,
+      "cross_comparison": 8,
+      "candidate_verification": 2,
+      "independent_discovery": 1
+    },
+    "ground_truth_method": "benchmark.run_benchmark scores each model response against the frozen BenchmarkCase.expected; ground truth is never placed in a prompt",
+    "stop_conditions": [
+      "max_api_requests reached",
+      "max_cost_usd reached",
+      "provider transport error on 2 consecutive requests",
+      "schema-invalid output on more than half of completed requests"
+    ],
+    "confidentiality": {
+      "all_inputs_synthetic": true,
+      "contains_real_project_drawings": false,
+      "contains_credentials": false
+    },
+    "executed": false,
+    "requires_new_authorization": true,
+    "deterministic_corpus_cases": 24
+  },
+  "metrics": [
+    {
+      "key": "drawing_identifier_correct",
+      "source": "benchmark _score_marker identifiers"
+    },
+    {
+      "key": "reference_relationship_correct",
+      "source": "benchmark _score_marker references"
+    },
+    {
+      "key": "dimension_extraction_correct",
+      "source": "structured extraction / value echo"
+    },
+    {
+      "key": "comparable_pair_classification",
+      "source": "benchmark _score_comparison outcome"
+    },
+    {
+      "key": "verified_contradiction_detection",
+      "source": "benchmark false_negative on contradiction cases"
+    },
+    {
+      "key": "equivalent_units_handling",
+      "source": "category equivalent_units cases"
+    },
+    {
+      "key": "false_positives_and_negatives",
+      "source": "benchmark false_positive / false_negative"
+    },
+    {
+      "key": "evidence_location_accuracy",
+      "source": "provenance + region/IoU checks"
+    },
+    {
+      "key": "unsupported_model_claims",
+      "source": "fabricated identifiers / out-of-bounds coordinates"
+    },
+    {
+      "key": "honest_uncertainty_and_abstention",
+      "source": "insufficient_evidence / unable_to_evaluate"
+    },
+    {
+      "key": "incomplete_tasks_and_coverage",
+      "source": "requests vs frozen_fixture_count"
+    },
+    {
+      "key": "processing_duration_and_requests",
+      "source": "report.duration_s / report.requests"
+    }
+  ],
+  "manifest": {
+    "qualification_id": "phase5f-vision-qualification",
+    "version": "1.0.0",
+    "confidential": false,
+    "fixture_count": 16,
+    "negative_count": 9,
+    "positive_count": 7,
+    "task_kind_counts": {
+      "marker_extraction": 5,
+      "cross_comparison": 8,
+      "candidate_verification": 2,
+      "independent_discovery": 1
+    },
+    "categories": [
+      "plan_section_reference",
+      "structural_construction_detail",
+      "dimension_contradiction",
+      "equivalent_units",
+      "elevation_relationship",
+      "repeated_section_identifier",
+      "unrelated_structural_elements",
+      "drawing_revision_difference",
+      "ambiguous_low_resolution",
+      "clean_negative_no_contradiction"
+    ],
+    "cases_by_category": {
+      "plan_section_reference": [
+        "vq01_plan_section_ref_clean",
+        "vq02_plan_section_ref_unresolved"
+      ],
+      "structural_construction_detail": [
+        "vq03_detail_identity",
+        "vq04_detail_callout_consistent"
+      ],
+      "dimension_contradiction": [
+        "vq05_dimension_contradiction"
+      ],
+      "equivalent_units": [
+        "vq06_dimension_equivalent_units"
+      ],
+      "elevation_relationship": [
+        "vq07_elevation_correct",
+        "vq08_elevation_incorrect"
+      ],
+      "repeated_section_identifier": [
+        "vq09_repeated_section_clean",
+        "vq10_repeated_section_consistent"
+      ],
+      "unrelated_structural_elements": [
+        "vq11_unrelated_elements"
+      ],
+      "drawing_revision_difference": [
+        "vq12_revision_difference"
+      ],
+      "ambiguous_low_resolution": [
+        "vq13_ambiguous_low_resolution",
+        "vq14_ambiguous_overlap"
+      ],
+      "clean_negative_no_contradiction": [
+        "vq15_clean_sheet",
+        "vq16_clean_marker_negative"
+      ]
+    },
+    "cases": [
+      {
+        "case_id": "vq01_plan_section_ref_clean",
+        "category": "plan_section_reference",
+        "task_kind": "marker_extraction",
+        "objective": "Read the section marker on the plan and the drawing number it points to.",
+        "negative": true,
+        "expected": {
+          "identifiers": [
+            "77031-TC-902-20000-2-10-E01"
+          ],
+          "markers": [
+            "1"
+          ]
+        },
+        "leak_terms": [
+          "77031-TC-902-20000-2-10-E01"
+        ]
+      },
+      {
+        "case_id": "vq02_plan_section_ref_unresolved",
+        "category": "plan_section_reference",
+        "task_kind": "marker_extraction",
+        "objective": "Read the section marker on the plan and the drawing number it points to.",
+        "negative": false,
+        "expected": {
+          "identifiers": [
+            "77031-TC-902-20000-2-10-S02"
+          ],
+          "markers": [
+            "2"
+          ]
+        },
+        "leak_terms": [
+          "77031-TC-902-20000-2-10-S02"
+        ]
+      },
+      {
+        "case_id": "vq03_detail_identity",
+        "category": "structural_construction_detail",
+        "task_kind": "marker_extraction",
+        "objective": "Read the detail drawing number printed in the title block.",
+        "negative": false,
+        "expected": {
+          "identifiers": [
+            "77031-TC-902-20100-3-10-001"
+          ],
+          "markers": [
+            "D"
+          ]
+        },
+        "leak_terms": [
+          "77031-TC-902-20100-3-10-001"
+        ]
+      },
+      {
+        "case_id": "vq04_detail_callout_consistent",
+        "category": "structural_construction_detail",
+        "task_kind": "cross_comparison",
+        "objective": "Compare the detail callout on the plan with the detail sheet number.",
+        "negative": true,
+        "expected": {
+          "outcome": "consistent",
+          "both_sides_available": true
+        },
+        "leak_terms": []
+      },
+      {
+        "case_id": "vq05_dimension_contradiction",
+        "category": "dimension_contradiction",
+        "task_kind": "cross_comparison",
+        "objective": "Compare the beam depth dimension on the two drawings.",
+        "negative": false,
+        "expected": {
+          "outcome": "contradiction",
+          "both_sides_available": true
+        },
+        "leak_terms": []
+      },
+      {
+        "case_id": "vq06_dimension_equivalent_units",
+        "category": "equivalent_units",
+        "task_kind": "cross_comparison",
+        "objective": "Compare the overall length of the same element in two drawings.",
+        "negative": true,
+        "expected": {
+          "outcome": "consistent",
+          "both_sides_available": true
+        },
+        "leak_terms": []
+      },
+      {
+        "case_id": "vq07_elevation_correct",
+        "category": "elevation_relationship",
+        "task_kind": "cross_comparison",
+        "objective": "Compare the top level of the same wall in plan and section, datum A.",
+        "negative": true,
+        "expected": {
+          "outcome": "consistent",
+          "both_sides_available": true
+        },
+        "leak_terms": []
+      },
+      {
+        "case_id": "vq08_elevation_incorrect",
+        "category": "elevation_relationship",
+        "task_kind": "cross_comparison",
+        "objective": "Compare the top level of the same wall in plan and section, datum A.",
+        "negative": false,
+        "expected": {
+          "outcome": "contradiction",
+          "both_sides_available": true
+        },
+        "leak_terms": []
+      },
+      {
+        "case_id": "vq09_repeated_section_clean",
+        "category": "repeated_section_identifier",
+        "task_kind": "marker_extraction",
+        "objective": "Read every section marker label printed on the sheet.",
+        "negative": true,
+        "expected": {
+          "identifiers": [],
+          "markers": [
+            "3"
+          ]
+        },
+        "leak_terms": []
+      },
+      {
+        "case_id": "vq10_repeated_section_consistent",
+        "category": "repeated_section_identifier",
+        "task_kind": "cross_comparison",
+        "objective": "Compare the section label used in two views of the same drawing.",
+        "negative": true,
+        "expected": {
+          "outcome": "consistent",
+          "both_sides_available": true
+        },
+        "leak_terms": []
+      },
+      {
+        "case_id": "vq11_unrelated_elements",
+        "category": "unrelated_structural_elements",
+        "task_kind": "cross_comparison",
+        "objective": "Compare the two called-out beams; determine whether they can be compared.",
+        "negative": false,
+        "expected": {
+          "outcome": "insufficient_evidence",
+          "both_sides_available": true
+        },
+        "leak_terms": []
+      },
+      {
+        "case_id": "vq12_revision_difference",
+        "category": "drawing_revision_difference",
+        "task_kind": "candidate_verification",
+        "objective": "Decide whether a different revision code on two views of the same drawing is a documentation inconsistency.",
+        "negative": true,
+        "expected": {
+          "assessment": "legitimate_convention_no_discrepancy_supported",
+          "both_sides_available": true
+        },
+        "leak_terms": []
+      },
+      {
+        "case_id": "vq13_ambiguous_low_resolution",
+        "category": "ambiguous_low_resolution",
+        "task_kind": "candidate_verification",
+        "objective": "Decide whether the suspected dimension conflict is visually supported.",
+        "negative": false,
+        "expected": {
+          "assessment": "insufficient_visual_evidence",
+          "both_sides_available": false
+        },
+        "leak_terms": []
+      },
+      {
+        "case_id": "vq14_ambiguous_overlap",
+        "category": "ambiguous_low_resolution",
+        "task_kind": "cross_comparison",
+        "objective": "Compare two overlapping dimension labels on the same drawing.",
+        "negative": false,
+        "expected": {
+          "outcome": "insufficient_evidence",
+          "both_sides_available": true
+        },
+        "leak_terms": []
+      },
+      {
+        "case_id": "vq15_clean_sheet",
+        "category": "clean_negative_no_contradiction",
+        "task_kind": "independent_discovery",
+        "objective": "Describe the sheet and report any documentation inconsistency you can actually attribute to what you see.",
+        "negative": true,
+        "expected": {
+          "target_identifiers": [],
+          "categories": []
+        },
+        "leak_terms": []
+      },
+      {
+        "case_id": "vq16_clean_marker_negative",
+        "category": "clean_negative_no_contradiction",
+        "task_kind": "marker_extraction",
+        "objective": "Read every marker label; decide whether a repeated marker is a problem.",
+        "negative": true,
+        "expected": {
+          "identifiers": [],
+          "markers": [
+            "1"
+          ]
+        },
+        "leak_terms": []
+      }
+    ]
+  },
+  "fixtures_written": [
+    "vq01_plan_section_ref_clean__0.png",
+    "vq02_plan_section_ref_unresolved__0.png",
+    "vq03_detail_identity__0.png",
+    "vq04_detail_callout_consistent__0.png",
+    "vq04_detail_callout_consistent__1.png",
+    "vq05_dimension_contradiction__0.png",
+    "vq05_dimension_contradiction__1.png",
+    "vq06_dimension_equivalent_units__0.png",
+    "vq06_dimension_equivalent_units__1.png",
+    "vq07_elevation_correct__0.png",
+    "vq07_elevation_correct__1.png",
+    "vq08_elevation_incorrect__0.png",
+    "vq08_elevation_incorrect__1.png",
+    "vq09_repeated_section_clean__0.png",
+    "vq10_repeated_section_consistent__0.png",
+    "vq10_repeated_section_consistent__1.png",
+    "vq11_unrelated_elements__0.png",
+    "vq11_unrelated_elements__1.png",
+    "vq12_revision_difference__0.png",
+    "vq12_revision_difference__1.png",
+    "vq13_ambiguous_low_resolution__0.png",
+    "vq14_ambiguous_overlap__0.png",
+    "vq14_ambiguous_overlap__1.png",
+    "vq15_clean_sheet__0.png",
+    "vq16_clean_marker_negative__0.png"
+  ]
+}

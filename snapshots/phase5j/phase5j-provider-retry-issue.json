@@ -1,0 +1,31 @@
+{
+  "type": "bim_review_engine.phase5j_provider_retry_issue",
+  "issue": "build_provider coerced an explicit max_retries=0 into 2",
+  "location": "bim_engine/vision.py::build_provider (deepseek branch)",
+  "previous_expression": "max_retries=config.max_retries if config.max_retries else 2",
+  "corrected_expression": "max_retries=config.max_retries if config.max_retries is not None else 2",
+  "config_change": "VisionConfig.max_retries default is now None: unset => provider default 2; an explicit 0 => zero retries",
+  "preflight_observation": {
+    "config_max_retries": 0,
+    "provider_max_retries": 2,
+    "http_attempts_per_retryable_case": 3,
+    "note": "Observed in the Phase 5J preflight probe against the previous implementation; worst case 23 cases x 3 = 69 HTTP attempts."
+  },
+  "corrected_observation": {
+    "explicit_zero_provider_max_retries": 0,
+    "unset_provider_max_retries": 2,
+    "http_attempts_per_case": 1
+  },
+  "effective_provenance": {
+    "change": "VisionConfig.provenance() now records the effective retry budget (deepseek unset -> 2, other providers unset -> 0, an explicit value as-is) instead of a misleading null",
+    "resume_compatibility": "resume matching (VisualController._resume_incompatibilities) never reads visual_config / max_retries, so historical visual runs remain resumable and no frozen manifest is modified",
+    "recorded_in": "bim_engine/vision.py::VisionConfig.effective_max_retries"
+  },
+  "preserved_defaults": {
+    "deepseek_unset_via_build_provider": 2,
+    "deepseek_direct_constructor_default": 2,
+    "openai_compatible_via_build_provider_default": 0
+  },
+  "containment": "The Phase 5J runner constructs DeepSeekVisionProvider directly (bypassing build_provider) and asserts max_retries == 0; it never calls the live CLI path that selects persisted drawing pages.",
+  "regression_test": "tests/test_phase5j_runner.py::test_build_provider_honours_explicit_zero_retries"
+}

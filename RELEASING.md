@@ -1,0 +1,154 @@
+# RELEASING
+
+Versioning and the release procedure for Teikningayfirð. Build mechanics are in
+`BUILD.md`; this document covers policy, integrity and acceptance evidence.
+Source control, branching and installer-to-commit traceability are in
+`GIT_WORKFLOW.md`.
+
+## Versioning
+
+- Semantic versioning `MAJOR.MINOR.PATCH`.
+- The source-of-truth version lives in `desktop/src-tauri/tauri.conf.json` (and
+  is mirrored in `Cargo.toml` / `package.json`). The release script sets it for
+  the build and **restores the originals afterwards**.
+- **Releases are immutable.** The build refuses to publish a version whose
+  artifact or `build-manifest-<ver>.json` already exists. To ship a change, use a
+  new version.
+- Accepted Installed DEV releases (see `CHANGELOG.md`): 0.6.3 → 0.6.4 → 0.6.5
+  → 0.6.6 (built, hash-verified, **not** installed) → 0.6.7 (Phase 9 acceptance)
+  → **0.6.12** (Phase 10; current accepted — installed non-admin and verified).
+
+## Pre-release gates
+
+Run and record:
+
+```powershell
+cd bim_review_engine;  python -m pytest tests -q
+cd ..\desktop;         npm run typecheck; npm run test:layout
+cd src-tauri;          $env:PATH="C:\msys64\mingw64\bin;$env:PATH"; cargo test
+```
+
+Also required:
+
+- Frozen-artifact guard green (`tests/test_phase5i_frozen_artifacts.py`).
+- An **independent adversarial review** of the change; confirmed correctness and
+  security defects corrected before release.
+- The **actual installed Windows GUI** validated (not just the source build).
+
+## Build and release procedure
+
+```powershell
+# 1. Confirm clean intent and version
+git status
+Get-Content desktop\src-tauri\tauri.conf.json | Select-String version
+
+# 2. Build a new versioned Installed DEV release
+./build_release.ps1 -Mode installed -Version 0.6.12
+```
+
+This freezes the engine, verifies the staged tree equals the fresh freeze,
+builds for `x86_64-pc-windows-gnu`, asserts the expected NSIS artifact name, and
+publishes atomically (installer + manifest).
+
+## Source-to-installer traceability
+
+Every qualified installer must map to one exact Git commit (see
+`GIT_WORKFLOW.md` §9). The release record must capture:
+
+| Field | Source |
+|---|---|
+| Source commit SHA | `git rev-parse HEAD` on the clean, pushed tree |
+| Application version | `desktop/src-tauri/tauri.conf.json` |
+| Installer filename | `dist/phase6c/release/Teikningayfirferd-Setup-<ver>-x64.exe` |
+| Installer SHA-256 | `Get-FileHash -Algorithm SHA256 <installer>` |
+| Engine SHA-256 / tree SHA-256 | `build-manifest-<ver>.json` |
+| Test totals | pre-release gates above |
+| Annotated tag | `git tag -a v<ver> -m "…"` on the same commit |
+
+The tag must resolve to the commit that was actually built
+(`git rev-list -n1 v<ver>` equals the recorded SHA). Never tag a different
+revision than the one used for the installer, and never rebuild an immutable
+version. Installers are stored as **GitHub Release** assets for the tag, not in
+source history; publication is manual and requires explicit authorization while
+the repository remains private.
+
+## Release manifests and hashes
+
+Each release writes `dist/phase6c/release/build-manifest-<ver>.json`:
+
+```json
+{
+  "product": "Teikningayfirð",
+  "mode": "installed",
+  "version": "0.6.12",
+  "target": "x86_64-pc-windows-gnu",
+  "installer": "Teikningayfirferd-Setup-0.6.12-x64.exe",
+  "installer_bytes": 0,
+  "installer_sha256": "…",
+  "main_exe_sha256": "…",
+  "engine_exe": "engine/bim_bridge.exe",
+  "engine_sha256": "…",
+  "engine_tree_sha256": "…",
+  "engine_files": 0
+}
+```
+
+Verification:
+
+```powershell
+Get-FileHash -Algorithm SHA256 dist\phase6c\release\Teikningayfirferd-Setup-0.6.12-x64.exe
+Get-FileHash -Algorithm SHA256 "$env:LOCALAPPDATA\Teikningayfirferd\engine\bim_bridge.exe"
+```
+
+The installed `bim_bridge.exe` must match the manifest's `engine_sha256`.
+
+## Non-admin upgrades
+
+The NSIS installer uses `installMode = "currentUser"`: **no administrator
+rights**. Installing over an existing version upgrades the app in place.
+
+## Rollback precautions
+
+- Keep the previous installer so a rollback is possible.
+- Because the schema migrates **forward only and additively**, a rollback across
+  a schema change should be done against a database copy if the older engine
+  cannot read the newer schema. Validate on a disposable copy first.
+
+## Data and credential preservation
+
+- An install/upgrade must not touch `%LOCALAPPDATA%\Teikningayfirferd`
+  (projects, SQLite databases, `projects.json`).
+- Credentials live in the Windows credential store and are preserved.
+- Content-bound authorization is preserved; a new version does not inherit
+  consent for changed content.
+
+## Installed engine verification
+
+- Confirm the install registered the expected version and the engine reports
+  healthy (`doctor`).
+- Confirm the engine hash and file count.
+
+## Release acceptance evidence
+
+Record for every release: test totals, the adversarial-review outcome, installer
+size + SHA-256, engine SHA-256, version registry value, the data-root
+file-count/`projects.json` comparison, and confirmation that `DEMO21` was not
+opened or reprocessed.
+
+## Explicit boundary: historical runs
+
+A run created before Phase 9 (for example, the stopped `DEMO21`) is kept on its
+**original recorded plan and skill versions**. New routing rules are not applied
+retroactively, even if the run is resumed. This boundary is intentional and must
+be preserved across releases.
+
+## Unreleased correction: adaptive follow-up policy v2
+
+The DEMO21 follow-up amplification remediation
+(`REMEDIATION_FOLLOWUP_AMPLIFICATION_2026-10-13.md`) is **source-only** until
+an independent adversarial review is recorded and a new immutable version is
+built. Because it changes follow-up *planning* behaviour, it must ship as a new
+version (never a rebuild of 0.6.12). Historical runs keep their recorded plan:
+resuming a run planned under policy v1 requires the versioned
+`visual-reconcile-followups` reconciliation first; the new policy is never applied
+retroactively without that explicit step.

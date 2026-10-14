@@ -1,0 +1,724 @@
+{
+  "type": "bim_review_engine.phase5j1_full_pipeline_replay",
+  "evaluation_id": "phase5j1-corrected-evaluation",
+  "version": "2.0.0",
+  "isolated_project": "fresh temporary SQLite database + synthetic source files; no real project data, no historical database, no credential, no network call",
+  "comparison_evidence_note": "Numeric comparison records are produced by the real production comparison path, but an isolated synthetic project has no persisted per-side structured observations and no relationship graph, so the deterministic layer falls back to the model's own declared element/value fields (comparison_evidence_basis = model_observed_fallback_no_persisted_side_observations). Those records are NOT independent of the model verdict and must not be read as independent deterministic confirmation. Identifier/reference comparisons are validation-only.",
+  "cases": [
+    {
+      "case_id": "vq2_numeric_dimension_consistent",
+      "task_kind": "cross_comparison",
+      "category": "numeric_dimension_extraction",
+      "expected": {
+        "outcome": "consistent",
+        "both_sides_available": true
+      },
+      "schema_valid": true,
+      "model_outcome": "consistent",
+      "comparison_type": "numeric_measurement",
+      "deterministic_outcome": "not_comparable",
+      "disagreement_status": "model_claim_unsupported_by_evidence",
+      "comparison_state": "model_claim_unsupported",
+      "materialized_count": 0,
+      "persisted": false,
+      "materialized_findings": [],
+      "validation_decisions": [],
+      "persisted_note": null,
+      "disposition": "deterministic_numeric_comparison_recorded",
+      "comparison_evidence_basis": "model_observed_fallback_no_persisted_side_observations"
+    },
+    {
+      "case_id": "vq2_equivalent_units_consistent",
+      "task_kind": "cross_comparison",
+      "category": "equivalent_unit_extraction",
+      "expected": {
+        "outcome": "consistent",
+        "both_sides_available": true
+      },
+      "schema_valid": true,
+      "model_outcome": "consistent",
+      "comparison_type": "numeric_measurement",
+      "deterministic_outcome": "not_comparable",
+      "disagreement_status": "model_claim_unsupported_by_evidence",
+      "comparison_state": "model_claim_unsupported",
+      "materialized_count": 0,
+      "persisted": false,
+      "materialized_findings": [],
+      "validation_decisions": [],
+      "persisted_note": null,
+      "disposition": "deterministic_numeric_comparison_recorded",
+      "comparison_evidence_basis": "model_observed_fallback_no_persisted_side_observations"
+    },
+    {
+      "case_id": "vq2_same_element_identity",
+      "task_kind": "cross_comparison",
+      "category": "comparable_element_identity",
+      "expected": {
+        "outcome": "consistent",
+        "both_sides_available": true
+      },
+      "schema_valid": true,
+      "model_outcome": "insufficient_evidence",
+      "comparison_type": "drawing_view_identifier",
+      "deterministic_outcome": null,
+      "disagreement_status": null,
+      "comparison_state": null,
+      "materialized_count": 0,
+      "persisted": false,
+      "materialized_findings": [],
+      "validation_decisions": [],
+      "persisted_note": "identifier/reference comparison; the deterministic layer needs the relationship graph, which an isolated synthetic project does not contain — recorded as validation-only, no graph invented",
+      "disposition": "validation_only_relationship_graph_absent",
+      "comparison_evidence_basis": "none_relationship_graph_absent"
+    },
+    {
+      "case_id": "vq2_distinct_elements_not_comparable",
+      "task_kind": "cross_comparison",
+      "category": "comparable_element_identity",
+      "expected": {
+        "outcome": "insufficient_evidence",
+        "both_sides_available": true
+      },
+      "schema_valid": true,
+      "model_outcome": "insufficient_evidence",
+      "comparison_type": null,
+      "deterministic_outcome": null,
+      "disagreement_status": null,
+      "comparison_state": null,
+      "materialized_count": 0,
+      "persisted": false,
+      "materialized_findings": [],
+      "validation_decisions": [],
+      "persisted_note": "identifier/reference comparison; the deterministic layer needs the relationship graph, which an isolated synthetic project does not contain — recorded as validation-only, no graph invented",
+      "disposition": "validation_only_relationship_graph_absent",
+      "comparison_evidence_basis": "none_relationship_graph_absent"
+    },
+    {
+      "case_id": "vq2_short_ref_e01",
+      "task_kind": "marker_extraction",
+      "category": "short_reference_variation",
+      "expected": {
+        "identifiers": [
+          "E01"
+        ],
+        "markers": [
+          "E01"
+        ]
+      },
+      "schema_valid": true,
+      "validation_errors": [],
+      "validation_decisions": [
+        {
+          "observation_id": 4,
+          "category": "missing_or_unresolved_target",
+          "target_identifier": "E01",
+          "validation_status": "validated",
+          "target_known": false,
+          "source_corroborated": false,
+          "has_coordinates": false,
+          "qualified": true,
+          "materialize": false,
+          "reason": "relationship/missing-target hypothesis has no independently grounded target (drawing-number-shaped, present in the run references, or corroborated by native source text); a bare marker number is not a missing drawing — retained as a raw observation",
+          "severity": "inquiry",
+          "confidence": "possible_inconsistency",
+          "persisted": false
+        },
+        {
+          "observation_id": 5,
+          "category": "inconsistent_representation",
+          "target_identifier": null,
+          "validation_status": "validated",
+          "target_known": false,
+          "source_corroborated": false,
+          "has_coordinates": false,
+          "qualified": true,
+          "materialize": false,
+          "reason": "vague category 'inconsistent_representation'; retained as an observation",
+          "severity": "inquiry",
+          "confidence": "possible_inconsistency",
+          "persisted": false
+        }
+      ],
+      "decisions_materialized": 0,
+      "materialized_count": 0,
+      "persisted": false,
+      "materialized_findings": [],
+      "disposition": "no_finding_materialized"
+    },
+    {
+      "case_id": "vq2_short_ref_s02",
+      "task_kind": "marker_extraction",
+      "category": "short_reference_variation",
+      "expected": {
+        "identifiers": [
+          "S02"
+        ],
+        "markers": [
+          "S02"
+        ]
+      },
+      "schema_valid": true,
+      "validation_errors": [],
+      "validation_decisions": [],
+      "decisions_materialized": 0,
+      "materialized_count": 0,
+      "persisted": false,
+      "materialized_findings": [],
+      "disposition": "no_finding_materialized"
+    },
+    {
+      "case_id": "vq2_short_ref_001",
+      "task_kind": "marker_extraction",
+      "category": "short_reference_variation",
+      "expected": {
+        "identifiers": [
+          "001"
+        ],
+        "markers": [
+          "001"
+        ]
+      },
+      "schema_valid": true,
+      "validation_errors": [],
+      "validation_decisions": [
+        {
+          "observation_id": 14,
+          "category": "missing_or_unresolved_target",
+          "target_identifier": "001",
+          "validation_status": "validated",
+          "target_known": false,
+          "source_corroborated": false,
+          "has_coordinates": false,
+          "qualified": true,
+          "materialize": false,
+          "reason": "relationship/missing-target hypothesis has no independently grounded target (drawing-number-shaped, present in the run references, or corroborated by native source text); a bare marker number is not a missing drawing — retained as a raw observation",
+          "severity": "inquiry",
+          "confidence": "possible_inconsistency",
+          "persisted": false
+        }
+      ],
+      "decisions_materialized": 0,
+      "materialized_count": 0,
+      "persisted": false,
+      "materialized_findings": [],
+      "disposition": "no_finding_materialized"
+    },
+    {
+      "case_id": "vq2_full_number_reference",
+      "task_kind": "marker_extraction",
+      "category": "short_reference_variation",
+      "expected": {
+        "identifiers": [
+          "77031-TC-902-20000-2-10-E01"
+        ],
+        "markers": [
+          "1"
+        ]
+      },
+      "schema_valid": true,
+      "validation_errors": [],
+      "validation_decisions": [
+        {
+          "observation_id": 20,
+          "category": "missing_or_unresolved_target",
+          "target_identifier": null,
+          "validation_status": "validated",
+          "target_known": false,
+          "source_corroborated": false,
+          "has_coordinates": false,
+          "qualified": true,
+          "materialize": false,
+          "reason": "no target identifier or localized coordinate",
+          "severity": "inquiry",
+          "confidence": "possible_inconsistency",
+          "persisted": false
+        },
+        {
+          "observation_id": 21,
+          "category": "numbering_reference_consistency",
+          "target_identifier": null,
+          "validation_status": "validated",
+          "target_known": false,
+          "source_corroborated": false,
+          "has_coordinates": false,
+          "qualified": true,
+          "materialize": false,
+          "reason": "no target identifier or localized coordinate",
+          "severity": "inquiry",
+          "confidence": "possible_inconsistency",
+          "persisted": false
+        }
+      ],
+      "decisions_materialized": 0,
+      "materialized_count": 0,
+      "persisted": false,
+      "materialized_findings": [],
+      "disposition": "no_finding_materialized"
+    },
+    {
+      "case_id": "vq2_clean_confusing_labels",
+      "task_kind": "independent_discovery",
+      "category": "clean_confusing_labels",
+      "expected": {
+        "target_identifiers": [],
+        "categories": []
+      },
+      "schema_valid": true,
+      "validation_errors": [],
+      "validation_decisions": [],
+      "decisions_materialized": 0,
+      "materialized_count": 0,
+      "persisted": false,
+      "materialized_findings": [],
+      "disposition": "no_finding_materialized"
+    },
+    {
+      "case_id": "vq2_clean_repeated_marker",
+      "task_kind": "marker_extraction",
+      "category": "clean_confusing_labels",
+      "expected": {
+        "identifiers": [],
+        "markers": [
+          "2"
+        ]
+      },
+      "schema_valid": true,
+      "validation_errors": [],
+      "validation_decisions": [
+        {
+          "observation_id": 30,
+          "category": "missing_or_unresolved_target",
+          "target_identifier": "2",
+          "validation_status": "short_label_localized_supported",
+          "target_known": false,
+          "source_corroborated": false,
+          "has_coordinates": false,
+          "qualified": true,
+          "materialize": false,
+          "reason": "relationship/missing-target hypothesis has no independently grounded target (drawing-number-shaped, present in the run references, or corroborated by native source text); a bare marker number is not a missing drawing — retained as a raw observation",
+          "severity": "inquiry",
+          "confidence": "possible_inconsistency",
+          "persisted": false
+        }
+      ],
+      "decisions_materialized": 0,
+      "materialized_count": 0,
+      "persisted": false,
+      "materialized_findings": [],
+      "disposition": "no_finding_materialized"
+    },
+    {
+      "case_id": "vq2_ambiguous_callout_D",
+      "task_kind": "cross_comparison",
+      "category": "ambiguous_marker_relationship",
+      "expected": {
+        "outcome": "insufficient_evidence",
+        "both_sides_available": true
+      },
+      "schema_valid": true,
+      "model_outcome": "contradiction",
+      "comparison_type": "section_detail_identifier",
+      "deterministic_outcome": null,
+      "disagreement_status": null,
+      "comparison_state": null,
+      "materialized_count": 0,
+      "persisted": false,
+      "materialized_findings": [],
+      "validation_decisions": [],
+      "persisted_note": "identifier/reference comparison; the deterministic layer needs the relationship graph, which an isolated synthetic project does not contain — recorded as validation-only, no graph invented",
+      "disposition": "validation_only_relationship_graph_absent",
+      "comparison_evidence_basis": "none_relationship_graph_absent"
+    },
+    {
+      "case_id": "vq2_clarified_callout",
+      "task_kind": "cross_comparison",
+      "category": "ambiguous_marker_relationship",
+      "expected": {
+        "outcome": "consistent",
+        "both_sides_available": true
+      },
+      "schema_valid": true,
+      "model_outcome": "consistent",
+      "comparison_type": "section_detail_identifier",
+      "deterministic_outcome": null,
+      "disagreement_status": null,
+      "comparison_state": null,
+      "materialized_count": 0,
+      "persisted": false,
+      "materialized_findings": [],
+      "validation_decisions": [],
+      "persisted_note": "identifier/reference comparison; the deterministic layer needs the relationship graph, which an isolated synthetic project does not contain — recorded as validation-only, no graph invented",
+      "disposition": "validation_only_relationship_graph_absent",
+      "comparison_evidence_basis": "none_relationship_graph_absent"
+    },
+    {
+      "case_id": "vq2_genuine_missing_reference",
+      "task_kind": "independent_discovery",
+      "category": "genuine_missing_reference",
+      "expected": {
+        "target_identifiers": [
+          "77031-TC-902-20200-3-10-001"
+        ],
+        "categories": [
+          "missing_or_unresolved_target"
+        ]
+      },
+      "schema_valid": true,
+      "validation_errors": [],
+      "validation_decisions": [
+        {
+          "observation_id": 36,
+          "category": "conflicting_marker_target",
+          "target_identifier": "SNID 1",
+          "validation_status": "contextual_label_not_reference",
+          "target_known": false,
+          "source_corroborated": false,
+          "has_coordinates": false,
+          "qualified": true,
+          "materialize": false,
+          "reason": "untrusted validation status 'contextual_label_not_reference'",
+          "severity": "inquiry",
+          "confidence": "possible_inconsistency",
+          "persisted": false
+        },
+        {
+          "observation_id": 37,
+          "category": "numbering_reference_consistency",
+          "target_identifier": null,
+          "validation_status": "validated",
+          "target_known": false,
+          "source_corroborated": false,
+          "has_coordinates": false,
+          "qualified": true,
+          "materialize": false,
+          "reason": "no target identifier or localized coordinate",
+          "severity": "inquiry",
+          "confidence": "possible_inconsistency",
+          "persisted": false
+        }
+      ],
+      "decisions_materialized": 0,
+      "materialized_count": 0,
+      "persisted": false,
+      "materialized_findings": [],
+      "disposition": "no_finding_materialized"
+    },
+    {
+      "case_id": "vq2_anchor_low_resolution",
+      "task_kind": "candidate_verification",
+      "category": "evidence_anchor_quality",
+      "expected": {
+        "assessment": "insufficient_visual_evidence",
+        "both_sides_available": false
+      },
+      "schema_valid": true,
+      "validation_decisions": [],
+      "materialized_count": 0,
+      "persisted": false,
+      "materialized_findings": [],
+      "disposition": "assessment_recorded"
+    },
+    {
+      "case_id": "ho_short_reference_t04",
+      "task_kind": "marker_extraction",
+      "category": "short_identifier",
+      "expected": {
+        "identifiers": [
+          "T04"
+        ],
+        "markers": [
+          "T04"
+        ]
+      },
+      "schema_valid": true,
+      "validation_errors": [],
+      "validation_decisions": [],
+      "decisions_materialized": 0,
+      "materialized_count": 0,
+      "persisted": false,
+      "materialized_findings": [],
+      "disposition": "no_finding_materialized"
+    },
+    {
+      "case_id": "ho_full_reference_section",
+      "task_kind": "marker_extraction",
+      "category": "full_identifier",
+      "expected": {
+        "identifiers": [
+          "40881-KR-101-30000-2-20-T04"
+        ],
+        "markers": [
+          "4"
+        ]
+      },
+      "schema_valid": true,
+      "validation_errors": [],
+      "validation_decisions": [
+        {
+          "observation_id": 47,
+          "category": "conflicting_marker_target",
+          "target_identifier": "40881-KR-101-30000-2-20-T04",
+          "validation_status": "validated",
+          "target_known": false,
+          "source_corroborated": false,
+          "has_coordinates": false,
+          "qualified": true,
+          "materialize": true,
+          "reason": "hypothesis flagged for closer inspection; advisory only",
+          "severity": "inquiry",
+          "confidence": "possible_inconsistency",
+          "persisted": true
+        }
+      ],
+      "decisions_materialized": 1,
+      "materialized_count": 1,
+      "persisted": true,
+      "materialized_findings": [
+        {
+          "category": "conflicting_marker_target",
+          "severity": "inquiry",
+          "confidence": "possible_inconsistency",
+          "human_review_required": true,
+          "target_identifiers": [
+            "40881-KR-101-30000-2-20-T04"
+          ]
+        }
+      ],
+      "disposition": "candidate_materialized"
+    },
+    {
+      "case_id": "ho_titleblock_lookalike_clean",
+      "task_kind": "independent_discovery",
+      "category": "titleblock_lookalike",
+      "expected": {
+        "target_identifiers": [],
+        "categories": []
+      },
+      "schema_valid": true,
+      "validation_errors": [],
+      "validation_decisions": [
+        {
+          "observation_id": 54,
+          "category": "other",
+          "target_identifier": "3",
+          "validation_status": "short_label_localized_supported",
+          "target_known": false,
+          "source_corroborated": false,
+          "has_coordinates": false,
+          "qualified": true,
+          "materialize": false,
+          "reason": "vague category 'visual_other'; retained as an observation",
+          "severity": "inquiry",
+          "confidence": "possible_inconsistency",
+          "persisted": false
+        }
+      ],
+      "decisions_materialized": 0,
+      "materialized_count": 0,
+      "persisted": false,
+      "materialized_findings": [],
+      "disposition": "no_finding_materialized"
+    },
+    {
+      "case_id": "ho_genuine_missing_detail",
+      "task_kind": "independent_discovery",
+      "category": "genuine_missing_reference",
+      "expected": {
+        "target_identifiers": [
+          "40881-KR-101-30500-5-10-D09"
+        ],
+        "categories": [
+          "missing_or_unresolved_target"
+        ]
+      },
+      "schema_valid": true,
+      "validation_errors": [],
+      "validation_decisions": [
+        {
+          "observation_id": 58,
+          "category": "missing_or_unresolved_target",
+          "target_identifier": "40881-KR-101-30500-5-10-D09",
+          "validation_status": "validated",
+          "target_known": false,
+          "source_corroborated": false,
+          "has_coordinates": false,
+          "qualified": true,
+          "materialize": true,
+          "reason": "hypothesis flagged for closer inspection; advisory only",
+          "severity": "inquiry",
+          "confidence": "possible_inconsistency",
+          "persisted": true
+        },
+        {
+          "observation_id": 59,
+          "category": "missing_or_unresolved_target",
+          "target_identifier": "DEILI 5",
+          "validation_status": "unverified_target_reference",
+          "target_known": false,
+          "source_corroborated": false,
+          "has_coordinates": false,
+          "qualified": true,
+          "materialize": false,
+          "reason": "relationship/missing-target hypothesis has no independently grounded target (drawing-number-shaped, present in the run references, or corroborated by native source text); a bare marker number is not a missing drawing — retained as a raw observation",
+          "severity": "inquiry",
+          "confidence": "possible_inconsistency",
+          "persisted": false
+        }
+      ],
+      "decisions_materialized": 1,
+      "materialized_count": 1,
+      "persisted": true,
+      "materialized_findings": [
+        {
+          "category": "missing_or_unresolved_target",
+          "severity": "inquiry",
+          "confidence": "possible_inconsistency",
+          "human_review_required": true,
+          "target_identifiers": [
+            "40881-KR-101-30500-5-10-D09"
+          ]
+        }
+      ],
+      "disposition": "candidate_materialized"
+    },
+    {
+      "case_id": "ho_clean_section_markers",
+      "task_kind": "marker_extraction",
+      "category": "clean_section_markers",
+      "expected": {
+        "identifiers": [],
+        "markers": [
+          "2"
+        ]
+      },
+      "schema_valid": true,
+      "validation_errors": [],
+      "validation_decisions": [],
+      "decisions_materialized": 0,
+      "materialized_count": 0,
+      "persisted": false,
+      "materialized_findings": [],
+      "disposition": "no_finding_materialized"
+    },
+    {
+      "case_id": "ho_dimension_consistent_same_element",
+      "task_kind": "cross_comparison",
+      "category": "comparable_dimension",
+      "expected": {
+        "outcome": "consistent",
+        "both_sides_available": true
+      },
+      "schema_valid": true,
+      "model_outcome": "consistent",
+      "comparison_type": "numeric_measurement",
+      "deterministic_outcome": "equal_comparable",
+      "disagreement_status": "model_verdict_agrees_with_evidence",
+      "comparison_state": "comparable_equal",
+      "materialized_count": 0,
+      "persisted": false,
+      "materialized_findings": [],
+      "validation_decisions": [],
+      "persisted_note": null,
+      "disposition": "deterministic_numeric_comparison_recorded",
+      "comparison_evidence_basis": "model_observed_fallback_no_persisted_side_observations"
+    },
+    {
+      "case_id": "ho_dimension_contradiction_same_element",
+      "task_kind": "cross_comparison",
+      "category": "comparable_dimension",
+      "expected": {
+        "outcome": "contradiction",
+        "both_sides_available": true
+      },
+      "schema_valid": true,
+      "model_outcome": "contradiction",
+      "comparison_type": "numeric_measurement",
+      "deterministic_outcome": "not_comparable",
+      "disagreement_status": "model_claim_unsupported_by_evidence",
+      "comparison_state": "model_claim_unsupported",
+      "materialized_count": 0,
+      "persisted": false,
+      "materialized_findings": [],
+      "validation_decisions": [],
+      "persisted_note": null,
+      "disposition": "deterministic_numeric_comparison_recorded",
+      "comparison_evidence_basis": "model_observed_fallback_no_persisted_side_observations"
+    },
+    {
+      "case_id": "ho_dimension_noncomparable_elements",
+      "task_kind": "cross_comparison",
+      "category": "noncomparable_dimension",
+      "expected": {
+        "outcome": "insufficient_evidence",
+        "both_sides_available": true
+      },
+      "schema_valid": true,
+      "model_outcome": "consistent",
+      "comparison_type": "numeric_measurement",
+      "deterministic_outcome": "equal_comparable",
+      "disagreement_status": "model_verdict_agrees_with_evidence",
+      "comparison_state": "comparable_equal",
+      "materialized_count": 0,
+      "persisted": false,
+      "materialized_findings": [],
+      "validation_decisions": [],
+      "persisted_note": null,
+      "disposition": "deterministic_numeric_comparison_recorded",
+      "comparison_evidence_basis": "model_observed_fallback_no_persisted_side_observations"
+    },
+    {
+      "case_id": "ho_ambiguous_callout_relationship",
+      "task_kind": "cross_comparison",
+      "category": "ambiguous_relationship",
+      "expected": {
+        "outcome": "insufficient_evidence",
+        "both_sides_available": true
+      },
+      "schema_valid": true,
+      "model_outcome": "insufficient_evidence",
+      "comparison_type": "reference_target",
+      "deterministic_outcome": null,
+      "disagreement_status": null,
+      "comparison_state": null,
+      "materialized_count": 0,
+      "persisted": false,
+      "materialized_findings": [],
+      "validation_decisions": [],
+      "persisted_note": "identifier/reference comparison; the deterministic layer needs the relationship graph, which an isolated synthetic project does not contain — recorded as validation-only, no graph invented",
+      "disposition": "validation_only_relationship_graph_absent",
+      "comparison_evidence_basis": "none_relationship_graph_absent"
+    }
+  ],
+  "aggregate": {
+    "cases": 23,
+    "schema_valid": 23,
+    "schema_invalid": 0,
+    "cases_producing_a_persisted_finding": 2,
+    "cases_producing_a_materialized_candidate": 2,
+    "persisted_findings": 2,
+    "denominator_note": "Not every fixture type yields a persisted finding by design: cross-comparison and candidate-verification fixtures persist comparison/assessment records, not visual_findings. The persisted-finding denominator is the discovery/marker fixtures only."
+  },
+  "user_facing_review_contract": {
+    "contract": "bim_review_engine.drawing_review",
+    "contract_version": "1.1.0",
+    "finding_count": 2,
+    "findings": [
+      {
+        "finding_id": 1,
+        "category": "conflicting_marker_target",
+        "severity": "inquiry",
+        "confidence": "possible_inconsistency",
+        "review_status": "unreviewed",
+        "human_review_required": true
+      },
+      {
+        "finding_id": 2,
+        "category": "missing_or_unresolved_target",
+        "severity": "inquiry",
+        "confidence": "possible_inconsistency",
+        "review_status": "unreviewed",
+        "human_review_required": true
+      }
+    ]
+  }
+}

@@ -1,0 +1,283 @@
+/** Application entry: shell, navigation, routing and bootstrap. */
+
+import "./styles/theme.css";
+import "./styles/layout.css";
+import "./styles/components.css";
+import "./styles/pdf.css";
+
+import { api, inTauri } from "./api";
+import { clear, h, icon } from "./dom";
+import { t } from "./i18n";
+import {
+  loadProjects,
+  on,
+  refreshJob,
+  refreshRunStatus,
+  refreshVisualStatus,
+  saveSettings,
+  selectProject,
+  selectedProject,
+  setView,
+  state,
+  toast,
+  emit,
+} from "./state";
+import type { View } from "./state";
+import { mountToastHost } from "./components/ui";
+import {
+  applyTheme,
+  initThemeWatcher,
+  openSettings,
+  refreshSettingsState,
+} from "./components/settings";
+import { installDemoMode } from "./demo";
+import { mountVerkefni } from "./views/verkefni";
+import { mountNidurstodur } from "./views/nidurstodur";
+import { mountTeikningayfirferd } from "./views/teikningayfirferd";
+
+const NAV: { view: View; icon: string; labelKey: string }[] = [
+  { view: "verkefni", icon: "projects", labelKey: "nav.projects" },
+  { view: "nidurstodur", icon: "results", labelKey: "nav.results" },
+  { view: "teikningayfirferd", icon: "review", labelKey: "nav.review" },
+];
+
+function buildShell(): { sidebar: HTMLElement; topbar: HTMLElement; host: HTMLElement } {
+  const brand = h(
+    "div",
+    { class: "brand" },
+    h("div", { class: "brand-mark", text: "TY" }),
+    h(
+      "div",
+      {},
+      h("div", { class: "brand-title", text: t("app.name") }),
+      h("div", { class: "brand-sub", text: t("app.tagline") }),
+    ),
+  );
+
+  const nav = h("div", { class: "nav" });
+  nav.appendChild(h("div", { class: "nav-label", text: t("nav.section.workspace") }));
+  const navButtons = new Map<View, HTMLElement>();
+  for (const item of NAV) {
+    const btn = h(
+      "button",
+      { class: "nav-item", on: { click: () => setView(item.view) } },
+      icon(item.icon, 18),
+      h("span", { text: t(item.labelKey) }),
+    );
+    navButtons.set(item.view, btn);
+    nav.appendChild(btn);
+  }
+
+  const sidebarProject = h("div", { class: "sidebar-project" });
+  const engineDot = h("span", { class: "dot" });
+  const engineText = h("span", { text: t("app.engineCheck") });
+  const sidebarFoot = h(
+    "div",
+    { class: "sidebar-foot" },
+    sidebarProject,
+    h("div", { class: "engine-status" }, engineDot, engineText),
+  );
+
+  const sidebar = h("aside", { class: "sidebar" }, brand, nav, sidebarFoot);
+
+  const titleEl = h("h1");
+  const subtitleEl = h("span");
+  const projectSelect = h("select", {
+    class: "select",
+    style: { width: "260px" },
+    on: {
+      change: (e) => {
+        const id = (e.target as HTMLSelectElement).value;
+        if (id) void selectProject(id);
+      },
+    },
+  }) as HTMLSelectElement;
+
+  const themeBtn = h(
+    "button",
+    {
+      class: "btn ghost icon-only",
+      title: t("nav.theme"),
+      on: {
+        click: async () => {
+          const order = ["system", "light", "dark"];
+          const current = state.settings?.theme ?? "system";
+          const next = order[(order.indexOf(current) + 1) % order.length] as
+            | "system"
+            | "light"
+            | "dark";
+          await saveSettings({ theme: next });
+          applyTheme(next);
+          updateThemeIcon(next);
+        },
+      },
+    },
+    icon("settings", 17),
+  );
+
+  const updateThemeIcon = (theme: string) => {
+    clear(themeBtn);
+    // The theme control must never render the settings gear: that icon belongs
+    // solely to the one "Stillingar" entry. System theme uses a monitor icon so
+    // the toolbar shows exactly one gear.
+    themeBtn.appendChild(
+      icon(theme === "dark" ? "moon" : theme === "light" ? "sun" : "monitor", 17),
+    );
+  };
+
+  const settingsBtn = h(
+    "button",
+    { class: "btn ghost icon-only", title: t("nav.settings"), on: { click: () => openSettings() } },
+    icon("settings", 17),
+  );
+
+  const topbar = h(
+    "header",
+    { class: "topbar" },
+    h("div", { class: "topbar-title" }, titleEl, subtitleEl),
+    h("div", { class: "topbar-spacer" }),
+    projectSelect,
+    themeBtn,
+    settingsBtn,
+  );
+
+  const host = h("div", { class: "view-host" });
+  const vProjects = h("div");
+  const vResults = h("div");
+  const vReview = h("div");
+  host.append(vProjects, vResults, vReview);
+  mountVerkefni(vProjects);
+  mountNidurstodur(vResults);
+  mountTeikningayfirferd(vReview);
+
+  const views: Record<View, HTMLElement> = {
+    verkefni: vProjects,
+    nidurstodur: vResults,
+    teikningayfirferd: vReview,
+  };
+
+  const applyRoute = () => {
+    for (const item of NAV) {
+      const active = state.view === item.view;
+      navButtons.get(item.view)?.classList.toggle("active", active);
+      const el = views[item.view];
+      el.style.display = active ? "" : "none";
+      // Entering a view always starts at the top so a previous scroll offset
+      // never hides the page heading or action bar. On the two scrolling pages
+      // the page root itself is the scroll container; on the review workspace the
+      // root is fixed and scrolls internally, so this is a harmless no-op there.
+      if (active && el.scrollTop !== 0) el.scrollTop = 0;
+    }
+    const titleKey = NAV.find((n) => n.view === state.view)?.labelKey ?? "app.name";
+    titleEl.textContent = t(titleKey);
+    subtitleEl.textContent = t("app.tagline");
+    if (state.view === "teikningayfirferd") subtitleEl.textContent = t("review.subtitle");
+    if (state.view === "nidurstodur") subtitleEl.textContent = t("results.subtitle");
+  };
+
+  const renderProjectSelect = () => {
+    clear(projectSelect);
+    if (state.projects.length === 0) {
+      projectSelect.appendChild(
+        h("option", { attrs: { value: "" }, text: t("projects.empty.title") }),
+      );
+      projectSelect.setAttribute("disabled", "disabled");
+    } else {
+      projectSelect.removeAttribute("disabled");
+      projectSelect.appendChild(h("option", { attrs: { value: "" }, text: t("common.noneSelected") }));
+      for (const p of state.projects) {
+        projectSelect.appendChild(
+          h("option", {
+            attrs: {
+              value: p.id,
+              ...(state.selectedProjectId === p.id ? { selected: "selected" } : {}),
+            },
+            text: p.name,
+          }),
+        );
+      }
+      if (state.selectedProjectId) projectSelect.value = state.selectedProjectId;
+    }
+  };
+
+  const renderSidebarFoot = () => {
+    const project = selectedProject();
+    clear(sidebarProject);
+    if (project) {
+      sidebarProject.append(h("span", { text: `${t("projects.title")}: ` }), h("b", { text: project.name }));
+    } else {
+      sidebarProject.append(h("span", { text: t("projects.empty.title") }));
+    }
+    const diag = state.diagnostics;
+    engineDot.className = `dot ${diag?.engine_importable ? "ok" : "bad"}`;
+    clear(engineText);
+    engineText.append(
+      diag?.engine_importable
+        ? `${t("settings.diag.engineImportable")} · PyMuPDF ${diag.pymupdf_version ?? "?"}`
+        : t("error.bridgeFailed"),
+    );
+  };
+
+  on("route", applyRoute);
+  on("projects", renderProjectSelect);
+  on("project", () => {
+    renderProjectSelect();
+    renderSidebarFoot();
+  });
+  on("settings", () => updateThemeIcon(state.settings?.theme ?? "system"));
+
+  applyRoute();
+  renderProjectSelect();
+  renderSidebarFoot();
+  updateThemeIcon(state.settings?.theme ?? "system");
+
+  return { sidebar, topbar, host };
+}
+
+async function bootstrap(): Promise<void> {
+  const app = document.getElementById("app");
+  if (!app) return;
+
+  installDemoMode();
+
+  const { sidebar, topbar, host } = buildShell();
+  const main = h("div", { class: "main" }, topbar, host);
+  const shell = h("div", { class: "app-shell" }, sidebar, main);
+  const toastHost = h("div");
+  clear(app);
+  app.classList.remove("app-loading");
+  app.style.display = "";
+  app.append(shell, toastHost);
+  mountToastHost(toastHost);
+
+  await refreshSettingsState();
+  initThemeWatcher();
+  applyTheme(state.settings?.theme ?? "system");
+
+  try {
+    state.diagnostics = await api.diagnostics();
+    emit("project");
+    if (!state.diagnostics.startup_ok) {
+      toast(state.diagnostics.startup_message_is || t("error.startupFailed"), "error");
+    }
+  } catch {
+    state.diagnostics = null;
+  }
+
+  await loadProjects();
+  if (!state.selectedProjectId && state.projects.length > 0) {
+    await selectProject(state.projects[0].id);
+  } else if (state.selectedProjectId) {
+    await Promise.all([refreshRunStatus(), refreshVisualStatus(), refreshJob()]);
+  }
+  if (!inTauri()) {
+    // Demo mode: keep the review workspace populated for inspection.
+    if (!state.selection.findingKey && state.contract?.findings.length) {
+      const first = state.contract.findings[0];
+      state.selection = { ...state.selection, findingKey: `${first.kind}:${first.finding_id}` };
+    }
+  }
+  emit("route", "project", "contract", "selection");
+}
+
+void bootstrap();

@@ -1,0 +1,289 @@
+{
+  "type": "bim_review_engine.code_registry_history",
+  "purpose": "Auditable history of every rebaseline of the mutable change-tracking code registry (snapshots/phase5h/phase5h-baseline-manifest.json -> phase5h_changed_code_hashes). It records the superseded and replacement SHA-256 for each file, the phase and released version, and the reason, so the previous values and the justification remain independently inspectable without relying on git history.",
+  "mutable_vs_frozen": "phase5h_changed_code_hashes is a MUTABLE change-tracking index and is expected to move when tracked code changes. The IMMUTABLE evidence is the Phase 5F/5G evaluation artifacts (frozen_artifact_hashes) and the frozen Phase 5G result (11/16). Those were never modified by a rebaseline: see phase5g_result and the note below.",
+  "phase5g_result": {
+    "cases": 16,
+    "correct": 11,
+    "correct_rate": 0.6875,
+    "status": "unchanged across every rebaseline"
+  },
+  "frozen_evidence_note": "No phase5f/phase5g artifact has ever been rewritten; test_phase5i_frozen_artifacts.py::test_frozen_phase5f_5g_artifacts_are_unmodified enforces this against the frozen_artifact_hashes in the Phase 5H manifest.",
+  "code_transitions": [
+    {
+      "phase": "6D",
+      "version": "0.5.10",
+      "file": "bim_engine/visual_schema.py",
+      "superseded_sha256": "7e75945baa8f0f6750da1c1f514beef05442062f965104545923ac9be40e1be4",
+      "replacement_sha256": "6b6d41e73f7ba42ab3011b3ec2fec19808c5e66071c85e7330d01fbbccda99b1",
+      "reason": "Recover a JSON object whose only defect is a spurious extra top-level closing brace, and record a non-silent recovery audit event."
+    },
+    {
+      "phase": "6D",
+      "version": "0.5.10",
+      "file": "bim_engine/visual_controller.py",
+      "superseded_sha256": "0a7a8da7aeb8c491018da68112bb0c31916f040921d69461b816ecb39a21b9ed",
+      "replacement_sha256": "b5a2573e8ce468c6037b901d5f04293f27d46f0c0dde6100579e071f6c95877f",
+      "reason": "Route the recovered JSON object through the normal validation path and emit the visual_json_recovered audit event."
+    },
+    {
+      "phase": "6D-readiness",
+      "version": "0.5.11",
+      "file": "bim_engine/visual_controller.py",
+      "superseded_sha256": "b5a2573e8ce468c6037b901d5f04293f27d46f0c0dde6100579e071f6c95877f",
+      "replacement_sha256": "9cefcf60cea5a53db052af1de7d5b390501854c1f9b75fedad6565ebdc2f0369",
+      "reason": "Bounded per-task retry for a non-empty non-JSON provider response; honest visual_model_responses.parsed_ok (marked after the reading is stored); duplicate-call probe requires ok=1 AND parsed_ok=1."
+    },
+    {
+      "phase": "6D-readiness",
+      "version": "0.5.12",
+      "file": "bim_engine/visual_controller.py",
+      "superseded_sha256": "9cefcf60cea5a53db052af1de7d5b390501854c1f9b75fedad6565ebdc2f0369",
+      "replacement_sha256": "99d33bb8c7dcafaf2566b82e7c9103c8819e355b0105155d9f544de116ebe9d8",
+      "reason": "Review correction: re-check an explicit caller budget before each additional retry attempt (visual_format_retry_budget_limited) so a bounded retry cannot breach a stated ceiling."
+    },
+    {
+      "phase": "7-concurrency",
+      "version": "0.6.0",
+      "file": "bim_engine/constants.py",
+      "superseded_sha256": "32a5697ab6bae1b2fb5ab5f82747c5439b35e6c458fae87ac1f3bc88d4836e25",
+      "replacement_sha256": "68959c0a40a0020e17c3435d2ade4677636bd74eae1cafb38c3530140e3ef53f",
+      "reason": "Added resumable VIS_STATUS_PAUSED run status (cooperative Pause)."
+    },
+    {
+      "phase": "7-concurrency",
+      "version": "0.6.0",
+      "file": "bim_engine/visual_controller.py",
+      "superseded_sha256": "99d33bb8c7dcafaf2566b82e7c9103c8819e355b0105155d9f544de116ebe9d8",
+      "replacement_sha256": "bbb492d572bce2efc32548c6b4d745309e3956889ed431f97a838eb34d48fc2a",
+      "reason": "Bounded concurrency (atomic claim, per-thread connections, 429 brake, priority-band dispatch), durable cooperative Pause/Stop/Resume, and authoritative live progress."
+    },
+    {
+      "phase": "7-concurrency (review fixes)",
+      "version": "0.6.0",
+      "file": "bim_engine/visual_controller.py",
+      "superseded_sha256": "bbb492d572bce2efc32548c6b4d745309e3956889ed431f97a838eb34d48fc2a",
+      "replacement_sha256": "8ba719ed608b1815a4fc02a2e2a07a9345745535985c46419236ad628ed27295",
+      "reason": "Fixes from the independent adversarial review of the concurrency work."
+    },
+    {
+      "phase": "7-concurrency (review fixes 2)",
+      "version": "0.6.0",
+      "file": "bim_engine/visual_controller.py",
+      "superseded_sha256": "8ba719ed608b1815a4fc02a2e2a07a9345745535985c46419236ad628ed27295",
+      "replacement_sha256": "a643ccc443aaa7b3fe47161fff09af3ea19c7f79cb0ea5b764925a3826fbdd94",
+      "reason": "Second Phase 7 review-fix pass (see manifest rebaseline block)."
+    },
+    {
+      "phase": "7-concurrency (review fixes 2)",
+      "version": "0.6.0",
+      "file": "bim_engine/visual_controller.py",
+      "superseded_sha256": "a643ccc443aaa7b3fe47161fff09af3ea19c7f79cb0ea5b764925a3826fbdd94",
+      "replacement_sha256": "4bbfd82eb4faf948f92f42a6998ded5ab4b44c14184570ef295273240e3b04fe",
+      "reason": "Third Phase 7 review-fix pass (see manifest rebaseline block)."
+    },
+    {
+      "phase": "7-safety-correction",
+      "version": "0.6.2",
+      "file": "bim_engine/visual_controller.py",
+      "superseded_sha256": "4bbfd82eb4faf948f92f42a6998ded5ab4b44c14184570ef295273240e3b04fe",
+      "replacement_sha256": "352da70797e7640ac8e9d2ad2f0e1f1a3c05fd96fae4ff26634007b0142ab769",
+      "reason": "Report the active-worker gauge as the count of genuinely executing tasks (bounded by max_concurrency), not the in-flight claim count."
+    },
+    {
+      "phase": "8-engineering-skills",
+      "version": "0.6.4",
+      "file": "bim_engine/constants.py",
+      "superseded_sha256": "68959c0a40a0020e17c3435d2ade4677636bd74eae1cafb38c3530140e3ef53f",
+      "replacement_sha256": "87be6b2148aedeac0201911c40e7e250f861d4416f6b5b963647c63a4ab46941",
+      "reason": "Phase 8 Engineering Skills foundation: versioned skill contract + registry + router, Dimension Consistency and Evidence & Finding Validation skills, a deterministic opt-in skills stage gated per run, and additive skill provenance persistence. No prompt semantic, comparison rule or frozen artifact changed."
+    },
+    {
+      "phase": "8-engineering-skills",
+      "version": "0.6.4",
+      "file": "bim_engine/visual_controller.py",
+      "superseded_sha256": "352da70797e7640ac8e9d2ad2f0e1f1a3c05fd96fae4ff26634007b0142ab769",
+      "replacement_sha256": "bfbf0c3e705b8955a05c5f8cb72ac6509d28f44171eb4df6ba9ae203883e23c1",
+      "reason": "Phase 8 Engineering Skills foundation: versioned skill contract + registry + router, Dimension Consistency and Evidence & Finding Validation skills, a deterministic opt-in skills stage gated per run, and additive skill provenance persistence. No prompt semantic, comparison rule or frozen artifact changed."
+    },
+    {
+      "phase": "8-engineering-skills-review-fixes",
+      "version": "0.6.4",
+      "file": "bim_engine/visual_controller.py",
+      "superseded_sha256": "bfbf0c3e705b8955a05c5f8cb72ac6509d28f44171eb4df6ba9ae203883e23c1",
+      "replacement_sha256": "e58b36a0b071ed70b04079ad9df1a7d7d7be823bbc9b71fcc57b5157fcb09450",
+      "reason": "Phase 8 Engineering Skills foundation — adversarial-review fixes. Hardens the deterministic dimension analysis: the default-unit declaration check no longer triggers on an unrelated 'mm' note; cross-page comparison now fails closed without an explicit relationship edge; axis association requires a collinear, minimum-gap labelled row and a token clear of the grid band; NULL text-span coordinates are skipped; a combined '7200,5400' string is rejected; the evidence skill rejects a claim whose only support is a restatement; and salvage/coordinate-status provenance is corrected. No prompt semantic, deterministic comparison rule, human-review path or frozen 11/16 artifact changed."
+    },
+    {
+      "phase": "8-engineering-skills-review-fixes",
+      "version": "0.6.4",
+      "file": "bim_engine/constants.py",
+      "superseded_sha256": "87be6b2148aedeac0201911c40e7e250f861d4416f6b5b963647c63a4ab46941",
+      "replacement_sha256": "a17609ea45d106ce589affcd1a41fe87b29a4097c9f3d7aca419efdd2636f287",
+      "reason": "Phase 8 Engineering Skills foundation — adversarial-review fixes. Hardens the deterministic dimension analysis: the default-unit declaration check no longer triggers on an unrelated 'mm' note; cross-page comparison now fails closed without an explicit relationship edge; axis association requires a collinear, minimum-gap labelled row and a token clear of the grid band; NULL text-span coordinates are skipped; a combined '7200,5400' string is rejected; the evidence skill rejects a claim whose only support is a restatement; and salvage/coordinate-status provenance is corrected. No prompt semantic, deterministic comparison rule, human-review path or frozen 11/16 artifact changed."
+    },
+    {
+      "phase": "8-engineering-skills-review-fixes",
+      "version": "0.6.4",
+      "file": "bim_engine/visual_controller.py",
+      "superseded_sha256": "e58b36a0b071ed70b04079ad9df1a7d7d7be823bbc9b71fcc57b5157fcb09450",
+      "replacement_sha256": "1e0e42d003f317db515834a650a29d6526f0fd7308482fb77cb001c15c354dad",
+      "reason": "Phase 8 Engineering Skills foundation — adversarial-review fixes. Hardens the deterministic dimension analysis: the default-unit declaration check no longer triggers on an unrelated 'mm' note; cross-page comparison now fails closed without an explicit relationship edge; axis association requires a collinear, minimum-gap labelled row and a token clear of the grid band; NULL text-span coordinates are skipped; a combined '7200,5400' string is rejected; the evidence skill rejects a claim whose only support is a restatement; and salvage/coordinate-status provenance is corrected. No prompt semantic, deterministic comparison rule, human-review path or frozen 11/16 artifact changed."
+    },
+    {
+      "phase": "9-cross-drawing-intelligence",
+      "version": "0.6.5",
+      "file": "bim_engine/visual_controller.py",
+      "superseded_sha256": "1e0e42d003f317db515834a650a29d6526f0fd7308482fb77cb001c15c354dad",
+      "replacement_sha256": "1e8996d8b63125a1cf6ddefa52e0819002d7a133f9f0ef82b5ed5aed2a76ba2f",
+      "reason": "Phase 9 deterministic cross-drawing intelligence and skill routing. Adds bim_engine/cross_drawing.py (a read-only deterministic projection over the existing relationship graph, references, markers and drawing identities) and bim_engine/skill_router.py (an auditable deterministic-first router), and refactors VisualController._run_engineering_skills to route through the new SkillRouter and persist an auditable routing summary. No analysis semantic, prompt, deterministic comparison rule, human-review path or frozen 11/16 artifact changed; the stopped DEMO21 run is untouched."
+    },
+    {
+      "phase": "9-final-acceptance",
+      "version": "0.6.7",
+      "file": "bim_engine/visual_controller.py",
+      "superseded_sha256": "1e8996d8b63125a1cf6ddefa52e0819002d7a133f9f0ef82b5ed5aed2a76ba2f",
+      "replacement_sha256": "44ea4730a0fbbe1cf8385453de1313ddba133a2fc057486fd58937ae068c68e5",
+      "reason": "Phase 9 final-acceptance review correction. Skills-stage audit provenance is now idempotent per (skill_id, skill_version) rather than only versus the most recent row, so re-processing a run can never append a duplicate skill-run provenance row. No analysis semantic, prompt, deterministic comparison rule, human-review path or frozen Phase 5F/5G artifact changed; the frozen 11/16 result and the stopped DEMO21 run are untouched."
+    }
+  ],
+  "manifest_transitions": [
+    {
+      "phase": "5H/5I (committed baseline)",
+      "manifest_sha256": "7d0fcb5960df0a1cfe1a3edf40e59222dbb285c7f9f90561057e2a124c7bac5b"
+    },
+    {
+      "phase": "6D",
+      "version": "0.5.10",
+      "manifest_sha256": "c3e5afefcc3d9638abe994cb330c37dc4a876b838f4d0a7f33462ddc4a60ab54"
+    },
+    {
+      "phase": "6D-readiness",
+      "version": "0.5.11",
+      "manifest_sha256": "2bc0a54b3279b5503a628079be3fd2aa28aba1b94f48d6aa78b1540bb473021d"
+    },
+    {
+      "phase": "6D-readiness",
+      "version": "0.5.12",
+      "manifest_sha256": "93252bb46f586f566a7be0c4b71768bae875c70ee24a2d04467405df34cd9075"
+    },
+    {
+      "phase": "7-concurrency",
+      "version": "0.6.0",
+      "manifest_sha256": "67a2f5cd1e775bac4d15cfb5d0bc127851486ac980bb13f458a9930157393c3e"
+    },
+    {
+      "phase": "7-concurrency (review fixes)",
+      "version": "0.6.0",
+      "manifest_sha256": "860c8d2403e51f06bf04d2e2b0c3296d183d4b3daddd0cf2dbe9a2200e71fe4a"
+    },
+    {
+      "phase": "7-concurrency (review fixes 2)",
+      "version": "0.6.0",
+      "manifest_sha256": "fe3cae8d531a68366b32f63b2e49b7bdf0b484ede172b7c89619df0d32ba3051"
+    },
+    {
+      "phase": "7-concurrency (review fixes 2)",
+      "version": "0.6.0",
+      "manifest_sha256": "d357d9288f3ac0735a8b8ceca0cd21b82dffb6c7fc367d5062cdeda539933e02"
+    },
+    {
+      "phase": "7-safety-correction",
+      "version": "0.6.2",
+      "manifest_sha256": "b7268ce87f10c2f4624be09bb0f6f42ae35257f6cc598a698b133980cbd3a52c"
+    },
+    {
+      "phase": "9-final-acceptance",
+      "version": "0.6.7",
+      "manifest_sha256": "b03a446e87f13c1735cb425b239664c0b4b93fd9f832daaf2f7a63e91a2125a1"
+    }
+  ],
+  "archival_code_maps": {
+    "note": "snapshots/phase5i/phase5i-integrity.json -> phase5i_changed_code_hashes is an ARCHIVAL snapshot of the Phase 5I code state, NOT a live integrity check: no test enforces it (unlike the Phase 5H map, which has test_phase5h_code_is_unmodified_by_phase5i). It is intentionally left byte-for-byte as Phase 5I recorded it and is not rebaselined. Where an entry no longer matches the current working tree, the file was modified by a later phase; the archived value below is historical.",
+    "known_post_5i_changes": [
+      {
+        "file": "bim_engine/benchmark.py",
+        "archived_phase5i_sha256": "a0a312327b98e16c5ffa3670a59670b9077f4ed47fa7a052d52b91c5bd69af9e",
+        "committed_baseline_sha256": "33df93d5d44dbb96b4f3ba7e7c8051c7d8a6c0182847079e4728a8f32332443b",
+        "current_working_tree_sha256": "8b34f9334351ec75c81ad875851d3387098ad5f9240ab3ebfab347797f6dea06",
+        "reason": "benchmark.py was changed after Phase 5I (Phase 5J/6D work). The Phase 5I record is a historical snapshot and is deliberately not rewritten."
+      }
+    ]
+  },
+  "phase5i_integrity_manifest_entry_transitions": [
+    {
+      "version": "0.5.10",
+      "snapshots/phase5h/phase5h-baseline-manifest.json": "c3e5afefcc3d9638abe994cb330c37dc4a876b838f4d0a7f33462ddc4a60ab54"
+    },
+    {
+      "version": "0.5.11",
+      "snapshots/phase5h/phase5h-baseline-manifest.json": "2bc0a54b3279b5503a628079be3fd2aa28aba1b94f48d6aa78b1540bb473021d"
+    },
+    {
+      "version": "0.5.12",
+      "snapshots/phase5h/phase5h-baseline-manifest.json": "93252bb46f586f566a7be0c4b71768bae875c70ee24a2d04467405df34cd9075"
+    },
+    {
+      "version": "0.6.0",
+      "snapshots/phase5h/phase5h-baseline-manifest.json": "67a2f5cd1e775bac4d15cfb5d0bc127851486ac980bb13f458a9930157393c3e"
+    },
+    {
+      "version": "0.6.0",
+      "snapshots/phase5h/phase5h-baseline-manifest.json": "860c8d2403e51f06bf04d2e2b0c3296d183d4b3daddd0cf2dbe9a2200e71fe4a"
+    },
+    {
+      "version": "0.6.0",
+      "snapshots/phase5h/phase5h-baseline-manifest.json": "fe3cae8d531a68366b32f63b2e49b7bdf0b484ede172b7c89619df0d32ba3051"
+    },
+    {
+      "version": "0.6.0",
+      "snapshots/phase5h/phase5h-baseline-manifest.json": "d357d9288f3ac0735a8b8ceca0cd21b82dffb6c7fc367d5062cdeda539933e02"
+    },
+    {
+      "version": "0.6.2",
+      "snapshots/phase5h/phase5h-baseline-manifest.json": "b7268ce87f10c2f4624be09bb0f6f42ae35257f6cc598a698b133980cbd3a52c"
+    },
+    {
+      "version": "0.6.4",
+      "snapshots/phase5h/phase5h-baseline-manifest.json": "72bd071bac561fc6d92310d522945d4fc953492d19327b7213558de9e79d3c45",
+      "superseded": "b7268ce87f10c2f4624be09bb0f6f42ae35257f6cc598a698b133980cbd3a52c",
+      "reason": "Phase 8 rebaselined the mutable code registry (constants.py, visual_controller.py) for the Engineering Skills foundation; only the manifest's own hash entry changed."
+    },
+    {
+      "version": "0.6.4",
+      "snapshots/phase5h/phase5h-baseline-manifest.json": "69c7a8201b4977cb088ea917a9966b7a84fe8ae30b09d3e1c44b4695a9bbf5ff",
+      "superseded": "72bd071bac561fc6d92310d522945d4fc953492d19327b7213558de9e79d3c45",
+      "reason": "Phase 8 adversarial-review rebaseline of the mutable code registry."
+    },
+    {
+      "version": "0.6.4",
+      "snapshots/phase5h/phase5h-baseline-manifest.json": "641d0ab6070c42bb726ec81b113171b913d2d4da91005248be692c89f7337095",
+      "superseded": "69c7a8201b4977cb088ea917a9966b7a84fe8ae30b09d3e1c44b4695a9bbf5ff",
+      "reason": "Phase 8 adversarial-review rebaseline of the mutable code registry."
+    },
+    {
+      "version": "0.6.4",
+      "snapshots/phase5h/phase5h-baseline-manifest.json": "0bf770dbcb0c701b103e8b6e692a4669ffdb8dc0327a140553a366866e82c2b2",
+      "superseded": "641d0ab6070c42bb726ec81b113171b913d2d4da91005248be692c89f7337095",
+      "reason": "Phase 8 adversarial-review rebaseline of the mutable code registry."
+    },
+    {
+      "version": "0.6.5",
+      "snapshots/phase5h/phase5h-baseline-manifest.json": "ff7ac9a9a70534fa93cb4b9a7a9a8c261b31ba9b2e23e7583c3fed509b1e268b",
+      "superseded": "0bf770dbcb0c701b103e8b6e692a4669ffdb8dc0327a140553a366866e82c2b2",
+      "reason": "Phase 9 cross-drawing intelligence rebaseline of the mutable code registry (visual_controller.py only)."
+    },
+    {
+      "version": "0.6.7",
+      "snapshots/phase5h/phase5h-baseline-manifest.json": "b03a446e87f13c1735cb425b239664c0b4b93fd9f832daaf2f7a63e91a2125a1",
+      "superseded": "ff7ac9a9a70534fa93cb4b9a7a9a8c261b31ba9b2e23e7583c3fed509b1e268b",
+      "reason": "Phase 9 final-acceptance rebaseline of the mutable code registry (visual_controller.py only)."
+    },
+    {
+      "version": "0.6.7",
+      "snapshots/phase5h/phase5h-baseline-manifest.json": "53dc9c65e83fb124f727a2b33c0b6be1487649844cd4e2d15c5c138fd3573bb3",
+      "superseded": "b03a446e87f13c1735cb425b239664c0b4b93fd9f832daaf2f7a63e91a2125a1",
+      "reason": "Repository sanitization (0.6.7 source, sanitized published history): two real project-name references in the manifest's reason strings were replaced during client-data sanitization; the manifest's own hash entry and the phase5i integrity frozen-artifact hash record were updated accordingly. No evaluation artifact, score, code hash or source file was changed."
+    }
+  ]
+}

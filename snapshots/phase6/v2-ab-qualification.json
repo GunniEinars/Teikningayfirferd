@@ -1,0 +1,615 @@
+{
+  "artifact": "v2-phase6-ab-qualification",
+  "case_count": 15,
+  "cases": [
+    {
+      "case": "multi_conflict",
+      "detected_by": "both",
+      "determinism_identical": true,
+      "documented_divergence": false,
+      "ground_truth": {
+        "discrepancies": 2,
+        "expected_necessary_follow_ups": 0,
+        "expected_open_origins": [],
+        "expected_unnecessary_follow_ups": 0,
+        "non_discrepancy_elements": [],
+        "unreadable_pages": 0
+      },
+      "metrics": {
+        "false_positives_v1": 0,
+        "false_positives_v2": 0,
+        "follow_up_necessity_correct_v2": true,
+        "open_questions_correct_v2": true,
+        "recall_v1": 1.0,
+        "recall_v2": 1.0,
+        "routing_agree": true,
+        "v1_has_coverage_ledger": false,
+        "v2_evidence_validity": 1.0,
+        "v2_has_coverage_ledger": true
+      },
+      "phase": "phase6",
+      "requires_new_skill": false,
+      "requires_visual_interpretation": false,
+      "v1_finding_count": 2,
+      "v2_finding_count": 2,
+      "v2_necessary_follow_ups": 0,
+      "v2_open_question_origins": [],
+      "v2_unnecessary_follow_ups": 0,
+      "verdict": "improve:coverage_ledger,uncertainty_channel"
+    },
+    {
+      "case": "mixed_units",
+      "detected_by": "nothing_planted",
+      "determinism_identical": true,
+      "documented_divergence": false,
+      "ground_truth": {
+        "discrepancies": 0,
+        "expected_necessary_follow_ups": 0,
+        "expected_open_origins": [],
+        "expected_unnecessary_follow_ups": 0,
+        "non_discrepancy_elements": [
+          "GRID A-B"
+        ],
+        "unreadable_pages": 0
+      },
+      "metrics": {
+        "false_positives_v1": 0,
+        "false_positives_v2": 0,
+        "follow_up_necessity_correct_v2": true,
+        "open_questions_correct_v2": true,
+        "recall_v1": 1.0,
+        "recall_v2": 1.0,
+        "routing_agree": true,
+        "v1_has_coverage_ledger": false,
+        "v2_evidence_validity": 1.0,
+        "v2_has_coverage_ledger": true
+      },
+      "phase": "phase6",
+      "requires_new_skill": false,
+      "requires_visual_interpretation": false,
+      "v1_finding_count": 0,
+      "v2_finding_count": 0,
+      "v2_necessary_follow_ups": 0,
+      "v2_open_question_origins": [],
+      "v2_unnecessary_follow_ups": 0,
+      "verdict": "improve:coverage_ledger,uncertainty_channel"
+    },
+    {
+      "case": "quarantined",
+      "detected_by": "nothing_planted",
+      "determinism_identical": true,
+      "documented_divergence": false,
+      "ground_truth": {
+        "discrepancies": 0,
+        "expected_necessary_follow_ups": 0,
+        "expected_open_origins": [],
+        "expected_unnecessary_follow_ups": 0,
+        "non_discrepancy_elements": [
+          "GRID A-B"
+        ],
+        "unreadable_pages": 0
+      },
+      "metrics": {
+        "false_positives_v1": 0,
+        "false_positives_v2": 0,
+        "follow_up_necessity_correct_v2": true,
+        "open_questions_correct_v2": false,
+        "recall_v1": 1.0,
+        "recall_v2": 1.0,
+        "routing_agree": true,
+        "v1_has_coverage_ledger": false,
+        "v2_evidence_validity": 1.0,
+        "v2_has_coverage_ledger": true
+      },
+      "phase": "phase6",
+      "requires_new_skill": false,
+      "requires_visual_interpretation": false,
+      "v1_finding_count": 0,
+      "v2_finding_count": 0,
+      "v2_necessary_follow_ups": 0,
+      "v2_open_question_origins": [
+        "dimensions_not_comparable",
+        "low_trust_observation"
+      ],
+      "v2_unnecessary_follow_ups": 2,
+      "verdict": "improve:coverage_ledger,uncertainty_channel"
+    },
+    {
+      "case": "interdisciplinary",
+      "detected_by": "both",
+      "determinism_identical": true,
+      "documented_divergence": false,
+      "ground_truth": {
+        "discrepancies": 1,
+        "expected_necessary_follow_ups": 0,
+        "expected_open_origins": [],
+        "expected_unnecessary_follow_ups": 0,
+        "non_discrepancy_elements": [],
+        "unreadable_pages": 0
+      },
+      "metrics": {
+        "false_positives_v1": 0,
+        "false_positives_v2": 0,
+        "follow_up_necessity_correct_v2": true,
+        "open_questions_correct_v2": true,
+        "recall_v1": 1.0,
+        "recall_v2": 1.0,
+        "routing_agree": true,
+        "v1_has_coverage_ledger": false,
+        "v2_evidence_validity": 1.0,
+        "v2_has_coverage_ledger": true
+      },
+      "phase": "phase6",
+      "requires_new_skill": false,
+      "requires_visual_interpretation": false,
+      "v1_finding_count": 1,
+      "v2_finding_count": 1,
+      "v2_necessary_follow_ups": 0,
+      "v2_open_question_origins": [],
+      "v2_unnecessary_follow_ups": 0,
+      "verdict": "improve:coverage_ledger,uncertainty_channel"
+    },
+    {
+      "case": "visual_only_conflict",
+      "detected_by": "neither",
+      "determinism_identical": true,
+      "documented_divergence": false,
+      "ground_truth": {
+        "discrepancies": 1,
+        "expected_necessary_follow_ups": 2,
+        "expected_open_origins": [
+          "native_evidence_incomplete"
+        ],
+        "expected_unnecessary_follow_ups": 0,
+        "non_discrepancy_elements": [],
+        "unreadable_pages": 2
+      },
+      "metrics": {
+        "false_positives_v1": 0,
+        "false_positives_v2": 0,
+        "follow_up_necessity_correct_v2": true,
+        "open_questions_correct_v2": true,
+        "recall_v1": 0.0,
+        "recall_v2": 0.0,
+        "routing_agree": true,
+        "v1_has_coverage_ledger": false,
+        "v2_evidence_validity": 1.0,
+        "v2_has_coverage_ledger": true
+      },
+      "phase": "phase6",
+      "requires_new_skill": false,
+      "requires_visual_interpretation": true,
+      "v1_finding_count": 0,
+      "v2_finding_count": 0,
+      "v2_necessary_follow_ups": 2,
+      "v2_open_question_origins": [
+        "native_evidence_incomplete"
+      ],
+      "v2_unnecessary_follow_ups": 0,
+      "verdict": "improve:coverage_ledger,uncertainty_channel"
+    },
+    {
+      "case": "incomplete_and_dense",
+      "detected_by": "both",
+      "determinism_identical": true,
+      "documented_divergence": false,
+      "ground_truth": {
+        "discrepancies": 1,
+        "expected_necessary_follow_ups": 1,
+        "expected_open_origins": [
+          "native_evidence_incomplete"
+        ],
+        "expected_unnecessary_follow_ups": 0,
+        "non_discrepancy_elements": [],
+        "unreadable_pages": 1
+      },
+      "metrics": {
+        "false_positives_v1": 0,
+        "false_positives_v2": 0,
+        "follow_up_necessity_correct_v2": true,
+        "open_questions_correct_v2": true,
+        "recall_v1": 1.0,
+        "recall_v2": 1.0,
+        "routing_agree": true,
+        "v1_has_coverage_ledger": false,
+        "v2_evidence_validity": 1.0,
+        "v2_has_coverage_ledger": true
+      },
+      "phase": "phase6",
+      "requires_new_skill": false,
+      "requires_visual_interpretation": false,
+      "v1_finding_count": 1,
+      "v2_finding_count": 1,
+      "v2_necessary_follow_ups": 1,
+      "v2_open_question_origins": [
+        "native_evidence_incomplete"
+      ],
+      "v2_unnecessary_follow_ups": 0,
+      "verdict": "improve:coverage_ledger,uncertainty_channel"
+    },
+    {
+      "case": "clean_plans",
+      "detected_by": "both",
+      "determinism_identical": true,
+      "documented_divergence": false,
+      "ground_truth": {
+        "discrepancies": 1,
+        "expected_necessary_follow_ups": 0,
+        "expected_open_origins": [],
+        "expected_unnecessary_follow_ups": 0,
+        "non_discrepancy_elements": [
+          "GRID B-C"
+        ],
+        "unreadable_pages": 0
+      },
+      "metrics": {
+        "false_positives_v1": 0,
+        "false_positives_v2": 0,
+        "follow_up_necessity_correct_v2": true,
+        "open_questions_correct_v2": true,
+        "recall_v1": 1.0,
+        "recall_v2": 1.0,
+        "routing_agree": true,
+        "v1_has_coverage_ledger": false,
+        "v2_evidence_validity": 1.0,
+        "v2_has_coverage_ledger": true
+      },
+      "phase": "phase5",
+      "requires_new_skill": false,
+      "requires_visual_interpretation": false,
+      "v1_finding_count": 1,
+      "v2_finding_count": 1,
+      "v2_necessary_follow_ups": 0,
+      "v2_open_question_origins": [],
+      "v2_unnecessary_follow_ups": 0,
+      "verdict": "improve:coverage_ledger,uncertainty_channel"
+    },
+    {
+      "case": "unreadable_page",
+      "detected_by": "both",
+      "determinism_identical": true,
+      "documented_divergence": false,
+      "ground_truth": {
+        "discrepancies": 1,
+        "expected_necessary_follow_ups": 1,
+        "expected_open_origins": [
+          "native_evidence_incomplete"
+        ],
+        "expected_unnecessary_follow_ups": 0,
+        "non_discrepancy_elements": [],
+        "unreadable_pages": 1
+      },
+      "metrics": {
+        "false_positives_v1": 0,
+        "false_positives_v2": 0,
+        "follow_up_necessity_correct_v2": true,
+        "open_questions_correct_v2": true,
+        "recall_v1": 1.0,
+        "recall_v2": 1.0,
+        "routing_agree": true,
+        "v1_has_coverage_ledger": false,
+        "v2_evidence_validity": 1.0,
+        "v2_has_coverage_ledger": true
+      },
+      "phase": "phase5",
+      "requires_new_skill": false,
+      "requires_visual_interpretation": false,
+      "v1_finding_count": 1,
+      "v2_finding_count": 1,
+      "v2_necessary_follow_ups": 1,
+      "v2_open_question_origins": [
+        "native_evidence_incomplete"
+      ],
+      "v2_unnecessary_follow_ups": 0,
+      "verdict": "improve:coverage_ledger,uncertainty_channel"
+    },
+    {
+      "case": "absent_reference",
+      "detected_by": "nothing_planted",
+      "determinism_identical": true,
+      "documented_divergence": false,
+      "ground_truth": {
+        "discrepancies": 0,
+        "expected_necessary_follow_ups": 0,
+        "expected_open_origins": [
+          "reference_resolution"
+        ],
+        "expected_unnecessary_follow_ups": 0,
+        "non_discrepancy_elements": [],
+        "unreadable_pages": 0
+      },
+      "metrics": {
+        "false_positives_v1": 0,
+        "false_positives_v2": 0,
+        "follow_up_necessity_correct_v2": true,
+        "open_questions_correct_v2": true,
+        "recall_v1": 1.0,
+        "recall_v2": 1.0,
+        "routing_agree": true,
+        "v1_has_coverage_ledger": false,
+        "v2_evidence_validity": 1.0,
+        "v2_has_coverage_ledger": true
+      },
+      "phase": "phase5",
+      "requires_new_skill": false,
+      "requires_visual_interpretation": false,
+      "v1_finding_count": 0,
+      "v2_finding_count": 0,
+      "v2_necessary_follow_ups": 0,
+      "v2_open_question_origins": [
+        "reference_resolution"
+      ],
+      "v2_unnecessary_follow_ups": 1,
+      "verdict": "improve:coverage_ledger,uncertainty_channel"
+    },
+    {
+      "case": "repeated_identifiers",
+      "detected_by": "nothing_planted",
+      "determinism_identical": true,
+      "documented_divergence": false,
+      "ground_truth": {
+        "discrepancies": 0,
+        "expected_necessary_follow_ups": 0,
+        "expected_open_origins": [],
+        "expected_unnecessary_follow_ups": 0,
+        "non_discrepancy_elements": [
+          "GRID A-B"
+        ],
+        "unreadable_pages": 0
+      },
+      "metrics": {
+        "false_positives_v1": 0,
+        "false_positives_v2": 0,
+        "follow_up_necessity_correct_v2": true,
+        "open_questions_correct_v2": true,
+        "recall_v1": 1.0,
+        "recall_v2": 1.0,
+        "routing_agree": true,
+        "v1_has_coverage_ledger": false,
+        "v2_evidence_validity": 1.0,
+        "v2_has_coverage_ledger": true
+      },
+      "phase": "phase5",
+      "requires_new_skill": false,
+      "requires_visual_interpretation": false,
+      "v1_finding_count": 0,
+      "v2_finding_count": 0,
+      "v2_necessary_follow_ups": 0,
+      "v2_open_question_origins": [],
+      "v2_unnecessary_follow_ups": 0,
+      "verdict": "improve:coverage_ledger,uncertainty_channel"
+    },
+    {
+      "case": "model_amplification",
+      "detected_by": "nothing_planted",
+      "determinism_identical": true,
+      "documented_divergence": false,
+      "ground_truth": {
+        "discrepancies": 0,
+        "expected_necessary_follow_ups": 0,
+        "expected_open_origins": [
+          "low_trust_observation"
+        ],
+        "expected_unnecessary_follow_ups": 80,
+        "non_discrepancy_elements": [
+          "GRID A-B"
+        ],
+        "unreadable_pages": 0
+      },
+      "metrics": {
+        "false_positives_v1": 0,
+        "false_positives_v2": 0,
+        "follow_up_necessity_correct_v2": true,
+        "open_questions_correct_v2": true,
+        "recall_v1": 1.0,
+        "recall_v2": 1.0,
+        "routing_agree": true,
+        "v1_has_coverage_ledger": false,
+        "v2_evidence_validity": 1.0,
+        "v2_has_coverage_ledger": true
+      },
+      "phase": "phase5",
+      "requires_new_skill": false,
+      "requires_visual_interpretation": false,
+      "v1_finding_count": 0,
+      "v2_finding_count": 0,
+      "v2_necessary_follow_ups": 0,
+      "v2_open_question_origins": [
+        "low_trust_observation"
+      ],
+      "v2_unnecessary_follow_ups": 80,
+      "verdict": "improve:coverage_ledger,uncertainty_channel"
+    },
+    {
+      "case": "dense_annotations",
+      "detected_by": "nothing_planted",
+      "determinism_identical": true,
+      "documented_divergence": false,
+      "ground_truth": {
+        "discrepancies": 0,
+        "expected_necessary_follow_ups": 0,
+        "expected_open_origins": [],
+        "expected_unnecessary_follow_ups": 0,
+        "non_discrepancy_elements": [
+          "GRID A-B",
+          "GRID B-C"
+        ],
+        "unreadable_pages": 0
+      },
+      "metrics": {
+        "false_positives_v1": 0,
+        "false_positives_v2": 0,
+        "follow_up_necessity_correct_v2": true,
+        "open_questions_correct_v2": true,
+        "recall_v1": 1.0,
+        "recall_v2": 1.0,
+        "routing_agree": true,
+        "v1_has_coverage_ledger": false,
+        "v2_evidence_validity": 1.0,
+        "v2_has_coverage_ledger": true
+      },
+      "phase": "phase5",
+      "requires_new_skill": false,
+      "requires_visual_interpretation": false,
+      "v1_finding_count": 0,
+      "v2_finding_count": 0,
+      "v2_necessary_follow_ups": 0,
+      "v2_open_question_origins": [],
+      "v2_unnecessary_follow_ups": 0,
+      "verdict": "improve:coverage_ledger,uncertainty_channel"
+    },
+    {
+      "case": "projection_truncation",
+      "detected_by": "nothing_planted",
+      "determinism_identical": true,
+      "documented_divergence": false,
+      "ground_truth": {
+        "discrepancies": 0,
+        "expected_necessary_follow_ups": 0,
+        "expected_open_origins": [
+          "native_projection_truncated"
+        ],
+        "expected_unnecessary_follow_ups": 0,
+        "non_discrepancy_elements": [],
+        "unreadable_pages": 0
+      },
+      "metrics": {
+        "false_positives_v1": 0,
+        "false_positives_v2": 0,
+        "follow_up_necessity_correct_v2": true,
+        "open_questions_correct_v2": true,
+        "recall_v1": 1.0,
+        "recall_v2": 1.0,
+        "routing_agree": true,
+        "v1_has_coverage_ledger": false,
+        "v2_evidence_validity": 1.0,
+        "v2_has_coverage_ledger": true
+      },
+      "phase": "phase5",
+      "requires_new_skill": false,
+      "requires_visual_interpretation": false,
+      "v1_finding_count": 0,
+      "v2_finding_count": 0,
+      "v2_necessary_follow_ups": 0,
+      "v2_open_question_origins": [
+        "native_projection_truncated"
+      ],
+      "v2_unnecessary_follow_ups": 1,
+      "verdict": "improve:coverage_ledger,uncertainty_channel"
+    },
+    {
+      "case": "many_unreadable",
+      "detected_by": "nothing_planted",
+      "determinism_identical": true,
+      "documented_divergence": false,
+      "ground_truth": {
+        "discrepancies": 0,
+        "expected_necessary_follow_ups": 6,
+        "expected_open_origins": [
+          "native_evidence_incomplete"
+        ],
+        "expected_unnecessary_follow_ups": 0,
+        "non_discrepancy_elements": [],
+        "unreadable_pages": 6
+      },
+      "metrics": {
+        "false_positives_v1": 0,
+        "false_positives_v2": 0,
+        "follow_up_necessity_correct_v2": true,
+        "open_questions_correct_v2": true,
+        "recall_v1": 1.0,
+        "recall_v2": 1.0,
+        "routing_agree": true,
+        "v1_has_coverage_ledger": false,
+        "v2_evidence_validity": 1.0,
+        "v2_has_coverage_ledger": true
+      },
+      "phase": "phase5",
+      "requires_new_skill": false,
+      "requires_visual_interpretation": false,
+      "v1_finding_count": 0,
+      "v2_finding_count": 0,
+      "v2_necessary_follow_ups": 6,
+      "v2_open_question_origins": [
+        "native_evidence_incomplete"
+      ],
+      "v2_unnecessary_follow_ups": 0,
+      "verdict": "improve:coverage_ledger,uncertainty_channel"
+    },
+    {
+      "case": "unresolved_relationship",
+      "detected_by": "v1_only",
+      "determinism_identical": true,
+      "documented_divergence": true,
+      "ground_truth": {
+        "discrepancies": 1,
+        "expected_necessary_follow_ups": 0,
+        "expected_open_origins": [
+          "relationship_unresolved"
+        ],
+        "expected_unnecessary_follow_ups": 0,
+        "non_discrepancy_elements": [],
+        "unreadable_pages": 0
+      },
+      "metrics": {
+        "false_positives_v1": 0,
+        "false_positives_v2": 0,
+        "follow_up_necessity_correct_v2": true,
+        "open_questions_correct_v2": true,
+        "recall_v1": 1.0,
+        "recall_v2": 0.0,
+        "routing_agree": true,
+        "v1_has_coverage_ledger": false,
+        "v2_evidence_validity": 1.0,
+        "v2_has_coverage_ledger": true
+      },
+      "phase": "phase5",
+      "requires_new_skill": false,
+      "requires_visual_interpretation": false,
+      "v1_finding_count": 1,
+      "v2_finding_count": 0,
+      "v2_necessary_follow_ups": 0,
+      "v2_open_question_origins": [
+        "relationship_unresolved"
+      ],
+      "v2_unnecessary_follow_ups": 1,
+      "verdict": "regress:recall"
+    }
+  ],
+  "determinism_all_cases": true,
+  "divergence_cases": [
+    "unresolved_relationship"
+  ],
+  "durable_lifecycle": {
+    "committed": 8,
+    "content_fingerprint": "decd37906506e8517d8b2c7437c4188db41178ed9fb550ea457b476851189b7c",
+    "coverage_complete": true,
+    "idempotent_replan_inserted": 0,
+    "inserted": 8,
+    "requirements": 8
+  },
+  "fixture_count": 15,
+  "gap_cases": [
+    "visual_only_conflict"
+  ],
+  "harness_version": "1.0.0",
+  "live_provider_calls": 0,
+  "no_false_positive_regression_all_cases": true,
+  "offline": true,
+  "provider_integration": {
+    "first_dispatched": 2,
+    "first_reused_canonical": 0,
+    "live": false,
+    "necessary_regions": 2,
+    "no_duplicate_billing": true,
+    "second_dispatched": 0,
+    "second_reused_durable": 2
+  },
+  "provider_requests": 0,
+  "recall_parity_excluding_documented_divergences": true,
+  "regression_cases": [],
+  "skill_gap_cases": [],
+  "visual_interpretation_gap_cases": [
+    "visual_only_conflict"
+  ]
+}

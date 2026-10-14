@@ -1,0 +1,159 @@
+# Teikningayfirferð (Drawing Review)
+
+Teikningayfirferð is a Windows desktop application for **engineering drawing
+review**. It ingests a collection of structural engineering drawings (PDF),
+extracts their native text and geometry deterministically, builds a
+cross-drawing relationship graph, runs deterministic discrepancy rules, and —
+under explicit, content-bound cloud authorization — uses a vision model
+(DeepSeek) for the contextual/visual questions that deterministic extraction
+cannot answer. Every result is evidence-backed and requires **human review**
+before it becomes an engineering conclusion.
+
+> This file is the authoritative entry point. If any other document disagrees
+> with the code, the code wins; please correct the document.
+
+## Project purpose
+
+Given a folder of, say, 500 engineering drawings, treat it as a **related
+collection**, not 500 independent PDFs:
+
+- discover drawing identities, title blocks, references and relationships;
+- schedule targeted (not exhaustive) deterministic and visual comparisons;
+- surface discrepancies as **candidate findings** with provenance, never as
+  confirmed defects;
+- keep a full audit trail (observations, comparisons, skill versions, human
+  review events) and export a PDF/JSON report.
+
+## Current functionality
+
+| Capability | Status | Where |
+|---|---|---|
+| PDF discovery, hashing, text/geometry extraction (PyMuPDF, no OCR) | Implemented, tested | `bim_review_engine/bim_engine/{discovery,extraction,controller}.py` |
+| Drawing identity (filename + title block, agreement preserved) | Implemented, tested | `drawing_identity.py`, `indexing.py`, `index_store.py` |
+| Reference / marker extraction and reference resolution | Implemented, tested | `references.py`, `reconcile.py` |
+| Deterministic discrepancy rules + findings + human review | Implemented, tested | `rules.py`, `detection.py`, `findings*.py`, `review_*.py` |
+| Provider-neutral visual analysis (planner/controller/executor) | Implemented, tested | `visual_*.py` |
+| Concurrent DeepSeek execution, bounded concurrency, pause/stop/resume, crash recovery | Implemented, tested | `visual_controller.py`, `jobs.rs`, `job_object.rs` |
+| Versioned Engineering Skills + deterministic skill router | Implemented, tested | `skills.py`, `skill_dimension.py`, `skill_evidence.py`, `skill_router.py` |
+| **V2 canonical evidence foundation** (off by default; canonical `DrawingModel`, provenance-complete evidence envelopes, orchestrator contracts) | Implemented (Phases 1–2), tested | `evidence_envelope.py`, `drawing_model.py`, `orchestration.py` |
+| **V2 native evidence integration & semantic corroboration** (off by default; native-PDF→canonical adapters, replayable fail-closed semantic verification) | Implemented (Phase 2), tested | `native_evidence.py`, `semantic_corroboration.py` |
+| **V2 evidence-driven specialist planning & routing** (off by default; evidence-derived requirements, both-endpoint prerequisites, dependency-ordered deterministic specialists, reproducible coverage/decision record, follow-up proposals) | Implemented (Phase 3), tested | `specialist_planning.py` |
+| **Cross-drawing intelligence** (deterministic graph projection) | Implemented (Phase 9), tested | `cross_drawing.py` |
+| PDF reporting | Implemented | `report_pdf.py`, `findings_report.py` |
+| **Safe project lifecycle**: remove from application vs permanent delete | Implemented (Phase 10), tested | `deletion.rs`, `commands.rs` |
+| **Orphaned project data discovery & cleanup** | Implemented (Phase 10), tested | `orphans.rs`, `components/settings.ts` |
+| **Clean re-import & fresh skill-enabled analysis** | Implemented, documented | `commands.rs`, `visual_controller.py`, `skill_router.py` |
+| Installed DEV NSIS release | **0.6.12** installed & hash-verified (non-admin); 0.6.7 previous accepted | `build_release.ps1`, `dist/phase6c/release/` |
+| USER distribution installer | **Not produced** | — |
+
+## Technology stack
+
+- **Desktop shell:** Tauri 2 (Rust `x86_64-pc-windows-gnu`), TypeScript + Vite
+  frontend (`desktop/`).
+- **Analysis engine:** Python 3.12, frozen with PyInstaller to a single
+  `bim_bridge.exe` sidecar (`bim_review_engine/`).
+- **Persistence:** SQLite (WAL) with an ordered, additive schema migration chain.
+- **Model provider:** DeepSeek vision (content-bound authorization, per-run
+  consent, content fingerprint verification).
+
+## Repository overview
+
+```
+bim_review_engine/          Python analysis engine (frozen at release)
+  bim_engine/               engine modules
+  tests/                    pytest suite (offline + live opt-in)
+  tools/                    offline qualification/evaluation harnesses
+desktop/                    Tauri 2 + TypeScript application
+  src/                      TypeScript UI
+  src-tauri/                Rust shell, bridge, jobs, IPC commands
+  packaging/                PyInstaller spec + release publishing helpers
+snapshots/                  qualification artifacts (immutable evidence)
+dist/phase6c/release/       built NSIS installers + build manifests
+build_release.ps1           one-command reproducible release build
+PHASE*.md                   historical phase reports (preserved)
+```
+
+## Development prerequisites
+
+See `BUILD.md` for the full list and setup. In short: Python 3.12 + PyMuPDF,
+Node.js + npm, Rust with the GNU toolchain and MinGW-w64, the Tauri CLI, and
+NSIS (only needed to build the installer).
+
+## Getting started
+
+```powershell
+# 1. Engine tests (offline, deterministic)
+cd bim_review_engine
+python -m pytest tests -q
+
+# 2. Frontend typecheck + layout contract
+cd ..\desktop
+npm install
+npm run typecheck
+npm run test:layout
+
+# 3. Rust shell tests (needs MinGW on PATH)
+cd src-tauri
+$env:PATH = "C:\msys64\mingw64\bin;$env:PATH"
+cargo test
+```
+
+## Documentation map
+
+- [`ARCHITECTURE.md`](ARCHITECTURE.md) — system architecture and data flows.
+- [`BUILD.md`](BUILD.md) — reproducible build instructions and release integrity.
+- [`DEVELOPMENT.md`](DEVELOPMENT.md) — developer workflow and conventions.
+- [`TESTING.md`](TESTING.md) — tests, fixtures, and acceptance criteria.
+- [`DEMO.md`](DEMO.md) — repeatable management demonstration runbook.
+- [`RELEASING.md`](RELEASING.md) — versioning and release procedure.
+- [`GIT_WORKFLOW.md`](GIT_WORKFLOW.md) — source control, GitHub remote, commit/push
+  conventions and installer-to-commit traceability.
+- [`OPERATIONS.md`](OPERATIONS.md) — running analyses, recovery, diagnostics.
+- [`ENGINEERING_SKILLS.md`](ENGINEERING_SKILLS.md) — the skills contract and routing.
+- [`SECURITY.md`](SECURITY.md) — consent, credentials, transmission boundaries.
+- [`CHANGELOG.md`](CHANGELOG.md) — factual version history.
+- [`ARCHITECTURE_V2.md`](ARCHITECTURE_V2.md) — **proposed** next-generation
+  architecture and implementation plan (research; no production change yet),
+  with companion [specialist investigation reports](architecture_v2/).
+- [`AGENTS.md`](AGENTS.md) — rules for coding assistants working in this repo.
+
+## Demonstration
+
+A short, repeatable, **no-live-call** demonstration of the installed product for
+a non-technical manager is documented in [`DEMO.md`](DEMO.md). It replays the
+completed `SYNTH-ACCEPT-061` analysis (including the 7200 mm vs 7500 mm
+`conflicting_dimension` finding), shows the evidence navigation and the
+engineer-review safeguards, and exports the PDF report. Division of
+responsibility: the vision model reads drawings, the application indexes and
+maps them, Engineering Skills select checks, deterministic Python validates
+measurements, and **engineers review the candidates** — the application does not
+certify engineering correctness.
+
+## Current known limitations
+
+- **No claim of general engineering accuracy.** Qualification uses small
+  synthetic fixtures; results do not generalise to production drawings without
+  further qualification.
+- The **model-assisted** dimension extraction contract is validated by unit
+  tests and the routing rule; it is exercised live only under explicit
+  content-bound authorization.
+- Drawing **view-kind** classification (plan/section/elevation/detail) is
+  evidence-based and reports `unknown` rather than guessing; a title-block
+  category is only a hint.
+- Quarantine is deliberately conservative: a combined annotation
+  (`7200,5400 mm`) is preserved for investigation, never normalised.
+- A stopped historical run (DEMO21) is kept on its original recorded plan and
+  skill versions; new Phase 9 routing does not retroactively change it.
+- **Permanent deletion is bounded.** It removes only an application-owned engine
+  data directory that is a **direct child of the engine data root** and is
+  exclusively registered to that project — so an imported project is deletable
+  even when its directory name differs from its id. A project whose engine
+  directory lies **outside** the application data root can be *removed from the
+  application* but not permanently deleted by the app. Reports the user exported
+  elsewhere, and any copy of the drawings outside the engine data directory, are
+  **not** erased; no claim of forensic erasure is made.
+- Orphaned-data cleanup only deletes **verified** orphans whose database the
+  engine can read and whose directory name matches a project id; an incomplete or
+  unreadable orphan is reported as *ambiguous* and is not deleted.
+- No USER distribution installer is produced; only SOURCE DEV and INSTALLED DEV
+  exist (see `BUILD.md`).

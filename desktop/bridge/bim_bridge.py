@@ -1,0 +1,1971 @@
+#!/usr/bin/env python3
+"""Read-only-ish JSON bridge between the Icelandic Tauri shell and the existing
+BIM drawing analysis engine.
+
+This adapter is deliberately thin and safe:
+
+* It never re-implements engineering comparison rules; it calls the engine's
+  public read-only contracts (``build_review_contract``,
+  ``build_evidence_document``) and the safe project-file resolver
+  (``resolve_source`` / ``relink_source``).
+* It emits exactly one JSON object on stdout per invocation. Any diagnostic
+  writing from the engine is redirected to stderr, so the caller can always
+  parse stdout.
+* Paths supplied by the caller are validated by the engine's resolver before any
+  file is opened; the bridge never opens an arbitrary path itself.
+
+Usage:
+    python bim_bridge.py doctor
+    python bim_bridge.py list-folder --path <folder>
+    python bim_bridge.py runs --data-dir <dir>
+    python bim_bridge.py run-status --data-dir <dir> --run-id <id>
+    python bim_bridge.py review-contract --data-dir <dir> --run-id <id> [--visual-run-id <id>]
+    python bim_bridge.py drawing-evidence --data-dir <dir> --run-id <id> [--visual-only|--phase3-only]
+    python bim_bridge.py resolve-file --data-dir <dir> --run-id <id> --rel-path <p> [--relink-to <path>] [--project-root <dir>]
+    python bim_bridge.py scan --data-dir <dir> --source <folder> [--notes <text>]
+    python bim_bridge.py pipeline --data-dir <dir> --run-id <id> --step <extract|index|detect|visual>
+    python bim_bridge.py visual-recover --data-dir <dir> --run-id <id> [--visual-run-id <id>]
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import os
+import sqlite3
+import subprocess
+import sys
+from pathlib import Path
+
+BRIDGE_VERSION = "1.0.0"
+
+# Absolute cap on higher-resolution follow-up rounds executed after the main
+# visual pass. Each round only runs genuinely new (de-duplicated) region tasks,
+# so in practice the loop stops after the first exhausted round; this cap exists
+# so a pathological frontier can never make the run non-terminating.
+DEFAULT_MAX_FOLLOWUP_ROUNDS = 2
+
+# --- Development-only deterministic visual fixture (Phase 5B.3.1 acceptance) --
+# These three environment variables are set ONLY by the isolated native
+# acceptance harness. They inject deterministic, off-line scripted visual
+# responses so the real GUI -> Rust job manager -> real bridge -> real SQLite
+# stop/resume lifecycle can be exercised without any live provider call.
+#
+# They are never read by the user interface. When they are absent the production
+# provider selection is byte-for-byte unchanged. When the opt-in variable is
+# present but the isolated fixture is missing, unreadable or outside the
+# designated isolated root, the bridge *fails closed* (raises) instead of
+# falling back to a live provider.
+ENV_TEST_VISUAL_FIXTURE = "BIM_TEST_VISUAL_FIXTURE"
+ENV_TEST_VISUAL_RESPONSES = "BIM_TEST_VISUAL_RESPONSES"
+ENV_TEST_VISUAL_ROOT = "BIM_TEST_VISUAL_ROOT"
+
+# Keep a private handle to the real stdout for JSON; route everything else
+# (including any accidental engine prints) to stderr. The real stdout is pinned
+# to UTF-8 so Icelandic text survives when stdout is a pipe (Python otherwise
+# uses the locale code page, e.g. cp1252).
+_REAL_STDOUT = sys.stdout
+try:
+    _REAL_STDOUT.reconfigure(encoding="utf-8", errors="strict")  # type: ignore[attr-defined]
+except Exception:  # pragma: no cover - already UTF-8 or no buffer
+    pass
+sys.stdout = sys.stderr
+
+
+# ---------------------------------------------------------------------------
+# Helpers
+# ---------------------------------------------------------------------------
+
+
+def _is_frozen() -> bool:
+    """True when running from a packaged (PyInstaller) engine bundle.
+
+    In a frozen onedir/onefile build the ``bim_engine`` package is embedded in
+    the bundle's import archive, so it must not be located on disk relative to
+    ``bim_bridge.py`` (that dev-repository layout does not exist on a target
+    computer). See ``_engine_dir``.
+    """
+    return bool(getattr(sys, "frozen", False))
+
+
+def _engine_dir() -> Path:
+    if _is_frozen():
+        # Packaged bundle: the ``bim_engine`` package is embedded in this
+        # executable, so a source-tree location is meaningless and any ambient
+        # ``BIM_ENGINE_DIR`` (a *development* override) must be ignored rather
+        # than trusted. PyInstaller unpacks the bundle under ``sys._MEIPASS``
+        # (onedir: the ``_internal`` directory next to the executable); that
+        # path is reported by ``doctor`` purely for diagnostics.
+        base = getattr(sys, "_MEIPASS", None)
+        if base:
+            return Path(base).resolve()
+        return Path(sys.executable).resolve().parent
+    env = os.environ.get("BIM_ENGINE_DIR")
+    if env:
+        return Path(env).expanduser().resolve()
+    # desktop/bridge/bim_bridge.py -> parents[2] is the repository root.
+    return (Path(__file__).resolve().parents[2] / "bim_review_engine").resolve()
+
+
+def _ensure_engine_on_path() -> Path:
+    engine = _engine_dir()
+    # When frozen, ``bim_engine`` is already importable from the bundle archive;
+    # inserting a bogus on-disk path is unnecessary and could shadow nothing.
+    if not _is_frozen() and str(engine) not in sys.path:
+        sys.path.insert(0, str(engine))
+    return engine
+
+
+def _emit(payload: dict) -> None:
+    text = json.dumps(payload, ensure_ascii=False, default=str)
+    _REAL_STDOUT.write(text)
+    _REAL_STDOUT.write("\n")
+    _REAL_STDOUT.flush()
+
+
+def _ok(data: dict, **extra) -> int:
+    _emit({"ok": True, "bridge_version": BRIDGE_VERSION, "data": data, **extra})
+    return 0
+
+
+def _fail(message: str, code: int = 1, kind: str | None = None) -> int:
+    payload: dict = {"ok": False, "bridge_version": BRIDGE_VERSION, "error": str(message)}
+    if kind:
+        payload["error_kind"] = kind
+    _emit(payload)
+    return code
+
+
+def _data_dir(raw: str) -> Path:
+    return Path(raw).expanduser().resolve()
+
+
+def _utcnow_iso() -> str:
+    from datetime import datetime, timezone
+
+    return datetime.now(timezone.utc).isoformat()
+
+
+def _db_path(data_dir: Path) -> Path:
+    _ensure_engine_on_path()
+    from bim_engine.config import DEFAULT_DB_FILENAME
+
+    return data_dir / DEFAULT_DB_FILENAME
+
+
+def _open(data_dir: Path, *, create: bool):
+    """Open the engine database.
+
+    ``create=False`` refuses to fabricate an empty database for a directory that
+    has none, so a mistyped data directory is reported honestly instead of
+    silently showing zero runs.
+    """
+    _ensure_engine_on_path()
+    from bim_engine.config import Config
+    from bim_engine.storage import Database
+
+    cfg = Config(data_dir=data_dir)
+    if not create:
+        if not cfg.db_path.exists():
+            return None, None
+    cfg.ensure_dirs()
+    db = Database(cfg.db_path)
+    db.init_schema()
+    return cfg, db
+
+
+class DatabaseNotReadableError(RuntimeError):
+    """The database could not be opened read-only; no write was attempted.
+
+    Raised instead of silently falling back to a write-capable open, because a
+    write-capable open runs schema initialisation/migration and would mutate a
+    historical database during what the caller asked to be a read.
+    """
+
+
+def _schema_version(db) -> int:
+    """Read the recorded schema version without mutating anything (0 if absent)."""
+    try:
+        meta = db.conn.execute(
+            "SELECT value FROM meta WHERE key = 'schema_version'"
+        ).fetchone()
+        return int(meta["value"]) if meta and meta["value"] is not None else 0
+    except (sqlite3.OperationalError, TypeError, ValueError):
+        return 0
+
+
+def _has_table(db, name: str) -> bool:
+    try:
+        return (
+            db.conn.execute(
+                "SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = ?",
+                (name,),
+            ).fetchone()
+            is not None
+        )
+    except sqlite3.OperationalError:
+        return False
+
+
+def _open_ro(data_dir: Path):
+    """Open the engine database in a strictly read-only way.
+
+    Read-only contract commands (``runs``, ``run-status``, ``review-contract``,
+    ``drawing-evidence``, ``review-history``, ``resolve-file`` without
+    ``--relink-to``, ``verify-root``) must **not** modify the database. The
+    ordinary :func:`_open` path is write-capable: it creates the
+    data/report/visual directories, forces the WAL journal mode and runs schema
+    initialisation/migration. Running any of that during a read would silently
+    migrate a historical project database.
+
+    This path opens an SQLite URI in ``mode=ro``, marks the connection
+    ``query_only`` and never calls ``ensure_dirs`` or ``init_schema``. It
+    therefore opens a database of **any** schema version without migrating it:
+    a legacy (pre-v8) project is read as-is, its unsupported history/revision
+    features are reported honestly by the individual commands, and no schema or
+    row is changed. Migration is a separate, explicit write operation
+    (``upgrade-database``).
+
+    If a read-only connection cannot be established (for example an active
+    writer holds a WAL that cannot be opened read-only), this **fails closed**
+    with :class:`DatabaseNotReadableError` rather than falling back to a
+    write-capable open.
+
+    ``immutable=1`` is deliberately **not** used: the database is a live,
+    concurrently-updatable store, and immutable mode would let SQLite return
+    stale or corrupted results.
+    """
+    _ensure_engine_on_path()
+    from bim_engine.config import Config
+    from bim_engine.storage import Database
+
+    cfg = Config(data_dir=data_dir)
+    if not cfg.db_path.exists():
+        return None, None
+    try:
+        conn = sqlite3.connect(
+            cfg.db_path.as_uri() + "?mode=ro", uri=True, isolation_level=None
+        )
+    except sqlite3.OperationalError as exc:
+        # e.g. WAL sidecar not readable read-only. A read must never fall back to
+        # a write-capable open: that would migrate a historical database.
+        raise DatabaseNotReadableError(
+            "gagnagrunnurinn er ekki opnanlegur í lesham (annar ferill gæti haldið "
+            "honum opnum með WAL). Engin breyting var gerð á gagnagrunninum; "
+            "opnaðu skrifhaminn með 'upgrade-database' ef uppfæra á gagnagrunninn."
+        ) from exc
+    conn.row_factory = sqlite3.Row
+    conn.execute("PRAGMA query_only = ON")
+    # Reuse the engine's Database *methods* without running its write-capable
+    # constructor: install the read-only connection onto a fresh instance.
+    db = Database.__new__(Database)
+    db.db_path = cfg.db_path
+    db.conn = conn
+    return cfg, db
+
+
+def cmd_upgrade_database(args: argparse.Namespace) -> int:
+    """Explicitly migrate a project database to the engine's schema version.
+
+    This is the *only* read-path-adjacent place a migration is allowed to run.
+    It is a deliberate, separate write operation: it opens the database
+    write-capable and applies the additive v→current migration. Ordinary read
+    commands never migrate, so a historical project is upgraded only when the
+    caller asks for it here (or through another explicit write command).
+    """
+    data_dir = _data_dir(args.data_dir)
+    db_path = _db_path(data_dir)
+    if not db_path.exists():
+        return _fail(f"gagnagrunnur fannst ekki: {data_dir}", 3)
+    _ensure_engine_on_path()
+    from bim_engine.constants import SCHEMA_VERSION
+
+    cfg, db = _open(data_dir, create=False)
+    if db is None:
+        return _fail(f"gagnagrunnur fannst ekki: {data_dir}", 3)
+    try:
+        return _ok(
+            {
+                "data_dir": str(data_dir),
+                "db_path": str(db_path),
+                "schema_version": db.get_meta("schema_version"),
+                "engine_schema_version": SCHEMA_VERSION,
+                "integrity": db.integrity_check(),
+                "upgraded": True,
+            }
+        )
+    finally:
+        db.close()
+
+
+# ---------------------------------------------------------------------------
+# Commands
+# ---------------------------------------------------------------------------
+
+
+def cmd_doctor(args: argparse.Namespace) -> int:
+    engine = _engine_dir()
+    info: dict = {
+        "bridge_version": BRIDGE_VERSION,
+        "python": sys.version.split()[0],
+        "python_exe": sys.executable,
+        "engine_dir": str(engine),
+        "engine_dir_exists": engine.exists(),
+        "engine_importable": False,
+        "pymupdf_version": None,
+        "frozen": _is_frozen(),
+    }
+    try:
+        _ensure_engine_on_path()
+        import bim_engine  # noqa: F401
+
+        info["engine_importable"] = True
+    except Exception as exc:  # pragma: no cover - environment dependent
+        info["engine_import_error"] = f"{type(exc).__name__}: {exc}"
+    try:
+        import fitz
+
+        info["pymupdf_version"] = getattr(fitz, "VersionBind", None) or str(
+            getattr(fitz, "version", "")
+        )
+    except Exception as exc:  # pragma: no cover - environment dependent
+        info["pymupdf_error"] = f"{type(exc).__name__}: {exc}"
+    return _ok(info)
+
+
+def cmd_list_folder(args: argparse.Namespace) -> int:
+    root = Path(args.path).expanduser()
+    if not root.is_dir():
+        return _fail(f"slóð er ekki mappa: {root}", 2)
+    pdfs: list[Path] = []
+    total = 0
+    for dirpath, dirnames, filenames in os.walk(root):
+        dirnames.sort()
+        for name in sorted(filenames):
+            if name.lower().endswith(".pdf"):
+                p = Path(dirpath) / name
+                pdfs.append(p)
+                try:
+                    total += p.stat().st_size
+                except OSError:
+                    pass
+    return _ok(
+        {
+            "folder": str(root.resolve()),
+            "pdf_count": len(pdfs),
+            "total_bytes": total,
+            "sample": [p.name for p in pdfs[:8]],
+        }
+    )
+
+
+def _run_counts(db, run_id: str) -> dict:
+    by_status: dict[str, int] = {}
+    by_severity: dict[str, int] = {}
+    phase3 = 0
+    for row in db.conn.execute(
+        "SELECT review_status, severity, COUNT(*) AS c FROM findings "
+        "WHERE run_id = ? GROUP BY review_status, severity",
+        (run_id,),
+    ).fetchall():
+        c = int(row["c"])
+        phase3 += c
+        by_status[row["review_status"] or "unset"] = by_status.get(
+            row["review_status"] or "unset", 0
+        ) + c
+        by_severity[row["severity"] or "unset"] = by_severity.get(
+            row["severity"] or "unset", 0
+        ) + c
+    visual = 0
+    for row in db.conn.execute(
+        "SELECT vf.review_status, vf.severity, COUNT(*) AS c "
+        "FROM visual_findings vf JOIN visual_runs vr "
+        "ON vf.visual_run_id = vr.visual_run_id WHERE vr.run_id = ? "
+        "GROUP BY vf.review_status, vf.severity",
+        (run_id,),
+    ).fetchall():
+        c = int(row["c"])
+        visual += c
+        by_status[row["review_status"] or "unset"] = by_status.get(
+            row["review_status"] or "unset", 0
+        ) + c
+        by_severity[row["severity"] or "unset"] = by_severity.get(
+            row["severity"] or "unset", 0
+        ) + c
+    return {
+        "phase3": phase3,
+        "visual": visual,
+        "total": phase3 + visual,
+        "by_review_status": by_status,
+        "by_severity": by_severity,
+    }
+
+
+def cmd_runs(args: argparse.Namespace) -> int:
+    data_dir = _data_dir(args.data_dir)
+    db_path = _db_path(data_dir)
+    result: dict = {
+        "data_dir": str(data_dir),
+        "db_path": str(db_path),
+        "db_exists": db_path.exists(),
+        "runs": [],
+    }
+    if not db_path.exists():
+        return _ok(result)
+    _, db = _open_ro(data_dir)
+    try:
+        for run in db.list_runs():
+            rid = run["run_id"]
+            page_states = db.count_run_pages_by_status(rid)
+            result["runs"].append(
+                {
+                    "run_id": rid,
+                    "status": run["status"],
+                    "source_root": run["source_root"],
+                    "created_at": run["created_at"],
+                    "started_at": run["started_at"],
+                    "completed_at": run["completed_at"],
+                    "total_files": run["total_files"],
+                    "total_pages": run["total_pages"],
+                    "notes": run["notes"],
+                    "page_states": page_states,
+                    "counts": _run_counts(db, rid),
+                }
+            )
+    finally:
+        db.close()
+    return _ok(result)
+
+
+def _review_counts(db, run_id: str) -> dict:
+    return _run_counts(db, run_id)
+
+
+def cmd_run_status(args: argparse.Namespace) -> int:
+    data_dir = _data_dir(args.data_dir)
+    if not _db_path(data_dir).exists():
+        return _fail(f"gagnagrunnur fannst ekki: {data_dir}", 3)
+    _, db = _open_ro(data_dir)
+    try:
+        from bim_engine.config import Config
+        from bim_engine.controller import ProcessingController, RunNotFoundError
+
+        controller = ProcessingController(db, Config(data_dir=data_dir))
+        try:
+            status = controller.status(args.run_id)
+        except RunNotFoundError:
+            return _fail(f"greining fannst ekki: {args.run_id}", 4)
+        status["counts"] = _review_counts(db, args.run_id)
+        return _ok(status)
+    finally:
+        db.close()
+
+
+def cmd_review_contract(args: argparse.Namespace) -> int:
+    data_dir = _data_dir(args.data_dir)
+    if not _db_path(data_dir).exists():
+        return _fail(f"gagnagrunnur fannst ekki: {data_dir}", 3)
+    _, db = _open_ro(data_dir)
+    try:
+        from bim_engine.review_contract import build_review_contract
+
+        contract = build_review_contract(
+            db, args.run_id, getattr(args, "visual_run_id", None)
+        )
+        return _ok(contract)
+    except KeyError as exc:
+        return _fail(str(exc), 4)
+    finally:
+        db.close()
+
+
+def cmd_drawing_evidence(args: argparse.Namespace) -> int:
+    data_dir = _data_dir(args.data_dir)
+    if not _db_path(data_dir).exists():
+        return _fail(f"gagnagrunnur fannst ekki: {data_dir}", 3)
+    _, db = _open_ro(data_dir)
+    try:
+        from bim_engine.drawing_evidence import build_evidence_document
+
+        doc = build_evidence_document(
+            db,
+            args.run_id,
+            visual_run_id=getattr(args, "visual_run_id", None),
+            include_phase3=not getattr(args, "visual_only", False),
+            include_visual=not getattr(args, "phase3_only", False),
+        )
+        return _ok(doc)
+    except KeyError as exc:
+        return _fail(str(exc), 4)
+    finally:
+        db.close()
+
+
+def _normalize_path_key(path) -> str:
+    import os as _os
+
+    try:
+        return _os.path.normcase(str(path.resolve()))
+    except OSError:  # pragma: no cover - defensive
+        return _os.path.normcase(str(path))
+
+
+def _guard_output_not_source(db, run_id: str, out_path) -> str | None:
+    """Refuse to export a report over an original registered source PDF.
+
+    The output path is a user-selected write destination. This guard makes the
+    "never modify the original PDFs" invariant hold even if the user picks a
+    name that collides with a source drawing in the collection folder.
+    """
+    try:
+        run = db.get_run(run_id)
+        rows = db.conn.execute(
+            "SELECT rel_path, sha256 FROM run_files WHERE run_id = ?", (run_id,)
+        ).fetchall()
+    except Exception:  # pragma: no cover - defensive
+        return None
+    if not rows:
+        return None
+    out_key = _normalize_path_key(out_path)
+    root = run["source_root"] if run is not None else None
+    if root:
+        from pathlib import Path as _Path
+
+        root_p = _Path(root)
+        for r in rows:
+            try:
+                if _normalize_path_key(root_p / r["rel_path"]) == out_key:
+                    return (
+                        "Skýrslan má ekki skrifa yfir upprunalega teikningu. "
+                        "Veldu aðra skrá."
+                    )
+            except OSError:  # pragma: no cover - defensive
+                continue
+    try:
+        exists = out_path.exists() and out_path.is_file()
+    except OSError:
+        exists = False
+    if exists:
+        import hashlib
+
+        digest = hashlib.sha256()
+        try:
+            with open(out_path, "rb") as fh:
+                for chunk in iter(lambda: fh.read(1 << 20), b""):
+                    digest.update(chunk)
+        except OSError:
+            return None
+        observed = digest.hexdigest()
+        for r in rows:
+            if r["sha256"] == observed:
+                return (
+                    "Skýrslan myndi skrifa yfir teikniskrá (sama innihald). "
+                    "Veldu aðra skrá."
+                )
+    return None
+
+
+def _safe_logo_path(raw: str | None, data_dir, project_root: str | None) -> str | None:
+    """Accept a logo only from a controlled root (data dir or project root)."""
+    if not raw:
+        return None
+    from pathlib import Path as _Path
+
+    try:
+        candidate = _Path(raw).expanduser().resolve()
+    except OSError:
+        return None
+    if candidate.suffix.lower() not in (".png", ".jpg", ".jpeg") or not candidate.is_file():
+        return None
+    roots = [_Path(data_dir).resolve()]
+    if project_root:
+        try:
+            roots.append(_Path(project_root).expanduser().resolve())
+        except OSError:
+            pass
+    for root in roots:
+        try:
+            candidate.relative_to(root)
+            return str(candidate)
+        except ValueError:
+            continue
+    return None
+
+
+def cmd_review_report(args: argparse.Namespace) -> int:
+    """Generate the professional Icelandic PDF review report (read-only)."""
+    data_dir = _data_dir(args.data_dir)
+    if not _db_path(data_dir).exists():
+        return _fail(f"gagnagrunnur fannst ekki: {data_dir}", 3)
+    out_raw = getattr(args, "out", None)
+    if not out_raw:
+        return _fail("engin skráarstaðsetning var gefin fyrir skýrsluna", 2)
+    from pathlib import Path as _Path
+
+    out_path = _Path(out_raw).expanduser()
+    if not out_path.is_absolute():
+        return _fail("skráarstaðsetning skýrslunnar verður að vera alger slóð", 2)
+    try:
+        _, db = _open_ro(data_dir)
+    except DatabaseNotReadableError as exc:
+        return _fail(str(exc), 6)
+    try:
+        from bim_engine.report_pdf import ReportOptions, build_review_report_pdf
+
+        guard = _guard_output_not_source(db, args.run_id, out_path)
+        if guard:
+            return _fail(guard, 7)
+
+        project_root = getattr(args, "project_root", None)
+        options = ReportOptions(
+            scope=getattr(args, "scope", None) or "confirmed",
+            include_confirmed=getattr(args, "include_confirmed", None),
+            include_investigation=getattr(args, "include_investigation", None),
+            include_unreviewed=getattr(args, "include_unreviewed", None),
+            include_rejected=getattr(args, "include_rejected", None),
+            include_stale=getattr(args, "include_stale", None),
+            include_history=bool(getattr(args, "include_history", False)),
+            include_evidence=bool(getattr(args, "include_evidence", True)),
+            include_approximate_evidence=bool(
+                getattr(args, "include_approximate_evidence", True)
+            ),
+            project_name=getattr(args, "project_name", None),
+            project_number=getattr(args, "project_number", None),
+            discipline=getattr(args, "discipline", None),
+            client=getattr(args, "client", None),
+            stage=getattr(args, "stage", None),
+            work_package=getattr(args, "work_package", None),
+            report_revision=getattr(args, "report_revision", None),
+            generated_by=getattr(args, "generated_by", None),
+            project_root=project_root,
+            visual_run_id=getattr(args, "visual_run_id", None),
+            company_name=getattr(args, "company", None),
+            logo_path=_safe_logo_path(getattr(args, "logo", None), data_dir, project_root),
+        )
+        try:
+            result = build_review_report_pdf(
+                db, args.run_id, options=options, output_path=str(out_path)
+            )
+        except KeyError as exc:
+            return _fail(str(exc), 4)
+        except OSError as exc:
+            return _fail(f"gat ekki skrifað skýrsluna: {exc}", 5)
+        except Exception as exc:  # keep the Icelandic surface, redact the detail
+            from bim_engine.redaction import redact_text
+
+            return _fail(
+                f"mistókst að búa til skýrsluna: {redact_text(str(exc))}", 5
+            )
+        return _ok(result.to_dict())
+    finally:
+        db.close()
+
+
+_REVIEW_KIND_ALIASES = {
+    "phase3": "phase3_finding",
+    "phase3_finding": "phase3_finding",
+    "visual": "visual_finding",
+    "visual_finding": "visual_finding",
+}
+
+
+def _normalize_review_kind(raw: str | None) -> str | None:
+    if raw is None:
+        return None
+    return _REVIEW_KIND_ALIASES.get(str(raw).strip().lower())
+
+
+def _review_error_kind(exc: Exception) -> str:
+    """Classify a review-mutation refusal so the shell can show a precise message."""
+    _ensure_engine_on_path()
+    from bim_engine.review_mutation import (
+        ReviewConflictError,
+        ReviewNotFoundError,
+        ReviewValidationError,
+    )
+
+    if isinstance(exc, ReviewValidationError):
+        return "review_validation"
+    if isinstance(exc, ReviewNotFoundError):
+        return "review_not_found"
+    if isinstance(exc, ReviewConflictError):
+        return "review_conflict"
+    return "review_error"
+
+
+def _reviewer_identity() -> str:
+    """The local Windows-user identity, derived server-side.
+
+    The bridge never accepts a reviewer identity from the caller: the caller
+    (the Rust shell / GUI) must not be able to claim an arbitrary identity.
+    """
+    _ensure_engine_on_path()
+    from bim_engine.review_mutation import local_reviewer_identity
+
+    return local_reviewer_identity()
+
+
+def _apply_review_command(args: argparse.Namespace, kind: str, finding_id: int) -> int:
+    """Shared validated mutation path for both finding namespaces."""
+    _ensure_engine_on_path()
+    from bim_engine.review_mutation import (
+        ReviewError,
+        apply_review,
+        list_review_events,
+    )
+
+    data_dir = _data_dir(args.data_dir)
+    if not _db_path(data_dir).exists():
+        return _fail(f"gagnagrunnur fannst ekki: {data_dir}", 3)
+    _, db = _open(data_dir, create=False)
+    if db is None:
+        return _fail(f"gagnagrunnur fannst ekki: {data_dir}", 3)
+    try:
+        try:
+            outcome = apply_review(
+                db,
+                run_id=args.run_id,
+                finding_kind=kind,
+                finding_id=finding_id,
+                new_status=args.status,
+                note=getattr(args, "note", None),
+                reviewed_by=_reviewer_identity(),
+                expected_revision=getattr(args, "expected_revision", None),
+            )
+        except ReviewError as exc:
+            # Validation/not-found/conflict are expected, truthful refusals.
+            return _fail(str(exc), 5, _review_error_kind(exc))
+        history = list_review_events(db, args.run_id, kind, finding_id)
+        payload = outcome.to_dict()
+        payload["history"] = history
+        payload["event_count"] = len(history)
+        return _ok(payload)
+    finally:
+        db.close()
+
+
+def cmd_review_finding(args: argparse.Namespace) -> int:
+    return _apply_review_command(args, "phase3_finding", args.finding_id)
+
+
+def cmd_review_visual_finding(args: argparse.Namespace) -> int:
+    return _apply_review_command(args, "visual_finding", args.visual_finding_id)
+
+
+def cmd_review_history(args: argparse.Namespace) -> int:
+    _ensure_engine_on_path()
+    from bim_engine.review_mutation import (
+        ReviewError,
+        list_review_events,
+    )
+
+    kind = _normalize_review_kind(getattr(args, "kind", None))
+    if kind is None:
+        return _fail(f"óþekkt tegund athugasemdar: {args.kind}", 2)
+    data_dir = _data_dir(args.data_dir)
+    if not _db_path(data_dir).exists():
+        return _fail(f"gagnagrunnur fannst ekki: {data_dir}", 3)
+    _, db = _open_ro(data_dir)
+    if db is None:
+        return _fail(f"gagnagrunnur fannst ekki: {data_dir}", 3)
+    try:
+        # A legacy (pre-v8) database has no review_events audit table. Report that
+        # honestly instead of migrating during a read; any persisted review value
+        # is pre-audit history, not an event record we may invent.
+        if not _has_table(db, "review_events"):
+            return _ok(
+                {
+                    "run_id": args.run_id,
+                    "finding_kind": kind,
+                    "finding_id": args.finding_id,
+                    "events": [],
+                    "event_count": 0,
+                    "audit_history_available": False,
+                    "schema_version": _schema_version(db),
+                    "legacy_pre_audit": True,
+                    "note_is": (
+                        "Söguskrá yfirferðar (review_events) er ekki til í þessum "
+                        "gagnagrunni; hann er eldri en v8 og var ekki uppfærður við "
+                        "lestur. Núverandi yfirferðarstaða og skýring eru varðveitt "
+                        "en engin atburðaskrá er til fyrir fyrri ákvarðanir. Keyrðu "
+                        "'upgrade-database' til að virkja atburðaskráningu; engar "
+                        "sögulegar ákvarðanir eru búnar til."
+                    ),
+                }
+            )
+        try:
+            events = list_review_events(db, args.run_id, kind, args.finding_id)
+        except ReviewError as exc:
+            return _fail(str(exc), 5, _review_error_kind(exc))
+        return _ok(
+            {
+                "run_id": args.run_id,
+                "finding_kind": kind,
+                "finding_id": args.finding_id,
+                "events": events,
+                "event_count": len(events),
+                "audit_history_available": True,
+                # An empty history with a persisted decision means the decision
+                # predates the audit table (it is pre-audit history), not that no
+                # decision exists. No historical event is fabricated to fill it.
+                "legacy_pre_audit": len(events) == 0,
+                "schema_version": _schema_version(db),
+            }
+        )
+    finally:
+        db.close()
+
+
+def cmd_resolve_file(args: argparse.Namespace) -> int:
+    data_dir = _data_dir(args.data_dir)
+    if not _db_path(data_dir).exists():
+        return _fail(f"gagnagrunnur fannst ekki: {data_dir}", 3)
+    # A relink records an audit event, so it needs a write-capable connection;
+    # a plain resolve is a read-only operation.
+    if getattr(args, "relink_to", None):
+        _, db = _open(data_dir, create=False)
+    else:
+        _, db = _open_ro(data_dir)
+    try:
+        from bim_engine.project_files import (
+            ProjectFileError,
+            relink_source,
+            resolve_source,
+        )
+
+        try:
+            if getattr(args, "relink_to", None):
+                result = relink_source(
+                    db,
+                    args.run_id,
+                    args.rel_path,
+                    args.relink_to,
+                    project_root=getattr(args, "project_root", None),
+                )
+            else:
+                result = resolve_source(
+                    db,
+                    args.run_id,
+                    args.rel_path,
+                    project_root=getattr(args, "project_root", None),
+                )
+        except ProjectFileError as exc:
+            return _fail(f"{type(exc).__name__}: {exc}", 5)
+        return _ok(result.to_dict())
+    finally:
+        db.close()
+
+
+def cmd_scan(args: argparse.Namespace) -> int:
+    data_dir = _data_dir(args.data_dir)
+    _, db = _open(data_dir, create=True)
+    try:
+        from bim_engine.config import Config
+        from bim_engine.controller import ProcessingController
+
+        # A real Config is used so the recorded engine version is accurate.
+        controller = ProcessingController(db, Config(data_dir=data_dir))
+        run_id = controller.create_run(args.source, notes=args.notes)
+        status = controller.status(run_id)
+        return _ok(status)
+    except Exception as exc:  # noqa: BLE001
+        return _fail(f"{type(exc).__name__}: {exc}", 6)
+    finally:
+        db.close()
+
+
+def cmd_verify_root(args: argparse.Namespace) -> int:
+    """Verify that every registered file resolves under a candidate root.
+
+    Used for user-directed relinking when a collection folder has moved: the
+    candidate root is accepted only if the files' bytes still match the stored
+    identities.
+    """
+    data_dir = _data_dir(args.data_dir)
+    if not _db_path(data_dir).exists():
+        return _fail(f"gagnagrunnur fannst ekki: {data_dir}", 3)
+    _, db = _open_ro(data_dir)
+    try:
+        from bim_engine.project_files import resolve_source
+
+        tally: dict[str, int] = {}
+        total = 0
+        for run_file in db.get_run_files(args.run_id):
+            total += 1
+            res = resolve_source(
+                db, args.run_id, run_file["rel_path"], project_root=args.project_root
+            )
+            tally[res.status] = tally.get(res.status, 0) + 1
+        return _ok(
+            {
+                "total": total,
+                "tally": tally,
+                "project_root": str(Path(args.project_root).resolve()),
+                "ok_all": tally.get("resolved", 0) + tally.get("relinked", 0) == total,
+            }
+        )
+    finally:
+        db.close()
+
+
+def cmd_inspect_folder(args: argparse.Namespace) -> int:
+    """List a drawing folder without touching the originals.
+
+    Reports every PDF (relative path + size), any file that cannot be stat'ed
+    (inaccessible) and any non-PDF file (unsupported). No hashing or indexing
+    happens here, so this is cheap even for a large collection.
+    """
+    root = Path(args.path).expanduser()
+    if not root.is_dir():
+        return _fail(f"slóð er ekki mappa: {root}", 2)
+    pdfs: list[dict] = []
+    unsupported: list[str] = []
+    inaccessible: list[str] = []
+    total = 0
+    subfolders: list[str] = []
+    for dirpath, dirnames, filenames in os.walk(root):
+        dirnames.sort()
+        rel_dir = os.path.relpath(dirpath, root)
+        if rel_dir != ".":
+            subfolders.append(rel_dir.replace("\\", "/"))
+        for name in sorted(filenames):
+            p = Path(dirpath) / name
+            rel = os.path.relpath(p, root).replace("\\", "/")
+            if not name.lower().endswith(".pdf"):
+                unsupported.append(rel)
+                continue
+            try:
+                size = p.stat().st_size
+            except OSError as exc:
+                inaccessible.append(f"{rel} ({type(exc).__name__})")
+                continue
+            pdfs.append({"rel_path": rel, "name": name, "size_bytes": size})
+            total += size
+    return _ok(
+        {
+            "folder": str(root.resolve()),
+            "pdf_count": len(pdfs),
+            "total_bytes": total,
+            "files": pdfs,
+            "unsupported": unsupported[:200],
+            "unsupported_count": len(unsupported),
+            "inaccessible": inaccessible[:200],
+            "inaccessible_count": len(inaccessible),
+            "subfolders": subfolders[:200],
+        }
+    )
+
+
+def cmd_project_metadata(args: argparse.Namespace) -> int:
+    """Build a source-grounded project-metadata draft (local, no model calls)."""
+    _ensure_engine_on_path()
+    source = Path(args.source).expanduser()
+    if not source.is_dir():
+        return _fail(f"slóð er ekki mappa: {source}", 2)
+    try:
+        from bim_engine.project_metadata import (
+            ProjectMetadataError,
+            build_project_draft,
+        )
+
+        draft = build_project_draft(
+            source,
+            limit=max(1, int(getattr(args, "limit", 8) or 8)),
+            profile_name=getattr(args, "profile", None) or "auto",
+        )
+    except ProjectMetadataError as exc:
+        return _fail(str(exc), 4)
+    except Exception as exc:  # noqa: BLE001
+        return _fail(f"{type(exc).__name__}: {exc}", 5)
+    payload = draft.to_dict()
+    if getattr(args, "out", None):
+        out = Path(args.out)
+        out.parent.mkdir(parents=True, exist_ok=True)
+        out.write_text(json.dumps(payload, ensure_ascii=False, indent=2), encoding="utf-8")
+    return _ok(payload)
+
+
+def cmd_project_metadata_ai(args: argparse.Namespace) -> int:
+    """Local draft plus *optional*, authorized DeepSeek visual refinement.
+
+    The local deterministic draft is always built first and is authoritative
+    where it produced evidence. A live provider is only used when the caller has
+    passed ``--authorize`` **and** ``--authorize-collection`` (rendered crops are
+    drawing data). Without authorization the local draft is returned unchanged
+    and no source data leaves the machine.
+    """
+    _ensure_engine_on_path()
+    from bim_engine.project_metadata import ProjectMetadataError, build_project_draft
+
+    source = Path(args.source).expanduser()
+    if not source.is_dir():
+        return _fail(f"slóð er ekki mappa: {source}", 2)
+    limit = max(1, int(getattr(args, "limit", 8) or 8))
+    try:
+        draft = build_project_draft(
+            source,
+            limit=limit,
+            profile_name=getattr(args, "profile", None) or "auto",
+        )
+    except ProjectMetadataError as exc:
+        return _fail(str(exc), 4)
+    except Exception as exc:  # noqa: BLE001
+        return _fail(f"{type(exc).__name__}: {exc}", 5)
+
+    provider_name = (getattr(args, "provider", None) or "deepseek").strip()
+    model = getattr(args, "model", None)
+    authorized = bool(getattr(args, "authorize", False))
+    collection_authorized = bool(getattr(args, "authorize_collection", False))
+
+    payload = draft.to_dict()
+    payload["ai_provider"] = provider_name
+    payload["ai_authorized"] = authorized and (
+        collection_authorized or provider_name in ("null", "scripted")
+    )
+
+    def _local_only(note: str) -> int:
+        draft.ai_used = False
+        draft.ai_note = note
+        out = draft.to_dict()
+        out["ai_provider"] = provider_name
+        out["ai_authorized"] = False
+        out["refinement"] = {
+            "provider_calls": 0,
+            "fields_considered": [],
+            "fields_filled": [],
+            "fields_suggested": [],
+            "truncated": False,
+            "note_is": note,
+        }
+        return _ok(out)
+
+    if provider_name in ("null", "scripted"):
+        return _local_only(
+            "Engin lifandi AI-þjónusta er stillt; staðbundin drög eru notuð."
+        )
+    if not authorized or not collection_authorized:
+        return _local_only(
+            "Heimild fyrir utanaðkomandi myndgreiningu vantar; staðbundin drög "
+            "eru notuð án þess að senda gögn."
+        )
+
+    from bim_engine.project_metadata_ai import fields_needing_refinement, refine_project_draft
+    from bim_engine.vision import VisionConfig, build_provider
+
+    vcfg = VisionConfig(
+        provider=provider_name,
+        model=model,
+        timeout_s=float(getattr(args, "timeout_s", None) or 90.0),
+        authorized=True,
+        collection_authorized=True,
+        thinking=getattr(args, "thinking", None),
+        reasoning_effort=getattr(args, "reasoning_effort", None),
+        json_mode=True,
+        max_retries=int(getattr(args, "provider_retries", None) or 1),
+    )
+    if not vcfg.api_key_present():
+        return _local_only(
+            "Enginn API-lykill er tiltækur; staðbundin drög eru notuð."
+        )
+    considered = fields_needing_refinement(draft)
+    try:
+        provider = build_provider(vcfg)
+    except Exception as exc:  # noqa: BLE001
+        return _local_only(f"Ekki tókst að byggja AI-þjónustu ({type(exc).__name__}).")
+    refined = refine_project_draft(
+        draft,
+        source,
+        provider,
+        max_crops=max(1, int(getattr(args, "max_crops", None) or 2)),
+        dpi=float(getattr(args, "dpi", None) or 200.0),
+        timeout_s=float(getattr(args, "timeout_s", None) or 90.0),
+        model=model,
+        thinking=getattr(args, "thinking", None),
+        reasoning_effort=getattr(args, "reasoning_effort", None),
+    )
+    out = refined.to_dict()
+    out["ai_provider"] = provider_name
+    out["ai_authorized"] = True
+    out["refinement"] = {
+        "provider_calls": 1 if refined.ai_used else 0,
+        "fields_considered": considered,
+        "fields_filled": [f.key for f in refined.fields if f.visually_inferred],
+        "fields_suggested": [
+            f.key for f in refined.fields if f.visual_value and not f.visually_inferred
+        ],
+        "truncated": False,
+        "note_is": refined.ai_note,
+    }
+    if getattr(args, "out", None):
+        p = Path(args.out)
+        p.parent.mkdir(parents=True, exist_ok=True)
+        p.write_text(json.dumps(out, ensure_ascii=False, indent=2), encoding="utf-8")
+    return _ok(out)
+
+
+# ---------------------------------------------------------------------------
+# In-process analysis pipeline
+#
+# Each step is executed *inside this Python process* (not a grandchild), so that
+# killing the bridge on "stop" reliably terminates the analysis and leaves the
+# run resumable. The engine controllers are used unchanged; no engineering
+# logic is re-implemented here.
+# ---------------------------------------------------------------------------
+
+PIPELINE_STEPS = ("extract", "index", "reconcile", "detect", "visual")
+
+
+def _apply_dev_visual_fixture(vcfg, data_dir: Path) -> None:
+    """Inject a deterministic off-line visual provider for the isolated native
+    acceptance harness (see the module note above).
+
+    Activated only by ``BIM_TEST_VISUAL_FIXTURE=1``. It is never reachable from
+    the user interface, and it refuses (fails closed) unless *both* the engine
+    data dir and the responses file resolve inside the explicitly designated
+    ``BIM_TEST_VISUAL_ROOT`` (a symlink that escapes the root is rejected). No
+    production provider behaviour is changed when the opt-in variable is absent.
+    """
+    if os.environ.get(ENV_TEST_VISUAL_FIXTURE) != "1":
+        return
+    _ensure_engine_on_path()
+    from bim_engine.constants import PROVIDER_SCRIPTED
+    from bim_engine.vision import VisionConfigError
+
+    responses_raw = os.environ.get(ENV_TEST_VISUAL_RESPONSES)
+    root_raw = os.environ.get(ENV_TEST_VISUAL_ROOT)
+    if not responses_raw or not root_raw:
+        raise VisionConfigError(
+            f"{ENV_TEST_VISUAL_FIXTURE} requires {ENV_TEST_VISUAL_RESPONSES} "
+            f"and {ENV_TEST_VISUAL_ROOT}"
+        )
+    # Resolve through symlinks before the containment check, so a link that
+    # points outside the isolated root is rejected rather than trusted.
+    root = Path(root_raw).expanduser().resolve()
+    data = Path(data_dir).expanduser().resolve()
+    responses_path = Path(responses_raw).expanduser().resolve()
+
+    def _inside(candidate: Path) -> bool:
+        try:
+            return os.path.commonpath([str(root), str(candidate)]) == str(root)
+        except ValueError:  # different drives -> not inside
+            return False
+
+    if not _inside(data):
+        raise VisionConfigError(
+            "refusing the test visual fixture: the engine data dir is not inside "
+            f"the isolated {ENV_TEST_VISUAL_ROOT}"
+        )
+    if not _inside(responses_path):
+        raise VisionConfigError(
+            "refusing the test visual fixture: the responses file is not inside "
+            f"the isolated {ENV_TEST_VISUAL_ROOT}"
+        )
+    if not responses_path.is_file():
+        raise VisionConfigError(
+            f"test visual fixture responses file not found: {responses_path}"
+        )
+    try:
+        responses = json.loads(responses_path.read_text(encoding="utf-8"))
+    except Exception as exc:  # noqa: BLE001
+        raise VisionConfigError(
+            f"invalid test visual fixture responses: {exc}"
+        ) from exc
+    if not isinstance(responses, dict) or not responses:
+        raise VisionConfigError(
+            "test visual fixture responses must be a non-empty JSON object"
+        )
+    vcfg.provider = PROVIDER_SCRIPTED
+    vcfg.model = "scripted-fixture-v1"
+    vcfg.authorized = True
+    vcfg.params["responses"] = responses
+
+
+def _vision_config_from_args(args: argparse.Namespace):
+    _ensure_engine_on_path()
+    from bim_engine.vision import VisionConfig
+
+    provider = getattr(args, "provider", None) or "null"
+    vcfg = VisionConfig(
+        provider=provider,
+        model=getattr(args, "model", None),
+        base_url=getattr(args, "base_url", None),
+        timeout_s=float(getattr(args, "timeout_s", None) or 120.0),
+        max_output_tokens=getattr(args, "max_output_tokens", None),
+        dpi=float(getattr(args, "dpi", None) or 144.0),
+        max_pixels=int(getattr(args, "max_pixels", None) or 8_000_000),
+        authorized=bool(getattr(args, "authorize", False)),
+        collection_authorized=bool(getattr(args, "authorize_collection", False)),
+        reasoning_effort=getattr(args, "reasoning_effort", None),
+        image_detail=getattr(args, "image_detail", None),
+        # Unset means "use the provider's documented default" (DeepSeek: 2; the
+        # Phase 5J correction keeps an explicit 0 as exactly zero). The previous
+        # ``or 0`` silently disabled the small, finite retry budget the app's
+        # design assumes for recoverable transport/provider failures.
+        max_retries=(
+            None
+            if getattr(args, "provider_retries", None) is None
+            else int(args.provider_retries)
+        ),
+        adaptive_tiling=not getattr(args, "no_adaptive_tiling", False),
+    )
+    _apply_dev_visual_fixture(vcfg, _data_dir(getattr(args, "data_dir", "")))
+    return vcfg
+
+
+def _budget_from_args(args: argparse.Namespace):
+    _ensure_engine_on_path()
+    from bim_engine.visual_planning import VisualBudget
+
+    concurrency = getattr(args, "max_concurrency", None)
+    return VisualBudget(
+        max_tasks=getattr(args, "max_tasks", None),
+        max_pages=getattr(args, "max_pages", None),
+        max_images=getattr(args, "max_images", None),
+        max_input_tokens=getattr(args, "max_input_tokens", None),
+        max_output_tokens=getattr(args, "max_budget_output_tokens", None),
+        max_cost=getattr(args, "max_cost", None),
+        # Clamp to the engine's hard ceiling (defence in depth; the engine also
+        # clamps). 1 = the deterministic serial baseline.
+        max_concurrency=max(1, min(int(concurrency), 32)) if concurrency else 1,
+    )
+
+
+def _run_extract(cfg, db, run_id: str, args) -> dict:
+    from bim_engine.controller import ProcessingController
+
+    controller = ProcessingController(db, cfg)
+    outcome = controller.resume(run_id, limit=getattr(args, "limit", None))
+    return {"step": "extract", "run_id": run_id, "status": getattr(outcome, "status", None)}
+
+
+def _run_index(cfg, db, run_id: str, args) -> dict:
+    from bim_engine.indexing import IndexingController
+
+    controller = IndexingController(db, cfg)
+    outcome = controller.index_run(
+        run_id, limit=getattr(args, "limit", None), do_reconcile=True
+    )
+    return {
+        "step": "index",
+        "run_id": run_id,
+        "status": getattr(outcome, "status", None),
+        "indexed": getattr(outcome, "indexed", None),
+        "references": getattr(outcome, "references", None),
+    }
+
+
+def _run_reconcile(cfg, db, run_id: str, args) -> dict:
+    from bim_engine.indexing import IndexingController
+
+    controller = IndexingController(db, cfg)
+    result = controller.reconcile(run_id)
+    return {"step": "reconcile", "run_id": run_id, "result": result}
+
+
+def _run_detect(cfg, db, run_id: str, args) -> dict:
+    from bim_engine.detection import DetectionController
+
+    controller = DetectionController(db, cfg)
+    outcome = controller.detect(run_id)
+    return {
+        "step": "detect",
+        "run_id": run_id,
+        "detection_id": getattr(outcome, "detection_id", None),
+        "rules_failed": getattr(outcome, "rules_failed", None),
+    }
+
+
+def _run_visual(cfg, db, run_id: str, args) -> dict:
+    from bim_engine.visual_controller import AnalysisControl, VisualController
+    from bim_engine.vision import build_provider
+
+    vcfg = _vision_config_from_args(args)
+    provider = build_provider(vcfg)
+    controller = VisualController(db, cfg, vision_config=vcfg, provider=provider)
+    allow_unbounded = bool(getattr(args, "allow_unbounded", False))
+    dry_run = bool(getattr(args, "dry_run", False))
+    skills_enabled = bool(getattr(args, "skills", False))
+    budget = _budget_from_args(args)
+    # The durable cooperative-control channel (Pause) lives next to the engine
+    # data, keyed by run id, and is written by the shell (see `visual-control`).
+    control = AnalysisControl.for_run(_data_dir(args.data_dir), run_id)
+    outcome = controller.run(
+        run_id,
+        visual_run_id=getattr(args, "visual_run_id", None),
+        phase=getattr(args, "phase", None) or "full",
+        budget=budget,
+        limit=getattr(args, "limit", None),
+        resume=bool(getattr(args, "resume", False)),
+        dry_run=dry_run,
+        # An authorized full analysis runs to its natural end without an
+        # artificial spend ceiling. The caller records this explicit decision
+        # only after the project's cloud consent has been verified; the engine
+        # still keeps its technical loop guards (duplicate-call detection,
+        # bounded retries, finite task plan).
+        allow_unbounded=allow_unbounded,
+        control=control,
+        # Phase 8: the Engineering Skills stage is opt-in per run. It is recorded
+        # on the visual run at plan time; a resumed historical run that was
+        # created without it (skills_enabled=0) is never retroactively processed.
+        skills_enabled=skills_enabled,
+    )
+    # Targeted follow-up: after the main pass, queue genuinely new, higher-detail
+    # evidence for the unresolved/failed/flagged regions and execute it. This is a
+    # *finite* strategy: the planner only emits tasks that render a different
+    # image (anchored crops, or new page tiles), identical work is de-duplicated
+    # by the persisted task key, and an absolute round cap bounds the loop. An
+    # unchanged whole-page image is never re-sent with the same question.
+    followup = {"enabled": False, "rounds": 0, "enqueued": 0, "planned": 0, "skipped": 0}
+    outcome_status = getattr(outcome, "status", None)
+    if (
+        allow_unbounded
+        and not dry_run
+        and outcome_status not in ("blocked", "failed", "paused")
+    ):
+        followup = _run_visual_followups(controller, db, run_id, outcome, args)
+        outcome = followup["outcome"]
+        outcome_status = getattr(outcome, "status", None)
+    data = outcome.to_dict() if hasattr(outcome, "to_dict") else {}
+    data["step"] = "visual"
+    data["run_id"] = run_id
+    # A cooperative Pause is a clean, resumable stop: the shell must not treat it
+    # as either a completed pass or a failure.
+    data["paused"] = outcome_status == "paused"
+    # Diagnostic contract for this step (the app's authoritative state remains the
+    # persisted tasks/coverage read by `visual-status`; this only summarises what
+    # the follow-up pass did and is asserted by the bridge tests).
+    data["followup"] = {
+        "enabled": followup["enabled"],
+        "rounds": followup["rounds"],
+        "enqueued": followup["enqueued"],
+        "planned": followup["planned"],
+        "skipped": followup["skipped"],
+        # Operator-control contract: when a round would exceed the approved
+        # follow-up task budget it is NOT enqueued; the proposed workload and its
+        # cost estimate are returned so the shell can present an approval prompt.
+        "approval_required": followup.get("approval_required", False),
+        "estimate": followup.get("last_estimate"),
+    }
+    return data
+
+
+def _run_visual_followups(controller, db, run_id: str, outcome, args) -> dict:
+    """Execute bounded higher-resolution follow-up rounds for unresolved regions.
+
+    Returns the final outcome plus a small accounting summary. Read-only with
+    respect to the deterministic findings: it only enqueues/runs the engine's own
+    follow-up tasks, reusing the existing planner. `planned` counts every
+    candidate the planner produced; `skipped` counts those it rejected because
+    they would re-send an unchanged image (no useful new evidence).
+    """
+    from bim_engine.constants import VTASK_PENDING
+    from bim_engine.visual_controller import AnalysisControl
+    from bim_engine.visual_planning import VisualPlanner
+
+    raw_data_dir = getattr(args, "data_dir", None)
+    control = (
+        AnalysisControl.for_run(_data_dir(raw_data_dir), run_id)
+        if raw_data_dir else None
+    )
+    summary = {
+        "enabled": True, "rounds": 0, "enqueued": 0, "planned": 0, "skipped": 0,
+        "approval_required": False, "last_estimate": None, "outcome": outcome,
+    }
+    vrid = getattr(outcome, "visual_run_id", None)
+    if not vrid:
+        return summary
+    configured = getattr(args, "max_followup_rounds", None)
+    max_rounds = DEFAULT_MAX_FOLLOWUP_ROUNDS if configured is None else max(0, int(configured))
+    if max_rounds == 0:
+        return summary
+    planner = VisualPlanner(db)
+    vcfg = controller.vision_config
+    for _ in range(max_rounds):
+        # One planner pass per round: plan_effective_followups reports the raw
+        # candidate count it already computed (stats["planned"]), so the same
+        # inspection scan is never executed twice just for diagnostics.
+        stats: dict = {}
+        tasks = planner.plan_effective_followups(
+            run_id, vrid, limit=getattr(args, "limit", None),
+            context_pt=float(getattr(vcfg, "context_pt", 260.0) or 260.0),
+            dpi=vcfg.dpi, max_pixels=vcfg.max_pixels,
+            stats=stats,
+        )
+        candidates_planned = int(stats.get("planned", len(tasks)))
+        summary["planned"] += candidates_planned
+        summary["skipped"] += max(0, candidates_planned - len(tasks))
+        if not tasks:
+            break
+        # Operator control: present the proposed round honestly *before* any
+        # expansion, and never silently exceed an explicit follow-up task budget.
+        # The estimate is grounded in this run's measured per-crop cost.
+        estimate = planner.followup_estimate_for(
+            run_id, vrid, tasks, stats=stats, max_rounds=max_rounds,
+        )
+        summary["last_estimate"] = estimate
+        db.add_event(
+            run_id,
+            "visual_followup_estimate",
+            json.dumps({
+                "visual_run_id": vrid,
+                "round": int(summary["rounds"]) + 1,
+                "proposed_tasks": int(estimate["proposed_tasks"]),
+                "by_kind": estimate["by_kind"],
+                "estimated_incremental_cost": estimate["estimated_incremental_cost"],
+                "already_incurred_cost": estimate["already_incurred_cost"],
+                "rounds_remaining": estimate["rounds_remaining"],
+            }),
+        )
+        approved_budget = getattr(args, "max_followup_tasks", None)
+        if approved_budget is not None and summary["enqueued"] + len(tasks) > int(approved_budget):
+            summary["approval_required"] = True
+            db.add_event(
+                run_id,
+                "visual_followup_approval_required",
+                json.dumps({
+                    "visual_run_id": vrid,
+                    "round": int(summary["rounds"]) + 1,
+                    "proposed_tasks": int(len(tasks)),
+                    "approved_budget": int(approved_budget),
+                    "already_enqueued": int(summary["enqueued"]),
+                    "estimated_incremental_cost": estimate["estimated_incremental_cost"],
+                    "by_kind": estimate["by_kind"],
+                }),
+            )
+            break
+        inserted = controller.store.enqueue_tasks(vrid, run_id, tasks)
+        if inserted <= 0:
+            # Every useful region is already persisted: the follow-up frontier is
+            # exhausted. Stop rather than re-running an identical inspection.
+            break
+        summary["rounds"] += 1
+        summary["enqueued"] += inserted
+        # Durable disclosure that the overall workload grew: the UI reads this to
+        # distinguish the initial plan from the adaptive follow-ups (and never to
+        # present a stale 100%). The detail is a structured JSON payload (not
+        # human prose) so accounting is exact and cannot drift with wording.
+        db.add_event(
+            run_id,
+            "visual_followup_enqueued",
+            json.dumps({
+                "visual_run_id": vrid,
+                "enqueued": int(inserted),
+                "round": int(summary["rounds"]),
+            }),
+        )
+        outcome = controller.run(
+            run_id,
+            visual_run_id=vrid,
+            phase=getattr(args, "phase", None) or outcome.phase,
+            budget=_budget_from_args(args),
+            limit=getattr(args, "limit", None),
+            allow_unbounded=True,
+            control=control,
+            skills_enabled=bool(getattr(args, "skills", False)),
+        )
+        summary["outcome"] = outcome
+        if outcome.status in ("blocked", "failed", "paused"):
+            break
+        if controller.store.task_counts(vrid).get(VTASK_PENDING, 0) == 0:
+            break
+    return summary
+
+
+_PIPELINE_FUNCS = {
+    "extract": _run_extract,
+    "index": _run_index,
+    "reconcile": _run_reconcile,
+    "detect": _run_detect,
+    "visual": _run_visual,
+}
+
+
+def cmd_pipeline(args: argparse.Namespace) -> int:
+    data_dir = _data_dir(args.data_dir)
+    step = args.step
+    if step not in _PIPELINE_FUNCS:
+        return _fail(f"óþekkt skref: {step}", 2)
+    cfg, db = _open(data_dir, create=False)
+    if db is None:
+        return _fail(f"gagnagrunnur fannst ekki: {data_dir}", 3)
+    try:
+        from bim_engine.controller import RunNotFoundError
+
+        if db.get_run(args.run_id) is None:
+            return _fail(f"greining fannst ekki: {args.run_id}", 4)
+        try:
+            result = _PIPELINE_FUNCS[step](cfg, db, args.run_id, args)
+        except RunNotFoundError:
+            return _fail(f"greining fannst ekki: {args.run_id}", 4)
+        return _ok(result)
+    finally:
+        db.close()
+
+
+def cmd_visual_status(args: argparse.Namespace) -> int:
+    data_dir = _data_dir(args.data_dir)
+    if not _db_path(data_dir).exists():
+        return _fail(f"gagnagrunnur fannst ekki: {data_dir}", 3)
+    _, db = _open_ro(data_dir)
+    try:
+        from bim_engine.config import Config
+        from bim_engine.visual_controller import VisualController, VisualRunNotFoundError
+
+        controller = VisualController(db, Config(data_dir=data_dir), provider=None)
+        try:
+            return _ok(
+                controller.status(args.run_id, getattr(args, "visual_run_id", None))
+            )
+        except VisualRunNotFoundError:
+            return _ok({"visual_run_id": None, "available": False})
+    finally:
+        db.close()
+
+
+def cmd_visual_recover(args: argparse.Namespace) -> int:
+    """Mark interrupted visual tasks recoverable after a stop (no model call).
+
+    Tasks left ``running`` by a killed process carry no durable response. This
+    reverts them to a recoverable state and re-derives the honest run status
+    without contacting any provider, so an abandoned task is never left marked
+    as actively running indefinitely.
+    """
+    data_dir = _data_dir(args.data_dir)
+    if not _db_path(data_dir).exists():
+        return _fail(f"gagnagrunnur fannst ekki: {data_dir}", 3)
+    cfg, db = _open(data_dir, create=False)
+    if db is None:
+        return _fail(f"gagnagrunnur fannst ekki: {data_dir}", 3)
+    try:
+        from bim_engine.visual_controller import VisualController, VisualRunNotFoundError
+
+        controller = VisualController(db, cfg, provider=None)
+        try:
+            return _ok(
+                controller.recover_interrupted(
+                    args.run_id, getattr(args, "visual_run_id", None)
+                )
+            )
+        except VisualRunNotFoundError:
+            return _ok(
+                {"run_id": args.run_id, "visual_run_id": None, "recovered": 0}
+            )
+    finally:
+        db.close()
+
+
+def cmd_visual_control(args: argparse.Namespace) -> int:
+    """Write or clear the durable cooperative-control request for a visual run.
+
+    ``--action pause`` requests a graceful Pause (the running engine stops
+    dispatching new work and settles in-flight tasks); ``--action clear`` removes
+    any pending request (used before a Resume). The request is a small JSON file
+    next to the engine data — never a database write — so it is safe to set while
+    the engine holds the DB, and it survives an application/OS restart. No model
+    call is made.
+    """
+    data_dir = _data_dir(args.data_dir)
+    _ensure_engine_on_path()
+    from bim_engine.visual_controller import AnalysisControl
+
+    control = AnalysisControl.for_run(data_dir, args.run_id)
+    action = args.action
+    if action == "pause":
+        if control.path is None:  # pragma: no cover - path is always derived
+            return _fail("ekki tókst að ákvarða stýriskrá", 2)
+        control.path.parent.mkdir(parents=True, exist_ok=True)
+        payload = {"action": "pause", "requested_at": _utcnow_iso()}
+        control.path.write_text(json.dumps(payload), encoding="utf-8")
+    elif action == "clear":
+        control.clear()
+    return _ok(
+        {
+            "run_id": args.run_id,
+            "action": action,
+            "control_file": str(control.path) if control.path else None,
+            "pending_action": control.requested_action(),
+        }
+    )
+
+
+def cmd_ai_connection_test(args: argparse.Namespace) -> int:
+    """Bounded synthetic visual connection test for the configured provider.
+
+    Sends ONE non-confidential synthetic image to prove that authentication,
+    model reachability, image input and response parsing work. Never uses a
+    project drawing. The credential is read from the environment (injected by
+    the Rust shell) and is never echoed back.
+    """
+    _ensure_engine_on_path()
+    from bim_engine.ai_connection import not_configured_result, run_connection_test
+    from bim_engine.deepseek import DEEPSEEK_MODEL_ID
+    from bim_engine.vision import VisionConfig, build_provider
+
+    provider_name = getattr(args, "provider", None) or "deepseek"
+    model = getattr(args, "model", None) or DEEPSEEK_MODEL_ID
+    timeout_s = float(getattr(args, "timeout_s", None) or 60.0)
+    vcfg = VisionConfig(
+        provider=provider_name,
+        model=model,
+        authorized=True,            # this is an explicit, user-initiated test
+        collection_authorized=True,  # synthetic fixture only, never project data
+        thinking=False,             # deterministic short answer, no reasoning burn
+        json_mode=True,
+        max_output_tokens=256,
+        timeout_s=timeout_s,
+    )
+    if not vcfg.api_key_present():
+        return _ok(
+            not_configured_result(model_requested=model, provider=provider_name).to_dict()
+        )
+    try:
+        provider = build_provider(vcfg)
+    except Exception as exc:  # noqa: BLE001
+        return _fail(f"{type(exc).__name__}: {exc}", 6)
+    result = run_connection_test(provider, model_requested=model, timeout_s=timeout_s)
+    return _ok(result.to_dict())
+
+
+# ---------------------------------------------------------------------------
+# Argument parsing
+# ---------------------------------------------------------------------------
+
+
+def build_parser() -> argparse.ArgumentParser:
+    parser = argparse.ArgumentParser(prog="bim_bridge")
+    sub = parser.add_subparsers(dest="command", required=True)
+
+    sub.add_parser("doctor", help="Report environment and engine availability.").set_defaults(
+        func=cmd_doctor
+    )
+
+    p_lf = sub.add_parser("list-folder", help="List PDFs in a folder (no DB write).")
+    p_lf.add_argument("--path", required=True)
+    p_lf.set_defaults(func=cmd_list_folder)
+
+    p_runs = sub.add_parser("runs", help="List analysis runs in a data directory.")
+    p_runs.add_argument("--data-dir", dest="data_dir", required=True)
+    p_runs.set_defaults(func=cmd_runs)
+
+    p_rs = sub.add_parser("run-status", help="Run status and coverage counters.")
+    p_rs.add_argument("--data-dir", dest="data_dir", required=True)
+    p_rs.add_argument("--run-id", dest="run_id", required=True)
+    p_rs.set_defaults(func=cmd_run_status)
+
+    p_rc = sub.add_parser("review-contract", help="Drawing Review workspace contract.")
+    p_rc.add_argument("--data-dir", dest="data_dir", required=True)
+    p_rc.add_argument("--run-id", dest="run_id", required=True)
+    p_rc.add_argument("--visual-run-id", dest="visual_run_id", default=None)
+    p_rc.set_defaults(func=cmd_review_contract)
+
+    p_de = sub.add_parser("drawing-evidence", help="Drawing Evidence Locator contract.")
+    p_de.add_argument("--data-dir", dest="data_dir", required=True)
+    p_de.add_argument("--run-id", dest="run_id", required=True)
+    p_de.add_argument("--visual-run-id", dest="visual_run_id", default=None)
+    p_de.add_argument("--phase3-only", dest="phase3_only", action="store_true")
+    p_de.add_argument("--visual-only", dest="visual_only", action="store_true")
+    p_de.set_defaults(func=cmd_drawing_evidence)
+
+    p_rr = sub.add_parser(
+        "review-report",
+        help="Generate the professional Icelandic PDF review report (read-only).",
+    )
+    p_rr.add_argument("--data-dir", dest="data_dir", required=True)
+    p_rr.add_argument("--run-id", dest="run_id", required=True)
+    p_rr.add_argument("--out", dest="out", required=True)
+    p_rr.add_argument(
+        "--scope", default="confirmed",
+        choices=["confirmed", "reviewed", "reviewed_incl_stale", "all"],
+    )
+    p_rr.add_argument("--include-confirmed", dest="include_confirmed",
+                      action="store_true", default=None)
+    p_rr.add_argument("--exclude-confirmed", dest="include_confirmed",
+                      action="store_false", default=None)
+    p_rr.add_argument("--include-investigation", dest="include_investigation",
+                      action="store_true", default=None)
+    p_rr.add_argument("--exclude-investigation", dest="include_investigation",
+                      action="store_false", default=None)
+    p_rr.add_argument("--include-unreviewed", dest="include_unreviewed",
+                      action="store_true", default=None)
+    p_rr.add_argument("--exclude-unreviewed", dest="include_unreviewed",
+                      action="store_false", default=None)
+    p_rr.add_argument("--include-rejected", dest="include_rejected",
+                      action="store_true", default=None)
+    p_rr.add_argument("--exclude-rejected", dest="include_rejected",
+                      action="store_false", default=None)
+    p_rr.add_argument("--include-stale", dest="include_stale",
+                      action="store_true", default=None)
+    p_rr.add_argument("--exclude-stale", dest="include_stale",
+                      action="store_false", default=None)
+    p_rr.add_argument("--include-history", dest="include_history", action="store_true")
+    p_rr.add_argument("--no-evidence", dest="include_evidence",
+                      action="store_false", default=True)
+    p_rr.add_argument("--no-approximate-evidence", dest="include_approximate_evidence",
+                      action="store_false", default=True)
+    p_rr.add_argument("--project-name", dest="project_name", default=None)
+    p_rr.add_argument("--project-number", dest="project_number", default=None)
+    p_rr.add_argument("--discipline", dest="discipline", default=None)
+    p_rr.add_argument("--client", dest="client", default=None)
+    p_rr.add_argument("--stage", dest="stage", default=None)
+    p_rr.add_argument("--work-package", dest="work_package", default=None)
+    p_rr.add_argument("--report-revision", dest="report_revision", default=None)
+    p_rr.add_argument("--generated-by", dest="generated_by", default=None)
+    p_rr.add_argument("--company", dest="company", default=None)
+    p_rr.add_argument("--logo", dest="logo", default=None)
+    p_rr.add_argument("--project-root", dest="project_root", default=None)
+    p_rr.add_argument("--visual-run-id", dest="visual_run_id", default=None)
+    p_rr.set_defaults(func=cmd_review_report)
+
+    p_rv = sub.add_parser(
+        "review-finding",
+        help="Validated, audited human review write for a Phase 3 finding.",
+    )
+    p_rv.add_argument("--data-dir", dest="data_dir", required=True)
+    p_rv.add_argument("--run-id", dest="run_id", required=True)
+    p_rv.add_argument("--finding-id", dest="finding_id", type=int, required=True)
+    p_rv.add_argument("--status", required=True)
+    p_rv.add_argument("--note", default=None)
+    p_rv.add_argument("--expected-revision", dest="expected_revision", type=int, default=None)
+    p_rv.set_defaults(func=cmd_review_finding)
+
+    p_rvv = sub.add_parser(
+        "review-visual-finding",
+        help="Validated, audited human review write for a visual finding.",
+    )
+    p_rvv.add_argument("--data-dir", dest="data_dir", required=True)
+    p_rvv.add_argument("--run-id", dest="run_id", required=True)
+    p_rvv.add_argument("--visual-finding-id", dest="visual_finding_id", type=int, required=True)
+    p_rvv.add_argument("--status", required=True)
+    p_rvv.add_argument("--note", default=None)
+    p_rvv.add_argument("--expected-revision", dest="expected_revision", type=int, default=None)
+    p_rvv.set_defaults(func=cmd_review_visual_finding)
+
+    p_rh = sub.add_parser(
+        "review-history",
+        help="Read the append-only human review history for a finding.",
+    )
+    p_rh.add_argument("--data-dir", dest="data_dir", required=True)
+    p_rh.add_argument("--run-id", dest="run_id", required=True)
+    p_rh.add_argument("--kind", required=True, choices=sorted(_REVIEW_KIND_ALIASES))
+    p_rh.add_argument("--finding-id", dest="finding_id", type=int, required=True)
+    p_rh.set_defaults(func=cmd_review_history)
+
+    p_ud = sub.add_parser(
+        "upgrade-database",
+        help="Explicitly migrate a project database to the engine schema (write).",
+    )
+    p_ud.add_argument("--data-dir", dest="data_dir", required=True)
+    p_ud.set_defaults(func=cmd_upgrade_database)
+
+    p_rf = sub.add_parser("resolve-file", help="Safely resolve/relink a source PDF.")
+    p_rf.add_argument("--data-dir", dest="data_dir", required=True)
+    p_rf.add_argument("--run-id", dest="run_id", required=True)
+    p_rf.add_argument("--rel-path", dest="rel_path", required=True)
+    p_rf.add_argument("--relink-to", dest="relink_to", default=None)
+    p_rf.add_argument("--project-root", dest="project_root", default=None)
+    p_rf.set_defaults(func=cmd_resolve_file)
+
+    p_sc = sub.add_parser("scan", help="Register a drawing folder as a new run.")
+    p_sc.add_argument("--data-dir", dest="data_dir", required=True)
+    p_sc.add_argument("--source", required=True)
+    p_sc.add_argument("--notes", default=None)
+    p_sc.set_defaults(func=cmd_scan)
+
+    p_lf2 = sub.add_parser("inspect-folder", help="Inspect a drawing folder (no DB write).")
+    p_lf2.add_argument("--path", required=True)
+    p_lf2.set_defaults(func=cmd_inspect_folder)
+
+    p_pm = sub.add_parser("project-metadata", help="Local title-block project metadata draft.")
+    p_pm.add_argument("--source", required=True)
+    p_pm.add_argument("--limit", type=int, default=8)
+    p_pm.add_argument("--profile", default=None)
+    p_pm.add_argument("--out", default=None)
+    p_pm.set_defaults(func=cmd_project_metadata)
+
+    p_pma = sub.add_parser(
+        "project-metadata-ai",
+        help="Local draft plus optional authorized DeepSeek visual refinement.",
+    )
+    p_pma.add_argument("--source", required=True)
+    p_pma.add_argument("--limit", type=int, default=8)
+    p_pma.add_argument("--profile", default=None)
+    p_pma.add_argument("--out", default=None)
+    p_pma.add_argument("--provider", default=None)
+    p_pma.add_argument("--model", default=None)
+    p_pma.add_argument("--authorize", action="store_true")
+    p_pma.add_argument("--authorize-collection", dest="authorize_collection", action="store_true")
+    p_pma.add_argument(
+        "--thinking",
+        action=argparse.BooleanOptionalAction,
+        default=None,
+        help="Enable/disable provider reasoning for the refinement call.",
+    )
+    p_pma.add_argument("--reasoning-effort", dest="reasoning_effort", default=None)
+    p_pma.add_argument("--provider-retries", dest="provider_retries", type=int, default=None)
+    p_pma.add_argument("--max-crops", dest="max_crops", type=int, default=None)
+    p_pma.add_argument("--dpi", type=float, default=None)
+    p_pma.add_argument("--timeout", dest="timeout_s", type=float, default=None)
+    p_pma.set_defaults(func=cmd_project_metadata_ai)
+
+    p_pl = sub.add_parser("pipeline", help="Run one engine pipeline step (in-process).")
+    p_pl.add_argument("--data-dir", dest="data_dir", required=True)
+    p_pl.add_argument("--run-id", dest="run_id", required=True)
+    p_pl.add_argument("--step", required=True, choices=sorted(PIPELINE_STEPS))
+    p_pl.add_argument("--limit", type=int, default=None)
+    p_pl.add_argument("--phase", default=None)
+    p_pl.add_argument("--visual-run-id", dest="visual_run_id", default=None)
+    p_pl.add_argument("--resume", action="store_true")
+    p_pl.add_argument("--dry-run", dest="dry_run", action="store_true")
+    p_pl.add_argument("--authorize", action="store_true")
+    p_pl.add_argument("--authorize-collection", dest="authorize_collection", action="store_true")
+    p_pl.add_argument("--provider", default=None)
+    p_pl.add_argument("--model", default=None)
+    p_pl.add_argument("--base-url", dest="base_url", default=None)
+    p_pl.add_argument("--image-detail", dest="image_detail", default=None)
+    p_pl.add_argument("--reasoning-effort", dest="reasoning_effort", default=None)
+    p_pl.add_argument("--provider-retries", dest="provider_retries", type=int, default=None)
+    p_pl.add_argument("--dpi", type=float, default=None)
+    p_pl.add_argument("--max-pixels", dest="max_pixels", type=int, default=None)
+    p_pl.add_argument("--timeout", dest="timeout_s", type=float, default=None)
+    p_pl.add_argument("--max-output-tokens", dest="max_output_tokens", type=int, default=None)
+    p_pl.add_argument("--no-adaptive-tiling", dest="no_adaptive_tiling", action="store_true")
+    p_pl.add_argument("--max-tasks", dest="max_tasks", type=int, default=None)
+    p_pl.add_argument("--max-pages", dest="max_pages", type=int, default=None)
+    p_pl.add_argument("--max-images", dest="max_images", type=int, default=None)
+    p_pl.add_argument("--max-input-tokens", dest="max_input_tokens", type=int, default=None)
+    p_pl.add_argument("--max-budget-output-tokens", dest="max_budget_output_tokens", type=int, default=None)
+    p_pl.add_argument("--max-cost", dest="max_cost", type=float, default=None)
+    p_pl.add_argument("--max-requests", dest="max_requests", type=int, default=None)
+    p_pl.add_argument(
+        "--allow-unbounded",
+        dest="allow_unbounded",
+        action="store_true",
+        help=(
+            "Run the visual step to its natural end without requiring a "
+            "task/cost ceiling. Only the app (after recorded cloud consent) "
+            "sets this; never a disguised budget."
+        ),
+    )
+    p_pl.add_argument(
+        "--max-followup-rounds",
+        dest="max_followup_rounds",
+        type=int,
+        default=None,
+        help="Cap on targeted higher-resolution follow-up rounds (default 2).",
+    )
+    p_pl.add_argument(
+        "--max-followup-tasks",
+        dest="max_followup_tasks",
+        type=int,
+        default=None,
+        help=(
+            "Operator-approved ceiling on the TOTAL higher-resolution follow-up "
+            "tasks a run may enqueue. When a proposed round would exceed it, the "
+            "round is not enqueued: a `visual_followup_estimate` and a "
+            "`visual_followup_approval_required` event are recorded and the "
+            "proposed workload/cost is returned for an approval decision. Unset "
+            "means no additional follow-up ceiling is applied."
+        ),
+    )
+    p_pl.add_argument(
+        "--max-concurrency",
+        dest="max_concurrency",
+        type=int,
+        default=None,
+        help=(
+            "Bounded number of independent visual tasks executed concurrently "
+            "(default 1 = deterministic serial baseline). Independent tasks run "
+            "in parallel within a priority band; ordering between bands is "
+            "preserved so no task starts before its required inputs exist."
+        ),
+    )
+    p_pl.add_argument(
+        "--skills",
+        dest="skills",
+        action="store_true",
+        help=(
+            "Enable the Phase 8 Engineering Skills stage for a NEW visual run "
+            "(versioned dimension-consistency and evidence-validation analysis). "
+            "The choice is recorded on the visual run; a run created without it "
+            "(including every historical/stopped run) is never retroactively "
+            "processed by a newer skill version."
+        ),
+    )
+    p_pl.set_defaults(func=cmd_pipeline)
+
+    p_vs = sub.add_parser("visual-status", help="Visual task/budget/coverage status.")
+    p_vs.add_argument("--data-dir", dest="data_dir", required=True)
+    p_vs.add_argument("--run-id", dest="run_id", required=True)
+    p_vs.add_argument("--visual-run-id", dest="visual_run_id", default=None)
+    p_vs.set_defaults(func=cmd_visual_status)
+
+    p_vrec = sub.add_parser(
+        "visual-recover",
+        help="Revert interrupted in-flight visual tasks to a recoverable state (no model call).",
+    )
+    p_vrec.add_argument("--data-dir", dest="data_dir", required=True)
+    p_vrec.add_argument("--run-id", dest="run_id", required=True)
+    p_vrec.add_argument("--visual-run-id", dest="visual_run_id", default=None)
+    p_vrec.set_defaults(func=cmd_visual_recover)
+
+    p_vctl = sub.add_parser(
+        "visual-control",
+        help="Set/clear the durable cooperative Pause request for a visual run (no model call).",
+    )
+    p_vctl.add_argument("--data-dir", dest="data_dir", required=True)
+    p_vctl.add_argument("--run-id", dest="run_id", required=True)
+    p_vctl.add_argument("--action", required=True, choices=["pause", "clear"])
+    p_vctl.set_defaults(func=cmd_visual_control)
+
+    p_act = sub.add_parser(
+        "ai-connection-test",
+        help="Bounded synthetic visual connection test (no project data).",
+    )
+    p_act.add_argument("--provider", default=None)
+    p_act.add_argument("--model", default=None)
+    p_act.add_argument("--timeout", dest="timeout_s", type=float, default=None)
+    p_act.set_defaults(func=cmd_ai_connection_test)
+
+    p_vr = sub.add_parser(
+        "verify-root",
+        help="Verify every registered file resolves under a candidate project root.",
+    )
+    p_vr.add_argument("--data-dir", dest="data_dir", required=True)
+    p_vr.add_argument("--run-id", dest="run_id", required=True)
+    p_vr.add_argument("--project-root", dest="project_root", required=True)
+    p_vr.set_defaults(func=cmd_verify_root)
+
+    return parser
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = build_parser()
+    args = parser.parse_args(argv)
+    try:
+        return int(args.func(args))
+    except KeyboardInterrupt:  # pragma: no cover
+        return _fail("stöðvað", 130)
+    except DatabaseNotReadableError as exc:
+        # A read could not be opened read-only; no write was attempted.
+        return _fail(str(exc), 3, "database_not_readable")
+    except Exception as exc:  # noqa: BLE001
+        import traceback
+
+        _REAL_STDOUT.write(
+            json.dumps(
+                {
+                    "ok": False,
+                    "bridge_version": BRIDGE_VERSION,
+                    "error": f"{type(exc).__name__}: {exc}",
+                    "traceback": traceback.format_exc(limit=4),
+                },
+                ensure_ascii=False,
+            )
+            + "\n"
+        )
+        _REAL_STDOUT.flush()
+        return 1
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

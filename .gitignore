@@ -1,0 +1,65 @@
+# Local secrets and generated artifacts must never be committed.
+.env
+*.env
+!.env.example
+*.key
+*.pem
+
+# Confidential source drawings — never committed.
+Drawings/
+Drawings (images and pdf)/
+*.pdf
+!snapshots/**/synthetic-*.pdf
+
+# Python
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.venv/
+venv/
+
+# Generated engine artifacts / project databases (source drawings are never touched)
+bim_review_engine/data/
+*.sqlite3
+*.sqlite3.*
+*.db
+*.bak
+*.zip
+
+# Build outputs (Tauri / Vite / Rust)
+desktop/node_modules/
+desktop/dist/
+desktop/artifacts/
+desktop/src-tauri/target/
+# Frozen Python engine staged for the Tauri bundle (built by build_release.ps1).
+desktop/src-tauri/engine/
+bim-target/
+**/target/
+**/node_modules/
+**/dist/
+
+# Local IDE / tooling session state
+.trae/sessions/
+.kilo/agent-manager.json
+
+# Kilo Code / agent session artifacts — local evidence, screenshots, logs and
+# nested worktrees. Never source; never uploaded. (Only .kilo/kilo.jsonc and
+# .kilo/agent/** are intentional versioned agent configuration.)
+.kilo/evidence/
+.kilo/live-acceptance-061/
+.kilo/phase8-live-acceptance/
+.kilo/phase9-demo-readiness/
+.kilo/phase9-final-acceptance/
+.kilo/phase9-live-acceptance/
+.kilo/phase10-release/
+.kilo/plans/
+.kilo/worktrees/
+.kilo/*.log
+.kilocode/
+
+# Generated installers, archives and release bundles (never ordinary source)
+dist/
+*.zip
+
+# Local diagnostic logs
+*.log

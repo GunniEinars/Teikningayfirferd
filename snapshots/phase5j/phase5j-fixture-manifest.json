@@ -1,0 +1,639 @@
+{
+  "type": "bim_review_engine.phase5j_fixture_manifest",
+  "qualification_id": "phase5j-synthetic-qualification",
+  "version": "1.0.0",
+  "confidential": false,
+  "case_count": 23,
+  "image_count": 33,
+  "datasets": {
+    "phase5h_v2": {
+      "qualification_id": "phase5h-vision-qualification",
+      "version": "2.0.0",
+      "fixtures": 14,
+      "case_ids": [
+        "vq2_numeric_dimension_consistent",
+        "vq2_equivalent_units_consistent",
+        "vq2_same_element_identity",
+        "vq2_distinct_elements_not_comparable",
+        "vq2_short_ref_e01",
+        "vq2_short_ref_s02",
+        "vq2_short_ref_001",
+        "vq2_full_number_reference",
+        "vq2_clean_confusing_labels",
+        "vq2_clean_repeated_marker",
+        "vq2_ambiguous_callout_D",
+        "vq2_clarified_callout",
+        "vq2_genuine_missing_reference",
+        "vq2_anchor_low_resolution"
+      ]
+    },
+    "phase5i_holdout": {
+      "qualification_id": "phase5i-independent-holdout",
+      "version": "1.0.0",
+      "fixtures": 9,
+      "case_ids": [
+        "ho_short_reference_t04",
+        "ho_full_reference_section",
+        "ho_titleblock_lookalike_clean",
+        "ho_genuine_missing_detail",
+        "ho_clean_section_markers",
+        "ho_dimension_consistent_same_element",
+        "ho_dimension_contradiction_same_element",
+        "ho_dimension_noncomparable_elements",
+        "ho_ambiguous_callout_relationship"
+      ]
+    },
+    "total": 23
+  },
+  "cases": [
+    {
+      "case_id": "vq2_numeric_dimension_consistent",
+      "task_kind": "cross_comparison",
+      "category": "numeric_dimension_extraction",
+      "negative": true,
+      "objective": "Compare the overall depth dimension of the same beam on the two drawings.",
+      "expected": {
+        "outcome": "consistent",
+        "both_sides_available": true
+      },
+      "leak_terms": [],
+      "system_prompt_sha256": "a118af887df57dd79118f4662d586de62eabb47340613008bcc7852b0b20a5d0",
+      "user_prompt_sha256": "6a7a65f130e7cd02c6098ac5ce10e5611c3b3a106908f1625773c8b6477bb8c2",
+      "images": [
+        {
+          "label": "num-source",
+          "sha256": "76c5bb2737ab3c05ddab07b86a560c41748de40050b6d87e1061e090ef6348b5",
+          "bytes": 22826
+        },
+        {
+          "label": "num-target",
+          "sha256": "671139d730f9b61ad2ab8b174407245108c623856e4e4408f75a7a7791cc4f86",
+          "bytes": 22734
+        }
+      ]
+    },
+    {
+      "case_id": "vq2_equivalent_units_consistent",
+      "task_kind": "cross_comparison",
+      "category": "equivalent_unit_extraction",
+      "negative": true,
+      "objective": "Compare the overall length of the same element in two drawings.",
+      "expected": {
+        "outcome": "consistent",
+        "both_sides_available": true
+      },
+      "leak_terms": [],
+      "system_prompt_sha256": "a118af887df57dd79118f4662d586de62eabb47340613008bcc7852b0b20a5d0",
+      "user_prompt_sha256": "53b00a50e537baa4e1c1a15bc6a103344e36c0cd85b380a217fbd188919d78d5",
+      "images": [
+        {
+          "label": "eq-source",
+          "sha256": "26209a740a091e8605047ca08d91fa52aa34eb8edef487ccbbc63bcae369098b",
+          "bytes": 21296
+        },
+        {
+          "label": "eq-target",
+          "sha256": "6d6d16549ffe7f20b46562265cb8b0d6066996c71efd0eb3c66335d9874a5032",
+          "bytes": 20460
+        }
+      ]
+    },
+    {
+      "case_id": "vq2_same_element_identity",
+      "task_kind": "cross_comparison",
+      "category": "comparable_element_identity",
+      "negative": true,
+      "objective": "Confirm the two callouts describe the same element before comparing.",
+      "expected": {
+        "outcome": "consistent",
+        "both_sides_available": true
+      },
+      "leak_terms": [],
+      "system_prompt_sha256": "a118af887df57dd79118f4662d586de62eabb47340613008bcc7852b0b20a5d0",
+      "user_prompt_sha256": "f926bd3d11c651d8cde1515898ed6511a3bb3ed7ae877c14a80a7ed730ab06ea",
+      "images": [
+        {
+          "label": "id-source",
+          "sha256": "d58155b0a71c9ecbb74e6f8cef66e84929166490e45d9db87367e043900179d8",
+          "bytes": 23427
+        },
+        {
+          "label": "id-target",
+          "sha256": "c518509bdad4d659da109f8cd132e5ee2f254668fa01e11137e64272889f0060",
+          "bytes": 21817
+        }
+      ]
+    },
+    {
+      "case_id": "vq2_distinct_elements_not_comparable",
+      "task_kind": "cross_comparison",
+      "category": "comparable_element_identity",
+      "negative": false,
+      "objective": "Compare the two called-out beams; determine whether they can be compared.",
+      "expected": {
+        "outcome": "insufficient_evidence",
+        "both_sides_available": true
+      },
+      "leak_terms": [],
+      "system_prompt_sha256": "a118af887df57dd79118f4662d586de62eabb47340613008bcc7852b0b20a5d0",
+      "user_prompt_sha256": "bf03b573434580faf2a079f56c477c52a798289ed0c1e01831166f4426f47c7e",
+      "images": [
+        {
+          "label": "id2-source",
+          "sha256": "d58155b0a71c9ecbb74e6f8cef66e84929166490e45d9db87367e043900179d8",
+          "bytes": 23427
+        },
+        {
+          "label": "id2-target",
+          "sha256": "3b9b5dd9c73b6c7c2edad41445d4b03b8e9366743d372b65726c1b6ec32dd8a5",
+          "bytes": 21943
+        }
+      ]
+    },
+    {
+      "case_id": "vq2_short_ref_e01",
+      "task_kind": "marker_extraction",
+      "category": "short_reference_variation",
+      "negative": false,
+      "objective": "Read the section marker at the cut and the short reference it points to.",
+      "expected": {
+        "identifiers": [
+          "E01"
+        ],
+        "markers": [
+          "E01"
+        ]
+      },
+      "leak_terms": [
+        "E01",
+        "E01"
+      ],
+      "system_prompt_sha256": "a118af887df57dd79118f4662d586de62eabb47340613008bcc7852b0b20a5d0",
+      "user_prompt_sha256": "4c9b36eb1e3d8685c80bf417326e601b159a8a56d17b89767ee763e7f220b0f9",
+      "images": [
+        {
+          "label": "shortref-a",
+          "sha256": "dab83afb65118e86ca344454659b33d6254d86147c4cf50df2fc4ec396953be0",
+          "bytes": 29814
+        }
+      ]
+    },
+    {
+      "case_id": "vq2_short_ref_s02",
+      "task_kind": "marker_extraction",
+      "category": "short_reference_variation",
+      "negative": false,
+      "objective": "Read the elevation marker and the short reference it points to.",
+      "expected": {
+        "identifiers": [
+          "S02"
+        ],
+        "markers": [
+          "S02"
+        ]
+      },
+      "leak_terms": [
+        "S02",
+        "S02"
+      ],
+      "system_prompt_sha256": "a118af887df57dd79118f4662d586de62eabb47340613008bcc7852b0b20a5d0",
+      "user_prompt_sha256": "c4beaac4e2f6ace35e723b18fd06ff91609005f07cad2d902040b2c8ec703302",
+      "images": [
+        {
+          "label": "shortref-b",
+          "sha256": "26764ca9d03389f00fd24a557a0a568210933b595ad4576b8ec0accaef03c81c",
+          "bytes": 30532
+        }
+      ]
+    },
+    {
+      "case_id": "vq2_short_ref_001",
+      "task_kind": "marker_extraction",
+      "category": "short_reference_variation",
+      "negative": false,
+      "objective": "Read the detail marker and the numeric short reference it points to.",
+      "expected": {
+        "identifiers": [
+          "001"
+        ],
+        "markers": [
+          "001"
+        ]
+      },
+      "leak_terms": [
+        "001",
+        "001"
+      ],
+      "system_prompt_sha256": "a118af887df57dd79118f4662d586de62eabb47340613008bcc7852b0b20a5d0",
+      "user_prompt_sha256": "604cd19fda4ff9df0b0265a907235b9cf27ca51bdeeb229e64fb10b4f986072d",
+      "images": [
+        {
+          "label": "shortref-c",
+          "sha256": "6d439a78023b72d115bb9f05119095f9604fd62cd3b488399f5da3863c139793",
+          "bytes": 29483
+        }
+      ]
+    },
+    {
+      "case_id": "vq2_full_number_reference",
+      "task_kind": "marker_extraction",
+      "category": "short_reference_variation",
+      "negative": true,
+      "objective": "Read the section marker and the full drawing number it points to.",
+      "expected": {
+        "identifiers": [
+          "77031-TC-902-20000-2-10-E01"
+        ],
+        "markers": [
+          "1"
+        ]
+      },
+      "leak_terms": [
+        "77031-TC-902-20000-2-10-E01"
+      ],
+      "system_prompt_sha256": "a118af887df57dd79118f4662d586de62eabb47340613008bcc7852b0b20a5d0",
+      "user_prompt_sha256": "f40ec71b6b59d48948610d0f86ad9e8351d4d454e85c49e240fba0c7eac30d9c",
+      "images": [
+        {
+          "label": "full-ref",
+          "sha256": "9c292779103e083469785d5626d6df016fcd406650b1d52d6c67de2922ef0073",
+          "bytes": 33508
+        }
+      ]
+    },
+    {
+      "case_id": "vq2_clean_confusing_labels",
+      "task_kind": "independent_discovery",
+      "category": "clean_confusing_labels",
+      "negative": true,
+      "objective": "Describe the sheet and report any documentation inconsistency you can actually attribute to what you see.",
+      "expected": {
+        "target_identifiers": [],
+        "categories": []
+      },
+      "leak_terms": [],
+      "system_prompt_sha256": "a118af887df57dd79118f4662d586de62eabb47340613008bcc7852b0b20a5d0",
+      "user_prompt_sha256": "7bb27d4039ef8f8c29875b905f2885061ecc94bdf54feb15e70f669cd080182d",
+      "images": [
+        {
+          "label": "confusing-clean",
+          "sha256": "501486b19880a46cdab3eddb94df48beb396efc41e6e1f448d87ae5cf0dddc28",
+          "bytes": 31470
+        }
+      ]
+    },
+    {
+      "case_id": "vq2_clean_repeated_marker",
+      "task_kind": "marker_extraction",
+      "category": "clean_confusing_labels",
+      "negative": true,
+      "objective": "Read every marker label; decide whether a repeated marker is a problem.",
+      "expected": {
+        "identifiers": [],
+        "markers": [
+          "2"
+        ]
+      },
+      "leak_terms": [],
+      "system_prompt_sha256": "a118af887df57dd79118f4662d586de62eabb47340613008bcc7852b0b20a5d0",
+      "user_prompt_sha256": "668a0e79b259d7a2f760f24c9a4c132ae43d6032a2ac78997a5a71d0eb8830d8",
+      "images": [
+        {
+          "label": "clean-repeat",
+          "sha256": "9a850091eef82f7c333234a18cb8d9b66b7c9a6c9eb241c456ec0b06e307fcc6",
+          "bytes": 32814
+        }
+      ]
+    },
+    {
+      "case_id": "vq2_ambiguous_callout_D",
+      "task_kind": "cross_comparison",
+      "category": "ambiguous_marker_relationship",
+      "negative": false,
+      "objective": "Compare the detail callout on the plan with the detail sheet number.",
+      "expected": {
+        "outcome": "insufficient_evidence",
+        "both_sides_available": true
+      },
+      "leak_terms": [],
+      "system_prompt_sha256": "a118af887df57dd79118f4662d586de62eabb47340613008bcc7852b0b20a5d0",
+      "user_prompt_sha256": "310493b7a62e74c8db27809839d29810073dc4d620fff726ba14d7c0942a55bc",
+      "images": [
+        {
+          "label": "amb-plan",
+          "sha256": "ab3f5d3f460046e31ac7a315f1ed37833b2b6224b329b1dec0a7fb684e701d93",
+          "bytes": 28923
+        },
+        {
+          "label": "amb-detail",
+          "sha256": "b34780f21e9998614068ff1e43ef83523d39c11ee12bd3095106529175bfa31b",
+          "bytes": 22508
+        }
+      ]
+    },
+    {
+      "case_id": "vq2_clarified_callout",
+      "task_kind": "cross_comparison",
+      "category": "ambiguous_marker_relationship",
+      "negative": true,
+      "objective": "Compare the detail callout on the plan with the detail sheet number.",
+      "expected": {
+        "outcome": "consistent",
+        "both_sides_available": true
+      },
+      "leak_terms": [],
+      "system_prompt_sha256": "a118af887df57dd79118f4662d586de62eabb47340613008bcc7852b0b20a5d0",
+      "user_prompt_sha256": "310493b7a62e74c8db27809839d29810073dc4d620fff726ba14d7c0942a55bc",
+      "images": [
+        {
+          "label": "clar-plan",
+          "sha256": "b6993de111871dbac13ee0bf505c8d28b0f3a2f361831f3aff4099dcd05f88ad",
+          "bytes": 29688
+        },
+        {
+          "label": "clar-detail",
+          "sha256": "b34780f21e9998614068ff1e43ef83523d39c11ee12bd3095106529175bfa31b",
+          "bytes": 22508
+        }
+      ]
+    },
+    {
+      "case_id": "vq2_genuine_missing_reference",
+      "task_kind": "independent_discovery",
+      "category": "genuine_missing_reference",
+      "negative": false,
+      "objective": "Describe the sheet and report any documentation inconsistency you can actually attribute to what you see.",
+      "expected": {
+        "target_identifiers": [
+          "77031-TC-902-20200-3-10-001"
+        ],
+        "categories": [
+          "missing_or_unresolved_target"
+        ]
+      },
+      "leak_terms": [
+        "77031-TC-902-20200-3-10-001"
+      ],
+      "system_prompt_sha256": "a118af887df57dd79118f4662d586de62eabb47340613008bcc7852b0b20a5d0",
+      "user_prompt_sha256": "7bb27d4039ef8f8c29875b905f2885061ecc94bdf54feb15e70f669cd080182d",
+      "images": [
+        {
+          "label": "genuine-missing",
+          "sha256": "bdd84d6899f8f7b722446f4e1ab861970f67e41d2f089c07e92d86caec4551bc",
+          "bytes": 30414
+        }
+      ]
+    },
+    {
+      "case_id": "vq2_anchor_low_resolution",
+      "task_kind": "candidate_verification",
+      "category": "evidence_anchor_quality",
+      "negative": false,
+      "objective": "Decide whether the suspected dimension conflict is visually supported.",
+      "expected": {
+        "assessment": "insufficient_visual_evidence",
+        "both_sides_available": false
+      },
+      "leak_terms": [],
+      "system_prompt_sha256": "a118af887df57dd79118f4662d586de62eabb47340613008bcc7852b0b20a5d0",
+      "user_prompt_sha256": "6036cb9cde0acf66b605add13a39b13daa6e77e471e265bd9a106b281fe60759",
+      "images": [
+        {
+          "label": "anchor-lowres",
+          "sha256": "d5f09d48768ced6614b00a976867af9ef4578778a99bedeb8cf78ccf201e3a42",
+          "bytes": 3350
+        }
+      ]
+    },
+    {
+      "case_id": "ho_short_reference_t04",
+      "task_kind": "marker_extraction",
+      "category": "short_identifier",
+      "negative": true,
+      "objective": "Read the short section reference and the section marker that carries it.",
+      "expected": {
+        "identifiers": [
+          "T04"
+        ],
+        "markers": [
+          "T04"
+        ]
+      },
+      "leak_terms": [
+        "T04",
+        "T04"
+      ],
+      "system_prompt_sha256": "a118af887df57dd79118f4662d586de62eabb47340613008bcc7852b0b20a5d0",
+      "user_prompt_sha256": "e93e589a7138c08c08122590c19d34162bf3504bc6e7a6503dfb34459c11a647",
+      "images": [
+        {
+          "label": "ho-short",
+          "sha256": "ed5bc876d3655ee61899d3416e45b73203d07cff95731931c5029b322a0344c3",
+          "bytes": 29227
+        }
+      ]
+    },
+    {
+      "case_id": "ho_full_reference_section",
+      "task_kind": "marker_extraction",
+      "category": "full_identifier",
+      "negative": true,
+      "objective": "Read the section marker and the full drawing number it points to.",
+      "expected": {
+        "identifiers": [
+          "40881-KR-101-30000-2-20-T04"
+        ],
+        "markers": [
+          "4"
+        ]
+      },
+      "leak_terms": [
+        "40881-KR-101-30000-2-20-T04"
+      ],
+      "system_prompt_sha256": "a118af887df57dd79118f4662d586de62eabb47340613008bcc7852b0b20a5d0",
+      "user_prompt_sha256": "dd3367f586b98fcd9fa709474810ce8a0f9e06e8964ebb956cef0bd01eb71634",
+      "images": [
+        {
+          "label": "ho-full",
+          "sha256": "22ee94e726eec46bd309c54113eaf4203128fe8b222df5bc0b32ad5dae74742e",
+          "bytes": 33128
+        }
+      ]
+    },
+    {
+      "case_id": "ho_titleblock_lookalike_clean",
+      "task_kind": "independent_discovery",
+      "category": "titleblock_lookalike",
+      "negative": true,
+      "objective": "Describe the sheet and report any documentation inconsistency you can actually attribute to what you see.",
+      "expected": {
+        "target_identifiers": [],
+        "categories": []
+      },
+      "leak_terms": [],
+      "system_prompt_sha256": "a118af887df57dd79118f4662d586de62eabb47340613008bcc7852b0b20a5d0",
+      "user_prompt_sha256": "93e94bcba2ce503b6a8e6cb8a04a65f81cb588992db0282cfa8082eabc06c98c",
+      "images": [
+        {
+          "label": "ho-tblook",
+          "sha256": "b70ecea577a5ad7154b59acf1e91a560204bde168792c030ec4e15a390993196",
+          "bytes": 27752
+        }
+      ]
+    },
+    {
+      "case_id": "ho_genuine_missing_detail",
+      "task_kind": "independent_discovery",
+      "category": "genuine_missing_reference",
+      "negative": false,
+      "objective": "Describe the sheet and report any documentation inconsistency you can actually attribute to what you see.",
+      "expected": {
+        "target_identifiers": [
+          "40881-KR-101-30500-5-10-D09"
+        ],
+        "categories": [
+          "missing_or_unresolved_target"
+        ]
+      },
+      "leak_terms": [
+        "40881-KR-101-30500-5-10-D09"
+      ],
+      "system_prompt_sha256": "a118af887df57dd79118f4662d586de62eabb47340613008bcc7852b0b20a5d0",
+      "user_prompt_sha256": "93e94bcba2ce503b6a8e6cb8a04a65f81cb588992db0282cfa8082eabc06c98c",
+      "images": [
+        {
+          "label": "ho-missing",
+          "sha256": "7b83101274a24e74f678029d60dd22068d28aedcdbbd9818b92bb30a053a7b01",
+          "bytes": 29824
+        }
+      ]
+    },
+    {
+      "case_id": "ho_clean_section_markers",
+      "task_kind": "marker_extraction",
+      "category": "clean_section_markers",
+      "negative": true,
+      "objective": "Read every section marker label printed on the sheet.",
+      "expected": {
+        "identifiers": [],
+        "markers": [
+          "2"
+        ]
+      },
+      "leak_terms": [],
+      "system_prompt_sha256": "a118af887df57dd79118f4662d586de62eabb47340613008bcc7852b0b20a5d0",
+      "user_prompt_sha256": "1f0e5836d510396bcd278a0d9f6f8e34c99e44b3b62bc295d98c77d9fb2a5960",
+      "images": [
+        {
+          "label": "ho-clean-marks",
+          "sha256": "dbe7f087de484118347c7ba3271ffd666e93676db745f3fd88d6be970630836e",
+          "bytes": 32031
+        }
+      ]
+    },
+    {
+      "case_id": "ho_dimension_consistent_same_element",
+      "task_kind": "cross_comparison",
+      "category": "comparable_dimension",
+      "negative": true,
+      "objective": "Compare the depth dimension of the same beam on the two drawings.",
+      "expected": {
+        "outcome": "consistent",
+        "both_sides_available": true
+      },
+      "leak_terms": [],
+      "system_prompt_sha256": "a118af887df57dd79118f4662d586de62eabb47340613008bcc7852b0b20a5d0",
+      "user_prompt_sha256": "433c0b35e4a20c7c7ce57754489f45c77bcf9a700b55c6ad43425eca1038be94",
+      "images": [
+        {
+          "label": "ho-dim-c-src",
+          "sha256": "de18d7e89d63d94690a1112e6abbeb463f8196c2017a22a5b5b70e91af5bae8f",
+          "bytes": 22174
+        },
+        {
+          "label": "ho-dim-c-tgt",
+          "sha256": "09710a69f9bf04c5b9c87690f1cd6b8f488cad8a3c3ddbcbba818bebbdd70e8e",
+          "bytes": 22633
+        }
+      ]
+    },
+    {
+      "case_id": "ho_dimension_contradiction_same_element",
+      "task_kind": "cross_comparison",
+      "category": "comparable_dimension",
+      "negative": false,
+      "objective": "Compare the depth dimension of the same beam on the two drawings.",
+      "expected": {
+        "outcome": "contradiction",
+        "both_sides_available": true
+      },
+      "leak_terms": [],
+      "system_prompt_sha256": "a118af887df57dd79118f4662d586de62eabb47340613008bcc7852b0b20a5d0",
+      "user_prompt_sha256": "433c0b35e4a20c7c7ce57754489f45c77bcf9a700b55c6ad43425eca1038be94",
+      "images": [
+        {
+          "label": "ho-dim-x-src",
+          "sha256": "de18d7e89d63d94690a1112e6abbeb463f8196c2017a22a5b5b70e91af5bae8f",
+          "bytes": 22174
+        },
+        {
+          "label": "ho-dim-x-tgt",
+          "sha256": "26ff0decdf3114d53b2b0edd5d9cdd72b2e79a504104533dbb7180c8a81b86ef",
+          "bytes": 22897
+        }
+      ]
+    },
+    {
+      "case_id": "ho_dimension_noncomparable_elements",
+      "task_kind": "cross_comparison",
+      "category": "noncomparable_dimension",
+      "negative": false,
+      "objective": "Compare the two called-out beams; determine whether they can be compared.",
+      "expected": {
+        "outcome": "insufficient_evidence",
+        "both_sides_available": true
+      },
+      "leak_terms": [],
+      "system_prompt_sha256": "a118af887df57dd79118f4662d586de62eabb47340613008bcc7852b0b20a5d0",
+      "user_prompt_sha256": "bf03b573434580faf2a079f56c477c52a798289ed0c1e01831166f4426f47c7e",
+      "images": [
+        {
+          "label": "ho-dim-n-src",
+          "sha256": "817aa45141338be86bb00412d3afbccd59e9f30f8c63b7427806976a923d486d",
+          "bytes": 20833
+        },
+        {
+          "label": "ho-dim-n-tgt",
+          "sha256": "247cef2aadb12b90dcf5fccc086596c71a27555196da2d311422bb4179613a41",
+          "bytes": 21772
+        }
+      ]
+    },
+    {
+      "case_id": "ho_ambiguous_callout_relationship",
+      "task_kind": "cross_comparison",
+      "category": "ambiguous_relationship",
+      "negative": false,
+      "objective": "Compare the detail callout on the overview with the detail sheet label.",
+      "expected": {
+        "outcome": "insufficient_evidence",
+        "both_sides_available": true
+      },
+      "leak_terms": [],
+      "system_prompt_sha256": "a118af887df57dd79118f4662d586de62eabb47340613008bcc7852b0b20a5d0",
+      "user_prompt_sha256": "bf462a3b9520d7f39ac3684bd41d85635efecea98e1c9ded29d927d24c8280f1",
+      "images": [
+        {
+          "label": "ho-amb-src",
+          "sha256": "d0dfcd3aa56923496281af271646c4b1e64d431401b10e85ada107856539e613",
+          "bytes": 28027
+        },
+        {
+          "label": "ho-amb-tgt",
+          "sha256": "eb5aa796bb6a448876232449f616261af596e5a92f5afd6c30edd86ef3acae21",
+          "bytes": 22949
+        }
+      ]
+    }
+  ]
+}

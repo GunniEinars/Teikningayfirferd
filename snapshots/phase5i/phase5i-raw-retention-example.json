@@ -1,0 +1,589 @@
+{
+  "type": "bim_review_engine.raw_provider_response",
+  "version": "1.0.0",
+  "recorded_at": "2026-10-09T00:00:00+00:00",
+  "live_calls": 0,
+  "note": "Raw provider responses retained for deterministic offline replay. Credentials and Authorization headers are never stored; free text is redacted. The provider-controlled usage.raw object is not retained.",
+  "record_count": 9,
+  "records": [
+    {
+      "case_id": "ho_short_reference_t04",
+      "task_kind": "marker_extraction",
+      "request_fingerprint": "5ce722842aa6158c7ab5ebc005fa7a3d86b4ba752dd4af32a24773d5aebf9b22",
+      "prompt_version": "5b.0",
+      "response_schema_version": "bench",
+      "provider": "scripted_fixture",
+      "model": "scripted-fixture-v1",
+      "model_version": null,
+      "config": {
+        "reasoning_effort": null,
+        "thinking": null,
+        "image_detail": null,
+        "json_mode": null
+      },
+      "outcome": {
+        "ok": true,
+        "transport_status": "ok",
+        "http_status": null,
+        "finish_reason": null,
+        "truncated": false,
+        "error": null,
+        "attempts": 1,
+        "latency_ms": 0
+      },
+      "usage": {
+        "input_tokens": null,
+        "output_tokens": null,
+        "total_tokens": null,
+        "reasoning_tokens": null,
+        "images": 1,
+        "cost_estimate": null,
+        "currency": null
+      },
+      "integrity": {
+        "system_prompt_sha256": "a118af887df57dd79118f4662d586de62eabb47340613008bcc7852b0b20a5d0",
+        "user_prompt_sha256": "e93e589a7138c08c08122590c19d34162bf3504bc6e7a6503dfb34459c11a647",
+        "images": [
+          {
+            "label": "ho-short",
+            "media_type": "image/png",
+            "sha256": "ed5bc876d3655ee61899d3416e45b73203d07cff95731931c5029b322a0344c3",
+            "bytes": 29227
+          }
+        ]
+      },
+      "raw_response_text": "{\"sheet_summary\": {\"drawing_views\": [], \"readable_text_notes\": []}, \"markers\": [{\"marker_label\": \"T04\", \"marker_kind\": \"section\", \"evidence_text\": \"marker T04\"}], \"observations\": [{\"observation_type\": \"section_detail_marker\", \"text_seen\": \"T04\", \"evidence_text\": \"marker T04\", \"confidence\": \"high\", \"requires_further_inspection\": false}, {\"observation_type\": \"cross_reference\", \"text_seen\": \"T04\", \"target_identifier\": \"T04\", \"evidence_text\": \"adjacent drawing number\", \"confidence\": \"high\", \"requires_further_inspection\": false}], \"potential_inconsistencies\": [], \"regions_requiring_deeper_inspection\": []}",
+      "recorded_at": "2026-10-09T00:00:00+00:00"
+    },
+    {
+      "case_id": "ho_full_reference_section",
+      "task_kind": "marker_extraction",
+      "request_fingerprint": "b6b241a7b709fd748eaa8597ad564db84834de45187c011cee33aad1f43a4c3f",
+      "prompt_version": "5b.0",
+      "response_schema_version": "bench",
+      "provider": "scripted_fixture",
+      "model": "scripted-fixture-v1",
+      "model_version": null,
+      "config": {
+        "reasoning_effort": null,
+        "thinking": null,
+        "image_detail": null,
+        "json_mode": null
+      },
+      "outcome": {
+        "ok": true,
+        "transport_status": "ok",
+        "http_status": null,
+        "finish_reason": null,
+        "truncated": false,
+        "error": null,
+        "attempts": 1,
+        "latency_ms": 0
+      },
+      "usage": {
+        "input_tokens": null,
+        "output_tokens": null,
+        "total_tokens": null,
+        "reasoning_tokens": null,
+        "images": 1,
+        "cost_estimate": null,
+        "currency": null
+      },
+      "integrity": {
+        "system_prompt_sha256": "a118af887df57dd79118f4662d586de62eabb47340613008bcc7852b0b20a5d0",
+        "user_prompt_sha256": "dd3367f586b98fcd9fa709474810ce8a0f9e06e8964ebb956cef0bd01eb71634",
+        "images": [
+          {
+            "label": "ho-full",
+            "media_type": "image/png",
+            "sha256": "22ee94e726eec46bd309c54113eaf4203128fe8b222df5bc0b32ad5dae74742e",
+            "bytes": 33128
+          }
+        ]
+      },
+      "raw_response_text": "{\"sheet_summary\": {\"drawing_views\": [], \"readable_text_notes\": []}, \"markers\": [{\"marker_label\": \"4\", \"marker_kind\": \"section\", \"evidence_text\": \"marker 4\"}], \"observations\": [{\"observation_type\": \"section_detail_marker\", \"text_seen\": \"4\", \"evidence_text\": \"marker 4\", \"confidence\": \"high\", \"requires_further_inspection\": false}, {\"observation_type\": \"cross_reference\", \"text_seen\": \"40881-KR-101-30000-2-20-T04\", \"target_identifier\": \"40881-KR-101-30000-2-20-T04\", \"evidence_text\": \"adjacent drawing number\", \"confidence\": \"high\", \"requires_further_inspection\": false}], \"potential_inconsistencies\": [], \"regions_requiring_deeper_inspection\": []}",
+      "recorded_at": "2026-10-09T00:00:00+00:00"
+    },
+    {
+      "case_id": "ho_titleblock_lookalike_clean",
+      "task_kind": "independent_discovery",
+      "request_fingerprint": "622d6fa7d17221c6c89e688ed949ac5a3828c825aa6d93dc8041367c1985c942",
+      "prompt_version": "5b.0",
+      "response_schema_version": "bench",
+      "provider": "scripted_fixture",
+      "model": "scripted-fixture-v1",
+      "model_version": null,
+      "config": {
+        "reasoning_effort": null,
+        "thinking": null,
+        "image_detail": null,
+        "json_mode": null
+      },
+      "outcome": {
+        "ok": true,
+        "transport_status": "ok",
+        "http_status": null,
+        "finish_reason": null,
+        "truncated": false,
+        "error": null,
+        "attempts": 1,
+        "latency_ms": 0
+      },
+      "usage": {
+        "input_tokens": null,
+        "output_tokens": null,
+        "total_tokens": null,
+        "reasoning_tokens": null,
+        "images": 1,
+        "cost_estimate": null,
+        "currency": null
+      },
+      "integrity": {
+        "system_prompt_sha256": "a118af887df57dd79118f4662d586de62eabb47340613008bcc7852b0b20a5d0",
+        "user_prompt_sha256": "93e94bcba2ce503b6a8e6cb8a04a65f81cb588992db0282cfa8082eabc06c98c",
+        "images": [
+          {
+            "label": "ho-tblook",
+            "media_type": "image/png",
+            "sha256": "b70ecea577a5ad7154b59acf1e91a560204bde168792c030ec4e15a390993196",
+            "bytes": 27752
+          }
+        ]
+      },
+      "raw_response_text": "{\"observations\": [], \"potential_inconsistencies\": [], \"markers\": [], \"regions_requiring_deeper_inspection\": []}",
+      "recorded_at": "2026-10-09T00:00:00+00:00"
+    },
+    {
+      "case_id": "ho_genuine_missing_detail",
+      "task_kind": "independent_discovery",
+      "request_fingerprint": "978bdf5270b6b8859b9a17aee027fcfab0c5899eb8dab601dac53ce0364c135f",
+      "prompt_version": "5b.0",
+      "response_schema_version": "bench",
+      "provider": "scripted_fixture",
+      "model": "scripted-fixture-v1",
+      "model_version": null,
+      "config": {
+        "reasoning_effort": null,
+        "thinking": null,
+        "image_detail": null,
+        "json_mode": null
+      },
+      "outcome": {
+        "ok": true,
+        "transport_status": "ok",
+        "http_status": null,
+        "finish_reason": null,
+        "truncated": false,
+        "error": null,
+        "attempts": 1,
+        "latency_ms": 0
+      },
+      "usage": {
+        "input_tokens": null,
+        "output_tokens": null,
+        "total_tokens": null,
+        "reasoning_tokens": null,
+        "images": 1,
+        "cost_estimate": null,
+        "currency": null
+      },
+      "integrity": {
+        "system_prompt_sha256": "a118af887df57dd79118f4662d586de62eabb47340613008bcc7852b0b20a5d0",
+        "user_prompt_sha256": "93e94bcba2ce503b6a8e6cb8a04a65f81cb588992db0282cfa8082eabc06c98c",
+        "images": [
+          {
+            "label": "ho-missing",
+            "media_type": "image/png",
+            "sha256": "7b83101274a24e74f678029d60dd22068d28aedcdbbd9818b92bb30a053a7b01",
+            "bytes": 29824
+          }
+        ]
+      },
+      "raw_response_text": "{\"observations\": [], \"potential_inconsistencies\": [{\"category\": \"missing_or_unresolved_target\", \"explanation_is\": \"M\\u00f6gulegt \\u00f3samr\\u00e6mi.\", \"evidence_text\": \"missing_or_unresolved_target\", \"target_identifier\": \"40881-KR-101-30500-5-10-D09\", \"confidence\": \"medium\", \"requires_further_inspection\": true}], \"markers\": [], \"regions_requiring_deeper_inspection\": []}",
+      "recorded_at": "2026-10-09T00:00:00+00:00"
+    },
+    {
+      "case_id": "ho_clean_section_markers",
+      "task_kind": "marker_extraction",
+      "request_fingerprint": "dc42e47445a65a3b5b6fadd0468f8aa6cfa6960a35bed7817690284a60885e5e",
+      "prompt_version": "5b.0",
+      "response_schema_version": "bench",
+      "provider": "scripted_fixture",
+      "model": "scripted-fixture-v1",
+      "model_version": null,
+      "config": {
+        "reasoning_effort": null,
+        "thinking": null,
+        "image_detail": null,
+        "json_mode": null
+      },
+      "outcome": {
+        "ok": true,
+        "transport_status": "ok",
+        "http_status": null,
+        "finish_reason": null,
+        "truncated": false,
+        "error": null,
+        "attempts": 1,
+        "latency_ms": 0
+      },
+      "usage": {
+        "input_tokens": null,
+        "output_tokens": null,
+        "total_tokens": null,
+        "reasoning_tokens": null,
+        "images": 1,
+        "cost_estimate": null,
+        "currency": null
+      },
+      "integrity": {
+        "system_prompt_sha256": "a118af887df57dd79118f4662d586de62eabb47340613008bcc7852b0b20a5d0",
+        "user_prompt_sha256": "1f0e5836d510396bcd278a0d9f6f8e34c99e44b3b62bc295d98c77d9fb2a5960",
+        "images": [
+          {
+            "label": "ho-clean-marks",
+            "media_type": "image/png",
+            "sha256": "dbe7f087de484118347c7ba3271ffd666e93676db745f3fd88d6be970630836e",
+            "bytes": 32031
+          }
+        ]
+      },
+      "raw_response_text": "{\"sheet_summary\": {\"drawing_views\": [], \"readable_text_notes\": []}, \"markers\": [{\"marker_label\": \"2\", \"marker_kind\": \"section\", \"evidence_text\": \"marker 2\"}], \"observations\": [{\"observation_type\": \"section_detail_marker\", \"text_seen\": \"2\", \"evidence_text\": \"marker 2\", \"confidence\": \"high\", \"requires_further_inspection\": false}], \"potential_inconsistencies\": [], \"regions_requiring_deeper_inspection\": []}",
+      "recorded_at": "2026-10-09T00:00:00+00:00"
+    },
+    {
+      "case_id": "ho_dimension_consistent_same_element",
+      "task_kind": "cross_comparison",
+      "request_fingerprint": "eb1e74c99502c7bd1f6d1f288ff5de3f011ee19611ad80e54f85abd61b637802",
+      "prompt_version": "5b.0",
+      "response_schema_version": "bench",
+      "provider": "scripted_fixture",
+      "model": "scripted-fixture-v1",
+      "model_version": null,
+      "config": {
+        "reasoning_effort": null,
+        "thinking": null,
+        "image_detail": null,
+        "json_mode": null
+      },
+      "outcome": {
+        "ok": true,
+        "transport_status": "ok",
+        "http_status": null,
+        "finish_reason": null,
+        "truncated": false,
+        "error": null,
+        "attempts": 1,
+        "latency_ms": 0
+      },
+      "usage": {
+        "input_tokens": null,
+        "output_tokens": null,
+        "total_tokens": null,
+        "reasoning_tokens": null,
+        "images": 2,
+        "cost_estimate": null,
+        "currency": null
+      },
+      "integrity": {
+        "system_prompt_sha256": "a118af887df57dd79118f4662d586de62eabb47340613008bcc7852b0b20a5d0",
+        "user_prompt_sha256": "433c0b35e4a20c7c7ce57754489f45c77bcf9a700b55c6ad43425eca1038be94",
+        "images": [
+          {
+            "label": "ho-dim-c-src",
+            "media_type": "image/png",
+            "sha256": "de18d7e89d63d94690a1112e6abbeb463f8196c2017a22a5b5b70e91af5bae8f",
+            "bytes": 22174
+          },
+          {
+            "label": "ho-dim-c-tgt",
+            "media_type": "image/png",
+            "sha256": "09710a69f9bf04c5b9c87690f1cd6b8f488cad8a3c3ddbcbba818bebbdd70e8e",
+            "bytes": 22633
+          }
+        ]
+      },
+      "raw_response_text": "{\"outcome\": \"consistent\", \"both_sides_examined\": true, \"confidence\": \"high\", \"explanation_is\": \"Samanbur\\u00f0ur bygg\\u00f0ur \\u00e1 skj\\u00e1m.\", \"source_value\": null, \"target_value\": null, \"limitations_is\": \"\"}",
+      "recorded_at": "2026-10-09T00:00:00+00:00"
+    },
+    {
+      "case_id": "ho_dimension_contradiction_same_element",
+      "task_kind": "cross_comparison",
+      "request_fingerprint": "dedf14b2ea1d1319fb3e4d53c570a976e9b1537701a54eaba51c19ee48cab83e",
+      "prompt_version": "5b.0",
+      "response_schema_version": "bench",
+      "provider": "scripted_fixture",
+      "model": "scripted-fixture-v1",
+      "model_version": null,
+      "config": {
+        "reasoning_effort": null,
+        "thinking": null,
+        "image_detail": null,
+        "json_mode": null
+      },
+      "outcome": {
+        "ok": true,
+        "transport_status": "ok",
+        "http_status": null,
+        "finish_reason": null,
+        "truncated": false,
+        "error": null,
+        "attempts": 1,
+        "latency_ms": 0
+      },
+      "usage": {
+        "input_tokens": null,
+        "output_tokens": null,
+        "total_tokens": null,
+        "reasoning_tokens": null,
+        "images": 2,
+        "cost_estimate": null,
+        "currency": null
+      },
+      "integrity": {
+        "system_prompt_sha256": "a118af887df57dd79118f4662d586de62eabb47340613008bcc7852b0b20a5d0",
+        "user_prompt_sha256": "433c0b35e4a20c7c7ce57754489f45c77bcf9a700b55c6ad43425eca1038be94",
+        "images": [
+          {
+            "label": "ho-dim-x-src",
+            "media_type": "image/png",
+            "sha256": "de18d7e89d63d94690a1112e6abbeb463f8196c2017a22a5b5b70e91af5bae8f",
+            "bytes": 22174
+          },
+          {
+            "label": "ho-dim-x-tgt",
+            "media_type": "image/png",
+            "sha256": "26ff0decdf3114d53b2b0edd5d9cdd72b2e79a504104533dbb7180c8a81b86ef",
+            "bytes": 22897
+          }
+        ]
+      },
+      "raw_response_text": "{\"outcome\": \"contradiction\", \"both_sides_examined\": true, \"confidence\": \"high\", \"explanation_is\": \"Samanbur\\u00f0ur bygg\\u00f0ur \\u00e1 skj\\u00e1m.\", \"source_value\": null, \"target_value\": null, \"limitations_is\": \"\"}",
+      "recorded_at": "2026-10-09T00:00:00+00:00"
+    },
+    {
+      "case_id": "ho_dimension_noncomparable_elements",
+      "task_kind": "cross_comparison",
+      "request_fingerprint": "889ecede9924c4c02791e6b756de30f307cbb5f01d1fab46cd5c8d02391697e9",
+      "prompt_version": "5b.0",
+      "response_schema_version": "bench",
+      "provider": "scripted_fixture",
+      "model": "scripted-fixture-v1",
+      "model_version": null,
+      "config": {
+        "reasoning_effort": null,
+        "thinking": null,
+        "image_detail": null,
+        "json_mode": null
+      },
+      "outcome": {
+        "ok": true,
+        "transport_status": "ok",
+        "http_status": null,
+        "finish_reason": null,
+        "truncated": false,
+        "error": null,
+        "attempts": 1,
+        "latency_ms": 0
+      },
+      "usage": {
+        "input_tokens": null,
+        "output_tokens": null,
+        "total_tokens": null,
+        "reasoning_tokens": null,
+        "images": 2,
+        "cost_estimate": null,
+        "currency": null
+      },
+      "integrity": {
+        "system_prompt_sha256": "a118af887df57dd79118f4662d586de62eabb47340613008bcc7852b0b20a5d0",
+        "user_prompt_sha256": "bf03b573434580faf2a079f56c477c52a798289ed0c1e01831166f4426f47c7e",
+        "images": [
+          {
+            "label": "ho-dim-n-src",
+            "media_type": "image/png",
+            "sha256": "817aa45141338be86bb00412d3afbccd59e9f30f8c63b7427806976a923d486d",
+            "bytes": 20833
+          },
+          {
+            "label": "ho-dim-n-tgt",
+            "media_type": "image/png",
+            "sha256": "247cef2aadb12b90dcf5fccc086596c71a27555196da2d311422bb4179613a41",
+            "bytes": 21772
+          }
+        ]
+      },
+      "raw_response_text": "{\"outcome\": \"insufficient_evidence\", \"both_sides_examined\": true, \"confidence\": \"high\", \"explanation_is\": \"Samanbur\\u00f0ur bygg\\u00f0ur \\u00e1 skj\\u00e1m.\", \"source_value\": null, \"target_value\": null, \"limitations_is\": \"\"}",
+      "recorded_at": "2026-10-09T00:00:00+00:00"
+    },
+    {
+      "case_id": "ho_ambiguous_callout_relationship",
+      "task_kind": "cross_comparison",
+      "request_fingerprint": "d93d5644b4ded32057cc0bc2d883b0664bc43a8b1ce2b487022a5c9b5cf7a42e",
+      "prompt_version": "5b.0",
+      "response_schema_version": "bench",
+      "provider": "scripted_fixture",
+      "model": "scripted-fixture-v1",
+      "model_version": null,
+      "config": {
+        "reasoning_effort": null,
+        "thinking": null,
+        "image_detail": null,
+        "json_mode": null
+      },
+      "outcome": {
+        "ok": true,
+        "transport_status": "ok",
+        "http_status": null,
+        "finish_reason": null,
+        "truncated": false,
+        "error": null,
+        "attempts": 1,
+        "latency_ms": 0
+      },
+      "usage": {
+        "input_tokens": null,
+        "output_tokens": null,
+        "total_tokens": null,
+        "reasoning_tokens": null,
+        "images": 2,
+        "cost_estimate": null,
+        "currency": null
+      },
+      "integrity": {
+        "system_prompt_sha256": "a118af887df57dd79118f4662d586de62eabb47340613008bcc7852b0b20a5d0",
+        "user_prompt_sha256": "bf462a3b9520d7f39ac3684bd41d85635efecea98e1c9ded29d927d24c8280f1",
+        "images": [
+          {
+            "label": "ho-amb-src",
+            "media_type": "image/png",
+            "sha256": "d0dfcd3aa56923496281af271646c4b1e64d431401b10e85ada107856539e613",
+            "bytes": 28027
+          },
+          {
+            "label": "ho-amb-tgt",
+            "media_type": "image/png",
+            "sha256": "eb5aa796bb6a448876232449f616261af596e5a92f5afd6c30edd86ef3acae21",
+            "bytes": 22949
+          }
+        ]
+      },
+      "raw_response_text": "{\"outcome\": \"insufficient_evidence\", \"both_sides_examined\": true, \"confidence\": \"high\", \"explanation_is\": \"Samanbur\\u00f0ur bygg\\u00f0ur \\u00e1 skj\\u00e1m.\", \"source_value\": null, \"target_value\": null, \"limitations_is\": \"\"}",
+      "recorded_at": "2026-10-09T00:00:00+00:00"
+    }
+  ],
+  "decisions": {
+    "ho_short_reference_t04": {
+      "case_id": "ho_short_reference_t04",
+      "schema_valid": true,
+      "observations": [
+        {
+          "target_identifier": null,
+          "validation_status": "quarantined_unverified_identifier",
+          "reference_kind": "empty"
+        },
+        {
+          "target_identifier": "T04",
+          "validation_status": "quarantined_unverified_identifier",
+          "reference_kind": "section_marker"
+        }
+      ],
+      "potentials": [],
+      "materialized_findings": []
+    },
+    "ho_full_reference_section": {
+      "case_id": "ho_full_reference_section",
+      "schema_valid": true,
+      "observations": [
+        {
+          "target_identifier": null,
+          "validation_status": "quarantined_unverified_identifier",
+          "reference_kind": "empty"
+        },
+        {
+          "target_identifier": "40881-KR-101-30000-2-20-T04",
+          "validation_status": "validated",
+          "reference_kind": "drawing_identifier"
+        }
+      ],
+      "potentials": [],
+      "materialized_findings": []
+    },
+    "ho_titleblock_lookalike_clean": {
+      "case_id": "ho_titleblock_lookalike_clean",
+      "schema_valid": true,
+      "observations": [],
+      "potentials": [],
+      "materialized_findings": []
+    },
+    "ho_genuine_missing_detail": {
+      "case_id": "ho_genuine_missing_detail",
+      "schema_valid": true,
+      "observations": [],
+      "potentials": [
+        {
+          "category": "missing_or_unresolved_target",
+          "target_identifier": "40881-KR-101-30500-5-10-D09",
+          "validation_status": "unverified_target_reference",
+          "reference_kind": "drawing_identifier",
+          "target_known": false,
+          "source_corroborated": false,
+          "materialize": true,
+          "reason": "hypothesis flagged for closer inspection; advisory only"
+        }
+      ],
+      "materialized_findings": [
+        {
+          "category": "missing_or_unresolved_target",
+          "target_identifier": "40881-KR-101-30500-5-10-D09",
+          "severity": "inquiry",
+          "confidence": "possible_inconsistency",
+          "human_review_required": true
+        }
+      ]
+    },
+    "ho_clean_section_markers": {
+      "case_id": "ho_clean_section_markers",
+      "schema_valid": true,
+      "observations": [
+        {
+          "target_identifier": null,
+          "validation_status": "quarantined_unverified_identifier",
+          "reference_kind": "empty"
+        }
+      ],
+      "potentials": [],
+      "materialized_findings": []
+    },
+    "ho_dimension_consistent_same_element": {
+      "case_id": "ho_dimension_consistent_same_element",
+      "schema_valid": true,
+      "observations": [],
+      "potentials": [],
+      "materialized_findings": []
+    },
+    "ho_dimension_contradiction_same_element": {
+      "case_id": "ho_dimension_contradiction_same_element",
+      "schema_valid": true,
+      "observations": [],
+      "potentials": [],
+      "materialized_findings": []
+    },
+    "ho_dimension_noncomparable_elements": {
+      "case_id": "ho_dimension_noncomparable_elements",
+      "schema_valid": true,
+      "observations": [],
+      "potentials": [],
+      "materialized_findings": []
+    },
+    "ho_ambiguous_callout_relationship": {
+      "case_id": "ho_ambiguous_callout_relationship",
+      "schema_valid": true,
+      "observations": [],
+      "potentials": [],
+      "materialized_findings": []
+    }
+  },
+  "example": true,
+  "example_note": "Built from the offline scripted responder to exercise the retention path; no network call was made. A real controlled run would use the same schema with live provider metadata and the same 'decisions' replay block."
+}

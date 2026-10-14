@@ -1,0 +1,390 @@
+{
+  "artifact": "v2-phase5-ab-qualification",
+  "case_count": 9,
+  "cases": [
+    {
+      "case": "clean_plans",
+      "checkpoint_provider_requests": 0,
+      "checkpoint_status": "completed",
+      "determinism_identical": true,
+      "documented_divergence": false,
+      "ground_truth": {
+        "discrepancies": 1,
+        "expected_necessary_follow_ups": 0,
+        "expected_open_origins": [],
+        "expected_unnecessary_follow_ups": 0,
+        "non_discrepancy_elements": [
+          "GRID B-C"
+        ],
+        "unreadable_pages": 0
+      },
+      "metrics": {
+        "false_positives_v1": 0,
+        "false_positives_v2": 0,
+        "follow_up_necessity_correct_v2": true,
+        "open_questions_correct_v2": true,
+        "recall_v1": 1.0,
+        "recall_v2": 1.0,
+        "routing_agree": true,
+        "v1_has_coverage_ledger": false,
+        "v2_evidence_validity": 1.0,
+        "v2_has_coverage_ledger": true
+      },
+      "provider_dispatch_allowed": false,
+      "provider_dispatch_plans": 0,
+      "v1_finding_count": 1,
+      "v1_has_coverage_ledger": false,
+      "v2_finding_count": 1,
+      "v2_has_coverage_ledger": true,
+      "v2_necessary_follow_ups": 0,
+      "v2_open_question_origins": [],
+      "v2_unnecessary_follow_ups": 0,
+      "verdict": "improve:coverage_ledger,uncertainty_channel"
+    },
+    {
+      "case": "unreadable_page",
+      "checkpoint_provider_requests": 0,
+      "checkpoint_status": "insufficient",
+      "determinism_identical": true,
+      "documented_divergence": false,
+      "ground_truth": {
+        "discrepancies": 1,
+        "expected_necessary_follow_ups": 1,
+        "expected_open_origins": [
+          "native_evidence_incomplete"
+        ],
+        "expected_unnecessary_follow_ups": 0,
+        "non_discrepancy_elements": [],
+        "unreadable_pages": 1
+      },
+      "metrics": {
+        "false_positives_v1": 0,
+        "false_positives_v2": 0,
+        "follow_up_necessity_correct_v2": true,
+        "open_questions_correct_v2": true,
+        "recall_v1": 1.0,
+        "recall_v2": 1.0,
+        "routing_agree": true,
+        "v1_has_coverage_ledger": false,
+        "v2_evidence_validity": 1.0,
+        "v2_has_coverage_ledger": true
+      },
+      "provider_dispatch_allowed": false,
+      "provider_dispatch_plans": 1,
+      "v1_finding_count": 1,
+      "v1_has_coverage_ledger": false,
+      "v2_finding_count": 1,
+      "v2_has_coverage_ledger": true,
+      "v2_necessary_follow_ups": 1,
+      "v2_open_question_origins": [
+        "native_evidence_incomplete"
+      ],
+      "v2_unnecessary_follow_ups": 0,
+      "verdict": "improve:coverage_ledger,uncertainty_channel"
+    },
+    {
+      "case": "absent_reference",
+      "checkpoint_provider_requests": 0,
+      "checkpoint_status": "completed",
+      "determinism_identical": true,
+      "documented_divergence": false,
+      "ground_truth": {
+        "discrepancies": 0,
+        "expected_necessary_follow_ups": 0,
+        "expected_open_origins": [
+          "reference_resolution"
+        ],
+        "expected_unnecessary_follow_ups": 0,
+        "non_discrepancy_elements": [],
+        "unreadable_pages": 0
+      },
+      "metrics": {
+        "false_positives_v1": 0,
+        "false_positives_v2": 0,
+        "follow_up_necessity_correct_v2": true,
+        "open_questions_correct_v2": true,
+        "recall_v1": 1.0,
+        "recall_v2": 1.0,
+        "routing_agree": true,
+        "v1_has_coverage_ledger": false,
+        "v2_evidence_validity": 1.0,
+        "v2_has_coverage_ledger": true
+      },
+      "provider_dispatch_allowed": false,
+      "provider_dispatch_plans": 0,
+      "v1_finding_count": 0,
+      "v1_has_coverage_ledger": false,
+      "v2_finding_count": 0,
+      "v2_has_coverage_ledger": true,
+      "v2_necessary_follow_ups": 0,
+      "v2_open_question_origins": [
+        "reference_resolution"
+      ],
+      "v2_unnecessary_follow_ups": 1,
+      "verdict": "improve:coverage_ledger,uncertainty_channel"
+    },
+    {
+      "case": "repeated_identifiers",
+      "checkpoint_provider_requests": 0,
+      "checkpoint_status": "completed",
+      "determinism_identical": true,
+      "documented_divergence": false,
+      "ground_truth": {
+        "discrepancies": 0,
+        "expected_necessary_follow_ups": 0,
+        "expected_open_origins": [],
+        "expected_unnecessary_follow_ups": 0,
+        "non_discrepancy_elements": [
+          "GRID A-B"
+        ],
+        "unreadable_pages": 0
+      },
+      "metrics": {
+        "false_positives_v1": 0,
+        "false_positives_v2": 0,
+        "follow_up_necessity_correct_v2": true,
+        "open_questions_correct_v2": true,
+        "recall_v1": 1.0,
+        "recall_v2": 1.0,
+        "routing_agree": true,
+        "v1_has_coverage_ledger": false,
+        "v2_evidence_validity": 1.0,
+        "v2_has_coverage_ledger": true
+      },
+      "provider_dispatch_allowed": false,
+      "provider_dispatch_plans": 0,
+      "v1_finding_count": 0,
+      "v1_has_coverage_ledger": false,
+      "v2_finding_count": 0,
+      "v2_has_coverage_ledger": true,
+      "v2_necessary_follow_ups": 0,
+      "v2_open_question_origins": [],
+      "v2_unnecessary_follow_ups": 0,
+      "verdict": "improve:coverage_ledger,uncertainty_channel"
+    },
+    {
+      "case": "model_amplification",
+      "checkpoint_provider_requests": 0,
+      "checkpoint_status": "completed",
+      "determinism_identical": true,
+      "documented_divergence": false,
+      "ground_truth": {
+        "discrepancies": 0,
+        "expected_necessary_follow_ups": 0,
+        "expected_open_origins": [
+          "low_trust_observation"
+        ],
+        "expected_unnecessary_follow_ups": 80,
+        "non_discrepancy_elements": [
+          "GRID A-B"
+        ],
+        "unreadable_pages": 0
+      },
+      "metrics": {
+        "false_positives_v1": 0,
+        "false_positives_v2": 0,
+        "follow_up_necessity_correct_v2": true,
+        "open_questions_correct_v2": true,
+        "recall_v1": 1.0,
+        "recall_v2": 1.0,
+        "routing_agree": true,
+        "v1_has_coverage_ledger": false,
+        "v2_evidence_validity": 1.0,
+        "v2_has_coverage_ledger": true
+      },
+      "provider_dispatch_allowed": false,
+      "provider_dispatch_plans": 0,
+      "v1_finding_count": 0,
+      "v1_has_coverage_ledger": false,
+      "v2_finding_count": 0,
+      "v2_has_coverage_ledger": true,
+      "v2_necessary_follow_ups": 0,
+      "v2_open_question_origins": [
+        "low_trust_observation"
+      ],
+      "v2_unnecessary_follow_ups": 80,
+      "verdict": "improve:coverage_ledger,uncertainty_channel"
+    },
+    {
+      "case": "dense_annotations",
+      "checkpoint_provider_requests": 0,
+      "checkpoint_status": "completed",
+      "determinism_identical": true,
+      "documented_divergence": false,
+      "ground_truth": {
+        "discrepancies": 0,
+        "expected_necessary_follow_ups": 0,
+        "expected_open_origins": [],
+        "expected_unnecessary_follow_ups": 0,
+        "non_discrepancy_elements": [
+          "GRID A-B",
+          "GRID B-C"
+        ],
+        "unreadable_pages": 0
+      },
+      "metrics": {
+        "false_positives_v1": 0,
+        "false_positives_v2": 0,
+        "follow_up_necessity_correct_v2": true,
+        "open_questions_correct_v2": true,
+        "recall_v1": 1.0,
+        "recall_v2": 1.0,
+        "routing_agree": true,
+        "v1_has_coverage_ledger": false,
+        "v2_evidence_validity": 1.0,
+        "v2_has_coverage_ledger": true
+      },
+      "provider_dispatch_allowed": false,
+      "provider_dispatch_plans": 0,
+      "v1_finding_count": 0,
+      "v1_has_coverage_ledger": false,
+      "v2_finding_count": 0,
+      "v2_has_coverage_ledger": true,
+      "v2_necessary_follow_ups": 0,
+      "v2_open_question_origins": [],
+      "v2_unnecessary_follow_ups": 0,
+      "verdict": "improve:coverage_ledger,uncertainty_channel"
+    },
+    {
+      "case": "projection_truncation",
+      "checkpoint_provider_requests": 0,
+      "checkpoint_status": "completed",
+      "determinism_identical": true,
+      "documented_divergence": false,
+      "ground_truth": {
+        "discrepancies": 0,
+        "expected_necessary_follow_ups": 0,
+        "expected_open_origins": [
+          "native_projection_truncated"
+        ],
+        "expected_unnecessary_follow_ups": 0,
+        "non_discrepancy_elements": [],
+        "unreadable_pages": 0
+      },
+      "metrics": {
+        "false_positives_v1": 0,
+        "false_positives_v2": 0,
+        "follow_up_necessity_correct_v2": true,
+        "open_questions_correct_v2": true,
+        "recall_v1": 1.0,
+        "recall_v2": 1.0,
+        "routing_agree": true,
+        "v1_has_coverage_ledger": false,
+        "v2_evidence_validity": 1.0,
+        "v2_has_coverage_ledger": true
+      },
+      "provider_dispatch_allowed": false,
+      "provider_dispatch_plans": 0,
+      "v1_finding_count": 0,
+      "v1_has_coverage_ledger": false,
+      "v2_finding_count": 0,
+      "v2_has_coverage_ledger": true,
+      "v2_necessary_follow_ups": 0,
+      "v2_open_question_origins": [
+        "native_projection_truncated"
+      ],
+      "v2_unnecessary_follow_ups": 1,
+      "verdict": "improve:coverage_ledger,uncertainty_channel"
+    },
+    {
+      "case": "many_unreadable",
+      "checkpoint_provider_requests": 0,
+      "checkpoint_status": "insufficient",
+      "determinism_identical": true,
+      "documented_divergence": false,
+      "ground_truth": {
+        "discrepancies": 0,
+        "expected_necessary_follow_ups": 6,
+        "expected_open_origins": [
+          "native_evidence_incomplete"
+        ],
+        "expected_unnecessary_follow_ups": 0,
+        "non_discrepancy_elements": [],
+        "unreadable_pages": 6
+      },
+      "metrics": {
+        "false_positives_v1": 0,
+        "false_positives_v2": 0,
+        "follow_up_necessity_correct_v2": true,
+        "open_questions_correct_v2": true,
+        "recall_v1": 1.0,
+        "recall_v2": 1.0,
+        "routing_agree": true,
+        "v1_has_coverage_ledger": false,
+        "v2_evidence_validity": 1.0,
+        "v2_has_coverage_ledger": true
+      },
+      "provider_dispatch_allowed": false,
+      "provider_dispatch_plans": 6,
+      "v1_finding_count": 0,
+      "v1_has_coverage_ledger": false,
+      "v2_finding_count": 0,
+      "v2_has_coverage_ledger": true,
+      "v2_necessary_follow_ups": 6,
+      "v2_open_question_origins": [
+        "native_evidence_incomplete"
+      ],
+      "v2_unnecessary_follow_ups": 0,
+      "verdict": "improve:coverage_ledger,uncertainty_channel"
+    },
+    {
+      "case": "unresolved_relationship",
+      "checkpoint_provider_requests": 0,
+      "checkpoint_status": "completed",
+      "determinism_identical": true,
+      "documented_divergence": true,
+      "ground_truth": {
+        "discrepancies": 1,
+        "expected_necessary_follow_ups": 0,
+        "expected_open_origins": [
+          "relationship_unresolved"
+        ],
+        "expected_unnecessary_follow_ups": 0,
+        "non_discrepancy_elements": [],
+        "unreadable_pages": 0
+      },
+      "metrics": {
+        "false_positives_v1": 0,
+        "false_positives_v2": 0,
+        "follow_up_necessity_correct_v2": true,
+        "open_questions_correct_v2": true,
+        "recall_v1": 1.0,
+        "recall_v2": 0.0,
+        "routing_agree": true,
+        "v1_has_coverage_ledger": false,
+        "v2_evidence_validity": 1.0,
+        "v2_has_coverage_ledger": true
+      },
+      "provider_dispatch_allowed": false,
+      "provider_dispatch_plans": 0,
+      "v1_finding_count": 1,
+      "v1_has_coverage_ledger": false,
+      "v2_finding_count": 0,
+      "v2_has_coverage_ledger": true,
+      "v2_necessary_follow_ups": 0,
+      "v2_open_question_origins": [
+        "relationship_unresolved"
+      ],
+      "v2_unnecessary_follow_ups": 1,
+      "verdict": "regress:recall"
+    }
+  ],
+  "determinism_all_cases": true,
+  "divergence_cases": [
+    "unresolved_relationship"
+  ],
+  "expected_divergences": [
+    "unresolved_relationship"
+  ],
+  "fixture_count": 9,
+  "harness_version": "1.0.0",
+  "improve_count": 8,
+  "live_provider_calls": 0,
+  "match_count": 0,
+  "no_false_positive_regression_all_cases": true,
+  "offline": true,
+  "provider_requests": 0,
+  "recall_parity_all_cases": false,
+  "recall_parity_excluding_documented_divergences": true,
+  "regression_cases": []
+}

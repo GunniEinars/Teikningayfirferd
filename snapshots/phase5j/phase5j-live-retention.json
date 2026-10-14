@@ -1,0 +1,1197 @@
+{
+  "type": "bim_review_engine.raw_provider_response",
+  "version": "1.0.0",
+  "recorded_at": "2026-10-09T21:57:56.676619+00:00",
+  "live_calls": null,
+  "note": "Raw provider responses retained for deterministic offline replay. Credentials and Authorization headers are never stored; free text is redacted. The provider-controlled usage.raw object is not retained.",
+  "record_count": 23,
+  "records": [
+    {
+      "case_id": "vq2_numeric_dimension_consistent",
+      "task_kind": "cross_comparison",
+      "request_fingerprint": "1e7143eeeb54501fb18525ac4246564a0cac5b37c8b18e0850487cd01243ba4a",
+      "prompt_version": "5b.0",
+      "response_schema_version": "bench",
+      "provider": "deepseek",
+      "model": "deepseek-flash",
+      "model_version": null,
+      "config": {
+        "reasoning_effort": "none",
+        "thinking": false,
+        "image_detail": "high",
+        "json_mode": true
+      },
+      "outcome": {
+        "ok": true,
+        "transport_status": "ok",
+        "http_status": 200,
+        "finish_reason": "stop",
+        "truncated": false,
+        "error": null,
+        "attempts": 1,
+        "latency_ms": 6459
+      },
+      "usage": {
+        "input_tokens": 2892,
+        "output_tokens": 695,
+        "total_tokens": 3587,
+        "reasoning_tokens": null,
+        "images": 2,
+        "cost_estimate": 0.000794352,
+        "currency": "USD"
+      },
+      "integrity": {
+        "system_prompt_sha256": "a118af887df57dd79118f4662d586de62eabb47340613008bcc7852b0b20a5d0",
+        "user_prompt_sha256": "6a7a65f130e7cd02c6098ac5ce10e5611c3b3a106908f1625773c8b6477bb8c2",
+        "images": [
+          {
+            "label": "num-source",
+            "media_type": "image/png",
+            "sha256": "76c5bb2737ab3c05ddab07b86a560c41748de40050b6d87e1061e090ef6348b5",
+            "bytes": 22826
+          },
+          {
+            "label": "num-target",
+            "media_type": "image/png",
+            "sha256": "671139d730f9b61ad2ab8b174407245108c623856e4e4408f75a7a7791cc4f86",
+            "bytes": 22734
+          }
+        ]
+      },
+      "raw_response_text": "{\"outcome\":\"consistent\",\"both_sides_examined\":true,\"confidence\":\"high\",\"explanation_is\":\"Báðar teikningarnar sýna sömu merkingu á sama þverhluta: annars vegar textann „B = 2400 mm“ og hins vegar málsetningarlínu með tölunni „2400“ (án einingar í þeirri línu). Efri vinstri textinn er í báðum tilvikum „B = 2400 mm“ og málsetningin milli endamerkjanna er „2400“ í báðum. Þar sem um er að ræða sömu stærð (B, mælt í mm) á sömu teikningu, þá stangast þessi gildi ekki á. Teikninganúmerin í titilreit eru hins vegar mismunandi: 77031-TC-902-20000-1-10-P01 á annarri og 77031-TC-902-20000-2-10-E01 á hinni, en þau lýsa skjalsauðkenningu en ekki málsetningunni. Af lestrinum er ekki hægt að fullyrða hvaða burðarvirki eða hvaða stefna málsetningin vísar til, en bæði gildin fyrir B eru þau sömu.\",\"comparison_type\":\"numeric_measurement\",\"source_element_identifier\":\"B (þverhluti/breidd, skv. „B = 2400 mm“)\",\"target_element_identifier\":\"B (sama merking „B = 2400 mm“)\",\"property\":\"dimension\",\"source_value\":\"2400 mm (texti „B = 2400 mm“); málsetningarlína sýnir „2400“\",\"target_value\":\"2400 mm (texti „B = 2400 mm“); málsetningarlína sýnir „2400“\",\"source_unit\":\"mm\",\"target_unit\":\"mm\",\"source_datum\":null,\"target_datum\":null,\"limitations_is\":\"Aðeins er hægt að lesa það sem sjáanlegt er á myndunum: textann „B = 2400 mm“, málsetningarlínuna „2400“ og titilreitinn. Ekki sést hvaða burðarvirki B tilheyrir né hvaða stefna (dýpt, breidd eða önnur stærð) er mæld, svo ekki er hægt að staðfesta að um nákvæmlega sömu eiginleika/stefnu sé að ræða; matið byggir á því að um sömu merkingu „B“ sé að ræða. Einnig er málsetningarlínan án einingar en textinn skilgreinir mm.\"}",
+      "recorded_at": "2026-10-09T21:56:00.924366+00:00"
+    },
+    {
+      "case_id": "vq2_equivalent_units_consistent",
+      "task_kind": "cross_comparison",
+      "request_fingerprint": "0a2aded4ff66d2657aff5ad7cdf2c8a0a43365d5faacaf7ca9057c86cafe55f7",
+      "prompt_version": "5b.0",
+      "response_schema_version": "bench",
+      "provider": "deepseek",
+      "model": "deepseek-flash",
+      "model_version": null,
+      "config": {
+        "reasoning_effort": "none",
+        "thinking": false,
+        "image_detail": "high",
+        "json_mode": true
+      },
+      "outcome": {
+        "ok": true,
+        "transport_status": "ok",
+        "http_status": 200,
+        "finish_reason": "stop",
+        "truncated": false,
+        "error": null,
+        "attempts": 1,
+        "latency_ms": 4587
+      },
+      "usage": {
+        "input_tokens": 2890,
+        "output_tokens": 540,
+        "total_tokens": 3430,
+        "reasoning_tokens": null,
+        "images": 2,
+        "cost_estimate": 0.000362364,
+        "currency": "USD"
+      },
+      "integrity": {
+        "system_prompt_sha256": "a118af887df57dd79118f4662d586de62eabb47340613008bcc7852b0b20a5d0",
+        "user_prompt_sha256": "53b00a50e537baa4e1c1a15bc6a103344e36c0cd85b380a217fbd188919d78d5",
+        "images": [
+          {
+            "label": "eq-source",
+            "media_type": "image/png",
+            "sha256": "26209a740a091e8605047ca08d91fa52aa34eb8edef487ccbbc63bcae369098b",
+            "bytes": 21296
+          },
+          {
+            "label": "eq-target",
+            "media_type": "image/png",
+            "sha256": "6d6d16549ffe7f20b46562265cb8b0d6066996c71efd0eb3c66335d9874a5032",
+            "bytes": 20460
+          }
+        ]
+      },
+      "raw_response_text": "{\"outcome\":\"consistent\",\"both_sides_examined\":true,\"confidence\":\"high\",\"explanation_is\":\"Í báðum teikningunum er sama merkingin sýnd: annars vegar „L = 2000 mm“ og hins vegar „L = 2.00 m“. Ef 2000 mm er lesið í metra jafngildir það 2.00 m, þannig að heildarlengd sömu einingar er í samræmi milli teikninganna tveggja. Teikningarnúmerin vísa í sömu einingu: annars vegar 77031-TC-902-20000-1-10-P01 og hins vegar 77031-TC-902-20000-2-10-E01, og báðar bera merkinguna „BITI B12“. Ekki er hægt að fullyrða neitt um aðra eiginleika en lengdina sem sýnd er.\",\"comparison_type\":\"numeric_measurement\",\"source_element_identifier\":\"BITI B12 (77031-TC-902-20000-1-10-P01)\",\"target_element_identifier\":\"BITI B12 (77031-TC-902-20000-2-10-E01)\",\"property\":\"dimension\",\"source_value\":\"L = 2000 mm\",\"target_value\":\"L = 2.00 m\",\"source_unit\":\"mm\",\"target_unit\":\"m\",\"source_datum\":null,\"target_datum\":null,\"limitations_is\":\"Aðeins er hægt að bera saman lengdina sem sýnd er; aðrir eiginleikar, staðsetning eða form eru ekki sýnd í þessum teikningum. Einingarnar eru mismunandi (mm annars vegar, m hins vegar) en gildin eru samhljóða að sýnilegri tölu. Ekki er hægt að staðfesta að um nákvæmlega sömu útfærslu einingarinnar sé að ræða út frá öðru en samhljóðandi merkingum og lengdargildi; nánari skoðun gæti þurft ef einingar eru teknar saman á annan hátt.\"}",
+      "recorded_at": "2026-10-09T21:56:05.513807+00:00"
+    },
+    {
+      "case_id": "vq2_same_element_identity",
+      "task_kind": "cross_comparison",
+      "request_fingerprint": "0a8cc5f39b6f983f9d1047eab82e5570b95c1ae54178216baf18b4e919701acc",
+      "prompt_version": "5b.0",
+      "response_schema_version": "bench",
+      "provider": "deepseek",
+      "model": "deepseek-flash",
+      "model_version": null,
+      "config": {
+        "reasoning_effort": "none",
+        "thinking": false,
+        "image_detail": "high",
+        "json_mode": true
+      },
+      "outcome": {
+        "ok": true,
+        "transport_status": "ok",
+        "http_status": 200,
+        "finish_reason": "stop",
+        "truncated": false,
+        "error": null,
+        "attempts": 1,
+        "latency_ms": 3933
+      },
+      "usage": {
+        "input_tokens": 2890,
+        "output_tokens": 427,
+        "total_tokens": 3317,
+        "reasoning_tokens": null,
+        "images": 2,
+        "cost_estimate": 0.000633252,
+        "currency": "USD"
+      },
+      "integrity": {
+        "system_prompt_sha256": "a118af887df57dd79118f4662d586de62eabb47340613008bcc7852b0b20a5d0",
+        "user_prompt_sha256": "f926bd3d11c651d8cde1515898ed6511a3bb3ed7ae877c14a80a7ed730ab06ea",
+        "images": [
+          {
+            "label": "id-source",
+            "media_type": "image/png",
+            "sha256": "d58155b0a71c9ecbb74e6f8cef66e84929166490e45d9db87367e043900179d8",
+            "bytes": 23427
+          },
+          {
+            "label": "id-target",
+            "media_type": "image/png",
+            "sha256": "c518509bdad4d659da109f8cd132e5ee2f254668fa01e11137e64272889f0060",
+            "bytes": 21817
+          }
+        ]
+      },
+      "raw_response_text": "{\"outcome\": \"insufficient_evidence\", \"both_sides_examined\": true, \"confidence\": \"medium\", \"explanation_is\": \"Báðar myndir sýna aðeins titilblokk og ramma, enga teikningsgeometríu. Á hvorugri mynd er vísað í hina með krossvísun (til dæmis „sjá E01“ á grunnmynd). Því er ekki hægt að fullyrða að kallarnir lýsi sama smáatriði eða sama byggingarhluta; skjalnúmerin 77031-TC-902-20000-1-10-P01 (GRUNNMYND) og 77031-TC-902-20000-2-10-E01 (SNID) eru ólík skjöl og engin bein vísun tengir þau.\", \"comparison_type\": \"drawing_view_identifier\", \"source_element_identifier\": \"GRUNNMYND\", \"target_element_identifier\": \"SNID\", \"property\": null, \"source_value\": \"77031-TC-902-20000-1-10-P01 / GRUNNMYND\", \"target_value\": \"77031-TC-902-20000-2-10-E01 / SNID\", \"source_unit\": null, \"target_unit\": null, \"source_datum\": null, \"target_datum\": null, \"limitations_is\": \"Ekki sést nein krossvísun milli blaðanna tveggja og engin smáatriðisnúmer, mælsetning eða hæðarviðmið eru sýnileg; samanburður á stökum gildum er því ekki mögulegur. Aðeins titilblokkir og rammar eru sýnilegir.\"}",
+      "recorded_at": "2026-10-09T21:56:09.448695+00:00"
+    },
+    {
+      "case_id": "vq2_distinct_elements_not_comparable",
+      "task_kind": "cross_comparison",
+      "request_fingerprint": "578ea35c2553284acc7552638d3854a4c05a61f23008122494c00a68f78ae9a1",
+      "prompt_version": "5b.0",
+      "response_schema_version": "bench",
+      "provider": "deepseek",
+      "model": "deepseek-flash",
+      "model_version": null,
+      "config": {
+        "reasoning_effort": "none",
+        "thinking": false,
+        "image_detail": "high",
+        "json_mode": true
+      },
+      "outcome": {
+        "ok": true,
+        "transport_status": "ok",
+        "http_status": 200,
+        "finish_reason": "stop",
+        "truncated": false,
+        "error": null,
+        "attempts": 1,
+        "latency_ms": 5123
+      },
+      "usage": {
+        "input_tokens": 2892,
+        "output_tokens": 595,
+        "total_tokens": 3487,
+        "reasoning_tokens": null,
+        "images": 2,
+        "cost_estimate": 0.000395664,
+        "currency": "USD"
+      },
+      "integrity": {
+        "system_prompt_sha256": "a118af887df57dd79118f4662d586de62eabb47340613008bcc7852b0b20a5d0",
+        "user_prompt_sha256": "bf03b573434580faf2a079f56c477c52a798289ed0c1e01831166f4426f47c7e",
+        "images": [
+          {
+            "label": "id2-source",
+            "media_type": "image/png",
+            "sha256": "d58155b0a71c9ecbb74e6f8cef66e84929166490e45d9db87367e043900179d8",
+            "bytes": 23427
+          },
+          {
+            "label": "id2-target",
+            "media_type": "image/png",
+            "sha256": "3b9b5dd9c73b6c7c2edad41445d4b03b8e9366743d372b65726c1b6ec32dd8a5",
+            "bytes": 21943
+          }
+        ]
+      },
+      "raw_response_text": "{\"outcome\": \"insufficient_evidence\", \"both_sides_examined\": true, \"confidence\": \"high\", \"explanation_is\": \"Báðar teikningarnar sýna aðeins ramma og titilreit en ekkert af sjálfri byggingarteikningunni (engar áslínur, málsetningar, kölluð út stálbita eða snið). Í rammanum vinstra megin stendur „BITI 77031-B12“ á annarri myndinni og „BITI 77031-B13“ á hinni. Í titilreit stendur annars vegar „77031-TC-902-20000-1-10-P01 / GRUNNMYND“ og hins vegar „77031-TC-902-20000-2-10-E01 / SNID“. Þessi texti er auðkenning á teikningu (teikninganúmer, heiti og blaðauðkenni), ekki á kölluðum bita, og því er ekkert sameiginlegt byggingarlegt fyrirbæri með mælanlegu eða samanburðarhæfu gildi sýnilegt á báðum myndum. Ekki er hægt að fullyrða um samræmi eða misræmi milli „bita“ án þess að sjá hvaða bitar eru kallaðir út; það kemur ekki fram í þessum tveimur myndbrotum.\", \"comparison_type\": null, \"source_element_identifier\": null, \"target_element_identifier\": null, \"property\": null, \"source_value\": null, \"target_value\": null, \"source_unit\": null, \"target_unit\": null, \"source_datum\": null, \"target_datum\": null, \"limitations_is\": \"Myndirnar sýna einungis útlinur teikniblöðs og titilreit; engin byggingarleg framsetning (plan, snið, málsetning eða útköll) er sýnileg. Því er hvorki hægt að bera saman gildi, mál eða hæðir, né staðfesta hvort um sama bita er að ræða. Textinn í titilreit og ramma var lesinn orðrétt en hann auðkennir teikningarblaðið sjálft, ekki einstakan byggingarhluta.\"}",
+      "recorded_at": "2026-10-09T21:56:14.573357+00:00"
+    },
+    {
+      "case_id": "vq2_short_ref_e01",
+      "task_kind": "marker_extraction",
+      "request_fingerprint": "33b1ada57090171521feec58d80a583bdadece8dd6aebdb485339dce287cc2bb",
+      "prompt_version": "5b.0",
+      "response_schema_version": "bench",
+      "provider": "deepseek",
+      "model": "deepseek-flash",
+      "model_version": null,
+      "config": {
+        "reasoning_effort": "none",
+        "thinking": false,
+        "image_detail": "high",
+        "json_mode": true
+      },
+      "outcome": {
+        "ok": true,
+        "transport_status": "ok",
+        "http_status": 200,
+        "finish_reason": "stop",
+        "truncated": false,
+        "error": null,
+        "attempts": 1,
+        "latency_ms": 6018
+      },
+      "usage": {
+        "input_tokens": 2143,
+        "output_tokens": 1083,
+        "total_tokens": 3226,
+        "reasoning_tokens": null,
+        "images": 1,
+        "cost_estimate": 0.000914802,
+        "currency": "USD"
+      },
+      "integrity": {
+        "system_prompt_sha256": "a118af887df57dd79118f4662d586de62eabb47340613008bcc7852b0b20a5d0",
+        "user_prompt_sha256": "4c9b36eb1e3d8685c80bf417326e601b159a8a56d17b89767ee763e7f220b0f9",
+        "images": [
+          {
+            "label": "shortref-a",
+            "media_type": "image/png",
+            "sha256": "dab83afb65118e86ca344454659b33d6254d86147c4cf50df2fc4ec396953be0",
+            "bytes": 29814
+          }
+        ]
+      },
+      "raw_response_text": "{\n  \"sheet_summary\": {\n    \"drawing_views\": [\n      {\n        \"view_label\": \"SNIÐ E01\",\n        \"kind\": \"section\",\n        \"image_x\": 175,\n        \"image_y\": 125,\n        \"notes\": \"Titill 'SNIÐ E01' í efra vinstra horni; engin sniðlínumerking sýnileg á blaðinu.\"\n      }\n    ],\n    \"readable_text_notes\": [\n      \"SNIÐ E01 (efra vinstra horn)\",\n      \"E0 (innrammaður hringur, miðsvæði)\",\n      \"77031-TC-902-20000-1-10-P01 (teikninganúmer í reit)\",\n      \"GRUNNMYND 1:50 (mælikvarði í reit)\",\n      \"Verknúmer 77031 (reitur)\"\n    ]\n  },\n  \"markers\": [\n    {\n      \"marker_label\": \"E0\",\n      \"marker_kind\": \"view\",\n      \"target_identifier\": null,\n      \"image_x\": 520,\n      \"image_y\": 490,\n      \"evidence_text\": \"E0 innrammaður hringur í miðju blaðsins\"\n    }\n  ],\n  \"observations\": [\n    {\n      \"observation_type\": \"view_identifier\",\n      \"view_label\": \"SNIÐ E01\",\n      \"text_seen\": \"SNIÐ E01\",\n      \"target_identifier\": null,\n      \"image_x\": 175,\n      \"image_y\": 125,\n      \"evidence_text\": \"Titill 'SNIÐ E01' í efra vinstra horni\",\n      \"confidence\": \"high\",\n      \"requires_further_inspection\": false\n    },\n    {\n      \"observation_type\": \"graphical_symbol\",\n      \"view_label\": null,\n      \"text_seen\": \"E0\",\n      \"target_identifier\": \"E0\",\n      \"image_x\": 520,\n      \"image_y\": 490,\n      \"evidence_text\": \"Innrammaður hringur með 'E0' í miðju blaðsins\",\n      \"confidence\": \"medium\",\n      \"requires_further_inspection\": true\n    },\n    {\n      \"observation_type\": \"technical_note\",\n      \"view_label\": null,\n      \"text_seen\": \"GRUNNMYND 1:50\",\n      \"target_identifier\": null,\n      \"image_x\": 1520,\n      \"image_y\": 1240,\n      \"evidence_text\": \"Reitur neðst til hægri: 'GRUNNMYND 1:50'\",\n      \"confidence\": \"high\",\n      \"requires_further_inspection\": false\n    }\n  ],\n  \"potential_inconsistencies\": [\n    {\n      \"category\": \"missing_or_unresolved_target\",\n      \"explanation_is\": \"Titillinn 'SNIÐ E01' gefur til kynna snið, en engin sniðlínumerking (t.d. 'E01') sést á blaðinu; einungis ótengdur hringur merktur 'E0'. Ekkert samband milli 'E01' titils og 'E0' hrings er sýnilegt.\",\n      \"evidence_text\": \"SNIÐ E01 (titill) á móti E0 (hringur) — engin sniðlína eða tilvísun milli þeirra\",\n      \"target_identifier\": \"E01\",\n      \"image_x\": 175,\n      \"image_y\": 125,\n      \"confidence\": \"medium\",\n      \"requires_further_inspection\": true\n    },\n    {\n      \"category\": \"inconsistent_representation\",\n      \"explanation_is\": \"Teikningin er merkt 'SNIÐ E01' (snið) en reitur segir 'GRUNNMYND 1:50' (grunnmynd); engin séð grunnmyndarinnihald er á blaðinu.\",\n      \"evidence_text\": \"'SNIÐ E01' titill á móti 'GRUNNMYND 1:50' í reit\",\n      \"target_identifier\": null,\n      \"image_x\": 1520,\n      \"image_y\": 1240,\n      \"confidence\": \"medium\",\n      \"requires_further_inspection\": true\n    }\n  ],\n  \"regions_requiring_deeper_inspection\": [\n    {\n      \"image_x0\": 440,\n      \"image_y0\": 410,\n      \"image_x1\": 600,\n      \"image_y1\": 570,\n      \"reason\": \"Hringmerking 'E0' — staðfesta þarf hvort hún tengist titli 'SNIÐ E01' eða öðru sniði.\"\n    }\n  ]\n}",
+      "recorded_at": "2026-10-09T21:56:20.593111+00:00"
+    },
+    {
+      "case_id": "vq2_short_ref_s02",
+      "task_kind": "marker_extraction",
+      "request_fingerprint": "d2d6e78cc739acd5a84ebc171e24e7207747ffdb60a0d4d52916d1cdd7160bb6",
+      "prompt_version": "5b.0",
+      "response_schema_version": "bench",
+      "provider": "deepseek",
+      "model": "deepseek-flash",
+      "model_version": null,
+      "config": {
+        "reasoning_effort": "none",
+        "thinking": false,
+        "image_detail": "high",
+        "json_mode": true
+      },
+      "outcome": {
+        "ok": true,
+        "transport_status": "ok",
+        "http_status": 200,
+        "finish_reason": "stop",
+        "truncated": false,
+        "error": null,
+        "attempts": 1,
+        "latency_ms": 5629
+      },
+      "usage": {
+        "input_tokens": 2140,
+        "output_tokens": 927,
+        "total_tokens": 3067,
+        "reasoning_tokens": null,
+        "images": 1,
+        "cost_estimate": 0.000820752,
+        "currency": "USD"
+      },
+      "integrity": {
+        "system_prompt_sha256": "a118af887df57dd79118f4662d586de62eabb47340613008bcc7852b0b20a5d0",
+        "user_prompt_sha256": "c4beaac4e2f6ace35e723b18fd06ff91609005f07cad2d902040b2c8ec703302",
+        "images": [
+          {
+            "label": "shortref-b",
+            "media_type": "image/png",
+            "sha256": "26764ca9d03389f00fd24a557a0a568210933b595ad4576b8ec0accaef03c81c",
+            "bytes": 30532
+          }
+        ]
+      },
+      "raw_response_text": "{\"sheet_summary\":{\"drawing_views\":[{\"view_label\":\"SNIÐ S02\",\"kind\":\"detail\",\"image_x\":125,\"image_y\":100,\"notes\":\"Eina teikningsheitið sem lesið er er 'SNIÐ S02' í efra vinstra horni blaðsins.\"},{\"view_label\":null,\"kind\":\"other\",\"image_x\":1700,\"image_y\":1180,\"notes\":\"Textareitur (titilblokk) neðst til hægri með teikningarnúmeri, kvarða og verkúmeri.\"}],\"readable_text_notes\":[\"'SNID S02' (efra vinstra horn; líklega 'SNIÐ S02')\",\"'77031-TC-902-20000-1-10-P01' (titilblokk)\",\"'GRUNNMYND 1:50' (titilblokk)\",\"'Verknúmer 77031' (titilblokk)\",\"Hringlaga tákn með 'S02' í miðju blaðsins\"]},\"markers\":[{\"marker_label\":\"S02\",\"marker_kind\":\"detail\",\"target_identifier\":\"SNIÐ S02\",\"image_x\":960,\"image_y\":640,\"evidence_text\":\"Hringlaga merki með 'S02' í miðju blaðsins visar í 'SNID S02' efst til vinstri.\"}],\"observations\":[{\"observation_type\":\"view_identifier\",\"view_label\":\"SNIÐ S02\",\"text_seen\":\"SNID S02\",\"target_identifier\":\"S02\",\"image_x\":125,\"image_y\":100,\"evidence_text\":\"Hringlaga S02 merkið á blaðinu bendir til efnis sem ber sama heiti og 'SNID S02' hér.\",\"confidence\":\"medium\",\"requires_further_inspection\":false},{\"observation_type\":\"cross_reference\",\"view_label\":\"SNIÐ S02\",\"text_seen\":\"S02\",\"target_identifier\":\"SNIÐ S02\",\"image_x\":960,\"image_y\":640,\"evidence_text\":\"Hringur með 'S02' er í reit sem vísar í skurðarmerkið; textinn 'SNID S02' er í efra vinstra horni.\",\"confidence\":\"medium\",\"requires_further_inspection\":false},{\"observation_type\":\"technical_note\",\"view_label\":null,\"text_seen\":\"77031-TC-902-20000-1-10-P01\",\"target_identifier\":\"77031\",\"image_x\":1700,\"image_y\":1160,\"evidence_text\":\"Teikningarnúmer prentað í titilblokk neðst til hægri.\",\"confidence\":\"high\",\"requires_further_inspection\":false},{\"observation_type\":\"technical_note\",\"view_label\":null,\"text_seen\":\"GRUNNMYND 1:50\",\"target_identifier\":null,\"image_x\":1700,\"image_y\":1180,\"evidence_text\":\"Kvarði og heiti teikningar í titilblokk.\",\"confidence\":\"high\",\"requires_further_inspection\":false},{\"observation_type\":\"technical_note\",\"view_label\":null,\"text_seen\":\"Verknúmer 77031\",\"target_identifier\":\"77031\",\"image_x\":1700,\"image_y\":1210,\"evidence_text\":\"Verknúmer í titilblokk neðst til hægri.\",\"confidence\":\"high\",\"requires_further_inspection\":false}],\"potential_inconsistencies\":[],\"regions_requiring_deeper_inspection\":[{\"image_x0\":900,\"image_y0\":580,\"image_x1\":1030,\"image_y1\":710,\"reason\":\"Skurð/tilvísunarmerkið S02 er lítið og óskýrt; þarf að staðfesta hvort um 'S02' eða aðra tölu sé að ræða.\"},{\"image_x0\":1100,\"image_y0\":1080,\"image_x1\":1780,\"image_y1\":1290,\"reason\":\"Titilblokk með teikningarnúmeri, kvarða og verkúmeri þarf nánari lestur.\"}]}",
+      "recorded_at": "2026-10-09T21:56:26.224280+00:00"
+    },
+    {
+      "case_id": "vq2_short_ref_001",
+      "task_kind": "marker_extraction",
+      "request_fingerprint": "8c57cf6f3eafac3b7fd09daac4dea1b6cb2ffa1c44a3b9ea605543a5285b885a",
+      "prompt_version": "5b.0",
+      "response_schema_version": "bench",
+      "provider": "deepseek",
+      "model": "deepseek-flash",
+      "model_version": null,
+      "config": {
+        "reasoning_effort": "none",
+        "thinking": false,
+        "image_detail": "high",
+        "json_mode": true
+      },
+      "outcome": {
+        "ok": true,
+        "transport_status": "ok",
+        "http_status": 200,
+        "finish_reason": "stop",
+        "truncated": false,
+        "error": null,
+        "attempts": 1,
+        "latency_ms": 5098
+      },
+      "usage": {
+        "input_tokens": 2141,
+        "output_tokens": 925,
+        "total_tokens": 3066,
+        "reasoning_tokens": null,
+        "images": 1,
+        "cost_estimate": 0.000819702,
+        "currency": "USD"
+      },
+      "integrity": {
+        "system_prompt_sha256": "a118af887df57dd79118f4662d586de62eabb47340613008bcc7852b0b20a5d0",
+        "user_prompt_sha256": "604cd19fda4ff9df0b0265a907235b9cf27ca51bdeeb229e64fb10b4f986072d",
+        "images": [
+          {
+            "label": "shortref-c",
+            "media_type": "image/png",
+            "sha256": "6d439a78023b72d115bb9f05119095f9604fd62cd3b488399f5da3863c139793",
+            "bytes": 29483
+          }
+        ]
+      },
+      "raw_response_text": "{\n  \"sheet_summary\": {\n    \"drawing_views\": [\n      {\n        \"view_label\": \"DEILI 001\",\n        \"kind\": \"other\",\n        \"image_x\": 110,\n        \"image_y\": 100,\n        \"notes\": \"Yfirskrift í efra vinstra horni; engin teiknuð framsýning eða plan sést á blaðinu.\"\n      },\n      {\n        \"view_label\": \"GRUNNMYND 1:50\",\n        \"kind\": \"other\",\n        \"image_x\": 1100,\n        \"image_y\": 1090,\n        \"notes\": \"Texti í reit neðst til hægri; kvarði 1:50.\"\n      }\n    ],\n    \"readable_text_notes\": [\n      \"DEILI 001\",\n      \"77031-TC-902-20000-1-10-P01\",\n      \"GRUNNMYND 1:50\",\n      \"Verknúmer 77031\",\n      \"001\"\n    ]\n  },\n  \"markers\": [\n    {\n      \"marker_label\": \"001\",\n      \"marker_kind\": \"detail\",\n      \"target_identifier\": \"001\",\n      \"image_x\": 512,\n      \"image_y\": 500,\n      \"evidence_text\": \"Hringlaga tákn með textanum \\\"001\\\"\"\n    }\n  ],\n  \"observations\": [\n    {\n      \"observation_type\": \"view_identifier\",\n      \"view_label\": \"DEILI 001\",\n      \"text_seen\": \"DEILI 001\",\n      \"target_identifier\": \"001\",\n      \"image_x\": 110,\n      \"image_y\": 100,\n      \"evidence_text\": \"Texti \\\"DEILI 001\\\" í efra vinstra horni blaðsins.\",\n      \"confidence\": \"high\",\n      \"requires_further_inspection\": false\n    },\n    {\n      \"observation_type\": \"section_detail_marker\",\n      \"view_label\": null,\n      \"text_seen\": \"001\",\n      \"target_identifier\": \"001\",\n      \"image_x\": 512,\n      \"image_y\": 500,\n      \"evidence_text\": \"Hringlaga tákn með \\\"001\\\" nálægt miðju blaðsins, án tengdrar framsýningar.\",\n      \"confidence\": \"high\",\n      \"requires_further_inspection\": true\n    },\n    {\n      \"observation_type\": \"visible_text\",\n      \"view_label\": \"GRUNNMYND 1:50\",\n      \"text_seen\": \"GRUNNMYND 1:50\",\n      \"target_identifier\": null,\n      \"image_x\": 1100,\n      \"image_y\": 1090,\n      \"evidence_text\": \"Texti í reit neðst til hægri ásamt \\\"Verknúmer 77031\\\" og \\\"77031-TC-902-20000-1-10-P01\\\".\",\n      \"confidence\": \"high\",\n      \"requires_further_inspection\": false\n    }\n  ],\n  \"potential_inconsistencies\": [\n    {\n      \"category\": \"missing_or_unresolved_target\",\n      \"explanation_is\": \"Hringlaga merkingin \\\"001\\\" vísar í deili en engin deiliteikning með því auðkenni er sýnileg á blaðinu; titillinn \\\"DEILI 001\\\" er í horni en engin framsýning fylgir.\",\n      \"evidence_text\": \"Merking \\\"001\\\" og titill \\\"DEILI 001\\\"\",\n      \"target_identifier\": \"001\",\n      \"image_x\": 512,\n      \"image_y\": 500,\n      \"confidence\": \"medium\",\n      \"requires_further_inspection\": true\n    }\n  ],\n  \"regions_requiring_deeper_inspection\": [\n    {\n      \"image_x0\": 450,\n      \"image_y0\": 440,\n      \"image_x1\": 580,\n      \"image_y1\": 560,\n      \"reason\": \"Hringlaga merking \\\"001\\\" og hugsanleg tenging við deiliteikning sem vantar.\"\n    }\n  ]\n}",
+      "recorded_at": "2026-10-09T21:56:31.324177+00:00"
+    },
+    {
+      "case_id": "vq2_full_number_reference",
+      "task_kind": "marker_extraction",
+      "request_fingerprint": "b6b02b052f04f7e0e1191a157bd32ba4c505232108a2a1d7c6d27855931153bc",
+      "prompt_version": "5b.0",
+      "response_schema_version": "bench",
+      "provider": "deepseek",
+      "model": "deepseek-flash",
+      "model_version": null,
+      "config": {
+        "reasoning_effort": "none",
+        "thinking": false,
+        "image_detail": "high",
+        "json_mode": true
+      },
+      "outcome": {
+        "ok": true,
+        "transport_status": "ok",
+        "http_status": 200,
+        "finish_reason": "stop",
+        "truncated": false,
+        "error": null,
+        "attempts": 1,
+        "latency_ms": 7317
+      },
+      "usage": {
+        "input_tokens": 2141,
+        "output_tokens": 1341,
+        "total_tokens": 3482,
+        "reasoning_tokens": null,
+        "images": 1,
+        "cost_estimate": 0.001069302,
+        "currency": "USD"
+      },
+      "integrity": {
+        "system_prompt_sha256": "a118af887df57dd79118f4662d586de62eabb47340613008bcc7852b0b20a5d0",
+        "user_prompt_sha256": "f40ec71b6b59d48948610d0f86ad9e8351d4d454e85c49e240fba0c7eac30d9c",
+        "images": [
+          {
+            "label": "full-ref",
+            "media_type": "image/png",
+            "sha256": "9c292779103e083469785d5626d6df016fcd406650b1d52d6c67de2922ef0073",
+            "bytes": 33508
+          }
+        ]
+      },
+      "raw_response_text": "{\"sheet_summary\":{\"drawing_views\":[{\"view_label\":\"SNIÐ 1\",\"kind\":\"section\",\"image_x\":500,\"image_y\":400,\"notes\":\"Aðeins sést titill 'SNIÐ 1' og tilvísun í teikningu 77031-TC-902-20000-2-10-E01; engin sjáanleg teikning á blaðinu.\"}],\"readable_text_notes\":[\"SNIÐ 1\",\"77031-TC-902-20000-2-10-E01\",\"77031-TC-902-20000-1-10-P01\",\"GRUNNMYND 1:50\",\"Verknúmer 77031\"]},\"markers\":[{\"marker_label\":\"1\",\"marker_kind\":\"section\",\"target_identifier\":null,\"image_x\":507,\"image_y\":418,\"evidence_text\":\"Hringlaga merki með tölunni '1' við hlið titilsins 'SNIÐ 1'.\"}],\"observations\":[{\"observation_type\":\"view_identifier\",\"view_label\":\"SNIÐ 1\",\"text_seen\":\"SNIÐ 1\",\"target_identifier\":\"77031-TC-902-20000-2-10-E01\",\"image_x\":130,\"image_y\":110,\"evidence_text\":\"Texti 'SNIÐ 1' og teikningarnúmer '77031-TC-902-20000-2-10-E01' í efra vinstra horni.\",\"confidence\":\"high\",\"requires_further_inspection\":false},{\"observation_type\":\"view_identifier\",\"view_label\":\"70031-TC-902-20000-1-10-P01\",\"text_seen\":\"77031-TC-902-20000-1-10-P01\",\"target_identifier\":\"77031-TC-902-20000-1-10-P01\",\"image_x\":980,\"image_y\":1030,\"evidence_text\":\"Texti í reit neðst til hægri: '77031-TC-902-20000-1-10-P01'.\",\"confidence\":\"high\",\"requires_further_inspection\":false},{\"observation_type\":\"technical_note\",\"view_label\":null,\"text_seen\":\"GRUNNMYND 1:50\",\"target_identifier\":\"77031-TC-902-20000-1-10-P01\",\"image_x\":980,\"image_y\":1085,\"evidence_text\":\"Texti 'GRUNNMYND 1:50' í reit neðst til hægri.\",\"confidence\":\"high\",\"requires_further_inspection\":false},{\"observation_type\":\"technical_note\",\"view_label\":null,\"text_seen\":\"Verknúmer 77031\",\"target_identifier\":null,\"image_x\":980,\"image_y\":1140,\"evidence_text\":\"Texti 'Verknúmer 77031' í reit neðst til hægri.\",\"confidence\":\"high\",\"requires_further_inspection\":false},{\"observation_type\":\"section_detail_marker\",\"view_label\":\"SNIÐ 1\",\"text_seen\":\"1\",\"target_identifier\":null,\"image_x\":507,\"image_y\":418,\"evidence_text\":\"Hringlaga merki með '1' en enginn texti sem tengir merkið við ákveðna teikningu eða sniðstöðu.\",\"confidence\":\"medium\",\"requires_further_inspection\":true}],\"potential_inconsistencies\":[{\"category\":\"missing_or_unresolved_target\",\"explanation_is\":\"Sniðmerkið '1' er sýnilegt en engin tilvísun er sýnileg sem tengir merkið við tiltekna teikningu eða sniðstöðu; titillinn 'SNIÐ 1' og númerið 77031-TC-902-20000-2-10-E01 eru einu auðkennin.\",\"evidence_text\":\"'SNIÐ 1' / '77031-TC-902-20000-2-10-E01' ásamt hringlaga merki '1'\",\"target_identifier\":null,\"image_x\":507,\"image_y\":418,\"confidence\":\"medium\",\"requires_further_inspection\":true},{\"category\":\"numbering_reference_consistency\",\"explanation_is\":\"Tvö ólík teikninganúmer eru sýnileg á sama blaði: '77031-TC-902-20000-2-10-E01' við titilinn 'SNIÐ 1' og '77031-TC-902-20000-1-10-P01' í reit neðst til hægri; hvort tveggja getur verið rétt en sambandið er ekki útskýrt á blaðinu.\",\"evidence_text\":\"77031-TC-902-20000-2-10-E01 ; 77031-TC-902-20000-1-10-P01\",\"target_identifier\":null,\"image_x\":700,\"image_y\":600,\"confidence\":\"medium\",\"requires_further_inspection\":true}],\"regions_requiring_deeper_inspection\":[{\"image_x0\":440,\"image_y0\":340,\"image_x1\":570,\"image_y1\":470,\"reason\":\"Hringlaga sniðmerki '1' með engri sýnilegri tilvísun; þarf að staðfesta hvort tilvísun er til staðar.\"},{\"image_x0\":60,\"image_y0\":60,\"image_x1\":600,\"image_y1\":160,\"reason\":\"Titill 'SNIÐ 1' og teikninganúmer 77031-TC-902-20000-2-10-E01; staðfesta texta og tengingu.\"},{\"image_x0\":900,\"image_y0\":950,\"image_x1\":1470,\"image_y1\":1180,\"reason\":\"Reitur neðst til hægri með teikninganúmeri, kvarða 1:50 og verknúmeri 77031.\"}]}",
+      "recorded_at": "2026-10-09T21:56:38.642731+00:00"
+    },
+    {
+      "case_id": "vq2_clean_confusing_labels",
+      "task_kind": "independent_discovery",
+      "request_fingerprint": "137fe910b7c96d77c71f9c39c308c6aa6c666360305227857f10aa8fca024cca",
+      "prompt_version": "5b.0",
+      "response_schema_version": "bench",
+      "provider": "deepseek",
+      "model": "deepseek-flash",
+      "model_version": null,
+      "config": {
+        "reasoning_effort": "none",
+        "thinking": false,
+        "image_detail": "high",
+        "json_mode": true
+      },
+      "outcome": {
+        "ok": true,
+        "transport_status": "ok",
+        "http_status": 200,
+        "finish_reason": "stop",
+        "truncated": false,
+        "error": null,
+        "attempts": 1,
+        "latency_ms": 4205
+      },
+      "usage": {
+        "input_tokens": 2145,
+        "output_tokens": 636,
+        "total_tokens": 2781,
+        "reasoning_tokens": null,
+        "images": 1,
+        "cost_estimate": 0.000552822,
+        "currency": "USD"
+      },
+      "integrity": {
+        "system_prompt_sha256": "a118af887df57dd79118f4662d586de62eabb47340613008bcc7852b0b20a5d0",
+        "user_prompt_sha256": "7bb27d4039ef8f8c29875b905f2885061ecc94bdf54feb15e70f669cd080182d",
+        "images": [
+          {
+            "label": "confusing-clean",
+            "media_type": "image/png",
+            "sha256": "501486b19880a46cdab3eddb94df48beb396efc41e6e1f448d87ae5cf0dddc28",
+            "bytes": 31470
+          }
+        ]
+      },
+      "raw_response_text": "{\"sheet_summary\":{\"drawing_views\":[{\"view_label\":\"SNIÐ 1 / HEILDARMYND\",\"kind\":\"other\",\"image_x\":93,\"image_y\":93,\"notes\":\"Skjalarammur með titli efst til vinstri; engin teiknuð byggingargrafík sýnileg.\"}],\"readable_text_notes\":[\"SNIÐ 1\",\"HEILDARMYND\",\"77031-TC-902-20000-1-10-P01\",\"GRUNNMYND 1:50\",\"Verknúmer 77031\"]},\"markers\":[{\"marker_label\":\"1\",\"marker_kind\":\"unknown\",\"target_identifier\":null,\"image_x\":576,\"image_y\":469,\"evidence_text\":\"1 (tala í hring)\",\"confidence\":\"low\"}],\"observations\":[{\"observation_type\":\"view_identifier\",\"view_label\":\"SNIÐ 1 / HEILDARMYND\",\"text_seen\":\"SNIÐ 1\",\"target_identifier\":null,\"image_x\":93,\"image_y\":93,\"evidence_text\":\"Haustexti 'SNIÐ 1' og 'HEILDARMYND' efst til vinstri.\",\"confidence\":\"high\",\"requires_further_inspection\":false},{\"observation_type\":\"view_identifier\",\"view_label\":\"SNIÐ 1 / HEILDARMYND\",\"text_seen\":\"GRUNNMYND 1:50\",\"target_identifier\":\"77031-TC-902-20000-1-10-P01\",\"image_x\":1183,\"image_y\":1020,\"evidence_text\":\"Texti í titilreit: '77031-TC-902-20000-1-10-P01' og 'GRUNNMYND 1:50'.\",\"confidence\":\"high\",\"requires_further_inspection\":true},{\"observation_type\":\"graphical_symbol\",\"view_label\":\"SNIÐ 1 / HEILDARMYND\",\"text_seen\":\"1\",\"target_identifier\":null,\"image_x\":576,\"image_y\":469,\"evidence_text\":\"Einangraður hringur með tölunni '1' um miðbik blaðs, án tengdrar geometríu.\",\"confidence\":\"medium\",\"requires_further_inspection\":true}],\"potential_inconsistencies\":[],\"regions_requiring_deeper_inspection\":[{\"image_x0\":40,\"image_y0\":40,\"image_x1\":1160,\"image_y1\":880,\"reason\":\"Aðalteikningssvæði er autt; athuga hvort grafík vantar eða er ekki birt í þessari rastermynd.\"},{\"image_x0\":480,\"image_y0\":400,\"image_x1\":680,\"image_y1\":540,\"reason\":\"Einangraður hringtákn með '1' án samhengis; staðfesta merkingu og tilvísun.\"}]}",
+      "recorded_at": "2026-10-09T21:56:42.848815+00:00"
+    },
+    {
+      "case_id": "vq2_clean_repeated_marker",
+      "task_kind": "marker_extraction",
+      "request_fingerprint": "d3459449352eb80f3d56d4b29da52a92b340279a16b1782fc62a9e2e7c593002",
+      "prompt_version": "5b.0",
+      "response_schema_version": "bench",
+      "provider": "deepseek",
+      "model": "deepseek-flash",
+      "model_version": null,
+      "config": {
+        "reasoning_effort": "none",
+        "thinking": false,
+        "image_detail": "high",
+        "json_mode": true
+      },
+      "outcome": {
+        "ok": true,
+        "transport_status": "ok",
+        "http_status": 200,
+        "finish_reason": "stop",
+        "truncated": false,
+        "error": null,
+        "attempts": 1,
+        "latency_ms": 5957
+      },
+      "usage": {
+        "input_tokens": 2142,
+        "output_tokens": 1242,
+        "total_tokens": 3384,
+        "reasoning_tokens": null,
+        "images": 1,
+        "cost_estimate": 0.000934788,
+        "currency": "USD"
+      },
+      "integrity": {
+        "system_prompt_sha256": "a118af887df57dd79118f4662d586de62eabb47340613008bcc7852b0b20a5d0",
+        "user_prompt_sha256": "668a0e79b259d7a2f760f24c9a4c132ae43d6032a2ac78997a5a71d0eb8830d8",
+        "images": [
+          {
+            "label": "clean-repeat",
+            "media_type": "image/png",
+            "sha256": "9a850091eef82f7c333234a18cb8d9b66b7c9a6c9eb241c456ec0b06e307fcc6",
+            "bytes": 32814
+          }
+        ]
+      },
+      "raw_response_text": "{\n  \"sheet_summary\": {\n    \"drawing_views\": [\n      {\n        \"view_label\": \"GRUNNMYND 1:50\",\n        \"kind\": \"plan\",\n        \"image_x\": 1120,\n        \"image_y\": 1200,\n        \"notes\": \"Titill í titilreit; engin sjáanleg byggingarlýsing á teikningunni nema tveir hringlaga markerar merktir '2'.\"\n      }\n    ],\n    \"readable_text_notes\": [\n      \"SAMRÆMI (efst til vinstri)\",\n      \"77031-TC-902-20000-1-10-P01\",\n      \"GRUNNMYND 1:50\",\n      \"Verknúmer 77031\"\n    ]\n  },\n  \"markers\": [\n    {\n      \"marker_label\": \"2\",\n      \"marker_kind\": \"unknown\",\n      \"target_identifier\": null,\n      \"image_x\": 435,\n      \"image_y\": 570,\n      \"evidence_text\": \"Hringlaga tákn með tölunni 2\"\n    },\n    {\n      \"marker_label\": \"2\",\n      \"marker_kind\": \"unknown\",\n      \"target_identifier\": null,\n      \"image_x\": 965,\n      \"image_y\": 570,\n      \"evidence_text\": \"Hringlaga tákn með tölunni 2\"\n    }\n  ],\n  \"observations\": [\n    {\n      \"observation_type\": \"graphical_symbol\",\n      \"view_label\": \"GRUNNMYND 1:50\",\n      \"text_seen\": \"2\",\n      \"target_identifier\": null,\n      \"image_x\": 435,\n      \"image_y\": 570,\n      \"evidence_text\": \"Hringlaga marker með tölunni 2, engin aðliggjandi vísa eða heiti.\",\n      \"confidence\": \"high\",\n      \"requires_further_inspection\": true\n    },\n    {\n      \"observation_type\": \"graphical_symbol\",\n      \"view_label\": \"GRUNNMYND 1:50\",\n      \"text_seen\": \"2\",\n      \"target_identifier\": null,\n      \"image_x\": 965,\n      \"image_y\": 570,\n      \"evidence_text\": \"Annar hringlaga marker með tölunni 2, staðsettur aðskilinn frá hinum.\",\n      \"confidence\": \"high\",\n      \"requires_further_inspection\": true\n    },\n    {\n      \"observation_type\": \"visible_text\",\n      \"view_label\": null,\n      \"text_seen\": \"SAMRÆMI\",\n      \"target_identifier\": null,\n      \"image_x\": 135,\n      \"image_y\": 85,\n      \"evidence_text\": \"Textinn 'SAMRÆMI' efst til vinstri á blaðinu.\",\n      \"confidence\": \"high\",\n      \"requires_further_inspection\": false\n    },\n    {\n      \"observation_type\": \"technical_note\",\n      \"view_label\": \"GRUNNMYND 1:50\",\n      \"text_seen\": \"77031-TC-902-20000-1-10-P01\",\n      \"target_identifier\": \"77031-TC-902-20000-1-10-P01\",\n      \"image_x\": 1120,\n      \"image_y\": 1130,\n      \"evidence_text\": \"Teikningarnúmer í titilreit.\",\n      \"confidence\": \"high\",\n      \"requires_further_inspection\": false\n    },\n    {\n      \"observation_type\": \"technical_note\",\n      \"view_label\": \"GRUNNMYND 1:50\",\n      \"text_seen\": \"Verknúmer 77031\",\n      \"target_identifier\": \"77031\",\n      \"image_x\": 1120,\n      \"image_y\": 1270,\n      \"evidence_text\": \"Verknúmer í titilreit.\",\n      \"confidence\": \"high\",\n      \"requires_further_inspection\": false\n    }\n  ],\n  \"potential_inconsistencies\": [\n    {\n      \"category\": \"missing_or_unresolved_target\",\n      \"explanation_is\": \"Tveir hringlaga markerar merktir '2' eru á blaðinu en engin skýring, skurðarmerking eða vísun er sýnileg sem tengir þá við tiltekna teikningu eða skurð.\",\n      \"evidence_text\": \"Hringlaga tákn með tölunni 2 (tvisvar), án aðliggjandi texta eða vísunar.\",\n      \"target_identifier\": \"2\",\n      \"image_x\": 700,\n      \"image_y\": 570,\n      \"confidence\": \"medium\",\n      \"requires_further_inspection\": true\n    }\n  ],\n  \"regions_requiring_deeper_inspection\": [\n    {\n      \"image_x0\": 380,\n      \"image_y0\": 520,\n      \"image_x1\": 490,\n      \"image_y1\": 620,\n      \"reason\": \"Skýra þarf hvað marker '2' vísar til; engin skýring sýnileg.\"\n    },\n    {\n      \"image_x0\": 910,\n      \"image_y0\": 520,\n      \"image_x1\": 1020,\n      \"image_y1\": 620,\n      \"reason\": \"Skýra þarf hvort marker '2' hér sé sami skurður og hinn markerinn eða annar.\"\n    }\n  ]\n}",
+      "recorded_at": "2026-10-09T21:56:48.808548+00:00"
+    },
+    {
+      "case_id": "vq2_ambiguous_callout_D",
+      "task_kind": "cross_comparison",
+      "request_fingerprint": "88fb6829eb387abbf9fda017b15ec1ed27947c271434ccda98b892b54ae87f24",
+      "prompt_version": "5b.0",
+      "response_schema_version": "bench",
+      "provider": "deepseek",
+      "model": "deepseek-flash",
+      "model_version": null,
+      "config": {
+        "reasoning_effort": "none",
+        "thinking": false,
+        "image_detail": "high",
+        "json_mode": true
+      },
+      "outcome": {
+        "ok": true,
+        "transport_status": "ok",
+        "http_status": 200,
+        "finish_reason": "stop",
+        "truncated": false,
+        "error": null,
+        "attempts": 1,
+        "latency_ms": 6764
+      },
+      "usage": {
+        "input_tokens": 2892,
+        "output_tokens": 768,
+        "total_tokens": 3660,
+        "reasoning_tokens": null,
+        "images": 2,
+        "cost_estimate": 0.000499464,
+        "currency": "USD"
+      },
+      "integrity": {
+        "system_prompt_sha256": "a118af887df57dd79118f4662d586de62eabb47340613008bcc7852b0b20a5d0",
+        "user_prompt_sha256": "310493b7a62e74c8db27809839d29810073dc4d620fff726ba14d7c0942a55bc",
+        "images": [
+          {
+            "label": "amb-plan",
+            "media_type": "image/png",
+            "sha256": "ab3f5d3f460046e31ac7a315f1ed37833b2b6224b329b1dec0a7fb684e701d93",
+            "bytes": 28923
+          },
+          {
+            "label": "amb-detail",
+            "media_type": "image/png",
+            "sha256": "b34780f21e9998614068ff1e43ef83523d39c11ee12bd3095106529175bfa31b",
+            "bytes": 22508
+          }
+        ]
+      },
+      "raw_response_text": "{\"outcome\":\"contradiction\",\"both_sides_examined\":true,\"confidence\":\"medium\",\"explanation_is\":\"Á grunnmyndinni er vísað í smáatriði með hringtákni sem ber bókstafinn „D“ (dálkur 1, um það bil miðja myndar). Á smáatriðisblaðinu stendur hins vegar „DET 01“ við efri vinstri horn. Ef hringtáknið „D“ á grunnmyndinni er ætlað að vísa í smáatriðið á smáatriðisblaðinu, þá ber merkimiðunum ekki saman: annars vegar „D“ og hins vegar „DET 01“. Rétt er að taka fram að hvort tveggja er lesið beint af teikningunum; ekki er hægt að fullyrða hvort um raunverulega teikningarvillu er að ræða eða hvort „D“ vísar til annars smáatriðis sem ekki fylgir. Teikninganúmerin sem sjást eru „77031-TC-902-20000-1-10-P01“ (grunnmynd) og „77031-TC-902-20100-3-10-001“ (smáatriðisblað); grunnmyndin nefnir einnig „77031-TC-902-20100-3-10-001“ við efri vinstri skúffu. Mælikvarðar: grunnmynd „GRUNNMYND 1:50“, smáatriðisblað „SMÁATRIDI 1:10“.\",\"comparison_type\":\"section_detail_identifier\",\"source_element_identifier\":\"hringt tákn „D“ á grunnmynd (77031-TC-902-20000-1-10-P01)\",\"target_element_identifier\":\"smáatriðisblað, merkimiði „DET 01“ (77031-TC-902-20100-3-10-001)\",\"property\":\"detail_callout_identifier\",\"source_value\":\"D\",\"target_value\":\"DET 01\",\"source_unit\":null,\"target_unit\":null,\"source_datum\":null,\"target_datum\":null,\"limitations_is\":\"Aðeins er hægt að lesa það sem sýnilegt er: á grunnmyndinni sést aðeins hringtáknið með „D“ og engin önnur smáatriðismerking; á smáatriðisblaðinu sést „DET 01“. Ekki er sýnileg skýring á því hvaða smáatriði „D“ vísar til, þannig að ekki er hægt að útiloka að um ólík smáatriði sé að ræða. Ekki er hægt að staðfesta hvort merkingin „D“ eigi að samsvara „DET 01“ án frekari gagna; því er krafist frekari skoðunar. Engar stærðir, hæðir eða hnit eru gefin í þessum gögnum.\"}",
+      "recorded_at": "2026-10-09T21:56:55.573433+00:00"
+    },
+    {
+      "case_id": "vq2_clarified_callout",
+      "task_kind": "cross_comparison",
+      "request_fingerprint": "59775edbb3a8957ace5f918ea9b74f0aeaaf8b09cc2037e0e242adb2f33320d4",
+      "prompt_version": "5b.0",
+      "response_schema_version": "bench",
+      "provider": "deepseek",
+      "model": "deepseek-flash",
+      "model_version": null,
+      "config": {
+        "reasoning_effort": "none",
+        "thinking": false,
+        "image_detail": "high",
+        "json_mode": true
+      },
+      "outcome": {
+        "ok": true,
+        "transport_status": "ok",
+        "http_status": 200,
+        "finish_reason": "stop",
+        "truncated": false,
+        "error": null,
+        "attempts": 1,
+        "latency_ms": 4927
+      },
+      "usage": {
+        "input_tokens": 2892,
+        "output_tokens": 567,
+        "total_tokens": 3459,
+        "reasoning_tokens": null,
+        "images": 2,
+        "cost_estimate": 0.000661104,
+        "currency": "USD"
+      },
+      "integrity": {
+        "system_prompt_sha256": "a118af887df57dd79118f4662d586de62eabb47340613008bcc7852b0b20a5d0",
+        "user_prompt_sha256": "310493b7a62e74c8db27809839d29810073dc4d620fff726ba14d7c0942a55bc",
+        "images": [
+          {
+            "label": "clar-plan",
+            "media_type": "image/png",
+            "sha256": "b6993de111871dbac13ee0bf505c8d28b0f3a2f361831f3aff4099dcd05f88ad",
+            "bytes": 29688
+          },
+          {
+            "label": "clar-detail",
+            "media_type": "image/png",
+            "sha256": "b34780f21e9998614068ff1e43ef83523d39c11ee12bd3095106529175bfa31b",
+            "bytes": 22508
+          }
+        ]
+      },
+      "raw_response_text": "{\"outcome\": \"consistent\", \"both_sides_examined\": true, \"confidence\": \"high\", \"explanation_is\": \"Á grunnmyndinni (GRUNNMYND 1:50, teikning 77031-TC-902-20000-1-10-P01) stendur kallmerki inni í hring: „DET 01“. Á smáatriðateikningunni (SMÁATRIÐI 1:10, teikning 77031-TC-902-20100-3-10-001) stendur efst í vinstra horni „DET 01“. Bæði merkin eru samhljóða og vísa því saman: kallmerkið á grunnmyndinni bendir á smáatriðateikningu DET 01. Athugasemd: á grunnmyndinni virðist fyrsti stafurinn í hringnum geta verið „D“ eða „Ð“ (sýnilegt sem „DET 01“), en textinn utan hringsins er „01“.\", \"comparison_type\": \"section_detail_identifier\", \"source_element_identifier\": \"DET 01 (kallmerki í hring á grunnmynd)\", \"target_element_identifier\": \"DET 01 (merking efst á smáatriðateikningu)\", \"property\": null, \"source_value\": \"DET 01\", \"target_value\": \"DET 01\", \"source_unit\": null, \"target_unit\": null, \"source_datum\": null, \"target_datum\": null, \"limitations_is\": \"Teikningarnar sýna eingöngu kallmerki og titilblokkir; engin smáatriði, mál eða efnislýsingar eru sýnilegar. Kallmerkið er inni í hring á grunnmyndinni og fyrsti stafurinn er ekki skýr — mögulega „D“ eða „Ð“ — en heildarmerkingin „DET 01“ er lesin á báðum teikningum. Ekki er hægt að staðfesta að smáatriðateikningin sýni það svæði sem kallmerkið á grunnmyndinni bendir á, þar sem engin byggingarleg eða staðsetningartengd gögn eru sýnileg.\"}",
+      "recorded_at": "2026-10-09T21:57:00.502768+00:00"
+    },
+    {
+      "case_id": "vq2_genuine_missing_reference",
+      "task_kind": "independent_discovery",
+      "request_fingerprint": "d274044ca83c4ff2d410bc0c98b3cb4e738eb5a7df621f41cba3bfae243768b1",
+      "prompt_version": "5b.0",
+      "response_schema_version": "bench",
+      "provider": "deepseek",
+      "model": "deepseek-flash",
+      "model_version": null,
+      "config": {
+        "reasoning_effort": "none",
+        "thinking": false,
+        "image_detail": "high",
+        "json_mode": true
+      },
+      "outcome": {
+        "ok": true,
+        "transport_status": "ok",
+        "http_status": 200,
+        "finish_reason": "stop",
+        "truncated": false,
+        "error": null,
+        "attempts": 1,
+        "latency_ms": 5076
+      },
+      "usage": {
+        "input_tokens": 2145,
+        "output_tokens": 1281,
+        "total_tokens": 3426,
+        "reasoning_tokens": null,
+        "images": 1,
+        "cost_estimate": 0.000939822,
+        "currency": "USD"
+      },
+      "integrity": {
+        "system_prompt_sha256": "a118af887df57dd79118f4662d586de62eabb47340613008bcc7852b0b20a5d0",
+        "user_prompt_sha256": "7bb27d4039ef8f8c29875b905f2885061ecc94bdf54feb15e70f669cd080182d",
+        "images": [
+          {
+            "label": "genuine-missing",
+            "media_type": "image/png",
+            "sha256": "bdd84d6899f8f7b722446f4e1ab861970f67e41d2f089c07e92d86caec4551bc",
+            "bytes": 30414
+          }
+        ]
+      },
+      "raw_response_text": "{\n  \"sheet_summary\": {\n    \"drawing_views\": [\n      {\n        \"view_label\": \"SNID 1\",\n        \"kind\": \"section\",\n        \"image_x\": 680,\n        \"image_y\": 570,\n        \"notes\": \"Section marker '1' in a circle at centre; rest of sheet blank/white, no geometry drawn.\"\n      }\n    ],\n    \"readable_text_notes\": [\n      \"SNID 1 (top left)\",\n      \"77031-TC-902-20200-3-10-001 (top left)\",\n      \"77031-TC-902-20000-1-10-P01 (title block)\",\n      \"GRUNNMYND 1:50 (title block)\"\n    ]\n  },\n  \"markers\": [\n    {\n      \"marker_label\": \"1\",\n      \"marker_kind\": \"section\",\n      \"target_identifier\": \"SNID 1\",\n      \"image_x\": 680,\n      \"image_y\": 570,\n      \"evidence_text\": \"SNID 1\"\n    }\n  ],\n  \"observations\": [\n    {\n      \"observation_type\": \"view_identifier\",\n      \"view_label\": \"SNID 1\",\n      \"text_seen\": \"SNID 1\",\n      \"target_identifier\": null,\n      \"image_x\": 130,\n      \"image_y\": 115,\n      \"evidence_text\": \"Top-left caption reads SNID 1, identifying the view as a section.\",\n      \"confidence\": \"high\",\n      \"requires_further_inspection\": false\n    },\n    {\n      \"observation_type\": \"view_identifier\",\n      \"view_label\": \"GRUNNMYND 1:50\",\n      \"text_seen\": \"GRUNNMYND 1:50\",\n      \"target_identifier\": null,\n      \"image_x\": 1330,\n      \"image_y\": 1330,\n      \"evidence_text\": \"Title block states GRUNNMYND 1:50 (plan at 1:50) while the sheet caption says SNID 1 (section).\",\n      \"confidence\": \"high\",\n      \"requires_further_inspection\": false\n    },\n    {\n      \"observation_type\": \"section_detail_marker\",\n      \"view_label\": null,\n      \"text_seen\": \"1\",\n      \"target_identifier\": \"SNID 1\",\n      \"image_x\": 680,\n      \"image_y\": 570,\n      \"evidence_text\": \"Single circled '1' marker at sheet centre with no leader, geometry or surrounding detail.\",\n      \"confidence\": \"medium\",\n      \"requires_further_inspection\": true\n    },\n    {\n      \"observation_type\": \"visible_text\",\n      \"view_label\": null,\n      \"text_seen\": \"77031-TC-902-20200-3-10-001\",\n      \"target_identifier\": \"77031-TC-902-20200-3-10-001\",\n      \"image_x\": 250,\n      \"image_y\": 175,\n      \"evidence_text\": \"Drawing number under caption at top-left.\",\n      \"confidence\": \"high\",\n      \"requires_further_inspection\": false\n    },\n    {\n      \"observation_type\": \"visible_text\",\n      \"view_label\": null,\n      \"text_seen\": \"77031-TC-902-20000-1-10-P01\",\n      \"target_identifier\": \"77031-TC-902-20000-1-10-P01\",\n      \"image_x\": 1330,\n      \"image_y\": 1245,\n      \"evidence_text\": \"Title-block drawing number differs from the sheet number printed at top-left.\",\n      \"confidence\": \"high\",\n      \"requires_further_inspection\": false\n    }\n  ],\n  \"potential_inconsistencies\": [\n    {\n      \"category\": \"conflicting_marker_target\",\n      \"explanation_is\": \"Efst til vinstri stendur 'SNID 1' en í stimplinum stendur 'GRUNNMYND 1:50'; það er misræmi milli þess hvort blaðið sé snið eða grunnmynd.\",\n      \"evidence_text\": \"SNID 1 / GRUNNMYND 1:50\",\n      \"target_identifier\": \"SNID 1\",\n      \"image_x\": 130,\n      \"image_y\": 115,\n      \"confidence\": \"medium\",\n      \"requires_further_inspection\": true\n    },\n    {\n      \"category\": \"numbering_reference_consistency\",\n      \"explanation_is\": \"Tvö ólík teikningarnúmer koma fram: '77031-TC-902-20200-3-10-001' við 'SNID 1' en '77031-TC-902-20000-1-10-P01' í stimplinum.\",\n      \"evidence_text\": \"77031-TC-902-20200-3-10-001 / 77031-TC-902-20000-1-10-P01\",\n      \"target_identifier\": null,\n      \"image_x\": 1330,\n      \"image_y\": 1245,\n      \"confidence\": \"medium\",\n      \"requires_further_inspection\": true\n    }\n  ],\n  \"regions_requiring_deeper_inspection\": [\n    {\n      \"image_x0\": 620,\n      \"image_y0\": 510,\n      \"image_x1\": 740,\n      \"image_y1\": 630,\n      \"reason\": \"Section marker '1' has no visible leader, geometry or accompanying section detail to confirm its target.\"\n    },\n    {\n      \"image_x0\": 1160,\n      \"image_y0\": 1200,\n      \"image_x1\": 1910,\n      \"image_y1\": 1490,\n      \"reason\": \"Title block: verify drawing number, view type and scale against the sheet caption.\"\n    }\n  ]\n}",
+      "recorded_at": "2026-10-09T21:57:05.579046+00:00"
+    },
+    {
+      "case_id": "vq2_anchor_low_resolution",
+      "task_kind": "candidate_verification",
+      "request_fingerprint": "7f5ee4ff6e347bbf74a522f860535931d28c393a7f9130f7c948b490fa39f147",
+      "prompt_version": "5b.0",
+      "response_schema_version": "bench",
+      "provider": "deepseek",
+      "model": "deepseek-flash",
+      "model_version": null,
+      "config": {
+        "reasoning_effort": "none",
+        "thinking": false,
+        "image_detail": "high",
+        "json_mode": true
+      },
+      "outcome": {
+        "ok": true,
+        "transport_status": "ok",
+        "http_status": 200,
+        "finish_reason": "stop",
+        "truncated": false,
+        "error": null,
+        "attempts": 1,
+        "latency_ms": 4294
+      },
+      "usage": {
+        "input_tokens": 772,
+        "output_tokens": 411,
+        "total_tokens": 1183,
+        "reasoning_tokens": null,
+        "images": 1,
+        "cost_estimate": 0.000268614,
+        "currency": "USD"
+      },
+      "integrity": {
+        "system_prompt_sha256": "a118af887df57dd79118f4662d586de62eabb47340613008bcc7852b0b20a5d0",
+        "user_prompt_sha256": "6036cb9cde0acf66b605add13a39b13daa6e77e471e265bd9a106b281fe60759",
+        "images": [
+          {
+            "label": "anchor-lowres",
+            "media_type": "image/png",
+            "sha256": "d5f09d48768ced6614b00a976867af9ef4578778a99bedeb8cf78ccf201e3a42",
+            "bytes": 3350
+          }
+        ]
+      },
+      "raw_response_text": "{\"assessment\": \"insufficient_visual_evidence\", \"both_sides_examined\": false, \"confidence\": \"high\", \"explanation_is\": \"Myndin sýnir aðeins eitt teikningahluta og enga sýnilega málaða rúmfræði, stærðarlínur eða tölulegar víddir nema eina ófullgerða merkingu efst til vinstri þar sem stendur „B = 24?? mm“ — tölustafirnir eru ólassanlegir/gjá. Neðst til hægri er stimpilreitur með textanum „77001 TC-902.20000-1-10-P01“ og „GIRUNARMYND“. Ekkert í myndinni tengir þessa merkingu við aðra vídd á annarri teikningu, svo ekki er hægt að staðfesta eða hrekja meinta víddarágreiningu.\", \"supporting_labels\": [\"B = 24?? mm\", \"77001 TC-902.20000-1-10-P01\", \"GIRUNARMYND\"], \"limitations_is\": \"Aðeins ein mynd er lögð fram og hún sýnir engan mældan rúmfræðilegan hluta, engar heildarstærðir og enga hliðstæða vídd á öðrum stað. Tölugildið í „B = 24?? mm“ er ólæsilegt. Því vantar hina hlið meinta samhengisins og ekki er hægt að bera saman tvær óháðar vísanir.\", \"requires_further_inspection\": true}",
+      "recorded_at": "2026-10-09T21:57:09.874864+00:00"
+    },
+    {
+      "case_id": "ho_short_reference_t04",
+      "task_kind": "marker_extraction",
+      "request_fingerprint": "5ce722842aa6158c7ab5ebc005fa7a3d86b4ba752dd4af32a24773d5aebf9b22",
+      "prompt_version": "5b.0",
+      "response_schema_version": "bench",
+      "provider": "deepseek",
+      "model": "deepseek-flash",
+      "model_version": null,
+      "config": {
+        "reasoning_effort": "none",
+        "thinking": false,
+        "image_detail": "high",
+        "json_mode": true
+      },
+      "outcome": {
+        "ok": true,
+        "transport_status": "ok",
+        "http_status": 200,
+        "finish_reason": "stop",
+        "truncated": false,
+        "error": null,
+        "attempts": 1,
+        "latency_ms": 3445
+      },
+      "usage": {
+        "input_tokens": 2141,
+        "output_tokens": 851,
+        "total_tokens": 2992,
+        "reasoning_tokens": null,
+        "images": 1,
+        "cost_estimate": 0.000775302,
+        "currency": "USD"
+      },
+      "integrity": {
+        "system_prompt_sha256": "a118af887df57dd79118f4662d586de62eabb47340613008bcc7852b0b20a5d0",
+        "user_prompt_sha256": "e93e589a7138c08c08122590c19d34162bf3504bc6e7a6503dfb34459c11a647",
+        "images": [
+          {
+            "label": "ho-short",
+            "media_type": "image/png",
+            "sha256": "ed5bc876d3655ee61899d3416e45b73203d07cff95731931c5029b322a0344c3",
+            "bytes": 29227
+          }
+        ]
+      },
+      "raw_response_text": "{\n  \"sheet_summary\": {\n    \"drawing_views\": [\n      {\n        \"view_label\": \"SNIÐ T04\",\n        \"kind\": \"section\",\n        \"image_x\": 96,\n        \"image_y\": 100,\n        \"notes\": \"Title text at top-left; sheet otherwise largely unpopulated with only one circular marker visible.\"\n      }\n    ],\n    \"readable_text_notes\": [\n      \"SNIÐ T04 (top-left)\",\n      \"T04 (inside circular marker)\",\n      \"40881-KR-101-30000-1-20-A01 (title block)\",\n      \"HEILDARMYND 1:100 (title block)\",\n      \"Verknúmer 40881 (title block)\"\n    ]\n  },\n  \"markers\": [\n    {\n      \"marker_label\": \"T04\",\n      \"marker_kind\": \"section\",\n      \"target_identifier\": \"T04\",\n      \"image_x\": 660,\n      \"image_y\": 480,\n      \"evidence_text\": \"Circle containing \\\"T04\\\"\"\n    }\n  ],\n  \"observations\": [\n    {\n      \"observation_type\": \"view_identifier\",\n      \"view_label\": \"SNIÐ T04\",\n      \"text_seen\": \"SNIÐ T04\",\n      \"target_identifier\": \"T04\",\n      \"image_x\": 96,\n      \"image_y\": 100,\n      \"evidence_text\": \"Top-left text reads SNIÐ T04.\",\n      \"confidence\": \"high\",\n      \"requires_further_inspection\": false\n    },\n    {\n      \"observation_type\": \"section_detail_marker\",\n      \"view_label\": \"SNIÐ T04\",\n      \"text_seen\": \"T04\",\n      \"target_identifier\": \"T04\",\n      \"image_x\": 660,\n      \"image_y\": 480,\n      \"evidence_text\": \"Circular marker with T04, matching the sheet title reference.\",\n      \"confidence\": \"high\",\n      \"requires_further_inspection\": false\n    },\n    {\n      \"observation_type\": \"visible_text\",\n      \"view_label\": null,\n      \"text_seen\": \"40881-KR-101-30000-1-20-A01\",\n      \"target_identifier\": \"40881-KR-101-30000-1-20-A01\",\n      \"image_x\": 1030,\n      \"image_y\": 1210,\n      \"evidence_text\": \"Drawing number in title block.\",\n      \"confidence\": \"high\",\n      \"requires_further_inspection\": false\n    },\n    {\n      \"observation_type\": \"technical_note\",\n      \"view_label\": null,\n      \"text_seen\": \"HEILDARMYND 1:100\",\n      \"target_identifier\": null,\n      \"image_x\": 1030,\n      \"image_y\": 1250,\n      \"evidence_text\": \"Scale note in title block reads HEILDARMYND 1:100.\",\n      \"confidence\": \"high\",\n      \"requires_further_inspection\": false\n    },\n    {\n      \"observation_type\": \"visible_text\",\n      \"view_label\": null,\n      \"text_seen\": \"Verknúmer 40881\",\n      \"target_identifier\": \"40881\",\n      \"image_x\": 1030,\n      \"image_y\": 1290,\n      \"evidence_text\": \"Verknúmer field reads 40881.\",\n      \"confidence\": \"high\",\n      \"requires_further_inspection\": false\n    }\n  ],\n  \"potential_inconsistencies\": [],\n  \"regions_requiring_deeper_inspection\": [\n    {\n      \"image_x0\": 0,\n      \"image_y0\": 0,\n      \"image_x1\": 1600,\n      \"image_y1\": 1400,\n      \"reason\": \"Sheet is largely empty apart from a single T04 marker; verify whether drawing content is missing or the sheet is an incomplete/cover sheet.\"\n    }\n  ]\n}",
+      "recorded_at": "2026-10-09T21:57:13.322261+00:00"
+    },
+    {
+      "case_id": "ho_full_reference_section",
+      "task_kind": "marker_extraction",
+      "request_fingerprint": "b6b241a7b709fd748eaa8597ad564db84834de45187c011cee33aad1f43a4c3f",
+      "prompt_version": "5b.0",
+      "response_schema_version": "bench",
+      "provider": "deepseek",
+      "model": "deepseek-flash",
+      "model_version": null,
+      "config": {
+        "reasoning_effort": "none",
+        "thinking": false,
+        "image_detail": "high",
+        "json_mode": true
+      },
+      "outcome": {
+        "ok": true,
+        "transport_status": "ok",
+        "http_status": 200,
+        "finish_reason": "stop",
+        "truncated": false,
+        "error": null,
+        "attempts": 1,
+        "latency_ms": 4984
+      },
+      "usage": {
+        "input_tokens": 2141,
+        "output_tokens": 1017,
+        "total_tokens": 3158,
+        "reasoning_tokens": null,
+        "images": 1,
+        "cost_estimate": 0.000874902,
+        "currency": "USD"
+      },
+      "integrity": {
+        "system_prompt_sha256": "a118af887df57dd79118f4662d586de62eabb47340613008bcc7852b0b20a5d0",
+        "user_prompt_sha256": "dd3367f586b98fcd9fa709474810ce8a0f9e06e8964ebb956cef0bd01eb71634",
+        "images": [
+          {
+            "label": "ho-full",
+            "media_type": "image/png",
+            "sha256": "22ee94e726eec46bd309c54113eaf4203128fe8b222df5bc0b32ad5dae74742e",
+            "bytes": 33128
+          }
+        ]
+      },
+      "raw_response_text": "{\"sheet_summary\":{\"drawing_views\":[{\"view_label\":\"SNIÐ 4\",\"kind\":\"section\",\"image_x\":80,\"image_y\":80,\"notes\":\"Section title at top-left with drawing number below; body of section not visibly drawn.\"},{\"view_label\":\"HEILDARMYND 1:100\",\"kind\":\"other\",\"image_x\":1170,\"image_y\":1030,\"notes\":\"Title-block text; no plan geometry visible on sheet.\"}],\"readable_text_notes\":[\"SNIÐ 4\",\"40881-KR-101-30000-2-20-T04\",\"40881-KR-101-30000-1-20-A01\",\"HEILDARMYND 1:100\",\"Verknúmer 40881\"]},\"markers\":[{\"marker_label\":\"4\",\"marker_kind\":\"section\",\"target_identifier\":\"40881-KR-101-30000-2-20-T04\",\"image_x\":830,\"image_y\":455,\"evidence_text\":\"Circled \\\"4\\\" symbol centrally placed; nearby text \\\"SNIÐ 4\\\" and \\\"40881-KR-101-30000-2-20-T04\\\" at top-left\"}],\"observations\":[{\"observation_type\":\"section_detail_marker\",\"view_label\":\"SNIÐ 4\",\"text_seen\":\"4\",\"target_identifier\":\"40881-KR-101-30000-2-20-T04\",\"image_x\":830,\"image_y\":455,\"evidence_text\":\"Circled section marker \\\"4\\\" in the middle of the sheet\",\"confidence\":\"high\",\"requires_further_inspection\":false},{\"observation_type\":\"view_identifier\",\"view_label\":\"SNIÐ 4\",\"text_seen\":\"SNIÐ 4\",\"target_identifier\":\"40881-KR-101-30000-2-20-T04\",\"image_x\":80,\"image_y\":80,\"evidence_text\":\"\\\"SNIÐ 4\\\" printed above \\\"40881-KR-101-30000-2-20-T04\\\" at top-left\",\"confidence\":\"high\",\"requires_further_inspection\":false},{\"observation_type\":\"cross_reference\",\"view_label\":\"HEILDARMYND 1:100\",\"text_seen\":\"HEILDARMYND 1:100\",\"target_identifier\":\"40881-KR-101-30000-1-20-A01\",\"image_x\":1170,\"image_y\":1030,\"evidence_text\":\"Title block lists \\\"40881-KR-101-30000-1-20-A01\\\" with \\\"HEILDARMYND 1:100\\\" and \\\"Verknúmer 40881\\\"\",\"confidence\":\"high\",\"requires_further_inspection\":false},{\"observation_type\":\"graphical_symbol\",\"view_label\":null,\"text_seen\":\"4\",\"target_identifier\":null,\"image_x\":830,\"image_y\":455,\"evidence_text\":\"Isolated circle with digit 4, no leader line, cut line or adjacent geometry visible\",\"confidence\":\"medium\",\"requires_further_inspection\":true}],\"potential_inconsistencies\":[{\"category\":\"conflicting_marker_target\",\"explanation_is\":\"Á blaðinu stendur „SNIÐ 4“ ásamt teikningunni „40881-KR-101-30000-2-20-T04“ en í stimplinum er „HEILDARMYND 1:100“ með teikningunni „40881-KR-101-30000-1-20-A01“; hringt merki „4“ er eina merkið og tengist því hvorugri skýringunni sýnilega.\",\"evidence_text\":\"\\\"SNIÐ 4\\\" + \\\"40881-KR-101-30000-2-20-T04\\\" vs. \\\"HEILDARMYND 1:100\\\" + \\\"40881-KR-101-30000-1-20-A01\\\"\",\"target_identifier\":\"40881-KR-101-30000-2-20-T04\",\"image_x\":830,\"image_y\":455,\"confidence\":\"low\",\"requires_further_inspection\":true}],\"regions_requiring_deeper_inspection\":[{\"image_x0\":760,\"image_y0\":390,\"image_x1\":900,\"image_y1\":520,\"reason\":\"Hringt sniðmerki „4“ án leiðarmerkis eða sniðlínu; þarf að staðfesta hvaða teikningu það vísar á.\"},{\"image_x0\":0,\"image_y0\":40,\"image_x1\":600,\"image_y1\":130,\"reason\":\"Titill „SNIÐ 4“ og teikningarnúmer; staðfesta tengingu við hringt merki.\"}]}",
+      "recorded_at": "2026-10-09T21:57:18.308237+00:00"
+    },
+    {
+      "case_id": "ho_titleblock_lookalike_clean",
+      "task_kind": "independent_discovery",
+      "request_fingerprint": "622d6fa7d17221c6c89e688ed949ac5a3828c825aa6d93dc8041367c1985c942",
+      "prompt_version": "5b.0",
+      "response_schema_version": "bench",
+      "provider": "deepseek",
+      "model": "deepseek-flash",
+      "model_version": null,
+      "config": {
+        "reasoning_effort": "none",
+        "thinking": false,
+        "image_detail": "high",
+        "json_mode": true
+      },
+      "outcome": {
+        "ok": true,
+        "transport_status": "ok",
+        "http_status": 200,
+        "finish_reason": "stop",
+        "truncated": false,
+        "error": null,
+        "attempts": 1,
+        "latency_ms": 5631
+      },
+      "usage": {
+        "input_tokens": 2145,
+        "output_tokens": 968,
+        "total_tokens": 3113,
+        "reasoning_tokens": null,
+        "images": 1,
+        "cost_estimate": 0.000846102,
+        "currency": "USD"
+      },
+      "integrity": {
+        "system_prompt_sha256": "a118af887df57dd79118f4662d586de62eabb47340613008bcc7852b0b20a5d0",
+        "user_prompt_sha256": "93e94bcba2ce503b6a8e6cb8a04a65f81cb588992db0282cfa8082eabc06c98c",
+        "images": [
+          {
+            "label": "ho-tblook",
+            "media_type": "image/png",
+            "sha256": "b70ecea577a5ad7154b59acf1e91a560204bde168792c030ec4e15a390993196",
+            "bytes": 27752
+          }
+        ]
+      },
+      "raw_response_text": "{\"sheet_summary\":{\"drawing_views\":[{\"view_label\":\"YFIRLIT\",\"kind\":\"other\",\"image_x\":100,\"image_y\":80,\"notes\":\"Aðeins titill 'YFIRLIT' efst til vinstri; engin teiknuð framsetning sýnileg á blaðinu.\"}],\"readable_text_notes\":[\"YFIRLIT (titill efst til vinstri)\",\"40881-KR-101-30000-1-20-A01 (titilblokk)\",\"HEILDARMYND 1:100 (titilblokk)\",\"Verknúmer 40881 (titilblokk)\",\"Tölustafur '3' í hring við miðju blaðs\"]},\"markers\":[{\"marker_label\":\"3\",\"marker_kind\":\"unknown\",\"target_identifier\":null,\"image_x\":640,\"image_y\":420,\"evidence_text\":\"Hringur með tölunni '3' inni\"}],\"observations\":[{\"observation_type\":\"visible_text\",\"view_label\":\"YFIRLIT\",\"text_seen\":\"YFIRLIT\",\"target_identifier\":null,\"image_x\":100,\"image_y\":80,\"evidence_text\":\"Textinn 'YFIRLIT' prentaður efst til vinstri á blaðinu.\",\"confidence\":\"high\",\"requires_further_inspection\":false},{\"observation_type\":\"view_identifier\",\"view_label\":\"YFIRLIT\",\"text_seen\":\"40881-KR-101-30000-1-20-A01\",\"target_identifier\":\"40881-KR-101-30000-1-20-A01\",\"image_x\":1290,\"image_y\":920,\"evidence_text\":\"Teikningarnúmer í titilblokk neðst til hægri.\",\"confidence\":\"high\",\"requires_further_inspection\":false},{\"observation_type\":\"technical_note\",\"view_label\":\"YFIRLIT\",\"text_seen\":\"HEILDARMYND 1:100\",\"target_identifier\":null,\"image_x\":1290,\"image_y\":950,\"evidence_text\":\"Texti í titilblokk: 'HEILDARMYND 1:100'.\",\"confidence\":\"high\",\"requires_further_inspection\":false},{\"observation_type\":\"technical_note\",\"view_label\":\"YFIRLIT\",\"text_seen\":\"Verknúmer 40881\",\"target_identifier\":\"40881\",\"image_x\":1290,\"image_y\":980,\"evidence_text\":\"Texti í titilblokk: 'Verknúmer 40881'.\",\"confidence\":\"high\",\"requires_further_inspection\":false},{\"observation_type\":\"graphical_symbol\",\"view_label\":\"YFIRLIT\",\"text_seen\":\"3\",\"target_identifier\":null,\"image_x\":640,\"image_y\":420,\"evidence_text\":\"Hringlaga merki með tölunni '3' stendur eitt á annars auðu blaði.\",\"confidence\":\"medium\",\"requires_further_inspection\":true},{\"observation_type\":\"drawing_view\",\"view_label\":\"YFIRLIT\",\"text_seen\":\"\",\"target_identifier\":null,\"image_x\":640,\"image_y\":500,\"evidence_text\":\"Engin byggingarlína, ás eða málsetning sýnileg innan rammans.\",\"confidence\":\"high\",\"requires_further_inspection\":true}],\"potential_inconsistencies\":[{\"category\":\"other\",\"explanation_is\":\"Titill blaðsins er 'YFIRLIT' og titilblokkin segir 'HEILDARMYND 1:100', en ekkert yfirlits- eða heildarmynd er teiknuð á blaðinu; aðeins stakt hringmerki '3'.\",\"evidence_text\":\"YFIRLIT / HEILDARMYND 1:100 / hringur með '3'\",\"target_identifier\":\"3\",\"image_x\":640,\"image_y\":420,\"confidence\":\"medium\",\"requires_further_inspection\":true}],\"regions_requiring_deeper_inspection\":[{\"image_x0\":0,\"image_y0\":0,\"image_x1\":1600,\"image_y1\":1180,\"reason\":\"Blaðið virðist að mestu autt; þarf að staðfesta hvort efni vanti eða hvort um brotna/stýrða útgáfu sé að ræða.\"}]}",
+      "recorded_at": "2026-10-09T21:57:23.940811+00:00"
+    },
+    {
+      "case_id": "ho_genuine_missing_detail",
+      "task_kind": "independent_discovery",
+      "request_fingerprint": "978bdf5270b6b8859b9a17aee027fcfab0c5899eb8dab601dac53ce0364c135f",
+      "prompt_version": "5b.0",
+      "response_schema_version": "bench",
+      "provider": "deepseek",
+      "model": "deepseek-flash",
+      "model_version": null,
+      "config": {
+        "reasoning_effort": "none",
+        "thinking": false,
+        "image_detail": "high",
+        "json_mode": true
+      },
+      "outcome": {
+        "ok": true,
+        "transport_status": "ok",
+        "http_status": 200,
+        "finish_reason": "stop",
+        "truncated": false,
+        "error": null,
+        "attempts": 1,
+        "latency_ms": 7303
+      },
+      "usage": {
+        "input_tokens": 2145,
+        "output_tokens": 1369,
+        "total_tokens": 3514,
+        "reasoning_tokens": null,
+        "images": 1,
+        "cost_estimate": 0.000992622,
+        "currency": "USD"
+      },
+      "integrity": {
+        "system_prompt_sha256": "a118af887df57dd79118f4662d586de62eabb47340613008bcc7852b0b20a5d0",
+        "user_prompt_sha256": "93e94bcba2ce503b6a8e6cb8a04a65f81cb588992db0282cfa8082eabc06c98c",
+        "images": [
+          {
+            "label": "ho-missing",
+            "media_type": "image/png",
+            "sha256": "7b83101274a24e74f678029d60dd22068d28aedcdbbd9818b92bb30a053a7b01",
+            "bytes": 29824
+          }
+        ]
+      },
+      "raw_response_text": "{\n  \"sheet_summary\": {\n    \"drawing_views\": [\n      {\n        \"view_label\": \"DEILI 5\",\n        \"kind\": \"other\",\n        \"image_x\": 250,\n        \"image_y\": 210,\n        \"notes\": \"Engin teiknuð byggingarform, ásar eða mál sýnileg; blaðið virðist vera hluti 5 af setti.\"\n      }\n    ],\n    \"readable_text_notes\": [\n      \"Efst vinstra megin: 'DEILI 5' og '40881-KR-101-30500-5-10-D09'.\",\n      \"Miðju: hringur með tölunni '5'.\",\n      \"Neðst hægra megin rammi: '40881-KR-101-30000-1-20-A01' og 'HEILDARMYND 1:100'.\"\n    ]\n  },\n  \"markers\": [\n    {\n      \"marker_label\": \"5\",\n      \"marker_kind\": \"detail\",\n      \"target_identifier\": \"40881-KR-101-30500-5-10-D09\",\n      \"image_x\": 710,\n      \"image_y\": 470,\n      \"evidence_text\": \"Hringur með tölunni '5' í miðju blaðs; efst stendur 'DEILI 5'.\"\n    }\n  ],\n  \"observations\": [\n    {\n      \"observation_type\": \"view_identifier\",\n      \"view_label\": \"DEILI 5\",\n      \"text_seen\": \"DEILI 5\",\n      \"target_identifier\": \"40881-KR-101-30500-5-10-D09\",\n      \"image_x\": 100,\n      \"image_y\": 90,\n      \"evidence_text\": \"Efst vinstra megin á blaðinu standa línurnar 'DEILI 5' og '40881-KR-101-30500-5-10-D09'.\",\n      \"confidence\": \"high\",\n      \"requires_further_inspection\": false\n    },\n    {\n      \"observation_type\": \"technical_note\",\n      \"view_label\": \"HEILDARMYND 1:100\",\n      \"text_seen\": \"HEILDARMYND 1:100\",\n      \"target_identifier\": \"40881-KR-101-30000-1-20-A01\",\n      \"image_x\": 1400,\n      \"image_y\": 1050,\n      \"evidence_text\": \"Í rammanum neðst hægra megin stendur '40881-KR-101-30000-1-20-A01' og 'HEILDARMYND 1:100'.\",\n      \"confidence\": \"high\",\n      \"requires_further_inspection\": false\n    },\n    {\n      \"observation_type\": \"graphical_symbol\",\n      \"view_label\": null,\n      \"text_seen\": \"5\",\n      \"target_identifier\": null,\n      \"image_x\": 710,\n      \"image_y\": 460,\n      \"evidence_text\": \"Stakur hringur með tölunni '5' er í miðju blaðsins án nokkurrar tengingar við teiknaða geometríu eða ás.\",\n      \"confidence\": \"medium\",\n      \"requires_further_inspection\": true\n    }\n  ],\n  \"potential_inconsistencies\": [\n    {\n      \"category\": \"missing_or_unresolved_target\",\n      \"explanation_is\": \"Blaðið ber tvö mismunandi teikningsnúmer, '40881-KR-101-30500-5-10-D09' efst og '40881-KR-101-30000-1-20-A01' í rammanum neðst, en engin teiknuð byggingarlýsing er sýnileg sem tengir þau saman.\",\n      \"evidence_text\": \"'40881-KR-101-30500-5-10-D09' vs. '40881-KR-101-30000-1-20-A01' og 'HEILDARMYND 1:100'\",\n      \"target_identifier\": \"40881-KR-101-30500-5-10-D09\",\n      \"image_x\": 100,\n      \"image_y\": 90,\n      \"confidence\": \"medium\",\n      \"requires_further_inspection\": true\n    },\n    {\n      \"category\": \"missing_or_unresolved_target\",\n      \"explanation_is\": \"Hringt táknið '5' vísar í 'DEILI 5' en engin deiliteikningur, snið eða mál eru sýnileg til að staðfesta hvað hringurinn afmarkar á þessu blaði.\",\n      \"evidence_text\": \"Hringur með '5' án teiknaðrar geometríu; 'DEILI 5' efst\",\n      \"target_identifier\": \"DEILI 5\",\n      \"image_x\": 710,\n      \"image_y\": 460,\n      \"confidence\": \"low\",\n      \"requires_further_inspection\": true\n    }\n  ],\n  \"regions_requiring_deeper_inspection\": [\n    {\n      \"image_x0\": 620,\n      \"image_y0\": 380,\n      \"image_x1\": 800,\n      \"image_y1\": 560,\n      \"reason\": \"Stakur hringur merktur '5' er í miðju blaðsins án nokkurrar tengingar við teiknaða geometríu; þarf að staðfesta hvert hann vísar.\"\n    },\n    {\n      \"image_x0\": 1300,\n      \"image_y0\": 950,\n      \"image_x1\": 1750,\n      \"image_y1\": 1150,\n      \"reason\": \"Rammi neðst hægra megin inniheldur teikningsnúmer og heildarmyndar tilvísun sem þarf að bera saman við efri tilvísun blaðsins.\"\n    }\n  ]\n}",
+      "recorded_at": "2026-10-09T21:57:31.244999+00:00"
+    },
+    {
+      "case_id": "ho_clean_section_markers",
+      "task_kind": "marker_extraction",
+      "request_fingerprint": "dc42e47445a65a3b5b6fadd0468f8aa6cfa6960a35bed7817690284a60885e5e",
+      "prompt_version": "5b.0",
+      "response_schema_version": "bench",
+      "provider": "deepseek",
+      "model": "deepseek-flash",
+      "model_version": null,
+      "config": {
+        "reasoning_effort": "none",
+        "thinking": false,
+        "image_detail": "high",
+        "json_mode": true
+      },
+      "outcome": {
+        "ok": true,
+        "transport_status": "ok",
+        "http_status": 200,
+        "finish_reason": "stop",
+        "truncated": false,
+        "error": null,
+        "attempts": 1,
+        "latency_ms": 5550
+      },
+      "usage": {
+        "input_tokens": 2138,
+        "output_tokens": 944,
+        "total_tokens": 3082,
+        "reasoning_tokens": null,
+        "images": 1,
+        "cost_estimate": 0.000830652,
+        "currency": "USD"
+      },
+      "integrity": {
+        "system_prompt_sha256": "a118af887df57dd79118f4662d586de62eabb47340613008bcc7852b0b20a5d0",
+        "user_prompt_sha256": "1f0e5836d510396bcd278a0d9f6f8e34c99e44b3b62bc295d98c77d9fb2a5960",
+        "images": [
+          {
+            "label": "ho-clean-marks",
+            "media_type": "image/png",
+            "sha256": "dbe7f087de484118347c7ba3271ffd666e93676db745f3fd88d6be970630836e",
+            "bytes": 32031
+          }
+        ]
+      },
+      "raw_response_text": "{\"sheet_summary\":{\"drawing_views\":[{\"view_label\":\"HEILDARMYND 1:100\",\"kind\":\"other\",\"image_x\":100,\"image_y\":100,\"notes\":\"Aðeins titilblokk, texti 'SAMRÆMI' og tveir hringlaga kassar með tölunni 2; engin teiknuð byggingarlag sést.\"}],\"readable_text_notes\":[\"SAMRÆMI (efst vinstra megin)\",\"40881-KR-101-30000-1-20-A01\",\"HEILDARMYND 1:100\",\"Verknúmer 40881\",\"Tveir hringir merktir '2' (annar við u.þ.b. x=480, y=505; hinn við u.þ.b. x=1120, y=512)\"]},\"markers\":[{\"marker_label\":\"2\",\"marker_kind\":\"section\",\"target_identifier\":null,\"image_x\":480,\"image_y\":505,\"evidence_text\":\"2\"},{\"marker_label\":\"2\",\"marker_kind\":\"section\",\"target_identifier\":null,\"image_x\":1120,\"image_y\":512,\"evidence_text\":\"2\"}],\"observations\":[{\"observation_type\":\"visible_text\",\"view_label\":null,\"text_seen\":\"SAMRÆMI\",\"target_identifier\":null,\"image_x\":125,\"image_y\":105,\"evidence_text\":\"Textinn 'SAMRÆMI' stendur efst vinstra megin á blaðinu.\",\"confidence\":\"high\",\"requires_further_inspection\":false},{\"observation_type\":\"section_detail_marker\",\"view_label\":null,\"text_seen\":\"2\",\"target_identifier\":null,\"image_x\":480,\"image_y\":505,\"evidence_text\":\"Hringlaga tákn með tölunni 2, engin skoðunarstefna (ör) sýnileg við táknið.\",\"confidence\":\"medium\",\"requires_further_inspection\":true},{\"observation_type\":\"section_detail_marker\",\"view_label\":null,\"text_seen\":\"2\",\"target_identifier\":null,\"image_x\":1120,\"image_y\":512,\"evidence_text\":\"Annað hringlaga tákn með tölunni 2; engin skoðunarstefna (ör) sýnileg.\",\"confidence\":\"medium\",\"requires_further_inspection\":true},{\"observation_type\":\"view_identifier\",\"view_label\":\"HEILDARMYND 1:100\",\"text_seen\":\"HEILDARMYND 1:100\",\"target_identifier\":null,\"image_x\":1300,\"image_y\":1235,\"evidence_text\":\"Titilblokk nefnir 'HEILDARMYND 1:100' og teikningarnúmer '40881-KR-101-30000-1-20-A01'.\",\"confidence\":\"high\",\"requires_further_inspection\":false},{\"observation_type\":\"technical_note\",\"view_label\":null,\"text_seen\":\"Verknúmer 40881\",\"target_identifier\":null,\"image_x\":1300,\"image_y\":1285,\"evidence_text\":\"Verknúmer í titilblokk er 40881, sem samsvarar blaðheiti 40881.\",\"confidence\":\"high\",\"requires_further_inspection\":false}],\"potential_inconsistencies\":[],\"regions_requiring_deeper_inspection\":[{\"image_x0\":430,\"image_y0\":455,\"image_x1\":540,\"image_y1\":560,\"reason\":\"Hringlaga tákn merkt '2' án sýnilegrar skoðunarstefnu eða tengingar við aðra teikningu.\"},{\"image_x0\":1070,\"image_y0\":460,\"image_x1\":1180,\"image_y1\":565,\"reason\":\"Annað hringlaga tákn merkt '2'; staðfesta þarf hvort um vísvitandi endurtekna merkingu er að ræða.\"},{\"image_x0\":1150,\"image_y0\":1180,\"image_x1\":1670,\"image_y1\":1330,\"reason\":\"Titilblokk: staðfesta þarf alla reiti sem kunna að vera hlutaðir af myndhluta.\"}]}",
+      "recorded_at": "2026-10-09T21:57:36.797277+00:00"
+    },
+    {
+      "case_id": "ho_dimension_consistent_same_element",
+      "task_kind": "cross_comparison",
+      "request_fingerprint": "eb1e74c99502c7bd1f6d1f288ff5de3f011ee19611ad80e54f85abd61b637802",
+      "prompt_version": "5b.0",
+      "response_schema_version": "bench",
+      "provider": "deepseek",
+      "model": "deepseek-flash",
+      "model_version": null,
+      "config": {
+        "reasoning_effort": "none",
+        "thinking": false,
+        "image_detail": "high",
+        "json_mode": true
+      },
+      "outcome": {
+        "ok": true,
+        "transport_status": "ok",
+        "http_status": 200,
+        "finish_reason": "stop",
+        "truncated": false,
+        "error": null,
+        "attempts": 1,
+        "latency_ms": 5152
+      },
+      "usage": {
+        "input_tokens": 2891,
+        "output_tokens": 524,
+        "total_tokens": 3415,
+        "reasoning_tokens": null,
+        "images": 2,
+        "cost_estimate": 0.000691602,
+        "currency": "USD"
+      },
+      "integrity": {
+        "system_prompt_sha256": "a118af887df57dd79118f4662d586de62eabb47340613008bcc7852b0b20a5d0",
+        "user_prompt_sha256": "433c0b35e4a20c7c7ce57754489f45c77bcf9a700b55c6ad43425eca1038be94",
+        "images": [
+          {
+            "label": "ho-dim-c-src",
+            "media_type": "image/png",
+            "sha256": "de18d7e89d63d94690a1112e6abbeb463f8196c2017a22a5b5b70e91af5bae8f",
+            "bytes": 22174
+          },
+          {
+            "label": "ho-dim-c-tgt",
+            "media_type": "image/png",
+            "sha256": "09710a69f9bf04c5b9c87690f1cd6b8f488cad8a3c3ddbcbba818bebbdd70e8e",
+            "bytes": 22633
+          }
+        ]
+      },
+      "raw_response_text": "{\"outcome\": \"consistent\", \"both_sides_examined\": true, \"confidence\": \"low\", \"explanation_is\": \"Báðar teikningarnar sýna sama gildi fyrir víddina: „B = 3100 mm“ og málsetningarlínu merktri „3100“. Ekkert bendir til misræmis í þeim gögnum sem sjáanleg eru. Hins vegar er ekki hægt að staðfesta að um sama bita sé að ræða, þar sem aðeins er sýnileg víddarmerking en engin bitaauðkenning; teikningarnúmerin í titilreit eru ólík (40881-KR-101-30000-1-20-A01 annars vegar og 40881-KR-101-30000-2-20-V07 hins vegar), en báðar bera „BITA ST-77“. Þar sem um er að ræða sömu tölulegu vídd á báðum myndum er niðurstaðan samræmi, en með litlum vissuleika vegna óvissu um hvort víddin eigi við sama einstaka bita.\", \"comparison_type\": \"numeric_measurement\", \"source_element_identifier\": \"BITA ST-77\", \"target_element_identifier\": \"BITA ST-77\", \"property\": \"dimension\", \"source_value\": \"3100\", \"target_value\": \"3100\", \"source_unit\": \"mm\", \"target_unit\": \"mm\", \"source_datum\": null, \"target_datum\": null, \"limitations_is\": \"Aðeins er sýnileg víddarmerking „B = 3100 mm“ og málsetningarlína „3100“; engin bitaauðkenning eða skýring á því að víddin sé dýpt/þversnið bítans er sýnileg á annarri hvorri myndinni. Því er ekki hægt að fullyrða með vissu að víddin eigi við sama eiginleika sama bita á báðum teikningum.\"}",
+      "recorded_at": "2026-10-09T21:57:41.949912+00:00"
+    },
+    {
+      "case_id": "ho_dimension_contradiction_same_element",
+      "task_kind": "cross_comparison",
+      "request_fingerprint": "dedf14b2ea1d1319fb3e4d53c570a976e9b1537701a54eaba51c19ee48cab83e",
+      "prompt_version": "5b.0",
+      "response_schema_version": "bench",
+      "provider": "deepseek",
+      "model": "deepseek-flash",
+      "model_version": null,
+      "config": {
+        "reasoning_effort": "none",
+        "thinking": false,
+        "image_detail": "high",
+        "json_mode": true
+      },
+      "outcome": {
+        "ok": true,
+        "transport_status": "ok",
+        "http_status": 200,
+        "finish_reason": "stop",
+        "truncated": false,
+        "error": null,
+        "attempts": 1,
+        "latency_ms": 5257
+      },
+      "usage": {
+        "input_tokens": 2891,
+        "output_tokens": 605,
+        "total_tokens": 3496,
+        "reasoning_tokens": null,
+        "images": 2,
+        "cost_estimate": 0.000552042,
+        "currency": "USD"
+      },
+      "integrity": {
+        "system_prompt_sha256": "a118af887df57dd79118f4662d586de62eabb47340613008bcc7852b0b20a5d0",
+        "user_prompt_sha256": "433c0b35e4a20c7c7ce57754489f45c77bcf9a700b55c6ad43425eca1038be94",
+        "images": [
+          {
+            "label": "ho-dim-x-src",
+            "media_type": "image/png",
+            "sha256": "de18d7e89d63d94690a1112e6abbeb463f8196c2017a22a5b5b70e91af5bae8f",
+            "bytes": 22174
+          },
+          {
+            "label": "ho-dim-x-tgt",
+            "media_type": "image/png",
+            "sha256": "26ff0decdf3114d53b2b0edd5d9cdd72b2e79a504104533dbb7180c8a81b86ef",
+            "bytes": 22897
+          }
+        ]
+      },
+      "raw_response_text": "{\n  \"outcome\": \"contradiction\",\n  \"both_sides_examined\": true,\n  \"confidence\": \"high\",\n  \"explanation_is\": \"Á hvorugu teikningunni er sýndur biti, þverskurður eða hæð á bita; báðar sýna þær aðeins eina málsetningu merkta 'B' ásamt teikninganúmeri og heitinu 'BITA ST-77'. Ef miðað er við að 'B' sé sami eiginleiki sömu einingar (BITA ST-77) er um misræmi að ræða: á annarri teikningunni stendur 'B = 3100 mm' ásamt málinu '3100' milli málvísa, en á hinni stendur 'B = 3400 mm' ásamt málinu '3400'. Gildin vísa því ekki til sama máls þótt einingarheitið 'BITA ST-77' sé það sama á báðum. Hér er ekki verið að meta hvor gildið sé rétt; aðeins er bent á að lesnu gildin stangast á.\",\n  \"comparison_type\": \"numeric_measurement\",\n  \"source_element_identifier\": \"BITA ST-77 (teikning 40881-KR-101-30000-1-20-A01)\",\n  \"target_element_identifier\": \"BITA ST-77 (teikning 40881-KR-101-30000-2-20-V07)\",\n  \"property\": \"dimension\",\n  \"source_value\": \"3100\",\n  \"target_value\": \"3400\",\n  \"source_unit\": \"mm\",\n  \"target_unit\": \"mm\",\n  \"source_datum\": null,\n  \"target_datum\": null,\n  \"limitations_is\": \"Hvorki er sýndur biti í skurði né framhlið, þannig að ekki er hægt að staðfesta með óyggjandi hætti að 'B' á báðum teikningum sé sami eiginleiki sömu einingar; túlkunin byggir á því að sama heiti, 'BITA ST-77', og sama einingarheitið 'B' vísi til sama hlutar. Auk þess eru teikninganúmerin ólík og útgáfur (A01 annars vegar, V07 hins vegar) geta skýrt muninn.\"\n}",
+      "recorded_at": "2026-10-09T21:57:47.208453+00:00"
+    },
+    {
+      "case_id": "ho_dimension_noncomparable_elements",
+      "task_kind": "cross_comparison",
+      "request_fingerprint": "889ecede9924c4c02791e6b756de30f307cbb5f01d1fab46cd5c8d02391697e9",
+      "prompt_version": "5b.0",
+      "response_schema_version": "bench",
+      "provider": "deepseek",
+      "model": "deepseek-flash",
+      "model_version": null,
+      "config": {
+        "reasoning_effort": "none",
+        "thinking": false,
+        "image_detail": "high",
+        "json_mode": true
+      },
+      "outcome": {
+        "ok": true,
+        "transport_status": "ok",
+        "http_status": 200,
+        "finish_reason": "stop",
+        "truncated": false,
+        "error": null,
+        "attempts": 1,
+        "latency_ms": 4332
+      },
+      "usage": {
+        "input_tokens": 2892,
+        "output_tokens": 489,
+        "total_tokens": 3381,
+        "reasoning_tokens": null,
+        "images": 2,
+        "cost_estimate": 0.000614304,
+        "currency": "USD"
+      },
+      "integrity": {
+        "system_prompt_sha256": "a118af887df57dd79118f4662d586de62eabb47340613008bcc7852b0b20a5d0",
+        "user_prompt_sha256": "bf03b573434580faf2a079f56c477c52a798289ed0c1e01831166f4426f47c7e",
+        "images": [
+          {
+            "label": "ho-dim-n-src",
+            "media_type": "image/png",
+            "sha256": "817aa45141338be86bb00412d3afbccd59e9f30f8c63b7427806976a923d486d",
+            "bytes": 20833
+          },
+          {
+            "label": "ho-dim-n-tgt",
+            "media_type": "image/png",
+            "sha256": "247cef2aadb12b90dcf5fccc086596c71a27555196da2d311422bb4179613a41",
+            "bytes": 21772
+          }
+        ]
+      },
+      "raw_response_text": "{\"outcome\": \"consistent\", \"both_sides_examined\": true, \"confidence\": \"high\", \"explanation_is\": \"Báðar myndir sýna sömu merkingu á efri hluta teikningarinnar: „B = 3100 mm“. Engin önnur víddar- eða hæðarmerking er sýnileg á annarri myndinni sem myndi stangast á. Teikningaauðkenni og heiti eru hins vegar mismunandi milli myndanna (önnur ber „40881-KR-101-30000-1-20-A01“ og „BITA ST-77“, hin „40881-KR-101-30000-2-20-V07“ og „BITA ST-78“), en þau lýsa mismunandi skjölum/blöðum og eru því ekki mótsögn við víddarmerkinguna. Samræmi er því á milli þeirra upplýsinga sem hægt er að bera saman.\", \"comparison_type\": \"numeric_measurement\", \"source_element_identifier\": \"B\", \"target_element_identifier\": \"B\", \"property\": \"dimension\", \"source_value\": \"3100 mm\", \"target_value\": \"3100 mm\", \"source_unit\": \"mm\", \"target_unit\": \"mm\", \"source_datum\": null, \"target_datum\": null, \"limitations_is\": \"Ekki er hægt að staðfesta að um sama raunverulega byggingarhlut sé að ræða; aðeins er hægt að bera saman sýnilegu merkinguna „B = 3100 mm“ á báðum myndum. Teikningaauðkenni og heiti (BITA ST-77 / BITA ST-78) eru mismunandi, sem bendir til þess að um tvö mismunandi blöð eða útgáfur sé að ræða, en það eitt og sér er ekki mótsögn.\"}",
+      "recorded_at": "2026-10-09T21:57:51.542090+00:00"
+    },
+    {
+      "case_id": "ho_ambiguous_callout_relationship",
+      "task_kind": "cross_comparison",
+      "request_fingerprint": "d93d5644b4ded32057cc0bc2d883b0664bc43a8b1ce2b487022a5c9b5cf7a42e",
+      "prompt_version": "5b.0",
+      "response_schema_version": "bench",
+      "provider": "deepseek",
+      "model": "deepseek-flash",
+      "model_version": null,
+      "config": {
+        "reasoning_effort": "none",
+        "thinking": false,
+        "image_detail": "high",
+        "json_mode": true
+      },
+      "outcome": {
+        "ok": true,
+        "transport_status": "ok",
+        "http_status": 200,
+        "finish_reason": "stop",
+        "truncated": false,
+        "error": null,
+        "attempts": 1,
+        "latency_ms": 5131
+      },
+      "usage": {
+        "input_tokens": 2892,
+        "output_tokens": 594,
+        "total_tokens": 3486,
+        "reasoning_tokens": null,
+        "images": 2,
+        "cost_estimate": 0.000733752,
+        "currency": "USD"
+      },
+      "integrity": {
+        "system_prompt_sha256": "a118af887df57dd79118f4662d586de62eabb47340613008bcc7852b0b20a5d0",
+        "user_prompt_sha256": "bf462a3b9520d7f39ac3684bd41d85635efecea98e1c9ded29d927d24c8280f1",
+        "images": [
+          {
+            "label": "ho-amb-src",
+            "media_type": "image/png",
+            "sha256": "d0dfcd3aa56923496281af271646c4b1e64d431401b10e85ada107856539e613",
+            "bytes": 28027
+          },
+          {
+            "label": "ho-amb-tgt",
+            "media_type": "image/png",
+            "sha256": "eb5aa796bb6a448876232449f616261af596e5a92f5afd6c30edd86ef3acae21",
+            "bytes": 22949
+          }
+        ]
+      },
+      "raw_response_text": "{\"outcome\": \"insufficient_evidence\", \"both_sides_examined\": true, \"confidence\": \"low\", \"explanation_is\": \"Á fyrri myndinni sést hringlaga kallmerki með bókstafnum „K“ (u.þ.b. við x=700, y=430) auk teikningahnita „40881-KR-102-30100-4-10-D03“ og borða með „40881-KR-101-30000-1-20-A01“ og „HEILDARMYND 1:100“. Á seinni myndinni sést hnit „40881-KR-102-30100-4-10-D03“ ásamt „DET 06“ og „SMÁATRIÐI 1:10“. Merkingin „K“ er aðeins sýnileg á fyrri myndinni; engin samsvarandi merkingu er að finna á þeirri seinni, svo ekki er hægt að staðfesta hvort kallið „K“ vísi í smáatriðið „DET 06“ eða ekki. Teikningahnitin tvö á seinni mynd (40881-KR-102-30100-4-10-D03) eru aðeins sýnileg þar en ekki á fyrri mynd, en þau eru ekki hluti af samanburðinum hér. Því er ekki unnt að fullyrða um samræmi eða mótsögn milli kallmerkisins „K“ og merkisins „DET 06“.\", \"comparison_type\": \"reference_target\", \"source_element_identifier\": \"hringlaga kallmerki K\", \"target_element_identifier\": \"DET 06\", \"property\": null, \"source_value\": \"K\", \"target_value\": \"DET 06\", \"source_unit\": null, \"target_unit\": null, \"source_datum\": null, \"target_datum\": null, \"limitations_is\": \"Aðeins er hægt að lesa merkingu „K“ á fyrri mynd; seinni myndin sýnir aðeins „DET 06“. Ekkert samsvarandi kallmerki er sýnilegt á seinni mynd, og engin vísun í „K“ er á henni. Þar sem vantar beina tengingu milli kallmerkis og smáatriðismerkis er ekki hægt að staðfesta samræmi né mótsögn.\"}",
+      "recorded_at": "2026-10-09T21:57:56.674151+00:00"
+    }
+  ]
+}

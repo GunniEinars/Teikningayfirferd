@@ -1,0 +1,1258 @@
+"""Phase 5D — professional Icelandic engineering review report (PDF).
+
+This module turns the persisted, human-reviewed project data (the Phase 5C.1
+review contract + the Phase 4E.4 drawing-evidence contract + the append-only
+review history) into a real, self-contained A4 PDF that an engineer can inspect,
+retain and share.
+
+Design guarantees
+-----------------
+* **Read-only.** It never writes to the database and never modifies a source
+  PDF. It is built entirely from the existing read-only contracts, so a
+  historical (pre-v8) project is reported honestly and no migration is run.
+* **No external model.** Report generation is completely local; no PDF content
+  is ever sent to a model, and no credential or secret can enter the report.
+* **No invented content.** A drawing excerpt is rendered only from a recorded
+  ``exact``/``approximate`` evidence location using the original registered PDF
+  (re-verified by the safe resolver). Where no reliable location exists the
+  report degrades to a text-only reference.
+* **Trust is preserved.** A finding is grouped by its *human* review status. An
+  unreviewed AI candidate is never presented as a confirmed engineering error,
+  and the report never claims formal engineering approval or certification.
+* **Atomic export.** The PDF is written to a temporary file and renamed into
+  place only after it is complete, so a failed export never leaves a misleading
+  partial report.
+"""
+
+from __future__ import annotations
+
+import hashlib
+import os
+from dataclasses import dataclass, field
+from datetime import datetime, timezone
+from pathlib import Path
+
+from .constants import (
+    CONF_INSUFFICIENT,
+    CONF_POSSIBLE,
+    CONF_STRONG,
+    CONF_VERIFIED,
+    CONF_VISUAL,
+    REVIEW_ACCEPTED,
+    REVIEW_DEFERRED,
+    REVIEW_OPEN,
+    REVIEW_REJECTED,
+    REVIEW_RESOLVED,
+    REVIEW_UNREVIEWED,
+    SEV_CRITICAL,
+    SEV_INQUIRY,
+    SEV_WARNING,
+)
+from .review_contract import build_review_contract
+from .storage import Database
+
+REPORT_TYPE = "bim_review_engine.engineering_review_report"
+REPORT_VERSION = "1.0.0"
+
+# ---------------------------------------------------------------------------
+# Vocabulary (Icelandic labels; the persisted keys remain the source of truth)
+# ---------------------------------------------------------------------------
+
+SEVERITY_IS = {
+    SEV_CRITICAL: "Alvarlegt",
+    SEV_WARNING: "Viðvörun",
+    SEV_INQUIRY: "Fyrirspurn",
+}
+CONFIDENCE_IS = {
+    CONF_VERIFIED: "Staðfest mótsögn",
+    CONF_STRONG: "Sterkt tilfelli",
+    CONF_POSSIBLE: "Mögulegt ósamræmi",
+    CONF_INSUFFICIENT: "Ófullnægjandi gögn",
+    CONF_VISUAL: "Þarf myndræna yfirferð",
+}
+REVIEW_STATUS_IS = {
+    REVIEW_UNREVIEWED: "Óyfirfarin",
+    REVIEW_OPEN: "Opin",
+    REVIEW_ACCEPTED: "Staðfest",
+    REVIEW_REJECTED: "Hafnað",
+    REVIEW_RESOLVED: "Leyst",
+    REVIEW_DEFERRED: "Frestað",
+}
+CATEGORY_IS = {
+    "conflicting_drawing_identity": "Ósamræmi í auðkenni teikningar",
+    "conflicting_marker_target": "Ósamræmi í merki/vísum",
+    "inconsistent_section_detail_identity": "Ósamræmi í snið- eða deili-auðkenni",
+    "missing_or_unresolved_target": "Vantar eða óleysta vísum",
+    "unexpected_duplicate_identifier": "Óvænt tvítekning auðkennis",
+    "broken_or_conflicting_relationship": "Rofin eða ósamræmd tengsl",
+    "numbering_reference_consistency": "Samræmi númera og vísana",
+    "drawing_set_consistency": "Samræmi teikningasafns",
+}
+EVIDENCE_STATUS_IS = {
+    "exact": "Nákvæm staðsetning - textalag PDF",
+    "approximate": "Áætluð staðsetning - líkanmat",
+    "sheet_only": "Aðeins teikningin - engin staðsetning skráð",
+}
+
+# Human-readable bucket definitions, in report order.
+GROUP_ORDER = ("confirmed", "investigation", "unreviewed", "rejected", "stale")
+GROUP_TITLES_IS = {
+    "confirmed": "Staðfestar niðurstöður - yfirfarnar af manni",
+    "investigation": "Niðurstöður sem þarfnast frekari rannsóknar",
+    "unreviewed": "Óyfirfarnar tillögur gervigreindar",
+    "rejected": "Hafnaðar eða leystar niðurstöður",
+    "stale": "Úreltar niðurstöður - ekki staðfestar í nýjustu greiningu",
+}
+GROUP_NOTE_IS = {
+    "confirmed": "Niðurstöður sem yfirferðarmaður hefur samþykkt sem raunverulegar.",
+    "investigation": "Niðurstöður sem yfirferðarmaður hefur merkt opin eða frestað.",
+    "unreviewed": "Tillögur greiningarvélarinnar sem engin mannleg ákvörðun liggur fyrir um. "
+                  "Þær eru EKKI staðfestar staðreyndir.",
+    "rejected": "Niðurstöður sem yfirferðarmaður hefur hafnað eða merkt leystar.",
+    "stale": "Niðurstöður sem nýjasta greiningin staðfesti ekki. Söguleg yfirferð er varðveitt "
+             "en á ekki við núverandi gögn.",
+}
+
+DISCLAIMER_IS = (
+    "Þessi skýrsla er vinnugagn sem byggir á skráðum greiningargögnum og mannlegri yfirferð. "
+    "Hún er ekki formleg verkfræðileg samþykkt, vottun eða hönnunaryfirlýsing."
+)
+
+
+# ---------------------------------------------------------------------------
+# Options
+# ---------------------------------------------------------------------------
+
+
+@dataclass
+class ReportOptions:
+    """What to include in the report and how to identify it."""
+
+    scope: str = "confirmed"
+    include_confirmed: bool | None = None
+    include_investigation: bool | None = None
+    include_unreviewed: bool | None = None
+    include_rejected: bool | None = None
+    include_stale: bool | None = None
+    include_history: bool = False
+    include_evidence: bool = True
+    include_approximate_evidence: bool = True
+    max_evidence_images: int = 160
+    project_name: str | None = None
+    project_number: str | None = None
+    discipline: str | None = None
+    client: str | None = None
+    stage: str | None = None
+    work_package: str | None = None
+    report_revision: str | None = None
+    generated_by: str | None = None
+    generated_at: str | None = None
+    project_root: str | None = None
+    visual_run_id: str | None = None
+    company_name: str | None = None
+    logo_path: str | None = None
+
+    _SCOPE_DEFAULTS = {
+        "confirmed": {"confirmed": True, "investigation": False,
+                      "unreviewed": False, "rejected": False, "stale": False},
+        "reviewed": {"confirmed": True, "investigation": True,
+                     "unreviewed": False, "rejected": True, "stale": False},
+        "reviewed_incl_stale": {"confirmed": True, "investigation": True,
+                                "unreviewed": False, "rejected": True, "stale": True},
+        "all": {"confirmed": True, "investigation": True,
+                "unreviewed": True, "rejected": True, "stale": True},
+    }
+
+    def resolved_groups(self) -> dict[str, bool]:
+        scope = self.scope if self.scope in self._SCOPE_DEFAULTS else "confirmed"
+        base = dict(self._SCOPE_DEFAULTS[scope])
+        for key, override in (
+            ("confirmed", self.include_confirmed),
+            ("investigation", self.include_investigation),
+            ("unreviewed", self.include_unreviewed),
+            ("rejected", self.include_rejected),
+            ("stale", self.include_stale),
+        ):
+            if override is not None:
+                base[key] = bool(override)
+        return base
+
+    def to_dict(self) -> dict:
+        return {
+            "scope": self.scope,
+            "groups": self.resolved_groups(),
+            "include_history": self.include_history,
+            "include_evidence": self.include_evidence,
+            "include_approximate_evidence": self.include_approximate_evidence,
+            "project_name": self.project_name,
+            "project_number": self.project_number,
+            "discipline": self.discipline,
+            "client": self.client,
+            "stage": self.stage,
+            "work_package": self.work_package,
+            "report_revision": self.report_revision,
+            "generated_by": self.generated_by,
+            "visual_run_id": self.visual_run_id,
+            "company_name": self.company_name,
+            "logo": bool(self.logo_path),
+        }
+
+
+@dataclass
+class ReportResult:
+    output_path: str
+    page_count: int
+    included_findings: int
+    excluded_findings: int
+    evidence_images: int
+    evidence_unavailable: int
+    sha256: str
+    size_bytes: int
+    generated_at: str
+    buckets: dict = field(default_factory=dict)
+    warnings: list = field(default_factory=list)
+
+    def to_dict(self) -> dict:
+        return {
+            "output_path": self.output_path,
+            "page_count": self.page_count,
+            "included_findings": self.included_findings,
+            "excluded_findings": self.excluded_findings,
+            "evidence_images": self.evidence_images,
+            "evidence_unavailable": self.evidence_unavailable,
+            "sha256": self.sha256,
+            "size_bytes": self.size_bytes,
+            "generated_at": self.generated_at,
+            "buckets": self.buckets,
+            "warnings": self.warnings,
+            "report_type": REPORT_TYPE,
+            "report_version": REPORT_VERSION,
+        }
+
+
+# ---------------------------------------------------------------------------
+# Data collection (deterministic; JSON-serializable)
+# ---------------------------------------------------------------------------
+
+
+def _bucket_for(finding: dict) -> str:
+    """Assign a finding to exactly one report bucket.
+
+    A superseded/stale finding is its own bucket regardless of status (so a
+    review that no longer matches current evidence is never presented as a
+    current confirmation). Otherwise the human review status decides.
+    """
+    if finding.get("machine_stale"):
+        return "stale"
+    status = finding.get("review_status") or REVIEW_UNREVIEWED
+    if status == REVIEW_ACCEPTED:
+        return "confirmed"
+    if status in (REVIEW_OPEN, REVIEW_DEFERRED):
+        return "investigation"
+    if status in (REVIEW_REJECTED, REVIEW_RESOLVED):
+        return "rejected"
+    return "unreviewed"
+
+
+def _source_drawing_label(finding: dict) -> str | None:
+    ev = finding.get("evidence") or {}
+    src = ev.get("source") or {}
+    return src.get("drawing_identifier") or (src.get("pdf") or {}).get("rel_path")
+
+
+def collect_report_data(db: Database, run_id: str, options: ReportOptions) -> dict:
+    """Assemble the complete, deterministic report model from persisted data."""
+    contract = build_review_contract(db, run_id, options.visual_run_id)
+    run = contract["run"]
+    findings = contract.get("findings", [])
+    history_meta = contract.get("review_history", {})
+    audit_available = bool(history_meta.get("audit_events_available"))
+
+    buckets: dict[str, list[dict]] = {key: [] for key in GROUP_ORDER}
+    history_by_key: dict[str, list[dict]] = {}
+
+    for f in findings:
+        bucket = _bucket_for(f)
+        item = {
+            "finding_id": f["finding_id"],
+            "kind": f["kind"],
+            "group": bucket,
+            "rule_id": f.get("rule_id"),
+            "category": f.get("category"),
+            "severity": f.get("severity"),
+            "confidence": f.get("confidence"),
+            "machine_status": f.get("machine_status"),
+            "review_status": f.get("review_status") or REVIEW_UNREVIEWED,
+            "review_note": f.get("review_note"),
+            "reviewed_by": f.get("reviewed_by"),
+            "reviewed_at": f.get("reviewed_at"),
+            "review_revision": f.get("review_revision"),
+            "machine_stale": bool(f.get("machine_stale")),
+            "trust_level": f.get("trust_level"),
+            "title_is": f.get("title_is"),
+            "summary_is": f.get("summary_is"),
+            "detail_is": f.get("detail_is"),
+            "uncertainty_is": f.get("uncertainty_is"),
+            "fingerprint": f.get("fingerprint"),
+            "source_identifier": _source_drawing_label(f),
+            "evidence": f.get("evidence") or {},
+        }
+        buckets[bucket].append(item)
+        key = f"{f['kind']}:{f['finding_id']}"
+        if options.include_history and audit_available:
+            try:
+                from .review_mutation import list_review_events
+
+                history_by_key[key] = list_review_events(
+                    db, run_id, f["kind"], int(f["finding_id"])
+                )
+            except Exception:  # pragma: no cover - defensive
+                history_by_key[key] = []
+
+    groups = options.resolved_groups()
+    included: list[dict] = []
+    for key in GROUP_ORDER:
+        if groups.get(key):
+            included.extend(buckets[key])
+
+    counts = contract.get("counts", {})
+    data = {
+        "report_type": REPORT_TYPE,
+        "report_version": REPORT_VERSION,
+        "generated_at": options.generated_at or datetime.now(timezone.utc).isoformat(),
+        "run": run,
+        "run_id": run_id,
+        "analysis": contract.get("analysis", {}),
+        "coverage": contract.get("coverage", {}),
+        "uncertainty": contract.get("uncertainty", {}),
+        "review_history": {
+            "audit_events_available": audit_available,
+            "schema_version": history_meta.get("schema_version"),
+        },
+        "counts": counts,
+        "scope": options.to_dict(),
+        "groups": {key: buckets[key] for key in GROUP_ORDER},
+        "included": included,
+        "history_by_key": history_by_key,
+        "drawing_set": _drawing_set(db, run_id),
+        "project": {
+            "name": options.project_name,
+            "number": options.project_number,
+            "discipline": options.discipline,
+            "client": options.client,
+            "stage": options.stage,
+            "work_package": options.work_package,
+            "origin": run.get("source_root"),
+        },
+    }
+    data["limitations"] = _limitations(data)
+    return data
+
+
+def _drawing_set(db: Database, run_id: str) -> dict:
+    """The analyzed drawing set: files with drawing numbers, revisions, scale."""
+    files: dict[str, dict] = {}
+    try:
+        rows = db.conn.execute(
+            """
+            SELECT rf.rel_path AS rel_path, rf.sha256 AS sha256, rf.page_count AS page_count,
+                   rp.page_index AS page_index,
+                   di.full_identifier AS identifier, di.revision_issue AS revision,
+                   di.scale AS scale, di.drawing_category AS category
+            FROM run_files rf
+            JOIN run_pages rp ON rp.run_file_id = rf.run_file_id
+            LEFT JOIN drawing_identities di
+                ON di.page_uid = rp.page_uid AND di.run_id = rf.run_id
+            WHERE rf.run_id = ?
+            ORDER BY rf.rel_path, rp.page_index
+            """,
+            (run_id,),
+        ).fetchall()
+    except Exception:  # pragma: no cover - defensive
+        rows = []
+    for r in rows:
+        rel = r["rel_path"]
+        entry = files.setdefault(rel, {
+            "rel_path": rel,
+            "sha256": r["sha256"],
+            "page_count": r["page_count"],
+            "identifiers": [],
+            "revisions": [],
+            "scales": [],
+            "categories": [],
+        })
+        for bucket, value in (
+            ("identifiers", r["identifier"]),
+            ("revisions", r["revision"]),
+            ("scales", r["scale"]),
+            ("categories", r["category"]),
+        ):
+            if value and value not in entry[bucket]:
+                entry[bucket].append(value)
+    ordered = sorted(files.values(), key=lambda e: e["rel_path"])
+    total_pages = sum(int(e["page_count"] or 0) for e in ordered)
+    return {"files": ordered, "file_count": len(ordered), "page_count": total_pages}
+
+
+def _limitations(data: dict) -> list[str]:
+    out: list[str] = [
+        "Skýrslan endurspeglar eingöngu það sem skráð er í gagnagrunni verkefnisins; hún er "
+        "ekki óháð endurskoðun teikninganna.",
+        "Gervigreindarniðurstöður eru tillögur byggðar á sjónrænni greiningu; þær verða aðeins "
+        "staðfestar mótsagnir eftir mannlega yfirferð.",
+        "Þekja greiningarinnar er ekki jöfn því að finna allar mögulegar mótsagnir.",
+        "Staðsetning sönnunargagna er „nákvæm“ aðeins þegar hún kemur úr textalagi PDF; "
+        "líkanmat er alltaf merkt „áætluð“.",
+    ]
+    if not data["review_history"].get("audit_events_available"):
+        out.append(
+            "Gagnagrunnurinn er eldri en v8 og var opnaður án uppfærslu; söguskrá yfirferðar "
+            "liggur ekki fyrir og engri sögulegri ákvörðun er búin til. Núverandi yfirferðarstaða "
+            "og skýring eru þó varðveitt."
+        )
+    if (data.get("analysis") or {}).get("is_live"):
+        out.append(
+            "Líkan: {model} (utanaðkomandi sjónræn greining).".format(
+                model=(data.get("analysis") or {}).get("model") or "óþekkt"
+            )
+        )
+    else:
+        out.append("Engin utanaðkomandi sjónræn greining liggur að baki þessari skýrslu.")
+    return out
+
+
+# ---------------------------------------------------------------------------
+# Font handling
+# ---------------------------------------------------------------------------
+
+# Typographic characters a base-14 PDF font (Latin-1) cannot represent.
+_TYPO_REPLACEMENTS = {
+    "\u2014": "-", "\u2013": "-", "\u201c": '"', "\u201d": '"',
+    "\u2018": "'", "\u2019": "'", "\u2026": "...", "\u00a0": " ",
+    "\u2022": "-", "\u00b7": "-", "\u2192": "->", "\u2264": "<=", "\u2265": ">=",
+}
+
+
+class Fonts:
+    """Resolved report fonts with measurement, plus a Latin-1 safe fallback."""
+
+    def __init__(self) -> None:
+        import fitz
+
+        # Reliability first: the base-14 Helvetica/Times fonts use a standard
+        # encoding, so Icelandic letters, parentheses and hyphens round-trip
+        # exactly through text extraction (important for verification and for a
+        # machine-readable report). A company font may be supplied explicitly via
+        # BIM_REPORT_FONT / BIM_REPORT_FONT_BOLD for branded output.
+        reg = None
+        bold = None
+        env_reg = os.environ.get("BIM_REPORT_FONT")
+        env_bold = os.environ.get("BIM_REPORT_FONT_BOLD")
+        if env_reg and os.path.isfile(env_reg):
+            reg = env_reg
+        if env_bold and os.path.isfile(env_bold):
+            bold = env_bold
+        if reg and not bold:
+            bold = reg
+
+        self.regular_path = reg
+        self.bold_path = bold or reg
+        self.reg_name = "BIMR" if reg else "helv"
+        self.bold_name = "BIMB" if (bold or reg) else "hebo"
+        self.reg = fitz.Font(fontfile=reg) if reg else fitz.Font("helv")
+        self.bold = fitz.Font(fontfile=self.bold_path) if self.bold_path else fitz.Font("hebo")
+        self.unicode_safe = bool(reg)
+
+    def apply(self, page) -> None:
+        if self.regular_path:
+            page.insert_font(fontname=self.reg_name, fontfile=self.regular_path)
+        if self.bold_path:
+            page.insert_font(fontname=self.bold_name, fontfile=self.bold_path)
+
+    def sanitize(self, text: str) -> str:
+        if text is None:
+            return ""
+        text = str(text)
+        if self.unicode_safe:
+            return text
+        for src, dst in _TYPO_REPLACEMENTS.items():
+            text = text.replace(src, dst)
+        return text
+
+    def width(self, text: str, size: float, bold: bool = False) -> float:
+        font = self.bold if bold else self.reg
+        return float(font.text_length(self.sanitize(text), fontsize=size))
+
+
+# ---------------------------------------------------------------------------
+# Layout writer
+# ---------------------------------------------------------------------------
+
+PAGE_W = 595.0
+PAGE_H = 842.0
+MARGIN_L = 48.0
+MARGIN_R = 48.0
+MARGIN_T = 64.0
+MARGIN_B = 58.0
+CONTENT_W = PAGE_W - MARGIN_L - MARGIN_R
+
+INK = (0.11, 0.13, 0.16)
+MUTED = (0.42, 0.46, 0.52)
+ACCENT = (0.13, 0.28, 0.45)
+RULE = (0.80, 0.83, 0.87)
+ZEBRA = (0.955, 0.965, 0.98)
+HEADER_BG = (0.13, 0.28, 0.45)
+
+
+class _Writer:
+    def __init__(self, fonts: Fonts) -> None:
+        import fitz
+
+        self.fitz = fitz
+        self.fonts = fonts
+        self.doc = fitz.open()
+        self.page = None
+        self.y = MARGIN_T
+        self._banner_line = ""
+
+    # -- pages --------------------------------------------------------------
+    def new_page(self) -> None:
+        self.page = self.doc.new_page(width=PAGE_W, height=PAGE_H)
+        self.fonts.apply(self.page)
+        self.y = MARGIN_T
+
+    def ensure(self, height: float) -> None:
+        if self.page is None:
+            self.new_page()
+        if self.y + height > PAGE_H - MARGIN_B:
+            self.new_page()
+
+    # -- primitives ---------------------------------------------------------
+    def wrap(self, text: str, width: float, size: float, bold: bool = False) -> list[str]:
+        text = self.fonts.sanitize(text)
+        lines: list[str] = []
+        for para in str(text).split("\n"):
+            words = para.split(" ")
+            cur = ""
+            for word in words:
+                if not word:
+                    if not cur:
+                        cur = ""
+                    continue
+                trial = word if not cur else cur + " " + word
+                if self.fonts.width(trial, size, bold) <= width or not cur:
+                    cur = trial
+                else:
+                    lines.append(cur)
+                    cur = word
+                # hard-break a single word wider than the column
+                while self.fonts.width(cur, size, bold) > width and len(cur) > 1:
+                    cut = len(cur)
+                    while cut > 1 and self.fonts.width(cur[:cut], size, bold) > width:
+                        cut -= 1
+                    lines.append(cur[:cut])
+                    cur = cur[cut:]
+            lines.append(cur)
+        return lines or [""]
+
+    def text(self, s: str, *, size: float = 10.0, bold: bool = False,
+             color=INK, x: float | None = None, width: float | None = None,
+             line_gap: float = 1.30, gap: float = 3.0) -> None:
+        if not s:
+            return
+        x = MARGIN_L if x is None else x
+        width = CONTENT_W if width is None else width
+        for line in self.wrap(s, width, size, bold):
+            self.ensure(size * line_gap)
+            self.page.insert_text(
+                (x, self.y + size), line,
+                fontname=self.fonts.bold_name if bold else self.fonts.reg_name,
+                fontsize=size, color=color,
+            )
+            self.y += size * line_gap
+        self.y += gap
+
+    def heading(self, s: str, *, size: float = 13.0, space_before: float = 12.0,
+                gap: float = 6.0) -> None:
+        self.y += space_before
+        self.ensure(size * 1.6)
+        self.page.insert_text((MARGIN_L, self.y + size), self.fonts.sanitize(s),
+                              fontname=self.fonts.bold_name, fontsize=size, color=ACCENT)
+        self.y += size * 1.35
+        self.page.draw_line((MARGIN_L, self.y), (PAGE_W - MARGIN_R, self.y), color=RULE, width=0.8)
+        self.y += gap
+
+    def key_values(self, pairs: list[tuple[str, str]]) -> None:
+        size = 9.2
+        # Adapt the label column to the longest label (capped) so a long label
+        # can never overlap the value column.
+        needed = max((self.fonts.width(label, size, True) for label, _ in pairs), default=0.0)
+        label_w = min(max(130.0, needed + 10.0), CONTENT_W * 0.5)
+        for label, value in pairs:
+            lines = self.wrap(label, label_w - 6.0, size, bold=True)
+            value_lines = self.wrap(value or "—", CONTENT_W - label_w, size)
+            for i in range(max(len(lines), 1)):
+                self.ensure(size * 1.4)
+                if i < len(lines):
+                    self.page.insert_text((MARGIN_L, self.y + size), lines[i],
+                                          fontname=self.fonts.bold_name, fontsize=size, color=MUTED)
+                if i < len(value_lines):
+                    self.page.insert_text((MARGIN_L + label_w, self.y + size), value_lines[i],
+                                          fontname=self.fonts.reg_name, fontsize=size, color=INK)
+                self.y += size * 1.4
+        self.y += 4
+
+    def table(self, headers: list[str], rows: list[list[str]], widths: list[float],
+              *, size: float = 8.4, padding: float = 4.0) -> None:
+        cols = [MARGIN_L]
+        acc = MARGIN_L
+        for w in widths:
+            acc += w * CONTENT_W
+            cols.append(acc)
+
+        def row_height(cells: list[str], bold: bool) -> float:
+            max_lines = 1
+            for i, cell in enumerate(cells):
+                avail = widths[i] * CONTENT_W - 2 * padding
+                max_lines = max(max_lines, len(self.wrap(str(cell), avail, size, bold)))
+            return max_lines * size * 1.28 + 2 * padding
+
+        def draw_header() -> None:
+            h = row_height(headers, True)
+            self.ensure(h + size * 1.5)
+            y0 = self.y
+            self.page.draw_rect(self.fitz.Rect(cols[0], y0, cols[-1], y0 + h),
+                                color=None, fill=HEADER_BG)
+            for i, cell in enumerate(headers):
+                self._cell(cell, cols[i] + padding, cols[i + 1] - padding, y0, size,
+                           bold=True, color=(1, 1, 1))
+            self.y += h
+
+        draw_header()
+        for r_i, row in enumerate(rows):
+            h = row_height([str(c) for c in row], False)
+            if self.y + h > PAGE_H - MARGIN_B:
+                self.new_page()
+                draw_header()
+            y0 = self.y
+            if r_i % 2 == 1:
+                self.page.draw_rect(self.fitz.Rect(cols[0], y0, cols[-1], y0 + h),
+                                    color=None, fill=ZEBRA)
+            for i, cell in enumerate(row):
+                self._cell(str(cell), cols[i] + padding, cols[i + 1] - padding, y0, size)
+            self.page.draw_line((cols[0], y0 + h), (cols[-1], y0 + h), color=RULE, width=0.4)
+            self.y += h
+        self.y += 6
+
+    def _cell(self, s: str, x: float, x1: float, y0: float, size: float,
+              bold: bool = False, color=INK) -> None:
+        line_h = size * 1.28
+        y = y0 + 4.0 + size * 0.85
+        for line in self.wrap(str(s), x1 - x, size, bold):
+            self.page.insert_text((x, y), line,
+                                  fontname=self.fonts.bold_name if bold else self.fonts.reg_name,
+                                  fontsize=size, color=color)
+            y += line_h
+
+    def callout(self, text: str, *, color=(0.98, 0.94, 0.85), size: float = 8.8) -> None:
+        lines = self.wrap(text, CONTENT_W - 16, size)
+        h = len(lines) * size * 1.35 + 10
+        self.ensure(h + 4)
+        y0 = self.y
+        self.page.draw_rect(self.fitz.Rect(MARGIN_L, y0, PAGE_W - MARGIN_R, y0 + h),
+                            color=(0.85, 0.78, 0.6), fill=color, width=0.6)
+        yy = y0 + 6
+        for line in lines:
+            self.page.insert_text((MARGIN_L + 8, yy + size), line,
+                                  fontname=self.fonts.reg_name, fontsize=size, color=INK)
+            yy += size * 1.35
+        self.y = y0 + h + 4
+
+    def image(self, png: bytes, img_w: int, img_h: int, caption: str,
+              *, max_h: float = 300.0) -> tuple[float, float, float, float]:
+        """Place an image, scaled to the content width, and return its page rect."""
+        if img_w <= 0 or img_h <= 0:
+            return (0, 0, 0, 0)
+        w = CONTENT_W
+        h = w * img_h / img_w
+        if h > max_h:
+            h = max_h
+            w = h * img_w / img_h
+        self.ensure(h + 22)
+        x0 = MARGIN_L
+        y0 = self.y
+        rect = self.fitz.Rect(x0, y0, x0 + w, y0 + h)
+        self.page.insert_image(rect, stream=png)
+        self.y += h + 2
+        self.text(caption, size=7.6, color=MUTED, gap=6)
+        return (x0, y0, x0 + w, y0 + h)
+
+    # -- header / footer ----------------------------------------------------
+    def finish(self, banner: str, footer_left: str, footer_right: str) -> None:
+        self._banner_line = banner
+        total = self.doc.page_count
+        for i in range(total):
+            page = self.doc[i]
+            self.fonts.apply(page)
+            # header on every page after the cover
+            if i > 0:
+                page.insert_text((MARGIN_L, 40), self.fonts.sanitize(banner),
+                                 fontname=self.fonts.bold_name, fontsize=7.6, color=MUTED)
+                page.draw_line((MARGIN_L, 46), (PAGE_W - MARGIN_R, 46), color=RULE, width=0.6)
+            page.draw_line((MARGIN_L, PAGE_H - 42), (PAGE_W - MARGIN_R, PAGE_H - 42),
+                           color=RULE, width=0.6)
+            page.insert_text((MARGIN_L, PAGE_H - 30), self.fonts.sanitize(footer_left),
+                             fontname=self.fonts.reg_name, fontsize=7.6, color=MUTED)
+            page.insert_text((MARGIN_L + CONTENT_W / 2 - 28, PAGE_H - 30),
+                             self.fonts.sanitize(f"Síða {i + 1} af {total}"),
+                             fontname=self.fonts.bold_name, fontsize=7.6, color=INK)
+            page.insert_text((PAGE_W - MARGIN_R - 150, PAGE_H - 30),
+                             self.fonts.sanitize(footer_right),
+                             fontname=self.fonts.reg_name, fontsize=7.6, color=MUTED)
+
+
+# ---------------------------------------------------------------------------
+# Evidence excerpt rendering
+# ---------------------------------------------------------------------------
+
+
+class _EvidenceRenderer:
+    """Renders recorded evidence locations from the original registered PDFs."""
+
+    def __init__(self, db: Database, run_id: str, options: ReportOptions) -> None:
+        self.db = db
+        self.run_id = run_id
+        self.project_root = options.project_root
+        self.include_approx = options.include_approximate_evidence
+        self.max_images = options.max_evidence_images if options.max_evidence_images > 0 else None
+        self._resolved: dict[str, object] = {}
+        self._docs: dict[str, object] = {}
+        self.images_emitted = 0
+        self.unavailable = 0
+
+    def close(self) -> None:
+        for doc in self._docs.values():
+            try:
+                doc.close()
+            except Exception:  # pragma: no cover
+                pass
+        self._docs.clear()
+
+    def _resolve(self, rel_path: str):
+        if rel_path in self._resolved:
+            return self._resolved[rel_path]
+        from . import project_files
+
+        try:
+            result = project_files.resolve_source(
+                self.db, self.run_id, rel_path, project_root=self.project_root
+            )
+        except Exception:
+            result = None
+        self._resolved[rel_path] = result
+        return result
+
+    def _doc_for(self, rel_path: str):
+        result = self._resolve(rel_path)
+        if result is None or not getattr(result, "ok", False):
+            return None
+        abs_path = getattr(result, "abs_path", None)
+        if not abs_path:
+            return None
+        if abs_path in self._docs:
+            return self._docs[abs_path]
+        from .visual_rendering import RenderError, open_document
+
+        try:
+            doc = open_document(abs_path)
+        except RenderError:
+            return None
+        self._docs[abs_path] = doc
+        return doc
+
+    def render_side(self, side: dict) -> dict | None:
+        """Return the render info for one evidence side, or None if unavailable.
+
+        Never invents a location: only a recorded ``exact``/``approximate``
+        location with coordinates is rendered.
+        """
+        if not side:
+            return None
+        if self.max_images is not None and self.images_emitted >= self.max_images:
+            return None
+        loc = side.get("location") or {}
+        status = loc.get("status")
+        if status not in ("exact", "approximate"):
+            return None
+        if status == "approximate" and not self.include_approx:
+            return None
+        pdf = side.get("pdf") or {}
+        rel_path = pdf.get("rel_path")
+        page_index = side.get("page_index")
+        if not rel_path or page_index is None or not pdf.get("available"):
+            self.unavailable += 1
+            return None
+        rect = loc.get("rect")
+        point = loc.get("point")
+        if rect:
+            ax = (rect["x0"] + rect["x1"]) / 2.0
+            ay = (rect["y0"] + rect["y1"]) / 2.0
+        elif point:
+            ax, ay = float(point["x"]), float(point["y"])
+        else:
+            return None
+        doc = self._doc_for(rel_path)
+        if doc is None:
+            self.unavailable += 1
+            return None
+        from .visual_rendering import RenderError, render_around_anchor
+
+        try:
+            rendered = render_around_anchor(
+                doc, int(page_index), side.get("page_uid") or "",
+                float(ax), float(ay), context_pt=170.0, dpi=170.0,
+                render_kind="report_evidence",
+                approximate=(status == "approximate"),
+            )
+        except (RenderError, Exception):  # pragma: no cover - defensive
+            self.unavailable += 1
+            return None
+        self.images_emitted += 1
+        return {
+            "rendered": rendered,
+            "status": status,
+            "rect": rect,
+            "point": point,
+            "anchor": (float(ax), float(ay)),
+        }
+
+
+# ---------------------------------------------------------------------------
+# Report rendering
+# ---------------------------------------------------------------------------
+
+
+def render_report(data: dict, options: ReportOptions, fonts: Fonts,
+                  renderer: _EvidenceRenderer | None) -> "object":
+    w = _Writer(fonts)
+    run = data["run"]
+    project = data["project"]
+    generated_at = _format_date(data["generated_at"])
+    revision = options.report_revision or "01"
+    total_included = len(data["included"])
+
+    _cover(w, data, options, generated_at, revision)
+
+    # Samantekt
+    w.new_page()
+    w.heading("Samantekt", space_before=0)
+    w.callout(DISCLAIMER_IS)
+    buckets = data["groups"]
+    counts = data["counts"] or {}
+    summary_rows = [
+        ["Staðfestar - samþykktar", str(len(buckets["confirmed"])), "Yfirfarnar af manni"],
+        ["Þarfnast frekari rannsóknar", str(len(buckets["investigation"])), "Opin/frestuð"],
+        ["Óyfirfarnar tillögur", str(len(buckets["unreviewed"])), "Engin mannleg ákvörðun"],
+        ["Hafnaðar eða leystar", str(len(buckets["rejected"])), "Hafnað/leyst"],
+        ["Úreltar - ekki staðfestar", str(len(buckets["stale"])), "Ekki staðfest í nýjustu greiningu"],
+        ["Samtals í skýrslu", str(total_included), "Valið umfang"],
+        ["Allar skráðar niðurstöður", str(counts.get("total", total_included)), "Gagnagrunnur"],
+    ]
+    w.table(["Flokkur", "Fjöldi", "Athugasemd"], summary_rows, [0.42, 0.12, 0.46])
+    w.text(
+        "Eftirfarandi töflur sýna niðurstöður eftir yfirferðarstöðu. "
+        "Óyfirfarnar tillögur gervigreindar eru aðeins vísbendingar og eru ekki staðfestar.",
+        size=8.6, color=MUTED, gap=6,
+    )
+
+    # Skýrslugerð og afmörkun
+    w.heading("Skýrslugerð og afmörkun")
+    groups = options.resolved_groups()
+    scope_rows = [
+        ["Staðfestar niðurstöður", _incl(groups["confirmed"])],
+        ["Niðurstöður til frekari rannsóknar", _incl(groups["investigation"])],
+        ["Óyfirfarnar tillögur gervigreindar", _incl(groups["unreviewed"])],
+        ["Hafnaðar/leystar niðurstöður", _incl(groups["rejected"])],
+        ["Úreltar niðurstöður", _incl(groups["stale"])],
+        ["Söguskrá yfirferðar - review history", _incl(options.include_history)],
+        ["Myndræn sönnunargögn - úrklippur", _incl(options.include_evidence)],
+    ]
+    w.table(["Þáttur", "Innifalið"], scope_rows, [0.72, 0.28])
+    w.text(f"Umfang: {_scope_label(options.scope)}. {DISCLAIMER_IS}", size=8.6, color=MUTED, gap=6)
+
+    # Verkefna- og greiningarupplýsingar
+    w.heading("Verkefni og greining")
+    w.key_values([
+        ("Verkefni", project.get("name") or "—"),
+        ("Verknúmer", project.get("number") or "—"),
+        ("Fagsvið", project.get("discipline") or "—"),
+        ("Verkkaupi", project.get("client") or "—"),
+        ("Verkefnastig", project.get("stage") or "—"),
+        ("Verkhluti", project.get("work_package") or "—"),
+        ("Skýrsluútgáfa", revision),
+        ("Skýrsludagur", generated_at),
+        ("Skýrslugerðaraðili", options.generated_by or "—"),
+        ("Greiningarauðkenni - run", run.get("run_id") or "—"),
+        ("Greiningarstaða", run.get("status") or "—"),
+        ("Heimildamappa", project.get("origin") or "—"),
+    ])
+    analysis = data.get("analysis") or {}
+    if analysis:
+        w.key_values([
+            ("Greiningarlíkan", analysis.get("model") or "—"),
+            ("Líkan í beinni notkun", "já" if analysis.get("is_live") else "nei"),
+        ])
+    ds = data["drawing_set"]
+    w.key_values([
+        ("Fjöldi skráa", str(ds["file_count"])),
+        ("Fjöldi blaðsíðna", str(ds["page_count"])),
+    ])
+
+    # Teikningasafn
+    if ds["files"]:
+        w.heading("Teikningasafn og endurskoðanir")
+        rows = []
+        for f in ds["files"]:
+            rows.append([
+                _basename(f["rel_path"]),
+                ", ".join(f["identifiers"]) or "—",
+                ", ".join(f["revisions"]) or "—",
+                ", ".join(f["scales"]) or "—",
+                str(f["page_count"] or "—"),
+            ])
+        w.table(["Skrá", "Teikning (auðkenni)", "Útgáfa", "Mælikvarði", "Síður"],
+                rows, [0.26, 0.34, 0.12, 0.14, 0.14], size=7.6)
+
+    # Niðurstöður eftir flokkum
+    any_included = False
+    for key in GROUP_ORDER:
+        if not groups.get(key):
+            continue
+        items = data["groups"][key]
+        any_included = any_included or bool(items)
+        w.heading(GROUP_TITLES_IS[key])
+        w.text(GROUP_NOTE_IS[key], size=8.6, color=MUTED, gap=6)
+        if not items:
+            w.text("Engar niðurstöður í þessum flokki.", size=8.6, color=MUTED, gap=6)
+            continue
+        for item in items:
+            _finding_block(w, item, data, options, renderer, fonts)
+
+    if not any_included:
+        w.callout("Engar niðurstöður féllu undir valið umfang skýrslunnar.")
+
+    # Takmarkanir
+    w.heading("Takmarkanir og fyrirvarar")
+    for line in data.get("limitations", []):
+        w.text("- " + line, size=8.6, color=INK, gap=2)
+    w.y += 6
+    w.callout(DISCLAIMER_IS)
+
+    banner = f"Yfirferðarskýrsla · {project.get('name') or '—'} · Verknr. {project.get('number') or '—'}"
+    footer_left = f"Greining: {run.get('run_id') or '—'} · Útgáfa {revision}"
+    footer_right = generated_at
+    w.finish(banner, footer_left, footer_right)
+    return w.doc
+
+
+def _incl(value: bool) -> str:
+    return "Já" if value else "Nei"
+
+
+def _scope_label(scope: str) -> str:
+    return {
+        "confirmed": "staðfestar niðurstöður",
+        "reviewed": "yfirfarnar niðurstöður",
+        "reviewed_incl_stale": "yfirfarnar niðurstöður, þ.m.t. úreltar",
+        "all": "allar niðurstöður",
+    }.get(scope, "staðfestar niðurstöður")
+
+
+def _basename(rel_path: str) -> str:
+    return str(rel_path).replace("\\", "/").split("/")[-1]
+
+
+def _format_date(raw: str) -> str:
+    try:
+        dt = datetime.fromisoformat(str(raw).replace("Z", "+00:00"))
+        return dt.strftime("%d.%m.%Y %H:%M")
+    except Exception:
+        return str(raw)
+
+
+def _cover_branding(w: _Writer, options: ReportOptions) -> None:
+    """Draw caller-supplied branding; never fabricate a seal, signature or mark."""
+    fitz = w.fitz
+    company = (options.company_name or "").strip()
+    logo = getattr(options, "logo_path", None)
+    if logo and os.path.isfile(logo):
+        try:
+            pix = fitz.Pixmap(logo)
+            max_w, max_h = 150.0, 56.0
+            scale = min(max_w / pix.width, max_h / pix.height, 1.0)
+            iw = pix.width * scale
+            ih = pix.height * scale
+            rect = fitz.Rect(PAGE_W - MARGIN_R - iw, 22.0, PAGE_W - MARGIN_R, 22.0 + ih)
+            w.page.insert_image(rect, filename=logo)
+        except Exception:  # pragma: no cover - defensive
+            pass
+    if company:
+        w.page.insert_text((MARGIN_L, 146), w.fonts.sanitize(company),
+                           fontname=w.fonts.reg_name, fontsize=10, color=(0.9, 0.93, 0.98))
+
+
+def _cover(w: _Writer, data: dict, options: ReportOptions, generated_at: str,
+           revision: str) -> None:
+    fitz = w.fitz
+    w.new_page()
+    page = w.page
+    page.draw_rect(fitz.Rect(0, 0, PAGE_W, 150), color=None, fill=ACCENT)
+    page.insert_text((MARGIN_L, 72), "YFIRFERÐARSKÝRSLA",
+                     fontname=w.fonts.bold_name, fontsize=24, color=(1, 1, 1))
+    page.insert_text((MARGIN_L, 100), "Verkfræðileg yfirferð teikninga",
+                     fontname=w.fonts.reg_name, fontsize=12, color=(0.85, 0.9, 0.97))
+    scope_title = _scope_label(options.scope)
+    page.insert_text((MARGIN_L, 126), f"Umfang: {scope_title}",
+                     fontname=w.fonts.reg_name, fontsize=10.5, color=(0.85, 0.9, 0.97))
+    w.y = 185
+
+    # Optional approved company branding. Never fabricated: only a logo/name the
+    # caller actually supplied is drawn; otherwise the report is clean/unbranded.
+    _cover_branding(w, options)
+
+    project = data["project"]
+    w.text(project.get("name") or "Ónefnt verkefni", size=18, bold=True, gap=2)
+    meta = []
+    if project.get("number"):
+        meta.append(f"Verknúmer: {project['number']}")
+    if project.get("discipline"):
+        meta.append(f"Fagsvið: {project['discipline']}")
+    if project.get("stage"):
+        meta.append(f"Stig: {project['stage']}")
+    if meta:
+        w.text(" · ".join(meta), size=11, color=MUTED, gap=10)
+    w.y += 4
+
+    ds = data["drawing_set"]
+    w.table(
+        ["Skýrslueiginleiki", "Gildi"],
+        [
+            ["Skýrsluútgáfa", revision],
+            ["Skýrsludagur", generated_at],
+            ["Greiningarauðkenni - run", data.get("run_id") or "—"],
+            ["Tilkynnt af", options.generated_by or "—"],
+            ["Fjöldi teikniskráa", str(ds["file_count"])],
+            ["Fjöldi blaðsíðna", str(ds["page_count"])],
+            ["Niðurstöður í skýrslu", str(len(data["included"]))],
+        ],
+        [0.42, 0.58],
+    )
+    w.callout(DISCLAIMER_IS)
+
+
+def _finding_block(w: _Writer, item: dict, data: dict, options: ReportOptions,
+                   renderer: _EvidenceRenderer | None, fonts: Fonts) -> None:
+    w.ensure(64)
+    sev = SEVERITY_IS.get(item.get("severity"), item.get("severity") or "—")
+    conf = CONFIDENCE_IS.get(item.get("confidence"), item.get("confidence") or "—")
+    status = REVIEW_STATUS_IS.get(item.get("review_status"), item.get("review_status") or "—")
+    kind_is = "Vélræn niðurstaða - Phase 3" if item["kind"] == "phase3_finding" \
+        else "Sjónræn niðurstaða - Phase 4"
+    header = f"#{item['finding_id']} · {kind_is} · {item.get('rule_id') or '—'}"
+    w.ensure(30)
+    w.page.draw_rect(w.fitz.Rect(MARGIN_L, w.y, PAGE_W - MARGIN_R, w.y + 20),
+                     color=None, fill=(0.94, 0.96, 0.99))
+    w.page.insert_text((MARGIN_L + 6, w.y + 13.5), fonts.sanitize(header),
+                       fontname=fonts.bold_name, fontsize=9.6, color=ACCENT)
+    w.y += 26
+
+    w.key_values([
+        ("Flokkur - gervigreind", CATEGORY_IS.get(item.get("category"), item.get("category") or "—")),
+        ("Alvarleiki - gervigreind", sev),
+        ("Gæði sönnunargagna - gervigreind", conf),
+        ("Yfirferðarstaða - mannleg", status),
+    ])
+    w.text(item.get("title_is") or "—", size=11, bold=True, gap=2)
+    if item.get("summary_is"):
+        w.text(item["summary_is"], size=9.2, gap=3)
+    if item.get("detail_is"):
+        w.text(item["detail_is"], size=9.0, color=(0.2, 0.22, 0.26), gap=3)
+    if item.get("uncertainty_is"):
+        w.text("Óvissa: " + item["uncertainty_is"], size=8.6, color=MUTED, gap=4)
+
+    # Human review
+    if item.get("reviewed_by") or item.get("reviewed_at") or item.get("review_note"):
+        w.text("Mannleg yfirferð", size=9.2, bold=True, color=ACCENT, gap=2)
+        w.key_values([
+            ("Yfirferðarmaður", item.get("reviewed_by") or "—"),
+            ("Tími síðustu yfirferðar", _format_date(item.get("reviewed_at") or "")),
+        ])
+        w.text("Skýring: " + (item.get("review_note") or "—"), size=8.8, gap=4)
+
+    # Evidence references (text)
+    _evidence_text(w, item)
+
+    # Evidence excerpts (images)
+    if options.include_evidence and renderer is not None:
+        _evidence_images(w, item, renderer)
+
+    # Review history
+    if options.include_history:
+        key = f"{item['kind']}:{item['finding_id']}"
+        events = (data.get("history_by_key") or {}).get(key) or []
+        w.text("Söguskrá yfirferðar", size=9.2, bold=True, color=ACCENT, gap=2)
+        if not data["review_history"].get("audit_events_available"):
+            w.text("Söguskrá er ekki tiltæk í þessum (eldri) gagnagrunni.", size=8.4, color=MUTED)
+        elif not events:
+            w.text("Engir atburðir skráðir.", size=8.4, color=MUTED)
+        else:
+            rows = [[
+                _format_date(e.get("reviewed_at") or ""),
+                REVIEW_STATUS_IS.get(e.get("new_status"), e.get("new_status") or "—"),
+                e.get("reviewed_by") or "—",
+                e.get("note") or "",
+            ] for e in events]
+            w.table(["Tími", "Ný staða", "Aðili", "Skýring"], rows, [0.22, 0.16, 0.20, 0.42], size=7.6)
+    w.y += 8
+
+
+def _evidence_text(w: _Writer, item: dict) -> None:
+    ev = item.get("evidence") or {}
+    sides = []
+    for role, key in (("Heimild", "source_locations"), ("Viðmið", "target_locations")):
+        for side in ev.get(key) or []:
+            sides.append((role, side))
+    if not sides:
+        return
+    w.text("Sönnunargögn (staðsetningar)", size=9.2, bold=True, color=ACCENT, gap=2)
+    rows = []
+    for role, side in sides:
+        loc = side.get("location") or {}
+        pdf = side.get("pdf") or {}
+        rows.append([
+            role,
+            side.get("drawing_identifier") or "—",
+            _basename(pdf.get("rel_path") or "") or "—",
+            str(side.get("page_index") if side.get("page_index") is not None else "—"),
+            EVIDENCE_STATUS_IS.get(loc.get("status"), loc.get("status") or "—"),
+            (loc.get("source_text") or "")[:80] or "—",
+        ])
+    w.table(["Hlutverk", "Teikning", "Skrá", "Síða", "Staðsetning", "Texti"],
+            rows, [0.10, 0.22, 0.18, 0.07, 0.20, 0.23], size=7.4)
+
+
+def _evidence_images(w: _Writer, item: dict, renderer: _EvidenceRenderer) -> None:
+    ev = item.get("evidence") or {}
+    for role, key, label in (("source", "source_locations", "Heimild"),
+                             ("target", "target_locations", "Viðmið")):
+        for side in ev.get(key) or []:
+            info = renderer.render_side(side)
+            if not info:
+                continue
+            rendered = info["rendered"]
+            pdf = side.get("pdf") or {}
+            drawing = side.get("drawing_identifier") or _basename(pdf.get("rel_path") or "")
+            status_is = EVIDENCE_STATUS_IS.get(info["status"], info["status"])
+            caption = (f"{label}: {drawing} · blaðsíða {side.get('page_index')} · {status_is} "
+                       f"· skrá {_basename(pdf.get('rel_path') or '')}")
+            rect = w.image(rendered.image_bytes, rendered.img_width, rendered.img_height,
+                           caption, max_h=300.0)
+            _draw_anchor(w, rendered, rect, info)
+
+
+def _draw_anchor(w: _Writer, rendered, placed, info: dict) -> None:
+    """Mark the recorded anchor on the placed excerpt (never invented geometry)."""
+    ix0, iy0, ix1, iy1 = placed
+    if ix1 <= ix0 or iy1 <= iy0:
+        return
+    pw = ix1 - ix0
+    ph = iy1 - iy0
+
+    def map_pt(x: float, y: float) -> tuple[float, float]:
+        px, py = rendered.pdf_to_pixel(x, y)
+        return (ix0 + px / rendered.img_width * pw, iy0 + py / rendered.img_height * ph)
+
+    fitz = w.fitz
+    if info.get("rect"):
+        r = info["rect"]
+        a = map_pt(r["x0"], r["y0"])
+        b = map_pt(r["x1"], r["y1"])
+        box = fitz.Rect(min(a[0], b[0]) - 2, min(a[1], b[1]) - 2,
+                        max(a[0], b[0]) + 2, max(a[1], b[1]) + 2)
+        box = box & fitz.Rect(ix0, iy0, ix1, iy1)
+        w.page.draw_rect(box, color=(0.85, 0.1, 0.1), width=1.0)
+    else:
+        ax, ay = info["anchor"]
+        c = map_pt(ax, ay)
+        w.page.draw_circle(c, radius=7, color=(0.85, 0.1, 0.1), width=1.0)
+        w.page.draw_line((c[0] - 10, c[1]), (c[0] + 10, c[1]), color=(0.85, 0.1, 0.1), width=0.8)
+        w.page.draw_line((c[0], c[1] - 10), (c[0], c[1] + 10), color=(0.85, 0.1, 0.1), width=0.8)
+
+
+# ---------------------------------------------------------------------------
+# Public entry point
+# ---------------------------------------------------------------------------
+
+
+def build_review_report_pdf(
+    db: Database, run_id: str, *, options: ReportOptions, output_path: str | Path,
+    fonts: Fonts | None = None,
+) -> ReportResult:
+    """Build the A4 PDF report and write it to ``output_path`` atomically.
+
+    The database is only read. The original PDFs are only read. On any failure
+    the partially written temporary file is removed and the target path is left
+    untouched.
+    """
+    output = Path(output_path)
+    output.parent.mkdir(parents=True, exist_ok=True)
+    data = collect_report_data(db, run_id, options)
+    fonts = fonts or Fonts()
+    renderer = _EvidenceRenderer(db, run_id, options) if options.include_evidence else None
+    warnings: list[str] = []
+
+    tmp = output.with_name(f"~{output.name}.{os.getpid()}.pdf")
+    page_count = 0
+    try:
+        doc = render_report(data, options, fonts, renderer)
+        doc.save(str(tmp), garbage=4, deflate=True)
+        page_count = doc.page_count
+        doc.close()
+        os.replace(tmp, output)
+    except Exception:
+        try:
+            if tmp.exists():
+                tmp.unlink()
+        except OSError:  # pragma: no cover - defensive
+            pass
+        raise
+    finally:
+        if renderer is not None:
+            renderer.close()
+
+    raw = output.read_bytes()
+    result = ReportResult(
+        output_path=str(output),
+        page_count=page_count,
+        included_findings=len(data["included"]),
+        excluded_findings=max(0, int((data["counts"] or {}).get("total", 0)) - len(data["included"])),
+        evidence_images=(renderer.images_emitted if renderer is not None else 0),
+        evidence_unavailable=(renderer.unavailable if renderer is not None else 0),
+        sha256=hashlib.sha256(raw).hexdigest(),
+        size_bytes=len(raw),
+        generated_at=data["generated_at"],
+        buckets={key: len(data["groups"][key]) for key in GROUP_ORDER},
+        warnings=warnings,
+    )
+    return result
+
+
+__all__ = [
+    "REPORT_TYPE",
+    "REPORT_VERSION",
+    "ReportOptions",
+    "ReportResult",
+    "Fonts",
+    "collect_report_data",
+    "build_review_report_pdf",
+]

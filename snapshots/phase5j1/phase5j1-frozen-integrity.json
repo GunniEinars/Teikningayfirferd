@@ -1,0 +1,15 @@
+{
+  "type": "bim_review_engine.phase5j1_frozen_integrity",
+  "note": "SHA-256 of the frozen Phase 5J inputs, recorded at the Phase 5J.1 closeout. Verified by tests/test_phase5j1_corrections.py.",
+  "frozen_artifact_hashes": {
+    "snapshots/phase5j/phase5j-fixture-manifest.json": "626fa7e83f157177008a675148f5b7a3641b764c9df961569cfac24452d75184",
+    "snapshots/phase5j/phase5j-live-analysis.txt": "c88bf3a6b27ae0b24762403cf7ac904a9608756e385e078ebba631724ae872ed",
+    "snapshots/phase5j/phase5j-live-correctness.json": "c3dfbeea3e4dda0abc7484bd8ea22aca0b8e9d96273c5da0fdc4f282e2de97a3",
+    "snapshots/phase5j/phase5j-live-raw-vs-final.json": "57436891d50ec2fb7adc091873835e67ebf9886268f89108fe1d439556596448",
+    "snapshots/phase5j/phase5j-live-report.json": "a934d623d77473bc7e7b70b37fe18d973092d7fd69874e2647290b6cef716425",
+    "snapshots/phase5j/phase5j-live-retention.json": "c88eb87f1b4038ed36e9f6e985bbd4c52d211b8006c3487a6019c2b3a30d468b",
+    "snapshots/phase5j/phase5j-live-summary.json": "9bba0378340a9e1822057ef877706185ab66e84d15a8b9e7a8f6ac5ddf273967",
+    "snapshots/phase5j/phase5j-plan.json": "c385ac39b1f09e54091e2b5a8c76a0a00a52be1a10734199b73bd0c70b5c1305",
+    "snapshots/phase5j/phase5j-provider-retry-issue.json": "755f6d2f67b0174513e4c6f96f88e2363239c472c2317d8745a42c798b882dd6"
+  }
+}

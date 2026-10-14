@@ -1,0 +1,64 @@
+{
+  "type": "bim_review_engine.phase5i_live_plan",
+  "phase": "5I",
+  "live_execution": "NOT EXECUTED - awaiting explicit user authorization",
+  "model": {
+    "name": "DeepSeek V4.1 Flash",
+    "id": "deepseek-flash",
+    "provider": "deepseek",
+    "base_url": "https://api.deepseek.com",
+    "thinking": false,
+    "reasoning_effort": "none",
+    "image_detail": "high",
+    "json_mode": true,
+    "max_output_tokens": 2048,
+    "max_retries": 0,
+    "temperature": "forced 0 by the engine (not sent for DeepSeek thinking)"
+  },
+  "datasets": {
+    "phase5h_v2": {
+      "qualification_id": "phase5h-vision-qualification",
+      "version": "2.0.0",
+      "fixtures": 14
+    },
+    "phase5i_holdout": {
+      "qualification_id": "phase5i-independent-holdout",
+      "version": "1.0.0",
+      "fixtures": 9
+    }
+  },
+  "request_budget": {
+    "scored_cases": 23,
+    "max_retries": 0,
+    "http_attempts_per_case": 1,
+    "max_http_attempts": 23,
+    "rule": "Every HTTP attempt, including failures, counts toward the ceiling. With max_retries=0 there are exactly one attempt per case, so the scored-case count and the HTTP-attempt ceiling are identical.",
+    "on_transport_failure": "recorded as a failed case; no retry; counted"
+  },
+  "cost_budget": {
+    "currency": "USD",
+    "strict_ceiling_usd": 0.5,
+    "estimated_worst_case_usd": 0.046,
+    "phase5g_reference_usd": 0.012199482,
+    "phase5g_reference_cases": 16,
+    "expansion": "forbidden without new explicit user authorization",
+    "stop_conditions": [
+      "max_http_attempts reached",
+      "strict_ceiling_usd reached",
+      "2 consecutive transport errors",
+      "schema-invalid output on more than half of completed cases"
+    ]
+  },
+  "configuration_caveat": "Phase 5G ran thinking=disabled, max_output_tokens=1024. This plan runs thinking=disabled, max_output_tokens=2048. The configurations differ (output budget), so aggregate scores must NOT be presented as a directly controlled model-performance comparison against Phase 5G.",
+  "retention": "Every request/response pair is captured through the Phase 5I raw-response retention mechanism (bim_engine.raw_response_store) for deterministic offline replay; credentials and Authorization headers are never stored.",
+  "ground_truth": "Scored against each dataset's frozen BenchmarkCase.expected by benchmark.run_benchmark; ground truth is never placed in a prompt.",
+  "confidentiality": {
+    "all_inputs_synthetic": true,
+    "contains_real_project_drawings": false,
+    "contains_credentials": false,
+    "model_id": "deepseek-flash only"
+  },
+  "execution_command": "python -m bim_engine deepseek-benchmark --live --run-id <synthetic-run> --provider deepseek --model deepseek-flash --authorize --authorize-collection --no-thinking --reasoning-effort none --image-detail high --max-output-tokens 2048 --provider-retries 0 --max-requests 23 --max-cost 0.50 --out snapshots/phase5i/phase5i-live-result.json",
+  "requires_new_authorization": true,
+  "executed": false
+}

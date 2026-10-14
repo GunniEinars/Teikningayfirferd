@@ -1,0 +1,801 @@
+"""V2 Phase 6 — durable task and evidence lifecycle (off by default).
+
+This is the **smallest reliable path** that connects the V2 orchestrator to the
+*existing* durable execution infrastructure. It deliberately:
+
+* adds **no scheduler** — the caller (an existing controller loop or a test)
+  drives the work one step at a time through :meth:`V2DurableRun.next_pending`,
+  :meth:`claim` and :meth:`commit`;
+* adds **no second database** — every write goes through the *same*
+  :class:`~bim_engine.storage.Database` connection and the *same*
+  ``BEGIN IMMEDIATE`` transaction boundary the rest of the engine uses;
+* adds **no migration** — the two additive tables are created lazily by
+  :func:`ensure_v2_durable_schema`, which only runs when a caller explicitly
+  enables the durable runtime. An installed production database is untouched
+  unless V2 durability is explicitly activated.
+
+The lifecycle guarantees implemented and tested here:
+
+* **Stable identity.** A requirement is persisted under
+  ``(run_id, requirement_id, plan_digest)``; a model/provider result under its
+  ``request_fingerprint``. Every read/write is scoped to the run, so two runs can
+  never contaminate one another. Re-planning the same run with a **different**
+  plan digest or evidence snapshot **fails closed** (start a new ``run_id``) — it
+  can never silently orphan committed work and re-execute it.
+* **Persisted evidence + version compatibility.** The checkpoint pins the
+  lifecycle version, plan digest and evidence-snapshot id; a resume against a
+  changed snapshot or an incompatible version **fails closed**.
+* **Exactly-once durable commitment.** A result is committed once; a repeated
+  commit is idempotent (the stored fingerprint is returned unchanged), a
+  ``cancelled`` task can never be committed, and a terminal-state marker can never
+  demote a committed row. A resume or retry can never duplicate completed work
+  (including model work).
+* **Idempotent retry / crash-safe recovery.** A ``running`` row surviving a crash
+  is reset to ``pending`` by :meth:`recover` and re-executed; ``completed`` rows
+  are never reverted.
+* **Explicit states.** ``pending`` / ``running`` / ``completed`` / ``failed`` /
+  ``blocked`` / ``deferred`` / ``cancelled``.
+* **Correct pause / stop / resume.** ``stop`` is non-destructive (it resets
+  in-flight work so nothing is stranded and ``resume`` continues); ``cancel`` is
+  the terminal abandon; resume re-derives unfinished work and re-runs only what is
+  still pending.
+* **Deterministic coverage reconstruction.** Coverage/status are recomputed from
+  the committed rows in stable ``requirement_id`` order, never trusted from a
+  caller.
+* **Human-review provenance preserved.** Every committed result keeps its
+  evidence refs, skill id/version and producer provenance.
+
+This module is **off by default** (:data:`V2_DURABLE_ENABLED`) and imported by no
+production path.
+"""
+
+from __future__ import annotations
+
+import json
+from dataclasses import dataclass
+from typing import Any, Mapping, Sequence
+
+from .index_store import stable_hash
+from .storage import Database, utcnow
+
+V2_DURABLE_VERSION = "1.0.0"
+#: The durable runtime activates only when a caller opts in explicitly.
+V2_DURABLE_ENABLED = False
+
+# Lifecycle states (a superset of the in-process orchestrator statuses).
+STATE_PENDING = "pending"
+STATE_RUNNING = "running"
+STATE_COMPLETED = "completed"
+STATE_FAILED = "failed"
+STATE_BLOCKED = "blocked"
+STATE_DEFERRED = "deferred"
+STATE_CANCELLED = "cancelled"
+V2_TASK_STATES = (
+    STATE_PENDING, STATE_RUNNING, STATE_COMPLETED, STATE_FAILED,
+    STATE_BLOCKED, STATE_DEFERRED, STATE_CANCELLED,
+)
+#: A task in one of these states is terminal: it may not be re-opened or
+#: committed.
+V2_TERMINAL_STATES = (STATE_COMPLETED, STATE_CANCELLED)
+
+#: Run-level statuses.
+RUN_PLANNED = "planned"
+RUN_RUNNING = "running"
+RUN_PAUSED = "paused"
+RUN_STOPPED = "stopped"
+#: A terminal abandon (distinct from a resumable ``RUN_STOPPED``): a cancelled
+#: run can never be resumed or committed.
+RUN_CANCELLED = "cancelled"
+RUN_COMPLETED = "completed"
+RUN_INSUFFICIENT = "insufficient"
+
+_SCHEMA = """
+CREATE TABLE IF NOT EXISTS v2_orchestration_runs (
+    run_id             TEXT PRIMARY KEY,
+    lifecycle_version  TEXT NOT NULL,
+    orchestrator_version TEXT NOT NULL,
+    plan_digest        TEXT NOT NULL,
+    snapshot_id        TEXT NOT NULL,
+    status             TEXT NOT NULL,
+    paused             INTEGER NOT NULL DEFAULT 0,
+    stopped            INTEGER NOT NULL DEFAULT 0,
+    suspended          INTEGER NOT NULL DEFAULT 0,
+    created_at         TEXT NOT NULL,
+    updated_at         TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS v2_requirement_results (
+    run_id             TEXT NOT NULL,
+    requirement_id     TEXT NOT NULL,
+    plan_digest        TEXT NOT NULL,
+    wave               INTEGER NOT NULL DEFAULT 0,
+    priority           INTEGER NOT NULL DEFAULT 100,
+    skill_id           TEXT,
+    skill_version      TEXT,
+    status             TEXT NOT NULL,
+    attempts           INTEGER NOT NULL DEFAULT 0,
+    result_fingerprint TEXT,
+    result_json        TEXT,
+    error              TEXT,
+    claimed_at         TEXT,
+    completed_at       TEXT,
+    created_at         TEXT NOT NULL,
+    updated_at         TEXT NOT NULL,
+    PRIMARY KEY (run_id, requirement_id, plan_digest)
+);
+CREATE INDEX IF NOT EXISTS idx_v2_results_pending
+    ON v2_requirement_results(run_id, plan_digest, status, priority, requirement_id);
+"""
+
+
+class V2DurableError(RuntimeError):
+    """Raised when a durable lifecycle operation cannot be safely performed."""
+
+
+def ensure_v2_durable_schema(db: Database) -> None:
+    """Create the additive V2 lifecycle tables if they do not exist.
+
+    Additive and idempotent: it never alters an existing table or row. A caller
+    must opt in (``V2_DURABLE_ENABLED`` or an explicit call) before any installed
+    database can be changed.
+    """
+    for statement in (s.strip() for s in _SCHEMA.split(";")):
+        if statement:
+            db.conn.execute(statement)
+
+
+@dataclass(frozen=True)
+class V2DurableCheckpoint:
+    """A versioned, persisted checkpoint of one durable orchestration."""
+
+    run_id: str
+    lifecycle_version: str
+    orchestrator_version: str
+    plan_digest: str
+    snapshot_id: str
+    status: str
+    paused: bool
+    stopped: bool
+    suspended: bool
+
+    def to_dict(self) -> dict:
+        return {
+            "run_id": self.run_id,
+            "lifecycle_version": self.lifecycle_version,
+            "orchestrator_version": self.orchestrator_version,
+            "plan_digest": self.plan_digest,
+            "snapshot_id": self.snapshot_id,
+            "status": self.status,
+            "paused": self.paused,
+            "stopped": self.stopped,
+            "suspended": self.suspended,
+        }
+
+
+@dataclass(frozen=True)
+class V2Task:
+    """One durable, claimable analysis requirement."""
+
+    requirement_id: str
+    run_id: str
+    plan_digest: str
+    wave: int
+    priority: int
+    skill_id: str | None
+    skill_version: str | None
+    status: str
+    attempts: int
+
+    @classmethod
+    def from_row(cls, row: Any) -> "V2Task":
+        return cls(
+            requirement_id=str(row["requirement_id"]),
+            run_id=str(row["run_id"]),
+            plan_digest=str(row["plan_digest"]),
+            wave=int(row["wave"]),
+            priority=int(row["priority"]),
+            skill_id=row["skill_id"],
+            skill_version=row["skill_version"],
+            status=str(row["status"]),
+            attempts=int(row["attempts"]),
+        )
+
+
+class V2DurableRun:
+    """The durable lifecycle boundary for one run (no scheduler of its own)."""
+
+    def __init__(
+        self,
+        db: Database,
+        run_id: str,
+        *,
+        lifecycle_version: str = V2_DURABLE_VERSION,
+    ):
+        self.db = db
+        self.run_id = run_id
+        self.lifecycle_version = lifecycle_version
+        ensure_v2_durable_schema(db)
+
+    # -- planning --------------------------------------------------------
+    def plan(
+        self,
+        *,
+        plan_digest: str,
+        snapshot_id: str,
+        orchestrator_version: str,
+        requirements: Sequence[tuple[int, Any]],
+    ) -> int:
+        """Persist the plan's requirements as durable pending tasks.
+
+        ``requirements`` is a sequence of ``(wave, requirement)`` pairs; the wave
+        (dependency level) becomes the claim priority, so a claim always returns
+        the open, dependency-safe wave first. Idempotent: re-planning the same
+        ``(run_id, requirement_id, plan_digest)`` inserts nothing.
+
+        **Fail closed on a changed plan or evidence snapshot.** Once a run exists,
+        re-planning it with a different ``plan_digest`` or ``snapshot_id`` would
+        orphan committed results and re-execute completed work, so it raises
+        :class:`V2DurableError`; an intentional replan must use a new ``run_id``.
+        """
+        now = utcnow()
+        inserted = 0
+        with self.db.transaction() as cur:
+            # The fail-closed guard is read *inside* the write transaction
+            # (``BEGIN IMMEDIATE``), so two concurrent planners for the same
+            # ``run_id`` cannot race the check and silently replace each other's
+            # plan digest/snapshot (which would strand any committed work).
+            existing = cur.execute(
+                "SELECT lifecycle_version, plan_digest, snapshot_id, status "
+                "FROM v2_orchestration_runs WHERE run_id = ?",
+                (self.run_id,),
+            ).fetchone()
+            if existing is not None:
+                if str(existing["status"]) == RUN_CANCELLED:
+                    raise V2DurableError(
+                        "refusing to replan a terminally cancelled run; start a new "
+                        "run_id"
+                    )
+                if str(existing["lifecycle_version"]) != self.lifecycle_version:
+                    raise V2DurableError(
+                        "refusing to replan an existing run with a different lifecycle "
+                        "version; start a new run_id"
+                    )
+                if str(existing["plan_digest"]) != plan_digest:
+                    raise V2DurableError(
+                        "refusing to replan an existing run with a different plan digest; "
+                        "start a new run_id (this prevents orphaning committed work)"
+                    )
+                if str(existing["snapshot_id"]) != snapshot_id:
+                    raise V2DurableError(
+                        "refusing to replan an existing run whose source evidence changed; "
+                        "start a new run_id"
+                    )
+            cur.execute(
+                """
+                INSERT INTO v2_orchestration_runs (run_id, lifecycle_version,
+                    orchestrator_version, plan_digest, snapshot_id, status, paused,
+                    stopped, suspended, created_at, updated_at)
+                VALUES (?, ?, ?, ?, ?, ?, 0, 0, 0, ?, ?)
+                ON CONFLICT(run_id) DO UPDATE SET
+                    lifecycle_version = excluded.lifecycle_version,
+                    orchestrator_version = excluded.orchestrator_version,
+                    plan_digest = excluded.plan_digest,
+                    snapshot_id = excluded.snapshot_id,
+                    updated_at = excluded.updated_at
+                """,
+                (self.run_id, self.lifecycle_version, orchestrator_version,
+                 plan_digest, snapshot_id, RUN_PLANNED, now, now),
+            )
+            for wave, req in requirements:
+                wave = int(wave)
+                cur.execute(
+                    """
+                    INSERT OR IGNORE INTO v2_requirement_results (run_id,
+                        requirement_id, plan_digest, wave, priority, skill_id,
+                        skill_version, status, attempts, created_at, updated_at)
+                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, 0, ?, ?)
+                    """,
+                    (
+                        self.run_id, str(req.requirement_id), plan_digest, wave,
+                        wave, getattr(req, "skill_id", None),
+                        getattr(req, "skill_version", None), STATE_PENDING, now, now,
+                    ),
+                )
+                inserted += cur.rowcount
+        return inserted
+
+    # -- claims / execution ----------------------------------------------
+    def next_pending(self, *, include_failed: bool = False) -> V2Task | None:
+        plan_digest = self._plan_digest()  # enforces existence + lifecycle version
+        if self._run_status() == RUN_CANCELLED:
+            # A terminally cancelled run offers no work: nothing may be claimed and
+            # no new row may be committed into it (fail closed).
+            return None
+        statuses = [STATE_PENDING] + ([STATE_FAILED] if include_failed else [])
+        ph = ",".join("?" for _ in statuses)
+        row = self.db.conn.execute(
+            f"SELECT * FROM v2_requirement_results WHERE run_id = ? AND plan_digest = ? "
+            f"AND status IN ({ph}) ORDER BY priority, requirement_id LIMIT 1",
+            (self.run_id, plan_digest, *statuses),
+        ).fetchone()
+        return V2Task.from_row(row) if row is not None else None
+
+    def claim(self, requirement_id: str) -> V2Task | None:
+        """Atomically claim one pending (or failed, for retry) task, or ``None``.
+
+        ``BEGIN IMMEDIATE`` plus the status guard means two callers can never
+        claim the same task at once. A ``failed`` task may also be claimed, so a
+        transient failure surfaced by ``next_pending(include_failed=True)`` can
+        actually be retried through the documented claim -> execute -> commit
+        loop (attempts are incremented on each claim).
+        """
+        with self.db.transaction() as cur:
+            self._guard_run_writable(cur)
+            cur.execute(
+                "UPDATE v2_requirement_results SET status = ?, attempts = attempts + 1, "
+                "claimed_at = ?, updated_at = ? "
+                "WHERE run_id = ? AND plan_digest = ? AND requirement_id = ? "
+                "AND status IN (?, ?)",
+                (STATE_RUNNING, utcnow(), utcnow(), self.run_id,
+                 self._plan_digest(), requirement_id, STATE_PENDING, STATE_FAILED),
+            )
+            if cur.rowcount != 1:
+                return None
+            row = cur.execute(
+                "SELECT * FROM v2_requirement_results WHERE run_id = ? "
+                "AND plan_digest = ? AND requirement_id = ?",
+                (self.run_id, self._plan_digest(), requirement_id),
+            ).fetchone()
+        return V2Task.from_row(row)
+
+    def commit(self, requirement_id: str, result: Mapping[str, Any]) -> str:
+        """Commit one task's result exactly once; return its stable fingerprint.
+
+        A repeated commit for the same task is idempotent: the original
+        fingerprint is returned and the stored result is unchanged. A ``cancelled``
+        task can never be committed, so a cancelled run cannot be silently
+        resurrected. A terminally cancelled *run* refuses every commit (fail
+        closed), so no new result — including a provider result — can enter it.
+        """
+        with self.db.transaction() as cur:
+            self._guard_run_writable(cur)
+            return self._commit_in_tx(cur, requirement_id, result)
+
+    def _result_fingerprint(self, requirement_id: str, result: Mapping[str, Any]) -> str:
+        return stable_hash(
+            "v2-requirement-result", self.lifecycle_version, self._plan_digest(),
+            requirement_id, json.dumps(dict(result), sort_keys=True, ensure_ascii=False,
+                                       separators=(",", ":"), default=str),
+        )
+
+    def _commit_in_tx(self, cur: Any, requirement_id: str, result: Mapping[str, Any]) -> str:
+        """The commit body, executed inside the caller's write transaction."""
+        fingerprint = self._result_fingerprint(requirement_id, result)
+        existing = cur.execute(
+            "SELECT status, result_fingerprint FROM v2_requirement_results "
+            "WHERE run_id = ? AND plan_digest = ? AND requirement_id = ?",
+            (self.run_id, self._plan_digest(), requirement_id),
+        ).fetchone()
+        if existing is None:
+            raise V2DurableError(
+                f"cannot commit unknown requirement {requirement_id!r} "
+                f"for run {self.run_id!r} plan {self._plan_digest()!r}"
+            )
+        if existing["status"] == STATE_COMPLETED:
+            # Already committed: never overwrite (exactly-once).
+            return str(existing["result_fingerprint"])
+        if existing["status"] == STATE_CANCELLED:
+            raise V2DurableError(
+                f"refusing to commit cancelled requirement {requirement_id!r}"
+            )
+        now = utcnow()
+        cur.execute(
+            "UPDATE v2_requirement_results SET status = ?, result_fingerprint = ?, "
+            "result_json = ?, error = NULL, completed_at = ?, updated_at = ? "
+            "WHERE run_id = ? AND plan_digest = ? AND requirement_id = ? "
+            "AND status NOT IN (?, ?)",
+            (STATE_COMPLETED, fingerprint,
+             json.dumps(dict(result), sort_keys=True, ensure_ascii=False, default=str),
+             now, now, self.run_id, self._plan_digest(), requirement_id,
+             STATE_COMPLETED, STATE_CANCELLED),
+        )
+        return fingerprint
+
+    def mark_failed(self, requirement_id: str, error: str) -> None:
+        self._set_state(requirement_id, STATE_FAILED, error=error[:1000])
+
+    def mark_blocked(self, requirement_id: str, reason: str) -> None:
+        self._set_state(requirement_id, STATE_BLOCKED, error=reason[:1000])
+
+    def defer(self, requirement_id: str, reason: str) -> None:
+        """Record a requirement that genuinely needs more evidence (not a failure)."""
+        self._set_state(requirement_id, STATE_DEFERRED, error=reason[:1000])
+
+    def _set_state(self, requirement_id: str, state: str, *, error: str | None = None) -> None:
+        if state in V2_TERMINAL_STATES:
+            raise V2DurableError(
+                f"refusing to mark a task {state!r} directly; use commit() or cancel()"
+            )
+        with self.db.transaction() as cur:
+            self._guard_run_writable(cur)
+            cur.execute(
+                "UPDATE v2_requirement_results SET status = ?, error = ?, updated_at = ? "
+                "WHERE run_id = ? AND plan_digest = ? AND requirement_id = ? "
+                "AND status NOT IN (?, ?)",
+                (state, error, utcnow(), self.run_id, self._plan_digest(),
+                 requirement_id, STATE_COMPLETED, STATE_CANCELLED),
+            )
+            if cur.rowcount != 1:
+                raise V2DurableError(
+                    f"cannot mark unknown or terminal requirement {requirement_id!r} "
+                    f"as {state!r}"
+                )
+
+    # -- recovery / resume -----------------------------------------------
+    def recover(self) -> int:
+        """Crash-safe recovery: reset ``running`` rows to ``pending``.
+
+        A ``running`` row can only survive a crash (a normal run always commits,
+        fails or stops it). ``completed``/``cancelled`` rows are never touched, so
+        recovery cannot duplicate or resurrect terminal work. Returns the number
+        of tasks re-queued.
+        """
+        with self.db.transaction() as cur:
+            self._guard_run_writable(cur)
+            cur.execute(
+                "UPDATE v2_requirement_results SET status = ?, updated_at = ? "
+                "WHERE run_id = ? AND plan_digest = ? AND status = ?",
+                (STATE_PENDING, utcnow(), self.run_id, self._plan_digest(), STATE_RUNNING),
+            )
+            return cur.rowcount
+
+    def pause(self) -> None:
+        self._set_run_flag(paused=1, status=RUN_PAUSED)
+
+    def stop(self) -> None:
+        """Cooperative stop: request a halt without stranding or destroying work.
+
+        In-flight (``running``) rows are reset to ``pending`` so ``resume`` can
+        continue them; nothing is cancelled, so a stop is always resumable. Use
+        :meth:`cancel` for a terminal abandon.
+        """
+        with self.db.transaction() as cur:
+            self._guard_run_writable(cur)
+            cur.execute(
+                "UPDATE v2_orchestration_runs SET stopped = 1, status = ?, updated_at = ? "
+                "WHERE run_id = ?",
+                (RUN_STOPPED, utcnow(), self.run_id),
+            )
+            cur.execute(
+                "UPDATE v2_requirement_results SET status = ?, updated_at = ? "
+                "WHERE run_id = ? AND plan_digest = ? AND status = ?",
+                (STATE_PENDING, utcnow(), self.run_id, self._plan_digest(), STATE_RUNNING),
+            )
+
+    def cancel(self) -> int:
+        """Terminal abandon: mark *all* unfinished work ``cancelled``.
+
+        Committed work is preserved. Every non-terminal task (pending, running,
+        failed, blocked or deferred) is cancelled, and a cancelled task can never
+        be committed afterwards (fail closed), so a cancelled run cannot be
+        silently completed. The run itself is marked terminal (``RUN_CANCELLED``)
+        so it can never be resumed either.
+        """
+        with self.db.transaction() as cur:
+            cur.execute(
+                "UPDATE v2_orchestration_runs SET stopped = 1, status = ?, updated_at = ? "
+                "WHERE run_id = ?",
+                (RUN_CANCELLED, utcnow(), self.run_id),
+            )
+            cur.execute(
+                "UPDATE v2_requirement_results SET status = ?, updated_at = ? "
+                "WHERE run_id = ? AND plan_digest = ? AND status IN (?, ?, ?, ?, ?)",
+                (STATE_CANCELLED, utcnow(), self.run_id, self._plan_digest(),
+                 STATE_PENDING, STATE_RUNNING, STATE_FAILED, STATE_BLOCKED,
+                 STATE_DEFERRED),
+            )
+            return cur.rowcount
+
+    def resume(self, checkpoint: V2DurableCheckpoint) -> dict[str, Any]:
+        """Re-derive unfinished work, failing closed on changed input or version.
+
+        Completed tasks are *not* re-executed. A changed evidence snapshot, a
+        changed plan digest, a different lifecycle version or a different run
+        refuses to resume. In-flight work left by a crash/stop is re-queued.
+
+        The guard, every state check and the writes happen inside **one**
+        ``BEGIN IMMEDIATE`` transaction, so a concurrent ``cancel()`` can never slip
+        into the read→write window and resurrect a cancelled run.
+        """
+        if checkpoint.lifecycle_version != self.lifecycle_version:
+            raise V2DurableError(
+                f"checkpoint lifecycle {checkpoint.lifecycle_version!r} != "
+                f"{self.lifecycle_version!r}"
+            )
+        if checkpoint.run_id != self.run_id:
+            raise V2DurableError(
+                f"checkpoint run {checkpoint.run_id!r} != {self.run_id!r}"
+            )
+        with self.db.transaction() as cur:
+            self._guard_run_writable(cur)
+            live = cur.execute(
+                "SELECT lifecycle_version, plan_digest, snapshot_id "
+                "FROM v2_orchestration_runs WHERE run_id = ?",
+                (self.run_id,),
+            ).fetchone()
+            if live is None:
+                raise V2DurableError("no durable run exists for this run_id")
+            if str(live["lifecycle_version"]) != self.lifecycle_version:
+                raise V2DurableError(
+                    f"lifecycle version mismatch for run {self.run_id!r}: stored "
+                    f"{live['lifecycle_version']!r} != runtime {self.lifecycle_version!r}"
+                )
+            if str(live["plan_digest"]) != checkpoint.plan_digest:
+                raise V2DurableError(
+                    "the plan changed since the checkpoint; refusing to resume"
+                )
+            if str(live["snapshot_id"]) != checkpoint.snapshot_id:
+                raise V2DurableError(
+                    "the source evidence changed since the checkpoint; refusing to resume"
+                )
+            cur.execute(
+                "UPDATE v2_orchestration_runs SET paused = 0, stopped = 0, "
+                "status = ?, updated_at = ? WHERE run_id = ?",
+                (RUN_RUNNING, utcnow(), self.run_id),
+            )
+            cur.execute(
+                "UPDATE v2_requirement_results SET status = ?, updated_at = ? "
+                "WHERE run_id = ? AND plan_digest = ? AND status = ?",
+                (STATE_PENDING, utcnow(), self.run_id, checkpoint.plan_digest,
+                 STATE_RUNNING),
+            )
+            requeued = cur.rowcount
+        return {"requeued": requeued, "completed": self.completed_ids()}
+
+    def _set_run_flag(self, *, paused: int, status: str) -> None:
+        with self.db.transaction() as cur:
+            self._guard_run_writable(cur)
+            cur.execute(
+                "UPDATE v2_orchestration_runs SET paused = ?, status = ?, updated_at = ? "
+                "WHERE run_id = ?",
+                (paused, status, utcnow(), self.run_id),
+            )
+
+    # -- inspection ------------------------------------------------------
+    def _plan_digest(self) -> str:
+        row = self._run_row()
+        if row is None:
+            raise V2DurableError(f"no durable run for {self.run_id!r}")
+        # Fail closed on an incompatible lifecycle version: a runtime constructed
+        # with a different version must not claim/commit/inspect another version's
+        # run (which would persist results fingerprinted under the wrong version
+        # while the run row keeps reporting the original version).
+        stored_version = str(row["lifecycle_version"])
+        if stored_version != self.lifecycle_version:
+            raise V2DurableError(
+                f"lifecycle version mismatch for run {self.run_id!r}: stored "
+                f"{stored_version!r} != runtime {self.lifecycle_version!r}"
+            )
+        return str(row["plan_digest"])
+
+    def _run_row(self) -> Any:
+        return self.db.conn.execute(
+            "SELECT * FROM v2_orchestration_runs WHERE run_id = ?", (self.run_id,)
+        ).fetchone()
+
+    def _run_status(self) -> str | None:
+        row = self._run_row()
+        return None if row is None else str(row["status"])
+
+    def _guard_run_writable(self, cur: Any) -> None:
+        """Fail closed: a terminally cancelled run accepts no new work.
+
+        Without this, a row inserted *after* ``cancel()`` (a late provider
+        result/attempt or a normal commit) would be committed even though the run
+        is terminal, so a cancelled run could be silently completed — defeating
+        ``cancel()``'s contract. Every write transaction calls this first.
+        """
+        row = cur.execute(
+            "SELECT status FROM v2_orchestration_runs WHERE run_id = ?", (self.run_id,)
+        ).fetchone()
+        if row is None:
+            raise V2DurableError(f"no durable run for {self.run_id!r}")
+        if str(row["status"]) == RUN_CANCELLED:
+            raise V2DurableError(
+                f"run {self.run_id!r} was cancelled (terminal); it cannot be given "
+                "new work or committed — start a new run_id"
+            )
+
+    def checkpoint(self) -> V2DurableCheckpoint:
+        row = self._run_row()
+        if row is None:
+            raise V2DurableError(f"no durable run for {self.run_id}")
+        # Public reads fail closed on an incompatible lifecycle version too, so a
+        # runtime of another version cannot *inspect* another version's run.
+        if str(row["lifecycle_version"]) != self.lifecycle_version:
+            raise V2DurableError(
+                f"lifecycle version mismatch for run {self.run_id!r}: stored "
+                f"{row['lifecycle_version']!r} != runtime {self.lifecycle_version!r}"
+            )
+        return V2DurableCheckpoint(
+            run_id=str(row["run_id"]),
+            lifecycle_version=str(row["lifecycle_version"]),
+            orchestrator_version=str(row["orchestrator_version"]),
+            plan_digest=str(row["plan_digest"]),
+            snapshot_id=str(row["snapshot_id"]),
+            status=str(row["status"]),
+            paused=bool(row["paused"]),
+            stopped=bool(row["stopped"]),
+            suspended=bool(row["suspended"]),
+        )
+
+    def task_counts(self) -> dict[str, int]:
+        counts = {state: 0 for state in V2_TASK_STATES}
+        for row in self.db.conn.execute(
+            "SELECT status, COUNT(*) n FROM v2_requirement_results "
+            "WHERE run_id = ? AND plan_digest = ? GROUP BY status",
+            (self.run_id, self._plan_digest()),
+        ):
+            counts[str(row["status"])] = int(row["n"])
+        return counts
+
+    def completed_ids(self) -> tuple[str, ...]:
+        return tuple(
+            str(r["requirement_id"])
+            for r in self.db.conn.execute(
+                "SELECT requirement_id FROM v2_requirement_results "
+                "WHERE run_id = ? AND plan_digest = ? AND status = ? "
+                "ORDER BY requirement_id",
+                (self.run_id, self._plan_digest(), STATE_COMPLETED),
+            )
+        )
+
+    def results(self) -> dict[str, Mapping[str, Any]]:
+        """Committed results by requirement id, in deterministic order."""
+        out: dict[str, Mapping[str, Any]] = {}
+        for row in self.db.conn.execute(
+            "SELECT requirement_id, result_json FROM v2_requirement_results "
+            "WHERE run_id = ? AND plan_digest = ? AND status = ? "
+            "ORDER BY requirement_id",
+            (self.run_id, self._plan_digest(), STATE_COMPLETED),
+        ):
+            out[str(row["requirement_id"])] = json.loads(row["result_json"] or "{}")
+        return out
+
+    def content_fingerprint(self) -> str:
+        """A deterministic fingerprint of the *committed* work (coverage-stable).
+
+        Only committed results contribute: attempts, progress and timing do not,
+        so the same committed work always yields the same fingerprint.
+        """
+        return stable_hash(
+            "v2-durable-content", self.lifecycle_version, self._plan_digest(),
+            json.dumps(
+                {
+                    rid: stable_hash(
+                        "v2-result",
+                        json.dumps(dict(res), sort_keys=True, ensure_ascii=False,
+                                   default=str),
+                    )
+                    for rid, res in self.results().items()
+                },
+                sort_keys=True,
+                ensure_ascii=False,
+                separators=(",", ":"),
+            ),
+        )
+
+    def coverage(self) -> tuple[dict[str, Any], ...]:
+        """Deterministic per-requirement status reconstruction (never trusted).
+
+        A requirement is only ``satisfied`` when it is durably ``completed``; every
+        other state (pending/running/failed/blocked/deferred/cancelled) is
+        reported unsatisfied, so coverage can never claim a scope complete while
+        its specialist failed or did not run.
+        """
+        rows = list(self.db.conn.execute(
+            "SELECT requirement_id, skill_id, status, attempts, error "
+            "FROM v2_requirement_results WHERE run_id = ? AND plan_digest = ? "
+            "ORDER BY requirement_id",
+            (self.run_id, self._plan_digest()),
+        ))
+        return tuple(
+            {
+                "requirement_id": str(r["requirement_id"]),
+                "skill_id": r["skill_id"],
+                "status": str(r["status"]),
+                "satisfied": str(r["status"]) == STATE_COMPLETED,
+                "attempts": int(r["attempts"]),
+                "reason": r["error"],
+            }
+            for r in rows
+        )
+
+    def status(self) -> dict[str, Any]:
+        return {
+            **self.checkpoint().to_dict(),
+            "counts": self.task_counts(),
+            "coverage": list(self.coverage()),
+            "content_fingerprint": self.content_fingerprint(),
+        }
+
+    # -- provider-intent idempotency -------------------------------------
+    def provider_result(self, request_fingerprint: str) -> Mapping[str, Any] | None:
+        """A previously committed provider result for this exact request, if any.
+
+        Keyed by the request fingerprint under a synthetic requirement id, so a
+        resume/retry of an identical provider request returns the stored result
+        instead of dispatching again (no duplicate billing).
+        """
+        rid = _provider_requirement_id(request_fingerprint)
+        row = self.db.conn.execute(
+            "SELECT status, result_json FROM v2_requirement_results "
+            "WHERE run_id = ? AND plan_digest = ? AND requirement_id = ?",
+            (self.run_id, self._plan_digest(), rid),
+        ).fetchone()
+        if row is None or str(row["status"]) != STATE_COMPLETED:
+            return None
+        return json.loads(row["result_json"] or "{}")
+
+    def commit_provider_result(
+        self, request_fingerprint: str, result: Mapping[str, Any], *, wave: int = 0
+    ) -> str:
+        """Register a provider request as a durable task and commit its result.
+
+        Atomic: the registration and the commitment happen in ONE write
+        transaction, so a crash can never leave a bare ``pending`` provider row
+        that a later ``next_pending()`` would offer as ordinary analysis work.
+        """
+        rid = _provider_requirement_id(request_fingerprint)
+        now = utcnow()
+        with self.db.transaction() as cur:
+            self._guard_run_writable(cur)
+            cur.execute(
+                "INSERT OR IGNORE INTO v2_requirement_results (run_id, requirement_id, "
+                "plan_digest, wave, priority, skill_id, skill_version, status, attempts, "
+                "created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 0, ?, ?)",
+                (self.run_id, rid, self._plan_digest(), int(wave), int(wave),
+                 "provider_visual_read", self.lifecycle_version, STATE_PENDING, now, now),
+            )
+            return self._commit_in_tx(cur, rid, result)
+
+    def record_provider_attempt(
+        self, request_fingerprint: str, result: Mapping[str, Any], *, wave: int = 0
+    ) -> None:
+        """Record a *non-usable* provider attempt as a retryable failure.
+
+        A malformed/unusable response must never be committed as a completed
+        result — that would both hide the failure and make a retry impossible.
+        The attempt is durable and visible (status ``failed``) so it can be
+        retried; :meth:`provider_result` returns ``None`` for it.
+        """
+        rid = _provider_requirement_id(request_fingerprint)
+        now = utcnow()
+        with self.db.transaction() as cur:
+            self._guard_run_writable(cur)
+            cur.execute(
+                "INSERT OR IGNORE INTO v2_requirement_results (run_id, requirement_id, "
+                "plan_digest, wave, priority, skill_id, skill_version, status, attempts, "
+                "created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 0, ?, ?)",
+                (self.run_id, rid, self._plan_digest(), int(wave), int(wave),
+                 "provider_visual_read", self.lifecycle_version, STATE_FAILED, now, now),
+            )
+            cur.execute(
+                "UPDATE v2_requirement_results SET status = ?, attempts = attempts + 1, "
+                "result_json = ?, error = ?, updated_at = ? "
+                "WHERE run_id = ? AND requirement_id = ? AND plan_digest = ? "
+                "AND status NOT IN (?, ?)",
+                (STATE_FAILED,
+                 json.dumps(dict(result), sort_keys=True, ensure_ascii=False, default=str),
+                 str(result.get("status") or "unusable provider response")[:1000],
+                 now, self.run_id, rid, self._plan_digest(),
+                 STATE_COMPLETED, STATE_CANCELLED),
+            )
+
+
+def _provider_requirement_id(request_fingerprint: str) -> str:
+    return stable_hash("v2-provider-task", request_fingerprint)
+
+
+def recover_all(db: Database, run_id: str, *, lifecycle_version: str = V2_DURABLE_VERSION) -> int:
+    """Convenience wrapper: recover a run after a crash (reset ``running`` rows)."""
+    return V2DurableRun(db, run_id, lifecycle_version=lifecycle_version).recover()

@@ -1,0 +1,585 @@
+/** Shared application state and actions (tiny keyed pub/sub store). */
+
+import { api, errorMessage } from "./api";
+import { t } from "./i18n";
+import type {
+  Diagnostics,
+  JobState,
+  Project,
+  ReviewContract,
+  ReviewEvent,
+  ReviewMutationResult,
+  RunStatus,
+  Settings,
+  VisualStatus,
+} from "./types";
+
+export type View = "verkefni" | "nidurstodur" | "teikningayfirferd";
+
+export interface ResultFilters {
+  q: string;
+  drawing: string;
+  category: string;
+  reviewStatus: string;
+  confidence: string;
+  severity: string;
+  availability: "all" | "source" | "target" | "both" | "missing";
+}
+
+export interface Selection {
+  findingKey: string | null;
+  sourceIndex: number;
+  targetIndex: number;
+  maximize: "none" | "left" | "right";
+}
+
+/**
+ * The in-progress human review decision for the currently open finding.
+ *
+ * It is intentionally kept outside the persisted model: nothing is written until
+ * the reviewer presses "Vista yfirferð", and moving to another finding while the
+ * draft is dirty is guarded so a written explanation is never lost silently.
+ */
+export interface ReviewDraft {
+  findingKey: string | null;
+  status: string;
+  note: string;
+  dirty: boolean;
+  saving: boolean;
+}
+
+export interface Toast {
+  id: number;
+  kind: "info" | "success" | "error";
+  message: string;
+}
+
+export interface AppModel {
+  view: View;
+  diagnostics: Diagnostics | null;
+  settings: Settings | null;
+  projects: Project[];
+  selectedProjectId: string | null;
+  contract: ReviewContract | null;
+  contractLoading: boolean;
+  contractError: string | null;
+  runStatus: RunStatus | null;
+  visualStatus: VisualStatus | null;
+  job: JobState | null;
+  selection: Selection;
+  filters: ResultFilters;
+  toasts: Toast[];
+  returningFromReview: boolean;
+  reviewDraft: ReviewDraft;
+  reviewHistory: Record<string, ReviewEvent[]>;
+  reviewHistoryLoading: string | null;
+}
+
+export const state: AppModel = {
+  view: "verkefni",
+  diagnostics: null,
+  settings: null,
+  projects: [],
+  selectedProjectId: null,
+  contract: null,
+  contractLoading: false,
+  contractError: null,
+  runStatus: null,
+  visualStatus: null,
+  job: null,
+  selection: { findingKey: null, sourceIndex: 0, targetIndex: 0, maximize: "none" },
+  filters: {
+    q: "",
+    drawing: "",
+    category: "",
+    reviewStatus: "",
+    confidence: "",
+    severity: "",
+    availability: "all",
+  },
+  toasts: [],
+  returningFromReview: false,
+  reviewDraft: { findingKey: null, status: "", note: "", dirty: false, saving: false },
+  reviewHistory: {},
+  reviewHistoryLoading: null,
+};
+
+type Listener = () => void;
+const listeners = new Map<string, Set<Listener>>();
+
+export function on(key: string, fn: Listener): () => void {
+  let set = listeners.get(key);
+  if (!set) {
+    set = new Set();
+    listeners.set(key, set);
+  }
+  set.add(fn);
+  return () => set?.delete(fn);
+}
+
+export function emit(...keys: string[]): void {
+  for (const key of keys) {
+    const set = listeners.get(key);
+    if (!set) continue;
+    for (const fn of Array.from(set)) fn();
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Toasts
+// ---------------------------------------------------------------------------
+
+let toastSeq = 1;
+
+export function toast(message: string, kind: Toast["kind"] = "info"): void {
+  const id = toastSeq++;
+  state.toasts = [...state.toasts, { id, kind, message }];
+  emit("toasts");
+  window.setTimeout(() => {
+    state.toasts = state.toasts.filter((t) => t.id !== id);
+    emit("toasts");
+  }, 5200);
+}
+
+export function dismissToast(id: number): void {
+  state.toasts = state.toasts.filter((t) => t.id !== id);
+  emit("toasts");
+}
+
+// ---------------------------------------------------------------------------
+// Navigation & selection
+// ---------------------------------------------------------------------------
+
+export function setView(view: View): void {
+  if (state.view === view) return;
+  state.view = view;
+  emit("route");
+}
+
+export function findingKey(kind: string, id: number): string {
+  return `${kind}:${id}`;
+}
+
+export function currentFinding() {
+  const contract = state.contract;
+  if (!contract || !state.selection.findingKey) return null;
+  return (
+    contract.findings.find(
+      (f) => findingKey(f.kind, f.finding_id) === state.selection.findingKey,
+    ) ?? null
+  );
+}
+
+/**
+ * Initialize the review draft from the persisted state of one finding.
+ * Called whenever the selected finding changes and after a project switch.
+ */
+export function resetReviewDraft(kind: string, id: number): void {
+  const key = findingKey(kind, id);
+  const finding = state.contract?.findings.find(
+    (f) => findingKey(f.kind, f.finding_id) === key,
+  );
+  state.reviewDraft = {
+    findingKey: key,
+    status: finding?.review_status ?? "unreviewed",
+    note: finding?.review_note ?? "",
+    dirty: false,
+    saving: false,
+  };
+}
+
+/** True when the current finding has an unsaved human review draft. */
+export function hasUnsavedReview(): boolean {
+  return state.reviewDraft.dirty;
+}
+
+/**
+ * Change the selected finding, guarding an unsaved review draft.
+ *
+ * A dirty draft cannot be discarded silently: the reviewer is warned first, and
+ * declining the warning leaves the current finding (and draft) untouched.
+ */
+export function selectFinding(kind: string, id: number): boolean {
+  const key = findingKey(kind, id);
+  if (key !== state.selection.findingKey && state.reviewDraft.dirty) {
+    if (!window.confirm(`${t("review.unsaved.title")}\n\n${t("review.unsaved.body")}`)) {
+      return false;
+    }
+  }
+  state.selection = {
+    findingKey: key,
+    sourceIndex: 0,
+    targetIndex: 0,
+    maximize: state.selection.maximize,
+  };
+  resetReviewDraft(kind, id);
+  emit("selection", "reviewDraft");
+  void loadReviewHistory(kind, id);
+  return true;
+}
+
+export function openFindingInReview(kind: string, id: number): void {
+  if (!selectFinding(kind, id)) return;
+  setView("teikningayfirferd");
+}
+
+// ---------------------------------------------------------------------------
+// Human review draft & mutations
+// ---------------------------------------------------------------------------
+
+function syncDirty(): void {
+  const f = currentFinding();
+  const d = state.reviewDraft;
+  d.dirty = !!f && (
+    d.status !== f.review_status ||
+    (d.note.trim() || "") !== (f.review_note ?? "")
+  );
+}
+
+/** Choose the decision status for the current finding. */
+export function chooseReviewStatus(status: string): void {
+  state.reviewDraft = { ...state.reviewDraft, status };
+  syncDirty();
+  emit("reviewDraft");
+}
+
+/** Update the reviewer's explanation for the current finding. */
+export function setReviewNote(note: string): void {
+  state.reviewDraft = { ...state.reviewDraft, note };
+  syncDirty();
+  emit("reviewDraft");
+}
+
+function applyReviewResult(result: ReviewMutationResult): void {
+  const contract = state.contract;
+  if (!contract) return;
+  const key = findingKey(result.finding_kind, result.finding_id);
+  contract.findings = contract.findings.map((f) =>
+    findingKey(f.kind, f.finding_id) === key
+      ? {
+          ...f,
+          review_status: result.new_status,
+          review_note: result.note,
+          reviewed_by: result.reviewed_by,
+          reviewed_at: result.reviewed_at,
+          review_revision: result.review_revision,
+        }
+      : f,
+  );
+  state.reviewHistory = { ...state.reviewHistory, [key]: result.history };
+}
+
+/**
+ * Persist the current review decision through the validated native backend.
+ *
+ * The current finding's revision is sent as `expectedRevision` so a concurrent
+ * change by another reviewer is rejected rather than overwritten.
+ */
+export async function saveReview(): Promise<boolean> {
+  const finding = currentFinding();
+  const project = selectedProject();
+  if (!finding || !project) return false;
+  const draft = state.reviewDraft;
+  const status = draft.status || finding.review_status;
+  const note = draft.note.trim();
+  if (!note) {
+    toast(t("review.blocked.reasonRequired"), "error");
+    return false;
+  }
+  state.reviewDraft = { ...draft, saving: true };
+  emit("reviewDraft");
+  try {
+    const result = await api.reviewFinding({
+      projectId: project.id,
+      kind: finding.kind,
+      findingId: finding.finding_id,
+      status,
+      note,
+      expectedRevision: finding.review_revision,
+    });
+    applyReviewResult(result);
+    state.reviewDraft = {
+      findingKey: state.selection.findingKey,
+      status: result.new_status,
+      note: result.note ?? "",
+      dirty: false,
+      saving: false,
+    };
+    toast(t("review.saved"), "success");
+    emit("reviewDraft", "contract");
+    return true;
+  } catch (err) {
+    state.reviewDraft = { ...state.reviewDraft, saving: false };
+    emit("reviewDraft");
+    const msg = errorMessage(err);
+    if (msg.includes("ReviewConflictError") || msg.includes("hefur breyst")) {
+      toast(t("review.conflict"), "error");
+      await loadContract(project.id);
+    } else {
+      toast(msg, "error");
+    }
+    return false;
+  }
+}
+
+/** Load the append-only review history for one finding (supplementary data). */
+export async function loadReviewHistory(kind: string, id: number): Promise<void> {
+  const project = selectedProject();
+  if (!project) return;
+  const key = findingKey(kind, id);
+  state.reviewHistoryLoading = key;
+  emit("reviewHistory");
+  try {
+    const resp = await api.reviewHistory(project.id, kind, id);
+    state.reviewHistory = { ...state.reviewHistory, [key]: resp.events };
+  } catch {
+    /* history never blocks the review workflow */
+  } finally {
+    if (state.reviewHistoryLoading === key) state.reviewHistoryLoading = null;
+    emit("reviewHistory");
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Projects
+// ---------------------------------------------------------------------------
+
+export async function loadProjects(): Promise<void> {
+  try {
+    state.projects = await api.listProjects();
+    emit("projects");
+  } catch (err) {
+    toast(errorMessage(err), "error");
+  }
+}
+
+export async function selectProject(projectId: string): Promise<void> {
+  state.selectedProjectId = projectId;
+  state.contract = null;
+  state.contractError = null;
+  state.runStatus = null;
+  state.visualStatus = null;
+  state.selection = { findingKey: null, sourceIndex: 0, targetIndex: 0, maximize: "none" };
+  state.reviewDraft = { findingKey: null, status: "", note: "", dirty: false, saving: false };
+  state.reviewHistory = {};
+  emit("project", "contract", "selection", "runStatus", "visualStatus", "reviewDraft", "reviewHistory");
+  await Promise.all([
+    loadContract(projectId),
+    refreshRunStatus(projectId),
+    refreshVisualStatus(projectId),
+    refreshJob(projectId),
+  ]);
+  // Restore a live view when the backend reports an active job (e.g. after a
+  // project switch). The persisted progress itself is already restored by the
+  // refreshes above and does not depend on polling.
+  if (state.job?.active) ensurePolling();
+}
+
+export function selectedProject(): Project | null {
+  return state.projects.find((p) => p.id === state.selectedProjectId) ?? null;
+}
+
+// ---------------------------------------------------------------------------
+// Contract & run status
+// ---------------------------------------------------------------------------
+
+export async function loadContract(projectId?: string): Promise<void> {
+  const id = projectId ?? state.selectedProjectId;
+  if (!id) return;
+  state.contractLoading = true;
+  state.contractError = null;
+  emit("contract");
+  try {
+    state.contract = await api.readReviewContract(id);
+    const currentKey = state.selection.findingKey;
+    const current =
+      currentKey === null
+        ? null
+        : state.contract.findings.find(
+            (f) => findingKey(f.kind, f.finding_id) === currentKey,
+          ) ?? null;
+    if (currentKey && !current) {
+      // The previously selected finding is gone (e.g. removed by reanalysis).
+      state.selection = { ...state.selection, findingKey: null, sourceIndex: 0, targetIndex: 0 };
+      state.reviewDraft = { findingKey: null, status: "", note: "", dirty: false, saving: false };
+    } else if (current && !state.reviewDraft.dirty) {
+      // Re-sync a clean draft with the refreshed persisted state; never clobber
+      // an unsaved reviewer draft.
+      resetReviewDraft(current.kind, current.finding_id);
+    }
+  } catch (err) {
+    state.contract = null;
+    state.contractError = errorMessage(err);
+  } finally {
+    state.contractLoading = false;
+    emit("contract", "selection", "reviewDraft");
+  }
+}
+
+export async function refreshRunStatus(projectId?: string): Promise<void> {
+  const id = projectId ?? state.selectedProjectId;
+  if (!id) return;
+  try {
+    state.runStatus = await api.runStatus(id);
+  } catch {
+    state.runStatus = null;
+  }
+  emit("runStatus");
+}
+
+/** Fetch the persisted visual-analysis status (honest coverage/task facts). */
+export async function refreshVisualStatus(projectId?: string): Promise<void> {
+  const id = projectId ?? state.selectedProjectId;
+  if (!id) return;
+  try {
+    state.visualStatus = await api.visualStatus(id);
+  } catch {
+    state.visualStatus = null;
+  }
+  emit("visualStatus");
+}
+
+// ---------------------------------------------------------------------------
+// Analysis job
+// ---------------------------------------------------------------------------
+
+let pollTimer: number | null = null;
+
+export async function refreshJob(projectId?: string): Promise<void> {
+  const id = projectId ?? state.selectedProjectId;
+  if (!id) return;
+  try {
+    state.job = await api.analysisJob(id);
+  } catch {
+    state.job = null;
+  }
+  emit("job");
+}
+
+export async function startAnalysis(
+  level: string,
+  opts?: {
+    cloud?: boolean;
+    resume?: boolean;
+    provider?: string;
+    max_requests?: number;
+    max_cost?: number;
+    concurrency?: number;
+  },
+): Promise<void> {
+  const project = selectedProject();
+  if (!project) {
+    toast("Veldu verkefni fyrst.", "error");
+    return;
+  }
+  try {
+    state.job = await api.startAnalysis({
+      project_id: project.id,
+      level,
+      ...(opts ?? {}),
+    });
+    emit("job");
+    toast(opts?.resume ? "Greiningu haldið áfram." : "Greining hafin.", "info");
+    ensurePolling();
+  } catch (err) {
+    toast(errorMessage(err), "error");
+  }
+}
+
+export async function stopAnalysis(): Promise<void> {
+  const project = selectedProject();
+  if (!project) return;
+  try {
+    await api.stopAnalysis(project.id);
+    toast("Beðið um stöðvun.", "info");
+    await refreshJob(project.id);
+    // Refresh the single authoritative metric straight away so the stopped
+    // snapshot cannot linger on a stale value while polling winds down.
+    await refreshRunStatus(project.id);
+    await refreshVisualStatus(project.id);
+  } catch (err) {
+    toast(errorMessage(err), "error");
+  }
+}
+
+/**
+ * Request a durable cooperative Pause: the engine stops dispatching new tasks,
+ * settles in-flight work and persists an honest, resumable `paused` state
+ * (distinct from Stop, which terminates the engine process). The request is
+ * durable, so a pause survives application closure / restart.
+ */
+export async function pauseAnalysis(): Promise<void> {
+  const project = selectedProject();
+  if (!project) return;
+  try {
+    await api.pauseAnalysis(project.id);
+    toast("Beðið um stöðvun í bið.", "info");
+    await refreshJob(project.id);
+    await refreshRunStatus(project.id);
+    await refreshVisualStatus(project.id);
+    ensurePolling();
+  } catch (err) {
+    toast(errorMessage(err), "error");
+  }
+}
+
+function ensurePolling(): void {
+  if (pollTimer !== null) return;
+  pollTimer = window.setInterval(async () => {
+    await refreshJob();
+    await refreshRunStatus();
+    await refreshVisualStatus();
+    if (!state.job?.active) {
+      window.clearInterval(pollTimer as number);
+      pollTimer = null;
+      await loadContract();
+      await loadProjects();
+    }
+  }, 1200);
+}
+
+// ---------------------------------------------------------------------------
+// Filters
+// ---------------------------------------------------------------------------
+
+export function setFilters(patch: Partial<ResultFilters>): void {
+  state.filters = { ...state.filters, ...patch };
+  emit("filters");
+}
+
+export function resetFilters(): void {
+  state.filters = {
+    q: "",
+    drawing: "",
+    category: "",
+    reviewStatus: "",
+    confidence: "",
+    severity: "",
+    availability: "all",
+  };
+  emit("filters");
+}
+
+// ---------------------------------------------------------------------------
+// Settings
+// ---------------------------------------------------------------------------
+
+export async function loadSettings(): Promise<void> {
+  try {
+    state.settings = await api.getSettings();
+    emit("settings");
+  } catch {
+    /* ignore */
+  }
+}
+
+export async function saveSettings(patch: Partial<Settings>): Promise<void> {
+  if (!state.settings) return;
+  const next = { ...state.settings, ...patch };
+  try {
+    state.settings = await api.saveSettings(next);
+    emit("settings");
+  } catch (err) {
+    toast(errorMessage(err), "error");
+  }
+}

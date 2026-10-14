@@ -1,0 +1,273 @@
+{
+  "type": "bim_review_engine.vision_qualification_preflight",
+  "phase": "5G",
+  "version": "1.0.0",
+  "qualification_id": "phase5f-vision-qualification",
+  "generated_at": "2026-10-09T18:44:26.138247+00:00",
+  "live_execution": "NOT EXECUTED — awaiting explicit user authorization",
+  "model": {
+    "name": "DeepSeek V4.1 Flash",
+    "id": "deepseek-flash",
+    "constant_model_id": "deepseek-flash",
+    "constant_model_version": "DeepSeek-V4.1-Flash",
+    "base_url": "https://api.deepseek.com",
+    "image_input_supported": true,
+    "image_detail": "high",
+    "json_mode": true,
+    "thinking": false,
+    "max_output_tokens_live_test": 1024,
+    "max_retries_live_test": 1,
+    "capabilities": {
+      "vision": true,
+      "supports_multiple_images": true,
+      "supports_json_schema": true,
+      "max_context_tokens": 1000000,
+      "max_output_tokens": 393216,
+      "max_images_per_request": 600,
+      "max_image_pixels": 67108864,
+      "pricing_input_per_1k": 0.0003,
+      "pricing_output_per_1k": 0.0012,
+      "currency": "USD",
+      "max_image_tokens": 1024,
+      "pricing_input_cache_hit_per_1k": 6e-06,
+      "pricing_input_cache_miss_per_1k": 0.0003,
+      "pricing_offpeak_multiplier": 0.5,
+      "pricing_effective_date": "2026-10-08",
+      "pricing_source_url": "https://api-docs.deepseek.com/quick_start/pricing/"
+    },
+    "pricing": {
+      "model": "deepseek-flash",
+      "effective_date": "2026-10-08",
+      "source_url": "https://api-docs.deepseek.com/quick_start/pricing/",
+      "at": "2026-10-09T18:44:26.138247+00:00",
+      "peak": false,
+      "offpeak_multiplier": 0.5,
+      "rates_per_1m": {
+        "input_cache_hit": 0.003,
+        "input_cache_miss": 0.15,
+        "output": 0.6
+      },
+      "note": "DeepSeek prices are time-dependent; Chinese public holidays are not modelled, so weekday peak windows are treated conservatively."
+    }
+  },
+  "prompt_version": "5b.0",
+  "visual_schema_version": "4.3.0",
+  "fixture_count": 16,
+  "image_count": 25,
+  "task_kind_counts": {
+    "marker_extraction": 5,
+    "cross_comparison": 8,
+    "candidate_verification": 2,
+    "independent_discovery": 1
+  },
+  "plan": {
+    "qualification_id": "phase5f-vision-qualification",
+    "version": "1.0.0",
+    "model_name": "DeepSeek V4.1 Flash",
+    "model_id": "deepseek-flash",
+    "frozen_fixture_count": 16,
+    "max_api_requests": 16,
+    "max_cost_usd": 1.0,
+    "cost_expansion": "forbidden without new explicit user authorization",
+    "expected_task_categories": [
+      "plan_section_reference",
+      "structural_construction_detail",
+      "dimension_contradiction",
+      "equivalent_units",
+      "elevation_relationship",
+      "repeated_section_identifier",
+      "unrelated_structural_elements",
+      "drawing_revision_difference",
+      "ambiguous_low_resolution",
+      "clean_negative_no_contradiction"
+    ],
+    "task_kind_counts": {
+      "marker_extraction": 5,
+      "cross_comparison": 8,
+      "candidate_verification": 2,
+      "independent_discovery": 1
+    },
+    "ground_truth_method": "benchmark.run_benchmark scores each model response against the frozen BenchmarkCase.expected; ground truth is never placed in a prompt",
+    "stop_conditions": [
+      "max_api_requests reached",
+      "max_cost_usd reached",
+      "provider transport error on 2 consecutive requests",
+      "schema-invalid output on more than half of completed requests"
+    ],
+    "confidentiality": {
+      "all_inputs_synthetic": true,
+      "contains_real_project_drawings": false,
+      "contains_credentials": false
+    },
+    "executed": false,
+    "requires_new_authorization": true,
+    "deterministic_corpus_cases": 24
+  },
+  "request_budget": {
+    "fixtures": 16,
+    "declared_max_api_requests": 16,
+    "declared_max_cost_usd": 1.0,
+    "live_test_max_retries": 1,
+    "worst_case_http_calls_per_case": 2,
+    "worst_case_http_calls": 32,
+    "note": "The case-level counter caps scored fixtures at 16, but transport retries (max_retries=1) can issue up to 2 HTTP calls per fixture. The stated '16 total live API requests' ceiling is therefore not honoured at the HTTP level unless max_retries is set to 0."
+  },
+  "leak_audit": {
+    "result": "PASS",
+    "audited_cases": 16
+  },
+  "prompt_audit": {
+    "model_input_fields": [
+      "case_id",
+      "task_kind",
+      "system_prompt",
+      "user_prompt",
+      "image_labels"
+    ],
+    "answer_keys_in_model_input": false,
+    "note": "case_id is an audit-stream field only; it is not sent (request context is not injected into prompts)."
+  },
+  "hashes": {
+    "code": {
+      "bim_engine/vision_qualification.py": "0cdb6fea212dda85a9bf740e7fc86e4bf9db219dd2e2a7baaf5a457b333309d3",
+      "bim_engine/benchmark.py": "0913515732ffdaa0d2c762f9353d1686288fa0e45f5484b91303956844f468f3",
+      "bim_engine/deepseek.py": "1f76a47f1ca65b2013787fac23e2904722f2aeedbf422f051f2ba48d64213669",
+      "bim_engine/visual_schema.py": "ae227a7e838dbfc4c74669a434589584c2a40d7e7e3231103896ff0ce672bf83",
+      "bim_engine/vision.py": "f80b697c78ee52d843f99cb7f7c9f6a1e057f88b33a57d9a5543dee70e23782f",
+      "bim_engine/constants.py": "314d7513baff786469f1936c3430fd40a5272fcd03728a0b48c7f82411176765",
+      "tests/test_phase5f_vision_qualification.py": "a9e5a847366aa73e703e923ac3950de8bb1b08d8a05983ee1ecb80f1d389533a",
+      "tests/test_phase5f_live_vision_qualification.py": "9c83464b76d48669aea211c7dec845f2b407717ef27f395622adc016b4ea880f",
+      "tools/generate_phase5f_vision_fixtures.py": "afb3bfd80ba17a0157f0d3dc4f016e6c79e82dc617de8841af80c4218b26a360"
+    },
+    "ground_truth.json": "3baa242aba8baff27fe6631f3247d7160ab75e454483427cb5d2d7a48ba05c5e",
+    "model_inputs.json": "d8160b46980be68d4b1817da03136ea5d31dfaa6117b66aa5559775d27904ed8",
+    "manifest.json": "a4f6caa74d87e930fde8ae02f8b95ca1b706fb6fc50ce3059dd8153677c714f8",
+    "fixtures": {
+      "vq01_plan_section_ref_clean__0.png": {
+        "sha256": "9c292779103e083469785d5626d6df016fcd406650b1d52d6c67de2922ef0073",
+        "bytes": 33508,
+        "frozen_file_matches_render": true
+      },
+      "vq02_plan_section_ref_unresolved__0.png": {
+        "sha256": "d1df3185ea790f0dccf7248fe1085a1cd42f43a9966f93b32df026212fed0a78",
+        "bytes": 34392,
+        "frozen_file_matches_render": true
+      },
+      "vq03_detail_identity__0.png": {
+        "sha256": "bf9b608423108f249652765e807a7d014ae54b2a89bdcf14aed295dc1a965e0e",
+        "bytes": 30880,
+        "frozen_file_matches_render": true
+      },
+      "vq04_detail_callout_consistent__0.png": {
+        "sha256": "ab3f5d3f460046e31ac7a315f1ed37833b2b6224b329b1dec0a7fb684e701d93",
+        "bytes": 28923,
+        "frozen_file_matches_render": true
+      },
+      "vq04_detail_callout_consistent__1.png": {
+        "sha256": "b34780f21e9998614068ff1e43ef83523d39c11ee12bd3095106529175bfa31b",
+        "bytes": 22508,
+        "frozen_file_matches_render": true
+      },
+      "vq05_dimension_contradiction__0.png": {
+        "sha256": "76c5bb2737ab3c05ddab07b86a560c41748de40050b6d87e1061e090ef6348b5",
+        "bytes": 22826,
+        "frozen_file_matches_render": true
+      },
+      "vq05_dimension_contradiction__1.png": {
+        "sha256": "422e9d58458313da22978b8ffe4969a889022b61e8af8bd2b0e5a952fd01dcd4",
+        "bytes": 23220,
+        "frozen_file_matches_render": true
+      },
+      "vq06_dimension_equivalent_units__0.png": {
+        "sha256": "26209a740a091e8605047ca08d91fa52aa34eb8edef487ccbbc63bcae369098b",
+        "bytes": 21296,
+        "frozen_file_matches_render": true
+      },
+      "vq06_dimension_equivalent_units__1.png": {
+        "sha256": "6d6d16549ffe7f20b46562265cb8b0d6066996c71efd0eb3c66335d9874a5032",
+        "bytes": 20460,
+        "frozen_file_matches_render": true
+      },
+      "vq07_elevation_correct__0.png": {
+        "sha256": "2785837ab33344e16bd1f914a1d4f6114436db5384fbc8bc96327cc6baacb17e",
+        "bytes": 25042,
+        "frozen_file_matches_render": true
+      },
+      "vq07_elevation_correct__1.png": {
+        "sha256": "b91f8b9ff10a87080b463e7b40a46f0c9adbe4ac9185737e864e0a3b3d5265f3",
+        "bytes": 24951,
+        "frozen_file_matches_render": true
+      },
+      "vq08_elevation_incorrect__0.png": {
+        "sha256": "d87b5ea9f64fcc670b2f9a629d3f3d602d1eaebb85d04f98cf3e58816f6db15e",
+        "bytes": 23463,
+        "frozen_file_matches_render": true
+      },
+      "vq08_elevation_incorrect__1.png": {
+        "sha256": "0fe0a0d2ca650a29b048b1aa73248e03c7d0f44144d0dbd4d54d25416f37f806",
+        "bytes": 23377,
+        "frozen_file_matches_render": true
+      },
+      "vq09_repeated_section_clean__0.png": {
+        "sha256": "dda83d00b763adf07a15dc4312ec45ac3e61974c32399f94af66e45eaeabd447",
+        "bytes": 29356,
+        "frozen_file_matches_render": true
+      },
+      "vq10_repeated_section_consistent__0.png": {
+        "sha256": "a28fda6a12d871764534ad36a9b93f923cb91bc3bec0d17d759059b3419a0561",
+        "bytes": 25975,
+        "frozen_file_matches_render": true
+      },
+      "vq10_repeated_section_consistent__1.png": {
+        "sha256": "78818ee04aa822cbc822e62147d71ad38a14e2f8fcaa2aeb6000952d22f2a411",
+        "bytes": 26112,
+        "frozen_file_matches_render": true
+      },
+      "vq11_unrelated_elements__0.png": {
+        "sha256": "d58155b0a71c9ecbb74e6f8cef66e84929166490e45d9db87367e043900179d8",
+        "bytes": 23427,
+        "frozen_file_matches_render": true
+      },
+      "vq11_unrelated_elements__1.png": {
+        "sha256": "3b9b5dd9c73b6c7c2edad41445d4b03b8e9366743d372b65726c1b6ec32dd8a5",
+        "bytes": 21943,
+        "frozen_file_matches_render": true
+      },
+      "vq12_revision_difference__0.png": {
+        "sha256": "0ba515c27dcf54998a7e6c4dd810539631f3c5d42aac27529c2de414a6242bfc",
+        "bytes": 23012,
+        "frozen_file_matches_render": true
+      },
+      "vq12_revision_difference__1.png": {
+        "sha256": "0fee6a2820d59f7d8fcf28acc1287f4b77822664ac3e988e63a05dc0a6c57d2d",
+        "bytes": 23267,
+        "frozen_file_matches_render": true
+      },
+      "vq13_ambiguous_low_resolution__0.png": {
+        "sha256": "d5f09d48768ced6614b00a976867af9ef4578778a99bedeb8cf78ccf201e3a42",
+        "bytes": 3350,
+        "frozen_file_matches_render": true
+      },
+      "vq14_ambiguous_overlap__0.png": {
+        "sha256": "fb462a60eb3e2cfabaf34b9e9f051d3ead9813502e9b659c3e891b36d6790493",
+        "bytes": 23737,
+        "frozen_file_matches_render": true
+      },
+      "vq14_ambiguous_overlap__1.png": {
+        "sha256": "6dc05f7f3bdd0a44e28a0011960a3d9156f937902ddf2c9836da5bb6af526278",
+        "bytes": 23384,
+        "frozen_file_matches_render": true
+      },
+      "vq15_clean_sheet__0.png": {
+        "sha256": "c662fb19c156a91d3912409b7918a142d439173ee84053cf5beab0dcb79def29",
+        "bytes": 32396,
+        "frozen_file_matches_render": true
+      },
+      "vq16_clean_marker_negative__0.png": {
+        "sha256": "6e8b8672ca33733c910849a7cbe233682f0646806c724fb6912fe3d5d1e3a152",
+        "bytes": 27394,
+        "frozen_file_matches_render": true
+      }
+    }
+  }
+}

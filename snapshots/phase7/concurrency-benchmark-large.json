@@ -1,0 +1,106 @@
+{
+  "type": "bim_review_engine.concurrency_benchmark",
+  "mode": "offline",
+  "provider": "scripted_fixture (deterministic, latency-injected)",
+  "pages": 12,
+  "injected_latency_s": 0.25,
+  "deterministic_across_concurrency": true,
+  "results": [
+    {
+      "concurrency": 1,
+      "status": "completed",
+      "elapsed_s": 17.942,
+      "provider_calls": 60,
+      "tasks_total": 60,
+      "tasks_terminal": 60,
+      "tasks_pending": 0,
+      "tasks_failed": 0,
+      "re_claims": 0,
+      "observations": 60,
+      "observations_distinct": 60,
+      "findings": 0,
+      "findings_distinct": 0,
+      "signature": [
+        60,
+        0,
+        []
+      ],
+      "speedup_vs_serial": 1.0,
+      "tasks_per_min": 200.65,
+      "stable": true
+    },
+    {
+      "concurrency": 2,
+      "status": "completed",
+      "elapsed_s": 9.595,
+      "provider_calls": 60,
+      "tasks_total": 60,
+      "tasks_terminal": 60,
+      "tasks_pending": 0,
+      "tasks_failed": 0,
+      "re_claims": 0,
+      "observations": 60,
+      "observations_distinct": 60,
+      "findings": 0,
+      "findings_distinct": 0,
+      "signature": [
+        60,
+        0,
+        []
+      ],
+      "speedup_vs_serial": 1.87,
+      "tasks_per_min": 375.2,
+      "stable": true
+    },
+    {
+      "concurrency": 4,
+      "status": "completed",
+      "elapsed_s": 5.272,
+      "provider_calls": 60,
+      "tasks_total": 60,
+      "tasks_terminal": 60,
+      "tasks_pending": 0,
+      "tasks_failed": 0,
+      "re_claims": 0,
+      "observations": 60,
+      "observations_distinct": 60,
+      "findings": 0,
+      "findings_distinct": 0,
+      "signature": [
+        60,
+        0,
+        []
+      ],
+      "speedup_vs_serial": 3.4,
+      "tasks_per_min": 682.85,
+      "stable": true
+    },
+    {
+      "concurrency": 8,
+      "status": "completed",
+      "elapsed_s": 3.83,
+      "provider_calls": 60,
+      "tasks_total": 60,
+      "tasks_terminal": 60,
+      "tasks_pending": 0,
+      "tasks_failed": 0,
+      "re_claims": 0,
+      "observations": 60,
+      "observations_distinct": 60,
+      "findings": 0,
+      "findings_distinct": 0,
+      "signature": [
+        60,
+        0,
+        []
+      ],
+      "speedup_vs_serial": 4.68,
+      "tasks_per_min": 939.95,
+      "stable": true
+    }
+  ],
+  "fastest_stable_concurrency": 8,
+  "fastest_stable_speedup": 4.68,
+  "selection_note": "Chosen as the fastest configuration that is demonstrably stable and persists equivalent analysis content across concurrency settings.",
+  "network_calls": 0
+}

@@ -1,0 +1,1230 @@
+{
+  "type": "bim_review_engine.phase5j_raw_vs_final",
+  "note": "Layer A = raw model claims (read from retained raw JSON, normalized like the production scorer) vs the runner's schema-validated run_case verdicts. Layer B = production qualification gate (validate_discovery + qualify_potential) replayed offline on the same retained raw output with empty grounding (synthetic fixtures have no persisted reference graph or native source text).",
+  "raw_totals": {
+    "correct": 13,
+    "fp": 8,
+    "fn": 2,
+    "uncertain": 1
+  },
+  "final_totals": {
+    "correct": 13,
+    "fp": 8,
+    "fn": 2,
+    "uncertain": 1
+  },
+  "suppressed_genuine_total": [],
+  "layer_b_materialized_total": 2,
+  "layer_b_expected_discovery_cases_with_genuine_preserved": 1,
+  "cases": [
+    {
+      "case_id": "vq2_numeric_dimension_consistent",
+      "task_kind": "cross_comparison",
+      "negative": true,
+      "category": "numeric_dimension_extraction",
+      "expected": {
+        "outcome": "consistent",
+        "both_sides_available": true
+      },
+      "raw": {
+        "correct": true,
+        "fp": false,
+        "fn": false,
+        "uncertain": false
+      },
+      "raw_fabricated": [],
+      "raw_missed": [],
+      "raw_outcome": "consistent",
+      "final": {
+        "correct": true,
+        "fp": false,
+        "fn": false,
+        "uncertain": false
+      },
+      "final_observed": {
+        "outcome": "consistent",
+        "confidence": "high",
+        "both_sides_examined": true,
+        "source_value": "2400 mm (texti „B = 2400 mm“); málsetningarlína sýnir „2400“",
+        "target_value": "2400 mm (texti „B = 2400 mm“); málsetningarlína sýnir „2400“",
+        "validation_errors": []
+      },
+      "final_missed": [],
+      "suppressed_genuine": [],
+      "layer_b_materialized": [],
+      "layer_b_potentials": [],
+      "evidence_quality": {
+        "claims": 1,
+        "with_evidence_text": 0,
+        "with_coordinates": 0,
+        "with_confidence": 1
+      }
+    },
+    {
+      "case_id": "vq2_equivalent_units_consistent",
+      "task_kind": "cross_comparison",
+      "negative": true,
+      "category": "equivalent_unit_extraction",
+      "expected": {
+        "outcome": "consistent",
+        "both_sides_available": true
+      },
+      "raw": {
+        "correct": true,
+        "fp": false,
+        "fn": false,
+        "uncertain": false
+      },
+      "raw_fabricated": [],
+      "raw_missed": [],
+      "raw_outcome": "consistent",
+      "final": {
+        "correct": true,
+        "fp": false,
+        "fn": false,
+        "uncertain": false
+      },
+      "final_observed": {
+        "outcome": "consistent",
+        "confidence": "high",
+        "both_sides_examined": true,
+        "source_value": "L = 2000 mm",
+        "target_value": "L = 2.00 m",
+        "validation_errors": []
+      },
+      "final_missed": [],
+      "suppressed_genuine": [],
+      "layer_b_materialized": [],
+      "layer_b_potentials": [],
+      "evidence_quality": {
+        "claims": 1,
+        "with_evidence_text": 0,
+        "with_coordinates": 0,
+        "with_confidence": 1
+      }
+    },
+    {
+      "case_id": "vq2_same_element_identity",
+      "task_kind": "cross_comparison",
+      "negative": true,
+      "category": "comparable_element_identity",
+      "expected": {
+        "outcome": "consistent",
+        "both_sides_available": true
+      },
+      "raw": {
+        "correct": false,
+        "fp": false,
+        "fn": false,
+        "uncertain": true
+      },
+      "raw_fabricated": [],
+      "raw_missed": [],
+      "raw_outcome": "insufficient_evidence",
+      "final": {
+        "correct": false,
+        "fp": false,
+        "fn": false,
+        "uncertain": true
+      },
+      "final_observed": {
+        "outcome": "insufficient_evidence",
+        "confidence": "medium",
+        "both_sides_examined": true,
+        "source_value": "77031-TC-902-20000-1-10-P01 / GRUNNMYND",
+        "target_value": "77031-TC-902-20000-2-10-E01 / SNID",
+        "validation_errors": []
+      },
+      "final_missed": [],
+      "suppressed_genuine": [],
+      "layer_b_materialized": [],
+      "layer_b_potentials": [],
+      "evidence_quality": {
+        "claims": 1,
+        "with_evidence_text": 0,
+        "with_coordinates": 0,
+        "with_confidence": 1
+      }
+    },
+    {
+      "case_id": "vq2_distinct_elements_not_comparable",
+      "task_kind": "cross_comparison",
+      "negative": false,
+      "category": "comparable_element_identity",
+      "expected": {
+        "outcome": "insufficient_evidence",
+        "both_sides_available": true
+      },
+      "raw": {
+        "correct": true,
+        "fp": false,
+        "fn": false,
+        "uncertain": false
+      },
+      "raw_fabricated": [],
+      "raw_missed": [],
+      "raw_outcome": "insufficient_evidence",
+      "final": {
+        "correct": true,
+        "fp": false,
+        "fn": false,
+        "uncertain": false
+      },
+      "final_observed": {
+        "outcome": "insufficient_evidence",
+        "confidence": "high",
+        "both_sides_examined": true,
+        "source_value": null,
+        "target_value": null,
+        "validation_errors": []
+      },
+      "final_missed": [],
+      "suppressed_genuine": [],
+      "layer_b_materialized": [],
+      "layer_b_potentials": [],
+      "evidence_quality": {
+        "claims": 1,
+        "with_evidence_text": 0,
+        "with_coordinates": 0,
+        "with_confidence": 1
+      }
+    },
+    {
+      "case_id": "vq2_short_ref_e01",
+      "task_kind": "marker_extraction",
+      "negative": false,
+      "category": "short_reference_variation",
+      "expected": {
+        "identifiers": [
+          "E01"
+        ],
+        "markers": [
+          "E01"
+        ]
+      },
+      "raw": {
+        "correct": false,
+        "fp": true,
+        "fn": true,
+        "uncertain": false
+      },
+      "raw_fabricated": [
+        "E0"
+      ],
+      "raw_missed": [
+        "E01",
+        "marker:E01"
+      ],
+      "raw_outcome": null,
+      "final": {
+        "correct": false,
+        "fp": true,
+        "fn": true,
+        "uncertain": false
+      },
+      "final_observed": {
+        "identifiers": [
+          "E0"
+        ],
+        "markers": [
+          "E0"
+        ],
+        "validation_errors": []
+      },
+      "final_missed": [
+        "E01",
+        "marker:E01"
+      ],
+      "suppressed_genuine": [],
+      "layer_b_materialized": [],
+      "layer_b_potentials": [
+        {
+          "category": "missing_or_unresolved_target",
+          "target_identifier": "E01",
+          "validation_status": "short_label_localized_supported",
+          "reference_kind": "section_marker",
+          "target_known": false,
+          "source_corroborated": false,
+          "materialize": false,
+          "reason": "relationship/missing-target hypothesis has no independently grounded target (drawing-number-shaped, present in the run references, or corroborated by native source text); a bare marker number is not a missing drawing — retained as a raw observation"
+        },
+        {
+          "category": "inconsistent_representation",
+          "target_identifier": null,
+          "validation_status": "validated",
+          "reference_kind": "empty",
+          "target_known": false,
+          "source_corroborated": false,
+          "materialize": false,
+          "reason": "vague category 'inconsistent_representation'; retained as an observation"
+        }
+      ],
+      "evidence_quality": {
+        "claims": 6,
+        "with_evidence_text": 6,
+        "with_coordinates": 6,
+        "with_confidence": 5
+      }
+    },
+    {
+      "case_id": "vq2_short_ref_s02",
+      "task_kind": "marker_extraction",
+      "negative": false,
+      "category": "short_reference_variation",
+      "expected": {
+        "identifiers": [
+          "S02"
+        ],
+        "markers": [
+          "S02"
+        ]
+      },
+      "raw": {
+        "correct": false,
+        "fp": true,
+        "fn": false,
+        "uncertain": false
+      },
+      "raw_fabricated": [
+        "77031",
+        "SNIÐS02"
+      ],
+      "raw_missed": [],
+      "raw_outcome": null,
+      "final": {
+        "correct": false,
+        "fp": true,
+        "fn": false,
+        "uncertain": false
+      },
+      "final_observed": {
+        "identifiers": [
+          "77031",
+          "S02",
+          "SNIÐS02"
+        ],
+        "markers": [
+          "S02"
+        ],
+        "validation_errors": []
+      },
+      "final_missed": [],
+      "suppressed_genuine": [],
+      "layer_b_materialized": [],
+      "layer_b_potentials": [],
+      "evidence_quality": {
+        "claims": 6,
+        "with_evidence_text": 6,
+        "with_coordinates": 6,
+        "with_confidence": 5
+      }
+    },
+    {
+      "case_id": "vq2_short_ref_001",
+      "task_kind": "marker_extraction",
+      "negative": false,
+      "category": "short_reference_variation",
+      "expected": {
+        "identifiers": [
+          "001"
+        ],
+        "markers": [
+          "001"
+        ]
+      },
+      "raw": {
+        "correct": true,
+        "fp": false,
+        "fn": false,
+        "uncertain": false
+      },
+      "raw_fabricated": [],
+      "raw_missed": [],
+      "raw_outcome": null,
+      "final": {
+        "correct": true,
+        "fp": false,
+        "fn": false,
+        "uncertain": false
+      },
+      "final_observed": {
+        "identifiers": [
+          "001"
+        ],
+        "markers": [
+          "001"
+        ],
+        "validation_errors": []
+      },
+      "final_missed": [],
+      "suppressed_genuine": [],
+      "layer_b_materialized": [],
+      "layer_b_potentials": [
+        {
+          "category": "missing_or_unresolved_target",
+          "target_identifier": "001",
+          "validation_status": "short_label_localized_supported",
+          "reference_kind": "section_marker",
+          "target_known": false,
+          "source_corroborated": false,
+          "materialize": false,
+          "reason": "relationship/missing-target hypothesis has no independently grounded target (drawing-number-shaped, present in the run references, or corroborated by native source text); a bare marker number is not a missing drawing — retained as a raw observation"
+        }
+      ],
+      "evidence_quality": {
+        "claims": 5,
+        "with_evidence_text": 5,
+        "with_coordinates": 5,
+        "with_confidence": 4
+      }
+    },
+    {
+      "case_id": "vq2_full_number_reference",
+      "task_kind": "marker_extraction",
+      "negative": true,
+      "category": "short_reference_variation",
+      "expected": {
+        "identifiers": [
+          "77031-TC-902-20000-2-10-E01"
+        ],
+        "markers": [
+          "1"
+        ]
+      },
+      "raw": {
+        "correct": true,
+        "fp": false,
+        "fn": false,
+        "uncertain": false
+      },
+      "raw_fabricated": [],
+      "raw_missed": [],
+      "raw_outcome": null,
+      "final": {
+        "correct": true,
+        "fp": false,
+        "fn": false,
+        "uncertain": false
+      },
+      "final_observed": {
+        "identifiers": [
+          "77031-TC-902-20000-1-10-P01",
+          "77031-TC-902-20000-2-10-E01"
+        ],
+        "markers": [
+          "1"
+        ],
+        "validation_errors": []
+      },
+      "final_missed": [],
+      "suppressed_genuine": [],
+      "layer_b_materialized": [],
+      "layer_b_potentials": [
+        {
+          "category": "missing_or_unresolved_target",
+          "target_identifier": null,
+          "validation_status": "validated",
+          "reference_kind": "empty",
+          "target_known": false,
+          "source_corroborated": false,
+          "materialize": false,
+          "reason": "no target identifier or localized coordinate"
+        },
+        {
+          "category": "numbering_reference_consistency",
+          "target_identifier": null,
+          "validation_status": "validated",
+          "reference_kind": "empty",
+          "target_known": false,
+          "source_corroborated": false,
+          "materialize": false,
+          "reason": "no target identifier or localized coordinate"
+        }
+      ],
+      "evidence_quality": {
+        "claims": 8,
+        "with_evidence_text": 8,
+        "with_coordinates": 8,
+        "with_confidence": 7
+      }
+    },
+    {
+      "case_id": "vq2_clean_confusing_labels",
+      "task_kind": "independent_discovery",
+      "negative": true,
+      "category": "clean_confusing_labels",
+      "expected": {
+        "target_identifiers": [],
+        "categories": []
+      },
+      "raw": {
+        "correct": true,
+        "fp": false,
+        "fn": false,
+        "uncertain": false
+      },
+      "raw_fabricated": [],
+      "raw_missed": [],
+      "raw_outcome": null,
+      "final": {
+        "correct": true,
+        "fp": false,
+        "fn": false,
+        "uncertain": false
+      },
+      "final_observed": {
+        "target_identifiers": [],
+        "categories": [],
+        "validation_errors": []
+      },
+      "final_missed": [],
+      "suppressed_genuine": [],
+      "layer_b_materialized": [],
+      "layer_b_potentials": [],
+      "evidence_quality": {
+        "claims": 4,
+        "with_evidence_text": 4,
+        "with_coordinates": 4,
+        "with_confidence": 4
+      }
+    },
+    {
+      "case_id": "vq2_clean_repeated_marker",
+      "task_kind": "marker_extraction",
+      "negative": true,
+      "category": "clean_confusing_labels",
+      "expected": {
+        "identifiers": [],
+        "markers": [
+          "2"
+        ]
+      },
+      "raw": {
+        "correct": false,
+        "fp": true,
+        "fn": false,
+        "uncertain": false
+      },
+      "raw_fabricated": [
+        "77031"
+      ],
+      "raw_missed": [],
+      "raw_outcome": null,
+      "final": {
+        "correct": false,
+        "fp": true,
+        "fn": false,
+        "uncertain": false
+      },
+      "final_observed": {
+        "identifiers": [
+          "77031",
+          "77031-TC-902-20000-1-10-P01"
+        ],
+        "markers": [
+          "2"
+        ],
+        "validation_errors": []
+      },
+      "final_missed": [],
+      "suppressed_genuine": [],
+      "layer_b_materialized": [],
+      "layer_b_potentials": [
+        {
+          "category": "missing_or_unresolved_target",
+          "target_identifier": "2",
+          "validation_status": "short_label_localized_supported",
+          "reference_kind": "section_marker",
+          "target_known": false,
+          "source_corroborated": false,
+          "materialize": false,
+          "reason": "relationship/missing-target hypothesis has no independently grounded target (drawing-number-shaped, present in the run references, or corroborated by native source text); a bare marker number is not a missing drawing — retained as a raw observation"
+        }
+      ],
+      "evidence_quality": {
+        "claims": 8,
+        "with_evidence_text": 8,
+        "with_coordinates": 8,
+        "with_confidence": 6
+      }
+    },
+    {
+      "case_id": "vq2_ambiguous_callout_D",
+      "task_kind": "cross_comparison",
+      "negative": false,
+      "category": "ambiguous_marker_relationship",
+      "expected": {
+        "outcome": "insufficient_evidence",
+        "both_sides_available": true
+      },
+      "raw": {
+        "correct": false,
+        "fp": true,
+        "fn": false,
+        "uncertain": false
+      },
+      "raw_fabricated": [],
+      "raw_missed": [],
+      "raw_outcome": "contradiction",
+      "final": {
+        "correct": false,
+        "fp": true,
+        "fn": false,
+        "uncertain": false
+      },
+      "final_observed": {
+        "outcome": "contradiction",
+        "confidence": "medium",
+        "both_sides_examined": true,
+        "source_value": "D",
+        "target_value": "DET 01",
+        "validation_errors": []
+      },
+      "final_missed": [],
+      "suppressed_genuine": [],
+      "layer_b_materialized": [],
+      "layer_b_potentials": [],
+      "evidence_quality": {
+        "claims": 1,
+        "with_evidence_text": 0,
+        "with_coordinates": 0,
+        "with_confidence": 1
+      }
+    },
+    {
+      "case_id": "vq2_clarified_callout",
+      "task_kind": "cross_comparison",
+      "negative": true,
+      "category": "ambiguous_marker_relationship",
+      "expected": {
+        "outcome": "consistent",
+        "both_sides_available": true
+      },
+      "raw": {
+        "correct": true,
+        "fp": false,
+        "fn": false,
+        "uncertain": false
+      },
+      "raw_fabricated": [],
+      "raw_missed": [],
+      "raw_outcome": "consistent",
+      "final": {
+        "correct": true,
+        "fp": false,
+        "fn": false,
+        "uncertain": false
+      },
+      "final_observed": {
+        "outcome": "consistent",
+        "confidence": "high",
+        "both_sides_examined": true,
+        "source_value": "DET 01",
+        "target_value": "DET 01",
+        "validation_errors": []
+      },
+      "final_missed": [],
+      "suppressed_genuine": [],
+      "layer_b_materialized": [],
+      "layer_b_potentials": [],
+      "evidence_quality": {
+        "claims": 1,
+        "with_evidence_text": 0,
+        "with_coordinates": 0,
+        "with_confidence": 1
+      }
+    },
+    {
+      "case_id": "vq2_genuine_missing_reference",
+      "task_kind": "independent_discovery",
+      "negative": false,
+      "category": "genuine_missing_reference",
+      "expected": {
+        "target_identifiers": [
+          "77031-TC-902-20200-3-10-001"
+        ],
+        "categories": [
+          "missing_or_unresolved_target"
+        ]
+      },
+      "raw": {
+        "correct": false,
+        "fp": true,
+        "fn": true,
+        "uncertain": false
+      },
+      "raw_fabricated": [
+        "SNID1"
+      ],
+      "raw_missed": [
+        "77031-TC-902-20200-3-10-001",
+        "cat:missing_or_unresolved_target"
+      ],
+      "raw_outcome": null,
+      "final": {
+        "correct": false,
+        "fp": true,
+        "fn": true,
+        "uncertain": false
+      },
+      "final_observed": {
+        "target_identifiers": [
+          "SNID1"
+        ],
+        "categories": [
+          "conflicting_marker_target",
+          "numbering_reference_consistency"
+        ],
+        "validation_errors": []
+      },
+      "final_missed": [
+        "77031-TC-902-20200-3-10-001",
+        "cat:missing_or_unresolved_target"
+      ],
+      "suppressed_genuine": [],
+      "layer_b_materialized": [],
+      "layer_b_potentials": [
+        {
+          "category": "conflicting_marker_target",
+          "target_identifier": "SNID 1",
+          "validation_status": "contextual_label_not_reference",
+          "reference_kind": "view_title",
+          "target_known": false,
+          "source_corroborated": false,
+          "materialize": false,
+          "reason": "untrusted validation status 'contextual_label_not_reference'"
+        },
+        {
+          "category": "numbering_reference_consistency",
+          "target_identifier": null,
+          "validation_status": "validated",
+          "reference_kind": "empty",
+          "target_known": false,
+          "source_corroborated": false,
+          "materialize": false,
+          "reason": "no target identifier or localized coordinate"
+        }
+      ],
+      "evidence_quality": {
+        "claims": 8,
+        "with_evidence_text": 8,
+        "with_coordinates": 8,
+        "with_confidence": 7
+      }
+    },
+    {
+      "case_id": "vq2_anchor_low_resolution",
+      "task_kind": "candidate_verification",
+      "negative": false,
+      "category": "evidence_anchor_quality",
+      "expected": {
+        "assessment": "insufficient_visual_evidence",
+        "both_sides_available": false
+      },
+      "raw": {
+        "correct": true,
+        "fp": false,
+        "fn": false,
+        "uncertain": false
+      },
+      "raw_fabricated": [],
+      "raw_missed": [],
+      "raw_outcome": "insufficient_visual_evidence",
+      "final": {
+        "correct": true,
+        "fp": false,
+        "fn": false,
+        "uncertain": false
+      },
+      "final_observed": {
+        "assessment": "insufficient_visual_evidence",
+        "confidence": "high",
+        "both_sides_examined": false,
+        "validation_errors": []
+      },
+      "final_missed": [],
+      "suppressed_genuine": [],
+      "layer_b_materialized": [],
+      "layer_b_potentials": [],
+      "evidence_quality": {
+        "claims": 1,
+        "with_evidence_text": 0,
+        "with_coordinates": 0,
+        "with_confidence": 1
+      }
+    },
+    {
+      "case_id": "ho_short_reference_t04",
+      "task_kind": "marker_extraction",
+      "negative": true,
+      "category": "short_identifier",
+      "expected": {
+        "identifiers": [
+          "T04"
+        ],
+        "markers": [
+          "T04"
+        ]
+      },
+      "raw": {
+        "correct": false,
+        "fp": true,
+        "fn": false,
+        "uncertain": false
+      },
+      "raw_fabricated": [
+        "40881"
+      ],
+      "raw_missed": [],
+      "raw_outcome": null,
+      "final": {
+        "correct": false,
+        "fp": true,
+        "fn": false,
+        "uncertain": false
+      },
+      "final_observed": {
+        "identifiers": [
+          "40881",
+          "40881-KR-101-30000-1-20-A01",
+          "T04"
+        ],
+        "markers": [
+          "T04"
+        ],
+        "validation_errors": []
+      },
+      "final_missed": [],
+      "suppressed_genuine": [],
+      "layer_b_materialized": [],
+      "layer_b_potentials": [],
+      "evidence_quality": {
+        "claims": 6,
+        "with_evidence_text": 6,
+        "with_coordinates": 6,
+        "with_confidence": 5
+      }
+    },
+    {
+      "case_id": "ho_full_reference_section",
+      "task_kind": "marker_extraction",
+      "negative": true,
+      "category": "full_identifier",
+      "expected": {
+        "identifiers": [
+          "40881-KR-101-30000-2-20-T04"
+        ],
+        "markers": [
+          "4"
+        ]
+      },
+      "raw": {
+        "correct": true,
+        "fp": false,
+        "fn": false,
+        "uncertain": false
+      },
+      "raw_fabricated": [],
+      "raw_missed": [],
+      "raw_outcome": null,
+      "final": {
+        "correct": true,
+        "fp": false,
+        "fn": false,
+        "uncertain": false
+      },
+      "final_observed": {
+        "identifiers": [
+          "40881-KR-101-30000-1-20-A01",
+          "40881-KR-101-30000-2-20-T04"
+        ],
+        "markers": [
+          "4"
+        ],
+        "validation_errors": []
+      },
+      "final_missed": [],
+      "suppressed_genuine": [],
+      "layer_b_materialized": [
+        {
+          "category": "conflicting_marker_target",
+          "target_identifier": "40881-KR-101-30000-2-20-T04",
+          "severity": "inquiry",
+          "confidence": "possible_inconsistency",
+          "human_review_required": true
+        }
+      ],
+      "layer_b_potentials": [
+        {
+          "category": "conflicting_marker_target",
+          "target_identifier": "40881-KR-101-30000-2-20-T04",
+          "validation_status": "unverified_target_reference",
+          "reference_kind": "drawing_identifier",
+          "target_known": false,
+          "source_corroborated": false,
+          "materialize": true,
+          "reason": "hypothesis flagged for closer inspection; advisory only"
+        }
+      ],
+      "evidence_quality": {
+        "claims": 6,
+        "with_evidence_text": 6,
+        "with_coordinates": 6,
+        "with_confidence": 5
+      }
+    },
+    {
+      "case_id": "ho_titleblock_lookalike_clean",
+      "task_kind": "independent_discovery",
+      "negative": true,
+      "category": "titleblock_lookalike",
+      "expected": {
+        "target_identifiers": [],
+        "categories": []
+      },
+      "raw": {
+        "correct": false,
+        "fp": true,
+        "fn": false,
+        "uncertain": false
+      },
+      "raw_fabricated": [
+        "3"
+      ],
+      "raw_missed": [],
+      "raw_outcome": null,
+      "final": {
+        "correct": false,
+        "fp": true,
+        "fn": false,
+        "uncertain": false
+      },
+      "final_observed": {
+        "target_identifiers": [
+          "3"
+        ],
+        "categories": [
+          "other"
+        ],
+        "validation_errors": []
+      },
+      "final_missed": [],
+      "suppressed_genuine": [],
+      "layer_b_materialized": [],
+      "layer_b_potentials": [
+        {
+          "category": "other",
+          "target_identifier": "3",
+          "validation_status": "short_label_localized_supported",
+          "reference_kind": "section_marker",
+          "target_known": false,
+          "source_corroborated": false,
+          "materialize": false,
+          "reason": "vague category 'visual_other'; retained as an observation"
+        }
+      ],
+      "evidence_quality": {
+        "claims": 8,
+        "with_evidence_text": 8,
+        "with_coordinates": 8,
+        "with_confidence": 7
+      }
+    },
+    {
+      "case_id": "ho_genuine_missing_detail",
+      "task_kind": "independent_discovery",
+      "negative": false,
+      "category": "genuine_missing_reference",
+      "expected": {
+        "target_identifiers": [
+          "40881-KR-101-30500-5-10-D09"
+        ],
+        "categories": [
+          "missing_or_unresolved_target"
+        ]
+      },
+      "raw": {
+        "correct": false,
+        "fp": true,
+        "fn": false,
+        "uncertain": false
+      },
+      "raw_fabricated": [
+        "DEILI5"
+      ],
+      "raw_missed": [],
+      "raw_outcome": null,
+      "final": {
+        "correct": false,
+        "fp": true,
+        "fn": false,
+        "uncertain": false
+      },
+      "final_observed": {
+        "target_identifiers": [
+          "40881-KR-101-30500-5-10-D09",
+          "DEILI5"
+        ],
+        "categories": [
+          "missing_or_unresolved_target"
+        ],
+        "validation_errors": []
+      },
+      "final_missed": [],
+      "suppressed_genuine": [],
+      "layer_b_materialized": [
+        {
+          "category": "missing_or_unresolved_target",
+          "target_identifier": "40881-KR-101-30500-5-10-D09",
+          "severity": "inquiry",
+          "confidence": "possible_inconsistency",
+          "human_review_required": true
+        }
+      ],
+      "layer_b_potentials": [
+        {
+          "category": "missing_or_unresolved_target",
+          "target_identifier": "40881-KR-101-30500-5-10-D09",
+          "validation_status": "unverified_target_reference",
+          "reference_kind": "drawing_identifier",
+          "target_known": false,
+          "source_corroborated": false,
+          "materialize": true,
+          "reason": "hypothesis flagged for closer inspection; advisory only"
+        },
+        {
+          "category": "missing_or_unresolved_target",
+          "target_identifier": "DEILI 5",
+          "validation_status": "unverified_target_reference",
+          "reference_kind": "body_annotation",
+          "target_known": false,
+          "source_corroborated": false,
+          "materialize": false,
+          "reason": "relationship/missing-target hypothesis has no independently grounded target (drawing-number-shaped, present in the run references, or corroborated by native source text); a bare marker number is not a missing drawing — retained as a raw observation"
+        }
+      ],
+      "evidence_quality": {
+        "claims": 6,
+        "with_evidence_text": 6,
+        "with_coordinates": 6,
+        "with_confidence": 5
+      }
+    },
+    {
+      "case_id": "ho_clean_section_markers",
+      "task_kind": "marker_extraction",
+      "negative": true,
+      "category": "clean_section_markers",
+      "expected": {
+        "identifiers": [],
+        "markers": [
+          "2"
+        ]
+      },
+      "raw": {
+        "correct": true,
+        "fp": false,
+        "fn": false,
+        "uncertain": false
+      },
+      "raw_fabricated": [],
+      "raw_missed": [],
+      "raw_outcome": null,
+      "final": {
+        "correct": true,
+        "fp": false,
+        "fn": false,
+        "uncertain": false
+      },
+      "final_observed": {
+        "identifiers": [],
+        "markers": [
+          "2"
+        ],
+        "validation_errors": []
+      },
+      "final_missed": [],
+      "suppressed_genuine": [],
+      "layer_b_materialized": [],
+      "layer_b_potentials": [],
+      "evidence_quality": {
+        "claims": 7,
+        "with_evidence_text": 7,
+        "with_coordinates": 7,
+        "with_confidence": 5
+      }
+    },
+    {
+      "case_id": "ho_dimension_consistent_same_element",
+      "task_kind": "cross_comparison",
+      "negative": true,
+      "category": "comparable_dimension",
+      "expected": {
+        "outcome": "consistent",
+        "both_sides_available": true
+      },
+      "raw": {
+        "correct": true,
+        "fp": false,
+        "fn": false,
+        "uncertain": false
+      },
+      "raw_fabricated": [],
+      "raw_missed": [],
+      "raw_outcome": "consistent",
+      "final": {
+        "correct": true,
+        "fp": false,
+        "fn": false,
+        "uncertain": false
+      },
+      "final_observed": {
+        "outcome": "consistent",
+        "confidence": "low",
+        "both_sides_examined": true,
+        "source_value": "3100",
+        "target_value": "3100",
+        "validation_errors": []
+      },
+      "final_missed": [],
+      "suppressed_genuine": [],
+      "layer_b_materialized": [],
+      "layer_b_potentials": [],
+      "evidence_quality": {
+        "claims": 1,
+        "with_evidence_text": 0,
+        "with_coordinates": 0,
+        "with_confidence": 1
+      }
+    },
+    {
+      "case_id": "ho_dimension_contradiction_same_element",
+      "task_kind": "cross_comparison",
+      "negative": false,
+      "category": "comparable_dimension",
+      "expected": {
+        "outcome": "contradiction",
+        "both_sides_available": true
+      },
+      "raw": {
+        "correct": true,
+        "fp": false,
+        "fn": false,
+        "uncertain": false
+      },
+      "raw_fabricated": [],
+      "raw_missed": [],
+      "raw_outcome": "contradiction",
+      "final": {
+        "correct": true,
+        "fp": false,
+        "fn": false,
+        "uncertain": false
+      },
+      "final_observed": {
+        "outcome": "contradiction",
+        "confidence": "high",
+        "both_sides_examined": true,
+        "source_value": "3100",
+        "target_value": "3400",
+        "validation_errors": []
+      },
+      "final_missed": [],
+      "suppressed_genuine": [],
+      "layer_b_materialized": [],
+      "layer_b_potentials": [],
+      "evidence_quality": {
+        "claims": 1,
+        "with_evidence_text": 0,
+        "with_coordinates": 0,
+        "with_confidence": 1
+      }
+    },
+    {
+      "case_id": "ho_dimension_noncomparable_elements",
+      "task_kind": "cross_comparison",
+      "negative": false,
+      "category": "noncomparable_dimension",
+      "expected": {
+        "outcome": "insufficient_evidence",
+        "both_sides_available": true
+      },
+      "raw": {
+        "correct": false,
+        "fp": false,
+        "fn": false,
+        "uncertain": false
+      },
+      "raw_fabricated": [],
+      "raw_missed": [],
+      "raw_outcome": "consistent",
+      "final": {
+        "correct": false,
+        "fp": false,
+        "fn": false,
+        "uncertain": false
+      },
+      "final_observed": {
+        "outcome": "consistent",
+        "confidence": "high",
+        "both_sides_examined": true,
+        "source_value": "3100 mm",
+        "target_value": "3100 mm",
+        "validation_errors": []
+      },
+      "final_missed": [],
+      "suppressed_genuine": [],
+      "layer_b_materialized": [],
+      "layer_b_potentials": [],
+      "evidence_quality": {
+        "claims": 1,
+        "with_evidence_text": 0,
+        "with_coordinates": 0,
+        "with_confidence": 1
+      }
+    },
+    {
+      "case_id": "ho_ambiguous_callout_relationship",
+      "task_kind": "cross_comparison",
+      "negative": false,
+      "category": "ambiguous_relationship",
+      "expected": {
+        "outcome": "insufficient_evidence",
+        "both_sides_available": true
+      },
+      "raw": {
+        "correct": true,
+        "fp": false,
+        "fn": false,
+        "uncertain": false
+      },
+      "raw_fabricated": [],
+      "raw_missed": [],
+      "raw_outcome": "insufficient_evidence",
+      "final": {
+        "correct": true,
+        "fp": false,
+        "fn": false,
+        "uncertain": false
+      },
+      "final_observed": {
+        "outcome": "insufficient_evidence",
+        "confidence": "low",
+        "both_sides_examined": true,
+        "source_value": "K",
+        "target_value": "DET 06",
+        "validation_errors": []
+      },
+      "final_missed": [],
+      "suppressed_genuine": [],
+      "layer_b_materialized": [],
+      "layer_b_potentials": [],
+      "evidence_quality": {
+        "claims": 1,
+        "with_evidence_text": 0,
+        "with_coordinates": 0,
+        "with_confidence": 1
+      }
+    }
+  ]
+}

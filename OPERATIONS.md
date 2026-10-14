@@ -1,0 +1,246 @@
+# OPERATIONS
+
+Running and operating the application: workflows, status interpretation,
+recovery, diagnostics, and protecting data.
+
+## 1. Data location and layout
+
+```
+%LOCALAPPDATA%\Teikningayfirferd\
+  projects.json                     project registry
+  engine\<project-id>\bim_review.sqlite3   one SQLite DB per project
+```
+
+The Installed DEV app and any SOURCE DEV app keep **separate** data roots. Treat
+`%LOCALAPPDATA%\Teikningayfirferd` as production state.
+
+## 2. Running an analysis
+
+In the GUI: pick a project/source folder, **authorize** the analysis (content-
+bound consent), and run. Under the hood the engine performs:
+
+`discovery → extraction → indexing → reconcile → detection → visual planning →
+authorized visual run → deterministic verification → findings → human review →
+export`.
+
+From the CLI (engine), typical read-only/status commands:
+
+```
+python -m bim_engine --data-dir <dir> status            # run coverage counters
+python -m bim_engine --data-dir <dir> index-status      # Phase 2 indexing
+python -m bim_engine --data-dir <dir> visual-status     # tasks/budget/usage
+python -m bim_engine --data-dir <dir> visual-findings   # discovered candidates
+python -m bim_engine --data-dir <dir> unresolved        # unresolved/ambiguous refs
+```
+
+Planning is safe to run without calling the provider:
+
+```
+python -m bim_engine --data-dir <dir> visual-plan
+python -m bim_engine --data-dir <dir> visual-dry-run
+```
+
+## 3. Progress and status interpretation
+
+- `status`/`visual-status` are derived from the database, not from memory, so
+  they are authoritative after a restart.
+- A run reports `completed` only when nothing is pending or running.
+- Live progress never reports 100% while work remains; `completed`/`failed`/
+  `outstanding` are reported separately.
+- Provider success is measured on `parsed_ok` (HTTP OK **and** parsed), so a
+  transport-success-but-unparseable response is not counted as success.
+
+## 4. DeepSeek activity
+
+- The engine transmits content to the provider only for an **authorized** run
+  (see `SECURITY.md`).
+- Raw provider responses are persisted (`visual_model_responses`,
+  `raw_response_store.py`) for audit; usage/tokens/cost are in `visual_usage`.
+- `visual-usage` reports token/cost totals for a run.
+
+## 5. Pause / Stop / Resume
+
+- The GUI writes a per-run control file
+  `<run_id>.visual.control.json` in the engine data directory with
+  `{"action": "pause"|"stop", ...}`. The running engine polls it and stops
+  **cooperatively** at a safe point; it does not kill an in-flight request mid-write.
+- `pause` leaves the run resumable (`VIS_STATUS_PAUSED`); `stop` ends it.
+  In-progress tasks are returned to a claimable state safely.
+- Resume with `visual-resume` (or the GUI). Resume continues the **durable**
+  queue; completed tasks are not repeated.
+- Control-file paths reject unsafe run ids and may not escape the data dir.
+
+## 6. Crash recovery
+
+- On startup/`recover_interrupted`, tasks that were claimed but not completed by a
+  dead process are returned to pending, and the run status is reconciled.
+- Recovery **never downgrades a paused run**.
+- Rust-side Windows **job objects** (`job_object.rs`) kill orphaned engine child
+  processes when the shell exits, so a crash cannot leave a worker stranded.
+
+## 7. Common failure scenarios
+
+| Symptom | Likely cause | Action |
+|---|---|---|
+| `database is locked` | another writer briefly holds the WAL lock | wait; the busy timeout handles transient contention |
+| Provider HTTP 429 | rate limit | the shared brake backs off and retries within budget |
+| Task failed after max attempts | repeated provider/parse failure | inspect `visual_task_errors`; re-run/limit |
+| Run appears stuck | a long provider call | check `visual-status`; pause if needed |
+| JSON parse rejected | malformed model output | expected; the response is recorded and not accepted |
+
+## 8. Safe diagnostics
+
+- Prefer `status`, `visual-status`, `visual-usage`, `runs`, `findings` — they are
+  read-only.
+- To inspect a database, **copy it first** and open the copy read-only. Do not
+  run write commands against a live or historical database.
+- Never point diagnostics at `DEMO21`'s database for writes.
+
+## 9. Reading logs
+
+- Engine errors are recorded in `processing_errors` / `visual_task_errors` and
+  surfaced by the CLI; the shell also shows a diagnostics view.
+- Audit events (for example `visual_skill_candidate_suppressed`,
+  `visual_json_recovered`) are appended to the run event log.
+
+## 10. Protecting active SQLite databases
+
+- Never copy a database while a run is mid-write without SQLite's backup API; for
+  a safe snapshot, pause/stop first, then copy.
+- Do not delete `-wal`/`-shm` sidecar files of an active database.
+- Do not run `reindex`, migrations or `--force` against installed data without an
+  explicit instruction and a validated disposable copy.
+
+## 11. Preventing accidental duplicate analysis
+
+- Tasks carry a stable `dedupe_key` and a unique constraint
+  (`UNIQUE(visual_run_id, dedupe_key)`), so re-planning does not duplicate work.
+- Per-request-fingerprint reservation prevents a duplicate **billable** call
+  within a run; the duplicate-call probe requires `parsed_ok=1`.
+- A historical run with `skills_enabled = 0` is never retroactively reprocessed.
+- Do not resume or re-run `DEMO21` without separate, explicit authorization.
+
+## 12. Project removal, permanent deletion and orphan cleanup
+
+Three distinct operations exist. They are deliberately different, and they are
+not interchangeable.
+
+| Operation | Icelandic label | Registration | Engine data directory | Original PDFs |
+|---|---|---|---|---|
+| Remove from application | **Fjarlægja úr forriti** | removed | **kept** | kept |
+| Permanent delete | **Eyða verkefni og greiningargögnum** | removed | **removed** | kept |
+| Orphan cleanup | **Hreinsa gömul verkefnagögn** | none exists | **removed** | kept |
+
+- **Remove from application** does not free disk space. It is the safe choice when
+  you may want the analysis back later; re-import the engine directory with
+  **Flytja inn greiningu** (Import existing analysis).
+- **Permanent delete** removes an application-owned engine data directory that is
+  a **direct child of the engine data root** (typically `<engine-data-root>\<project-id>`)
+  and is **exclusively registered** to that project: database, WAL/SHM sidecars,
+  `visual/` evidence and caches, `reports/`. It requires typing the project name.
+  An imported project is deletable even though its directory name differs from its
+  id. A project whose engine directory lies **outside** the application data root
+  can be removed from the application but must be deleted outside the app. It
+  cannot reach a report you exported elsewhere, and it makes no claim of forensic
+  erasure.
+- **Orphan cleanup** (**Stillingar → Hreinsa gömul verkefnagögn**) finds engine
+  data directories that no registration points at — the residue of the old
+  unregister-only behaviour. Each entry shows the recovered name, the candidate
+  project id, its disk usage and its classification:
+  - *orphaned* — the engine confirms a readable project database; selectable for
+    deletion;
+  - *ambiguous* — no or unreadable database, or an unexpected directory name; not
+    deletable from the UI (inspect manually);
+  - *unsafe* — a link/junction or an unreadable tree; not deletable.
+  Registered projects are never listed, and nothing is deleted during a scan or at
+  startup.
+
+Both destructive operations are refused while an analysis for the project is
+active or durably paused. To proceed, Stop the analysis first (a Stop clears the
+pause).
+
+Both destructive operations are crash-tolerant: the filesystem is removed before
+the registration, with a `pending-deletions.json` journal under the application
+data root. An interruption is reconciled on the next launch: if the directory is
+already gone, the interrupted unregistration is completed; if it remains, the
+registration is kept for a deliberate retry. Startup never removes a directory.
+
+## 13. Clean re-import and a fresh analysis
+
+To build a genuinely new project from the same source PDFs (for example after
+permanently deleting an old analysis):
+
+1. Permanently delete the old project (or remove it, then clean the orphan).
+2. **Nýtt verkefni** → select the original drawing folder. This registers a new
+   `prj-*` id and a **fresh** engine database and run; no historical tasks,
+   findings, observations or skill-run records are carried over.
+3. The new project starts with **no cloud consent**. Consent is content-bound and
+   is re-derived from the current registrations, so the deleted project's
+   authorization is not inherited. Re-authorize for the exact current drawings
+   before any full (visual) analysis.
+4. Run **Heildargreining**. A new analysis defaults to a new visual run (it never
+   silently resumes a historical one) and enables the current Phase 9 Engineering
+   Skills and cross-drawing routing.
+
+Importing an existing saved analysis (**Flytja inn greiningu**) is a *different*
+operation: it attaches to an already-existing engine run and does not create new
+analysis data.
+
+## 14. Adaptive follow-up workload control and reconciliation
+
+Bounded higher-resolution follow-up rounds (`region_discovery` crops) are planned
+only for *concretely unresolved* areas and are bounded by the eligibility policy
+and a per-drawing cap (see `ARCHITECTURE.md` §14). Relevant operator controls and
+events:
+
+- **Disclosure.** Before a follow-up round is enqueued the bridge records a
+  `visual_followup_estimate` event (proposed tasks by kind, estimated incremental
+  cost from the run's measured per-crop cost, already-incurred cost, rounds
+  remaining).
+- **Approval gate.** Pass `--max-followup-tasks N` to set an approved ceiling on
+  the total follow-up tasks a run may enqueue. A round that would exceed it is
+  **not** enqueued; a `visual_followup_approval_required` event is recorded and
+  the proposed workload/cost is returned so the operator can approve, defer or
+  end the optional phase. Unset means no additional follow-up ceiling.
+- **Reconciling an existing paused run** (no model call):
+
+  ```powershell
+  # Dry run — prints the keep/cancel plan, changes nothing:
+  python -m bim_engine.cli --data-dir "<engine data dir>" visual-reconcile-followups `
+      --run-id <run-id> [--visual-run-id <vis-id>]
+
+  # Apply — cancels only the *pending* tasks the current policy no longer selects:
+  python -m bim_engine.cli --data-dir "<engine data dir>" visual-reconcile-followups `
+      --run-id <run-id> --apply
+  ```
+
+  Applying writes one `visual_followup_reconciled` audit event (policy version,
+  counts, per-reason breakdown, cap). Completed/failed tasks, model responses,
+  observations, comparisons and findings are **never** touched, and a task that
+  has already started is never rewritten. The operation is idempotent.
+
+- **Interpreting the events.** `visual_followup_estimate` is disclosure, not
+  approval. `visual_followup_approval_required` means work stopped *before*
+  expansion and an operator decision is needed. `visual_followup_reconciled`
+  records a deliberate reduction of already-queued pending work.
+
+Pause/Stop/Resume semantics are unchanged (§5): a paused run keeps its pending
+tasks and is resumable. Do not resume a run that was planned under an older
+follow-up policy without reconciling it first.
+
+## V2 canonical evidence foundation (Phases 1–2) — operational note
+
+The V2 foundation (`evidence_envelope.py`, `drawing_model.py`,
+`orchestration.py`, plus the Phase 2 `native_evidence.py` and
+`semantic_corroboration.py`) is **inert in normal operation**: it is off by default
+(`V2_EVIDENCE_FOUNDATION_ENABLED = False`), is not invoked by the CLI, bridge,
+scheduler or any run, performs no writes, and requires **no migration**
+(`SCHEMA_VERSION` stays 9). It exists only as a pure projection/verification layer
+exercised by the offline test suite.
+
+Operationally this means: running, pausing, resuming or inspecting any project —
+including the paused `DEMO21` run — behaves exactly as documented elsewhere in this
+file. There is no new command, flag, status field or data file to manage, and no
+change to coverage/status semantics. Do not enable it by default; it must remain
+inactive until the documented V2 integration/quality benchmarks pass and a
+separate authorization is given.

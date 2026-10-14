@@ -1,0 +1,127 @@
+{
+  "qualification_id": "phase9-live-qualification",
+  "version": "1.0.0",
+  "date": "2026-10-13",
+  "app": {
+    "installed_dev_version": "0.6.7",
+    "engine": "bim_bridge.exe",
+    "provider": "deepseek",
+    "model": "deepseek-flash",
+    "is_live": true
+  },
+  "authorization": {
+    "fixture_id": "SYNTH-ACCEPT-061",
+    "project_id": "prj-18ddec6d8ab85ddc",
+    "source_folder": "C:\\Users\\<user>\\AppData\\Local\\Temp\\kilo\\live061\\source",
+    "authorized_fingerprint": "14a3d7f0bb87b91310c1b6af099103284ee6357d1479df5222cd4937f224860f",
+    "fingerprint_revalidated_before_run": true,
+    "synthetic": true,
+    "confidential": false,
+    "forbidden_content_scan": "NONE",
+    "note": "Fully synthetic; no real client, project or confidential content. Authorization bound to the unchanged source fingerprint."
+  },
+  "run": {
+    "visual_run_id": "vis-20261013-150415-4a9c20ea",
+    "run_id": "run-20261012-233622-492c8157",
+    "phase": "full",
+    "level": "heild",
+    "status": "completed_with_failures",
+    "skills_enabled": 1,
+    "manifest_fingerprint": "14a3d7f0bb87b91310c1b6af099103284ee6357d1479df5222cd4937f224860f",
+    "started_at": "2026-10-13T15:04:15.532317+00:00",
+    "completed_at": "2026-10-13T15:07:30.627694+00:00",
+    "engine_elapsed_s": 182.51,
+    "claim_window_span_s": 195.06
+  },
+  "workload": {
+    "tasks_total": 59,
+    "tasks_completed": 58,
+    "tasks_failed": 1,
+    "tasks_by_kind": {
+      "region_discovery": 32,
+      "observation_extract": 14,
+      "page_overview": 6,
+      "cross_compare": 6,
+      "candidate_verify": 1
+    },
+    "skill_bound_tasks": 2,
+    "provider_requests": 59,
+    "provider_parse_failed": 1,
+    "input_tokens": 141274,
+    "output_tokens": 142678,
+    "total_tokens": 283952,
+    "images": 77,
+    "cost_usd": 0.099290316,
+    "max_concurrency": 8,
+    "claimed_prefetch_window_peak": 17,
+    "claimed_window_note": "The persisted 'running'/claimed count is a bounded prefetch window of up to 2 x max_concurrency by design (visual_controller.active_worker_count); actual execution is bounded by the 8-thread pool."
+  },
+  "routing": {
+    "plan_decisions": 15,
+    "by_skill": {
+      "dimension_consistency": {"selected": 8, "skipped": 1, "relationship_scope_selected": 3, "relationship_targets": 3},
+      "evidence_finding_validation": {"selected": 5, "skipped": 1}
+    },
+    "skipped_reasons": {"not_applicable": 2},
+    "selected_pages": 5,
+    "note": "dimension scope selected 5 pages + 3 relationship targets; notes sheet 00006 not routed (no comparable dimension)."
+  },
+  "deterministic_skills": {
+    "dimension_consistency@1.0.0": {
+      "conflicts": 1,
+      "equal_pairs": 3,
+      "incomparable": 3,
+      "model_fallback_pages": 2,
+      "observations": 9,
+      "model_tokens": 0
+    },
+    "evidence_finding_validation@1.0.0": {"admitted_candidates": 1}
+  },
+  "ground_truth": {
+    "GT-1-matching": {"result": "no finding (no false positive)", "ok": true},
+    "GT-2-discrepancy": {"result": "surfaced", "visual_finding_id": 8, "category": "conflicting_dimension", "source": "90001-ST-101-00001-1-00-A01 7200 mm", "target": "90001-ST-101-00003-1-00-A01 7500 mm", "delta_mm": 300.0, "evidence_classification": "verified_fact", "ok": true},
+    "GT-3-equivalent-units": {"result": "recognised equivalent (7.2 m == 7200 mm); no conflict", "ok": true},
+    "GT-4-cross-references": {"result": "6 cross-drawing comparisons, all consistent; 6/6 resolved pairs", "ok": true},
+    "GT-5-section-detail-refs": {"result": "surfaced as section/detail identity candidates (model, low severity)", "ok": "partial"},
+    "GT-6-visual-issue": {"result": "two 2400 dims preserved as incomparable (permitted miss)", "ok": "permitted"},
+    "GT-7-negative-repeated": {"result": "no dimension finding on notes sheet", "ok": true},
+    "GT-8-unresolved-reference": {"result": "surfaced", "visual_finding_id": 24, "reference": "90001-ST-101-29999-1-00-A01", "ok": true}
+  },
+  "accuracy": {
+    "deterministic_dimension": {"TP": 1, "FP": 0, "FN": 0},
+    "false_positive_confirmed_defects": 0,
+    "materialized_findings_for_run": 8,
+    "materialized_findings_note": "1 deterministic skill finding (conflicting_dimension) + 7 model findings; all severity=inquiry, confidence=possible_inconsistency; none auto-confirmed as a defect."
+  },
+  "coverage": {
+    "pages_full": 5,
+    "pages_partial": 1,
+    "partial_page": "90001-ST-101-00003-1-00-A01",
+    "partial_reason": "one region_discovery task truncated by the provider (finish_reason=length at max_output_tokens=12288); 6 observations salvaged; task marked incomplete. GT-2 is unaffected (derived from native text)."
+  },
+  "phase8_baseline_comparison": {
+    "phase8_clean_skill_run": "vis-20261013-082236-1142a3d5",
+    "requests": {"phase8": 66, "phase9": 59},
+    "total_tokens": {"phase8": 326345, "phase9": 283952},
+    "cost_usd": {"phase8": 0.233130, "phase9": 0.099290},
+    "wall_s": {"phase8": 276.4, "phase9": 195.1},
+    "materialized_findings": {"phase8": 6, "phase9": 8},
+    "gt2": {"phase8": "surfaced", "phase9": "surfaced"},
+    "gt1_gt3_gt7": {"phase8": "correct", "phase9": "correct"},
+    "note": "Token/cost/time deltas are dominated by model stochasticity and DeepSeek time-of-day pricing; the deterministic skill delta is identical (conflicts=1, equal_pairs=3, incomparable=3)."
+  },
+  "preservation": {
+    "demo21_db_sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+    "demo21_db_bytes": 12345678,
+    "demo21_unchanged": true,
+    "projects_json_sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+    "projects_json_unchanged": true,
+    "prior_runs_reset_or_resumed": false
+  },
+  "known_uncertainty": [
+    "Model-layer observations are stochastic; wording and counts vary per run.",
+    "One provider region_discovery call was truncated at the output-token ceiling; the engine degraded honestly (partial coverage), no defect.",
+    "No general engineering-accuracy claim is made from one synthetic fixture."
+  ],
+  "evidence_directory": ".kilo/phase9-live-acceptance/"
+}

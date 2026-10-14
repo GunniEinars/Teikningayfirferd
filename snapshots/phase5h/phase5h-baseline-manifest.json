@@ -1,0 +1,199 @@
+{
+  "type": "bim_review_engine.phase5h_baseline",
+  "phase": "5H",
+  "generated_at": "2026-10-09T19:06:00.765033+00:00",
+  "phase5g_frozen": {
+    "reference": "snapshots/phase5g/phase5g-live-vision.json",
+    "cases": 16,
+    "correct": 11,
+    "correct_rate": 0.6875,
+    "false_positive": 3,
+    "false_negative": 1,
+    "uncertain": 1,
+    "incorrect_case_ids": [
+      "vq01_plan_section_ref_clean",
+      "vq02_plan_section_ref_unresolved",
+      "vq03_detail_identity",
+      "vq04_detail_callout_consistent",
+      "vq15_clean_sheet"
+    ],
+    "thinking_enabled": false,
+    "note": "Phase 5G used the live test harness with thinking disabled and max_output_tokens=1024; full application analysis may use different reasoning settings, so this is not a configuration-equivalent result."
+  },
+  "frozen_artifact_hashes": {
+    "snapshots/phase5g/phase5g-live-vision.json": "264c399e76d2acc3fb04afb24d4acab958ed34add5c0284f98ce7be8e34c40d4",
+    "snapshots/phase5g/phase5g-preflight.json": "ed152e4dbdbfb1832175c15c9c3119ae3fd8519d90e8aacffd173129d2d157e3",
+    "snapshots/phase5f/phase5f-vision-qualification.json": "b110fb852e623a0ed49d4775ac0d6bcb89d64b84fa0cb1c596d5414daee1aa2c",
+    "snapshots/phase5f/phase5f-deterministic-results.json": "5675c7647e2ff0a0c320bef2ac74bd5721e5b93b3a9c824af86e4a2fe326ad9f"
+  },
+  "phase5h_changed_code_hashes": {
+    "bim_engine/constants.py": "a17609ea45d106ce589affcd1a41fe87b29a4097c9f3d7aca419efdd2636f287",
+    "bim_engine/visual_schema.py": "6b6d41e73f7ba42ab3011b3ec2fec19808c5e66071c85e7330d01fbbccda99b1",
+    "bim_engine/visual_discovery.py": "2fad8458b5ab4ac8f0c0a52a0509de99d2594a30901d0d2aa6e0e5340939682e",
+    "bim_engine/visual_controller.py": "44ea4730a0fbbe1cf8385453de1313ddba133a2fc057486fd58937ae068c68e5",
+    "bim_engine/visual_comparison.py": "be779515c280b6c39d90bf794697f72cfeb9df3521d33c00a953b5711d7472ec",
+    "bim_engine/vision_qualification_v2.py": "0b152ff93eceaf89ddd60dc87a72d9741ddc4c9694c017ec7165cb2fe10aa40d",
+    "bim_engine/phase5h_regression.py": "b17045362446d547bb0eb5641a1b571e5fe866d8ffe98804cc9c80dc1261a8ad",
+    "tools/generate_phase5h_artifacts.py": "5d080a4138b87ff84b39c1253107d4e6a07458159068a98377e9550ce5451b7c",
+    "tests/test_phase5h_quality_safeguards.py": "014be3d2cc96e03f1c0ca0aff9bb0cd5d958e90a4cf49658c25a5e97ff98f2c6",
+    "tests/test_phase5h_vision_qualification_v2.py": "ea4afdf77f5af87aafdeb53a9929ed88241555c54bda827d8b6e6fe683535c1f"
+  },
+  "immutability": "The Phase 5F/5G artifacts and the 11/16 result are immutable references. Phase 5H never rewrites them; it only adds new, separately versioned failures and datasets.",
+  "configuration_note": "The Phase 5G live trial ran with thinking disabled and max_output_tokens=1024 on deepseek-flash. Full application analysis may run with different reasoning settings, so no configuration-equivalent claim is made for any offline result in Phase 5H.",
+  "model_unchanged": "deepseek-flash (DeepSeek V4.1 Flash)",
+  "live_calls_in_phase5h": 0,
+  "code_registry_rebaselined": {
+    "phase": "6D",
+    "files": [
+      "bim_engine/visual_schema.py",
+      "bim_engine/visual_controller.py"
+    ],
+    "superseded_hashes": {
+      "bim_engine/visual_schema.py": "7e75945baa8f0f6750da1c1f514beef05442062f965104545923ac9be40e1be4",
+      "bim_engine/visual_controller.py": "0a7a8da7aeb8c491018da68112bb0c31916f040921d69461b816ecb39a21b9ed"
+    },
+    "replacement_hashes": {
+      "bim_engine/visual_schema.py": "6b6d41e73f7ba42ab3011b3ec2fec19808c5e66071c85e7330d01fbbccda99b1",
+      "bim_engine/visual_controller.py": "b5a2573e8ce468c6037b901d5f04293f27d46f0c0dde6100579e071f6c95877f"
+    },
+    "reason": "Phase 6D corrected brittle model-output JSON parsing (recover a single object whose only defect is a spurious extra top-level closing brace) and recorded a non-silent recovery audit event. Only this change-tracking code registry was refreshed; the immutable Phase 5F/5G evaluation artifacts and the 11/16 result are byte-for-byte unchanged."
+  },
+  "code_registry_rebaselined_phase6d_readiness": {
+    "phase": "6D-readiness",
+    "files": [
+      "bim_engine/visual_controller.py"
+    ],
+    "superseded_hashes": {
+      "bim_engine/visual_controller.py": "b5a2573e8ce468c6037b901d5f04293f27d46f0c0dde6100579e071f6c95877f"
+    },
+    "replacement_hashes": {
+      "bim_engine/visual_controller.py": "99d33bb8c7dcafaf2566b82e7c9103c8819e355b0105155d9f544de116ebe9d8"
+    },
+    "reason": "Phase 6D readiness added a bounded per-task retry for a non-empty provider response that is not parseable JSON, made visual_model_responses.parsed_ok record successful vs unsuccessful parsing (marked only after the validated reading is stored), tightened the duplicate-call probe to require parsed_ok=1 so an HTTP-OK but unparsed response can never be reused as a completed task, and re-checked an explicit caller budget before each additional retry attempt. This changes only bim_engine/visual_controller.py. The change-tracking code registry was refreshed deliberately; the immutable Phase 5F/5G evaluation snapshots and the frozen 11/16 Phase 5G result were verified byte-for-byte unchanged (test_frozen_phase5f_5g_artifacts_are_unmodified), and no provider response was redefined or overwritten."
+  },
+  "code_registry_history": "snapshots/phase6d/code-registry-history.json",
+  "code_registry_history_note": "Every rebaseline transition (superseded and replacement hashes, with the reason and the version) is recorded in the referenced history file so the superseded values remain independently inspectable without relying on git history.",
+  "code_registry_rebaselined_phase7_concurrency": {
+    "phase": "7-concurrency",
+    "files": [
+      "bim_engine/constants.py",
+      "bim_engine/visual_controller.py"
+    ],
+    "superseded_hashes": {
+      "bim_engine/constants.py": "32a5697ab6bae1b2fb5ab5f82747c5439b35e6c458fae87ac1f3bc88d4836e25",
+      "bim_engine/visual_controller.py": "99d33bb8c7dcafaf2566b82e7c9103c8819e355b0105155d9f544de116ebe9d8"
+    },
+    "replacement_hashes": {
+      "bim_engine/constants.py": "68959c0a40a0020e17c3435d2ade4677636bd74eae1cafb38c3530140e3ef53f",
+      "bim_engine/visual_controller.py": "bbb492d572bce2efc32548c6b4d745309e3956889ed431f97a838eb34d48fc2a"
+    },
+    "reason": "Phase C/D added bounded, dependency-safe concurrent execution to the visual controller (atomic exactly-once task claiming, per-thread SQLite connections, a shared 429 brake, and priority-band dispatch), a durable cooperative Pause/Stop/Resume control channel, and authoritative engine-derived live progress. This changes bim_engine/visual_controller.py (controller) and bim_engine/constants.py (the new resumable VIS_STATUS_PAUSED status). Analysis semantics, prompts, validation and the immutable Phase 5F/5G evaluation snapshots and the frozen 11/16 result are unchanged; max_concurrency defaults to 1 (the deterministic baseline)."
+  },
+  "code_registry_rebaselined_phase7_concurrency_review_fixes": {
+    "phase": "7-concurrency (post adversarial-review fixes)",
+    "files": [
+      "bim_engine/visual_controller.py"
+    ],
+    "superseded_hashes": {
+      "bim_engine/visual_controller.py": "bbb492d572bce2efc32548c6b4d745309e3956889ed431f97a838eb34d48fc2a"
+    },
+    "replacement_hashes": {
+      "bim_engine/visual_controller.py": "8ba719ed608b1815a4fc02a2e2a07a9345745535985c46419236ad628ed27295"
+    },
+    "reason": "Fix findings from the independent adversarial review of the concurrency work: (F1) a worker BaseException can no longer strand a claimed task (durable failure on a thread-owned connection) and derive_run_status treats a running task as incomplete; (F2/F3) a pause that arrives after the plan is complete no longer mislabels a finished run or skips finding materialisation, and a moot request is consumed; (F4) the task-count ceiling now counts in-flight claimed work; (F5) comparison representative selection uses a content-derived tie-break instead of insertion-ordered observation_id; (F6) worker connections open with check_same_thread=False so the coordinator can close them; (F7) concurrency is clamped to a bounded ceiling; (F8) follow-up events are scoped to the visual run; (F9) recover_interrupted no longer downgrades a paused run; plus a shared render-dedupe lock and a shared source-hash memo. Only bim_engine/visual_controller.py changed in this pass."
+  },
+  "code_registry_rebaselined_phase7_review_fixes_2": {
+    "phase": "7-concurrency (second review-fix pass)",
+    "files": [
+      "bim_engine/visual_controller.py"
+    ],
+    "superseded_hashes": {
+      "bim_engine/visual_controller.py": "8ba719ed608b1815a4fc02a2e2a07a9345745535985c46419236ad628ed27295"
+    },
+    "replacement_hashes": {
+      "bim_engine/visual_controller.py": "a643ccc443aaa7b3fe47161fff09af3ea19c7f79cb0ea5b764925a3826fbdd94"
+    },
+    "reason": "Second Phase 7 review-fix pass: (1) live-progress percent can no longer report 100% while work remains (floor + clamp), with explicit completed/failed/outstanding fields; (2) provider success metrics and ETA use parsed_ok (ok=1 AND parsed_ok=1) with separate transport/parse counters; (3) in-flight budget accounting reaps completed futures so the max_tasks ceiling is not overshot or prematurely applied; (4) completed_at is only stamped when nothing is pending or running; (5) adaptive-follow-up accounting is a structured, scoped JSON payload; (6) per-request-fingerprint reservation spans the whole probe->call->persist lifecycle to prevent duplicate billable calls; (7) blocked runs report resumable, the control-file path rejects unsafe run ids, and a claim index was added; (8) unused Phase 7 store helpers removed; plus the retry budget projection no longer counts tasks. Only bim_engine/visual_controller.py changed in this pass (visual_store.py / storage.py / constants.py are not tracked in this manifest)."
+  },
+  "code_registry_rebaselined_phase7_review_fixes_3": {
+    "phase": "7-concurrency (third review-fix pass)",
+    "files": [
+      "bim_engine/visual_controller.py"
+    ],
+    "superseded_hashes": {
+      "bim_engine/visual_controller.py": "a643ccc443aaa7b3fe47161fff09af3ea19c7f79cb0ea5b764925a3826fbdd94"
+    },
+    "replacement_hashes": {
+      "bim_engine/visual_controller.py": "4bbfd82eb4faf948f92f42a6998ded5ab4b44c14184570ef295273240e3b04fe"
+    },
+    "reason": "Third Phase 7 review-fix pass: (1) live-progress percent can no longer report 100% while work remains (floor + clamp), with explicit completed/failed/outstanding fields; (2) provider success metrics and ETA use parsed_ok (ok=1 AND parsed_ok=1) with separate transport/parse counters; (3) in-flight budget accounting reaps completed futures so the max_tasks ceiling is not overshot or prematurely applied; (4) completed_at is only stamped when nothing is pending or running; (5) adaptive-follow-up accounting is a structured, scoped JSON payload; (6) per-request-fingerprint reservation spans the whole probe->call->persist lifecycle to prevent duplicate billable calls; (7) blocked runs report resumable, the control-file path rejects unsafe run ids, and a claim index was added; (8) unused Phase 7 store helpers removed; plus the retry budget projection no longer counts tasks. Only bim_engine/visual_controller.py changed in this pass (visual_store.py / storage.py / constants.py are not tracked in this manifest)."
+  },
+  "code_registry_rebaselined_phase7_safety_correction": {
+    "phase": "7-safety-correction",
+    "files": [
+      "bim_engine/visual_controller.py"
+    ],
+    "superseded_hashes": {
+      "bim_engine/visual_controller.py": "4bbfd82eb4faf948f92f42a6998ded5ab4b44c14184570ef295273240e3b04fe"
+    },
+    "replacement_hashes": {
+      "bim_engine/visual_controller.py": "352da70797e7640ac8e9d2ad2f0e1f1a3c05fd96fae4ff26634007b0142ab769"
+    },
+    "reason": "Phase 7 post-acceptance safety correction. The live-progress \"active workers\" gauge now reports the number of visual tasks genuinely executing (bounded by the configured worker count) instead of the raw in-flight claim count; the concurrent dispatcher claims up to 2 x max_concurrency tasks ahead of the worker pool, so the raw count could exceed the configured concurrency and the UI displayed active > max_concurrency. Only the reported gauge value changed: no analysis semantics, prompts, validation, finding materialisation or task claiming/ordering were altered, and max_concurrency still clamps to 1..32. The immutable Phase 5F/5G evaluation artifacts and the frozen 11/16 result are byte-for-byte unchanged. (The companion Windows job-object crash-cleanup change is in the Rust shell and is not tracked by this Python code registry.)"
+  },
+  "code_registry_rebaselined_phase8_engineering_skills": {
+    "phase": "8-engineering-skills",
+    "files": [
+      "bim_engine/constants.py",
+      "bim_engine/visual_controller.py"
+    ],
+    "superseded_hashes": {
+      "bim_engine/constants.py": "68959c0a40a0020e17c3435d2ade4677636bd74eae1cafb38c3530140e3ef53f",
+      "bim_engine/visual_controller.py": "352da70797e7640ac8e9d2ad2f0e1f1a3c05fd96fae4ff26634007b0142ab769"
+    },
+    "replacement_hashes": {
+      "bim_engine/constants.py": "87be6b2148aedeac0201911c40e7e250f861d4416f6b5b963647c63a4ab46941",
+      "bim_engine/visual_controller.py": "bfbf0c3e705b8955a05c5f8cb72ac6509d28f44171eb4df6ba9ae203883e23c1"
+    },
+    "reason": "Phase 8 Engineering Skills foundation. Adds a versioned skill contract, registry and router (bim_engine/skills.py), the Dimension Consistency skill (bim_engine/skill_dimension.py) and the Evidence & Finding Validation skill (bim_engine/skill_evidence.py); adds a deterministic, opt-in Engineering Skills stage to VisualController.run gated by a per-run skills_enabled flag stored at plan time; adds skill_id/skill_version persistence (schema v9, additive) and a skill-bound dimension extraction task kind usage. constants.py gains the Phase 8 skill/evidence constants and SCHEMA_VERSION 9; visual_controller.py gains the skill stage, the per-run gating and skill provenance. No Phase 5F/5G frozen artifact, prompt semantic, deterministic comparison rule or human-review path is altered; the frozen 11/16 result is byte-for-byte unchanged and historical/stopped runs (skills_enabled=0) are never reprocessed."
+  },
+  "code_registry_rebaselined_phase8_engineering_skills_review_fixes": {
+    "phase": "8-engineering-skills (adversarial-review fixes)",
+    "files": [
+      "bim_engine/visual_controller.py"
+    ],
+    "superseded_hashes": {
+      "bim_engine/visual_controller.py": "e58b36a0b071ed70b04079ad9df1a7d7d7be823bbc9b71fcc57b5157fcb09450"
+    },
+    "replacement_hashes": {
+      "bim_engine/visual_controller.py": "1e0e42d003f317db515834a650a29d6526f0fd7308482fb77cb001c15c354dad"
+    },
+    "reason": "Phase 8 Engineering Skills foundation — adversarial-review fixes. Hardens the deterministic dimension analysis: the default-unit declaration check no longer triggers on an unrelated 'mm' note; cross-page comparison now fails closed without an explicit relationship edge; axis association requires a collinear, minimum-gap labelled row and a token clear of the grid band; NULL text-span coordinates are skipped; a combined '7200,5400' string is rejected; the evidence skill rejects a claim whose only support is a restatement; and salvage/coordinate-status provenance is corrected. No prompt semantic, deterministic comparison rule, human-review path or frozen 11/16 artifact changed."
+  },
+  "code_registry_rebaselined_phase9_cross_drawing_intelligence": {
+    "phase": "9-cross-drawing-intelligence",
+    "files": [
+      "bim_engine/visual_controller.py"
+    ],
+    "superseded_hashes": {
+      "bim_engine/visual_controller.py": "1e0e42d003f317db515834a650a29d6526f0fd7308482fb77cb001c15c354dad"
+    },
+    "replacement_hashes": {
+      "bim_engine/visual_controller.py": "1e8996d8b63125a1cf6ddefa52e0819002d7a133f9f0ef82b5ed5aed2a76ba2f"
+    },
+    "reason": "Phase 9 deterministic cross-drawing intelligence and skill routing. Adds bim_engine/cross_drawing.py (a read-only deterministic projection over the existing relationship graph, references, markers and drawing identities) and bim_engine/skill_router.py (an auditable deterministic-first router that records why each skill is selected or skipped and which related pairs are scheduled for a targeted comparison), and refactors VisualController._run_engineering_skills to route through the new SkillRouter and persist an auditable routing summary on the skill-run provenance row. No analysis semantic, prompt, deterministic comparison rule, human-review path or frozen Phase 5F/5G artifact changed; the frozen 11/16 result and the stopped DEMO21 run are untouched."
+  },
+  "code_registry_rebaselined_phase9_final_acceptance": {
+    "phase": "9-final-acceptance",
+    "files": [
+      "bim_engine/visual_controller.py"
+    ],
+    "superseded_hashes": {
+      "bim_engine/visual_controller.py": "1e8996d8b63125a1cf6ddefa52e0819002d7a133f9f0ef82b5ed5aed2a76ba2f"
+    },
+    "replacement_hashes": {
+      "bim_engine/visual_controller.py": "44ea4730a0fbbe1cf8385453de1313ddba133a2fc057486fd58937ae068c68e5"
+    },
+    "reason": "Phase 9 final-acceptance review correction. Skills-stage audit provenance is now idempotent per (skill_id, skill_version) rather than only versus the most recent row, so re-processing a run can never append a duplicate skill-run provenance row. No analysis semantic, prompt, deterministic comparison rule, human-review path or frozen Phase 5F/5G artifact changed; the frozen 11/16 result and the stopped DEMO21 run are untouched. (The companion cross-drawing-graph and router corrections in bim_engine/cross_drawing.py, bim_engine/skill_router.py and tools/phase9_qualification.py are new Phase 9 files and are not tracked by this Phase 5H code registry.)"
+  }
+}

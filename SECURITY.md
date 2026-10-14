@@ -1,0 +1,189 @@
+# SECURITY
+
+Security and privacy assumptions, consent, credentials and transmission
+boundaries. This describes the implemented behaviour.
+
+## 1. Content-bound cloud consent
+
+Cloud (DeepSeek) transmission requires **explicit, content-bound consent**:
+
+- The user authorizes a specific **source folder** and **processing scope**.
+- The grant is bound to a **fingerprint of the folder's current contents**: the
+  canonical authorized project root, the **SHA-256 content hash of each selected
+  PDF**, and related scope metadata.
+- Because content is hashed, consent **cannot silently survive a content change**:
+  if the drawings change after consent, the fingerprint no longer matches and
+  transmission is refused.
+- A saved API key is **not** authorization. Consent is separate and explicit.
+- Authorization is consumed/checked at the boundary (grant → pre-transmission
+  check → consume); it is never assumed.
+- The system **fails closed**: if consent cannot be verified for the exact
+  current content, no transmission occurs.
+
+**Rule for all future work:** verify the exact current content fingerprint before
+transmission. Historical authorization is **not** consent for changed files.
+
+## 2. Source fingerprints
+
+- Folder authorization uses SHA-256 over each selected PDF's bytes.
+- The engine also fingerprints source files and request inputs for dedupe and
+  audit (`visual_model_responses.request_fingerprint`, observation fingerprints).
+- Fingerprints are integrity identifiers, not reversible content.
+
+## 3. Cloud transmission boundaries
+
+- Only an **authorized** run transmits content, and only rendered crops/text the
+  task requires.
+- The provider is DeepSeek via HTTPS; requests carry the user's key.
+- Raw responses are stored locally for audit (`visual_model_responses`,
+  `raw_response_store.py`); this is local persistence, not further transmission.
+- No telemetry or analytics is sent anywhere.
+
+## 4. DeepSeek key management
+
+- The API key is stored **per Windows user** as a **DPAPI** blob
+  (`deepseek_api_key.dpapi`) encrypted with the user's logon credentials and an
+  application entropy value (`credentials.rs`). Another Windows user cannot read
+  it.
+- The key can also be provided via environment for development; the GUI never
+  writes it into the repository.
+- **Never** commit a key. Never log the key.
+
+## 5. Windows credential handling
+
+- Credentials are held in memory only for the duration of a request.
+- The credential file lives under the per-user credential directory, not the
+  repository or the drawing data root.
+- A value shorter than the minimum plausible key length is rejected as a
+  placeholder.
+
+## 6. Data isolation
+
+- Each project has its own SQLite database under its own project id.
+- Reconciliation/graph and findings are scoped by `run_id`; a reference can never
+  resolve across runs, and findings can never link records from two runs.
+- The installed and portable/source data roots are separate, so one cannot
+  overwrite the other's data.
+
+## 7. Safe migrations
+
+- Migrations are **additive and atomic** (single transaction; interrupted
+  migrations roll back). They never drop, rewrite or reinterpret a historical
+  row.
+- Reads of historical data use a read-only connection and perform no DDL.
+- Validate any migration on a **disposable copy**, never on the installed
+  database or `DEMO21`.
+
+## 8. Untrusted input
+
+- Model output is untrusted: it is validated against a strict schema; malformed
+  output is rejected and recorded, never silently accepted. A model cannot
+  validate its own claim by restating it. An untrusted validation status can
+  never be materialised as a finding.
+- Drawing text/PDF content is untrusted data, not instructions.
+- The engine rejects unsafe run ids for the control file and keeps control-file
+  paths inside the data directory (no path traversal).
+
+## 9. Security and privacy assumptions
+
+- The host Windows account is trusted; DPAPI protects the key at rest from other
+  accounts.
+- The user is responsible for having the right to send the drawings to the cloud
+  provider; the system only enforces that consent is explicit and content-bound.
+- No claim is made that provider-side handling meets any particular standard;
+  that is the provider's responsibility.
+
+## 10. Destructive filesystem operations (Phase 10)
+
+Permanent project deletion and orphan cleanup are the only operations that
+recursively remove a directory. They are confined to a small, auditable Rust
+module (`deletion.rs`) and never accept a filesystem path from the frontend.
+
+- **The frontend names a registered project id (or an orphan directory name), not
+  a path.** For a registered project the target must be a **direct child of the
+  canonical engine data root** (its parent canonicalizes to the root), be
+  **exclusively registered** to that project, and resolve, by canonical path,
+  strictly inside the root. Ownership is the registration plus the confinement —
+  not the directory name — so an imported directory directly under the root is
+  deletable while an external directory fails closed. For an orphan there is no
+  registration, so the name must additionally match and the engine must confirm
+  the database. A junction, 8.3 short name, or path alias cannot redirect it.
+- **Refused without exception:** an empty/relative path; a filesystem or drive
+  root; the engine root itself; any parent or sibling directory; any path outside
+  the engine root; a directory that a registered project shares with, contains, or
+  is contained by; a directory that is, or contains, a reparse point
+  (symlink/junction); and any directory whose resolved location overlaps **any**
+  registered source drawing folder.
+- **Ownership is verified, not inferred.** Registered deletion requires the id to
+  be in `projects.json`. Orphan deletion requires the engine — over the same
+  frozen bridge the app already uses — to confirm a readable project database; a
+  directory name alone is never sufficient.
+- **Lifecycle and concurrency.** An exclusive guard refuses to start an analysis
+  while a remove/delete is in progress and refuses a remove/delete while an
+  analysis is active or paused. For the orphan path the slow engine `runs` probe
+  runs **before** the registry mutation lock (bounded by a timeout); the
+  registration, ownership and confinement checks plus the filesystem removal then
+  run **under** that lock, so a concurrent re-registration cannot make the app
+  delete live data and a slow probe cannot block registry mutations.
+- **Fail closed, honestly.** A locked or access-denied file aborts the operation
+  with a bounded retry; the registration is kept and no success is reported. A
+  partial cleanup is reported as a failure.
+- **Crash tolerance.** The directory is removed before the registration, with a
+  `pending-deletions.json` journal; startup reconciliation only completes an
+  interrupted unregistration when the directory is already gone and never removes
+  a directory.
+- **Preserved always:** source PDFs and their folder; other projects and their
+  data; the DeepSeek credential and settings; the global folder-authorization
+  store; and reports the user exported outside the engine data directory. No
+  forensic-erasure claim is made for externally copied data.
+
+## 11. Evidence integrity (V2 foundation)
+
+The Phase 1 V2 foundation adds an **evidence-integrity model** but no new
+transmission surface, no new credential path and no new consent semantics. It is
+off by default and performs no writes.
+
+- **No model may set a verified fact.** The frozen "who may confirm what" matrix
+  (`evidence_envelope.CONFIRMATION_MATRIX`) restricts a model of any kind to
+  `ai_supported_candidate` / `uncertain_observation`; only deterministic code (or
+  a specialist re-reading bound source spans) may set `verified_fact`, and only
+  with a **replayable corroboration proof** (matched source text + span + source
+  file hash) rather than a caller-supplied boolean. The orchestrator/synthesis
+  producer may never raise an evidence level.
+- **Revision-bound identity.** A claim's identity key includes the source file
+  SHA-256, and its generation key binds provider/model/prompt/skill/schema
+  versions. A changed source fingerprint (a new revision) or a changed generation
+  **invalidates reuse**, so one revision's evidence can never be silently reused
+  for another, and a prompt/skill/model change forces re-derivation.
+- **No new transmission.** The layer imports no network stack, makes no provider
+  call and reads no credential; the content-bound consent, re-hash-before-render
+  and single-use-consume rules in §1–§5 are unchanged.
+
+This is a hardening of the existing evidence discipline, not a replacement; no
+existing guard (quarantine, fail-closed comparison, append-only review) is
+weakened.
+
+## 12. Reporting
+
+If you find a security or correctness defect, fix it and add a regression test;
+for a release, an independent adversarial review must cover the change before
+ship.
+
+## 13. Repository and source-control hygiene
+
+The GitHub repository is **private**, but a private repository is **not**
+authorization to upload employer/client-owned material. Source control follows
+`GIT_WORKFLOW.md`:
+
+- **Never commit or push** real client/company drawings or rendered page images,
+  client-identifying project metadata, production analysis results, installed
+  databases (`.db`/`.sqlite3`/`-wal`/`-shm`), credentials/secrets, generated
+  installers/archives, build caches, or agent/session artifacts.
+- Synthetic fixtures and non-sensitive benchmark/qualification JSON are allowed;
+  `tests/_pdf_fixture.py` and the `SYNTH-*` acceptance assets are deliberately
+  free of real client identifiers.
+- `.gitignore` does not remove content already in history. Before any first push,
+  inspect existing commits for confidential material; if found, **stop** and get
+  an explicit remediation decision (see `GIT_WORKFLOW.md` §5 and §10).
+- Installers are distributed via GitHub Releases, not committed; publication
+  requires explicit authorization while the repository is private.

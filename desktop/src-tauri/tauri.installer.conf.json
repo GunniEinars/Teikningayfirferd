@@ -1,0 +1,40 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "build": {
+    "features": ["installed"]
+  },
+  "bundle": {
+    "active": true,
+    "targets": ["nsis"],
+    "publisher": "BIM Drawing Analysis",
+    "copyright": "© 2026 BIM Drawing Analysis. Öll réttindi áskilin.",
+    "category": "Productivity",
+    "shortDescription": "Yfirferð BIM-teikninga með staðbundinni greiningu og skýrslugerð.",
+    "longDescription": "Teikningayfirferð er íslenzkt borðforrit til að yfirfara BIM-teikningar: staðbundin greining teikningasafns, myndgreining með DeepSeek (aðeins með skýrri heimild), mannleg yfirferð athugasemda og fagleg PDF-skýrslugerð.",
+    "icon": [
+      "icons/32x32.png",
+      "icons/128x128.png",
+      "icons/128x128@2x.png",
+      "icons/icon.ico"
+    ],
+    "resources": {
+      "engine/": "engine/"
+    },
+    "windows": {
+      "webviewInstallMode": {
+        "type": "skip"
+      },
+      "nsis": {
+        "installMode": "currentUser",
+        "languages": ["Icelandic"],
+        "customLanguageFiles": {
+          "Icelandic": "nsis/Icelandic.nsh"
+        },
+        "displayLanguageSelector": false,
+        "installerIcon": "icons/icon.ico",
+        "startMenuFolder": "Teikningayfirferð",
+        "compression": "lzma"
+      }
+    }
+  }
+}

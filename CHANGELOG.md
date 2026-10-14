@@ -1,0 +1,885 @@
+# CHANGELOG
+
+Factual version history. Historical benchmark outcomes and limitations are
+preserved as recorded; they are not rewritten. Where a phase produced a report,
+the report file is named.
+
+## Unreleased - Repository sanitization for authorized personal-GitHub hosting (published-history rewrite; no application change)
+
+Prepares the project's own source for hosting in the owner's private personal
+repository. No application or engine behaviour changed; V2 remains off by
+default; no provider call; no installed-data migration; no installer built or
+published; the paused run and all production state untouched.
+
+- Removed real client project material from the tracked tree and from the
+  published history: the client-specific review ledger, the real-project
+  dashboard data export, the real-project desktop demo/analysis export, the
+  rendered report pages that embedded the real designer name and project number,
+  and the client-specific reviewer agent configuration.
+- Replaced the desktop demo export with an explicitly synthetic
+  `desktop/src/demo-data.json` of the same shape (no real identifiers, hashes,
+  geometry or review text).
+- Replaced real client/project references (client, designer, consultants,
+  project/verknúmer, project ids, folder name, source-content fingerprint) with
+  neutral synthetic equivalents across documentation, source, tests and
+  snapshots, and neutralised recorded fingerprints of confidential local state
+  (the project database, `projects.json`, the DPAPI credential blob). The
+  synthetic project number `77031`, already used by the frozen synthetic vision
+  fixtures, is used consistently.
+- Removed the real-collection ground-truth fixtures and the two tests plus two
+  developer tools that depended on them; they validated a confidential local
+  drawing collection and database that cannot be published. Synthetic benchmark
+  and vision-qualification coverage is retained (`bim_engine/qualification.py`,
+  the vision-qualification suites). The tools remain and accept `--fixture`.
+- Re-pointed the visual-integrity protected-artifact guard to the frozen
+  evaluation snapshots (the removed real-project artifacts are no longer in the
+  repository).
+- Rewrote the local Git history to a single sanitized root commit. The original
+  history is preserved only in a local-only backup; see `GIT_WORKFLOW.md` §10.
+
+## Unreleased - Source control & GitHub integration workflow (repository/documentation only)
+
+Establishes permanent version control for the project. No application or engine
+behaviour changed; V2 remains off by default; no provider call; no installed-data
+migration; no installer built or published; the paused `DEMO21` run untouched.
+
+- Added `GIT_WORKFLOW.md` — authoritative local root (and the `sniða`/`sníða`
+  sibling-path hazard), GitHub remote, branch strategy, commit/push conventions,
+  confidentiality exclusions, installer-to-commit traceability and safe recovery.
+- Updated `AGENTS.md`, `DEVELOPMENT.md`, `RELEASING.md`, `BUILD.md`, `README.md`
+  to require the workflow (root confirmation; commit/test/review before push;
+  source-commit → annotated-tag → installer-SHA-256 traceability).
+- Refined `.gitignore` to exclude agent/session artifacts (`.kilo/evidence/`,
+  `.kilo/phase*-*/`, `.kilo/plans/`, `.kilo/worktrees/`, `.kilo/*.log`), generated
+  installers/archives (`dist/`, `*.zip`) and local logs, while keeping source,
+  tests, synthetic fixtures, agent configuration and documentation versioned.
+- **GitHub push not performed:** the existing committed history contains
+  real client/employer project data (see `GIT_WORKFLOW.md` §5 and the audit
+  report); repository upload is blocked pending an authorization decision and
+  history remediation.
+
+## Unreleased - Architecture v2 Phase 6: engineering-quality hardening, durable runtime & provider integration foundation (additive, off by default)
+
+The approved sixth implementation phase of the V2 architecture, under
+`ARCHITECTURE_V2.md` section M. Phase 6 resolves the Phase 5 engineering-quality
+uncertainties, expands the ground-truth benchmark, adds a durable lifecycle and a
+controlled provider-dispatch foundation. No legacy behaviour changed for native
+dimensions; no schema change (`SCHEMA_VERSION` stays 9; the durable tables are
+created **only** by an explicit opt-in and never by `init_schema`); no migration
+of installed data; no installer; no live provider call; no drawing content
+transmitted; the paused `DEMO21` run untouched; nothing enabled by default.
+Report: `PHASE6_V2_REPORT.md`. Added (engine only, off by default):
+
+- `bim_engine/v2_engineering_policy.py` - the frozen engineering-review policy
+  (resolved relationships permit comparison; unconfirmed relationships never
+  support a confirmed contradiction; non-admitted candidates are `unvalidated`,
+  not silently `extracted`; native corroboration is a property of the reading's
+  basis).
+- `bim_engine/v2_durable.py` - the durable task/evidence lifecycle on the
+  **existing** `Database` (no second scheduler, no second database, no migration):
+  stable `(requirement_id, plan_digest)` identity, idempotent planning, exactly-once
+  commitment, crash-safe `recover()`, fail-closed resume, explicit states and
+  deterministic coverage reconstruction.
+- `bim_engine/v2_provider_integration.py` - the controlled provider-dispatch path
+  through the existing `VisualModelProvider` abstraction (deterministic
+  `ScriptedVisionProvider` mock), with canonical-evidence reuse, versioned task
+  provenance, durable no-duplicate-billing, truncation salvage and malformed/
+  unusable handling. A live provider is refused by construction.
+- Tests (69): `tests/test_v2_phase6_engineering_policy.py`, `..._durable.py`,
+  `..._provider.py`, `..._benchmark.py`, `..._workload.py`, plus
+  `tests/_v2_phase6_fixtures.py` (six stronger synthetic collections).
+- `tools/phase6_v2_ab.py` + `snapshots/phase6/v2-ab-qualification.json` and
+  `tools/benchmark_v2_phase6.py` + `snapshots/phase6/v2-performance.json`.
+
+Corrections (with regressions):
+- `specialist_planning._execute_evidence_validation` no longer asserts
+  `native_text_corroborated=True` unconditionally; it derives corroboration from
+  the reading's basis (fail closed: only an explicit native basis corroborates), so
+  a model-localised conflict can never be promoted to a verified native fact.
+- `orchestrator._evidence_class` / `synthesize` classify a candidate its own
+  evidence validation did not admit as `unvalidated` and surface an explicit
+  `additional_evidence_required` open question (never silently dropped, never
+  falsely promoted); that question now reaches the coverage ledger, so coverage can
+  never report complete while it is open.
+- `v2_provider_integration` refuses duck-typed providers, binds prompt/schema
+  version into the dispatch fingerprint, never commits a truncated response as a
+  resolved result (retained + tagged `incomplete_output` + retried), reports a
+  parsed-but-empty body as `unusable` (with an error), records the
+  question/region/page binding and responder identity, and validates the
+  region↔page binding.
+- `v2_durable` guards terminal states (a committed row cannot be demoted; a
+  cancelled task cannot be committed), fails `plan()` closed on a changed plan
+  digest or evidence snapshot, scopes every read/write to `(run_id, requirement_id,
+  plan_digest)`, and makes `stop()` non-destructive with an explicit terminal
+  `cancel()`. All from the independent adversarial review.
+
+Measured result (honest): recall/false-positive **parity** with V1 on every
+resolved-relationship case (Phase 5 + Phase 6 fixtures); one documented divergence
+(`unresolved_relationship`); one honest gap (`visual_only_conflict` - requires
+better visual interpretation, not a new skill); the orchestrator makes zero
+provider requests and a repeated deterministic-mock dispatch reuses the durable
+result (no duplicate billing); full engine suite green.
+
+Final acceptance check - execution status vs engineering completeness (review D
+D2, resolved):
+
+- **Frozen contract.** `OrchestratorExecution.status` is the execution outcome
+  only and is now a pure function of the specialist results (the no-results
+  branch no longer consults the question set). Engineering completeness is
+  carried only by the coverage ledger, exposed as the new
+  `OrchestratorExecution.engineering_complete()` (derived from `coverage`, never
+  from `status`). A run with unresolved mandatory engineering questions is
+  therefore never representable as a completed engineering review by any
+  consumer - qualification, durable lifecycle and the run-status view all keep
+  the two signals separate (`tests/test_v2_phase6_status_vs_coverage.py`,
+  8 tests). No schema, consumer output shape, fingerprint or default changed;
+  engine suite 1134 passed / 6 skipped.
+
+Final adversarial review (2026-10-14) - corrections (each with a regression):
+- Coverage honesty (engine). A satisfied requirement whose analysis skill has **no
+  deterministic executor** reaches the terminal `skipped` state; it is no longer
+  counted as satisfied, so a missing mandatory analysis can never make a coverage
+  scope read `complete` or `engineering_complete()` read `True`
+  (`test_v2_phase6_status_vs_coverage.py::test_skipped_analysis_requirement_is_not_engineering_complete`).
+- Coverage honesty (engine). `_non_comparable_questions` now raises the open
+  question for any **quarantined** dimension token even when other tokens on the
+  page are comparable (previously only when *every* token was non-comparable), so a
+  partly-ambiguous sheet can no longer be reported complete; a page whose derived
+  question set hit the per-page bound surfaces an explicit `questions_truncated`
+  question; and a circuit-breaker suspension folds its preserved unresolved
+  questions into the coverage ledger, so a suspended run can never read as
+  engineering-complete (regressions in `test_v2_phase6_status_vs_coverage.py`).
+- Durable lifecycle (`v2_durable.py`). `cancel()` now cancels **every** unfinished
+  task (including `failed`/`blocked`, not only pending/running/deferred) and marks
+  the run terminal (`RUN_CANCELLED`) so it can never be resumed; `resume()` refuses
+  a cancelled run; `claim()`/`commit()` fail closed on a lifecycle-version
+  mismatch; `next_pending(include_failed=True)` is now claimable (retry works); and
+  the replan fail-closed guard is read inside the write transaction (no TOCTOU)
+  (regressions in `test_v2_phase6_durable.py`).
+- Provider integration (`v2_provider_integration.py`). The durable-reuse check runs
+  **before** the source-image guard (a resume without the rendered region reuses the
+  committed result instead of erroring); the committed payload records
+  `task_kind`/`timeout_s`; and the module no longer overclaims the boundary as a
+  sandbox - it refuses a provider that *declares* itself live/authorization-
+  requiring, but a caller-supplied mock is still caller code that can perform its
+  own I/O (regressions in `test_v2_phase6_provider.py`).
+
+Reported but not corrected (documented, with justification): the
+`provider_requests` counter counts only dispatched/salvaged exchanges (a separate
+product/telemetry decision); the provider request fingerprint binds the region key
+(which already encodes page+subject) rather than the page field supplied later at
+build time; the image<->page guard accepts the region key as a label (the in-repo
+test convention); a truncated observation's nested `comparison["structured"]` record
+retains its pre-salvage status while the outer `validation_status` is authoritative
+and is what every consumer reads; and `recover()`/`resume()` re-queue in-flight
+`running` rows (crash recovery for the single-controller model; concurrent live
+resume is out of scope and would require leases). Measured: engine suite 1144
+passed / 6 skipped; desktop `typecheck` + layout contract (27/27) and Rust
+`cargo test` (103 unit + 3 integration) unaffected (engine-only change).
+
+Final acceptance review (2026-10-14) - corrections (each with a regression):
+
+- Durable lifecycle (`v2_durable.py`). A terminally cancelled run is now enforced
+  at the *run* level, not only per task: `cancel()` is durable, so any write into a
+  cancelled run fails closed (`claim`/`commit`/`mark_*`/`defer`/`recover`/
+  `stop`/`pause`/`plan`/`commit_provider_result`/`record_provider_attempt`), and
+  `next_pending()` offers no work. Previously a provider result (or a task) inserted
+  *after* `cancel()` could still be committed, and `stop()`/`pause()` could overwrite
+  the terminal status and re-enable `resume()` (regressions in
+  `test_v2_phase6_durable.py`: `test_cancelled_run_refuses_new_provider_work`,
+  `test_stop_and_pause_cannot_reopen_a_cancelled_run`). `checkpoint()` now fails
+  closed on a lifecycle-version mismatch like the other reads;
+  `resume()` performs its state check and writes inside ONE transaction (no
+  read->write window a concurrent `cancel()` could race to resurrect the run);
+  `commit_provider_result()` registers and commits in ONE transaction (no bare
+  `pending` provider row after a crash); provider rows are stamped with the
+  runtime's `lifecycle_version` rather than the module constant.
+- Coverage honesty (engine, `orchestrator.py`). A triggered circuit-breaker
+  suspension now ALWAYS leaves an open `planning_suspended` question, even when its
+  preserved set is empty (the duplicate/re-inspection signals can trigger on an
+  already-resolved question), so a suspended run can never read
+  `engineering_complete() == True` (regression:
+  `test_suspension_with_an_empty_preserved_set_is_not_engineering_complete`).
+- Follow-up amplification (`orchestrator.py`). Progress is now a **per-round**
+  signal: `planning_circuit_breaker` counts a resolution only when the round
+  resolves a question not already resolved (a stale resolved id can no longer
+  disable detection), and `_evidence_delta` counts only new *trusted* (non-model)
+  evidence keys, so a crop's own model readings cannot manufacture progress. A
+  constant 1-2-per-round non-progressing expansion now also suspends (no `min_new`
+  blind spot). New trusted evidence is still progress (unchanged policy).
+  Regressions in `test_v2_phase6_workload.py`.
+- Provider integration (`v2_provider_integration.py`). A durable reuse now
+  surfaces the stored observations instead of dropping them while claiming
+  resolution; a response that stopped early (`transport_status='incomplete'`) but
+  carries no `finish_reason` is treated as truncated and never committed as a
+  resolved result; and a region is reused as canonical evidence only when NO
+  necessary question about it remains open, so a resolved authoritative proposal can
+  no longer mask a still-open necessary member on the same region (regressions in
+  `test_v2_phase6_provider.py`).
+
+Still reported, not corrected (documented residuals, with justification): the
+`provider_requests` telemetry counter semantics (D4); the request fingerprint
+binding the region key rather than the later page field (D6); the image<->page
+guard accepting the region key as a label (D5); `V2_PROVIDER_INTEGRATION_ENABLED`
+being an informational gate whose real control is `_ensure_mock_provider` plus the
+absence of any production import (D7); a non-comparable but non-quarantined
+*extracted* dimension token (element unbound) not being surfaced by
+`_non_comparable_questions` (a policy decision; the Phase 6 fix targeted
+quarantined tokens specifically); per-page localization of breaker-preserved
+questions (only the collection scope is forced partial); and the breaker's
+per-round "progress" still counting *any* resolution (even a single token
+question), so a plan that resolves one question while expanding is not itself
+classified as non-progressing — this is the established policy
+(`tests/test_v2_orchestrator.py::test_circuit_breaker_treats_new_evidence_as_progress`)
+and is defence-in-depth only; the primary amplification controls are region
+de-duplication, `already_investigated`, and the model-flag zero-read rule.
+
+## Unreleased - Architecture v2 Phase 5: controlled integration & comparative engineering qualification (additive, off by default)
+
+The approved fifth implementation phase of the V2 architecture, under
+`ARCHITECTURE_V2.md` section M. Phase 5 integrates and **measures** the V2 method
+against the shipped V1 deterministic engineering skills stage on identical
+synthetic drawings. No legacy behaviour changed; no schema change (`SCHEMA_VERSION`
+stays 9); no migration; no installer built; no provider call; no drawing content
+transmitted; the paused `DEMO21` run untouched; nothing enabled by default. Report:
+`PHASE5_V2_REPORT.md`. Added (engine only):
+
+- `bim_engine/v2_qualification.py` (`V2_QUALIFICATION_ENABLED = False`) - the A/B
+  qualification harness. It drives the real V1 stage
+  (`VisualController._run_engineering_skills`, null network-free provider) and the
+  real `orchestrate` on the same synthetic drawings through the same extract ->
+  index path, normalises both into one comparable shape (`AnalysisOutcome`) and
+  computes measured metrics (ground-truth recall, false positives, evidence
+  validity, coverage completeness, open-question correctness, follow-up necessity,
+  routing agreement, determinism). It is imported by no production module.
+- `bim_engine/v2_lifecycle.py` (`V2_LIFECYCLE_ENABLED = False`) - the durable
+  lifecycle **interface boundary**. No queue and no second scheduler: a versioned
+  `V2Checkpoint`; resume is re-derivation from the authoritative canonical evidence
+  and **fails closed** on a changed source snapshot, an incompatible lifecycle
+  version or a changed plan digest; stop is cooperative; partial failure is
+  surfaced; nothing is persisted and no provider is called.
+- `bim_engine/v2_provider_boundary.py` (`V2_PROVIDER_DISPATCH_ENABLED = False`) -
+  the provider dispatch-**intent** boundary: one versioned, provenance-complete
+  intent per justified region (provider/model/prompt/schema/thinking/reasoning/
+  output-size/request fingerprint) that dispatches nothing; two independently
+  routed specialists cannot independently authorize equivalent provider work.
+- `tests/_v2_phase5_fixtures.py` - eight real synthetic drawing collections
+  (PyMuPDF through the production extract -> index path) covering contradictory
+  and equivalent dimensions, complex/absent references, plans/sections/details,
+  dense annotation regions, repeated identifiers across drawings, revision
+  changes, incomplete evidence, incorrect model observations, genuinely necessary
+  follow-ups, large populations of unnecessary follow-up requests, and
+  cross-discipline relationships.
+- Tests (32): `tests/test_v2_phase5_ab.py`, `..._followup_amplification.py`,
+  `..._lifecycle.py`, `..._provider.py`, `..._documentation.py`. Review of the
+  two existing V2 isolation allowlists now also permits the Phase 5
+  qualification/integration modules.
+- `tools/phase5_v2_ab.py` + `snapshots/phase5/v2-ab-qualification.json` - a
+  deterministic, offline A/B artifact.
+
+Measured result (honest): V2 **matches** V1 on recall and false positives on all
+eight *resolved-relationship* fixtures (V2 reuses V1's deterministic dimension
+rules) and has **no unexplained regressions**; V2 **adds** a machine-checkable
+coverage ledger, a structured uncertainty/open-question channel, evidence
+classification and follow-up necessity accounting. One **documented divergence**
+is measured and coded: across an *unconfirmed* relationship edge V1 materialises a
+conflict while V2 (stricter) requires a resolved relationship and raises a
+`relationship_unresolved` open question instead; the artifact records it as
+`divergence_cases` and the no-regression claim is scoped accordingly. On the
+DEMO21-shaped adversarial fixture, 80 model-flagged observations yield zero
+authorized reads; sustained non-progressing expansion is detected and suspended;
+six genuinely unreadable pages yield six necessary inspections (no per-drawing
+cap). Provider requests are 0. No live-provider recall/cost claim is made.
+
+Review corrections (independent adversarial review): (C1) the recall metric now
+requires a finding to span *exactly* the two planted drawings (a wrong-pair
+finding can no longer count as recall); (C2) the unresolved-relationship
+divergence above is measured, recorded and scoped; (C3) lifecycle `resume` after
+`stop()` now always enforces byte reproducibility; additionally `_region_key`
+normalizes page/subject before hashing, and the provider-boundary docstring
+states that it makes no network call while transitively importing the vision
+module. Regressions added for C1, C2 and C3.
+
+Documentation: `ARCHITECTURE_V2.md` section M (Approved Phase 5),
+`ENGINEERING_SKILLS.md` section 17, this entry and `PHASE5_V2_REPORT.md`.
+
+
+
+The approved fourth implementation phase of the V2 architecture, under
+`ARCHITECTURE_V2.md` section M. No legacy behaviour changed; no schema change
+(`SCHEMA_VERSION` stays 9); no migration; no installer built; no provider call;
+the paused `DEMO21` run untouched; nothing enabled by default. Added (engine only):
+
+- `bim_engine/orchestrator.py` - the deterministic orchestrator runtime: an
+  immutable versioned `EvidenceSnapshot` (fail-closed on a mid-flight source
+  change), bounded dependency-ordered concurrent specialist execution
+  (`dependency_waves` + `execute_specialists`) with isolated worker failures,
+  cooperative cancellation and order-independent deterministic aggregation, a
+  deterministic `synthesize` stage (de-duplicated human-reviewable candidates,
+  preserved provenance, detected contradictory conclusions, extracted/interpreted/
+  verified classification, unresolved-question and evidence-gap tracking), the
+  evidence-driven follow-up policy V3 (`plan_follow_ups_v3`, semantic
+  page+subject region de-duplication), a deterministic planning circuit breaker
+  (`planning_circuit_breaker`) and coverage re-computation across the orchestrator
+  boundary (a requirement whose analysis did not complete is reported unsatisfied,
+  so a failed specialist cannot leave a scope complete). It writes nothing, makes
+  no provider request (`provider_requests == 0`) and is imported by no production
+  module.
+- `bim_engine/specialist_planning.py` - additive helpers: `build_shared_analysis`
+  (one shared deterministic derivation), `execute_single_requirement` +
+  `RequirementOutcome` (the per-requirement unit the bounded executor runs) and
+  `coverage_report`; plus the `error`/`cancelled` status vocabulary. Phase 3
+  behaviour and `run_deterministic_specialists` are unchanged.
+- `bim_engine/orchestrator.py` also adds `projection_truncation_questions`,
+  which closes the coarse page-level readability limitation at the orchestrator
+  boundary: a truncated canonical projection keeps a page's coverage partial and
+  never authorizes a paid perception.
+- Tests: `tests/test_v2_orchestrator.py` (19) and
+  `tests/test_v2_orchestrator_reliability.py` (11) over real synthetic drawing PDFs
+  through the production extract -> index path: end-to-end workflow, wave
+  ordering, 1/2/4-worker determinism, shared-evidence reuse, synthesis, the
+  coverage-recomputation boundary, projection truncation, follow-up V3, the
+  planning circuit breaker, worker-failure isolation, cancellation, dependency
+  cycles, missing prerequisites, stale snapshots, cross-project isolation,
+  read-only/provider-free execution and the DEMO21 amplification negative
+  regression. `tools/benchmark_v2_orchestrator.py` + `snapshots/phase4/`.
+- Benchmark (honest): 12 synthetic sheets (35 requirements, 23 independent, 2
+  waves) at 1/2/4 workers -> mean ~10.9 / ~10.9 / ~10.8 ms with identical
+  aggregation and 0 provider requests; the deterministic tasks are sub-millisecond
+  so concurrency adds no meaningful speedup and the default stays `max_workers=1`.
+- Review corrections (from the local `/review` pass and two independent
+  adversarial re-reviews): region de-duplication now marks a region necessary
+  when *any* of its questions is (a non-necessary question can no longer suppress
+  a necessary inspection); candidate admission/contradiction identity is scoped to
+  the full candidate subject (source page + element + property + direction +
+  target page); the circuit breaker uses a genuine per-round evidence delta (not
+  the cumulative concordant count) and additionally flags sustained steady-amplitude
+  non-progressing expansion; `OrchestratorExecution` exposes its `plan_round` for
+  reliable multi-round chaining; `duration_ms` covers the whole `run_from_plan`;
+  `synthesis_fingerprint` is included in the artifact. Regressions:
+  `tests/test_v2_orchestrator_review.py`.
+- Deferred (unchanged): durable orchestrator task execution across a process
+  restart, coverage/uncertainty persistence, the live follow-up policy v3
+  execution, vector-geometry/annotation extraction, provider integration and the
+  broader specialist catalogue.
+
+## Unreleased - Architecture v2 Phase 3: evidence-driven specialist planning & routing (additive, off by default)
+
+The approved third implementation phase of the V2 architecture, under the
+sequencing revision in `ARCHITECTURE_V2.md` section M. No legacy behaviour
+changed; no schema change (`SCHEMA_VERSION` stays 9); no migration; no installer
+built; no provider call; the paused `DEMO21` run untouched; nothing enabled by
+default. Added (engine only):
+
+- `bim_engine/specialist_planning.py` - a gated vertical slice that derives
+  explicit analysis requirements from the canonical `CollectionModel` plus the
+  existing deterministic `SkillRouter`, checks each requirement's canonical
+  evidence prerequisites (a relationship-scope requirement needs the evidence on
+  both endpoints), dependency-orders the specialists, executes the deterministic
+  engineering analysis over the canonical evidence (reusing
+  `compare_dimension_pairs`, `assess_evidence`, `build_dimension_candidate`
+  without re-extracting a page or calling a model), preserves structured
+  specialist results / candidates / contradictions / unresolved questions, and
+  assembles a reproducible coverage and decision record. `FollowUpProposal`
+  records the evidence-driven follow-up contract (question, existing/conflicting
+  evidence, missing information, why a read could help, whether equivalent
+  evidence exists, coverage effect) as a proposal, never an execution. A page
+  whose native extraction is insufficient yields an explicit evidence-gap
+  requirement, so coverage can never report it as complete.
+- `bim_engine/orchestration.py` - two narrow, additive contract extensions:
+  `AnalysisRequirement.evidence_scopes()` + `resolve_requirements` now require a
+  relationship-scope requirement to hold its evidence on both endpoints; and
+  `SpecialistResult` gained `observations`/`detail` for structured results.
+- Tests: `tests/test_v2_specialist_planning.py` (33 offline tests over real
+  synthetic drawing PDFs through the production extract -> index path) covering
+  evidence-driven routing, the both-endpoint prerequisite, contradictory and
+  equivalent-unit dimensions, correct/incorrect cross-drawing references,
+  ambiguous combined labels, incomplete extraction, model-perception isolation,
+  the DEMO21 anti-amplification regression, shared-evidence reuse with zero
+  re-extraction, determinism, fail-closed (insufficient/blocked) handling and
+  read-only/off-by-default isolation. Full engine suite: 967 passed, 6 skipped.
+  No measured recall/runtime/cost claim is made.
+- Independent adversarial review of the new layer was performed; its one
+  release-blocking (crash on a low-trust model observation bound to a native
+  dimension) and its confirmed correctness/honesty defects (model low-trust
+  follow-up re-authorization; unsupported model evidence satisfying the
+  evidence-gap prerequisite; router/executor pair-set divergence; ambiguous-only
+  pages reporting coverage complete; a duplicated target identifier; a selected
+  skill with no declared evidence kinds being trivially satisfied) were fixed
+  with regression tests. A focused re-review re-confirmed those fixes closed and
+  found one further defect (an arbitrary same-element native-dimension binding)
+  plus a latent proof-check gap; both were fixed (value-aware binding; resolution
+  now requires usable evidence). A subsequent code review found two further logic
+  defects (a quarantined native token binding as a false conflict; a satisfied
+  evidence-gap leaving a false open question and a necessary follow-up) and four
+  performance/consistency items; both defects were reproduced with failing tests
+  before being fixed, and all items were addressed. A focused re-review of those
+  fixes then raised four residual items (a raw-magnitude, unit-blind comparison;
+  a caller-trusted collection coverage; duplicate relationship coverage rows; a
+  mislabelled `equivalent_evidence_exists`); all were fixed with regressions. The
+  final focused re-review of those fixes confirmed them and raised three small
+  issues (an unhandled `KeyError` for an unlisted length unit; a non-finite
+  magnitude producing a false conflict; a directed relationship-coverage key);
+  all three were fixed and locked by direct unit tests.
+- Deferred: actual concurrent execution (only the independence/dependency
+  contracts are exposed), the orchestrator runtime/scheduler wiring, coverage
+  persistence and synthesis.
+
+## Unreleased - Architecture v2 Phase 2: native evidence integration & semantic corroboration (additive, off by default)
+
+## Unreleased — Architecture v2 Phase 2: native evidence integration & semantic corroboration (additive, off by default)
+
+The approved second implementation phase of the V2 architecture, under the
+sequencing revision in `ARCHITECTURE_V2.md` §M. **No legacy behaviour changed; no
+schema change (`SCHEMA_VERSION` stays 9); no migration; no installer built; no
+provider call; the paused `DEMO21` run untouched.** Added (engine only):
+
+- `bim_engine/native_evidence.py` — native-PDF → canonical-evidence adapters that
+  reuse the production parsers: a live-`PageExtraction` → canonical text/frame
+  adapter sharing `drawing_model.native_span_anchor_key` (so the extracted and
+  persisted paths derive identical identities); `ExtractionCompleteness`
+  (explicit incomplete-extraction and projection-truncation uncertainty);
+  `NativeSourceRegion` (evidence-bearing source bboxes with provenance); and the
+  composed `NativeEvidenceBundle`. Read-only; no fabrication.
+- `bim_engine/semantic_corroboration.py` — replayable **semantic** corroboration
+  closing the Phase 1 limitation that a `CorroborationProof` proved only presence
+  and binding. A frozen capability matrix (`PROOF_CAPABILITIES`,
+  `REQUIRED_ASPECTS`) defines exactly which claims each proof type verifies; every
+  verifier enforces a deterministic-producer guard and re-derives the claim
+  (source identification, unit/normalisation, entity/relationship binding,
+  provenance binding, semantic agreement) from the drawing's own native evidence.
+  `semantic_promotion_allowed` fails closed: a model/ambiguous/unresolved/mislocated
+  claim, or an unprovable evidence kind, never verifies; an injected verification is
+  only trusted when bound to the exact claim (`claim_digest`).
+- `bim_engine/drawing_model.py` — additive: shared `native_span_anchor_key`, public
+  `drawing_envelopes` accessor, and a repair of pre-existing docstring mojibake (no
+  executable string changed).
+- Tests: `tests/_pdf_fixture.py` (real synthetic drawing PDFs),
+  `tests/test_v2_native_pdf_evidence.py`, `tests/test_v2_semantic_corroboration.py`,
+  `tests/test_v2_native_reuse_demo.py` (38 offline tests using actual PDFs through
+  the production extract → index path). The reuse demonstration proves a real
+  (not structural) avoidance of a model request with a raising provider. No
+  recall/precision/runtime/cost claim is made from these tests.
+- Independent adversarial review of the new layer was performed; its four blocking
+  defects (producer authorization only enforced on two of six verifiers; marker
+  kind not re-derived; reference presence not location-bound; unbound injected
+  verification) and the minor defects were fixed with regression tests. A second,
+  focused adversarial review of those fixes returned **ACCEPT**; on its advice the
+  review also (a) extracted the single shared unit-normalisation rule
+  (`skill_dimension.normalize_dimension_quantity`, used by both the extractor and
+  the verifier), (b) memoised page derivation per verification operation with the
+  cache keyed by the page's own source fingerprint, and (c) made malformed/absent
+  claim coordinates and numeric fields fail closed instead of raising. Full engine
+  suite: **934 passed, 6 skipped**.
+
+## Unreleased — Architecture v2 Phase 1: canonical evidence foundation (additive, off by default)
+
+The approved first implementation phase of the V2 architecture, delivered under
+the sequencing revision recorded in `ARCHITECTURE_V2.md` §M. **No legacy
+behaviour changed; no schema change (SCHEMA_VERSION stays 9); no migration; no
+installer built; no provider call; the paused `DEMO21` run untouched.** Added
+(engine only):
+
+- `bim_engine/evidence_envelope.py` — the provenance-complete evidence envelope:
+  stable **identity keys** (`run, source_sha256, page_uid, evidence_kind,
+  normalized value, relationship edge`) and **generation keys** (producer
+  provider/model/prompt/skill/schema versions), immutable source refs, replayable
+  `CorroborationProof` objects (replacing a boolean), and the frozen
+  "who may confirm what" matrix (no model sets `verified_fact`; the orchestrator
+  never raises an evidence level). Also owns the new V2 evidence vocabulary so the
+  frozen Phase-5H `constants.py` stays byte-identical.
+- `bim_engine/drawing_model.py` — the canonical, pure, read-only, versioned
+  `DrawingModel` / `CollectionModel` projection over existing Phase 1–4 evidence
+  (spans, identities, markers, references, the relationship graph, regions,
+  observations), with a deterministic `fingerprint()`, a derived unresolved-
+  question ledger, and an explicit `EVIDENCE_CONTRACT` extension point for vector
+  geometry / annotations (declared, **not** fabricated).
+- `bim_engine/orchestration.py` — the orchestrator/worker/Skill execution
+  **contracts** (`AnalysisRequirement`, `EvidenceAvailability`, `SharedEvidenceUse`,
+  `FollowUpDecision`, `CoverageStatus`, `SpecialistResult`, `TaskDependency`,
+  `OrchestrationPlan`) and pure decision functions (evidence availability,
+  shared-evidence reuse report, follow-up necessity predicate v3 contract,
+  machine-checkable coverage). Contracts only: no queue, no scheduler, no
+  executor.
+- Tests: `tests/test_v2_evidence_envelope.py`, `test_v2_drawing_model.py`,
+  `test_v2_orchestration_contracts.py`, `test_v2_evidence_reuse_demo.py`
+  (41 offline tests, extended by the independent adversarial review). The reuse
+  demonstration drives the production persistence path and the real `SkillRouter`
+  and shows two analysis requirements consuming one canonical evidence object with
+  no second perception.
+
+  Independent adversarial review (two reviewers, offline) found and this phase
+  fixed, with regressions: evidence keys are now **always derived from the fields**
+  (a supplied or `replace`-carried key can no longer contradict the data) and the
+  identity key includes the evidence `subject_key`, so different subjects/locations
+  cannot collide; `verified_fact` requires a corroboration proof that **binds to the
+  envelope's page and source fingerprint**, and `materialize_allowed` also rejects
+  evidence with no page identity or source fingerprint; reuse is invalidated by an
+  `envelope_version` or recorded source-binding change; a quarantined or low-trust
+  deterministic reading (for example a combined/ambiguous dimension the skill
+  preserves for investigation) is never projected as `verified_fact`; coverage is
+  never `complete` while a deferred or needs-human question is outstanding; and a
+  stale-generation consumer is no longer reported as satisfied or as avoiding
+  duplicate perception. A `target_absent` reference is now classified
+  `missing_evidence` (a true gap) rather than `insufficient_evidence`.
+
+Docs updated: `ARCHITECTURE_V2.md` (§M sequencing revision), `ARCHITECTURE.md`
+(§16), `ENGINEERING_SKILLS.md` (§14), `DEVELOPMENT.md`, `TESTING.md`,
+`OPERATIONS.md`, `SECURITY.md`, `README.md`.
+
+## Unreleased — Architecture v2 proposal (documentation only; no code change)
+
+A decision-ready architecture package for a next-generation engineering review
+system. **No production code changed; no installer built; no provider call; the
+paused `DEMO21` run untouched.** Added:
+
+- `ARCHITECTURE_V2.md` — the recommended architecture (hybrid intelligent
+  engineering orchestrator: canonical shared evidence model, explicit
+  deterministic orchestrator, deterministic-first Engineering Skills, evidence-
+  driven follow-up policy), three compared alternatives, contracts, roadmap and
+  ADR.
+- `architecture_v2/SPECIALIST_{A..E}_*.md` — five independent specialist
+  investigation reports (orchestration; drawing intelligence; visual AI and
+  evidence reuse; performance/workload; verification/reliability/security).
+- Documentation pointers in `README.md` (documentation map) and
+  `ARCHITECTURE.md` (§15).
+
+Implementation is deliberately deferred pending review (see `ARCHITECTURE_V2.md`
+§M and §N).
+
+## Unreleased — DEMO21 follow-up amplification remediation (source only; not released)
+
+**Pending independent adversarial review; no release built and the installed
+0.6.12 binary is unchanged.** See
+`REMEDIATION_FOLLOWUP_AMPLIFICATION_2026-10-13.md`.
+
+- Visual follow-up planning (`bim_engine/visual_planning.py`): eligibility policy
+  v2 — a paid `region_discovery` crop is scheduled only for a concretely
+  unresolved target (failed task; validator low-trust read; first-pass
+  model-requested region; comparison gap; incomplete page), never merely because
+  the model set `requires_further_inspection` on a read the deterministic
+  validator already accepted. Adds anti-amplification (a cell a follow-up already
+  saw is never re-cropped; a follow-up's own model request is excluded) and a
+  per-drawing cap (`DEFAULT_FOLLOWUP_PER_PAGE_CAP = 25`), and records
+  `skipped_by_reason` and `followup_policy_version` for auditability. The policy
+  constants live in the planner module so the frozen Phase-5H `constants.py`
+  artifact is untouched.
+- `VisualPlanner.followup_reconciliation` (read-only) + `VisualStore.cancel_pending_tasks`
+  (idempotent, pending-only) + CLI `visual-reconcile-followups [--apply]`: a
+  versioned, auditable in-place correction of a paused run's pending follow-ups;
+  completed work and evidence are preserved; no schema change; no model call.
+- Bridge (`desktop/bridge/bim_bridge.py`): a `visual_followup_estimate` disclosure
+  event, a `--max-followup-tasks` approval gate with a
+  `visual_followup_approval_required` event, and estimate fields in the visual
+  step payload.
+- Tests: `bim_review_engine/tests/test_followup_policy.py` (7 tests).
+
+Rationale: one follow-up round on the 116-sheet DEMO21 run added 5,184
+`region_discovery` tasks (2.4x the initial 2,156-task plan; $9.5294 already
+incurred measured), and 92% of flagged reads were already validator-accepted.
+Reconciliation on a disposable copy keeps 1,637 of 4,261 pending tasks and cancels
+2,624 (~$7.6 of estimated remaining spend avoided).
+## 0.6.12 — Phase 10 (safe project removal, permanent deletion & orphaned-data cleanup)
+
+Source change. Installed DEV **0.6.12** is the accepted release built from this
+phase. It contains the Phase 10 implementation and the corrections from three
+adversarial reviews (a fresh-context review, a focused review of those
+corrections, and the corrections themselves). It introduces an explicit, safe
+project lifecycle: two clearly separated removal operations plus a cleanup for
+data that earlier releases left behind.
+
+Four internal builds preceded 0.6.12 and are superseded:
+
+- **0.6.8** — first build. GUI verification found the orphan scan handed the
+  engine a canonical `\\?\`-verbatim path, which its read-only SQLite open
+  rejects, so every orphan was mis-classified *ambiguous*.
+- **0.6.9** — fixed the verbatim path (regression test
+  `orphans::tests::plain_path_strips_the_verbatim_prefix`), but a subsequent
+  adversarial review found further defects.
+- **0.6.10** — fixed those defects:
+  - `registry.rs`: registry writes could leave the registry absent; now a single
+    atomic `fs::rename` replace (`registry::tests::save_replaces_atomically_and_never_removes_the_registry`).
+  - `settings.ts`: orphan cleanup counted a `deleted: false` response as success;
+    now counts only genuine deletions.
+  - `orphans.rs`: refuses a directory overlapping a registered source folder, and
+    classifies any reparse point as *unsafe*.
+  - `commands.rs`: `import_project` refuses to register a directory already
+    another project's engine data directory.
+
+- **0.6.11** — corrected a focused review of the 0.6.10 corrections:
+  - `deletion.rs`: permanent delete required the directory name to equal the
+    project id, so **imported projects could never be permanently deleted**. The
+    plan now proves ownership by canonical confinement (a direct child of the
+    engine data root) plus exclusive registration; an imported directory directly
+    under the root is deletable, an external directory still fails closed.
+  - `orphans.rs`: the registry mutation lock was held across the slow engine
+    `runs` probe. The probe now runs before the lock (bounded by
+    `PROBE_TIMEOUT_SECS`), while registration/ownership/confinement checks and the
+    removal stay atomic under the lock, so an orphan cannot be re-registered
+    between the final validation and deletion.
+  - `commands.rs`: `scan_orphaned_projects` is offloaded with `spawn_blocking`, so
+    a large scan cannot freeze the UI.
+  - `i18n.ts`: removed obsolete translations and wired the orphan name/usage
+    labels into the row.
+- **0.6.12** — corrected the focused review of 0.6.11 (one data-loss defect and
+  two related gaps):
+  - `deletion.rs`: the shared-directory guard tested only **equality**, so a
+    registered project whose directory was *nested inside* the target would have
+    been deleted as collateral. It now refuses any **containment** in either
+    direction (`dirs_overlap`), and `commands.rs::import_project` likewise refuses
+    to register a nested or shared directory.
+  - `deletion.rs`: registered deletion protected only the target project's own
+    source folder; it now protects **every** registered project's source folder,
+    matching the orphan path.
+
+Their artifacts remain in `dist/` but none is accepted.
+
+### Added
+- **Remove from application** (`remove_project`) — non-destructive: drops only
+  the registry entry. The engine database, stored analysis, evidence, caches and
+  reports are preserved, and so are the original source PDFs. It does not free
+  disk space. Refused while an analysis is active or durably paused in the
+  session.
+- **Permanently delete project and analysis data** (`delete_project_data`) —
+  removes the application-owned engine data directory for that project and then
+  the registration. Original source PDFs and other projects are preserved. A
+  typed-name confirmation is required in the UI.
+- **Orphaned project data cleanup** (`scan_orphaned_projects` /
+  `delete_orphaned_project_data`) — finds engine data directories under the
+  canonical engine data root that no registration points at (the residue of
+  earlier unregister-only removals) and lets the user delete selected ones.
+  Ownership is confirmed by the engine itself (a `runs` probe), never by a
+  directory name.
+- `desktop/src-tauri/src/deletion.rs` — the closed, auditable destructive core:
+  a pure, unit-tested safety classifier plus a crash-recoverable
+  `pending-deletions.json` journal reconciled at startup.
+- `desktop/src-tauri/src/orphans.rs` — read-only orphan discovery and the
+  re-verified orphan deletion.
+- Rust tests: safety classifier (empty/relative/wrong-name/parent/root/source
+  overlap/shared/reparse), deletion + preservation, crash reconciliation,
+  non-destructive remove, orphan name/registration refusal, and job-exclusivity
+  admission.
+- `bim_review_engine/tests/test_phase10_documentation.py` — Phase 10 label,
+  path and changelog integrity.
+
+### Changed
+- `remove_project` no longer silently stops a running analysis; it fails closed
+  and asks the user to stop first.
+- `jobs.rs`: an exclusive remove/delete guard prevents a start racing destructive
+  cleanup; `stop` clears a durable in-session pause so removal is never
+  deadlocked; a Stop arriving during a Pause now wins.
+- `registry.rs`: `upsert`/`remove` are serialized by an internal lock, and a
+  compound `lock()` + `remove_locked()` path lets orphan/deletion operations
+  re-check registration atomically with the filesystem removal.
+- Icelandic UI: the ambiguous "Eyða verkefni" action is replaced by
+  **Fjarlægja úr forriti** and **Eyða verkefni og greiningargögnum**, and
+  Settings gains **Hreinsa gömul verkefnagögn**.
+
+### Preserved
+- Frozen Phase 5F/5G/phase9 artifacts unchanged; the Python engine source is
+  unchanged (the freeze is rebuilt but yields the same engine).
+- `DEMO21` (`prj-1111111111111111`) and all currently registered projects are
+  untouched; the original `Drawings (images and pdf)\Greiningarsýnishorn` source
+  folder is untouched.
+
+### Documentation
+- `README.md`, `ARCHITECTURE.md`, `BUILD.md`, `TESTING.md`, `RELEASING.md`,
+  `OPERATIONS.md`, `SECURITY.md`, `DEMO.md`, `AGENTS.md`, this `CHANGELOG.md`,
+  and a new `PHASE10_REPORT.md`.
+
+### Not done (deliberate)
+- No deletion of `DEMO21` and no new `DEMO21` analysis were performed; those remain
+  under explicit user control.
+- No USER installer is produced (DEV only).
+
+## Unreleased — Phase 9 (cross-drawing intelligence & skill routing)
+
+Source change. An Installed DEV **0.6.6** installer was built and hash-verified
+(not installed); **0.6.7** is the accepted Installed DEV release built from the
+final-acceptance review corrections (see the 0.6.7 entry below).
+
+### Added
+- `bim_engine/cross_drawing.py` — deterministic, read-only projection of the
+  existing relationship graph, identities, markers and references into a typed
+  `CrossDrawingGraph` with provenance, resolution state, missing/ambiguous
+  references, evidence-based view kinds, and a narrowed `candidate_pairs()` set.
+- `bim_engine/skill_router.py` — deterministic-first `SkillRouter` producing an
+  auditable `RoutingPlan` (why each skill is selected/skipped, prerequisites,
+  stable dedupe keys) for page and relationship scope.
+- `tests/test_phase9_cross_drawing.py`, `tests/test_phase9_skill_router.py`,
+  `tests/test_phase9_qualification.py` — independent synthetic cases and
+  router/controller integration tests.
+- `tools/phase9_qualification.py` and
+  `snapshots/phase9/phase9-qualification.json` — reproducible offline
+  qualification (TP=1, FP=0, FN=0; candidate pairs 5 vs 10 exhaustive; 0 model
+  requests).
+- Authoritative documentation set: `README.md`, `ARCHITECTURE.md`, `BUILD.md`,
+  `DEVELOPMENT.md`, `TESTING.md`, `RELEASING.md`, `ENGINEERING_SKILLS.md`,
+  `OPERATIONS.md`, `SECURITY.md`, `AGENTS.md`, and this `CHANGELOG.md`.
+
+### Changed
+- `VisualController._run_engineering_skills` now routes through `SkillRouter`
+  and persists an auditable routing summary on the skill-run provenance row.
+  Analysis semantics are unchanged; GT-2/GT-3 remain correct.
+- `DimensionConsistencySkill` declares `relationship_scope = True`.
+
+### Fixed
+- `tests/test_phase8_engineering_skills.py::test_migration_v8_to_v9_preserves_rows`
+  is now self-contained: it builds a disposable genuine v8 database in the test's
+  own temporary directory instead of assuming the shared fixture stayed at v8.
+  It never reads or mutates installed data.
+- Rebaselined the mutable code registry
+  (`snapshots/phase5h/phase5h-baseline-manifest.json`) for the
+  `visual_controller.py` change, with the transition recorded in
+  `snapshots/phase6d/code-registry-history.json` and the
+  `snapshots/phase5i/phase5i-integrity.json` entry updated.
+
+### Preserved
+- Frozen Phase 5F/5G artifacts and the frozen 11/16 result are byte-for-byte
+  unchanged.
+- The stopped `DEMO21` run is untouched and stays on its original plan and skill
+  versions.
+
+### Built (not installed)
+- Installer `Teikningayfirferd-Setup-0.6.6-x64.exe`, **27,585,937 bytes**,
+  SHA-256 `2308C9B94A9ACA1A41AB4177366B55B37DE09CE69E968C7FDDADE74005EF9B9B`;
+  engine `bim_bridge.exe` SHA-256
+  `0F15DD2CBEB4C58857CB4394301F9D24A616B3817727E2A7EAFA28185CB923F1`.
+  Verified by hash only; the installer was not executed.
+
+## 0.6.7 — Phase 9 final acceptance (accepted Installed DEV)
+
+Installed DEV release built from the Phase 9 final-acceptance review
+corrections. Installed non-admin and launched from the Start menu; no production
+or historical data changed.
+
+### Fixed (independent adversarial review)
+- `cross_drawing.py`: `missing_references` / `ambiguous_references` (and the
+  `to_dict()` counts) now include edge-less unresolved references, and the
+  projection no longer mislabels an unresolved callout as a `mentions` edge.
+- `skill_router.py`: relationship-scope decisions now honour prerequisite
+  gating; duplicate `page_uid` contexts are de-duplicated so planning is
+  input-order independent and identical decisions collapse by `dedupe_key`; the
+  relationship `context_digest` covers both endpoints; the candidate-pair set is
+  no longer silently truncated at 100 000 pairs.
+- `visual_controller.py`: the skills-stage provenance row is idempotent per
+  `(skill_id, skill_version)`, not merely versus the most recent row.
+- `tools/phase9_qualification.py`: the emitted qualification artifact is
+  byte-for-byte reproducible (no volatile wall-clock runtime field).
+- Regression tests added for each confirmed defect in
+  `tests/test_phase9_{cross_drawing,skill_router,qualification}.py`.
+
+### Verified
+- Python **841 passed, 6 skipped**; Rust `cargo test` 75 passed / 1 ignored;
+  `npm run typecheck` clean; `npm run test:layout` 27/27; the frozen-artifact
+  guard is green after a recorded code-registry rebaseline.
+- Installer `Teikningayfirferd-Setup-0.6.7-x64.exe`, **27,595,228 bytes**,
+  SHA-256 `F3C8912352359387A2EC78B1FF9AAD0A3B25346CD2089684FE863CBEC356D97D`;
+  installed `Teikningayfirferd.exe` SHA-256
+  `ECB625D7ACF47B486C3642F4D59BF6A44C6A422FCA818EE3E1F8B166FCEE65D9`; installed
+  engine `bim_bridge.exe` SHA-256
+  `5E16EBD43B9233EFBAD1DE628755A5BB8006C8F6EC065DF1EB17EF386FEE099E` (29 files,
+  matches the manifest). Registry `DisplayVersion` 0.6.7; the bundled engine's
+  `doctor` reports `ok=true, frozen=true`.
+- Data preserved: data-root file count **799** and `projects.json` SHA-256
+  `0000000000000000000000000000000000000000000000000000000000000000` unchanged;
+  `DEMO21` (`prj-1111111111111111`) size 12,345,678 and mtime unchanged.
+
+### Live qualification (performed 2026-10-13 under explicit authorization)
+- ~~Live DeepSeek qualification of Phase 9 routing on fresh synthetic drawings:
+  no valid content-bound authorization exists for new content, so no provider
+  request was made.~~ **Superseded:** a re-inspection found a valid
+  content-bound authorization for the unchanged `SYNTH-ACCEPT-061` fixture
+  (`14a3d7f0…860f`), and under explicit operator authorization a controlled live
+  run was performed. No production code changed.
+- Measured (`vis-20261013-150415-4a9c20ea`, live DeepSeek, skills enabled):
+  **59** provider requests · **283,952** tokens · **$0.099290** · 182.5 s engine
+  elapsed · 8-worker concurrency; deterministic dimension **TP=1/FP=0/FN=0**;
+  GT-2 surfaced, GT-3/GT-1/GT-7 correct; 6/6 cross-drawing comparisons
+  `consistent`. One provider `region_discovery` call was truncated at the
+  output-token ceiling (section page `partial` coverage) — handled honestly, no
+  defect.
+- `DEMO21` and `projects.json` byte-identical before/after; no prior run reset or
+  resumed. Artifact `snapshots/phase9/phase9-live-qualification.json`; evidence
+  `.kilo/phase9-live-acceptance/`. See `PHASE9_FINAL_ACCEPTANCE_REPORT.md` §J.
+
+### Documentation — Phase 9 closeout & demo readiness (2026-10-13)
+
+No production code changed. A read-only management-demo readiness pass on the
+**installed 0.6.7** build:
+
+- Reconciled the review status: the independent adversarial review (F1–F7 + Cap)
+  is complete and covers the final source (no production file changed after the
+  0.6.7 build), so no uncovered change remains. A stale "review outstanding"
+  sentence in `PHASE9_FINAL_ACCEPTANCE_REPORT.md` §I was withdrawn; the
+  superseded review statements in `PHASE9_REPORT.md` §F/§J/verdict were annotated
+  and preserved as history.
+- Verified the installed GUI end-to-end (Start-menu launch → results → GT-2
+  `conflicting_dimension` evidence → native **Save As** PDF export). Exported
+  report text contains the finding, 7200/7500, the 300 mm delta, both drawing
+  numbers and the uncertainty statement. Documented in
+  `PHASE9_FINAL_ACCEPTANCE_REPORT.md` §K and `TESTING.md` §7.1; evidence in
+  `.kilo/phase9-demo-readiness/`.
+- Added [`DEMO.md`](DEMO.md) — a repeatable, no-live-call management
+  demonstration runbook — and registered it as an authoritative document
+  (`README.md` map, `AGENTS.md` table, `tests/test_phase9_documentation.py`).
+- Recorded the provider-truncation limitation (one `region_discovery` call hit
+  the output-token ceiling; section page coverage `partial`) in
+  `PHASE9_FINAL_ACCEPTANCE_REPORT.md` §I.
+
+## 0.6.5 — Phase 8 Engineering Skills (accepted Installed DEV)
+
+- Versioned Engineering Skills foundation: `skills.py` (contract, registry,
+  routing), `skill_dimension.py` (Dimension Consistency),
+  `skill_evidence.py` (Evidence & Finding Validation).
+- Deterministic, opt-in Engineering Skills stage on `VisualController.run`,
+  gated per run (`skills_enabled`, decided at plan time); schema **v9** adds
+  skill provenance columns and `visual_skill_runs`.
+- Measured: the GT-2 dimension discrepancy is surfaced as a candidate with
+  evidence localisation; the deterministic skill pass uses **0** additional model
+  tokens; the accepted live skill-enabled run measured a small bounded model
+  fallback (2 tasks · 3,910 tokens · $0.001300). GT-1/GT-3/GT-7 remain correct.
+- `PHASE8_ENGINEERING_SKILLS_REPORT.md`,
+  `PHASE8_LIVE_SKILL_QUALIFICATION_REPORT.md`, `PHASE8_CLOSEOUT_REPORT.md`.
+- Installer `Teikningayfirferd-Setup-0.6.5-x64.exe`, SHA-256
+  `A4D1069E578A307E4E3F4CA60BBF8BEB26FC2D5CC6EA313C0A8C7DF4BA844E53`.
+
+## 0.6.4 — Phase 8 interim (superseded by 0.6.5)
+
+- First Phase 8 build; superseded by the review-fix round that produced 0.6.5.
+
+## 0.6.2 — Phase 7 concurrency safety correction
+
+- Live-progress "active workers" gauge reports genuinely executing tasks
+  (bounded by `max_concurrency`), not the in-flight claim count.
+- `PHASE7_SAFETY_CORRECTION_REPORT.md`.
+
+## 0.6.0 — Phase 7 bounded concurrency
+
+- Bounded worker pool with atomic exactly-once claiming, per-thread SQLite
+  connections, a shared 429 brake, priority-band dispatch.
+- Durable cooperative Pause/Stop/Resume; crash recovery; authoritative live
+  progress; Windows job-object orphan cleanup.
+- `PHASE7_CONCURRENCY_RELEASE_REPORT.md`; benchmarks in `snapshots/phase7/`.
+
+## 0.5.x — Phases 5–6 (qualification, GUI, packaging)
+
+- Phase 5D–5J: vision qualification, holdout evaluation, corrections, frozen
+  artifacts (`snapshots/phase5*`).
+- Phase 6A–6D: desktop GUI, packaging, Installed DEV NSIS release, schema
+  migrations, JSON-recovery hardening. See the `PHASE6*_REPORT.md` files.
+
+## Earlier — Phases 1–4
+
+- Phase 1: PDF discovery, hashing, text/geometry extraction.
+- Phase 2: drawing identity, references/markers, cross-drawing relationship graph.
+- Phase 3: deterministic discrepancy detection, findings, human review.
+- Phase 4: provider-neutral visual analysis planning/execution/verification.
+
+## Known limitations (carried forward)
+
+- No general engineering-accuracy claim from synthetic fixtures.
+- Model-assisted extraction is validated by unit tests and the deterministic
+  routing rule; live behaviour depends on explicit authorization.
+- Conservative quarantine of combined/ambiguous annotations.
+- No USER distribution installer.

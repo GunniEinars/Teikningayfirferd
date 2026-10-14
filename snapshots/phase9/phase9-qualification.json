@@ -1,0 +1,154 @@
+{
+  "type": "bim_review_engine.phase9_qualification",
+  "phase": "9",
+  "synthetic": true,
+  "confidential": false,
+  "model": "none (offline deterministic)",
+  "live_calls": 0,
+  "cases": [
+    {
+      "pages": 2,
+      "observations": 4,
+      "conflicts": 1,
+      "equal_pairs": 1,
+      "incomparable": 0,
+      "candidate_pairs": 1,
+      "exhaustive_pairs": 1,
+      "missing_references": 0,
+      "ambiguous_references": 0,
+      "routed_pages_dimension": [
+        "9098bc017626bb6b74fe8e4f15386c8c86df5186f8dffcb75da753aedea6fca2",
+        "9a0d0954da8aae6569ba6ef6158ad8c60db1938422936876a8a34673b03d1625"
+      ],
+      "routed_pages_evidence": [
+        "9098bc017626bb6b74fe8e4f15386c8c86df5186f8dffcb75da753aedea6fca2",
+        "9a0d0954da8aae6569ba6ef6158ad8c60db1938422936876a8a34673b03d1625"
+      ],
+      "relationship_targets": 1,
+      "routing_decisions": 5,
+      "skipped_reasons": {},
+      "model_requests": 0,
+      "id": "case_a_discrepancy"
+    },
+    {
+      "pages": 2,
+      "observations": 2,
+      "conflicts": 0,
+      "equal_pairs": 1,
+      "incomparable": 0,
+      "candidate_pairs": 1,
+      "exhaustive_pairs": 1,
+      "missing_references": 0,
+      "ambiguous_references": 0,
+      "routed_pages_dimension": [
+        "0f9731e2d35a3ddb22df579cddc58b0ad6004d1c7ec6323edb7f3313fca5859c",
+        "34eb3cc96f65454e2666e23fe37a6c654f1a6f80d1581f3eb794c18d653b11b2"
+      ],
+      "routed_pages_evidence": [
+        "0f9731e2d35a3ddb22df579cddc58b0ad6004d1c7ec6323edb7f3313fca5859c",
+        "34eb3cc96f65454e2666e23fe37a6c654f1a6f80d1581f3eb794c18d653b11b2"
+      ],
+      "relationship_targets": 1,
+      "routing_decisions": 5,
+      "skipped_reasons": {},
+      "model_requests": 0,
+      "id": "case_b_equivalent"
+    },
+    {
+      "pages": 2,
+      "observations": 2,
+      "conflicts": 0,
+      "equal_pairs": 0,
+      "incomparable": 0,
+      "candidate_pairs": 0,
+      "exhaustive_pairs": 1,
+      "missing_references": 0,
+      "ambiguous_references": 0,
+      "routed_pages_dimension": [
+        "6b4a142297f954a897da47012883ebb31630fe57538ed9a3c7680b5a33a8e20a",
+        "701fc332943e1f0fb2102f1fa2c764d6efa2e95715f9c02fc0e6eb837da0da65"
+      ],
+      "routed_pages_evidence": [
+        "6b4a142297f954a897da47012883ebb31630fe57538ed9a3c7680b5a33a8e20a",
+        "701fc332943e1f0fb2102f1fa2c764d6efa2e95715f9c02fc0e6eb837da0da65"
+      ],
+      "relationship_targets": 0,
+      "routing_decisions": 4,
+      "skipped_reasons": {},
+      "model_requests": 0,
+      "id": "case_c_unrelated"
+    },
+    {
+      "pages": 2,
+      "observations": 2,
+      "conflicts": 0,
+      "equal_pairs": 0,
+      "incomparable": 0,
+      "candidate_pairs": 1,
+      "exhaustive_pairs": 1,
+      "missing_references": 0,
+      "ambiguous_references": 0,
+      "routed_pages_dimension": [
+        "4f228dd9d9b7a8f97e58e2d84526e3c0dd185cffaf366784e0bf218829ec4acf",
+        "a16f7b57ed3074a4431845cff67e36093f88baf3054fb0b468785efbcf01d338"
+      ],
+      "routed_pages_evidence": [
+        "4f228dd9d9b7a8f97e58e2d84526e3c0dd185cffaf366784e0bf218829ec4acf",
+        "a16f7b57ed3074a4431845cff67e36093f88baf3054fb0b468785efbcf01d338"
+      ],
+      "relationship_targets": 1,
+      "routing_decisions": 5,
+      "skipped_reasons": {},
+      "model_requests": 0,
+      "id": "case_d_element_mismatch"
+    },
+    {
+      "pages": 4,
+      "observations": 4,
+      "conflicts": 0,
+      "equal_pairs": 2,
+      "incomparable": 0,
+      "candidate_pairs": 2,
+      "exhaustive_pairs": 6,
+      "missing_references": 0,
+      "ambiguous_references": 0,
+      "routed_pages_dimension": [
+        "49e14aafb918cf1baa3b87427b5504b19bf82dba14d7a66ce1dea45483af079f",
+        "6229edbfda5fe04a57c7994a13387a1d9f5b5f66cc1e0c0fb78744a1d352fe14",
+        "ab8f61ffd9dc751f812b218a0339dcf7f4281dff8ca2fc7e7897392920f3e952",
+        "ad03fa11a41a20983f5124a6a2c639b71f5d9649e7a373b9d68eb5f13029047b"
+      ],
+      "routed_pages_evidence": [
+        "49e14aafb918cf1baa3b87427b5504b19bf82dba14d7a66ce1dea45483af079f",
+        "6229edbfda5fe04a57c7994a13387a1d9f5b5f66cc1e0c0fb78744a1d352fe14",
+        "ab8f61ffd9dc751f812b218a0339dcf7f4281dff8ca2fc7e7897392920f3e952",
+        "ad03fa11a41a20983f5124a6a2c639b71f5d9649e7a373b9d68eb5f13029047b"
+      ],
+      "relationship_targets": 2,
+      "routing_decisions": 10,
+      "skipped_reasons": {},
+      "model_requests": 0,
+      "id": "case_e_narrowing"
+    }
+  ],
+  "aggregate": {
+    "dimension_discrepancy": {
+      "true_positive": 1,
+      "false_positive": 0,
+      "false_negative": 0
+    },
+    "candidate_pairs_total": 5,
+    "exhaustive_pairs_total": 10,
+    "model_requests": 0
+  },
+  "baseline_reference": {
+    "phase": "8",
+    "artifact": "snapshots/phase8/phase8-qualification.json",
+    "note": "Phase 8 qualified GT-2 (7200 vs 7500 on grid A-B surfaced, GT-1/GT-3 not false positives) with 0 deterministic-pass model tokens. Phase 9 reproduces that property on an independent discrepancy case here and adds equivalent-unit, element-mismatch, unrelated-drawing, missing-reference and routing-narrowing cases. No live model call is made by either offline harness."
+  },
+  "limitations": [
+    "Synthetic fixtures only; no claim of general engineering accuracy is made.",
+    "The band numbers in drawing identifiers are generated per case and are not used for element association (which is geometric).",
+    "No live DeepSeek call is made; model request counts are measured as 0 by construction for this deterministic pass. Any live qualification requires explicitly authorised synthetic content and a verified content fingerprint."
+  ]
+}

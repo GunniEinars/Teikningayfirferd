@@ -1,0 +1,313 @@
+{
+  "type": "bim_review_engine.phase5h_regression",
+  "generated_at": "2026-10-09T19:06:02.588716+00:00",
+  "live_calls": 0,
+  "phase5g_frozen": {
+    "reference": "snapshots/phase5g/phase5g-live-vision.json",
+    "cases": 16,
+    "correct": 11,
+    "correct_rate": 0.6875,
+    "false_positive": 3,
+    "false_negative": 1,
+    "uncertain": 1,
+    "incorrect_case_ids": [
+      "vq01_plan_section_ref_clean",
+      "vq02_plan_section_ref_unresolved",
+      "vq03_detail_identity",
+      "vq04_detail_callout_consistent",
+      "vq15_clean_sheet"
+    ],
+    "thinking_enabled": false,
+    "note": "Phase 5G used the live test harness with thinking disabled and max_output_tokens=1024; full application analysis may use different reasoning settings, so this is not a configuration-equivalent result."
+  },
+  "regression_runs": {
+    "python": {
+      "command": "python -m pytest -q",
+      "result": "626 passed, 3 skipped",
+      "baseline_phase5f": "599 passed, 3 skipped",
+      "new_tests": 27
+    },
+    "rust": {
+      "command": "cargo test --features custom-protocol",
+      "result": "36 passed (33 unit + 3 integration), 0 failed",
+      "baseline_phase5f": "36 passed"
+    },
+    "typescript": {
+      "command": "npx tsc --noEmit",
+      "result": "0 errors"
+    },
+    "frontend": {
+      "command": "npm run build",
+      "result": "clean (38 modules)"
+    },
+    "gnu_release": {
+      "command": "cargo build --release --target x86_64-pc-windows-gnu",
+      "result": "artifact present: bim-teikningar.exe",
+      "artifact_bytes": 3705344
+    }
+  },
+  "chain": {
+    "reference": "snapshots/phase5g/phase5g-live-vision.json",
+    "reconstruction_note": "raw provider text reconstructed from the frozen Phase 5G observed summaries; original raw bytes were not stored (limitation L-1)",
+    "cases": [
+      {
+        "case_id": "vq01_plan_section_ref_clean",
+        "expected": {
+          "identifiers": [
+            "77031-TC-902-20000-2-10-E01"
+          ],
+          "markers": [
+            "1"
+          ]
+        },
+        "raw_claims": {
+          "identifiers": [],
+          "categories": [],
+          "markers": [
+            "1"
+          ]
+        },
+        "validated": [],
+        "materialized_findings": [],
+        "raw_false_positives": [],
+        "raw_false_negatives": [
+          "77031-TC-902-20000-2-10-E01"
+        ],
+        "final_false_positives": [],
+        "rejected_claims": [],
+        "final_disposition": "no_claim"
+      },
+      {
+        "case_id": "vq02_plan_section_ref_unresolved",
+        "expected": {
+          "identifiers": [
+            "77031-TC-902-20000-2-10-S02"
+          ],
+          "markers": [
+            "2"
+          ]
+        },
+        "raw_claims": {
+          "identifiers": [
+            "77031-TC-902-20000-2-10-S02",
+            "GRUNNMYND1:50"
+          ],
+          "categories": [],
+          "markers": [
+            "2"
+          ]
+        },
+        "validated": [
+          {
+            "target_identifier": "77031-TC-902-20000-2-10-S02",
+            "validation_status": "validated",
+            "reference_kind": "drawing_identifier"
+          },
+          {
+            "target_identifier": "GRUNNMYND1:50",
+            "validation_status": "contextual_label_not_reference",
+            "reference_kind": "scale_label"
+          }
+        ],
+        "materialized_findings": [],
+        "raw_false_positives": [
+          "GRUNNMYND1:50"
+        ],
+        "raw_false_negatives": [],
+        "final_false_positives": [],
+        "rejected_claims": [
+          {
+            "target_identifier": "GRUNNMYND1:50",
+            "reference_kind": "scale_label",
+            "validation_status": "contextual_label_not_reference",
+            "disposition": "rejected_as_contextual_label"
+          }
+        ],
+        "final_disposition": "no_finding_promoted"
+      },
+      {
+        "case_id": "vq03_detail_identity",
+        "expected": {
+          "identifiers": [
+            "77031-TC-902-20100-3-10-001"
+          ],
+          "markers": [
+            "D"
+          ]
+        },
+        "raw_claims": {
+          "identifiers": [
+            "77031",
+            "77031-TC-902-20100-3-10-001",
+            "D",
+            "DET01"
+          ],
+          "categories": [],
+          "markers": [
+            "D"
+          ]
+        },
+        "validated": [
+          {
+            "target_identifier": "77031",
+            "validation_status": "contextual_label_not_reference",
+            "reference_kind": "project_number"
+          },
+          {
+            "target_identifier": "77031-TC-902-20100-3-10-001",
+            "validation_status": "validated",
+            "reference_kind": "drawing_identifier"
+          },
+          {
+            "target_identifier": "D",
+            "validation_status": "rejected",
+            "reference_kind": "section_marker"
+          },
+          {
+            "target_identifier": "DET01",
+            "validation_status": "unverified_target_reference",
+            "reference_kind": "body_annotation"
+          }
+        ],
+        "materialized_findings": [],
+        "raw_false_positives": [
+          "77031",
+          "D",
+          "DET01"
+        ],
+        "raw_false_negatives": [],
+        "final_false_positives": [],
+        "rejected_claims": [
+          {
+            "target_identifier": "77031",
+            "reference_kind": "project_number",
+            "validation_status": "contextual_label_not_reference",
+            "disposition": "rejected_as_contextual_label"
+          }
+        ],
+        "final_disposition": "no_finding_promoted"
+      },
+      {
+        "case_id": "vq15_clean_sheet",
+        "expected": {
+          "target_identifiers": [],
+          "categories": []
+        },
+        "raw_claims": {
+          "identifiers": [
+            "1",
+            "1"
+          ],
+          "categories": [
+            "broken_or_conflicting_relationship",
+            "missing_or_unresolved_target"
+          ],
+          "markers": [
+            "1"
+          ]
+        },
+        "validated": [],
+        "materialized_findings": [],
+        "raw_false_positives": [
+          "1"
+        ],
+        "raw_false_negatives": [],
+        "final_false_positives": [],
+        "rejected_claims": [
+          {
+            "category": "broken_or_conflicting_relationship",
+            "target_identifier": "1",
+            "disposition": "not_materialized",
+            "reason": "relationship/missing-target hypothesis has no independently grounded target (drawing-number-shaped, present in the run references, or corroborated by native source text); a bare marker number is not a missing drawing — retained as a raw observation"
+          },
+          {
+            "category": "missing_or_unresolved_target",
+            "target_identifier": "1",
+            "disposition": "not_materialized",
+            "reason": "relationship/missing-target hypothesis has no independently grounded target (drawing-number-shaped, present in the run references, or corroborated by native source text); a bare marker number is not a missing drawing — retained as a raw observation"
+          }
+        ],
+        "final_disposition": "no_finding_promoted"
+      }
+    ],
+    "summary": {
+      "cases": 4,
+      "raw_model_false_positives": 5,
+      "raw_model_false_negatives": 1,
+      "final_system_false_positives": 0,
+      "final_system_false_negatives": 0,
+      "raw_false_positive_terms": [
+        "1",
+        "77031",
+        "D",
+        "DET01",
+        "GRUNNMYND1:50"
+      ],
+      "raw_false_negative_terms": [
+        "77031-TC-902-20000-2-10-E01"
+      ],
+      "final_false_positive_terms": []
+    },
+    "phase5g_frozen": {
+      "reference": "snapshots/phase5g/phase5g-live-vision.json",
+      "cases": 16,
+      "correct": 11,
+      "correct_rate": 0.6875,
+      "false_positive": 3,
+      "false_negative": 1,
+      "uncertain": 1,
+      "incorrect_case_ids": [
+        "vq01_plan_section_ref_clean",
+        "vq02_plan_section_ref_unresolved",
+        "vq03_detail_identity",
+        "vq04_detail_callout_consistent",
+        "vq15_clean_sheet"
+      ],
+      "thinking_enabled": false,
+      "note": "Phase 5G used the live test harness with thinking disabled and max_output_tokens=1024; full application analysis may use different reasoning settings, so this is not a configuration-equivalent result."
+    }
+  },
+  "estimated_prefix_behavior": {
+    "note": "Observed with the pre-Phase-5H code (reproduction run before the safeguards were added): the vq15 raw potentials materialised as findings, and the vq02 scale label / vq03 project number were accepted as validated reference targets.",
+    "vq15_materialized_before": true,
+    "vq02_scale_label_accepted_before": true,
+    "vq03_project_number_accepted_before": true
+  },
+  "dataset_v2": {
+    "qualification_id": "phase5h-vision-qualification",
+    "version": "2.0.0",
+    "fixture_count": 14,
+    "categories": [
+      "numeric_dimension_extraction",
+      "equivalent_unit_extraction",
+      "comparable_element_identity",
+      "short_reference_variation",
+      "clean_confusing_labels",
+      "ambiguous_marker_relationship",
+      "genuine_missing_reference",
+      "evidence_anchor_quality"
+    ],
+    "task_kind_counts": {
+      "cross_comparison": 6,
+      "marker_extraction": 5,
+      "independent_discovery": 2,
+      "candidate_verification": 1
+    },
+    "ambiguous_case_assessment": {
+      "case_id": "vq04_detail_callout_consistent",
+      "frozen_expected": "consistent",
+      "frozen_model_outcome": "insufficient_evidence",
+      "frozen_score_modified": false,
+      "fixture_is_ambiguous": true,
+      "reason": "source prints callout letter 'D'; target prints detail label 'DET 01' — different printed tokens, so equality is a convention, not a printed fact",
+      "clarified_case_id": "vq2_clarified_callout",
+      "ambiguous_case_id": "vq2_ambiguous_callout_D",
+      "honest_abstention_remains_valid": true
+    }
+  },
+  "dataset_v1_reference": {
+    "qualification_id": "phase5f-vision-qualification",
+    "version": "1.0.0",
+    "fixture_count": 16
+  }
+}

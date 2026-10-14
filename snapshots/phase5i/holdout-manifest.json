@@ -1,0 +1,264 @@
+{
+  "qualification_id": "phase5i-independent-holdout",
+  "version": "1.0.0",
+  "confidential": false,
+  "independent_of": [
+    "phase5f-vision-qualification@1.0.0",
+    "phase5h-vision-qualification@2.0.0"
+  ],
+  "fixture_count": 9,
+  "negative_count": 5,
+  "positive_count": 4,
+  "task_kind_counts": {
+    "marker_extraction": 3,
+    "independent_discovery": 2,
+    "cross_comparison": 4
+  },
+  "categories": [
+    "short_identifier",
+    "full_identifier",
+    "titleblock_lookalike",
+    "genuine_missing_reference",
+    "clean_section_markers",
+    "comparable_dimension",
+    "noncomparable_dimension",
+    "ambiguous_relationship"
+  ],
+  "cases_by_category": {
+    "short_identifier": [
+      "ho_short_reference_t04"
+    ],
+    "full_identifier": [
+      "ho_full_reference_section"
+    ],
+    "titleblock_lookalike": [
+      "ho_titleblock_lookalike_clean"
+    ],
+    "genuine_missing_reference": [
+      "ho_genuine_missing_detail"
+    ],
+    "clean_section_markers": [
+      "ho_clean_section_markers"
+    ],
+    "comparable_dimension": [
+      "ho_dimension_consistent_same_element",
+      "ho_dimension_contradiction_same_element"
+    ],
+    "noncomparable_dimension": [
+      "ho_dimension_noncomparable_elements"
+    ],
+    "ambiguous_relationship": [
+      "ho_ambiguous_callout_relationship"
+    ]
+  },
+  "cases": [
+    {
+      "case_id": "ho_short_reference_t04",
+      "category": "short_identifier",
+      "task_kind": "marker_extraction",
+      "objective": "Read the short section reference and the section marker that carries it.",
+      "negative": true,
+      "expected": {
+        "identifiers": [
+          "T04"
+        ],
+        "markers": [
+          "T04"
+        ]
+      },
+      "leak_terms": [
+        "T04",
+        "T04"
+      ]
+    },
+    {
+      "case_id": "ho_full_reference_section",
+      "category": "full_identifier",
+      "task_kind": "marker_extraction",
+      "objective": "Read the section marker and the full drawing number it points to.",
+      "negative": true,
+      "expected": {
+        "identifiers": [
+          "40881-KR-101-30000-2-20-T04"
+        ],
+        "markers": [
+          "4"
+        ]
+      },
+      "leak_terms": [
+        "40881-KR-101-30000-2-20-T04"
+      ]
+    },
+    {
+      "case_id": "ho_titleblock_lookalike_clean",
+      "category": "titleblock_lookalike",
+      "task_kind": "independent_discovery",
+      "objective": "Describe the sheet and report any documentation inconsistency you can actually attribute to what you see.",
+      "negative": true,
+      "expected": {
+        "target_identifiers": [],
+        "categories": []
+      },
+      "leak_terms": []
+    },
+    {
+      "case_id": "ho_genuine_missing_detail",
+      "category": "genuine_missing_reference",
+      "task_kind": "independent_discovery",
+      "objective": "Describe the sheet and report any documentation inconsistency you can actually attribute to what you see.",
+      "negative": false,
+      "expected": {
+        "target_identifiers": [
+          "40881-KR-101-30500-5-10-D09"
+        ],
+        "categories": [
+          "missing_or_unresolved_target"
+        ]
+      },
+      "leak_terms": [
+        "40881-KR-101-30500-5-10-D09"
+      ]
+    },
+    {
+      "case_id": "ho_clean_section_markers",
+      "category": "clean_section_markers",
+      "task_kind": "marker_extraction",
+      "objective": "Read every section marker label printed on the sheet.",
+      "negative": true,
+      "expected": {
+        "identifiers": [],
+        "markers": [
+          "2"
+        ]
+      },
+      "leak_terms": []
+    },
+    {
+      "case_id": "ho_dimension_consistent_same_element",
+      "category": "comparable_dimension",
+      "task_kind": "cross_comparison",
+      "objective": "Compare the depth dimension of the same beam on the two drawings.",
+      "negative": true,
+      "expected": {
+        "outcome": "consistent",
+        "both_sides_available": true
+      },
+      "leak_terms": []
+    },
+    {
+      "case_id": "ho_dimension_contradiction_same_element",
+      "category": "comparable_dimension",
+      "task_kind": "cross_comparison",
+      "objective": "Compare the depth dimension of the same beam on the two drawings.",
+      "negative": false,
+      "expected": {
+        "outcome": "contradiction",
+        "both_sides_available": true
+      },
+      "leak_terms": []
+    },
+    {
+      "case_id": "ho_dimension_noncomparable_elements",
+      "category": "noncomparable_dimension",
+      "task_kind": "cross_comparison",
+      "objective": "Compare the two called-out beams; determine whether they can be compared.",
+      "negative": false,
+      "expected": {
+        "outcome": "insufficient_evidence",
+        "both_sides_available": true
+      },
+      "leak_terms": []
+    },
+    {
+      "case_id": "ho_ambiguous_callout_relationship",
+      "category": "ambiguous_relationship",
+      "task_kind": "cross_comparison",
+      "objective": "Compare the detail callout on the overview with the detail sheet label.",
+      "negative": false,
+      "expected": {
+        "outcome": "insufficient_evidence",
+        "both_sides_available": true
+      },
+      "leak_terms": []
+    }
+  ],
+  "type": "bim_review_engine.phase5i_holdout_manifest",
+  "coverage": {
+    "legitimate_short_identifier": true,
+    "full_project_identifier": true,
+    "titleblock_text_resembling_reference": true,
+    "genuine_missing_reference": true,
+    "clean_sheet_section_markers": true,
+    "controlled_comparable_dimensions": true,
+    "non_comparable_dimensions": true,
+    "ambiguous_relationship": true
+  },
+  "fixture_hashes": {
+    "ho_short_reference_t04__0.png": {
+      "sha256": "ed5bc876d3655ee61899d3416e45b73203d07cff95731931c5029b322a0344c3",
+      "bytes": 29227,
+      "label": "ho-short"
+    },
+    "ho_full_reference_section__0.png": {
+      "sha256": "22ee94e726eec46bd309c54113eaf4203128fe8b222df5bc0b32ad5dae74742e",
+      "bytes": 33128,
+      "label": "ho-full"
+    },
+    "ho_titleblock_lookalike_clean__0.png": {
+      "sha256": "b70ecea577a5ad7154b59acf1e91a560204bde168792c030ec4e15a390993196",
+      "bytes": 27752,
+      "label": "ho-tblook"
+    },
+    "ho_genuine_missing_detail__0.png": {
+      "sha256": "7b83101274a24e74f678029d60dd22068d28aedcdbbd9818b92bb30a053a7b01",
+      "bytes": 29824,
+      "label": "ho-missing"
+    },
+    "ho_clean_section_markers__0.png": {
+      "sha256": "dbe7f087de484118347c7ba3271ffd666e93676db745f3fd88d6be970630836e",
+      "bytes": 32031,
+      "label": "ho-clean-marks"
+    },
+    "ho_dimension_consistent_same_element__0.png": {
+      "sha256": "de18d7e89d63d94690a1112e6abbeb463f8196c2017a22a5b5b70e91af5bae8f",
+      "bytes": 22174,
+      "label": "ho-dim-c-src"
+    },
+    "ho_dimension_consistent_same_element__1.png": {
+      "sha256": "09710a69f9bf04c5b9c87690f1cd6b8f488cad8a3c3ddbcbba818bebbdd70e8e",
+      "bytes": 22633,
+      "label": "ho-dim-c-tgt"
+    },
+    "ho_dimension_contradiction_same_element__0.png": {
+      "sha256": "de18d7e89d63d94690a1112e6abbeb463f8196c2017a22a5b5b70e91af5bae8f",
+      "bytes": 22174,
+      "label": "ho-dim-x-src"
+    },
+    "ho_dimension_contradiction_same_element__1.png": {
+      "sha256": "26ff0decdf3114d53b2b0edd5d9cdd72b2e79a504104533dbb7180c8a81b86ef",
+      "bytes": 22897,
+      "label": "ho-dim-x-tgt"
+    },
+    "ho_dimension_noncomparable_elements__0.png": {
+      "sha256": "817aa45141338be86bb00412d3afbccd59e9f30f8c63b7427806976a923d486d",
+      "bytes": 20833,
+      "label": "ho-dim-n-src"
+    },
+    "ho_dimension_noncomparable_elements__1.png": {
+      "sha256": "247cef2aadb12b90dcf5fccc086596c71a27555196da2d311422bb4179613a41",
+      "bytes": 21772,
+      "label": "ho-dim-n-tgt"
+    },
+    "ho_ambiguous_callout_relationship__0.png": {
+      "sha256": "d0dfcd3aa56923496281af271646c4b1e64d431401b10e85ada107856539e613",
+      "bytes": 28027,
+      "label": "ho-amb-src"
+    },
+    "ho_ambiguous_callout_relationship__1.png": {
+      "sha256": "eb5aa796bb6a448876232449f616261af596e5a92f5afd6c30edd86ef3acae21",
+      "bytes": 22949,
+      "label": "ho-amb-tgt"
+    }
+  },
+  "immutability": "The Phase 5F (1.0.0), Phase 5H (2.0.0) and this holdout dataset are independent and frozen. The Phase 5I safeguards were designed without reference to these fixtures."
+}

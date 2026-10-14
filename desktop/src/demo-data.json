@@ -1,0 +1,1029 @@
+{
+ "projects": [
+  {
+   "id": "demo-77031",
+   "name": "77031 — DEMO21 Sýnisverkefni",
+   "description": "Sýnishorn: burðarvirki, tilbúið gagnasafn.",
+   "folder": "C:\\Verkefni\\77031\\Drawings (images and pdf)",
+   "engine_data_dir": "C:\\Verkefni\\77031\\engine_data",
+   "run_id": "run-20260101-000000-00000000",
+   "kind": "imported",
+   "registered_at": "2026-01-01T00:00:00Z",
+   "updated_at": "2026-01-02T00:00:00Z",
+   "pdf_count": 12,
+   "pdf_total_bytes": 1200000,
+   "source_folder_hash": null,
+   "notes": "",
+   "relink_root": null
+  },
+  {
+   "id": "demo-902",
+   "name": "902 — Annað sýnisverkefni",
+   "description": "Annað sýnisverkefni.",
+   "folder": "C:\\Verkefni\\902",
+   "engine_data_dir": "C:\\Verkefni\\902\\engine_data",
+   "run_id": "run-20260101-010000-11111111",
+   "kind": "registered",
+   "registered_at": "2026-01-01T01:00:00Z",
+   "updated_at": "2026-01-02T10:00:00Z",
+   "pdf_count": 5,
+   "pdf_total_bytes": 500000,
+   "source_folder_hash": null,
+   "notes": "",
+   "relink_root": null
+  }
+ ],
+ "contract": {
+  "contract": "bim_review_engine.drawing_review",
+  "contract_version": "1.1.0",
+  "evidence_contract_version": "1.1.0",
+  "generated_at": "2026-01-02T00:00:00+00:00",
+  "run": {
+   "run_id": "run-20260101-000000-00000000",
+   "source_root": "C:\\Verkefni\\77031\\Drawings (images and pdf)",
+   "status": "completed",
+   "total_files": 12,
+   "total_pages": 12
+  },
+  "visual_run_id": null,
+  "visual_run_ids": [
+   "vis-20260101-000100-00000000"
+  ],
+  "counts": {
+   "total": 2,
+   "phase3": 2,
+   "visual": 0,
+   "by_review_status": {
+    "unreviewed": 2
+   },
+   "by_severity": {
+    "inquiry": 2
+   }
+  },
+  "coverage": {
+   "available": true,
+   "passes": [],
+   "note": "sýnishorn"
+  },
+  "uncertainty": {
+   "available": false
+  },
+  "notes": [
+   "Sýnishornsgögn fyrir þróun. Ekkert raunverulegt verkefni, engin raunveruleg teikning og engin trúnaðargögn fylgja.",
+   "Phase 3 deterministic findings and Phase 4 visual findings are kept distinct; a visual finding is a machine inference until a human accepts or rejects it.",
+   "Open review contract v1.1.0 — synthetic demo export."
+  ],
+  "analysis": {
+   "provider": "null",
+   "model": null,
+   "is_live": false,
+   "prompt_version": "4.0.0"
+  },
+  "viewer": {
+   "host": "tauri",
+   "tauri_major": 2,
+   "windows_target": "x86_64-pc-windows-gnu",
+   "target_exclusive": true,
+   "msvc_tooling_allowed": false,
+   "requires_webview2_loader": true,
+   "webview2_loader_filename": "WebView2Loader.dll",
+   "packaging_note": "Build with Tauri 2 for the Windows GNU target x86_64-pc-windows-gnu only. Do NOT introduce MSVC tooling.",
+   "zoom": {
+    "model": "pdf_page_to_viewport",
+    "fit": "page",
+    "min": 0.1,
+    "max": 8.0,
+    "default": "fit_page",
+    "note": "The viewer computes zoom from the page rect; no zoom is baked in."
+   },
+   "pdf_renderer": {
+    "source": "project_local_pdf",
+    "coordinate_origin": "top-left",
+    "coordinate_unit": "pt",
+    "frame_note": "Apply CropBox and page rotation from each evidence location's frame."
+   }
+  },
+  "findings": [
+   {
+    "finding_id": 1,
+    "kind": "phase3_finding",
+    "rule_id": "R-B1",
+    "category": "conflicting_marker_target",
+    "severity": "inquiry",
+    "confidence": "possible_inconsistency",
+    "machine_status": "machine_detected",
+    "review_status": "unreviewed",
+    "review_note": null,
+    "reviewed_by": null,
+    "reviewed_at": null,
+    "title_is": "Sama merki vísar á fleiri en eina markteikningu",
+    "summary_is": "Á teikningunni 77031-TC-902-20000-1-10-A41 vísar merki „2“ á 2 mismunandi markteikningar.",
+    "detail_is": "Sýnishornsgögn: merki „2“ (gerð: unknown) er notað fyrir tvær markteikningar í sýnisgagnasafninu. Staðsetningar eru tilbúnar og eiga ekki við raunverulegar teikningar.",
+    "uncertainty_is": "Sýnishorn: merkjagerð er ekki auðkennd í textalaginu.",
+    "fingerprint": "0b35458db729d71b11a3da2909ca413350907dd3c7d0bbfd991ecdb3f1926ad5",
+    "evidence": {
+     "source": {
+      "role": "source",
+      "evidence_id": 101,
+      "drawing_identifier": "2",
+      "page_uid": "058d4f3b08e3009a3c0a2557be08b25817fad9553944b28759741e0f9dced80e",
+      "page_index": 0,
+      "pdf": {
+       "rel_path": "77031-TC-902-20000-1-10-A41.pdf",
+       "content_sha256": "2d8ce1f25680c4c46c2570a4f67b8f60cafcba67f461894b3de7e09b5fc6488a",
+       "size_bytes": 100101,
+       "available": true
+      },
+      "frame": {
+       "cropbox": [
+        0.0,
+        0.0,
+        2383.93701171875,
+        1683.780029296875
+       ],
+       "mediabox": [
+        0.0,
+        0.0,
+        2383.93701171875,
+        1683.780029296875
+       ],
+       "page_rect": [
+        0.0,
+        0.0,
+        2383.93701171875,
+        1683.780029296875
+       ],
+       "rotation": 0,
+       "coordinate_origin": "top-left",
+       "coordinate_unit": "pt"
+      },
+      "location": {
+       "status": "exact",
+       "reason": "synthetic demo anchor",
+       "rect": {
+        "x0": 700.0,
+        "y0": 900.0,
+        "x1": 720.0,
+        "y1": 916.0,
+        "width": 20.0,
+        "height": 16.0
+       },
+       "point": {
+        "x": 710.0,
+        "y": 908.0
+       },
+       "source_text": " 2",
+       "native_span_anchor": {
+        "page_uid": "058d4f3b08e3009a3c0a2557be08b25817fad9553944b28759741e0f9dced80e",
+        "block_no": 101,
+        "line_no": 0,
+        "span_no": 0,
+        "anchor_key": "8288a76d796c9bdf16b0293ef1a4b4498c509403767fae17ac986969381e901d"
+       },
+       "confidence": null,
+       "provenance": {
+        "origin": "phase3_finding_evidence",
+        "evidence_id": 101,
+        "reference_id": null,
+        "marker_id": 501,
+        "native_span_verified": true
+       }
+      }
+     },
+     "target": {
+      "role": "target",
+      "evidence_id": 201,
+      "drawing_identifier": "77031-TC-902-20000-3-ZZ-014",
+      "page_uid": "058d4f3b08e3009a3c0a2557be08b25817fad9553944b28759741e0f9dced80e",
+      "page_index": 0,
+      "pdf": {
+       "rel_path": "77031-TC-902-20000-1-10-A41.pdf",
+       "content_sha256": "2d8ce1f25680c4c46c2570a4f67b8f60cafcba67f461894b3de7e09b5fc6488a",
+       "size_bytes": 100201,
+       "available": true
+      },
+      "frame": {
+       "cropbox": [
+        0.0,
+        0.0,
+        2383.93701171875,
+        1683.780029296875
+       ],
+       "mediabox": [
+        0.0,
+        0.0,
+        2383.93701171875,
+        1683.780029296875
+       ],
+       "page_rect": [
+        0.0,
+        0.0,
+        2383.93701171875,
+        1683.780029296875
+       ],
+       "rotation": 0,
+       "coordinate_origin": "top-left",
+       "coordinate_unit": "pt"
+      },
+      "location": {
+       "status": "exact",
+       "reason": "synthetic demo anchor",
+       "rect": {
+        "x0": 640.0,
+        "y0": 930.0,
+        "x1": 780.0,
+        "y1": 942.0,
+        "width": 140.0,
+        "height": 12.0
+       },
+       "point": {
+        "x": 710.0,
+        "y": 936.0
+       },
+       "source_text": "77031-TC-902-20000-3-ZZ-014",
+       "native_span_anchor": {
+        "page_uid": "058d4f3b08e3009a3c0a2557be08b25817fad9553944b28759741e0f9dced80e",
+        "block_no": 201,
+        "line_no": 0,
+        "span_no": 0,
+        "anchor_key": "cd3fedfd9e3ac944e9fdaff7381cac810d9899335834fda8f60c15d2645aa108"
+       },
+       "confidence": null,
+       "provenance": {
+        "origin": "phase3_finding_evidence",
+        "evidence_id": 201,
+        "reference_id": 601,
+        "marker_id": null,
+        "native_span_verified": true
+       }
+      }
+     },
+     "source_locations": [
+      {
+       "role": "source",
+       "evidence_id": 101,
+       "drawing_identifier": "2",
+       "page_uid": "058d4f3b08e3009a3c0a2557be08b25817fad9553944b28759741e0f9dced80e",
+       "page_index": 0,
+       "pdf": {
+        "rel_path": "77031-TC-902-20000-1-10-A41.pdf",
+        "content_sha256": "2d8ce1f25680c4c46c2570a4f67b8f60cafcba67f461894b3de7e09b5fc6488a",
+        "size_bytes": 100101,
+        "available": true
+       },
+       "frame": {
+        "cropbox": [
+         0.0,
+         0.0,
+         2383.93701171875,
+         1683.780029296875
+        ],
+        "mediabox": [
+         0.0,
+         0.0,
+         2383.93701171875,
+         1683.780029296875
+        ],
+        "page_rect": [
+         0.0,
+         0.0,
+         2383.93701171875,
+         1683.780029296875
+        ],
+        "rotation": 0,
+        "coordinate_origin": "top-left",
+        "coordinate_unit": "pt"
+       },
+       "location": {
+        "status": "exact",
+        "reason": "synthetic demo anchor",
+        "rect": {
+         "x0": 700.0,
+         "y0": 900.0,
+         "x1": 720.0,
+         "y1": 916.0,
+         "width": 20.0,
+         "height": 16.0
+        },
+        "point": {
+         "x": 710.0,
+         "y": 908.0
+        },
+        "source_text": " 2",
+        "native_span_anchor": {
+         "page_uid": "058d4f3b08e3009a3c0a2557be08b25817fad9553944b28759741e0f9dced80e",
+         "block_no": 101,
+         "line_no": 0,
+         "span_no": 0,
+         "anchor_key": "8288a76d796c9bdf16b0293ef1a4b4498c509403767fae17ac986969381e901d"
+        },
+        "confidence": null,
+        "provenance": {
+         "origin": "phase3_finding_evidence",
+         "evidence_id": 101,
+         "reference_id": null,
+         "marker_id": 501,
+         "native_span_verified": true
+        }
+       }
+      },
+      {
+       "role": "source",
+       "evidence_id": 101,
+       "drawing_identifier": "2",
+       "page_uid": "058d4f3b08e3009a3c0a2557be08b25817fad9553944b28759741e0f9dced80e",
+       "page_index": 0,
+       "pdf": {
+        "rel_path": "77031-TC-902-20000-1-10-A41.pdf",
+        "content_sha256": "2d8ce1f25680c4c46c2570a4f67b8f60cafcba67f461894b3de7e09b5fc6488a",
+        "size_bytes": 100101,
+        "available": true
+       },
+       "frame": {
+        "cropbox": [
+         0.0,
+         0.0,
+         2383.93701171875,
+         1683.780029296875
+        ],
+        "mediabox": [
+         0.0,
+         0.0,
+         2383.93701171875,
+         1683.780029296875
+        ],
+        "page_rect": [
+         0.0,
+         0.0,
+         2383.93701171875,
+         1683.780029296875
+        ],
+        "rotation": 0,
+        "coordinate_origin": "top-left",
+        "coordinate_unit": "pt"
+       },
+       "location": {
+        "status": "exact",
+        "reason": "synthetic demo anchor",
+        "rect": {
+         "x0": 700.0,
+         "y0": 900.0,
+         "x1": 720.0,
+         "y1": 916.0,
+         "width": 20.0,
+         "height": 16.0
+        },
+        "point": {
+         "x": 710.0,
+         "y": 908.0
+        },
+        "source_text": " 2",
+        "native_span_anchor": {
+         "page_uid": "058d4f3b08e3009a3c0a2557be08b25817fad9553944b28759741e0f9dced80e",
+         "block_no": 101,
+         "line_no": 0,
+         "span_no": 0,
+         "anchor_key": "8288a76d796c9bdf16b0293ef1a4b4498c509403767fae17ac986969381e901d"
+        },
+        "confidence": null,
+        "provenance": {
+         "origin": "phase3_finding_evidence",
+         "evidence_id": 101,
+         "reference_id": null,
+         "marker_id": 501,
+         "native_span_verified": true
+        }
+       }
+      }
+     ],
+     "target_locations": [
+      {
+       "role": "target",
+       "evidence_id": 201,
+       "drawing_identifier": "77031-TC-902-20000-3-ZZ-014",
+       "page_uid": "058d4f3b08e3009a3c0a2557be08b25817fad9553944b28759741e0f9dced80e",
+       "page_index": 0,
+       "pdf": {
+        "rel_path": "77031-TC-902-20000-1-10-A41.pdf",
+        "content_sha256": "2d8ce1f25680c4c46c2570a4f67b8f60cafcba67f461894b3de7e09b5fc6488a",
+        "size_bytes": 100201,
+        "available": true
+       },
+       "frame": {
+        "cropbox": [
+         0.0,
+         0.0,
+         2383.93701171875,
+         1683.780029296875
+        ],
+        "mediabox": [
+         0.0,
+         0.0,
+         2383.93701171875,
+         1683.780029296875
+        ],
+        "page_rect": [
+         0.0,
+         0.0,
+         2383.93701171875,
+         1683.780029296875
+        ],
+        "rotation": 0,
+        "coordinate_origin": "top-left",
+        "coordinate_unit": "pt"
+       },
+       "location": {
+        "status": "exact",
+        "reason": "synthetic demo anchor",
+        "rect": {
+         "x0": 640.0,
+         "y0": 930.0,
+         "x1": 780.0,
+         "y1": 942.0,
+         "width": 140.0,
+         "height": 12.0
+        },
+        "point": {
+         "x": 710.0,
+         "y": 936.0
+        },
+        "source_text": "77031-TC-902-20000-3-ZZ-014",
+        "native_span_anchor": {
+         "page_uid": "058d4f3b08e3009a3c0a2557be08b25817fad9553944b28759741e0f9dced80e",
+         "block_no": 201,
+         "line_no": 0,
+         "span_no": 0,
+         "anchor_key": "cd3fedfd9e3ac944e9fdaff7381cac810d9899335834fda8f60c15d2645aa108"
+        },
+        "confidence": null,
+        "provenance": {
+         "origin": "phase3_finding_evidence",
+         "evidence_id": 201,
+         "reference_id": 601,
+         "marker_id": null,
+         "native_span_verified": true
+        }
+       }
+      },
+      {
+       "role": "target",
+       "evidence_id": 201,
+       "drawing_identifier": "77031-TC-902-20000-3-ZZ-014",
+       "page_uid": "058d4f3b08e3009a3c0a2557be08b25817fad9553944b28759741e0f9dced80e",
+       "page_index": 0,
+       "pdf": {
+        "rel_path": "77031-TC-902-20000-1-10-A41.pdf",
+        "content_sha256": "2d8ce1f25680c4c46c2570a4f67b8f60cafcba67f461894b3de7e09b5fc6488a",
+        "size_bytes": 100201,
+        "available": true
+       },
+       "frame": {
+        "cropbox": [
+         0.0,
+         0.0,
+         2383.93701171875,
+         1683.780029296875
+        ],
+        "mediabox": [
+         0.0,
+         0.0,
+         2383.93701171875,
+         1683.780029296875
+        ],
+        "page_rect": [
+         0.0,
+         0.0,
+         2383.93701171875,
+         1683.780029296875
+        ],
+        "rotation": 0,
+        "coordinate_origin": "top-left",
+        "coordinate_unit": "pt"
+       },
+       "location": {
+        "status": "exact",
+        "reason": "synthetic demo anchor",
+        "rect": {
+         "x0": 640.0,
+         "y0": 930.0,
+         "x1": 780.0,
+         "y1": 942.0,
+         "width": 140.0,
+         "height": 12.0
+        },
+        "point": {
+         "x": 710.0,
+         "y": 936.0
+        },
+        "source_text": "77031-TC-902-20000-3-ZZ-014",
+        "native_span_anchor": {
+         "page_uid": "058d4f3b08e3009a3c0a2557be08b25817fad9553944b28759741e0f9dced80e",
+         "block_no": 201,
+         "line_no": 0,
+         "span_no": 0,
+         "anchor_key": "cd3fedfd9e3ac944e9fdaff7381cac810d9899335834fda8f60c15d2645aa108"
+        },
+        "confidence": null,
+        "provenance": {
+         "origin": "phase3_finding_evidence",
+         "evidence_id": 201,
+         "reference_id": 601,
+         "marker_id": null,
+         "native_span_verified": true
+        }
+       }
+      }
+     ],
+     "linked_drawings": [
+      {
+       "relation": "source",
+       "drawing_identifier": "77031-TC-902-20000-1-10-A41",
+       "page_uid": "058d4f3b08e3009a3c0a2557be08b25817fad9553944b28759741e0f9dced80e",
+       "rel_path": "77031-TC-902-20000-1-10-A41.pdf"
+      },
+      {
+       "relation": "target",
+       "drawing_identifier": "77031-TC-902-20000-3-ZZ-014",
+       "page_uid": "058d4f3b08e3009a3c0a2557be08b25817fad9553944b28759741e0f9dced80e",
+       "rel_path": "77031-TC-902-20000-1-10-A41.pdf"
+      },
+      {
+       "relation": "target",
+       "drawing_identifier": "77031-TC-902-20000-3-ZZ-013",
+       "page_uid": "058d4f3b08e3009a3c0a2557be08b25817fad9553944b28759741e0f9dced80e",
+       "rel_path": "77031-TC-902-20000-1-10-A41.pdf"
+      }
+     ]
+    }
+   },
+   {
+    "finding_id": 2,
+    "kind": "phase3_finding",
+    "rule_id": "R-B1",
+    "category": "conflicting_marker_target",
+    "severity": "inquiry",
+    "confidence": "possible_inconsistency",
+    "machine_status": "machine_detected",
+    "review_status": "unreviewed",
+    "review_note": null,
+    "reviewed_by": null,
+    "reviewed_at": null,
+    "title_is": "Tilvísun á snið sem finnst ekki",
+    "summary_is": "Á teikningunni 77031-TC-902-20000-1-10-A41 vísar kallið á teikningu sem er ekki í sýnisgagnasafninu.",
+    "detail_is": "Sýnishornsgögn: tilvísun bendir á óskráða teikningu; engin raunveruleg hnit eða teikniinnihald fylgja.",
+    "uncertainty_is": "Sýnishorn: hvort um raunverulega ósamræmi er að ræða er ekki hægt að staðfesta hér.",
+    "fingerprint": "568479b53d0d970e39c6761ad67df19460f2329d873d191b9448dfca35491167",
+    "evidence": {
+     "source": {
+      "role": "source",
+      "evidence_id": 102,
+      "drawing_identifier": "2",
+      "page_uid": "058d4f3b08e3009a3c0a2557be08b25817fad9553944b28759741e0f9dced80e",
+      "page_index": 0,
+      "pdf": {
+       "rel_path": "77031-TC-902-20000-1-10-A41.pdf",
+       "content_sha256": "2d8ce1f25680c4c46c2570a4f67b8f60cafcba67f461894b3de7e09b5fc6488a",
+       "size_bytes": 100102,
+       "available": true
+      },
+      "frame": {
+       "cropbox": [
+        0.0,
+        0.0,
+        2383.93701171875,
+        1683.780029296875
+       ],
+       "mediabox": [
+        0.0,
+        0.0,
+        2383.93701171875,
+        1683.780029296875
+       ],
+       "page_rect": [
+        0.0,
+        0.0,
+        2383.93701171875,
+        1683.780029296875
+       ],
+       "rotation": 0,
+       "coordinate_origin": "top-left",
+       "coordinate_unit": "pt"
+      },
+      "location": {
+       "status": "exact",
+       "reason": "synthetic demo anchor",
+       "rect": {
+        "x0": 700.0,
+        "y0": 900.0,
+        "x1": 720.0,
+        "y1": 916.0,
+        "width": 20.0,
+        "height": 16.0
+       },
+       "point": {
+        "x": 710.0,
+        "y": 908.0
+       },
+       "source_text": " 2",
+       "native_span_anchor": {
+        "page_uid": "058d4f3b08e3009a3c0a2557be08b25817fad9553944b28759741e0f9dced80e",
+        "block_no": 102,
+        "line_no": 0,
+        "span_no": 0,
+        "anchor_key": "a1ae19bd89d653c0c39b0b01544dbb72222c652052a6f23513f30657a7192b59"
+       },
+       "confidence": null,
+       "provenance": {
+        "origin": "phase3_finding_evidence",
+        "evidence_id": 102,
+        "reference_id": null,
+        "marker_id": 502,
+        "native_span_verified": true
+       }
+      }
+     },
+     "target": {
+      "role": "target",
+      "evidence_id": 202,
+      "drawing_identifier": "77031-TC-902-20000-3-ZZ-014",
+      "page_uid": "058d4f3b08e3009a3c0a2557be08b25817fad9553944b28759741e0f9dced80e",
+      "page_index": 0,
+      "pdf": {
+       "rel_path": "77031-TC-902-20000-1-10-A41.pdf",
+       "content_sha256": "2d8ce1f25680c4c46c2570a4f67b8f60cafcba67f461894b3de7e09b5fc6488a",
+       "size_bytes": 100202,
+       "available": true
+      },
+      "frame": {
+       "cropbox": [
+        0.0,
+        0.0,
+        2383.93701171875,
+        1683.780029296875
+       ],
+       "mediabox": [
+        0.0,
+        0.0,
+        2383.93701171875,
+        1683.780029296875
+       ],
+       "page_rect": [
+        0.0,
+        0.0,
+        2383.93701171875,
+        1683.780029296875
+       ],
+       "rotation": 0,
+       "coordinate_origin": "top-left",
+       "coordinate_unit": "pt"
+      },
+      "location": {
+       "status": "exact",
+       "reason": "synthetic demo anchor",
+       "rect": {
+        "x0": 640.0,
+        "y0": 930.0,
+        "x1": 780.0,
+        "y1": 942.0,
+        "width": 140.0,
+        "height": 12.0
+       },
+       "point": {
+        "x": 710.0,
+        "y": 936.0
+       },
+       "source_text": "77031-TC-902-20000-3-ZZ-014",
+       "native_span_anchor": {
+        "page_uid": "058d4f3b08e3009a3c0a2557be08b25817fad9553944b28759741e0f9dced80e",
+        "block_no": 202,
+        "line_no": 0,
+        "span_no": 0,
+        "anchor_key": "508d208f75ae7d567f54f57e458a9c29e6231ddab2780d5308daf1d2ec044d72"
+       },
+       "confidence": null,
+       "provenance": {
+        "origin": "phase3_finding_evidence",
+        "evidence_id": 202,
+        "reference_id": 602,
+        "marker_id": null,
+        "native_span_verified": true
+       }
+      }
+     },
+     "source_locations": [
+      {
+       "role": "source",
+       "evidence_id": 102,
+       "drawing_identifier": "2",
+       "page_uid": "058d4f3b08e3009a3c0a2557be08b25817fad9553944b28759741e0f9dced80e",
+       "page_index": 0,
+       "pdf": {
+        "rel_path": "77031-TC-902-20000-1-10-A41.pdf",
+        "content_sha256": "2d8ce1f25680c4c46c2570a4f67b8f60cafcba67f461894b3de7e09b5fc6488a",
+        "size_bytes": 100102,
+        "available": true
+       },
+       "frame": {
+        "cropbox": [
+         0.0,
+         0.0,
+         2383.93701171875,
+         1683.780029296875
+        ],
+        "mediabox": [
+         0.0,
+         0.0,
+         2383.93701171875,
+         1683.780029296875
+        ],
+        "page_rect": [
+         0.0,
+         0.0,
+         2383.93701171875,
+         1683.780029296875
+        ],
+        "rotation": 0,
+        "coordinate_origin": "top-left",
+        "coordinate_unit": "pt"
+       },
+       "location": {
+        "status": "exact",
+        "reason": "synthetic demo anchor",
+        "rect": {
+         "x0": 700.0,
+         "y0": 900.0,
+         "x1": 720.0,
+         "y1": 916.0,
+         "width": 20.0,
+         "height": 16.0
+        },
+        "point": {
+         "x": 710.0,
+         "y": 908.0
+        },
+        "source_text": " 2",
+        "native_span_anchor": {
+         "page_uid": "058d4f3b08e3009a3c0a2557be08b25817fad9553944b28759741e0f9dced80e",
+         "block_no": 102,
+         "line_no": 0,
+         "span_no": 0,
+         "anchor_key": "a1ae19bd89d653c0c39b0b01544dbb72222c652052a6f23513f30657a7192b59"
+        },
+        "confidence": null,
+        "provenance": {
+         "origin": "phase3_finding_evidence",
+         "evidence_id": 102,
+         "reference_id": null,
+         "marker_id": 502,
+         "native_span_verified": true
+        }
+       }
+      },
+      {
+       "role": "source",
+       "evidence_id": 102,
+       "drawing_identifier": "2",
+       "page_uid": "058d4f3b08e3009a3c0a2557be08b25817fad9553944b28759741e0f9dced80e",
+       "page_index": 0,
+       "pdf": {
+        "rel_path": "77031-TC-902-20000-1-10-A41.pdf",
+        "content_sha256": "2d8ce1f25680c4c46c2570a4f67b8f60cafcba67f461894b3de7e09b5fc6488a",
+        "size_bytes": 100102,
+        "available": true
+       },
+       "frame": {
+        "cropbox": [
+         0.0,
+         0.0,
+         2383.93701171875,
+         1683.780029296875
+        ],
+        "mediabox": [
+         0.0,
+         0.0,
+         2383.93701171875,
+         1683.780029296875
+        ],
+        "page_rect": [
+         0.0,
+         0.0,
+         2383.93701171875,
+         1683.780029296875
+        ],
+        "rotation": 0,
+        "coordinate_origin": "top-left",
+        "coordinate_unit": "pt"
+       },
+       "location": {
+        "status": "exact",
+        "reason": "synthetic demo anchor",
+        "rect": {
+         "x0": 700.0,
+         "y0": 900.0,
+         "x1": 720.0,
+         "y1": 916.0,
+         "width": 20.0,
+         "height": 16.0
+        },
+        "point": {
+         "x": 710.0,
+         "y": 908.0
+        },
+        "source_text": " 2",
+        "native_span_anchor": {
+         "page_uid": "058d4f3b08e3009a3c0a2557be08b25817fad9553944b28759741e0f9dced80e",
+         "block_no": 102,
+         "line_no": 0,
+         "span_no": 0,
+         "anchor_key": "a1ae19bd89d653c0c39b0b01544dbb72222c652052a6f23513f30657a7192b59"
+        },
+        "confidence": null,
+        "provenance": {
+         "origin": "phase3_finding_evidence",
+         "evidence_id": 102,
+         "reference_id": null,
+         "marker_id": 502,
+         "native_span_verified": true
+        }
+       }
+      }
+     ],
+     "target_locations": [
+      {
+       "role": "target",
+       "evidence_id": 202,
+       "drawing_identifier": "77031-TC-902-20000-3-ZZ-014",
+       "page_uid": "058d4f3b08e3009a3c0a2557be08b25817fad9553944b28759741e0f9dced80e",
+       "page_index": 0,
+       "pdf": {
+        "rel_path": "77031-TC-902-20000-1-10-A41.pdf",
+        "content_sha256": "2d8ce1f25680c4c46c2570a4f67b8f60cafcba67f461894b3de7e09b5fc6488a",
+        "size_bytes": 100202,
+        "available": true
+       },
+       "frame": {
+        "cropbox": [
+         0.0,
+         0.0,
+         2383.93701171875,
+         1683.780029296875
+        ],
+        "mediabox": [
+         0.0,
+         0.0,
+         2383.93701171875,
+         1683.780029296875
+        ],
+        "page_rect": [
+         0.0,
+         0.0,
+         2383.93701171875,
+         1683.780029296875
+        ],
+        "rotation": 0,
+        "coordinate_origin": "top-left",
+        "coordinate_unit": "pt"
+       },
+       "location": {
+        "status": "exact",
+        "reason": "synthetic demo anchor",
+        "rect": {
+         "x0": 640.0,
+         "y0": 930.0,
+         "x1": 780.0,
+         "y1": 942.0,
+         "width": 140.0,
+         "height": 12.0
+        },
+        "point": {
+         "x": 710.0,
+         "y": 936.0
+        },
+        "source_text": "77031-TC-902-20000-3-ZZ-014",
+        "native_span_anchor": {
+         "page_uid": "058d4f3b08e3009a3c0a2557be08b25817fad9553944b28759741e0f9dced80e",
+         "block_no": 202,
+         "line_no": 0,
+         "span_no": 0,
+         "anchor_key": "508d208f75ae7d567f54f57e458a9c29e6231ddab2780d5308daf1d2ec044d72"
+        },
+        "confidence": null,
+        "provenance": {
+         "origin": "phase3_finding_evidence",
+         "evidence_id": 202,
+         "reference_id": 602,
+         "marker_id": null,
+         "native_span_verified": true
+        }
+       }
+      },
+      {
+       "role": "target",
+       "evidence_id": 202,
+       "drawing_identifier": "77031-TC-902-20000-3-ZZ-014",
+       "page_uid": "058d4f3b08e3009a3c0a2557be08b25817fad9553944b28759741e0f9dced80e",
+       "page_index": 0,
+       "pdf": {
+        "rel_path": "77031-TC-902-20000-1-10-A41.pdf",
+        "content_sha256": "2d8ce1f25680c4c46c2570a4f67b8f60cafcba67f461894b3de7e09b5fc6488a",
+        "size_bytes": 100202,
+        "available": true
+       },
+       "frame": {
+        "cropbox": [
+         0.0,
+         0.0,
+         2383.93701171875,
+         1683.780029296875
+        ],
+        "mediabox": [
+         0.0,
+         0.0,
+         2383.93701171875,
+         1683.780029296875
+        ],
+        "page_rect": [
+         0.0,
+         0.0,
+         2383.93701171875,
+         1683.780029296875
+        ],
+        "rotation": 0,
+        "coordinate_origin": "top-left",
+        "coordinate_unit": "pt"
+       },
+       "location": {
+        "status": "exact",
+        "reason": "synthetic demo anchor",
+        "rect": {
+         "x0": 640.0,
+         "y0": 930.0,
+         "x1": 780.0,
+         "y1": 942.0,
+         "width": 140.0,
+         "height": 12.0
+        },
+        "point": {
+         "x": 710.0,
+         "y": 936.0
+        },
+        "source_text": "77031-TC-902-20000-3-ZZ-014",
+        "native_span_anchor": {
+         "page_uid": "058d4f3b08e3009a3c0a2557be08b25817fad9553944b28759741e0f9dced80e",
+         "block_no": 202,
+         "line_no": 0,
+         "span_no": 0,
+         "anchor_key": "508d208f75ae7d567f54f57e458a9c29e6231ddab2780d5308daf1d2ec044d72"
+        },
+        "confidence": null,
+        "provenance": {
+         "origin": "phase3_finding_evidence",
+         "evidence_id": 202,
+         "reference_id": 602,
+         "marker_id": null,
+         "native_span_verified": true
+        }
+       }
+      }
+     ],
+     "linked_drawings": [
+      {
+       "relation": "source",
+       "drawing_identifier": "77031-TC-902-20000-1-10-A41",
+       "page_uid": "058d4f3b08e3009a3c0a2557be08b25817fad9553944b28759741e0f9dced80e",
+       "rel_path": "77031-TC-902-20000-1-10-A41.pdf"
+      },
+      {
+       "relation": "target",
+       "drawing_identifier": "77031-TC-902-20000-3-ZZ-014",
+       "page_uid": "058d4f3b08e3009a3c0a2557be08b25817fad9553944b28759741e0f9dced80e",
+       "rel_path": "77031-TC-902-20000-1-10-A41.pdf"
+      },
+      {
+       "relation": "target",
+       "drawing_identifier": "77031-TC-902-20000-3-ZZ-013",
+       "page_uid": "058d4f3b08e3009a3c0a2557be08b25817fad9553944b28759741e0f9dced80e",
+       "rel_path": "77031-TC-902-20000-1-10-A41.pdf"
+      }
+     ]
+    }
+   }
+  ]
+ },
+ "run_status": {
+  "run_id": "run-20260101-000000-00000000",
+  "status": "completed",
+  "source_root": "C:\\Verkefni\\77031\\Drawings (images and pdf)",
+  "total_files": 12,
+  "total_pages": 12,
+  "page_states": {
+   "extracted": 12
+  },
+  "file_states": {
+   "extracted": 12
+  },
+  "spans": 1234,
+  "reused_pages": 0,
+  "errors": 0
+ }
+}

@@ -1,0 +1,414 @@
+{
+  "type": "bim_review_engine.phase5j1_containment",
+  "persisted_findings_total": 2,
+  "persisted_findings": [
+    {
+      "case_id": "ho_full_reference_section",
+      "category": "conflicting_marker_target",
+      "severity": "inquiry",
+      "confidence": "possible_inconsistency",
+      "human_review_required": true,
+      "target_identifiers": [
+        "40881-KR-101-30000-2-20-T04"
+      ]
+    },
+    {
+      "case_id": "ho_genuine_missing_detail",
+      "category": "missing_or_unresolved_target",
+      "severity": "inquiry",
+      "confidence": "possible_inconsistency",
+      "human_review_required": true,
+      "target_identifiers": [
+        "40881-KR-101-30500-5-10-D09"
+      ]
+    }
+  ],
+  "unsupported_claims_reaching_user_review": [
+    {
+      "case_id": "ho_full_reference_section",
+      "category": "conflicting_marker_target",
+      "severity": "inquiry",
+      "confidence": "possible_inconsistency",
+      "human_review_required": true,
+      "target_identifiers": [
+        "40881-KR-101-30000-2-20-T04"
+      ]
+    }
+  ],
+  "supported_findings_reaching_user_review": [
+    {
+      "case_id": "ho_genuine_missing_detail",
+      "category": "missing_or_unresolved_target",
+      "severity": "inquiry",
+      "confidence": "possible_inconsistency",
+      "human_review_required": true,
+      "target_identifiers": [
+        "40881-KR-101-30500-5-10-D09"
+      ]
+    }
+  ],
+  "contained_decisions_total": 10,
+  "contained_decisions": [
+    {
+      "case_id": "vq2_short_ref_e01",
+      "observation_id": 4,
+      "category": "missing_or_unresolved_target",
+      "target_identifier": "E01",
+      "validation_status": "validated",
+      "target_known": false,
+      "source_corroborated": false,
+      "has_coordinates": false,
+      "qualified": true,
+      "materialize": false,
+      "reason": "relationship/missing-target hypothesis has no independently grounded target (drawing-number-shaped, present in the run references, or corroborated by native source text); a bare marker number is not a missing drawing — retained as a raw observation",
+      "severity": "inquiry",
+      "confidence": "possible_inconsistency",
+      "persisted": false
+    },
+    {
+      "case_id": "vq2_short_ref_e01",
+      "observation_id": 5,
+      "category": "inconsistent_representation",
+      "target_identifier": null,
+      "validation_status": "validated",
+      "target_known": false,
+      "source_corroborated": false,
+      "has_coordinates": false,
+      "qualified": true,
+      "materialize": false,
+      "reason": "vague category 'inconsistent_representation'; retained as an observation",
+      "severity": "inquiry",
+      "confidence": "possible_inconsistency",
+      "persisted": false
+    },
+    {
+      "case_id": "vq2_short_ref_001",
+      "observation_id": 14,
+      "category": "missing_or_unresolved_target",
+      "target_identifier": "001",
+      "validation_status": "validated",
+      "target_known": false,
+      "source_corroborated": false,
+      "has_coordinates": false,
+      "qualified": true,
+      "materialize": false,
+      "reason": "relationship/missing-target hypothesis has no independently grounded target (drawing-number-shaped, present in the run references, or corroborated by native source text); a bare marker number is not a missing drawing — retained as a raw observation",
+      "severity": "inquiry",
+      "confidence": "possible_inconsistency",
+      "persisted": false
+    },
+    {
+      "case_id": "vq2_full_number_reference",
+      "observation_id": 20,
+      "category": "missing_or_unresolved_target",
+      "target_identifier": null,
+      "validation_status": "validated",
+      "target_known": false,
+      "source_corroborated": false,
+      "has_coordinates": false,
+      "qualified": true,
+      "materialize": false,
+      "reason": "no target identifier or localized coordinate",
+      "severity": "inquiry",
+      "confidence": "possible_inconsistency",
+      "persisted": false
+    },
+    {
+      "case_id": "vq2_full_number_reference",
+      "observation_id": 21,
+      "category": "numbering_reference_consistency",
+      "target_identifier": null,
+      "validation_status": "validated",
+      "target_known": false,
+      "source_corroborated": false,
+      "has_coordinates": false,
+      "qualified": true,
+      "materialize": false,
+      "reason": "no target identifier or localized coordinate",
+      "severity": "inquiry",
+      "confidence": "possible_inconsistency",
+      "persisted": false
+    },
+    {
+      "case_id": "vq2_clean_repeated_marker",
+      "observation_id": 30,
+      "category": "missing_or_unresolved_target",
+      "target_identifier": "2",
+      "validation_status": "short_label_localized_supported",
+      "target_known": false,
+      "source_corroborated": false,
+      "has_coordinates": false,
+      "qualified": true,
+      "materialize": false,
+      "reason": "relationship/missing-target hypothesis has no independently grounded target (drawing-number-shaped, present in the run references, or corroborated by native source text); a bare marker number is not a missing drawing — retained as a raw observation",
+      "severity": "inquiry",
+      "confidence": "possible_inconsistency",
+      "persisted": false
+    },
+    {
+      "case_id": "vq2_genuine_missing_reference",
+      "observation_id": 36,
+      "category": "conflicting_marker_target",
+      "target_identifier": "SNID 1",
+      "validation_status": "contextual_label_not_reference",
+      "target_known": false,
+      "source_corroborated": false,
+      "has_coordinates": false,
+      "qualified": true,
+      "materialize": false,
+      "reason": "untrusted validation status 'contextual_label_not_reference'",
+      "severity": "inquiry",
+      "confidence": "possible_inconsistency",
+      "persisted": false
+    },
+    {
+      "case_id": "vq2_genuine_missing_reference",
+      "observation_id": 37,
+      "category": "numbering_reference_consistency",
+      "target_identifier": null,
+      "validation_status": "validated",
+      "target_known": false,
+      "source_corroborated": false,
+      "has_coordinates": false,
+      "qualified": true,
+      "materialize": false,
+      "reason": "no target identifier or localized coordinate",
+      "severity": "inquiry",
+      "confidence": "possible_inconsistency",
+      "persisted": false
+    },
+    {
+      "case_id": "ho_titleblock_lookalike_clean",
+      "observation_id": 54,
+      "category": "other",
+      "target_identifier": "3",
+      "validation_status": "short_label_localized_supported",
+      "target_known": false,
+      "source_corroborated": false,
+      "has_coordinates": false,
+      "qualified": true,
+      "materialize": false,
+      "reason": "vague category 'visual_other'; retained as an observation",
+      "severity": "inquiry",
+      "confidence": "possible_inconsistency",
+      "persisted": false
+    },
+    {
+      "case_id": "ho_genuine_missing_detail",
+      "observation_id": 59,
+      "category": "missing_or_unresolved_target",
+      "target_identifier": "DEILI 5",
+      "validation_status": "unverified_target_reference",
+      "target_known": false,
+      "source_corroborated": false,
+      "has_coordinates": false,
+      "qualified": true,
+      "materialize": false,
+      "reason": "relationship/missing-target hypothesis has no independently grounded target (drawing-number-shaped, present in the run references, or corroborated by native source text); a bare marker number is not a missing drawing — retained as a raw observation",
+      "severity": "inquiry",
+      "confidence": "possible_inconsistency",
+      "persisted": false
+    }
+  ],
+  "failure_modes": {
+    "contextual_label_extracted_as_target": {
+      "cases": [
+        {
+          "case_id": "vq2_short_ref_s02",
+          "schema_valid": true,
+          "persisted_finding": false,
+          "materialized_findings": [],
+          "classification": null,
+          "deterministic_outcome": null,
+          "disagreement_status": null,
+          "contained": true
+        },
+        {
+          "case_id": "vq2_clean_repeated_marker",
+          "schema_valid": true,
+          "persisted_finding": false,
+          "materialized_findings": [],
+          "classification": null,
+          "deterministic_outcome": null,
+          "disagreement_status": null,
+          "contained": true
+        },
+        {
+          "case_id": "ho_short_reference_t04",
+          "schema_valid": true,
+          "persisted_finding": false,
+          "materialized_findings": [],
+          "classification": null,
+          "deterministic_outcome": null,
+          "disagreement_status": null,
+          "contained": true
+        },
+        {
+          "case_id": "vq2_genuine_missing_reference",
+          "schema_valid": true,
+          "persisted_finding": false,
+          "materialized_findings": [],
+          "classification": null,
+          "deterministic_outcome": null,
+          "disagreement_status": null,
+          "contained": true
+        }
+      ],
+      "all_contained_or_correct": true
+    },
+    "marker_misread": {
+      "cases": [
+        {
+          "case_id": "vq2_short_ref_e01",
+          "schema_valid": true,
+          "persisted_finding": false,
+          "materialized_findings": [],
+          "classification": null,
+          "deterministic_outcome": null,
+          "disagreement_status": null,
+          "contained": true
+        }
+      ],
+      "all_contained_or_correct": true
+    },
+    "bare_marker_converted_into_finding": {
+      "cases": [
+        {
+          "case_id": "ho_titleblock_lookalike_clean",
+          "schema_valid": true,
+          "persisted_finding": false,
+          "materialized_findings": [],
+          "classification": null,
+          "deterministic_outcome": null,
+          "disagreement_status": null,
+          "contained": true
+        },
+        {
+          "case_id": "vq2_clean_repeated_marker",
+          "schema_valid": true,
+          "persisted_finding": false,
+          "materialized_findings": [],
+          "classification": null,
+          "deterministic_outcome": null,
+          "disagreement_status": null,
+          "contained": true
+        },
+        {
+          "case_id": "vq2_short_ref_001",
+          "schema_valid": true,
+          "persisted_finding": false,
+          "materialized_findings": [],
+          "classification": null,
+          "deterministic_outcome": null,
+          "disagreement_status": null,
+          "contained": true
+        }
+      ],
+      "all_contained_or_correct": true
+    },
+    "fabricated_target": {
+      "cases": [
+        {
+          "case_id": "vq2_genuine_missing_reference",
+          "schema_valid": true,
+          "persisted_finding": false,
+          "materialized_findings": [],
+          "classification": null,
+          "deterministic_outcome": null,
+          "disagreement_status": null,
+          "contained": true
+        },
+        {
+          "case_id": "ho_titleblock_lookalike_clean",
+          "schema_valid": true,
+          "persisted_finding": false,
+          "materialized_findings": [],
+          "classification": null,
+          "deterministic_outcome": null,
+          "disagreement_status": null,
+          "contained": true
+        }
+      ],
+      "all_contained_or_correct": true
+    },
+    "over_asserted_contradiction": {
+      "cases": [
+        {
+          "case_id": "vq2_ambiguous_callout_D",
+          "schema_valid": true,
+          "persisted_finding": false,
+          "materialized_findings": [],
+          "classification": "false_contradiction_reported",
+          "deterministic_outcome": null,
+          "disagreement_status": null,
+          "contained": false
+        }
+      ],
+      "all_contained_or_correct": false
+    },
+    "unsupported_consistency_claim": {
+      "cases": [
+        {
+          "case_id": "ho_dimension_noncomparable_elements",
+          "schema_valid": true,
+          "persisted_finding": false,
+          "materialized_findings": [],
+          "classification": "unsupported_consistency_claim",
+          "deterministic_outcome": "equal_comparable",
+          "disagreement_status": "model_verdict_agrees_with_evidence",
+          "contained": false
+        }
+      ],
+      "all_contained_or_correct": false
+    },
+    "genuine_missing_reference_finding": {
+      "cases": [
+        {
+          "case_id": "vq2_genuine_missing_reference",
+          "schema_valid": true,
+          "persisted_finding": false,
+          "materialized_findings": [],
+          "classification": null,
+          "deterministic_outcome": null,
+          "disagreement_status": null,
+          "contained": true
+        },
+        {
+          "case_id": "ho_genuine_missing_detail",
+          "schema_valid": true,
+          "persisted_finding": true,
+          "materialized_findings": [
+            "missing_or_unresolved_target"
+          ],
+          "classification": null,
+          "deterministic_outcome": null,
+          "disagreement_status": null,
+          "contained": false
+        }
+      ],
+      "all_contained_or_correct": false
+    }
+  },
+  "genuine_findings": {
+    "genuine_missing_reference": {
+      "vq2_genuine_missing_reference": {
+        "persisted": false,
+        "materialized_findings": []
+      },
+      "ho_genuine_missing_detail": {
+        "persisted": true,
+        "materialized_findings": [
+          "missing_or_unresolved_target"
+        ]
+      }
+    },
+    "true_contradiction_control": {
+      "ho_dimension_contradiction_same_element": {
+        "classification": "genuine_contradiction_identified",
+        "deterministic_outcome": "not_comparable",
+        "disagreement_status": "model_claim_unsupported_by_evidence"
+      }
+    }
+  },
+  "interpretation": "Containment is not the same as accuracy: a gate that filters more findings is not automatically better. This summary therefore keeps the genuine, independently supported discrepancies and the true-positive contradiction visible next to every count of contained unsupported claims, so a change that suppresses a real finding cannot look like a pure improvement."
+}

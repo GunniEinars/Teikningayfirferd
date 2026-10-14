@@ -1,0 +1,1391 @@
+# ARCHITECTURE_V2 — Next-Generation Engineering Review Architecture (Decision-Ready Proposal)
+
+Status: **research proposal for review — no production code changed, no installer
+built, no provider call made, the paused DEMO21 run untouched.**
+
+Scope: the architecture and implementation plan for a significantly more capable
+engineering drawing review system for Teikningayfirferð. This document is the
+deliverable requested by the assignment; implementation is explicitly deferred
+until this package is reviewed and accepted.
+
+Guiding principle (applied to every decision below):
+
+> **How do we perform the best possible engineering review of this particular
+> drawing collection, with the least unnecessary work?**
+
+Priority order (fixed by the assignment): (1) engineering review quality and
+appropriate coverage; (2) correctness and verifiability; (3) intelligent
+elimination of unnecessary work; (4) efficient parallel execution; (5)
+transparent operational cost. **Cost does not determine review depth.** DeepSeek
+V4.1 Flash remains the intended visual provider and is to be made *more capable
+through better orchestration*, not artificially restricted.
+
+Evidence labels used throughout:
+
+- **[PROVEN]** — read directly from this repository's code, tests, or the two
+  2026-10-13 DEMO21 audits (the audits are read-only and DB/state-derived).
+- **[PROPOSED]** — a design decision in this document, not yet implemented.
+- **[ESTIMATE]** / **[HYPOTHESIS]** — an unverified projection, labelled as such.
+
+Companion documents (independent specialist investigations):
+
+- [Specialist A — Orchestration and Multi-Agent Systems](architecture_v2/SPECIALIST_A_ORCHESTRATION.md)
+- [Specialist B — Engineering Drawing Intelligence](architecture_v2/SPECIALIST_B_DRAWING_INTELLIGENCE.md)
+- [Specialist C — Visual AI and Evidence Reuse](architecture_v2/SPECIALIST_C_VISUAL_AI_EVIDENCE_REUSE.md)
+- [Specialist D — Performance and Workload Intelligence](architecture_v2/SPECIALIST_D_PERFORMANCE_WORKLOAD.md)
+- [Specialist E — Verification, Reliability and Security](architecture_v2/SPECIALIST_E_VERIFICATION_RELIABILITY_SECURITY.md)
+
+Existing authoritative documentation this proposal builds on:
+[`README.md`](README.md), [`ARCHITECTURE.md`](ARCHITECTURE.md),
+[`ENGINEERING_SKILLS.md`](ENGINEERING_SKILLS.md), [`TESTING.md`](TESTING.md),
+[`DEVELOPMENT.md`](DEVELOPMENT.md), [`SECURITY.md`](SECURITY.md),
+[`AGENTS.md`](AGENTS.md),
+[`AUDIT_LIVE_116_0.6.12_2026-10-13.md`](AUDIT_LIVE_116_0.6.12_2026-10-13.md),
+[`AUDIT_WORKLOAD_EXPANSION_2026-10-13.md`](AUDIT_WORKLOAD_EXPANSION_2026-10-13.md),
+[`REMEDIATION_FOLLOWUP_AMPLIFICATION_2026-10-13.md`](REMEDIATION_FOLLOWUP_AMPLIFICATION_2026-10-13.md).
+
+---
+
+## A. Executive recommendation
+
+**Adopt Option B — a Hybrid Intelligent Engineering Orchestrator — implemented as
+deterministic layers inside the existing controller, not as a new framework or an
+autonomous agent system.**
+
+In one sentence: *keep the working deterministic core, add (1) a canonical
+shared evidence representation, (2) an explicit deterministic orchestrator stage
+that plans, decides follow-up necessity and synthesizes, and (3) a set of
+deterministic-first Engineering Skills that inspect shared evidence in parallel —
+while the only model calls that remain are the ones native evidence cannot
+answer.*
+
+Why this direction:
+
+1. **The strongest asset is already here and must not be weakened.** Native
+   PDF text/geometry extraction, the deterministic relationship graph, fail-closed
+   comparison, the four-way evidence ladder (`verified_fact` /
+   `ai_supported_candidate` / `uncertain_observation` / `unsupported_claim`),
+   append-only human review, exactly-once task claiming, and content-bound
+   consent are all [PROVEN] present and working. The DEMO21 failure was **not**
+   correctness; it was *unnecessary workload amplification* (2,156 planned tasks
+   grew to 7,340 after one follow-up round; 92% of the re-inspected reads had
+   already been validator-accepted) [PROVEN, audits].
+2. **The DEMO21 mechanism was bounded and safe but not intelligent.** It was
+   marginal-value fan-out, not duplicate billing (0 duplicate `dedupe_key`, 0
+   duplicate billable successes) [PROVEN]. The fix is *better selection and better
+   evidence reuse*, not a smaller budget and not more agents.
+3. **No architectural "agent" exists today, and none is warranted.** The vision
+   model is a schema-validated perception tool inside one fixed step; it cannot
+   choose steps or schedule work [PROVEN, Specialist A]. Every primary
+   orchestration source reviewed (Anthropic, LangGraph, OpenAI Agents SDK,
+   AutoGen/Magentic-One) advises *workflows before agents* and reserves
+   autonomous multi-agent designs for tasks with cheap, frequent environmental
+   verification — which this domain does not have (verification is a human
+   engineer) [Specialist A].
+4. **Most of the missing engineering capability is deterministic and free.** The
+   real error classes from the project's own review ledger (duplicate/ambiguous
+   section-marker numbers, markers pointing at wrong drawings, dangling markers,
+   references to non-issued drawing series, mixed scales, prefix
+   inconsistencies) are computable from evidence the engine *already stores*
+   [PROVEN, Specialist B, confidential project review ledger (local only)]. They
+   need **zero** model calls.
+5. **Cost-efficiency and quality point the same way.** The dominant cost and
+   failure driver is output-token generation (13.42M output vs 8.21M input;
+   truncation is ~3.7% of requests) [PROVEN, audits]. Reducing *unnecessary*
+   model work and per-call output — not adding concurrency — improves both
+   engineering throughput and stability.
+
+What would change this recommendation:
+
+- If a *measured* holdout shows that deterministic specialist checks add no
+  recall beyond existing rules, the skill catalogue stage is reduced or dropped
+  (Section N, unknown U2).
+- If a cross-cluster synthesis stage shows no measurable engineer benefit, it is
+  dropped and the existing `RoutingPlan` reasoning is kept (unknown U4).
+- If native vector geometry (`page.get_drawings`) is added and qualified, more
+  geometry checks become deterministic and the model's role shrinks further
+  (unknown U3).
+- If the provider's true concurrent-request ceiling were shown to be much higher
+  *and* work-reduction levers were exhausted, a measured concurrency ramp could
+  be revisited — but only as an explicit, reversible policy decision (Section K).
+
+---
+
+## B. Current system analysis
+
+### B.1 What works (and must be preserved)
+
+[PROVEN from code, tests, docs, and audits unless noted.]
+
+- **Two-level analysis with an honest deterministic core.** `grunn`
+  (discover → extract → index → detect) is offline, deterministic and
+  consent-free; `heild` adds the visual step. Digital drawings' native text and
+  geometry are extracted with PyMuPDF (no OCR); combined/ambiguous annotations
+  are quarantined, never normalised.
+- **Collection-level relationship graph.** `indexing.py`/`reconcile.py` build
+  drawing identities, markers, references and a typed relationship graph; a
+  number match alone never becomes `confirmed`; partial matches stay
+  `insufficient`/`ambiguous`. `cross_drawing.py` projects this into a read-only
+  `CrossDrawingGraph` with honest `unknown` view kinds.
+- **Evidence discipline.** `visual_schema.py` validates every model response
+  against a schema, maps coordinates through a verified transform, rejects
+  out-of-bounds points, guards identifiers against the source manifest, and
+  records `recognition_basis`. `skill_evidence.py` classifies every candidate and
+  refuses self-restatement; `VALID_UNTRUSTED` never materialises. The model cannot
+  confirm an engineering defect.
+- **Deterministic, fail-closed comparison.** `visual_comparison.py` compares only
+  matching element/property/direction across an explicit relationship edge and
+  returns `insufficient`/`not_comparable` otherwise. The model's verdict can
+  never override the deterministic result.
+- **Durable execution.** Bounded worker pool with atomic exactly-once claiming,
+  per-thread WAL connections, priority bands, per-fingerprint reservation
+  (duplicate billable calls prevented), cooperative pause/stop/resume, crash
+  recovery that never downgrades a paused run, and Rust job objects for orphan
+  cleanup.
+- **Human review is the only conclusion path.** `review_events` is append-only
+  (DB triggers forbid UPDATE/DELETE) with optimistic concurrency.
+- **Versioned skills + auditable routing.** `skill_router.py` produces a
+  `RoutingPlan` where every decision states *why* a skill was selected or
+  skipped, with stable `dedupe_key`/`context_digest`. Skills select existing task
+  kinds only.
+- **Content-bound confidentiality.** Cloud transmission requires explicit
+  per-run consent bound to a SHA-256 content identity, single-use, TTL-bounded,
+  and re-hashed before each render; credentials live in the Windows credential
+  store.
+- **Provider transport was clean.** 2,978/2,978 HTTP 200; 0 rate limits; 0
+  transport failures; 0 duplicate billable successes [PROVEN, audit].
+
+### B.2 What failed or is structurally limiting
+
+1. **Follow-up planning was uncertainty-driven, not evidence-driven.** One
+   adaptive round added 5,184 `region_discovery` crops (2.4× the plan; ~44.7 per
+   sheet; max 354 on one sheet) because *every* `requires_further_inspection=1`
+   observation and *every* model-requested region triggered a paid crop —
+   including 92% of flagged reads the deterministic validator had already
+   accepted [PROVEN, audits]. Follow-up output seeded the next round.
+2. **The planner does not ask whether native evidence already answers the
+   question.** The native layer (spans, identities, markers, references, graph)
+   is used as *prompt context*, never as a *scheduling decision* [Specialist C].
+   Dense sheets are read more than once: `page_overview` + tiles that already
+   cover the frame (116 overviews + 463 tiles); comparison pairs are read up to
+   three times (two per-side extraction crops plus one four-image comparison
+   task) even though the deterministic comparison already uses persisted
+   observations [Specialist C].
+3. **Output-token generation dominates cost and causes the dominant failure.**
+   8.21M input vs 13.42M output tokens; 110 of 115 terminal failures are
+   `finish_reason=length` truncation at ~3.7% of requests [PROVEN, audits]. The
+   reasoning/thinking configuration of the run was not recorded, so the cause is
+   not root-caused [Specialist C/D].
+4. **The orchestrator decision lives above the engine.** The ≤2-round follow-up
+   loop is in `desktop/bridge/bim_bridge.py`, invisible to the engine's own
+   auditable planning and bounded only by round count, not by task/cost
+   [PROVEN, Specialist A].
+5. **A global priority-band barrier over-serialises the pipeline.** One band
+   drains fully before the next, so `cross_compare` (band 30) for a pair cannot
+   start until *every* page's `observation_extract` (band 26) has finished
+   [Specialist D].
+6. **Coverage counts work, not completeness.** "0 complete / 116 partial" is
+   honest but there is no machine-checkable "analysis complete for scope X"
+   object; "no error" is not "complete" [Specialist E].
+7. **Evidence identity is content-derived but not provenance-complete.** It does
+   not bind prompt/skill/model generations, so invalidation after a prompt/skill/
+   model change is handled by a separate resume-compatibility check rather than
+   by evidence identity [Specialist E].
+8. **8 workers is a fixture default, not a measured optimum.** The Phase 7
+   benchmark was offline (60 synthetic tasks, 0.25 s injected latency) and
+   explicitly could not model provider rate limits; live throughput (~16
+   tasks/min at ~30 s/call) is provider-latency-bound, not CPU-bound
+   [Specialist D].
+9. **Free, strongly-typed evidence is unused.** The project's own ledger shows
+   28/32 sheets carry machine-readable reviewer FreeText annotations
+   (`page.annots()`), never read by the engine, plus deterministic reference
+   checks that fall through R-B1/R-D1 [PROVEN, Specialist B, confidential project
+   review ledger (local only)].
+
+### B.3 The structural limit
+
+The system treats *every page* as receiving the same fixed pipeline, and it
+re-pays for perception it has already performed or could have answered natively.
+It has no durable **question ledger** ("what engineering question remains
+unanswered, and what evidence already exists?") and no canonical shared evidence
+object. These are the two structural additions the target architecture makes.
+
+---
+
+## C. Independent specialist findings
+
+Five independent investigations were run in parallel (links in the header). Each
+report contains its own scope, evidence, candidate designs, trade-offs, failure
+modes and recommendation. This section summarises the material findings and,
+critically, **the disagreements**, and resolves them.
+
+### C.1 Material findings by specialist
+
+**Specialist A — Orchestration / multi-agent.** No architectural agent exists
+today; an orchestrator already exists *distributed* across the planner, skill
+router, controller and the bridge-level follow-up loop. The "no new parallel
+pipelines / no autonomous agents" rule means *no second concurrent mutation path
+and no autonomous spawner*, not "no new deterministic stage". Conclusion: adopt a
+deterministic in-process orchestrator (plan + synthesize) with a versioned
+durable artifact; adopt an engine-owned, task/cost-bounded re-planning loop;
+adopt read-only deterministic specialist advisors; **reject** an LLM supervisor,
+autonomous agent teams, and any second worker pool.
+
+**Specialist B — Drawing intelligence.** The highest-value additions are
+deterministic and computable from stored evidence: per-sheet duplicate marker
+numbers (including the single-target case R-B1 misses), view/number collisions,
+dangling cut markers, series-with-no-issued-pages, wrong-level tokens, mixed
+scale within a series, and generalized plan↔elevation reciprocity/bijection.
+Proposes skills S1 (`view_discipline_classification`), S2
+(`marker_numbering_consistency`), S3 (`reference_series_integrity`), S4
+(`marker_reciprocity`, relationship scope), S5 (`scale_calibration_consistency`),
+with `evidence_finding_validation` as a universal prerequisite; defers geometry
+and pixel→mm because no vector/annotation evidence is persisted. Key anti-
+amplification rule: **no model task unless native evidence is proven
+insufficient.**
+
+**Specialist C — Visual AI / evidence reuse.** Native evidence is rich but used
+only as prompt context. Recommends a read-only canonical `DrawingModel`; reuse of
+persisted observations for comparison instead of re-uploading crops; collapse of
+overview/tile duplication; native-first, marginal-resolution-gated follow-ups
+(policy v3); per-task thinking policy; image batching; salvage of **all** output
+arrays (not just `observations`); output budgets sized from measured per-kind
+usage. Preserve the provenance chain (`VALID_UNTRUSTED`, `qualify_potential`,
+`assess_evidence`) — never weaken it for efficiency.
+
+**Specialist D — Performance / workload.** The bottleneck is provider inference
+latency (~30 s/call), not CPU/SQLite/memory/network (a crop renders in ~35 ms, a
+full page ~180 ms). Biggest levers in priority order: per-task output/reasoning
+policy; right-size full-page renders (the provider normalises to ~1.69 Mpx; the
+engine renders up to 8 Mpx); render cache + document reuse; evidence-based
+follow-up selection (coalesce adjacent cells, require marginal-resolution gain,
+yield-based stop); dependency-aware readiness gating to replace the global band
+barrier; and *last*, a measured concurrency ramp (the only "more concurrent
+billable requests" lever).
+
+**Specialist E — Verification / reliability / security.** Reliable today:
+four-way evidence classification with the materialise gate, fail-closed
+comparison, strict schema/coordinate/identifier validation, append-only review,
+content-bound single-use consent with re-hash-before-render, atomic guarded
+claiming, crash recovery, duplicate-call protection, non-retroactive resume.
+Gaps: the anti-restatement check is lexical not semantic; `verified_fact` rests
+on a caller-supplied boolean rather than a replayable proof; adjacency-derived
+observations can become comparable evidence; the serial claim path is not
+status-guarded; coverage is not machine-checkable completeness; evidence identity
+is not provenance-complete; reviewer identity is a local OS account. Requires a
+provenance-complete evidence envelope, a "who may confirm what" matrix (no model
+sets `verified_fact`; no specialist verifies by restatement), generation-keyed
+invalidation, deterministic merge with contradiction detection and no
+double-counting, and a coverage/partial object.
+
+### C.2 Documented disagreements and lead resolution
+
+| # | Disagreement | Positions | **Lead resolution** |
+|---|---|---|---|
+| G1 | Is a new orchestrator layer permitted? | A: adopt an explicit deterministic orchestrator stage with a durable artifact. D/E: stay inside one bounded provider gate; no new pipeline. | **Adopt A, bounded by D/E.** The orchestrator is a *pure, deterministic planning+synthesis layer inside `VisualController.run`* — same DB, same scheduler, same consent gate, no new queue, no second mutator. It is a new *phase*, not a new *pipeline*. Its artifact is versioned and durable. |
+| G2 | May we skip the model's fresh comparison read when persisted observations exist? | C: yes, remove duplicate uploads. E: the model's independent read is the only independent cross-check; do not create correlated confirmation. | **Adopt C with E's guard.** Reuse only when *both* sides have validated, coordinate-bearing observations **and** the deterministic comparison is decisive; never reuse across quarantined / `VALID_UNVERIFIED_REF` / coordinateless evidence; keep producer identity recorded so correlated errors are detectable. |
+| G3 | How hard may follow-ups be capped? | D: yield-based stop + coalescing. E/B: never suppress legitimate uncertainty; unresolved questions must stay visible. A: bound by tasks/cost, not rounds. | **Adopt all three as one policy (v3).** The follow-up must (a) attach to a stable question identity, (b) prove a native-evidence gap, (c) prove marginal-resolution gain, (d) dedupe semantically (not just by 64 pt cell), and (e) stop on measured marginal yield. A hard circuit-breaker suspends planning on *anomalous growth* for diagnosis — it never silently reduces coverage, and unresolved questions are recorded as `deferred`/`needs_human`. The fixed `25/page` is **not** a permanent principle. |
+| G4 | Should concurrency increase? | D: 8 is unproven; a ramp is the only "more billable requests" lever and should be last. A/E: not a priority. | **Defer; work-reduction first.** Default concurrency stays bounded and unchanged. A ramp is a separate, measured, reversible policy decision, only after A–F in Specialist D's list, and only behind one global gate. |
+| G5 | May a model ever set `verified_fact`? | E: no model should; only deterministic code reading bound source spans, or a human for a conclusion. B/C: not contradicted. | **Adopt E.** Freeze the confirmation matrix (Section F.4). |
+| G6 | How much new skill surface to build? | B: S1–S5 now. A: read-only advisors. Assignment: capabilities are candidates, not a mandate. | **Deterministic rules first, then skills, each qualified.** Implement the proven deterministic gaps (which need no model) before adding any model-assisted skill; defer geometric/pixel→mm skills until evidence exists (Section M). |
+
+No specialist disagreement was left unresolved. Where a position was rejected,
+the rejection is because it would either (a) add an autonomous/mutating path,
+(b) weaken the evidence discipline, or (c) add complexity without a demonstrated
+quality gain.
+
+---
+
+## D. Architecture alternatives
+
+### Option A — Evolved existing pipeline
+
+Keep the current visual pipeline, scheduler and persistence; improve only
+planning, evidence reuse and follow-up logic (e.g. ship policy v2/v3).
+
+- Retains everything working; lowest integration risk; smallest change.
+- Limits: does not add a canonical shared evidence object, does not make the
+  orchestrator explicit/auditable, does not add deterministic engineering
+  specialists, and leaves the "one fixed pipeline for every page" structure —
+  so the DEMO21 class of inefficiency can recur in a new form and there is no
+  durable question ledger or cross-cluster synthesis.
+
+### Option B — Hybrid Intelligent Engineering Orchestrator *(recommended)*
+
+Add a canonical evidence model, an explicit deterministic orchestrator
+(plan → route → execute → evaluate follow-up necessity → synthesize), and
+deterministic-first Engineering Skills over shared evidence. The model remains a
+bounded perception tool reached only when native evidence cannot answer.
+
+- Directly targets the DEMO21 failure (evidence-driven follow-ups), the quality
+  gap (deterministic specialists over free native evidence) and the efficiency
+  gap (reuse, native-first planning, per-kind output policy).
+- Adds architecturally distinct but *in-intent* layers, not a second pipeline.
+- Complexity is real but bounded, testable, and reversible per stage.
+
+### Option C — Autonomous multi-agent engineering review
+
+Independent reasoning specialist agents coordinated by an LLM supervisor.
+
+- Rejected. No cheap, frequent verification loop exists (human review is batched
+  and expensive); the step sequence is a fixed pipeline; correlated model errors
+  would masquerade as independent confirmation; it would add nondeterminism,
+  unbounded spawn risk and a second mutation path, against the repository's
+  explicit rule and every primary source reviewed [Specialist A].
+
+### D.1 Comparison
+
+Assessed qualitatively from [PROVEN] capabilities and [Specialist] findings;
+this is not an unsubstantiated numeric score.
+
+| Criterion | Option A (evolved) | **Option B (hybrid)** | Option C (autonomous) |
+|---|---|---|---|
+| Engineering review quality | Incremental | **High** (deterministic specialists + targeted model) | Uncertain; correlated-error risk |
+| Expected recall | Improved follow-ups only | **Higher** (proven deterministic gaps closed) | Unproven |
+| Precision / false positives | Good (fail-closed) | **Good** (fail-closed + evidence matrix + contradiction control) | Degraded risk |
+| Evidence quality | Unchanged | **Provenance-complete envelope** | Provenance risk across agents |
+| Complex drawing relationships | Narrow (R-F1 limited) | **Generalized reciprocity + graph checks** | Possible but hard to audit |
+| Repeated model work | Partially reduced | **Materially reduced** (reuse + native-first) | Likely increased |
+| Execution speed | Slightly better | **Better** (work-reduction first) | Worse (more calls) |
+| Operational cost | Lower | **Lower for equal-or-better coverage** | Higher |
+| Reliability | High (small change) | **High** (deterministic layers, fail closed) | Low (nondeterminism, drift) |
+| Complexity | Low | **Medium** | Very high |
+| Debuggability / auditability | High | **High** (versioned plan, question ledger, coverage report) | Poor |
+| Maintainability | High | **Medium-high** (one scheduler preserved) | Poor |
+| Security / authorization | Unchanged | **Unchanged boundary preserved** | New leakage/consent risks |
+| Integration with Windows app | Trivial | **Moderate** (same engine/bridge, additive) | Large |
+
+**Selected: Option B.** It is the only option that improves review coverage and
+evidence quality while *reducing* unnecessary work, without importing an
+autonomous or nondeterministic subsystem. Changes that would alter this choice
+are listed in Section A and Section N.
+
+---
+
+## E. Recommended system architecture
+
+### E.1 Components and responsibilities
+
+| # | Component | Responsibility | New or existing |
+|---|---|---|---|
+| 1 | **Deterministic ingest** | discovery → extraction → indexing → reconcile; builds the evidence base | Existing (`discovery/extraction/indexing/reconcile`) |
+| 2 | **Canonical Drawing Model** | pure, read-only, versioned projection of a page into one shared object (identity, dimensions, references, markers, regions, observations, questions) | **New** (`drawing_model.py`), modelled on `cross_drawing.py` |
+| 3 | **Evidence envelope & provenance** | immutable claim records with producer/generation identity; "who may confirm what" | **New** (additive; extends `skill_evidence`/`visual_schema` provenance) |
+| 4 | **Deterministic Orchestrator** | build plan, route skills, decide follow-up necessity, synthesize; one versioned durable plan artifact | **New phase** inside `visual_controller`, optionally `visual_orchestrator.py` |
+| 5 | **Engineering Skills / specialists** | versioned, deterministic-first capabilities over shared evidence; select existing task kinds only | **New** skills + existing `skills.py`/`skill_router.py` |
+| 6 | **Bounded provider workers** | claim exactly-once and execute one task (deterministic or one model call); per-kind output policy | Existing (`visual_controller`) |
+| 7 | **Verification & merge** | class/reverify, detect contradictions, merge without double-counting | **New** (extends `skill_evidence`/`visual_comparison`) |
+| 8 | **Coverage & uncertainty ledger** | machine-checkable completeness + unresolved-question register | **New** (extends `visual_coverage` / `review_contract`) |
+| 9 | **Human review** | accept/reject/defer; the only path to a conclusion | Existing (`review_events`) |
+| 10 | **Reporting** | JSON + PDF with provenance, confidence and coverage | Existing (`report_pdf`, `findings_report`) |
+
+No new database, no new queue, no new provider gate, no autonomous spawner. The
+new modules are pure projections and pure decision steps; all writes go through
+the existing store and the single guarded claim path.
+
+### E.2 Component diagram
+
+```mermaid
+flowchart TB
+  subgraph Shell["Tauri 2 shell (Rust, x86_64-pc-windows-gnu)"]
+    UI[TypeScript UI: review, coverage, provenance]
+    BRIDGE[Rust bridge + jobs + consent]
+  end
+  subgraph Engine["Frozen Python engine (bim_bridge.exe)"]
+    ING[Ingest: discovery - extraction - indexing - reconcile]
+    DM[Canonical Drawing Model (read-only)]
+    ORCH[Deterministic Orchestrator: plan / route / follow-up / synthesize]
+    SK[Engineering Skills: deterministic specialists]
+    POOL[Bounded provider workers - one gate]
+    VER[Verification and merge]
+    COV[Coverage and uncertainty ledger]
+    REV[Human review: append-only]
+  end
+  DB[(SQLite WAL: single source of truth)]
+  PROV[[DeepSeek V4.1 Flash - content-bound consent]]
+  UI --> BRIDGE --> ORCH
+  ING --> DM --> SK --> ORCH
+  ORCH --> POOL --> PROV
+  POOL --> VER --> COV --> REV
+  SK --> VER
+  ORCH <--> DB
+  VER <--> DB
+  COV <--> DB
+  REV <--> DB
+  ING <--> DB
+```
+
+### E.3 Boundaries and invariants
+
+- **One scheduler, one source of truth.** All work is a row in the existing task
+  store, claimed exactly-once. Skills and the orchestrator *select existing task
+  kinds*; they never create an execution path.
+- **Deterministic-first.** A deterministic check or comparison is always
+  preferred; the model is reached only when native evidence cannot answer.
+- **Fail closed.** Without evidence or relatedness: `insufficient`, never a
+  fabricated comparison or resolution.
+- **Human-only conclusions.** Skills and the orchestrator produce candidates and
+  questions; only a reviewer event yields a conclusion.
+- **Consent unchanged.** No orchestrator, cache or specialist may treat a saved
+  key or historical authorization as consent; re-hash-before-render stays.
+- **Versioned behavior.** New routing, follow-up policy and skill behavior carry
+  a version; old runs are never reinterpreted.
+
+---
+
+## F. Orchestrator, worker, agent and Skill contracts
+
+### F.1 Definitions (adopted)
+
+- **Worker** — an execution unit that processes exactly one assigned work item
+  (deterministic code or one bounded model call). It has **no scheduling
+  authority**, no own queue, and no memory beyond the claimed task. It must be
+  idempotent and fail closed. [Existing concept.]
+- **Skill** — a versioned capability contract (the existing `Skill` protocol) that
+  declares applicability, required context, evidence requirements, failure
+  policy, and only *existing* task kinds it may schedule; it emits candidates,
+  never conclusions, and its routing is pure. [Existing; extended with
+  deterministic specialists.]
+- **Agent** — a goal-directed component that may *choose its own steps* within a
+  constrained assignment. **Not adopted as an architectural primitive.** Where a
+  bounded reasoning step is genuinely needed, it is expressed as a Skill with a
+  fixed tool/step set and no spawning authority. LLM supervisors, autonomous
+  teams and dynamic spawners are **rejected**. [Specialist A.]
+- **Orchestrator** — the single authoritative, **deterministic** decision-maker:
+  it builds the plan, routes skills, decides follow-up necessity, and synthesizes.
+  It runs "between turns" inside the controller, uses the same DB and consent
+  gate, and records a versioned durable artifact. [New phase.]
+
+### F.2 Orchestrator contract
+
+```
+orchestrator_version: str
+inputs:  canonical DrawingModel per page; persisted observations/comparisons/
+         findings; relationship graph; skill registry; policy versions
+outputs: OrchestrationPlan (durable, versioned):
+           - plan: ordered/targeted work items with reasons and dedupe keys
+           - skill routing decisions (reuse RoutingPlan)
+           - follow-up decisions (per question, with necessity justification)
+           - coverage/uncertainty estimate
+guarantees:
+  - deterministic for a given DB + policy + versions (stable ordering/hashes)
+  - no new queue, no new provider gate, no autonomous spawn
+  - never deletes or rewrites a persisted candidate or observation
+  - every decision is auditable (reason / skip reason) and versioned
+```
+
+### F.3 Skill contract (delta from the shipped contract)
+
+Unchanged and **enforced by the runtime-checkable `Skill` Protocol** in
+`bim_engine/skills.py`: `skill_id`, `skill_version`, `title_is`, `description`,
+`task_kinds`, `applies_to`, `required_context`.
+
+Unchanged but **documented/conventional only (not Protocol-enforced today)**:
+`evidence_requirements` and `failure_policy` — defined as plain attributes by the
+shipped skills (`skill_dimension.py`, `skill_evidence.py`) and by
+[`ENGINEERING_SKILLS.md`](ENGINEERING_SKILLS.md) §2, but not declared on the
+Protocol. This is a **pre-existing doc-vs-code discrepancy** (the code is
+authoritative); a later stage should either widen the Protocol to enforce them or
+keep them explicitly conventional. Optional-by-convention attributes:
+`applicability_reason` (read via `getattr`) and `relationship_scope` (default
+`False`).
+
+Additions [PROPOSED]:
+
+- `output_schema` — the candidate(s)/questions the skill emits.
+- `validation_rules` — deterministic checks each output must pass.
+- `uncertainty_policy` — how `unknown`/`insufficient` are represented.
+- `provenance_requirements` — the source rows every output must reference.
+- `qualification_fixtures` — must-fire **and** must-not-fire cases.
+- `deterministic_or_model` — an explicit declaration; a model-assisted part must
+  name the existing task kind and the native-evidence gap that justifies it.
+- `prerequisite_skills` — declared deps (already expressed via router
+  prerequisites).
+
+Non-negotiable: a skill may only schedule existing task kinds; a new behavior
+requires a new `skill_version`; a skill never becomes an untracked work
+amplifier (it must fail closed to *no work* when it cannot establish
+applicability).
+
+### F.4 "Who may confirm what" matrix (frozen)
+
+| Producer | May set at most |
+|---|---|
+| Deterministic extraction / rules / comparison | `verified_fact` (with a replayable proof) or `insufficient` |
+| Model perception task (via a Skill or the pipeline) | `ai_supported_candidate` / `uncertain_observation` |
+| Deterministic specialist re-reading bound source spans | may confirm/refute another producer's claim **only** by reading the source, never by restating it |
+| Orchestrator / synthesis | may rank, link, merge and raise questions; **never** raises an evidence level |
+| Human reviewer | the only origin of a *conclusion* |
+
+No model sets `verified_fact`. No specialist verifies another specialist's claim
+by re-asserting it; verification must be a different mechanism reading the same
+source, and the producer identity/model is recorded so correlated errors are
+detectable.
+
+### F.5 Interaction sequence
+
+```mermaid
+sequenceDiagram
+  participant O as Orchestrator
+  participant S as Skills
+  participant W as Provider workers
+  participant V as Verification/merge
+  participant H as Human review
+  O->>S: route over canonical evidence (deterministic)
+  S-->>O: candidates + questions (no model unless native gap)
+  O->>W: targeted tasks (existing kinds, exactly-once)
+  W-->>V: validated observations (provenance-complete)
+  V->>V: classify, cross-check, merge, detect contradictions
+  V-->>O: verified/candidate/questions
+  O->>O: follow-up necessity per question (evidence-driven)
+  O->>V: synthesize clusters (rank/link only)
+  V-->>H: candidates + unresolved questions + coverage
+  H-->>O: decisions (append-only) - the only conclusions
+```
+
+---
+
+## G. Canonical evidence model
+
+A durable shared evidence layer so specialists inspect **one** representation
+instead of re-perceiving pages.
+
+### G.1 Objects
+
+| Layer | Object | Contents | Status |
+|---|---|---|---|
+| Source | `Page`, `TextSpan`, `ImageRegion`, `Geometry` | frame/cropbox/rotation, spans with bbox/font/direction, drawing count, (later) vector paths/annotations | Existing; vector/annotations [PROPOSED additive] |
+| Identity | `DrawingIdentity` | filename + title-block fields, agreement, discipline, type, scale, revision, area | Existing (+ area field [PROPOSED]) |
+| Relationship | `Marker`, `Reference`, `RelationshipEdge` | kind/label/bbox, target id, resolution status (`resolved_*`/`ambiguous`/`absent`/`insufficient`), provenance | Existing |
+| Region | `Region` | rect, source (native anchor / model request / comparison gap / coverage), status | Existing (`visual_regions`) |
+| Observation | `Observation` | type, normalized value, target, coordinates, `recognition_basis`, `validation_status`, evidence level, producer | Existing (extended with envelope) |
+| Comparison | `Comparison` | element/property/direction, state, both-side refs, model-verdict cross-check | Existing |
+| Question | `Question` | stable id, engineering question, existing evidence, why insufficient, what new observation would resolve it, status | **New** |
+| Candidate | `Candidate` | category, severity `inquiry`, confidence, evidence refs, producer, skill id/version | Existing (findings) |
+| Conclusion | `ReviewEvent` | append-only human decision | Existing |
+
+### G.2 Provenance-complete envelope [PROPOSED, Specialist E C1]
+
+Every model-derived claim is stored as an immutable envelope:
+
+```
+{ claim,
+  source_evidence_refs[],        # spans/ids + their hashes
+  corroboration_proofs[],        # matched native text + span coords + file hash
+  producer{ provider, model, model_version, prompt_version,
+            skill_id, skill_version, task_id },
+  input_hash, generation_key, identity_key,
+  decode_method,                 # parsed | recovered | salvaged | truncated
+  validation }
+```
+
+The `materialize` decision consumes only the envelope. `native_text_corroborated`
+becomes a **replayable proof object**, not a boolean.
+
+### G.3 Identity vs generation keys [PROPOSED, Specialist E C4]
+
+- **Identity key** — stable across re-analysis: what the evidence *is*
+  (`run`, `source_file_sha256`, `page_uid`, `evidence_kind`, normalized value,
+  relationship edge).
+- **Generation key** — how it was produced: prompt/skill/model versions.
+
+Merge on identity; invalidate on generation change. Explicit invalidation
+triggers: source file hash change, page content change, prompt-version change,
+skill-version change, model-version change.
+
+### G.4 Evidence distinctions
+
+The model must keep visible the six distinctions the assignment requires:
+extracted source data · model interpretation · deterministically verified facts ·
+hypotheses · unresolved questions · human-confirmed findings. A model assertion
+never silently becomes an engineering fact (the existing ladder is preserved and
+strengthened, never relaxed).
+
+---
+
+## H. End-to-end execution design
+
+### H.1 Pipeline
+
+1. **Ingest** (deterministic): discovery (hash) → extraction (spans/geometry) →
+   indexing (identity/markers/references) → reconcile (relationship graph).
+   *Optionally* harvest `page.annots()` reviewer notes as first-class evidence
+   [PROPOSED, Specialist B] and persist vector geometry if qualified [PROPOSED].
+2. **Canonical model build** (pure, read-only): project each page into a
+   `DrawingModel`; version it.
+3. **Deterministic specialist pass** (parallel, zero model calls): view/discipline
+   classification, marker-numbering consistency, reference/series integrity,
+   marker reciprocity/bijection, scale calibration, dimension consistency (page
+   scope), evidence validation. Emit candidates and questions.
+4. **Orchestrator plan** (deterministic): combine the graph, skill decisions and
+   questions; select only the model tasks that native evidence cannot answer;
+   assign reasons and dedupe keys; persist the versioned plan.
+5. **Dependency-gated execution** (existing bounded pool): a task is released
+   when *its own* inputs are terminal (e.g. a pair comparison after both sides'
+   extractions; a tile after its overview), replacing the global band barrier
+   while preserving deterministic ordering.
+6. **Verification & merge**: classify each candidate via the ladder; cross-check
+   model claims against the source; merge compatible evidence (union provenance,
+   never sum confidence); surface contradictions; forbid double-counting.
+7. **Follow-up decision** (per question; Section I): evidence-driven, versioned,
+   audited.
+8. **Synthesis**: rank/link candidates by relationship cluster and engineering
+   relevance; never delete or merge persisted candidates; never raise an evidence
+   level.
+9. **Coverage & uncertainty**: emit the machine-checkable coverage/partial object
+   and the unresolved-question register.
+10. **Human review**: accept/reject/defer; append-only.
+11. **Report**: JSON/PDF with provenance, confidence, coverage and unresolved
+    questions.
+
+### H.2 Execution graph
+
+```mermaid
+flowchart LR
+  I[Ingest] --> DM[Canonical model]
+  DM --> D1[Det. specialists - parallel]
+  D1 --> Q[Questions + candidates]
+  Q --> P[Orchestrator plan]
+  P --> X[Dependency-gated pool]
+  X --> V[Verify + merge]
+  V --> F{Follow-up necessary?}
+  F -- no --> SY[Synthesize]
+  F -- yes: native gap + marginal gain --> P
+  SY --> C[Coverage + unresolved questions]
+  C --> H[Human review]
+  H --> R[Report]
+```
+
+---
+
+## I. Intelligent follow-up strategy
+
+This is the direct answer to the DEMO21 failure. **A follow-up is scheduled only
+when it is justified by a specific unresolved engineering question and a proven
+evidence gap** — never because a model politely set `requires_further_inspection`
+on a read the validator already accepted.
+
+### I.1 The question ledger
+
+Every follow-up attaches to a stable `Question` id. The question record answers,
+before any spend:
+
+1. What exact engineering question remains unanswered?
+2. What evidence already exists (native spans, markers, references, persisted
+   observations, comparisons)?
+3. *Why* is that evidence insufficient?
+4. What new observation would resolve the uncertainty?
+5. Has this question already been investigated (question identity/dedupe)?
+6. Is the proposed region genuinely different (semantic dedupe, not just a 64 pt
+   cell)?
+7. Can a deterministic Skill resolve it (preferred)?
+8. Can evidence from another drawing resolve it?
+9. Is a further model request actually necessary?
+
+### I.2 Necessity predicate (policy v3) [PROPOSED]
+
+A paid crop is eligible only if **all** hold:
+
+- a concrete unresolved subject exists (failed task, validator low-trust read,
+  unresolved reference/region, coverage gap, or a comparison gap);
+- **no native-evidence explanation exists** (the native layer does not already
+  contain the label/reference/dimension being sought);
+- the crop yields a **marginal resolution gain** over the image already seen
+  (computed from `effective_label_px`, not merely "a strict sub-region");
+- the question/region is **semantically new** (normalized identity, not just a
+  different grid cell);
+- the round budget (tasks/cost), versioned and auditable, is not exceeded.
+
+Anti-amplification: a follow-up's own output is never a seed for the next round;
+a question already resolved (by native evidence or another drawing) is not
+re-cropped.
+
+### I.3 Bounding and termination
+
+- **Bounded but not blind:** round caps remain as a coarse bound; the real bound
+  is the evidence-driven necessity predicate plus a task/cost ceiling measured
+  from the run's **own** per-crop cost.
+- **Yield-aware stop:** stop a page/round when marginal yield (new, non-duplicate
+  observations per crop) falls below a measured threshold.
+- **Circuit breaker, not coverage reducer:** anomalous *growth* (workload
+  growing without proportional new evidence) **suspends planning and emits
+  diagnostics** for diagnosis. It must distinguish a genuine complex-drawing
+  workload from a planner defect, and it must **never** silently claim full
+  coverage after skipping necessary analysis.
+- **Unresolved stays visible:** a genuinely unresolved important question is
+  recorded as `open`, explicitly `deferred`, or `needs_human_review` — never
+  silently discarded.
+- **No permanent `25/page`.** The per-page cap is a policy parameter, not an
+  architectural principle; the yield-based rule replaces it as the primary
+  control while preserving the `skipped_by_reason` audit.
+
+---
+
+## J. Engineering quality strategy
+
+Quality is measured, not asserted, and "fewer tasks" is explicitly **not** proof
+of equal quality (the repo already states this).
+
+- **Coverage accounting.** A machine-checkable `CoverageReport` per scope (page,
+  pair, collection): planned vs resolved, tasks by terminal state, unresolved
+  questions (quarantined/low-trust/failed/unreadable), and an explicit
+  `completeness` verdict with the reason it is not complete. "No error" is never
+  reported as "complete".
+- **Recall / precision.** Measured on the existing GT-1..GT-7 fixtures plus a new
+  independent holdout (Section L). Any change must hold recall on the must-fire
+  cases while not introducing must-not-fire false positives.
+- **Evidence strength.** The four-way ladder plus the confirmation matrix
+  (Section F.4). A stronger claim requires a stronger, replayable proof.
+- **Unresolved-question accounting.** Every question is `resolved` (with the
+  evidence that resolved it), `open`, `deferred`, or `needs_human_review`. The
+  count of unresolved questions is a first-class report metric.
+- **Provenance completeness.** Every candidate/finding is traceable to source
+  spans + page/file hash + producer + generation. No anonymous findings.
+- **Fail-closed honesty.** A missing/ambiguous input yields `insufficient`, never
+  a fabricated comparison.
+
+---
+
+## K. Performance and efficiency strategy
+
+Ordering (fixed): quality → correctness → eliminate unnecessary work → efficient
+parallelism → transparent cost.
+
+### K.1 Eliminate unnecessary work first [Specialist C/D]
+
+1. **Per-task output/reasoning policy.** Set thinking/reasoning per task kind
+   (keep for whole-sheet discovery; disable/low for bounded extraction/verify/
+   region crops), and **record the effective setting in provenance** so
+   truncation attribution is verifiable rather than assumed.
+2. **Right-size full-page renders** to the provider's normalisation budget while
+   keeping region crops at full effective dpi (the crop buys legibility).
+3. **Evidence reuse.** Use persisted observations as the comparison substrate
+   when both sides are validated (within E's guard); collapse overview/tile
+   double-reading; render cache + per-worker document reuse.
+4. **Salvage every output array** on truncation (not only `observations`), and
+   size output budgets from measured per-kind usage.
+5. **Native-first targeted inspection** (policy v3, Section I) so a paid crop is
+   only made where native evidence cannot answer.
+6. **Semantic dedupe and yield-aware stop** for follow-ups.
+
+### K.2 Pipelining [Specialist D]
+
+- Replace the global priority-band barrier with **dependency-aware readiness
+  gating**: release a task when its own inputs are terminal, preserving
+  determinism and fail-closed behavior. This overlaps the cross-drawing stage
+  with extraction of unrelated pages.
+
+### K.3 Parallelism (last, measured) [Specialist D]
+
+- The default bounded concurrency is unchanged. The bottleneck is provider
+  inference latency (~30 s/call), not CPU/SQLite/memory/network (crop ≈35 ms,
+  page ≈180 ms). A concurrency ramp is the **only** "send more concurrent
+  billable requests" lever; it is a separate, reversible, policy-gated decision
+  taken only after work-reduction, behind one global gate with a 429 brake, and
+  stopped at the first rung without throughput gain or with rate limits.
+
+### K.4 Telemetry (visibility, not a budget)
+
+Cost/token telemetry remains: calls and tokens; cost by stage and task type;
+workload growth; request efficiency (unique new observations per call);
+estimated remaining effort; and **anomaly detection** for self-amplifying
+planning. Financial measurement **does not dictate** what evidence is examined;
+there is no mandatory per-project dollar ceiling or per-increase operator
+approval. The only cost-shaped control is the anomaly circuit-breaker for
+*abnormal* execution (Section I.3).
+
+---
+
+## L. Comparative evaluation plan
+
+### L.1 Baseline and holdout
+
+- **Baseline:** existing Phase 8/9 synthetic fixtures GT-1..GT-7 and the offline
+  qualification artifacts (`snapshots/phase8`, `snapshots/phase9`); recognise
+  their limited scope.
+- **New independent holdout** (synthetic, built by driving the production
+  persistence path, never real client content) covering at minimum:
+  dense drawings; many genuine dimension conflicts; equivalent dimensions in
+  different units; ambiguous short labels; repeated annotation regions; complex
+  cross-drawing references; inconsistent plans vs sections; multiple revisions;
+  missing evidence; misleading model-requested follow-ups; truncated responses;
+  malformed structured output; multi-round follow-up amplification; collections
+  with highly variable drawing complexity.
+- **No DEMO21 content is used for new benchmarks, and DEMO21 is never re-run.**
+
+### L.2 Metrics
+
+- Important-discrepancy **recall** (must-fire cases).
+- **False positives** (must-not-fire cases).
+- **Evidence validity** (share of candidates with complete provenance and a
+  legitimate evidence level).
+- **Cross-drawing relationship coverage.**
+- **Unresolved-question accounting** (open/deferred/needs-human counts).
+- **Useful tasks vs redundant tasks** (unique new observations per task/crop).
+- **Provider requests and tokens** (per stage/kind).
+- **Wall-clock performance** and **stability/reproducibility** (byte-identical
+  artifacts for identical inputs where determinism is claimed).
+
+### L.3 Acceptance gates (defined before any production change)
+
+1. No regression in must-fire recall on GT-1..GT-7; no new must-not-fire false
+   positive.
+2. New deterministic specialist checks each ship with a must-fire **and** a
+   must-not-fire fixture (GT-8..GT-13 per Specialist B), and the must-fire test
+   fails against the pre-change implementation.
+3. Every follow-up policy change is pinned by a policy test proving: a
+   native-answerable or already-accepted read is **not** re-cropped; a genuine
+   native gap **is** eligible; a resolved question is not re-cropped; the
+   anomaly breaker halts anomalous growth; unresolved questions remain visible.
+4. Efficiency changes (reuse, render sizing, thinking policy, salvage) must show
+   the intended metric improved **and** holdout recall flat — a reduction in task
+   count alone is not acceptance.
+5. **Offline vs live separated.** Offline harnesses make no network/model call
+   and are byte-reproducible. Live provider tests are opt-in, require explicit
+   content-bound authorization for the exact current content, and never run on
+   real client drawings without organizational authorization.
+6. Determinism: serial vs dependency-gated vs concurrent execution persist an
+   identical content signature on the fixtures (existing determinism tests
+   extended).
+
+---
+
+## M. Staged implementation roadmap
+
+Evolutionary, each stage independently verifiable, behind a versioned interface
+so current and proposed behavior can be compared on identical synthetic projects.
+No stage touches the paused DEMO21 run; no production DB migration without an
+additive, version-gated, disposable-copy-validated change.
+
+### Sequencing revision (2026-10-14) — approved Phase 1
+
+The operator approved a **narrower first implementation phase** than the Stage 1
+below: the *V2 canonical evidence foundation* (the foundations of Stages 2–4)
+implemented as **additive, off-by-default** modules, with legacy behaviour
+byte-identical until the documented integration/quality benchmarks pass. The
+rationale is that the canonical shared evidence model is the keystone that makes
+every later stage safe, and the operator's rule that no new V2 behaviour become
+active before qualification takes precedence over the original low-risk-first
+ordering.
+
+- **Implemented (Phase 1, this repository state):** the canonical evidence
+  envelope and identity/generation keys (Stage 3 foundation),
+  `bim_engine/drawing_model.py` (Stage 2 projection), and the
+  orchestrator/worker/Skill execution **contracts** (Stage 4 foundation, no
+  executor). Off by default; no schema change; no scheduler; no provider gate.
+- **Deferred, not cancelled:** the original Stage 1 below (evidence reuse,
+  output efficiency, resilience) remains the next efficiency stage; it is
+  preserved here unchanged.
+- **Unchanged:** the ordering rationale, the acceptance gates (§L.3), and the
+  risk register (§N).
+
+### Approved Phase 1 (implemented) — Canonical evidence foundation & orchestration contracts [off by default]
+
+- **Retained:** all execution semantics; the single scheduler, DB, consent gate
+  and human-review path. **New (pure, read-only):** `evidence_envelope.py`,
+  `drawing_model.py`, `orchestration.py`; four offline test modules.
+- **Reuses:** `cross_drawing.py` (projection pattern + view classification),
+  `skill_dimension.extract_native_dimensions`, `IndexStore`/`VisualStore` reads,
+  `skills.py`/`skill_router.py` (routing is exercised, not changed).
+- **Gates:** stable evidence identity; revision/generation invalidation;
+  provenance preservation; extracted vs interpreted vs verified separation;
+  missing vs insufficient evidence; shared-evidence reuse with no duplicate
+  perception; no provider dispatch; no new network/AI import; frozen Phase-5H
+  `constants.py` byte-identical; full engine suite green.
+- **Explicitly deferred to later phases:** the executor/orchestrator *runtime*,
+  the coverage/uncertainty ledger wiring, synthesis, the specialist catalogue
+  (S1–S5), vector-geometry/annotation extraction, and the live follow-up
+  policy v3 execution.
+
+### Approved Phase 2 (implemented) — Native evidence integration & semantic corroboration [off by default]
+
+- **Retained:** every Phase 1 guarantee, all execution semantics, the single
+  scheduler, DB, consent gate and human-review path. **New (pure, read-only):**
+  `native_evidence.py` (native-PDF → canonical adapters, explicit incompleteness,
+  source regions, `NativeEvidenceBundle`) and `semantic_corroboration.py`
+  (replayable semantic verification with a frozen proof-type/claim-kind capability
+  matrix and a fail-closed promotion gate); three offline test modules driven by
+  **real synthetic PDFs** through the production extract → index path.
+- **Reuses:** the production extraction/indexing path and parsers,
+  `drawing_model` projection (shared `native_span_anchor_key`),
+  `skill_dimension.extract_native_dimensions`, `evidence_envelope`
+  (`materialize_allowed`, `proof_binding_violations`), and the deterministic
+  Engineering Skills stage (exercised, not changed).
+- **Gates:** native text/coordinates/identity/dimensions+units/markers/references/
+  relationships/regions/incompleteness reach the canonical model from real PDFs;
+  only deterministic producers verify; only claims re-derived from the drawing's own
+  evidence — with a valid unit/normalisation, a re-derived entity/relationship
+  binding, a bound provenance and a matching normalised value — become
+  `verified_fact`; model/ambiguous/unresolved/mislocated/absent claims and
+  unprovable evidence kinds stay uncertain/unsupported/unprovable; verification is
+  deterministic and a supplied verification is trusted only when bound to the exact
+  claim; no provider dispatch; no production-DB mutation.
+- **Explicitly deferred to later phases:** the executor/orchestrator *runtime*, the
+  coverage/uncertainty ledger wiring, synthesis, the specialist catalogue (S1–S5),
+  vector-geometry/annotation extraction, identity/relationship-edge envelopes in the
+  projection (their proof types exist and are tested directly), and the live
+  follow-up policy v3 execution.
+
+### Approved Phase 3 (implemented) — Evidence-driven specialist planning & routing [off by default]
+
+- **Retained:** every Phase 1/2 guarantee, all execution semantics, the single
+  scheduler, DB, consent gate and human-review path. **New (pure, read-only, off
+  by default):** `bim_engine/specialist_planning.py` — a gated vertical slice that
+  (a) projects the canonical `CollectionModel` into routing contexts, (b) derives
+  explicit analysis requirements from the *selected* deterministic Skill routing,
+  (c) checks each requirement's canonical evidence prerequisites against the
+  shared evidence index (a relationship-scope requirement needs the evidence on
+  **both** endpoints), (d) dependency-orders the specialists, (e) executes the
+  deterministic engineering analysis where the evidence is sufficient, reusing
+  the production rules (`compare_dimension_pairs`, `assess_evidence`,
+  `build_dimension_candidate`), (f) preserves structured specialist results,
+  candidates, contradictions and unresolved questions, and (g) assembles a
+  reproducible coverage/decision record. `FollowUpProposal` records, per
+  unresolved question, the existing/conflicting evidence, the exact missing
+  information, why a further read could resolve it, whether equivalent evidence
+  already exists and the effect on coverage — as a **proposal**, never an
+  execution.
+- **Reuses:** `drawing_model` (`CollectionModel`/`envelopes`), `evidence_envelope`,
+  `native_evidence.extraction_completeness`, `orchestration` contracts,
+  `skill_router.SkillRouter`, the two shipped Skills, and the deterministic
+  dimension/evidence rules. No page is re-extracted and no model is called.
+- **Narrow contract extensions:** `AnalysisRequirement.evidence_scopes()` +
+  `resolve_requirements` now require both endpoints for relationship scope;
+  `AnalysisRequirement.required_evidence_levels` adds an optional usable-evidence
+  allow-list and `resolve_requirements` now admits a candidate only when
+  `materialize_allowed`; `SpecialistResult` gained `observations`/`detail`. All
+  additive.
+- **Gates:** a specialist is never routed merely because a drawing exists (a blank
+  page routes no skill); a page whose native extraction is insufficient yields an
+  explicit evidence-gap requirement that can never be satisfied by absent
+  evidence; coverage is never `complete` while a requirement is unsatisfied or a
+  question is open; a model-flagged follow-up is never re-authorized
+  (DEMO21 anti-amplification regression); plan/execution are byte-reproducible;
+  the module writes nothing, calls no provider and is not imported by any
+  production module; full engine suite green.
+- **Explicitly deferred:** actual concurrent execution (the contracts expose
+  independent requirement keys and dependency edges, but no worker pool is
+  introduced); the orchestrator *runtime*/scheduler wiring; coverage/uncertainty
+  persistence; synthesis; vector-geometry/annotation extraction; identity/
+  relationship-edge envelopes in the projection; the live follow-up policy v3
+  execution; and the broader specialist catalogue (S1–S5).
+
+### Approved Phase 4 (implemented) — Orchestrator runtime, concurrent specialist execution & synthesis [off by default]
+
+- **Retained:** every Phase 1–3 guarantee, all execution semantics, the single
+  scheduler, DB, consent gate and human-review path. **New (pure, read-only, off
+  by default):** `bim_engine/orchestrator.py` — the *runtime* of the deterministic
+  orchestrator (component #4) and the synthesis/coverage parts of #8:
+  - **Immutable evidence snapshot.** `EvidenceSnapshot` pins the canonical
+    evidence (identity/generation keys, per-page source fingerprints, resolved
+    pairs) and `assert_snapshot_current` fails closed if the live evidence changed
+    after the snapshot — specialists never decide from inconsistent state.
+  - **Bounded, dependency-ordered execution.** `dependency_waves` groups
+    requirements into deterministic levels; `execute_specialists` runs each wave
+    through a bounded `ThreadPoolExecutor` (`max_workers`), isolates worker
+    exceptions (status `error`) and supports cooperative cancellation (status
+    `cancelled`), and aggregates results by requirement key so the aggregation is
+    identical regardless of completion order (verified at 1/2/4 workers). A
+    dependent specialist whose prerequisite did not complete is released
+    `blocked` (fail closed). No recursive/unbounded spawn.
+  - **Deterministic synthesis.** `synthesize` combines compatible observations
+    (concordant equal-pairs), preserves provenance (union of skill ids and
+    evidence refs), de-duplicates candidate findings by stable identity, detects
+    contradictory specialist conclusions (including a candidate its own evidence
+    validation did not admit) without resolving them by vote or confidence,
+    scoping admission/contradiction identity to the full candidate subject
+    (source page + element + property + direction + target page) so an identical
+    element label on another drawing cannot interfere,
+    distinguishes extracted/interpreted/verified information, keeps every
+    unresolved question visible, tracks fulfilled vs unsatisfied requirements and
+    names the evidence gaps. It never confirms a defect.
+  - **Follow-up policy V3.** `plan_follow_ups_v3` reuses the Phase 3 necessity
+    predicate, adds the full §I.1 ledger (source/target refs, missing information,
+    defensible reason, prior-investigation evidence, expected information gain,
+    testable resolution condition, coverage effect, policy version) and
+    de-duplicates by *region identity* so a crop cannot request a crop of itself
+    and overlapping specialists cannot independently request the same analysis. A
+    region is necessary when *any* of its questions is (the authoritative proposal
+    is a necessary member), so a non-necessary question can never suppress a
+    necessary inspection, and `prior_region_keys` suppresses earlier rounds.
+  - **Planning circuit breaker.** `planning_circuit_breaker` deterministically
+    flags/suspends abnormal *non-progressing* expansion (duplicate request,
+    re-inspection of an already-investigated question, accelerating expansion
+    across consecutive non-progressing rounds, or sustained steady-amplitude
+    expansion across three or more non-progressing rounds). Per-round progress is
+    a genuine delta (new canonical evidence / resolved questions), never a
+    cumulative count. On a trigger it suspends planning and preserves the
+    unresolved questions; it never declares the review complete and imposes no
+    monetary ceiling or fixed per-drawing limit.
+  - **Coverage re-computation.** The orchestrator recomputes availability,
+    shared-evidence reuse and coverage from the pinned snapshot
+    (`coverage_report`); a caller-supplied coverage/status is never trusted. It
+    closes the coarse page-level readability limitation at its boundary: a page
+    whose canonical projection was truncated yields a `native_projection_truncated`
+    open question (native-only, never a paid perception), keeping coverage partial.
+    The execution outcome is folded in: a requirement whose analysis did not
+    complete (error/blocked/cancelled) is reported unsatisfied, so a scope can
+    never report complete while its specialist failed.
+- **Reuses:** `specialist_planning` (the plan and its deterministic executors,
+  reused unchanged), `orchestration` (contracts/coverage), `evidence_envelope`,
+  `drawing_model`, `cross_drawing`, `native_evidence` and the production rules. No
+  page is re-extracted and no model is called (`provider_requests == 0`).
+- **Additive contract extension:** `specialist_planning` gained
+  `build_shared_analysis`, `execute_single_requirement`, `RequirementOutcome` and
+  `coverage_report` (per-requirement execution + one shared derivation) and the
+  `error`/`cancelled` status vocabulary. The Phase 3 `run_deterministic_specialists`
+  is unchanged.
+- **Gates:** concurrent and sequential aggregation are byte-identical
+  (1/2/4 workers); a worker failure is isolated and its dependent is `blocked`; a
+  dependency cycle fails open deterministically; cancellation is cooperative; a
+  stale/source-changed snapshot fails closed; the DEMO21 negative regression holds
+  (a large population of model-flagged/already-supported observations yields
+  **zero** necessary inspections); a dense genuinely-unreadable collection is
+  **not** suppressed (every necessary inspection is still proposed) and does not
+  trip the breaker; the orchestrator writes nothing (a SQLite authorizer records
+  zero writes), makes no provider request and is not imported by any production
+  module; the full engine suite is green.
+- **Benchmark (honest).** `tools/benchmark_v2_orchestrator.py` measures the same
+  deterministic work at 1/2/4 workers on a 12-sheet synthetic collection (35
+  requirements, 23 independent, 2 waves): mean ~10.9 / ~10.9 / ~10.8 ms,
+  aggregation identical, 0 provider requests. The deterministic tasks are
+  sub-millisecond, so concurrency adds no meaningful speedup; the default remains
+  `max_workers=1` and concurrency is available where a workload is genuinely
+  heavier (e.g. bounded model tasks, not enabled here).
+- **Explicitly deferred:** durable/persistent orchestrator task execution across a
+  process restart (the V2 runtime is in-process and does not add a queue or a
+  second scheduler); the coverage/uncertainty ledger *persistence*; the live
+  follow-up policy v3 *execution* (proposals are recorded, never dispatched);
+  vector-geometry/annotation extraction; provider integration; and the broader
+  specialist catalogue (S1–S5).
+
+### Approved Phase 5 (implemented) — Controlled integration & comparative engineering qualification [off by default]
+
+- **Retained:** every Phase 1–4 guarantee, all execution semantics, the single
+  scheduler, DB, consent gate and human-review path. **New (off by default,
+  imported by no production module):**
+  - `bim_engine/v2_qualification.py` (`V2_QUALIFICATION_ENABLED = False`) — the
+    **A/B qualification harness**. It drives the *real shipped* V1 deterministic
+    engineering-skills stage (`VisualController._run_engineering_skills`, null
+    provider) and the real `orchestrate` on the **same** synthetic drawings through
+    the same extract → index path, normalises both into one comparable shape and
+    computes measured metrics (recall, false positives, evidence validity,
+    coverage, open-question correctness, follow-up necessity, routing,
+    determinism).
+  - `bim_engine/v2_lifecycle.py` (`V2_LIFECYCLE_ENABLED = False`) — the
+    **durable-lifecycle interface boundary**. It adds no queue and no second
+    scheduler: a versioned `V2Checkpoint`; resume is re-derivation from the
+    authoritative canonical evidence that **fails closed** on a changed source
+    snapshot, an incompatible lifecycle version or a changed plan digest; stop is
+    cooperative; partial failure is surfaced; nothing is persisted and no provider
+    is called.
+  - `bim_engine/v2_provider_boundary.py` (`V2_PROVIDER_DISPATCH_ENABLED = False`)
+    — the **provider dispatch-intent boundary**: one versioned, provenance-complete
+    intent per justified region (provider/model/prompt/schema/thinking/reasoning/
+    output-size) that **dispatches nothing**; two independently routed specialists
+    cannot authorize equivalent provider work.
+  - `bim_review_engine/tests/_v2_phase5_fixtures.py` (real synthetic drawings
+    covering contradictory/equivalent dimensions, complex/absent references,
+    plans/sections/details, dense annotations, repeated identifiers, revisions,
+    incomplete evidence, incorrect model observations, necessary/unnecessary
+    follow-ups, cross-discipline), five offline test modules, and
+    `tools/phase5_v2_ab.py` → `snapshots/phase5/v2-ab-qualification.json`.
+- **Reuses:** `orchestrator`, `specialist_planning`, `drawing_model`,
+  `evidence_envelope`, `skill_router`, the shipped V1 skill stage, the production
+  extraction/indexing path and the existing vision configuration/provenance. No
+  second pipeline, no second datastore, no scheduler, no provider gate.
+- **Measured result (honest):** V2 **matches** V1 on recall and false positives on
+  all eight *resolved-relationship* fixtures (it reuses V1's deterministic rules),
+  **improves** on coverage accounting, uncertainty/open-question reporting and
+  evidence classification, and has **no unexplained regression**; provider
+  requests are 0. One **documented divergence** is measured: across an
+  *unconfirmed* relationship edge V1 materialises a conflict while V2 (stricter)
+  requires a resolved relationship and raises a `relationship_unresolved` open
+  question instead; the artifact distinguishes `regression_cases` from
+  `divergence_cases`. No live-provider recall/cost claim is made.
+- **Gates:** the A/B artifact is offline, deterministic and regression-free; the
+  DEMO21 amplification property holds (model flags authorize zero reads; sustained
+  non-progressing expansion is detected and suspended; no hard per-drawing limit);
+  the lifecycle boundary fails closed and is idempotent; V2 stays off by default;
+  production data is untouched; full engine suite green.
+- **Explicitly deferred:** durable V2 execution across restart, coverage-ledger
+  persistence, live follow-up V3 execution, provider integration (live calls), and
+  the broader specialist catalogue (S1–S5).
+
+### Approved Phase 6 (implemented) — Engineering-quality hardening, durable runtime & provider-integration foundation [off by default]
+
+- **Retained:** every Phase 1–5 guarantee, all execution semantics, the single
+  scheduler, DB, consent gate and human-review path. **New (off by default, engine
+  only):**
+  - `bim_engine/v2_engineering_policy.py` — the frozen policy: a *resolved*
+    relationship enables the deterministic comparison; an *unconfirmed* one never
+    supports a confirmed contradiction; a candidate its own validation did not
+    admit is `unvalidated` (never silently `extracted`) and its additional-evidence
+    requirement is explicit; native corroboration is derived from the reading's
+    basis.
+  - `bim_engine/v2_durable.py` — the durable lifecycle on the **existing**
+    `Database`: stable `(requirement_id, plan_digest)` identity, idempotent
+    planning, exactly-once commitment, crash-safe `recover()`, fail-closed resume,
+    explicit `pending/running/completed/failed/blocked/deferred/cancelled` states,
+    deterministic coverage reconstruction, and provider-intent idempotency. It adds
+    **no** second scheduler and **no** second database; the two additive tables are
+    created only by an explicit opt-in (`ensure_v2_durable_schema`), so an installed
+    database is untouched by `init_schema` and `SCHEMA_VERSION` is unchanged.
+  - `bim_engine/v2_provider_integration.py` — the controlled dispatch path through
+    the existing `VisualModelProvider` abstraction (the deterministic
+    `ScriptedVisionProvider` mock in this phase): canonical-evidence reuse,
+    versioned task provenance, durable no-duplicate-billing, output validation
+    (JSON recovery, truncation salvage, malformed/unusable handling) and routing of
+    validated observations to the Engineering Skills. A live provider is refused by
+    construction.
+- **Corrections (with regressions):** `_execute_evidence_validation` derives native
+  corroboration from the reading's basis (a model-localised conflict can no longer
+  be promoted to a verified fact); `_evidence_class`/`synthesize` classify and
+  surface a non-admitted candidate instead of labelling it `extracted`.
+- **Gates:** recall/false-positive parity with V1 on every resolved-relationship
+  case (Phase 5 + Phase 6 fixtures); the documented `unresolved_relationship`
+  divergence and the `visual_only_conflict` gap are recorded, not hidden; the
+  durable lifecycle is exactly-once, idempotent, crash-safe and fails closed;
+  deterministic at 1/2/4 workers; off by default; production data untouched; full
+  engine suite green.
+- **Execution status vs engineering completeness (frozen contract).**
+  `OrchestratorExecution.status` is the *execution* outcome only: `completed`
+  means every planned requirement ran to a terminal success. It is a pure
+  function of the specialist results and never of the engineering question set
+  (a plan that executes no requirement is `insufficient` whether or not a
+  question is open). Engineering completeness is a **separate** signal carried
+  only by the coverage ledger, exposed authoritatively as
+  `OrchestratorExecution.engineering_complete()`: a scope is complete only when
+  every requirement is satisfied and **no** question is unresolved, so a run can
+  be `completed` while coverage stays `partial`. A run with unresolved mandatory
+  engineering questions must never be presented as a fully completed engineering
+  review; consumers that answer "is the review complete?" must use
+  `engineering_complete()` (or the coverage ledger), never `status`. Locked by
+  `tests/test_v2_phase6_status_vs_coverage.py` across the engine, qualification,
+  durable-lifecycle and run-status-view consumers.
+- **Explicitly deferred (requires a separate, explicit authorization):** live
+  DeepSeek calls (a synthetic qualification procedure is specified but not
+  executed), coverage-ledger *persistence* wiring into the UI/report, the broader
+  specialist catalogue (S1–S5), and vector-geometry/annotation extraction.
+  The coverage-ledger *persistence and GUI wiring* is deferred in full: the shipped
+  GUI completion checks remain bound to the legacy V1 `visual-status` artifact
+  (`desktop/src/views/verkefni.ts`, `jobs.rs::classify_visual_incomplete`) and no V2
+  module feeds the GUI. A final adversarial review (2026-10-14) hardened
+  coverage/suspension honesty and the durable lifecycle; see the
+  `PHASE6_V2_REPORT.md` addendum and `CHANGELOG.md`.
+
+### Stage 0 — Architecture package and benchmark scaffolding (this deliverable)
+
+- **Retained:** everything. **Replaced:** nothing. **New:** this document,
+  specialist reports, ADR.
+- **Fixtures:** design the new holdout specification.
+- **Gate:** proposal reviewed and accepted; no production code changed.
+- **Risk:** none to production.
+
+### Stage 1 — Evidence reuse, output efficiency, resilience [Specialist C/D, lowest risk] *(deferred to a later phase; see the 2026-10-14 sequencing revision above)*
+
+- **Retained:** all execution semantics. **Refactored:** rendering/request build,
+  truncation salvage, output-budget selection.
+- **New abstractions:** none required; policy/config + provenance recording.
+- **Changes:** per-task thinking policy (recorded); salvage all output arrays;
+  per-kind budgets from measured usage; right-size full-page renders; render
+  cache + document reuse; comparison observation reuse (within E's guard).
+- **Fixtures/gates:** L.3 (4); prove recall flat and the target metric improved.
+- **Compatibility:** additive; no schema change required. **Risk:** quality if
+  reasoning is disabled incorrectly → per-kind allowlist + recall A/B.
+- **User-visible:** longer effective coverage per spend; fewer truncations.
+
+### Stage 2 — Canonical Drawing Model + native-first planning [Specialist C]
+
+- **Retained:** extraction/graph. **New:** `drawing_model.py` (pure, read-only,
+  versioned).
+- **Fixtures/gates:** projection determinism (stable hash, pinned version);
+  native-gap predicate must fail *open to inspection*, never to "resolved".
+- **Risk:** projection drift → determinism test; completeness of native rows.
+
+### Stage 3 — Deterministic engineering specialists + evidence envelope
+[Specialist B/E]
+
+- **Retained:** `rules.py`, `skills.py`, `skill_router.py`. **New:** proven
+  deterministic checks (prefer `Rule` subclasses); S1–S5 as versioned skills
+  where appropriate; the provenance-complete envelope and the confirmation
+  matrix.
+- **Fixtures/gates:** GT-8..GT-13 must-fire/must-not-fire; L.3 (1)(2)(5).
+- **Risk:** false positives → inquiry-only severity, fail-closed, per-sheet
+  scoping; scope creep → defer geometry/pixel→mm until evidence exists.
+
+### Stage 4 — Engine-owned orchestrator, follow-up policy v3, dependency gating
+[Specialist A/D]
+
+- **Retained:** one scheduler, one DB, one consent gate. **Replaced:** the
+  bridge-level round loop moves into the engine as a bounded, evidence-driven
+  loop.
+- **New:** versioned OrchestrationPlan artifact; question ledger; necessity
+  predicate; yield stop; anomaly circuit-breaker; dependency-aware gating.
+- **Fixtures/gates:** L.3 (3)(6); determinism preserved; pause/resume/recovery
+  unchanged; version-gated resume.
+- **Risk:** over-complex gating → determinism/deadlock tests (fail-closed
+  release on permanent prerequisite failure); amplification drift → hard
+  ceilings recorded as versioned events.
+
+### Stage 5 — Coverage/uncertainty ledger, synthesis, UX/reporting [Specialist A/E]
+
+- **New:** machine-checkable CoverageReport; unresolved-question register;
+  deterministic synthesis (rank/link only); provenance/coverage in results and
+  PDF.
+- **Gate:** an engineer can see, per drawing, what was inspected, what is
+  unresolved, and why; "partial" is explicit.
+- **Risk:** synthesis over-fits → it may only rank/link, never delete/merge.
+
+### Stage 6 — Qualification, independent adversarial review, release
+
+- **Gate:** full suites (Python/Rust/TS/layout), frozen-artifact guard green,
+  benchmark gates met, independent adversarial review of every confirmed
+  correctness/security defect fixed, Installed DEV validation on the actual GUI
+  with **synthetic** data, DEMO21 and production state byte-identical before/
+  after. Optionally, a measured concurrency ramp as a separate decision.
+
+**Migration principle:** migrate tested capabilities rather than rebuild working
+components; a new behavior is a new version, never a silent reinterpretation.
+
+---
+
+## N. Risks and unknowns
+
+| id | Risk / unknown | Why it matters | Resolution |
+|---|---|---|---|
+| U1 | Provider's true concurrent-request ceiling | Determines whether 8 is optimal; affects cost/latency only | Measured ramp on a disposable/authorized fixture, last, behind the global gate (K.3) |
+| U2 | Do deterministic specialists add recall beyond existing rules? | If not, the skill catalogue is unjustified complexity | Build must-fire/must-not-fire fixtures; A/B recall on holdout (L.3) |
+| U3 | Is vector geometry / annotation evidence worth persisting? | Unlocks deterministic geometry and free reviewer-note harvest | Prototype additive extraction; measure storage + recall vs model call |
+| U4 | Does cross-cluster synthesis measurably help an engineer? | Avoids complexity for its own sake | A/B on synthetic projects; drop if no gain |
+| U5 | Reasoning tokens vs verbose JSON as the output driver | Determines whether per-kind thinking policy is the main lever | Read `visual_usage.reasoning_tokens` from a disposable snapshot; record effective config |
+| U6 | Marginal-resolution threshold and yield stop values | Wrong values lose small labels or let fan-out return | Derive from the paused run's own read-only marginal-yield curve; pin in policy tests |
+| U7 | Provenance envelope reachability of `verified_fact` from any model origin | Security/integrity of the evidence bar | Freeze the confirmation matrix; make corroboration a replayable proof |
+| U8 | Reviewer identity is a local OS account | Accountability in a multi-role workflow | Decide whether authenticated identity is in scope; keep append-only until then |
+| U9 | Resume across policy/skill/model versions | A paused run planned under an older policy must not silently continue | Version-gated resume; refuse cross-version continuation without reconciliation |
+| U10 | Scope creep into a second pipeline or autonomous spawn | Violates the repository rule; reintroduces nondeterminism and racy mutation | The orchestrator is a deterministic phase inside the controller; enforced by review and determinism tests |
+
+Honesty note: recall/precision/cost impacts of the proposed changes are
+**not measured here**; every efficiency figure is an estimate grounded in
+measured per-crop cost and audits, labelled as such.
+
+---
+
+## O. Architecture decision record (ADR)
+
+### O.1 Decision
+
+**Adopt Option B — a Hybrid Intelligent Engineering Orchestrator implemented as
+deterministic layers inside the existing controller, with a canonical shared
+evidence model and deterministic-first Engineering Skills, reached through the
+existing single scheduler and a single, content-bound provider gate.**
+
+### O.2 Status
+
+Proposed — this document. No production code changed; implementation requires
+review and the repository's independent adversarial review and release process.
+
+### O.3 Context
+
+- The system already has a strong deterministic core, evidence discipline, human
+  review, durable execution and content-bound consent [PROVEN].
+- DEMO21 showed safe-but-unintelligent follow-up fan-out, driven by uncertainty
+  signals rather than evidence gaps, with 92% of re-inspected reads already
+  accepted [PROVEN].
+- The dominant cost/failure driver is model output (13.42M vs 8.21M tokens;
+  ~3.7% truncation) [PROVEN].
+- The project's own review ledger shows real defect classes computable from
+  already-stored native evidence [PROVEN, Specialist B].
+- No architectural agent exists; primary sources advise workflows before agents
+  [Specialist A].
+- Repository rules forbid new parallel pipelines/autonomous agents and require
+  deterministic-first, fail-closed, human-reviewed behavior [PROVEN, AGENTS.md].
+
+### O.4 Options considered
+
+- **Option A (evolved pipeline)** — rejected: does not close proven deterministic
+  gaps, does not make orchestration explicit/auditable, leaves the fixed
+  per-page structure and has no durable question ledger.
+- **Option C (autonomous multi-agent)** — rejected: no cheap verification loop;
+  correlated-error risk; nondeterminism; second mutation path; against the
+  repository rule and every primary source reviewed.
+- **Option B (hybrid orchestrator)** — **selected**: improves coverage and
+  evidence quality while reducing unnecessary work, within the existing
+  scheduler/DB/consent/review boundaries.
+
+### O.5 Evidence supporting the decision
+
+- DEMO21 audits (task counts, trigger composition, 92% already-accepted,
+  duplicate-billing = 0, transport clean, tokens/cost, truncation class).
+- Repo code (deterministic pipeline, evidence ladder, fail-closed comparison,
+  exactly-once claiming, pause/resume/recovery, content-bound consent, versioned
+  skills/routing).
+- Specialist reports A–E (each with its own evidence, trade-offs and failure
+  modes).
+- A confidential project review ledger (retained locally; not published) with
+  the real defect classes and the deterministic checks that would catch them.
+
+### O.6 Consequences
+
+- Positive: evidence-driven follow-ups; higher deterministic coverage of known
+  defect classes; less repeated model work; auditable orchestration and coverage;
+  a durable question ledger; no weakening of safety boundaries.
+- Negative / cost: more code surfaces (canonical model, orchestrator phase,
+  envelope, coverage object) and more tests; a phased migration; provider cost
+  remains driven by genuine engineering need and is measured, not capped.
+- Neutral: the Windows Rust/Tauri shell, the frozen Python engine sidecar, the
+  `x86_64-pc-windows-gnu` builds, the SQLite schema approach and the human-review
+  contract are all retained.
+
+### O.7 What would reverse or revise this decision
+
+See Section A and Section N (U2, U3, U4, U1). The design is deliberately staged
+so each uncertain bet is validated before the next is committed.
+
+---
+
+## Appendix 1 — Constraint compliance (assignment §12)
+
+| Constraint | Compliance |
+|---|---|
+| Keep Rust/Tauri unless proven otherwise | Kept; no shell change proposed. |
+| Keep the Python engine where appropriate | Kept; all new logic is Python engine layers. |
+| Maintain `x86_64-pc-windows-gnu`; no MSVC | No toolchain change. |
+| No new USER installer | None produced; none proposed. |
+| Do not change the installed application during research | Nothing changed; no build. |
+| Do not resume/mutate the paused DEMO21 run | Untouched; not used for new benchmarks. |
+| No production DB migration or destructive cleanup | None performed; any future change is additive + version-gated + disposable-copy validated. |
+| No new external model calls on real drawings without authorization | No call made; live tests remain opt-in and content-bound. |
+| Preserve source drawings and evidence | Preserved. |
+| No uncontrolled autonomous loops | Orchestrator is deterministic and bounded; autonomous agents rejected. |
+| No agent framework for novelty | Frameworks evaluated then rejected on evidence. |
+| Document assumptions/decisions | This ADR + specialist reports. |
+| Follow AGENTS.md; update authoritative docs | This document added; doc pointers updated. |
+
+## Appendix 2 — What is proven vs proposed in this document
+
+- **PROVEN (from code/tests/audits):** the current architecture, the evidence
+  ladder, fail-closed comparison, durable execution, content-bound consent,
+  versioned skills/routing, the DEMO21 workload/cost/failure figures, and the
+  deterministic gaps verified **by code reading** (`rules.py`/`cross_drawing.py`;
+  e.g. R-B1 requires ≥2 distinct targets, so the single-target case 005 does not
+  fire). The mapping of specific review-ledger cases to those gaps is
+  **design analysis** (Specialist B), not test-verified.
+- **PROPOSED:** the canonical model, the orchestrator phase, the evidence
+  envelope and confirmation matrix, the specialist skills, policy v3, dependency
+  gating, coverage/uncertainty ledger, synthesis, and the staged roadmap.
+- **NOT VERIFIED:** any post-change recall/precision/cost, the provider's live
+  concurrency ceiling, the effective reasoning configuration of the paused run,
+  and every [ESTIMATE]/[HYPOTHESIS] figure. These are the subject of the
+  evaluation plan (Section L) and the unknown-resolution plan (Section N).
+- **NOT CLAIMED:** independent review, certification, or a general
+  engineering-accuracy claim.
+
+---
+
+**FINAL VERDICT: IMPLEMENTATION GATES PASSED — READY FOR ADVERSARIAL REVIEW.**
+(Refers to this architecture deliverable, not to any production change: no
+production code was modified, no installer was built, and no provider call was
+made. Production implementation must not begin until this package is reviewed,
+the advisory unknowns in Section N are addressed or explicitly accepted, and the
+staged gates in Section M are approved.)

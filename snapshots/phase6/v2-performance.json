@@ -1,0 +1,80 @@
+{
+  "artifact": "v2-phase6-performance",
+  "cold_ms": 3.768,
+  "collection": {
+    "pages": 12,
+    "requirements": 35,
+    "shared_analysis_conflicts": 8,
+    "shared_analysis_equal_pairs": 14
+  },
+  "concurrency": {
+    "1": {
+      "content_fingerprint": "5f7d05824cf2105ec3e14d02330e1c928ef30dde73d996c4d3f3004f8f606a21",
+      "max_ms": 17.83630000136327,
+      "mean_ms": 10.992366670204015,
+      "min_ms": 7.431500009261072,
+      "provider_requests": 0,
+      "repeats": 3,
+      "telemetry": {
+        "duration_ms": 5.747200004407205,
+        "max_workers": 1,
+        "mode": "sequential",
+        "provider_requests": 0,
+        "wave_count": 2
+      },
+      "wave_count": 2,
+      "workers": 1
+    },
+    "2": {
+      "content_fingerprint": "5f7d05824cf2105ec3e14d02330e1c928ef30dde73d996c4d3f3004f8f606a21",
+      "max_ms": 9.71130000834819,
+      "mean_ms": 9.077733338926919,
+      "min_ms": 7.940399998915382,
+      "provider_requests": 0,
+      "repeats": 3,
+      "telemetry": {
+        "duration_ms": 6.495499997981824,
+        "max_workers": 2,
+        "mode": "concurrent",
+        "provider_requests": 0,
+        "wave_count": 2
+      },
+      "wave_count": 2,
+      "workers": 2
+    },
+    "4": {
+      "content_fingerprint": "5f7d05824cf2105ec3e14d02330e1c928ef30dde73d996c4d3f3004f8f606a21",
+      "max_ms": 10.213500005193055,
+      "mean_ms": 9.36809999984689,
+      "min_ms": 8.774200003244914,
+      "provider_requests": 0,
+      "repeats": 3,
+      "telemetry": {
+        "duration_ms": 7.234400007291697,
+        "max_workers": 4,
+        "mode": "concurrent",
+        "provider_requests": 0,
+        "wave_count": 2
+      },
+      "wave_count": 2,
+      "workers": 4
+    }
+  },
+  "durable": {
+    "committed": 35,
+    "coverage_complete": true,
+    "inserted": 35,
+    "requirements": 35
+  },
+  "live_provider_calls": 0,
+  "notes": [
+    "Timing is telemetry, not part of a deterministic artifact.",
+    "The deterministic specialists are sub-millisecond; concurrency is offered but its default is 1 worker and no speedup is claimed.",
+    "Provider latency and cost are excluded (zero provider requests)."
+  ],
+  "perception_calls": 0,
+  "provider_requests": 0,
+  "re_extractions": 0,
+  "warm_identical_to_cold": true,
+  "warm_ms": 4.853
+}

@@ -1,0 +1,1556 @@
+/** Verkefni — project management, creation wizard and analysis controls. */
+
+import { api, errorMessage } from "../api";
+import { clear, h, icon, mount } from "../dom";
+import { t, vocab } from "../i18n";
+import { formatBytes, formatDateTime, formatNumber, shortenPath } from "../format";
+import {
+  emit,
+  loadContract,
+  loadProjects,
+  on,
+  pauseAnalysis,
+  refreshVisualStatus,
+  selectedProject,
+  selectProject,
+  setView,
+  startAnalysis,
+  state,
+  stopAnalysis,
+  toast,
+} from "../state";
+import type { ComparisonSummary, DraftField, FolderInspection, Project, ProjectDraft } from "../types";
+import { badge, confirmDialog, emptyState, openModal, runStatusBadge } from "../components/ui";
+
+let selectedLevel = "grunn";
+let importing = false;
+// Guards against duplicate remove/delete submissions while one is in flight.
+let mutating = false;
+
+export function mountVerkefni(container: HTMLElement): void {
+  container.className = "content";
+  const page = h("div", { class: "page" });
+  const head = h("div", { class: "page-head" });
+  const body = h("div", { class: "project-layout" });
+  page.appendChild(head);
+  page.appendChild(body);
+  container.appendChild(page);
+
+  const renderHead = () => {
+    mount(
+      head,
+      h("div", {}, h("h1", { text: t("projects.title") }), h("div", { class: "sub", text: t("projects.subtitle") })),
+      h(
+        "div",
+        { class: "row" },
+        h("button", { class: "btn", on: { click: openImportModal } }, icon("import", 16), t("projects.import")),
+        h(
+          "button",
+          { class: "btn primary", on: { click: openNewProjectModal } },
+          icon("plus", 16),
+          t("projects.new"),
+        ),
+      ),
+    );
+  };
+
+  const renderBody = () => {
+    clear(body);
+    if (state.projects.length === 0) {
+      body.style.gridTemplateColumns = "1fr";
+      body.appendChild(
+        h(
+          "div",
+          { class: "card" },
+          emptyState(
+            "projects",
+            t("projects.empty.title"),
+            t("projects.empty.body"),
+            h(
+              "button",
+              { class: "btn primary", on: { click: openNewProjectModal } },
+              icon("plus", 16),
+              t("projects.new"),
+            ),
+          ),
+        ),
+      );
+      return;
+    }
+    body.style.gridTemplateColumns = "";
+    body.appendChild(projectList());
+    body.appendChild(projectPanel());
+  };
+
+  renderHead();
+  renderBody();
+  on("projects", renderBody);
+  on("project", renderBody);
+  on("job", renderBody);
+  on("runStatus", renderBody);
+  on("visualStatus", renderBody);
+  on("contract", renderBody);
+}
+
+// ---------------------------------------------------------------------------
+
+function projectList(): HTMLElement {
+  const list = h("div", { class: "list" });
+  const projects = [...state.projects].sort((a, b) => b.updated_at.localeCompare(a.updated_at));
+  for (const project of projects) list.appendChild(projectCard(project));
+  return h(
+    "div",
+    { class: "card" },
+    h("div", { class: "card-head" }, h("h2", { text: `Verkefnalisti (${state.projects.length})` })),
+    list,
+  );
+}
+
+function projectCard(project: Project): HTMLElement {
+  const active = state.selectedProjectId === project.id;
+  const counts = projectCounts(project);
+  return h(
+    "div",
+    { class: `list-item${active ? " active" : ""}`, on: { click: () => void selectProject(project.id) } },
+    h(
+      "div",
+      { class: "row", style: { justifyContent: "space-between", gap: "10px" } },
+      h("div", { class: "li-title", text: project.name }),
+      project.kind === "imported" ? badge(t("projects.kind.imported"), "plain") : null,
+    ),
+    h("div", { class: "cell-sub", text: shortenPath(project.folder, 62) }),
+    h(
+      "div",
+      { class: "li-meta" },
+      badge(`${formatNumber(project.pdf_count)} ${t("projects.pdfCount")}`, "plain"),
+      counts,
+    ),
+  );
+}
+
+function projectCounts(project: Project): HTMLElement | null {
+  if (state.selectedProjectId !== project.id) return null;
+  const job = state.job;
+  if (job && job.active) return badge(job.phase, "status-open");
+  const contract = state.contract;
+  if (contract) return badge(`${formatNumber(contract.counts.total)} ${t("results.sum.athugasemdir")}`, "sev-inquiry");
+  return null;
+}
+
+// ---------------------------------------------------------------------------
+
+function projectPanel(): HTMLElement {
+  const project = selectedProject();
+  const panel = h("div", { class: "stack" });
+  if (!project) {
+    panel.appendChild(
+      h("div", { class: "card" }, h("div", { class: "card-body" }, emptyState("target", t("projects.title"), t("projects.empty.body")))),
+    );
+    return panel;
+  }
+  panel.appendChild(projectDetailCard(project));
+  panel.appendChild(analysisCard(project));
+  panel.appendChild(analysisProgressCard());
+  return panel;
+}
+
+function detailRow(key: string, value: Node | string): HTMLElement {
+  return h(
+    "div",
+    { class: "kv" },
+    h("span", { class: "k", text: key }),
+    typeof value === "string" ? h("span", { class: "v", text: value }) : value,
+  );
+}
+
+function projectDetailCard(project: Project): HTMLElement {
+  const run = state.runStatus;
+  const actions = h(
+    "div",
+    { class: "row wrap" },
+    h(
+      "button",
+      { class: "btn", on: { click: async () => { await selectProject(project.id); setView("nidurstodur"); } } },
+      icon("results", 15),
+      t("projects.viewResults"),
+    ),
+    h(
+      "button",
+      { class: "btn ghost", title: t("common.revealInExplorer"), on: { click: () => api.revealFolder(project.relink_root || project.folder).catch((e) => toast(errorMessage(e), "error")) } },
+      icon("folder", 15),
+      t("common.revealInExplorer"),
+    ),
+    h(
+      "button",
+      { class: "btn ghost", on: { click: (e) => { e.stopPropagation(); void relinkProject(project); } } },
+      icon("link", 15),
+      t("projects.relink"),
+    ),
+    h(
+      "button",
+      {
+        class: "btn ghost",
+        title: t("projects.remove.title"),
+        on: { click: (e) => { e.stopPropagation(); void removeFromApp(project); } },
+      },
+      icon("close", 15),
+      t("projects.removeFromApp"),
+    ),
+    h(
+      "button",
+      {
+        class: "btn danger ghost",
+        title: t("projects.deleteModal.title"),
+        on: { click: (e) => { e.stopPropagation(); void deleteProjectData(project); } },
+      },
+      icon("trash", 15),
+      t("projects.deletePermanently"),
+    ),
+    h("div", { class: "spacer" }),
+    h(
+      "button",
+      {
+        class: "btn ghost sm",
+        title: t("projects.verify"),
+        on: {
+          click: async () => {
+            try {
+              const res = await api.projectVerify(project.id);
+              const folderExists = res.folder_exists as boolean;
+              const note = (res.recovery_note as string) || "";
+              if (res.recovered) {
+                toast(note, "info");
+                await loadProjects();
+              } else {
+                toast(folderExists ? t("projects.verifyToast") : t("projects.folderMissing"), folderExists ? "success" : "error");
+              }
+            } catch (err) {
+              toast(errorMessage(err), "error");
+            }
+          },
+        },
+      },
+      icon("check", 15),
+      t("projects.verify"),
+    ),
+  );
+
+  const body = h(
+    "div",
+    { class: "card-body stack" },
+    h(
+      "div",
+      { class: "kv-list" },
+      detailRow(t("projects.folder"), h("span", { class: "v mono", text: shortenPath(project.relink_root || project.folder, 46), title: project.relink_root || project.folder })),
+      project.project_number ? detailRow(t("wizard.field.number"), project.project_number) : null,
+      project.discipline ? detailRow(t("wizard.field.discipline"), project.discipline) : null,
+      project.work_package ? detailRow(t("wizard.field.workPackage"), project.work_package) : null,
+      detailRow(t("projects.pdfCount"), formatNumber(project.pdf_count)),
+      detailRow(t("projects.size"), formatBytes(project.pdf_total_bytes)),
+      detailRow(t("projects.run"), h("span", { class: "pill-run", text: project.run_id })),
+      detailRow(t("projects.lastAnalysis"), run ? runStatusBadge(run.status) : runStatusBadge("unknown")),
+      detailRow(t("projects.registered"), formatDateTime(project.registered_at)),
+      detailRow(t("projects.dataDir"), h("span", { class: "v mono", text: shortenPath(project.engine_data_dir, 42) })),
+    ),
+    project.description ? h("p", { class: "hint", text: project.description }) : null,
+    run && typeof run.total_pages === "number"
+      ? h("p", { class: "hint", text: `${formatNumber(run.total_pages)} síður · ${formatNumber(run.total_files)} skrár` })
+      : null,
+    h("div", { class: "divider" }),
+    actions,
+  );
+
+  return h(
+    "div",
+    { class: "card" },
+    h(
+      "div",
+      { class: "card-head" },
+      h("h2", { text: project.name }),
+      h("div", { class: "spacer" }),
+      state.runStatus ? runStatusBadge(state.runStatus.status) : null,
+    ),
+    body,
+  );
+}
+
+// ---------------------------------------------------------------------------
+// Analysis controls
+// ---------------------------------------------------------------------------
+
+function analysisCard(project: Project): HTMLElement {
+  const job = state.job;
+  const active = !!job?.active;
+  // The consent state is computed by the Rust backend and sent with the project.
+  // Consent is bound to the *content* identity of the registered collection, so
+  // unchanged drawings stay authorized across repeated analyses and restarts (no
+  // repeated prompt), while a changed collection becomes `stale` and must be
+  // re-confirmed once. The GUI never upgrades a missing state to authorized:
+  // a legacy/demo payload with no `cloud_consent` fails closed to `required`.
+  const consent = project.cloud_consent ?? "required";
+  const cloudReady = consent === "authorized";
+  const consentStale = consent === "stale";
+
+  const levelOption = (id: string, titleKey: string, descKey: string, enabled: boolean): HTMLElement => {
+    const isSel = selectedLevel === id;
+    return h(
+      "label",
+      { class: `stat${isSel ? " accent" : ""}`, style: { cursor: enabled ? "pointer" : "not-allowed", opacity: enabled ? "1" : "0.72" } },
+      h(
+        "div",
+        { class: "row", style: { gap: "9px" } },
+        h("input", {
+          attrs: { type: "radio", name: "level", value: id, ...(isSel ? { checked: "checked" } : {}), ...(enabled ? {} : { disabled: "disabled" }) },
+          on: { change: () => { if (enabled) { selectedLevel = id; emit("project"); } } },
+        }),
+        h("span", { class: "label", text: t(titleKey) }),
+      ),
+      h("p", { class: "hint", style: { marginTop: "6px" }, text: t(descKey) }),
+    );
+  };
+
+  const cloudBlock = () =>
+    h(
+      "div",
+      { class: "callout info stack" },
+      h("div", { class: "row" }, icon("info", 16), h("b", { text: t("analysis.cloud.title") })),
+      h("p", { class: "hint", text: t("analysis.cloud.explain") }),
+      consentStale
+        ? h(
+            "div",
+            { class: "callout warning stack" },
+            h("span", { text: t("analysis.cloud.expired") }),
+            h(
+              "button",
+              {
+                class: "btn",
+                on: {
+                  click: async () => {
+                    try {
+                      await api.setCloudAuthorization(project.id, true);
+                      await loadProjects();
+                      toast(t("analysis.cloud.authorized"), "success");
+                    } catch (err) {
+                      toast(errorMessage(err), "error");
+                    }
+                  },
+                },
+              },
+              icon("check", 15),
+              t("analysis.cloud.reconfirm"),
+            ),
+          )
+        : cloudReady
+          ? h(
+              "div",
+              { class: "row" },
+              badge(t("analysis.cloud.authorized"), "status-accepted"),
+              h(
+                "button",
+                {
+                  class: "btn ghost sm",
+                  on: {
+                    click: async () => {
+                      try {
+                        await api.setCloudAuthorization(project.id, false);
+                        await loadProjects();
+                        toast(t("analysis.cloud.revoke"), "info");
+                      } catch (err) {
+                        toast(errorMessage(err), "error");
+                      }
+                    },
+                  },
+                },
+                t("analysis.cloud.revoke"),
+              ),
+            )
+          : h(
+              "button",
+              {
+                class: "btn",
+                on: {
+                  click: async () => {
+                    try {
+                      await api.setCloudAuthorization(project.id, true);
+                      await loadProjects();
+                      toast(t("analysis.cloud.authorized"), "success");
+                    } catch (err) {
+                      toast(errorMessage(err), "error");
+                    }
+                  },
+                },
+              },
+              icon("check", 15),
+              t("analysis.cloud.authorize"),
+            ),
+    );
+
+  // The full-analysis action is only enabled once its required cloud
+  // authorization has been recorded; the deterministic level needs nothing.
+  const heildReady = selectedLevel !== "heild" || cloudReady;
+
+  const runAgain = () => {
+    if (!heildReady) {
+      toast(t("analysis.cloud.required"), "error");
+      return;
+    }
+    if (selectedLevel === "heild") {
+      void startAnalysis("heild", { cloud: true, provider: "deepseek" });
+    } else {
+      void startAnalysis("grunn");
+    }
+  };
+
+  // "Halda greiningu áfram" is a distinct action from starting a new analysis:
+  // it asks the backend to resume the latest compatible persisted visual run
+  // (reusing its completed work) instead of planning a brand-new run.
+  const resumeAnalysis = () => {
+    if (!heildReady) {
+      toast(t("analysis.cloud.required"), "error");
+      return;
+    }
+    if (selectedLevel === "heild") {
+      void startAnalysis("heild", { cloud: true, provider: "deepseek", resume: true });
+    } else {
+      void startAnalysis("grunn", { resume: true });
+    }
+  };
+
+  const controls = h(
+    "div",
+    { class: "row wrap" },
+    active
+      ? h(
+          "div",
+          { class: "row wrap", style: { gap: "8px" } },
+          // Pause = durable cooperative stop that settles in-flight work and
+          // stays resumable, distinct from Stop (which ends the run).
+          h(
+            "button",
+            {
+              class: "btn",
+              title: t("analysis.pause.hint"),
+              disabled: !!job?.paused,
+              on: { click: () => void pauseAnalysis() },
+            },
+            icon("pause", 16),
+            t("analysis.pause"),
+          ),
+          h("button", { class: "btn danger", on: { click: () => void stopAnalysis() } }, icon("stop", 16), t("analysis.stop")),
+        )
+      : h(
+          "button",
+          {
+            class: "btn primary",
+            disabled: !heildReady,
+            title: heildReady ? "" : t("analysis.cloud.required"),
+            on: { click: runAgain },
+          },
+          icon("play", 16),
+          selectedLevel === "heild" ? t("analysis.heild.start") : t("analysis.run"),
+        ),
+    h(
+      "button",
+      {
+        class: "btn ghost",
+        title: t("analysis.resume"),
+        disabled: active || !heildReady,
+        on: { click: resumeAnalysis },
+      },
+      icon("refresh", 15),
+      t("analysis.resume"),
+    ),
+  );
+
+  const body = h(
+    "div",
+    { class: "card-body stack" },
+    h(
+      "div",
+      { class: "stack" },
+      levelOption("grunn", "analysis.level.grunn", "analysis.level.grunn.desc", true),
+      levelOption("heild", "analysis.level.heild", "analysis.level.heild.desc", true),
+    ),
+    selectedLevel === "heild" ? cloudBlock() : null,
+    h("div", { class: "callout info" }, icon("info", 16), h("span", { text: t("analysis.noFabricated") })),
+    controls,
+  );
+
+  return h(
+    "div",
+    { class: "card" },
+    h(
+      "div",
+      { class: "card-head" },
+      h("h2", { text: t("analysis.title") }),
+      h("div", { class: "spacer" }),
+      h("span", { class: "pill-run", text: project.run_id }),
+    ),
+    body,
+  );
+}
+
+type StageState = "pending" | "running" | "complete" | "partial" | "skipped" | "failed";
+
+function stageBadge(status: StageState): HTMLElement {
+  const cls =
+    status === "complete"
+      ? "status-accepted"
+      : status === "failed"
+        ? "status-rejected"
+        : status === "partial"
+          ? "sev-warning"
+          : status === "running"
+            ? "status-open"
+            : "status-unreviewed";
+  return badge(t(`analysis.stage.state.${status}`), cls);
+}
+
+function computeStages(): Array<{ label: string; state: StageState; detail: string }> {
+  const job = state.job;
+  const run = state.runStatus;
+  const visual = state.visualStatus;
+  const active = !!job?.active;
+  const done = job?.completed_steps ?? [];
+
+  // Registration — a project's run is created at registration time.
+  const registration: StageState = run || job ? "complete" : "pending";
+
+  // Reading — deterministic extraction/index coverage from the persisted DB.
+  const states = (run?.page_states ?? {}) as Record<string, number>;
+  const total = Number(run?.total_pages ?? 0);
+  const extracted = Number(states.extracted ?? 0) + Number(states.alternative_required ?? 0);
+  const failedPages = Number(states.failed ?? 0);
+  let reading: StageState = "pending";
+  let readingDetail = "";
+  if (total > 0) {
+    readingDetail = `${formatNumber(extracted + failedPages)} / ${formatNumber(total)} síður`;
+    if (extracted + failedPages >= total) reading = failedPages > 0 ? "complete" : "complete";
+    else reading = active ? "running" : "pending";
+  } else if (done.includes("extract") && done.includes("index")) {
+    reading = "complete";
+  } else if (job?.step === "extract" || job?.step === "index") {
+    reading = "running";
+  }
+
+  // Visual + comparison — only from persisted visual state (never invented).
+  const vStatus = (visual?.status as string) || "";
+  const vs: Record<string, number> = (visual?.task_states as Record<string, number>) || {};
+  const vTotal = Object.values(vs).reduce((a, b) => a + b, 0);
+  // A "completed" run status does not by itself mean full page coverage: the
+  // per-page coverage map is authoritative. Any page not fully covered makes
+  // the run a partial engineering review.
+  const cov = (visual?.coverage as Record<string, number>) || {};
+  const uncoveredPages =
+    Number(cov.partial ?? 0) +
+    Number(cov.not_covered ?? 0) +
+    Number(cov.failed ?? 0) +
+    Number(cov.incomplete_unreadable ?? 0);
+  let visualState: StageState = "pending";
+  let visualDetail = t("analysis.stage.visualNote");
+  if (visual?.visual_run_id) {
+    if (vStatus === "completed" || vStatus === "completed_with_failures") {
+      if (vStatus === "completed_with_failures" || uncoveredPages > 0) {
+        visualState = "partial";
+        visualDetail = `${formatNumber(vTotal)} verk · ${formatNumber(uncoveredPages)} síður án fullrar yfirferðar`;
+      } else {
+        visualState = "complete";
+        visualDetail = `${formatNumber(vTotal)} verk`;
+      }
+    } else if (vStatus === "running") {
+      // A still-`running` visual run after the job has finished means planned
+      // visual work did not complete (for example a stopped run that was not
+      // resumed). That is a partial engineering review, never a completion.
+      visualState = active ? "running" : "partial";
+      if (!active) visualDetail = t("analysis.coveragePartial");
+    } else if (vStatus === "paused") {
+      // A durable cooperative Pause: work is preserved and resumable, but the
+      // engineering review is not complete.
+      visualState = "partial";
+      visualDetail = t("analysis.stage.paused");
+    } else if (vStatus === "blocked") {
+      visualState = "skipped";
+      visualDetail = t("analysis.cloud.required");
+    } else if (vStatus === "failed" || vStatus === "cancelled") {
+      visualState = "failed";
+    }
+  } else if (done.includes("visual")) {
+    visualState = "complete";
+  } else if (job?.step === "visual") {
+    visualState = "running";
+  }
+
+  let comparison: StageState = "pending";
+  let comparisonDetail = "";
+  // Phase 5B.3 (Checkpoint D): the comparison stage is driven by the engine's
+  // explicit per-stage accounting, not inferred from the visual pass. A run
+  // with zero comparable relationships is reported honestly and never as a
+  // successful cross-drawing comparison.
+  const cmp = visual?.comparison_summary as ComparisonSummary | undefined;
+  if (cmp?.state) {
+    switch (cmp.state) {
+      case "no_relationships":
+        comparison = "skipped";
+        comparisonDetail = t("analysis.comparison.noRelationships");
+        break;
+      case "unresolved_relationships":
+        comparison = "partial";
+        comparisonDetail = t("analysis.comparison.unresolved");
+        break;
+      case "relationships_not_planned":
+        comparison = "pending";
+        comparisonDetail = t("analysis.comparison.notPlanned");
+        break;
+      case "planned_in_progress":
+        comparison = "running";
+        comparisonDetail = t("analysis.comparison.inProgress");
+        break;
+      case "completed_with_failures":
+        comparison = "failed";
+        comparisonDetail = t("analysis.comparison.failed");
+        break;
+      case "completed_coverage_incomplete":
+        comparison = "partial";
+        comparisonDetail = t("analysis.comparison.coverageIncomplete");
+        break;
+      case "completed_successfully":
+        comparison = "complete";
+        comparisonDetail = t("analysis.comparison.completed");
+        break;
+      default:
+        break;
+    }
+  } else if (visualState === "complete") {
+    comparison = "complete";
+  } else if (visualState === "partial") {
+    comparison = "partial";
+  } else if (visualState === "running") {
+    comparison = "running";
+  } else if (visualState === "skipped") {
+    comparison = "skipped";
+  } else if (visualState === "failed") {
+    comparison = "failed";
+  }
+
+  // Consolidation — findings are persisted and the view contract is available.
+  let consolidation: StageState = "pending";
+  if (state.contract && !active) consolidation = "complete";
+  else if (done.includes("detect")) consolidation = "running";
+
+  const runFinished =
+    !active &&
+    (job?.phase === "Lokið" ||
+      job?.phase === "Lokið að hluta" ||
+      run?.status === "completed");
+  // The backend job carries the authoritative completeness verdict
+  // (`visual_incomplete`); the locally derived stage state only corroborates it.
+  // Never let the two disagree: the "done" stage is partial whenever the backend
+  // says so, even if the visual-status snapshot looks complete.
+  const backendIncomplete = !!job?.visual_incomplete;
+  const visualIncomplete = backendIncomplete || visualState === "partial" || visualState === "failed";
+  const finished = runFinished && !visualIncomplete;
+  const doneStage: StageState = finished
+    ? "complete"
+    : backendIncomplete || visualState === "partial"
+      ? "partial"
+      : "pending";
+
+  return [
+    { label: t("analysis.stage.registration"), state: registration, detail: "" },
+    { label: t("analysis.stage.reading"), state: reading, detail: readingDetail },
+    { label: t("analysis.stage.visual"), state: visualState, detail: visualDetail },
+    { label: t("analysis.stage.comparison"), state: comparison, detail: comparisonDetail },
+    { label: t("analysis.stage.consolidation"), state: consolidation, detail: "" },
+    { label: t("analysis.stage.done"), state: doneStage, detail: "" },
+  ];
+}
+
+function fmtDuration(seconds: number): string {
+  const s = Math.max(0, Math.round(seconds));
+  const hh = Math.floor(s / 3600);
+  const mm = Math.floor((s % 3600) / 60);
+  const ss = s % 60;
+  if (hh > 0) return `${hh} klst ${mm} mín`;
+  if (mm > 0) return `${mm} mín ${ss} sek`;
+  return `${ss} sek`;
+}
+
+function analysisProgressCard(): HTMLElement {
+  const job = state.job;
+  const run = state.runStatus;
+  const body = h("div", { class: "card-body stack" });
+
+  if (!run && !job) {
+    body.appendChild(emptyState("layers", t("analysis.progress.notStarted"), ""));
+    return h("div", { class: "card" }, h("div", { class: "card-head" }, h("h2", { text: t("analysis.progress.title") })), body);
+  }
+
+  const stages = computeStages();
+  const visualState = stages[2].state;
+  const comparisonState = stages[3].state;
+
+  // Overall outcome: page/task coverage is never conflated with a completed
+  // engineering analysis. If the visual pass skipped or failed work, the parent
+  // status says so even when the job technically finished.
+  if (job) {
+    const phasePartial = job.phase === "Lokið að hluta";
+    const phaseComplete = job.phase === "Lokið";
+    let label = job.phase;
+    let iconName = job.active
+      ? "layers"
+      : phaseComplete && !job.visual_incomplete
+        ? "check"
+        : "alert";
+    if (!job.active && (phaseComplete || phasePartial)) {
+      // The backend's own completion classification is authoritative; the
+      // independently computed stage state corroborates it. A parent job must
+      // never show a clean "Lokið" while unresolved visual work remains.
+      if (
+        job.visual_incomplete ||
+        phasePartial ||
+        visualState === "partial" ||
+        visualState === "skipped"
+      ) {
+        label = t("analysis.state.lokidAdHluta");
+        iconName = "alert";
+      } else {
+        label = t("analysis.state.lokid");
+        iconName = "check";
+      }
+    }
+    body.appendChild(
+      h(
+        "div",
+        { class: "row", style: { justifyContent: "space-between" } },
+        h("div", { class: "row" }, icon(iconName, 16), h("b", { text: label })),
+        h("span", { class: "hint", text: job.message }),
+      ),
+    );
+  }
+
+  const stageList = h("div", { class: "stack" });
+  for (const s of stages) {
+    stageList.appendChild(
+      h(
+        "div",
+        { class: "row", style: { justifyContent: "space-between", gap: "10px" } },
+        h("span", { text: s.label }),
+        h("span", { class: "row", style: { gap: "8px" } }, s.detail ? h("span", { class: "hint", text: s.detail }) : null, stageBadge(s.state)),
+      ),
+    );
+  }
+  body.appendChild(h("div", { class: "stack" }, h("div", { class: "hint", text: t("analysis.stages") }), stageList));
+
+  const active = !!job?.active;
+  const total = Number(run?.total_pages ?? 0);
+  const states = (run?.page_states ?? {}) as Record<string, number>;
+  const extracted = Number(states.extracted ?? 0) + Number(states.alternative_required ?? 0);
+  const failedPages = Number(states.failed ?? 0);
+  const remaining = Math.max(0, total - extracted - failedPages);
+  // Floor (never round up) and never show 100% while pages remain, so reading
+  // progress can never be mistaken for a completed analysis.
+  let readPct = total > 0 ? Math.floor((extracted / total) * 100) : 0;
+  if (remaining > 0 && readPct >= 100) readPct = 99;
+
+  // Authoritative analysis workload, read from the engine's persisted task
+  // rows. The engine is the single source of truth: these values survive a
+  // Pause, Stop, application closure or Windows restart and are never derived
+  // from a client-side counter.
+  const vp = state.visualStatus?.progress;
+  const hasVisualProgress = !!vp && vp.overall.total > 0;
+  const paused = !!job?.paused || !!vp?.paused;
+  // The headline is the FULL analysis progress, never PDF indexing alone. When
+  // a `heild` visual run exists its task workload is authoritative, so a fully
+  // read/indexed PDF set can never be shown as a completed analysis.
+  const headlinePct = hasVisualProgress ? vp!.overall.percent : readPct;
+
+  const stat = (label: string, value: string, def?: string) =>
+    h(
+      "div",
+      { class: "stat", title: def ?? "" },
+      h("div", { class: "label", text: label }),
+      h("div", { class: "value small", text: value }),
+    );
+
+  body.appendChild(
+    h(
+      "div",
+      { class: "hint" },
+      h("b", { text: hasVisualProgress ? t("analysis.progress.overall") : t("analysis.progress.readingOnly") }),
+      h("span", { text: ` ${headlinePct}%` }),
+    ),
+  );
+  body.appendChild(
+    h("div", { class: `progress${active && headlinePct === 0 && total === 0 ? " indeterminate" : ""}` },
+      h("span", { style: { width: `${headlinePct}%` } })),
+  );
+
+  // Reading (PDF) progress — clearly labelled and never conflated with the
+  // analysis workload.
+  body.appendChild(
+    h(
+      "div",
+      { class: "stack" },
+      h("div", { class: "hint", text: t("analysis.progress.reading") }),
+      h(
+        "div",
+        { class: "grid cols-2" },
+        stat(t("analysis.progress.completed"), formatNumber(extracted), t("analysis.progress.coverageDef")),
+        stat(t("analysis.progress.remaining"), formatNumber(remaining), t("analysis.progress.coverageDef")),
+        stat(t("analysis.progress.failed"), formatNumber(failedPages), t("analysis.progress.coverageDef")),
+        stat(t("analysis.progress.coverage"), total > 0 ? `${readPct}%` : "–", t("analysis.progress.coverageDef")),
+      ),
+    ),
+  );
+
+  // Analysis (visual task) progress — present only once the engine has planned
+  // visual work. It discloses adaptive follow-up growth and live workers.
+  if (hasVisualProgress && vp) {
+    const o = vp.overall;
+    const elapsed = vp.timing.elapsed_s;
+    const eta = vp.timing.eta_s;
+    const throughput = vp.timing.throughput_tasks_per_min;
+    const rows: (HTMLElement | null)[] = [
+      stat(t("analysis.progress.planned"), formatNumber(o.total), t("analysis.progress.plannedDef")),
+      stat(t("analysis.progress.completed"), formatNumber(o.terminal), t("analysis.progress.coverageDef")),
+      stat(t("analysis.progress.pending"), formatNumber(o.pending + o.running), t("analysis.progress.coverageDef")),
+      stat(t("analysis.progress.failed"), formatNumber(o.failed), t("analysis.progress.coverageDef")),
+      stat(t("analysis.progress.coverage"), `${o.percent}%`, t("analysis.progress.coverageDef")),
+      vp.workers.max_concurrency != null
+        ? stat(t("analysis.progress.workers"), `${formatNumber(vp.workers.active)} / ${formatNumber(vp.workers.max_concurrency)}`, t("analysis.progress.workersDef"))
+        : null,
+      throughput != null ? stat(t("analysis.progress.throughput"), `${formatNumber(Math.round(throughput))} / mín`, t("analysis.progress.throughputDef")) : null,
+      elapsed != null ? stat(t("analysis.progress.elapsed"), fmtDuration(elapsed), t("analysis.progress.elapsedDef")) : null,
+      eta != null && eta > 0 ? stat(t("analysis.progress.eta"), `≈ ${fmtDuration(eta)}`, t("analysis.progress.etaDef")) : null,
+      vp.provider.retried_tasks > 0 ? stat(t("analysis.progress.retries"), formatNumber(vp.provider.retried_tasks), t("analysis.progress.retriesDef")) : null,
+    ];
+    body.appendChild(
+      h(
+        "div",
+        { class: "stack" },
+        h("div", { class: "hint", text: t("analysis.progress.analysis") }),
+        h("div", { class: "grid cols-2" }, ...rows),
+      ),
+    );
+    if (o.workload_grew) {
+      body.appendChild(
+        h(
+          "div",
+          { class: "callout info" },
+          icon("info", 16),
+          h("span", {
+            text: t("analysis.progress.workloadGrew", {
+              initial: formatNumber(o.initial_planned),
+              added: formatNumber(o.followup_tasks_added),
+              total: formatNumber(o.total),
+            }),
+          }),
+        ),
+      );
+    }
+  }
+
+  body.appendChild(h("div", { class: "hint", text: t("analysis.progress.sourceNote") }));
+
+  const visualSkipped = stages[2].state === "skipped";
+  if (visualSkipped) {
+    body.appendChild(h("div", { class: "callout warning" }, icon("alert", 16), h("span", { text: t("analysis.cloud.required") })));
+  }
+  if (paused) {
+    body.appendChild(h("div", { class: "callout info" }, icon("info", 16), h("span", { text: t("analysis.pausedNotice") })));
+  } else if (stages[2].state === "partial") {
+    body.appendChild(h("div", { class: "callout warning" }, icon("alert", 16), h("span", { text: t("analysis.coveragePartial") })));
+  }
+  if (!active && comparisonState === "skipped") {
+    body.appendChild(h("div", { class: "callout info" }, icon("info", 16), h("span", { text: t("analysis.comparison.noRelationships") })));
+  }
+  if (!active && !paused && (remaining > 0 || (vp?.resumable ?? false))) {
+    body.appendChild(h("div", { class: "callout warning" }, icon("alert", 16), h("span", { text: t("analysis.resumeAvailable") })));
+  }
+  if (run && run.status && run.status !== "completed" && !active) {
+    body.appendChild(h("div", { class: "callout warning" }, icon("alert", 16), h("span", { text: t("results.coverageNotComplete") })));
+  }
+
+  return h(
+    "div",
+    { class: "card" },
+    h(
+      "div",
+      { class: "card-head" },
+      h("h2", { text: t("analysis.progress.title") }),
+      h("div", { class: "spacer" }),
+      run ? runStatusBadge(run.status) : null,
+    ),
+    body,
+  );
+}
+
+// ---------------------------------------------------------------------------
+// New project wizard
+// ---------------------------------------------------------------------------
+
+interface WizardValues {
+  name: string;
+  number: string;
+  description: string;
+  workPackage: string;
+  discipline: string;
+  client: string;
+  stage: string;
+}
+
+function openNewProjectModal(): void {
+  const wizard = {
+    step: 1 as 1 | 2 | 3,
+    folder: "",
+    inspection: null as FolderInspection | null,
+    method: "manual" as "manual" | "ai",
+    draft: null as ProjectDraft | null,
+    drafting: false,
+    inspecting: false,
+    aiAuthorized: false,
+    values: { name: "", number: "", description: "", workPackage: "", discipline: "", client: "", stage: "" } as WizardValues,
+    metadataSources: null as unknown,
+  };
+
+  const bodyEl = h("div", { class: "stack" });
+  const footEl = h("div", { class: "row wrap" });
+  let close = () => {};
+
+  const navButtons = (...extra: Node[]) => {
+    clear(footEl);
+    if (wizard.step > 1) {
+      footEl.appendChild(
+        h("button", { class: "btn", text: t("wizard.back"), on: { click: () => { wizard.step = (wizard.step - 1) as 1 | 2; render(); } } }),
+      );
+    }
+    footEl.appendChild(h("button", { class: "btn", text: t("common.cancel"), on: { click: () => close() } }));
+    const spacer = h("div", { class: "spacer" });
+    footEl.appendChild(spacer);
+    for (const e of extra) footEl.appendChild(e);
+  };
+
+  const render = () => {
+    clear(bodyEl);
+    bodyEl.appendChild(h("div", { class: "hint", text: t("wizard.stepCounter", { n: wizard.step, total: 3 }) }));
+    if (wizard.step === 1) renderFolderStep();
+    else if (wizard.step === 2) renderMethodStep();
+    else renderConfirmStep();
+  };
+
+  const renderFolderStep = () => {
+    const info = h("div", { class: "stack" });
+    const paint = () => {
+      clear(info);
+      if (wizard.inspecting) {
+        info.appendChild(h("div", { class: "hint", text: t("wizard.inspecting") }));
+        return;
+      }
+      const insp = wizard.inspection;
+      if (!insp) return;
+      info.appendChild(h("div", { class: "row" }, icon("folder", 15), h("span", { class: "mono", text: insp.folder })));
+      if (insp.pdf_count === 0) {
+        info.appendChild(h("div", { class: "callout warning" }, icon("alert", 16), h("span", { text: t("wizard.folderEmpty") })));
+      } else {
+        info.appendChild(
+          h(
+            "div",
+            { class: "row wrap" },
+            badge(t("wizard.folderReady", { n: formatNumber(insp.pdf_count) }), "status-accepted"),
+            badge(t("wizard.folderTotalSize", { size: formatBytes(insp.total_bytes) }), "plain"),
+          ),
+        );
+      }
+      if (insp.inaccessible_count > 0) {
+        info.appendChild(h("div", { class: "callout warning" }, icon("alert", 16), h("span", { text: t("wizard.inaccessible", { n: insp.inaccessible_count }) })));
+      }
+      if (insp.unsupported_count > 0) {
+        info.appendChild(h("div", { class: "hint", text: t("wizard.unsupported", { n: insp.unsupported_count }) }));
+      }
+      if (insp.existing_registrations.length > 0) {
+        info.appendChild(
+          h("div", { class: "callout warning" }, icon("alert", 16), h("span", { text: t("wizard.duplicate", { names: insp.existing_registrations.map((r) => r.name).join(", ") }) })),
+        );
+      }
+      info.appendChild(h("div", { class: "hint", text: t("wizard.noCopy") }));
+    };
+    paint();
+
+    const pick = h(
+      "button",
+      {
+        class: "btn",
+        on: {
+          click: async () => {
+            const chosen = await api.chooseFolder();
+            if (!chosen) return;
+            wizard.folder = chosen;
+            wizard.inspecting = true;
+            wizard.inspection = null;
+            paint();
+            try {
+              wizard.inspection = await api.inspectFolder(chosen);
+            } catch (err) {
+              toast(errorMessage(err), "error");
+            } finally {
+              wizard.inspecting = false;
+              paint();
+              updateFolderNav();
+            }
+          },
+        },
+      },
+      icon("folder", 16),
+      wizard.folder ? t("wizard.changeFolder") : t("wizard.chooseFolder"),
+    );
+
+    bodyEl.appendChild(h("div", { class: "field" }, h("label", { text: t("wizard.step.folder") }), pick, info));
+
+    const next = h(
+      "button",
+      {
+        class: "btn primary",
+        text: t("wizard.next"),
+        disabled: true,
+        on: { click: () => { if (canAdvanceFolder()) { wizard.step = 2; render(); } } },
+      },
+    );
+    const updateFolderNav = () => {
+      next.disabled = !canAdvanceFolder();
+    };
+    navButtons(next);
+    updateFolderNav();
+  };
+
+  const canAdvanceFolder = () =>
+    !!wizard.inspection && wizard.inspection.pdf_count > 0;
+
+  const renderMethodStep = () => {
+    const option = (id: "manual" | "ai", titleKey: string, descKey: string) => {
+      const selected = wizard.method === id;
+      return h(
+        "label",
+        { class: `stat${selected ? " accent" : ""}`, style: { cursor: "pointer" } },
+        h(
+          "div",
+          { class: "row", style: { gap: "9px" } },
+          h("input", { attrs: { type: "radio", name: "method", value: id, ...(selected ? { checked: "checked" } : {}) }, on: { change: () => { wizard.method = id; render(); } } }),
+          h("span", { class: "label", text: t(titleKey) }),
+          id === "ai" ? badge(t("wizard.method.aiRecommended"), "status-accepted") : null,
+        ),
+        h("p", { class: "hint", style: { marginTop: "6px" }, text: t(descKey) }),
+      );
+    };
+
+    bodyEl.appendChild(
+      h("div", { class: "stack" }, option("manual", "wizard.method.manual", "wizard.method.manualDesc"), option("ai", "wizard.method.ai", "wizard.method.aiDesc")),
+    );
+
+    if (wizard.method === "ai") {
+      const draftBtn = h(
+        "button",
+        {
+          class: "btn",
+          on: {
+            click: async () => {
+              wizard.drafting = true;
+              render();
+              try {
+                const draft = await api.draftProject(wizard.folder);
+                wizard.draft = draft;
+                applyDraftToValues(draft, wizard);
+              } catch (err) {
+                toast(errorMessage(err), "error");
+              } finally {
+                wizard.drafting = false;
+                render();
+              }
+            },
+          },
+        },
+        icon("search", 15),
+        wizard.drafting ? t("wizard.ai.drafting") : t("wizard.ai.draft"),
+      );
+
+      const refineBtn = h(
+        "button",
+        {
+          class: "btn",
+          on: {
+            click: async () => {
+              try {
+                const auth = await api.folderAiAuthorization(wizard.folder);
+                if (!auth.authorized) {
+                  const ok = await confirmDialog({
+                    title: t("wizard.ai.authorizeTitle"),
+                    message: t("wizard.ai.authorizeBody"),
+                    confirmLabel: t("wizard.ai.authorize"),
+                  });
+                  if (!ok) return;
+                  await api.authorizeFolderAi(wizard.folder);
+                  wizard.aiAuthorized = true;
+                }
+                wizard.drafting = true;
+                render();
+                const draft = await api.draftProjectAi(wizard.folder);
+                wizard.draft = draft;
+                applyDraftToValues(draft, wizard);
+                if (draft.refinement?.note_is) {
+                  toast(draft.refinement.note_is, draft.ai_used ? "success" : "info");
+                }
+              } catch (err) {
+                toast(errorMessage(err), "error");
+              } finally {
+                wizard.drafting = false;
+                render();
+              }
+            },
+          },
+        },
+        icon("target", 15),
+        wizard.drafting ? t("wizard.ai.refining") : t("wizard.ai.refine"),
+      );
+
+      bodyEl.appendChild(h("div", { class: "row wrap" }, draftBtn, refineBtn));
+      bodyEl.appendChild(h("div", { class: "hint", text: t("wizard.ai.localOnly") }));
+      bodyEl.appendChild(h("div", { class: "hint", text: t("wizard.ai.refineHint") }));
+      if (wizard.aiAuthorized) {
+        bodyEl.appendChild(
+          h(
+            "div",
+            { class: "row wrap" },
+            badge(t("wizard.ai.authorized"), "status-accepted"),
+            h(
+              "button",
+              {
+                class: "btn ghost sm",
+                on: {
+                  click: async () => {
+                    try {
+                      await api.revokeFolderAi(wizard.folder);
+                      wizard.aiAuthorized = false;
+                      toast(t("wizard.ai.revoke"), "info");
+                      render();
+                    } catch (err) {
+                      toast(errorMessage(err), "error");
+                    }
+                  },
+                },
+              },
+              t("wizard.ai.revoke"),
+            ),
+          ),
+        );
+      }
+      if (wizard.draft) bodyEl.appendChild(renderDraftSummary(wizard.draft));
+    }
+
+    navButtons(
+      h(
+        "button",
+        {
+          class: "btn primary",
+          text: t("wizard.next"),
+          on: { click: () => { wizard.step = 3; render(); } },
+        },
+      ),
+    );
+  };
+
+  const renderConfirmStep = () => {
+    const v = wizard.values;
+    const field = (label: string, value: string, key: keyof WizardValues, optional = false) =>
+      h(
+        "div",
+        { class: "field" },
+        h("label", { text: optional ? `${label} (${t("wizard.field.optional")})` : label }),
+        h("input", {
+          class: "input",
+          attrs: { value },
+          on: { input: (e) => { v[key] = (e.target as HTMLInputElement).value; } },
+        }) as HTMLInputElement,
+      );
+
+    bodyEl.appendChild(h("div", { class: "stack" }, h("b", { text: t("wizard.summary") })));
+    bodyEl.appendChild(
+      h(
+        "div",
+        { class: "stack" },
+        field(t("wizard.field.name"), v.name, "name"),
+        field(t("wizard.field.number"), v.number, "number", true),
+        field(t("wizard.field.discipline"), v.discipline, "discipline", true),
+        field(t("wizard.field.workPackage"), v.workPackage, "workPackage", true),
+        field(t("wizard.field.client"), v.client, "client", true),
+        field(t("wizard.field.stage"), v.stage, "stage", true),
+        h(
+          "div",
+          { class: "field" },
+          h("label", { text: t("wizard.field.description") }),
+          h("textarea", { class: "input", attrs: { rows: "3" }, text: v.description, on: { input: (e) => { v.description = (e.target as HTMLTextAreaElement).value; } } }),
+        ),
+        h("div", { class: "field" }, h("label", { text: t("wizard.field.folder") }), h("div", { class: "mono hint", text: wizard.folder })),
+      ),
+    );
+
+    const create = async (start: boolean) => {
+      if (!v.name.trim()) {
+        toast(t("wizard.nameRequired"), "error");
+        return;
+      }
+      try {
+        const project = await api.createProject({
+          name: v.name.trim(),
+          description: v.description,
+          folder: wizard.folder,
+          project_number: v.number,
+          discipline: v.discipline,
+          work_package: v.workPackage,
+          client: v.client,
+          stage: v.stage,
+          metadata_sources: wizard.metadataSources,
+        });
+        await loadProjects();
+        await selectProject(project.id);
+        toast(t("projects.createdToast", { name: project.name }), "success");
+        close();
+        if (start) {
+          await startAnalysis("grunn");
+          setView("verkefni");
+        }
+      } catch (err) {
+        toast(errorMessage(err), "error");
+      }
+    };
+
+    navButtons(
+      h("button", { class: "btn", text: t("wizard.createOnly"), on: { click: () => void create(false) } }),
+      h("button", { class: "btn primary", text: t("wizard.createAndAnalyse"), on: { click: () => void create(true) } }),
+    );
+  };
+
+  render();
+  close = openModal({ title: t("wizard.title"), body: bodyEl, footer: footEl, wide: true });
+}
+
+function applyDraftToValues(draft: ProjectDraft, wizard: { values: WizardValues; metadataSources: unknown }): void {
+  const byKey = new Map(draft.fields.map((f) => [f.key, f]));
+  const val = (key: string) => byKey.get(key)?.value ?? "";
+  const v = wizard.values;
+  v.name = val("project") || v.name;
+  v.number = val("project_number") || v.number;
+  v.discipline = val("discipline") || v.discipline;
+  // drawing_type is stored as "discipline | area | type"; the first segment is
+  // the closest thing to a work package.
+  const dt = val("drawing_type");
+  if (dt) v.workPackage = dt.split("|")[0].trim();
+  v.client = val("company") || v.client;
+  v.stage = val("project_stage") || v.stage;
+  wizard.metadataSources = { draft: draft.fields, source_root: draft.source_root };
+}
+
+function draftFieldStatus(f: DraftField): { text: string; cls: string } {
+  if (f.conflicts.length > 0) return { text: t("wizard.ai.conflict"), cls: "sev-warning" };
+  if (!f.value) return { text: t("wizard.ai.incomplete"), cls: "sev-inquiry" };
+  if (f.visually_inferred) return { text: t("wizard.ai.visualFilled"), cls: "sev-inquiry" };
+  return { text: t("wizard.ai.sources", { n: f.sources.length }), cls: "status-accepted" };
+}
+
+function renderDraftSummary(draft: ProjectDraft): HTMLElement {
+  const wrap = h("div", { class: "stack" }, h("b", { text: t("wizard.summary") }));
+  if (draft.ai_note || draft.refinement) {
+    wrap.appendChild(
+      h(
+        "div",
+        { class: `callout ${draft.ai_used ? "info" : ""}` },
+        icon(draft.ai_used ? "target" : "info", 15),
+        h("span", { text: draft.refinement?.note_is || draft.ai_note || "" }),
+      ),
+    );
+  }
+  for (const f of draft.fields) {
+    const state = draftFieldStatus(f);
+    const sources = h(
+      "details",
+      { class: "hint" },
+      h("summary", { text: `${t("wizard.ai.sources", { n: f.sources.length })}` }),
+      ...f.sources.slice(0, 5).map((s) =>
+        h("div", { class: "mono", text: `${s.source_kind === "visual" ? "[myndgreining] " : ""}${s.rel_path}: ${s.text}` }),
+      ),
+    );
+    wrap.appendChild(
+      h(
+        "div",
+        { class: "kv" },
+        h("span", { class: "k", text: f.label_is }),
+        h(
+          "span",
+          { class: "v stack" },
+          h("span", { text: f.value ?? "—" }),
+          h(
+            "span",
+            { class: "row", style: { gap: "8px" } },
+            badge(state.text, state.cls),
+            f.visually_inferred ? badge(t("wizard.ai.visualFilled"), "sev-inquiry") : null,
+            f.sources.length ? sources : null,
+          ),
+          f.conflicts.length ? h("span", { class: "hint", text: `${t("wizard.ai.conflict")}: ${f.conflicts.join(", ")}` }) : null,
+          f.visual_value
+            ? h(
+                "span",
+                { class: "hint" },
+                t("wizard.ai.visualSuggestion", { v: f.visual_value }),
+                f.visual_evidence ? h("span", { class: "mono", text: ` (${f.visual_evidence})` }) : null,
+              )
+            : null,
+        ),
+      ),
+    );
+  }
+  return wrap;
+}
+
+// ---------------------------------------------------------------------------
+// Import modal
+// ---------------------------------------------------------------------------
+
+async function openImportModal(): Promise<void> {
+  if (importing) return;
+  const info = await api.appInfo().catch(() => null);
+  const defaultDir = info?.default_engine_data_dir || "";
+
+  const nameInput = h("input", { class: "input", attrs: { placeholder: t("projects.namePlaceholder") } }) as HTMLInputElement;
+  const dirInput = h("input", { class: "input mono", attrs: { value: defaultDir } }) as HTMLInputElement;
+  const runSelect = h("select", { class: "select" }) as HTMLSelectElement;
+  const status = h("div", { class: "hint" });
+
+  const loadRuns = async () => {
+    runSelect.innerHTML = "";
+    status.textContent = t("app.loading");
+    try {
+      const res = await api.listEngineRuns(dirInput.value.trim());
+      if (!res.db_exists || res.runs.length === 0) {
+        status.textContent = t("projects.noRuns");
+        return;
+      }
+      for (const run of res.runs) {
+        runSelect.appendChild(
+          h("option", { attrs: { value: run.run_id }, text: `${run.run_id}  ·  ${vocab("runStatus", run.status)}  ·  ${run.counts.total} athugasemdir` }),
+        );
+      }
+      status.textContent = "";
+    } catch (err) {
+      status.textContent = errorMessage(err);
+    }
+  };
+
+  const form = h(
+    "div",
+    { class: "stack" },
+    h("div", { class: "field" }, h("label", { text: t("projects.name") }), nameInput),
+    h("div", { class: "field" }, h("label", { text: t("projects.dataDir") }), dirInput, h("div", { class: "help", text: t("projects.importHelp") })),
+    h(
+      "div",
+      { class: "field" },
+      h("label", { text: t("projects.run") }),
+      h("div", { class: "row" }, runSelect, h("button", { class: "btn", on: { click: () => void loadRuns() } }, icon("refresh", 15), t("projects.loadRuns"))),
+      status,
+    ),
+  );
+
+  let close = () => {};
+  const submit = h("button", {
+    class: "btn primary",
+    text: t("projects.importDo"),
+    on: {
+      click: async () => {
+        if (!runSelect.value) {
+          toast(t("projects.noRuns"), "error");
+          return;
+        }
+        submit.setAttribute("disabled", "disabled");
+        submit.textContent = t("projects.importing");
+        try {
+          const project = await api.importProject({ name: nameInput.value.trim() || runSelect.value, description: "", engineDataDir: dirInput.value.trim(), runId: runSelect.value });
+          await loadProjects();
+          await selectProject(project.id);
+          toast(t("projects.createdToast", { name: project.name }), "success");
+          close();
+        } catch (err) {
+          toast(errorMessage(err), "error");
+          submit.removeAttribute("disabled");
+          submit.textContent = t("projects.importDo");
+        }
+      },
+    },
+  });
+
+  const footer = h("div", { class: "row" }, h("button", { class: "btn", text: t("common.cancel"), on: { click: () => close() } }), submit);
+  close = openModal({ title: t("projects.importTitle"), body: form, footer, wide: true });
+  if (defaultDir) void loadRuns();
+  nameInput.focus();
+}
+
+async function relinkProject(project: Project): Promise<void> {
+  const chosen = await api.chooseFolder();
+  if (!chosen) return;
+  try {
+    toast(t("projects.verifying"), "info");
+    const res = await api.relinkProject(project.id, chosen);
+    const total = Number(res.total ?? 0);
+    toast(`${t("projects.relink")}: ${total} skrár staðfestar.`, "success");
+    await loadProjects();
+    await selectProject(project.id);
+  } catch (err) {
+    toast(errorMessage(err), "error");
+  }
+}
+
+/** Update the selected-project view after its registration has gone. */
+async function afterProjectGone(project: Project): Promise<void> {
+  await loadProjects();
+  if (state.selectedProjectId === project.id) {
+    state.selectedProjectId = state.projects[0]?.id ?? null;
+    state.contract = null;
+    state.runStatus = null;
+    state.visualStatus = null;
+    emit("project", "contract", "runStatus", "visualStatus");
+    if (state.selectedProjectId) await selectProject(state.selectedProjectId);
+    await loadContract();
+  }
+  await refreshVisualStatus();
+}
+
+/**
+ * Option A — remove the project from the application. Non-destructive: it drops
+ * only the registration. The engine database, all analysis and the original
+ * PDFs stay on disk; it does not free disk space.
+ */
+async function removeFromApp(project: Project): Promise<void> {
+  if (mutating) return;
+  const ok = await confirmDialog({
+    title: t("projects.remove.title"),
+    message: `${t("projects.remove.body", { name: project.name })} ${t("projects.remove.diskNote")}`,
+    confirmLabel: t("projects.removeFromApp"),
+  });
+  if (!ok) return;
+  mutating = true;
+  try {
+    await api.removeProject(project.id);
+    await afterProjectGone(project);
+    toast(t("projects.remove.done"), "success");
+  } catch (err) {
+    toast(errorMessage(err), "error");
+  } finally {
+    mutating = false;
+  }
+}
+
+/**
+ * Option B — permanently delete the project and its analysis data. Destructive
+ * and irreversible; requires the user to type the project name. The original
+ * source PDFs are always preserved.
+ */
+async function deleteProjectData(project: Project): Promise<void> {
+  if (mutating) return;
+  const ok = await confirmDeleteProject(project);
+  if (!ok) return;
+  mutating = true;
+  try {
+    const res = await api.deleteProjectData(project.id);
+    await afterProjectGone(project);
+    const warnings = Array.isArray(res.warnings) ? res.warnings.filter(Boolean) : [];
+    if (warnings.length) {
+      toast(`${t("projects.deleteModal.done")} ${warnings.join(" ")}`, "info");
+    } else {
+      toast(t("projects.deleteModal.done"), "success");
+    }
+  } catch (err) {
+    toast(errorMessage(err), "error");
+  } finally {
+    mutating = false;
+  }
+}
+
+/** Deliberate, type-the-name confirmation before a permanent deletion. */
+function confirmDeleteProject(project: Project): Promise<boolean> {
+  return new Promise((resolve) => {
+    let closed = false;
+    const finish = (value: boolean) => {
+      if (closed) return;
+      closed = true;
+      close();
+      resolve(value);
+    };
+
+    const input = h("input", {
+      class: "input",
+      attrs: { autocomplete: "off", spellcheck: "false", placeholder: project.name },
+    }) as HTMLInputElement;
+    const confirmBtn = h("button", {
+      class: "btn danger",
+      text: t("projects.deleteAction"),
+      attrs: { disabled: "disabled" },
+    }) as HTMLButtonElement;
+    const sync = () => {
+      const matches = project.name.trim() !== "" && input.value.trim() === project.name.trim();
+      if (matches) confirmBtn.removeAttribute("disabled");
+      else confirmBtn.setAttribute("disabled", "disabled");
+    };
+    input.addEventListener("input", sync);
+    confirmBtn.addEventListener("click", () => {
+      if (input.value.trim() !== project.name.trim()) return;
+      finish(true);
+    });
+
+    const itemList = (heading: string, items: string[]) =>
+      h(
+        "div",
+        { class: "stack" },
+        h("div", { class: "k", text: heading }),
+        h("ul", { class: "hint" }, ...items.map((it) => h("li", { text: it }))),
+      );
+
+    const body = h(
+      "div",
+      { class: "stack" },
+      h("p", { text: t("projects.deleteModal.intro", { name: project.name }) }),
+      h(
+        "div",
+        { class: "callout danger" },
+        icon("alert", 15),
+        h("span", { text: t("projects.deleteModal.irreversible") }),
+      ),
+      itemList(t("projects.deleteModal.willDelete"), [
+        t("projects.deleteModal.willDeleteDb"),
+        t("projects.deleteModal.willDeleteCache"),
+      ]),
+      itemList(t("projects.deleteModal.willPreserve"), [
+        t("projects.deleteModal.willPreservePdfs"),
+        t("projects.deleteModal.willPreserveOthers"),
+      ]),
+      h("div", { class: "hint", text: t("projects.deleteModal.scope") }),
+      h(
+        "div",
+        { class: "field" },
+        h("label", { text: t("projects.deleteModal.typePrompt", { name: project.name }) }),
+        input,
+      ),
+    );
+
+    const footer = h(
+      "div",
+      { class: "row" },
+      h("button", { class: "btn", text: t("common.cancel"), on: { click: () => finish(false) } }),
+      confirmBtn,
+    );
+
+    const close = openModal({
+      title: t("projects.deleteModal.title"),
+      body,
+      footer,
+      wide: true,
+      onClose: () => finish(false),
+    });
+    input.focus();
+  });
+}

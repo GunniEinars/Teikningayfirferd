@@ -1,0 +1,602 @@
+"""V2 Phase 6 — controlled provider integration boundary (off by default).
+
+Phase 5 produced a dispatch-*intent* per justified region but dispatched nothing.
+Phase 6 adds the **smallest reliable dispatch path** through the *existing*
+provider infrastructure — it introduces no second provider stack, no second
+scheduler and no second database:
+
+1. the V2 orchestrator decides visual interpretation is necessary
+   (:func:`~bim_engine.v2_provider_boundary.plan_provider_dispatch` — one intent
+   per necessary region);
+2. **canonical evidence is checked first**: a question the canonical evidence
+   already answers is *reused*, never dispatched;
+3. the source region and the engineering question are identified;
+4. a **versioned** provider task is built (provider/model/prompt/schema/thinking/
+   reasoning/output-size/timeout provenance);
+5. task identity and provenance are **persisted** through the durable lifecycle
+   (:class:`~bim_engine.v2_durable.V2DurableRun`), so an identical request is
+   never billed twice;
+6. the existing :class:`~bim_engine.vision.VisualModelProvider` abstraction, the
+   existing :class:`~bim_engine.vision.VisionRequest`/:class:`VisionResponse` and
+   the existing structured-output handling are **reused**;
+7. model output is **validated** (JSON recovery, truncation salvage, schema
+   validation) before it enters the evidence model;
+8. validated observations are *returned for routing* to the Engineering Skills
+   (the routing itself is the orchestrator/planner's job);
+9. the outcome records whether the region's question is resolved, so follow-up
+   necessity can be reassessed from the new evidence;
+10. the durable coverage ledger is updated (a committed provider requirement is
+    the only way a provider read counts as satisfied).
+
+Steps 8–10 are therefore realized by the orchestrator/planner consuming this
+module's outputs; this module does not itself route to skills or rewrite
+coverage, and it never confirms a defect.
+
+Safety: this module **refuses a provider that declares itself live or
+authorization-requiring**, and refuses the null provider; only a provider
+self-declaring as a non-live mock (e.g.
+:class:`~bim_engine.vision.ScriptedVisionProvider`) is accepted, and
+:data:`V2_PROVIDER_INTEGRATION_ENABLED` is ``False``. This is a guard against
+wiring in a *declared* live provider by mistake. It is **not** a sandbox: the
+accepted provider object is caller-supplied code, so the boundary cannot prevent
+a hostile or careless caller from performing its own I/O (e.g. a scripted mock
+whose ``responder`` re-broadcasts a live call). Construct only a deterministic
+offline mock here; the guarantee is "a declared live provider is refused", not
+"no network call is possible from arbitrary provided code".
+"""
+
+from __future__ import annotations
+
+from dataclasses import asdict, dataclass, field
+from typing import Any, Mapping, Sequence
+
+from .constants import PROMPT_VERSION, VALID_INCOMPLETE, VISUAL_SCHEMA_VERSION
+from .index_store import stable_hash
+from .v2_durable import V2DurableRun
+from .v2_provider_boundary import ProviderDispatchPlan, plan_provider_dispatch
+from .vision import (
+    PROVIDER_NULL,
+    VRESP_INCOMPLETE,
+    ImageInput,
+    VisualModelProvider,
+    VisionRequest,
+    VisionResponse,
+)
+from .visual_schema import (
+    SchemaError,
+    ValidationContext,
+    ValidationOutcome,
+    extract_json_detailed,
+    prompts,
+    salvage_truncated_objects,
+    validate_discovery,
+)
+
+V2_PROVIDER_INTEGRATION_VERSION = "1.0.0"
+#: Dispatch is never enabled here: a separate, explicit authorization is required
+#: before any live call (AGENTS.md: no unauthorized cloud transmission).
+V2_PROVIDER_INTEGRATION_ENABLED = False
+
+# Dispatch outcomes (explicit, never a silent success).
+OUTCOME_REUSED_CANONICAL = "reused_canonical_evidence"
+OUTCOME_REUSED_DURABLE = "reused_durable_result"
+OUTCOME_DISPATCHED = "dispatched"
+OUTCOME_TRUNCATED_SALVAGED = "truncated_salvaged"
+OUTCOME_MALFORMED = "malformed_response"
+OUTCOME_UNUSABLE = "unusable_response"
+OUTCOME_REFUSED = "provider_refused"
+OUTCOME_DUPLICATE = "duplicate_request"
+
+
+class ProviderIntegrationError(RuntimeError):
+    """Raised when the provider boundary would be violated (fail closed)."""
+
+
+@dataclass(frozen=True)
+class ProviderTask:
+    """A versioned, provenance-complete provider task (dispatch-ready)."""
+
+    request_fingerprint: str
+    question_id: str
+    region_key: str
+    origin: str
+    page_uid: str | None
+    task_kind: str
+    provider: str
+    model: str | None
+    prompt_version: str
+    response_schema_version: str
+    thinking: bool | None
+    reasoning_effort: str | None
+    max_output_tokens: int
+    system_prompt: str
+    user_prompt: str
+    timeout_s: float = 120.0
+
+    def to_dict(self) -> dict:
+        return asdict(self)
+
+
+@dataclass(frozen=True)
+class ProviderResponseAssessment:
+    """The validated outcome of one provider response (never a conclusion)."""
+
+    status: str
+    observations: tuple[Any, ...]
+    method: str | None
+    errors: tuple[str, ...]
+    salvage_count: int = 0
+    usable: bool = False
+    #: ``False`` when the response was truncated: the salvaged observations are
+    #: retained (not discarded) but the response is NOT a complete analysis and
+    #: must not be committed as a resolved result (Phase 6 review B F1/F5/F6).
+    complete: bool = True
+
+
+@dataclass(frozen=True)
+class DispatchOutcome:
+    """One dispatch result, with full provenance and an explicit outcome."""
+
+    task: ProviderTask
+    status: str
+    observations: tuple[Any, ...]
+    method: str | None
+    errors: tuple[str, ...]
+    usage: Mapping[str, Any] = field(default_factory=dict)
+    result_fingerprint: str | None = None
+    resolved_question: bool = False
+
+    def to_dict(self) -> dict:
+        return {
+            "task": self.task.to_dict(),
+            "status": self.status,
+            "observation_count": len(self.observations),
+            "observations": [_obs_to_dict(o) for o in self.observations],
+            "method": self.method,
+            "errors": list(self.errors),
+            "usage": dict(self.usage),
+            "result_fingerprint": self.result_fingerprint,
+            "resolved_question": self.resolved_question,
+        }
+
+
+@dataclass(frozen=True)
+class ProviderIntegrationReport:
+    """The measured provider boundary for one orchestration (mock or canonical)."""
+
+    integration_version: str
+    outcomes: tuple[DispatchOutcome, ...]
+    dispatched: int
+    reused_canonical: int
+    reused_durable: int
+    malformed: int
+    unusable: int
+    truncated_salvaged: int
+    provider_requests: int
+    live: bool
+
+    def to_dict(self) -> dict:
+        return {
+            "integration_version": self.integration_version,
+            "outcomes": [o.to_dict() for o in self.outcomes],
+            "dispatched": self.dispatched,
+            "reused_canonical": self.reused_canonical,
+            "reused_durable": self.reused_durable,
+            "malformed": self.malformed,
+            "unusable": self.unusable,
+            "truncated_salvaged": self.truncated_salvaged,
+            "provider_requests": self.provider_requests,
+            "live": self.live,
+        }
+
+
+def _obs_to_dict(obs: Any) -> dict:
+    if isinstance(obs, Mapping):
+        return dict(obs)
+    try:
+        return asdict(obs)
+    except TypeError:  # pragma: no cover - defensive
+        return {"repr": repr(obs)}
+
+
+def _ensure_mock_provider(provider: VisualModelProvider) -> None:
+    """Fail closed unless the provider is a non-live, local mock.
+
+    A provider that declares itself live or authorization-requiring (or the null
+    provider) is refused, so a *declared* live provider cannot be wired in by
+    mistake. This is not a sandbox: the provider is caller-supplied code, so it
+    cannot guarantee that arbitrary provided code performs no I/O.
+    """
+    if not isinstance(provider, VisualModelProvider):
+        raise ProviderIntegrationError(
+            "the Phase 6 provider integration boundary accepts only a "
+            "VisualModelProvider (duck-typed providers are refused)"
+        )
+    if getattr(provider, "requires_authorization", False) or getattr(provider, "is_live", False):
+        raise ProviderIntegrationError(
+            "a live provider is refused by the Phase 6 provider integration boundary; "
+            "only a deterministic non-live mock is permitted in this phase"
+        )
+    if provider.kind == PROVIDER_NULL:
+        raise ProviderIntegrationError("the null provider cannot produce observations")
+
+
+def build_provider_task(
+    intent: ProviderDispatchPlan,
+    *,
+    page_uid: str | None,
+    region_html: str | None = None,
+    task_kind: str | None = None,
+) -> ProviderTask:
+    """Build the versioned provider task for one dispatch intent (no call)."""
+    kind = task_kind or intent.origin or "follow_up_inspection"
+    schema = prompts(VISUAL_SCHEMA_VERSION)
+    system = schema["discovery"]["system"]
+    user = (
+        f"Region {intent.region_key} on page {page_uid or 'unknown'}: inspect the "
+        f"drawing and report every reading you can read, with its location. "
+        f"Question: {intent.question_id}."
+    )
+    if region_html:
+        user = f"{user}\n\n{region_html}"
+    return ProviderTask(
+        request_fingerprint=intent.request_fingerprint,
+        question_id=intent.question_id,
+        region_key=intent.region_key,
+        origin=intent.origin,
+        page_uid=page_uid,
+        task_kind=kind,
+        provider=intent.provider,
+        model=intent.model,
+        prompt_version=intent.prompt_version,
+        response_schema_version=intent.response_schema_version,
+        thinking=intent.thinking,
+        reasoning_effort=intent.reasoning_effort,
+        max_output_tokens=intent.max_output_tokens,
+        system_prompt=system,
+        user_prompt=user,
+    )
+
+
+def build_vision_request(
+    task: ProviderTask, images: Sequence[ImageInput]
+) -> VisionRequest:
+    """Adapt a provider task to the *existing* :class:`VisionRequest` contract."""
+    return VisionRequest(
+        task_kind=task.task_kind,
+        request_fingerprint=task.request_fingerprint,
+        prompt_version=task.prompt_version,
+        response_schema_version=task.response_schema_version,
+        system_prompt=task.system_prompt,
+        user_prompt=task.user_prompt,
+        images=list(images),
+        context={
+            "v2_question_id": task.question_id,
+            "v2_region_key": task.region_key,
+            "v2_origin": task.origin,
+        },
+        max_output_tokens=task.max_output_tokens,
+        timeout_s=task.timeout_s,
+    )
+
+
+def validate_provider_response(
+    response: VisionResponse, *, task: ProviderTask, ctx: ValidationContext
+) -> ProviderResponseAssessment:
+    """Validate a raw provider response before it enters the evidence model.
+
+    Handles, explicitly:
+
+    * a refused/errored transport (``unusable``);
+    * a truncated response (``finish_reason == 'length'``): bounded salvage of the
+      complete objects; if nothing is salvageable the response is unusable;
+    * a malformed body: the existing JSON recovery (fence/slice/fragmented-object)
+      is attempted; an unrecoverable body is ``malformed`` (never a partial
+      success);
+    * a schema-invalid body: the existing :func:`validate_discovery` rejects it
+      and its observations are still schema-checked.
+    """
+    if not response.ok:
+        status = (
+            OUTCOME_REFUSED
+            if response.transport_status == "refused"
+            else OUTCOME_UNUSABLE
+        )
+        return ProviderResponseAssessment(
+            status=status, observations=(), method=None,
+            errors=(response.error or response.transport_status,), usable=False,
+        )
+
+    text = response.text or ""
+    # A response is incomplete when the model was cut off by the output budget.
+    # The shipped OpenAI-compatible provider sets ``finish_reason='length'`` AND
+    # ``transport_status='incomplete'``; treat *either* signal as truncation so a
+    # provider-neutral response carrying only the transport status is never
+    # committed as a complete read (Phase 6 review D2).
+    if response.truncated or response.transport_status == VRESP_INCOMPLETE:
+        salvaged = salvage_truncated_objects(text, "observations")
+        outcome = validate_discovery({"observations": salvaged}, ctx) if salvaged else None
+        observations = tuple(outcome.observations) if outcome else ()
+        if not observations:
+            # Nothing usable survived the truncation: the response is unusable,
+            # not a partial success (review B F5).
+            return ProviderResponseAssessment(
+                status=OUTCOME_UNUSABLE, observations=(), method="salvage",
+                errors=("truncated response with no usable observation",),
+                usable=False, complete=False,
+            )
+        # Retain the salvaged observations but mark them incomplete so a consumer
+        # cannot mistake a truncated read for a complete one (review B F6).
+        # ``incomplete_output`` is in ``VALID_UNTRUSTED``, so a salvaged reading is
+        # conservatively never trusted. The response is deliberately *not*
+        # committed as a resolved result (F1).
+        for obs in observations:
+            obs.validation_status = VALID_INCOMPLETE
+            existing_note = getattr(obs, "validation_note", None)
+            obs.validation_note = (
+                f"{existing_note}; incomplete_output: response truncated"
+                if existing_note else "incomplete_output: response truncated"
+            )
+        return ProviderResponseAssessment(
+            status=OUTCOME_TRUNCATED_SALVAGED,
+            observations=observations,
+            method="salvage",
+            errors=tuple(outcome.errors) if outcome else (),
+            salvage_count=len(salvaged),
+            usable=True,
+            complete=False,
+        )
+
+    try:
+        obj, method = extract_json_detailed(text)
+    except SchemaError as exc:
+        return ProviderResponseAssessment(
+            status=OUTCOME_MALFORMED, observations=(), method=None,
+            errors=(str(exc),), usable=False, complete=False,
+        )
+    outcome: ValidationOutcome = validate_discovery(obj, ctx)
+    if not outcome.observations:
+        # Parsed JSON with no admitted observation is *unusable*, not malformed
+        # (review B F4): the transport succeeded but the content is empty.
+        errors = tuple(outcome.errors) or ("the response contained no usable observation",)
+        return ProviderResponseAssessment(
+            status=OUTCOME_UNUSABLE, observations=(), method=method,
+            errors=errors, usable=False, complete=False,
+        )
+    return ProviderResponseAssessment(
+        status=OUTCOME_DISPATCHED,
+        observations=tuple(outcome.observations),
+        method=method,
+        errors=tuple(outcome.errors),
+        usable=True,
+        complete=True,
+    )
+
+
+def dispatch_task(
+    task: ProviderTask,
+    *,
+    provider: VisualModelProvider,
+    durable: V2DurableRun,
+    ctx: ValidationContext,
+    images: Sequence[ImageInput],
+) -> DispatchOutcome:
+    """Dispatch one task through the existing provider abstraction (mock only).
+
+    Idempotent: an identical request fingerprint whose result is already durably
+    committed is *reused*, not dispatched again (no duplicate billing).
+    """
+    _ensure_mock_provider(provider)
+
+    # Idempotency is checked *before* the source-image requirement: a result that
+    # is already durably committed fully answers this request, so a resume that no
+    # longer holds the rendered region reuses it (no error, no re-billing).
+    cached = durable.provider_result(task.request_fingerprint)
+    if cached is not None:
+        # Surface the already-committed observations (in their durable serialized
+        # form) rather than dropping them: a resume/retry must still be able to route
+        # the paid-for reading. Previously the outcome claimed ``resolved_question``
+        # while returning no observation at all (Phase 6 review D1).
+        return DispatchOutcome(
+            task=task,
+            status=OUTCOME_REUSED_DURABLE,
+            observations=tuple(cached.get("observations") or ()),
+            method=cached.get("method"),
+            errors=tuple(cached.get("errors") or ()),
+            usage=cached.get("usage") or {},
+            result_fingerprint=cached.get("result_fingerprint"),
+            resolved_question=bool(cached.get("resolved_question")),
+        )
+
+    if not images:
+        raise ProviderIntegrationError(
+            f"provider task {task.request_fingerprint!r} has no source region image"
+        )
+
+    request = build_vision_request(task, images)
+    response = provider.analyze(request)
+    assessment = validate_provider_response(response, task=task, ctx=ctx)
+
+    usage = response.usage.to_dict() if hasattr(response, "usage") else {}
+    # Only a *complete*, usable response is committed as a resolved result. A
+    # truncated response is retained but never resolved (review B F1).
+    complete = bool(assessment.usable and assessment.complete
+                    and assessment.status == OUTCOME_DISPATCHED)
+    resolved = bool(complete and assessment.observations)
+    payload = {
+        "status": assessment.status,
+        "method": assessment.method,
+        "observations": [_obs_to_dict(o) for o in assessment.observations],
+        "errors": list(assessment.errors),
+        "usage": usage,
+        "provenance": {
+            # Versioned request provenance...
+            "provider": task.provider,
+            "model": task.model,
+            "prompt_version": task.prompt_version,
+            "response_schema_version": task.response_schema_version,
+            "thinking": task.thinking,
+            "reasoning_effort": task.reasoning_effort,
+            "max_output_tokens": task.max_output_tokens,
+            "task_kind": task.task_kind,
+            "timeout_s": task.timeout_s,
+            "request_fingerprint": task.request_fingerprint,
+            # ...the semantic binding (which region/question/page was read)...
+            "question_id": task.question_id,
+            "region_key": task.region_key,
+            "page_uid": task.page_uid,
+            "origin": task.origin,
+            # ...and the provider/model that actually responded.
+            "responder_provider": getattr(response, "provider", None),
+            "responder_model": getattr(response, "model", None),
+            "finish_reason": getattr(response, "finish_reason", None),
+        },
+        "resolved_question": resolved,
+    }
+    fingerprint = None
+    if complete:
+        # A complete result is committed exactly once (idempotent, no re-billing).
+        fingerprint = durable.commit_provider_result(task.request_fingerprint, payload)
+    else:
+        # A malformed/unusable/truncated response is a *retryable failure*, never a
+        # completed result: recorded durably and retried, not billed-and-forgotten.
+        durable.record_provider_attempt(task.request_fingerprint, payload)
+    return DispatchOutcome(
+        task=task,
+        status=assessment.status,
+        observations=assessment.observations,
+        method=assessment.method,
+        errors=assessment.errors,
+        usage=usage,
+        result_fingerprint=fingerprint,
+        resolved_question=resolved,
+    )
+
+
+def dispatch_provider_requests(
+    execution: Any,
+    vision_config: Any,
+    *,
+    provider: VisualModelProvider,
+    durable: V2DurableRun,
+    contexts: Mapping[str, ValidationContext],
+    images: Mapping[str, Sequence[ImageInput]] | None = None,
+    page_by_region: Mapping[str, str] | None = None,
+) -> ProviderIntegrationReport:
+    """Dispatch the run's *necessary* provider intents through the mock provider.
+
+    Canonical evidence is checked first: a question the run no longer holds open
+    is reused, never dispatched. One intent per region (the Phase 5 boundary
+    guarantee), so two specialists can never double-authorize equivalent work.
+    """
+    _ensure_mock_provider(provider)
+    boundary = plan_provider_dispatch(execution, vision_config)
+    open_question_ids = {
+        str(q.get("question_id"))
+        for q in getattr(execution, "questions", ())
+        if q.get("status") == "open"
+    }
+    # A region is answered by canonical evidence only when *no* necessary question
+    # about it remains open. Checking the region's authoritative proposal alone
+    # would let a resolved authoritative question mask a still-open necessary
+    # member on the same region, silently suppressing a justified read (Phase 6
+    # review D3). One intent per region is preserved: the region is dispatched once.
+    open_regions = {
+        str(getattr(p, "region_key", ""))
+        for p in (getattr(execution, "follow_up", ()) or ())
+        if str(getattr(p, "question_id", "")) in open_question_ids
+    }
+    images = images or {}
+    page_by_region = page_by_region or {}
+
+    outcomes: list[DispatchOutcome] = []
+    dispatched = reused_canonical = reused_durable = malformed = unusable = salvaged = 0
+    seen_fingerprints: set[str] = set()
+    for intent in boundary.plans:
+        page_uid = page_by_region.get(intent.region_key)
+        task = build_provider_task(intent, page_uid=page_uid)
+        if intent.region_key not in open_regions:
+            reused_canonical += 1
+            outcomes.append(
+                DispatchOutcome(
+                    task=task, status=OUTCOME_REUSED_CANONICAL, observations=(),
+                    method=None, errors=(), resolved_question=True,
+                )
+            )
+            continue
+        if intent.request_fingerprint in seen_fingerprints:
+            outcomes.append(
+                DispatchOutcome(
+                    task=task, status=OUTCOME_DUPLICATE, observations=(),
+                    method=None, errors=(), resolved_question=False,
+                )
+            )
+            continue
+        seen_fingerprints.add(intent.request_fingerprint)
+        if page_uid is None:
+            # A region with no page binding cannot be read: refuse rather than
+            # silently reading under an empty page identity (review B S2).
+            raise ProviderIntegrationError(
+                f"region {intent.region_key!r} has no page binding; refusing to dispatch"
+            )
+        region_images = list(images.get(intent.region_key, ()))
+        for image in region_images:
+            if image.page_uid not in (page_uid, intent.region_key):
+                raise ProviderIntegrationError(
+                    f"region {intent.region_key!r} is bound to page {page_uid!r} but its "
+                    f"image claims page {image.page_uid!r}; refusing to dispatch"
+                )
+        ctx = contexts.get(page_uid, ValidationContext(page_uid=page_uid))
+        outcome = dispatch_task(
+            task, provider=provider, durable=durable, ctx=ctx,
+            images=region_images,
+        )
+        outcomes.append(outcome)
+        if outcome.status == OUTCOME_REUSED_DURABLE:
+            reused_durable += 1
+        elif outcome.status == OUTCOME_DISPATCHED:
+            dispatched += 1
+        elif outcome.status == OUTCOME_TRUNCATED_SALVAGED:
+            salvaged += 1
+            dispatched += 1
+        elif outcome.status == OUTCOME_MALFORMED:
+            malformed += 1
+        elif outcome.status in (OUTCOME_UNUSABLE, OUTCOME_REFUSED):
+            unusable += 1
+
+    return ProviderIntegrationReport(
+        integration_version=V2_PROVIDER_INTEGRATION_VERSION,
+        outcomes=tuple(outcomes),
+        dispatched=dispatched,
+        reused_canonical=reused_canonical,
+        reused_durable=reused_durable,
+        malformed=malformed,
+        unusable=unusable,
+        truncated_salvaged=salvaged,
+        provider_requests=dispatched,
+        live=False,
+    )
+
+
+__all__ = [
+    "V2_PROVIDER_INTEGRATION_VERSION",
+    "V2_PROVIDER_INTEGRATION_ENABLED",
+    "OUTCOME_REUSED_CANONICAL",
+    "OUTCOME_REUSED_DURABLE",
+    "OUTCOME_DISPATCHED",
+    "OUTCOME_TRUNCATED_SALVAGED",
+    "OUTCOME_MALFORMED",
+    "OUTCOME_UNUSABLE",
+    "OUTCOME_REFUSED",
+    "OUTCOME_DUPLICATE",
+    "ProviderIntegrationError",
+    "ProviderTask",
+    "ProviderResponseAssessment",
+    "DispatchOutcome",
+    "ProviderIntegrationReport",
+    "build_provider_task",
+    "build_vision_request",
+    "validate_provider_response",
+    "dispatch_task",
+    "dispatch_provider_requests",
+]

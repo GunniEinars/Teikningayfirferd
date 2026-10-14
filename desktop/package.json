@@ -1,0 +1,25 @@
+{
+  "name": "bim-teikningar",
+  "private": true,
+  "version": "0.5.3",
+  "type": "module",
+  "description": "Teikningayfirferd - Icelandic Tauri 2 desktop shell for the BIM drawing analysis engine.",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "tauri": "tauri",
+    "typecheck": "tsc --noEmit",
+    "test:layout": "node scripts/layout_contract_test.mjs",
+    "test:layout:browser": "node scripts/layout_browser_check.mjs"
+  },
+  "dependencies": {
+    "@tauri-apps/api": "^2.12.2",
+    "pdfjs-dist": "^6.4.299"
+  },
+  "devDependencies": {
+    "@tauri-apps/cli": "^2.12.1",
+    "typescript": "^5.9.3",
+    "vite": "^8.3.4"
+  }
+}

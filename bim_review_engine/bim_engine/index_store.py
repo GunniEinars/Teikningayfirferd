@@ -1,0 +1,554 @@
+"""Persistence for the Phase 2 drawing-intelligence layer.
+
+This module owns all SQL for the v2 tables, keeping Phase 1's ``storage.py``
+focused on PDF extraction. All writes are run-scoped and atomic; derived rows
+for a page are replaced in a single transaction so a crash can never record a
+half-indexed page as complete.
+"""
+
+from __future__ import annotations
+
+import hashlib
+import json
+from typing import Any, Sequence
+
+from .constants import (
+    INDEX_FAILED,
+    INDEX_INDEXED,
+    INDEX_PENDING,
+    INDEX_PROCESSING,
+)
+from .drawing_identity import DrawingIdentity
+from .references import Marker, Reference
+from .storage import Database, utcnow
+from .textgroups import TextRun
+
+
+def stable_hash(*parts: Any) -> str:
+    h = hashlib.sha256()
+    for part in parts:
+        h.update(repr(part).encode("utf-8"))
+        h.update(b"\x00")
+    return h.hexdigest()
+
+
+def _anchor_key(owner_type: str, owner_key: str, role: str, addr: tuple[int, int, int]) -> str:
+    return stable_hash("anchor", owner_type, owner_key, role, addr)
+
+
+class IndexStore:
+    def __init__(self, db: Database):
+        self.db = db
+
+    # -- index state -------------------------------------------------------
+    def ensure_index_states(self, run_id: str, rule_version: str) -> int:
+        """Create a pending index row for every page in the run (idempotent)."""
+        with self.db.transaction() as cur:
+            cur.execute(
+                """
+                INSERT OR IGNORE INTO index_states (run_id, page_uid, status, rule_version)
+                SELECT ?, rp.page_uid, ?, ? FROM run_pages rp WHERE rp.run_id = ?
+                """,
+                (run_id, INDEX_PENDING, rule_version, run_id),
+            )
+            return cur.rowcount
+
+    def ensure_index_meta(self, run_id: str, rule_version: str, profile: str) -> None:
+        with self.db.transaction() as cur:
+            cur.execute(
+                """
+                INSERT OR IGNORE INTO index_run_meta (run_id, rule_version, profile, status)
+                VALUES (?, ?, ?, ?)
+                """,
+                (run_id, rule_version, profile, "pending"),
+            )
+
+    def set_index_meta(self, run_id: str, **fields: Any) -> None:
+        if not fields:
+            return
+        cols = ", ".join(f"{k} = ?" for k in fields)
+        with self.db.transaction() as cur:
+            cur.execute(
+                f"UPDATE index_run_meta SET {cols} WHERE run_id = ?",
+                (*fields.values(), run_id),
+            )
+
+    def get_index_meta(self, run_id: str):
+        return self.db.conn.execute(
+            "SELECT * FROM index_run_meta WHERE run_id = ?", (run_id,)
+        ).fetchone()
+
+    def pending_pages(self, run_id: str, rule_version: str, force: bool = False) -> list:
+        if force:
+            return self.db.conn.execute(
+                "SELECT * FROM index_states WHERE run_id = ? AND status != ? "
+                "ORDER BY page_uid",
+                (run_id, INDEX_PROCESSING),
+            ).fetchall()
+        return self.db.conn.execute(
+            "SELECT * FROM index_states WHERE run_id = ? AND "
+            "(status IN (?, ?) OR rule_version != ?) ORDER BY page_uid",
+            (run_id, INDEX_PENDING, INDEX_FAILED, rule_version),
+        ).fetchall()
+
+    def reset_processing(self, run_id: str) -> int:
+        with self.db.transaction() as cur:
+            cur.execute(
+                "UPDATE index_states SET status = ?, claimed_at = NULL "
+                "WHERE run_id = ? AND status = ?",
+                (INDEX_PENDING, run_id, INDEX_PROCESSING),
+            )
+            return cur.rowcount
+
+    def reset_all(self, run_id: str) -> int:
+        """Mark every page as needing reindexing (rule change / forced reindex)."""
+        with self.db.transaction() as cur:
+            cur.execute(
+                "UPDATE index_states SET status = ?, claimed_at = NULL, rule_version = ? "
+                "WHERE run_id = ?",
+                (INDEX_PENDING, "", run_id),
+            )
+            return cur.rowcount
+
+    def page_rel_path(self, run_id: str, page_uid: str) -> str | None:
+        row = self.db.conn.execute(
+            """
+            SELECT rf.rel_path FROM run_pages rp
+            JOIN run_files rf ON rf.run_file_id = rp.run_file_id
+            WHERE rp.run_id = ? AND rp.page_uid = ?
+            """,
+            (run_id, page_uid),
+        ).fetchone()
+        return row["rel_path"] if row else None
+
+    def claim_page(self, run_id: str, page_uid: str) -> None:
+        with self.db.transaction() as cur:
+            cur.execute(
+                "UPDATE index_states SET status = ?, claimed_at = ?, attempts = attempts + 1 "
+                "WHERE run_id = ? AND page_uid = ?",
+                (INDEX_PROCESSING, utcnow(), run_id, page_uid),
+            )
+
+    def mark_indexed(
+        self, run_id: str, page_uid: str, rule_version: str, counts: dict[str, int]
+    ) -> None:
+        with self.db.transaction() as cur:
+            cur.execute(
+                """
+                UPDATE index_states SET status = ?, rule_version = ?, indexed_at = ?,
+                    identity_count = ?, group_count = ?, marker_count = ?, reference_count = ?,
+                    error = NULL
+                WHERE run_id = ? AND page_uid = ?
+                """,
+                (
+                    INDEX_INDEXED,
+                    rule_version,
+                    utcnow(),
+                    counts.get("identity", 0),
+                    counts.get("groups", 0),
+                    counts.get("markers", 0),
+                    counts.get("references", 0),
+                    run_id,
+                    page_uid,
+                ),
+            )
+
+    def mark_failed(self, run_id: str, page_uid: str, error: str) -> None:
+        with self.db.transaction() as cur:
+            cur.execute(
+                "UPDATE index_states SET status = ?, error = ? WHERE run_id = ? AND page_uid = ?",
+                (INDEX_FAILED, error[:1000], run_id, page_uid),
+            )
+
+    def count_index_states(self, run_id: str) -> dict[str, int]:
+        rows = self.db.conn.execute(
+            "SELECT status, COUNT(*) n FROM index_states WHERE run_id = ? GROUP BY status",
+            (run_id,),
+        ).fetchall()
+        return {r["status"]: int(r["n"]) for r in rows}
+
+    def indexed_page_uids(self, run_id: str) -> list[str]:
+        return [
+            r["page_uid"]
+            for r in self.db.conn.execute(
+                "SELECT page_uid FROM index_states WHERE run_id = ? AND status = ? ORDER BY page_uid",
+                (run_id, INDEX_INDEXED),
+            ).fetchall()
+        ]
+
+    def page_rule_version(self, run_id: str, page_uid: str) -> str | None:
+        row = self.db.conn.execute(
+            "SELECT rule_version FROM index_states WHERE run_id = ? AND page_uid = ?",
+            (run_id, page_uid),
+        ).fetchone()
+        return row["rule_version"] if row else None
+
+    # -- writing one page --------------------------------------------------
+    def write_page_index(
+        self,
+        run_id: str,
+        page_uid: str,
+        identity: DrawingIdentity,
+        groups: Sequence[TextRun],
+        markers: Sequence[Marker],
+        references: Sequence[Reference],
+        rule_version: str,
+    ) -> dict[str, int]:
+        """Atomically replace all derived Phase 2 rows for one page."""
+        now = utcnow()
+        with self.db.transaction() as cur:
+            # Clear previous derived rows for this page (order respects FKs).
+            cur.execute(
+                "DELETE FROM reference_candidates WHERE reference_id IN "
+                "(SELECT reference_id FROM \"references\" WHERE run_id = ? AND page_uid = ?)",
+                (run_id, page_uid),
+            )
+            cur.execute('DELETE FROM "references" WHERE run_id = ? AND page_uid = ?', (run_id, page_uid))
+            cur.execute("DELETE FROM markers WHERE run_id = ? AND page_uid = ?", (run_id, page_uid))
+            cur.execute(
+                "DELETE FROM evidence_anchors WHERE run_id = ? AND page_uid = ?",
+                (run_id, page_uid),
+            )
+            cur.execute("DELETE FROM text_groups WHERE run_id = ? AND page_uid = ?", (run_id, page_uid))
+            cur.execute(
+                "DELETE FROM titleblock_fields WHERE run_id = ? AND page_uid = ?",
+                (run_id, page_uid),
+            )
+            cur.execute(
+                "DELETE FROM drawing_identities WHERE run_id = ? AND page_uid = ?",
+                (run_id, page_uid),
+            )
+
+            identity_key = stable_hash("identity", rule_version, page_uid)
+            cur.execute(
+                """
+                INSERT INTO drawing_identities (run_id, page_uid, identity_key, full_identifier,
+                    normalized_identifier, filename_identifier, titleblock_identifier,
+                    identifier_source, agreement, drawing_title, drawing_type, drawing_category,
+                    discipline, revision_issue, scale, confidence, evidence_json, method,
+                    rule_version, created_at)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                """,
+                (
+                    run_id, page_uid, identity_key, identity.full_identifier,
+                    identity.normalized_identifier, identity.filename_identifier,
+                    identity.titleblock_identifier, identity.identifier_source,
+                    identity.agreement, identity.drawing_title, identity.drawing_type,
+                    identity.drawing_category, identity.discipline, identity.revision_issue,
+                    identity.scale, identity.confidence,
+                    json.dumps(identity.evidence, ensure_ascii=False, sort_keys=True),
+                    identity.method, rule_version, now,
+                ),
+            )
+            identity_id = int(cur.lastrowid)
+
+            field_count = 0
+            for key in sorted(identity.titleblock.fields):
+                fv = identity.titleblock.fields[key]
+                field_key_hash = stable_hash("field", page_uid, key)
+                cur.execute(
+                    """
+                    INSERT INTO titleblock_fields (run_id, page_uid, identity_id, field_key,
+                        field_value, label_text, x0, y0, x1, y1, method, confidence, field_key_hash)
+                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                    """,
+                    (
+                        run_id, page_uid, identity_id, key, fv.value, fv.label_text,
+                        fv.x0, fv.y0, fv.x1, fv.y1, fv.method, fv.confidence, field_key_hash,
+                    ),
+                )
+                field_count += 1
+                self._insert_anchors(
+                    cur, run_id, page_uid, "titleblock_field", field_key_hash, fv.anchors
+                )
+
+            # Persist the reconstructed groups that carry evidence.
+            group_count = 0
+            persisted_group_keys: set[str] = set()
+            wanted_runs: list[TextRun] = []
+            wanted_runs.extend(groups)
+            for run in wanted_runs:
+                if not run.members:
+                    continue
+                gkey = stable_hash(
+                    "group", page_uid, run.members[0].address,
+                    tuple((m.address, m.text) for m in run.members),
+                )
+                if gkey in persisted_group_keys:
+                    continue
+                persisted_group_keys.add(gkey)
+                cur.execute(
+                    """
+                    INSERT INTO text_groups (run_id, page_uid, group_key, group_kind, text,
+                        x0, y0, x1, y1, member_count, method, confidence, rule_version)
+                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                    """,
+                    (
+                        run_id, page_uid, gkey, "text_run", run.text,
+                        run.x0, run.y0, run.x1, run.y1, len(run.members),
+                        "spatial_run", 0.9, rule_version,
+                    ),
+                )
+                group_count += 1
+                anchors = [("member", m) for m in run.members]
+                self._insert_anchors(cur, run_id, page_uid, "text_group", gkey, anchors)
+
+            # Markers first so references can point at their DB ids.
+            marker_ids: list[int] = []
+            for marker in markers:
+                mkey = stable_hash(
+                    "marker", page_uid, marker.method,
+                    round(marker.x0, 1), round(marker.y0, 1), marker.marker_label,
+                )
+                cur.execute(
+                    """
+                    INSERT INTO markers (run_id, page_uid, marker_key, marker_kind,
+                        marker_label, raw_text, x0, y0, x1, y1, method, confidence, rule_version)
+                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                    """,
+                    (
+                        run_id, page_uid, mkey, marker.marker_kind, marker.marker_label,
+                        marker.raw_text, marker.x0, marker.y0, marker.x1, marker.y1,
+                        marker.method, marker.confidence, rule_version,
+                    ),
+                )
+                marker_id = int(cur.lastrowid)
+                marker_ids.append(marker_id)
+                self._insert_anchors(cur, run_id, page_uid, "marker", mkey, marker.anchors)
+
+            reference_count = 0
+            for ref in references:
+                rkey = stable_hash(
+                    "reference", page_uid, ref.reference_type, ref.normalized_identifier,
+                    round(ref.x0, 1), round(ref.y0, 1),
+                )
+                marker_id = (
+                    marker_ids[ref.marker_index]
+                    if ref.marker_index is not None and 0 <= ref.marker_index < len(marker_ids)
+                    else None
+                )
+                cur.execute(
+                    """
+                    INSERT INTO "references" (run_id, page_uid, reference_key, source_identity_id,
+                        marker_id, reference_type, raw_identifier, normalized_identifier,
+                        x0, y0, x1, y1, context_text, method, confidence, is_self_reference,
+                        resolution_status, rule_version, created_at)
+                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'pending', ?, ?)
+                    """,
+                    (
+                        run_id, page_uid, rkey, identity_id, marker_id, ref.reference_type,
+                        ref.raw_identifier, ref.normalized_identifier, ref.x0, ref.y0,
+                        ref.x1, ref.y1, ref.context_text, ref.method, ref.confidence,
+                        int(ref.is_self_reference), rule_version, now,
+                    ),
+                )
+                reference_count += 1
+                self._insert_anchors(cur, run_id, page_uid, "reference", rkey, ref.anchors)
+
+        return {
+            "identity": 1,
+            "fields": field_count,
+            "groups": group_count,
+            "markers": len(markers),
+            "references": reference_count,
+        }
+
+    def _insert_anchors(self, cur, run_id, page_uid, owner_type, owner_key, anchors) -> None:
+        for item in anchors:
+            if isinstance(item, tuple):
+                role, span = item
+            else:  # objects with .role / .span (references.Anchor)
+                role, span = item.role, item.span
+            akey = _anchor_key(owner_type, owner_key, role, span.address)
+            cur.execute(
+                """
+                INSERT OR IGNORE INTO evidence_anchors (run_id, page_uid, owner_type, owner_key,
+                    role, block_no, line_no, span_no, anchor_text, x0, y0, x1, y1, font, size, anchor_key)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                """,
+                (
+                    run_id, page_uid, owner_type, owner_key, role, span.block_no,
+                    span.line_no, span.span_no, span.text, span.x0, span.y0, span.x1, span.y1,
+                    span.font, span.size, akey,
+                ),
+            )
+
+    # -- reading -----------------------------------------------------------
+    def get_identity_for_page(self, run_id: str, page_uid: str):
+        return self.db.conn.execute(
+            "SELECT * FROM drawing_identities WHERE run_id = ? AND page_uid = ?",
+            (run_id, page_uid),
+        ).fetchone()
+
+    def iter_identities(self, run_id: str):
+        return self.db.conn.execute(
+            "SELECT * FROM drawing_identities WHERE run_id = ? ORDER BY page_uid",
+            (run_id,),
+        ).fetchall()
+
+    def iter_references(self, run_id: str, page_uid: str | None = None):
+        if page_uid:
+            return self.db.conn.execute(
+                'SELECT * FROM "references" WHERE run_id = ? AND page_uid = ? ORDER BY page_uid, reference_id',
+                (run_id, page_uid),
+            ).fetchall()
+        return self.db.conn.execute(
+            'SELECT * FROM "references" WHERE run_id = ? ORDER BY page_uid, reference_id',
+            (run_id,),
+        ).fetchall()
+
+    def get_reference(self, reference_id: int):
+        return self.db.conn.execute(
+            'SELECT * FROM "references" WHERE reference_id = ?', (reference_id,)
+        ).fetchone()
+
+    def get_marker(self, marker_id: int):
+        return self.db.conn.execute(
+            "SELECT * FROM markers WHERE marker_id = ?", (marker_id,)
+        ).fetchone()
+
+    def iter_markers(self, run_id: str, page_uid: str | None = None):
+        if page_uid:
+            return self.db.conn.execute(
+                "SELECT * FROM markers WHERE run_id = ? AND page_uid = ? ORDER BY marker_id",
+                (run_id, page_uid),
+            ).fetchall()
+        return self.db.conn.execute(
+            "SELECT * FROM markers WHERE run_id = ? ORDER BY page_uid, marker_id", (run_id,)
+        ).fetchall()
+
+    def get_anchors(self, run_id: str, owner_type: str, owner_key: str):
+        return self.db.conn.execute(
+            "SELECT * FROM evidence_anchors WHERE run_id = ? AND owner_type = ? AND owner_key = ? "
+            "ORDER BY role, block_no, line_no, span_no",
+            (run_id, owner_type, owner_key),
+        ).fetchall()
+
+    def count_derived(self, run_id: str) -> dict[str, int]:
+        q = self.db.conn.execute
+        return {
+            "identities": q("SELECT COUNT(*) n FROM drawing_identities WHERE run_id = ?", (run_id,)).fetchone()["n"],
+            "titleblock_fields": q("SELECT COUNT(*) n FROM titleblock_fields WHERE run_id = ?", (run_id,)).fetchone()["n"],
+            "text_groups": q("SELECT COUNT(*) n FROM text_groups WHERE run_id = ?", (run_id,)).fetchone()["n"],
+            "markers": q("SELECT COUNT(*) n FROM markers WHERE run_id = ?", (run_id,)).fetchone()["n"],
+            "references": q('SELECT COUNT(*) n FROM "references" WHERE run_id = ?', (run_id,)).fetchone()["n"],
+            "evidence_anchors": q("SELECT COUNT(*) n FROM evidence_anchors WHERE run_id = ?", (run_id,)).fetchone()["n"],
+            "nodes": q("SELECT COUNT(*) n FROM relationship_nodes WHERE run_id = ?", (run_id,)).fetchone()["n"],
+            "edges": q("SELECT COUNT(*) n FROM relationship_edges WHERE run_id = ?", (run_id,)).fetchone()["n"],
+        }
+
+    def reference_type_counts(self, run_id: str) -> dict[str, int]:
+        rows = self.db.conn.execute(
+            'SELECT reference_type, COUNT(*) n FROM "references" WHERE run_id = ? GROUP BY reference_type',
+            (run_id,),
+        ).fetchall()
+        return {r["reference_type"]: int(r["n"]) for r in rows}
+
+    def resolution_counts(self, run_id: str) -> dict[str, int]:
+        rows = self.db.conn.execute(
+            'SELECT resolution_status, COUNT(*) n FROM "references" WHERE run_id = ? GROUP BY resolution_status',
+            (run_id,),
+        ).fetchall()
+        return {r["resolution_status"]: int(r["n"]) for r in rows}
+
+    # -- reconciliation writes --------------------------------------------
+    def clear_reconciliation(self, run_id: str) -> None:
+        with self.db.transaction() as cur:
+            cur.execute("DELETE FROM reference_candidates WHERE run_id = ?", (run_id,))
+            cur.execute("DELETE FROM relationship_edges WHERE run_id = ?", (run_id,))
+            cur.execute("DELETE FROM relationship_nodes WHERE run_id = ?", (run_id,))
+            cur.execute(
+                'UPDATE "references" SET resolution_status = ?, resolved_target_page_uid = NULL, '
+                "candidate_count = 0 WHERE run_id = ?",
+                ("pending", run_id),
+            )
+
+    def upsert_node(self, run_id: str, node_type: str, node_key: str, page_uid: str | None,
+                    label: str | None, attrs: dict | None) -> int:
+        with self.db.transaction() as cur:
+            cur.execute(
+                """
+                INSERT INTO relationship_nodes (run_id, node_type, node_key, page_uid, label, attrs_json)
+                VALUES (?, ?, ?, ?, ?, ?)
+                ON CONFLICT(run_id, node_type, node_key) DO UPDATE SET
+                    page_uid = excluded.page_uid, label = excluded.label, attrs_json = excluded.attrs_json
+                """,
+                (run_id, node_type, node_key, page_uid, label,
+                 json.dumps(attrs, ensure_ascii=False, sort_keys=True) if attrs else None),
+            )
+            row = self.db.conn.execute(
+                "SELECT node_id FROM relationship_nodes WHERE run_id = ? AND node_type = ? AND node_key = ?",
+                (run_id, node_type, node_key),
+            ).fetchone()
+            return int(row["node_id"])
+
+    def add_edge(self, run_id: str, edge_type: str, src_node_id: int, dst_node_id: int,
+                 basis: str, confidence: float | None, reference_id: int | None,
+                 evidence: dict | None, src_key: str | None = None, dst_key: str | None = None) -> None:
+        # The edge key is derived from stable node keys (not autoincrement ids),
+        # so it is identical regardless of the order pages were processed in.
+        if src_key is None:
+            src_key = str(src_node_id)
+        if dst_key is None:
+            dst_key = str(dst_node_id)
+        ekey = stable_hash("edge", edge_type, src_key, dst_key, reference_id)
+        with self.db.transaction() as cur:
+            cur.execute(
+                """
+                INSERT OR IGNORE INTO relationship_edges (run_id, edge_type, src_node_id, dst_node_id,
+                    basis, confidence, reference_id, edge_key, evidence_json)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+                """,
+                (
+                    run_id, edge_type, src_node_id, dst_node_id, basis, confidence,
+                    reference_id, ekey,
+                    json.dumps(evidence, ensure_ascii=False, sort_keys=True) if evidence else None,
+                ),
+            )
+
+    def set_resolution(self, reference_id: int, status: str, target_page_uid: str | None,
+                       candidate_count: int) -> None:
+        with self.db.transaction() as cur:
+            cur.execute(
+                'UPDATE "references" SET resolution_status = ?, resolved_target_page_uid = ?, '
+                "candidate_count = ? WHERE reference_id = ?",
+                (status, target_page_uid, candidate_count, reference_id),
+            )
+
+    def add_candidate(self, run_id: str, reference_id: int, target_page_uid: str,
+                      target_identity_id: int | None, match_kind: str, match_score: float,
+                      evidence: str | None) -> None:
+        with self.db.transaction() as cur:
+            cur.execute(
+                """
+                INSERT INTO reference_candidates (run_id, reference_id, target_page_uid,
+                    target_identity_id, match_kind, match_score, evidence)
+                VALUES (?, ?, ?, ?, ?, ?, ?)
+                """,
+                (run_id, reference_id, target_page_uid, target_identity_id,
+                 match_kind, match_score, evidence),
+            )
+
+    def iter_candidates(self, run_id: str, reference_id: int | None = None):
+        if reference_id is not None:
+            return self.db.conn.execute(
+                "SELECT * FROM reference_candidates WHERE run_id = ? AND reference_id = ? "
+                "ORDER BY match_score DESC, target_page_uid",
+                (run_id, reference_id),
+            ).fetchall()
+        return self.db.conn.execute(
+            "SELECT * FROM reference_candidates WHERE run_id = ? ORDER BY reference_id, match_score DESC",
+            (run_id,),
+        ).fetchall()
+
+    def iter_edges(self, run_id: str):
+        return self.db.conn.execute(
+            "SELECT * FROM relationship_edges WHERE run_id = ? ORDER BY edge_type, src_node_id, dst_node_id",
+            (run_id,),
+        ).fetchall()
+
+    def iter_nodes(self, run_id: str):
+        return self.db.conn.execute(
+            "SELECT * FROM relationship_nodes WHERE run_id = ? ORDER BY node_type, node_key",
+            (run_id,),
+        ).fetchall()

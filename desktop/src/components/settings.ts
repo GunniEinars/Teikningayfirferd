@@ -1,0 +1,649 @@
+/** Stillingar — settings drawer. */
+
+import { api, consumeLastErrorDetail, errorMessage } from "../api";
+import { clear, h, icon } from "../dom";
+import { formatBytes, formatNumber } from "../format";
+import { t } from "../i18n";
+import { loadSettings, state, toast, saveSettings } from "../state";
+import type { AiSettings, ConnectionResult, Diagnostics, OrphanCandidate, OrphanScan } from "../types";
+import { badge, openModal } from "./ui";
+
+let overlay: HTMLElement | null = null;
+// Local AI-settings state for the drawer. `null` means "not loaded yet".
+let ai: AiSettings | null = null;
+let aiResult: ConnectionResult | null = null;
+
+export function openSettings(): void {
+  if (overlay) return;
+  ai = null;
+  aiResult = null;
+  overlay = h("div", { class: "drawer-overlay", on: { click: () => closeSettings() } });
+  document.body.appendChild(overlay);
+  const drawer = h("div", { class: "drawer" });
+  overlay.appendChild(drawer);
+  render(drawer);
+  document.addEventListener("keydown", onKey);
+}
+
+function onKey(e: KeyboardEvent): void {
+  if (e.key === "Escape") closeSettings();
+}
+
+export function closeSettings(): void {
+  overlay?.remove();
+  overlay = null;
+  document.removeEventListener("keydown", onKey);
+}
+
+function render(drawer: HTMLElement): void {
+  clear(drawer);
+  const settings = state.settings;
+  const diag = state.diagnostics;
+
+  const themeBtn = (value: "system" | "light" | "dark", labelKey: string, iconName: string) =>
+    h(
+      "button",
+      {
+        class: settings?.theme === value ? "active" : "",
+        on: {
+          click: async () => {
+            await saveSettings({ theme: value });
+            applyTheme(value);
+            render(drawer);
+          },
+        },
+      },
+      icon(iconName, 14),
+      t(labelKey),
+    );
+
+  const pythonInput = h("input", { class: "input mono", attrs: { placeholder: "C:\\…\\python.exe", value: settings?.python_path ?? "" } }) as HTMLInputElement;
+  const engineInput = h("input", { class: "input mono", attrs: { placeholder: "C:\\…\\bim_review_engine", value: settings?.engine_dir ?? "" } }) as HTMLInputElement;
+
+  drawer.appendChild(
+    h(
+      "div",
+      { class: "drawer-head" },
+      h("h2", { text: t("settings.title") }),
+      h("button", { class: "btn ghost icon-only", title: t("common.close"), on: { click: () => closeSettings() } }, icon("close")),
+    ),
+  );
+
+  const body = h(
+    "div",
+    { class: "drawer-body" },
+    h(
+      "div",
+      { class: "drawer-section" },
+      h("h3", { text: t("settings.appearance") }),
+      h(
+        "div",
+        { class: "field" },
+        h("label", { text: t("settings.theme") }),
+        h(
+          "div",
+          { class: "segmented" },
+          themeBtn("system", "settings.theme.system", "monitor"),
+          themeBtn("light", "settings.theme.light", "sun"),
+          themeBtn("dark", "settings.theme.dark", "moon"),
+        ),
+      ),
+      h(
+        "div",
+        { class: "field", style: { marginTop: "12px" } },
+        h("label", { text: t("settings.language") }),
+        h("input", { class: "input", attrs: { value: t("settings.language.icelandic"), disabled: "disabled" } }),
+      ),
+    ),
+    h(
+      "div",
+      { class: "drawer-section" },
+      h("h3", { text: t("settings.integration") }),
+      h("div", { class: "field" }, h("label", { text: t("settings.pythonPath") }), pythonInput, h("div", { class: "help", text: t("settings.pythonPathHelp") })),
+      h("div", { class: "field", style: { marginTop: "10px" } }, h("label", { text: t("settings.engineDir") }), engineInput, h("div", { class: "help", text: t("settings.engineDirHelp") })),
+      h(
+        "button",
+        {
+          class: "btn primary",
+          style: { marginTop: "12px" },
+          on: {
+            click: async () => {
+              await saveSettings({
+                python_path: pythonInput.value.trim() || null,
+                engine_dir: engineInput.value.trim() || null,
+              });
+              try {
+                state.diagnostics = await api.diagnostics();
+              } catch {
+                /* ignore */
+              }
+              toast(t("settings.savedToast"), "success");
+              render(drawer);
+            },
+          },
+        },
+        icon("check", 15),
+        t("common.save"),
+      ),
+      h("div", { class: "help", style: { marginTop: "6px" }, text: t("settings.restartHint") }),
+    ),
+    aiSection(drawer),
+    h(
+      "div",
+      { class: "drawer-section" },
+      h("h3", { text: t("settings.diagnostics") }),
+      diagnosticsList(diag),
+    ),
+    orphanCleanupSection(),
+  );
+  drawer.appendChild(body);
+  if (!ai) {
+    void api
+      .getAiSettings()
+      .then((loaded) => {
+        ai = loaded;
+        render(drawer);
+      })
+      .catch((e) => toast(errorMessage(e), "error"));
+  }
+}
+
+// ---------------------------------------------------------------------------
+// AI settings section
+// ---------------------------------------------------------------------------
+
+function labeledField(label: string, control: HTMLElement, extra?: HTMLElement | null): HTMLElement {
+  return h(
+    "div",
+    { class: "field", style: { marginTop: "10px" } },
+    h("label", { text: label }),
+    control,
+    extra ?? null,
+  );
+}
+
+function disabledInput(value: string): HTMLInputElement {
+  return h("input", {
+    class: "input",
+    attrs: { value, disabled: "disabled" },
+  }) as HTMLInputElement;
+}
+
+function aiStatusBlock(): HTMLElement {
+  const wrap = h("div", { class: "field", style: { marginTop: "10px" } });
+  wrap.appendChild(h("label", { text: t("settings.ai.status") }));
+
+  let ok: boolean | null = null;
+  let text: string;
+  if (aiResult) {
+    ok = aiResult.ok;
+    text = aiResult.status_is ?? t(`settings.ai.status.${aiResult.status}`);
+  } else if (ai?.connection_status) {
+    ok = ai.connection_status === "ok";
+    text = t(`settings.ai.status.${ai.connection_status}`);
+  } else {
+    text = t("settings.ai.status.none");
+  }
+  const row = h("div", { class: "row", style: { gap: "8px", alignItems: "center" } });
+  if (ok !== null) row.appendChild(h("span", { class: `dot ${ok ? "ok" : "bad"}` }));
+  row.appendChild(h("span", { text }));
+  wrap.appendChild(row);
+
+  if (aiResult?.checks?.length) {
+    const checks = h("div", { class: "kv-list", style: { marginTop: "8px" } });
+    checks.appendChild(h("div", { class: "help", text: t("settings.ai.checks") }));
+    for (const c of aiResult.checks) {
+      checks.appendChild(
+        h(
+          "div",
+          { class: "row", style: { gap: "8px", alignItems: "center" } },
+          h("span", { class: `dot ${c.ok ? "ok" : "bad"}` }),
+          h("span", { text: `${c.key}: ${c.detail_is}` }),
+        ),
+      );
+    }
+    wrap.appendChild(checks);
+  }
+
+  const verifiedAt = aiResult?.verified_at ?? ai?.last_verified_at;
+  if (verifiedAt) {
+    let shown = verifiedAt;
+    try {
+      shown = new Date(verifiedAt).toLocaleString("is-IS");
+    } catch {
+      /* keep raw ISO */
+    }
+    wrap.appendChild(
+      h("div", { class: "help", text: `${t("settings.ai.verifiedAt")}: ${shown}` }),
+    );
+  }
+  return wrap;
+}
+
+function aiSection(drawer: HTMLElement): HTMLElement {
+  const section = h("div", { class: "drawer-section" }, h("h3", { text: t("settings.ai") }));
+  if (!ai) {
+    section.appendChild(
+      h(
+        "div",
+        { class: "row" },
+        h("span", { class: "spinner" }),
+        h("span", { class: "hint", text: t("common.loading") }),
+      ),
+    );
+    return section;
+  }
+
+  section.appendChild(labeledField(t("settings.ai.provider"), disabledInput(t("settings.ai.provider.deepseek"))));
+  section.appendChild(
+    labeledField(
+      t("settings.ai.model"),
+      disabledInput(ai.model_label),
+    ),
+  );
+  section.appendChild(
+    h(
+      "div",
+      { class: "kv" },
+      h("span", { class: "k", text: t("settings.ai.source") }),
+      h("span", { class: "v", text: t(`settings.ai.source.${ai.source}`) }),
+    ),
+  );
+
+  const keyInput = h("input", {
+    class: "input mono",
+    attrs: {
+      type: "password",
+      autocomplete: "off",
+      spellcheck: "false",
+      placeholder: ai.has_stored_key
+        ? t("settings.ai.keySavedPlaceholder")
+        : t("settings.ai.keyPlaceholder"),
+    },
+  }) as HTMLInputElement;
+  section.appendChild(labeledField(t("settings.ai.apiKey"), keyInput));
+
+  const saveBtn = h(
+    "button",
+    {
+      class: "btn primary",
+      on: {
+        click: async () => {
+          const value = keyInput.value.trim();
+          if (!value) {
+            toast(t("settings.ai.noKey"), "error");
+            return;
+          }
+          try {
+            ai = await api.saveAiKey(value);
+            aiResult = null;
+            keyInput.value = "";
+            toast(t("settings.ai.saved"), "success");
+            render(drawer);
+          } catch (e) {
+            toast(errorMessage(e), "error");
+          }
+        },
+      },
+    },
+    icon("check", 15),
+    t("settings.ai.saveKey"),
+  );
+
+  const testBtn = h(
+    "button",
+    {
+      class: "btn",
+      on: {
+        click: async () => {
+          testBtn.disabled = true;
+          clear(testBtn);
+          testBtn.append(h("span", { class: "spinner" }), t("settings.ai.testing"));
+          try {
+            aiResult = await api.testAiConnection();
+            ai = await api.getAiSettings();
+          } catch (e) {
+            toast(errorMessage(e), "error");
+          } finally {
+            render(drawer);
+          }
+        },
+      },
+    },
+    icon("target", 15),
+    t("settings.ai.test"),
+  );
+
+  const replaceBtn = h(
+    "button",
+    {
+      class: "btn",
+      on: {
+        click: () => {
+          keyInput.value = "";
+          keyInput.focus();
+          toast(t("settings.ai.replaceHint"), "info");
+        },
+      },
+    },
+    icon("refresh", 15),
+    t("settings.ai.replace"),
+  );
+
+  const removeBtn = h(
+    "button",
+    {
+      class: "btn ghost",
+      on: {
+        click: async () => {
+          if (!window.confirm(t("settings.ai.removeConfirm"))) return;
+          try {
+            ai = await api.deleteAiKey();
+            aiResult = null;
+            toast(t("settings.ai.removed"), "success");
+            render(drawer);
+          } catch (e) {
+            toast(errorMessage(e), "error");
+          }
+        },
+      },
+    },
+    icon("trash", 15),
+    t("settings.ai.remove"),
+  );
+  if (!ai.has_stored_key) removeBtn.setAttribute("disabled", "disabled");
+
+  section.appendChild(
+    h(
+      "div",
+      { class: "row", style: { gap: "8px", flexWrap: "wrap", marginTop: "10px" } },
+      saveBtn,
+      testBtn,
+      replaceBtn,
+      removeBtn,
+    ),
+  );
+
+  section.appendChild(aiStatusBlock());
+  section.appendChild(h("div", { class: "help", text: t("settings.ai.storageNote") }));
+  return section;
+}
+
+function diagRow(label: string, value: string, ok?: boolean): HTMLElement {
+  return h(
+    "div",
+    { class: "kv" },
+    h("span", { class: "k", text: label }),
+    h(
+      "span",
+      { class: "v", style: { display: "flex", gap: "8px", alignItems: "center" } },
+      ok === undefined ? null : h("span", { class: `dot ${ok ? "ok" : "bad"}` }),
+      h("span", { class: "mono", text: value }),
+    ),
+  );
+}
+
+function diagnosticsList(diag: Diagnostics | null): HTMLElement {
+  const list = h("div", { class: "kv-list" });
+  if (!diag) {
+    list.appendChild(h("div", { class: "row" }, h("span", { class: "spinner" }), h("span", { class: "hint", text: t("settings.diagnostics.loading") })));
+    return list;
+  }
+  list.appendChild(diagRow(t("settings.diag.appVersion"), diag.app_version));
+  list.appendChild(diagRow(t("settings.diag.buildTarget"), diag.build_target, diag.is_windows_gnu));
+  list.appendChild(diagRow(t("settings.diag.windowsGnu"), diag.is_windows_gnu ? t("settings.diag.ok") : t("settings.diag.problem"), diag.is_windows_gnu));
+  list.appendChild(diagRow(t("settings.diag.webviewLoader"), diag.webview2_loader_filename, true));
+  list.appendChild(diagRow(t("settings.diag.python"), diag.python_path ?? "–", !!diag.python_path));
+  list.appendChild(diagRow(t("settings.diag.engineDir"), diag.engine_dir ?? "–", !!diag.engine_dir));
+  list.appendChild(diagRow(t("settings.diag.engineImportable"), diag.engine_importable ? t("settings.diag.ok") : t("settings.diag.problem"), diag.engine_importable));
+  list.appendChild(diagRow(t("settings.diag.pymupdf"), diag.pymupdf_version ?? "–", !!diag.pymupdf_version));
+  list.appendChild(diagRow(t("settings.diag.appData"), diag.app_data_dir));
+  list.appendChild(diagRow(t("settings.diag.engineDataRoot"), diag.engine_data_root));
+  if (diag.remote_debug_enabled) {
+    list.appendChild(diagRow(t("settings.diag.remoteDebug"), t("settings.diag.ok"), true));
+  }
+  if (!diag.startup_ok) {
+    list.appendChild(h("div", { class: "callout danger" }, icon("alert", 15), h("span", { text: diag.startup_message_is })));
+  }
+  if (diag.engine_error) {
+    list.appendChild(h("div", { class: "callout danger" }, icon("alert", 15), h("span", { text: diag.engine_error })));
+  }
+  const lastDetail = consumeLastErrorDetail();
+  if (lastDetail) {
+    list.appendChild(
+      h(
+        "details",
+        { class: "hint" },
+        h("summary", { text: t("error.detail") }),
+        h("div", { class: "mono", style: { whiteSpace: "pre-wrap", marginTop: "6px" }, text: lastDetail }),
+      ),
+    );
+  }
+  list.appendChild(
+    h(
+      "button",
+      {
+        class: "btn ghost sm",
+        style: { marginTop: "8px" },
+        on: { click: () => api.revealFolder(diag.app_data_dir).catch((e) => toast(errorMessage(e), "error")) },
+      },
+      icon("folder", 14),
+      t("common.revealInExplorer"),
+    ),
+  );
+  return list;
+}
+
+// ---------------------------------------------------------------------------
+// Orphaned project data cleanup (Phase 10 addition)
+// ---------------------------------------------------------------------------
+
+function orphanCleanupSection(): HTMLElement {
+  return h(
+    "div",
+    { class: "drawer-section" },
+    h("h3", { text: t("projects.orphan.entry") }),
+    h("div", { class: "help", text: t("projects.orphan.entryHint") }),
+    h(
+      "button",
+      { class: "btn", style: { marginTop: "10px" }, on: { click: () => openOrphanCleanup() } },
+      icon("trash", 15),
+      t("projects.orphan.entry"),
+    ),
+  );
+}
+
+function orphanRow(
+  c: OrphanCandidate,
+  selection: Map<string, OrphanCandidate>,
+  onChange: () => void,
+): HTMLElement {
+  const checkbox = h("input", { attrs: { type: "checkbox" } }) as HTMLInputElement;
+  checkbox.checked = selection.has(c.directory_name);
+  checkbox.disabled = !c.deletable;
+  checkbox.addEventListener("change", () => {
+    if (checkbox.checked) selection.set(c.directory_name, c);
+    else selection.delete(c.directory_name);
+    onChange();
+  });
+  const title = c.recoverable_name || c.project_id || t("projects.orphan.unknownName");
+  return h(
+    "div",
+    { class: "card" },
+    h(
+      "div",
+      { class: "row", style: { justifyContent: "space-between", gap: "10px", alignItems: "center" } },
+      h("div", { class: "row", style: { gap: "8px", alignItems: "center" } }, checkbox, h("strong", { text: title })),
+      badge(
+        t(`projects.orphan.status.${c.status}`),
+        c.status === "orphaned" ? "sev-warning" : "plain",
+      ),
+    ),
+    h("div", { class: "cell-sub", text: `${t("projects.orphan.name")}: ${c.recoverable_name ?? "–"}` }),
+    h("div", { class: "cell-sub", text: `${t("projects.orphan.id")}: ${c.project_id ?? "–"}` }),
+    h(
+      "div",
+      { class: "li-meta" },
+      badge(
+        `${t("projects.orphan.usage")}: ${formatBytes(c.bytes)} · ${t("projects.orphan.files", { n: formatNumber(c.files) })}`,
+        "plain",
+      ),
+    ),
+    h("div", { class: "hint", text: c.reason_is }),
+  );
+}
+
+function openOrphanCleanup(): void {
+  const listHost = h("div", { class: "stack" });
+  const selection = new Map<string, OrphanCandidate>();
+  const phrase = t("projects.orphan.confirmPhrase");
+  const confirmInput = h("input", {
+    class: "input",
+    attrs: { autocomplete: "off", spellcheck: "false" },
+  }) as HTMLInputElement;
+  const confirmBtn = h("button", {
+    class: "btn danger",
+    text: t("projects.orphan.confirm"),
+    attrs: { disabled: "disabled" },
+  }) as HTMLButtonElement;
+  let busy = false;
+
+  const syncConfirm = () => {
+    const ok = !busy && selection.size > 0 && confirmInput.value.trim().toLowerCase() === phrase;
+    if (ok) confirmBtn.removeAttribute("disabled");
+    else confirmBtn.setAttribute("disabled", "disabled");
+  };
+
+  const renderList = (scan: OrphanScan) => {
+    clear(listHost);
+    listHost.appendChild(
+      h("div", { class: "hint", text: `${t("projects.orphan.root")}: ${scan.engine_data_root}` }),
+    );
+    if (scan.candidates.length === 0) {
+      listHost.appendChild(h("div", { class: "hint", text: t("projects.orphan.none") }));
+      return;
+    }
+    listHost.appendChild(
+      h(
+        "div",
+        { class: "callout danger" },
+        icon("alert", 15),
+        h("span", { text: t("projects.orphan.warning") }),
+      ),
+    );
+    const rows = h("div", { class: "stack" });
+    for (const c of scan.candidates) rows.appendChild(orphanRow(c, selection, syncConfirm));
+    listHost.appendChild(rows);
+    if (!scan.candidates.some((c) => c.deletable)) {
+      listHost.appendChild(h("div", { class: "hint", text: t("projects.orphan.noneDeletable") }));
+    }
+    listHost.appendChild(h("div", { class: "help", text: t("projects.orphan.keepRegistered") }));
+  };
+
+  const rescan = async () => {
+    clear(listHost);
+    listHost.appendChild(
+      h(
+        "div",
+        { class: "row" },
+        h("span", { class: "spinner" }),
+        h("span", { class: "hint", text: t("projects.orphan.scanning") }),
+      ),
+    );
+    try {
+      const scan = await api.scanOrphanedProjects();
+      renderList(scan);
+    } catch (err) {
+      clear(listHost);
+      listHost.appendChild(
+        h("div", { class: "callout danger" }, icon("alert", 15), h("span", { text: errorMessage(err) })),
+      );
+    }
+    syncConfirm();
+  };
+
+  confirmInput.addEventListener("input", syncConfirm);
+  confirmBtn.addEventListener("click", async () => {
+    if (busy || selection.size === 0 || confirmInput.value.trim().toLowerCase() !== phrase) return;
+    busy = true;
+    confirmBtn.setAttribute("disabled", "disabled");
+    clear(confirmBtn);
+    confirmBtn.append(h("span", { class: "spinner" }), t("projects.orphan.cleaning"));
+
+    const names = Array.from(selection.keys()).sort();
+    let okCount = 0;
+    const failures: string[] = [];
+    const warnings: string[] = [];
+    for (const name of names) {
+      try {
+        const res = await api.deleteOrphanedProjectData(name);
+        // Only a genuinely removed directory counts as cleaned; a server
+        // response of `deleted: false` (for example the directory was already
+        // gone) must not be reported as a success.
+        if (res.deleted) okCount++;
+        else warnings.push((res.warnings && res.warnings[0]) || name);
+      } catch (err) {
+        failures.push(errorMessage(err));
+      }
+    }
+    busy = false;
+    selection.clear();
+    confirmInput.value = "";
+    clear(confirmBtn);
+    confirmBtn.append(t("projects.orphan.confirm"));
+    if (failures.length === 0 && warnings.length === 0) {
+      toast(t("projects.orphan.done", { ok: okCount }), "success");
+    } else if (okCount > 0) {
+      toast(t("projects.orphan.partial", { ok: okCount, failed: failures.length + warnings.length }), "error");
+    } else {
+      toast(t("projects.orphan.failed", { detail: failures[0] ?? warnings[0] ?? "" }), "error");
+    }
+    await rescan();
+  });
+
+  const body = h(
+    "div",
+    { class: "stack" },
+    h("p", { class: "hint", text: t("projects.orphan.subtitle") }),
+    listHost,
+    h(
+      "div",
+      { class: "field" },
+      h("label", { text: t("projects.orphan.typePrompt", { phrase }) }),
+      confirmInput,
+    ),
+  );
+
+  const footer = h(
+    "div",
+    { class: "row" },
+    h("button", { class: "btn", text: t("common.close"), on: { click: () => close() } }),
+    h("button", { class: "btn", text: t("projects.orphan.rescan"), on: { click: () => void rescan() } }),
+    confirmBtn,
+  );
+
+  const close = openModal({ title: t("projects.orphan.title"), body, footer, wide: true });
+  void rescan();
+}
+
+export function applyTheme(theme: string): void {
+  const root = document.documentElement;
+  if (theme === "system") {
+    const dark = window.matchMedia("(prefers-color-scheme: dark)").matches;
+    root.dataset.theme = dark ? "dark" : "light";
+  } else {
+    root.dataset.theme = theme;
+  }
+}
+
+export function initThemeWatcher(): void {
+  const mq = window.matchMedia("(prefers-color-scheme: dark)");
+  mq.addEventListener("change", () => {
+    if ((state.settings?.theme ?? "system") === "system") applyTheme("system");
+  });
+}
+
+export async function refreshSettingsState(): Promise<void> {
+  await loadSettings();
+  applyTheme(state.settings?.theme ?? "system");
+}

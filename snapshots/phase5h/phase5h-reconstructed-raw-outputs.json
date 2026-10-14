@@ -1,0 +1,152 @@
+{
+  "type": "bim_review_engine.phase5h_reconstructed_raw_outputs",
+  "generated_at": "2026-10-09T19:06:00.765033+00:00",
+  "provenance": "Each raw response is RECONSTRUCTED from the frozen Phase 5G observed summaries (snapshots/phase5g/phase5g-live-vision.json). The original provider response bytes were not stored by the Phase 5G harness (limitation L-1). Claimed identifiers, markers and potential categories match the frozen observed summaries exactly.",
+  "outputs": {
+    "vq01_plan_section_ref_clean": {
+      "sheet_summary": {
+        "drawing_views": [],
+        "readable_text_notes": []
+      },
+      "markers": [
+        {
+          "marker_label": "1",
+          "marker_kind": "section",
+          "image_x": 320,
+          "image_y": 220,
+          "evidence_text": "section marker 1"
+        }
+      ],
+      "observations": [],
+      "potential_inconsistencies": [],
+      "regions_requiring_deeper_inspection": []
+    },
+    "vq02_plan_section_ref_unresolved": {
+      "sheet_summary": {
+        "drawing_views": [],
+        "readable_text_notes": []
+      },
+      "markers": [
+        {
+          "marker_label": "2",
+          "marker_kind": "section",
+          "image_x": 480,
+          "image_y": 300,
+          "evidence_text": "section marker 2"
+        }
+      ],
+      "observations": [
+        {
+          "observation_type": "cross_reference",
+          "text_seen": "77031-TC-902-20000-2-10-S02",
+          "target_identifier": "77031-TC-902-20000-2-10-S02",
+          "evidence_text": "section target",
+          "confidence": "high",
+          "requires_further_inspection": false
+        },
+        {
+          "observation_type": "view_identifier",
+          "text_seen": "GRUNNMYND 1:50",
+          "target_identifier": "GRUNNMYND1:50",
+          "evidence_text": "view title and scale",
+          "confidence": "high",
+          "requires_further_inspection": false
+        }
+      ],
+      "potential_inconsistencies": [],
+      "regions_requiring_deeper_inspection": []
+    },
+    "vq03_detail_identity": {
+      "sheet_summary": {
+        "drawing_views": [],
+        "readable_text_notes": []
+      },
+      "markers": [
+        {
+          "marker_label": "D",
+          "marker_kind": "detail",
+          "image_x": 300,
+          "image_y": 260,
+          "evidence_text": "detail marker D"
+        }
+      ],
+      "observations": [
+        {
+          "observation_type": "view_identifier",
+          "text_seen": "77031",
+          "target_identifier": "77031",
+          "evidence_text": "project number",
+          "confidence": "high",
+          "requires_further_inspection": false
+        },
+        {
+          "observation_type": "cross_reference",
+          "text_seen": "77031-TC-902-20100-3-10-001",
+          "target_identifier": "77031-TC-902-20100-3-10-001",
+          "evidence_text": "title block",
+          "confidence": "high",
+          "requires_further_inspection": false
+        },
+        {
+          "observation_type": "section_detail_marker",
+          "text_seen": "D",
+          "target_identifier": "D",
+          "evidence_text": "detail marker",
+          "image_x": 300,
+          "image_y": 260,
+          "confidence": "high",
+          "requires_further_inspection": false
+        },
+        {
+          "observation_type": "visible_text",
+          "text_seen": "DET 01",
+          "target_identifier": "DET01",
+          "evidence_text": "body label",
+          "confidence": "high",
+          "requires_further_inspection": false
+        }
+      ],
+      "potential_inconsistencies": [],
+      "regions_requiring_deeper_inspection": []
+    },
+    "vq15_clean_sheet": {
+      "sheet_summary": {
+        "drawing_views": [],
+        "readable_text_notes": []
+      },
+      "markers": [
+        {
+          "marker_label": "1",
+          "marker_kind": "section",
+          "image_x": 340,
+          "image_y": 240,
+          "evidence_text": "section marker 1"
+        }
+      ],
+      "observations": [],
+      "potential_inconsistencies": [
+        {
+          "category": "broken_or_conflicting_relationship",
+          "explanation_is": "Tenging virðist brostin.",
+          "evidence_text": "marker 1 appears without a matching target drawing",
+          "target_identifier": "1",
+          "image_x": 340,
+          "image_y": 240,
+          "confidence": "high",
+          "requires_further_inspection": false
+        },
+        {
+          "category": "missing_or_unresolved_target",
+          "explanation_is": "Tilvísun virðist óuppfyllt.",
+          "evidence_text": "section marker 1 has no resolvable target drawing",
+          "target_identifier": "1",
+          "image_x": 340,
+          "image_y": 240,
+          "confidence": "high",
+          "requires_further_inspection": false
+        }
+      ],
+      "regions_requiring_deeper_inspection": []
+    }
+  }
+}

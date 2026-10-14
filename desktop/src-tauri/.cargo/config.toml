@@ -1,0 +1,16 @@
+# Cargo configuration for the Teikningayfirfoo desktop shell.
+#
+# The project lives in a folder whose name contains Icelandic characters. The
+# GNU linker (x86_64-w64-mingw32-ld, shipped with MinGW/MSYS2) receives paths
+# through the ANSI code page and cannot open files whose names contain non-ASCII
+# bytes, so linking fails even though the objects exist. We therefore pin the
+# Windows GNU target explicitly and keep build artifacts on an ASCII path.
+[build]
+target = "x86_64-pc-windows-gnu"
+# Relative to this .cargo directory's parent (src-tauri/) per Cargo config rules:
+#   src-tauri/../../../../ = C:\Users\<user>\Build   (ASCII, outside the non-ASCII tree)
+target-dir = "../../../../bim-target"
+
+[target.x86_64-pc-windows-gnu]
+# MinGW gcc from MSYS2 (added to PATH by the dev/build wrappers).
+linker = "x86_64-w64-mingw32-gcc"

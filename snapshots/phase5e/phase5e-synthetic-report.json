@@ -1,0 +1,19 @@
+{
+  "artifact": "C:\\Users\\<user>\\Build\\Formatting\\Yfirferð teikninga númera sniða\\snapshots\\phase5e\\phase5e-synthetic-report.pdf",
+  "page_count": 11,
+  "included_findings": 6,
+  "excluded_findings": 0,
+  "buckets": {
+    "confirmed": 1,
+    "investigation": 1,
+    "unreviewed": 1,
+    "rejected": 2,
+    "stale": 1
+  },
+  "sha256": "a6109eea2db4a9f3af310db63c6d7b1189344c2410282d569010804abc07cda9",
+  "size_bytes": 128266,
+  "evidence_images": 11,
+  "evidence_unavailable": 0,
+  "source_sheet_sha256": "83cafae0be81f89fab25c8e3a15a71c4de4c93005e2523c527f128950f14c1a9",
+  "source_still_unchanged": true
+}

@@ -1,0 +1,106 @@
+{
+  "type": "bim_review_engine.phase5j_plan",
+  "phase": "5J",
+  "qualification_id": "phase5j-synthetic-qualification",
+  "version": "1.0.0",
+  "live_execution": "NOT EXECUTED - awaiting explicit separate user authorization",
+  "runner": {
+    "module": "bim_engine.phase5j_runner",
+    "entrypoint": "run_qualification(cases=None, provider=..., recorder=...)",
+    "inputs": "load_frozen_cases() only (23 synthetic fixtures); no database, no run id",
+    "provider": "build_synthetic_provider(api_key) - constructed directly, max_retries=0",
+    "retention": "make_recorder() -> RawResponseStore (credential-free, replayable)"
+  },
+  "model": {
+    "name": "DeepSeek V4.1 Flash",
+    "id": "deepseek-flash",
+    "base_url": "https://api.deepseek.com",
+    "thinking": false,
+    "reasoning_effort": "none",
+    "image_detail": "high",
+    "json_mode": true,
+    "max_output_tokens": 2048,
+    "max_retries": 0
+  },
+  "datasets": {
+    "phase5h_v2": {
+      "qualification_id": "phase5h-vision-qualification",
+      "version": "2.0.0",
+      "fixtures": 14,
+      "case_ids": [
+        "vq2_numeric_dimension_consistent",
+        "vq2_equivalent_units_consistent",
+        "vq2_same_element_identity",
+        "vq2_distinct_elements_not_comparable",
+        "vq2_short_ref_e01",
+        "vq2_short_ref_s02",
+        "vq2_short_ref_001",
+        "vq2_full_number_reference",
+        "vq2_clean_confusing_labels",
+        "vq2_clean_repeated_marker",
+        "vq2_ambiguous_callout_D",
+        "vq2_clarified_callout",
+        "vq2_genuine_missing_reference",
+        "vq2_anchor_low_resolution"
+      ]
+    },
+    "phase5i_holdout": {
+      "qualification_id": "phase5i-independent-holdout",
+      "version": "1.0.0",
+      "fixtures": 9,
+      "case_ids": [
+        "ho_short_reference_t04",
+        "ho_full_reference_section",
+        "ho_titleblock_lookalike_clean",
+        "ho_genuine_missing_detail",
+        "ho_clean_section_markers",
+        "ho_dimension_consistent_same_element",
+        "ho_dimension_contradiction_same_element",
+        "ho_dimension_noncomparable_elements",
+        "ho_ambiguous_callout_relationship"
+      ]
+    },
+    "total": 23
+  },
+  "request_budget": {
+    "scored_cases": 23,
+    "intended_requests_per_case": 1,
+    "max_retries": 0,
+    "max_http_attempts": 24,
+    "rule": "Every actual HTTP attempt (including failures) counts. With max_retries=0 there is exactly one attempt per case. A structural pre-check refuses any plan whose worst case exceeds the ceiling."
+  },
+  "cost_budget": {
+    "currency": "USD",
+    "internal_guard_usd": 0.5,
+    "external_proposed_max_usd": 1.0,
+    "expansion": "forbidden without new explicit user authorization"
+  },
+  "stop_conditions": {
+    "http_attempt_ceiling": {
+      "limit": 24,
+      "denominator": "sum of actual HTTP attempts across all cases"
+    },
+    "spending_ceiling": {
+      "limit_usd": 0.5,
+      "denominator": "accumulated reported cost estimate"
+    },
+    "consecutive_transport_errors": {
+      "limit": 2,
+      "semantics": "stop before the next request after N consecutive ok=False results"
+    },
+    "schema_invalid_ratio": {
+      "threshold": 0.5,
+      "denominator": "completed cases (transport ok); schema-invalid = completed but truncated or not a JSON object",
+      "semantics": "stop before the next request when invalid > 0.5 x completed"
+    }
+  },
+  "configuration_caveat": "Phase 5G ran thinking=disabled, max_output_tokens=1024. This plan runs thinking=disabled, max_output_tokens=2048. The configurations differ (output budget), so aggregate scores must NOT be presented as a directly controlled model-performance comparison against Phase 5G.",
+  "confidentiality": {
+    "all_inputs_synthetic": true,
+    "contains_real_project_drawings": false,
+    "contains_credentials": false,
+    "requires_production_database": false
+  },
+  "executed": false,
+  "requires_new_authorization": true
+}
