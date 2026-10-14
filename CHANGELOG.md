@@ -4,6 +4,50 @@ Factual version history. Historical benchmark outcomes and limitations are
 preserved as recorded; they are not rewritten. Where a phase produced a report,
 the report file is named.
 
+## Unreleased - V2 first live DeepSeek synthetic pilot: preparation & authorization gate
+
+Prepares (but does **not** execute) the first model-assisted V2 engineering review
+against a synthetic DeepSeek collection. Adds a narrow, explicit, auditable
+live-provider adapter and a mock-qualified pilot. No live request is made; the
+default refusal of unapproved live execution is preserved. V2 stays off by
+default and no installed data is touched.
+
+- New engine module `bim_engine/v2_live_pilot.py`: the single sanctioned live path.
+  It builds the *existing* `DeepSeekVisionProvider` through
+  `bim_engine.vision.build_provider` (credential from `DEEPSEEK_API_KEY`, never
+  printed/exported/stored) and dispatches through the existing Phase 6 boundary.
+  A live provider is admitted only with an explicit `LivePilotAuthorization` that
+  is content-bound (`BIM_V2_LIVE_PILOT_CONTENT` == the run's
+  `pilot_content_fingerprint`) and bounded (`BIM_V2_LIVE_PILOT_MAX_REQUESTS`); an
+  environment variable alone never admits one. `BIM_V2_LIVE_PILOT`,
+  `BIM_V2_LIVE_PILOT_ID`, `…_CONTENT`, `…_MAX_REQUESTS` are new and distinct from
+  `BIM_V2_DEV`.
+- `bim_engine/v2_provider_integration.py`: `_ensure_mock_provider` now refuses a
+  live provider *unless* a valid `live_authorization` permits it (default refusal
+  unchanged); added `OUTCOME_BUDGET_EXHAUSTED`, a `provider_called` flag and a
+  `live_requests` counter; the request ceiling is enforced before dispatch and
+  never blocks a free durable reuse.
+- `bim_engine/v2_dev_runtime.py`: added `pilot_content_fingerprint()` (binds to
+  the source collection digest + per-page source SHA-256), `live_authorization`
+  and `dispatch_vision_config` parameters, and `provider_live`/`live_requests` on
+  `V2DevReport`.
+- `bim_engine/v2_durable.py`: added `provider_request_count()` — a cumulative
+  external-request count (`SUM(attempts) + COUNT(completed)` over provider rows)
+  so the authorized ceiling is experiment-wide, not per invocation.
+- New synthetic pilot fixture `tests/_v2_pilot_fixture.py` (3 generated sheets:
+  a native-readable dimension conflict, an equivalent band, and one scanned
+  unreadable sheet) with exact ground truth.
+- New tool `tools/v2_pilot_manifest.py` (offline; emits the inspectable pilot
+  manifest; fails closed unless the base dir is an authorized synthetic root) and
+  `tools/v2_live_pilot_run.py` (the single, fully-gated live execution entry point).
+- New tests `tests/test_v2_live_pilot.py` (23). Engine suite 1228 passed / 6
+  skipped.
+- Independent adversarial review (2 reviewers) found and corrected: a non-cumulative
+  request ceiling on retryable failures (HIGH), a manifest tool that bypassed the
+  synthetic-root allowlist (MEDIUM), and minor claim/format issues.
+- Report: `V2_LIVE_PILOT_PREP_REPORT.md`. `ARCHITECTURE_V2.md` §M records the
+  implemented preparation.
+
 ## Unreleased - V2 Phase 7: controlled runtime integration & synthetic end-to-end qualification
 
 Adds an explicitly DEV-only path that runs a complete V2 analysis end-to-end

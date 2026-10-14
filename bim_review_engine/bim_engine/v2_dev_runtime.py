@@ -56,12 +56,13 @@ from __future__ import annotations
 import os
 import threading
 import time
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Mapping, Sequence
 
 from .cross_drawing import build_cross_drawing_graph
 from .drawing_model import build_collection_model
+from .index_store import stable_hash
 from .orchestrator import (
     ORCHESTRATOR_VERSION,
     build_evidence_snapshot,
@@ -352,6 +353,28 @@ def _counts(values) -> dict[str, int]:
     return dict(sorted(out.items()))
 
 
+def pilot_content_fingerprint(snapshot: Any) -> str:
+    """A content fingerprint of the exact source collection a run reads.
+
+    It binds a live-pilot authorization to the *drawing bytes*, independent of the
+    run id: the collection digest plus every page's source-file SHA-256. A changed
+    source file therefore changes the fingerprint, so a stale authorization can
+    never be reused for changed content (historical authorization is not consent
+    for changed files).
+    """
+    return stable_hash(
+        "v2-pilot-content",
+        str(getattr(snapshot, "snapshot_version", "") or ""),
+        str(getattr(snapshot, "collection_digest", "") or ""),
+        *(
+            f"{page}={sha}"
+            for page, sha in sorted(
+                getattr(snapshot, "page_source_fingerprints", ()) or ()
+            )
+        ),
+    )
+
+
 def _finding_to_dict(finding: Any) -> dict[str, Any]:
     if hasattr(finding, "to_dict"):
         return dict(finding.to_dict())
@@ -412,11 +435,16 @@ class V2DevReport:
     provider_requests: int
     provider_outcomes: Mapping[str, int]
     provider_telemetry: Mapping[str, Any]
-    durable_counts: Mapping[str, int]
-    content_fingerprint: str
-    timings_ms: Mapping[str, float]
-    candidates: int
-    contradictions: int
+    #: True only when the pass dispatched against a live (external) provider under
+    #: an explicit, content-bound pilot authorization; False for the mock/reuse.
+    provider_live: bool = False
+    #: External requests actually attempted in this pass (0 for the mock/reuse).
+    live_requests: int = 0
+    durable_counts: Mapping[str, int] = field(default_factory=dict)
+    content_fingerprint: str = ""
+    timings_ms: Mapping[str, float] = field(default_factory=dict)
+    candidates: int = 0
+    contradictions: int = 0
     #: Human-reviewable findings (advisory), normalised across engines so the
     #: integrated DEV path can be measured against planted ground truth.
     findings: tuple[Any, ...] = ()
@@ -456,6 +484,8 @@ class V2DevReport:
             "provider_requests": self.provider_requests,
             "provider_outcomes": dict(self.provider_outcomes),
             "provider_telemetry": dict(self.provider_telemetry),
+            "provider_live": self.provider_live,
+            "live_requests": self.live_requests,
             "durable_counts": dict(self.durable_counts),
             "content_fingerprint": self.content_fingerprint,
             "timings_ms": dict(self.timings_ms),
@@ -697,7 +727,7 @@ def run_v2_dev_analysis(
     config: Any,
     run_id: str,
     *,
-    provider: InstrumentedMockProvider | None = None,
+    provider: Any = None,
     max_workers: int = 1,
     cancel_event: threading.Event | None = None,
     env: Mapping[str, str] | None = None,
@@ -705,6 +735,8 @@ def run_v2_dev_analysis(
     prior_region_keys: Sequence[str] = (),
     prior_evidence_keys: Sequence[str] | None = None,
     prior_rounds: Sequence[Any] = (),
+    live_authorization: Any = None,
+    dispatch_vision_config: Any = None,
 ) -> V2DevReport:
     """Run one complete V2 analysis pass on an already-ingested run.
 
@@ -723,12 +755,18 @@ def run_v2_dev_analysis(
     feed the orchestrator's existing follow-up-V3 and circuit-breaker controls, so
     a multi-round caller can prove that already-investigated regions are never
     re-authorized.
+
+    ``live_authorization`` (a ``v2_live_pilot.LivePilotAuthorization``) is the
+    **only** way a live provider can be admitted; when supplied it is verified
+    against the run's exact ``pilot_content_fingerprint`` before any region is
+    rendered or transmitted, so a mismatched or stale authorization fails closed.
     """
     report, _ = _run_pass(
         db, config, run_id, provider=provider, max_workers=max_workers,
         cancel_event=cancel_event, env=env, render=render,
         prior_region_keys=prior_region_keys, prior_evidence_keys=prior_evidence_keys,
-        prior_rounds=prior_rounds,
+        prior_rounds=prior_rounds, live_authorization=live_authorization,
+        dispatch_vision_config=dispatch_vision_config,
     )
     return report
 
@@ -789,7 +827,7 @@ def _run_pass(
     config: Any,
     run_id: str,
     *,
-    provider: InstrumentedMockProvider | None,
+    provider: Any,
     max_workers: int,
     cancel_event: threading.Event | None = None,
     env: Mapping[str, str] | None = None,
@@ -797,10 +835,17 @@ def _run_pass(
     prior_region_keys: Sequence[str] = (),
     prior_evidence_keys: Sequence[str] | None = None,
     prior_rounds: Sequence[Any] = (),
+    live_authorization: Any = None,
+    dispatch_vision_config: Any = None,
 ):
     """One full pass; returns ``(report, execution)`` for callers that need both."""
     require_dev(env)
     _authorize_run_targets(config, db, env)
+    if live_authorization is not None and provider is None:
+        raise V2DevError(
+            "a live-pilot authorization was supplied without a provider; refusing "
+            "to run with an ambiguous dispatch path"
+        )
     timings: dict[str, float] = {}
 
     t0 = time.perf_counter()
@@ -809,6 +854,19 @@ def _run_pass(
     plan = plan_specialist_work(db, run_id, collection=collection, graph=graph)
     snapshot = build_evidence_snapshot(db, run_id, collection=collection, graph=graph)
     timings["plan"] = (time.perf_counter() - t0) * 1000.0
+
+    # Content-bound live-pilot authorization is verified against the *actual*
+    # pinned evidence, before anything is rendered or transmitted. A stale or
+    # mismatched authorization therefore fails closed and no external request can
+    # be made under it (historical authorization is not consent for changed files).
+    if live_authorization is not None:
+        fingerprint = pilot_content_fingerprint(snapshot)
+        if not live_authorization.permits_content(fingerprint):
+            raise V2DevError(
+                "the live-pilot authorization is not bound to this collection's "
+                "content fingerprint; refusing to render or dispatch any external "
+                "request"
+            )
 
     durable = V2DurableRun(db, run_id)
     t0 = time.perf_counter()
@@ -838,9 +896,15 @@ def _run_pass(
     cancelled = cancel_event is not None and cancel_event.is_set()
     if provider is not None and necessary and render and not cancelled:
         page_by_region = _page_by_region(execution)
-        vision_config = VisionConfig(
-            provider=PROVIDER_SCRIPTED, model=provider.model, authorized=True,
-        )
+        if dispatch_vision_config is not None:
+            # The live-pilot path supplies the *real* provider configuration so the
+            # dispatch-intent fingerprint reflects the actual provider/model/prompt
+            # that will be used (and durable reuse keys on the same identity).
+            vision_config = dispatch_vision_config
+        else:
+            vision_config = VisionConfig(
+                provider=PROVIDER_SCRIPTED, model=provider.model, authorized=True,
+            )
         # A region whose identical request is already durably committed is reused
         # without consulting the renderer again (no re-render, no re-bill). The
         # request fingerprint is stable regardless of how the view is filtered.
@@ -889,7 +953,7 @@ def _run_pass(
                 view, vision_config, provider=provider, durable=durable,
                 contexts=contexts, images=images,
                 page_by_region={r: page_by_region[r] for r in dispatchable},
-                cancel_event=cancel_event,
+                cancel_event=cancel_event, live_authorization=live_authorization,
             )
             timings["provider_dispatch"] = (time.perf_counter() - t0) * 1000.0
 
@@ -926,6 +990,10 @@ def _run_pass(
         ),
         provider_outcomes=_provider_outcome_counts(provider_report),
         provider_telemetry=provider.telemetry if provider is not None else {},
+        provider_live=bool(provider_report.live) if provider_report is not None else False,
+        live_requests=(
+            provider_report.live_requests if provider_report is not None else 0
+        ),
         durable_counts=durable.task_counts(),
         content_fingerprint=execution.content_fingerprint(),
         timings_ms={k: round(v, 3) for k, v in timings.items()},
@@ -1019,6 +1087,7 @@ __all__ = [
     "require_dev",
     "authorized_synthetic_roots",
     "authorize_synthetic_data_dir",
+    "pilot_content_fingerprint",
     "ProviderCall",
     "InstrumentedMockProvider",
     "V2DevReport",

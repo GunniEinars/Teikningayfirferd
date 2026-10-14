@@ -1301,6 +1301,39 @@ components; a new behavior is a new version, never a silent reinterpretation.
 - **Anticipated predecessor:** Phase 6 (`PHASE6_V2_REPORT.md`). Report:
   `PHASE7_V2_REPORT.md`.
 
+### Phase 8 (preparation) -- First live DeepSeek synthetic pilot: adapter & authorization gate
+
+- **New module:** `bim_engine/v2_live_pilot.py` (not imported by any production
+  module). It is the single sanctioned live path: it builds the *existing*
+  `DeepSeekVisionProvider` through `bim_engine.vision.build_provider` (credential
+  from `DEEPSEEK_API_KEY` in the process environment, never printed/exported/
+  stored) and dispatches through the Phase 6 boundary. A live provider is admitted
+  only with an explicit `LivePilotAuthorization`; the default refusal of unapproved
+  live execution is unchanged.
+- **Authorization (narrow, explicit, auditable, bounded).** All of: `BIM_V2_DEV=1`;
+  the data dir inside `BIM_V2_SYNTHETIC_ROOTS` (fail-closed allowlist, production
+  roots denied); `BIM_V2_LIVE_PILOT=1` with `BIM_V2_LIVE_PILOT_ID`,
+  `BIM_V2_LIVE_PILOT_CONTENT` (the exact `pilot_content_fingerprint` of the run's
+  pinned source collection) and `BIM_V2_LIVE_PILOT_MAX_REQUESTS` (a positive
+  ceiling). An environment variable alone never admits a live provider: the
+  content binding and the ceiling are checked against the *actual* evidence before
+  anything is rendered or transmitted.
+- **Bounded scope.** The ceiling counts cumulative external attempts
+  (`V2DurableRun.provider_request_count()`), so repeated invocations cannot
+  multiply it; exhaustion leaves the remaining regions necessary and *unresolved*
+  (`OUTCOME_BUDGET_EXHAUSTED`), never silently dropped. `max_retries=0` makes the
+  ceiling exact. One active dispatcher (sequential).
+- **Synthetic qualification.** `tests/_v2_pilot_fixture.py` (3 generated sheets),
+  `tests/test_v2_live_pilot.py`, `tools/v2_pilot_manifest.py` (offline manifest),
+  `tools/v2_live_pilot_run.py` (the single gated live entry point).
+- **Guarantee boundary.** Exactly-once durable result commitment is preserved;
+  provider-side exactly-once delivery/billing is not claimed. The boundary is not
+  a sandbox (documented).
+- **Status:** preparation implemented, mock-qualified and independently reviewed;
+  **no live request has been made**. A separate, explicit operator authorization
+  of the exact proposed pilot is required before any external DeepSeek call.
+  Report: `V2_LIVE_PILOT_PREP_REPORT.md`.
+
 
 ---
 

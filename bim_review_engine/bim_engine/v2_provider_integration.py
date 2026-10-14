@@ -36,13 +36,17 @@ Safety: this module **refuses a provider that declares itself live or
 authorization-requiring**, and refuses the null provider; only a provider
 self-declaring as a non-live mock (e.g.
 :class:`~bim_engine.vision.ScriptedVisionProvider`) is accepted, and
-:data:`V2_PROVIDER_INTEGRATION_ENABLED` is ``False``. This is a guard against
+:data:`V2_PROVIDER_INTEGRATION_ENABLED` is ``False``. A live provider is admitted
+*only* through the explicit, content-bound, bounded ``live_authorization`` of
+:mod:`bim_engine.v2_live_pilot` (see :func:`_ensure_mock_provider`); an
+environment variable or method alone never admits one. This is a guard against
 wiring in a *declared* live provider by mistake. It is **not** a sandbox: the
 accepted provider object is caller-supplied code, so the boundary cannot prevent
 a hostile or careless caller from performing its own I/O (e.g. a scripted mock
 whose ``responder`` re-broadcasts a live call). Construct only a deterministic
-offline mock here; the guarantee is "a declared live provider is refused", not
-"no network call is possible from arbitrary provided code".
+offline mock here; the guarantee is "a declared live provider is refused unless an
+explicit bounded pilot authorization permits it", not "no network call is possible
+from arbitrary provided code".
 """
 
 from __future__ import annotations
@@ -86,6 +90,10 @@ OUTCOME_MALFORMED = "malformed_response"
 OUTCOME_UNUSABLE = "unusable_response"
 OUTCOME_REFUSED = "provider_refused"
 OUTCOME_DUPLICATE = "duplicate_request"
+#: The bounded live-pilot request budget was exhausted before this region could be
+#: dispatched. The region is *not* read and stays necessary/unresolved (never
+#: silently dropped); this is an honest, visible stop, not a completed analysis.
+OUTCOME_BUDGET_EXHAUSTED = "pilot_budget_exhausted"
 
 
 class ProviderIntegrationError(RuntimeError):
@@ -145,6 +153,11 @@ class DispatchOutcome:
     usage: Mapping[str, Any] = field(default_factory=dict)
     result_fingerprint: str | None = None
     resolved_question: bool = False
+    #: True only when the caller actually invoked ``provider.analyze`` (i.e. an
+    #: external request was attempted/billed). A durable reuse or canonical-evidence
+    #: reuse is False. The live-pilot request ceiling counts this flag, never a
+    #: derived counter, so a reused result can never consume the budget.
+    provider_called: bool = False
 
     def to_dict(self) -> dict:
         return {
@@ -157,6 +170,7 @@ class DispatchOutcome:
             "usage": dict(self.usage),
             "result_fingerprint": self.result_fingerprint,
             "resolved_question": self.resolved_question,
+            "provider_called": self.provider_called,
         }
 
 
@@ -174,6 +188,10 @@ class ProviderIntegrationReport:
     truncated_salvaged: int
     provider_requests: int
     live: bool
+    #: External requests actually attempted against a live provider in this
+    #: invocation (0 for the mock and for pure reuse). Counts ``provider_called``
+    #: outcomes; never a derived or caller-supplied number.
+    live_requests: int = 0
 
     def to_dict(self) -> dict:
         return {
@@ -187,6 +205,7 @@ class ProviderIntegrationReport:
             "truncated_salvaged": self.truncated_salvaged,
             "provider_requests": self.provider_requests,
             "live": self.live,
+            "live_requests": self.live_requests,
         }
 
 
@@ -199,13 +218,20 @@ def _obs_to_dict(obs: Any) -> dict:
         return {"repr": repr(obs)}
 
 
-def _ensure_mock_provider(provider: VisualModelProvider) -> None:
+def _ensure_mock_provider(provider: VisualModelProvider, *, live_authorization=None) -> None:
     """Fail closed unless the provider is a non-live, local mock.
 
     A provider that declares itself live or authorization-requiring (or the null
-    provider) is refused, so a *declared* live provider cannot be wired in by
-    mistake. This is not a sandbox: the provider is caller-supplied code, so it
-    cannot guarantee that arbitrary provided code performs no I/O.
+    provider) is refused by default, so a *declared* live provider cannot be wired
+    in by mistake. The **only** exception is an explicit, content-bound, bounded
+    live-pilot authorization (``v2_live_pilot.LivePilotAuthorization``) that
+    positively permits this exact provider. The default refusal of unapproved live
+    execution therefore stays intact: an environment variable or a Python method
+    alone can never admit a live provider — it must be paired with an
+    authorization bound to the run's exact content fingerprint and request budget.
+
+    This is not a sandbox: the provider is caller-supplied code, so it cannot
+    guarantee that arbitrary provided code performs no I/O.
     """
     if not isinstance(provider, VisualModelProvider):
         raise ProviderIntegrationError(
@@ -213,10 +239,13 @@ def _ensure_mock_provider(provider: VisualModelProvider) -> None:
             "VisualModelProvider (duck-typed providers are refused)"
         )
     if getattr(provider, "requires_authorization", False) or getattr(provider, "is_live", False):
-        raise ProviderIntegrationError(
-            "a live provider is refused by the Phase 6 provider integration boundary; "
-            "only a deterministic non-live mock is permitted in this phase"
-        )
+        if live_authorization is None or not live_authorization.permits_provider(provider):
+            raise ProviderIntegrationError(
+                "a live provider is refused by the provider integration boundary: no "
+                "valid live-pilot authorization permits this provider (default refusal "
+                "of unapproved live execution)"
+            )
+        return
     if provider.kind == PROVIDER_NULL:
         raise ProviderIntegrationError("the null provider cannot produce observations")
 
@@ -380,13 +409,16 @@ def dispatch_task(
     durable: V2DurableRun,
     ctx: ValidationContext,
     images: Sequence[ImageInput],
+    live_authorization=None,
 ) -> DispatchOutcome:
-    """Dispatch one task through the existing provider abstraction (mock only).
+    """Dispatch one task through the existing provider abstraction.
 
     Idempotent: an identical request fingerprint whose result is already durably
-    committed is *reused*, not dispatched again (no duplicate billing).
+    committed is *reused*, not dispatched again (no duplicate billing). By default
+    only a non-live mock provider is accepted; a live provider requires the
+    explicit ``live_authorization`` described in :func:`_ensure_mock_provider`.
     """
-    _ensure_mock_provider(provider)
+    _ensure_mock_provider(provider, live_authorization=live_authorization)
 
     # Idempotency is checked *before* the source-image requirement: a result that
     # is already durably committed fully answers this request, so a resume that no
@@ -406,6 +438,7 @@ def dispatch_task(
             usage=cached.get("usage") or {},
             result_fingerprint=cached.get("result_fingerprint"),
             resolved_question=bool(cached.get("resolved_question")),
+            provider_called=False,
         )
 
     if not images:
@@ -470,6 +503,7 @@ def dispatch_task(
         usage=usage,
         result_fingerprint=fingerprint,
         resolved_question=resolved,
+        provider_called=True,
     )
 
 
@@ -483,8 +517,9 @@ def dispatch_provider_requests(
     images: Mapping[str, Sequence[ImageInput]] | None = None,
     page_by_region: Mapping[str, str] | None = None,
     cancel_event: Any = None,
+    live_authorization=None,
 ) -> ProviderIntegrationReport:
-    """Dispatch the run's *necessary* provider intents through the mock provider.
+    """Dispatch the run's *necessary* provider intents through the provider.
 
     Canonical evidence is checked first: a question the run no longer holds open
     is reused, never dispatched. One intent per region (the Phase 5 boundary
@@ -494,8 +529,20 @@ def dispatch_provider_requests(
     honoured *during* dispatch: once it is set, no further region is dispatched.
     Regions already committed stay committed (reused later); the remaining regions
     stay necessary and unresolved, so coverage cannot over-claim.
+
+    A live provider is admitted only through ``live_authorization`` (see
+    :func:`_ensure_mock_provider`). When it is live, the authorization's
+    ``max_requests`` is a hard ceiling on external requests for *this* invocation:
+    once it is reached, no further region is dispatched, the region stays
+    necessary/unresolved and an explicit
+    :data:`OUTCOME_BUDGET_EXHAUSTED` outcome is recorded — never a silent drop and
+    never a claim of completeness.
     """
-    _ensure_mock_provider(provider)
+    _ensure_mock_provider(provider, live_authorization=live_authorization)
+    is_live = bool(getattr(provider, "is_live", False))
+    max_live_requests = (
+        int(live_authorization.max_requests) if live_authorization is not None else 0
+    )
     boundary = plan_provider_dispatch(execution, vision_config)
     open_question_ids = {
         str(q.get("question_id"))
@@ -517,6 +564,7 @@ def dispatch_provider_requests(
 
     outcomes: list[DispatchOutcome] = []
     dispatched = reused_canonical = reused_durable = malformed = unusable = salvaged = 0
+    live_requests = 0
     seen_fingerprints: set[str] = set()
     for intent in boundary.plans:
         if cancel_event is not None and cancel_event.is_set():
@@ -547,6 +595,23 @@ def dispatch_provider_requests(
             raise ProviderIntegrationError(
                 f"region {intent.region_key!r} has no page binding; refusing to dispatch"
             )
+        # The bounded live-pilot ceiling is enforced *before* any external request,
+        # but only for a request that would actually be sent. An already-durable
+        # result fully answers the request at no cost, so it is still reusable even
+        # once the budget is spent (the reuse shortcut inside ``dispatch_task``
+        # must not be blocked by the ceiling).
+        already_committed = durable.provider_result(intent.request_fingerprint) is not None
+        if is_live and not already_committed and live_requests >= max_live_requests:
+            outcomes.append(
+                DispatchOutcome(
+                    task=task, status=OUTCOME_BUDGET_EXHAUSTED, observations=(),
+                    method=None, errors=(
+                        f"live-pilot request budget of {max_live_requests} exhausted; "
+                        "region left necessary and unresolved",
+                    ), resolved_question=False, provider_called=False,
+                )
+            )
+            continue
         region_images = list(images.get(intent.region_key, ()))
         for image in region_images:
             if image.page_uid not in (page_uid, intent.region_key):
@@ -557,9 +622,14 @@ def dispatch_provider_requests(
         ctx = contexts.get(page_uid, ValidationContext(page_uid=page_uid))
         outcome = dispatch_task(
             task, provider=provider, durable=durable, ctx=ctx,
-            images=region_images,
+            images=region_images, live_authorization=live_authorization,
         )
         outcomes.append(outcome)
+        if outcome.provider_called:
+            # ``live_requests`` counts only *external* (live) requests; a mock call
+            # is not an external request and must never consume the pilot budget.
+            if is_live:
+                live_requests += 1
         if outcome.status == OUTCOME_REUSED_DURABLE:
             reused_durable += 1
         elif outcome.status == OUTCOME_DISPATCHED:
@@ -582,7 +652,8 @@ def dispatch_provider_requests(
         unusable=unusable,
         truncated_salvaged=salvaged,
         provider_requests=dispatched,
-        live=False,
+        live=is_live,
+        live_requests=live_requests,
     )
 
 
@@ -597,6 +668,7 @@ __all__ = [
     "OUTCOME_UNUSABLE",
     "OUTCOME_REFUSED",
     "OUTCOME_DUPLICATE",
+    "OUTCOME_BUDGET_EXHAUSTED",
     "ProviderIntegrationError",
     "ProviderTask",
     "ProviderResponseAssessment",

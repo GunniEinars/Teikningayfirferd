@@ -661,6 +661,28 @@ class V2DurableRun:
             out[str(row["requirement_id"])] = json.loads(row["result_json"] or "{}")
         return out
 
+    def provider_request_count(self) -> int:
+        """The cumulative number of external provider requests this run has made.
+
+        This counts *attempts*, not distinct tasks: every call that recorded a
+        retryable failure increments the row's ``attempts`` (each retry is another
+        external request), and every committed read contributed exactly one
+        successful call. ``SUM(attempts) + COUNT(completed)`` over the run's
+        ``provider_visual_read`` rows is therefore a durable, cumulative count that
+        cannot be reset by re-invoking the pilot — it is used to keep a bounded
+        live pilot's request ceiling experiment-wide rather than per invocation.
+        Scoped by ``run_id`` only, so it is safe to call before the run is planned.
+        """
+        row = self.db.conn.execute(
+            "SELECT COALESCE(SUM(attempts), 0) AS attempts, "
+            "COALESCE(SUM(CASE WHEN status = ? THEN 1 ELSE 0 END), 0) AS completed "
+            "FROM v2_requirement_results WHERE run_id = ? AND skill_id = ?",
+            (STATE_COMPLETED, self.run_id, "provider_visual_read"),
+        ).fetchone()
+        if row is None:
+            return 0
+        return int(row["attempts"]) + int(row["completed"])
+
     def content_fingerprint(self) -> str:
         """A deterministic fingerprint of the *committed* work (coverage-stable).
 
