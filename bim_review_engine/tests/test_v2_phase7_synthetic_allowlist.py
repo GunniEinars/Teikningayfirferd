@@ -68,6 +68,23 @@ def test_authorize_rejects_the_installed_root_even_if_an_operator_lists_it(
         )
 
 
+def test_deny_cannot_be_hidden_by_a_supplied_env(tmp_path, monkeypatch):
+    """The installed-root deny unions the passed env with os.environ, so a caller
+    cannot hide the real production root by supplying a falsified LOCALAPPDATA."""
+    real_local = tmp_path / "RealLocal"
+    prod_data = real_local / "Teikningayfirferd" / "engine" / "data"
+    prod_data.mkdir(parents=True)
+    monkeypatch.setenv("LOCALAPPDATA", str(real_local))
+    # The allowlist would *accept* prod_data (its root is real_local), and the
+    # supplied env tries to hide the real installed root; the deny must still fire.
+    env = {
+        ENV_V2_SYNTHETIC_ROOTS: str(real_local),
+        "LOCALAPPDATA": str(tmp_path / "FakeLocal"),
+    }
+    with pytest.raises(V2DevError):
+        authorize_synthetic_data_dir(prod_data, env)
+
+
 def test_dev_runtime_refuses_an_unauthorized_data_dir(tmp_path):
     project = project_unreadable_page(tmp_path)
     # DEV gate on, but no synthetic root authorized -> refuse before any work.
@@ -79,3 +96,21 @@ def test_lifecycle_helper_refuses_an_unauthorized_data_dir(tmp_path):
     project = project_unreadable_page(tmp_path)
     with pytest.raises(V2DevError):
         v2_dev_status(project.db, project.run_id, env=DEV_ONLY)
+
+
+def test_dev_runtime_refuses_a_db_outside_the_authorized_root(tmp_path):
+    """A caller cannot authorize one directory and operate on another: the
+    database actually written to must itself be synthetic (final-review fix)."""
+    from bim_engine.config import Config
+    from bim_engine.storage import Database
+
+    authorized = tmp_path / "authorized"
+    authorized.mkdir()
+    elsewhere = tmp_path / "elsewhere"
+    elsewhere.mkdir()
+    db = Database(Config(data_dir=elsewhere).db_path)
+    db.init_schema()
+    config = Config(data_dir=authorized)
+    env = {ENV_V2_DEV: "1", ENV_V2_SYNTHETIC_ROOTS: str(authorized)}
+    with pytest.raises(V2DevError):
+        run_v2_dev_analysis(db, config, "run-x", provider=None, render=False, env=env)

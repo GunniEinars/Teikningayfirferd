@@ -53,6 +53,29 @@ the bridge `v2-dev-*` commands before any database access:
   unrenderable-necessary-region visibility test and a bridge
   unauthorized-directory test. Engine suite 1200 passed / 6 skipped.
 
+#### Final branch review — second correction round (independent adversarial re-review)
+
+- **Allowlist targets the database actually written to.** `_run_pass` now
+  authorizes the run's database directory *and* the configured data dir, closing a
+  caller-controlled mismatch where an authorized `config.data_dir` accompanied a
+  database outside the authorized root. The installed-root deny also reads
+  `LOCALAPPDATA`/`USERPROFILE` from the caller's `env` when supplied, so an
+  explicit `env` cannot silently disable it.
+- **Cancellation during perception.** Cancellation is now honoured during region
+  rendering (no further page rendered) and during provider dispatch (no further
+  region dispatched); a cancel mid-render skips the paid dispatch, and
+  `run_v2_dev_rounds` accepts `cancel_event` and checks it between rounds.
+- **Deny hardened against a supplied `env`.** The installed/portable production
+  root deny unions the caller's `env` with `os.environ` (and the current home), so
+  supplying a falsified `LOCALAPPDATA` cannot hide the real root. Regions not
+  rendered because of a mid-render cancel are no longer mislabelled as
+  render failures.
+- Corrected the `tools/benchmark_v2_phase7.py` docstring/comment (the
+  `multi_conflict` fixture has zero necessary regions, so render/dispatch timings
+  are absent; repeats share one durable identity) and made the synthetic ground
+  truth test assert recall only where discrepancies are planted.
+- Engine suite 1205 passed / 6 skipped.
+
 ## Unreleased - Repository sanitization for authorized personal-GitHub hosting (published-history rewrite; no application change)
 
 Prepares the project's own source for hosting in the owner's private personal

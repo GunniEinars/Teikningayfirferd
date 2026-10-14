@@ -429,6 +429,8 @@ Findings and disposition:
 | R1 | high | The DEV gate was environment-only: with `BIM_V2_DEV=1`, the DEV runtime and `v2-dev-*` commands would operate on *any* data directory, including an installed production database, creating `v2_*` rows there (§L "Env-gate scope", §I residual) | **Fixed** — fail-closed synthetic data-directory allowlist (§L bullet now superseded) |
 | R2 | medium | The unrenderable-region fix (defect #4, §I) had **no** regression test | **Fixed** — `test_unrenderable_necessary_region_stays_visible_and_partial` added |
 | R3 | low | §J reported the Rust unit-test count (104) without the 3 integration tests; §J's total is 107 passed / 1 ignored | **Corrected** — see §P.2 |
+| R4 | medium | The R1 allowlist authorized `config.data_dir` while the run wrote to a separately-passed `db`; a mismatched pair bypassed the control (independent re-review) | **Fixed** — `_authorize_run_targets` authorizes the database actually written to *and* the configured data dir |
+| R5 | medium | Cancellation was a single pre-check: a cancel set *during* rendering or provider dispatch still rendered/dispatched (independent re-review) | **Fixed** — cancel honoured per page and per region; `run_v2_dev_rounds` accepts `cancel_event`; regression tests added |
 
 ### P.1 Synthetic data-directory allowlist (R1)
 
@@ -463,8 +465,47 @@ not new.
 
 ### P.3 Post-correction verification
 
-- Engine: **1200 passed / 6 skipped** (1192 baseline + 8 new regression tests).
+- Engine: **1205 passed / 6 skipped** (1192 baseline + 13 new regression tests).
 - Rust: 104 unit passed (1 ignored) + 3 integration = 107 passed.
 - Desktop: `npm run typecheck` clean; `npm run test:layout` 27/27.
 - V2 remains off by default; no live provider call; no installed data touched.
+
+### P.4 Second review round (allowlist bypass and cancellation)
+
+An independent adversarial re-review of §P.1/P.2 confirmed two further defects,
+both corrected with regressions (R4, R5):
+
+- **R4 — allowlist checked the wrong path.** `_run_pass` authorized
+  `config.data_dir` but wrote to the passed `db`. A caller passing an authorized
+  `config` with a database elsewhere wrote `v2_*` rows outside the authorized
+  root (reproduced on disposable temp directories). Not reachable from the
+  bridge/Rust (which derive `Config` and `Database` from one directory), but a
+  real engine-API hole. Fixed: the database actually written to is now authorized
+  independently of `config.data_dir`; regression
+  `test_dev_runtime_refuses_a_db_outside_the_authorized_root`.
+- **R5 — cancellation only pre-checked.** The earlier fix skipped perception only
+  if `cancel_event` was already set on entry; a cancel arriving *during* rendering
+  or dispatch still rendered/dispatched every region (reproduced). Fixed:
+  `_render_regions` and `dispatch_provider_requests` check the cancel per page and
+  per region, a cancel mid-render skips the paid dispatch, and
+  `run_v2_dev_rounds` checks between rounds; regressions
+  `test_cancel_set_during_provider_dispatch_stops_further_regions`,
+  `test_cancel_set_during_rendering_stops_further_pages_and_dispatch`,
+  `test_rounds_can_be_cancelled_between_rounds`.
+
+A third adversarial verification round confirmed R4/R5 and found two low issues,
+both fixed: (i) the installed-root deny preferred the caller's `env` over
+`os.environ`, so a supplied falsified `LOCALAPPDATA` could hide the real root — the
+deny now unions `env`, `os.environ` and the current home
+(`test_deny_cannot_be_hidden_by_a_supplied_env`); (ii) regions not attempted
+because of a mid-render cancel were labelled `unrenderable_regions` — they are now
+correctly left as necessary/unresolved without being called render *failures*
+(`test_cancel_set_during_rendering_stops_further_pages_and_dispatch`).
+
+Documented (not defects against the stated claims): the durable `stop()`/`pause()`
+flags are cleared by `resume()` and a fresh pass after `stop` is the documented
+"resume by running again"; Pause/Stop/Resume are driven through the bridge
+(`v2-dev-control`), not the minimal DEV panel (which exposes run + status only);
+two Phase-6 benchmark/AB tools under `tools/` write `v2_*` rows on synthetic temp
+fixtures without the DEV gate (test-only, not a product path).
 

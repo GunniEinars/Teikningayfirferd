@@ -2,13 +2,15 @@
 
 Measures the DEV runtime end-to-end on fully synthetic drawings (real PyMuPDF
 through the production extract/index path) and writes a deterministic JSON
-snapshot. It separates the stages the mission asks to distinguish:
+snapshot. It reports the wall-clock stage timings of a DEV pass:
 
 * plan derivation;
 * durable plan/mirror (SQLite);
 * deterministic orchestration (bounded workers);
-* region rendering (the shipped renderer);
-* provider dispatch (mock).
+* region rendering and provider dispatch (only when the fixture has a necessary
+  provider region — the fixture used here, ``multi_conflict``, has **none**, so
+  the ``render``/``provider_dispatch`` stages are absent from the snapshot; that
+  is disclosed in the report and is not a measurement of those stages).
 
 No provider call is live and no client content is involved.
 
@@ -56,8 +58,9 @@ def _measure(tmp_path: Path, *, workers: int, repeats: int = 5) -> dict:
     fingerprints = []
     for i in range(repeats):
         provider = InstrumentedMockProvider(responses=RESPONSES)
-        # Use a *fresh* durable identity for each repeat so each is a cold-ish
-        # pass but the analysis is byte-identical (determinism check).
+        # All repeats share the same run identity/database, so repeats 2..N are
+        # warm durable-reuse passes (not cold passes). The determinism check is
+        # that the content fingerprint is identical across repeats either way.
         report = run_v2_dev_analysis(
             project.db, project.config, project.run_id, provider=provider,
             max_workers=workers, env=ENV,

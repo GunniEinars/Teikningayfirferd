@@ -15,6 +15,7 @@ from __future__ import annotations
 
 import json
 import tempfile
+import threading
 
 import pytest
 
@@ -36,7 +37,10 @@ from bim_engine.v2_dev_runtime import (
     v2_dev_stop,
 )
 
-from tests._v2_phase5_fixtures import project_unreadable_page
+from tests._v2_phase5_fixtures import (
+    project_many_unreadable,
+    project_unreadable_page,
+)
 
 # Every V2 pass must be explicitly authorized to run under an isolated synthetic
 # root; the pytest temporary tree is that root here.
@@ -246,3 +250,71 @@ def test_unrenderable_necessary_region_stays_visible_and_partial(tmp_path, monke
     assert report.necessary_follow_ups == 1
     assert report.partial_coverage is True
     assert report.engineering_complete is False
+
+
+def test_cancel_set_during_provider_dispatch_stops_further_regions(tmp_path):
+    """A cancel that arrives *during* dispatch stops further paid regions
+    (Phase 7 final review: cancellation during provider execution)."""
+    project = project_many_unreadable(tmp_path)
+    cancel = threading.Event()
+
+    class _CancellingProvider(InstrumentedMockProvider):
+        def analyze(self, request):
+            response = super().analyze(request)
+            cancel.set()  # cancel after the first real dispatch
+            return response
+
+    provider = _CancellingProvider(
+        responses={"native_evidence_incomplete": json.dumps(VALID_BODY)}
+    )
+    report = run_v2_dev_analysis(
+        project.db, project.config, project.run_id, provider=provider,
+        cancel_event=cancel, env=ENV,
+    )
+    # Six regions were necessary, but dispatch stopped after the first.
+    assert len(provider.calls) == 1
+    assert report.provider_requests == 1
+    assert report.necessary_follow_ups == 6
+    # The run stays partial: the remaining regions were not resolved.
+    assert report.partial_coverage is True
+
+
+def test_cancel_set_during_rendering_stops_further_pages_and_dispatch(tmp_path, monkeypatch):
+    """A cancel that arrives *during* rendering stops further renders and the
+    whole paid dispatch (Phase 7 final review: cancellation during rendering)."""
+    from bim_engine.visual_controller import VisualController
+
+    cancel = threading.Event()
+    original = VisualController._render_full
+    rendered: list[int] = []
+
+    def _render(self, *args, **kwargs):
+        rendered.append(1)
+        image = original(self, *args, **kwargs)
+        cancel.set()  # cancel after the first page renders
+        return image
+
+    monkeypatch.setattr(VisualController, "_render_full", _render)
+    project = project_many_unreadable(tmp_path)
+    provider = _provider()
+    report = run_v2_dev_analysis(
+        project.db, project.config, project.run_id, provider=provider,
+        cancel_event=cancel, env=ENV,
+    )
+    assert len(rendered) == 1  # stopped after the first page
+    assert provider.calls == []  # cancelled while rendering -> no dispatch
+    assert report.provider_requests == 0
+    # Regions not attempted because of the cancel are not mislabelled as render
+    # failures (they stay necessary/unresolved instead).
+    assert report.unrenderable_regions == ()
+
+
+def test_rounds_can_be_cancelled_between_rounds(tmp_path):
+    project = project_unreadable_page(tmp_path)
+    cancel = threading.Event()
+    cancel.set()
+    reports = run_v2_dev_rounds(
+        project.db, project.config, project.run_id, provider=_provider(),
+        cancel_event=cancel, env=ENV,
+    )
+    assert reports == []

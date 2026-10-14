@@ -482,12 +482,18 @@ def dispatch_provider_requests(
     contexts: Mapping[str, ValidationContext],
     images: Mapping[str, Sequence[ImageInput]] | None = None,
     page_by_region: Mapping[str, str] | None = None,
+    cancel_event: Any = None,
 ) -> ProviderIntegrationReport:
     """Dispatch the run's *necessary* provider intents through the mock provider.
 
     Canonical evidence is checked first: a question the run no longer holds open
     is reused, never dispatched. One intent per region (the Phase 5 boundary
     guarantee), so two specialists can never double-authorize equivalent work.
+
+    Cooperative cancellation (``cancel_event``, a :class:`threading.Event`) is
+    honoured *during* dispatch: once it is set, no further region is dispatched.
+    Regions already committed stay committed (reused later); the remaining regions
+    stay necessary and unresolved, so coverage cannot over-claim.
     """
     _ensure_mock_provider(provider)
     boundary = plan_provider_dispatch(execution, vision_config)
@@ -513,6 +519,8 @@ def dispatch_provider_requests(
     dispatched = reused_canonical = reused_durable = malformed = unusable = salvaged = 0
     seen_fingerprints: set[str] = set()
     for intent in boundary.plans:
+        if cancel_event is not None and cancel_event.is_set():
+            break  # cooperative cancel: dispatch no further region
         page_uid = page_by_region.get(intent.region_key)
         task = build_provider_task(intent, page_uid=page_uid)
         if intent.region_key not in open_regions:

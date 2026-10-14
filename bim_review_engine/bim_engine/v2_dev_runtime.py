@@ -165,22 +165,34 @@ def authorized_synthetic_roots(
     return tuple(roots)
 
 
-def _production_data_roots() -> tuple[Path, ...]:
+def _production_data_roots(env: Mapping[str, str] | None = None) -> tuple[Path, ...]:
     """Known installed/portable production data roots V2 must never touch.
 
     These are refused even if an operator mistakenly lists one as a synthetic
     root. An unknown production root (for example an SLN21 working copy) is
     excluded by the allowlist instead: only explicitly authorized roots are
     ever accepted.
+
+    ``LOCALAPPDATA``/``USERPROFILE`` are read from the passed ``env`` mapping *and*
+    the process environment (union), so supplying an ``env`` cannot hide the real
+    installed/portable root from the deny.
     """
+    sources: list[Mapping[str, str]] = [os.environ]
+    if env is not None:
+        sources.append(env)
     roots: list[Path] = []
-    local = os.environ.get("LOCALAPPDATA")
-    if local:
-        roots.append(Path(local) / _INSTALLED_FOLDER_NAME)
-    home = os.environ.get("USERPROFILE") or os.path.expanduser("~")
+    for source in sources:
+        local = source.get("LOCALAPPDATA")
+        if local:
+            roots.append(Path(local) / _INSTALLED_FOLDER_NAME)
+        home = source.get("USERPROFILE")
+        if home:
+            roots.append(Path(home) / _PORTABLE_FOLDER_NAME)
+    # The current user's home is always considered, whatever the caller passes.
+    home = os.path.expanduser("~")
     if home:
         roots.append(Path(home) / _PORTABLE_FOLDER_NAME)
-    return tuple(path.resolve() for path in roots)
+    return tuple({path.resolve() for path in roots})
 
 
 def _is_within(path: Path, root: Path) -> bool:
@@ -206,7 +218,7 @@ def authorize_synthetic_data_dir(
     SLN21 data.
     """
     resolved = Path(data_dir).expanduser().resolve()
-    for production in _production_data_roots():
+    for production in _production_data_roots(env):
         if _is_within(resolved, production) or _is_within(production, resolved):
             raise V2DevError(
                 "refusing to run V2 against the installed/portable production data "
@@ -228,18 +240,25 @@ def authorize_synthetic_data_dir(
     return resolved
 
 
-def _data_dir_for(config: Any, db: Database) -> Path:
-    """The data directory of the run: the config's, else the database's parent."""
-    data_dir = getattr(config, "data_dir", None)
-    if data_dir is None:
-        return Path(db.db_path).resolve().parent
-    return Path(data_dir).resolve()
-
-
 def _require_authorized_db(db: Database, env: Mapping[str, str] | None = None) -> Path:
     """Require the DEV gate *and* an authorized synthetic data dir for ``db``."""
     require_dev(env)
     return authorize_synthetic_data_dir(Path(db.db_path).resolve().parent, env)
+
+
+def _authorize_run_targets(
+    config: Any, db: Database, env: Mapping[str, str] | None = None
+) -> None:
+    """Authorize **every** directory the run writes to.
+
+    The database actually written to is authoritative; the configured data dir
+    (used for rendered-image storage) is authorized too. A caller cannot authorize
+    one directory and operate on another: both must be synthetic.
+    """
+    authorize_synthetic_data_dir(Path(db.db_path).resolve().parent, env)
+    data_dir = getattr(config, "data_dir", None)
+    if data_dir is not None:
+        authorize_synthetic_data_dir(data_dir, env)
 
 
 # ---------------------------------------------------------------------------
@@ -564,12 +583,17 @@ def _render_regions(
     *,
     dpi: float = 120.0,
     max_pixels: int = 6_000_000,
+    cancel_event: threading.Event | None = None,
 ) -> tuple[dict[str, tuple[ImageInput, ...]], dict[str, str]]:
     """Render each requested page as a full-page image (real renderer, no network).
 
     Reuses the shipped :class:`~bim_engine.visual_controller.VisualController`
     page-metadata and rendering path so the DEV runtime sends exactly the kind of
     image the production visual step would.
+
+    Cooperative cancellation is honoured *during* rendering: once ``cancel_event``
+    is set, no further page is rendered and the partial result is returned (the
+    caller then skips dispatch).
 
     Returns ``(images_by_page, failed_pages)``. A page whose source cannot be
     rendered is returned in ``failed_pages`` (with the reason) rather than
@@ -593,6 +617,8 @@ def _render_regions(
     out: dict[str, tuple[ImageInput, ...]] = {}
     failed: dict[str, str] = {}
     for page_uid in sorted(set(page_uids)):
+        if cancel_event is not None and cancel_event.is_set():
+            break  # cooperative cancel: render no further page
         meta = page_meta.get(page_uid)
         if meta is None:
             raise V2DevError(
@@ -715,6 +741,7 @@ def run_v2_dev_rounds(
     provider: InstrumentedMockProvider | None = None,
     max_rounds: int = 3,
     max_workers: int = 1,
+    cancel_event: threading.Event | None = None,
     env: Mapping[str, str] | None = None,
 ) -> list[V2DevReport]:
     """Run bounded, evidence-driven rounds and prove no follow-up amplification.
@@ -725,15 +752,21 @@ def run_v2_dev_rounds(
     authorizes no new necessary region (or the bounded ``max_rounds`` is reached),
     which is the SLN21 failure mode this control exists to prevent. No artificial
     per-page task ceiling is imposed: genuinely necessary reads are preserved.
+
+    Cooperative cancellation is honoured between rounds: once ``cancel_event`` is
+    set, no further round is started (a Stop is not ignored by a multi-round run).
     """
     require_dev(env)
     reports: list[V2DevReport] = []
     investigated: list[str] = []
     prior_rounds: list[Any] = []
     for _ in range(max(1, int(max_rounds))):
+        if cancel_event is not None and cancel_event.is_set():
+            break
         report, execution = _run_pass(
             db, config, run_id, provider=provider, max_workers=max_workers,
-            env=env, render=True, prior_region_keys=investigated,
+            cancel_event=cancel_event, env=env, render=True,
+            prior_region_keys=investigated,
             prior_evidence_keys=None, prior_rounds=prior_rounds,
         )
         reports.append(report)
@@ -767,7 +800,7 @@ def _run_pass(
 ):
     """One full pass; returns ``(report, execution)`` for callers that need both."""
     require_dev(env)
-    authorize_synthetic_data_dir(_data_dir_for(config, db), env)
+    _authorize_run_targets(config, db, env)
     timings: dict[str, float] = {}
 
     t0 = time.perf_counter()
@@ -822,7 +855,7 @@ def _run_pass(
         required_pages = sorted({page_by_region[r] for r in to_render})
         t0 = time.perf_counter()
         images_by_page, failed_pages = _render_regions(
-            db, config, run_id, required_pages
+            db, config, run_id, required_pages, cancel_event=cancel_event
         )
         timings["render"] = (time.perf_counter() - t0) * 1000.0
         dispatchable: set[str] = set(committed_regions)
@@ -833,23 +866,32 @@ def _run_pass(
             if page in images_by_page:
                 images[region] = images_by_page[page]
                 dispatchable.add(region)
-            else:
+            elif page in failed_pages:
                 # The page could not be rendered: keep the region a visible,
                 # unresolved necessary inspection (never silently dropped).
                 bad.append(region)
+            # else: the page was not rendered because the pass was cancelled
+            # mid-render; the region stays necessary and unresolved but is not a
+            # render *failure*.
         unrenderable = tuple(sorted(bad))
         rendered_regions = len(images)
         contexts = {
             page: ValidationContext(page_uid=page) for page in required_pages
         }
         view = _dispatch_view(execution, dispatchable)
-        t0 = time.perf_counter()
-        provider_report = dispatch_provider_requests(
-            view, vision_config, provider=provider, durable=durable,
-            contexts=contexts, images=images,
-            page_by_region={r: page_by_region[r] for r in dispatchable},
-        )
-        timings["provider_dispatch"] = (time.perf_counter() - t0) * 1000.0
+        # A cancel that arrived *during* rendering must also stop the paid
+        # dispatch: no region is read once the operator has stopped the pass.
+        if cancel_event is not None and cancel_event.is_set():
+            provider_report = None
+        else:
+            t0 = time.perf_counter()
+            provider_report = dispatch_provider_requests(
+                view, vision_config, provider=provider, durable=durable,
+                contexts=contexts, images=images,
+                page_by_region={r: page_by_region[r] for r in dispatchable},
+                cancel_event=cancel_event,
+            )
+            timings["provider_dispatch"] = (time.perf_counter() - t0) * 1000.0
 
     report = V2DevReport(
         run_id=run_id,

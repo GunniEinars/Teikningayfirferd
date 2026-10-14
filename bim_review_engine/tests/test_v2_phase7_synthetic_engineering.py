@@ -70,7 +70,10 @@ def test_native_cases_are_detected_exactly(tmp_path, name, builder):
         project.db, project.config, project.run_id, env=ENV
     )
     recall, fp = _recall_fp(report, project.truth)
-    assert recall == 1.0, f"{name}: missed a planted discrepancy"
+    # Recall is only meaningful where ground truth exists; for the
+    # equivalent/no-discrepancy cases the meaningful claim is *no* false positive.
+    if project.truth.discrepancies:
+        assert recall == 1.0, f"{name}: missed a planted discrepancy"
     assert fp == 0, f"{name}: invented {fp} false positive(s)"
     # No genuine uncertainty is dropped: every planted origin stays open...
     actual_origins = {q["origin"] for q in report.open_questions}
