@@ -124,8 +124,16 @@ Deterministic mock responses, real synthetic render, no network:
 | Repeated identical request | `reused_durable_result` | no re-bill |
 
 Regression module: `tests/test_v2_response_contract.py` (16 tests). The
-request-contract test fails against the pre-fix code (schema absent), the
-admission/identity tests fail pre-fix (no render, no contract version).
+**non-vacuous gate tests** (they fail against the pre-fix contract/adapter) are
+`test_region_read_prompt_carries_the_schema_and_evidence_fields` (the pre-fix prompt
+has no `text_seen`/`evidence_text`/`observations`),
+`test_region_read_request_contract_version_is_part_of_identity` (the pre-fix
+fingerprint lacks the contract version) and
+`test_short_label_from_a_whole_page_read_is_quarantined_not_trusted` (the pre-fix
+bare context yielded `rejected`, and the withdrawn intermediate regime yielded
+`short_label_localized_supported`). The remaining tests are guard tests that hold
+before and after this change (they exercise unchanged validator/accounting paths)
+and are not evidence of the fix by themselves.
 
 ---
 
@@ -243,11 +251,35 @@ dataclass fields appended with defaults); the version bump changes identity.
 escape; missing synthetic root; unusable HTTP-200 counted once and never committed;
 reuse without duplicate billing; no evidence-path write; exactly-once not claimed.
 
-### H.3 First contract/adapter reviewer
+### H.3 Third contract/adapter reviewer (reviewed a superseded revision)
 
-A third, earlier-launched independent review of the same contract/adapter scope did
-not return within the session; its scope was re-covered by H.1. No uncorrected
-finding from it is known.
+The first, long-running contract/adapter reviewer returned after commit `cfe6063`
+and had reviewed the **withdrawn intermediate revision** (before the regime revert
+and the capture-fault fix). Its live findings against that revision are therefore
+already resolved: F1 (capture fault aborts the analysis) → fixed and covered by
+`test_capture_fault_never_alters_the_analysis`; F6 (full-page render labelled
+`region_discovery` widens short-label trust) → fixed by the regime revert and
+covered by `test_short_label_from_a_whole_page_read_is_quarantined_not_trusted`.
+
+Two accuracy points still applied and were corrected here:
+- **F2** — the CHANGELOG/report claimed *all* new tests fail pre-fix. Corrected to
+  name only the non-vacuous gate tests (above); the rest are guard tests valid
+  before and after.
+- **F4** — "a fabricated identifier is quarantined" is only true on a page with
+  native text; on a raster-only page with no native text the identifier is recorded
+  `unverified_target_reference` (never a trusted target). The wording was softened.
+
+Its remaining points were assessed as non-applicable or already handled:
+- **F5** (provider-normalized coordinate branch untested) — the pilot page's render
+  is 1985×1404 → 1546×1093 px, so `provider_scale < 1.0` **is** exercised; the
+  localized-text test admits `validated_coordinate_approximate`, which only occurs
+  on that branch, and asserts a non-null mapped `pdf_x/pdf_y`.
+- **F3** (`resolved_question: True` for an all-rejected response) — pre-existing
+  Phase 6 semantics, disclosed as a LIMITATION (E) rather than changed; the new
+  tests do **not** assert it, so it is not newly locked in.
+- **F7** — `region_read_prompt_version` is not carried into the diagnostic-capture
+  record (it is in the durable payload/provenance); the class-level confinement was
+  added (H.2 F3/F4).
 
 ---
 

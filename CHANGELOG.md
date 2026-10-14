@@ -31,7 +31,9 @@ No live request was made; V2 stays off by default; no installed data is touched.
 - `bim_engine/v2_dev_runtime.py`: a necessary V2 read now supplies the real
   `ValidationContext` (render transform, render kind, the page's native source text,
   known/allowed/manifest identifiers), so a coordinate-bound reading maps to the
-  source and a fabricated identifier is quarantined. The render regime stays the
+  source and an identifier contradicted by the page's native text is quarantined
+  (an identifier on a page with no native text is recorded `unverified`, never a
+  trusted target). The render regime stays the
   honest **`page_overview`** (a necessary region is the whole page — there is no
   crop geometry), so a *short* numeric label read from a whole-page image is
   quarantined (`overview_only_small_text`) rather than trusted; labelling a full
@@ -45,12 +47,17 @@ No live request was made; V2 stays off by default; no installed data is touched.
   hashes/diagnostic record, separate from canonical evidence). Wired optionally
   through `dispatch_task`/`dispatch_provider_requests`/`run_v2_dev_analysis`/
   `run_live_pilot`/`tools/v2_live_pilot_run.py`; default `None`.
-- New regressions: `tests/test_v2_response_contract.py` (15),
-  `tests/test_v2_diagnostic_capture.py` (7), `tests/test_v2_pilot_accounting.py` (3)
-  reproduce the pilot failure shape, false-acceptance/false-rejection boundaries,
-  truncation/malformed handling, durable reuse, canonical-evidence consumption and
-  the paid-attempt accounting. They fail against the pre-fix code.
-- Engine suite 1254 passed / 6 skipped; Rust 107 passed / 1 ignored; desktop
+- New regressions: `tests/test_v2_response_contract.py` (16),
+  `test_v2_diagnostic_capture.py` (9), `test_v2_pilot_accounting.py` (4). They
+  reproduce the pilot failure shape, the false-acceptance/false-rejection
+  boundaries, truncation/malformed handling, durable reuse, the fail-safe attempt,
+  canonical-evidence consumption and the paid-attempt accounting. The
+  *non-vacuous* gate tests (they fail against the pre-fix contract/adapter) are the
+  request-contract test, the request-identity test and the short-label-quarantine
+  test; the remaining tests are guard tests that are valid before and after the
+  change (they exercise unchanged validator/accounting paths) and do not by
+  themselves demonstrate the fix.
+- Engine suite 1258 passed / 6 skipped; Rust 107 passed / 1 ignored; desktop
   typecheck + layout contract passed.
 - Report: `V2_LIVE_PILOT_REMEDIATION_REPORT.md`.
 

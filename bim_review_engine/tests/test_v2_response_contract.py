@@ -274,7 +274,10 @@ def test_localized_text_read_is_admitted_as_a_trusted_candidate(tmp_path):
     structured = obs["comparison"]["structured"]
     assert structured["recognition_basis"] == "visual"
     assert structured["evidence_level"] == OBS_EVIDENCE_LOCALIZED
+    # The model's provider-normalized pixel (scale 0.779 on this page) is mapped to
+    # a source location inside the 1191x842 pt page frame.
     assert obs["pdf_x"] is not None and obs["pdf_y"] is not None
+    assert 0.0 <= obs["pdf_x"] <= 1191.0 and 0.0 <= obs["pdf_y"] <= 842.0
     # The canonical projection consumes it as an AI-supported candidate.
     assert _obs_envelope_level(
         PRODUCER_MODEL, obs["validation_status"], OBS_EVIDENCE_LOCALIZED, False
