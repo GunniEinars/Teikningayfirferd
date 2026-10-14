@@ -145,11 +145,13 @@ SKILL_ANY_OF_EVIDENCE_KINDS: Mapping[str, tuple[str, ...]] = {
 # prerequisite merely because it is the only evidence present. The mandatory
 # native kind keeps its existing (permissive) bar — this only tightens the
 # alternative.
-SKILL_ANY_OF_EVIDENCE_LEVELS: Mapping[str, tuple[str, ...]] = {
-    SKILL_EVIDENCE_VALIDATION: (
-        EVID_VERIFIED_FACT,
-        EVID_AI_SUPPORTED_CANDIDATE,
-    ),
+SKILL_ANY_OF_EVIDENCE_LEVELS: Mapping[str, Mapping[str, tuple[str, ...]]] = {
+    # Per *kind*. A model-consumable alternative must be an approved candidate or
+    # better. A kind with no entry (the native dimension) keeps the permissive bar
+    # it always had as a prerequisite kind — it is only *absent*, not tightened.
+    SKILL_EVIDENCE_VALIDATION: {
+        EVK_VISUAL_OBSERVATION: (EVID_VERIFIED_FACT, EVID_AI_SUPPORTED_CANDIDATE),
+    },
 }
 
 # Execution *data* dependencies. This is deliberately distinct from the routing
@@ -421,7 +423,14 @@ def derive_requirements(
             continue
         req_kinds = tuple(kinds_by_skill.get(decision.skill_id, ()))
         any_kinds = tuple(any_of_by_skill.get(decision.skill_id, ()))
-        any_levels = tuple(any_levels_by_skill.get(decision.skill_id, ()))
+        any_levels = tuple(
+            sorted(
+                (kind, tuple(levels))
+                for kind, levels in any_levels_by_skill.get(
+                    decision.skill_id, {}
+                ).items()
+            )
+        )
         if not req_kinds and not any_kinds:
             # A selected skill with no declared canonical evidence prerequisite
             # (neither mandatory nor alternative) would otherwise be trivially

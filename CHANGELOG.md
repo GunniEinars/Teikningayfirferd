@@ -35,7 +35,11 @@ SLN21 and DEMO21 untouched.
   alternative is **evidence-level restricted** (an `uncertain_observation` model
   reading cannot satisfy it); the report separates the pass's dispatch decision from
   the remaining necessary follow-ups; `reopen_deferred`, the level bar and the
-  follow-up split are regression-tested. See `PHASE8_CANONICAL_EVIDENCE_REPORT.md` §J.
+  follow-up split are regression-tested. A second, independent re-review of the
+  corrections verified them and closed seven further items (the durable identity now
+  also fails closed on a **skill-version** change; the alternative's evidence-level
+  bar is **per kind**, so the native-dimension bar is unchanged). See
+  `PHASE8_CANONICAL_EVIDENCE_REPORT.md` §J.
 
 ## Unreleased - Second V2 live DeepSeek synthetic pilot (one authorized request)
 

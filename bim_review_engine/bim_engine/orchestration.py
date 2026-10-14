@@ -127,11 +127,14 @@ class AnalysisRequirement:
     # never lowered: an alternative kind must still be materializable at the
     # required level.
     any_of_evidence_kinds: tuple[str, ...] = ()
-    # The evidence-level allow-list for the alternatives above. When non-empty it
-    # overrides ``required_evidence_levels`` for the alternatives only, so a
-    # structurally weaker alternative (e.g. an uncertain model observation) cannot
-    # satisfy a prerequisite whose mandatory kind is held to a different bar.
-    any_of_evidence_levels: tuple[str, ...] = ()
+    # Per-*kind* evidence-level bars for the alternatives above, as
+    # ``((kind, levels), ...)``. A kind with an entry must appear at one of its
+    # levels; a kind with no entry keeps the permissive bar it would have as a
+    # mandatory kind (only ``materialize_allowed`` applies). This lets a
+    # model-consumable alternative (e.g. ``visual_observation``) be held to
+    # ``ai_supported_candidate`` or better without tightening the native dimension
+    # alternative that has always shared the prerequisite.
+    any_of_evidence_levels: tuple[tuple[str, tuple[str, ...]], ...] = ()
     prerequisites: tuple[EvidencePrerequisite, ...] = ()
     severity: str | None = None
 
@@ -170,7 +173,9 @@ class AnalysisRequirement:
             "required_evidence_kinds": list(self.required_evidence_kinds),
             "required_evidence_levels": list(self.required_evidence_levels),
             "any_of_evidence_kinds": list(self.any_of_evidence_kinds),
-            "any_of_evidence_levels": list(self.any_of_evidence_levels),
+            "any_of_evidence_levels": [
+                [kind, list(levels)] for kind, levels in self.any_of_evidence_levels
+            ],
             "prerequisites": [p.to_dict() for p in self.prerequisites],
             "severity": self.severity,
             "dedupe_key": self.dedupe_key(),
@@ -483,9 +488,9 @@ def resolve_requirements(
                     )
                 )
         if req.any_of_evidence_kinds:
-            # An alternative carries its own level bar when one is declared; it
-            # never inherits the mandatory kind's bar implicitly.
-            alt_levels = req.any_of_evidence_levels or req.required_evidence_levels
+            # Each alternative kind carries its own bar; a kind with no declared bar
+            # keeps the permissive (materialize-only) behaviour of a native kind.
+            bars = dict(req.any_of_evidence_levels)
             for scope_page in req.evidence_scopes():
                 alternatives = sorted(
                     (
@@ -493,7 +498,10 @@ def resolve_requirements(
                         if e.evidence_kind in req.any_of_evidence_kinds
                         and (not scope_page or e.page_uid == scope_page)
                         and materialize_allowed(e)
-                        and (not alt_levels or e.evidence_level in alt_levels)
+                        and (
+                            not bars.get(e.evidence_kind)
+                            or e.evidence_level in bars[e.evidence_kind]
+                        )
                     ),
                     key=lambda e: e.identity_key,
                 )

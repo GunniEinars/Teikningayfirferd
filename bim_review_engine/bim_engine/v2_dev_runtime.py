@@ -70,6 +70,7 @@ from .orchestrator import (
     dependency_waves,
     run_from_plan,
 )
+from .skills import default_registry
 from .specialist_planning import (
     SPECIALIST_PLANNER_VERSION,
     STATUS_BLOCKED,
@@ -415,6 +416,24 @@ def source_snapshot_id(snapshot: Any) -> str:
     )
 
 
+def skill_version_fingerprint() -> str:
+    """A fingerprint over every shipped skill's ``(skill_id, skill_version)``.
+
+    A behavioural change to a skill must bump its ``skill_version`` (AGENTS.md). The
+    durable run identity must therefore cover the skill-version set: a bump changes
+    this fingerprint, so a resume is refused (fail closed) instead of silently
+    inserting a parallel requirement row and orphaning the committed result whose
+    key embedded the old version.
+    """
+    return stable_hash(
+        "v2-skill-versions",
+        *sorted(
+            f"{skill.skill_id}={skill.skill_version}"
+            for skill in default_registry().skills()
+        ),
+    )
+
+
 def dev_plan_digest(run_id: str) -> str:
     """The durable *run-scoped* plan identity for the V2 DEV runtime.
 
@@ -434,6 +453,7 @@ def dev_plan_digest(run_id: str) -> str:
         V2_DEV_PLAN_IDENTITY_VERSION,
         ORCHESTRATOR_VERSION,
         SPECIALIST_PLANNER_VERSION,
+        skill_version_fingerprint(),
         run_id,
     )
 
@@ -1324,6 +1344,7 @@ __all__ = [
     "plan_dev_durable",
     "source_snapshot_id",
     "dev_plan_digest",
+    "skill_version_fingerprint",
     "ProviderCall",
     "InstrumentedMockProvider",
     "V2DevReport",

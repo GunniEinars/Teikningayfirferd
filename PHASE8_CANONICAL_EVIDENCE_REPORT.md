@@ -203,15 +203,32 @@ reach `verified_fact`; `pdf_x/pdf_y` are deterministically mapped and out-of-bou
 readings rejected; idempotent replay stores nothing new; and the reassessment cannot
 re-authorize a read (structural anti-amplification).
 
+**Re-review of the corrections (independent, read-only, commit `455fb89`).** The
+corrected code was re-reviewed; fixes 1-5 were verified, and seven further items were
+surfaced, all now resolved or explicitly recorded:
+
+| # | Sev | Finding | Resolution |
+|---|---|---|---|
+| D1 | Med | The run-scoped digest omitted skill versions, so a skill-version bump would silently insert a parallel requirement (orphaning the committed row) instead of failing closed | **FIXED** — `dev_plan_digest` now also covers `skill_version_fingerprint()` (every shipped skill's `(id, version)`), so a version bump fails a resume closed. Regression test added. |
+| D2 | Low/Med | The native-dimension alternative had been tightened to `verified_fact`/`ai_supported_candidate`, contradicting “the native bar is unchanged” | **FIXED** — the level bar is now *per kind*: only the model alternative is barred; the native-dimension alternative keeps its permissive bar. Regression test added. |
+| D3 | Low | A future alternative kind declared without a level bar would silently accept any level | **ADDRESSED** — bars are per kind; a kind with no bar is explicitly the permissive native case (documented). |
+| D4 | Low | The crash helper's `try-commit` key path did not pin the materialized visual run | **FIXED** — `_keys()` now pins it. |
+| D5 | Low | `report.plan_digest` (a content fingerprint) differs from the durable run's `plan_digest` (a version identity) under one name | **RECORDED** — both are documented; the durable identity is the version identity. |
+| D6 | Low | The live-pilot “reuse under an exhausted budget” test no longer reaches its named path | **RECORDED** in §N4. |
+| D7 | Low | A docstring/section said `region_json` carries a “render kind” | **FIXED** — now `task_kind`. |
+
+The re-review ran read-only and could not execute the suite; the counts in §K are
+from this phase's own executed runs.
+
 ## K. Complete regression results
 
 - **Baseline (before this phase, HEAD `e3cc78b`):** Python **1265 passed / 6 skipped**.
-- **After this phase:** Python **1279 passed / 6 skipped** (1265 baseline + 14 new
+- **After this phase:** Python **1281 passed / 6 skipped** (1265 baseline + 16 new
   Phase 8 tests; **no** pre-existing test regressed, and none was removed).
 
 | Suite | Command | Result |
 |---|---|---|
-| Engine | `python -m pytest tests -q` (in `bim_review_engine`) | **1279 passed / 6 skipped** |
+| Engine | `python -m pytest tests -q` (in `bim_review_engine`) | **1281 passed / 6 skipped** |
 | Desktop | `npm run typecheck`; `npm run test:layout` | typecheck clean; **27/27** checks passed |
 | Rust | `cargo test` (in `desktop/src-tauri`, mingw64 on `PATH`) | **107 passed / 1 ignored** |
 
@@ -283,11 +300,12 @@ this Python-only change and are reported for completeness.
    a changed source file still invalidates authorization. The authorization no longer
    covers the *derived* request set (only the source bytes + projection schema).
 6. **Durable plan identity** is run-scoped and version-bound (orchestrator +
-   specialist-planner + plan-scheme version). An incompatible version, like a changed
-   source, now fails a resume closed; enriching the canonical evidence does not. It
-   does not detect a same-version, semantically different plan, but committed
-   provider results (request-fingerprint keyed) and requirement results (stable-id
-   keyed) are never orphaned.
+   specialist-planner + plan-scheme version + every shipped skill version). An
+   incompatible version, like a changed source, fails a resume closed; enriching the
+   canonical evidence does not. A same-version, semantically different plan is not
+   detected by digest, but that cannot orphan committed work: requirement keys embed
+   `(skill_id, skill_version)`, and both a skill-version bump (via
+   `skill_version_fingerprint()`) and a source change now fail closed.
 7. **Provenance: no render/image row** is stored on the materialized observation;
    the exact rendered image is bound by the deterministic request fingerprint (which
    covers the render config) rather than replayable from the row alone.

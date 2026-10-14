@@ -26,9 +26,9 @@ Provenance retained on every materialized row (mission Part A §2):
 * source drawing identity (``source_identifier``) and page identity (``page_uid``);
 * the provider request fingerprint (``input_fingerprint``) — the durable lineage of
   the paid read that produced it;
-* page/image/region provenance (``region_json``: region key, origin, render kind,
-  render regime) plus the model's pixel coordinates (``image_x0``/``image_y0``) and
-  the provider-normalized PDF coordinates (``pdf_x0``/``pdf_y0``);
+* page/image/region provenance (``region_json``: region key, origin, the provider
+  task kind) plus the model's pixel coordinates (``image_x0``/``image_y0``) and the
+  provider-normalized PDF coordinates (``pdf_x0``/``pdf_y0``);
 * provider/model/prompt/schema versions, confidence/uncertainty, the reported
   ``text_seen``/``evidence_text`` and the validation classification.
 

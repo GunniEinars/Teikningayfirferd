@@ -110,7 +110,9 @@ def main(argv):
 
 
 def _keys(db, cfg, run_id):
-    collection = build_collection_model(db, run_id)
+    collection = build_collection_model(
+        db, run_id, visual_run_id=existing_materialized_visual_run_id(db, run_id)
+    )
     graph = build_cross_drawing_graph(db, run_id)
     plan = plan_specialist_work(db, run_id, collection=collection, graph=graph)
     return [r.dedupe_key() for r in plan.requirements]

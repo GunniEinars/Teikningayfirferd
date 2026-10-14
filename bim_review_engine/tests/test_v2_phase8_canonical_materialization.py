@@ -458,3 +458,47 @@ def test_report_separates_dispatch_from_remaining_follow_ups(tmp_path):
     assert report.necessary_follow_ups == 1  # the pass dispatched one region
     assert report.remaining_necessary_follow_ups == 0  # none remain after enrichment
     assert report.engineering_complete is False  # ...but coverage is honestly open
+
+
+def test_native_dimension_alternative_keeps_its_permissive_bar():
+    """The per-kind level bar tightens only the model alternative.
+
+    The native-dimension alternative must keep the permissive bar it has always
+    had as a prerequisite kind (no level restriction), so an *uncertain* native
+    dimension is not newly excluded.
+    """
+    from bim_engine.evidence_envelope import (
+        EVK_NATIVE_DIMENSION,
+        EVK_VISUAL_OBSERVATION,
+    )
+    from bim_engine.specialist_planning import (
+        SKILL_ANY_OF_EVIDENCE_LEVELS,
+        SKILL_EVIDENCE_VALIDATION,
+    )
+
+    bars = SKILL_ANY_OF_EVIDENCE_LEVELS[SKILL_EVIDENCE_VALIDATION]
+    assert EVK_NATIVE_DIMENSION not in bars  # absent => permissive (unchanged)
+    assert bars[EVK_VISUAL_OBSERVATION] == (
+        EVID_VERIFIED_FACT,
+        EVID_AI_SUPPORTED_CANDIDATE,
+    )
+
+
+def test_dev_plan_digest_is_sensitive_to_a_skill_version_bump(monkeypatch):
+    """A skill-version change must change the durable run identity (fail closed)."""
+    from bim_engine import v2_dev_runtime as rt
+
+    baseline = rt.dev_plan_digest("run-x")
+    assert rt.dev_plan_digest("run-x") == baseline  # deterministic
+
+    real = rt.skill_version_fingerprint
+
+    def bumped() -> str:
+        import bim_engine.index_store as ids
+
+        return ids.stable_hash("v2-skill-versions", "bumped-skill=9.9.9")
+
+    monkeypatch.setattr(rt, "skill_version_fingerprint", bumped)
+    assert rt.dev_plan_digest("run-x") != baseline
+    monkeypatch.setattr(rt, "skill_version_fingerprint", real)
+    assert rt.dev_plan_digest("run-x") == baseline
