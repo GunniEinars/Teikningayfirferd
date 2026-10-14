@@ -551,7 +551,6 @@ class _Writer:
             VERKIS_CONTENT_TOP if self.template == TEMPLATE_VERKIS else MARGIN_T
         )
         self.y = self._content_top
-        self._banner_line = ""
 
     # -- pages --------------------------------------------------------------
     def new_page(self) -> None:
@@ -728,7 +727,6 @@ class _Writer:
     # -- header / footer ----------------------------------------------------
     def finish(self, banner: str, footer_left: str, footer_right: str,
                *, header: dict | None = None) -> None:
-        self._banner_line = banner
         if self.template == TEMPLATE_VERKIS:
             self._finish_verkis(header or {}, footer_left, footer_right)
         else:

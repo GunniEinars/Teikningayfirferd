@@ -117,6 +117,21 @@ class AnalysisRequirement:
     # rather than being satisfied by unusable evidence. Empty means "any level"
     # (the Phase 1 behaviour).
     required_evidence_levels: tuple[str, ...] = ()
+    # Optional *disjunction*: when non-empty, each scope page must supply at least
+    # one canonical envelope of one of these kinds (at the required level) *in
+    # addition* to every ``required_evidence_kinds`` entry. Used when a skill can
+    # consume candidate evidence of more than one canonical kind — e.g. the
+    # evidence-validation skill assesses a natively parsed dimension *or* a
+    # validated model observation, so a raster-only page must not be forced to
+    # supply a native dimension it can never have. The evidence *level* bar is
+    # never lowered: an alternative kind must still be materializable at the
+    # required level.
+    any_of_evidence_kinds: tuple[str, ...] = ()
+    # The evidence-level allow-list for the alternatives above. When non-empty it
+    # overrides ``required_evidence_levels`` for the alternatives only, so a
+    # structurally weaker alternative (e.g. an uncertain model observation) cannot
+    # satisfy a prerequisite whose mandatory kind is held to a different bar.
+    any_of_evidence_levels: tuple[str, ...] = ()
     prerequisites: tuple[EvidencePrerequisite, ...] = ()
     severity: str | None = None
 
@@ -154,6 +169,8 @@ class AnalysisRequirement:
             "target_page_uid": self.target_page_uid,
             "required_evidence_kinds": list(self.required_evidence_kinds),
             "required_evidence_levels": list(self.required_evidence_levels),
+            "any_of_evidence_kinds": list(self.any_of_evidence_kinds),
+            "any_of_evidence_levels": list(self.any_of_evidence_levels),
             "prerequisites": [p.to_dict() for p in self.prerequisites],
             "severity": self.severity,
             "dedupe_key": self.dedupe_key(),
@@ -453,6 +470,41 @@ def resolve_requirements(
                         missing.append(kind)
                     continue
                 env = candidates[0]
+                prior = known.get(env.identity_key, env)
+                decision = reuse_decision(prior, env)
+                matched.append(
+                    EvidenceMatch(
+                        identity_key=env.identity_key,
+                        evidence_kind=env.evidence_kind,
+                        page_uid=env.page_uid,
+                        producer_kind=env.producer.kind,
+                        evidence_level=env.evidence_level,
+                        reuse=decision,
+                    )
+                )
+        if req.any_of_evidence_kinds:
+            # An alternative carries its own level bar when one is declared; it
+            # never inherits the mandatory kind's bar implicitly.
+            alt_levels = req.any_of_evidence_levels or req.required_evidence_levels
+            for scope_page in req.evidence_scopes():
+                alternatives = sorted(
+                    (
+                        e for e in index.values()
+                        if e.evidence_kind in req.any_of_evidence_kinds
+                        and (not scope_page or e.page_uid == scope_page)
+                        and materialize_allowed(e)
+                        and (not alt_levels or e.evidence_level in alt_levels)
+                    ),
+                    key=lambda e: e.identity_key,
+                )
+                if not alternatives:
+                    label = (
+                        "any_of(" + ",".join(sorted(req.any_of_evidence_kinds)) + ")"
+                    )
+                    if label not in missing:
+                        missing.append(label)
+                    continue
+                env = alternatives[0]
                 prior = known.get(env.identity_key, env)
                 decision = reuse_decision(prior, env)
                 matched.append(

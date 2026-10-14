@@ -4,6 +4,39 @@ Factual version history. Historical benchmark outcomes and limitations are
 preserved as recorded; they are not rewritten. Where a phase produced a report,
 the report file is named.
 
+## Unreleased - Phase 8 canonical visual-evidence integration (offline; V2 off by default)
+
+Closed the integration gap the second live pilot exposed: validated, committed
+model observations are now materialised into the canonical `visual_observations`
+evidence model and consumed by the existing deterministic synthesis. Report:
+`PHASE8_CANONICAL_EVIDENCE_REPORT.md`.
+
+- **IMPLEMENTED.** `v2_evidence_materialization.materialize_provider_outcomes`
+  routes committed provider observations into the shipped store with full
+  provenance; idempotent on `(deterministic visual_run_id, observation_fingerprint)`.
+  A model observation is never promoted above `ai_supported_candidate`; a
+  quarantined short label is persisted (`unsupported`) but cannot close a question.
+- **IMPLEMENTED.** The DEV runtime re-derives the deterministic synthesis over the
+  enriched evidence (no provider dispatch); a trusted read completes the scanned
+  page's collection scope, a quarantined short label leaves it honestly partial.
+- **IMPLEMENTED.** `SKILL_ANY_OF_EVIDENCE_KINDS` lets the evidence-validation
+  skill consume a `native_dimension` **or** a `visual_observation` (evidence level
+  unchanged) so a raster-only page is not blocked by a native dimension it lacks.
+- **IMPLEMENTED.** Durable run identity is run-scoped + source-bound; added
+  `V2DurableRun.reopen_deferred`; `pilot_content_fingerprint` is now source-bound
+  so derived evidence no longer invalidates content consent.
+- **VERIFIED (offline).** New `tests/test_v2_phase8_canonical_materialization.py`
+(14 tests) plus updated second-pass contract tests; PDF parity check strengthened
+(cover excluded, coverage statement compared). No live request; installed data,
+SLN21 and DEMO21 untouched.
+- **ADVERSARIAL REVIEW.** An independent read-only review found nine issues; all
+  were fixed or explicitly recorded: the durable identity now fails closed on an
+  **incompatible planner version** (not only a changed source); the `any_of`
+  alternative is **evidence-level restricted** (an `uncertain_observation` model
+  reading cannot satisfy it); the report separates the pass's dispatch decision from
+  the remaining necessary follow-ups; `reopen_deferred`, the level bar and the
+  follow-up split are regression-tested. See `PHASE8_CANONICAL_EVIDENCE_REPORT.md` §J.
+
 ## Unreleased - Second V2 live DeepSeek synthetic pilot (one authorized request)
 
 Ran the second, separately authorized live DeepSeek synthetic pilot on the
@@ -72,7 +105,7 @@ superseded.
 - Independent adversarial review: all six claims SUPPORTED; findings (chrome overlap
   at pathological metadata lengths, ignored logo/company, imprecise "byte-for-byte"
   wording, staged doc deletion, weak parity assertion) all corrected.
-- Engine 1264 passed / 6 skipped; Rust 107 passed / 1 ignored; desktop typecheck
+- Engine 1265 passed / 6 skipped; Rust 107 passed / 1 ignored; desktop typecheck
   passed; layout 27/27.
 - Output visually inspected (both templates, every page of a synthetic 5-page
   report); previews at `%TEMP%\kilo\pdf-preview\` (not committed).

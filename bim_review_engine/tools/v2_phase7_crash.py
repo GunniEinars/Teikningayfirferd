@@ -34,7 +34,11 @@ from bim_engine.specialist_planning import plan_specialist_work  # noqa: E402
 from bim_engine.storage import Database  # noqa: E402
 from bim_engine.v2_dev_runtime import (  # noqa: E402
     authorize_synthetic_data_dir,
+    plan_dev_durable,
     require_dev,
+)
+from bim_engine.v2_evidence_materialization import (  # noqa: E402
+    existing_materialized_visual_run_id,
 )
 from bim_engine.v2_durable import V2DurableRun  # noqa: E402
 
@@ -46,25 +50,10 @@ class _DReq:
         self.skill_version = skill_version
 
 
-def _plan_durable(durable, plan, snapshot_id):
-    waves = dependency_waves(plan.requirements, plan.dependencies)
-    by_key = {r.dedupe_key(): r for r in plan.requirements}
-    entries = []
-    for wave in waves:
-        for key in wave.requirement_keys:
-            req = by_key[key]
-            entries.append(
-                (
-                    int(wave.index),
-                    _DReq(req.dedupe_key(), req.skill_id, req.skill_version),
-                )
-            )
-    return durable.plan(
-        plan_digest=plan.fingerprint(),
-        snapshot_id=snapshot_id,
-        orchestrator_version=ORCHESTRATOR_VERSION,
-        requirements=entries,
-    )
+def _plan_durable(durable, plan, snapshot):
+    # Delegate to the runtime's single-sourced run-scoped, source-bound durable
+    # identity so a restart can never misfire the fail-closed plan guard.
+    return plan_dev_durable(durable, plan, snapshot)
 
 
 def main(argv):
@@ -97,11 +86,15 @@ def main(argv):
         print(f"unknown action {action!r}")
         return 2
 
-    collection = build_collection_model(db, run_id)
+    # Pin the canonical model evidence exactly as the runtime does, so the helper's
+    # plan and committed keys match the runtime's for the same run.
+    collection = build_collection_model(
+        db, run_id, visual_run_id=existing_materialized_visual_run_id(db, run_id)
+    )
     graph = build_cross_drawing_graph(db, run_id)
     plan = plan_specialist_work(db, run_id, collection=collection, graph=graph)
     snapshot = build_evidence_snapshot(db, run_id, collection=collection, graph=graph)
-    _plan_durable(durable, plan, snapshot.fingerprint())
+    _plan_durable(durable, plan, snapshot)
 
     keys = [r.dedupe_key() for r in plan.requirements]
     if not keys:

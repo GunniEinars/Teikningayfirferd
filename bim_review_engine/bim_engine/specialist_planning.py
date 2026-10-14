@@ -110,7 +110,7 @@ from .v2_engineering_policy import (
 from .visual_comparison import Quantity
 
 # A behavioural change to this workflow is a new version.
-SPECIALIST_PLANNER_VERSION = "1.0.0"
+SPECIALIST_PLANNER_VERSION = "1.1.0"
 
 # The Phase 3 workflow is off by default: it is imported only by the offline
 # tests and never by the live execution path.
@@ -122,7 +122,34 @@ V2_SPECIALIST_PLANNING_ENABLED = False
 # present (on both endpoints for a relationship-scope requirement).
 SKILL_EVIDENCE_KINDS: Mapping[str, tuple[str, ...]] = {
     SKILL_DIMENSION_CONSISTENCY: (EVK_NATIVE_DIMENSION,),
-    SKILL_EVIDENCE_VALIDATION: (EVK_NATIVE_DIMENSION,),
+    # The evidence-validation specialist assesses *candidate* evidence; which
+    # canonical kind carries that candidate depends on how the page was read (a
+    # natively parsed dimension, or a validated model observation). Its
+    # prerequisite is therefore a disjunction (SKILL_ANY_OF_EVIDENCE_KINDS) rather
+    # than a mandatory native dimension a raster-only page can never have.
+    SKILL_EVIDENCE_VALIDATION: (),
+}
+
+# Phase 8 — a skill whose evidence prerequisite is a *disjunction* over the
+# canonical kinds it can consume. Each scope page must supply at least one
+# envelope of one of these kinds, still subject to the requirement's evidence
+# LEVEL allow-list. This corrects *which kind* may satisfy the prerequisite; it
+# never lowers how strongly that evidence must be supported.
+SKILL_ANY_OF_EVIDENCE_KINDS: Mapping[str, tuple[str, ...]] = {
+    SKILL_EVIDENCE_VALIDATION: (EVK_NATIVE_DIMENSION, EVK_VISUAL_OBSERVATION),
+}
+
+# The evidence-level allow-list for a skill's *alternative* kinds. The
+# evidence-validation alternative must be an approved candidate or better: an
+# `uncertain_observation`/`unsupported` model reading may not satisfy a
+# prerequisite merely because it is the only evidence present. The mandatory
+# native kind keeps its existing (permissive) bar — this only tightens the
+# alternative.
+SKILL_ANY_OF_EVIDENCE_LEVELS: Mapping[str, tuple[str, ...]] = {
+    SKILL_EVIDENCE_VALIDATION: (
+        EVID_VERIFIED_FACT,
+        EVID_AI_SUPPORTED_CANDIDATE,
+    ),
 }
 
 # Execution *data* dependencies. This is deliberately distinct from the routing
@@ -156,6 +183,8 @@ __all__ = [
     "SPECIALIST_PLANNER_VERSION",
     "V2_SPECIALIST_PLANNING_ENABLED",
     "SKILL_EVIDENCE_KINDS",
+    "SKILL_ANY_OF_EVIDENCE_KINDS",
+    "SKILL_ANY_OF_EVIDENCE_LEVELS",
     "EXECUTION_DEPENDENCIES",
     "EVIDENCE_GAP_ORIGIN",
     "STATUS_COMPLETED",
@@ -362,6 +391,8 @@ def derive_requirements(
     routing: RoutingPlan,
     *,
     evidence_kinds: Mapping[str, Sequence[str]] | None = None,
+    any_of_evidence_kinds: Mapping[str, Sequence[str]] | None = None,
+    any_of_evidence_levels: Mapping[str, Sequence[str]] | None = None,
 ) -> tuple[AnalysisRequirement, ...]:
     """Turn the *selected* routing decisions into explicit requirements.
 
@@ -371,15 +402,31 @@ def derive_requirements(
     a plan-level assertion.
     """
     kinds_by_skill = evidence_kinds or SKILL_EVIDENCE_KINDS
+    # An explicit `evidence_kinds` mapping (a caller defining the kind scheme
+    # entirely) disables the default disjunction too; the defaults apply only when
+    # the caller passes neither mapping.
+    any_of_by_skill = (
+        any_of_evidence_kinds
+        if any_of_evidence_kinds is not None
+        else (SKILL_ANY_OF_EVIDENCE_KINDS if evidence_kinds is None else {})
+    )
+    any_levels_by_skill = (
+        any_of_evidence_levels
+        if any_of_evidence_levels is not None
+        else (SKILL_ANY_OF_EVIDENCE_LEVELS if evidence_kinds is None else {})
+    )
     out: list[AnalysisRequirement] = []
     for decision in routing.decisions:
         if not decision.selected:
             continue
         req_kinds = tuple(kinds_by_skill.get(decision.skill_id, ()))
-        if not req_kinds:
+        any_kinds = tuple(any_of_by_skill.get(decision.skill_id, ()))
+        any_levels = tuple(any_levels_by_skill.get(decision.skill_id, ()))
+        if not req_kinds and not any_kinds:
             # A selected skill with no declared canonical evidence prerequisite
-            # would otherwise be trivially "satisfied" by zero evidence. Fail
-            # closed to no work instead of emitting a vacuous requirement.
+            # (neither mandatory nor alternative) would otherwise be trivially
+            # "satisfied" by zero evidence. Fail closed to no work instead of
+            # emitting a vacuous requirement.
             continue
         prerequisites = tuple(
             EvidencePrerequisite(evidence_kind=k) for k in req_kinds
@@ -406,6 +453,8 @@ def derive_requirements(
                     page_uid=decision.page_uid,
                     target_page_uid=decision.target_page_uid,
                     required_evidence_kinds=req_kinds,
+                    any_of_evidence_kinds=any_kinds,
+                    any_of_evidence_levels=any_levels,
                     prerequisites=prerequisites,
                     severity=SEV_INQUIRY,
                 )
@@ -426,6 +475,8 @@ def derive_requirements(
                     skill_version=decision.skill_version,
                     page_uid=decision.page_uid,
                     required_evidence_kinds=req_kinds,
+                    any_of_evidence_kinds=any_kinds,
+                    any_of_evidence_levels=any_levels,
                     prerequisites=prerequisites,
                 )
             )

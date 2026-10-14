@@ -31,7 +31,7 @@ Files changed:
 | `desktop/src/types.ts` | `ReportRequest.template`. |
 | `desktop/src/views/nidurstodur.ts` | Small "Snið skýrslu" selector (neutral / Verkís). |
 | `desktop/src/i18n.ts` | Labels for the selector. |
-| `bim_review_engine/tests/test_pdf_template.py` | New regression tests (6). |
+| `bim_review_engine/tests/test_pdf_template.py` | New regression tests (7). |
 
 ---
 

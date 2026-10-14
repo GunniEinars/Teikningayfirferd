@@ -296,14 +296,16 @@ def test_observation_with_only_evidence_text_is_admitted(tmp_path):
     assert report.provider_outcomes.get("dispatched") == 1
 
 
-def test_repeat_pass_reuses_the_durable_result(tmp_path):
+def test_repeat_pass_does_not_redispatch_an_already_canonical_region(tmp_path):
     project = project_deepseek_pilot(tmp_path)
     first = _run(project, _provider(VALID_LOCALIZED))
     assert first.provider_outcomes.get("dispatched") == 1
 
+    # Phase 8: the (quarantined) read is canonical evidence, so the whole-page
+    # region is already investigated and no equivalent read is re-ordered.
     second_provider = _provider(VALID_LOCALIZED)
     second = _run(project, second_provider)
-    assert second.provider_outcomes.get("reused_durable_result") == 1
+    assert second.provider_outcomes == {}
     assert second.live_requests == 0
     assert second_provider.telemetry["calls"] == 0
 

@@ -1384,6 +1384,51 @@ components; a new behavior is a new version, never a silent reinterpretation.
 - **Verdict:** READY FOR SECOND LIVE SYNTHETIC PILOT AUTHORIZATION.
 
 
+### Phase 8 (implemented) -- Canonical visual-evidence integration (off by default)
+
+- **Diagnosis (proven offline).** The second live pilot committed twelve
+  source-bound, schema-valid observations durably, but the V2 DEV runtime never
+  **materialised** them into the canonical `visual_observations` evidence model,
+  so the scanned sheet stayed unresolved and coverage stayed partial. No second
+  evidence model was needed: the correction is one adapter
+  (`v2_evidence_materialization.materialize_provider_outcomes`) that routes the
+  *already validated and committed* provider observations into the shipped store
+  under the shipped provenance and authority rules.
+- **Materialisation.** Each row retains page/drawing identity, the provider
+  request fingerprint (durable lineage), region provenance, image + PDF
+  coordinates, provider/model/prompt/schema versions, confidence/uncertainty and
+  its validation classification. A model observation is never promoted: the
+  envelope projection caps it at `ai_supported_candidate` and a quarantined read
+  becomes `unsupported`. Idempotent: `INSERT OR IGNORE` on
+  `(deterministic visual_run_id, observation_fingerprint)`, so a replayed durable
+  event stores nothing new.
+- **Consumption.** After materialisation the deterministic synthesis is
+  re-derived over the enriched canonical evidence (same planner/orchestrator, no
+  provider dispatch), so a trusted read closes the page's readability gap and a
+  collection scope can complete, while a quarantined short label stays a visible
+  open question and coverage stays honestly partial. The evidence-validation
+  skill now declares a *disjunction* prerequisite (`SKILL_ANY_OF_EVIDENCE_KINDS`:
+  `native_dimension` **or** `visual_observation`), so a raster-only page is not
+  forced to supply a native dimension it can never have; the evidence *level*
+  bar is unchanged.
+- **Durable identity.** The DEV runtime durable plan identity is now run-scoped
+  (`dev_plan_digest`) and **source-bound** (`source_snapshot_id`): enriching the
+  canonical evidence is not a replan (committed results are never orphaned),
+  while a changed source file still fails closed. `reopen_deferred` re-queues
+  only `deferred` requirements whose missing evidence has now been supplied
+  (never `completed`/`cancelled`, never a cancelled run). The crash/restart
+  helper delegates to the same identity, so a restart reproduces the same
+  evidence and coverage.
+- **Consent.** `pilot_content_fingerprint` is now purely source-bound (page
+  source SHAs + projection schema version): materialising derived evidence can
+  no longer invalidate an operator's content consent, while a changed source
+  file still does.
+- **Boundary.** V2 remains off by default; no live request; no change to the
+  paused SLN21 run, the installed data, or the DEMO21 fixtures. See
+  `PHASE8_CANONICAL_EVIDENCE_REPORT.md`.
+- **Verdict:** IMPLEMENTATION GATES PASSED -- READY FOR ADVERSARIAL REVIEW.
+
+
 ---
 
 ## N. Risks and unknowns

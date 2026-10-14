@@ -430,6 +430,33 @@ class V2DurableRun:
                     f"as {state!r}"
                 )
 
+    def reopen_deferred(self, requirement_ids: Sequence[str]) -> int:
+        """Re-queue requirements previously deferred for missing evidence.
+
+        Materializing new canonical evidence can satisfy a requirement that was
+        earlier deferred ("needs more evidence"). A durable ``deferred`` row is
+        *not* terminal, so re-queuing it to ``pending`` is the honest transition
+        that lets its now-valid result be committed instead of leaving a stale
+        "needs more evidence" row behind. Only ``deferred`` rows are touched:
+        ``completed`` and ``cancelled`` are terminal and are never re-opened, and a
+        terminally cancelled *run* refuses the operation entirely (fail closed).
+        Returns the number of rows re-queued; re-running is idempotent.
+        """
+        ids = [str(r) for r in requirement_ids]
+        if not ids:
+            return 0
+        placeholders = ",".join("?" for _ in ids)
+        with self.db.transaction() as cur:
+            self._guard_run_writable(cur)
+            cur.execute(
+                f"UPDATE v2_requirement_results SET status = ?, updated_at = ? "
+                f"WHERE run_id = ? AND plan_digest = ? AND status = ? "
+                f"AND requirement_id IN ({placeholders})",
+                (STATE_PENDING, utcnow(), self.run_id, self._plan_digest(),
+                 STATE_DEFERRED, *ids),
+            )
+            return cur.rowcount
+
     # -- recovery / resume -----------------------------------------------
     def recover(self) -> int:
         """Crash-safe recovery: reset ``running`` rows to ``pending``.

@@ -63,6 +63,12 @@ def _provider() -> InstrumentedMockProvider:
     )
 
 
+def _observation_count(db) -> int:
+    return db.conn.execute(
+        "SELECT COUNT(*) c FROM visual_observations"
+    ).fetchone()["c"]
+
+
 def test_dev_runtime_is_off_by_default_and_fails_closed(tmp_path):
     assert V2_DEV_RUNTIME_ENABLED is False
     assert dev_enabled({}) is False
@@ -114,23 +120,27 @@ def test_provider_dispatch_renders_real_image_and_commits_durably(tmp_path):
     assert report.durable_counts.get("completed", 0) >= 1
 
 
-def test_second_pass_reuses_durable_result_without_rebilling(tmp_path):
+def test_second_pass_does_not_redispatch_an_already_canonical_region(tmp_path):
     project = project_unreadable_page(tmp_path)
     first = _provider()
     run_v2_dev_analysis(
         project.db, project.config, project.run_id, provider=first, env=ENV
     )
     assert first.telemetry["calls"] == 1
+    observations_after_first = _observation_count(project.db)
 
-    # A fresh process/connection/provider making the identical request must reuse
-    # the durably committed result: no second provider call, no duplicate billing.
+    # Phase 8: the validated read is now canonical evidence, so a second pass does
+    # no redundant perception at all. The region is already investigated, so an
+    # equivalent read is not even proposed (a *stronger* guarantee than the Phase 7
+    # durable-result reuse: nothing is re-billed and no duplicate is stored).
     second = _provider()
     report = run_v2_dev_analysis(
         project.db, project.config, project.run_id, provider=second, env=ENV
     )
     assert report.provider_requests == 0
-    assert report.provider_outcomes.get("reused_durable_result") == 1
+    assert report.provider_outcomes == {}
     assert second.telemetry["calls"] == 0
+    assert _observation_count(project.db) == observations_after_first
 
 
 def test_rounds_do_not_amplify_already_investigated_regions(tmp_path):
@@ -209,8 +219,9 @@ def test_cancelled_pass_does_not_render_or_dispatch(tmp_path):
     assert report.provider_requests == 0
 
 
-def test_second_pass_reuses_committed_regions_without_re_rendering(tmp_path):
-    """An already-committed region is reused without re-rendering (Phase 7 review)."""
+def test_second_pass_does_not_re_render_an_already_canonical_region(tmp_path):
+    """An already-canonical region is neither re-rendered nor re-dispatched
+    (Phase 8: canonical model evidence, not just the durable ledger, is reused)."""
     project = project_unreadable_page(tmp_path)
     first = _provider()
     r1 = run_v2_dev_analysis(
@@ -224,7 +235,8 @@ def test_second_pass_reuses_committed_regions_without_re_rendering(tmp_path):
     )
     assert second.calls == []
     assert r2.rendered_regions == 0  # nothing re-rendered
-    assert r2.provider_outcomes.get("reused_durable_result") == 1
+    assert r2.provider_outcomes == {}
+    assert _observation_count(project.db) == 1
 
 
 def test_unrenderable_necessary_region_stays_visible_and_partial(tmp_path, monkeypatch):

@@ -411,7 +411,7 @@ class VisualStore:
         page_uid: str, source_identifier: str | None, obs, provider: str | None,
         model: str | None, prompt_version: str, response_schema_version: str,
         input_fingerprint: str, skill_id: str | None = None,
-        skill_version: str | None = None,
+        skill_version: str | None = None, region_json: Any | None = None,
     ) -> int | None:
         with self.db.transaction() as cur:
             cur.execute(
@@ -433,7 +433,7 @@ class VisualStore:
                     visual_run_id, run_id, task_id, render_id, page_uid, source_identifier,
                     obs.observation_type, getattr(obs, "view_label", None),
                     getattr(obs, "text_seen", None), getattr(obs, "target_identifier", None),
-                    getattr(obs, "target_page_uid", None), None,
+                    getattr(obs, "target_page_uid", None), _json(region_json),
                     getattr(obs, "image_x", None), getattr(obs, "image_y", None), None, None,
                     getattr(obs, "pdf_x", None), getattr(obs, "pdf_y", None), None, None,
                     int(getattr(obs, "coordinate_approximate", 1)),

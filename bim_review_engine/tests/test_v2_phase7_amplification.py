@@ -107,6 +107,12 @@ def test_a_second_full_pass_does_not_reauthorize_dispatched_regions(tmp_path):
     report = run_v2_dev_analysis(
         project.db, project.config, project.run_id, provider=second, env=ENV
     )
-    assert second.calls == []  # every region reused from the durable ledger
+    assert second.calls == []  # no region is re-read
     assert report.provider_requests == 0
-    assert report.provider_outcomes.get("reused_durable_result") == 6
+    assert report.provider_outcomes == {}
+    # Phase 8: every one of the six reads is preserved as canonical evidence and
+    # the second pass stores no duplicate.
+    rows = project.db.conn.execute(
+        "SELECT COUNT(*) c FROM visual_observations"
+    ).fetchone()["c"]
+    assert rows == 6

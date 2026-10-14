@@ -346,8 +346,9 @@ def test_exhausted_budget_still_reuses_committed_results(tmp_path):
     )
     assert second.analyze_calls == 0
     assert report.live_requests == 0
-    assert report.provider_outcomes.get("reused_durable_result") == 2
-    assert report.provider_outcomes.get("pilot_budget_exhausted") is None
+    # Phase 8: both reads are canonical evidence, so no equivalent region is
+    # re-proposed; the ceiling never even needs to be consulted.
+    assert report.provider_outcomes == {}
 
 
 def test_run_live_pilot_budget_is_cumulative_across_invocations(tmp_path):
@@ -489,7 +490,8 @@ def test_mock_pilot_measures_ground_truth_without_any_live_call(tmp_path):
     )
     assert second.telemetry["calls"] == 0
     assert report2.provider_requests == 0
-    assert report2.provider_outcomes.get("reused_durable_result") == 1
+    # Phase 8: the read is canonical evidence, so nothing is re-dispatched.
+    assert report2.provider_outcomes == {}
 
 
 # ---------------------------------------------------------------------------

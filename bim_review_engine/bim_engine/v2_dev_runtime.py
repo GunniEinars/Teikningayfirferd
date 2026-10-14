@@ -71,6 +71,7 @@ from .orchestrator import (
     run_from_plan,
 )
 from .specialist_planning import (
+    SPECIALIST_PLANNER_VERSION,
     STATUS_BLOCKED,
     STATUS_CANCELLED,
     STATUS_COMPLETED,
@@ -85,6 +86,11 @@ from .v2_durable import (
     STATE_PENDING,
     V2DurableError,
     V2DurableRun,
+)
+from .v2_evidence_materialization import (
+    MaterializationReport,
+    existing_materialized_visual_run_id,
+    materialize_provider_outcomes,
 )
 from .v2_provider_boundary import plan_provider_dispatch
 from .v2_provider_integration import (
@@ -368,18 +374,38 @@ def _counts(values) -> dict[str, int]:
 
 
 def pilot_content_fingerprint(snapshot: Any) -> str:
-    """A content fingerprint of the exact source collection a run reads.
+    """A content fingerprint of the exact *source* content a run would transmit.
 
-    It binds a live-pilot authorization to the *drawing bytes*, independent of the
-    run id: the collection digest plus every page's source-file SHA-256. A changed
-    source file therefore changes the fingerprint, so a stale authorization can
-    never be reused for changed content (historical authorization is not consent
-    for changed files).
+    It binds a live-pilot authorization to the *drawing bytes* — every page's
+    source-file SHA-256 under the current projection schema version — independent
+    of the run id **and of any derived evidence**. Materializing validated model
+    observations enriches the canonical model but transmits nothing new, so it must
+    not invalidate the operator's content consent (Phase 8: the previous form mixed
+    in the derived ``collection_digest``, so a materialized observation made the
+    run un-resumable under its own authorization). A changed source file (or a new
+    projection schema) changes the fingerprint, so a stale authorization can never
+    be reused for changed content — historical authorization is not consent for
+    changed files.
+    """
+    return stable_hash("v2-pilot-content", source_snapshot_id(snapshot))
+
+
+V2_DEV_PLAN_IDENTITY_VERSION = "1.0.0"
+
+
+def source_snapshot_id(snapshot: Any) -> str:
+    """A *source-content* identity for the durable run (never derived evidence).
+
+    Binds the durable run to the drawing *bytes* (each page's source-file SHA-256),
+    not to the derived evidence state. Materializing validated model observations
+    changes ``EvidenceSnapshot.fingerprint()`` (it includes every envelope), but it
+    does not change the source content; the durable plan must therefore stay stable
+    across that enrichment. A genuinely changed source file, by contrast, changes
+    this id and fails closed (``V2DurableRun.plan`` rejects a changed snapshot).
     """
     return stable_hash(
-        "v2-pilot-content",
+        "v2-dev-source-snapshot",
         str(getattr(snapshot, "snapshot_version", "") or ""),
-        str(getattr(snapshot, "collection_digest", "") or ""),
         *(
             f"{page}={sha}"
             for page, sha in sorted(
@@ -387,6 +413,40 @@ def pilot_content_fingerprint(snapshot: Any) -> str:
             )
         ),
     )
+
+
+def dev_plan_digest(run_id: str) -> str:
+    """The durable *run-scoped* plan identity for the V2 DEV runtime.
+
+    Scoped to the run and to the *version identities* (lifecycle plan-scheme
+    version, orchestrator version, specialist-planner version), not to the
+    transient evidence state, so routing in new requirements from materialized
+    evidence is read as *enrichment*, not as a "replan" that would orphan committed
+    results. An **incompatible version** (a behavioural planner or orchestrator
+    change) changes this digest and therefore fails a resume closed, exactly as the
+    durable guard requires. Adding a requirement never replaces a committed row, so
+    committed provider results (keyed by their own request fingerprint) and
+    requirement results (keyed by their stable id) are never orphaned, and a changed
+    *source* is still caught by :func:`source_snapshot_id`.
+    """
+    return stable_hash(
+        "v2-dev-plan",
+        V2_DEV_PLAN_IDENTITY_VERSION,
+        ORCHESTRATOR_VERSION,
+        SPECIALIST_PLANNER_VERSION,
+        run_id,
+    )
+
+
+def _page_source_identifiers(collection: Any) -> dict[str, str]:
+    """``{page_uid: drawing identifier}`` from the canonical collection projection."""
+    out: dict[str, str] = {}
+    for drawing in getattr(collection, "drawings", ()) or ():
+        identity = getattr(drawing, "identity", None)
+        identifier = getattr(identity, "full_identifier", None) if identity else None
+        if identifier:
+            out[str(drawing.page_uid)] = str(identifier)
+    return out
 
 
 def _finding_to_dict(finding: Any) -> dict[str, Any]:
@@ -459,6 +519,19 @@ class V2DevReport:
     timings_ms: Mapping[str, float] = field(default_factory=dict)
     candidates: int = 0
     contradictions: int = 0
+    #: The canonical visual-evidence materialization of this pass (idempotent).
+    #: ``materialized`` is True only when this pass inserted at least one *new*
+    #: canonical observation; a replay is reported as deduplicated, not new.
+    materialization: Mapping[str, Any] = field(default_factory=dict)
+    #: True when the canonical evidence materialized in this pass was consumed by a
+    #: re-derived deterministic specialist synthesis (coverage/questions recomputed
+    #: from the enriched evidence rather than the pre-materialization plan).
+    reassessed: bool = False
+    #: Necessary follow-ups *remaining after* materialization (from the enriched
+    #: synthesis). ``necessary_follow_ups`` above is the pass's own pre-materialization
+    #: dispatch decision; this field is the honest post-enrichment remainder, so the
+    #: two are never conflated.
+    remaining_necessary_follow_ups: int = 0
     #: Human-reviewable findings (advisory), normalised across engines so the
     #: integrated DEV path can be measured against planted ground truth.
     findings: tuple[Any, ...] = ()
@@ -505,6 +578,9 @@ class V2DevReport:
             "timings_ms": dict(self.timings_ms),
             "candidates": self.candidates,
             "contradictions": self.contradictions,
+            "materialization": dict(self.materialization),
+            "reassessed": self.reassessed,
+            "remaining_necessary_follow_ups": self.remaining_necessary_follow_ups,
             "findings": [_finding_to_dict(f) for f in self.findings],
         }
 
@@ -533,7 +609,17 @@ def _dedupe_key(req: Any) -> str:
     return req.dedupe_key() if hasattr(req, "dedupe_key") else str(req.requirement_id)
 
 
-def _plan_durable(durable: V2DurableRun, plan: Any, snapshot_id: str) -> int:
+def _plan_durable(durable: V2DurableRun, plan: Any, snapshot: Any) -> int:
+    """Persist the plan's requirements under the run-scoped durable identity.
+
+    The durable ``plan_digest``/``snapshot_id`` are deliberately *source- and
+    run-scoped* (see :func:`dev_plan_digest` / :func:`source_snapshot_id`), not the
+    transient evidence-state fingerprint: materializing validated model
+    observations enriches the canonical evidence (and grows the requirement set)
+    without being a source change or a replan, while a changed source file still
+    fails closed. The persisted requirement rows remain keyed by their stable
+    requirement id, so enrichment never orphans committed work.
+    """
     waves = dependency_waves(plan.requirements, plan.dependencies)
     by_key = {_dedupe_key(r): r for r in plan.requirements}
     entries: list[tuple[int, _DurableRequirement]] = []
@@ -551,8 +637,8 @@ def _plan_durable(durable: V2DurableRun, plan: Any, snapshot_id: str) -> int:
                 )
             )
     return durable.plan(
-        plan_digest=plan.fingerprint(),
-        snapshot_id=snapshot_id,
+        plan_digest=dev_plan_digest(plan.run_id),
+        snapshot_id=source_snapshot_id(snapshot),
         orchestrator_version=ORCHESTRATOR_VERSION,
         requirements=entries,
     )
@@ -764,6 +850,56 @@ def _page_by_region(execution: Any) -> dict[str, str]:
 # ---------------------------------------------------------------------------
 
 
+def plan_dev_durable(durable: V2DurableRun, plan: Any, snapshot: Any) -> int:
+    """Public, single-sourced durable-plan persistence for the DEV runtime.
+
+    Other DEV tooling (e.g. the crash/restart helper) must persist the *same*
+    run-scoped, source-bound plan identity as the runtime, so the fail-closed
+    durable guard cannot misfire on a restart. This is the one public entry point
+    for that identity; it simply delegates to the runtime's planner.
+    """
+    return _plan_durable(durable, plan, snapshot)
+
+
+def _consume_materialized_evidence(
+    db: Database,
+    run_id: str,
+    durable: V2DurableRun,
+    visual_run_id: str,
+    *,
+    max_workers: int,
+    cancel_event: threading.Event | None,
+    prior_rounds: Sequence[Any],
+    prior_region_keys: Sequence[str],
+    prior_evidence_keys: Sequence[str] | None,
+) -> tuple[Any, Any, Any, Any, Any]:
+    """Re-derive the deterministic synthesis over the *enriched* evidence.
+
+    After validated model observations are materialized, the canonical collection
+    changes, so the pre-materialization plan's availability/coverage/questions are
+    stale. This rebuilds the collection/graph/plan/snapshot from the enriched
+    canonical evidence, persists any newly-justified requirements (idempotent under
+    the source-bound, run-scoped durable identity), re-queues requirements that were
+    deferred for the missing evidence that has now been supplied, and re-executes
+    the deterministic specialists (no provider dispatch). Returns the enriched
+    ``(collection, graph, plan, snapshot, execution)``.
+    """
+    collection = build_collection_model(db, run_id, visual_run_id=visual_run_id)
+    graph = build_cross_drawing_graph(db, run_id)
+    plan = plan_specialist_work(db, run_id, collection=collection, graph=graph)
+    snapshot = build_evidence_snapshot(db, run_id, collection=collection, graph=graph)
+    _plan_durable(durable, plan, snapshot)
+    durable.reopen_deferred(tuple(_dedupe_key(r) for r in plan.requirements))
+    execution = run_from_plan(
+        db, plan, collection=collection, graph=graph, snapshot=snapshot,
+        max_workers=max_workers, cancel_event=cancel_event,
+        prior_rounds=prior_rounds, prior_region_keys=prior_region_keys,
+        prior_evidence_keys=prior_evidence_keys,
+    )
+    _mirror_results(durable, plan, execution)
+    return collection, graph, plan, snapshot, execution
+
+
 def run_v2_dev_analysis(
     db: Database,
     config: Any,
@@ -894,7 +1030,11 @@ def _run_pass(
     timings: dict[str, float] = {}
 
     t0 = time.perf_counter()
-    collection = build_collection_model(db, run_id)
+    # Pin the canonical model evidence explicitly when a prior pass already
+    # materialized it, so an unrelated later visual run can never shadow it; on a
+    # first pass there is nothing to pin (``None`` = the shipped auto-selection).
+    materialized_vrid = existing_materialized_visual_run_id(db, run_id)
+    collection = build_collection_model(db, run_id, visual_run_id=materialized_vrid)
     graph = build_cross_drawing_graph(db, run_id)
     plan = plan_specialist_work(db, run_id, collection=collection, graph=graph)
     snapshot = build_evidence_snapshot(db, run_id, collection=collection, graph=graph)
@@ -915,7 +1055,7 @@ def _run_pass(
 
     durable = V2DurableRun(db, run_id)
     t0 = time.perf_counter()
-    _plan_durable(durable, plan, snapshot.fingerprint())
+    _plan_durable(durable, plan, snapshot)
     timings["durable_plan"] = (time.perf_counter() - t0) * 1000.0
 
     t0 = time.perf_counter()
@@ -932,6 +1072,8 @@ def _run_pass(
     timings["durable_mirror"] = (time.perf_counter() - t0) * 1000.0
 
     necessary = tuple(f for f in execution.follow_up if f.necessary)
+    unnecessary_count = sum(1 for f in execution.follow_up if not f.necessary)
+    remaining_necessary = necessary
     unrenderable: tuple[str, ...] = ()
     provider_report: ProviderIntegrationReport | None = None
     rendered_regions = 0
@@ -1009,6 +1151,38 @@ def _run_pass(
             )
             timings["provider_dispatch"] = (time.perf_counter() - t0) * 1000.0
 
+    # -- canonical materialization + reassessment ----------------------------
+    # Validated, *committed* model observations are routed into the canonical
+    # evidence model (the shipped ``visual_observations`` store) and then consumed by
+    # a re-derived deterministic synthesis. A pure replay (dedup) does not reassess:
+    # the phase-1 plan already saw the materialized evidence pinned above.
+    materialization: MaterializationReport | None = None
+    if provider_report is not None and provider_report.outcomes:
+        materialization = materialize_provider_outcomes(
+            db, run_id, outcomes=provider_report.outcomes,
+            source_identifiers=_page_source_identifiers(collection),
+            is_live=bool(provider_report.live),
+        )
+        if materialization.materialized:
+            t0 = time.perf_counter()
+            collection, graph, plan, snapshot, execution = _consume_materialized_evidence(
+                db, run_id, durable, materialization.visual_run_id,
+                max_workers=max_workers, cancel_event=cancel_event,
+                prior_rounds=prior_rounds,
+                # The reassessment must be *identical* to the next independent pass
+                # over the same canonical evidence (so a restart reproduces the same
+                # content fingerprint). The anti-amplification control is structural,
+                # not passed in: a page whose read is now canonical carries an
+                # observation, so its region is already "investigated" and no
+                # equivalent follow-up is re-authorized.
+                prior_region_keys=prior_region_keys,
+                prior_evidence_keys=prior_evidence_keys,
+            )
+            timings["reassess"] = (time.perf_counter() - t0) * 1000.0
+            remaining_necessary = tuple(
+                f for f in execution.follow_up if f.necessary
+            )
+
     report = V2DevReport(
         run_id=run_id,
         dev_version=V2_DEV_RUNTIME_VERSION,
@@ -1031,9 +1205,7 @@ def _run_pass(
             if q.get("status") == "open"
         ),
         necessary_follow_ups=len(necessary),
-        unnecessary_follow_ups=sum(
-            1 for f in execution.follow_up if not f.necessary
-        ),
+        unnecessary_follow_ups=unnecessary_count,
         required_regions=len(necessary),
         rendered_regions=rendered_regions,
         unrenderable_regions=unrenderable,
@@ -1058,6 +1230,9 @@ def _run_pass(
         candidates=len(execution.synthesis.candidates),
         contradictions=len(execution.contradictions),
         findings=_findings_from_execution(execution),
+        materialization=materialization.to_dict() if materialization else {},
+        reassessed=bool(materialization and materialization.materialized),
+        remaining_necessary_follow_ups=len(remaining_necessary),
     )
     return report, execution
 
@@ -1146,6 +1321,9 @@ __all__ = [
     "authorized_synthetic_roots",
     "authorize_synthetic_data_dir",
     "pilot_content_fingerprint",
+    "plan_dev_durable",
+    "source_snapshot_id",
+    "dev_plan_digest",
     "ProviderCall",
     "InstrumentedMockProvider",
     "V2DevReport",

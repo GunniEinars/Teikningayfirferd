@@ -96,20 +96,27 @@ def test_both_templates_preserve_engineering_content(tmp_path):
 
 
 def _content_lines(path: Path) -> list[str]:
-    """Report text lines with the template chrome removed (as a sorted set).
+    """Content lines with the cover page and template chrome removed (sorted set).
 
-    The neutral and Verkís templates differ only in header/footer/cover chrome, so
-    parity is checked on the unique content lines after dropping every chrome and
-    cover-band line. Duplicate chrome (dates, page numbers) collapses in a set.
+    The cover page is excluded so the *body* coverage statement (``Umfang: ...``)
+    is not mistaken for the neutral cover-only scope label; the two templates then
+    produce the SAME multiset of content lines (findings, tables, values, coverage
+    and disclaimer). Remaining chrome (dates, page numbers) collapses in a set.
     """
     drop_substrings = (
         "VERKÍS", "Verkís hf.", "Síða ", "Skýrsla nr.", "Verkefni nr.",
         "Dagsetning:", "Yfirferðarskýrsla", "Verkfræðileg yfirferð teikninga",
-        "YFIRFERÐARSKÝRSLA", "Umfang: allar", "Greining:", "Útgáfa 01",
+        "YFIRFERÐARSKÝRSLA", "Greining:", "Útgáfa 01",
         "Verknr.", "14.10.2026",
     )
+    doc = fitz.open(str(path))
+    try:
+        first = 1 if doc.page_count > 1 else 0  # skip the cover when there is one
+        text = "\n".join(doc[i].get_text() for i in range(first, doc.page_count))
+    finally:
+        doc.close()
     lines = set()
-    for line in _text(path).split("\n"):
+    for line in text.split("\n"):
         s = line.strip()
         if not s:
             continue
