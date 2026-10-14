@@ -1334,6 +1334,27 @@ components; a new behavior is a new version, never a silent reinterpretation.
   of the exact proposed pilot is required before any external DeepSeek call.
   Report: `V2_LIVE_PILOT_PREP_REPORT.md`.
 
+### Phase 8 (executed) -- First live DeepSeek synthetic pilot (one authorized run)
+
+- **Executed** under explicit operator authorization against a disposable
+  synthetic root. Baseline `b6e2859`; correction revision `e4272e2`. Exactly two
+  external `deepseek-flash` attempts (ceiling 3; `max_retries=0`), both against the
+  single necessary (scanned-sheet) region, both validated `unusable_response`
+  (no admissible observation). The planted native conflict `GRID A-B` 7200 vs 7500
+  was detected with **zero** provider dependency and no false positive.
+- **Defect found and corrected.** The pilot report path read `provider.telemetry`
+  unconditionally (only the mock exposes it); the first live run crashed *building
+  its report* after the paid request. Fixed in `v2_dev_runtime.py` (defensive
+  read), with a regression that fails pre-fix; independently reviewed and committed
+  (`e4272e2`). No gate, authorization, credential boundary, request ceiling,
+  content binding or durable exactly-once semantics changed.
+- **No committed provider result** was produced, so the scanned sheet remains a
+  correctly-preserved open question (`execution_status=insufficient`,
+  `engineering_complete=false`, `partial_coverage=true`). Cumulative external
+  attempts: 2 of 3.
+- **Verdict:** LIVE SYNTHETIC PILOT **PARTIALLY PASSED**. Report:
+  `V2_LIVE_PILOT_REPORT.md`.
+
 
 ---
 

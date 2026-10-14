@@ -7,13 +7,22 @@ the report file is named.
 ## Unreleased - V2 first live DeepSeek synthetic pilot: execution & report-path correction
 
 Runs the one authorized live DeepSeek synthetic pilot against the prepared
-synthetic collection and corrects a defect the live-only path exposed. Exactly one
-external `deepseek-flash` request was dispatched against the single necessary
-(scanned-sheet) region. It was durably recorded exactly once and validated as
-`unusable_response`: the model returned observation objects that carried neither
-`text_seen` nor `evidence_text`, so the schema admitted none. The run then crashed
-*building its report* because `bim_engine/v2_dev_runtime.py::_run_pass` assumed
-every provider exposes a `telemetry` property — only the instrumented mock does.
+synthetic collection and corrects a defect the live-only path exposed. Two
+external `deepseek-flash` attempts (ceiling 3, `max_retries=0`) were dispatched
+against the single necessary (scanned-sheet) region; both were durably recorded and
+validated as `unusable_response` — the model returned observation objects that
+carried neither `text_seen` nor `evidence_text`, so the schema admitted none. The
+first run then crashed *building its report* because
+`bim_engine/v2_dev_runtime.py::_run_pass` assumed every provider exposes a
+`telemetry` property — only the instrumented mock does.
+
+Outcome: the planted native conflict `GRID A-B` (7200 vs 7500) was detected with
+**zero** provider dependency and no false positive; the scanned sheet remains a
+correctly-preserved open question (`execution_status=insufficient`,
+`engineering_complete=false`, `partial_coverage=true`). ~3971 tokens / ≈$0.00088
+total. Verdict: LIVE SYNTHETIC PILOT **PARTIALLY PASSED** (safe bounded execution,
+exactly-once durable evidence and honest coverage demonstrated; model-assistance
+recall unproven).
 
 - Fix `bim_engine/v2_dev_runtime.py`: `provider_telemetry` is now read defensively
   (`getattr(provider, "telemetry", None) or {}`), so a live provider (whose real
