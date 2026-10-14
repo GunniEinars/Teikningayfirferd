@@ -40,8 +40,59 @@ proposed (unauthorized) live manifest: `snapshots/phase9/deepseek-qualification-
   coordinate (with subject-aware question supersession), refusal of a
   `deterministic` provider identity, canonical `normalized_value` serialisation,
   and fail-closed source binding when no stored page sha exists.
-- **NOT DONE.** Engineering ground-truth harness, per-question coverage accounting,
-  and the live DeepSeek qualification (not authorized). V2 remains off by default.
+- **NOT DONE (at the time).** Engineering ground-truth harness, per-question
+  coverage accounting, and the live DeepSeek qualification (not authorized). V2
+  remains off by default. **Superseded by the Phase 9 completion entry below** for
+  the first two items; the live DeepSeek qualification remains deliberately
+  unexecuted and is only *prepared* (a manifest proposal).
+
+## Unreleased - Phase 9 completion: synthetic ground-truth harness & per-question coverage (offline; V2 off by default)
+
+Completes the two Phase 9 gaps the localized-intelligence report recorded as
+outstanding (§G ground-truth harness, §H per-question coverage). Report:
+`PHASE9_COMPLETION_REPORT.md`. No live provider call; V2 remains off by default;
+no installed data, installer, DEMO21 / SLN21 or Phase 10 change.
+
+- **IMPLEMENTED (per-question coverage).** New `bim_engine/v2_question_coverage.py`:
+  an explicit, fail-closed projection of every engineering question onto the
+  canonical evidence that genuinely addresses it (`subject_coverage`,
+  `question_coverage`, `QuestionCoverageLedger`). It distinguishes a broad
+  *page-readability* requirement from a *subject-specific* question, binds a
+  localized crop to its own source region (containment), and never lets a weak,
+  quarantined, whole-page-overview or source-mismatched reading resolve a question.
+- **IMPLEMENTED (fail-closed source binding).** `bim_engine/drawing_model.py`:
+  `observation_source_bound(...)` — an observation whose acquisition was taken from
+  a *different* source revision than the page's current source SHA-256 is no longer
+  trusted to close a question or satisfy a requirement (a reading of an old revision
+  is not evidence about the current one). `derive_questions` now also de-duplicates
+  a question by identity so two acquisitions of one claim are not double-counted.
+- **IMPLEMENTED (wiring).** `OrchestratorExecution.question_coverage` and
+  `V2DevReport.question_coverage` expose the ledger; `engineering_complete()` now
+  additionally requires the per-question ledger to be complete.
+- **IMPLEMENTED (ground-truth harness).** `tools/phase9_ground_truth.py`: a
+  reproducible harness that drives real synthetic PDFs through the production
+  extraction/index path, the production canonical materializer, specialist
+  planning, coverage, and one end-to-end DEV runtime pass with the offline
+  instrumented mock. It defines ground truth before each run and measures exact
+  discrepancy recall/FP/FN, source-to-element binding, unit interpretation,
+  evidence authority/provenance, legitimate unresolved questions, necessary vs
+  unnecessary provider inspections, localized evidence upgrades and
+  duplicate-inspection suppression. Artifact:
+  `snapshots/phase9/phase9-ground-truth.json`.
+- **VERIFIED (offline).** New tests `test_phase9_question_coverage.py` (13) and
+  `test_phase9_ground_truth.py` (10). Full engine suite: **1347 passed, 6 skipped**.
+  Harness aggregate: TP=2 / FP=0 / FN=0 (recall 1.0) for natively-readable
+  discrepancies, 0 provider requests on the deterministic path, 0 live calls.
+- **ADVERSARIAL REVIEW.** Three independent fresh-context reviews; confirmed
+  findings fixed with regressions: row-order-dependent subject resolution, the
+  `complete`/`resolved_but_open` contract, a stale trusted duplicate keeping a
+  resolved subject open, localized containment failing open when crop geometry is
+  absent, a non-mapping acquisition crashing instead of failing closed, and a
+  tautological harness duplicate-suppression metric (now a genuine crash-window
+  durable reuse).
+- **LIMITATIONS.** Mock accuracy does not predict DeepSeek accuracy; only
+  natively-readable discrepancies are detectable by the deterministic comparison;
+  the live DeepSeek qualification is prepared but not executed (not authorized).
 
 ## Unreleased - Phase 8 canonical visual-evidence integration (offline; V2 off by default)
 

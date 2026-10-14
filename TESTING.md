@@ -12,12 +12,13 @@ correctness.
 | Rust shell | `cd desktop/src-tauri; cargo test` | Needs MinGW on `PATH` |
 | TypeScript typecheck | `cd desktop; npm run typecheck` | `tsc --noEmit` |
 | Frontend layout contract | `cd desktop; npm run test:layout` | CSS/DOM structural checks |
-| Offline qualification | `python -m tools.phase9_qualification` etc. | Emits `snapshots/*` artifacts |
+| Offline qualification | `python -m tools.phase9_qualification`; `python -m tools.phase9_ground_truth` | Emits `snapshots/*` artifacts |
 
 Current results (this repository state):
 
-- Python: **896 passed, 6 skipped, 0 failed** (Phase 9 closeout, the Phase 10
-  documentation-integrity test, and the Phase 1 V2 foundation tests in §8).
+- Python: **1347 passed, 6 skipped, 0 failed** (Phase 9 completion: the two new
+  Phase 9 suites below, the Phase 10 documentation-integrity test, and the Phase 1
+  V2 foundation tests in §8).
 - Rust: **105 passed, 0 failed, 1 ignored** (75 shell tests before Phase 10; +30
   for project deletion, orphan cleanup, the safety classifier and job-exclusivity
   admission).
@@ -67,6 +68,20 @@ artifacts.
   genuine discrepancy, equivalent measurements, incorrectly associated
   dimensions, unrelated drawings, missing references, routing narrowing, and a
   byte-for-byte determinism check of the emitted qualification artifact.
+- `tests/test_phase9_question_coverage.py` — the explicit per-question coverage
+  contract: several independent questions per page, one resolution not settling the
+  others, a localized crop satisfying only its own region, a page-overview read not
+  granting page-wide completeness, a weak/quarantined reading staying unresolved, a
+  source-mismatched observation failing closed (a confirmed defect regression),
+  restart-consistent reconstruction, and ``engineering_complete()`` requiring every
+  mandatory question to be genuinely addressed.
+- `tests/test_phase9_ground_truth.py` — the dedicated synthetic engineering
+  ground-truth harness (`tools/phase9_ground_truth.py`): exact discrepancy
+  recall/FP/FN with correct source-to-element binding, equivalent units, unrelated
+  drawings, raster-only overview→localized escalation, conflicting overview/crop,
+  model interpretations never becoming verified facts, source/coordinate mismatch
+  refusal, multiple regions/dimensions, rotated annotations, whole-page
+  non-localization, and DEV-runtime provider necessity + duplicate suppression.
 - `tests/test_phase5i_frozen_artifacts.py` — immutable-evidence guard. The frozen
   Phase 5F/5G artifacts are hashed and never rewritten; the **mutable** code
   registry (`snapshots/phase5h/phase5h-baseline-manifest.json`) is deliberately

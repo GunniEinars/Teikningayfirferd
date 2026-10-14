@@ -103,6 +103,10 @@ from .v2_engineering_policy import (
     additional_evidence_question,
     classify_candidate_evidence,
 )
+from .v2_question_coverage import (
+    QuestionCoverageLedger,
+    build_question_coverage_ledger,
+)
 
 # A behavioural change to the orchestrator workflow is a new version.
 ORCHESTRATOR_VERSION = "1.0.0"
@@ -1420,6 +1424,12 @@ class OrchestratorExecution:
     plan_round: PlanRound
     suspended: bool
     provider_requests: int = 0
+    #: Phase 9 (per-question coverage): the explicit, fail-closed projection of
+    #: every engineering question onto the canonical evidence that genuinely
+    #: addresses it. It is derived from the pinned evidence, never from ``status``,
+    #: and it is not part of ``content_fingerprint`` (it is a read-only audit of the
+    #: same content). ``engineering_complete`` consults it.
+    question_coverage: QuestionCoverageLedger | None = None
 
     def content_dict(self) -> dict:
         """The mode/timing-independent content (identical at 1, 2 and 4 workers)."""
@@ -1462,14 +1472,32 @@ class OrchestratorExecution:
 
         It never consults ``status``, so a status label can never be mistaken
         for engineering completeness.
+
+        Phase 9 (per-question coverage): it additionally requires the explicit
+        per-question ledger to be complete — every mandatory engineering question
+        genuinely addressed by canonical evidence. A question that canonical
+        evidence *does* address while still marked open, or a mandatory question no
+        evidence addresses, fails closed (``False``); when no ledger was built the
+        coverage ledger alone governs (backwards compatible).
         """
-        return bool(self.coverage) and all(
-            c.completeness == COVERAGE_COMPLETE for c in self.coverage
-        )
+        if not (
+            bool(self.coverage)
+            and all(c.completeness == COVERAGE_COMPLETE for c in self.coverage)
+        ):
+            return False
+        if self.question_coverage is not None:
+            return bool(self.question_coverage.complete)
+        return True
 
     def to_dict(self) -> dict:
         """The deterministic durable artifact (mode and timing are telemetry)."""
-        return {**self.content_dict(), "wave_count": self.wave_count}
+        return {
+            **self.content_dict(),
+            "wave_count": self.wave_count,
+            "question_coverage": (
+                self.question_coverage.to_dict() if self.question_coverage else None
+            ),
+        }
 
     def telemetry(self) -> dict:
         """Non-deterministic execution telemetry (never part of the artifact)."""
@@ -1763,6 +1791,14 @@ def run_from_plan(
     # stays ``partial`` while planning is suspended.
     all_questions = _with_suspended_questions(all_questions, breaker, run_id=plan.run_id)
     coverage = coverage_report(collection, plan.requirements, effective, all_questions)
+    # Phase 9 (per-question coverage): the explicit, fail-closed projection of every
+    # engineering question onto the canonical evidence that genuinely addresses it.
+    # Derived from the pinned snapshot index (never from a caller status), so the
+    # accounting is identical across a restart/replay and cannot be inflated by a
+    # weak, quarantined or source-mismatched reading.
+    question_ledger = build_question_coverage_ledger(
+        collection, all_questions, index=index
+    )
 
     # ``status`` is the *execution* outcome ONLY: it is a pure function of the
     # specialist results and never of the engineering question set. Engineering
@@ -1843,6 +1879,7 @@ def run_from_plan(
         orchestration=orchestration,
         plan_round=current_round,
         suspended=breaker.triggered,
+        question_coverage=question_ledger,
     )
 
 

@@ -246,10 +246,13 @@ class AcquisitionIdentity:
         )
 
     def is_complete(self) -> bool:
-        """A usable acquisition has a real source fingerprint, page and image.
+        """A usable acquisition has a real source-content fingerprint and a page.
 
-        Fail-closed gate: without the source-content fingerprint a mismatch could
-        never be detected, so the acquisition is refused rather than guessed.
+        Fail-closed gate: without the source-content fingerprint a source mismatch
+        could never be detected, so the acquisition is refused rather than guessed.
+        The image identity is a material *discriminator* in the identity digest (an
+        absent image yields a distinct identity from a present one) but is not
+        required for source binding.
         """
         return bool(
             self.source_content_fingerprint and self.page_uid
@@ -416,8 +419,11 @@ def reconcile(records: Sequence[ObservationRecord]) -> Reconciliation:
         )
         selected = members[0]
         superseded = tuple(m.fingerprint for m in members[1:])
-        # "upgraded" requires a *different* acquisition strictly below the
-        # selection: a re-classification of the same fingerprint is not an upgrade.
+        # "upgraded" requires a *distinct* acquisition strictly below the selection
+        # (a re-classification of the same fingerprint is not an upgrade). This
+        # reports that a stronger acquisition now dominates a distinct weaker one; it
+        # does not encode arrival order (records carry no timestamp), so it can be
+        # true whether the stronger or the weaker acquisition arrived first.
         upgraded = any(
             m.fingerprint != selected.fingerprint and m.authority < selected.authority
             for m in members

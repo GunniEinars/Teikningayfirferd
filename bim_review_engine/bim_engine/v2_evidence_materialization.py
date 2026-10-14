@@ -416,10 +416,14 @@ def materialize_provider_outcomes(
                 continue
             considered += 1
             # Explicit source-region containment for a localized acquisition: the
-            # reading must fall inside the crop that was actually sent.
+            # reading must fall inside the crop that was actually sent. A localized
+            # acquisition with no crop geometry fails closed (it cannot be shown to
+            # be bounded), and a reading outside its crop is refused (Phase 9
+            # review, finding F2). The whole-page-as-localized case is additionally
+            # rejected by the DEV renderer (falls back to an overview) and by the
+            # per-question coverage ledger's containment check.
             if (
                 acquisition.render_kind == _LOCALIZED_RENDER_KIND
-                and acquisition.crop_x0 is not None
                 and not _within_localized_crop(obs, acquisition)
             ):
                 refused += 1

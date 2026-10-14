@@ -564,6 +564,10 @@ class V2DevReport:
     #: Human-reviewable findings (advisory), normalised across engines so the
     #: integrated DEV path can be measured against planted ground truth.
     findings: tuple[Any, ...] = ()
+    #: Phase 9 (per-question coverage): the explicit per-question accounting, so a
+    #: consumer can see *which* engineering question is unresolved and why, not only
+    #: that a page is "partial".
+    question_coverage: Mapping[str, Any] = field(default_factory=dict)
 
     @property
     def partial_coverage(self) -> bool:
@@ -611,6 +615,7 @@ class V2DevReport:
             "reassessed": self.reassessed,
             "remaining_necessary_follow_ups": self.remaining_necessary_follow_ups,
             "findings": [_finding_to_dict(f) for f in self.findings],
+            "question_coverage": dict(self.question_coverage),
         }
 
 
@@ -1460,6 +1465,11 @@ def _run_pass(
         materialization=materialization.to_dict() if materialization else {},
         reassessed=bool(materialization and materialization.materialized),
         remaining_necessary_follow_ups=len(remaining_necessary),
+        question_coverage=(
+            execution.question_coverage.to_dict()
+            if getattr(execution, "question_coverage", None)
+            else {}
+        ),
     )
     return report, execution
 

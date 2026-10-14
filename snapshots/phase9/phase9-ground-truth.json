@@ -1,0 +1,209 @@
+{
+  "type": "bim_review_engine.phase9_ground_truth",
+  "phase": "9",
+  "synthetic": true,
+  "confidential": false,
+  "provider": "deterministic scripted/mock (no live call)",
+  "live_calls": 0,
+  "ground_truth_defined_before_run": true,
+  "cases": [
+    {
+      "id": "native_conflict",
+      "category": "conflicting measurements across related drawings",
+      "planted_discrepancies": 1,
+      "true_positive": 1,
+      "false_positive": 0,
+      "false_negative": 0,
+      "recall": 1.0,
+      "findings": [
+        {
+          "element": "GRID A-B",
+          "values": [
+            "7200",
+            "7500"
+          ],
+          "refs": [
+            "90071-AR-902-30000-1-00-A41",
+            "90071-ST-902-30100-1-00-A41"
+          ],
+          "severity": "inquiry",
+          "evidence_class": "verified",
+          "skill_ids": [
+            "dimension_consistency"
+          ]
+        }
+      ],
+      "provider_requests": 0,
+      "open_origins": [],
+      "engineering_complete": true
+    },
+    {
+      "id": "native_correct",
+      "category": "correct measurements / native-readable requires no provider call",
+      "planted_discrepancies": 0,
+      "true_positive": 0,
+      "false_positive": 0,
+      "false_negative": 0,
+      "recall": 1.0,
+      "findings": [],
+      "provider_requests": 0,
+      "open_origins": [],
+      "engineering_complete": true
+    },
+    {
+      "id": "equivalent_units",
+      "category": "equivalent measurements in different units",
+      "planted_discrepancies": 0,
+      "true_positive": 0,
+      "false_positive": 0,
+      "false_negative": 0,
+      "recall": 1.0,
+      "findings": [],
+      "open_origins": []
+    },
+    {
+      "id": "adjacent_similar_numbers",
+      "category": "similar numbers on adjacent elements (correct element binding)",
+      "planted_discrepancies": 1,
+      "true_positive": 1,
+      "false_positive": 0,
+      "false_negative": 0,
+      "recall": 1.0,
+      "findings": [
+        {
+          "element": "GRID B-C",
+          "values": [
+            "5400",
+            "7200"
+          ],
+          "refs": [
+            "90071-ST-902-33100-1-00-A41",
+            "90071-AR-902-33000-1-00-A41"
+          ],
+          "severity": "inquiry",
+          "evidence_class": "verified",
+          "skill_ids": [
+            "dimension_consistency"
+          ]
+        }
+      ],
+      "open_origins": []
+    },
+    {
+      "id": "repeated_grid_labels",
+      "category": "repeated grid labels on different pages (unrelated, not compared)",
+      "planted_discrepancies": 0,
+      "true_positive": 0,
+      "false_positive": 0,
+      "false_negative": 0,
+      "recall": 1.0,
+      "findings": [],
+      "open_origins": []
+    },
+    {
+      "id": "raster_only_overview_then_localized",
+      "category": "small raster-only dimension: overview → justified localized escalation",
+      "overview_inserted": 1,
+      "overview_quarantined": 1,
+      "localized_inserted": 1,
+      "question_unresolved_after_overview": true,
+      "subject_resolved_after_localized": true,
+      "localized_upgrade_retained": true
+    },
+    {
+      "id": "conflicting_overview_and_crop",
+      "category": "conflicting overview and crop observations (preserved)",
+      "unresolved_questions": 1,
+      "question_stays_open": true,
+      "engineering_complete": false
+    },
+    {
+      "id": "hallucinated_interpretation",
+      "category": "incorrect/hallucinated model interpretation",
+      "model_reading_materialized": 1,
+      "model_evidence_levels": [
+        "ai_supported_candidate"
+      ],
+      "no_verified_fact_from_model": true,
+      "open_origins": []
+    },
+    {
+      "id": "source_coordinate_mismatch",
+      "category": "source/coordinate mismatch (fail closed)",
+      "outside_crop_refused": 1,
+      "outside_crop_inserted": 0,
+      "source_mismatch_refused": 1,
+      "source_mismatch_inserted": 0
+    },
+    {
+      "id": "multiple_regions_one_page",
+      "category": "multiple distinct inspection regions on one page",
+      "independent_questions": 2,
+      "all_unresolved": true,
+      "engineering_complete": false
+    },
+    {
+      "id": "multiple_dimensions_in_one_crop",
+      "category": "multiple dimensions within one crop",
+      "inserted": 2,
+      "trusted": 2
+    },
+    {
+      "id": "rotated_annotations",
+      "category": "rotated engineering annotations",
+      "crop_rendered": true,
+      "crop_is_localized": true,
+      "crop_bytes": 1787,
+      "source_unchanged": true
+    },
+    {
+      "id": "insufficiently_readable",
+      "category": "insufficiently readable annotation (kept open)",
+      "open_origins": [
+        "low_trust_observation",
+        "native_evidence_incomplete"
+      ],
+      "engineering_complete": false
+    },
+    {
+      "id": "whole_page_not_localized",
+      "category": "whole-page render must not masquerade as localized evidence",
+      "whole_page_flagged": true,
+      "inner_flagged": false
+    },
+    {
+      "id": "dev_runtime_amplification",
+      "category": "provider necessity, durable reuse (crash window) and duplicate suppression",
+      "first_provider_requests": 1,
+      "first_necessary_follow_ups": 1,
+      "first_unnecessary_follow_ups": 0,
+      "first_materialization": 1,
+      "second_necessary_follow_ups": 1,
+      "second_provider_requests": 0,
+      "second_reused_durable": 1,
+      "crash_window_reused_not_rebilled": true,
+      "live_requests": 0,
+      "provider_live": false,
+      "first_engineering_complete": false
+    }
+  ],
+  "aggregate": {
+    "discrepancy_cases": 2,
+    "planted_discrepancies": 2,
+    "true_positive": 2,
+    "false_positive": 0,
+    "false_negative": 0,
+    "recall": 1.0,
+    "native_no_false_positive_cases": 3,
+    "deterministic_path_provider_requests": 0,
+    "mock_provider_requests": 1,
+    "live_provider_requests": 0
+  },
+  "limitations": [
+    "Mock/scripted provider accuracy does NOT predict DeepSeek accuracy.",
+    "Only natively-readable discrepancies are detectable by the deterministic comparison; a conflict that exists only in scanned pixels is an honest gap.",
+    "No live provider call is made; provider necessity is measured offline.",
+    "Ground truth is a small set of synthetic cases; no general engineering accuracy claim is made.",
+    "Materialization scenarios supply the observation validation status directly to the production materializer (they exercise source binding, containment, identity and coverage, not the shipped validator). The shipped validator IS exercised end-to-end in the DEV-runtime scenario and by the validator unit tests; the parser/validator is not re-implemented here."
+  ]
+}

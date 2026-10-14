@@ -731,6 +731,16 @@ of equal quality (the repo already states this).
   questions (quarantined/low-trust/failed/unreadable), and an explicit
   `completeness` verdict with the reason it is not complete. "No error" is never
   reported as "complete".
+- **Per-question coverage.** *Implemented (Phase 9).* The coarse scope report is
+  complemented by an explicit, fail-closed **per-question projection**
+  (`v2_question_coverage.QuestionCoverageLedger`, exposed on the orchestrator
+  execution and the DEV report): each engineering question is resolved only by
+  canonical evidence that genuinely addresses *that* subject — a broad
+  page-readability requirement is distinguished from a subject-specific question; a
+  localized crop must contain the subject's source coordinate; and a weak,
+  quarantined, whole-page-overview or source-mismatched reading never resolves a
+  question. `OrchestratorExecution.engineering_complete()` requires the ledger to
+  be complete in addition to all scopes. The ledger is off by default and pure.
 - **Recall / precision.** Measured on the existing GT-1..GT-7 fixtures plus a new
   independent holdout (Section L). Any change must hold recall on the must-fire
   cases while not introducing must-not-fire false positives.

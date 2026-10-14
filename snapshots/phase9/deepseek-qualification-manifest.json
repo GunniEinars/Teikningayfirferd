@@ -1,10 +1,21 @@
 {
   "manifest_kind": "v2_phase9_deepseek_qualification_proposal",
-  "manifest_version": "1.0.0",
+  "manifest_version": "1.1.0",
   "status": "PROPOSED — NOT AUTHORIZED — NO LIVE CALL MAY BE MADE FROM THIS FILE",
   "phase": "Phase 9 — Localized Visual Intelligence, Evidence Upgrades & Reliable Provider Reuse",
   "repository": "https://github.com/GunniEinars/Teikningayfirfer-.git",
   "prepared_against_source_revision": "PENDING (recorded at commit time; see PHASE9_LOCALIZED_VISUAL_INTELLIGENCE_REPORT.md §M)",
+  "offline_ground_truth_baseline": {
+    "note": "Measured offline by tools/phase9_ground_truth.py before any live run; the live run must be compared against this, not against an assumption. Mock accuracy does NOT predict DeepSeek accuracy.",
+    "artifact": "snapshots/phase9/phase9-ground-truth.json",
+    "harness": "bim_review_engine/tools/phase9_ground_truth.py",
+    "deterministic_native_recall": 1.0,
+    "deterministic_native_false_positives": 0,
+    "deterministic_native_false_negatives": 0,
+    "deterministic_provider_requests": 0,
+    "live_calls": 0,
+    "per_question_coverage": "bim_engine/v2_question_coverage.py (explicit, fail-closed)"
+  },
   "authorization": {
     "required": true,
     "kind": "explicit, content-bound, cumulative request authorization",

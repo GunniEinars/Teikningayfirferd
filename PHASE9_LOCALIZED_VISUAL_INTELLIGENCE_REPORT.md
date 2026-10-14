@@ -146,6 +146,12 @@ was **not** completed in this phase; the existing synthetic pilot fixtures exerc
 the orchestration and evidence-authority paths (see §H). This is the principal
 not-verified item.
 
+> **Superseded 2026-10-14.** The dedicated harness was subsequently built
+> (`tools/phase9_ground_truth.py`; tests `tests/test_phase9_ground_truth.py`) and
+> reports exact discrepancy recall/FP/FN with correct source-to-element binding.
+> See [`PHASE9_COMPLETION_REPORT.md`](PHASE9_COMPLETION_REPORT.md) §B/C. Historical
+> text preserved above.
+
 ## H. Multi-question coverage correctness
 
 **IMPLEMENTED / VERIFIED for the corrected cases.** The Phase 8 guarantee holds: a
@@ -156,6 +162,13 @@ open (coverage stays partial). **LIMITATION:** full per-question coverage
 accounting (distinct "page partially readable" vs "annotation readable" vs
 "requirement verified" scopes) remains modelled at page/relationship/collection
 scope, as recorded for a later phase.
+
+> **Superseded 2026-10-14.** Explicit per-question coverage accounting was
+> subsequently implemented (`bim_engine/v2_question_coverage.py`, wired into the
+> orchestrator and the DEV report) and demonstrated by
+> `tests/test_phase9_question_coverage.py`. See
+> [`PHASE9_COMPLETION_REPORT.md`](PHASE9_COMPLETION_REPORT.md) §D. Historical text
+> preserved above.
 
 ## I. Provider reuse & amplification results (VERIFIED)
 
@@ -244,7 +257,8 @@ ground-truth measurements, token/latency telemetry and abort/recovery conditions
 ## O. Remaining limitations and risks
 
 - A dedicated engineering ground-truth harness (§G) and per-question coverage
-  accounting (§H) are not complete.
+  accounting (§H) are not complete. **[Superseded 2026-10-14 — see
+  [`PHASE9_COMPLETION_REPORT.md`](PHASE9_COMPLETION_REPORT.md).]**
 - Escalation is opt-in; it is not enabled by default and is not exercised by any
   pre-existing regression suite other than the Phase 9 files.
 - Provider delivery is not claimed exactly-once; an uncertain in-flight request is
@@ -264,3 +278,10 @@ full instruction: the engineering ground-truth harness (§7/G), explicit
 per-question coverage accounting (§5/H), and the live qualification (§9) remain; the
 live experiment was deliberately not executed (not authorized). V2 remains off by
 default; no installed data, installer, or live provider call was involved.
+
+> **Superseded 2026-10-14.** The engineering ground-truth harness (§G) and explicit
+> per-question coverage accounting (§H) were subsequently completed and independently
+> reviewed; the live DeepSeek qualification remains deliberately unexecuted (only a
+> manifest is prepared). The current authoritative Phase 9 status is in
+> [`PHASE9_COMPLETION_REPORT.md`](PHASE9_COMPLETION_REPORT.md). Historical verdict
+> preserved above.

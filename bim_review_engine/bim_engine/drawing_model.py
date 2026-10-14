@@ -943,28 +943,54 @@ def derive_questions(
 
     trusted_by_key: dict = {}
     for obs in model.observations:
-        if obs.validation_status in _OBSERVATION_TRUSTED:
+        if (
+            obs.validation_status in _OBSERVATION_TRUSTED
+            and observation_source_bound(model.source_file_sha256, obs)
+        ):
             trusted_by_key.setdefault(obs.identity_key, []).append(obs)
     for obs in model.observations:
+        source_ok = observation_source_bound(model.source_file_sha256, obs)
         if (
-            obs.validation_status not in _OBSERVATION_TRUSTED
+            (obs.validation_status not in _OBSERVATION_TRUSTED or not source_ok)
             and any(
                 _same_subject(obs, t)
                 for t in trusted_by_key.get(obs.identity_key, ())
             )
         ):
+            # The same subject (same claim text at the same coordinate) already has a
+            # trusted, source-bound reading, so this weak OR source-mismatched/stale
+            # duplicate raises no new engineering question (Phase 9 review finding
+            # F3: a stale trusted duplicate must not keep a resolved subject open).
             continue
-        if obs.validation_status in VALID_UNTRUSTED or obs.evidence_level == OBS_EVIDENCE_QUARANTINED:
+        if (
+            not source_ok
+            or obs.validation_status in VALID_UNTRUSTED
+            or obs.evidence_level == OBS_EVIDENCE_QUARANTINED
+        ):
+            why_insufficient = (
+                f"validation status {obs.validation_status!r} is not trusted"
+                if source_ok
+                else (
+                    "the reading's acquisition was taken from a different source "
+                    "revision than the page's current content, so it is not evidence "
+                    "about the current source"
+                )
+            )
             questions.append(
                 QuestionEvidence(
-                    question_id=stable_hash("q", model.page_uid, obs.identity_key, "low_trust"),
+                    question_id=stable_hash(
+                        "q", model.page_uid, obs.identity_key,
+                        "" if obs.pdf_x is None else f"{round(float(obs.pdf_x), 0):.0f}",
+                        "" if obs.pdf_y is None else f"{round(float(obs.pdf_y), 0):.0f}",
+                        "low_trust",
+                    ),
                     statement=(
                         f"What does the flagged reading {obs.text_seen!r} actually show?"
                     ),
                     origin="low_trust_observation",
                     status=QUESTION_OPEN,
                     existing_evidence=(f"observation:{obs.identity_key}",),
-                    why_insufficient=f"validation status {obs.validation_status!r} is not trusted",
+                    why_insufficient=why_insufficient,
                     resolution_requirement=(
                         "a higher-resolution deterministic read, or an independent corroboration"
                     ),
@@ -991,8 +1017,19 @@ def derive_questions(
                 )
             )
     questions.sort(key=lambda q: q.question_id)
-    truncated = len(questions) > max_questions
-    return tuple(questions[:max_questions]), truncated
+    # One engineering question per subject: several acquisitions of the same claim
+    # (e.g. a weak overview and a weak close-up of the same text) describe one
+    # unanswered question, so a duplicate must not be counted twice in the coverage
+    # ledger. The first (deterministic) occurrence wins.
+    deduped: list[QuestionEvidence] = []
+    seen_ids: set[str] = set()
+    for q in questions:
+        if q.question_id in seen_ids:
+            continue
+        seen_ids.add(q.question_id)
+        deduped.append(q)
+    truncated = len(deduped) > max_questions
+    return tuple(deduped[:max_questions]), truncated
 
 
 def _relationships(
@@ -1184,13 +1221,47 @@ _OBSERVATION_REJECTED = frozenset({
 _OBSERVATION_TRUSTED = frozenset({VALID_OK, VALID_APPROXIMATE, VALID_SHORT_LABEL_SUPPORTED})
 
 
+def observation_source_bound(page_source_sha256: str | None, obs: Any) -> bool:
+    """Whether a stored observation's acquisition is bound to the page's source.
+
+    Phase 9 (per-question coverage, fail closed). A versioned acquisition records
+    the exact *source content* the reading was acquired from
+    (``acquisition.source_content_fingerprint``). If it is present and disagrees
+    with the page's current canonical source SHA-256, the observation was acquired
+    from a *different* (e.g. superseded) source revision and must not be trusted to
+    resolve an engineering question: a reading of an old revision is not evidence
+    about the current one. A legacy observation with no acquisition at all carries
+    no source claim and is left unchanged (backwards compatible).
+
+    Failing closed here is what stops a source-mismatched (or stale-revision)
+    observation from closing a question or satisfying a requirement.
+    """
+    acquisition = getattr(obs, "acquisition", None)
+    if acquisition is None:
+        return True  # legacy observation with no acquisition: not comparable
+    if not isinstance(acquisition, Mapping):
+        # A malformed (present but non-mapping) acquisition cannot be verified
+        # against the source: fail closed rather than crash the model build.
+        return False
+    recorded = str(acquisition.get("source_content_fingerprint") or "")
+    if not recorded:
+        return True
+    return bool(page_source_sha256) and recorded == str(page_source_sha256)
+
+
 def _obs_envelope_level(
-    producer_kind: str, validation_status: str, obs_level: str | None, has_proof: bool
+    producer_kind: str, validation_status: str, obs_level: str | None, has_proof: bool,
+    *, source_ok: bool = True,
 ) -> str:
     # A rejected/quarantined reading is never a fact, even from a deterministic
     # producer: the deterministic extractor preserves combined/ambiguous tokens as
     # quarantined observations on purpose.
     if validation_status in _OBSERVATION_REJECTED:
+        return EVID_UNSUPPORTED
+    if not source_ok:
+        # A reading whose acquisition was taken from a different source revision is
+        # not evidence about the current source: fail closed to unsupported rather
+        # than letting stale/mismatched content satisfy a requirement.
         return EVID_UNSUPPORTED
     if validation_status not in _OBSERVATION_TRUSTED:
         return EVID_UNCERTAIN_OBSERVATION
@@ -1204,15 +1275,20 @@ def _obs_envelope_level(
 
 
 def _proof_from_observation(
-    model: DrawingModel, obs: ObservationEvidence, producer_kind: str
+    model: DrawingModel, obs: ObservationEvidence, producer_kind: str,
+    *, source_ok: bool = True,
 ) -> CorroborationProof | None:
     """A replayable proof, only for a trusted deterministic reading of native text.
 
     A model-produced claim is never given a corroboration proof here: the
     deterministic re-derivation that could corroborate it is a separate step, and
     the envelope must not advertise a proof it did not obtain. A quarantined or
-    otherwise non-trusted reading likewise gets no proof.
+    otherwise non-trusted reading likewise gets no proof, and a reading acquired
+    from a different source revision gets none either (it is not evidence about the
+    current source).
     """
+    if not source_ok:
+        return None
     if producer_kind not in (PRODUCER_DETERMINISTIC, PRODUCER_DETERMINISTIC_SPECIALIST):
         return None
     if obs.validation_status not in _OBSERVATION_TRUSTED:
@@ -1331,9 +1407,11 @@ def _drawing_envelopes(model: DrawingModel) -> list[EvidenceEnvelope]:
 
     for obs in model.observations:
         producer = obs.producer
-        proof = _proof_from_observation(model, obs, producer.kind)
+        source_ok = observation_source_bound(model.source_file_sha256, obs)
+        proof = _proof_from_observation(model, obs, producer.kind, source_ok=source_ok)
         level = _obs_envelope_level(
-            producer.kind, obs.validation_status, obs.evidence_level, proof is not None
+            producer.kind, obs.validation_status, obs.evidence_level,
+            proof is not None, source_ok=source_ok,
         )
         out.append(
             EvidenceEnvelope(
