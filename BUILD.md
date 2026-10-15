@@ -199,6 +199,7 @@ concerns and are protected independently:
 |---|---|---|
 | Tauri `productName` / display name | `Teikningayfirferð` | `Teikningayfirferð DEV` |
 | Tauri `identifier` | `is.bimreview.teikningar` | `is.bimreview.teikningar.dev` |
+| Executable / process identity (`mainBinaryName`) | `Teikningayfirferd` | `TeikningayfirferdDEV` |
 | NSIS install directory (currentUser) | `%LOCALAPPDATA%\Teikningayfirferð` | `%LOCALAPPDATA%\Teikningayfirferð DEV` |
 | Uninstall entry | `HKCU\…\Uninstall\Teikningayfirferð` | `HKCU\…\Uninstall\Teikningayfirferð DEV` |
 | Manufacturer product key | `HKCU\Software\BIM Drawing Analysis\Teikningayfirferð` | `…\Teikningayfirferð DEV` |
@@ -207,6 +208,22 @@ concerns and are protected independently:
 | Tauri app-data directory | `%APPDATA%\is.bimreview.teikningar` | `%APPDATA%\is.bimreview.teikningar.dev` |
 | **Mutable data root** | `%LOCALAPPDATA%\Teikningayfirferd` | `%LOCALAPPDATA%\Teikningayfirferd-DEV` |
 | Downgrade policy | (Tauri default) | `bundle.windows.allowDowngrades = false` |
+
+Why the executable/process identity is part of the isolation: the Tauri NSIS
+template's running-application check matches a process by **executable name
+only** (`nsis_tauri_utils::FindProcessCurrentUser` / `KillProcessCurrentUser
+"${MAINBINARYNAME}.exe"`), *independently* of the uninstall registry key. If the
+DEV installer reused the release executable name it would detect the running
+release application and, in silent/passive mode, **force-terminate** it (in
+interactive mode it would prompt to close it). The DEV build therefore has its
+own `mainBinaryName` (`TeikningayfirferdDEV`), so `CheckIfAppIsRunning` targets
+only the DEV process; the release installer still targets `Teikningayfirferd.exe`.
+`Assert-InstallationIsolation` fails closed unless the DEV executable name is
+present, a safe file-name token and distinct (case-insensitively) from the
+release executable name. This separation is verified offline - from the
+configuration, the packaging assertions and the generated-NSIS template
+contract; installing or uninstalling an actual DEV variant (on disposable data
+only) is a separate, explicitly authorized step.
 
 The identity is **stable between qualification builds**: the qualification id
 identifies the individual artifact, not a new application family, so successive
@@ -224,7 +241,12 @@ it is a compile-time constant that a runtime environment variable cannot change
   legacy-import namespace is its own identifier, and a legacy directory that
   resolves into another distribution's root is refused);
 - refuses to start unless its compiled-in distribution matches the application
-  identifier it was packaged with (a mis-packaged build fails closed);
+  identifier it was packaged with (a mis-packaged build fails closed); this
+  check runs at the very start of the application's `run()`, before the Tauri builder — before any
+  WebView2/WebView runtime or filesystem initialization — because
+  `tauri::Builder::build`/`run` creates the webview runtime and builds the
+  configured windows/webviews (which create the WebView2 environment) before it
+  invokes the Tauri `setup` hook;
 - refuses a `BIM_APP_ROOT` / `BIM_ENGINE_DATA_ROOT` override that resolves into
   another distribution's root (including through a junction/symlink alias, a
   case difference or a trailing-dot spelling).
@@ -323,21 +345,23 @@ it (with its manifest and `SHA256SUMS.txt`) under
 
 The manifest records: product, mode, version, target triple, source root, source
 commit and dirty flag (`source_root`/`source_commit`/`source_dirty`), build time,
-installer bytes + SHA-256, main `Teikningayfirferd.exe` SHA-256, engine
-`bim_bridge.exe` SHA-256, engine tree SHA-256, and engine file count. Verify any
-release by recomputing the hashes and comparing.
+installer bytes + SHA-256, main executable SHA-256 (the channel's binary —
+`Teikningayfirferd.exe` for release, `TeikningayfirferdDEV.exe` for DEV
+qualification), engine `bim_bridge.exe` SHA-256, engine tree SHA-256, and engine
+file count. Verify any release by recomputing the hashes and comparing.
 
 Both channels additionally record: `channel` (`release`/`qualification`),
 `application_version`, `build_id`, `qualification_id` (`null` for release),
 `target_arch`, `source_canonical`, `source_real_root`,
 `packaging_workflow_version`, `build_configuration` (mode, channel, target,
-target arch, bundler, Tauri config), `installation` (product name and
-application identifier the artifact installs as), and `toolchain` — the
-*actual* versions of the tools used (Python, PyInstaller, PyMuPDF, Rust, Cargo,
-Rust target, Node, npm, Tauri CLI, NSIS, MinGW/GNU). These appended keys are
-ignored by older readers. The toolchain record is **provenance for drift
-investigation, not a reproducibility guarantee**: timestamps and packaging
-metadata differ across machines, so byte-identical output is not claimed.
+target arch, bundler, Tauri config), `installation` (product name, application
+identifier and executable name — `main_binary_name` — the artifact installs as),
+and `toolchain` — the *actual* versions of the tools used (Python, PyInstaller,
+PyMuPDF, Rust, Cargo, Rust target, Node, npm, Tauri CLI, NSIS, MinGW/GNU). These
+appended keys are ignored by older readers. The toolchain record is **provenance
+for drift investigation, not a reproducibility guarantee**: timestamps and
+packaging metadata differ across machines, so byte-identical output is not
+claimed.
 
 ```powershell
 Get-FileHash -Algorithm SHA256 dist\phase6c\release\Teikningayfirferd-Setup-0.6.12-x64.exe

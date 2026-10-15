@@ -114,26 +114,40 @@ installer may be built as part of these tests.
 
 ### 1.3 Installation and data-root isolation (offline)
 
-The same suite (`qualification.tests.ps1`, scenarios G and H) proves the
+The same suite (`qualification.tests.ps1`, scenarios G, H, I, J and K) proves the
 side-by-side DEV installation identity is genuinely separate, from the **real**
 packaging configuration and with synthetic negative controls:
 
 - `Assert-InstallationIsolation` passes for the real repository: the DEV product
-  name, application identifier and start-menu folder all differ from the release
-  identity; the qualification config enables `installed` + `dev-qualification`,
-  targets NSIS, installs `currentUser`, and sets `allowDowngrades = false`;
+  name, application identifier, **executable/process identity** (`mainBinaryName`)
+  and start-menu folder all differ from the release identity; the qualification
+  config enables `installed` + `dev-qualification`, targets NSIS, installs
+  `currentUser`, and sets `allowDowngrades = false`;
 - the `paths.rs` release/DEV identifier constants and the DEV data-root folder
   are cross-checked against the configs, so the runtime fail-closed guard and the
   packaged identity cannot drift;
 - the channel plan selects the release installer config for release and the DEV
   installer config for qualification;
+- **executable/process identity** (scenario I): the release and DEV executable
+  names are derived from the real configs and differ case-insensitively, so the
+  NSIS running-process check (which matches by executable name
+  `${MAINBINARYNAME}.exe`, confirmed from the actual generated NSIS files in
+  scenario K) cannot confuse the two — a running release process is not matched
+  by the DEV key and vice versa, while each still matches its own. Name matching
+  is modelled by name equality; **no process is launched or terminated**;
+- **guard order** (scenario J, static source check): the distribution/identifier
+  guard runs at the very start of `run()` in `lib.rs`, before the Tauri builder
+  and the WebView2 presence check (and thus before any WebView2/WebView or
+  filesystem initialization);
 - negative controls fail closed — a qualification identifier equal to the release
   identifier, a colliding product name, a missing `dev-qualification` feature,
-  `allowDowngrades = true`, and a colliding start-menu folder are each refused;
+  `allowDowngrades = true`, a colliding start-menu folder, and a missing,
+  colliding, case-colliding or path-bearing DEV `mainBinaryName` are each refused;
 - `-ValidateOnly` end-to-end records the DEV identity in the plan and manifest
   (`installation.product_name`, `installation.application_identifier`,
-  `installation.isolated = true`) for qualification, and the release identity for
-  release.
+  `installation.main_binary_name`, `installation.isolated = true`) for
+  qualification, and the release identity (and unchanged `Teikningayfirferd.exe`)
+  for release.
 
 The Rust suites (`cargo test`) cover the runtime half directly: the DEV data root
 is distinct from every other root, a `BIM_APP_ROOT`/`BIM_ENGINE_DATA_ROOT`
@@ -141,7 +155,9 @@ override into a protected root is refused, a legacy directory inside a protected
 root is never imported, a distribution/identifier mismatch fails closed, and a
 future/unsupported schema version in `projects.json`, `settings.json`,
 `folder_authorizations.json` or `pending-deletions.json` is refused and left
-byte-for-byte unchanged.
+byte-for-byte unchanged. The guard's position before the Tauri builder and the
+WebView2 check (and thus before any WebView2/WebView or filesystem
+initialization) is asserted statically in `qualification.tests.ps1` scenario J.
 
 **Not exercised here:** an actual installation of the DEV variant. It requires a
 real installer build and an isolated install, which are separate, explicitly

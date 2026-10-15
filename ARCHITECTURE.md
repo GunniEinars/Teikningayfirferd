@@ -38,14 +38,18 @@ be changed by a runtime environment variable):
 - `installed` - the release NSIS application, data root
   `%LOCALAPPDATA%\Teikningayfirferd`;
 - `installed-dev` - the isolated DEV qualification application, data root
-  `%LOCALAPPDATA%\Teikningayfirferd-DEV`.
+  `%LOCALAPPDATA%\Teikningayfirferd-DEV` and its own executable/process identity
+  (`TeikningayfirferdDEV.exe`), so the DEV installer/uninstaller never matches
+  the release process by name.
 
 Each distribution owns a distinct root; none reads, registers, imports or
 mutates another's root in place, and an explicit `BIM_APP_ROOT` /
 `BIM_ENGINE_DATA_ROOT` override that resolves into another distribution's root is
 refused. The DEV build additionally refuses to start unless its compiled-in
 distribution matches the application identifier it was packaged with
-(`desktop/src-tauri/src/paths.rs`). Registry, settings, credential, authorization
+(`desktop/src-tauri/src/paths.rs`); that guard runs at the very start of the
+application's `run()`, before any WebView2/WebView or filesystem initialization.
+Registry, settings, credential, authorization
 and pending-deletion stores live under the same per-distribution app root, so the
 runtime data namespace is isolated as a whole. See `BUILD.md` - "Side-by-side DEV
 qualification installation".

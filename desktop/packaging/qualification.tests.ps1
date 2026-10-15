@@ -226,9 +226,9 @@ try {
         [IO.File]::WriteAllText((Join-Path $fakeTauri $Name), $Json, (New-Object Text.UTF8Encoding($false)))
     }
     function Set-BaselineFakeConfigs {
-        Set-FakeConfig 'tauri.conf.json' '{"productName":"P","identifier":"id.release"}'
+        Set-FakeConfig 'tauri.conf.json' '{"productName":"P","mainBinaryName":"P","identifier":"id.release"}'
         Set-FakeConfig 'tauri.installer.conf.json' '{"bundle":{"windows":{"nsis":{"startMenuFolder":"P"}}}}'
-        Set-FakeConfig 'tauri.qualification.conf.json' '{"productName":"P DEV","identifier":"id.release.dev","build":{"features":["installed","dev-qualification"]},"bundle":{"targets":["nsis"],"windows":{"allowDowngrades":false,"nsis":{"startMenuFolder":"P DEV","installMode":"currentUser"}}}}'
+        Set-FakeConfig 'tauri.qualification.conf.json' '{"productName":"P DEV","mainBinaryName":"PDEV","identifier":"id.release.dev","build":{"features":["installed","dev-qualification"]},"bundle":{"targets":["nsis"],"windows":{"allowDowngrades":false,"nsis":{"startMenuFolder":"P DEV","installMode":"currentUser"}}}}'
     }
     Set-BaselineFakeConfigs
     Assert-True ($null -ne (Assert-InstallationIsolation -RepoRoot $fakeRepoRoot)) 'a well-isolated synthetic qualification config passes'
@@ -269,6 +269,87 @@ try {
     Set-FakeConfig 'tauri.qualification.conf.json' '{"productName":"P DEV","identifier":"id.release.dev","build":{"features":["installed","dev-qualification"]},"bundle":{}}'
     Assert-Throws { Assert-InstallationIsolation -RepoRoot $fakeRepoRoot } 'a qualification config with an empty bundle object is refused cleanly' 'allowDowngrades'
 
+    # -- I. Executable / running-process identity isolation -----------------
+    Write-Host 'Scenario I: DEV executable/process identity is isolated (NSIS running-process check)'
+    $relBinary = Get-EffectiveMainBinaryName -RepoRoot $script:RepoRoot -Channel release -Mode installed
+    $devBinary = Get-EffectiveMainBinaryName -RepoRoot $script:RepoRoot -Channel qualification -Mode installed
+    Assert-Equal $relBinary $iso.ReleaseMainBinaryName 'the release executable name resolves from the base config'
+    Assert-Equal $relBinary 'Teikningayfirferd' 'the release executable identity is unchanged (Teikningayfirferd)'
+    Assert-True (-not [string]::IsNullOrWhiteSpace([string]$iso.DevMainBinaryName)) "the DEV config sets its own mainBinaryName ('$($iso.DevMainBinaryName)')"
+    Assert-Equal $devBinary $iso.DevMainBinaryName 'the DEV executable name resolves from the DEV installer config'
+    Assert-True (-not [string]::Equals($relBinary, $devBinary, [StringComparison]::OrdinalIgnoreCase)) 'the DEV executable name differs from the release executable name (case-insensitively)'
+    $relProcess = "$relBinary.exe"
+    $devProcess = "$devBinary.exe"
+    Assert-True (-not [string]::Equals($relProcess, $devProcess, [StringComparison]::OrdinalIgnoreCase)) 'the DEV process-match key differs from the release process-match key'
+    function Test-NsisProcessMatch([string]$RunningExe, [string]$Key) {
+        return [string]::Equals($RunningExe, $Key, [StringComparison]::OrdinalIgnoreCase)
+    }
+    Assert-True (-not (Test-NsisProcessMatch $relProcess $devProcess)) 'a running release process is not mistaken for the DEV process'
+    Assert-True (-not (Test-NsisProcessMatch $devProcess $relProcess)) 'a running DEV process is not mistaken for the release process'
+    Assert-True (Test-NsisProcessMatch $devProcess $devProcess) 'a running DEV process is still detectable by the DEV installer key'
+    Assert-True (Test-NsisProcessMatch $relProcess $relProcess) 'a running release process is still detectable by the release installer key'
+    Assert-Equal (Assert-MainBinaryNameToken $devBinary) $devBinary 'the DEV executable name is a safe file-name token'
+    Assert-Throws { Assert-MainBinaryNameToken 'a/b' } 'a path separator in the executable name is refused' 'file-name'
+    Assert-Throws { Assert-MainBinaryNameToken 'bad name' } 'whitespace in the executable name is refused' 'file-name'
+    Assert-Throws { Assert-MainBinaryNameToken 'name.' } 'a trailing dot in the executable name is refused' 'file-name'
+    Assert-Throws { Assert-MainBinaryNameToken 'name.exe' } 'an explicit .exe extension in the token is refused' 'file-name'
+    Assert-Throws { Assert-MainBinaryNameToken 'CON' } 'a reserved Windows device name is refused' 'reserved'
+    Assert-Throws { Assert-MainBinaryNameToken 'con.txt' } 'a reserved device name with an extension is refused' 'reserved'
+    Assert-Throws { Assert-MainBinaryNameToken '' } 'an empty executable name is refused'
+
+    Set-BaselineFakeConfigs
+    Set-FakeConfig 'tauri.qualification.conf.json' '{"productName":"P DEV","identifier":"id.release.dev","build":{"features":["installed","dev-qualification"]},"bundle":{"targets":["nsis"],"windows":{"allowDowngrades":false,"nsis":{"startMenuFolder":"P DEV","installMode":"currentUser"}}}}'
+    Assert-Throws { Assert-InstallationIsolation -RepoRoot $fakeRepoRoot } 'a missing DEV mainBinaryName is refused' 'mainBinaryName'
+
+    Set-BaselineFakeConfigs
+    Set-FakeConfig 'tauri.qualification.conf.json' '{"productName":"P DEV","mainBinaryName":"P","identifier":"id.release.dev","build":{"features":["installed","dev-qualification"]},"bundle":{"targets":["nsis"],"windows":{"allowDowngrades":false,"nsis":{"startMenuFolder":"P DEV","installMode":"currentUser"}}}}'
+    Assert-Throws { Assert-InstallationIsolation -RepoRoot $fakeRepoRoot } 'a DEV mainBinaryName equal to the release executable name is refused' 'release executable'
+
+    Set-BaselineFakeConfigs
+    Set-FakeConfig 'tauri.qualification.conf.json' '{"productName":"P DEV","mainBinaryName":"p","identifier":"id.release.dev","build":{"features":["installed","dev-qualification"]},"bundle":{"targets":["nsis"],"windows":{"allowDowngrades":false,"nsis":{"startMenuFolder":"P DEV","installMode":"currentUser"}}}}'
+    Assert-Throws { Assert-InstallationIsolation -RepoRoot $fakeRepoRoot } 'a case-insensitively colliding DEV mainBinaryName is refused' 'release executable'
+
+    Set-BaselineFakeConfigs
+    Set-FakeConfig 'tauri.qualification.conf.json' '{"productName":"P DEV","mainBinaryName":"p/dev","identifier":"id.release.dev","build":{"features":["installed","dev-qualification"]},"bundle":{"targets":["nsis"],"windows":{"allowDowngrades":false,"nsis":{"startMenuFolder":"P DEV","installMode":"currentUser"}}}}'
+    Assert-Throws { Assert-InstallationIsolation -RepoRoot $fakeRepoRoot } 'a DEV mainBinaryName with a path separator is refused' 'file-name'
+
+    # -- K. NSIS process-check contract (actual toolchain output, best effort) --
+    Write-Host 'Scenario K: NSIS process check keys on MAINBINARYNAME.exe (toolchain output)'
+    $nsisFixtureOk = $false
+    try {
+        $ws = Resolve-BuildWorkspace -UserProfile $env:USERPROFILE
+        $nsisOut = Join-Path $ws.TargetDir 'x86_64-pc-windows-gnu\release\nsis\x64'
+        $utilsNsh = Join-Path $nsisOut 'utils.nsh'
+        $nsiPath = Join-Path $nsisOut 'installer.nsi'
+        if ((Test-Path -LiteralPath $utilsNsh) -and (Test-Path -LiteralPath $nsiPath)) {
+            $utils = Get-Content -Raw -Encoding UTF8 -LiteralPath $utilsNsh
+            $nsiText = Get-Content -Raw -Encoding UTF8 -LiteralPath $nsiPath
+            $nsisFixtureOk = $true
+            Assert-True ($utils -match 'FindProcessCurrentUser\s+"\$\{executableName\}"') 'the toolchain detects a running app by executable name'
+            Assert-True ($utils -match 'KillProcessCurrentUser\s+"\$\{executableName\}"') 'the toolchain can force-terminate by executable name'
+            Assert-True ($nsiText -match 'CheckIfAppIsRunning\s+"\$\{MAINBINARYNAME\}\.exe"') 'the installer keys its running-process check on MAINBINARYNAME.exe'
+        }
+    } catch { $nsisFixtureOk = $false }
+    if (-not $nsisFixtureOk) {
+        Write-Host '  skip: no generated NSIS output present to confirm the toolchain contract'
+    }
+
+    # -- J. Runtime identity-guard order (static source check) --------------
+    Write-Host 'Scenario J: the distribution/identifier guard runs before WebView/Builder init'
+    $libRs = Get-Content -Raw -Encoding UTF8 -LiteralPath (Join-Path $script:RepoRoot 'desktop\src-tauri\src\lib.rs')
+    $runIdx = $libRs.IndexOf('pub fn run()')
+    $guardIdx = if ($runIdx -ge 0) { $libRs.IndexOf('check_distribution_matches_identifier', $runIdx) } else { -1 }
+    $builderIdx = if ($runIdx -ge 0) { $libRs.IndexOf('tauri::Builder::default()', $runIdx) } else { -1 }
+    $webviewIdx = if ($runIdx -ge 0) { $libRs.IndexOf('ensure_webview2_or_exit', $runIdx) } else { -1 }
+    $ctxIdx = if ($runIdx -ge 0) { $libRs.IndexOf('generate_context!()', $runIdx) } else { -1 }
+    Assert-True ($runIdx -ge 0) 'lib.rs declares pub fn run()'
+    Assert-True ($guardIdx -ge 0) 'run() invokes the distribution/identifier guard'
+    Assert-True ($builderIdx -ge 0) 'run() creates the Tauri builder'
+    Assert-True ($webviewIdx -ge 0) 'run() checks for the WebView2 runtime'
+    Assert-True ($ctxIdx -ge 0 -and $ctxIdx -lt $guardIdx) 'the guard validates the generated compile-time context identifier'
+    Assert-True ($guardIdx -lt $builderIdx) 'the guard runs before the Tauri builder (before WebView2/WebView init)'
+    Assert-True ($guardIdx -lt $webviewIdx) 'the guard runs before the WebView2 presence check'
+
     # -- F. End-to-end validate-only runs (no build) -------------------------
     Write-Host 'Scenario F: build_release.ps1 -ValidateOnly (no build)'
     $planDir = Join-Path $base 'plans'
@@ -287,6 +368,7 @@ try {
     Assert-Equal $p1.plan.tauri_config 'src-tauri/tauri.installer.conf.json' 'release plan uses the release installer config'
     Assert-Equal $p1.plan.installation.product_name $iso.ReleaseProductName 'release plan keeps the release product name'
     Assert-Equal $p1.plan.installation.application_identifier $iso.ReleaseIdentifier 'release plan keeps the release application identifier'
+    Assert-Equal $p1.plan.installation.main_binary_name 'Teikningayfirferd.exe' 'release plan keeps the release executable identity'
     Assert-Equal $p1.plan.installation.isolated $false 'release plan is not flagged isolated'
     Assert-Equal $p1.manifest.installation.application_identifier $iso.ReleaseIdentifier 'release manifest records the release identifier'
 
@@ -305,6 +387,7 @@ try {
     Assert-Equal $p2.plan.installation.isolated $true 'qualification plan records an isolated installation identity'
     Assert-Equal $p2.plan.installation.product_name $iso.DevProductName 'qualification plan records the DEV product name'
     Assert-Equal $p2.plan.installation.application_identifier $iso.DevIdentifier 'qualification plan records the DEV application identifier'
+    Assert-Equal $p2.plan.installation.main_binary_name ($iso.DevMainBinaryName + '.exe') 'qualification plan records the DEV executable identity'
     Assert-True ($p2.plan.installation.product_name -ne $iso.ReleaseProductName) 'qualification plan product name differs from the release identity'
     Assert-True ($p2.plan.installation.application_identifier -ne $iso.ReleaseIdentifier) 'qualification plan identifier differs from the release identity'
     Assert-Equal $p2.manifest.installation.application_identifier $iso.DevIdentifier 'qualification manifest records the DEV identifier'

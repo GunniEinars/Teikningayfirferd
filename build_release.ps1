@@ -282,6 +282,14 @@ $plan = Resolve-BuildChannel -RepoRoot $RepoRoot -Channel $Channel -Qualificatio
 Write-Host "Channel : $($plan.Channel) (identity: $($plan.BuildId))"
 Write-Host "Output  : $($plan.ArtifactDir)"
 
+# The produced executable / NSIS process identity for this build. For an
+# installed qualification build this is the isolated DEV name (asserted distinct
+# from the release executable name by Assert-InstallationIsolation); for every
+# other build it is the unchanged release name, so the release installer's
+# running-process check stays exactly as before.
+$MainBinaryName = Get-EffectiveMainBinaryName -RepoRoot $RepoRoot -Channel $plan.Channel -Mode $Mode
+Write-Host "Executable identity: $MainBinaryName.exe"
+
 # Resolve any interrupted publication for this identity BEFORE the duplicate
 # pre-checks, so a half-published artifact is repaired or cleaned instead of
 # permanently blocking the identity. A completed pair is left immutable. The
@@ -315,7 +323,7 @@ if ($ValidateOnly) {
         -SourceDirty $RepoInfo.Dirty -SourceOverride $RepoInfo.Overridden `
         -SourceCanonical $RepoInfo.IsCanonical -SourceRealRoot $RepoInfo.RealRoot `
         -Toolchain $toolchain -BuiltAtUtc ((Get-Date).ToUniversalTime().ToString("o")) `
-        -InstallationIdentifier $InstallationIdentifier
+        -InstallationIdentifier $InstallationIdentifier -MainBinaryName "$MainBinaryName.exe"
     $planOutput = [ordered]@{
         plan = [ordered]@{
             channel             = $plan.Channel
@@ -333,6 +341,7 @@ if ($ValidateOnly) {
             installation        = [ordered]@{
                 product_name           = $ProductName
                 application_identifier = $InstallationIdentifier
+                main_binary_name       = "$MainBinaryName.exe"
                 tauri_config           = $plan.TauriConfig
                 isolated               = [bool]($null -ne $IdentityIsolation)
             }
@@ -456,7 +465,10 @@ try {
     }
 
     $ReleaseBin = Join-Path $TargetDir "$Triple\release"
-    $MainExe = Join-Path $ReleaseBin "Teikningayfirferd.exe"
+    # The produced binary name is the channel's effective `mainBinaryName` (the
+    # release name, or the isolated DEV name for an installed qualification
+    # build), so a renamed DEV executable is still verified here.
+    $MainExe = Join-Path $ReleaseBin "$MainBinaryName.exe"
     if (-not (Test-Path -LiteralPath $MainExe)) { Fail "main executable not produced: $MainExe" }
     $MainSha = (Get-FileHash -Algorithm SHA256 $MainExe).Hash
 
@@ -496,7 +508,7 @@ try {
             -Toolchain $toolchain -BuiltAtUtc ((Get-Date).ToUniversalTime().ToString("o")) `
             -EngineSha256 $EngineSha -EngineTreeSha256 $stageTree -EngineFiles $engineFiles `
             -MainExeSha256 $MainSha -InstallerBytes $SetupSize -InstallerSha256 $SetupSha `
-            -InstallationIdentifier $InstallationIdentifier
+            -InstallationIdentifier $InstallationIdentifier -MainBinaryName "$MainBinaryName.exe"
         $stagedManifest = Join-Path $Staging $plan.ManifestName
         Write-Utf8 $stagedManifest ($manifest | ConvertTo-Json -Depth 6)
 
@@ -554,7 +566,7 @@ try {
             -Toolchain $toolchain -BuiltAtUtc ((Get-Date).ToUniversalTime().ToString("o")) `
             -EngineSha256 $EngineSha -EngineTreeSha256 $stageTree -EngineFiles $engineFiles `
             -MainExeSha256 $MainSha -ArchiveBytes $ZipSize -ArchiveSha256 $ZipSha `
-            -InstallationIdentifier $InstallationIdentifier
+            -InstallationIdentifier $InstallationIdentifier -MainBinaryName "$MainBinaryName.exe"
         $stagedManifest = Join-Path $Staging $plan.ManifestName
         Write-Utf8 $stagedManifest ($manifest | ConvertTo-Json -Depth 6)
 

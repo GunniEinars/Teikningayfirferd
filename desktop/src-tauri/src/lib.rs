@@ -269,6 +269,32 @@ fn maybe_enable_remote_debugging() {
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
+    // Distribution/identifier identity guard — deliberately at the very start of `run()`,
+    // before any WebView2/WebView runtime or filesystem initialization.
+    //
+    // The compiled-in distribution must match the application identifier this
+    // binary was actually packaged with (for example a qualification build that
+    // kept the release identifier, or a release build carrying the DEV
+    // identifier). A mismatched build must not start and must never risk sharing
+    // a data root or a WebView2 profile with the wrong distribution.
+    //
+    // Why here and not in the Tauri `setup` hook: `tauri::Builder::build`/`run`
+    // creates the webview runtime, then builds the configured windows/webviews
+    // (which create the WebView2 environment and its user-data directory) and
+    // *only then* invokes the user `setup` hook, so a setup-time check would
+    // already be too late. The identifier is available before any of that from
+    // the compile-time generated context, which embeds exactly the merged
+    // configuration the application bundles — the same value `app.config()`
+    // returns at runtime.
+    let context = tauri::generate_context!();
+    if let Err(err) =
+        paths::check_distribution_matches_identifier(context.config().identifier.as_str())
+    {
+        runtime_guard::fatal(
+            "Forritið er ekki rétt byggt fyrir þetta auðkenni og getur ekki haldið áfram.",
+            &paths::redact(&err.to_string()),
+        );
+    }
     // Fail loudly and helpfully (never silently) when the WebView2 runtime is
     // absent, before any window-creation attempt.
     runtime_guard::ensure_webview2_or_exit();
@@ -276,20 +302,6 @@ pub fn run() {
     let outcome = tauri::Builder::default()
         .plugin(tauri_plugin_dialog::init())
         .setup(|app| {
-            // Fail closed before any data path is resolved: a build whose
-            // compiled-in distribution does not match the application identifier
-            // it was packaged with (for example a qualification build that kept
-            // the release identifier, or a release build carrying the DEV
-            // identifier) must not start and risk sharing a data root or a
-            // WebView2 profile with the wrong distribution.
-            if let Err(err) =
-                paths::check_distribution_matches_identifier(app.config().identifier.as_str())
-            {
-                runtime_guard::fatal(
-                    "Forritið er ekki rétt byggt fyrir þetta auðkenni og getur ekki haldið áfram.",
-                    &paths::redact(&err.to_string()),
-                );
-            }
             // Never panic into a silent exit: with `panic = "abort"` and no
             // console, an `expect` here would abort with no user-visible
             // diagnostic. Report the failure with the same Icelandic message
@@ -384,7 +396,7 @@ pub fn run() {
             commands::v2_dev_run,
             commands::v2_dev_status,
         ])
-        .run(tauri::generate_context!());
+        .run(context);
     if let Err(err) = outcome {
         runtime_guard::fatal(
             "Forritið gat ekki opnað gluggann.",

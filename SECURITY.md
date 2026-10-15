@@ -91,7 +91,13 @@ transmission. Historical authorization is **not** consent for changed files.
   case difference or a trailing-dot spelling - is refused before it is created,
   and a legacy app-data directory that resolves into another distribution's root
   is never imported. The DEV build refuses to start unless its compiled-in
-  distribution matches the application identifier it was packaged with.
+  distribution matches the application identifier it was packaged with; that
+  guard runs before any WebView2/WebView or filesystem initialization. The DEV
+  application also has its own executable/process identity
+  (`TeikningayfirferdDEV.exe`), so the DEV installer/uninstaller's
+  running-process check (which matches by executable name, not by the uninstall
+  registry key) cannot detect, prompt to close or terminate the running
+  release application - and the release installer cannot match the DEV one.
 - **Incompatible stores are never rewritten.** A `projects.json`, `settings.json`,
   `folder_authorizations.json` or `pending-deletions.json` whose declared schema
   version is newer than this build understands is refused with an explicit

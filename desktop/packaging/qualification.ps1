@@ -112,6 +112,36 @@ function Assert-SafeVersionToken {
     return $Version
 }
 
+# Validate a Tauri `mainBinaryName` token. The value is interpolated by the
+# NSIS bundler into file paths, shortcut targets and — critically — the
+# running-process check (`CheckIfAppIsRunning "${MAINBINARYNAME}.exe"`), so it
+# must be a safe single file-name component: no path separators, no quotes, no
+# whitespace and no trailing dot/space. It is never a path and never carries the
+# `.exe` extension (the bundler appends that). Fails closed otherwise.
+function Assert-MainBinaryNameToken {
+    param([Parameter(Mandatory)][AllowEmptyString()][string]$Name)
+    if ([string]::IsNullOrWhiteSpace($Name)) {
+        throw 'REFUSED: main binary name (mainBinaryName) is empty.'
+    }
+    if ($Name.Length -gt 100) {
+        throw "REFUSED: main binary name '$Name' is longer than 100 characters."
+    }
+    if ($Name -notmatch '^[A-Za-z0-9][A-Za-z0-9._-]*$' -or $Name.EndsWith('.') -or
+        $Name.EndsWith('.exe', [StringComparison]::OrdinalIgnoreCase)) {
+        throw ("REFUSED: main binary name '$Name' is not a safe file-name token. Use only letters, digits, " +
+               "'.', '-' and '_', beginning with a letter or digit and without the '.exe' extension (the " +
+               'bundler appends it): no path separators, quotes, whitespace or trailing dot.')
+    }
+    # A reserved Windows device name (CON, NUL, COM1, ...) names a device, not a
+    # file, even with an extension, so `<name>.exe` would not be an ordinary
+    # executable. Refuse it, mirroring the qualification-id guard.
+    $stem = ($Name -split '\.')[0]
+    if ($script:ReservedDeviceNames -contains $stem.ToUpperInvariant()) {
+        throw "REFUSED: main binary name '$Name' uses a reserved Windows device name."
+    }
+    return $Name
+}
+
 # Read and parse a UTF-8 JSON configuration file, failing closed when absent.
 function Read-JsonFile {
     param([Parameter(Mandatory)][string]$Path)
@@ -131,6 +161,39 @@ function Get-JsonProperty {
     if ($null -eq $Object) { return $null }
     if (@($Object.PSObject.Properties.Match($Name)).Count -gt 0) { return $Object.$Name }
     return $null
+}
+
+# Resolve the *effective* `mainBinaryName` for a build, i.e. the value the Tauri
+# merge actually produces: the base config value, overridden by the installer
+# config that the channel selects via `tauri build --config` (installed mode
+# only). This is the name of the produced `<name>.exe`, the NSIS
+# `MAINBINARYNAME`, and therefore the executable the installer/uninstaller
+# matches a running process against. Reads only the configuration the build
+# actually uses; asserts the token is safe. No filesystem mutation.
+function Get-EffectiveMainBinaryName {
+    param(
+        [Parameter(Mandatory)][string]$RepoRoot,
+        [Parameter(Mandatory)][ValidateSet('release', 'qualification')][string]$Channel,
+        [Parameter(Mandatory)][ValidateSet('installed', 'portable')][string]$Mode
+    )
+    $base = Read-JsonFile (Join-Path $RepoRoot $script:BaseConfRelative)
+    $name = Get-JsonProperty $base 'mainBinaryName'
+    # A portable build passes no `--config`, so only the base config applies; an
+    # installed build merges the channel's installer config over the base.
+    $overrideRel = $null
+    if ($Mode -eq 'installed') {
+        $overrideRel = if ($Channel -eq 'qualification') {
+            $script:QualificationInstallerConfRelative
+        } else {
+            $script:ReleaseInstallerConfRelative
+        }
+    }
+    if ($overrideRel) {
+        $cfg = Read-JsonFile (Join-Path $RepoRoot $overrideRel)
+        $override = Get-JsonProperty $cfg 'mainBinaryName'
+        if (-not [string]::IsNullOrWhiteSpace([string]$override)) { $name = $override }
+    }
+    return (Assert-MainBinaryNameToken ([string]$name))
 }
 
 # Resolve the raw installation identities from the configuration files: the
@@ -162,9 +225,11 @@ function Get-InstallationIsolation {
     return [pscustomobject]@{
         ReleaseProductName      = Get-JsonProperty $base 'productName'
         ReleaseIdentifier       = Get-JsonProperty $base 'identifier'
+        ReleaseMainBinaryName   = Get-JsonProperty $base 'mainBinaryName'
         ReleaseStartMenu        = $releaseStartMenu
         DevProductName          = Get-JsonProperty $qual 'productName'
         DevIdentifier           = Get-JsonProperty $qual 'identifier'
+        DevMainBinaryName       = Get-JsonProperty $qual 'mainBinaryName'
         DevStartMenu            = Get-JsonProperty $qualNsis 'startMenuFolder'
         DevFeatures             = $qualFeatures
         DevAllowDowngrades      = Get-JsonProperty $qualWindows 'allowDowngrades'
@@ -218,6 +283,32 @@ function Assert-InstallationIsolation {
         $i.DevStartMenu -eq $i.ReleaseStartMenu) {
         throw ("REFUSED: qualification start menu folder equals the release start menu folder " +
                "('$($i.ReleaseStartMenu)'); shortcuts would collide.")
+    }
+    # Executable / running-process identity. The NSIS template matches a running
+    # application by executable name only (`FindProcessCurrentUser` /
+    # `KillProcessCurrentUser "${MAINBINARYNAME}.exe"`), independently of the
+    # uninstall registry key. If the DEV installer reused the release
+    # executable name it would detect — and, in silent/passive mode, forcibly
+    # terminate — the unrelated release application. The DEV build must therefore
+    # have its own executable/process identity, distinct from the release one
+    # (case-insensitively, because Windows process names are case-insensitive).
+    if ([string]::IsNullOrWhiteSpace([string]$i.DevMainBinaryName)) {
+        throw ('REFUSED: qualification config must set its own mainBinaryName ' +
+               '(the DEV executable/process identity); without it the DEV installer would match the release ' +
+               'executable and could terminate the running release application.')
+    }
+    $devBinary = Assert-MainBinaryNameToken ([string]$i.DevMainBinaryName)
+    $releaseBinary = Get-EffectiveMainBinaryName -RepoRoot $RepoRoot -Channel release -Mode installed
+    if ([string]::Equals($devBinary, $releaseBinary, [StringComparison]::OrdinalIgnoreCase)) {
+        throw ("REFUSED: qualification mainBinaryName equals the release executable name " +
+               "('$releaseBinary'); the DEV installer's running-process check would match (and could " +
+               'terminate) the release application.')
+    }
+    $devProcess = "$devBinary.exe"
+    $releaseProcess = "$releaseBinary.exe"
+    if ([string]::Equals($devProcess, $releaseProcess, [StringComparison]::OrdinalIgnoreCase)) {
+        throw ("REFUSED: qualification process identity '$devProcess' equals the release process identity " +
+               "'$releaseProcess'.")
     }
     return $i
 }
@@ -382,7 +473,8 @@ function New-BuildManifest {
         [AllowNull()]$InstallerSha256 = $null,
         [AllowNull()]$ArchiveBytes = $null,
         [AllowNull()]$ArchiveSha256 = $null,
-        [AllowEmptyString()][string]$InstallationIdentifier = ''
+        [AllowEmptyString()][string]$InstallationIdentifier = '',
+        [AllowEmptyString()][string]$MainBinaryName = ''
     )
     if ($Triple -ne $Plan.TargetTriple) {
         throw "REFUSED: target triple '$Triple' does not match the resolved plan's '$($Plan.TargetTriple)'."
@@ -436,6 +528,7 @@ function New-BuildManifest {
     $m.installation = [ordered]@{
         product_name           = $ProductName
         application_identifier = $InstallationIdentifier
+        main_binary_name       = $MainBinaryName
         tauri_config           = $Plan.TauriConfig
     }
     $m.toolchain = $Toolchain

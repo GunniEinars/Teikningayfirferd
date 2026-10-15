@@ -4,6 +4,60 @@ Factual version history. Historical benchmark outcomes and limitations are
 preserved as recorded; they are not rewritten. Where a phase produced a report,
 the report file is named.
 
+## Unreleased — Same-machine installation safety: DEV executable/process identity and runtime guard order (offline; no installer built or installed)
+
+Packaging-identity and startup-ordering hardening only: no engine behaviour,
+model integration, analysis skill or data change; no installer was built,
+installed or published. The historical DEV qualification installer
+(`dist\qualification\20261015-223b0a0-dev\`) and the release identity are
+unchanged.
+
+- **WHY (NSIS process-name collision).** The isolated DEV installer and
+  uninstaller matched a running application by executable name only
+  (`nsis_tauri_utils::FindProcessCurrentUser` / `KillProcessCurrentUser
+  "${MAINBINARYNAME}.exe"`, from the Tauri NSIS template) — independently of the
+  distinct uninstall registry key. Because the DEV build reused the release
+  executable name `Teikningayfirferd.exe`, installing or uninstalling DEV would
+  detect the running release application and prompt to close it (interactive) or
+  **force-terminate** it (silent/passive), and vice versa. This was a genuine
+  same-machine safety defect, not merely a misleading running-process check.
+- **FIXED (executable/process identity)** the isolated DEV application now builds
+  its own executable: `mainBinaryName = "TeikningayfirferdDEV"` in
+  `desktop/src-tauri/tauri.qualification.conf.json` (selected only by the
+  qualification channel). The NSIS `MAINBINARYNAME`, the produced `.exe`, the
+  shortcut target and the uninstaller's `CheckIfAppIsRunning` all follow it, so
+  the DEV installer/uninstaller only ever match the DEV process. The release
+  binary name, product name, identifier, install directory, uninstall key,
+  start-menu folder and installer behaviour are unchanged.
+- **ADDED (offline identity assertion)** `Assert-InstallationIsolation` now also
+  fails closed unless the DEV config sets its own `mainBinaryName`, that name is
+  a safe single file-name token, and it differs (case-insensitively) from the
+  release executable name; `Get-EffectiveMainBinaryName` resolves the effective
+  per-channel executable name from the real merged configuration. The
+  `build_release.ps1` script verifies the channel's produced executable (instead
+  of a hard-coded release name) and records `installation.main_binary_name` in
+  the validate-only plan and the manifest.
+- **FIXED (runtime guard order)** `desktop/src-tauri/src/lib.rs` now validates
+  the compiled-in distribution against the packaged application identifier at the
+  very start of `run()`, before the Tauri builder and before any WebView2/WebView runtime or
+  filesystem initialization, rather than inside the Tauri `setup` hook (which
+  runs only after `tauri::Builder::build`/`run` has created the webview runtime).
+  The check reads the identifier from the compile-time generated context — the
+  same value `app.config()` returns — so the decision is identical, only earlier.
+  The fail-closed behaviour and the distinct release/DEV identifiers are
+  preserved.
+- **TESTS** new offline scenarios in `desktop/packaging/qualification.tests.ps1`:
+  the DEV and release executable/process identities are distinct
+  (case-insensitively); a running release process is not matched by the DEV key
+  and vice versa (name equality modelled — no process is launched or terminated);
+  a missing, colliding, case-colliding or path-bearing DEV `mainBinaryName` fails
+  closed; the release executable identity is unchanged; the generated NSIS files
+  confirm the check keys on `MAINBINARYNAME.exe`; and a static source check that
+  the distribution/identifier guard precedes the Tauri builder and the WebView2
+  check in `run()`. All offline; no build, no install, no process termination.
+- **DOCS** `BUILD.md` ("Side-by-side DEV qualification installation", manifest
+  fields), `ARCHITECTURE.md`, `SECURITY.md`, `TESTING.md`.
+
 ## Unreleased — Isolated DEV side-by-side qualification installation (offline; no installer built or installed)
 
 Installation isolation, runtime data isolation and a schema-compatibility guard
