@@ -31,7 +31,7 @@ from typing import Any, Sequence
 
 from .index_store import stable_hash
 
-LOCALIZED_INSPECTION_VERSION = "1.0.0"
+LOCALIZED_INSPECTION_VERSION = "2.0.0"
 
 #: The render regime of a genuine localized crop. This is an *existing* regime
 #: already recognised by the shipped (frozen) short-label validator as
@@ -47,6 +47,20 @@ OVERVIEW_RENDER_KIND = "page_overview"
 DEFAULT_CONTEXT_PT = 36.0
 #: The smallest crop the renderer will accept, kept above the renderer's own floor.
 MIN_CROP_PT = 8.0
+
+#: Corrective action (§2): the live qualification rendered a 72 pt crop at only
+#: 120 dpi, i.e. ~121x121 px. That is too coarse for small dimension annotations and
+#: is small enough that the model's own image-independent coordinate frame (its
+#: observed ~512/1000 grid) completely swamps the supplied frame. Localized crops
+#: are now rendered at a legible resolution so small engineering text is actually
+#: readable, and the pixel dimensions stated to the model are large enough to be a
+#: meaningful coordinate frame. Chosen from legibility, not from the smallest
+#: possible payload; the total pixel count stays far below the provider's resize
+#: budget, so the model receives exactly these pixels.
+LOCALIZED_CROP_DPI = 300.0
+#: A localized crop whose shorter side is below this is reported as marginal for
+#: legibility (advisory; the crop is still rendered, but the plan records it).
+MIN_LEGIBLE_CROP_PX = 220
 
 
 def is_localized_kind(render_kind: str | None) -> bool:
@@ -219,16 +233,40 @@ def render_localized_region(
     page_index: int,
     region: LocalizedRegion,
     *,
-    dpi: float = 144.0,
+    dpi: float = LOCALIZED_CROP_DPI,
     max_pixels: int = 6_000_000,
 ):
-    """Render the crop through the shipped renderer (real PyMuPDF, no network)."""
+    """Render the crop through the shipped renderer (real PyMuPDF, no network).
+
+    The default dpi is :data:`LOCALIZED_CROP_DPI` (legibility-driven, §2 corrective
+    action); callers may override it but the resolution is recorded in the render's
+    transform and hence in the request identity.
+    """
     from .visual_rendering import render_region
 
     return render_region(
         doc, page_index, region.page_uid, list(region.crop_bbox),
         dpi=dpi, max_pixels=max_pixels, render_kind=LOCALIZED_RENDER_KIND,
     )
+
+
+def localized_crop_legibility(image: Any) -> dict:
+    """A deterministic legibility record for one localized crop render."""
+    try:
+        width = int(getattr(image, "img_width"))
+        height = int(getattr(image, "img_height"))
+    except (TypeError, ValueError):
+        return {"legible": False, "reason": "no render geometry"}
+    short = min(width, height)
+    return {
+        "dpi": float(getattr(image, "dpi", 0.0) or 0.0),
+        "img_width": width,
+        "img_height": height,
+        "short_side_px": short,
+        "min_legible_px": MIN_LEGIBLE_CROP_PX,
+        "legible": short >= MIN_LEGIBLE_CROP_PX,
+        "inspection_version": LOCALIZED_INSPECTION_VERSION,
+    }
 
 
 def dispatch_acquisition(region: LocalizedRegion, image: Any) -> dict:
@@ -246,10 +284,13 @@ __all__ = [
     "OVERVIEW_RENDER_KIND",
     "DEFAULT_CONTEXT_PT",
     "MIN_CROP_PT",
+    "LOCALIZED_CROP_DPI",
+    "MIN_LEGIBLE_CROP_PX",
     "is_localized_kind",
     "is_overview_kind",
     "LocalizedRegion",
     "plan_localized_region",
     "render_localized_region",
+    "localized_crop_legibility",
     "dispatch_acquisition",
 ]

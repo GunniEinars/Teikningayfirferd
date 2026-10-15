@@ -1,0 +1,60 @@
+{
+  "manifest_version": "1.0.0",
+  "created": "2026-10-15",
+  "status": "PROPOSED",
+  "authorization": "NONE — requires explicit, content-bound operator consent",
+  "purpose": "Targeted live requalification of the corrected localized-inspection coordinate contract and the model-dependent engineering discrepancy case.",
+  "collection": {
+    "kind": "fully synthetic; no client material",
+    "sheets": 2,
+    "files": {
+      "native-a.pdf": "e5e2acd6001102d80e983f2039d63d9d2557b1edccf0458537b9adf4fe15144f",
+      "scan-b.pdf": "dc0ab6322bffbaa377381cc37831a8e636914e1fb102ed63c424de6e2141aa35"
+    },
+    "content_fingerprint": "dc2d229e890e1eafb193d3b20ee0be6c2445afb182709fcb9e8dfe1b24444cff"
+  },
+  "planted_ground_truth": {
+    "conflict": {
+      "element": "GRID A-B",
+      "values": [
+        "9400",
+        "9700"
+      ],
+      "native_page": "native-a.pdf",
+      "raster_page": "scan-b.pdf"
+    },
+    "control_band": {
+      "element": "GRID B-C",
+      "value": "5000"
+    },
+    "unrelated_nearby_labels": [
+      "1",
+      "A"
+    ],
+    "native_only_detects": false
+  },
+  "workload": {
+    "sheets": 2,
+    "overview_reads": 2,
+    "justified_localized_crops": 1,
+    "control_localized_crops": 1,
+    "max_external_requests": 4,
+    "notes": "One overview read per sheet (2), one justified crop of GRID A-B on the raster sheet, and one control crop of GRID B-C (2 crops): 4 external requests maximum. A second question about the same page must NOT re-transmit the image (content reuse)."
+  },
+  "authorization_requirements": [
+    "V2 remains disabled by default.",
+    "Explicit content-bound consent to the exact file hashes above.",
+    "No reuse of the previous Phase 9 authorization.",
+    "Stop after the run; no Phase 10."
+  ],
+  "prerequisites": [
+    "Wire a production bridge that converts a trusted localized visual observation into a DimensionObservation and feeds the dimension_consistency skill (currently native-only; see ARCHITECTURE_V2 M.6). Without it the 'model-dependent discrepancy' measure is not achievable in production."
+  ],
+  "expected_measures": [
+    "correct localized observations (GRID A-B = 9700 bound to the correct element)",
+    "zero out-of-frame coordinates admitted",
+    "whole-page image retransmissions for the same content = 0",
+    "follow-up fan-out bounded (no mandatory question from a non-engineering marker)",
+    "model-dependent discrepancy candidate found (REQUIRES the localized-dimension bridge above); control band not flagged"
+  ]
+}

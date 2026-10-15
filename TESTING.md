@@ -364,3 +364,36 @@ They are part of the default suite:
 Run: `cd bim_review_engine; python -m pytest tests -q`. No test in this layer
 makes a network or model call, and all databases are temporary (pytest
 `tmp_path`). No recall/precision/cost claim is made from these tests.
+
+## 11. Phase 9 live-qualification corrective-action tests (offline)
+
+Regressions for the defects the authorized live DeepSeek qualification measured
+(0 admitted localized observations; 7 redundant whole-page retransmissions;
+follow-ups 20→41). All are offline; the instrumented mock is a compliant model
+double, never a live provider.
+
+- `tests/test_v2_corrective_localized_contract.py` — the exact live failure (raw
+  pixels far outside a small crop) is still rejected by the **real** validator; a
+  *declared normalized* coordinate/box is mapped with the stated dimensions and
+  validated; out-of-range values fail closed; no guessed rescale; legible crop
+  resolution; bounded single-candidate binding. Fails against the pre-change code
+  (the contract module and `LOCALIZED_CROP_DPI` did not exist).
+- `tests/test_v2_corrective_fanout_and_reuse.py` — the same page image is
+  dispatched once for two questions (`OUTCOME_REUSED_CONTENT`); distinct content is
+  never conflated; an exhausted content identity is not retried; a weak reading is
+  a mandatory inspection only when engineering-relevant.
+- `tests/test_v2_corrective_integrated_localized.py` — end-to-end on a raster-only
+  sheet: the live-style response admits no localized observation and stays
+  partial; the corrected normalized response is trusted, resolves the subject and
+  completes honestly.
+- `tests/test_v2_corrective_model_dependent.py` — native-only misses the planted
+  raster conflict; a validated localized reading supports the deterministic
+  comparison; the control band and nearby labels are not confused; the PROPOSED
+  requalification manifest is content-bound and current.
+- `tests/test_v2_corrective_findings_durability.py` — findings are recomputed
+  identically after a restart from canonical evidence.
+
+Offline end-to-end rehearsal: `tests/_v2_phase9_rehearsal.py` now drives the
+corrected normalized coordinate contract through the sanctioned entry point
+(3 localized crops, 3 subjects resolved, unreadable sheet stays open, 0 new
+dispatch on a repeat).

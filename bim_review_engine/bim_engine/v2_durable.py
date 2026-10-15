@@ -807,6 +807,66 @@ class V2DurableRun:
             return None
         return json.loads(row["result_json"] or "{}")
 
+    def provider_result_by_content(self, content_key: str) -> Mapping[str, Any] | None:
+        """A previously committed provider result for the same image *content*.
+
+        Content-level reuse (corrective action §3): a different engineering
+        question raised about the same image pixels under the same contract is
+        answered by the already committed read instead of re-transmitting identical
+        content. The lookup is scoped to the run and the run-scoped, source-bound
+        plan identity so a replay/restart reuses the same paid result. Distinct
+        crops carry distinct image SHA-256 values, so this never conflates two
+        different regions.
+        """
+        key = str(content_key or "")
+        if not key:
+            return None
+        rows = self.db.conn.execute(
+            "SELECT result_json FROM v2_requirement_results "
+            "WHERE run_id = ? AND plan_digest = ? AND skill_id = 'provider_visual_read' "
+            "AND status = ? AND result_json IS NOT NULL",
+            (self.run_id, self._plan_digest(), STATE_COMPLETED),
+        ).fetchall()
+        for row in rows:
+            try:
+                payload = json.loads(row["result_json"] or "{}")
+            except (TypeError, ValueError):
+                continue
+            if str(payload.get("content_key") or "") == key:
+                return payload
+        return None
+
+    def provider_failed_attempts_by_content(self, content_key: str) -> int:
+        """How many *failed* provider attempts share this image content identity.
+
+        Used to stop re-paying for a permanently unreadable region under the same
+        content + contract identity (corrective action §4). Completed results are
+        counted separately (they are reused, not retried). Returns ``0`` for an
+        empty key.
+        """
+        key = str(content_key or "")
+        if not key:
+            return 0
+        # The ``attempts`` column is the durable, correctly-incremented per-row
+        # counter (``record_provider_attempt`` bumps it on every call). Summing it
+        # over the failed rows that share this content key gives the true number of
+        # attempts, so the ceiling is a real per-content bound (not a per-row one).
+        rows = self.db.conn.execute(
+            "SELECT attempts, result_json FROM v2_requirement_results "
+            "WHERE run_id = ? AND plan_digest = ? AND skill_id = 'provider_visual_read' "
+            "AND status != ? AND result_json IS NOT NULL",
+            (self.run_id, self._plan_digest(), STATE_COMPLETED),
+        ).fetchall()
+        count = 0
+        for row in rows:
+            try:
+                payload = json.loads(row["result_json"] or "{}")
+            except (TypeError, ValueError):
+                continue
+            if str(payload.get("content_key") or "") == key:
+                count += max(1, int(row["attempts"] or 1))
+        return count
+
     def commit_provider_result(
         self, request_fingerprint: str, result: Mapping[str, Any], *, wave: int = 0
     ) -> str:

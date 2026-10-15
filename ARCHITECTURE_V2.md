@@ -1445,6 +1445,107 @@ components; a new behavior is a new version, never a silent reinterpretation.
 
 ---
 
+### Phase 9 (executed) — live DeepSeek V4.1 Flash qualification + corrective action (offline; no live call in the correction)
+
+The authorized live qualification ran on the 14-sheet synthetic collection: 23
+external attempts, 3/3 native discrepancies found, correct overview readings, but
+**13 genuine localized crop requests and zero admitted localized observations**,
+**seven redundant whole-page retransmissions**, and pending follow-ups growing
+**20 → 41**. Verdict: PARTIALLY PASSED.
+
+**§M.1 Root cause of the rejected crop coordinates (proven).** The localized
+crops were supplied as ~121×121 px PNGs (72 pt at 120 dpi). The response contract
+never stated the image dimensions or the coordinate origin/units, and described a
+bounded crop as "the entire page". The model answered in its own image-independent
+frame (e.g. `image_x=260, image_y=560`; two records used a ~512 grid, two a ~1000
+grid). The shipped containment validator correctly rejected every reading. This
+was a **contract** defect, not a validator, transform or rendering-resolution
+defect. Evidence: `diagB/provider_diagnostics.json` records 0, 4, 7, 9, 12, 14, 18,
+19 all out of frame; the DB shows the 72 pt clips.
+
+**§M.2 Corrected localized response contract (implemented).** New versioned module
+`bim_engine/v2_localized_contract.py`
+(`LOCALIZED_CONTRACT_VERSION = "1.0.0"`): the prompt now states the exact supplied
+image width/height, the top-left pixel origin and units, and offers an explicit
+**declared normalized `[0,1]`** coordinate space plus a normalized bounding box.
+`apply_coordinate_contract` maps a *declared* normalized point/box to image pixels
+using the stated dimensions **before** the shipped validator runs, so the frozen
+validator performs the PDF mapping and containment check unchanged. Fail-closed:
+an out-of-range normalized value yields no coordinate, and an out-of-bounds **raw
+pixel** is never reinterpreted as normalized (no guessed rescale). Prompt version
+bumped `V2_REGION_READ_PROMPT_VERSION = "3.0.0"`.
+
+**§M.3 Rendering resolution (implemented).** Localized crops render at
+`LOCALIZED_CROP_DPI = 300` (72 pt → ~301 px) instead of 120 dpi (~121 px), with a
+deterministic legibility record (`localized_crop_legibility`, `MIN_LEGIBLE_CROP_PX`)
+and `LOCALIZED_INSPECTION_VERSION = "2.0.0"` (part of the request identity). The
+source clip is unchanged (a real bounded region, never enlarged).
+
+**§M.4 Content-aware reuse (implemented).** The dispatch loop computes a
+content-level key (page + image SHA-256 + regime + clip + contract/provider/model)
+and, before any budget check or external call, reuses an already-obtained read of
+the *same content* (`OUTCOME_REUSED_CONTENT`); a new question identifier no longer
+justifies re-transmitting identical pixels. Distinct crops have distinct clips/SHAs
+and are never conflated. A bounded content attempt budget
+(`MAX_CONTENT_ATTEMPTS`) stops re-paying for a permanently unreadable region.
+
+**§M.5 Follow-up fan-out control (implemented).** `FOLLOWUP_NECESSITY_POLICY_VERSION
+= "4.0.0-engineering-relevance"`: a weak (low-trust) reading authorizes a paid
+re-inspection only when it is **engineering-relevant** (a measurement/reference
+type, a unit, or a ≥3-digit / decimal quantity). A bare grid marker/fragment
+(`A`, `1`, `B`) stays recorded and audit-visible but is not, on its own, a
+mandatory inspection.
+
+**§M.6 Model-dependent discrepancy fixture (implemented at the comparison layer;
+production bridge NOT yet wired).**
+`tests/_v2_corrective_fixture.py` plants a cross-drawing conflict that is
+undetectable natively: `native-a.pdf` (native `GRID A-B = 9400`, default unit mm)
+vs a raster-only `scan-b.pdf` (`GRID A-B = 9700`), with a matching control band
+(`GRID B-C = 5000`) and unrelated nearby grid labels.
+`test_v2_corrective_model_dependent.py` proves native-only misses it and that a
+correctly validated localized reading supports the deterministic comparison
+function the skill calls (`compare_dimension_pairs`). **Confirmed limitation
+(independent review E-1):** the V2 `dimension_consistency` skill gathers only
+native dimensions (`drawing.dimensions`), so a trusted localized visual
+observation is not yet converted into a `DimensionObservation` and fed to the
+skill. The fixture therefore proves the comparison layer, not production
+reachability; the localized-dimension bridge is a remaining integration step
+(recorded in the proposed manifest's `prerequisites`). A new PROPOSED,
+content-bound manifest
+(`snapshots/phase9-corrective/deepseek-requalification-manifest.json`) is prepared
+for a future, separately authorized run; it does **not** amend the previous
+authorized manifest and authorizes nothing.
+
+**§M.7 Durable findings (assessed — projection design, not a gap).** The V2 dev
+report's `findings` list is an **advisory projection** recomputed deterministically
+from canonical evidence; it is deliberately not a second source of truth. The
+**authoritative** candidate findings are durably persisted by the production
+pipeline (Phase 3 detection → `findings`; Phase 4 visual discovery →
+`visual_findings`). `test_v2_corrective_findings_durability.py` shows the
+projection is recomputed identically from canonical evidence after reopening the
+database.
+
+**§M.8 Independent adversarial review findings and corrections.** A focused
+independent review (three reviewers across coordinate geometry, reuse/fan-out and
+evidence/durability) confirmed and this change fixed: (F1) normalized mapping used
+the *render* pixels while the shipped validator expects the **provider-delivered**
+frame — now `geometry_from_render` records `provider_img_*` so a downscaled render
+maps correctly; (F3) a refused normalized coordinate was admitted coordinate-less —
+it is now **discarded** (fail closed); (F6) an explicit `pixel` space was overridden
+by an echoed box — now honoured verbatim; (F5) the truncation/salvage path bypassed
+the contract — now applied; (C1) the content attempt ceiling counted rows not
+attempts — now sums the durable `attempts` column; (F4) the contract version was
+not in the request/content identity — now included; (C4/C5) the relevance filter
+treated a suffixed marker ("1A") as a measurement — now requires a real length
+family. Remaining confirmed gap: the §M.6 localized-dimension bridge (E-1). See
+`PHASE9_CORRECTIVE_ACTION_REPORT.md`.
+
+**Boundary.** V2 remains off by default; no live request in this correction; the
+frozen Phase-5H artifacts (`constants.py`, `visual_schema.py`,
+`visual_controller.py`) are unchanged; no change to SLN21/DEMO21/installed data.
+
+---
+
 ## N. Risks and unknowns
 
 | id | Risk / unknown | Why it matters | Resolution |

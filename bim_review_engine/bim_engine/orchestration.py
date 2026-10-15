@@ -52,7 +52,10 @@ from .skills import SkillContext, SkillRegistry, default_registry
 # necessity *contract* (ARCHITECTURE_V2 §F.2/§I.2). The live engine's
 # FOLLOWUP_POLICY_VERSION is untouched.
 ORCHESTRATOR_CONTRACT_VERSION = "1.0.0"
-FOLLOWUP_NECESSITY_POLICY_VERSION = "3.0.0-contract"
+# 4.0.0 (corrective action §4): a weak (low-trust) reading authorizes a paid
+# re-inspection only when it is engineering-relevant; a bare grid marker/fragment
+# is recorded but is not, on its own, a mandatory inspection.
+FOLLOWUP_NECESSITY_POLICY_VERSION = "4.0.0-engineering-relevance"
 
 __all__ = [
     "ORCHESTRATOR_CONTRACT_VERSION",

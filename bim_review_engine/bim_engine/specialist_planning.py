@@ -46,6 +46,7 @@ from __future__ import annotations
 
 import json
 import math
+import re
 from dataclasses import dataclass, field
 from typing import Any, Mapping, Sequence
 
@@ -107,7 +108,7 @@ from .v2_engineering_policy import (
     RELATIONSHIP_UNRESOLVED_ORIGIN,
     native_corroboration_for_basis,
 )
-from .visual_comparison import Quantity
+from .visual_comparison import Quantity, parse_quantity
 
 # A behavioural change to this workflow is a new version.
 SPECIALIST_PLANNER_VERSION = "1.1.0"
@@ -984,6 +985,76 @@ def _page_observation_evidence(collection: CollectionModel, page_uid: str) -> tu
     return ()
 
 
+#: Corrective action (§4): a weak reading only warrants a paid re-inspection when
+#: it is *engineering-relevant*. The live qualification's fan-out (20 -> 41 pending
+#: follow-ups) came from whole-page re-reads of a raster sheet whose short grid
+#: markers ("A", "1", "B", ...) were each turned into a mandatory inspection. A
+#: non-engineering fragment is still recorded and auditable (the observation stays
+#: in the canonical model), but it must not, on its own, authorize a paid crop.
+_WEAK_ENGINEERING_OBSERVATION_TYPES = {
+    "dimension",
+    "measurement",
+    "level",
+    "elevation",
+    "elevation_marker",
+    "datum",
+    "technical_note",
+    "material_note",
+    "reinforcement_schedule",
+    "section_or_profile",
+}
+
+
+def _weak_reading_is_engineering_relevant(
+    collection: CollectionModel, question: Mapping[str, Any]
+) -> bool:
+    """Whether a weak (low-trust) reading is worth a paid localized re-inspection.
+
+    Deterministic and conservative:
+
+    * a structured measurement/reference observation type is relevant;
+    * a reading carrying a unit, or a numeric value of at least three digits (a
+      plausible dimension/level), is relevant;
+    * a bare 1-2 character fragment (a grid letter/number marker) is **not**
+      relevant — it is recorded but not re-inspected.
+
+    A question with no resolvable subject observation defaults to relevant, so a
+    genuine engineering gap is never silently suppressed.
+    """
+    subject = str(question.get("subject_key") or "")
+    if not subject:
+        return True
+    page = str(question.get("page_uid") or "")
+    same = [
+        o for o in _page_observation_evidence(collection, page)
+        if getattr(o, "identity_key", "") == subject
+    ]
+    if not same:
+        return True
+    for obs in same:
+        otype = str(getattr(obs, "observation_type", "") or "").strip().lower()
+        if otype in _WEAK_ENGINEERING_OBSERVATION_TYPES:
+            return True
+        if getattr(obs, "unit", None):
+            return True
+        text = str(
+            getattr(obs, "text_seen", None)
+            or getattr(obs, "target_identifier", None)
+            or getattr(obs, "evidence_text", None)
+            or ""
+        )
+        q = parse_quantity(text)
+        if q is not None:
+            digits = "".join(ch for ch in text if ch.isdigit())
+            has_decimal = bool(re.search(r"\d\s*[.,]\s*\d", text))
+            # A recognised *length* unit is a measurement; a stray letter suffixed to
+            # a digit ("1A", "2x") is a grid/coordinate marker, not a dimension, so
+            # only a real measurement family counts (never a bare `q.unit`).
+            if len(digits) >= 3 or has_decimal or q.family == "length":
+                return True
+    return False
+
+
 def _localized_escalation_justified(
     collection: CollectionModel, question: Mapping[str, Any]
 ) -> bool:
@@ -1080,6 +1151,14 @@ def propose_follow_up(
     marginal = _marginal_resolution_gain(
         db, collection, question, page_completeness=page_completeness
     )
+    # Corrective action (§4): a weak reading that is not engineering-relevant (a
+    # bare grid marker/fragment) does not on its own justify a paid re-inspection.
+    # It stays recorded as an observation; the inspection is simply not necessary.
+    engineering_relevant = True
+    if origin == "low_trust_observation":
+        engineering_relevant = _weak_reading_is_engineering_relevant(collection, question)
+        if not engineering_relevant:
+            marginal = False
     # Anti-amplification (the DEMO21 failure): a follow-up the model itself
     # requested is not a new region — it has already been inspected. A low-trust
     # observation is the model's own reading of a region it already looked at, and
@@ -1103,7 +1182,13 @@ def propose_follow_up(
     )
     reason = question.get("why_insufficient") or ""
     requirement = question.get("resolution_requirement") or ""
-    if marginal and not already_investigated and not native_answer:
+    if not engineering_relevant:
+        why = (
+            "the weak reading is a non-engineering fragment/marker (no measurement "
+            "or referenced quantity); it stays recorded and auditable, but a paid "
+            "re-inspection is not justified"
+        )
+    elif marginal and not already_investigated and not native_answer:
         why = (
             "the page's native extraction was incomplete and no native evidence "
             "already answers this question, so a higher-resolution read could "

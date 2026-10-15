@@ -4,6 +4,66 @@ Factual version history. Historical benchmark outcomes and limitations are
 preserved as recorded; they are not rewritten. Where a phase produced a report,
 the report file is named.
 
+## Unreleased — Phase 9 live-qualification corrective action (offline; V2 off by default, no live calls)
+
+Corrects the specific engineering/orchestration defects the authorized live
+DeepSeek V4.1 Flash qualification demonstrated (23 attempts, 3/3 native
+discrepancies, **0 admitted localized observations**, 7 redundant whole-page
+retransmissions, follow-ups 20→41; PARTIALLY PASSED). Report:
+`PHASE9_CORRECTIVE_ACTION_REPORT.md`. No external provider call was made.
+
+- **ROOT CAUSE (proven).** Localized crops were ~121×121 px and the response
+  contract never stated the image dimensions or coordinate origin/units (and
+  called a bounded crop "the entire page"). The model answered in its own
+  image-independent frame (observed ~512/1000 grids); the shipped validator
+  correctly rejected every reading. A contract defect, not a validator/render bug.
+- **FIXED.** `bim_engine/v2_localized_contract.py` (`LOCALIZED_CONTRACT_VERSION
+  = "1.0.0"`): the prompt states the exact image W×H, origin/units, and an explicit
+  declared **normalized `[0,1]`** coordinate space + bounding box, mapped
+  deterministically to image pixels *before* the frozen validator runs. Fail-closed:
+  no guessed rescale; an out-of-bounds raw pixel is never reinterpreted.
+  `V2_REGION_READ_PROMPT_VERSION = "3.0.0"`.
+- **FIXED (resolution).** Localized crops render at `LOCALIZED_CROP_DPI = 300`
+  (~301 px, was 121); source clip unchanged; legibility record +
+  `LOCALIZED_INSPECTION_VERSION = "2.0.0"` in the request identity.
+- **FIXED (repeated work).** Content-level reuse (`OUTCOME_REUSED_CONTENT`): a
+  different question about the same image content reuses the committed read; no
+  second external call for identical pixels. Bounded `MAX_CONTENT_ATTEMPTS` stops
+  re-paying for a permanently unreadable region.
+- **FIXED (fan-out).** `FOLLOWUP_NECESSITY_POLICY_VERSION =
+  "4.0.0-engineering-relevance"`: a weak reading authorizes a paid re-inspection
+  only when it is engineering-relevant; bare grid markers stay recorded but not
+  mandatory.
+- **ADDED.** Model-dependent discrepancy fixture + ground truth
+  (`tests/_v2_corrective_fixture.py`, `tests/test_v2_corrective_model_dependent.py`):
+  native `GRID A-B = 9400` vs raster-only `GRID A-B = 9700`, matching control band
+  and unrelated nearby labels; native-only cannot detect it.
+- **ADDED.** New PROPOSED, content-bound requalification manifest
+  (`snapshots/phase9-corrective/deepseek-requalification-manifest.json`,
+  `tools/v2_corrective_manifest.py`) for a future separately authorized run; it does
+  not amend the previous authorized manifest and authorizes nothing.
+- **ASSESSED.** Durable findings are the intended projection design (report findings
+  recomputed from canonical evidence; authoritative rows persisted by the
+  production Phase 3/4 path). `test_v2_corrective_findings_durability.py` proves
+  restart recoverability.
+- **TESTS.** `test_v2_corrective_localized_contract.py`,
+  `test_v2_corrective_fanout_and_reuse.py`, `test_v2_corrective_integrated_localized.py`,
+  `test_v2_corrective_model_dependent.py`, `test_v2_corrective_findings_durability.py`.
+- **INDEPENDENT REVIEW (3 reviewers, read-only) + corrections.** Fixed: normalized
+  mapping now uses the **provider-delivered** frame (a downscaled render no longer
+  maps twice); a refused normalized coordinate is discarded (was admitted
+  coordinate-less); an explicit `pixel` space is honoured verbatim; the
+  truncation/salvage path applies the contract; `LOCALIZED_CONTRACT_VERSION` is in
+  the request/content identity; the content attempt ceiling sums real attempts (was
+  per-row); the relevance filter no longer treats `1A`/`2x` as measurements. See
+  ARCHITECTURE_V2 §M.8.
+- **REMAINING GAP (honest).** The V2 `dimension_consistency` skill compares **native**
+  dimensions only; a production bridge from a trusted localized observation to a
+  `DimensionObservation` is **not** wired, so the model-dependent discrepancy is not
+  reachable through the skill. Recorded as the manifest `prerequisites`.
+- **VERDICT: CORRECTIVE ACTION REQUIRES MORE WORK** (localized-dimension bridge
+  pending).
+
 ## Unreleased - Phase 9 Gate-0 remediation (offline; V2 off by default, no live calls)
 
 Resolved the seven Gate-0 blockers that prevented the multi-scenario live DeepSeek

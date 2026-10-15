@@ -106,6 +106,7 @@ from .vision import (
 )
 from .v2_localized_inspection import (
     DEFAULT_CONTEXT_PT,
+    LOCALIZED_CROP_DPI,
     LOCALIZED_INSPECTION_VERSION,
     MIN_CROP_PT,
     LOCALIZED_RENDER_KIND,
@@ -882,6 +883,7 @@ def _render_inspections(
     *,
     page_by_region: Mapping[str, str],
     dpi: float = 120.0,
+    crop_dpi: float = LOCALIZED_CROP_DPI,
     max_pixels: int = 6_000_000,
     cancel_event: threading.Event | None = None,
 ) -> tuple[
@@ -895,6 +897,10 @@ def _render_inspections(
     ``ValidationContext`` for a crop carries the crop's own render so the model's
     pixel coordinates map back through the crop transform (which is genuinely
     localized). A region whose page cannot be opened stays a visible failure.
+
+    ``dpi`` is the whole-page render resolution; ``crop_dpi`` (default
+    :data:`~bim_engine.v2_localized_inspection.LOCALIZED_CROP_DPI`) is the
+    legibility-driven localized-crop resolution (corrective action §2).
     """
     from .visual_controller import VisualController
 
@@ -945,7 +951,7 @@ def _render_inspections(
                             doc[meta["page_index"]].set_rotation(frame.rotation)
                         image = render_localized_region(
                             doc, meta["page_index"], localized,
-                            dpi=dpi, max_pixels=max_pixels,
+                            dpi=crop_dpi, max_pixels=max_pixels,
                         )
                 finally:
                     doc.close()

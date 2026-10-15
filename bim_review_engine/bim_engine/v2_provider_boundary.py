@@ -42,7 +42,13 @@ V2_PROVIDER_DISPATCH_ENABLED = False
 #: contract must never be treated as equivalent to one under the current contract,
 #: otherwise a stale (e.g. unusable-schema) result could be reused as current.
 #: Bumped when the region-read prompt/schema contract changes materially.
-V2_REGION_READ_PROMPT_VERSION = "2.0.0"
+#: 3.0.0 (corrective action) adds the versioned localized coordinate contract:
+#: the exact supplied image width/height, the top-left pixel origin and an
+#: explicit declared normalized ``[0, 1]`` coordinate space plus a normalized
+#: bounding box, so a model that cannot answer in the crop's own pixel frame can
+#: still return a deterministically mappable location. Everything else is
+#: unchanged; the shipped containment validator remains the sole authority.
+V2_REGION_READ_PROMPT_VERSION = "3.0.0"
 
 
 @dataclass(frozen=True)
@@ -142,6 +148,8 @@ def _request_fingerprint(
     identity exactly, and the already-committed paid result is reused instead of
     being dispatched (and billed) again.
     """
+    from .v2_localized_contract import LOCALIZED_CONTRACT_VERSION
+
     return stable_hash(
         "v2-provider-dispatch",
         V2_PROVIDER_BOUNDARY_VERSION,
@@ -149,6 +157,10 @@ def _request_fingerprint(
         # superseded prompt/schema must never be considered equivalent to a new
         # one (otherwise a stale result would be reused and billed as current).
         PROMPT_VERSION, VISUAL_SCHEMA_VERSION, V2_REGION_READ_PROMPT_VERSION,
+        # The localized coordinate contract is part of the transmitted prompt, so a
+        # contract bump must invalidate a previously committed result even if the
+        # region-read prompt version is unchanged.
+        LOCALIZED_CONTRACT_VERSION,
         question_id, region_key, region_digest, task_kind,
         provider, model or "", str(thinking),
         reasoning_effort or "", str(max_output_tokens), source_digest,

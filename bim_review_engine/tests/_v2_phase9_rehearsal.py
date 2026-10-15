@@ -118,10 +118,17 @@ def run_rehearsal(base: Path) -> dict:
         def responder_overview(request):
             page = request.images[0].page_uid if request.images else ""
             values = scan_uid_to_values.get(page, [])
+            # Corrective action: the request contract now states the exact image
+            # size and asks for normalized coordinates. Place each reading at a
+            # distinct, realistic location so distinct subjects get distinct crops.
+            positions = [(0.30, 0.30), (0.70, 0.70), (0.55, 0.45)]
             return json.dumps({"observations": [
                 {"observation_type": "dimension", "text_seen": v,
-                 "image_x": 10, "image_y": 10, "evidence_text": v, "confidence": "high"}
-                for v in values
+                 "coordinate_space": "normalized",
+                 "x_norm": positions[i % len(positions)][0],
+                 "y_norm": positions[i % len(positions)][1],
+                 "evidence_text": v, "confidence": "high"}
+                for i, v in enumerate(values)
             ]})
 
         rep1, mock1 = _run_pass(project, env, auth_off, responder_overview)
@@ -133,9 +140,13 @@ def run_rehearsal(base: Path) -> dict:
             value = question_values.get(qid)
             if value is None or not request.images:
                 return json.dumps({"observations": []})
+            # The crop is centred on the subject, so its label sits at the image
+            # centre; report that per the corrected normalized contract.
             return json.dumps({"observations": [
                 {"observation_type": "dimension", "text_seen": value,
-                 "image_x": 10, "image_y": 10, "evidence_text": value, "confidence": "high"}
+                 "coordinate_space": "normalized", "x_norm": 0.5, "y_norm": 0.5,
+                 "box_norm": [0.4, 0.4, 0.6, 0.6],
+                 "evidence_text": value, "confidence": "high"}
             ]})
 
         rep2, mock2 = _run_pass(project, env, auth_on, responder_crop)
