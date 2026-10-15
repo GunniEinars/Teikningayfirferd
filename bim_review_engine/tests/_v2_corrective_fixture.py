@@ -19,18 +19,16 @@ function the ``dimension_consistency`` skill itself calls
 discrepancy. The control band (equal B-C) must not fire, and the nearby labels
 must not be mis-associated.
 
-**Scope / limitation (honest, confirmed by independent review).** This fixture
-exercises the *comparison layer*. The V2 ``dimension_consistency`` skill currently
-gathers only **native** dimensions from the canonical model (``drawing.dimensions``,
-populated by ``extract_native_dimensions``); there is no production bridge that
-converts a trusted localized visual observation into a ``DimensionObservation`` and
-feeds it to that skill. Wiring such a bridge is therefore a **remaining
-integration step** (see ARCHITECTURE_V2 §M.6 and the corrective-action report);
-this fixture must not be read as proving the discrepancy is reachable through the
-production skill.
+**Scope.** This fixture exercises the *comparison layer* directly. The production
+bridge that converts a trusted localized visual observation into a
+`DimensionObservation` and feeds it to the V2 `dimension_consistency` specialist
+(E-1) is now wired (`skill_dimension.canonical_dimension_from_observation`,
+`SPECIALIST_PLANNER_VERSION = 1.2.0`); `test_v2_corrective_e1_dimension_bridge.py`
+proves the discrepancy is reachable through the real
+parser/validator/materializer/skill. See ARCHITECTURE_V2 §M.6.
 
-Everything here is synthetic; the collection is fully content-bound so it can be
-named by a future, separately authorized manifest.
+Everything here is fully synthetic and content-bound so it can be named by a
+future, separately authorized manifest.
 """
 
 from __future__ import annotations

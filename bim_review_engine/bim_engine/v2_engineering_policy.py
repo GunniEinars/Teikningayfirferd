@@ -131,6 +131,7 @@ def classify_candidate_evidence(
     model_keys: Sequence[str] | frozenset[str],
     subject: tuple[str, ...],
     admitted_by_subject: Mapping[tuple[str, ...], bool],
+    model_involved: bool = False,
 ) -> str:
     """Classify the evidence a candidate rests on (never a conclusion).
 
@@ -139,8 +140,18 @@ def classify_candidate_evidence(
       did **not** admit it (the fact is surfaced, never silently dropped);
     * ``verified`` — every deterministic assessment of the subject admitted it;
     * ``extracted`` — otherwise (native/extracted evidence, not yet validated).
+
+    ``model_involved`` is the candidate's **own** declaration that one of its two
+    compared readings is model-localized (carried in its payload). It is honoured
+    independently of ``refs``: which prerequisite envelope a page happened to
+    satisfy must never make a model-supported candidate look native. It is checked
+    first, exactly like the ``refs``-based model rule below it, so a model-supported
+    candidate is always ``interpreted`` — never ``verified`` and never
+    ``extracted`` (this matches the pre-existing precedence in which model-produced
+    evidence outranks the admission check). It can never *raise* a candidate to
+    ``verified``.
     """
-    if set(refs) & set(model_keys):
+    if model_involved or (set(refs) & set(model_keys)):
         return EVIDENCE_CLASS_INTERPRETED
     if subject:
         admission = admitted_by_subject.get(subject)

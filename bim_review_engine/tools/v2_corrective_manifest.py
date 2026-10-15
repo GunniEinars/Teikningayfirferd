@@ -30,6 +30,21 @@ from tests._v2_corrective_fixture import (  # noqa: E402
     UNRELATED_NEARBY_LABELS,
     project_model_dependent_conflict,
 )
+from bim_engine.constants import PROMPT_VERSION, VISUAL_SCHEMA_VERSION  # noqa: E402
+from bim_engine.deepseek import (  # noqa: E402
+    DEEPSEEK_BASE_URL,
+    DEEPSEEK_CHAT_PATH,
+    DEEPSEEK_MODEL_ID,
+    DEEPSEEK_MODEL_VERSION,
+)
+from bim_engine.skill_dimension import DIMENSION_ADAPTER_VERSION  # noqa: E402
+from bim_engine.specialist_planning import SPECIALIST_PLANNER_VERSION  # noqa: E402
+from bim_engine.v2_localized_contract import LOCALIZED_CONTRACT_VERSION  # noqa: E402
+from bim_engine.v2_localized_inspection import LOCALIZED_INSPECTION_VERSION  # noqa: E402
+from bim_engine.v2_provider_boundary import (  # noqa: E402
+    V2_PROVIDER_BOUNDARY_VERSION,
+    V2_REGION_READ_PROMPT_VERSION,
+)
 
 MANIFEST_PATH = REPO / "snapshots" / "phase9-corrective" / "deepseek-requalification-manifest.json"
 
@@ -50,19 +65,38 @@ def build_manifest() -> dict:
         json.dumps(files, sort_keys=True).encode("utf-8")
     ).hexdigest()
     return {
-        "manifest_version": "1.0.0",
+        "manifest_version": "1.1.0",
         "created": "2026-10-15",
         "status": "PROPOSED",
         "authorization": "NONE — requires explicit, content-bound operator consent",
         "purpose": (
             "Targeted live requalification of the corrected localized-inspection "
-            "coordinate contract and the model-dependent engineering discrepancy case."
+            "coordinate + dimension-binding contract and the model-dependent "
+            "engineering discrepancy case (now reachable through the E-1 "
+            "localized-dimension bridge)."
         ),
         "collection": {
             "kind": "fully synthetic; no client material",
             "sheets": 2,
             "files": files,
             "content_fingerprint": content_fingerprint,
+        },
+        "provider": {
+            "name": "deepseek",
+            "endpoint": f"{DEEPSEEK_BASE_URL}{DEEPSEEK_CHAT_PATH}",
+            "model_id": DEEPSEEK_MODEL_ID,
+            "model_version": DEEPSEEK_MODEL_VERSION,
+            "live_calls": 0,
+            "versions": {
+                "v2_provider_boundary": V2_PROVIDER_BOUNDARY_VERSION,
+                "prompt_version": PROMPT_VERSION,
+                "response_schema_version": VISUAL_SCHEMA_VERSION,
+                "region_read_prompt_version": V2_REGION_READ_PROMPT_VERSION,
+                "localized_contract_version": LOCALIZED_CONTRACT_VERSION,
+                "localized_inspection_version": LOCALIZED_INSPECTION_VERSION,
+                "dimension_adapter_version": DIMENSION_ADAPTER_VERSION,
+                "specialist_planner_version": SPECIALIST_PLANNER_VERSION,
+            },
         },
         "planted_ground_truth": {
             "conflict": PLANTED_CONFLICT,
@@ -72,15 +106,29 @@ def build_manifest() -> dict:
         },
         "workload": {
             "sheets": 2,
-            "overview_reads": 2,
+            "overview_reads": 1,
             "justified_localized_crops": 1,
             "control_localized_crops": 1,
-            "max_external_requests": 4,
+            "content_identities": 3,
+            "max_external_requests": 6,
             "notes": (
-                "One overview read per sheet (2), one justified crop of GRID A-B on "
-                "the raster sheet, and one control crop of GRID B-C (2 crops): 4 "
-                "external requests maximum. A second question about the same page "
-                "must NOT re-transmit the image (content reuse)."
+                "The DEV runtime renders either whole pages OR localized crops for "
+                "a pass, never both: the overview is dispatched in the non-localized "
+                "pass and crops in the localized pass. Measured on the fixture, the "
+                "GRID A-B subject alone is 2 content identities (1 overview on "
+                "scan-b + 1 crop); native-a is natively complete and generates no "
+                "mandatory read. The intended experiment adds the GRID B-C control "
+                "crop (3 content identities), which assumes the model reports the "
+                "control reading in the same overview. The corrected localized "
+                "contract is not yet proven against real DeepSeek, and "
+                "MAX_CONTENT_ATTEMPTS = 2 permits at most two attempts per content "
+                "identity; the engine's worst case for 3 identities is therefore 6 "
+                "external requests. A ceiling of 4 covers only the measured 2-identity "
+                "path and would be exceeded by a single contract-compliance failure "
+                "once the control crop is added; 6 is the bounded worst case under the "
+                "engine's own retry ceiling, not an arbitrary increase. A second "
+                "question about the same page content must NOT re-transmit the image "
+                "(content reuse)."
             ),
         },
         "authorization_requirements": [
@@ -90,18 +138,24 @@ def build_manifest() -> dict:
             "Stop after the run; no Phase 10.",
         ],
         "prerequisites": [
-            "Wire a production bridge that converts a trusted localized "
-            "visual observation into a DimensionObservation and feeds the "
-            "dimension_consistency skill (currently native-only; see ARCHITECTURE_V2 "
-            "M.6). Without it the 'model-dependent discrepancy' measure is not "
-            "achievable in production.",
+            "COMPLETE (E-1): the localized-dimension bridge is wired — a trusted, "
+            "source-bound, in-crop, element-bound localized observation is converted "
+            "into a DimensionObservation by "
+            "skill_dimension.canonical_dimension_from_observation "
+            "(DIMENSION_ADAPTER_VERSION 1.0.0) and consumed by the "
+            "dimension_consistency specialist (SPECIALIST_PLANNER_VERSION 1.2.0); a "
+            "model-involved conflict is an AI-supported candidate, never a verified "
+            "fact. Proven offline (test_v2_corrective_e1_dimension_bridge.py).",
+            "OPEN LIMITATION: V2_REGION_READ_PROMPT_VERSION 3.1.0 (the dimension "
+            "binding contract) is proven offline only; no real DeepSeek response has "
+            "yet been shown to follow it. This experiment is the first live test of it.",
         ],
         "expected_measures": [
             "correct localized observations (GRID A-B = 9700 bound to the correct element)",
             "zero out-of-frame coordinates admitted",
             "whole-page image retransmissions for the same content = 0",
             "follow-up fan-out bounded (no mandatory question from a non-engineering marker)",
-            "model-dependent discrepancy candidate found (REQUIRES the localized-dimension bridge above); control band not flagged",
+            "model-dependent discrepancy candidate found (AI-supported / interpreted, never a verified fact); control band not flagged; total external requests <= 6",
         ],
     }
 

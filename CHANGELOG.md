@@ -4,6 +4,89 @@ Factual version history. Historical benchmark outcomes and limitations are
 preserved as recorded; they are not rewritten. Where a phase produced a report,
 the report file is named.
 
+## Unreleased — E-1 localized-dimension bridge (offline; V2 off by default, no live calls)
+
+Completes the one confirmed functional gap left by the Phase 9 corrective action:
+the V2 `dimension_consistency` specialist now consumes correctly admitted,
+source-bound **localized** (model) dimension observations. No external provider
+call was made.
+
+- **ROOT CAUSE (proven).** The specialist gathered dimensions only from
+  `drawing.dimensions` (native `extract_native_dimensions`); a trusted localized
+  model observation in canonical evidence was never converted into a
+  `DimensionObservation`, so `compare_dimension_pairs` never saw it (the
+  `dimension_consistency` evidence prerequisite also required a native dimension a
+  raster-only page cannot have).
+- **ADDED.** Canonical adapter
+  (`skill_dimension.canonical_dimension_from_observation` /
+  `localized_dimension_observations`, `DIMENSION_ADAPTER_VERSION = "1.0.0"`). It
+  admits a localized reading only when it is a trusted, genuinely localized
+  (`render_kind == "region"`), source-bound, in-crop, element-bound grid-span
+  measurement with a valid length unit; it reuses `classify_dimension_text` and the
+  shared unit normalisation (no second parser/store/comparison). Direction is
+  derived deterministically from the element label (the native rule); a non-grid
+  element, ambiguous text, non-length unit, out-of-crop coordinate, stale source
+  fingerprint or overview acquisition is refused (fail closed).
+- **WIRED.** `specialist_planning` (`SPECIALIST_PLANNER_VERSION = "1.2.0"`) routes
+  and compares localized dimensions: the dimension prerequisite is a disjunction
+  (`SKILL_ANY_OF_EVIDENCE_KINDS`: native dimension **or** a localized visual
+  observation at `ai_supported_candidate` or better), and `build_skill_contexts` /
+  `_observations_for_page` / `_all_observations` include the adapter's dimensions.
+  `bim_engine/constants.py` (frozen Phase 5H artifact) is unchanged; the skill's own
+  deterministic rules are unchanged (so the *planner* version carries the change).
+- **FIXED (evidence authority).** A conflict resting on **any** model-localized side
+  is never a `verified_fact`: `_execute_evidence_validation` now derives native
+  corroboration from **both** sides (previously the source basis alone, so a native
+  source + model target was wrongly promoted). `build_dimension_candidate` states
+  the model component requires human verification and sets
+  `comparison.evidence_authority` (`ai_supported_candidate` / `verified_native`).
+- **ADDED.** `V2_REGION_READ_PROMPT_VERSION = "3.1.0"`: the localized region read
+  instructs the model to report the element a dimension measures
+  (`element_identifier`), its `property` and printed `unit`, and to omit the element
+  rather than guess. **Proven offline only; not yet followed by real DeepSeek.**
+- **TESTS.** `tests/test_v2_corrective_e1_dimension_bridge.py` (adapter admission +
+  fail-closed refusals; native↔localized comparison; matching/unrelated/extra
+  negative controls; same-acquisition non-independence; evidence authority
+  both-sides; end-to-end two-pass runtime through the real
+  parser/validator/materializer/skill; idempotent replay with no re-dispatch).
+- **INDEPENDENT REVIEW (3 reviewers, read-only) + corrections.** Confirmed and
+  fixed: **(adapter review, major)** the adapter omitted the shared rule-set guard
+  that a bare single-digit token with no printed unit is never a dimension, so a
+  nearby grid marker ("1") could have become a comparison-ready dimension — now
+  refused, as are a printed/declared unit disagreement and (adapting the same
+  principle) a large-magnitude value whose unit family is now probed with a small
+  value rather than a round-trip of the value; **(planner review, major)** the
+  dimension prerequisite's disjunction matched whichever envelope hashed first, so
+  a *native-only* conflict on a page that also carried an unrelated model
+  observation could be relabelled `interpreted` — `resolve_requirements` now
+  prefers the declared kind order (native before model), so a native result stays
+  `verified`; **(adapter review)** the source-content-fingerprint binding was
+  fail-open when the caller passed no source — now a missing binding refuses; the
+  adapter's ordering key was not total — now total; a structurally quarantined
+  evidence level is now refused (aligns with the canonical envelope authority);
+  prompt wording now explicitly permits the extra dimension-binding fields
+  alongside the schema. The end-to-end negative controls and the replay guard are
+  documented honestly as false-positive/anti-amplification guards (only the
+  positive end-to-end test is the bridge proof).
+- **RE-REVIEW (independent, fresh context) of the corrected code.** Confirmed the
+  fixes above and added: the candidate's evidence class now honours the candidate's
+  **own** declared model side (`comparison.model_localized_sides`) via
+  `classify_candidate_evidence(..., model_involved=...)`, so a model-supported
+  candidate is never `verified`/`extracted` even when a native envelope also
+  satisfied the page's prerequisite (it can only downgrade, never promote); the
+  adapter mirrors the native extractor's 16-character token cap (no `inf`
+  dimension from a pathological token) and normalises the resolved unit before use
+  (no raise on an upper-case caller-supplied default); the adapter's ordering key
+  now includes element/property/direction/source so it is genuinely total.
+- **LIMITATION (honest).** `SKILL_DIMENSION_CONSISTENCY_VERSION` remains `1.0.0`:
+  `bim_engine/constants.py` is a frozen Phase 5H artifact (frozen-artifact guard)
+  and may not be modified. The skill's *deterministic rules* are unchanged; the
+  behavioural change (which evidence the specialist consumes, and the added
+  candidate provenance) is versioned by `SPECIALIST_PLANNER_VERSION = "1.2.0"`
+  and `DIMENSION_ADAPTER_VERSION = "1.0.0"`. A future unfreeze of `constants.py`
+  should bump the skill version.
+- **VERDICT: READY FOR TARGETED LIVE DEEPSEEK REQUALIFICATION.**
+
 ## Unreleased — Phase 9 live-qualification corrective action (offline; V2 off by default, no live calls)
 
 Corrects the specific engineering/orchestration defects the authorized live
@@ -60,9 +143,10 @@ retransmissions, follow-ups 20→41; PARTIALLY PASSED). Report:
 - **REMAINING GAP (honest).** The V2 `dimension_consistency` skill compares **native**
   dimensions only; a production bridge from a trusted localized observation to a
   `DimensionObservation` is **not** wired, so the model-dependent discrepancy is not
-  reachable through the skill. Recorded as the manifest `prerequisites`.
+  reachable through the skill. Recorded as the manifest `prerequisites`. **Resolved
+  by the E-1 localized-dimension bridge entry above.**
 - **VERDICT: CORRECTIVE ACTION REQUIRES MORE WORK** (localized-dimension bridge
-  pending).
+  pending) — **superseded by the E-1 localized-dimension bridge entry above.**
 
 ## Unreleased - Phase 9 Gate-0 remediation (offline; V2 off by default, no live calls)
 

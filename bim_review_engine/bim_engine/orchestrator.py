@@ -382,6 +382,7 @@ def _run_one(
     avail_by_req: Mapping[str, EvidenceAvailability],
     prior_contradictions: Sequence[Mapping[str, Any]],
     cancel_event: threading.Event | None,
+    default_unit: str | None = None,
 ):
     req = by_key[key]
     availability = avail_by_req[req.requirement_id]
@@ -403,6 +404,7 @@ def _run_one(
             availability=availability,
             analysis=analysis,
             prior_contradictions=prior_contradictions,
+            default_unit=default_unit,
         )
         return key, outcome.result, outcome.contradictions
     except Exception as exc:  # noqa: BLE001 - a worker failure is isolated, not fatal
@@ -514,8 +516,14 @@ def execute_specialists(
     """
     collection = collection or build_collection_model(db, plan.run_id)
     graph = graph or build_cross_drawing_graph(db, plan.run_id)
+    from .skill_dimension import detect_default_unit
+
+    # Resolve the drawing set's default unit once on the main thread: workers must
+    # never touch the (thread-affine) SQLite connection.
+    default_unit = detect_default_unit(db, plan.run_id)
     analysis = analysis or build_shared_analysis(
-        collection, connected_pairs=graph.resolved_page_pairs()
+        collection, connected_pairs=graph.resolved_page_pairs(),
+        default_unit=default_unit,
     )
     by_key = {r.dedupe_key(): r for r in plan.requirements}
     avail_seq = availability if availability is not None else plan.availability
@@ -582,6 +590,7 @@ def execute_specialists(
                     key, db=db, run_id=plan.run_id, collection=collection, graph=graph,
                     analysis=analysis, by_key=by_key, avail_by_req=avail_by_req,
                     prior_contradictions=prior, cancel_event=cancel_event,
+                    default_unit=default_unit,
                 )
                 outcomes[_k] = (result, contras)
         else:
@@ -592,6 +601,7 @@ def execute_specialists(
                         collection=collection, graph=graph, analysis=analysis,
                         by_key=by_key, avail_by_req=avail_by_req,
                         prior_contradictions=prior, cancel_event=cancel_event,
+                        default_unit=default_unit,
                     )
                     for key in pending
                 ]
@@ -751,12 +761,21 @@ def _evidence_class(
     effect. A candidate its own validation did **not** admit is ``unvalidated``
     (never silently ``extracted``): the fact is preserved and explicit, per the
     Phase 6 evidence policy. See :mod:`bim_engine.v2_engineering_policy`.
+
+    The candidate's **own** declaration that a compared reading is model-localized
+    (``comparison.model_localized_sides``) is honoured too: a model-supported
+    candidate is ``interpreted`` even when a native envelope also satisfied the
+    page's prerequisite, so the *reported* authority never depends on which
+    envelope happened to be matched. It is never ``verified``/``extracted``.
     """
+    comparison = candidate.get("comparison") or {}
+    model_involved = bool(comparison.get("model_localized_sides"))
     return classify_candidate_evidence(
         refs=refs,
         model_keys=model_keys,
         subject=_candidate_subject(candidate),
         admitted_by_subject=admitted_by_subject,
+        model_involved=model_involved,
     )
 
 
@@ -1731,8 +1750,11 @@ def run_from_plan(
     # Recompute availability against the immutable snapshot (never trust the
     # caller's plan status), then execute in dependency waves.
     availability = resolve_requirements(plan.requirements, index)
+    from .skill_dimension import detect_default_unit
+
     analysis = build_shared_analysis(
-        collection, connected_pairs=graph.resolved_page_pairs()
+        collection, connected_pairs=graph.resolved_page_pairs(),
+        default_unit=detect_default_unit(db, plan.run_id),
     )
     results, contradictions, waves, result_by_key = execute_specialists(
         db, plan, collection=collection, graph=graph, analysis=analysis,

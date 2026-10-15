@@ -494,6 +494,16 @@ def resolve_requirements(
             # Each alternative kind carries its own bar; a kind with no declared bar
             # keeps the permissive (materialize-only) behaviour of a native kind.
             bars = dict(req.any_of_evidence_levels)
+            # Alternatives are chosen deterministically *by declared kind order*
+            # first, then identity. A requirement that can be satisfied by either a
+            # native kind or a model kind must prefer the native one when both are
+            # present, so the *reported* evidence authority of a native-only result
+            # never depends on which envelope happens to hash first (a pure native
+            # conflict must never be relabelled ``interpreted`` merely because an
+            # unrelated model observation exists on the same page).
+            kind_order = {
+                k: i for i, k in enumerate(req.any_of_evidence_kinds)
+            }
             for scope_page in req.evidence_scopes():
                 alternatives = sorted(
                     (
@@ -506,7 +516,10 @@ def resolve_requirements(
                             or e.evidence_level in bars[e.evidence_kind]
                         )
                     ),
-                    key=lambda e: e.identity_key,
+                    key=lambda e: (
+                        kind_order.get(e.evidence_kind, len(kind_order)),
+                        e.identity_key,
+                    ),
                 )
                 if not alternatives:
                     label = (

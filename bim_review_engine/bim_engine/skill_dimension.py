@@ -47,6 +47,7 @@ from .constants import (
     DIM_DIRECTION_UNKNOWN,
     DIM_DIRECTION_VERTICAL,
     OBS_DIMENSION,
+    OBS_EVIDENCE_QUARANTINED,
     OBS_EVIDENCE_VERIFIED,
     SEV_INQUIRY,
     SKILL_DIMENSION_CONSISTENCY,
@@ -54,6 +55,7 @@ from .constants import (
     VALID_APPROXIMATE,
     VALID_OK,
     VALID_QUARANTINED,
+    VALID_SHORT_LABEL_SUPPORTED,
     VCAT_DIMENSION_CONFLICT,
     VTASK_CROSS_COMPARE,
     VTASK_OBSERVATION_EXTRACT,
@@ -81,6 +83,9 @@ __all__ = [
     "compare_dimension_pairs",
     "dimension_subject",
     "classify_dimension_text",
+    "direction_for_element",
+    "canonical_dimension_from_observation",
+    "localized_dimension_observations",
     "DIMENSION_SCHEMA_DOC",
     "dimension_extraction_user_prompt",
     "validate_dimension_observations",
@@ -539,6 +544,306 @@ def extract_native_dimensions(
 
 
 # ---------------------------------------------------------------------------
+# Canonical localized (model) dimension adapter
+# ---------------------------------------------------------------------------
+#
+# A trusted, source-bound *localized* model observation may contribute a
+# dimension to the deterministic comparison, but only when every necessary
+# condition holds (mission E-1). The adapter is deliberately strict and
+# fail-closed: anything it cannot establish deterministically is refused and the
+# observation is preserved (as canonical evidence) rather than turned into a
+# comparison-ready dimension. It introduces no second parser and no second
+# comparison: it reuses ``classify_dimension_text`` and the shared unit
+# normalisation, and produces the *same* ``DimensionObservation`` the native
+# extractor produces (only ``basis`` differs).
+
+#: Version of the canonical localized-dimension adapter (a behavioural change is
+#: a new version).
+DIMENSION_ADAPTER_VERSION = "1.0.0"
+
+#: Validation statuses under which a *model* localized reading may be trusted.
+#: Mirrors ``drawing_model._OBSERVATION_TRUSTED`` (the single trust authority);
+#: kept local so this module does not import the drawing model (no cycle).
+_MODEL_LOCALIZED_TRUSTED = frozenset(
+    {VALID_OK, VALID_APPROXIMATE, VALID_SHORT_LABEL_SUPPORTED}
+)
+
+#: The render regime of a genuine localized crop. It must match
+#: ``v2_localized_inspection.LOCALIZED_RENDER_KIND``; only a bounded
+#: high-resolution crop (never a whole-page overview) can support a trusted short
+#: numeric dimension.
+_LOCALIZED_RENDER_KIND = "region"
+
+#: "GRID A-B" / "A-B": an engine-recognised grid-span element label. The optional
+#: ``GRID`` prefix is the engine's own native format; a bare ``A-B`` is accepted
+#: and canonicalised to it, but only when both tokens are a single axis letter or
+#: a single axis digit, so an arbitrary "A-B"-shaped label is never fabricated
+#: into a grid span.
+_GRID_SPAN_RE = re.compile(
+    r"^(?:grid[\s.:]*)?([A-Za-z0-9]{1,3})\s*[-–—]\s*([A-Za-z0-9]{1,3})$", re.I
+)
+
+
+def direction_for_element(element_identifier: str | None) -> tuple[str, str]:
+    """Deterministically derive ``(canonical_element, direction)`` from a label.
+
+    The engine's own convention (``_associate``) fixes a dimension's direction
+    from its grid span: two letters bound a horizontal span (``GRID A-B``), two
+    digits bound a vertical span (``GRID 1-2``). Deriving the direction from the
+    element label is therefore *not* a guess — it is the same rule the native
+    extractor applies. A label that is not a recognised single-token grid span
+    yields ``(element_identifier, DIM_DIRECTION_UNKNOWN)``; the caller must then
+    refuse to compare it.
+    """
+    text = (element_identifier or "").strip()
+    if not text:
+        return text, DIM_DIRECTION_UNKNOWN
+    m = _GRID_SPAN_RE.match(text)
+    if m is None:
+        return text, DIM_DIRECTION_UNKNOWN
+    a, b = m.group(1).upper(), m.group(2).upper()
+    if len(a) == 1 and len(b) == 1 and a in _AXIS_LETTERS and b in _AXIS_LETTERS:
+        return f"GRID {a}-{b}", DIM_DIRECTION_HORIZONTAL
+    if len(a) == 1 and len(b) == 1 and a in _AXIS_DIGITS and b in _AXIS_DIGITS:
+        return f"GRID {a}-{b}", DIM_DIRECTION_VERTICAL
+    return text, DIM_DIRECTION_UNKNOWN
+
+
+def _obs_field(obs: Any, name: str, default: Any = None) -> Any:
+    """Read a canonical-observation field from an object or a mapping."""
+    if isinstance(obs, Mapping):
+        return obs.get(name, default)
+    return getattr(obs, name, default)
+
+
+def _obs_float(obs: Any, name: str) -> float | None:
+    return _float_or_none(_obs_field(obs, name))
+
+
+def _acquisition_complete(acquisition: Any) -> bool:
+    return isinstance(acquisition, Mapping) and bool(acquisition)
+
+
+def _within_localized_crop(x: float, y: float, acquisition: Mapping) -> bool:
+    """True when a reading's source coordinate lies inside the crop that was sent.
+
+    A localized reading mapped *outside* the requested source region is not
+    localized evidence of that region, so it is refused (fail closed).
+    """
+    try:
+        x0 = float(acquisition.get("crop_x0"))
+        y0 = float(acquisition.get("crop_y0"))
+        x1 = float(acquisition.get("crop_x1"))
+        y1 = float(acquisition.get("crop_y1"))
+    except (TypeError, ValueError):
+        return False
+    tol = 1.0
+    return (x0 - tol) <= x <= (x1 + tol) and (y0 - tol) <= y <= (y1 + tol)
+
+
+def canonical_dimension_from_observation(
+    obs: Any,
+    *,
+    page_uid: str | None = None,
+    source_identifier: str | None = None,
+    page_source_sha256: str | None = None,
+    default_unit: str | None = None,
+) -> DimensionObservation | None:
+    """Convert one canonical observation into a comparison-ready dimension.
+
+    Returns a :class:`DimensionObservation` only when the observation is a
+    dimension reading that is, simultaneously:
+
+    * trusted (a validation status that may be trusted);
+    * acquired from a genuine **localized crop** (``render_kind == "region"``) with
+      a complete, versioned acquisition identity;
+    * bound to the page's **current source content** (its recorded source-content
+      fingerprint matches ``page_source_sha256``);
+    * located **inside** the crop that was actually sent;
+    * associated with a **specific engineering element** that resolves to a
+      recognised grid span (so a direction is established deterministically);
+    * a **single, valid, non-ambiguous** measurement with a length unit (printed,
+      model-declared, or the drawing set's declared default).
+
+    Otherwise it returns ``None``: the observation stays canonical evidence /
+    a human-review candidate and never becomes a comparison-ready dimension.
+    """
+    if str(_obs_field(obs, "observation_type") or "") != OBS_DIMENSION:
+        return None
+    status = str(_obs_field(obs, "validation_status") or "")
+    if status not in _MODEL_LOCALIZED_TRUSTED:
+        return None
+    # The canonical envelope authority quarantines on the structured evidence level
+    # as well as the validation status; honour both so the adapter can never admit a
+    # reading the shared evidence ladder classifies as quarantined/unsupported.
+    if str(_obs_field(obs, "evidence_level") or "") == OBS_EVIDENCE_QUARANTINED:
+        return None
+    acquisition = _obs_field(obs, "acquisition")
+    if not _acquisition_complete(acquisition):
+        # No versioned acquisition provenance: the source cannot be bound.
+        return None
+    if str(acquisition.get("render_kind") or "").lower() != _LOCALIZED_RENDER_KIND:
+        # Only a genuine bounded crop may yield a trusted short numeric dimension
+        # (a whole-page overview is orientation only).
+        return None
+    recorded_source = str(acquisition.get("source_content_fingerprint") or "")
+    if (
+        page_source_sha256 is None
+        or not recorded_source
+        or recorded_source != str(page_source_sha256)
+    ):
+        # Acquired from a different/superseded source revision — or the page's
+        # current source could not be established — is not evidence about the
+        # current source. Fail closed; never admit on a missing binding.
+        return None
+
+    pdf_x = _obs_float(obs, "pdf_x")
+    pdf_y = _obs_float(obs, "pdf_y")
+    if pdf_x is None or pdf_y is None:
+        return None
+    if not _within_localized_crop(pdf_x, pdf_y, acquisition):
+        return None
+
+    element, direction = direction_for_element(
+        str(_obs_field(obs, "element_identifier") or "")
+    )
+    if direction == DIM_DIRECTION_UNKNOWN or not element:
+        # The element/direction cannot be established deterministically: preserve
+        # the observation, do not compare it.
+        return None
+
+    text = str(_obs_field(obs, "text_seen") or "").strip()
+    # Shared rule set: the native extractor ignores tokens longer than 16 chars;
+    # mirror it so a pathological model token can never become an ``inf`` dimension.
+    if not text or len(text) > 16:
+        return None
+    classified = classify_dimension_text(text)
+    if classified.kind != "single" or classified.ambiguous:
+        return None
+    quantity = classified.quantity
+    if quantity is None:
+        return None
+    # Shared rule set (identical to the native extractor and the model-dimension
+    # validator): a bare single-digit token with no printed unit is a grid-bubble
+    # label or a marker glyph, never a dimension. This is exactly what keeps the
+    # fixture's unrelated nearby labels ("1", "A") out of the comparison.
+    if not quantity.unit and len(re.sub(r"[^0-9]", "", text)) < 2:
+        return None
+
+    declared_unit = str(_obs_field(obs, "unit") or "").strip().lower() or None
+    # Shared rule set: the unit printed in the verbatim text always wins under the
+    # shipped model contract, and a printed/declared disagreement is *quarantined*
+    # rather than silently resolved — so the adapter refuses it too (the canonical
+    # row is preserved; it is simply not comparison-ready).
+    if quantity.unit and declared_unit and quantity.unit != declared_unit:
+        return None
+    if quantity.unit:
+        unit_source, unit_basis = quantity.unit, "explicit"
+    elif declared_unit:
+        unit_source, unit_basis = declared_unit, "model_declared"
+    elif default_unit:
+        unit_source, unit_basis = default_unit, "declared_default"
+    else:
+        # A bare number with no printed unit, no declared unit and no drawing-set
+        # default cannot be interpreted: preserve, never guess.
+        return None
+    # Normalise the resolved unit before use so a caller-supplied default that is not
+    # already lower-case (e.g. "MM") is handled identically to the printed/declared
+    # paths, and can never raise from the shared unit table.
+    unit_source = str(unit_source).strip().lower()
+    # Only a length unit is comparable here (a scale ratio / non-length unit is not
+    # a dimension). Probe the unit family with a small value so a large magnitude
+    # never changes the decision.
+    probe = parse_quantity(f"1 {unit_source}")
+    if probe is None or probe.family != "length":
+        return None
+    base_value = to_base_value(Quantity(quantity.value, unit_source, "length"))
+    if base_value is None:
+        return None
+
+    region_key = str(acquisition.get("region_key") or "")
+    model_value_basis = str(
+        _obs_field(obs, "normalized_value") or ""
+    ).strip()
+    provenance = (
+        f"{text} — model-localized reading of region {region_key or '?'} "
+        f"(render_kind={_LOCALIZED_RENDER_KIND}); {DIM_BASIS_MODEL_LOCALIZED}; "
+        "requires human verification (not an independently verified fact)"
+    )
+    if model_value_basis and model_value_basis != text:
+        # Keep any model-declared normalized value verbatim for provenance only.
+        provenance = f"{provenance}; model normalized_value={model_value_basis}"
+    resolved_page = page_uid if page_uid is not None else _obs_field(obs, "page_uid")
+    resolved_source = (
+        source_identifier
+        if source_identifier is not None
+        else _obs_field(obs, "source_identifier")
+    )
+    # Coerce to ``str`` so the deterministic ordering key (which includes the source
+    # identifier) is always comparable, whatever a caller supplies.
+    resolved_source = str(resolved_source) if resolved_source is not None else None
+    return DimensionObservation(
+        page_uid=str(resolved_page or ""),
+        source_identifier=resolved_source,
+        raw_value=text,
+        value=float(base_value),
+        unit="mm",
+        family="length",
+        direction=direction,
+        element_identifier=element,
+        # The engine's own convention for a grid-span dimension (the native
+        # extractor uses exactly this whenever an element is present). The model's
+        # declared `property` is retained on the canonical observation as metadata
+        # but is not used to key the comparison: a non-grid property has no
+        # deterministically established direction and is refused above.
+        property_name="span_length",
+        pdf_x=float(pdf_x),
+        pdf_y=float(pdf_y),
+        evidence_text=provenance,
+        basis=DIM_BASIS_MODEL_LOCALIZED,
+        validation_status=status,
+        unit_basis=unit_basis,
+    )
+
+
+def localized_dimension_observations(
+    observations: Any,
+    *,
+    page_uid: str | None = None,
+    source_identifier: str | None = None,
+    page_source_sha256: str | None = None,
+    default_unit: str | None = None,
+) -> tuple[DimensionObservation, ...]:
+    """Every comparison-ready dimension among a page's canonical observations.
+
+    Deterministically ordered so a replay yields the same list. One canonical
+    observation yields at most one dimension, so two observations of the same
+    acquisition can never be counted as two independent sources. ``page_uid`` and
+    ``source_identifier`` are supplied by the caller because a canonical
+    observation row carries its page only through the owning drawing.
+    """
+    out: list[DimensionObservation] = []
+    for obs in observations or ():
+        dimension = canonical_dimension_from_observation(
+            obs,
+            page_uid=page_uid,
+            source_identifier=source_identifier,
+            page_source_sha256=page_source_sha256,
+            default_unit=default_unit,
+        )
+        if dimension is not None:
+            out.append(dimension)
+    out.sort(
+        key=lambda o: (
+            o.page_uid, o.pdf_x, o.pdf_y, o.raw_value, o.unit or "", o.value,
+            o.element_identifier or "", o.property_name or "", o.direction,
+            o.source_identifier or "",
+        )
+    )
+    return tuple(out)
+
+
+# ---------------------------------------------------------------------------
 # Deterministic comparison
 # ---------------------------------------------------------------------------
 
@@ -907,27 +1212,55 @@ def build_dimension_candidate(
     dup = find_duplicate(dedupe_index, VCAT_DIMENSION_CONFLICT, source_identifier, targets)
     drawing = source_identifier or s.page_uid
     other = t.source_identifier or t.page_uid
+    # A conflict with any model-localized side is an *AI-supported* potential
+    # discrepancy: the visual component still requires human verification and must
+    # never be presented as an independently verified native fact. The candidate is
+    # surfaced either way (never silently dropped), only its stated authority
+    # differs.
+    model_involved = (
+        s.basis == DIM_BASIS_MODEL_LOCALIZED or t.basis == DIM_BASIS_MODEL_LOCALIZED
+    )
     summary = (
         f"Mögulegt ósamræmi í málsetningu: {element} er {s.raw_value} á {drawing} "
         f"en {t.raw_value} á {other}."
+    )
+    evidence_line = (
+        "Heimild: annar hvor gildisins er lesinn sjónrænt úr staðbundnu útskoti "
+        "(AI-studdir lesning; ekki óháð staðfest frumtextalesning). "
+        "Staðfesta þarf lesninguna sjónrænt."
+        if model_involved
+        else (
+            "Heimild: deterministic samanburður á frumtexta teikninganna "
+            "(enga túlkun þarf til að lesa tölurnar)."
+        )
     )
     detail = (
         f"Hvað fannst: stærðin „{element}“ ({conflict.property_name}) mælist "
         f"{s.raw_value} á {drawing} en {t.raw_value} á {other} "
         f"({conflict.direction}). Munur: {conflict.delta:g} mm.\n"
         f"Hvaða teikningar eiga í hlut: {drawing} og {other}.\n"
-        f"Hvar upplýsingarnar eru staðsettar: lesið úr prentuðum texta teikninganna "
+        f"Hvar upplýsingarnar eru staðsettar: "
         f"({s.evidence_text}; {t.evidence_text}).\n"
-        f"Heimild: deterministic samanburður á frumtexta teikninganna "
-        f"(enga túlkun þarf til að lesa tölurnar)."
+        f"{evidence_line}"
     )
     reviewer_action = (
         "Opnaðu báðar teikningarnar, staðfestu hvort ása-/stærðarmerkingin á við sama "
         "byggingarhluta og ákvarðaðu hvort tölurnar eiga að vera þær sömu."
+        + (
+            " Athugaðu sérstaklega hina sjónrænu lesninguna (staðbundið útskot)."
+            if model_involved
+            else ""
+        )
     )
     uncertainty_is = (
-        "Tölugildin eru lesin úr prentuðum texta og samanburðurinn er vélrænn. "
-        "Efnislegur munur er ekki staðfesting á villu og segir ekki til um hvort gildið "
+        (
+            "Önnur hlið samanburðarins er sjónræn lesning líkans úr staðbundnu "
+            "útskoti (AI-studdir möguleiki, ekki staðfest staðreynd) og hún krefst "
+            "sjónrænnar staðfestingar áður en hún telst staðfest. "
+            if model_involved
+            else "Tölugildin eru lesin úr prentuðum texta og samanburðurinn er vélrænn. "
+        )
+        + "Efnislegur munur er ekki staðfesting á villu og segir ekki til um hvort gildið "
         "er rétt; staðfesta þarf hvort um sama byggingarhluta er að ræða."
     )
     comparison = {
@@ -944,6 +1277,18 @@ def build_dimension_candidate(
         "comparison": conflict.comparison.to_dict(),
         "origin": "skill:dimension_consistency",
         "coordinate_approximate": False,
+        # Honest evidence authority of the candidate: a conflict resting on any
+        # model-localized reading is at most an AI-supported candidate and is never
+        # upgraded to a verified native fact.
+        "evidence_authority": (
+            "ai_supported_candidate" if model_involved else "verified_native"
+        ),
+        "localized_dimension_adapter_version": DIMENSION_ADAPTER_VERSION,
+        "model_localized_sides": sorted(
+            basis_role
+            for basis_role, obs in (("source", s), ("target", t))
+            if obs.basis == DIM_BASIS_MODEL_LOCALIZED
+        ),
     }
     return DiscoveredCandidate(
         category=VCAT_DIMENSION_CONFLICT,

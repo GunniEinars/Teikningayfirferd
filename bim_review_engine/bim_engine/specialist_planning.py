@@ -93,6 +93,8 @@ from .skill_dimension import (
     DimensionObservation,
     build_dimension_candidate,
     compare_dimension_pairs,
+    detect_default_unit,
+    localized_dimension_observations,
     normalize_dimension_quantity,
 )
 from .skill_evidence import assess_evidence
@@ -111,7 +113,15 @@ from .v2_engineering_policy import (
 from .visual_comparison import Quantity, parse_quantity
 
 # A behavioural change to this workflow is a new version.
-SPECIALIST_PLANNER_VERSION = "1.1.0"
+# 1.2.0 (E-1): the planner now projects correctly admitted, source-bound
+# *localized* (model) dimension observations into the dimension-consistency
+# specialist via the canonical adapter
+# (``skill_dimension.canonical_dimension_from_observation``,
+# ``DIMENSION_ADAPTER_VERSION``), and derives a conflict's native corroboration
+# from BOTH sides. Versioned here (the planner owns *which* canonical evidence the
+# specialist consumes); the skill's own deterministic comparison rules are
+# unchanged. ``bim_engine/constants.py`` is a frozen Phase 5H artifact.
+SPECIALIST_PLANNER_VERSION = "1.2.0"
 
 # The Phase 3 workflow is off by default: it is imported only by the offline
 # tests and never by the live execution path.
@@ -122,7 +132,13 @@ V2_SPECIALIST_PLANNING_ENABLED = False
 # evidence index: a requirement is satisfied only when every listed kind is
 # present (on both endpoints for a relationship-scope requirement).
 SKILL_EVIDENCE_KINDS: Mapping[str, tuple[str, ...]] = {
-    SKILL_DIMENSION_CONSISTENCY: (EVK_NATIVE_DIMENSION,),
+    # Dimension consistency now consumes EITHER a native dimension OR a correctly
+    # admitted, source-bound localized model dimension observation, so its
+    # prerequisite is a disjunction (SKILL_ANY_OF_EVIDENCE_KINDS) rather than a
+    # mandatory native dimension a raster-only page can never have. Which kind may
+    # satisfy it is unchanged in strength: the visual alternative still requires an
+    # approved candidate or better.
+    SKILL_DIMENSION_CONSISTENCY: (),
     # The evidence-validation specialist assesses *candidate* evidence; which
     # canonical kind carries that candidate depends on how the page was read (a
     # natively parsed dimension, or a validated model observation). Its
@@ -137,19 +153,20 @@ SKILL_EVIDENCE_KINDS: Mapping[str, tuple[str, ...]] = {
 # LEVEL allow-list. This corrects *which kind* may satisfy the prerequisite; it
 # never lowers how strongly that evidence must be supported.
 SKILL_ANY_OF_EVIDENCE_KINDS: Mapping[str, tuple[str, ...]] = {
+    SKILL_DIMENSION_CONSISTENCY: (EVK_NATIVE_DIMENSION, EVK_VISUAL_OBSERVATION),
     SKILL_EVIDENCE_VALIDATION: (EVK_NATIVE_DIMENSION, EVK_VISUAL_OBSERVATION),
 }
 
-# The evidence-level allow-list for a skill's *alternative* kinds. The
-# evidence-validation alternative must be an approved candidate or better: an
+# The evidence-level allow-list for a skill's *alternative* kinds. A
+# model-consumable alternative must be an approved candidate or better: an
 # `uncertain_observation`/`unsupported` model reading may not satisfy a
-# prerequisite merely because it is the only evidence present. The mandatory
-# native kind keeps its existing (permissive) bar — this only tightens the
-# alternative.
+# prerequisite merely because it is the only evidence present. A kind with no
+# entry (the native dimension) keeps the permissive bar it always had as a
+# prerequisite kind — it is only *absent*, not tightened.
 SKILL_ANY_OF_EVIDENCE_LEVELS: Mapping[str, Mapping[str, tuple[str, ...]]] = {
-    # Per *kind*. A model-consumable alternative must be an approved candidate or
-    # better. A kind with no entry (the native dimension) keeps the permissive bar
-    # it always had as a prerequisite kind — it is only *absent*, not tightened.
+    SKILL_DIMENSION_CONSISTENCY: {
+        EVK_VISUAL_OBSERVATION: (EVID_VERIFIED_FACT, EVID_AI_SUPPORTED_CANDIDATE),
+    },
     SKILL_EVIDENCE_VALIDATION: {
         EVK_VISUAL_OBSERVATION: (EVID_VERIFIED_FACT, EVID_AI_SUPPORTED_CANDIDATE),
     },
@@ -356,16 +373,30 @@ def _edge_count(drawing: DrawingModel, graph: Any) -> int:
 
 
 def build_skill_contexts(
-    collection: CollectionModel, *, graph: Any = None
+    collection: CollectionModel, *, graph: Any = None, default_unit: str | None = None
 ) -> tuple[SkillContext, ...]:
     """Project the canonical collection into routing contexts (pure).
 
     The context is derived from the canonical evidence — never by re-extracting a
     page — so the router sees exactly the evidence the specialists will consume.
+    The dimension counts include correctly admitted, source-bound *localized*
+    (model) dimensions (via the canonical adapter), so a raster-only page that
+    carries a trustworthy localized dimension is routed into the dimension skill
+    exactly like a natively readable page — and a page whose localized reading is
+    unusable is not.
     """
     out: list[SkillContext] = []
     for d in collection.drawings:
         identity = d.identity
+        localized = localized_dimension_observations(
+            d.observations,
+            page_uid=d.page_uid,
+            source_identifier=identity.full_identifier if identity else None,
+            page_source_sha256=d.source_file_sha256,
+            default_unit=default_unit,
+        )
+        elements = [x.element_identifier for x in d.dimensions]
+        elements.extend(o.element_identifier for o in localized)
         out.append(
             SkillContext(
                 page_uid=d.page_uid,
@@ -376,9 +407,12 @@ def build_skill_contexts(
                 discipline=identity.discipline if identity else None,
                 scale=identity.scale if identity else None,
                 has_native_text=bool(d.native_text),
-                dimension_token_count=len(d.dimensions),
-                comparable_dimension_count=len(d.comparable_dimensions()),
-                has_axis_grid=any(x.element_identifier for x in d.dimensions),
+                dimension_token_count=len(d.dimensions) + len(localized),
+                comparable_dimension_count=(
+                    len(d.comparable_dimensions())
+                    + sum(1 for o in localized if o.comparable())
+                ),
+                has_axis_grid=any(elements),
                 relationship_edge_count=_edge_count(d, graph),
                 observation_types=tuple(
                     sorted({o.observation_type for o in d.observations})
@@ -1298,8 +1332,11 @@ def plan_specialist_work(
     collection = collection or build_collection_model(db, run_id)
     graph = graph or build_cross_drawing_graph(db, run_id)
     collection_digest = collection.fingerprint()
+    default_unit = detect_default_unit(db, run_id)
 
-    contexts = build_skill_contexts(collection, graph=graph)
+    contexts = build_skill_contexts(
+        collection, graph=graph, default_unit=default_unit
+    )
     routing = SkillRouter(registry).route(run_id, contexts, graph=graph)
     routed = derive_requirements(run_id, routing)
 
@@ -1398,6 +1435,11 @@ class _ExecContext:
     availability: EvidenceAvailability
     analysis: Any
     prior_contradictions: tuple[Mapping[str, Any], ...]
+    #: The drawing set's declared default unit, resolved once on the main thread.
+    #: A worker must never touch the (thread-affine) SQLite connection, so the
+    #: value is threaded through the execution context rather than re-derived
+    #: inside the specialist.
+    default_unit: str | None = None
 
 
 @dataclass(frozen=True)
@@ -1441,27 +1483,43 @@ def _to_dimension_observation(
 
 
 def _observations_for_page(
-    collection: CollectionModel, page_uid: str
+    collection: CollectionModel, page_uid: str, *, default_unit: str | None = None
 ) -> tuple[DimensionObservation, ...]:
+    """Every comparison-ready dimension on a page: native + localized model.
+
+    The localized (model) dimensions come from the canonical adapter, which admits
+    a reading only when it is trusted, source-bound, genuinely localized,
+    element-bound and a valid length measurement. A raw model number is therefore
+    never turned into a dimension.
+    """
     drawing = collection.drawing(page_uid)
     if drawing is None:
         return ()
     source_identifier = drawing.identity.full_identifier if drawing.identity else None
-    return tuple(
+    native = tuple(
         _to_dimension_observation(page_uid, source_identifier, d)
         for d in drawing.dimensions
     )
+    localized = localized_dimension_observations(
+        drawing.observations,
+        page_uid=page_uid,
+        source_identifier=source_identifier,
+        page_source_sha256=drawing.source_file_sha256,
+        default_unit=default_unit,
+    )
+    return native + localized
 
 
 def _execute_dimension_consistency(ctx: _ExecContext) -> _ExecOutcome:
     req = ctx.requirement
+    default_unit = ctx.default_unit
     if req.scope == ROUTE_SCOPE_RELATIONSHIP:
         pair = {req.page_uid, req.target_page_uid}
         observations = tuple(
             o
             for p in (req.page_uid, req.target_page_uid)
             if p
-            for o in _observations_for_page(ctx.collection, p)
+            for o in _observations_for_page(ctx.collection, p, default_unit=default_unit)
         )
         conflicts = [
             c
@@ -1488,8 +1546,11 @@ def _execute_dimension_consistency(ctx: _ExecContext) -> _ExecOutcome:
                 "observations_compared": len(observations),
             },
         )
-    # Page scope: read the individual native dimensions from the canonical model.
-    observations = _observations_for_page(ctx.collection, req.page_uid)
+    # Page scope: read the individual native/localized dimensions from the
+    # canonical model.
+    observations = _observations_for_page(
+        ctx.collection, req.page_uid, default_unit=default_unit
+    )
     readings = tuple(
         {
             "kind": "dimension_reading",
@@ -1575,8 +1636,14 @@ def _execute_evidence_validation(ctx: _ExecContext) -> _ExecOutcome:
             # Native corroboration is a property of the reading's basis, not an
             # assumption: a model-localised reading is never native-corroborated
             # (otherwise it would be promoted to a *verified fact*). See
-            # ``v2_engineering_policy.native_corroboration_for_basis``.
-            native_text_corroborated=native_corroboration_for_basis(source.get("basis")),
+            # ``v2_engineering_policy.native_corroboration_for_basis``. The whole
+            # *conflict* is native-corroborated only when BOTH sides are: a conflict
+            # with any model-localized side is at most an AI-supported candidate,
+            # never silently upgraded because the other side happens to be native.
+            native_text_corroborated=(
+                native_corroboration_for_basis(source.get("basis"))
+                and native_corroboration_for_basis(target.get("basis"))
+            ),
             validation_status=VALID_OK,
         )
         if assessment.materialize:
@@ -1612,13 +1679,24 @@ def _evidence_refs(availability: EvidenceAvailability) -> tuple[str, ...]:
     return tuple(sorted({m.identity_key for m in availability.matched}))
 
 
-def _all_observations(collection: CollectionModel) -> tuple[DimensionObservation, ...]:
+def _all_observations(
+    collection: CollectionModel, *, default_unit: str | None = None
+) -> tuple[DimensionObservation, ...]:
     out: list[DimensionObservation] = []
     for d in collection.drawings:
         source_identifier = d.identity.full_identifier if d.identity else None
         out.extend(
             _to_dimension_observation(d.page_uid, source_identifier, dim)
             for dim in d.dimensions
+        )
+        out.extend(
+            localized_dimension_observations(
+                d.observations,
+                page_uid=d.page_uid,
+                source_identifier=source_identifier,
+                page_source_sha256=d.source_file_sha256,
+                default_unit=default_unit,
+            )
         )
     return tuple(out)
 
@@ -1638,7 +1716,7 @@ class RequirementOutcome:
 
 
 def build_shared_analysis(
-    collection: CollectionModel, *, connected_pairs: Any
+    collection: CollectionModel, *, connected_pairs: Any, default_unit: str | None = None
 ) -> Any:
     """The one shared deterministic dimension analysis for a whole collection.
 
@@ -1646,10 +1724,11 @@ def build_shared_analysis(
     dimension comparison is a pure function of the canonical evidence), so
     independent specialists never repeat the same derivation. The comparison rule
     itself is :func:`~bim_engine.skill_dimension.compare_dimension_pairs`, reused
-    unchanged.
+    unchanged, over native *and* correctly admitted localized model dimensions.
     """
     return compare_dimension_pairs(
-        _all_observations(collection), connected_pairs=connected_pairs
+        _all_observations(collection, default_unit=default_unit),
+        connected_pairs=connected_pairs,
     )
 
 
@@ -1663,6 +1742,7 @@ def execute_single_requirement(
     availability: EvidenceAvailability,
     analysis: Any,
     prior_contradictions: Sequence[Mapping[str, Any]] = (),
+    default_unit: str | None = None,
 ) -> RequirementOutcome:
     """Execute exactly one *already-resolved* requirement (pure, read-only).
 
@@ -1672,6 +1752,10 @@ def execute_single_requirement(
     deterministic executor for the requirement's skill. A skill with no
     registered deterministic executor is ``skipped`` (fail closed) rather than
     silently treated as done. It never re-extracts a page and never calls a model.
+
+    ``default_unit`` (the drawing set's declared default unit) is resolved by the
+    caller on the main thread: this function may run on a worker thread, and the
+    SQLite connection must never be used from another thread.
     """
     refs = _evidence_refs(availability)
     executor = _DETERMINISTIC_EXECUTORS.get(requirement.skill_id or "")
@@ -1695,6 +1779,7 @@ def execute_single_requirement(
             availability=availability,
             analysis=analysis,
             prior_contradictions=tuple(prior_contradictions),
+            default_unit=default_unit,
         )
     )
     return RequirementOutcome(
@@ -1750,12 +1835,13 @@ def run_deterministic_specialists(
     by_key = {r.dedupe_key(): r for r in plan.requirements}
     avail_by_req = {a.requirement_id: a for a in plan.availability}
     deps_by_key = {d.task_dedupe_key: d for d in plan.dependencies}
+    default_unit = detect_default_unit(db, plan.run_id)
 
     # The dimension comparison is computed once over the whole collection's
     # canonical evidence and then filtered per relationship requirement, so
     # independent specialists share one derivation (no duplicate work).
     analysis = compare_dimension_pairs(
-        _all_observations(collection),
+        _all_observations(collection, default_unit=default_unit),
         connected_pairs=graph.resolved_page_pairs(),
     )
 
@@ -1834,6 +1920,7 @@ def run_deterministic_specialists(
                 availability=availability,
                 analysis=analysis,
                 prior_contradictions=tuple(contradictions_all),
+                default_unit=default_unit,
             )
         )
         status_by_key[key] = STATUS_COMPLETED

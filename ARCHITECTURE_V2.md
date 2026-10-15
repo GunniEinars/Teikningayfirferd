@@ -1496,22 +1496,85 @@ type, a unit, or a ≥3-digit / decimal quantity). A bare grid marker/fragment
 (`A`, `1`, `B`) stays recorded and audit-visible but is not, on its own, a
 mandatory inspection.
 
-**§M.6 Model-dependent discrepancy fixture (implemented at the comparison layer;
-production bridge NOT yet wired).**
+**§M.6 Model-dependent discrepancy fixture and the completed localized-dimension
+bridge (E-1).**
 `tests/_v2_corrective_fixture.py` plants a cross-drawing conflict that is
 undetectable natively: `native-a.pdf` (native `GRID A-B = 9400`, default unit mm)
 vs a raster-only `scan-b.pdf` (`GRID A-B = 9700`), with a matching control band
-(`GRID B-C = 5000`) and unrelated nearby grid labels.
+(`GRID B-C = 5000`) and unrelated nearby grid labels (the raster sheet carries no
+native text layer).
 `test_v2_corrective_model_dependent.py` proves native-only misses it and that a
 correctly validated localized reading supports the deterministic comparison
-function the skill calls (`compare_dimension_pairs`). **Confirmed limitation
-(independent review E-1):** the V2 `dimension_consistency` skill gathers only
-native dimensions (`drawing.dimensions`), so a trusted localized visual
-observation is not yet converted into a `DimensionObservation` and fed to the
-skill. The fixture therefore proves the comparison layer, not production
-reachability; the localized-dimension bridge is a remaining integration step
-(recorded in the proposed manifest's `prerequisites`). A new PROPOSED,
-content-bound manifest
+function the skill calls (`compare_dimension_pairs`).
+
+**E-1 completion (this change).** The confirmed gap was that the V2
+`dimension_consistency` specialist gathered only native dimensions
+(`drawing.dimensions`), so a trusted localized visual observation was never
+converted into a `DimensionObservation`. That bridge is now wired end-to-end:
+
+* **Canonical adapter — `skill_dimension.canonical_dimension_from_observation` /
+  `localized_dimension_observations` (`DIMENSION_ADAPTER_VERSION = 1.0.0`).** It
+  converts a canonical observation into a comparison-ready `DimensionObservation`
+  **only when** it is simultaneously: a `dimension` reading; trusted (a validation
+  status that may be trusted); acquired from a genuine **localized crop**
+  (`render_kind == "region"`, never a whole-page overview); bound to the page's
+  **current source-content fingerprint**; located **inside** the crop that was sent;
+  associated with a **specific engineering element** that resolves to a recognised
+  grid span (so the direction is derived deterministically from the element label —
+  the same rule the native extractor applies; a non-grid element is refused); and a
+  **single, valid, non-ambiguous length measurement** (printed unit, model-declared
+  unit, or the drawing set's declared default). It reuses the existing
+  `classify_dimension_text` parser and unit normalisation — there is no second
+  parser, no parallel dimension store and no second comparison. It also applies the
+  shared rule-set guards: a **bare single-digit token with no printed unit** (a
+  grid bubble / marker glyph) is refused, and a **printed/declared unit
+  disagreement** is refused (the shipped model contract quarantines it) rather than
+  silently resolved, and the adapter honours **both** the validation status and the
+  structured evidence level (a structurally quarantined reading is refused, exactly
+  as the canonical envelope authority quarantines it). Otherwise the observation
+  stays canonical evidence / a human-review candidate (fail closed).
+* **Planner — `specialist_planning` (`SPECIALIST_PLANNER_VERSION = 1.2.0`).** The
+  dimension specialist's evidence prerequisite becomes a disjunction
+  (`SKILL_ANY_OF_EVIDENCE_KINDS`): a native dimension **or** a correctly admitted
+  localized model dimension at `ai_supported_candidate` or better.
+  `resolve_requirements` selects alternatives deterministically **by declared kind
+  order** (native before model), so a native-only result is never relabelled
+  `interpreted` merely because an unrelated model observation shares the page. The
+  routing context (`build_skill_contexts`) and the specialist's own observations
+  (`_observations_for_page`, `_all_observations`) include the adapter's dimensions,
+  so a raster-only page with a trustworthy localized dimension is routed and
+  compared exactly like a natively readable page. The planner version, not the
+  skill version, is bumped: the skill's deterministic rules are unchanged, and
+  `SKILL_DIMENSION_CONSISTENCY_VERSION` cannot change because `constants.py` is a
+  frozen Phase 5H artifact (a known limitation, recorded in the CHANGELOG).
+* **Evidence authority.** A conflict resting on **any** model-localized side is
+  classified as an AI-supported candidate (`evidence_authority =
+  ai_supported_candidate`, report `evidence_class = interpreted`), never a verified
+  native fact: the evidence validator derives a conflict's native corroboration from
+  **both** sides (`_execute_evidence_validation`), and the synthesis classifies a
+  candidate from the candidate's **own** declared model side
+  (`classify_candidate_evidence(..., model_involved=...)`), so the reported authority
+  never depends on which prerequisite envelope a page happened to satisfy. A
+  model-supported candidate is always `interpreted` (never `verified`/`extracted`),
+  matching the pre-existing precedence in which model-produced evidence outranks the
+  admission check; it can never be raised to `verified`. `build_dimension_candidate`'s
+  uncertainty text states the visual component requires human verification. Two
+  observations from the same acquisition are never counted as independent sources;
+  one observation may support several requirements but never implies additional
+  verification.
+* **Prompt contract — `V2_REGION_READ_PROMPT_VERSION = 3.1.0`.** The localized
+  region read now instructs the model, for a `dimension`/`elevation_marker`, to
+  report the element it measures (`element_identifier`), its `property` and its
+  printed `unit`, and to omit the element rather than guess (a dimension with no
+  identified element is recorded but not compared). The revised prompt/coordinate
+  contract is **proven offline only** — it has **not** yet been followed by real
+  DeepSeek.
+
+`tests/test_v2_corrective_e1_dimension_bridge.py` proves the bridge end-to-end
+through the real parser/validator/materializer/skill (planted discrepancy detected
+as `interpreted`; matching control band and unrelated elements produce no finding;
+out-of-frame coordinates fail closed; replay is idempotent and re-dispatches
+nothing). A new PROPOSED, content-bound manifest
 (`snapshots/phase9-corrective/deepseek-requalification-manifest.json`) is prepared
 for a future, separately authorized run; it does **not** amend the previous
 authorized manifest and authorizes nothing.
@@ -1537,7 +1600,9 @@ the contract — now applied; (C1) the content attempt ceiling counted rows not
 attempts — now sums the durable `attempts` column; (F4) the contract version was
 not in the request/content identity — now included; (C4/C5) the relevance filter
 treated a suffixed marker ("1A") as a measurement — now requires a real length
-family. Remaining confirmed gap: the §M.6 localized-dimension bridge (E-1). See
+family. The §M.6 localized-dimension bridge (E-1) — the one remaining confirmed
+gap — is **now completed** (see §M.6 "E-1 completion"); the Phase 9 corrective
+action's own review findings are recorded here. See
 `PHASE9_CORRECTIVE_ACTION_REPORT.md`.
 
 **Boundary.** V2 remains off by default; no live request in this correction; the

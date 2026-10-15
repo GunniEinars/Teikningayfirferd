@@ -397,3 +397,34 @@ Offline end-to-end rehearsal: `tests/_v2_phase9_rehearsal.py` now drives the
 corrected normalized coordinate contract through the sanctioned entry point
 (3 localized crops, 3 subjects resolved, unreadable sheet stays open, 0 new
 dispatch on a repeat).
+
+## 12. E-1 localized-dimension bridge tests (offline)
+
+`tests/test_v2_corrective_e1_dimension_bridge.py` closes the one confirmed gap the
+corrective action left: the V2 `dimension_consistency` specialist now consumes
+correctly admitted, source-bound **localized** (model) dimension observations
+through the canonical adapter (`skill_dimension.canonical_dimension_from_observation`,
+`DIMENSION_ADAPTER_VERSION`). Covers:
+
+- adapter admission (trusted/localized/source-bound/in-crop/element-bound/valid
+  length unit) and fail-closed refusal (overview acquisition, quarantined status,
+  stale source fingerprint, out-of-crop coordinate, missing coordinates, missing or
+  non-grid element, combined/ambiguous text, non-length unit, drawing-number-like
+  text with no binding);
+- native↔localized comparison (conflict detected; matching control band equal;
+  unrelated element, unrelated page and same-acquisition readings never compared);
+- evidence authority: a conflict with a model-localized side is never a
+  `verified_fact` (both-sides corroboration), while a native-only conflict still is;
+  the dimension prerequisite prefers the native kind, so a native result is never
+  relabelled `interpreted` because an unrelated model observation shares the page;
+- end-to-end through the real parser/validator/materializer/skill (two passes:
+  overview weak read → localized crop): the planted raster-only discrepancy is
+  detected as `interpreted` with the correct refs; the matching control band,
+  unrelated element binding and out-of-frame coordinates produce no finding;
+  coverage stays partial with an open verification question; a further pass
+  re-dispatches nothing and reproduces the same findings (idempotent replay).
+
+All offline; the instrumented mock is a compliant model double, never a live
+provider. The revised dimension-binding prompt contract
+(`V2_REGION_READ_PROMPT_VERSION = "3.1.0"`) is proven **offline only** — it has not
+yet been followed by real DeepSeek.

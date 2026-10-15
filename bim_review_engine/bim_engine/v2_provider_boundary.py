@@ -48,7 +48,13 @@ V2_PROVIDER_DISPATCH_ENABLED = False
 #: bounding box, so a model that cannot answer in the crop's own pixel frame can
 #: still return a deterministically mappable location. Everything else is
 #: unchanged; the shipped containment validator remains the sole authority.
-V2_REGION_READ_PROMPT_VERSION = "3.0.0"
+#: 3.1.0 (E-1) adds the localized *dimension binding* contract: for a dimension /
+#: elevation reading the model must also report the element it measures
+#: (``element_identifier``, e.g. ``GRID A-B``), its ``property`` and its ``unit``
+#: when printed, so a validated localized reading can be associated with a specific
+#: engineering element. A reading whose element cannot be identified stays an
+#: observation and is never compared.
+V2_REGION_READ_PROMPT_VERSION = "3.1.0"
 
 
 @dataclass(frozen=True)

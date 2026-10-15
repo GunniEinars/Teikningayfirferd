@@ -74,6 +74,27 @@ text, so it is safe to log.
 - Provides a model extraction contract (`DIMENSION_SCHEMA_DOC`,
   `validate_dimension_observations`) used only where native text cannot resolve
   comparable dimensions.
+- **Localized (model) dimensions (E-1).** A correctly admitted, source-bound
+  localized visual observation contributes a comparable dimension only through the
+  canonical adapter `canonical_dimension_from_observation` /
+  `localized_dimension_observations` (`DIMENSION_ADAPTER_VERSION`, in the same
+  module — the skill's own deterministic rules are unchanged, so the *skill*
+  version is not bumped; the planner that decides which evidence is consumed is:
+  `SPECIALIST_PLANNER_VERSION = 1.2.0`). The adapter admits a reading only when it
+  is a trusted, genuinely localized (`render_kind == "region"`), source-bound
+  (the page's current source fingerprint — never on a missing binding), in-crop,
+  element-bound grid-span measurement with a valid length unit; it reuses
+  `classify_dimension_text` and the shared unit normalisation (no second parser or
+  comparison) and applies the shared guards (a bare single-digit token with no
+  printed unit is refused; a printed/declared unit disagreement is refused). A
+  conflict resting on any model-localized reading is an **AI-supported candidate**
+  (`comparison.evidence_authority = ai_supported_candidate`), never a verified
+  native fact. The prerequisite's visual alternative is deliberately paired with
+  the routing gate: a page whose only model observation is not a usable dimension
+  does not increment the dimension count, so it is not routed into the skill and
+  the broader alternative cannot by itself schedule dimension work. When a page
+  carries both a native dimension and a model observation, the native kind is
+  preferred (`resolve_requirements` orders alternatives by declared kind).
 
 ### 3.2 Evidence & Finding Validation (`skill_evidence.py`)
 
@@ -82,7 +103,9 @@ Classifies every candidate as exactly one of `verified_fact`,
 supported only by a restatement of itself is unsupported; numbers added to a
 restatement are not independent verification. An untrusted validation status can
 never be materialised. This skill gates the materialisation of dimension
-conflicts.
+conflicts. For a cross-drawing dimension conflict the native corroboration is a
+property of **both** sides: a conflict with any model-localized side can never be
+a `verified_fact` merely because the other side is native (`_execute_evidence_validation`).
 
 ## 4. Registry
 
