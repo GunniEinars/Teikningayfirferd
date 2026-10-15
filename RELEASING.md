@@ -17,6 +17,30 @@ Source control, branching and installer-to-commit traceability are in
 - Accepted Installed DEV releases (see `CHANGELOG.md`): 0.6.3 → 0.6.4 → 0.6.5
   → 0.6.6 (built, hash-verified, **not** installed) → 0.6.7 (Phase 9 acceptance)
   → **0.6.12** (Phase 10; current accepted — installed non-admin and verified).
+  `0.6.13` is **not** in this list: it is a retained, unapproved development
+  qualification artifact, not an accepted release (see `BUILD.md` → "Retained
+  non-release artifact: 0.6.13").
+
+## Qualification builds are not releases
+
+`build_release.ps1 -Channel qualification` produces a **development
+qualification** installer under `dist/qualification/<qualification-id>/`. A
+qualification build:
+
+- never consumes a production release number and never advances the committed
+  application version (`-Version` is refused; the committed version is used
+  unchanged);
+- has a build identity independent of the version, recorded in its manifest
+  (`channel`, `build_id`, `qualification_id`);
+- is never written into `dist/phase6c/release/`, never tagged and never
+  published as a release asset;
+- is never listed as an accepted release.
+
+Only `-Channel release` (the default) is a production release and follows the
+procedure in this document. A qualification installer may be evaluated
+internally, but promoting it to a release requires building it again on the
+release channel with a new immutable version (never re-using the qualification
+artifact or tag).
 
 ## Pre-release gates
 
@@ -96,6 +120,12 @@ Each release writes `dist/phase6c/release/build-manifest-<ver>.json`:
   "engine_files": 0
 }
 ```
+
+Both channels also append the provenance keys documented in `BUILD.md` →
+"Build manifest and integrity": `channel`, `application_version`, `build_id`,
+`qualification_id` (`null` for a release), `target_arch`, `source_canonical`,
+`source_real_root`, `packaging_workflow_version`, `build_configuration` and
+`toolchain`. Older readers that ignore unknown keys continue to work.
 
 Verification:
 

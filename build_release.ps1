@@ -1,19 +1,36 @@
 <#
 .SYNOPSIS
-    Reproducible one-command release build for Teikningayfirferð.
+    Reproducible one-command build for Teikningayfirferð.
 
 .DESCRIPTION
     Produces either the *installed* Windows application (a Tauri 2 NSIS setup
-    executable) or the *portable* ZIP distribution. The two modes use the same
-    freshly frozen Python engine but keep completely separate per-user data roots,
-    so an installed build can never overwrite portable data and vice-versa.
+    executable) or the *portable* ZIP distribution, for one of two channels:
+
+      release       (default) the immutable production release channel. Publishes
+                    the artifact + manifest into dist\phase6c\release (the
+                    portable ZIP goes to dist\phase6c\portable) and refuses to
+                    republish a version whose files already exist.
+      qualification           the development qualification channel. Produces a
+                    separately identified development installer under
+                    dist\qualification\<qualification-id>\ that never consumes a
+                    production release number and never writes to the release
+                    namespace. The committed application version is used
+                    unchanged; a duplicate qualification id fails closed.
+
+    Both channels use the same freshly frozen Python engine and the same ASCII
+    build workspaces (so no Cargo cache is invalidated). They keep the separate
+    per-user data roots of the two modes, so an installed build can never
+    overwrite portable data and vice-versa.
 
     Steps:
       1. Validate the toolchain (Python 3.12 + PyMuPDF, Node/npm, Rust GNU
-         toolchain, MinGW, the Tauri CLI and the NSIS tools).
-      2. Refuse to republish an already-published version BEFORE touching any file.
+         toolchain, MinGW, the Tauri CLI and the NSIS tools) and record the
+         versions actually used.
+      2. Refuse a duplicate identity BEFORE touching any file (a release version
+         already published, or a qualification id already used).
       3. Optionally set the release version; the original files are ALWAYS
          restored afterwards (finally), including after build failures.
+         (Qualification builds never set a version.)
       4. Freeze the analysis engine with PyInstaller (onedir), stage it into
          src-tauri/engine, and assert the staged tree matches the fresh freeze.
       5. Build the frontend and the Tauri application for x86_64-pc-windows-gnu.
@@ -21,18 +38,30 @@
          assert the exact expected product/version/arch artifact name.
          portable:  produce the portable ZIP.
       7. Publish atomically: build/verify in a staging dir, then promote the
-         installer + manifest only if the version is not already published.
+         artifact + manifest only if the identity is not already published. A
+         qualification build also writes SHA256SUMS.txt into its directory.
 
     The GNU toolchain is used exclusively. MSVC is never selected. An existing
-    release artifact is never overwritten; require a new version instead.
+    release artifact or qualification artifact is never overwritten.
 
 .PARAMETER Mode
     installed (default) or portable.
+
+.PARAMETER Channel
+    release (default) or qualification. See .DESCRIPTION.
 
 .PARAMETER Version
     Optional semantic version (e.g. 0.5.5). When supplied, tauri.conf.json,
     Cargo.toml and package.json are updated before building and restored after.
     When omitted, the version currently recorded in tauri.conf.json is used.
+    Refused with -Channel qualification: a qualification build never advances the
+    product version merely to obtain a unique filename.
+
+.PARAMETER QualificationId
+    Optional, explicit build identifier for -Channel qualification. When omitted,
+    a default is derived from the UTC time and the source commit. Must be a safe
+    single path component: 1..64 characters of letters, digits, '.', '-' and '_',
+    beginning and ending with a letter or digit. Refused in release mode.
 
 .PARAMETER AllowNonCanonicalSource
     Deliberate override for an explicitly authorized alternate build (CI, a
@@ -44,18 +73,36 @@
     machine-local $env:BIM_AUTHORITATIVE_SOURCE to that path; a declared root is
     likewise reported and recorded as source_override=true.
 
+.PARAMETER ValidateOnly
+    Do not build. Run the source-root guard, toolchain validation and the
+    duplicate/identity checks, then write the resolved build plan (the would-be
+    manifest, with null build-time hashes) and exit 0. An already-used identity
+    fails closed exactly as a real build would. No artifact is produced and no
+    version is stamped. An interrupted publication is still recovered/cleaned.
+
+.PARAMETER PlanPath
+    With -ValidateOnly, write the plan JSON to this path. Without it the plan is
+    written to the output stream.
+
 .EXAMPLE
     ./build_release.ps1 -Mode installed
     ./build_release.ps1 -Mode installed -Version 0.5.5
     ./build_release.ps1 -Mode portable
     ./build_release.ps1 -Mode installed -AllowNonCanonicalSource   # authorized alternate tree
+    ./build_release.ps1 -Mode installed -Channel qualification -QualificationId qual-2026-10-15-1c932f8
+    ./build_release.ps1 -Mode installed -Channel qualification -ValidateOnly -PlanPath .\plan.json
 #>
 [CmdletBinding()]
 param(
     [ValidateSet("installed", "portable")]
     [string]$Mode = "installed",
+    [ValidateSet("release", "qualification")]
+    [string]$Channel = "release",
     [string]$Version,
-    [switch]$AllowNonCanonicalSource
+    [string]$QualificationId,
+    [switch]$AllowNonCanonicalSource,
+    [switch]$ValidateOnly,
+    [string]$PlanPath
 )
 
 $ErrorActionPreference = "Stop"
@@ -68,9 +115,12 @@ $SrcTauri   = Join-Path $DesktopDir "src-tauri"
 $SpecPath   = Join-Path $DesktopDir "packaging\bim_bridge.spec"
 $StageDir   = Join-Path $SrcTauri "engine"
 
-# Canonical workspace guards + crash-recoverable publication helpers.
+# Canonical workspace guards, crash-recoverable publication helpers, the
+# qualification channel layout and the toolchain-provenance capture.
 . (Join-Path $DesktopDir "packaging\workspace_paths.ps1")
 . (Join-Path $DesktopDir "packaging\release_publish.ps1")
+. (Join-Path $DesktopDir "packaging\qualification.ps1")
+. (Join-Path $DesktopDir "packaging\toolchain.ps1")
 
 # --- Authoritative-source guard (runs BEFORE any file operation) --------------
 # Refuses a stale, similarly named sibling; a directory that is not a git
@@ -97,10 +147,9 @@ $Staging    = $ws.Staging
 $Triple     = "x86_64-pc-windows-gnu"
 $Utf8NoBom  = New-Object System.Text.UTF8Encoding($false)
 
-$ReleaseRoot = Join-Path $RepoRoot "dist\phase6c"
-$ReleaseDir  = Join-Path $ReleaseRoot "release"
-$PortableDir = Join-Path $ReleaseRoot "portable"
-
+# Output layout (release vs qualification) is resolved by Resolve-BuildChannel
+# after the channel and identity are validated; there is deliberately no
+# hard-coded release directory here.
 $ConfPath  = Join-Path $SrcTauri "tauri.conf.json"
 $CargoPath = Join-Path $SrcTauri "Cargo.toml"
 $PkgPath   = Join-Path $DesktopDir "package.json"
@@ -155,7 +204,7 @@ foreach ($tool in @("python", "node", "npm", "cargo")) {
 $mingwCandidates = @("C:\msys64\mingw64\bin")
 if ($env:MSYS2_ROOT) { $mingwCandidates += (Join-Path $env:MSYS2_ROOT "mingw64\bin") }
 $MingwBin = $mingwCandidates |
-    Where-Object { Test-Path (Join-Path $_ "x86_64-w64-mingw32-gcc.exe") } |
+    Where-Object { Test-Path -LiteralPath (Join-Path $_ "x86_64-w64-mingw32-gcc.exe") } |
     Select-Object -First 1
 if (-not $MingwBin) {
     $g = Get-Command x86_64-w64-mingw32-gcc -ErrorAction SilentlyContinue
@@ -172,7 +221,7 @@ $tauriCmd = $null
 & cargo tauri --version *> $null
 if ($LASTEXITCODE -eq 0) {
     $tauriCmd = @("cargo", "tauri")
-} elseif (Test-Path (Join-Path $DesktopDir "node_modules\.bin\tauri.cmd")) {
+} elseif (Test-Path -LiteralPath (Join-Path $DesktopDir "node_modules\.bin\tauri.cmd")) {
     $tauriCmd = @("npx", "tauri")
 } else {
     Fail "Tauri CLI not found (need 'cargo tauri' or the @tauri-apps/cli dev dependency)"
@@ -181,44 +230,111 @@ Write-Host "Tauri CLI: $((& $tauriCmd[0] $tauriCmd[1] --version) 2>&1)"
 
 if (-not (Test-Path $SpecPath)) { Fail "engine spec not found: $SpecPath" }
 
-# --- 2. Decide the release version and refuse duplicate publication FIRST ------
+# Record the toolchain actually present (read-only, best-effort). Captured for
+# both channels and written into the manifest so a future build can be compared
+# against this one (build drift). Missing tools are recorded as $null.
+$toolchain = Get-BuildToolchain -MingwBin $MingwBin -TauriCmd $tauriCmd -Triple $Triple
+
+# --- 2. Decide the identity and refuse a duplicate publication FIRST -----------
 if ($Version -and ($Version -notmatch '^\d+\.\d+\.\d+$')) {
     Fail "Version must be MAJOR.MINOR.PATCH"
 }
-$targetVersion = if ($Version) { $Version } else { ((Read-Utf8 $ConfPath) | ConvertFrom-Json).version }
-
-# Resolve any interrupted publication for this version BEFORE the duplicate
-# pre-checks, so a half-published release is repaired or cleaned instead of
-# permanently blocking the version. A completed pair is left immutable.
-if (Test-Path $ReleaseDir) {
-    $recovery = Recover-PendingPublication -ReleaseDir $ReleaseDir -Version $targetVersion
-    if ($recovery -ne 'none') {
-        Write-Host "Recovered interrupted publication for $targetVersion ($recovery)"
-    }
+$isQualification = ($Channel -eq "qualification")
+if ($isQualification -and $Version) {
+    Fail ("-Version is not allowed with -Channel qualification. A qualification build uses the committed " +
+          "application version unchanged; its identity is the qualification id, not a consumed release version.")
+}
+if ((-not $isQualification) -and $QualificationId) {
+    Fail "-QualificationId is only valid with -Channel qualification."
 }
 
-if ($Mode -eq "installed") {
-    $FinalName = "Teikningayfirferd-Setup-$targetVersion-x64.exe"
-    if (Test-Path (Join-Path $ReleaseDir $FinalName)) {
-        Fail "release $FinalName already exists; use a new -Version (no silent re-release)"
-    }
-    if (Test-Path (Join-Path $ReleaseDir "build-manifest-$targetVersion.json")) {
-        Fail "manifest for $targetVersion already exists; use a new -Version"
-    }
+$ConfJson0 = (Read-Utf8 $ConfPath) | ConvertFrom-Json
+$targetVersion = if ($Version) { $Version } else { $ConfJson0.version }
+$ProductName = $ConfJson0.productName
+
+# A qualification id is explicit or derived from the UTC time + source commit.
+$qualId = ""
+if ($isQualification) {
+    $qualId = if ($QualificationId) { Assert-QualificationId $QualificationId } else { New-QualificationId -Commit $RepoInfo.Commit }
+}
+
+# Resolve the channel output layout. This validates the qualification id, checks
+# containment and performs no filesystem mutation.
+$plan = Resolve-BuildChannel -RepoRoot $RepoRoot -Channel $Channel -QualificationId $qualId `
+    -AppVersion $targetVersion -Mode $Mode -Triple $Triple
+Write-Host "Channel : $($plan.Channel) (identity: $($plan.BuildId))"
+Write-Host "Output  : $($plan.ArtifactDir)"
+
+# Resolve any interrupted publication for this identity BEFORE the duplicate
+# pre-checks, so a half-published artifact is repaired or cleaned instead of
+# permanently blocking the identity. A completed pair is left immutable. The
+# (untrusted) journal is containment-checked inside the helper.
+$recovery = Recover-PendingPublication -ReleaseDir $plan.ManifestDir -Version $plan.ManifestKey `
+    -AllowedRoots $plan.AllowedRoots -AllowedStagingRoots @($Staging) `
+    -ExpectedArtifact (Join-Path $plan.ArtifactDir $plan.ArtifactName) `
+    -ExpectedManifest (Join-Path $plan.ManifestDir $plan.ManifestName)
+if ($recovery -ne 'none') {
+    Write-Host "Recovered interrupted publication for $($plan.ManifestKey) ($recovery)"
+}
+
+if ($plan.IsQualification) {
+    # A qualification identity is unique: any existing content fails closed.
+    [void](Assert-QualificationDirAvailable -Dir $plan.ArtifactDir)
 } else {
-    $zipName = "Teikningayfirferd-portable-$targetVersion.zip"
-    if (Test-Path (Join-Path $PortableDir $zipName)) {
-        Fail "portable release $zipName already exists; use a new -Version"
+    if (Test-Path -LiteralPath (Join-Path $plan.ArtifactDir $plan.ArtifactName)) {
+        Fail "release $($plan.ArtifactName) already exists; use a new -Version (no silent re-release)"
     }
-    if (Test-Path (Join-Path $ReleaseDir "build-manifest-$targetVersion.json")) {
+    if (Test-Path -LiteralPath (Join-Path $plan.ManifestDir $plan.ManifestName)) {
         Fail "manifest for $targetVersion already exists; use a new -Version"
     }
 }
+
+if ($ValidateOnly) {
+    # Pre-flight only: emit the resolved plan and the would-be manifest (with
+    # null build-time hashes), then stop before any version stamp or build. An
+    # already-used identity has already failed closed above.
+    $planManifest = New-BuildManifest -Plan $plan -ProductName $ProductName -AppVersion $targetVersion `
+        -Triple $Triple -SourceRoot $RepoInfo.Root -SourceCommit $RepoInfo.Commit `
+        -SourceDirty $RepoInfo.Dirty -SourceOverride $RepoInfo.Overridden `
+        -SourceCanonical $RepoInfo.IsCanonical -SourceRealRoot $RepoInfo.RealRoot `
+        -Toolchain $toolchain -BuiltAtUtc ((Get-Date).ToUniversalTime().ToString("o"))
+    $planOutput = [ordered]@{
+        plan = [ordered]@{
+            channel             = $plan.Channel
+            is_qualification    = $plan.IsQualification
+            qualification_id    = if ($plan.IsQualification) { $plan.QualificationId } else { $null }
+            build_id            = $plan.BuildId
+            application_version = $targetVersion
+            mode                = $Mode
+            artifact_dir        = $plan.ArtifactDir
+            artifact_name       = $plan.ArtifactName
+            manifest_dir        = $plan.ManifestDir
+            manifest_name       = $plan.ManifestName
+            checksum_name       = $plan.ChecksumName
+            tauri_config        = $plan.TauriConfig
+            allowed_roots       = $plan.AllowedRoots
+        }
+        manifest = $planManifest
+    }
+    $planJson = $planOutput | ConvertTo-Json -Depth 8
+    if ($PlanPath) {
+        Write-Utf8 $PlanPath $planJson
+        Write-Host "`nPlan written to $PlanPath" -ForegroundColor Green
+    } else {
+        Write-Output $planJson
+    }
+    Write-Host "Validation only: no build performed." -ForegroundColor Green
+    return
+}
+
 $originalContents = $null
 
 try {
     # --- 3. Apply the version (restored in finally) ---------------------------
-    if ($Version) {
+    # The channel refusal above already prevents -Version with qualification; the
+    # channel term here is defence in depth so the stamp can never run in
+    # qualification mode even if that guard is reordered.
+    if ($Version -and -not $isQualification) {
         Step "Setting release version to $Version"
         # Capture every tracked file a version bump can touch, including Cargo.lock
         # (cargo rewrites the bumped crate version there during the build).
@@ -239,10 +355,10 @@ try {
         Write-Host "Updated tauri.conf.json, Cargo.toml and package.json"
     }
 
-    $ConfJson = (Read-Utf8 $ConfPath) | ConvertFrom-Json
-    $AppVersion = $ConfJson.version
-    $ProductName = $ConfJson.productName
-    Write-Host "Building Teikningayfirferd version $AppVersion (mode: $Mode)"
+    # Re-read the version: it may have been stamped above. $ProductName does not
+    # change and is already set.
+    $AppVersion = ((Read-Utf8 $ConfPath) | ConvertFrom-Json).version
+    Write-Host "Building Teikningayfirferd version $AppVersion (mode: $Mode, channel: $($plan.Channel))"
     Write-Host "Source: $($RepoInfo.Root) @ $($RepoInfo.Commit)"
 
     # --- 4. Freeze the engine (always) ----------------------------------------
@@ -250,7 +366,10 @@ try {
     [void](Assert-PathUnderRoot -Path $EngineDist -Root $AsciiRoot)
     [void](Assert-PathUnderRoot -Path $EngineWork -Root $AsciiRoot)
     New-Item -ItemType Directory -Force -Path $AsciiRoot | Out-Null
-    Remove-Item -Recurse -Force -ErrorAction SilentlyContinue $EngineDist, $EngineWork
+    # -LiteralPath everywhere: these paths are guarded by content, not by
+    # wildcard expansion. A profile-derived path containing '[' or '*' must not
+    # let Remove-Item/Test-Path act on a different tree than the guard validated.
+    Remove-Item -LiteralPath $EngineDist, $EngineWork -Recurse -Force -ErrorAction SilentlyContinue
     New-Item -ItemType Directory -Force -Path $EngineDist, $EngineWork | Out-Null
     Push-Location $RepoRoot
     try {
@@ -260,13 +379,13 @@ try {
     } finally { Pop-Location }
 
     $frozen = Join-Path $EngineDist "bim_bridge"
-    if (-not (Test-Path (Join-Path $frozen "bim_bridge.exe"))) {
+    if (-not (Test-Path -LiteralPath (Join-Path $frozen "bim_bridge.exe"))) {
         Fail "frozen engine executable not produced at $frozen\bim_bridge.exe"
     }
 
     Step "Staging the frozen engine into src-tauri/engine"
     [void](Assert-PathUnderRoot -Path $StageDir -Root $SrcTauri)
-    if (Test-Path $StageDir) { Remove-Item -Recurse -Force $StageDir }
+    if (Test-Path -LiteralPath $StageDir) { Remove-Item -LiteralPath $StageDir -Recurse -Force }
     New-Item -ItemType Directory -Force -Path $StageDir | Out-Null
     Copy-Item -Recurse -Force (Join-Path $frozen "*") $StageDir
 
@@ -293,7 +412,7 @@ try {
         # Isolate the NSIS output so no stale/foreign setup can be selected.
         $bundleDir = Join-Path $TargetDir "$Triple\release\bundle\nsis"
         [void](Assert-PathUnderRoot -Path $bundleDir -Root $TargetDir)
-        Remove-Item -Recurse -Force -ErrorAction SilentlyContinue $bundleDir
+        Remove-Item -LiteralPath $bundleDir -Recurse -Force -ErrorAction SilentlyContinue
         Push-Location $DesktopDir
         try {
             & $tauriCmd[0] $tauriCmd[1] build --target $Triple --config "src-tauri/tauri.installer.conf.json"
@@ -309,11 +428,16 @@ try {
 
     $ReleaseBin = Join-Path $TargetDir "$Triple\release"
     $MainExe = Join-Path $ReleaseBin "Teikningayfirferd.exe"
-    if (-not (Test-Path $MainExe)) { Fail "main executable not produced: $MainExe" }
+    if (-not (Test-Path -LiteralPath $MainExe)) { Fail "main executable not produced: $MainExe" }
     $MainSha = (Get-FileHash -Algorithm SHA256 $MainExe).Hash
 
     # --- 6. Collect + verify the artifact -------------------------------------
-    New-Item -ItemType Directory -Force -Path $ReleaseDir | Out-Null
+    # The channel plan decides the output directories: release/portable for the
+    # release channel, the per-identifier directory for qualification.
+    New-Item -ItemType Directory -Force -Path $plan.ManifestDir | Out-Null
+    if ($plan.ArtifactDir -ne $plan.ManifestDir) {
+        New-Item -ItemType Directory -Force -Path $plan.ArtifactDir | Out-Null
+    }
 
     if ($Mode -eq "installed") {
         $setups = @(Get-ChildItem -Path $bundleDir -Filter "*-setup.exe" -File -ErrorAction SilentlyContinue)
@@ -328,55 +452,47 @@ try {
 
         # Atomic publication: stage, verify, then promote.
         [void](Assert-PathUnderRoot -Path $Staging -Root $AsciiRoot)
-        if (Test-Path $Staging) { Remove-Item -Recurse -Force $Staging }
+        if (Test-Path -LiteralPath $Staging) { Remove-Item -LiteralPath $Staging -Recurse -Force }
         New-Item -ItemType Directory -Force -Path $Staging | Out-Null
-        $stagedExe = Join-Path $Staging $FinalName
-        Copy-Item -Force $setup.FullName $stagedExe
-        if (-not (Test-Path $stagedExe)) { Fail "staging copy failed" }
+        $stagedExe = Join-Path $Staging $plan.ArtifactName
+        Copy-Item -LiteralPath $setup.FullName -Destination $stagedExe -Force
+        if (-not (Test-Path -LiteralPath $stagedExe)) { Fail "staging copy failed" }
         $SetupSha = (Get-FileHash -Algorithm SHA256 $stagedExe).Hash
         $SetupSize = (Get-Item $stagedExe).Length
 
-        $manifest = [ordered]@{
-            product            = $ProductName
-            mode               = "installed"
-            version            = $AppVersion
-            target             = $Triple
-            source_root        = $RepoInfo.Root
-            source_commit      = $RepoInfo.Commit
-            source_dirty       = $RepoInfo.Dirty
-            source_override    = $RepoInfo.Overridden
-            built_at_utc       = (Get-Date).ToUniversalTime().ToString("o")
-            installer          = $FinalName
-            installer_bytes    = $SetupSize
-            installer_sha256   = $SetupSha
-            main_exe_sha256    = $MainSha
-            engine_exe         = "engine/bim_bridge.exe"
-            engine_sha256      = $EngineSha
-            engine_tree_sha256 = $stageTree
-            engine_files       = $engineFiles
-        }
-        $stagedManifest = Join-Path $Staging "build-manifest-$AppVersion.json"
-        Write-Utf8 $stagedManifest ($manifest | ConvertTo-Json -Depth 5)
+        $manifest = New-BuildManifest -Plan $plan -ProductName $ProductName -AppVersion $AppVersion `
+            -Triple $Triple -SourceRoot $RepoInfo.Root -SourceCommit $RepoInfo.Commit `
+            -SourceDirty $RepoInfo.Dirty -SourceOverride $RepoInfo.Overridden `
+            -SourceCanonical $RepoInfo.IsCanonical -SourceRealRoot $RepoInfo.RealRoot `
+            -Toolchain $toolchain -BuiltAtUtc ((Get-Date).ToUniversalTime().ToString("o")) `
+            -EngineSha256 $EngineSha -EngineTreeSha256 $stageTree -EngineFiles $engineFiles `
+            -MainExeSha256 $MainSha -InstallerBytes $SetupSize -InstallerSha256 $SetupSha
+        $stagedManifest = Join-Path $Staging $plan.ManifestName
+        Write-Utf8 $stagedManifest ($manifest | ConvertTo-Json -Depth 6)
 
         # Crash-recoverable promotion. A journal is written BEFORE the first move;
         # the release is complete only once both the artifact and its manifest are
         # present. An interruption is repaired or cleaned on the next run (see
         # Recover-PendingPublication); a completed release is never overwritten.
-        $finalPath = Join-Path $ReleaseDir $FinalName
-        $finalManifest = Join-Path $ReleaseDir "build-manifest-$AppVersion.json"
-        if (Test-Path $finalPath) { Fail "release $FinalName already exists; use a new -Version" }
-        if (Test-Path $finalManifest) { Fail "manifest for $AppVersion already exists; use a new -Version" }
-        Write-PublishJournal -ReleaseDir $ReleaseDir -Version $AppVersion `
+        $finalPath = Join-Path $plan.ArtifactDir $plan.ArtifactName
+        $finalManifest = Join-Path $plan.ManifestDir $plan.ManifestName
+        if (Test-Path -LiteralPath $finalPath) { Fail "$($plan.ArtifactName) already exists; use a new identity" }
+        if (Test-Path -LiteralPath $finalManifest) { Fail "manifest $($plan.ManifestName) already exists; use a new identity" }
+        Write-PublishJournal -ReleaseDir $plan.ManifestDir -Version $plan.ManifestKey `
             -Artifact $finalPath -Manifest $finalManifest -StagedManifest $stagedManifest `
             -ArtifactSha256 $SetupSha -ManifestSha256 (Get-FileSha256 -Path $stagedManifest) | Out-Null
         try {
-            Move-Item $stagedExe $finalPath
-            Move-Item $stagedManifest $finalManifest
+            Move-Item -LiteralPath $stagedExe -Destination $finalPath
+            Move-Item -LiteralPath $stagedManifest -Destination $finalManifest
         } catch {
-            Remove-Item -Force -ErrorAction SilentlyContinue $finalPath, $finalManifest, (Get-PublishJournalPath -ReleaseDir $ReleaseDir -Version $AppVersion)
+            Remove-Item -LiteralPath $finalPath, $finalManifest, (Get-PublishJournalPath -ReleaseDir $plan.ManifestDir -Version $plan.ManifestKey) -Force -ErrorAction SilentlyContinue
             throw
         }
-        Remove-Item -Force -ErrorAction SilentlyContinue (Get-PublishJournalPath -ReleaseDir $ReleaseDir -Version $AppVersion)
+        Remove-Item -LiteralPath (Get-PublishJournalPath -ReleaseDir $plan.ManifestDir -Version $plan.ManifestKey) -Force -ErrorAction SilentlyContinue
+
+        if ($plan.ChecksumName) {
+            [void](Write-QualificationChecksums -Plan $plan -ArtifactPath $finalPath -ManifestPath $finalManifest)
+        }
 
         Write-Host "`nInstaller: $finalPath" -ForegroundColor Green
         Write-Host "  size    : $SetupSize bytes"
@@ -385,64 +501,54 @@ try {
         Write-Host "  exe     : $MainSha"
     }
     else {
-        New-Item -ItemType Directory -Force -Path $PortableDir | Out-Null
-        $pkgName = "Teikningayfirferd-portable-$AppVersion"
-        $zipPath = Join-Path $PortableDir "$pkgName.zip"
-        if (Test-Path $zipPath) { Fail "portable release $pkgName.zip already exists; use a new -Version" }
-
         [void](Assert-PathUnderRoot -Path $Staging -Root $AsciiRoot)
-        if (Test-Path $Staging) { Remove-Item -Recurse -Force $Staging }
+        if (Test-Path -LiteralPath $Staging) { Remove-Item -LiteralPath $Staging -Recurse -Force }
         New-Item -ItemType Directory -Force -Path $Staging | Out-Null
+        $pkgName = [IO.Path]::GetFileNameWithoutExtension($plan.ArtifactName)
+        $stagedZip = Join-Path $Staging $plan.ArtifactName
         $pkgRoot = Join-Path $Staging $pkgName
         New-Item -ItemType Directory -Force -Path $pkgRoot | Out-Null
-        Copy-Item $MainExe $pkgRoot
+        Copy-Item -LiteralPath $MainExe -Destination $pkgRoot
         $wv = Join-Path $ReleaseBin "WebView2Loader.dll"
-        if (Test-Path $wv) { Copy-Item $wv $pkgRoot }
+        if (Test-Path -LiteralPath $wv) { Copy-Item -LiteralPath $wv -Destination $pkgRoot }
         Copy-Item -Recurse $StageDir (Join-Path $pkgRoot "engine")
 
-        $stagedZip = Join-Path $Staging "$pkgName.zip"
         Compress-Archive -Path (Join-Path $pkgRoot "*") -DestinationPath $stagedZip -CompressionLevel Optimal
         $ZipSha = (Get-FileHash -Algorithm SHA256 $stagedZip).Hash
         $ZipSize = (Get-Item $stagedZip).Length
 
-        $manifest = [ordered]@{
-            product            = $ProductName
-            mode               = "portable"
-            version            = $AppVersion
-            target             = $Triple
-            source_root        = $RepoInfo.Root
-            source_commit      = $RepoInfo.Commit
-            source_dirty       = $RepoInfo.Dirty
-            source_override    = $RepoInfo.Overridden
-            built_at_utc       = (Get-Date).ToUniversalTime().ToString("o")
-            archive            = "$pkgName.zip"
-            archive_bytes      = $ZipSize
-            archive_sha256     = $ZipSha
-            main_exe_sha256    = $MainSha
-            engine_sha256      = $EngineSha
-            engine_tree_sha256 = $stageTree
-            engine_files       = $engineFiles
-        }
-        $stagedManifest = Join-Path $Staging "build-manifest-$AppVersion.json"
-        Write-Utf8 $stagedManifest ($manifest | ConvertTo-Json -Depth 5)
+        $manifest = New-BuildManifest -Plan $plan -ProductName $ProductName -AppVersion $AppVersion `
+            -Triple $Triple -SourceRoot $RepoInfo.Root -SourceCommit $RepoInfo.Commit `
+            -SourceDirty $RepoInfo.Dirty -SourceOverride $RepoInfo.Overridden `
+            -SourceCanonical $RepoInfo.IsCanonical -SourceRealRoot $RepoInfo.RealRoot `
+            -Toolchain $toolchain -BuiltAtUtc ((Get-Date).ToUniversalTime().ToString("o")) `
+            -EngineSha256 $EngineSha -EngineTreeSha256 $stageTree -EngineFiles $engineFiles `
+            -MainExeSha256 $MainSha -ArchiveBytes $ZipSize -ArchiveSha256 $ZipSha
+        $stagedManifest = Join-Path $Staging $plan.ManifestName
+        Write-Utf8 $stagedManifest ($manifest | ConvertTo-Json -Depth 6)
 
         # Crash-recoverable promotion (see the installed-mode comment above).
-        $finalManifest = Join-Path $ReleaseDir "build-manifest-$AppVersion.json"
-        if (Test-Path $zipPath) { Fail "portable release already exists; use a new -Version" }
-        if (Test-Path $finalManifest) { Fail "manifest for $AppVersion already exists; use a new -Version" }
-        Write-PublishJournal -ReleaseDir $ReleaseDir -Version $AppVersion `
-            -Artifact $zipPath -Manifest $finalManifest -StagedManifest $stagedManifest `
+        $finalZip = Join-Path $plan.ArtifactDir $plan.ArtifactName
+        $finalManifest = Join-Path $plan.ManifestDir $plan.ManifestName
+        if (Test-Path -LiteralPath $finalZip) { Fail "$($plan.ArtifactName) already exists; use a new identity" }
+        if (Test-Path -LiteralPath $finalManifest) { Fail "manifest $($plan.ManifestName) already exists; use a new identity" }
+        Write-PublishJournal -ReleaseDir $plan.ManifestDir -Version $plan.ManifestKey `
+            -Artifact $finalZip -Manifest $finalManifest -StagedManifest $stagedManifest `
             -ArtifactSha256 $ZipSha -ManifestSha256 (Get-FileSha256 -Path $stagedManifest) | Out-Null
         try {
-            Move-Item $stagedZip $zipPath
-            Move-Item $stagedManifest $finalManifest
+            Move-Item -LiteralPath $stagedZip -Destination $finalZip
+            Move-Item -LiteralPath $stagedManifest -Destination $finalManifest
         } catch {
-            Remove-Item -Force -ErrorAction SilentlyContinue $zipPath, $finalManifest, (Get-PublishJournalPath -ReleaseDir $ReleaseDir -Version $AppVersion)
+            Remove-Item -LiteralPath $finalZip, $finalManifest, (Get-PublishJournalPath -ReleaseDir $plan.ManifestDir -Version $plan.ManifestKey) -Force -ErrorAction SilentlyContinue
             throw
         }
-        Remove-Item -Force -ErrorAction SilentlyContinue (Get-PublishJournalPath -ReleaseDir $ReleaseDir -Version $AppVersion)
+        Remove-Item -LiteralPath (Get-PublishJournalPath -ReleaseDir $plan.ManifestDir -Version $plan.ManifestKey) -Force -ErrorAction SilentlyContinue
 
-        Write-Host "`nPortable ZIP: $zipPath" -ForegroundColor Green
+        if ($plan.ChecksumName) {
+            [void](Write-QualificationChecksums -Plan $plan -ArtifactPath $finalZip -ManifestPath $finalManifest)
+        }
+
+        Write-Host "`nPortable ZIP: $finalZip" -ForegroundColor Green
         Write-Host "  SHA-256 : $ZipSha"
     }
 
@@ -460,5 +566,5 @@ finally {
             Write-Host "Restored original version files."
         }
     }
-    if (Test-Path $Staging) { [void](Assert-PathUnderRoot -Path $Staging -Root $AsciiRoot); Remove-Item -Recurse -Force -ErrorAction SilentlyContinue $Staging }
+    if (Test-Path -LiteralPath $Staging) { [void](Assert-PathUnderRoot -Path $Staging -Root $AsciiRoot); Remove-Item -LiteralPath $Staging -Recurse -Force -ErrorAction SilentlyContinue }
 }

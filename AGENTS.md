@@ -41,7 +41,16 @@ cd bim_review_engine;  python -m pytest tests -q
 cd ..\desktop;         npm run typecheck; npm run test:layout
 cd src-tauri;          $env:PATH="C:\msys64\mingw64\bin;$env:PATH"; cargo test
 powershell -NoProfile -ExecutionPolicy Bypass -File desktop\packaging\workspace_paths.tests.ps1
+powershell -NoProfile -ExecutionPolicy Bypass -File desktop\packaging\release_publish.tests.ps1
+powershell -NoProfile -ExecutionPolicy Bypass -File desktop\packaging\qualification.tests.ps1
+powershell -NoProfile -ExecutionPolicy Bypass -File desktop\packaging\toolchain.tests.ps1
 ```
+
+**Development qualification is not production release publication.** A
+`-Channel qualification` build writes only to `dist\qualification\<id>\`; it is
+never a release, is never tagged and must never be treated or published as one.
+Only `-Channel release` consumes an immutable version. Use
+`build_release.ps1 -ValidateOnly` to check a build plan without building.
 
 Prefer the built/native artifacts for runtime claims; mocks prove plumbing only.
 

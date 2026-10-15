@@ -57,6 +57,7 @@ root *is* the git repository itself.
 | **Build workspace (ASCII)** | `%USERPROFILE%\Build\bim-pkg\` (`engine-dist`, `engine-work`, `release-staging`) | PyInstaller freeze + staging |
 | **Cargo target (ASCII)** | `%USERPROFILE%\Build\bim-target` | pinned by `desktop/src-tauri/.cargo/config.toml` |
 | **Release artifacts** | `<repo>\dist\phase6c\release\` | NSIS installers + `build-manifest-<ver>.json` |
+| **Qualification artifacts** | `<repo>\dist\qualification\<qualification-id>\` | development-channel installer + `build-manifest-qual-<id>.json` + `SHA256SUMS.txt` |
 | **Qualification evidence** | `<repo>\snapshots\` | immutable, versioned |
 | **Historical history backup** | `%USERPROFILE%\Build\Formatting\ORIGINAL_TEIKNINGAYFIRFERD_backup_2026-10-14` | local-only; **never** publish |
 
@@ -112,6 +113,65 @@ install):
 ```powershell
 powershell -NoProfile -ExecutionPolicy Bypass -File desktop\packaging\workspace_paths.tests.ps1
 ```
+
+## Build channels: release and qualification
+
+A build belongs to exactly one **channel** (`-Channel`). The two channels are
+isolated by output namespace and by identity.
+
+| | release (default) | qualification |
+|---|---|---|
+| Purpose | immutable production release | development qualification |
+| Identity | the semantic version | a validated qualification id |
+| Output | `<repo>\dist\phase6c\release\` (+ `portable\`) | `<repo>\dist\qualification\<id>\` |
+| Installer name | `Teikningayfirferd-Setup-<ver>-x64.exe` | `Teikningayfirferd-Setup-<ver>-qual-<id>-x64.exe` |
+| Manifest | `build-manifest-<ver>.json` | `build-manifest-qual-<id>.json` |
+| Checksums | — | `SHA256SUMS.txt` |
+| Duplicate identity | refuse a published version | refuse a used qualification id |
+| Version stamp | optional (`-Version`) | never (committed version used unchanged) |
+| Tag / publication | by the release procedure | **never** |
+
+**Development qualification is not production release publication.** A
+qualification build must have a traceable build identity without forcing an
+artificial application-version change or consuming an immutable release number.
+
+A qualification build is produced with:
+
+```powershell
+./build_release.ps1 -Mode installed -Channel qualification -QualificationId <id>
+```
+
+- If `-QualificationId` is omitted, an id is derived from the UTC time and the
+  source commit (`qual-<timestamp>-<shortsha>`).
+- A qualification id must be a safe single path component: 1–64 characters of
+  letters, digits, `.`, `-` and `_`, beginning and ending with a letter or digit.
+  Path separators, traversal (`..`), surrounding whitespace, non-ASCII and
+  reserved Windows device names are refused before anything is written.
+- A **duplicate** qualification id fails closed: the existing qualification is
+  never overwritten.
+- `-Version` is refused with the qualification channel. The committed
+  application version (`tauri.conf.json`) is used unchanged; the internal package
+  version (NSIS metadata, install identity) and the qualification identity are
+  **separate**. The artifact filename and the manifest make the qualification
+  visible; the qualification identity is never disguised as a fabricated release
+  version.
+- Qualification artifacts are never written to `dist\phase6c\release\`, never
+  tagged, and never published as a release.
+
+Every qualification build writes `<repo>\dist\qualification\<id>\` containing
+the installer, the manifest, `SHA256SUMS.txt`, and — inside the manifest — the
+toolchain provenance. `dist/` is git-ignored: qualification artifacts are local
+development output, not source.
+
+### Pre-flight: `-ValidateOnly`
+
+`-ValidateOnly` runs the source-root guard, toolchain validation and the
+identity/duplicate checks, then writes the resolved plan (the would-be manifest
+with `null` build-time hashes) to `-PlanPath` (or the output stream) and exits
+**without** stamping a version or building anything. Use it to confirm a
+qualification id is fresh and the output namespace is correct before a long
+build; it is also the non-destructive interface the packaging tests exercise. An
+already-used identity fails closed exactly as a real build would.
 
 ## Developer (SOURCE DEV) build
 
@@ -183,6 +243,11 @@ Outputs:
 - `dist/phase6c/release/Teikningayfirferd-Setup-<ver>-x64.exe`
 - `dist/phase6c/release/build-manifest-<ver>.json`
 
+A `-Channel qualification` build produces the same kind of installer but writes
+it (with its manifest and `SHA256SUMS.txt`) under
+`dist/qualification/<qualification-id>/` and never advances the version; see
+"Build channels" above.
+
 ### Build manifest and integrity
 
 The manifest records: product, mode, version, target triple, source root, source
@@ -190,6 +255,17 @@ commit and dirty flag (`source_root`/`source_commit`/`source_dirty`), build time
 installer bytes + SHA-256, main `Teikningayfirferd.exe` SHA-256, engine
 `bim_bridge.exe` SHA-256, engine tree SHA-256, and engine file count. Verify any
 release by recomputing the hashes and comparing.
+
+Both channels additionally record: `channel` (`release`/`qualification`),
+`application_version`, `build_id`, `qualification_id` (`null` for release),
+`target_arch`, `source_canonical`, `source_real_root`,
+`packaging_workflow_version`, `build_configuration` (mode, channel, target,
+target arch, bundler, Tauri config), and `toolchain` — the *actual* versions of
+the tools used (Python, PyInstaller, PyMuPDF, Rust, Cargo, Rust target,
+Node, npm, Tauri CLI, NSIS, MinGW/GNU). These appended keys are ignored by older
+readers. The toolchain record is **provenance for drift investigation, not a
+reproducibility guarantee**: timestamps and packaging metadata differ across
+machines, so byte-identical output is not claimed.
 
 ```powershell
 Get-FileHash -Algorithm SHA256 dist\phase6c\release\Teikningayfirferd-Setup-0.6.12-x64.exe
@@ -221,6 +297,30 @@ The release script keeps artifacts in ASCII, short directories
 (`%USERPROFILE%\Build\...`) precisely to stay well below `MAX_PATH` and to avoid
 the GNU tools' non-ASCII path bug. If you build elsewhere, keep the paths ASCII
 and short.
+
+## Retained non-release artifact: 0.6.13
+
+`dist\phase6c\release\Teikningayfirferd-Setup-0.6.13-x64.exe` (28,538,992 bytes,
+SHA-256 `03A11E85DE8FBDD04B5A45FD1B1559C1A6C62807A4B4BF68A09039C46AD8AF5B`) and
+its `build-manifest-0.6.13.json` (SHA-256
+`BB8B35AAF2AC7C7E72883CE06BFB0ADDEAAA5E5754683CF06D1806CA75952644`) were produced
+during a **build qualification** on 2026-10-15 (source commit
+`1c932f860e4f48c63f420d211fe8f07de3b9f786`).
+
+- The installer binary passed the reported source, build, hashing and sidecar
+  smoke checks.
+- Its qualification was formally marked **FAILED** because the pre-correction
+  workflow could only produce a unique installer by consuming a new
+  production-style semantic version and writing into the immutable release
+  namespace — the conflict the qualification channel above removes.
+- It was **not installed**, it was **not approved** as a production release, and
+  its NSIS payload was **not** independently extracted and verified.
+- No annotated production release tag exists for `0.6.13`; none is created
+  merely to make a release-documentation gate appear satisfied.
+
+The files and their recorded SHA-256 hashes are preserved unchanged. A retention
+or release-status decision for `0.6.13` is **pending operator approval**; nothing
+here deletes, overwrites, renames or silently reclassifies it.
 
 ## Troubleshooting
 

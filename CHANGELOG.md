@@ -4,6 +4,51 @@ Factual version history. Historical benchmark outcomes and limitations are
 preserved as recorded; they are not rewritten. Where a phase produced a report,
 the report file is named.
 
+## Unreleased — Development qualification build channel (offline; no installer built)
+
+Packaging/build-channel correction only: no engine behaviour, model integration,
+analysis skill, schema or data change; no installer was built, installed or
+published.
+
+- **WHY.** The first controlled post-cleanup build produced a technically valid
+  `0.6.13` NSIS installer, but its qualification **FAILED**: `build_release.ps1`
+  could only produce a *unique* installer by consuming a new production-style
+  semantic version and writing into the immutable release namespace
+  (`dist\phase6c\release\`). There was no non-production channel.
+- **ADDED** `-Channel release|qualification` (default `release`) and
+  `-QualificationId`. A qualification build writes
+  `dist\qualification\<id>\` (installer + `build-manifest-qual-<id>.json` +
+  `SHA256SUMS.txt`), never consumes a release number, never advances the
+  committed version (`-Version` is refused), and is visibly identified in its
+  filename and manifest. A duplicate qualification id fails closed; ids are
+  validated (no separators, traversal, whitespace, non-ASCII or reserved device
+  names) before any filesystem write. Release behaviour is unchanged and
+  backward compatible.
+- **ADDED** `-ValidateOnly` / `-PlanPath` — resolves the source guard, toolchain
+  and identity/duplicate checks and emits the plan without stamping a version or
+  building.
+- **ADDED** `desktop/packaging/qualification.ps1` (channel layout, id validation,
+  shared manifest builder) and `desktop/packaging/toolchain.ps1` (actual
+  toolchain provenance). Both channels' manifests now also carry `channel`,
+  `application_version`, `build_id`, `qualification_id`, `target_arch`,
+  `source_canonical`, `source_real_root`, `packaging_workflow_version`,
+  `build_configuration` and `toolchain`; older readers ignore the appended keys.
+- **FIXED (hardening)** `desktop/packaging/release_publish.ps1`:
+  `Recover-PendingPublication` treated the on-disk journal as trusted. It now
+  containment-checks the journal's artifact/manifest/staged-manifest paths against
+  caller-permitted roots, requires the recorded version to match, rejects
+  malformed/inconsistent records, and never deletes an orphan whose content does
+  not match the recorded hash. A malformed or tampered journal can no longer
+  move or delete data outside the permitted roots or destroy a real release.
+- **TESTS** `desktop/packaging/qualification.tests.ps1` and
+  `desktop/packaging/toolchain.tests.ps1` (new), and journal-security scenarios
+  in `desktop/packaging/release_publish.tests.ps1`. All offline; no build.
+- **PRESERVED** the `0.6.13` installer and manifest, unchanged and un-tagged; its
+  retention/release-status decision is pending operator approval (`BUILD.md` →
+  "Retained non-release artifact: 0.6.13"). No production release tag is created.
+- **DOCS** `BUILD.md` ("Build channels", manifest fields, retained artifact),
+  `RELEASING.md`, `GIT_WORKFLOW.md` §9, `TESTING.md` §1/§1.1/§1.2.
+
 ## Unreleased — Repository/build workspace consolidation (offline, no build)
 
 Repository hygiene and build-path safety only: no engine behaviour, schema, data

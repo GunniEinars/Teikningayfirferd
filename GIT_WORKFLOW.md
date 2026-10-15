@@ -269,6 +269,11 @@ A tag must never identify a different revision than the installer was built
 from. If a change is needed after the build, create a **new commit** and rebuild
 with a **new version** — never re-use an immutable version or tag.
 
+**Qualification artifacts are not releases.** Development installers produced
+with `-Channel qualification` live under `dist/qualification/<qualification-id>/`
+(git-ignored). They are never tagged and never published as GitHub Release
+assets; only the release channel produces a tagged, published artifact.
+
 ### Installer storage
 
 - Do **not** commit NSIS installers or large binaries to source history.

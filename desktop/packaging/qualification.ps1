@@ -1,0 +1,333 @@
+# Development qualification build channel.
+#
+# The production release channel publishes an artifact and its manifest into the
+# immutable release namespace (dist\phase6c\release) and is keyed by the
+# application's semantic version. A *development qualification* build must not:
+#   - consume a production release number or advance the product version;
+#   - write anything into the release namespace;
+#   - overwrite an earlier qualification with the same identifier.
+# Its identity is a validated build identifier that is independent of the
+# product's semantic version. This module computes and validates that identity
+# and the qualification output layout, and builds the (shared) build manifest
+# for both channels.
+#
+# Development qualification is not production release publication.
+#
+# Dot-sourced by build_release.ps1 and exercised by qualification.tests.ps1.
+#
+# NOTE: this file deliberately contains NO non-ASCII literals other than the
+# product name it does not hard-code; all paths are ASCII.
+
+Set-StrictMode -Version Latest
+
+# The workspace_paths guards (Assert-PathUnderRoot, Get-NormalizedFullPath) are
+# the containment primitives used here; load them if the caller has not.
+if (-not (Get-Command Assert-PathUnderRoot -ErrorAction SilentlyContinue)) {
+    . (Join-Path $PSScriptRoot 'workspace_paths.ps1')
+}
+
+# Bumped whenever the packaging workflow's outputs/fields change, so a manifest
+# can be tied to the workflow version that produced it.
+$script:PackagingWorkflowVersion = '1.1.0'
+$script:Channels = @('release', 'qualification')
+$script:QualificationRootRelative = 'dist\qualification'
+
+# Windows reserved device names: a directory/file whose stem is one of these
+# names a device, not a file, even with an extension. Never allow one as a
+# qualification id (it would be used as a directory name).
+$script:ReservedDeviceNames = @(
+    'CON', 'PRN', 'AUX', 'NUL',
+    'COM1', 'COM2', 'COM3', 'COM4', 'COM5', 'COM6', 'COM7', 'COM8', 'COM9',
+    'LPT1', 'LPT2', 'LPT3', 'LPT4', 'LPT5', 'LPT6', 'LPT7', 'LPT8', 'LPT9'
+)
+
+# Validate a qualification build identifier and return it unchanged. A
+# qualification id is used as a single directory-name component beneath
+# dist\qualification and in artifact/manifest filenames, so it must be a safe,
+# self-contained token:
+#   - 1..64 ASCII characters: letters, digits, '.', '-', '_' only;
+#   - must begin and end with a letter or digit (so '', '.', '..', a leading
+#     dot and a trailing dot/space can never be produced);
+#   - no '..' sequence;
+#   - never a Windows reserved device name.
+# Throws a clear refusal otherwise (fail closed).
+function Assert-QualificationId {
+    param([Parameter(Mandatory)][AllowEmptyString()][string]$Id)
+    if ([string]::IsNullOrWhiteSpace($Id)) {
+        throw 'REFUSED: qualification id is empty.'
+    }
+    # Deliberately NOT trimmed: surrounding whitespace is a typo, not an
+    # identity. Refuse it rather than silently normalizing to a different id.
+    $id = $Id
+    if ($id.Length -gt 64) {
+        throw "REFUSED: qualification id '$id' is longer than 64 characters."
+    }
+    if ($id -notmatch '^[A-Za-z0-9](?:[A-Za-z0-9._-]*[A-Za-z0-9])?$') {
+        throw ("REFUSED: qualification id '$id' contains unsafe characters. Use only letters, digits, '.', '-' and '_', " +
+               'beginning and ending with a letter or digit: no path separators, no traversal, no spaces or other symbols.')
+    }
+    if ($id -match '\.\.') {
+        throw "REFUSED: qualification id '$id' contains a '..' traversal sequence."
+    }
+    $stem = ($id -split '\.')[0]
+    if ($script:ReservedDeviceNames -contains $stem.ToUpperInvariant()) {
+        throw "REFUSED: qualification id '$id' uses a reserved Windows device name."
+    }
+    return $id
+}
+
+# Deterministic default qualification id: a UTC timestamp plus the short source
+# commit. Two builds from the same commit within the same second collide and are
+# refused (fail closed); pass -QualificationId for an explicit identity.
+function New-QualificationId {
+    param(
+        [AllowEmptyString()][string]$Commit,
+        [datetime]$UtcNow = [datetime]::UtcNow
+    )
+    $short = if ($Commit -match '^[0-9a-fA-F]{7,40}') { $Commit.Substring(0, 7).ToLowerInvariant() } else { 'unknown' }
+    return ('qual-' + $UtcNow.ToUniversalTime().ToString('yyyyMMddTHHmmssZ') + '-' + $short)
+}
+
+# A version token is interpolated into artifact/manifest filenames, so it must
+# contain no path separators or whitespace. This does not replace the release
+# script's MAJOR.MINOR.PATCH check on an explicit -Version; it is a defensive
+# guard on the value read from tauri.conf.json.
+function Assert-SafeVersionToken {
+    param([Parameter(Mandatory)][AllowEmptyString()][string]$Version)
+    if ([string]::IsNullOrWhiteSpace($Version)) { throw 'REFUSED: application version is empty.' }
+    if ($Version.Length -gt 64) {
+        throw "REFUSED: application version '$Version' is longer than 64 characters."
+    }
+    if ($Version -notmatch '^[0-9A-Za-z][0-9A-Za-z.+-]*$') {
+        throw "REFUSED: application version '$Version' is not a safe filename token."
+    }
+    return $Version
+}
+
+# Compute the output layout for a build and return a plan object. Performs no
+# filesystem mutation; every derived qualification path is containment-checked
+# against the repository and the qualification root before use.
+function Resolve-BuildChannel {
+    param(
+        [Parameter(Mandatory)][string]$RepoRoot,
+        [Parameter(Mandatory)][ValidateSet('release', 'qualification')][string]$Channel,
+        [AllowEmptyString()][string]$QualificationId,
+        [Parameter(Mandatory)][AllowEmptyString()][string]$AppVersion,
+        [Parameter(Mandatory)][ValidateSet('installed', 'portable')][string]$Mode,
+        [string]$Triple = 'x86_64-pc-windows-gnu'
+    )
+    $version = Assert-SafeVersionToken $AppVersion
+    $root = Get-NormalizedFullPath $RepoRoot
+    $releaseRoot = Get-NormalizedFullPath (Join-Path $root 'dist\phase6c')
+    $releaseDir = Join-Path $releaseRoot 'release'
+    $portableDir = Join-Path $releaseRoot 'portable'
+
+    $isQualification = ($Channel -eq 'qualification')
+    $id = ''
+    # Derive the architecture from the target triple actually used, so the
+    # manifest cannot silently misreport it if the triple ever changes.
+    $targetArch = if ($Triple -match '^(x86_64|amd64)') { 'x64' }
+                  elseif ($Triple -match '^(i[3-6]86|x86)') { 'x86' }
+                  elseif ($Triple -match '^aarch64') { 'arm64' }
+                  else { ($Triple -split '-')[0] }
+    $tauriConfig = if ($Mode -eq 'installed') { 'src-tauri/tauri.installer.conf.json' } else { $null }
+
+    if ($isQualification) {
+        $id = Assert-QualificationId $QualificationId
+        $qualRoot = Get-NormalizedFullPath (Join-Path $root $script:QualificationRootRelative)
+        # The qualification root must itself be beneath the repository ...
+        [void](Assert-PathUnderRoot -Path $qualRoot -Root $root)
+        $qualDir = Get-NormalizedFullPath (Join-Path $qualRoot $id)
+        # ... and each build writes to a strict child of it (never the root).
+        [void](Assert-PathUnderRoot -Path $qualDir -Root $qualRoot)
+        # Defence in depth: a qualification build must never name anything inside
+        # the immutable production release namespace. The lexical check catches a
+        # malicious id; the real-path check catches a reparse point placed at the
+        # qualification root (which the lexical check cannot see).
+        $releaseRootPrefix = $releaseRoot + [IO.Path]::DirectorySeparatorChar
+        if ($qualDir.StartsWith($releaseRootPrefix, [StringComparison]::OrdinalIgnoreCase)) {
+            throw "REFUSED: qualification output '$qualDir' resolves inside the production release namespace '$releaseRoot'."
+        }
+        $realRepoRoot = Get-RealPath $root
+        $realRepoPrefix = $realRepoRoot + [IO.Path]::DirectorySeparatorChar
+        $realReleaseRoot = if (Test-Path -LiteralPath $releaseRoot) { Get-RealPath $releaseRoot } else { '' }
+        # Check both the qualification root AND the per-id directory: a junction
+        # could be planted at either level.
+        foreach ($candidate in @($qualRoot, $qualDir)) {
+            if (-not (Test-Path -LiteralPath $candidate)) { continue }
+            $realCandidate = Get-RealPath $candidate
+            if (-not $realCandidate.StartsWith($realRepoPrefix, [StringComparison]::OrdinalIgnoreCase)) {
+                throw "REFUSED: qualification path '$candidate' resolves (through a reparse point) outside the repository '$realRepoRoot'."
+            }
+            if ($realReleaseRoot -ne '' -and
+                ([string]::Equals($realCandidate, $realReleaseRoot, [StringComparison]::OrdinalIgnoreCase) -or
+                 $realCandidate.StartsWith($realReleaseRoot + [IO.Path]::DirectorySeparatorChar, [StringComparison]::OrdinalIgnoreCase))) {
+                throw "REFUSED: qualification path '$candidate' resolves (through a reparse point) into the production release namespace '$realReleaseRoot'."
+            }
+        }
+        $artifactDir = $qualDir
+        $manifestDir = $qualDir
+        $artifactName = if ($Mode -eq 'installed') {
+            "Teikningayfirferd-Setup-$version-qual-$id-x64.exe"
+        } else {
+            "Teikningayfirferd-portable-$version-qual-$id.zip"
+        }
+        $manifestName = "build-manifest-qual-$id.json"
+        $checksumName = 'SHA256SUMS.txt'
+        $manifestKey = $id
+        $buildId = "qual-$id"
+    } else {
+        $artifactDir = if ($Mode -eq 'installed') { $releaseDir } else { $portableDir }
+        $artifactName = if ($Mode -eq 'installed') {
+            "Teikningayfirferd-Setup-$version-x64.exe"
+        } else {
+            "Teikningayfirferd-portable-$version.zip"
+        }
+        $manifestDir = $releaseDir
+        $manifestName = "build-manifest-$version.json"
+        $checksumName = ''
+        $manifestKey = $version
+        $buildId = $version
+    }
+
+    # Roots the publication journal may name. The (untrusted) journal is only
+    # ever acted on inside these: for the release channel the artifact may live in
+    # portable/ while the manifest lives in release/; for qualification both live
+    # in the per-identifier directory.
+    # Force an array even when dedup collapses to one root (a scalar would
+    # serialize differently in the plan JSON).
+    $allowedRoots = @(@($manifestDir, $artifactDir) | Select-Object -Unique)
+
+    return [pscustomobject]@{
+        Channel                  = $Channel
+        IsQualification          = $isQualification
+        QualificationId          = $id
+        BuildId                  = $buildId
+        Mode                     = $Mode
+        AppVersion               = $version
+        TargetTriple             = $Triple
+        TargetArch               = $targetArch
+        ArtifactDir              = $artifactDir
+        ArtifactName             = $artifactName
+        ManifestDir              = $manifestDir
+        ManifestName             = $manifestName
+        ManifestKey              = $manifestKey
+        ChecksumName             = $checksumName
+        AllowedRoots             = $allowedRoots
+        TauriConfig              = $tauriConfig
+        PackagingWorkflowVersion = $script:PackagingWorkflowVersion
+    }
+}
+
+# A qualification build identity is unique. Refuse to reuse one rather than
+# overwrite an existing qualification artifact. Callers run this AFTER resolving
+# any interrupted publication, so only a genuinely-used identity remains.
+function Assert-QualificationDirAvailable {
+    param([Parameter(Mandatory)][string]$Dir)
+    if (Test-Path -LiteralPath $Dir) {
+        $entries = @(Get-ChildItem -LiteralPath $Dir -Force -ErrorAction SilentlyContinue)
+        if ($entries.Count -gt 0) {
+            throw ("REFUSED: qualification output '$Dir' already exists and is in use; the qualification id was " +
+                   'already used. Choose a new -QualificationId (qualification artifacts are never overwritten).')
+        }
+    }
+    return $Dir
+}
+
+# Build the build/qualification manifest. Shared by both channels so the
+# validate-only plan and a real build can never diverge. Field order preserves
+# the previous release manifest prefix; channel/identity/provenance fields are
+# appended, so older readers that ignore unknown keys keep working.
+function New-BuildManifest {
+    param(
+        [Parameter(Mandatory)] $Plan,
+        [Parameter(Mandatory)][string]$ProductName,
+        [Parameter(Mandatory)][string]$AppVersion,
+        [Parameter(Mandatory)][string]$Triple,
+        [Parameter(Mandatory)][string]$SourceRoot,
+        [Parameter(Mandatory)][string]$SourceCommit,
+        [Parameter(Mandatory)][bool]$SourceDirty,
+        [Parameter(Mandatory)][bool]$SourceOverride,
+        [bool]$SourceCanonical = $false,
+        [AllowEmptyString()][string]$SourceRealRoot = '',
+        [Parameter(Mandatory)] $Toolchain,
+        [Parameter(Mandatory)][string]$BuiltAtUtc,
+        [string]$EngineExe = 'engine/bim_bridge.exe',
+        [AllowNull()]$EngineSha256 = $null,
+        [AllowNull()]$EngineTreeSha256 = $null,
+        [AllowNull()]$EngineFiles = $null,
+        [AllowNull()]$MainExeSha256 = $null,
+        [AllowNull()]$InstallerBytes = $null,
+        [AllowNull()]$InstallerSha256 = $null,
+        [AllowNull()]$ArchiveBytes = $null,
+        [AllowNull()]$ArchiveSha256 = $null
+    )
+    if ($Triple -ne $Plan.TargetTriple) {
+        throw "REFUSED: target triple '$Triple' does not match the resolved plan's '$($Plan.TargetTriple)'."
+    }
+    $m = [ordered]@{
+        product         = $ProductName
+        mode            = $Plan.Mode
+        version         = $AppVersion
+        target          = $Plan.TargetTriple
+        source_root     = $SourceRoot
+        source_commit   = $SourceCommit
+        source_dirty    = $SourceDirty
+        source_override = $SourceOverride
+        built_at_utc    = $BuiltAtUtc
+    }
+    if ($Plan.Mode -eq 'installed') {
+        $m.installer = $Plan.ArtifactName
+        $m.installer_bytes = $InstallerBytes
+        $m.installer_sha256 = $InstallerSha256
+    } else {
+        $m.archive = $Plan.ArtifactName
+        $m.archive_bytes = $ArchiveBytes
+        $m.archive_sha256 = $ArchiveSha256
+    }
+    $m.main_exe_sha256 = $MainExeSha256
+    if ($Plan.Mode -eq 'installed') { $m.engine_exe = $EngineExe }
+    $m.engine_sha256 = $EngineSha256
+    $m.engine_tree_sha256 = $EngineTreeSha256
+    $m.engine_files = $EngineFiles
+
+    # --- channel / build-identity / provenance extension ---
+    $m.channel = $Plan.Channel
+    $m.application_version = $AppVersion
+    $m.build_id = $Plan.BuildId
+    $m.qualification_id = if ($Plan.IsQualification) { $Plan.QualificationId } else { $null }
+    $m.target_arch = $Plan.TargetArch
+    $m.source_canonical = $SourceCanonical
+    $m.source_real_root = $SourceRealRoot
+    $m.packaging_workflow_version = $Plan.PackagingWorkflowVersion
+    $m.build_configuration = [ordered]@{
+        mode         = $Plan.Mode
+        channel      = $Plan.Channel
+        target       = $Plan.TargetTriple
+        target_arch  = $Plan.TargetArch
+        bundler      = if ($Plan.Mode -eq 'installed') { 'nsis' } else { 'zip' }
+        tauri_config = $Plan.TauriConfig
+    }
+    $m.toolchain = $Toolchain
+    return $m
+}
+
+# Write the qualification checksum sidecar (SHA-256 of the artifact and the
+# manifest) beside them. Release builds have no ChecksumName and are unchanged.
+function Write-QualificationChecksums {
+    param(
+        [Parameter(Mandatory)] $Plan,
+        [Parameter(Mandatory)][string]$ArtifactPath,
+        [Parameter(Mandatory)][string]$ManifestPath
+    )
+    if (-not $Plan.ChecksumName) { return '' }
+    $artifactHash = (Get-FileHash -Algorithm SHA256 -LiteralPath $ArtifactPath).Hash
+    $manifestHash = (Get-FileHash -Algorithm SHA256 -LiteralPath $ManifestPath).Hash
+    $lines = @(
+        "$artifactHash  $($Plan.ArtifactName)",
+        "$manifestHash  $($Plan.ManifestName)"
+    )
+    $out = Join-Path $Plan.ArtifactDir $Plan.ChecksumName
+    [IO.File]::WriteAllText($out, (($lines -join "`n") + "`n"), (New-Object Text.UTF8Encoding($false)))
+    return $out
+}

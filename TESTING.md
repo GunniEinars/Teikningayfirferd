@@ -13,7 +13,9 @@ correctness.
 | TypeScript typecheck | `cd desktop; npm run typecheck` | `tsc --noEmit` |
 | Frontend layout contract | `cd desktop; npm run test:layout` | CSS/DOM structural checks |
 | Build-workspace guards | `powershell -NoProfile -ExecutionPolicy Bypass -File desktop\packaging\workspace_paths.tests.ps1` | Source-root + artifact-path guards; offline, no build |
-| Release publication recovery | `powershell -NoProfile -ExecutionPolicy Bypass -File desktop\packaging\release_publish.tests.ps1` | Crash-recovery of publication; offline |
+| Release publication recovery | `powershell -NoProfile -ExecutionPolicy Bypass -File desktop\packaging\release_publish.tests.ps1` | Crash-recovery of publication + journal containment; offline |
+| Qualification build channel | `powershell -NoProfile -ExecutionPolicy Bypass -File desktop\packaging\qualification.tests.ps1` | Release/qualification layout, id validation, duplicate refusal, `-ValidateOnly`; offline, no build |
+| Toolchain provenance | `powershell -NoProfile -ExecutionPolicy Bypass -File desktop\packaging\toolchain.tests.ps1` | Actual tool versions captured best-effort; offline |
 | Offline qualification | `python -m tools.phase9_qualification`; `python -m tools.phase9_ground_truth` | Emits `snapshots/*` artifacts |
 
 Current results (this repository state):
@@ -59,8 +61,55 @@ source-root and artifact-path guards without building:
 - a refusal leaves the inspected tree unchanged (no destructive cleanup on
   failure).
 
-`desktop/packaging/release_publish.tests.ps1` continues to cover crash-recoverable
-publication. Both are offline and write only to throwaway temp directories.
+`desktop/packaging/release_publish.tests.ps1` covers crash-recoverable
+publication and treats the on-disk journal as untrusted. An artifact/manifest/
+staged-manifest path that escapes the permitted roots (lexically or through a
+junction placed inside a root), a journal that is not JSON, a record missing a
+required field (including a content hash), a recorded version that disagrees with
+the journal's own name, an artifact and manifest named identically, a journal
+that names a *different* real release than the identity's expected artifact/
+manifest, and an orphan whose content does not match the recorded hash are all
+refused (fail closed), and no file outside the permitted roots is ever moved or
+deleted. All of these are offline and write only to throwaway temp directories
+(the junction scenario is skipped honestly where junction creation is not
+permitted).
+
+### 1.2 Qualification build channel (offline)
+
+`desktop/packaging/qualification.tests.ps1` proves the development qualification
+channel without building or installing:
+
+- qualification ids accept only a safe single path component (`1..64`
+  letters/digits/`.`/`-`/`_`, starting and ending alphanumeric) and refuse
+  empties, whitespace, `..`, path separators, absolute paths, leading/trailing
+  dots or spaces, reserved Windows device names and non-ASCII — before any write;
+- the layout resolver puts release output in `dist\phase6c\release` and
+  qualification output in `dist\qualification\<id>`, and a qualification
+  installer/manifest/checksum is visibly identified and never resolves inside the
+  release namespace;
+- a used qualification id fails closed and leaves the existing artifact
+  untouched;
+- the manifest distinguishes `application_version` from `build_id`/
+  `qualification_id`, records the channel, source provenance, build configuration
+  and toolchain, and keeps the previous release fields;
+- end-to-end, the **real** `build_release.ps1 -ValidateOnly` succeeds for both
+  channels, creates no output, refuses a duplicate qualification id, refuses
+  `-Version` with the qualification channel (and `-QualificationId` with the
+  release channel), refuses a non-authoritative source root for both channels,
+  records `source_override` for the deliberate override, and leaves a historical
+  release artifact's hash unchanged. (The duplicate scenario creates one
+  throwaway directory under the git-ignored `dist\qualification` and removes it.)
+
+`desktop/packaging/toolchain.tests.ps1` checks that toolchain provenance is
+captured best-effort (a missing tool is `null`, never a failure) with the
+expected fields.
+
+**Not exercised here:** the actual freeze/Tauri/NSIS build, the artifact-naming
+and publication/checksum write, and the `-Mode portable` build path — those run
+only in a real build. The suites exercise the real `build_release.ps1` up to the
+`-ValidateOnly` return (guard, toolchain, identity/duplicate checks, plan and
+manifest construction) and the publication/recovery helpers directly. No
+installer may be built as part of these tests.
 
 ## 2. Synthetic drawing fixtures and ground truth
 

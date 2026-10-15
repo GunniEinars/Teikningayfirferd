@@ -1,0 +1,295 @@
+# Offline, non-destructive tests for the development qualification build channel.
+#
+# These tests never build and never install. Most scenarios exercise the channel
+# helpers directly; the end-to-end scenarios run the real build_release.ps1 with
+# -ValidateOnly, which stops before any version stamp or build. The only write
+# outside the system temp dir is a single throwaway directory created under the
+# ignored <repo>\dist\qualification for the duplicate-identity scenario, removed
+# in `finally`.
+#
+# Run:  powershell -NoProfile -ExecutionPolicy Bypass -File qualification.tests.ps1
+# Exit code 0 = all scenarios pass.
+
+Set-StrictMode -Version Latest
+$ErrorActionPreference = 'Stop'
+
+. (Join-Path $PSScriptRoot 'qualification.ps1')
+
+$script:RepoRoot = (Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '..\..')).Path
+$script:ScriptPath = Join-Path $script:RepoRoot 'build_release.ps1'
+# Read the committed version from its source of truth so a legitimate version
+# bump does not turn this gate red.
+$script:CommittedVersion = (Get-Content -Raw -Encoding UTF8 -LiteralPath (Join-Path $script:RepoRoot 'desktop\src-tauri\tauri.conf.json') | ConvertFrom-Json).version
+
+$script:failures = 0
+function Assert-True([bool]$Cond, [string]$Msg) {
+    if ($Cond) { Write-Host "  ok: $Msg" }
+    else { Write-Host "  FAIL: $Msg" -ForegroundColor Red; $script:failures++ }
+}
+function Assert-Throws([scriptblock]$Body, [string]$Msg, [string]$Match = '') {
+    $threw = $false; $reason = ''
+    try { & $Body | Out-Null } catch { $threw = $true; $reason = [string]$_.Exception.Message }
+    Assert-True $threw $Msg
+    if ($Match) { Assert-True ($reason -like "*$Match*") "$Msg :: refusal reason mentions '$Match'" }
+}
+function Assert-Equal($Actual, $Expected, [string]$Msg) {
+    Assert-True ("$Actual" -eq "$Expected") ("$Msg (got '$Actual', expected '$Expected')")
+}
+
+# Run the real build script in a child process, inheriting an optional
+# environment overlay. Returns ExitCode + Output. Never lets a non-zero exit
+# throw the test runner.
+function Invoke-BuildScript {
+    param([string[]]$ScriptArgs, [hashtable]$Env)
+    $saved = @{}
+    if ($Env) {
+        foreach ($k in $Env.Keys) {
+            $saved[$k] = [Environment]::GetEnvironmentVariable($k)
+            [Environment]::SetEnvironmentVariable($k, $Env[$k])
+        }
+    }
+    $previousEap = $ErrorActionPreference
+    # Under 'Stop' a child's redirected stderr would be promoted to a terminating
+    # error; neutralize it so a non-zero exit is observed as ExitCode, not a throw.
+    $ErrorActionPreference = 'Continue'
+    try {
+        $output = & powershell -NoProfile -ExecutionPolicy Bypass -File $script:ScriptPath @ScriptArgs 2>&1
+        return [pscustomobject]@{ ExitCode = $LASTEXITCODE; Output = ($output | Out-String) }
+    } finally {
+        $ErrorActionPreference = $previousEap
+        if ($Env) {
+            foreach ($k in $Env.Keys) { [Environment]::SetEnvironmentVariable($k, $saved[$k]) }
+        }
+    }
+}
+
+$base = Join-Path $env:TEMP ("kilo\qualification-tests-" + [guid]::NewGuid().ToString('N'))
+New-Item -ItemType Directory -Force -Path $base | Out-Null
+$duplicateDir = $null
+try {
+    # -- A. Qualification id validation -------------------------------------
+    Write-Host 'Scenario A: qualification id validation'
+    Assert-Equal (Assert-QualificationId 'qual-2026-10-15-1c932f8') 'qual-2026-10-15-1c932f8' 'a valid id is returned unchanged'
+    Assert-Equal (Assert-QualificationId 'a') 'a' 'a single alphanumeric id is valid'
+    Assert-Equal (Assert-QualificationId 'Dev_1.2.3') 'Dev_1.2.3' 'dots and underscores are allowed inside'
+    Assert-Throws { Assert-QualificationId '' } 'empty id refused'
+    Assert-Throws { Assert-QualificationId '   ' } 'whitespace id refused'
+    Assert-Throws { Assert-QualificationId '..' } "'..' refused"
+    Assert-Throws { Assert-QualificationId '.' } "'.' refused"
+    Assert-Throws { Assert-QualificationId 'a..b' } "embedded '..' refused" 'traversal'
+    Assert-Throws { Assert-QualificationId 'a/b' } 'forward slash refused' 'unsafe characters'
+    Assert-Throws { Assert-QualificationId 'a\b' } 'backslash refused' 'unsafe characters'
+    Assert-Throws { Assert-QualificationId '..\evil' } 'traversal sequence refused' 'unsafe characters'
+    Assert-Throws { Assert-QualificationId 'C:\evil' } 'absolute path refused' 'unsafe characters'
+    Assert-Throws { Assert-QualificationId './evil' } 'leading-dot relative refused' 'unsafe characters'
+    Assert-Throws { Assert-QualificationId 'evil ' } 'trailing space refused' 'unsafe characters'
+    Assert-Throws { Assert-QualificationId '.hidden' } 'leading dot refused' 'unsafe characters'
+    Assert-Throws { Assert-QualificationId 'a:b' } 'colon refused' 'unsafe characters'
+    Assert-Throws { Assert-QualificationId 'CON' } 'reserved device name CON refused' 'reserved'
+    Assert-Throws { Assert-QualificationId 'con.txt' } 'reserved device name with extension refused' 'reserved'
+    Assert-Throws { Assert-QualificationId 'NUL' } 'reserved device name NUL refused' 'reserved'
+    Assert-Throws { Assert-QualificationId ('a' * 65) } 'over-long id refused' 'longer than 64'
+    Assert-Throws { Assert-QualificationId ('x' + [char]0x00E9) } 'non-ASCII id refused' 'unsafe characters'
+
+    # -- B. Default qualification id ----------------------------------------
+    Write-Host 'Scenario B: derived qualification id'
+    $derived = New-QualificationId -Commit '1c932f860e4f48c63f420d211fe8f07de3b9f786'
+    Assert-True ($derived -like 'qual-*-1c932f8') "derived id carries the short commit ('$derived')"
+    Assert-Equal (Assert-QualificationId $derived) $derived 'the derived id is itself valid'
+    $derived2 = New-QualificationId -Commit 'not-a-commit'
+    Assert-True ($derived2 -like 'qual-*-unknown') 'a non-commit input yields the unknown marker'
+
+    # -- C. Output layout ----------------------------------------------------
+    Write-Host 'Scenario C: release vs qualification output layout'
+    $relInstalled = Resolve-BuildChannel -RepoRoot $script:RepoRoot -Channel release -AppVersion '0.9.99' -Mode installed
+    Assert-Equal $relInstalled.IsQualification $false 'release is not a qualification'
+    Assert-Equal $relInstalled.ArtifactDir (Join-Path $script:RepoRoot 'dist\phase6c\release') 'release installer dir is the release namespace'
+    Assert-Equal $relInstalled.ArtifactName 'Teikningayfirferd-Setup-0.9.99-x64.exe' 'release installer name is unchanged'
+    Assert-Equal $relInstalled.ManifestName 'build-manifest-0.9.99.json' 'release manifest name is unchanged'
+    Assert-Equal $relInstalled.ChecksumName '' 'release has no checksum sidecar'
+
+    $relPortable = Resolve-BuildChannel -RepoRoot $script:RepoRoot -Channel release -AppVersion '0.9.99' -Mode portable
+    Assert-Equal $relPortable.ArtifactDir (Join-Path $script:RepoRoot 'dist\phase6c\portable') 'release portable dir is the portable namespace'
+    Assert-Equal $relPortable.ManifestDir (Join-Path $script:RepoRoot 'dist\phase6c\release') 'release portable manifest stays in the release namespace'
+
+    $qid = 'qual-tests-layout'
+    $qual = Resolve-BuildChannel -RepoRoot $script:RepoRoot -Channel qualification -QualificationId $qid -AppVersion '0.5.3' -Mode installed
+    $expectedQualDir = Join-Path $script:RepoRoot ("dist\qualification\" + $qid)
+    Assert-True $qual.IsQualification 'qualification is flagged'
+    Assert-Equal $qual.ArtifactDir $expectedQualDir 'qualification output is dist\qualification\<id>'
+    Assert-Equal $qual.ManifestDir $expectedQualDir 'qualification manifest is in the same per-id dir'
+    Assert-Equal $qual.ArtifactName "Teikningayfirferd-Setup-0.5.3-qual-$qid-x64.exe" 'qualification installer name is visibly qualified'
+    Assert-Equal $qual.ManifestName "build-manifest-qual-$qid.json" 'qualification manifest name is qualified'
+    Assert-Equal $qual.ChecksumName 'SHA256SUMS.txt' 'qualification has a checksum sidecar'
+    Assert-Equal $qual.BuildId "qual-$qid" 'build identity is independent of the version'
+    Assert-True (-not $qual.ArtifactDir.StartsWith((Join-Path $script:RepoRoot 'dist\phase6c'), [StringComparison]::OrdinalIgnoreCase)) 'qualification never resolves inside the release namespace'
+
+    $qualPortable = Resolve-BuildChannel -RepoRoot $script:RepoRoot -Channel qualification -QualificationId $qid -AppVersion '0.5.3' -Mode portable
+    Assert-Equal $qualPortable.ArtifactName "Teikningayfirferd-portable-0.5.3-qual-$qid.zip" 'qualification portable name is qualified'
+
+    Assert-Throws { Resolve-BuildChannel -RepoRoot $script:RepoRoot -Channel qualification -QualificationId 'a/b' -AppVersion '0.5.3' -Mode installed } 'a malformed id is refused by the layout resolver'
+    Assert-Throws { Resolve-BuildChannel -RepoRoot $script:RepoRoot -Channel release -AppVersion 'a/b' -Mode installed } 'an unsafe version token is refused'
+    Assert-Throws { Resolve-BuildChannel -RepoRoot $script:RepoRoot -Channel release -AppVersion '' -Mode installed } 'an empty version is refused'
+
+    # -- D. Duplicate identity refusal --------------------------------------
+    Write-Host 'Scenario D: duplicate qualification identity fails closed'
+    $dupDir = Join-Path $base 'dup'
+    New-Item -ItemType Directory -Force -Path $dupDir | Out-Null
+    $sentinel = Join-Path $dupDir 'existing-artifact.exe'
+    [IO.File]::WriteAllText($sentinel, 'do-not-overwrite', (New-Object Text.UTF8Encoding($false)))
+    Assert-Throws { Assert-QualificationDirAvailable -Dir $dupDir } 'an in-use qualification dir is refused'
+    Assert-True (Test-Path -LiteralPath $sentinel) 'the existing artifact is left untouched'
+    $emptyDir = Join-Path $base 'empty'
+    New-Item -ItemType Directory -Force -Path $emptyDir | Out-Null
+    Assert-Equal (Assert-QualificationDirAvailable -Dir $emptyDir) $emptyDir 'an existing but empty dir is allowed'
+    Assert-Equal (Assert-QualificationDirAvailable -Dir (Join-Path $base 'absent')) (Join-Path $base 'absent') 'a non-existent dir is allowed'
+
+    # -- D2. A junction at the per-id directory cannot target the release ns ----
+    Write-Host 'Scenario D2: a per-id junction cannot redirect qualification output'
+    $fakeRepo = Join-Path $base 'repo'
+    $fakeRelease = Join-Path $fakeRepo 'dist\phase6c\release'
+    $fakeQual = Join-Path $fakeRepo 'dist\qualification'
+    New-Item -ItemType Directory -Force -Path $fakeRelease, $fakeQual | Out-Null
+    $evilLink = Join-Path $fakeQual 'evilid'
+    $junctionOk = $false
+    try { New-Item -ItemType Junction -Path $evilLink -Target $fakeRelease | Out-Null; $junctionOk = $true } catch { $junctionOk = $false }
+    if ($junctionOk) {
+        try {
+            Assert-Throws {
+                Resolve-BuildChannel -RepoRoot $fakeRepo -Channel qualification -QualificationId 'evilid' -AppVersion '0.5.3' -Mode installed
+            } 'a per-id junction into the release namespace is refused' 'reparse point'
+        } finally { [IO.Directory]::Delete($evilLink, $false) }
+    } else {
+        Write-Host '  skip: junction creation not permitted here'
+    }
+
+    # -- E. Manifest fields --------------------------------------------------
+    Write-Host 'Scenario E: manifest distinguishes version from build identity'
+    $toolchainStub = [pscustomobject]@{ python = '3.12.10'; rust_target = 'x86_64-pc-windows-gnu' }
+    $mf = New-BuildManifest -Plan $qual -ProductName 'Teikningayfirferð' -AppVersion '0.5.3' `
+        -Triple 'x86_64-pc-windows-gnu' -SourceRoot $script:RepoRoot -SourceCommit 'abc1234' `
+        -SourceDirty $false -SourceOverride $false -SourceCanonical $true -SourceRealRoot $script:RepoRoot `
+        -Toolchain $toolchainStub -BuiltAtUtc '2026-10-15T00:00:00Z'
+    Assert-Equal $mf.channel 'qualification' 'manifest records the channel'
+    Assert-Equal $mf.application_version '0.5.3' 'manifest records the application version'
+    Assert-Equal $mf.version '0.5.3' 'the legacy version field is retained'
+    Assert-Equal $mf.build_id "qual-$qid" 'manifest records the build identity'
+    Assert-Equal $mf.qualification_id $qid 'manifest records the qualification id'
+    Assert-Equal $mf.target_arch 'x64' 'manifest records the target architecture'
+    Assert-Equal $mf.packaging_workflow_version $script:PackagingWorkflowVersion 'manifest records the workflow version'
+    Assert-Equal $mf.source_commit 'abc1234' 'manifest records the source commit'
+    Assert-Equal $mf.source_canonical $true 'manifest records the canonical-source state'
+    Assert-Equal $mf.build_configuration.channel 'qualification' 'manifest records the build configuration'
+    Assert-Equal $mf.build_configuration.bundler 'nsis' 'manifest records the bundler'
+    Assert-Equal $mf.engine_exe 'engine/bim_bridge.exe' 'manifest keeps the installed engine path'
+    Assert-True ($null -ne $mf.toolchain) 'manifest records the toolchain object'
+    Assert-Equal $mf.installer "Teikningayfirferd-Setup-0.5.3-qual-$qid-x64.exe" 'manifest records the qualified installer name'
+
+    $mfRelease = New-BuildManifest -Plan $relInstalled -ProductName 'Teikningayfirferð' -AppVersion '0.9.99' `
+        -Triple 'x86_64-pc-windows-gnu' -SourceRoot $script:RepoRoot -SourceCommit 'abc1234' `
+        -SourceDirty $false -SourceOverride $false -Toolchain $toolchainStub -BuiltAtUtc '2026-10-15T00:00:00Z'
+    Assert-Equal $mfRelease.channel 'release' 'release manifest records the release channel'
+    Assert-Equal $mfRelease.qualification_id $null 'release manifest has a null qualification id'
+    Assert-Equal $mfRelease.build_id '0.9.99' 'release build identity is the version'
+
+    # -- F. End-to-end validate-only runs (no build) -------------------------
+    Write-Host 'Scenario F: build_release.ps1 -ValidateOnly (no build)'
+    $planDir = Join-Path $base 'plans'
+    New-Item -ItemType Directory -Force -Path $planDir | Out-Null
+
+    # F1. Release channel is backward compatible.
+    $planPath1 = Join-Path $planDir 'release.json'
+    $r1 = Invoke-BuildScript @('-Mode', 'installed', '-Version', '0.9.99', '-ValidateOnly', '-PlanPath', $planPath1)
+    Assert-Equal $r1.ExitCode 0 'release validate-only succeeds'
+    $p1 = (Get-Content -Raw -Encoding UTF8 -LiteralPath $planPath1 | ConvertFrom-Json)
+    Assert-Equal $p1.plan.channel 'release' 'release plan channel is release'
+    Assert-Equal $p1.plan.is_qualification $false 'release plan is not a qualification'
+    Assert-Equal $p1.plan.artifact_dir (Join-Path $script:RepoRoot 'dist\phase6c\release') 'release plan writes to the release namespace'
+    Assert-Equal $p1.plan.artifact_name 'Teikningayfirferd-Setup-0.9.99-x64.exe' 'release plan artifact name is unchanged'
+    Assert-True (-not (Test-Path -LiteralPath (Join-Path $p1.plan.artifact_dir $p1.plan.artifact_name))) 'release validate-only created no artifact'
+
+    # F2. Qualification channel with a fresh id.
+    $freshId = 'qual-tests-' + [guid]::NewGuid().ToString('N').Substring(0, 8)
+    $planPath2 = Join-Path $planDir 'qual.json'
+    $r2 = Invoke-BuildScript @('-Mode', 'installed', '-Channel', 'qualification', '-QualificationId', $freshId, '-ValidateOnly', '-PlanPath', $planPath2)
+    Assert-Equal $r2.ExitCode 0 'qualification validate-only succeeds'
+    $p2 = (Get-Content -Raw -Encoding UTF8 -LiteralPath $planPath2 | ConvertFrom-Json)
+    Assert-Equal $p2.plan.channel 'qualification' 'qualification plan channel is qualification'
+    Assert-Equal $p2.plan.is_qualification $true 'qualification plan is flagged'
+    Assert-Equal $p2.plan.qualification_id $freshId 'qualification plan records the id'
+    Assert-Equal $p2.plan.artifact_dir (Join-Path $script:RepoRoot ("dist\qualification\" + $freshId)) 'qualification plan writes to dist\qualification\<id>'
+    Assert-True (-not $p2.plan.artifact_dir.StartsWith((Join-Path $script:RepoRoot 'dist\phase6c'), [StringComparison]::OrdinalIgnoreCase)) 'qualification plan never targets the release namespace'
+    Assert-Equal $p2.manifest.channel 'qualification' 'qualification plan manifest records the channel'
+    Assert-Equal $p2.manifest.qualification_id $freshId 'qualification plan manifest records the id'
+    Assert-Equal $p2.manifest.application_version $script:CommittedVersion 'qualification plan uses the committed version unchanged'
+    Assert-True ($null -ne $p2.manifest.toolchain) 'qualification plan manifest records the toolchain'
+    Assert-True (-not (Test-Path -LiteralPath $p2.plan.artifact_dir)) 'validate-only created no qualification output directory'
+
+    # F3. Duplicate qualification id fails closed and does not overwrite.
+    $duplicateId = 'qual-tests-dup-' + [guid]::NewGuid().ToString('N').Substring(0, 8)
+    $duplicateDir = Join-Path $script:RepoRoot ("dist\qualification\" + $duplicateId)
+    New-Item -ItemType Directory -Force -Path $duplicateDir | Out-Null
+    $dupSentinel = Join-Path $duplicateDir 'existing.exe'
+    [IO.File]::WriteAllText($dupSentinel, 'keep-me', (New-Object Text.UTF8Encoding($false)))
+    $r3 = Invoke-BuildScript @('-Mode', 'installed', '-Channel', 'qualification', '-QualificationId', $duplicateId, '-ValidateOnly', '-PlanPath', (Join-Path $planDir 'dup.json'))
+    Assert-True ($r3.ExitCode -ne 0) 'a duplicate qualification id is refused'
+    Assert-True ($r3.Output -match 'already exists') 'the refusal explains the duplicate identity'
+    Assert-True (Test-Path -LiteralPath $dupSentinel) 'the existing qualification file is left untouched'
+
+    # F4. Malformed ids and forbidden combinations are refused before building.
+    $r4 = Invoke-BuildScript @('-Mode', 'installed', '-Channel', 'qualification', '-QualificationId', '..\evil', '-ValidateOnly')
+    Assert-True ($r4.ExitCode -ne 0) 'a traversal qualification id is refused'
+    Assert-True ($r4.Output -match 'unsafe characters') 'the traversal refusal is explicit'
+    $r5 = Invoke-BuildScript @('-Mode', 'installed', '-Channel', 'qualification', '-QualificationId', 'ok-id', '-Version', '0.9.99', '-ValidateOnly')
+    Assert-True ($r5.ExitCode -ne 0) 'Version is refused with the qualification channel'
+    Assert-True ($r5.Output -match 'not allowed with -Channel qualification') 'the Version refusal is explicit'
+    $r6 = Invoke-BuildScript @('-Mode', 'installed', '-Channel', 'release', '-QualificationId', 'ok-id', '-ValidateOnly')
+    Assert-True ($r6.ExitCode -ne 0) 'QualificationId is refused with the release channel'
+    Assert-True ($r6.Output -match 'only valid with -Channel qualification') 'the QualificationId refusal is explicit'
+
+    # F5. Release duplicate refusal (no overwrite of a historical release).
+    # Hermetic: only meaningful when a historical release artifact is present
+    # (dist/ is git-ignored, so it may be absent on a clean checkout/CI).
+    $releaseInstaller = Join-Path $script:RepoRoot 'dist\phase6c\release\Teikningayfirferd-Setup-0.6.12-x64.exe'
+    if (Test-Path -LiteralPath $releaseInstaller) {
+        $beforeHash = (Get-FileHash -Algorithm SHA256 -LiteralPath $releaseInstaller).Hash
+        $r7 = Invoke-BuildScript @('-Mode', 'installed', '-Version', '0.6.12', '-ValidateOnly')
+        Assert-True ($r7.ExitCode -ne 0) 'an already-published release version is refused'
+        Assert-True ($r7.Output -match 'already exists') 'the duplicate release refusal is explicit'
+        Assert-Equal (Get-FileHash -Algorithm SHA256 -LiteralPath $releaseInstaller).Hash $beforeHash 'the historical release artifact is unchanged'
+    } else {
+        Write-Host '  skip: no historical release artifact present to test duplicate refusal'
+    }
+
+    # F6. Canonical-source guard applies to both channels.
+    $r8 = Invoke-BuildScript @('-Mode', 'installed', '-Channel', 'qualification', '-QualificationId', 'guard-id', '-ValidateOnly') -Env @{ BIM_AUTHORITATIVE_SOURCE = $base }
+    Assert-True ($r8.ExitCode -ne 0) 'a non-authoritative source root is refused for qualification'
+    Assert-True ($r8.Output -match 'authoritative') 'the qualification source refusal is explicit'
+    $r9 = Invoke-BuildScript @('-Mode', 'installed', '-Version', '0.9.99', '-ValidateOnly') -Env @{ BIM_AUTHORITATIVE_SOURCE = $base }
+    Assert-True ($r9.ExitCode -ne 0) 'a non-authoritative source root is refused for release'
+    Assert-True ($r9.Output -match 'authoritative') 'the release source refusal is explicit'
+    # The deliberate override is accepted but recorded as an override.
+    $planPathOver = Join-Path $planDir 'override.json'
+    $r10 = Invoke-BuildScript @('-Mode', 'installed', '-Channel', 'qualification', '-QualificationId', 'override-id', '-ValidateOnly', '-PlanPath', $planPathOver, '-AllowNonCanonicalSource')
+    Assert-Equal $r10.ExitCode 0 'the deliberate override is accepted'
+    $p10 = (Get-Content -Raw -Encoding UTF8 -LiteralPath $planPathOver | ConvertFrom-Json)
+    Assert-Equal $p10.manifest.source_override $true 'the override is recorded in the manifest'
+}
+finally {
+    Remove-Item -Recurse -Force -ErrorAction SilentlyContinue $base
+    if ($duplicateDir -and (Test-Path -LiteralPath $duplicateDir)) {
+        Remove-Item -Recurse -Force -ErrorAction SilentlyContinue $duplicateDir
+        $qualParent = Split-Path -Parent $duplicateDir
+        if ((Test-Path -LiteralPath $qualParent) -and
+            (@(Get-ChildItem -LiteralPath $qualParent -Force -ErrorAction SilentlyContinue).Count -eq 0)) {
+            Remove-Item -Force -ErrorAction SilentlyContinue $qualParent
+        }
+    }
+}
+
+if ($script:failures -gt 0) {
+    Write-Host "`n$($script:failures) assertion(s) failed." -ForegroundColor Red
+    exit 1
+}
+Write-Host "`nAll qualification-channel scenarios passed." -ForegroundColor Green
+exit 0
