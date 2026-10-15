@@ -40,9 +40,18 @@ Before claiming a change works, run the relevant suites:
 cd bim_review_engine;  python -m pytest tests -q
 cd ..\desktop;         npm run typecheck; npm run test:layout
 cd src-tauri;          $env:PATH="C:\msys64\mingw64\bin;$env:PATH"; cargo test
+powershell -NoProfile -ExecutionPolicy Bypass -File desktop\packaging\workspace_paths.tests.ps1
 ```
 
 Prefer the built/native artifacts for runtime claims; mocks prove plumbing only.
+
+Build only from the authoritative repository
+(`C:\Users\goe\Build\Formatting\Yfirferð teikninga númera sniða`).
+`build_release.ps1` refuses to run from the stale accented siblings (`…sníða`,
+`…sína`, `…síða`) and from any source tree that is not the authoritative root
+(including a legitimate clone). An explicitly authorized alternate build (CI,
+relocation, another developer) requires the deliberate
+`-AllowNonCanonicalSource` switch; see `BUILD.md` → "Canonical workspace layout".
 
 ## Safety rules (non-negotiable)
 

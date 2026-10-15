@@ -19,10 +19,20 @@ C:\Users\<user>\Build\Formatting\Yfirferð teikninga númera sniða
 ```
 
 > **Unicode-name hazard (read this).** The parent folder `C:\Users\<user>\Build\Formatting`
-> contains a *stale sibling* whose name differs only by a single letter:
-> `Yfirferð teikninga númera **sníða**` (note `í`, code point U+00ED) instead of
-> `… **sniða**` (`i`, U+0069). That sibling has **no** `.git` and is not the
-> repository. Never operate on it, and never treat the two as interchangeable.
+> contains several *stale siblings* whose names differ from the repository by a
+> single accented letter: `Yfirferð teikninga númera **sníða**` (note `í`, code
+> point U+00ED) instead of `… **sniða**` (`i`, U+0069), plus
+> `… **sína**` and `… **síða**`. None has a `.git` and none is the repository.
+> Never operate on them, and never treat them as interchangeable with the
+> repository. `build_release.ps1` now refuses to run from any of them (see §12
+> and `BUILD.md` → "Canonical workspace layout"). It **also** refuses to run from
+> any source tree that is not the authoritative root — including a legitimate
+> clone — so a normal build cannot silently run from the wrong tree. An
+> authorized alternate build (CI, relocation) requires the deliberate
+> `-AllowNonCanonicalSource` switch, and a permanently relocated tree can be
+> declared with `$env:BIM_AUTHORITATIVE_SOURCE` (no workstation path is
+> hard-coded). Both are reported with a warning and recorded as
+> `source_override=true`.
 
 Always confirm the root with Git itself before any file operation, commit, test
 run or release build:
@@ -37,7 +47,11 @@ never retype the Icelandic path by hand:
 
 ```powershell
 $repo = (git rev-parse --show-toplevel)
-$repoAscii = "$env:USERPROFILE\Build\bim-repo"   # optional ASCII junction for tools that choke on non-ASCII paths
+# Optional ASCII junction for tools that choke on non-ASCII paths. It does NOT
+# exist by default and is NOT part of the canonical layout: the build uses
+# %USERPROFILE%\Build\bim-pkg and bim-target instead (BUILD.md). Create a
+# junction only deliberately, and never as a second source copy.
+$repoAscii = "$env:USERPROFILE\Build\bim-repo"
 ```
 
 ---
@@ -206,6 +220,14 @@ cd desktop; npm install
 ```
 
 Do **not** clone into a path that collides with the stale sibling name.
+
+The default authoritative root on a development machine is
+`%USERPROFILE%\Build\Formatting\Yfirferð teikninga númera sniða`, so clone there
+for an ordinary DEV/release build. A checkout anywhere else (CI, a second disk)
+must either declare itself with `$env:BIM_AUTHORITATIVE_SOURCE = <path>` or pass
+the deliberate `-AllowNonCanonicalSource` override to `build_release.ps1`; the
+guard otherwise refuses the build (see `BUILD.md` → "Canonical workspace layout").
+Both are reported and recorded as `source_override=true` in the manifest.
 
 ---
 

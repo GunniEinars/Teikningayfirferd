@@ -43,6 +43,76 @@ in **ASCII-only** working directories:
 %USERPROFILE%\Build\bim-target     (Cargo target dir)
 ```
 
+## Canonical workspace layout (one source tree, one artifact root)
+
+Build from exactly one source tree and write all intermediate output to one
+ASCII-only workspace. The release script **enforces** the source half of this:
+before it touches any file it calls `Assert-AuthoritativeRepoRoot`
+(`desktop/packaging/workspace_paths.ps1`), which refuses to run unless the build
+root *is* the git repository itself.
+
+| Role | Path | Notes |
+|---|---|---|
+| **Authoritative source** | `%USERPROFILE%\Build\Formatting\Yfirferð teikninga númera sniða` | the only repository; contains `.git` |
+| **Build workspace (ASCII)** | `%USERPROFILE%\Build\bim-pkg\` (`engine-dist`, `engine-work`, `release-staging`) | PyInstaller freeze + staging |
+| **Cargo target (ASCII)** | `%USERPROFILE%\Build\bim-target` | pinned by `desktop/src-tauri/.cargo/config.toml` |
+| **Release artifacts** | `<repo>\dist\phase6c\release\` | NSIS installers + `build-manifest-<ver>.json` |
+| **Qualification evidence** | `<repo>\snapshots\` | immutable, versioned |
+| **Historical history backup** | `%USERPROFILE%\Build\Formatting\ORIGINAL_TEIKNINGAYFIRFERD_backup_2026-10-14` | local-only; **never** publish |
+
+Stale, similarly named sibling folders exist beside the repository and must
+never be built from: `Yfirferð teikninga númera sníða` (`í`, U+00ED),
+`Yfirferð teikninga númera sína`, and `Yfirferð teikninga númera síða`. The guard
+also refuses a directory that is not a git repository and a tree whose git
+toplevel differs from the build root.
+
+**A normal build runs only from the authoritative root.** The guard resolves the
+build root to its *real, on-disk* location (following junctions, 8.3 short names
+and other aliases; preserving stored Unicode so a look-alike character is not
+folded away) and requires it to equal the authoritative root exactly. A full
+clone is a *legitimate* repository but is **not** the authoritative path, so it
+is **refused**, not warned about - a normal build can never silently run from an
+unintended tree. The authoritative root is resolved without hard-coding any
+workstation path:
+
+1. `$env:BIM_AUTHORITATIVE_SOURCE`, when set, declares a different authoritative
+   root. This is the documented way to make CI or a relocated checkout the
+   authoritative tree. Because it is a machine-local declaration (it can be
+   inherited or stale), it is treated as an **authorized alternate selection**:
+   the guard reports it with a warning and the manifest records
+   `source_override=true`, so it can never masquerade as an ordinary build.
+2. Otherwise it defaults to the canonical leaf beneath the current user's own
+   `%USERPROFILE%\Build\Formatting`, so each developer's canonical root is their
+   own and no private path is baked into the repository.
+
+An explicitly **authorized alternate build** (CI, relocation, another developer)
+is also possible with the deliberate switch `-AllowNonCanonicalSource`: the
+build proceeds from the current tree, prints a warning, and records
+`source_override=true` in the manifest. In both alternate cases the tree is still
+required to be a real git repository whose toplevel *is* this root; the override
+can **not** bypass the stale-sibling or non-repository refusals. The manifest
+always records the tree a release was built from (`source_root`, `source_commit`,
+`source_dirty`, `source_override`), so it is always identifiable.
+
+Every recursive cleanup in the release script is preceded by
+`Assert-PathUnderRoot`, which fails closed unless the target is strictly beneath
+an approved artifact root (a lexical check that does not resolve reparse points;
+do not place junctions inside the approved roots). `Resolve-BuildWorkspace`
+refuses an empty, drive-relative, relative, UNC/device, filesystem-root or
+non-existent `USERPROFILE` and asserts every derived path is ASCII-only, so a
+malformed environment variable cannot steer a recursive delete outside the
+approved build root. The root itself is derived from `USERPROFILE`; a caller who
+can set that variable chooses the root, which is why the root is validated and
+every delete is containment-checked against it.
+
+The manifest records the build provenance (`source_root`, `source_commit`,
+`source_dirty`, `source_override`). Test the guards offline (no build, no
+install):
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File desktop\packaging\workspace_paths.tests.ps1
+```
+
 ## Developer (SOURCE DEV) build
 
 ```powershell
@@ -83,6 +153,9 @@ git rev-parse HEAD                      # record this SHA in the release record
 
 The script performs, in order:
 
+0. **Source-root guard** — before any file operation it refuses to run unless the
+   build root is the authoritative source tree (`-AllowNonCanonicalSource` is the
+   deliberate override; see "Canonical workspace layout" above).
 1. **Toolchain validation** — Python + PyMuPDF, Node/npm, Cargo, MinGW, Tauri
    CLI, NSIS.
 2. **Duplicate-publication refusal** — refuses before touching files if the
@@ -112,7 +185,8 @@ Outputs:
 
 ### Build manifest and integrity
 
-The manifest records: product, mode, version, target triple, build time,
+The manifest records: product, mode, version, target triple, source root, source
+commit and dirty flag (`source_root`/`source_commit`/`source_dirty`), build time,
 installer bytes + SHA-256, main `Teikningayfirferd.exe` SHA-256, engine
 `bim_bridge.exe` SHA-256, engine tree SHA-256, and engine file count. Verify any
 release by recomputing the hashes and comparing.

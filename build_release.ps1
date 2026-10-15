@@ -34,16 +34,28 @@
     Cargo.toml and package.json are updated before building and restored after.
     When omitted, the version currently recorded in tauri.conf.json is used.
 
+.PARAMETER AllowNonCanonicalSource
+    Deliberate override for an explicitly authorized alternate build (CI, a
+    relocated checkout, or another developer). By default the script refuses to
+    run unless the source root resolves to the authoritative root (see BUILD.md
+    "Canonical workspace layout"). With this switch the build proceeds from the
+    current tree, prints a warning, and records source_override=true in the
+    manifest. To make a relocated/CI tree the authoritative root instead, set the
+    machine-local $env:BIM_AUTHORITATIVE_SOURCE to that path; a declared root is
+    likewise reported and recorded as source_override=true.
+
 .EXAMPLE
     ./build_release.ps1 -Mode installed
     ./build_release.ps1 -Mode installed -Version 0.5.5
     ./build_release.ps1 -Mode portable
+    ./build_release.ps1 -Mode installed -AllowNonCanonicalSource   # authorized alternate tree
 #>
 [CmdletBinding()]
 param(
     [ValidateSet("installed", "portable")]
     [string]$Mode = "installed",
-    [string]$Version
+    [string]$Version,
+    [switch]$AllowNonCanonicalSource
 )
 
 $ErrorActionPreference = "Stop"
@@ -56,14 +68,32 @@ $SrcTauri   = Join-Path $DesktopDir "src-tauri"
 $SpecPath   = Join-Path $DesktopDir "packaging\bim_bridge.spec"
 $StageDir   = Join-Path $SrcTauri "engine"
 
+# Canonical workspace guards + crash-recoverable publication helpers.
+. (Join-Path $DesktopDir "packaging\workspace_paths.ps1")
+. (Join-Path $DesktopDir "packaging\release_publish.ps1")
+
+# --- Authoritative-source guard (runs BEFORE any file operation) --------------
+# Refuses a stale, similarly named sibling; a directory that is not a git
+# repository; a tree whose git toplevel is not this build root; and - by real,
+# on-disk path - any source tree that is not the authoritative root (including a
+# legitimate but unintended clone). A normal build therefore runs only from the
+# authoritative repository. An explicitly authorized alternate build (CI,
+# relocation, another developer) must pass -AllowNonCanonicalSource, or declare
+# its root with $env:BIM_AUTHORITATIVE_SOURCE; the guard then reports it
+# (warning) and the manifest records source_override=true. This is the only place
+# the source root is decided; never retype the Icelandic path by hand.
+$RepoInfo = Assert-AuthoritativeRepoRoot -RepoRoot $RepoRoot -AllowNonCanonical:$AllowNonCanonicalSource
+
 # ASCII-only working locations (the GNU linker/windres cannot read non-ASCII
-# paths, and this repository folder name contains Icelandic characters).
-$BuildRoot  = Join-Path $env:USERPROFILE "Build"
-$AsciiRoot  = Join-Path $BuildRoot "bim-pkg"
-$EngineDist = Join-Path $AsciiRoot "engine-dist"
-$EngineWork = Join-Path $AsciiRoot "engine-work"
-$TargetDir  = Join-Path $BuildRoot "bim-target"
-$Staging    = Join-Path $AsciiRoot "release-staging"
+# paths, and this repository folder name contains Icelandic characters). Every
+# path is derived from a validated USERPROFILE and asserted to be ASCII, so a
+# malformed environment cannot steer a build or a recursive delete.
+$ws = Resolve-BuildWorkspace -UserProfile $env:USERPROFILE
+$AsciiRoot  = $ws.AsciiRoot
+$EngineDist = $ws.EngineDist
+$EngineWork = $ws.EngineWork
+$TargetDir  = $ws.TargetDir
+$Staging    = $ws.Staging
 $Triple     = "x86_64-pc-windows-gnu"
 $Utf8NoBom  = New-Object System.Text.UTF8Encoding($false)
 
@@ -74,9 +104,6 @@ $PortableDir = Join-Path $ReleaseRoot "portable"
 $ConfPath  = Join-Path $SrcTauri "tauri.conf.json"
 $CargoPath = Join-Path $SrcTauri "Cargo.toml"
 $PkgPath   = Join-Path $DesktopDir "package.json"
-
-# Crash-recoverable publication helpers (journal + recovery + SHA verification).
-. (Join-Path $DesktopDir "packaging\release_publish.ps1")
 
 function Step($msg) { Write-Host "`n=== $msg ===" -ForegroundColor Cyan }
 function Fail($msg) { throw "BUILD FAILED: $msg" }
@@ -216,9 +243,12 @@ try {
     $AppVersion = $ConfJson.version
     $ProductName = $ConfJson.productName
     Write-Host "Building Teikningayfirferd version $AppVersion (mode: $Mode)"
+    Write-Host "Source: $($RepoInfo.Root) @ $($RepoInfo.Commit)"
 
     # --- 4. Freeze the engine (always) ----------------------------------------
     Step "Freezing the Python analysis engine (PyInstaller onedir)"
+    [void](Assert-PathUnderRoot -Path $EngineDist -Root $AsciiRoot)
+    [void](Assert-PathUnderRoot -Path $EngineWork -Root $AsciiRoot)
     New-Item -ItemType Directory -Force -Path $AsciiRoot | Out-Null
     Remove-Item -Recurse -Force -ErrorAction SilentlyContinue $EngineDist, $EngineWork
     New-Item -ItemType Directory -Force -Path $EngineDist, $EngineWork | Out-Null
@@ -235,6 +265,7 @@ try {
     }
 
     Step "Staging the frozen engine into src-tauri/engine"
+    [void](Assert-PathUnderRoot -Path $StageDir -Root $SrcTauri)
     if (Test-Path $StageDir) { Remove-Item -Recurse -Force $StageDir }
     New-Item -ItemType Directory -Force -Path $StageDir | Out-Null
     Copy-Item -Recurse -Force (Join-Path $frozen "*") $StageDir
@@ -261,6 +292,7 @@ try {
     if ($Mode -eq "installed") {
         # Isolate the NSIS output so no stale/foreign setup can be selected.
         $bundleDir = Join-Path $TargetDir "$Triple\release\bundle\nsis"
+        [void](Assert-PathUnderRoot -Path $bundleDir -Root $TargetDir)
         Remove-Item -Recurse -Force -ErrorAction SilentlyContinue $bundleDir
         Push-Location $DesktopDir
         try {
@@ -295,6 +327,7 @@ try {
         }
 
         # Atomic publication: stage, verify, then promote.
+        [void](Assert-PathUnderRoot -Path $Staging -Root $AsciiRoot)
         if (Test-Path $Staging) { Remove-Item -Recurse -Force $Staging }
         New-Item -ItemType Directory -Force -Path $Staging | Out-Null
         $stagedExe = Join-Path $Staging $FinalName
@@ -308,6 +341,10 @@ try {
             mode               = "installed"
             version            = $AppVersion
             target             = $Triple
+            source_root        = $RepoInfo.Root
+            source_commit      = $RepoInfo.Commit
+            source_dirty       = $RepoInfo.Dirty
+            source_override    = $RepoInfo.Overridden
             built_at_utc       = (Get-Date).ToUniversalTime().ToString("o")
             installer          = $FinalName
             installer_bytes    = $SetupSize
@@ -353,6 +390,7 @@ try {
         $zipPath = Join-Path $PortableDir "$pkgName.zip"
         if (Test-Path $zipPath) { Fail "portable release $pkgName.zip already exists; use a new -Version" }
 
+        [void](Assert-PathUnderRoot -Path $Staging -Root $AsciiRoot)
         if (Test-Path $Staging) { Remove-Item -Recurse -Force $Staging }
         New-Item -ItemType Directory -Force -Path $Staging | Out-Null
         $pkgRoot = Join-Path $Staging $pkgName
@@ -372,6 +410,10 @@ try {
             mode               = "portable"
             version            = $AppVersion
             target             = $Triple
+            source_root        = $RepoInfo.Root
+            source_commit      = $RepoInfo.Commit
+            source_dirty       = $RepoInfo.Dirty
+            source_override    = $RepoInfo.Overridden
             built_at_utc       = (Get-Date).ToUniversalTime().ToString("o")
             archive            = "$pkgName.zip"
             archive_bytes      = $ZipSize
@@ -418,5 +460,5 @@ finally {
             Write-Host "Restored original version files."
         }
     }
-    if (Test-Path $Staging) { Remove-Item -Recurse -Force -ErrorAction SilentlyContinue $Staging }
+    if (Test-Path $Staging) { [void](Assert-PathUnderRoot -Path $Staging -Root $AsciiRoot); Remove-Item -Recurse -Force -ErrorAction SilentlyContinue $Staging }
 }

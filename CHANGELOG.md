@@ -4,6 +4,45 @@ Factual version history. Historical benchmark outcomes and limitations are
 preserved as recorded; they are not rewritten. Where a phase produced a report,
 the report file is named.
 
+## Unreleased — Repository/build workspace consolidation (offline, no build)
+
+Repository hygiene and build-path safety only: no engine behaviour, schema, data
+or release-artifact changes, and no installer was built.
+
+- **ADDED** `desktop/packaging/workspace_paths.ps1` — canonical build-workspace
+  resolution and safety guards. `Assert-AuthoritativeRepoRoot` refuses a
+  non-repository, a tree whose git toplevel differs from the build root, each
+  stale accented sibling (`…sníða`, `…sína`, `…síða`), and — by *real, on-disk*
+  path (junctions and 8.3/short-name aliases resolved, stored Unicode preserved so
+  a look-alike cannot be folded away) — any source tree that is not the
+  authoritative root, including a legitimate clone. A normal build therefore runs
+  only from the authoritative root; the root is resolved without a hard-coded
+  workstation path (`$env:BIM_AUTHORITATIVE_SOURCE`, else
+  `%USERPROFILE%\Build\Formatting\<leaf>`), and a declared root or the deliberate
+  `-AllowNonCanonicalSource` switch is an authorized alternate selection that is
+  reported (warning) and recorded as `source_override`. The pinned leaf is
+  assembled from Unicode code points so a mistyped `i`/`í` cannot pass. `Resolve-BuildWorkspace` refuses an
+  empty, drive-relative, relative, UNC/device, filesystem-root or non-existent
+  `USERPROFILE` and asserts ASCII-only build paths. `Assert-PathUnderRoot` fails
+  closed before any recursive delete.
+- **CHANGED** `build_release.ps1` — runs the source-root guard before touching
+  any file (with the deliberate `-AllowNonCanonicalSource` switch for authorized
+  alternate builds), derives the ASCII build workspace through the guard, wraps
+  every recursive cleanup with the containment guard, and records `source_root`,
+  `source_commit`, `source_dirty` and `source_override` in both release manifests.
+- **ADDED** `desktop/packaging/workspace_paths.tests.ps1` — offline,
+  non-destructive guard tests that also verify the pinned stale names against
+  the sibling directories that really exist and prove that a non-authoritative
+  (but valid) repository, including a same-named clone, is refused. It caught a
+  real defect: the `…sníða` leaf had been mistyped, which would have let that
+  sibling build.
+- **DOCS** `BUILD.md` ("Canonical workspace layout"), `GIT_WORKFLOW.md` §1/§7,
+  `RELEASING.md` manifest fields, `TESTING.md` §1.1, `AGENTS.md`.
+- **NOT DONE (requires user approval)** — no directory was deleted, moved or
+  renamed. The stale siblings, the `bim-*` build outputs and the historical
+  backup are preserved pending an explicit decision (the cleanup approval
+  inventory is delivered to the operator for approval, not applied here).
+
 ## Unreleased — Schema alignment + evidence-aware escalation (offline; V2 off by default, no live calls)
 
 Corrects the two defects demonstrated by the context-aware live DeepSeek

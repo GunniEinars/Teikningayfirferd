@@ -12,6 +12,8 @@ correctness.
 | Rust shell | `cd desktop/src-tauri; cargo test` | Needs MinGW on `PATH` |
 | TypeScript typecheck | `cd desktop; npm run typecheck` | `tsc --noEmit` |
 | Frontend layout contract | `cd desktop; npm run test:layout` | CSS/DOM structural checks |
+| Build-workspace guards | `powershell -NoProfile -ExecutionPolicy Bypass -File desktop\packaging\workspace_paths.tests.ps1` | Source-root + artifact-path guards; offline, no build |
+| Release publication recovery | `powershell -NoProfile -ExecutionPolicy Bypass -File desktop\packaging\release_publish.tests.ps1` | Crash-recovery of publication; offline |
 | Offline qualification | `python -m tools.phase9_qualification`; `python -m tools.phase9_ground_truth` | Emits `snapshots/*` artifacts |
 
 Current results (this repository state):
@@ -25,6 +27,40 @@ Current results (this repository state):
 
 The 6 skips are environmental/opt-in only (live provider tests that require
 authorization, a symlink-privilege test, and fixture-absent offline tests).
+
+### 1.1 Build-workspace guards (offline)
+
+`desktop/packaging/workspace_paths.tests.ps1` exercises the release build's
+source-root and artifact-path guards without building:
+
+- the canonical repository leaf is pinned by Unicode code point (plain `i`), and
+  each stale accented sibling (`…sníða`, `…sína`, `…síða`) is refused — checked
+  both synthetically and against the sibling folders that actually sit beside
+  the repository;
+- a directory that is not a git repository, and a tree whose git toplevel
+  differs from the build root, are refused;
+- a *legitimate but non-authoritative* git repository (including a clone that
+  reuses the canonical leaf at another path) is refused, not warned about; the
+  guard's `-AllowNonCanonical` override (the build script's
+  `-AllowNonCanonicalSource`) accepts it but reports `IsCanonical=false` and
+  emits a warning, and it can **not** bypass the stale-sibling or
+  non-repository refusals;
+- the authoritative root resolves without a hard-coded workstation path (the
+  default lives beneath the current `USERPROFILE`; `BIM_AUTHORITATIVE_SOURCE`
+  declares another and is itself reported and recorded as `source_override`), a
+  junction to the authoritative tree resolves to it by real on-disk path, a
+  case-only distinct directory (on a per-directory case-sensitive folder) is not
+  conflated with the authoritative root, and an over-long (>512-char) path
+  resolves rather than being misread as a refusal;
+- `Resolve-BuildWorkspace` refuses an empty, relative or filesystem-root
+  `USERPROFILE`, and every derived build path is asserted ASCII-only;
+- `Assert-PathUnderRoot` refuses the root itself, a sibling prefix and a `..`
+  escape; and
+- a refusal leaves the inspected tree unchanged (no destructive cleanup on
+  failure).
+
+`desktop/packaging/release_publish.tests.ps1` continues to cover crash-recoverable
+publication. Both are offline and write only to throwaway temp directories.
 
 ## 2. Synthetic drawing fixtures and ground truth
 
