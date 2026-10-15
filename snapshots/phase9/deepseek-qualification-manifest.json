@@ -7,8 +7,9 @@
   "repository": "https://github.com/GunniEinars/Teikningayfirfer-.git",
   "prepared_against_source_revision": {
     "content_implementation_revision": "3c56674ef4c805122794ed497728110360b6c87c",
-    "gate0_remediation_revision": "THIS COMMIT (Gate-0 remediation: deterministic fixtures, localized live wiring, expanded synthetic collection)",
-    "note": "The synthetic source files are content-addressed below; their SHA-256 values verify the authorized bytes independently of the commit id."
+    "gate0_remediation_revision": "72602992a02a63fa3be016d022e7f6f7d3ff8844",
+    "note": "The synthetic source files are content-addressed below; their SHA-256 values verify the authorized bytes independently of the commit id.",
+    "remote_state": "HEAD == origin/master at 7260299 (pushed)"
   },
   "gate0_resolution": {
     "G0-1_source_fingerprints_null": "RESOLVED - exact per-file SHA-256 and a reproducible collection content fingerprint are pinned below.",
