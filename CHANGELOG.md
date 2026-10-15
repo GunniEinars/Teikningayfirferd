@@ -4,6 +4,70 @@ Factual version history. Historical benchmark outcomes and limitations are
 preserved as recorded; they are not rewritten. Where a phase produced a report,
 the report file is named.
 
+## Unreleased — Source-grounded engineering relationship reconciliation (offline; V2 remains off; no provider call)
+
+Corrects the one remaining engineering limitation recorded by the last completed
+live DeepSeek V4.1 Flash qualification (revision `0143be9`; diagnostic artifact
+`%TEMP%\kilo\v2schema-requal\`). No live provider call was made; V2 remains off by
+default; no installed data, installer or build infrastructure was touched.
+
+- **PROVEN (the live failure).** In the localized GRID A-B crop the model read the
+  raster value `9700` correctly and located both bounding axis labels `A` and `B`
+  with accurate coordinates — but declared the measured element as `GRID 1 - B`,
+  mixing the unrelated section-marker numeral `1` visible in the same crop with
+  axis `A`. The mixed declaration is not a recognised grid span, so the E-1 adapter
+  refused it (`element_not_a_grid_span`) and the planted native `9400` vs raster
+  `9700` discrepancy was never compared (TP=0, FP=0, FN=1).
+- **FIXED (source-grounded reconstruction)** `bim_engine/v2_element_binding.py`
+  (`ELEMENT_BINDING_VERSION` **1.1.0**): `grid_span_declaration_state` classifies
+  the model's element field (`recognised` / `inconsistent` / `absent` /
+  `not_a_grid_span`) and `reconstruct_span_binding` derives the measured span from
+  the located grid-axis labels of the same acquisition **alone**. A declaration is
+  `inconsistent` only when it names **two valid axis tokens** (a single letter
+  `A`..`H` or numeral `1`..`9`) that are mixed or repeated — a beam/detail
+  identifier (`B-12`, `AB-CD`) is `not_a_grid_span` and is never re-read as a grid
+  span. Reconstruction requires the value to be printed **clear of** (not inside)
+  one grid band and within a bounded perpendicular offset of it, bracketed by the
+  **immediate** same-family neighbours, with exactly one candidate span across both
+  axis families (repeated bubble rows for the same span are not ambiguous; two
+  distinct spans are refused). Every decision now carries a `basis`
+  (`declared_verified` | `reconstructed`).
+- **FIXED (observability honesty)** `skill_dimension._to_structured` no longer
+  labels a model-localized (including reconstructed) reading with the strongest
+  `evidence_verified` level — it is `evidence_localized` — so the embedded
+  structured observation matches the finding-level `interpreted` authority.
+- **FIXED (adapter)** `bim_engine/skill_dimension.py` (`DIMENSION_ADAPTER_VERSION`
+  **1.2.0`): a recognised declaration is verified as before; an absent or
+  grid-shaped-but-**inconsistent** declaration is reconstructed from the located
+  geometry; a recognised-but-*wrong* declaration still fails closed
+  (`binding_not_supported`), a non-grid label is never reconstructed, and a
+  `target_identifier` is never read as the measured element. A reconstructed
+  binding stays an AI-supported candidate (`basis=model_localized_crop`) — never a
+  verified fact.
+- **FIXED (observability)** `bim_engine/v2_pipeline_diagnostics.py`
+  (`PIPELINE_DIAGNOSTICS_VERSION` **2.2.0`): the binding record carries the `basis`
+  and a new `binding_reconstructed` count distinguishes a reconstructed admission
+  from a declared+verified one.
+- **FIXED (contract, no frozen-file edit)** `V2_REGION_READ_PROMPT_VERSION`
+  **3.4.0** and `V2_RESPONSE_SCHEMA_VERSION` **1.1.0** state the same-family axis
+  rule explicitly (a span is bounded by two labels of the *same* family; never mix
+  a letter with a numeral; prefer a null element over a mixed span) so the live
+  `GRID 1 - B` shape is discouraged at the contract level. Both the prompt version
+  and the rendered-schema digest remain part of the request/content identities.
+- **TESTS** `tests/test_v2_relationship_reconciliation.py` (20 tests): the offline
+  reproduction of the live `GRID 1 - B` shape end-to-end (overview → escalation →
+  crop → parser → validator → materializer → adapter → binding verifier →
+  `dimension_consistency` → interpreted finding), a deterministic synthetic
+  negative-control harness that reports true positives, false positives, false
+  negatives and unresolved relationships **separately** (FP=0, FN=0), the
+  declared-vs-reconstructed distinction, the `target_identifier` and non-grid
+  refusals, and a provider-disabled replay with zero dispatch.
+- **MANIFEST** `snapshots/phase9-relationship/deepseek-requalification-manifest.json`
+  (PROPOSED, built by `tools/v2_relationship_manifest.py`; authorizes nothing). The
+  earlier Phase 9 / corrective / binding / schema-escalation manifests were
+  regenerated for the bumped versions; their allowances remain CLOSED.
+- **DOCS** `ARCHITECTURE_V2.md` (§M.11), `TESTING.md`.
+
 ## Unreleased — Same-machine installation safety: DEV executable/process identity and runtime guard order (offline; no installer built or installed)
 
 Packaging-identity and startup-ordering hardening only: no engine behaviour,

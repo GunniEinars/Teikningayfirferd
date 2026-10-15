@@ -1,0 +1,154 @@
+{
+  "manifest_version": "1.0.0",
+  "created": "2026-10-15",
+  "status": "PROPOSED",
+  "authorization": "NONE — requires explicit, content-bound operator consent",
+  "purpose": "Targeted live requalification of the source-grounded relationship reconciliation: a model that reads the raster GRID A-B value and locates both bounding axis labels — but declares an inconsistent span (the live 'GRID 1 - B') or omits the element — must still have the measured span reconstructed from the located source geometry and admitted as an AI-supported (interpreted) native-vs-model discrepancy. A recognised but geometry-inconsistent declaration must stay refused; a target_identifier must never be read as the measured element.",
+  "collection": {
+    "kind": "fully synthetic; drawn grid/dimension geometry; no client material",
+    "sheets": 2,
+    "files": {
+      "native-a.pdf": "c80335315229fbf0c367e30931c52277ce526548e4b19c686b8f08ac25260090",
+      "scan-b.pdf": "efbdfe17e19b902b97529ec9d7b66f55d003dd36995756a115b53a872789a25f"
+    },
+    "per_file_fingerprint": "df66fd3f1fa332c9b2e16543657d3fa5921eafd20a030cdecaf83cfc48094bf5",
+    "collection_fingerprint": "d48b0f03052198b8dbce29f049d9930c58e9805a2ad4fa1f959ff191574d47ef",
+    "source_snapshot_id": "c1f95b3c39e4c9a18b033faf5d44aaacb134d0688bfa22c037f138d958b8a03b"
+  },
+  "rendering": {
+    "overview_dpi": 120,
+    "localized_crop_dpi": 300.0,
+    "dimension_context_pt": 150.0,
+    "localized_inspection_version": "2.1.0",
+    "localized_contract_version": "1.0.0"
+  },
+  "provider": {
+    "name": "deepseek",
+    "endpoint": "https://api.deepseek.com/chat/completions",
+    "model_id": "deepseek-flash",
+    "model_version": "DeepSeek-V4.1-Flash",
+    "live_calls": 0,
+    "versions": {
+      "v2_provider_boundary": "2.0.0",
+      "prompt_version": "5b.0",
+      "response_schema_version": "4.3.0",
+      "v2_response_schema_version": "1.1.0",
+      "v2_response_schema_digest": "8d772e6dd33304bfcf2de0e0cd52779a5640291ddd5817ad884793c0cd59cc9d",
+      "region_read_prompt_version": "3.4.0",
+      "localized_contract_version": "1.0.0",
+      "localized_inspection_version": "2.1.0",
+      "dimension_adapter_version": "1.2.0",
+      "element_binding_version": "1.1.0",
+      "pipeline_diagnostics_version": "2.2.0",
+      "specialist_planner_version": "1.3.0",
+      "followup_necessity_policy_version": "5.0.0-uncertain-measurement-eligibility"
+    },
+    "advertised_observation_fields": [
+      "observation_type",
+      "view_label",
+      "text_seen",
+      "target_identifier",
+      "image_x",
+      "image_y",
+      "evidence_text",
+      "confidence",
+      "requires_further_inspection",
+      "element_identifier",
+      "property",
+      "unit",
+      "datum",
+      "coordinate_space",
+      "x_norm",
+      "y_norm",
+      "box_norm"
+    ]
+  },
+  "relationship_reconciliation": {
+    "binding_bases": [
+      "declared_verified",
+      "reconstructed"
+    ],
+    "max_span_offset_pt": 150.0,
+    "rule": "A recognised declaration is verified against the located labels and fails closed if the geometry disagrees. An absent or grid-shaped but inconsistent declaration may be reconstructed from located geometry: the value must be printed clear of (not inside) one grid band and within a bounded perpendicular offset of it, bracketed by the immediate same-family neighbours, and exactly one candidate span may exist. A two-token label that is not two axis tokens (e.g. a beam) and a target_identifier are never read as the measured element.",
+    "control_measurements": {
+      "tp": 5,
+      "fp": 0,
+      "fn": 0,
+      "unresolved": 14,
+      "total": 19
+    }
+  },
+  "planted_ground_truth": {
+    "conflict": {
+      "element": "GRID A-B",
+      "native_value": "9400",
+      "raster_value": "9700"
+    },
+    "control_band": {
+      "element": "GRID B-C",
+      "value": "5000"
+    },
+    "unrelated_detail": {
+      "value": "2600",
+      "element": null
+    },
+    "live_mis_declaration": "GRID 1 - B",
+    "native_only_detects": false
+  },
+  "scenarios": {
+    "overview": "The whole-page overview reports GRID A-B 9700 as a proposal; the region is escalated to one bounded 300 dpi contextual crop.",
+    "positive_discrepancy": "In the A-B crop the model reads 9700, locates labels A and B and the unrelated numeral 1, and mis-declares 'GRID 1 - B'. The engine reconstructs GRID A-B from the located A/B labels and the native 9400 vs raster 9700 discrepancy surfaces as an interpreted candidate.",
+    "matching_control": "GRID B-C 5000 declared correctly is admitted, compared equal and produces no finding.",
+    "binding_negative": "A mis-bound recognised declaration, a target_identifier-only reading, a non-grid label, an isolated value and ambiguous families must each stay refused (never a comparison-ready dimension from geometry alone)."
+  },
+  "expected_measures": [
+    "the live 'GRID 1 - B' mis-declaration is reconciled to GRID A-B from located geometry, never by substitution",
+    "a declared-and-verified binding is reported distinctly from a reconstructed one (diagnostics basis)",
+    "a recognised but geometry-inconsistent declaration is refused (fail closed)",
+    "a target_identifier is never read as the measured element",
+    "the planted GRID A-B discrepancy surfaces as an AI-supported/interpreted candidate, never a verified fact",
+    "the GRID B-C matching control is admitted and compared and is not flagged",
+    "ambiguous or missing geometry stays an explicit unresolved relationship",
+    "identical pixels are never re-transmitted (content reuse); a provider-disabled replay dispatches nothing"
+  ],
+  "workload": {
+    "measured_overview_reads": 1,
+    "measured_localized_crops": 1,
+    "measured_content_identities": 2,
+    "measured_provider_requests": 2,
+    "content_identities": 2,
+    "max_content_attempts": 2,
+    "max_external_requests": 4,
+    "ceiling_basis": "2 measured content identities x MAX_CONTENT_ATTEMPTS (2) = 4. The ceiling is the engine's own bounded worst case for the *measured* plan, not an arbitrary allowance; identical image content is never re-billed."
+  },
+  "cumulative_external_attempt_accounting": {
+    "previous_experiments": "CLOSED. The Phase 9, corrective-action, binding and schema-escalation allowances are not reused; the last live experiment's unused attempts are not transferable.",
+    "this_manifest_attempts": 0,
+    "note": "No external request may be dispatched under this manifest without new explicit, content-bound authorization."
+  },
+  "abort_conditions": [
+    "the recomputed per-file SHA-256 / per-file fingerprint / collection fingerprint does not match this manifest",
+    "any external request would exceed max_external_requests",
+    "V2 is not explicitly enabled for this exact content (no authorization reuse)",
+    "the run attempts to modify installed data, DEMO21, SLN21 or any paused run"
+  ],
+  "cancellation_rules": [
+    "cooperative cancellation stops rendering and dispatch; committed results stay committed",
+    "a cancelled/incomplete pass never over-claims completeness; remaining questions stay visible"
+  ],
+  "replay_rules": [
+    "a provider-disabled replay reproduces the findings and coverage with zero external dispatch",
+    "a crash inside canonical materialization does not change the request identity (durable reuse)"
+  ],
+  "authorization_requirements": [
+    "V2 remains disabled by default.",
+    "Explicit content-bound consent to the exact file hashes above.",
+    "No reuse of any previous authorization.",
+    "Stop after the run; no Phase 10."
+  ],
+  "prerequisites": [
+    "COMPLETE (relationship reconciliation): a binding is verified against located labels and reconstructed from them when the declaration is inconsistent (ELEMENT_BINDING_VERSION 1.1.0); proven offline (test_v2_relationship_reconciliation.py).",
+    "COMPLETE (contract): V2_REGION_READ_PROMPT_VERSION 3.4.0 states the same-family axis rule and prefers a null element over a mixed span.",
+    "OPEN LIMITATION: the mapping from a located point to a grid span is a bounded geometric consistency check over the labels the model reported; it is proven offline only and this experiment is its first live test."
+  ]
+}

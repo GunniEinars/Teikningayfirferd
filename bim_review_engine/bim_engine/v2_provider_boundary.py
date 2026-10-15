@@ -67,7 +67,15 @@ V2_PROVIDER_DISPATCH_ENABLED = False
 #: the advertised schema — used for the grid span, so the adapter saw no element).
 #: ``target_identifier`` keeps its distinct cross-reference meaning; the fixture's
 #: ``GRID A-B`` example is removed from the rendered prompt.
-V2_REGION_READ_PROMPT_VERSION = "3.3.0"
+#: 3.4.0 (relationship reliability) makes the axis-family rule explicit: a grid
+#: span is bounded by TWO labels of the SAME family (two letters → a horizontal
+#: span; two numerals → a vertical span). The model must not mix a letter with a
+#: numeral, must not use a section-marker numeral or detail number as an axis
+#: label, and must prefer a null ``element_identifier`` over a mixed span. The
+#: engine then reconstructs the measured span from the located labels alone
+#: (:func:`bim_engine.v2_element_binding.reconstruct_span_binding`) when the
+#: declaration is absent or inconsistent — the live ``GRID 1 - B`` shape.
+V2_REGION_READ_PROMPT_VERSION = "3.4.0"
 
 
 @dataclass(frozen=True)

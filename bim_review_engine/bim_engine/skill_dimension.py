@@ -47,6 +47,7 @@ from .constants import (
     DIM_DIRECTION_UNKNOWN,
     DIM_DIRECTION_VERTICAL,
     OBS_DIMENSION,
+    OBS_EVIDENCE_LOCALIZED,
     OBS_EVIDENCE_QUARANTINED,
     OBS_EVIDENCE_VERIFIED,
     SEV_INQUIRY,
@@ -64,11 +65,17 @@ from .index_store import stable_hash
 from .profiles import norm_identifier
 from .skills import SkillContext
 from .v2_element_binding import (
+    BASIS_RECONSTRUCTED,
+    DECL_ABSENT,
+    DECL_INCONSISTENT,
+    DECL_RECOGNISED,
     ContextLabel,
     acquisition_key,
     context_labels_from_observations,
     direction_for_element as _direction_for_element,
+    grid_span_declaration_state,
     parse_grid_span,
+    reconstruct_span_binding,
     verify_span_binding,
 )
 from .visual_comparison import (
@@ -576,8 +583,15 @@ def extract_native_dimensions(
 #: **not** add a ``target_identifier`` -> element mapping: that field means a
 #: cross-drawing reference and a span used there is a schema misuse that must fail
 #: closed (the reading is classified ``unverified_target_reference`` and refused),
-#: never be silently re-read as the measured element.
-DIMENSION_ADAPTER_VERSION = "1.1.0"
+#: never be silently re-read as the measured element. ``1.2.0`` adds
+#: **source-grounded span reconstruction**: when the model's element field is absent
+#: or a grid-shaped-but-inconsistent declaration (e.g. the live ``GRID 1 - B``,
+#: which mixes the section-marker numeral ``1`` with axis ``A``), the adapter
+#: reconstructs the measured span from the located labels alone (unambiguous
+#: immediate same-family bracket only) instead of losing the reading. The declared
+#: field is never silently *replaced* with the expected identifier, and a recognised
+#: but geometry-inconsistent declaration still fails closed.
+DIMENSION_ADAPTER_VERSION = "1.2.0"
 
 #: Validation statuses under which a *model* localized reading may be trusted.
 #: Mirrors ``drawing_model._OBSERVATION_TRUSTED`` (the single trust authority);
@@ -708,9 +722,43 @@ def _admit_dimension(
     if not _within_localized_crop(pdf_x, pdf_y, acquisition):
         return DimensionAdmission(None, "coordinate_outside_crop")
 
-    element, direction = direction_for_element(
-        str(_obs_field(obs, "element_identifier") or "")
+    declared_text = str(_obs_field(obs, "element_identifier") or "")
+    declaration = grid_span_declaration_state(declared_text)
+    labels = (
+        _labels_for_acquisition(context_labels, acquisition)
+        if context_labels is not None
+        else None
     )
+    binding = None
+    if declaration == DECL_RECOGNISED:
+        element, direction = direction_for_element(declared_text)
+    elif context_labels is None:
+        # Explicit low-level opt-out (unit tests only): there is no acquisition
+        # context to verify or reconstruct from, so a non-recognised element is
+        # refused — production always supplies context labels and fails closed.
+        return DimensionAdmission(None, "element_not_a_grid_span")
+    else:
+        # No usable declaration. Reconstruct the span from the located source
+        # geometry only when the model itself asserted a grid span
+        # (``inconsistent``: two valid axis tokens the strict single-family rule
+        # rejects) or declared no element at all — and in either case only when it
+        # did not put a span in the cross-reference field. A non-grid label
+        # (e.g. "beam:B12") or a ``target_identifier`` is NEVER re-read as a grid
+        # span from geometry.
+        target_present = bool(str(_obs_field(obs, "target_identifier") or "").strip())
+        reconstructable = (
+            declaration in (DECL_INCONSISTENT, DECL_ABSENT) and not target_present
+        )
+        if not reconstructable:
+            return DimensionAdmission(None, "element_not_a_grid_span")
+        binding = reconstruct_span_binding(pdf_x, pdf_y, labels or ())
+        if not binding.bound:
+            if declaration == DECL_INCONSISTENT:
+                # The model declared a span but the located geometry does not
+                # establish one unambiguously: preserve, do not compare.
+                return DimensionAdmission(None, "binding_not_supported", binding)
+            return DimensionAdmission(None, "element_not_a_grid_span", binding)
+        element, direction = binding.element, binding.direction
     if direction == DIM_DIRECTION_UNKNOWN or not element:
         # The element/direction cannot be established deterministically: preserve
         # the observation, do not compare it.
@@ -768,13 +816,11 @@ def _admit_dimension(
     # The model's declared element is only a proposal: verify it against the
     # located source geometry of the same acquisition before it becomes
     # comparison-ready. A value is never bound to GRID A-B merely because the
-    # inspection task was named GRID A-B (or because the model said so).
-    binding = None
-    if context_labels is not None:
-        binding = verify_span_binding(
-            pdf_x, pdf_y, element,
-            _labels_for_acquisition(context_labels, acquisition),
-        )
+    # inspection task was named GRID A-B (or because the model said so). A span that
+    # was *reconstructed* from geometry above is already source-grounded, so it is
+    # not verified a second time.
+    if declaration == DECL_RECOGNISED and context_labels is not None:
+        binding = verify_span_binding(pdf_x, pdf_y, declared_text, labels or ())
         if not binding.bound:
             return DimensionAdmission(None, "binding_not_supported", binding)
 
@@ -785,8 +831,12 @@ def _admit_dimension(
     binding_note = ""
     if binding is not None and binding.supporting:
         b = binding.supporting
+        how = (
+            "reconstructed from" if binding.basis == BASIS_RECONSTRUCTED
+            else "verified against"
+        )
         binding_note = (
-            f"binding verified against located grid labels "
+            f"element binding {how} located grid labels "
             f"{b[0].token}({b[0].pdf_x:.0f},{b[0].pdf_y:.0f})/"
             f"{b[1].token}({b[1].pdf_x:.0f},{b[1].pdf_y:.0f})"
         )
@@ -992,6 +1042,11 @@ def dimension_subject(o: DimensionObservation) -> tuple[str, str, str]:
 
 def _to_structured(o: DimensionObservation) -> StructuredObservation:
     label = f"{o.value:g} {o.unit}".strip() if o.unit else f"{o.value:g}"
+    # A model-localized reading (including a reconstructed element) is *localized*
+    # evidence, not verified text: it is never labelled with the strongest,
+    # native-corroborated evidence level. (Finding-level authority is derived
+    # independently; this keeps the embedded structured label honest too.)
+    model_localized = o.basis == DIM_BASIS_MODEL_LOCALIZED
     return StructuredObservation(
         comparison_type=COMPARISON_TYPE_NUMERIC,
         observed_label=label,
@@ -1003,8 +1058,10 @@ def _to_structured(o: DimensionObservation) -> StructuredObservation:
         pdf_x=o.pdf_x,
         pdf_y=o.pdf_y,
         image_evidence=o.basis,
-        native_text_corroborated=o.basis != DIM_BASIS_MODEL_LOCALIZED,
-        evidence_level=OBS_EVIDENCE_VERIFIED,
+        native_text_corroborated=not model_localized,
+        evidence_level=(
+            OBS_EVIDENCE_LOCALIZED if model_localized else OBS_EVIDENCE_VERIFIED
+        ),
         interpretation_confidence="high",
         verification_status=VALID_OK,
         comparison_group=None,

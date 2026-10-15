@@ -32,14 +32,14 @@
       "v2_provider_boundary": "2.0.0",
       "prompt_version": "5b.0",
       "response_schema_version": "4.3.0",
-      "v2_response_schema_version": "1.0.0",
-      "v2_response_schema_digest": "55611464cf407e6e32b37502903669b4a827682a86b25ea67018ba790fe27726",
-      "region_read_prompt_version": "3.3.0",
+      "v2_response_schema_version": "1.1.0",
+      "v2_response_schema_digest": "8d772e6dd33304bfcf2de0e0cd52779a5640291ddd5817ad884793c0cd59cc9d",
+      "region_read_prompt_version": "3.4.0",
       "localized_contract_version": "1.0.0",
       "localized_inspection_version": "2.1.0",
-      "dimension_adapter_version": "1.1.0",
-      "element_binding_version": "1.0.0",
-      "pipeline_diagnostics_version": "2.1.0",
+      "dimension_adapter_version": "1.2.0",
+      "element_binding_version": "1.1.0",
+      "pipeline_diagnostics_version": "2.2.0",
       "specialist_planner_version": "1.3.0",
       "followup_necessity_policy_version": "5.0.0-uncertain-measurement-eligibility"
     },
@@ -138,8 +138,8 @@
     "Stop after the run; no Phase 10."
   ],
   "prerequisites": [
-    "COMPLETE (schema alignment): the model-facing schema advertises the element_identifier/property/unit/coordinate fields (V2_RESPONSE_SCHEMA_VERSION 1.0.0); proven offline (test_v2_live_schema_escalation.py).",
+    "COMPLETE (schema alignment): the model-facing schema advertises the element_identifier/property/unit/coordinate fields (V2_RESPONSE_SCHEMA_VERSION 1.1.0); proven offline (test_v2_live_schema_escalation.py).",
     "COMPLETE (escalation): inspection necessity is separated from evidence authority (FOLLOWUP_NECESSITY_POLICY_VERSION 5.0.0-uncertain-measurement-eligibility); an unverified-but-located engineering measurement remains eligible for one justified crop.",
-    "OPEN LIMITATION: V2_REGION_READ_PROMPT_VERSION 3.3.0 and the V2 response-schema extension are proven offline only; this experiment is the first live test of them."
+    "OPEN LIMITATION: V2_REGION_READ_PROMPT_VERSION 3.4.0 and the V2 response-schema extension are proven offline only; this experiment is the first live test of them."
   ]
 }

@@ -1802,6 +1802,77 @@ confirmed (the model was not the limit).
   (iii) Any unrecognised validation-status string (including `""`) on a located
   measurement-like reading is treated as inspection-eligible (fail-closed direction).
 
+**§M.11 Source-grounded relationship reconciliation (the `0143be9` correction).**
+The last completed live DeepSeek V4.1 Flash qualification at revision `0143be9`
+read the raster `GRID A-B` value (`9700`) correctly and located both bounding axis
+labels `A` and `B` with accurate coordinates, but declared the measured element as
+`GRID 1 - B` — it conflated the unrelated section-marker numeral `1` visible in the
+same crop with axis `A`. The mixed declaration is not a recognised grid span, so
+the E-1 adapter correctly refused it (`element_not_a_grid_span`) and the planted
+native-`9400`-vs-raster-`9700` discrepancy was missed (TP=0, FP=0, FN=1). Reading a
+dimension is not the same as knowing what it measures; but reading a *number* and
+*locating the labels that bracket it* is source evidence of the measured span.
+
+* **Reconstruction — `bim_engine/v2_element_binding.py`
+  (`ELEMENT_BINDING_VERSION = "1.1.0"`).** `grid_span_declaration_state`
+  deterministically classifies the model's element field (`recognised`;
+  `inconsistent` — the model named **two valid axis tokens** (a single letter
+  `A`..`H` or a single numeral `1`..`9`) but mixed their families (`GRID 1-B`) or
+  repeated one (`A-A`); `absent`; `not_a_grid_span` — a beam/detail identifier such
+  as `B-12`/`AB-CD` has no axis tokens and is **never** re-read as a grid span).
+  `reconstruct_span_binding` derives the measured span from the located grid-axis
+  labels of the *same* acquisition alone: the value must be printed **clear of**
+  (not inside) one grid band and within a bounded perpendicular offset of it
+  (`MIN_SPAN_OFFSET_PT`/`MAX_SPAN_OFFSET_PT`), bracketed by the **immediate**
+  same-family neighbours, and exactly one span may exist across both axis families
+  — two-or-more distinct enclosing spans is ambiguous and refused, while repeated
+  bubble rows for the *same* span are not ambiguous. Every `BindingDecision` now
+  carries a `basis` (`declared_verified` | `reconstructed`), so a reconstructed
+  relationship is never conflated with a declared+verified one. This is a bounded,
+  geometric consistency check over already-located observations — no parallel
+  engineering graph, and it never reads `target_identifier`.
+* **Adapter — `skill_dimension` (`DIMENSION_ADAPTER_VERSION = "1.2.0"`).** A
+  recognised declaration is verified as before. An absent or *inconsistent*
+  declaration is reconstructed from the located geometry. A recognised-but-*wrong*
+  declaration still fails closed (`binding_not_supported`): the model's own
+  declaration and the located labels conflict, so the question stays open — geometry
+  never silently overrides a valid declaration. A non-grid label (`beam:B12`) is
+  never reconstructed, and a `target_identifier` is never read as the element. A
+  reconstructed reading stays `model_localized_crop` (an AI-supported candidate,
+  never a verified fact) and needs human verification.
+* **Observability — `v2_pipeline_diagnostics.py`
+  (`PIPELINE_DIAGNOSTICS_VERSION = "2.2.0"`).** The binding record carries the
+  `basis` and a new `binding_reconstructed` count distinguishes a reconstructed
+  admission from a declared+verified one.
+* **Contract — no frozen-file edit.** `V2_REGION_READ_PROMPT_VERSION = "3.4.0"` and
+  `V2_RESPONSE_SCHEMA_VERSION = "1.1.0"` state the same-family axis rule explicitly
+  (two letters or two numerals; never mix; prefer a null element over a mixed span)
+  so the live shape is discouraged at the source. Both the prompt version and the
+  rendered-schema digest remain part of the request and content-reuse identities.
+* **Acceptance tests — `tests/test_v2_relationship_reconciliation.py`.** The offline
+  reproduction of the live `GRID 1 - B` shape through the real parser, coordinate
+  contract, validator, canonical materializer, E-1 adapter, binding verifier,
+  specialist planner and `dimension_consistency` (the planted discrepancy surfaces
+  as `interpreted`, never `verified`); a deterministic synthetic negative-control
+  harness that reports true positives, false positives, false negatives and
+  unresolved relationships **separately** (FP=0, FN=0; genuine ambiguities stay
+  unresolved); the declared-vs-reconstructed distinction; the `target_identifier`
+  and non-grid refusals; a provider-disabled replay with zero dispatch.
+* **Requalification manifest — `snapshots/phase9-relationship/…`** (PROPOSED, built
+  by `tools/v2_relationship_manifest.py`): exact per-file SHA-256, collection/
+  snapshot identity, versions, the reconciliation rule, the control measurements and
+  the abort/replay rules. It authorizes nothing and amends no prior manifest; the
+  earlier manifests were regenerated for the bumped versions and their allowances
+  remain CLOSED.
+* **Documented limitation.** The mapping from a located point to a grid span is a
+  bounded geometric consistency check over the labels the model reported; it is
+  proven offline only. A model that reports *no* labels (or that misplaces them)
+  yields an honest unresolved relationship, never a guess. A two-token label whose
+  tokens are both axis tokens (`D-1`) is indistinguishable from a mixed grid span,
+  so only the located geometry decides it; a section-marker numeral colinear with a
+  real axis column is not excluded by construction. The one live test of this
+  contract remains to be run, under new content-bound authorization.
+
 ---
 
 ## N. Risks and unknowns

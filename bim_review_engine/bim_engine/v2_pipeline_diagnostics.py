@@ -38,7 +38,10 @@ from __future__ import annotations
 
 from typing import Any, Mapping, Sequence
 
-from .v2_element_binding import context_labels_from_observations
+from .v2_element_binding import (
+    BASIS_RECONSTRUCTED,
+    context_labels_from_observations,
+)
 
 #: Version of the diagnostics projection (a behavioural change is a new version).
 #: 2.0.0 (schema/escalation correction) adds the *proposal* and *inspection* records:
@@ -49,7 +52,11 @@ from .v2_element_binding import context_labels_from_observations
 #: 2.1.0 (independent review correction) reports the *decided* inspection necessity
 #: (the planner's own ``necessary`` flag) rather than the raw low-trust question
 #: origin, so the count cannot overstate authorizable paid work.
-PIPELINE_DIAGNOSTICS_VERSION = "2.1.0"
+#: 2.2.0 (source-grounded relationship reconciliation) distinguishes a binding the
+#: model *declared and the geometry corroborated* from one the engine
+#: *reconstructed from located geometry* after an absent/inconsistent declaration
+#: (the live ``GRID 1 - B`` shape), and records each decision's ``basis``.
+PIPELINE_DIAGNOSTICS_VERSION = "2.2.0"
 
 #: The ordered stage names, for a stable report shape.
 STAGES = (
@@ -291,6 +298,7 @@ def pipeline_diagnostics(
                     "element": binding.element,
                     "direction": binding.direction,
                     "reason": binding.reason,
+                    "basis": getattr(binding, "basis", None),
                     "supporting": [
                         {"token": s.token, "pdf_x": s.pdf_x, "pdf_y": s.pdf_y}
                         for s in binding.supporting
@@ -325,6 +333,15 @@ def pipeline_diagnostics(
     # The *decided* necessity (planner), not the raw low-trust origin.
     counts["engineering_inspection_necessary"] = inspection["necessary_inspections_decided"]
     counts["localized_crop_recorded"] = inspection["localized_crops"]
+    # A binding admitted from located geometry after an absent/inconsistent model
+    # declaration is reported distinctly from a declared+verified one (never mixed).
+    # Only *admitted* reconstructions are counted (a declined reconstruction carries
+    # the reconstructed basis too, but produced no comparison-ready dimension).
+    counts["binding_reconstructed"] = sum(
+        1 for r in records
+        if r.get("comparison_ready")
+        and (r.get("binding") or {}).get("basis") == BASIS_RECONSTRUCTED
+    )
 
     return {
         "diagnostics_version": PIPELINE_DIAGNOSTICS_VERSION,

@@ -28,10 +28,36 @@ grid labels) can never manufacture an element binding, and a value that is not
 bracketed by the claimed span's labels is never bound to it merely because the
 inspection task was named after that span.
 
+Source-grounded reconstruction (``ELEMENT_BINDING_VERSION 1.1.0``)
+-----------------------------------------------------------------
+The context-aware live DeepSeek requalification at revision ``0143be9`` read the
+raster ``GRID A-B`` value (``9700``) correctly and located both bounding axis labels
+``A`` and ``B`` — but declared the measured element as ``GRID 1 - B``: it mixed the
+unrelated section-marker numeral ``1`` visible in the same crop with axis ``A``. The
+mixed declaration is *not* a recognised grid span, so the adapter refused it and the
+planted native-``9400``-vs-raster-``9700`` discrepancy was never compared (TP=0,
+FP=0, FN=1). The reading was right; only the model's *identifier* was inconsistent.
+
+The correction is not to substitute the expected identifier. It is to **reconstruct
+the relationship from the located source geometry**: when the model's own element
+field is absent or a grid-shaped-but-inconsistent span (e.g. one letter mixed with
+one numeral), the engine may derive the span purely from the located grid-axis
+labels of the same acquisition — the value must be bracketed by the *immediate*
+same-family neighbours of one grid band, and the result must be **unambiguous**
+(exactly one candidate across both axis families). A reconstructed binding is
+recorded with a distinct basis (``reconstructed``), stays an AI-supported candidate
+(never a verified fact), and is refused whenever the geometry is missing, ambiguous
+or does not enclose the value.
+
+A *recognised but wrong* declaration (e.g. ``GRID B-C`` for a value whose located
+labels bracket ``A``/``B``) is **not** overridden by geometry: the model's own
+declaration and the located labels conflict, so the binding is refused and the
+question stays open. Reconstruction is a bounded, geometric consistency check over
+already-located, already-materialized observations; it introduces no parallel
+engineering graph, and it never reads ``target_identifier`` as the measured element.
+
 The module is **pure** (no I/O, no provider, no database) and is only reached from
-the opt-in V2 localized path. It introduces no parallel engineering graph: it is a
-bounded, geometric consistency check over already-located, already-materialized
-observations.
+the opt-in V2 localized path.
 """
 
 from __future__ import annotations
@@ -49,8 +75,17 @@ from .constants import (
 
 #: Version of the binding-verification rule set. A behavioural change is a new
 #: version (it is recorded in diagnostics so a decision is never mistaken for one
-#: made under a different rule set).
-ELEMENT_BINDING_VERSION = "1.0.0"
+#: made under a different rule set). ``1.1.0`` adds source-grounded span
+#: *reconstruction* for an absent/inconsistent model declaration and a distinct
+#: ``basis`` on every decision.
+ELEMENT_BINDING_VERSION = "1.1.0"
+
+#: Basis of an admitted binding: the model **declared** the span and the located
+#: labels corroborated it (a declared+verified binding), or the engine
+#: **reconstructed** the span purely from the located source geometry because the
+#: model's own element field was absent or internally inconsistent.
+BASIS_DECLARED_VERIFIED = "declared_verified"
+BASIS_RECONSTRUCTED = "reconstructed"
 
 #: Two axis labels bounding one span must share a grid band. This is generous
 #: (labels are on a common border row/column) but bounded, so two labels on
@@ -59,6 +94,24 @@ BAND_TOL_PT = 24.0
 #: A value exactly on a label's coordinate is legitimate; a value off by more than
 #: this is not bracketed.
 BRACKET_TOL_PT = 1.0
+#: A reconstructed span is admitted only when the value lies *clear of* the label
+#: band (a dimension line is printed off the grid band, exactly as the native
+#: extractor requires — a value inside the band is a marker/label, not a
+#: measurement) and within this perpendicular distance of it. A dimension line sits
+#: *near* the grid band it measures; the bound (the localized crop context) is
+#: finite, so a value on the far side of a crop can never be bound by coincidence.
+MIN_SPAN_OFFSET_PT = BAND_TOL_PT
+MAX_SPAN_OFFSET_PT = 150.0
+
+#: The deterministic classification of the model's ``element_identifier`` field.
+#: Only ``recognised`` declarations are verified directly; only ``absent`` /
+#: ``inconsistent`` ones may be reconstructed from source geometry; a
+#: ``not_a_grid_span`` label is never a grid span and is never reconstructed into
+#: one (a model that says "beam B12" must not be silently re-read as a grid span).
+DECL_RECOGNISED = "recognised"
+DECL_INCONSISTENT = "inconsistent"
+DECL_ABSENT = "absent"
+DECL_NOT_GRID = "not_a_grid_span"
 
 #: The engine's own axis-label alphabets (identical to the native extractor's).
 _AXIS_LETTERS = set("ABCDEFGH")
@@ -71,6 +124,12 @@ _GRID_SPAN_RE = re.compile(
     r"^(?:grid[\s.:]*)?([A-Za-z0-9]{1,3})\s*[-\u2013\u2014]\s*([A-Za-z0-9]{1,3})$",
     re.I,
 )
+
+#: A grid-span-*shaped* label is one that matches the span recogniser above but
+#: fails :func:`parse_grid_span`'s single-family rule — a mixed axis-family label
+#: (``GRID 1-B``), a degenerate span (``A-A``) or a multi-character token. Such a
+#: label is classified ``inconsistent`` and is eligible for source-grounded
+#: reconstruction (never accepted as declared, never treated as a confirmed fact).
 
 
 @dataclass(frozen=True)
@@ -116,6 +175,39 @@ def direction_for_element(element_identifier: str | None) -> tuple[str, str]:
     return span.element, span.direction
 
 
+def grid_span_declaration_state(element_identifier: str | None) -> str:
+    """Classify the model's declared element (deterministic, fail-closed).
+
+    * :data:`DECL_RECOGNISED` — a single-family grid span (``GRID A-B`` / ``3-4``);
+    * :data:`DECL_INCONSISTENT` — the model named **two valid axis tokens** (a
+      single letter ``A``..``H`` or a single numeral ``1``..``9``) but mixed their
+      families (``GRID 1-B``) or repeated one (``A-A``). Only this case is eligible
+      for source-grounded reconstruction: the model asserted a grid span but could
+      not name it cleanly;
+    * :data:`DECL_ABSENT` — no element was declared;
+    * :data:`DECL_NOT_GRID` — a label that is not a grid span at all. A beam/detail
+      identifier (``B-12``, ``S-1``, ``AB-CD``) has no *axis* tokens, so it is
+      ``not_a_grid_span`` and is never re-read as a grid span from geometry.
+
+    Only ``recognised`` is verified directly. ``absent``/``inconsistent`` may be
+    reconstructed from the located source geometry.
+    """
+    text = (element_identifier or "").strip()
+    if not text:
+        return DECL_ABSENT
+    if parse_grid_span(text) is not None:
+        return DECL_RECOGNISED
+    m = _GRID_SPAN_RE.match(text)
+    if m is None:
+        return DECL_NOT_GRID
+    # Both tokens must be genuine single-character axis tokens; anything else
+    # (a two-digit number, an out-of-alphabet letter, a multi-character token) is
+    # not a grid span and must never be reconstructed into one.
+    if axis_token(m.group(1)) is None or axis_token(m.group(2)) is None:
+        return DECL_NOT_GRID
+    return DECL_INCONSISTENT
+
+
 def axis_token(text: str | None) -> str | None:
     """A single visible axis label (``A``..``H`` / ``1``..``9``) or ``None``."""
     value = (text or "").strip().upper()
@@ -153,6 +245,10 @@ class BindingDecision:
     reason: str
     supporting: tuple[ContextLabel, ...] = ()
     version: str = ELEMENT_BINDING_VERSION
+    #: :data:`BASIS_DECLARED_VERIFIED` when the model declared the span and the
+    #: located labels corroborated it, or :data:`BASIS_RECONSTRUCTED` when the span
+    #: was derived from the located source geometry alone.
+    basis: str = BASIS_DECLARED_VERIFIED
 
     def to_dict(self) -> dict:
         return {
@@ -162,6 +258,7 @@ class BindingDecision:
             "reason": self.reason,
             "supporting": [s.to_dict() for s in self.supporting],
             "binding_version": self.version,
+            "basis": self.basis,
         }
 
 
@@ -169,9 +266,12 @@ def _finite(value: float) -> bool:
     return isinstance(value, (int, float)) and math.isfinite(float(value))
 
 
-def _refuse(reason: str, *, element: str | None, direction: str) -> BindingDecision:
+def _refuse(
+    reason: str, *, element: str | None, direction: str,
+    basis: str = BASIS_DECLARED_VERIFIED,
+) -> BindingDecision:
     return BindingDecision(
-        bound=False, element=element, direction=direction, reason=reason
+        bound=False, element=element, direction=direction, reason=reason, basis=basis
     )
 
 
@@ -276,7 +376,227 @@ def verify_span_binding(
             f"declared span {span.element}"
         ),
         supporting=supporting,
+        basis=BASIS_DECLARED_VERIFIED,
     )
+
+
+def _valid_axis_labels(
+    labels: Sequence[ContextLabel],
+) -> list[ContextLabel]:
+    """Finite, single-token axis labels, de-duplicated and canonically ordered."""
+    out: list[ContextLabel] = []
+    seen: set[tuple[str, float, float]] = set()
+    for label in labels or ():
+        token = axis_token(label.token)
+        if token is None:
+            continue
+        if not (_finite(label.pdf_x) and _finite(label.pdf_y)):
+            continue
+        key = (token, round(float(label.pdf_x), 3), round(float(label.pdf_y), 3))
+        if key in seen:
+            continue
+        seen.add(key)
+        out.append(
+            ContextLabel(
+                token=token,
+                pdf_x=float(label.pdf_x),
+                pdf_y=float(label.pdf_y),
+                acquisition_key=label.acquisition_key,
+            )
+        )
+    out.sort(key=lambda l: (l.token, l.pdf_x, l.pdf_y))
+    return out
+
+
+def _band_groups(
+    labels: Sequence[ContextLabel], *, along: str, band_tol_pt: float
+) -> list[list[ContextLabel]]:
+    """Cluster labels into grid bands (rows along ``y``, columns along ``x``).
+
+    Deterministic and *symmetric*: labels are ordered by band coordinate (then the
+    cross coordinate, then token) and a label joins the running cluster whose
+    **mean** band coordinate is within ``band_tol_pt``. Anchoring on the running
+    mean (never the first label in x-order) prevents an adjacent-row label from
+    splitting a genuine row and thereby exposing a wide, wrong span.
+    """
+    def band_coordinate(l: ContextLabel) -> float:
+        return float(l.pdf_y) if along == "y" else float(l.pdf_x)
+
+    def cross_coordinate(l: ContextLabel) -> float:
+        return float(l.pdf_x) if along == "y" else float(l.pdf_y)
+
+    ordered = sorted(
+        labels, key=lambda l: (band_coordinate(l), cross_coordinate(l), l.token)
+    )
+    groups: list[list[ContextLabel]] = []
+    means: list[float] = []
+    for label in ordered:
+        placed = False
+        for index, mean in enumerate(means):
+            if abs(mean - band_coordinate(label)) <= band_tol_pt:
+                groups[index].append(label)
+                means[index] = (
+                    sum(band_coordinate(l) for l in groups[index]) / len(groups[index])
+                )
+                placed = True
+                break
+        if not placed:
+            groups.append([label])
+            means.append(band_coordinate(label))
+    return groups
+
+
+def _immediate_bracket(
+    value: float, group: Sequence[ContextLabel], *, along: str, bracket_tol_pt: float
+) -> tuple[ContextLabel, ContextLabel] | None:
+    """The immediate same-band neighbours of ``value`` along the span axis.
+
+    The left/below neighbour is the greatest label coordinate not past
+    ``value + tol``; the right/above neighbour is the smallest coordinate not before
+    ``value - tol``. Using the *immediate* neighbours (not any enclosing pair) is
+    what stops a wide span (``A-C``) from being reconstructed when a nearer label
+    (``B``) lies between the value and an endpoint.
+    """
+    def coordinate(l: ContextLabel) -> float:
+        return float(l.pdf_y) if along == "y" else float(l.pdf_x)
+
+    lo: ContextLabel | None = None
+    hi: ContextLabel | None = None
+    for label in group:
+        c = coordinate(label)
+        if c <= value + bracket_tol_pt:
+            if lo is None or c > coordinate(lo):
+                lo = label
+        if c >= value - bracket_tol_pt:
+            if hi is None or c < coordinate(hi):
+                hi = label
+    if lo is None or hi is None or lo is hi:
+        return None
+    if coordinate(lo) >= coordinate(hi):
+        return None
+    if lo.token == hi.token:
+        return None
+    return (lo, hi)
+
+
+def _candidate_decision(
+    span: GridSpan, supporting: tuple[ContextLabel, ...]
+) -> BindingDecision:
+    tokens = sorted(l.token for l in supporting)
+    return BindingDecision(
+        bound=True,
+        element=span.element,
+        direction=span.direction,
+        reason=(
+            f"reconstructed {span.element} from the located grid-axis labels: the "
+            f"value is bracketed by the immediate labels {tokens[0]}/{tokens[1]}"
+        ),
+        supporting=supporting,
+        basis=BASIS_RECONSTRUCTED,
+    )
+
+
+def reconstruct_span_binding(
+    value_pdf_x: float | None,
+    value_pdf_y: float | None,
+    labels: Sequence[ContextLabel],
+    *,
+    band_tol_pt: float = BAND_TOL_PT,
+    bracket_tol_pt: float = BRACKET_TOL_PT,
+    min_offset_pt: float = MIN_SPAN_OFFSET_PT,
+    max_offset_pt: float = MAX_SPAN_OFFSET_PT,
+) -> BindingDecision:
+    """Reconstruct the measured span from located source geometry alone.
+
+    Used only when the model's own element field is absent or a grid-shaped but
+    inconsistent declaration (see :func:`grid_span_declaration_state`). The span is
+    derived from the located grid-axis labels of the *same* acquisition and is
+    admitted only when it is **unambiguous**:
+
+    * letters (vertical axes) form one family (horizontal spans) and numerals
+      (horizontal axes) form the other (vertical spans);
+    * the labels of a candidate span must share one grid band and bracket the value
+      along the span direction; the value must lie **clear of** the band
+      (``min_offset_pt``) yet within ``max_offset_pt`` of it — a printed dimension
+      line is offset from, not inside, the grid band;
+    * the two labels must be the *immediate* same-family neighbours of the value
+      (no nearer same-family label may sit between the value and an endpoint);
+    * exactly **one** span may exist across both families; two or more distinct
+      spans (e.g. a letter pair and a numeral pair both enclosing the value) is
+      ambiguous and refused. Repeated bubble rows for the *same* span are not
+      ambiguous: the band nearest the value supplies the supporting labels.
+
+    Fail-closed: no located labels, a single label, a value inside or beyond the
+    band window, or any ambiguity yields ``bound=False`` with a machine-readable
+    reason (and ``basis=reconstructed``, so a declined reconstruction is never
+    reported as a declined declared binding). A reconstructed binding is never a
+    verified fact — it stays a model-localized AI-supported candidate at the caller.
+    """
+    if not (_finite(value_pdf_x) and _finite(value_pdf_y)):
+        return _refuse(
+            "the value has no finite source coordinate to reconstruct a span from",
+            element=None, direction=DIM_DIRECTION_UNKNOWN, basis=BASIS_RECONSTRUCTED,
+        )
+    vx = float(value_pdf_x)
+    vy = float(value_pdf_y)
+    valid = _valid_axis_labels(labels)
+    letters = [l for l in valid if l.token in _AXIS_LETTERS]
+    digits = [l for l in valid if l.token in _AXIS_DIGITS]
+
+    candidates: dict[tuple[str, str], tuple[float, BindingDecision]] = {}
+
+    def _add(decision: BindingDecision, offset: float) -> None:
+        """Keep the candidate span nearest the value (repeated rows are not ambiguous)."""
+        key = (str(decision.element), str(decision.direction))
+        existing = candidates.get(key)
+        if existing is None or offset < existing[0]:
+            candidates[key] = (offset, decision)
+
+    def _clear_of_band(offset: float) -> bool:
+        return min_offset_pt < offset <= max_offset_pt
+
+    # Horizontal spans: two letter labels on one row, bracketing x.
+    for group in _band_groups(letters, along="y", band_tol_pt=band_tol_pt):
+        row_y = sum(float(l.pdf_y) for l in group) / len(group)
+        if not _clear_of_band(abs(vy - row_y)):
+            continue
+        bracket = _immediate_bracket(vx, group, along="x", bracket_tol_pt=bracket_tol_pt)
+        if bracket is None:
+            continue
+        span = parse_grid_span(f"{bracket[0].token}-{bracket[1].token}")
+        if span is None or span.direction != DIM_DIRECTION_HORIZONTAL:
+            continue
+        supporting = tuple(sorted(bracket, key=lambda l: (l.pdf_x, l.pdf_y, l.token)))
+        _add(_candidate_decision(span, supporting), abs(vy - row_y))
+
+    # Vertical spans: two numeral labels on one column, bracketing y.
+    for group in _band_groups(digits, along="x", band_tol_pt=band_tol_pt):
+        col_x = sum(float(l.pdf_x) for l in group) / len(group)
+        if not _clear_of_band(abs(vx - col_x)):
+            continue
+        bracket = _immediate_bracket(vy, group, along="y", bracket_tol_pt=bracket_tol_pt)
+        if bracket is None:
+            continue
+        span = parse_grid_span(f"{bracket[0].token}-{bracket[1].token}")
+        if span is None or span.direction != DIM_DIRECTION_VERTICAL:
+            continue
+        supporting = tuple(sorted(bracket, key=lambda l: (l.pdf_y, l.pdf_x, l.token)))
+        _add(_candidate_decision(span, supporting), abs(vx - col_x))
+
+    if not candidates:
+        return _refuse(
+            "no unambiguous enclosing grid span could be reconstructed from the "
+            "located grid-axis labels",
+            element=None, direction=DIM_DIRECTION_UNKNOWN, basis=BASIS_RECONSTRUCTED,
+        )
+    if len(candidates) > 1:
+        names = ", ".join(sorted(key[0] for key in candidates))
+        return _refuse(
+            f"{len(candidates)} distinct enclosing grid spans ({names}) remain "
+            "plausible; the measured relationship is unresolved",
+            element=None, direction=DIM_DIRECTION_UNKNOWN, basis=BASIS_RECONSTRUCTED,
+        )
+    return next(iter(candidates.values()))[1]
 
 
 def context_labels_from_observations(
@@ -348,15 +668,25 @@ def acquisition_key(acquisition: Mapping | None) -> tuple | None:
 
 __all__ = [
     "ELEMENT_BINDING_VERSION",
+    "BASIS_DECLARED_VERIFIED",
+    "BASIS_RECONSTRUCTED",
     "BAND_TOL_PT",
     "BRACKET_TOL_PT",
+    "MIN_SPAN_OFFSET_PT",
+    "MAX_SPAN_OFFSET_PT",
+    "DECL_RECOGNISED",
+    "DECL_INCONSISTENT",
+    "DECL_ABSENT",
+    "DECL_NOT_GRID",
     "GridSpan",
     "parse_grid_span",
     "direction_for_element",
+    "grid_span_declaration_state",
     "axis_token",
     "ContextLabel",
     "BindingDecision",
     "verify_span_binding",
+    "reconstruct_span_binding",
     "context_labels_from_observations",
     "acquisition_key",
 ]

@@ -55,17 +55,25 @@ from .visual_schema import DISCOVERY_SCHEMA_DOC
 
 #: Version of the V2 localized response-schema extension. Bumped when the
 #: model-facing schema changes materially; carried in the request/content identity.
-V2_RESPONSE_SCHEMA_VERSION = "1.0.0"
+#: ``1.1.0`` clarifies the axis-family rule for ``element_identifier`` (a span is
+#: bounded by two labels of the same family; never mix a letter with a numeral) so
+#: the live ``GRID 1 - B`` mis-declaration is discouraged at the contract level.
+V2_RESPONSE_SCHEMA_VERSION = "1.1.0"
 
 #: The additional observation fields the V2 localized contract advertises on top of
 #: the shared discovery schema. Documented with the exact semantics the downstream
 #: pipeline expects, so prompt/schema/parser/adapter agree.
 _V2_OBSERVATION_FIELDS: dict[str, Any] = {
     "element_identifier": (
-        "string or null (for a `dimension` observation: the engineering element the "
-        "value measures — e.g. `GRID 1-2` for a grid-span dimension; null if you "
-        "cannot identify it — never guess one. For other observation types report it "
-        "only when the drawing visibly supports it; it is preserved as evidence)"
+        "string or null (for a `dimension` observation: the grid span or element the "
+        "value measures — e.g. `GRID 1-2`. A grid span is bounded by TWO axis labels "
+        "of the SAME family: two letters (A, B) for a horizontal span or two numerals "
+        "(1, 2) for a vertical span. Never mix a letter with a numeral, and never use "
+        "a section-marker numeral or a detail number as an axis label. If the two "
+        "bounding labels are not both clearly visible, or their families disagree, "
+        "use null — never guess a mixed span; the engine reconstructs the span from "
+        "the labels you located. For other observation types report it only when the "
+        "drawing visibly supports it; it is preserved as evidence)"
     ),
     "property": (
         "string or null (a short technical property name; use `span_length` for a "

@@ -596,7 +596,7 @@ def test_diagnostics_record_proposal_and_necessity(tmp_path):
     project, reports, _calls = run_live_shaped(tmp_path)
     try:
         diag = reports[-1].pipeline_diagnostics
-        assert diag["diagnostics_version"] == "2.1.0"
+        assert diag["diagnostics_version"] == "2.2.0"
         for stage in (
             "model_value_recognized", "target_identifier_proposed",
             "identifier_classified_unverified", "engineering_inspection_necessary",

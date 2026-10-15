@@ -640,5 +640,38 @@ specialist planner and `dimension_consistency`:
   content-bound.
 
 The frozen Phase 5H artifacts remain unmodified (`tests/test_phase5i_frozen_artifacts.py`).
-The full applicable Python (1484 passed, 6 skipped), Rust (104 + integration) and
-desktop (`npm run typecheck`, `npm run test:layout` 27/27) suites pass.
+
+## 15. Source-grounded relationship reconciliation tests (offline)
+
+The last completed live DeepSeek requalification at revision `0143be9` read the
+raster `GRID A-B` value (`9700`) and located both bounding labels `A`/`B` correctly,
+but declared the span as `GRID 1 - B` (mixing the section-marker numeral `1` with
+axis `A`), so the adapter refused it and the planted `9400`-vs-`9700` discrepancy
+was missed. `tests/test_v2_relationship_reconciliation.py` proves the correction:
+
+- `v2_element_binding` declaration classification (`recognised`/`inconsistent`/
+  `absent`/`not_a_grid_span`) and pure reconstruction semantics: the unique
+  immediate same-family bracket is admitted; ambiguity (two families, two bands),
+  missing geometry, a lone label, an out-of-band value and non-finite coordinates
+  all fail closed; reconstruction is order-independent;
+- the adapter reconstructs the live `GRID 1 - B` shape to `GRID A-B`
+  (`basis=reconstructed`) as an AI-supported candidate, keeps a declared+verified
+  binding distinct (`basis=declared_verified`), and still fails closed on a
+  recognised-but-wrong declaration, a `target_identifier`-only reading and a
+  non-grid label;
+- a **deterministic synthetic control harness** scores 16 scenarios and reports
+  true positives, false positives, false negatives and unresolved relationships
+  **separately** (FP=0, FN=0; genuine ambiguities stay unresolved), with ground
+  truth that never enters the request/parser/verifier;
+- end-to-end through the real DEV runtime: the live shape reaches
+  `dimension_consistency` and surfaces the planted discrepancy as `interpreted`
+  (never `verified`), the diagnostics distinguish it (`binding_reconstructed == 1`),
+  the correctly-declared `GRID B-C` control is admitted/compared and not flagged,
+  and a provider-disabled replay dispatches nothing and reproduces the finding;
+- the rendered prompt and the advertised schema both state the same-family axis
+  rule (and neither leaks the fixture answer); the proposed relationship manifest
+  (`tools/v2_relationship_manifest.py`) is current, unauthorized and content-bound.
+
+The full applicable Python (1505 passed, 6 skipped), Rust and desktop suites pass.
+No live provider call is made or authorized; the frozen Phase 5H artifacts remain
+unmodified.
