@@ -63,6 +63,14 @@ from .constants import (
 from .index_store import stable_hash
 from .profiles import norm_identifier
 from .skills import SkillContext
+from .v2_element_binding import (
+    ContextLabel,
+    acquisition_key,
+    context_labels_from_observations,
+    direction_for_element as _direction_for_element,
+    parse_grid_span,
+    verify_span_binding,
+)
 from .visual_comparison import (
     ComparisonResult,
     Quantity,
@@ -85,6 +93,8 @@ __all__ = [
     "classify_dimension_text",
     "direction_for_element",
     "canonical_dimension_from_observation",
+    "dimension_admission",
+    "DimensionAdmission",
     "localized_dimension_observations",
     "DIMENSION_SCHEMA_DOC",
     "dimension_extraction_user_prompt",
@@ -558,8 +568,11 @@ def extract_native_dimensions(
 # extractor produces (only ``basis`` differs).
 
 #: Version of the canonical localized-dimension adapter (a behavioural change is
-#: a new version).
-DIMENSION_ADAPTER_VERSION = "1.0.0"
+#: a new version). ``1.1.0`` adds the deterministic **binding-evidence** check:
+#: a model-proposed ``element_identifier`` is admitted only when it is verified
+#: against the located grid-axis labels of the same acquisition
+#: (:mod:`bim_engine.v2_element_binding`), never merely declared.
+DIMENSION_ADAPTER_VERSION = "1.1.0"
 
 #: Validation statuses under which a *model* localized reading may be trusted.
 #: Mirrors ``drawing_model._OBSERVATION_TRUSTED`` (the single trust authority);
@@ -574,39 +587,13 @@ _MODEL_LOCALIZED_TRUSTED = frozenset(
 #: numeric dimension.
 _LOCALIZED_RENDER_KIND = "region"
 
-#: "GRID A-B" / "A-B": an engine-recognised grid-span element label. The optional
-#: ``GRID`` prefix is the engine's own native format; a bare ``A-B`` is accepted
-#: and canonicalised to it, but only when both tokens are a single axis letter or
-#: a single axis digit, so an arbitrary "A-B"-shaped label is never fabricated
-#: into a grid span.
-_GRID_SPAN_RE = re.compile(
-    r"^(?:grid[\s.:]*)?([A-Za-z0-9]{1,3})\s*[-–—]\s*([A-Za-z0-9]{1,3})$", re.I
-)
-
-
-def direction_for_element(element_identifier: str | None) -> tuple[str, str]:
-    """Deterministically derive ``(canonical_element, direction)`` from a label.
-
-    The engine's own convention (``_associate``) fixes a dimension's direction
-    from its grid span: two letters bound a horizontal span (``GRID A-B``), two
-    digits bound a vertical span (``GRID 1-2``). Deriving the direction from the
-    element label is therefore *not* a guess — it is the same rule the native
-    extractor applies. A label that is not a recognised single-token grid span
-    yields ``(element_identifier, DIM_DIRECTION_UNKNOWN)``; the caller must then
-    refuse to compare it.
-    """
-    text = (element_identifier or "").strip()
-    if not text:
-        return text, DIM_DIRECTION_UNKNOWN
-    m = _GRID_SPAN_RE.match(text)
-    if m is None:
-        return text, DIM_DIRECTION_UNKNOWN
-    a, b = m.group(1).upper(), m.group(2).upper()
-    if len(a) == 1 and len(b) == 1 and a in _AXIS_LETTERS and b in _AXIS_LETTERS:
-        return f"GRID {a}-{b}", DIM_DIRECTION_HORIZONTAL
-    if len(a) == 1 and len(b) == 1 and a in _AXIS_DIGITS and b in _AXIS_DIGITS:
-        return f"GRID {a}-{b}", DIM_DIRECTION_VERTICAL
-    return text, DIM_DIRECTION_UNKNOWN
+#: "GRID A-B" / "A-B": an engine-recognised grid-span element label. The single
+#: source of this convention (shared with the visual binding verifier) is
+#: :func:`bim_engine.v2_element_binding.direction_for_element`; it canonicalises a
+#: bare ``A-B`` to ``GRID A-B`` only when both tokens are a single axis letter or a
+#: single axis digit, so an arbitrary "A-B"-shaped label is never fabricated into a
+#: grid span.
+direction_for_element = _direction_for_element
 
 
 def _obs_field(obs: Any, name: str, default: Any = None) -> Any:
@@ -641,51 +628,63 @@ def _within_localized_crop(x: float, y: float, acquisition: Mapping) -> bool:
     return (x0 - tol) <= x <= (x1 + tol) and (y0 - tol) <= y <= (y1 + tol)
 
 
-def canonical_dimension_from_observation(
+@dataclass(frozen=True)
+class DimensionAdmission:
+    """The outcome of admitting one canonical observation as a dimension.
+
+    ``reason`` is a machine-readable, deterministic decision code (the *first*
+    condition that failed), so the pipeline can distinguish — without logging any
+    confidential payload — "observation received", "coordinate/containment passed",
+    "value parsed", "unit established", "element binding refused" and
+    "comparison-ready admitted". ``binding`` carries the binding-verification
+    decision when a binding was attempted.
+    """
+
+    dimension: DimensionObservation | None
+    reason: str
+    binding: Any = None
+
+    @property
+    def admitted(self) -> bool:
+        return self.dimension is not None
+
+
+def _admit_dimension(
     obs: Any,
     *,
     page_uid: str | None = None,
     source_identifier: str | None = None,
     page_source_sha256: str | None = None,
     default_unit: str | None = None,
-) -> DimensionObservation | None:
-    """Convert one canonical observation into a comparison-ready dimension.
+    context_labels: Sequence[ContextLabel] | None = None,
+) -> DimensionAdmission:
+    """Admit one observation as a comparison-ready dimension, with a reason.
 
-    Returns a :class:`DimensionObservation` only when the observation is a
-    dimension reading that is, simultaneously:
-
-    * trusted (a validation status that may be trusted);
-    * acquired from a genuine **localized crop** (``render_kind == "region"``) with
-      a complete, versioned acquisition identity;
-    * bound to the page's **current source content** (its recorded source-content
-      fingerprint matches ``page_source_sha256``);
-    * located **inside** the crop that was actually sent;
-    * associated with a **specific engineering element** that resolves to a
-      recognised grid span (so a direction is established deterministically);
-    * a **single, valid, non-ambiguous** measurement with a length unit (printed,
-      model-declared, or the drawing set's declared default).
-
-    Otherwise it returns ``None``: the observation stays canonical evidence /
-    a human-review candidate and never becomes a comparison-ready dimension.
+    Every refusal returns a stable reason code. When ``context_labels`` is not
+    ``None`` the model-proposed element must additionally be **verified** against
+    the located grid-axis labels of the same acquisition
+    (:func:`bim_engine.v2_element_binding.verify_span_binding`); when it is
+    ``None`` the caller has explicitly opted out of binding verification (a
+    low-level caller that has no acquisition context to check against).
     """
     if str(_obs_field(obs, "observation_type") or "") != OBS_DIMENSION:
-        return None
+        return DimensionAdmission(None, "not_a_dimension_observation")
     status = str(_obs_field(obs, "validation_status") or "")
     if status not in _MODEL_LOCALIZED_TRUSTED:
-        return None
+        return DimensionAdmission(None, "reading_not_trusted")
     # The canonical envelope authority quarantines on the structured evidence level
     # as well as the validation status; honour both so the adapter can never admit a
     # reading the shared evidence ladder classifies as quarantined/unsupported.
     if str(_obs_field(obs, "evidence_level") or "") == OBS_EVIDENCE_QUARANTINED:
-        return None
+        return DimensionAdmission(None, "evidence_quarantined")
     acquisition = _obs_field(obs, "acquisition")
     if not _acquisition_complete(acquisition):
         # No versioned acquisition provenance: the source cannot be bound.
-        return None
+        return DimensionAdmission(None, "no_acquisition_provenance")
     if str(acquisition.get("render_kind") or "").lower() != _LOCALIZED_RENDER_KIND:
         # Only a genuine bounded crop may yield a trusted short numeric dimension
         # (a whole-page overview is orientation only).
-        return None
+        return DimensionAdmission(None, "not_a_localized_crop")
     recorded_source = str(acquisition.get("source_content_fingerprint") or "")
     if (
         page_source_sha256 is None
@@ -695,14 +694,14 @@ def canonical_dimension_from_observation(
         # Acquired from a different/superseded source revision — or the page's
         # current source could not be established — is not evidence about the
         # current source. Fail closed; never admit on a missing binding.
-        return None
+        return DimensionAdmission(None, "source_content_mismatch")
 
     pdf_x = _obs_float(obs, "pdf_x")
     pdf_y = _obs_float(obs, "pdf_y")
     if pdf_x is None or pdf_y is None:
-        return None
+        return DimensionAdmission(None, "no_source_coordinate")
     if not _within_localized_crop(pdf_x, pdf_y, acquisition):
-        return None
+        return DimensionAdmission(None, "coordinate_outside_crop")
 
     element, direction = direction_for_element(
         str(_obs_field(obs, "element_identifier") or "")
@@ -710,25 +709,25 @@ def canonical_dimension_from_observation(
     if direction == DIM_DIRECTION_UNKNOWN or not element:
         # The element/direction cannot be established deterministically: preserve
         # the observation, do not compare it.
-        return None
+        return DimensionAdmission(None, "element_not_a_grid_span")
 
     text = str(_obs_field(obs, "text_seen") or "").strip()
     # Shared rule set: the native extractor ignores tokens longer than 16 chars;
     # mirror it so a pathological model token can never become an ``inf`` dimension.
     if not text or len(text) > 16:
-        return None
+        return DimensionAdmission(None, "text_missing_or_too_long")
     classified = classify_dimension_text(text)
     if classified.kind != "single" or classified.ambiguous:
-        return None
+        return DimensionAdmission(None, "not_a_single_measurement")
     quantity = classified.quantity
     if quantity is None:
-        return None
+        return DimensionAdmission(None, "value_not_parsed")
     # Shared rule set (identical to the native extractor and the model-dimension
     # validator): a bare single-digit token with no printed unit is a grid-bubble
     # label or a marker glyph, never a dimension. This is exactly what keeps the
     # fixture's unrelated nearby labels ("1", "A") out of the comparison.
     if not quantity.unit and len(re.sub(r"[^0-9]", "", text)) < 2:
-        return None
+        return DimensionAdmission(None, "bare_marker_token")
 
     declared_unit = str(_obs_field(obs, "unit") or "").strip().lower() or None
     # Shared rule set: the unit printed in the verbatim text always wins under the
@@ -736,7 +735,7 @@ def canonical_dimension_from_observation(
     # rather than silently resolved — so the adapter refuses it too (the canonical
     # row is preserved; it is simply not comparison-ready).
     if quantity.unit and declared_unit and quantity.unit != declared_unit:
-        return None
+        return DimensionAdmission(None, "printed_declared_unit_disagreement")
     if quantity.unit:
         unit_source, unit_basis = quantity.unit, "explicit"
     elif declared_unit:
@@ -746,7 +745,7 @@ def canonical_dimension_from_observation(
     else:
         # A bare number with no printed unit, no declared unit and no drawing-set
         # default cannot be interpreted: preserve, never guess.
-        return None
+        return DimensionAdmission(None, "unit_not_established")
     # Normalise the resolved unit before use so a caller-supplied default that is not
     # already lower-case (e.g. "MM") is handled identically to the printed/declared
     # paths, and can never raise from the shared unit table.
@@ -756,20 +755,43 @@ def canonical_dimension_from_observation(
     # never changes the decision.
     probe = parse_quantity(f"1 {unit_source}")
     if probe is None or probe.family != "length":
-        return None
+        return DimensionAdmission(None, "not_a_length_unit")
     base_value = to_base_value(Quantity(quantity.value, unit_source, "length"))
     if base_value is None:
-        return None
+        return DimensionAdmission(None, "non_length_value")
+
+    # The model's declared element is only a proposal: verify it against the
+    # located source geometry of the same acquisition before it becomes
+    # comparison-ready. A value is never bound to GRID A-B merely because the
+    # inspection task was named GRID A-B (or because the model said so).
+    binding = None
+    if context_labels is not None:
+        binding = verify_span_binding(
+            pdf_x, pdf_y, element,
+            _labels_for_acquisition(context_labels, acquisition),
+        )
+        if not binding.bound:
+            return DimensionAdmission(None, "binding_not_supported", binding)
 
     region_key = str(acquisition.get("region_key") or "")
     model_value_basis = str(
         _obs_field(obs, "normalized_value") or ""
     ).strip()
+    binding_note = ""
+    if binding is not None and binding.supporting:
+        b = binding.supporting
+        binding_note = (
+            f"binding verified against located grid labels "
+            f"{b[0].token}({b[0].pdf_x:.0f},{b[0].pdf_y:.0f})/"
+            f"{b[1].token}({b[1].pdf_x:.0f},{b[1].pdf_y:.0f})"
+        )
     provenance = (
         f"{text} — model-localized reading of region {region_key or '?'} "
         f"(render_kind={_LOCALIZED_RENDER_KIND}); {DIM_BASIS_MODEL_LOCALIZED}; "
         "requires human verification (not an independently verified fact)"
     )
+    if binding_note:
+        provenance = f"{provenance}; {binding_note}"
     if model_value_basis and model_value_basis != text:
         # Keep any model-declared normalized value verbatim for provenance only.
         provenance = f"{provenance}; model normalized_value={model_value_basis}"
@@ -782,7 +804,7 @@ def canonical_dimension_from_observation(
     # Coerce to ``str`` so the deterministic ordering key (which includes the source
     # identifier) is always comparable, whatever a caller supplies.
     resolved_source = str(resolved_source) if resolved_source is not None else None
-    return DimensionObservation(
+    dimension = DimensionObservation(
         page_uid=str(resolved_page or ""),
         source_identifier=resolved_source,
         raw_value=text,
@@ -804,6 +826,83 @@ def canonical_dimension_from_observation(
         validation_status=status,
         unit_basis=unit_basis,
     )
+    return DimensionAdmission(dimension, "comparison_ready_admitted", binding)
+
+
+def _labels_for_acquisition(
+    labels: Sequence[ContextLabel] | None, acquisition: Mapping
+) -> tuple[ContextLabel, ...]:
+    """The located labels from the **same acquisition** as the value (fail closed).
+
+    A label without a recorded acquisition identity is never used to corroborate a
+    binding (it cannot be shown to come from the pixels the model actually read).
+    """
+    key = acquisition_key(acquisition)
+    if key is None:
+        return ()
+    return tuple(l for l in (labels or ()) if l.acquisition_key == key)
+
+
+def canonical_dimension_from_observation(
+    obs: Any,
+    *,
+    page_uid: str | None = None,
+    source_identifier: str | None = None,
+    page_source_sha256: str | None = None,
+    default_unit: str | None = None,
+    context_labels: Sequence[ContextLabel] | None = None,
+) -> DimensionObservation | None:
+    """Convert one canonical observation into a comparison-ready dimension.
+
+    Returns a :class:`DimensionObservation` only when the observation is a
+    dimension reading that is, simultaneously:
+
+    * trusted (a validation status that may be trusted);
+    * acquired from a genuine **localized crop** (``render_kind == "region"``) with
+      a complete, versioned acquisition identity;
+    * bound to the page's **current source content** (its recorded source-content
+      fingerprint matches ``page_source_sha256``);
+    * located **inside** the crop that was actually sent;
+    * associated with a **specific engineering element** that resolves to a
+      recognised grid span (so a direction is established deterministically);
+    * a **single, valid, non-ambiguous** measurement with a length unit (printed,
+      model-declared, or the drawing set's declared default);
+    * when ``context_labels`` is supplied, **verified** against the located
+      grid-axis labels of the same acquisition — a declared element is never
+      accepted on its own.
+
+    Otherwise it returns ``None``: the observation stays canonical evidence /
+    a human-review candidate and never becomes a comparison-ready dimension. Use
+    :func:`dimension_admission` for the machine-readable refusal reason.
+    """
+    return _admit_dimension(
+        obs,
+        page_uid=page_uid,
+        source_identifier=source_identifier,
+        page_source_sha256=page_source_sha256,
+        default_unit=default_unit,
+        context_labels=context_labels,
+    ).dimension
+
+
+def dimension_admission(
+    obs: Any,
+    *,
+    page_uid: str | None = None,
+    source_identifier: str | None = None,
+    page_source_sha256: str | None = None,
+    default_unit: str | None = None,
+    context_labels: Sequence[ContextLabel] | None = None,
+) -> DimensionAdmission:
+    """The full admission decision (dimension + deterministic reason code)."""
+    return _admit_dimension(
+        obs,
+        page_uid=page_uid,
+        source_identifier=source_identifier,
+        page_source_sha256=page_source_sha256,
+        default_unit=default_unit,
+        context_labels=context_labels,
+    )
 
 
 def localized_dimension_observations(
@@ -813,6 +912,8 @@ def localized_dimension_observations(
     source_identifier: str | None = None,
     page_source_sha256: str | None = None,
     default_unit: str | None = None,
+    require_binding_evidence: bool = True,
+    decisions: list[DimensionAdmission] | None = None,
 ) -> tuple[DimensionObservation, ...]:
     """Every comparison-ready dimension among a page's canonical observations.
 
@@ -821,18 +922,41 @@ def localized_dimension_observations(
     acquisition can never be counted as two independent sources. ``page_uid`` and
     ``source_identifier`` are supplied by the caller because a canonical
     observation row carries its page only through the owning drawing.
+
+    When ``require_binding_evidence`` is true (the production default), the
+    model-proposed element of every candidate is verified against the located
+    grid-axis labels of the *same* acquisition; a candidate whose binding cannot
+    be supported by located source evidence is refused (an isolated number, a
+    mis-bound element or missing evidence never becomes comparison-ready). Pass
+    ``False`` only from a caller with no acquisition context (e.g. a focused unit
+    test of the ordering rule).
     """
+    observations = tuple(observations or ())
+    context = (
+        context_labels_from_observations(
+            observations,
+            trusted_statuses=_MODEL_LOCALIZED_TRUSTED,
+            localized_render_kind=_LOCALIZED_RENDER_KIND,
+            observation_field=_obs_field,
+            observation_float=_obs_float,
+        )
+        if require_binding_evidence
+        else None
+    )
     out: list[DimensionObservation] = []
-    for obs in observations or ():
-        dimension = canonical_dimension_from_observation(
+    for obs in observations:
+        admission = dimension_admission(
             obs,
             page_uid=page_uid,
             source_identifier=source_identifier,
             page_source_sha256=page_source_sha256,
             default_unit=default_unit,
+            context_labels=context,
         )
-        if dimension is not None:
-            out.append(dimension)
+        if decisions is not None:
+            decisions.append(admission)
+        if admission.dimension is not None:
+            out.append(admission.dimension)
     out.sort(
         key=lambda o: (
             o.page_uid, o.pdf_x, o.pdf_y, o.raw_value, o.unit or "", o.value,
@@ -1159,9 +1283,15 @@ def validate_dimension_observations(
 
 def _float_or_none(v: Any) -> float | None:
     try:
-        return float(v)
+        f = float(v)
     except (TypeError, ValueError):
         return None
+    # Reject non-finite coordinates/values: NaN would silently defeat every
+    # comparison (``abs(nan - x) > tol`` is always False), so a non-finite number
+    # is treated exactly like a missing one (fail closed).
+    if f != f or f in (float("inf"), float("-inf")):
+        return None
+    return f
 
 
 def _json(obj: Any) -> str:

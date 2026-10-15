@@ -385,3 +385,49 @@ def test_engineering_complete_requires_all_mandatory_questions_addressed(tmp_pat
     ])
     assert resolved.question_coverage.complete is True
     assert resolved.engineering_complete() is True
+
+# 11 — advisory model suggestions are not mandatory blockers (corrected backlog)
+def test_model_requested_followup_is_advisory_not_a_mandatory_blocker():
+    from bim_engine.v2_question_coverage import build_question_coverage_ledger
+
+    class _Col:
+        drawings = ()
+
+    questions = [
+        {"question_id": "q-advisory", "origin": "model_requested_followup",
+         "status": "open", "page_uid": "p"},
+        {"question_id": "q-mandatory", "origin": "additional_evidence_required",
+         "status": "open", "page_uid": "p"},
+    ]
+    ledger = build_question_coverage_ledger(_Col(), questions)
+    by_id = {q.question_id: q for q in ledger.questions}
+    assert by_id["q-advisory"].advisory is True
+    assert by_id["q-advisory"].mandatory is False
+    assert by_id["q-mandatory"].advisory is False
+    assert by_id["q-mandatory"].mandatory is True
+    assert {q.question_id for q in ledger.unresolved_mandatory} == {"q-mandatory"}
+    assert {q.question_id for q in ledger.unresolved_advisory} == {"q-advisory"}
+    # A mandatory open question still fails closed.
+    assert ledger.complete is False
+
+
+def test_advisory_question_does_not_block_scope_completeness():
+    from bim_engine.orchestration import SCOPE_PAGE, build_coverage
+
+    advisory_only = build_coverage(
+        SCOPE_PAGE, "p", (), (),
+        [{"origin": "model_requested_followup", "status": "open"}],
+    )
+    assert advisory_only.completeness == "complete"
+    assert advisory_only.advisory_questions == 1
+    # An independently justified (mandatory) open question still blocks.
+    blocking = build_coverage(
+        SCOPE_PAGE, "p", (), (),
+        [{"origin": "additional_evidence_required", "status": "open"}],
+    )
+    assert blocking.completeness != "complete"
+    # An unknown origin fails closed (treated as mandatory).
+    unknown = build_coverage(
+        SCOPE_PAGE, "p", (), (), [{"origin": "totally_unknown", "status": "open"}],
+    )
+    assert unknown.completeness != "complete"

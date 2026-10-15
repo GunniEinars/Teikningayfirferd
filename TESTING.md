@@ -16,12 +16,10 @@ correctness.
 
 Current results (this repository state):
 
-- Python: **1347 passed, 6 skipped, 0 failed** (Phase 9 completion: the two new
-  Phase 9 suites below, the Phase 10 documentation-integrity test, and the Phase 1
-  V2 foundation tests in §8).
-- Rust: **105 passed, 0 failed, 1 ignored** (75 shell tests before Phase 10; +30
-  for project deletion, orphan cleanup, the safety classifier and job-exclusivity
-  admission).
+- Python: **1469 passed, 6 skipped, 0 failed** (adds the E-1 localized-dimension
+  bridge suite §12 and the visual-to-element binding suite §13).
+- Rust: **104 passed, 0 failed, 1 ignored** (shell tests; plus the extra
+  credential/redaction test binaries).
 - TypeScript typecheck: clean.
 - Layout contract: **27/27 passed**.
 
@@ -426,5 +424,44 @@ through the canonical adapter (`skill_dimension.canonical_dimension_from_observa
 
 All offline; the instrumented mock is a compliant model double, never a live
 provider. The revised dimension-binding prompt contract
-(`V2_REGION_READ_PROMPT_VERSION = "3.1.0"`) is proven **offline only** — it has not
+(`V2_REGION_READ_PROMPT_VERSION = "3.2.0"`) is proven **offline only** — it has not
 yet been followed by real DeepSeek.
+
+## 13. Visual-to-element binding tests (offline)
+
+The targeted live qualification at revision `e663f5c` read the raster values
+correctly (2/2) but produced **no element binding** (0/2): the values were isolated
+numbers with no drawn geometry, and the adapter accepted a *declared* element.
+`tests/test_v2_visual_element_binding.py` proves the correction over the realistic
+geometry fixture (`tests/_v2_realistic_fixture.py`, drawn grid lines, dimension
+lines, extension lines, arrowheads and bounding grid bubbles; native-readable
+`native-a.pdf` vs raster-only `scan-b.pdf`, `GRID A-B` 9400 vs 9700, control
+`GRID B-C` 5000, unrelated `GRID C-D`/detail/marker values):
+
+- native text extraction cannot recover the raster value (0 text spans);
+- the binding-supported planted discrepancy is detected through the **real**
+  parser → validator → materializer → adapter → binding verifier → planner →
+  `dimension_consistency` as an `interpreted` (AI-supported) candidate only;
+- the matching control **is admitted and compared** (non-vacuous) and produces no
+  finding — an empty findings list from both sides being rejected is not accepted;
+- negatives: an isolated number with no located labels cannot manufacture a binding;
+  a model returning an element inconsistent with the located labels is rejected
+  (`binding_not_supported`); a value not bracketed by the claimed span's labels is
+  rejected; an unrelated C-D value mis-bound to A-B is rejected;
+- TP/FP/FN are measured over the prepared cases (TP=1, FP=0, FN=0);
+- `bim_engine/v2_element_binding.py` unit semantics (bracketing, band, isolated
+  number, order-independence);
+- the fixture is byte-reproducible across **separate processes**, and the new
+  PROPOSED binding manifest (`tools/v2_binding_manifest.py`) is current,
+  unauthorized and content-bound;
+- `bim_engine/v2_pipeline_diagnostics.py` distinguishes *reading* from *binding* on
+  `V2DevReport`: a bounded result admits `comparison_ready_admitted == 1`; an
+  unbounded result records `binding_rejected >= 1` with a reason.
+
+`tests/test_phase9_question_coverage.py` and related suites continue to pass with
+the advisory-policy change (`V2_QUESTION_COVERAGE_VERSION = "1.1.0"`): a
+`model_requested_followup` is advisory (reported separately, not a mandatory
+blocker), while `additional_evidence_required`, page-readability, subject and
+relationship questions stay mandatory.
+
+All offline; no live provider call is made or authorized.

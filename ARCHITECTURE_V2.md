@@ -1609,6 +1609,106 @@ action's own review findings are recorded here. See
 frozen Phase-5H artifacts (`constants.py`, `visual_schema.py`,
 `visual_controller.py`) are unchanged; no change to SLN21/DEMO21/installed data.
 
+**§M.9 Visual-to-element binding (the E-1 follow-up).** The targeted live
+qualification at revision `e663f5c` proved the E-1 bridge *reachable* but
+demonstrated its remaining defect: the model read the raster dimensions correctly
+(2/2 values, 2/2 in-frame coordinates) but produced **0/2 element bindings**,
+because the E-1 adapter accepted a *declared* `element_identifier`. Reading a
+dimension is not the same as knowing what it measures.
+
+* **Root cause.** Two faults. (1) The corrective fixture drew the numbers with no
+  grid lines, no dimension lines, no extension lines and no nearby axis bubbles, so
+  a localized crop around a value contained only the number and DeepSeek correctly
+  refused to invent an element. (2) Independently, the adapter would have accepted
+  any syntactically valid grid span the model asserted, without checking it against
+  source geometry — a value could be bound to `GRID A-B` merely because the
+  inspection task (or the model) said so.
+* **Realistic geometry fixture — `tests/_v2_realistic_fixture.py`.** A
+  byte-deterministic plan fragment with drawn vertical/horizontal grid lines, grid
+  bubbles, a dimension line per span (extension lines + arrowheads + value),
+  a default-unit note, and *unrelated* nearby values (an equal `GRID C-D` band, a
+  local detail measurement, a bare marker). A native-readable reference sheet
+  (`native-a.pdf`, `GRID A-B = 9400`) pairs with a raster-only corresponding sheet
+  (`scan-b.pdf`, no text layer, `GRID A-B = 9700`); `GRID B-C = 5000` on both is the
+  matching control. Ground truth (`PLANTED_CONFLICT`, `CONTROL_BAND`,
+  `UNRELATED_VALUES`) is declared in the module, never passed to the model, request
+  or adapter. Native text extraction is proven unable to recover the raster value.
+* **Binding verification — `bim_engine/v2_element_binding.py`
+  (`ELEMENT_BINDING_VERSION = 1.0.0`).** A model-proposed element is admitted only
+  when it is **verified against the located grid-axis labels of the same
+  acquisition**: both bounding labels must have been located in the crop, they must
+  lie on one grid band, and the value's source coordinate must lie between them
+  along the span direction. An isolated number (no located labels), a mis-bound
+  element, labels on different rows, or a value not bracketed by its claimed span
+  is refused with a machine-readable reason — never guessed. This is a bounded,
+  geometric consistency check over already-located observations; it introduces no
+  parallel engineering graph.
+* **Context-aware crop — `v2_localized_inspection`
+  (`LOCALIZED_INSPECTION_VERSION = 2.1.0`).** A *dimension* subject is escalated
+  with the wider `DIMENSION_CONTEXT_PT` (150 pt) so the crop genuinely contains the
+  dimension geometry and its bounding bubbles; other subjects keep the default
+  context. The chosen context is part of the request identity (`region_digest`).
+  One wider localized crop is preferred over inventing a composite two-view
+  coordinate system. **Documented bound:** the geometric binding rule is
+  crop-independent and supports wide spans, but a span much wider than
+  `2 x DIMENSION_CONTEXT_PT` cannot fit in one crop and stays an unresolved
+  observation (never a guess); widening the constant is a measured-live policy
+  decision, not assumed here.
+* **Independent review corrections (this change).** A focused adversarial review
+  (geometry/binding, provenance/authority, backlog/observability) confirmed and this
+  change fixed: non-finite (NaN/inf) label or value coordinates could silently skip
+  the band/bracket checks — now rejected; the pipeline-diagnostics counters are now
+  derived independently per stage from the admission reason (a coordinate-less
+  reading is no longer counted as "coordinate passed"; a non-grid element is no
+  longer counted as "value parsed"/"unit established"), and the human-verification
+  count uses the finding evidence vocabulary; and the coarse scope gate
+  (`build_coverage`) now excludes advisory questions so it agrees with the
+  per-question ledger.
+* **Adapter & prompt.** `skill_dimension` (`DIMENSION_ADAPTER_VERSION = 1.1.0`)
+  verifies the binding only when acquisition context is supplied, and
+  `localized_dimension_observations` (the production entry) always supplies it
+  (production fails closed). `V2_REGION_READ_PROMPT_VERSION = 3.2.0` instructs the
+  model to report every visible grid-axis label as its own located `visible_text`
+  observation and to bind a value only to a span whose two bounding labels it can
+  see. AI-supported evidence is never promoted to a verified fact; the native side
+  keeps its independent authority.
+* **Question backlog correction — `v2_question_coverage`
+  (`V2_QUESTION_COVERAGE_VERSION = 1.1.0`) + the coverage gate
+  (`orchestration.ADVISORY_QUESTION_ORIGINS`).** A `model_requested_followup` is a
+  model's own suggestion: it is preserved and reported as an **advisory** candidate
+  and no longer a mandatory blocker. The coarse scope gate (`build_coverage`) now
+  excludes advisory questions from its completeness decision and reports
+  `advisory_questions` separately, so both the per-question ledger and the scope
+  gate agree (a run with only advisory questions open is not kept permanently
+  partial). Independently justified requirements (`additional_evidence_required`,
+  page-readability, subject and relationship questions, and any unknown origin —
+  which fails closed) remain mandatory. The Phase 9 run's eight mandatory
+  model-requested follow-ups are therefore correctly advisory, without removing any
+  genuine engineering question.
+* **Observability — `v2_pipeline_diagnostics.py`
+  (`PIPELINE_DIAGNOSTICS_VERSION = 1.0.0`).** A deterministic, pure per-stage
+  projection over canonical evidence and findings records, for every dimension
+  observation, which stage it reached (`model_observation_received` →
+  `coordinate_validation_passed` → `source_localization_passed` →
+  `dimension_value_parsed` → `unit_established` → `element_binding_established` /
+  `binding_rejected` → `comparison_ready_admitted` → `engineering_finding_generated`
+  → `human_verification_required`) with a machine-readable reason. No raw provider
+  payload or credential is recorded. It is exposed on `V2DevReport`.
+* **Acceptance tests — `tests/test_v2_visual_element_binding.py`.** The full real
+  path (parser → validator → materializer → adapter → binding verifier → planner →
+  `dimension_consistency`) over the realistic geometry: the positive discrepancy is
+  detected as `interpreted`; the matching control is *proven admitted and compared*
+  (non-vacuous) and not flagged; isolated-number, mis-bound-element,
+  geometrically-inconsistent-label and unrelated-value cases are refused; TP/FP/FN
+  are measured; the fixture is byte-reproducible across processes; and the
+  diagnostics distinguish reading from binding.
+* **Requalification manifest — `snapshots/phase9-binding/…`** (PROPOSED, built by
+  `tools/v2_binding_manifest.py`): exact per-file SHA-256, collection fingerprint,
+  source-snapshot identity, rendering/crop identity, versions, provider/model/
+  endpoint, ground truth, positive/control/binding-negative scenarios, cumulative
+  attempt accounting and abort conditions; ceiling 6 = 3 content identities ×
+  `MAX_CONTENT_ATTEMPTS`. It authorizes nothing and amends no prior manifest.
+
 ---
 
 ## N. Risks and unknowns

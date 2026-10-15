@@ -1,0 +1,122 @@
+{
+  "manifest_version": "1.0.0",
+  "created": "2026-10-15",
+  "status": "PROPOSED",
+  "authorization": "NONE — requires explicit, content-bound operator consent",
+  "purpose": "Targeted live requalification of the visual-to-element binding correction: a dimension that was previously read but never bound is now bound only when the two bounding grid-axis labels are located in the same acquisition, and the resulting native-vs-model discrepancy is an AI-supported candidate.",
+  "collection": {
+    "kind": "fully synthetic; drawn grid/dimension geometry; no client material",
+    "sheets": 2,
+    "files": {
+      "native-a.pdf": "c80335315229fbf0c367e30931c52277ce526548e4b19c686b8f08ac25260090",
+      "scan-b.pdf": "efbdfe17e19b902b97529ec9d7b66f55d003dd36995756a115b53a872789a25f"
+    },
+    "content_fingerprint": "df66fd3f1fa332c9b2e16543657d3fa5921eafd20a030cdecaf83cfc48094bf5",
+    "collection_fingerprint": "d48b0f03052198b8dbce29f049d9930c58e9805a2ad4fa1f959ff191574d47ef",
+    "source_snapshot_id": "c1f95b3c39e4c9a18b033faf5d44aaacb134d0688bfa22c037f138d958b8a03b"
+  },
+  "rendering": {
+    "overview_dpi": 120,
+    "localized_crop_dpi": 300.0,
+    "dimension_context_pt": 150.0,
+    "localized_inspection_version": "2.1.0",
+    "localized_contract_version": "1.0.0",
+    "note": "One wider localized crop per dimension subject includes the drawn grid lines, dimension line, extension lines, arrowheads and the two bounding grid-axis bubbles; no second composite view is invented."
+  },
+  "provider": {
+    "name": "deepseek",
+    "endpoint": "https://api.deepseek.com/chat/completions",
+    "model_id": "deepseek-flash",
+    "model_version": "DeepSeek-V4.1-Flash",
+    "live_calls": 0,
+    "versions": {
+      "v2_provider_boundary": "2.0.0",
+      "prompt_version": "5b.0",
+      "response_schema_version": "4.3.0",
+      "region_read_prompt_version": "3.2.0",
+      "localized_contract_version": "1.0.0",
+      "localized_inspection_version": "2.1.0",
+      "dimension_adapter_version": "1.1.0",
+      "element_binding_version": "1.0.0",
+      "pipeline_diagnostics_version": "1.0.0",
+      "specialist_planner_version": "1.2.0"
+    }
+  },
+  "planted_ground_truth": {
+    "conflict": {
+      "element": "GRID A-B",
+      "native_value": "9400",
+      "raster_value": "9700",
+      "native_page": "native-a.pdf",
+      "raster_page": "scan-b.pdf",
+      "direction": "horizontal"
+    },
+    "control_band": {
+      "element": "GRID B-C",
+      "native_value": "5000",
+      "raster_value": "5000"
+    },
+    "unrelated_values": {
+      "unrelated_span": [
+        "GRID C-D",
+        "3000"
+      ],
+      "local_detail": [
+        "(no grid span)",
+        "2600"
+      ],
+      "section_marker": [
+        "(marker)",
+        "1"
+      ]
+    },
+    "native_only_detects": false
+  },
+  "scenarios": {
+    "positive_discrepancy": "GRID A-B: native 9400 vs raster-only 9700, bound via the located A/B grid bubbles that bracket the value.",
+    "matching_control": "GRID B-C 5000 vs 5000 must reach the comparison stage and produce no finding.",
+    "binding_negative": "A crop containing only the isolated value (no bounding labels), a value not bracketed by its claimed span, and an unrelated C-D value mis-bound to A-B must each be refused (binding_not_supported)."
+  },
+  "expected_measures": [
+    "a localized observation is admitted only when its bounding grid labels are located (element binding established)",
+    "zero bindings accepted without located source geometry (an isolated number is never bound)",
+    "the planted GRID A-B discrepancy surfaces as an AI-supported/interpreted candidate, never a verified fact",
+    "the GRID B-C matching control is admitted and compared and is not flagged",
+    "diagnostics distinguish reading from binding (comparison_ready_admitted vs binding_rejected)",
+    "identical pixels are never re-transmitted (content reuse)"
+  ],
+  "workload": {
+    "measured_provider_requests": 2,
+    "measured_content_identities": 2,
+    "measured_reused_content": 0,
+    "outcome_counts": {
+      "dispatched": 2
+    },
+    "declared_content_identities": 3,
+    "declared_overview_reads": 1,
+    "declared_localized_crops": 2,
+    "max_external_requests": 6,
+    "ceiling_basis": "1 overview (raster sheet) + 2 localized crops (GRID A-B positive + GRID B-C control), x MAX_CONTENT_ATTEMPTS (2) = 6. The measured rehearsal covers the GRID A-B path; the control crop is declared, not assumed. A single contract-compliance failure on one identity stays within the ceiling, and identical content is never re-billed."
+  },
+  "cumulative_external_attempt_accounting": {
+    "previous_experiments": "CLOSED (the Phase 9 and corrective-action allowances are not reused)",
+    "this_manifest_attempts": 0,
+    "note": "No external request may be dispatched under this manifest without new explicit authorization."
+  },
+  "abort_conditions": [
+    "the recomputed per-file SHA-256 or collection fingerprint does not match this manifest",
+    "any external request would exceed max_external_requests",
+    "V2 is not explicitly enabled for this exact content (no authorization reuse)",
+    "the run attempts to modify installed data, DEMO21 or any paused run"
+  ],
+  "authorization_requirements": [
+    "V2 remains disabled by default.",
+    "Explicit content-bound consent to the exact file hashes above.",
+    "No reuse of any previous authorization.",
+    "Stop after the run; no Phase 10."
+  ],
+  "prerequisites": [
+    "COMPLETE: element binding is verified against located grid-axis labels (v2_element_binding.ELEMENT_BINDING_VERSION 1.0.0); a declared element is never accepted alone.",
+    "OPEN LIMITATION: V2_REGION_READ_PROMPT_VERSION 3.2.0 is proven offline only; this experiment is the first live test of the binding-evidence contract."
+  ]
+}

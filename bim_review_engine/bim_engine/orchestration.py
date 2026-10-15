@@ -57,7 +57,17 @@ ORCHESTRATOR_CONTRACT_VERSION = "1.0.0"
 # is recorded but is not, on its own, a mandatory inspection.
 FOLLOWUP_NECESSITY_POLICY_VERSION = "4.0.0-engineering-relevance"
 
+#: Question origins that are **advisory model suggestions**, not independently
+#: justified engineering requirements. A `model_requested_followup` is a model's own
+#: request that further inspection might help; it is preserved and reported
+#: separately but it must never, on its own, make a scope report incomplete (the
+#: corrected question-backlog policy). Only independently justified requirements
+#: (native-evidence gaps, subject/readability and relationship questions,
+#: `additional_evidence_required`, unknown origins) block completeness.
+ADVISORY_QUESTION_ORIGINS = frozenset({"model_requested_followup"})
+
 __all__ = [
+    "ADVISORY_QUESTION_ORIGINS",
     "ORCHESTRATOR_CONTRACT_VERSION",
     "FOLLOWUP_NECESSITY_POLICY_VERSION",
     "SCOPE_PAGE",
@@ -282,7 +292,10 @@ class CoverageStatus:
     """The machine-checkable coverage/completeness object for one scope.
 
     ``completeness`` is never inferred from "no error": a scope is ``complete``
-    only when every requirement is satisfied and no question is open.
+    only when every requirement is satisfied and no *mandatory* question is open.
+    Advisory model suggestions (:data:`ADVISORY_QUESTION_ORIGINS`) are reported
+    separately (``advisory_questions``) and never, on their own, keep a scope
+    incomplete.
     """
 
     scope_kind: str
@@ -294,6 +307,8 @@ class CoverageStatus:
     needs_human_questions: int
     completeness: str
     reason: str
+    #: Advisory model-suggestion questions in this scope (visible but non-blocking).
+    advisory_questions: int = 0
 
     def to_dict(self) -> dict:
         return {
@@ -304,6 +319,7 @@ class CoverageStatus:
             "open_questions": self.open_questions,
             "deferred_questions": self.deferred_questions,
             "needs_human_questions": self.needs_human_questions,
+            "advisory_questions": self.advisory_questions,
             "completeness": self.completeness,
             "reason": self.reason,
         }
@@ -670,22 +686,38 @@ def build_coverage(
     availability: Sequence[EvidenceAvailability],
     questions: Sequence[Mapping[str, Any]],
 ) -> CoverageStatus:
-    """Assemble the machine-checkable coverage verdict for one scope."""
+    """Assemble the machine-checkable coverage verdict for one scope.
+
+    Only **mandatory** questions block completeness. A question whose origin is an
+    advisory model suggestion (:data:`ADVISORY_QUESTION_ORIGINS`) is counted in
+    ``advisory_questions`` and reported, but it never, on its own, keeps the scope
+    incomplete — the corrected question-backlog policy. Independently justified
+    requirements (including an unknown origin, which fails closed) still block.
+    """
     planned = len(requirements)
     resolved = sum(1 for a in availability if a.satisfied)
-    open_q = sum(1 for q in questions if q.get("status") == QUESTION_OPEN)
-    deferred_q = sum(1 for q in questions if q.get("status") == QUESTION_DEFERRED)
-    human_q = sum(1 for q in questions if q.get("status") == QUESTION_NEEDS_HUMAN)
+    mandatory_questions = [
+        q for q in questions
+        if str(q.get("origin") or "") not in ADVISORY_QUESTION_ORIGINS
+    ]
+    advisory_q = sum(
+        1 for q in questions
+        if str(q.get("origin") or "") in ADVISORY_QUESTION_ORIGINS
+        and q.get("status") == QUESTION_OPEN
+    )
+    open_q = sum(1 for q in mandatory_questions if q.get("status") == QUESTION_OPEN)
+    deferred_q = sum(1 for q in mandatory_questions if q.get("status") == QUESTION_DEFERRED)
+    human_q = sum(1 for q in mandatory_questions if q.get("status") == QUESTION_NEEDS_HUMAN)
     # Any question that is not explicitly resolved is unresolved work: an
     # unknown/blank status must never let a scope report 'complete'.
-    resolved_q = sum(1 for q in questions if q.get("status") == QUESTION_RESOLVED)
-    unknown_q = len(questions) - resolved_q - open_q - deferred_q - human_q
+    resolved_q = sum(1 for q in mandatory_questions if q.get("status") == QUESTION_RESOLVED)
+    unknown_q = len(mandatory_questions) - resolved_q - open_q - deferred_q - human_q
     if planned == 0 and not (open_q or deferred_q or human_q or unknown_q):
         completeness = COVERAGE_COMPLETE
-        reason = "no analysis requirement and no unresolved question for this scope"
+        reason = "no analysis requirement and no unresolved mandatory question"
     elif resolved == planned and not (open_q or deferred_q or human_q or unknown_q):
         completeness = COVERAGE_COMPLETE
-        reason = "every requirement is satisfied and no question is unresolved"
+        reason = "every requirement is satisfied and no mandatory question is unresolved"
     elif resolved == 0 and planned > 0:
         completeness = COVERAGE_NOT_COVERED
         reason = "no requirement is satisfied by the canonical evidence"
@@ -693,13 +725,15 @@ def build_coverage(
         completeness = COVERAGE_PARTIAL
         reason = (
             f"{resolved}/{planned} requirements satisfied; "
-            f"{open_q} question(s) open, {deferred_q} deferred, "
+            f"{open_q} mandatory question(s) open, {deferred_q} deferred, "
             f"{human_q} awaiting human review, {unknown_q} in another state"
         )
+    if advisory_q:
+        reason = f"{reason}; {advisory_q} advisory model suggestion(s) recorded"
     return CoverageStatus(
         scope_kind=scope_kind, scope_key=scope_key, planned=planned, resolved=resolved,
         open_questions=open_q, deferred_questions=deferred_q, needs_human_questions=human_q,
-        completeness=completeness, reason=reason,
+        completeness=completeness, reason=reason, advisory_questions=advisory_q,
     )
 
 

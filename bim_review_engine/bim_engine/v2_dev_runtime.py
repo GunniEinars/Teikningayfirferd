@@ -105,10 +105,10 @@ from .vision import (
     VisionConfig,
 )
 from .v2_localized_inspection import (
-    DEFAULT_CONTEXT_PT,
     LOCALIZED_CROP_DPI,
     LOCALIZED_INSPECTION_VERSION,
     MIN_CROP_PT,
+    context_pt_for_observation_type,
     LOCALIZED_RENDER_KIND,
     plan_localized_region,
     render_localized_region,
@@ -569,6 +569,11 @@ class V2DevReport:
     #: consumer can see *which* engineering question is unresolved and why, not only
     #: that a page is "partial".
     question_coverage: Mapping[str, Any] = field(default_factory=dict)
+    #: Deterministic per-stage pipeline diagnostics (observation received ->
+    #: coordinate/localization -> value/unit -> element binding -> comparison-ready
+    #: -> finding -> human verification). Distinguishes "the model returned a value"
+    #: from "the value was bound to an element"; no confidential payloads.
+    pipeline_diagnostics: Mapping[str, Any] = field(default_factory=dict)
 
     @property
     def partial_coverage(self) -> bool:
@@ -617,6 +622,7 @@ class V2DevReport:
             "remaining_necessary_follow_ups": self.remaining_necessary_follow_ups,
             "findings": [_finding_to_dict(f) for f in self.findings],
             "question_coverage": dict(self.question_coverage),
+            "pipeline_diagnostics": dict(self.pipeline_diagnostics),
         }
 
 
@@ -836,13 +842,19 @@ def _render_regions(
 
 def _escalation_descriptors(
     collection: Any, execution: Any, regions: Sequence[str]
-) -> dict[str, tuple[str, float, float, str]]:
+) -> dict[str, tuple[str, float, float, str, float]]:
     """Eligible low-trust regions mapped to a source coordinate for a localized crop.
 
     A region is escalated only when its *authoritative* necessary question is a
     ``low_trust_observation`` whose subject resolves to a stored observation with a
     known source coordinate. Everything else falls back to the whole-page render,
     so escalation is justified by the evidence, never blanket-applied.
+
+    The returned tuple adds the context bleed the crop should carry: a *dimension*
+    reading is given the wider :data:`DIMENSION_CONTEXT_PT` so the surrounding grid
+    geometry (the dimension line and its bounding axis labels) is included and the
+    value can actually be bound to the element it measures; every other reading
+    keeps the shipped default. The chosen context is part of the request identity.
     """
     q_by_id = {
         str(q.get("question_id")): q
@@ -858,7 +870,7 @@ def _escalation_descriptors(
         for o in getattr(d, "observations", ()) or ()
     }
     wanted = set(regions)
-    out: dict[str, tuple[str, float, float, str]] = {}
+    out: dict[str, tuple[str, float, float, str, float]] = {}
     for region, f in authoritative.items():
         if region not in wanted:
             continue
@@ -870,7 +882,12 @@ def _escalation_descriptors(
         obs = obs_by_key.get((page, subject))
         if obs is None or obs.pdf_x is None or obs.pdf_y is None:
             continue
-        out[region] = (page, float(obs.pdf_x), float(obs.pdf_y), subject)
+        context_pt = context_pt_for_observation_type(
+            getattr(obs, "observation_type", None)
+        )
+        out[region] = (
+            page, float(obs.pdf_x), float(obs.pdf_y), subject, float(context_pt),
+        )
     return out
 
 
@@ -879,7 +896,7 @@ def _render_inspections(
     config: Any,
     run_id: str,
     regions: Sequence[str],
-    descriptors: Mapping[str, tuple[str, float, float, str]],
+    descriptors: Mapping[str, tuple[str, float, float, str, float]],
     *,
     page_by_region: Mapping[str, str],
     dpi: float = 120.0,
@@ -928,13 +945,14 @@ def _render_inspections(
             continue
         try:
             if region in descriptors:
-                _, cx, cy, subject = descriptors[region]
+                _, cx, cy, subject, context_pt = descriptors[region]
                 doc = controller._open_source(run, meta)
                 try:
                     frame = open_page_frame(doc, meta["page_index"])
                     localized = plan_localized_region(
                         page_uid, reason="low_trust_observation",
                         centre_pt=(cx, cy), bounds=frame.rect, subject_key=subject,
+                        context_pt=context_pt,
                     )
                     if localized.is_whole_page:
                         # A crop equal to the page is NOT localized proof (e.g. a tiny
@@ -1309,7 +1327,7 @@ def _run_pass(
         # than a whole-page overview), so the shipped validator can *trust* the
         # reading. The crop geometry is part of the provider request identity, so a
         # crop is never mistaken for an equivalent page read.
-        descriptors: dict[str, tuple[str, float, float, str]] = {}
+        descriptors: dict[str, tuple[str, float, float, str, float]] = {}
         region_digests: dict[str, str] = {}
         if localized_escalation:
             descriptors = _escalation_descriptors(
@@ -1319,7 +1337,7 @@ def _run_pass(
                 r: stable_hash(
                     "v2-localized-request", LOCALIZED_INSPECTION_VERSION,
                     d[0], round(d[1], 2), round(d[2], 2),
-                    DEFAULT_CONTEXT_PT, MIN_CROP_PT,
+                    round(d[4], 2), MIN_CROP_PT,
                 )
                 for r, d in descriptors.items()
             }
@@ -1435,6 +1453,17 @@ def _run_pass(
                 f for f in execution.follow_up if f.necessary
             )
 
+    run_findings = _findings_from_execution(execution)
+    try:
+        from .skill_dimension import detect_default_unit as _detect_default_unit
+        from .v2_pipeline_diagnostics import pipeline_diagnostics as _pipeline_diagnostics
+
+        diagnostics = _pipeline_diagnostics(
+            collection, run_findings,
+            default_unit=_detect_default_unit(db, run_id),
+        )
+    except Exception:  # pragma: no cover - diagnostics must never break a run
+        diagnostics = {}
     report = V2DevReport(
         run_id=run_id,
         dev_version=V2_DEV_RUNTIME_VERSION,
@@ -1481,7 +1510,8 @@ def _run_pass(
         timings_ms={k: round(v, 3) for k, v in timings.items()},
         candidates=len(execution.synthesis.candidates),
         contradictions=len(execution.contradictions),
-        findings=_findings_from_execution(execution),
+        findings=run_findings,
+        pipeline_diagnostics=diagnostics,
         materialization=materialization.to_dict() if materialization else {},
         reassessed=bool(materialization and materialization.materialized),
         remaining_necessary_follow_ups=len(remaining_necessary),

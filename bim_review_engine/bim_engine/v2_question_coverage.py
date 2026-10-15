@@ -54,15 +54,33 @@ from .evidence_envelope import (
     EvidenceEnvelope,
     materialize_allowed,
 )
-from .orchestration import SCOPE_PAGE, SCOPE_RELATIONSHIP
+from .orchestration import (
+    ADVISORY_QUESTION_ORIGINS,
+    SCOPE_PAGE,
+    SCOPE_RELATIONSHIP,
+)
 
 #: Version of the per-question coverage projection. Bump when the resolution rules
 #: change materially: a ledger computed under a superseded scheme must not be
 #: treated as equivalent to one under the current scheme.
-V2_QUESTION_COVERAGE_VERSION = "1.0.0"
+#: 1.1.0 distinguishes **mandatory engineering requirements** from **advisory
+#: model suggestions**: a ``model_requested_followup`` question is a model's own
+#: suggestion that further inspection *might* help. It is preserved and visible,
+#: but it is not an independently justified engineering requirement, so it never
+#: blocks a review from being reported complete on its mandatory requirements
+#: alone (this is the corrected question-backlog policy; see
+#: ``REMEDIATION_FOLLOWUP_AMPLIFICATION_2026-10-13.md``).
+V2_QUESTION_COVERAGE_VERSION = "1.1.0"
 
 STATUS_RESOLVED = "resolved"
 STATUS_UNRESOLVED = "unresolved"
+
+#: Origins that are advisory model suggestions rather than independently
+#: justified engineering requirements (the single source of truth is
+#: :data:`bim_engine.orchestration.ADVISORY_QUESTION_ORIGINS`, shared with the
+#: coarse coverage gate so both signals agree). They remain in the ledger (nothing
+#: is discarded) and are reported separately; they are *not* mandatory blockers.
+ADVISORY_ORIGINS = ADVISORY_QUESTION_ORIGINS
 
 #: The evidence levels a *conclusive* visual read must reach to address a question.
 #: A weak/quarantined reading (``uncertain_observation``/``unsupported_claim``) can
@@ -116,6 +134,7 @@ class QuestionCoverage:
     subject_key: str | None
     status: str
     mandatory: bool
+    advisory: bool
     required_evidence_kinds: tuple[str, ...]
     required_evidence_levels: tuple[str, ...]
     addressing_evidence: tuple[str, ...]
@@ -131,6 +150,7 @@ class QuestionCoverage:
             "subject_key": self.subject_key,
             "status": self.status,
             "mandatory": self.mandatory,
+            "advisory": self.advisory,
             "required_evidence_kinds": list(self.required_evidence_kinds),
             "required_evidence_levels": list(self.required_evidence_levels),
             "addressing_evidence": list(self.addressing_evidence),
@@ -151,6 +171,19 @@ class QuestionCoverageLedger:
         return tuple(
             q for q in self.questions
             if q.mandatory and q.status != STATUS_RESOLVED
+        )
+
+    @property
+    def unresolved_advisory(self) -> tuple[QuestionCoverage, ...]:
+        """Advisory model suggestions that stay visible but do not block completeness.
+
+        A ``model_requested_followup`` question is a model's own suggestion that
+        further inspection might help; it is preserved here (never discarded) but it
+        is explicitly *not* counted against ``complete``.
+        """
+        return tuple(
+            q for q in self.questions
+            if q.advisory and q.status != STATUS_RESOLVED
         )
 
     @property
@@ -180,6 +213,7 @@ class QuestionCoverageLedger:
             "subjects": [s.to_dict() for s in self.subjects],
             "questions": [q.to_dict() for q in self.questions],
             "unresolved_mandatory": len(self.unresolved_mandatory),
+            "unresolved_advisory": len(self.unresolved_advisory),
             "resolved_but_open": len(self.resolved_but_open),
             "complete": self.complete,
         }
@@ -442,6 +476,13 @@ def question_coverage(
             origin, page_uid=str(page_uid) if page_uid else None,
             subject_key=str(subject_key) if subject_key else None,
         )
+        # A model's own suggestion is advisory: preserved, visible, but never a
+        # mandatory blocker. Only independently justified engineering requirements
+        # (`additional_evidence_required`, page-readability, subject and
+        # relationship questions) remain mandatory.
+        advisory = origin in ADVISORY_ORIGINS
+        if advisory:
+            mandatory = False
         addressing: list[str] = []
         if subject_specific:
             subject = subject_map.get(str(subject_key) if subject_key else "")
@@ -488,6 +529,7 @@ def question_coverage(
                 subject_key=str(subject_key) if subject_key else None,
                 status=status,
                 mandatory=mandatory,
+                advisory=advisory,
                 required_evidence_kinds=kinds,
                 required_evidence_levels=levels,
                 addressing_evidence=tuple(sorted(set(addressing))),

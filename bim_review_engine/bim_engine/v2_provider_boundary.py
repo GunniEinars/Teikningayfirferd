@@ -54,7 +54,13 @@ V2_PROVIDER_DISPATCH_ENABLED = False
 #: when printed, so a validated localized reading can be associated with a specific
 #: engineering element. A reading whose element cannot be identified stays an
 #: observation and is never compared.
-V2_REGION_READ_PROMPT_VERSION = "3.1.0"
+#: 3.2.0 (visual-to-element binding) makes the *evidence* for that association
+#: explicit: the model must also report every visible grid-axis label inside the
+#: crop as its own located observation (``visible_text`` with a coordinate), and
+#: the engine verifies the declared span against those located labels
+#: (:mod:`bim_engine.v2_element_binding`). A declared element is never accepted on
+#: its own; an isolated number with no located bounding labels is never bound.
+V2_REGION_READ_PROMPT_VERSION = "3.2.0"
 
 
 @dataclass(frozen=True)

@@ -38,6 +38,7 @@ collection**, not 500 independent PDFs:
 | **V2 canonical evidence foundation** (off by default; canonical `DrawingModel`, provenance-complete evidence envelopes, orchestrator contracts) | Implemented (Phases 1–2), tested | `evidence_envelope.py`, `drawing_model.py`, `orchestration.py` |
 | **V2 native evidence integration & semantic corroboration** (off by default; native-PDF→canonical adapters, replayable fail-closed semantic verification) | Implemented (Phase 2), tested | `native_evidence.py`, `semantic_corroboration.py` |
 | **V2 evidence-driven specialist planning & routing** (off by default; evidence-derived requirements, both-endpoint prerequisites, dependency-ordered deterministic specialists, reproducible coverage/decision record, follow-up proposals) | Implemented (Phase 3), tested | `specialist_planning.py` |
+| **V2 visual-to-element binding** (off by default; a dimension value is bound to a grid span only when the bounding axis labels are located in the same acquisition — verified deterministically, never asserted; context-aware localized crop; per-stage pipeline diagnostics; advisory model-followup policy) | Implemented (correction), tested | `v2_element_binding.py`, `v2_pipeline_diagnostics.py`, `skill_dimension.py`, `v2_localized_inspection.py` |
 | **Cross-drawing intelligence** (deterministic graph projection) | Implemented (Phase 9), tested | `cross_drawing.py` |
 | PDF reporting (selectable neutral / Verkís template; content identical either way) | Implemented | `report_pdf.py`, `findings_report.py`, `PDF_EXPORT_UPGRADE_REPORT.md` |
 | **Safe project lifecycle**: remove from application vs permanent delete | Implemented (Phase 10), tested | `deletion.rs`, `commands.rs` |
@@ -157,3 +158,11 @@ certify engineering correctness.
   unreadable orphan is reported as *ambiguous* and is not deleted.
 - No USER distribution installer is produced; only SOURCE DEV and INSTALLED DEV
   exist (see `BUILD.md`).
+- **Visual-to-element binding is verified against *located* grid labels**, not
+  against an independently extracted grid geometry: for a raster-only sheet the
+  engine has no native text, so the binding rests on the model-located labels and a
+  deterministic geometric check (bracketing/band). The result is always an
+  AI-supported candidate requiring human verification, never a verified fact. The
+  wider dimension-context crop and the binding-evidence contract
+  (`V2_REGION_READ_PROMPT_VERSION = 3.2.0`) are **proven offline only** — not yet
+  exercised against real DeepSeek (see `snapshots/phase9-binding/`).

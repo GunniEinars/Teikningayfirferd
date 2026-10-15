@@ -4,6 +4,84 @@ Factual version history. Historical benchmark outcomes and limitations are
 preserved as recorded; they are not rewritten. Where a phase produced a report,
 the report file is named.
 
+## Unreleased — Visual-to-element binding correction (offline; V2 off by default, no live calls)
+
+Corrects the defect demonstrated by the targeted live qualification at revision
+`e663f5c`: the localized dimension **values** were read correctly (2/2) but **no
+element binding** was produced (0/2), so no model-assisted discrepancy was found.
+No external provider call was made.
+
+- **ROOT CAUSE (proven by code + fixture reading).** (1) The corrective fixture
+  drew isolated numbers with no grid lines, dimension lines, extension lines or
+  nearby grid bubbles, so a localized crop contained only the value and DeepSeek
+  correctly refused to invent an element; (2) the E-1 adapter accepted a *declared*
+  `element_identifier` without checking it against source geometry — a value could
+  be bound to `GRID A-B` merely because the task/model said so.
+- **ADDED (realistic geometry fixture).** `tests/_v2_realistic_fixture.py`: a
+  byte-deterministic plan fragment with drawn grid lines, labelled grid bubbles,
+  per-span dimension lines (extension lines + arrowheads + value), a default-unit
+  note, and unrelated nearby values. `native-a.pdf` (native `GRID A-B = 9400`) vs
+  raster-only `scan-b.pdf` (`GRID A-B = 9700`); `GRID B-C = 5000` matching control;
+  a local detail measurement and a bare marker as non-bindable labels. Ground truth
+  is declared in the module and never fed to the model, request or adapter.
+- **ADDED (binding verification).** `bim_engine/v2_element_binding.py`
+  (`ELEMENT_BINDING_VERSION = "1.0.0"`): a model-proposed element is admitted only
+  when **verified against the located grid-axis labels of the same acquisition** —
+  both bounding labels located, on one grid band, and the value's source coordinate
+  bracketed between them. An isolated number, a mis-bound element, labels on
+  different rows, or an unbracketed value is refused with a reason (fail closed).
+- **CHANGED (adapter).** `DIMENSION_ADAPTER_VERSION = "1.1.0"`; the admission now
+  returns a machine-readable reason and a `dimension_admission` wrapper;
+  `localized_dimension_observations` always supplies the acquisition's located
+  labels (production fails closed), while a context-free low-level caller may opt
+  out explicitly.
+- **CHANGED (context-aware crop).** `LOCALIZED_INSPECTION_VERSION = "2.1.0"`:
+  a *dimension* subject escalates with `DIMENSION_CONTEXT_PT = 150.0` so the crop
+  contains the dimension geometry and its bounding bubbles; the chosen context is
+  part of the request identity.
+- **CHANGED (prompt contract).** `V2_REGION_READ_PROMPT_VERSION = "3.2.0"`: the
+  region read instructs the model to report every visible grid-axis label as its
+  own located `visible_text` observation and to bind a value only to a span whose
+  two bounding labels are visible. Proven offline only; not yet followed live.
+- **CHANGED (question backlog).** `V2_QUESTION_COVERAGE_VERSION = "1.1.0"` and
+  `orchestration.ADVISORY_QUESTION_ORIGINS`: a `model_requested_followup` is
+  **advisory** (preserved, reported separately, not a mandatory blocker). The coarse
+  scope gate (`build_coverage`) excludes advisory questions from its completeness
+  decision and reports `advisory_questions`, so the per-question ledger and the
+  scope gate agree. Independently justified requirements (`additional_evidence_required`,
+  page-readability, subject/relationship questions, unknown origins) stay mandatory.
+  The Phase 9 run's eight mandatory model-requested follow-ups are correctly advisory.
+- **ADDED (observability).** `bim_engine/v2_pipeline_diagnostics.py`
+  (`PIPELINE_DIAGNOSTICS_VERSION = "1.0.0"`), exposed on `V2DevReport`: a
+  deterministic per-stage projection (observation received → coordinate validated →
+  source localized → value parsed → unit established → element binding
+  established/rejected → comparison-ready admitted → finding generated → human
+  verification required) with reason codes and no confidential payloads.
+- **TESTS.** `tests/test_v2_visual_element_binding.py` (real end-to-end positive;
+  non-vacuous matching control proven admitted+compared; isolated-number, mis-bound,
+  geometrically-inconsistent and unrelated-value negatives; TP/FP/FN; fixture
+  byte-reproducibility across processes; manifest currency; diagnostics). The E-1
+  suite is migrated to the realistic fixture.
+- **MANIFEST.** New PROPOSED, content-bound
+  `snapshots/phase9-binding/deepseek-requalification-manifest.json`
+  (`tools/v2_binding_manifest.py`); ceiling 6 = 3 content identities ×
+  `MAX_CONTENT_ATTEMPTS`. It authorizes nothing and amends no prior manifest.
+- **INDEPENDENT ADVERSARIAL REVIEW (3 reviewers, read-only) + corrections.**
+  Confirmed and fixed: (geometry) the binding rule is crop-independent and the
+  fixture span fits comfortably in one crop (documented bound: a span wider than
+  `2 x DIMENSION_CONTEXT_PT` stays unresolved); (binding) a non-finite (NaN/inf)
+  label or value coordinate could silently skip the band/bracket checks — now
+  rejected (`v2_element_binding._finite`, `skill_dimension._float_or_none`); added a
+  vertical-span test; (diagnostics) the per-stage counters are now derived
+  independently from the admission reason, so a coordinate-less reading is not
+  counted as "coordinate passed" and a non-grid element is not counted as
+  "value parsed"/"unit established"; the human-verification count uses the finding
+  evidence vocabulary; (question backlog) the coarse scope gate now excludes
+  advisory questions and reports them separately, so the per-question ledger and
+  the scope gate no longer disagree.
+- **REGRESSION.** Python `1469 passed, 6 skipped`; desktop typecheck + 27/27 layout;
+  Rust `104 passed, 1 ignored` (+ credential/redaction test binaries).
+
 ## Unreleased — E-1 localized-dimension bridge (offline; V2 off by default, no live calls)
 
 Completes the one confirmed functional gap left by the Phase 9 corrective action:

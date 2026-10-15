@@ -31,7 +31,7 @@ from typing import Any, Sequence
 
 from .index_store import stable_hash
 
-LOCALIZED_INSPECTION_VERSION = "2.0.0"
+LOCALIZED_INSPECTION_VERSION = "2.1.0"
 
 #: The render regime of a genuine localized crop. This is an *existing* regime
 #: already recognised by the shipped (frozen) short-label validator as
@@ -47,6 +47,33 @@ OVERVIEW_RENDER_KIND = "page_overview"
 DEFAULT_CONTEXT_PT = 36.0
 #: The smallest crop the renderer will accept, kept above the renderer's own floor.
 MIN_CROP_PT = 8.0
+
+#: Wider context bleed for a *dimension* reading. Binding a value to the element it
+#: measures needs the dimension line, its extension lines, the arrowheads and — most
+#: importantly — the two bounding grid-axis labels, which sit at the ends of the
+#: dimension geometry, not beside the number. A ~36 pt crop around a value contains
+#: only the number (the exact live failure at revision ``e663f5c``: a correct value
+#: with no binding evidence). ``150 pt`` (≈53 mm at 72 dpi) contains an entire
+#: realistic grid bay — the fixture's 240 pt span has each endpoint ~120 pt from the
+#: value — while remaining a bounded crop that is refused as whole-page when the
+#: page is small (``is_whole_page``). The value is a bounded choice, not tuned to one
+#: fixture: the geometric binding rule itself supports wider spans
+#: (``v2_element_binding`` is crop-independent), but a span much wider than
+#: ``2 x DIMENSION_CONTEXT_PT`` cannot fit in one crop and stays an unresolved
+#: observation (a documented limitation, never a guess). Widening this constant
+#: further is a policy decision to be measured live, not assumed here.
+DIMENSION_CONTEXT_PT = 150.0
+
+
+def context_pt_for_observation_type(observation_type: str | None) -> float:
+    """The context bleed a localized crop of ``observation_type`` should carry.
+
+    A dimension/value reading needs the surrounding grid geometry to be bindable;
+    every other reading keeps the shipped default. Deterministic and pure.
+    """
+    if str(observation_type or "").strip().lower() == "dimension":
+        return DIMENSION_CONTEXT_PT
+    return DEFAULT_CONTEXT_PT
 
 #: Corrective action (§2): the live qualification rendered a 72 pt crop at only
 #: 120 dpi, i.e. ~121x121 px. That is too coarse for small dimension annotations and
@@ -283,6 +310,8 @@ __all__ = [
     "LOCALIZED_RENDER_KIND",
     "OVERVIEW_RENDER_KIND",
     "DEFAULT_CONTEXT_PT",
+    "DIMENSION_CONTEXT_PT",
+    "context_pt_for_observation_type",
     "MIN_CROP_PT",
     "LOCALIZED_CROP_DPI",
     "MIN_LEGIBLE_CROP_PX",

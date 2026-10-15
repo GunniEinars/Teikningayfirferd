@@ -86,8 +86,19 @@ text, so it is safe to log.
   element-bound grid-span measurement with a valid length unit; it reuses
   `classify_dimension_text` and the shared unit normalisation (no second parser or
   comparison) and applies the shared guards (a bare single-digit token with no
-  printed unit is refused; a printed/declared unit disagreement is refused). A
-  conflict resting on any model-localized reading is an **AI-supported candidate**
+  printed unit is refused; a printed/declared unit disagreement is refused).
+- **Element-binding verification (visual-to-element correction,
+  `DIMENSION_ADAPTER_VERSION = 1.1.0`).** A model-declared `element_identifier` is
+  only a proposal: the production entry (`localized_dimension_observations`) verifies
+  it against the **located grid-axis labels of the same acquisition**
+  (`v2_element_binding.verify_span_binding`, `ELEMENT_BINDING_VERSION = "1.0.0"`).
+  The value is admitted only when both bounding labels were located in the crop, lie
+  on one grid band, and the value's source coordinate lies between them along the
+  span direction. An isolated number (no located labels), a mis-bound element, or an
+  unbracketed value is refused with the reason `binding_not_supported`; a value is
+  never bound to `GRID A-B` merely because the inspection task was named after that
+  span. A conflict resting on any model-localized reading is an **AI-supported
+  candidate**
   (`comparison.evidence_authority = ai_supported_candidate`), never a verified
   native fact. The prerequisite's visual alternative is deliberately paired with
   the routing gate: a page whose only model observation is not a usable dimension

@@ -7,8 +7,9 @@ Drives the *real* integrated path on a genuinely raster-only synthetic sheet:
 
 Two runs of the localized pass contrast the live failure with the correction:
 
-* the live-style response (raw pixels far outside the ~300 px crop) is rejected by
-  the shipped validator; the subject stays unresolved and coverage stays partial;
+* the live-style response (raw pixels far outside the supplied crop, which the
+  corrected dimension-context crop renders at ~1250 px) is rejected by the shipped
+  validator; the subject stays unresolved and coverage stays partial;
 * the same reading expressed through the versioned normalized contract is mapped
   deterministically, trusted, materialized as canonical evidence and resolves the
   subject — and only that subject.
@@ -76,7 +77,7 @@ def _crop_responder_live_failure(request):
         return json.dumps({"observations": []})
     return json.dumps({"observations": [
         {"observation_type": "dimension", "text_seen": "9500",
-         "image_x": 260, "image_y": 560, "evidence_text": "9500", "confidence": "high"}
+         "image_x": 5000, "image_y": 5000, "evidence_text": "9500", "confidence": "high"}
     ]})
 
 

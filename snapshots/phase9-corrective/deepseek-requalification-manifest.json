@@ -23,10 +23,10 @@
       "v2_provider_boundary": "2.0.0",
       "prompt_version": "5b.0",
       "response_schema_version": "4.3.0",
-      "region_read_prompt_version": "3.1.0",
+      "region_read_prompt_version": "3.2.0",
       "localized_contract_version": "1.0.0",
-      "localized_inspection_version": "2.0.0",
-      "dimension_adapter_version": "1.0.0",
+      "localized_inspection_version": "2.1.0",
+      "dimension_adapter_version": "1.1.0",
       "specialist_planner_version": "1.2.0"
     }
   },

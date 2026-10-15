@@ -80,11 +80,17 @@ from bim_engine.v2_dev_runtime import (
     InstrumentedMockProvider,
     run_v2_dev_analysis,
 )
+from tests._v2_binding_support import (
+    BC_LABELS,
+    BC_VALUE_PT,
+    responder,
+    run_two_passes,
+)
 from tests._v2_corrective_fixture import (
     CONTROL_BAND,
     PLANTED_CONFLICT,
-    project_model_dependent_conflict,
 )
+from tests._v2_realistic_fixture import project_realistic_conflict
 
 DEV = {ENV_V2_DEV: "1", ENV_V2_SYNTHETIC_ROOTS: tempfile.gettempdir()}
 
@@ -131,7 +137,9 @@ def _admit(**overrides):
 
 
 def test_adapter_version_is_declared():
-    assert DIMENSION_ADAPTER_VERSION == "1.0.0"
+    # 1.1.0 adds the binding-evidence check (the element is verified against the
+    # located grid labels of the same acquisition, not merely declared).
+    assert DIMENSION_ADAPTER_VERSION == "1.1.0"
 
 
 def test_direction_is_derived_from_the_grid_span_convention():
@@ -256,11 +264,15 @@ def test_localized_dimension_observations_is_deterministically_ordered():
         _obs(text_seen="7200", unit="cm", pdf_x=295.0, pdf_y=692.0),
     ]
     forward = localized_dimension_observations(
-        page, page_uid="page-1", page_source_sha256=_SOURCE_SHA, default_unit="mm"
+        page, page_uid="page-1", page_source_sha256=_SOURCE_SHA, default_unit="mm",
+        # This case exercises the *ordering* rule, not binding evidence, so the
+        # acquisition context is intentionally absent.
+        require_binding_evidence=False,
     )
     backward = localized_dimension_observations(
         list(reversed(page)),
         page_uid="page-1", page_source_sha256=_SOURCE_SHA, default_unit="mm",
+        require_binding_evidence=False,
     )
     # A total ordering key: identical page/coords/raw text but different
     # declared unit/value still orders identically regardless of input order.
@@ -274,11 +286,13 @@ def test_localized_dimension_observations_is_deterministically_ordered():
 def test_localized_dimension_observations_refuses_unlocated_readings():
     page = [_obs(), _obs(text_seen="5000", element_identifier="GRID B-C", pdf_x=None)]
     first = localized_dimension_observations(
-        page, page_uid="page-1", page_source_sha256=_SOURCE_SHA, default_unit="mm"
+        page, page_uid="page-1", page_source_sha256=_SOURCE_SHA, default_unit="mm",
+        require_binding_evidence=False,
     )
     second = localized_dimension_observations(
         list(reversed(page)),
         page_uid="page-1", page_source_sha256=_SOURCE_SHA, default_unit="mm",
+        require_binding_evidence=False,
     )
     assert [d.raw_value for d in first] == [PLANTED]  # the unlocated reading is refused
     assert [d.raw_value for d in second] == [PLANTED]
@@ -292,11 +306,13 @@ def test_ordering_key_is_total_even_for_identical_coordinates():
         _obs(element_identifier="GRID A-B"),
     ]
     forward = localized_dimension_observations(
-        page, page_uid="page-1", page_source_sha256=_SOURCE_SHA, default_unit="mm"
+        page, page_uid="page-1", page_source_sha256=_SOURCE_SHA, default_unit="mm",
+        require_binding_evidence=False,
     )
     backward = localized_dimension_observations(
         list(reversed(page)),
         page_uid="page-1", page_source_sha256=_SOURCE_SHA, default_unit="mm",
+        require_binding_evidence=False,
     )
     assert [d.element_identifier for d in forward] == ["GRID A-B", "GRID C-D"]
     assert [d.element_identifier for d in forward] == [
@@ -324,11 +340,13 @@ def test_non_string_source_identifier_does_not_break_ordering():
         _obs(element_identifier="GRID A-B", source_identifier="abc"),
     ]
     forward = localized_dimension_observations(
-        page, page_uid="page-1", page_source_sha256=_SOURCE_SHA, default_unit="mm"
+        page, page_uid="page-1", page_source_sha256=_SOURCE_SHA, default_unit="mm",
+        require_binding_evidence=False,
     )
     backward = localized_dimension_observations(
         list(reversed(page)),
         page_uid="page-1", page_source_sha256=_SOURCE_SHA, default_unit="mm",
+        require_binding_evidence=False,
     )
     assert [d.element_identifier for d in forward] == ["GRID A-B", "GRID C-D"]
     assert [d.source_identifier for d in forward] == ["abc", "123"]
@@ -609,57 +627,12 @@ def test_model_alternative_still_satisfies_when_no_native_dimension_exists():
 # false-positive guards, not evidence that the bridge is wired.
 
 
-def _responder(*, crop_element="GRID A-B", crop_value=PLANTED, overview_value=PLANTED,
-               overview_norm=(0.2477, 0.8219), crop_raw_pixels=False):
-    """A deterministic mock: an overview weak read then a localized crop read."""
-
-    def responder(request):
-        origin = str((request.context or {}).get("v2_origin") or "")
-        if not request.images:
-            return json.dumps({"observations": []})
-        if origin == "low_trust_observation":
-            if crop_raw_pixels:
-                # The historical live failure shape: raw pixels far outside the crop.
-                return json.dumps({"observations": [{
-                    "observation_type": "dimension", "text_seen": crop_value,
-                    "image_x": 5000, "image_y": 5000, "evidence_text": crop_value,
-                    "confidence": "high",
-                }]})
-            return json.dumps({"observations": [{
-                "observation_type": "dimension", "text_seen": crop_value,
-                "coordinate_space": "normalized", "x_norm": 0.5, "y_norm": 0.5,
-                "box_norm": [0.4, 0.4, 0.6, 0.6],
-                "element_identifier": crop_element, "property": "span_length",
-                "unit": "mm", "evidence_text": f"{crop_value} on its grid dimension line",
-                "confidence": "high",
-            }]})
-        return json.dumps({"observations": [{
-            "observation_type": "dimension", "text_seen": overview_value,
-            "coordinate_space": "normalized",
-            "x_norm": overview_norm[0], "y_norm": overview_norm[1],
-            "evidence_text": overview_value, "confidence": "low",
-        }]})
-
-    return responder
-
-
-def _run_two_passes(tmp_path, **responder_kwargs):
-    project = project_model_dependent_conflict(tmp_path)
-    responder = _responder(**responder_kwargs)
-    reports = []
-    for localized in (False, True):
-        mock = InstrumentedMockProvider(responses={}, responder=responder)
-        reports.append(
-            run_v2_dev_analysis(
-                project.db, project.config, project.run_id, provider=mock, env=DEV,
-                render=True, localized_escalation=localized,
-            )
-        )
-    return project, reports
+def _findings(report):
+    return [f.to_dict() for f in report.findings]
 
 
 def test_native_only_cannot_reach_the_raster_discrepancy(tmp_path):
-    project = project_model_dependent_conflict(tmp_path)
+    project = project_realistic_conflict(tmp_path)
     from bim_engine.drawing_model import build_collection_model
     from bim_engine.specialist_planning import build_shared_analysis
     from bim_engine.skill_dimension import detect_default_unit
@@ -675,9 +648,9 @@ def test_native_only_cannot_reach_the_raster_discrepancy(tmp_path):
 
 
 def test_end_to_end_localized_dimension_conflict_is_detected_as_ai_supported(tmp_path):
-    project, reports = _run_two_passes(tmp_path)
+    project, reports = run_two_passes(tmp_path)
     final = reports[-1]
-    findings = [f.to_dict() for f in final.findings]
+    findings = _findings(final)
     conflicts = [f for f in findings if f["element"] == PLANTED_CONFLICT["element"]]
     assert conflicts, "the planted raster-only discrepancy is detected through the bridge"
     finding = conflicts[0]
@@ -699,60 +672,56 @@ def test_end_to_end_localized_dimension_conflict_is_detected_as_ai_supported(tmp
 
 
 def test_end_to_end_matching_control_band_is_not_flagged(tmp_path):
-    # A localized reading that AGREES with the native control band must not fire.
-    project, reports = _run_two_passes(
+    # A localized reading that AGREES with the native control band must not fire,
+    # and — proven separately in test_v2_visual_element_binding — it really was
+    # admitted and reached the comparison (a non-vacuous control).
+    project, reports = run_two_passes(
         tmp_path,
-        crop_element=CONTROL_BAND["element"],
-        crop_value=CONTROL_BAND["value"],
-        overview_value=CONTROL_BAND["value"],
-        overview_norm=(0.4693, 0.8219),  # near GRID B-C
+        value=CONTROL_BAND["value"],
+        element=CONTROL_BAND["element"],
+        value_pt=BC_VALUE_PT,
+        labels=BC_LABELS,
     )
-    findings = [f.to_dict() for f in reports[-1].findings]
-    assert findings == []
+    assert _findings(reports[-1]) == []
     project.db.close()
 
 
 def test_end_to_end_unrelated_element_binding_is_not_confused(tmp_path):
     # The localized reading is (mis)bound to a different element: no false conflict.
-    project, reports = _run_two_passes(tmp_path, crop_element="GRID C-D")
-    findings = [f.to_dict() for f in reports[-1].findings]
-    assert findings == []
+    project, reports = run_two_passes(tmp_path, element="GRID C-D")
+    assert _findings(reports[-1]) == []
     project.db.close()
 
 
 def test_end_to_end_out_of_frame_coordinates_still_fail_closed(tmp_path):
-    project, reports = _run_two_passes(tmp_path, crop_raw_pixels=True)
-    findings = [f.to_dict() for f in reports[-1].findings]
-    assert findings == []
+    project, reports = run_two_passes(tmp_path, raw_pixels=True)
+    assert _findings(reports[-1]) == []
     project.db.close()
 
 
 def test_end_to_end_bare_marker_is_not_a_dimension(tmp_path):
     # A nearby grid marker ("1") is never a dimension: it authorizes no paid
     # escalation and, even if a crop were read, the adapter refuses it.
-    project, reports = _run_two_passes(
-        tmp_path, crop_element="GRID A-B", crop_value="1", overview_value="1",
-    )
-    assert [f.to_dict() for f in reports[-1].findings] == []
+    project, reports = run_two_passes(tmp_path, value="1", element="GRID A-B")
+    assert _findings(reports[-1]) == []
     project.db.close()
 
 
 def test_end_to_end_replay_is_idempotent(tmp_path):
-    project, reports = _run_two_passes(tmp_path)
-    final = reports[-1]
-    first_findings = [f.to_dict() for f in final.findings]
+    project, reports = run_two_passes(tmp_path)
+    first_findings = _findings(reports[-1])
 
     # A further localized pass over the same committed evidence: the subject is
     # already resolved, so no necessary region remains and NO provider request is
     # proposed or attempted (the anti-amplification guard), and the findings are
     # reproduced identically (no drift, no duplicate work).
-    mock = InstrumentedMockProvider(responses={}, responder=_responder())
+    mock = InstrumentedMockProvider(responses={}, responder=responder())
     third = run_v2_dev_analysis(
         project.db, project.config, project.run_id, provider=mock, env=DEV,
         render=True, localized_escalation=True,
     )
     assert len(mock.calls) == 0
-    assert [f.to_dict() for f in third.findings] == first_findings
+    assert _findings(third) == first_findings
     assert third.provider_outcomes.get("dispatched", 0) == 0
     project.db.close()
 
