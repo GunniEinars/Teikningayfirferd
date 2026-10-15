@@ -162,10 +162,33 @@ impl Registry {
             return Ok(RegistryFile::default());
         }
         let parsed: RegistryFile = serde_json::from_str(&text)?;
+        // A registry written by a *newer* application declares a higher schema
+        // version. This build must not deserialize it and then rewrite it with
+        // the unknown fields dropped (the older-code data-loss defect). Fail
+        // closed with an explicit diagnostic and never touch the file.
+        if parsed.version > REGISTRY_VERSION {
+            return Err(AppError::Message(format!(
+                "Verkefnaskráin ({}) er frá nýrri útgáfu forritsins (útgáfa {}, \
+                 þessi útgáfa þekkir {REGISTRY_VERSION}). Hún er hvorki lesin né \
+                 endurskrifuð, svo gögn glatist ekki.",
+                self.path.display(),
+                parsed.version
+            )));
+        }
         Ok(parsed)
     }
 
     pub fn save(&self, registry: &RegistryFile) -> AppResult<()> {
+        // Defense in depth: never write a document with a schema version this
+        // build does not understand (the load path already refuses to produce
+        // one), so an incompatible store can never be rewritten.
+        if registry.version > REGISTRY_VERSION {
+            return Err(AppError::Message(format!(
+                "Neitað að skrifa verkefnaskrá með óstuddri útgáfu {} (þessi útgáfa \
+                 þekkir {REGISTRY_VERSION}).",
+                registry.version
+            )));
+        }
         let tmp = self.path.with_extension("json.tmp");
         // The consent state is a transient, computed view for the GUI; strip it
         // before writing so the persisted registry never contains it.
@@ -322,6 +345,46 @@ mod tests {
         assert!(!dir.join("projects.json.tmp").exists());
         assert!(dir.join("projects.json").is_file());
 
+        let _ = fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn future_registry_schema_version_is_refused_and_never_rewritten() {
+        // Regression guard: older code must never deserialize a newer registry
+        // and silently drop unknown fields on the next write.
+        let dir = temp_dir("future");
+        let registry = Registry::new(&dir).unwrap();
+        let path = dir.join("projects.json");
+        let future = br#"{"version":2,"projects":[],"future_field":{"x":1}}"#;
+        fs::write(&path, future).unwrap();
+
+        // Listing (and therefore every read-modify-write) fails closed.
+        let err = registry.list().expect_err("a newer registry must be refused");
+        assert!(err.to_string().contains("nýrri útgáfu"), "diagnostic: {err}");
+
+        // A mutation is refused, and the incompatible document is byte-for-byte
+        // unchanged.
+        let project = one_project("x").projects.into_iter().next().unwrap();
+        assert!(registry.upsert(project).is_err());
+        assert_eq!(fs::read(&path).unwrap(), future);
+
+        // Saving a document with a future version is refused too (defence in
+        // depth), even though load would never produce one.
+        let mut future_file = RegistryFile::default();
+        future_file.version = REGISTRY_VERSION + 1;
+        assert!(registry.save(&future_file).is_err());
+
+        let _ = fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn a_supported_registry_version_loads_normally() {
+        let dir = temp_dir("supported");
+        let registry = Registry::new(&dir).unwrap();
+        registry.save(&one_project("n")).unwrap();
+        let loaded = registry.list().unwrap();
+        assert_eq!(loaded.len(), 1);
+        assert_eq!(loaded[0].name, "n");
         let _ = fs::remove_dir_all(&dir);
     }
 }

@@ -6,10 +6,24 @@ use std::sync::Mutex;
 
 use serde::{Deserialize, Serialize};
 
-use crate::error::AppResult;
+use crate::error::{AppError, AppResult};
+
+/// The settings-document schema version this build understands.
+///
+/// A document that declares a *newer* schema version was written by a newer
+/// application; this build must not deserialize it and silently discard the
+/// fields it does not know (which a later save would then persist). Such a
+/// document is refused, is never rewritten, and the refusal is surfaced with an
+/// explicit diagnostic.
+pub const SETTINGS_VERSION: u32 = 1;
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct Settings {
+    /// Schema version of the persisted document. Server-owned: the generic
+    /// `save_settings` command never carries it, and a document that omits it
+    /// (written before this field existed) defaults to the current version.
+    #[serde(default = "default_schema_version")]
+    pub schema_version: u32,
     #[serde(default = "default_theme")]
     pub theme: String,
     #[serde(default)]
@@ -27,6 +41,10 @@ pub struct Settings {
     pub ai_last_verified_at: Option<String>,
     #[serde(default)]
     pub ai_last_status: Option<String>,
+}
+
+fn default_schema_version() -> u32 {
+    SETTINGS_VERSION
 }
 
 fn default_theme() -> String {
@@ -48,6 +66,7 @@ fn default_ai_model() -> String {
 impl Default for Settings {
     fn default() -> Self {
         Self {
+            schema_version: SETTINGS_VERSION,
             theme: default_theme(),
             python_path: None,
             engine_dir: None,
@@ -57,6 +76,26 @@ impl Default for Settings {
             ai_last_verified_at: None,
             ai_last_status: None,
         }
+    }
+}
+
+/// The declared schema version of `text`, when it can be read at all.
+///
+/// * `Ok(None)` — no `schema_version` key (a document written before the field
+///   existed); handled by the ordinary lenient parse.
+/// * `Ok(Some(v))` — a declared version.
+/// * `Err(())` — the key is present but is not a non-negative integer (a string,
+///   a float, a negative or an out-of-range number). Such a declaration cannot
+///   be proven compatible, so it is treated as fail-closed rather than as
+///   "current".
+fn declared_schema_version(text: &str) -> Result<Option<u64>, ()> {
+    let Ok(value) = serde_json::from_str::<serde_json::Value>(text) else {
+        // Not JSON at all: not a version declaration; the typed parse handles it.
+        return Ok(None);
+    };
+    match value.get("schema_version") {
+        None => Ok(None),
+        Some(v) => v.as_u64().map(Some).ok_or(()),
     }
 }
 
@@ -77,14 +116,47 @@ impl SettingsStore {
         })
     }
 
-    pub fn load(&self) -> Settings {
+    /// Load the persisted settings.
+    ///
+    /// A missing or empty file yields defaults; a syntactically corrupt file
+    /// yields defaults (existing lenient behaviour). A document that declares a
+    /// **newer schema version** is refused with an explicit diagnostic instead
+    /// of being silently defaulted, so it is never rewritten with a lossy view.
+    pub fn load(&self) -> AppResult<Settings> {
         match fs::read_to_string(&self.path) {
-            Ok(text) if !text.trim().is_empty() => serde_json::from_str(&text).unwrap_or_default(),
-            _ => Settings::default(),
+            Ok(text) if !text.trim().is_empty() => {
+                match declared_schema_version(&text) {
+                    Ok(Some(found)) if found > SETTINGS_VERSION as u64 => {
+                        return Err(AppError::Message(format!(
+                            "Stillingaskráin ({}) er frá nýrri útgáfu forritsins \
+                             (útgáfa {found}, þessi útgáfa þekkir {SETTINGS_VERSION}). \
+                             Hún er hvorki lesin né endurskrifuð.",
+                            self.path.display()
+                        )));
+                    }
+                    Err(()) => {
+                        return Err(AppError::Message(format!(
+                            "Stillingaskráin ({}) tilgreinir ógilda skemaútgáfu; hún er \
+                             hvorki lesin né endurskrifuð.",
+                            self.path.display()
+                        )));
+                    }
+                    _ => {}
+                }
+                Ok(serde_json::from_str(&text).unwrap_or_default())
+            }
+            _ => Ok(Settings::default()),
         }
     }
 
     pub fn save(&self, settings: &Settings) -> AppResult<()> {
+        if settings.schema_version > SETTINGS_VERSION {
+            return Err(AppError::Message(format!(
+                "Neitað að skrifa stillingar með óstuddri útgáfu {} (þessi útgáfa \
+                 þekkir {SETTINGS_VERSION}).",
+                settings.schema_version
+            )));
+        }
         let text = serde_json::to_string_pretty(settings)?;
         fs::write(&self.path, text)?;
         Ok(())
@@ -98,12 +170,16 @@ impl SettingsStore {
     /// `save_settings` race: a frontend that still holds an old
     /// `ai_last_status` can no longer overwrite a newer status written by a
     /// connection test.
+    ///
+    /// Because the persisted document is the base, a document with an
+    /// unsupported newer schema version loads as an error and the mutation is
+    /// refused, so an incompatible store is never rewritten.
     pub fn update<F, T>(&self, f: F) -> AppResult<T>
     where
         F: FnOnce(&mut Settings) -> T,
     {
         let _guard = self.lock.lock().unwrap();
-        let mut settings = self.load();
+        let mut settings = self.load()?;
         let result = f(&mut settings);
         self.save(&settings)?;
         Ok(result)
@@ -116,7 +192,8 @@ impl SettingsStore {
 /// the AI provider/model and the connection-verification status are owned by the
 /// credential commands (`save_ai_key`, `delete_ai_key`, `test_ai_connection`)
 /// and must never be overwritten by a generic save carrying stale frontend
-/// state. Unknown fields in the request are ignored.
+/// state. Unknown fields in the request are ignored (including `schema_version`,
+/// which is server-owned).
 #[derive(Debug, Clone, Default, Deserialize)]
 #[serde(default)]
 pub struct UserSettings {
@@ -146,7 +223,7 @@ impl SettingsStore {
             // AI fields (provider, model, verification status) are intentionally
             // left untouched: they belong to the credential commands.
         })?;
-        Ok(self.load())
+        self.load()
     }
 }
 
@@ -221,6 +298,63 @@ mod tests {
         };
         let after = store.save_user(&bad).unwrap();
         assert_eq!(after.theme, "light");
+        let _ = fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn defaults_carry_the_current_schema_version_and_survive_a_roundtrip() {
+        let (store, dir) = temp_store("version");
+        let saved = store.save_user(&UserSettings::default()).unwrap();
+        assert_eq!(saved.schema_version, SETTINGS_VERSION);
+        // A document without a schema_version (written before the field existed)
+        // still loads with the current version.
+        fs::write(dir.join("settings.json"), br#"{"theme":"dark","locale":"is"}"#).unwrap();
+        let loaded = store.load().unwrap();
+        assert_eq!(loaded.schema_version, SETTINGS_VERSION);
+        assert_eq!(loaded.theme, "dark");
+        let _ = fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn future_schema_version_is_refused_and_never_rewritten() {
+        let (store, dir) = temp_store("future");
+        let path = dir.join("settings.json");
+        let future =
+            br#"{"schema_version":2,"theme":"dark","locale":"is","future_field":{"x":1}}"#;
+        fs::write(&path, future).unwrap();
+
+        // Reading is refused (explicit diagnostic, not a silent default).
+        let err = store.load().expect_err("a newer schema must be refused");
+        assert!(err.to_string().contains("nýrri útgáfu"), "diagnostic: {err}");
+
+        // A mutation (which would otherwise rewrite the store) is refused too.
+        let update = store.update(|s| s.theme = "light".to_string());
+        assert!(update.is_err());
+        let save_user = store.save_user(&UserSettings {
+            theme: "light".to_string(),
+            ..UserSettings::default()
+        });
+        assert!(save_user.is_err());
+
+        // The incompatible document is byte-for-byte unchanged.
+        assert_eq!(fs::read(&path).unwrap(), future);
+        let _ = fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn malformed_schema_version_is_refused_and_never_rewritten() {
+        let (store, dir) = temp_store("malformed");
+        let path = dir.join("settings.json");
+        for body in [
+            br#"{"schema_version":"2","theme":"dark","future_field":1}"#.as_slice(),
+            br#"{"schema_version":2.5,"theme":"dark","future_field":1}"#.as_slice(),
+            br#"{"schema_version":-1,"theme":"dark","future_field":1}"#.as_slice(),
+        ] {
+            fs::write(&path, body).unwrap();
+            assert!(store.load().is_err(), "a malformed version must be refused: {body:?}");
+            assert!(store.update(|s| s.theme = "light".to_string()).is_err());
+            assert_eq!(fs::read(&path).unwrap(), body, "the file must be unchanged");
+        }
         let _ = fs::remove_dir_all(&dir);
     }
 }

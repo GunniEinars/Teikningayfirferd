@@ -384,6 +384,21 @@ pub struct PendingDeletions {
     path: PathBuf,
 }
 
+/// The declared `version` of `text`, when it can be read at all.
+///
+/// `Ok(None)` — no `version` key; `Ok(Some(v))` — a declared version; `Err(())`
+/// — the key is present but is not a non-negative integer, which is refused
+/// (fail closed) rather than treated as the current version.
+fn declared_version(text: &str) -> Result<Option<u64>, ()> {
+    let Ok(value) = serde_json::from_str::<serde_json::Value>(text) else {
+        return Ok(None);
+    };
+    match value.get("version") {
+        None => Ok(None),
+        Some(v) => v.as_u64().map(Some).ok_or(()),
+    }
+}
+
 impl PendingDeletions {
     pub fn new(app_data_dir: &Path) -> AppResult<Self> {
         fs::create_dir_all(app_data_dir)?;
@@ -392,14 +407,44 @@ impl PendingDeletions {
         })
     }
 
-    fn load(&self) -> PendingFile {
+    fn load(&self) -> AppResult<PendingFile> {
         match fs::read_to_string(&self.path) {
-            Ok(text) if !text.trim().is_empty() => serde_json::from_str(&text).unwrap_or_default(),
-            _ => PendingFile::default(),
+            Ok(text) if !text.trim().is_empty() => {
+                // Refuse a journal written by a newer (or malformed-version)
+                // schema rather than defaulting it (which a later write would then
+                // persist with the unknown fields dropped).
+                match declared_version(&text) {
+                    Ok(Some(found)) if found > PENDING_DELETIONS_VERSION as u64 => {
+                        return Err(AppError::Message(format!(
+                            "Eyðingaskráin ({}) er frá nýrri útgáfu forritsins (útgáfa \
+                             {found}, þessi útgáfa þekkir {PENDING_DELETIONS_VERSION}). \
+                             Hún er hvorki lesin né endurskrifuð.",
+                            self.path.display()
+                        )));
+                    }
+                    Err(()) => {
+                        return Err(AppError::Message(format!(
+                            "Eyðingaskráin ({}) tilgreinir ógilda skemaútgáfu; hún er \
+                             hvorki lesin né endurskrifuð.",
+                            self.path.display()
+                        )));
+                    }
+                    _ => {}
+                }
+                Ok(serde_json::from_str(&text).unwrap_or_default())
+            }
+            _ => Ok(PendingFile::default()),
         }
     }
 
     fn save(&self, file: &PendingFile) -> AppResult<()> {
+        if file.version > PENDING_DELETIONS_VERSION {
+            return Err(AppError::Message(format!(
+                "Neitað að skrifa eyðingaskrá með óstuddri útgáfu {} (þessi útgáfa \
+                 þekkir {PENDING_DELETIONS_VERSION}).",
+                file.version
+            )));
+        }
         let tmp = self.path.with_extension("json.tmp");
         fs::write(&tmp, serde_json::to_string_pretty(file)?)?;
         // Atomic replace (see `Registry::save`): no window in which the journal
@@ -410,7 +455,7 @@ impl PendingDeletions {
 
     /// Record (or refresh) the intent to delete one project's data directory.
     pub fn add(&self, project_id: &str, engine_data_dir: &str) -> AppResult<()> {
-        let mut file = self.load();
+        let mut file = self.load()?;
         file.entries.retain(|e| e.project_id != project_id);
         file.entries.push(PendingEntry {
             project_id: project_id.to_string(),
@@ -422,7 +467,7 @@ impl PendingDeletions {
 
     /// Clear the intent once the deletion (or its reconciliation) is complete.
     pub fn clear(&self, project_id: &str) -> AppResult<()> {
-        let mut file = self.load();
+        let mut file = self.load()?;
         let before = file.entries.len();
         file.entries.retain(|e| e.project_id != project_id);
         if file.entries.len() != before {
@@ -445,7 +490,17 @@ pub fn reconcile_pending_deletions(registry: &Registry, app_data_dir: &Path) -> 
     let Ok(store) = PendingDeletions::new(app_data_dir) else {
         return notes;
     };
-    let file = store.load();
+    // A journal this build cannot read (including a newer, unsupported schema
+    // version) is never acted on and never rewritten; report it instead.
+    let file = match store.load() {
+        Ok(file) => file,
+        Err(err) => {
+            notes.push(format!(
+                "Eyðingaskrá var ekki lesin og engar aðgerðir voru endurheimtar: {err}"
+            ));
+            return notes;
+        }
+    };
     for entry in file.entries.clone() {
         if !Path::new(&entry.engine_data_dir).exists() {
             match registry.remove(&entry.project_id) {
@@ -851,7 +906,7 @@ mod tests {
         assert!(dir_b.join("bim_review.sqlite3").is_file());
         assert!(src_b.join("drawing.pdf").is_file());
         // No dangling pending-deletion intent.
-        assert!(PendingDeletions::new(&app_data).unwrap().load().entries.is_empty());
+        assert!(PendingDeletions::new(&app_data).unwrap().load().unwrap().entries.is_empty());
 
         let _ = fs::remove_dir_all(&app_data);
         let _ = fs::remove_dir_all(&root);
@@ -965,7 +1020,7 @@ mod tests {
         let notes = reconcile_pending_deletions(&registry, &app_data);
         assert!(!notes.is_empty());
         assert!(registry.get("prj-a").is_err(), "interrupted unregistration must complete");
-        assert!(pending.load().entries.is_empty());
+        assert!(pending.load().unwrap().entries.is_empty());
         let _ = fs::remove_dir_all(&app_data);
         let _ = fs::remove_dir_all(&root);
     }
@@ -989,12 +1044,48 @@ mod tests {
         // The registration and data survive; only the stale intent is dropped.
         assert!(registry.get("prj-a").is_ok());
         assert!(dir.join("bim_review.sqlite3").is_file());
-        assert!(pending.load().entries.is_empty());
+        assert!(pending.load().unwrap().entries.is_empty());
         let _ = fs::remove_dir_all(&app_data);
         let _ = fs::remove_dir_all(&root);
     }
 
     // -- remove-only semantics ---------------------------------------------
+
+    #[test]
+    fn future_pending_deletion_journal_is_refused_and_never_rewritten() {
+        let app_data = temp_dir("appdata-future");
+        let pending = PendingDeletions::new(&app_data).unwrap();
+        let path = app_data.join(PENDING_DELETIONS_FILE);
+        let future = br#"{"version":99,"entries":[],"future_field":1}"#;
+        fs::write(&path, future).unwrap();
+
+        // Reconciliation is non-destructive: it never acts on or rewrites an
+        // unreadable journal, and reports the condition.
+        let registry = registry_at(&app_data);
+        let notes = reconcile_pending_deletions(&registry, &app_data);
+        assert!(notes.iter().any(|n| n.contains("Eyðingaskrá")), "notes: {notes:?}");
+
+        // A new intent is refused and the file stays byte-for-byte unchanged.
+        assert!(pending.add("prj-x", "C:/x").is_err());
+        assert_eq!(fs::read(&path).unwrap(), future);
+        let _ = fs::remove_dir_all(&app_data);
+    }
+
+    #[test]
+    fn malformed_pending_deletion_version_is_refused_and_never_rewritten() {
+        let app_data = temp_dir("appdata-malformed");
+        let pending = PendingDeletions::new(&app_data).unwrap();
+        let path = app_data.join(PENDING_DELETIONS_FILE);
+        let malformed = br#"{"version":"1","entries":[]}"#;
+        fs::write(&path, malformed).unwrap();
+
+        assert!(pending.add("prj-x", "C:/x").is_err());
+        assert_eq!(fs::read(&path).unwrap(), malformed);
+        let registry = registry_at(&app_data);
+        let notes = reconcile_pending_deletions(&registry, &app_data);
+        assert!(notes.iter().any(|n| n.contains("Eyðingaskrá")), "notes: {notes:?}");
+        let _ = fs::remove_dir_all(&app_data);
+    }
 
     #[test]
     fn remove_only_drops_the_registration_and_touches_no_files() {

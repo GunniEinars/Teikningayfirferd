@@ -123,7 +123,7 @@ pub struct AppState {
 
 impl AppState {
     pub fn bridge(&self) -> AppResult<Bridge> {
-        let settings = self.settings.load();
+        let settings = self.settings.load()?;
         Bridge::new(
             settings.python_path.as_deref(),
             settings.engine_dir.as_deref(),
@@ -135,7 +135,7 @@ impl AppState {
     /// fallback). A stored blob that cannot be decrypted is an error, never a
     /// silent downgrade to the environment.
     pub fn ai_bridge(&self) -> AppResult<Bridge> {
-        let settings = self.settings.load();
+        let settings = self.settings.load()?;
         let store = CredentialStore::new(&self.app_data_dir)?;
         let resolved = store.resolve()?;
         Ok(Bridge::new(
@@ -169,9 +169,13 @@ pub struct Diagnostics {
     build_target: String,
     build_host: String,
     is_windows_gnu: bool,
-    /// `portable` (development / portable ZIP) or `installed` (NSIS installer).
+    /// `portable` (development / portable ZIP), `installed` (NSIS release
+    /// installer) or `installed-dev` (isolated DEV qualification application).
     distribution: String,
     installed: bool,
+    /// True for the isolated DEV qualification distribution (distinct data root,
+    /// install identity and WebView2 profile).
+    installed_dev: bool,
     webview2_loader_filename: String,
     debug_build: bool,
     remote_debug_enabled: bool,
@@ -190,9 +194,9 @@ pub struct Diagnostics {
 }
 
 #[tauri::command]
-pub fn diagnostics(state: State<'_, AppState>) -> Diagnostics {
+pub fn diagnostics(state: State<'_, AppState>) -> AppResult<Diagnostics> {
     let build_target = env!("BUILD_TARGET").to_string();
-    let settings = state.settings.load();
+    let settings = state.settings.load()?;
     // Prefer the startup verification captured at launch; fall back to a fresh
     // check only if it was not recorded.
     let startup = {
@@ -202,13 +206,14 @@ pub fn diagnostics(state: State<'_, AppState>) -> Diagnostics {
             .unwrap_or_else(|| StartupCheck::run(state.bridge()))
     };
 
-    Diagnostics {
+    Ok(Diagnostics {
         app_version: env!("CARGO_PKG_VERSION").to_string(),
         is_windows_gnu: build_target == "x86_64-pc-windows-gnu",
         build_target,
         build_host: env!("BUILD_HOST").to_string(),
-        distribution: paths::DISTRIBUTION.to_string(),
+        distribution: paths::current_distribution().as_str().to_string(),
         installed: paths::is_installed(),
+        installed_dev: paths::is_installed_dev(),
         webview2_loader_filename: "WebView2Loader.dll".to_string(),
         debug_build: cfg!(debug_assertions),
         remote_debug_enabled: cfg!(debug_assertions)
@@ -228,7 +233,7 @@ pub fn diagnostics(state: State<'_, AppState>) -> Diagnostics {
         default_engine_data_dir: default_engine_data_dir(&state.engine_data_root),
         startup_ok: startup.ok,
         startup_message_is: startup.message_is.clone(),
-    }
+    })
 }
 
 /// The engine data directory suggested by the import workflow.
@@ -243,7 +248,7 @@ fn default_engine_data_dir(engine_data_root: &Path) -> Option<String> {
 }
 
 #[tauri::command]
-pub fn get_settings(state: State<'_, AppState>) -> Settings {
+pub fn get_settings(state: State<'_, AppState>) -> AppResult<Settings> {
     state.settings.load()
 }
 
@@ -284,7 +289,7 @@ pub struct AiSettings {
 }
 
 fn build_ai_settings(state: &AppState) -> AppResult<AiSettings> {
-    let settings = state.settings.load();
+    let settings = state.settings.load()?;
     let store = CredentialStore::new(&state.app_data_dir)?;
     let has_stored_key = store.has_stored();
     let has_env_key = credentials::env_api_key().is_some();
@@ -353,7 +358,7 @@ pub fn delete_ai_key(state: State<'_, AppState>) -> AppResult<AiSettings> {
 /// and records the outcome code + timestamp in the non-secret settings.
 #[tauri::command]
 pub fn test_ai_connection(state: State<'_, AppState>) -> AppResult<Value> {
-    let settings = state.settings.load();
+    let settings = state.settings.load()?;
     let provider = if settings.ai_provider.trim().is_empty() {
         AI_PROVIDER.to_string()
     } else {
@@ -792,13 +797,13 @@ pub fn import_project(state: State<'_, AppState>, req: ImportProjectReq) -> AppR
             req.engine_data_dir
         )));
     }
-    // Distribution isolation (symmetric): neither build may register a project
-    // that lives inside the *other* distribution's application-data root in
-    // place — that would let the two distributions share and mutate one
-    // database. Containment is decided on canonicalized paths so Windows path
-    // case, 8.3 short names, junctions and symlinks cannot bypass it. A
-    // cross-distribution move must use the verified copy-based `migrate_project`.
-    if let Some(foreign) = paths::foreign_root() {
+    // Distribution isolation (symmetric): this build may not register a project
+    // that lives inside *any other* distribution's application-data root in
+    // place — that would let two distributions share and mutate one database.
+    // Containment is decided on canonicalized paths so Windows path case, 8.3
+    // short names, junctions and symlinks cannot bypass it. A cross-distribution
+    // move must use the verified copy-based `migrate_project`.
+    for foreign in paths::foreign_roots() {
         if paths::resolves_within(data_dir, &foreign) {
             return Err(AppError::InvalidPath(
                 "Gagnamappan er í gagnarót hinnar útgáfunnar (flytjandi eða \
@@ -1369,6 +1374,19 @@ pub fn list_engine_runs(state: State<'_, AppState>, engine_data_dir: String) -> 
             "gagnamappa fannst ekki: {engine_data_dir}"
         )));
     }
+    // Distribution isolation: a frontend-supplied path is not a trust boundary.
+    // The engine's `runs` command is currently read-only (it opens the database
+    // in `mode=ro` and never migrates it), but this guard is defense in depth:
+    // it keeps the import preview from reading (or, if the engine ever becomes
+    // write-capable here, from creating) another distribution's data, matching
+    // the invariant that a build never touches another distribution's root.
+    for foreign in paths::foreign_roots() {
+        if paths::resolves_within(data_dir, &foreign) {
+            return Err(AppError::InvalidPath(
+                "Gagnamappan er í gagnarót hinnar útgáfunnar og er ekki opnuð hér.".into(),
+            ));
+        }
+    }
     state
         .bridge()?
         .call(&["runs", "--data-dir", &engine_data_dir])
@@ -1376,7 +1394,7 @@ pub fn list_engine_runs(state: State<'_, AppState>, engine_data_dir: String) -> 
 
 #[tauri::command]
 pub fn app_info(state: State<'_, AppState>) -> AppResult<Value> {
-    let settings = state.settings.load();
+    let settings = state.settings.load()?;
     Ok(json!({
         "app_data_dir": state.app_data_dir.display().to_string(),
         "engine_data_root": state.engine_data_root.display().to_string(),

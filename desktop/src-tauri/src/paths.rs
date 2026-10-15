@@ -23,8 +23,35 @@
 //! writable and identical for both processes. This was verified empirically:
 //! a write to `%APPDATA%`/`%LOCALAPPDATA%` from the Store interpreter lands in
 //! `LocalCache\...`, while a write to `%USERPROFILE%` lands where it was asked.
+//!
+//! ## Three mutually isolated distributions
+//!
+//! One binary is built as exactly one *distribution* (embedded at compile time
+//! by `build.rs` from the Cargo feature selected by the packaging configuration;
+//! it cannot be spoofed by a runtime environment variable):
+//!
+//! * `portable` — the development checkout / portable ZIP. Mutable state lives
+//!   under `%USERPROFILE%\.teikningayfirferd`.
+//! * `installed` — the production NSIS-installed application. Mutable state lives
+//!   under `%LOCALAPPDATA%\Teikningayfirferd`.
+//! * `installed-dev` — the **DEV qualification** side-by-side application, built
+//!   only by the qualification packaging channel. Mutable state lives under
+//!   `%LOCALAPPDATA%\Teikningayfirferd-DEV`, which is distinct from the release
+//!   install directory, the release data root, the portable root and the WebView2
+//!   profile of every other distribution.
+//!
+//! No distribution ever *registers or mutates* another distribution's data root
+//! in place, and an explicit `BIM_APP_ROOT` / `BIM_ENGINE_DATA_ROOT` override
+//! that resolves into another distribution's root is refused before anything is
+//! created (see [`protected_roots`] and [`path_within`]). The one deliberate
+//! exception is the user-selected, copies-only cross-distribution migration
+//! (`commands::migrate_project`), which reads — and never modifies — the source
+//! distribution's directory. The DEV build additionally refuses to start unless
+//! its compiled-in distribution matches the application identifier it was
+//! actually packaged with ([`check_distribution_matches_identifier`]).
 
-use std::path::{Path, PathBuf};
+use std::ffi::OsString;
+use std::path::{Component, Path, PathBuf};
 
 use crate::error::{AppError, AppResult};
 
@@ -37,7 +64,8 @@ pub const APP_ROOT_ENV: &str = "BIM_APP_ROOT";
 /// User-visible folder name under the user profile (portable/development).
 const APP_FOLDER_NAME: &str = ".teikningayfirferd";
 
-/// Folder name under `%LOCALAPPDATA%` used by the *installed* distribution.
+/// Folder name under `%LOCALAPPDATA%` used by the *installed* release
+/// distribution.
 ///
 /// Deliberately distinct from the NSIS install directory
 /// (`%LOCALAPPDATA%\Teikningayfirferð`, the product name) and from the Tauri
@@ -47,15 +75,178 @@ const APP_FOLDER_NAME: &str = ".teikningayfirferd";
 /// database placed here is never touched by an ordinary uninstall.
 const INSTALLED_FOLDER_NAME: &str = "Teikningayfirferd";
 
+/// Folder name under `%LOCALAPPDATA%` used by the **DEV qualification** build.
+///
+/// Stable between qualification builds (the build id identifies the artifact,
+/// not a new application family) and distinct from every other distribution's
+/// root, so a DEV install can never collide with, downgrade or read the release
+/// install's projects, settings or credentials. ASCII on purpose (mirroring the
+/// release data root), and deliberately different from the DEV NSIS install
+/// directory (`%LOCALAPPDATA%\Teikningayfirferð DEV`).
+const INSTALLED_DEV_FOLDER_NAME: &str = "Teikningayfirferd-DEV";
+
+/// The Tauri application identifier of the release/portable identity.
+pub const RELEASE_IDENTIFIER: &str = "is.bimreview.teikningar";
+
+/// The Tauri application identifier of the DEV qualification identity. It must
+/// be a distinct reverse-DNS identifier so the WebView2 profile
+/// (`%LOCALAPPDATA%\<identifier>`) and the Tauri app-data directory are separate
+/// from the release application's.
+pub const DEV_QUALIFICATION_IDENTIFIER: &str = "is.bimreview.teikningar.dev";
+
 /// Distribution variant embedded at build time by `build.rs`.
 ///
 /// `"portable"` (default) is the development checkout / portable ZIP;
-/// `"installed"` is the NSIS-installed desktop application.
+/// `"installed"` is the NSIS-installed release application; `"installed-dev"` is
+/// the isolated DEV qualification application.
 pub const DISTRIBUTION: &str = env!("BIM_DISTRIBUTION");
 
-/// True when this build is the installed desktop application.
+/// The distribution this binary was built as.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Distribution {
+    Portable,
+    Installed,
+    InstalledDev,
+}
+
+impl Distribution {
+    /// Parse a distribution token. An unknown token is treated as `Portable`
+    /// (the least-privileged root: the user profile, never a shared
+    /// `%LOCALAPPDATA%` application root), so a mistyped build-time override can
+    /// never select a production data root.
+    pub fn parse(value: &str) -> Self {
+        match value {
+            "installed" => Distribution::Installed,
+            "installed-dev" => Distribution::InstalledDev,
+            _ => Distribution::Portable,
+        }
+    }
+
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Distribution::Portable => "portable",
+            Distribution::Installed => "installed",
+            Distribution::InstalledDev => "installed-dev",
+        }
+    }
+}
+
+/// The distribution this build was compiled as.
+pub fn current_distribution() -> Distribution {
+    Distribution::parse(DISTRIBUTION)
+}
+
+/// True when this build is the release installed desktop application.
 pub fn is_installed() -> bool {
-    DISTRIBUTION == "installed"
+    current_distribution() == Distribution::Installed
+}
+
+/// True when this build is the isolated DEV qualification application.
+pub fn is_installed_dev() -> bool {
+    current_distribution() == Distribution::InstalledDev
+}
+
+/// Fail closed unless the compiled-in distribution matches the application
+/// identifier the binary was actually packaged with.
+///
+/// This is the runtime half of the packaging isolation: a mis-packaged build
+/// (for example a qualification build that accidentally kept the release
+/// identifier, or a release build carrying the DEV identifier) must not start
+/// and risk writing to, or sharing a WebView2 profile with, the wrong
+/// distribution. The portable/development build is unconstrained because it uses
+/// neither a fixed install identity nor a `%LOCALAPPDATA%` data root.
+pub fn check_distribution_matches_identifier(identifier: &str) -> AppResult<()> {
+    check_identifier_for(current_distribution(), identifier)
+}
+
+/// [`check_distribution_matches_identifier`] with the distribution supplied
+/// explicitly, so every variant can be unit-tested regardless of which one the
+/// test binary was compiled as.
+pub fn check_identifier_for(dist: Distribution, identifier: &str) -> AppResult<()> {
+    let identifier = identifier.trim();
+    let ok = match dist {
+        Distribution::Portable => true,
+        Distribution::Installed => identifier == RELEASE_IDENTIFIER,
+        Distribution::InstalledDev => identifier == DEV_QUALIFICATION_IDENTIFIER,
+    };
+    if ok {
+        Ok(())
+    } else {
+        Err(AppError::InvalidPath(format!(
+            "Röng bygging: afbrigðið '{}' passar ekki við auðkenni forritsins \
+             '{identifier}'. Forritinu er lokað áður en nokkur gögn eru opnuð, \
+             svo gögn annarrar útgáfu verði ekki fyrir skaða.",
+            dist.as_str()
+        )))
+    }
+}
+
+/// The base directories that decide every per-user path.
+///
+/// Captured once from the process environment for production, but injectable so
+/// the security-critical root selection is fully unit-testable and hermetic
+/// (tests never touch the real `%LOCALAPPDATA%` / `%USERPROFILE%`).
+#[derive(Debug, Clone, Default)]
+pub(crate) struct PathEnv {
+    pub local_app_data: Option<PathBuf>,
+    pub user_profile: Option<PathBuf>,
+}
+
+impl PathEnv {
+    pub fn from_process() -> Self {
+        Self {
+            local_app_data: local_app_data_dir(),
+            user_profile: user_profile_dir(),
+        }
+    }
+
+    /// `%LOCALAPPDATA%\Teikningayfirferd` (release data root).
+    pub fn installed_root(&self) -> Option<PathBuf> {
+        self.local_app_data
+            .as_ref()
+            .map(|dir| dir.join(INSTALLED_FOLDER_NAME))
+    }
+
+    /// `%LOCALAPPDATA%\Teikningayfirferd-DEV` (DEV qualification data root).
+    pub fn installed_dev_root(&self) -> Option<PathBuf> {
+        self.local_app_data
+            .as_ref()
+            .map(|dir| dir.join(INSTALLED_DEV_FOLDER_NAME))
+    }
+
+    /// `%USERPROFILE%\.teikningayfirferd` (portable/development root).
+    pub fn portable_root(&self) -> Option<PathBuf> {
+        self.user_profile
+            .as_ref()
+            .map(|profile| profile.join(APP_FOLDER_NAME))
+    }
+
+    /// The application-data root owned by `dist`.
+    pub fn root_for(&self, dist: Distribution) -> Option<PathBuf> {
+        match dist {
+            Distribution::Installed => self.installed_root(),
+            Distribution::InstalledDev => self.installed_dev_root(),
+            Distribution::Portable => self.portable_root(),
+        }
+    }
+
+    /// The application-data roots of every *other* distribution: `dist` must
+    /// never register, import or mutate a database inside one of these. Never
+    /// includes `dist`'s own root.
+    pub fn protected_roots(&self, dist: Distribution) -> Vec<PathBuf> {
+        let own = self.root_for(dist);
+        let mut roots: Vec<PathBuf> = [
+            self.installed_root(),
+            self.installed_dev_root(),
+            self.portable_root(),
+        ]
+        .into_iter()
+        .flatten()
+        .filter(|r| own.as_ref() != Some(r))
+        .collect();
+        roots.dedup();
+        roots
+    }
 }
 
 /// `%LOCALAPPDATA%`, if set and absolute.
@@ -69,34 +260,31 @@ fn local_app_data_dir() -> Option<PathBuf> {
     }
 }
 
-/// Per-user application-data root for the installed distribution:
-/// `%LOCALAPPDATA%\Teikningayfirferd`. `None` only when `%LOCALAPPDATA%` is
-/// unavailable.
-pub fn installed_root() -> Option<PathBuf> {
-    installed_root_from(local_app_data_dir())
-}
-
-fn installed_root_from(local_app_data: Option<PathBuf>) -> Option<PathBuf> {
-    local_app_data.map(|dir| dir.join(INSTALLED_FOLDER_NAME))
-}
-
-/// The portable/development root (`%USERPROFILE%\.teikningayfirferd`), if the
-/// user profile is known. Used by the installed distribution to refuse
-/// registering a portable data directory *in place* (which would let the two
-/// distributions share and mutate one database).
-pub fn portable_root() -> Option<PathBuf> {
-    user_profile_dir().map(|profile| profile.join(APP_FOLDER_NAME))
-}
-
-/// The *other* distribution's application-data root. This build must never
-/// register or mutate a database inside it in place; a cross-distribution
-/// transfer must go through the verified copy-based migration instead.
-pub fn foreign_root() -> Option<PathBuf> {
-    if is_installed() {
-        portable_root()
+/// `%USERPROFILE%`, if set and absolute.
+fn user_profile_dir() -> Option<PathBuf> {
+    let raw = std::env::var_os("USERPROFILE")?;
+    let p = PathBuf::from(raw);
+    if p.is_absolute() {
+        Some(p)
     } else {
-        installed_root()
+        None
     }
+}
+
+/// The application-data roots of every *other* distribution for `dist`.
+pub fn protected_roots_for(dist: Distribution) -> Vec<PathBuf> {
+    PathEnv::from_process().protected_roots(dist)
+}
+
+/// [`protected_roots_for`] for this build.
+pub fn protected_roots() -> Vec<PathBuf> {
+    protected_roots_for(current_distribution())
+}
+
+/// The application-data roots of every *other* distribution, which this build
+/// must never register or mutate in place.
+pub fn foreign_roots() -> Vec<PathBuf> {
+    protected_roots()
 }
 
 /// True when `candidate`, after canonicalization, lies inside or equals `root`
@@ -112,6 +300,121 @@ pub fn resolves_within(candidate: &Path, root: &Path) -> bool {
         (Ok(c), Ok(r)) => c == r || c.starts_with(&r),
         _ => false,
     }
+}
+
+/// Make `path` absolute against the current directory.
+fn absolutize(path: &Path) -> Option<PathBuf> {
+    if path.is_absolute() {
+        Some(path.to_path_buf())
+    } else {
+        std::env::current_dir().ok().map(|dir| dir.join(path))
+    }
+}
+
+/// Resolve `.` and `..` lexically (Win32 directory-creation semantics), so a
+/// not-yet-created path with a `..` component is compared against the directory
+/// it would actually address rather than being treated as unresolvable.
+fn lexical_normalize(path: &Path) -> PathBuf {
+    let mut out = PathBuf::new();
+    for component in path.components() {
+        match component {
+            Component::Prefix(prefix) => out.push(prefix.as_os_str()),
+            Component::RootDir => out.push(Component::RootDir.as_os_str()),
+            Component::CurDir => {}
+            Component::ParentDir => {
+                out.pop();
+            }
+            Component::Normal(name) => out.push(name),
+        }
+    }
+    out
+}
+
+/// Resolve `path` to its real, on-disk location even when it does not exist yet.
+///
+/// Windows reaches one directory by many spellings (8.3 short names, junctions,
+/// symlinks, `subst` drives). `std::fs::canonicalize` resolves all of them, but
+/// only for a path that exists. This helper additionally handles a
+/// not-yet-created candidate by resolving the deepest existing ancestor
+/// (resolving any reparse point on the way) and appending the remaining
+/// components, so a planned directory that would live inside a protected tree is
+/// detected *before* it is created. `.`/`..` are resolved lexically first.
+/// Returns `None` when no ancestor can be resolved, so containment is never
+/// decided against an unresolved path.
+pub fn resolve_real(path: &Path) -> Option<PathBuf> {
+    let absolute = absolutize(path)?;
+    let normalized = lexical_normalize(&absolute);
+    if let Ok(real) = std::fs::canonicalize(&normalized) {
+        return Some(real);
+    }
+    let mut tail: Vec<OsString> = Vec::new();
+    let mut current = normalized.as_path();
+    loop {
+        let parent = current.parent()?;
+        let name = current.file_name()?;
+        tail.push(name.to_os_string());
+        if let Ok(real_parent) = std::fs::canonicalize(parent) {
+            let mut out = real_parent;
+            for segment in tail.iter().rev() {
+                out.push(segment);
+            }
+            return Some(out);
+        }
+        current = parent;
+    }
+}
+
+/// A comparison key for containment: the resolved path with trailing dots and
+/// spaces removed from each component (Win32 strips them) and lowercased (NTFS
+/// is case-insensitive). `None` when the path cannot be resolved.
+fn containment_key(path: &Path) -> Option<String> {
+    let real = resolve_real(path)?;
+    Some(fold_key(&real))
+}
+
+fn fold_key(path: &Path) -> String {
+    let raw = path.to_string_lossy().replace('/', "\\");
+    let parts: Vec<String> = raw
+        .split('\\')
+        .map(|seg| seg.trim_end_matches(['.', ' ']).to_lowercase())
+        .collect();
+    let mut folded = parts.join("\\");
+    if folded.is_empty() {
+        folded.push('\\');
+    }
+    folded
+}
+
+/// True when `candidate` resolves (through any reparse point, path alias, case
+/// difference or trailing dot/space) inside or equal to `root`, even when
+/// `candidate` does not exist yet. Compared component-wise so a shared prefix
+/// such as `Teikningayfirferd` vs `Teikningayfirferd-DEV` is not mistaken for
+/// containment. False when either path cannot be resolved.
+pub fn path_within(candidate: &Path, root: &Path) -> bool {
+    let (Some(c), Some(r)) = (containment_key(candidate), containment_key(root)) else {
+        return false;
+    };
+    if c == r {
+        return true;
+    }
+    if !c.starts_with(&r) {
+        return false;
+    }
+    // Require a component boundary: either the character after the prefix is a
+    // separator, or the root itself already ends with a separator (drive root).
+    let boundary = c.as_bytes().get(r.len()) == Some(&b'\\') || r.ends_with('\\');
+    boundary
+}
+
+/// The first of `dist`'s protected roots that contains `candidate`, if any.
+fn protected_root_containing(
+    env: &PathEnv,
+    candidate: &Path,
+    dist: Distribution,
+) -> Option<PathBuf> {
+    env.protected_roots(dist)
+        .into_iter()
+        .find(|root| path_within(candidate, root))
 }
 
 /// True when `md` describes a Windows reparse point (junction, symlink or mount
@@ -148,20 +451,34 @@ pub fn tree_has_reparse_point(dir: &Path) -> std::io::Result<bool> {
 }
 
 /// Resolve the canonical application root (registry, settings and the engine
-/// data root). Lives outside the Store-Python virtualized trees by default.
+/// data root) for this build's distribution.
+pub fn app_root(legacy_app_data_dir: &Path) -> AppResult<PathBuf> {
+    app_root_for_with(
+        &PathEnv::from_process(),
+        current_distribution(),
+        std::env::var_os(APP_ROOT_ENV),
+        legacy_app_data_dir,
+    )
+}
+
+/// [`app_root`] with the base directories, distribution and override supplied
+/// explicitly.
 ///
 /// The installed distribution uses a dedicated per-user Windows application-data
 /// directory (`%LOCALAPPDATA%\Teikningayfirferd`) and never imports the portable
-/// root, so the two distributions are completely isolated. The portable /
-/// development distribution keeps the historical `%USERPROFILE%\.teikningayfirferd`
-/// root and copies (never moves) any legacy Tauri app-data files that are absent.
-///
-/// If the canonical root has no registry/settings yet but the legacy Tauri
-/// app-data directory does, those files are *copied* (the originals are left in
-/// place) so no project registration is lost. The relocation is not silent:
-/// the resolved location is reported by the `diagnostics` command.
-pub fn app_root(legacy_app_data_dir: &Path) -> AppResult<PathBuf> {
-    if let Some(explicit) = std::env::var_os(APP_ROOT_ENV) {
+/// root, so the two distributions are completely isolated. The DEV qualification
+/// distribution uses `%LOCALAPPDATA%\Teikningayfirferd-DEV`. The portable /
+/// development distribution keeps the historical
+/// `%USERPROFILE%\.teikningayfirferd` root. A distribution copies (never moves)
+/// legacy Tauri app-data files into its own root only when they are absent *and*
+/// the legacy directory does not resolve into another distribution's root.
+pub(crate) fn app_root_for_with(
+    env: &PathEnv,
+    dist: Distribution,
+    override_env: Option<OsString>,
+    legacy_app_data_dir: &Path,
+) -> AppResult<PathBuf> {
+    if let Some(explicit) = override_env {
         let candidate = PathBuf::from(explicit);
         if !candidate.as_os_str().is_empty() {
             if !candidate.is_absolute() {
@@ -169,38 +486,81 @@ pub fn app_root(legacy_app_data_dir: &Path) -> AppResult<PathBuf> {
                     "{APP_ROOT_ENV} verður að vera algjör slóð"
                 )));
             }
+            let protected = env.protected_roots(dist);
+            // Fail closed: an override must never resolve into another
+            // distribution's data root, not even through a junction/symlink
+            // alias, a case difference or a trailing-dot spelling.
+            if let Some(root) = protected_root_containing(env, &candidate, dist) {
+                return Err(AppError::InvalidPath(format!(
+                    "{APP_ROOT_ENV} vísar inn í gagnarót annarrar útgáfu ({}); \
+                     hafnað til að vernda gögn.",
+                    root.display()
+                )));
+            }
+            // If the override cannot be resolved at all, it cannot be proven
+            // outside the protected roots: refuse rather than fail open.
+            if containment_key(&candidate).is_none() && !protected.is_empty() {
+                return Err(AppError::InvalidPath(format!(
+                    "{APP_ROOT_ENV} gat ekki verið leyst ({}); hafnað til að vernda gögn.",
+                    candidate.display()
+                )));
+            }
             std::fs::create_dir_all(&candidate)?;
             return Ok(candidate);
         }
     }
-    if is_installed() {
-        let root = installed_root().ok_or_else(|| {
-            AppError::InvalidPath(
-                "LOCALAPPDATA fannst ekki; get ekki ákvarðað gagnamöppu forritsins".into(),
-            )
-        })?;
-        std::fs::create_dir_all(&root)?;
-        // Non-destructive: copy (never move/overwrite) any legacy Tauri app-data
-        // registry/settings that are absent, so upgrading from an older build
-        // whose projects lived in the Tauri app-data directory does not silently
-        // hide existing registrations. Existing installed files are never touched.
-        import_legacy_if_absent(&root, legacy_app_data_dir);
-        return Ok(root);
+    let protected = env.protected_roots(dist);
+    match dist {
+        Distribution::Installed => {
+            let root = env.installed_root().ok_or_else(|| {
+                AppError::InvalidPath(
+                    "LOCALAPPDATA fannst ekki; get ekki ákvarðað gagnamöppu forritsins".into(),
+                )
+            })?;
+            std::fs::create_dir_all(&root)?;
+            import_legacy_if_absent(&root, legacy_app_data_dir, &protected);
+            Ok(root)
+        }
+        Distribution::InstalledDev => {
+            let root = env.installed_dev_root().ok_or_else(|| {
+                AppError::InvalidPath(
+                    "LOCALAPPDATA fannst ekki; get ekki ákvarðað gagnamöppu DEV-forritsins".into(),
+                )
+            })?;
+            std::fs::create_dir_all(&root)?;
+            // Non-destructive and namespace-scoped: only the DEV distribution's
+            // own legacy Tauri app-data directory (a distinct identifier) is
+            // considered, and never one that resolves into a protected
+            // (production/release) root.
+            import_legacy_if_absent(&root, legacy_app_data_dir, &protected);
+            Ok(root)
+        }
+        Distribution::Portable => {
+            if let Some(profile) = &env.user_profile {
+                let root = profile.join(APP_FOLDER_NAME);
+                std::fs::create_dir_all(&root)?;
+                import_legacy_if_absent(&root, legacy_app_data_dir, &protected);
+                Ok(root)
+            } else {
+                std::fs::create_dir_all(legacy_app_data_dir)?;
+                Ok(legacy_app_data_dir.to_path_buf())
+            }
+        }
     }
-    if let Some(profile) = user_profile_dir() {
-        let root = profile.join(APP_FOLDER_NAME);
-        std::fs::create_dir_all(&root)?;
-        import_legacy_if_absent(&root, legacy_app_data_dir);
-        return Ok(root);
-    }
-    std::fs::create_dir_all(legacy_app_data_dir)?;
-    Ok(legacy_app_data_dir.to_path_buf())
 }
 
 /// Copy legacy registry/settings into the canonical root when the canonical
 /// copy is absent. Never removes or overwrites anything.
-fn import_legacy_if_absent(root: &Path, legacy: &Path) {
+///
+/// A legacy directory that resolves into one of `protected` (another
+/// distribution's root) is never read: a junction/symlink alias of the legacy
+/// directory onto production data must not leak that data into this
+/// distribution.
+fn import_legacy_if_absent(root: &Path, legacy: &Path, protected: &[PathBuf]) {
     if root == legacy {
+        return;
+    }
+    if protected.iter().any(|r| path_within(legacy, r)) {
         return;
     }
     for name in ["projects.json", "settings.json"] {
@@ -215,17 +575,34 @@ fn import_legacy_if_absent(root: &Path, legacy: &Path) {
 /// The canonical root under which every project's engine data directory lives.
 ///
 /// Resolution order:
-/// 1. `BIM_ENGINE_DATA_ROOT` (explicit, must be absolute),
-/// 2. installed distribution: `fallback` (which is `<app_root>\engine` under
-///    `%LOCALAPPDATA%\Teikningayfirferd`),
-/// 3. `%USERPROFILE%\.teikningayfirferd\engine`,
+/// 1. `BIM_ENGINE_DATA_ROOT` (explicit, must be absolute and must not resolve
+///    into another distribution's data root),
+/// 2. installed / DEV qualification distribution: `fallback` (which is
+///    `<app_root>\engine`),
+/// 3. `%USERPROFILE%\.teikningayfirferd\engine` (portable),
 /// 4. `fallback` only if the user profile is unknown.
 ///
 /// The returned directory is created if necessary. It never resides under the
-/// Store-Python virtualized `%APPDATA%`/`%LOCALAPPDATA%` trees, and the two
-/// distributions never share an engine data root.
+/// Store-Python virtualized `%APPDATA%`/`%LOCALAPPDATA%` trees, and no two
+/// distributions ever share an engine data root.
 pub fn engine_data_root(fallback: &Path) -> AppResult<PathBuf> {
-    if let Some(explicit) = std::env::var_os(ENGINE_DATA_ROOT_ENV) {
+    engine_data_root_for_with(
+        &PathEnv::from_process(),
+        current_distribution(),
+        std::env::var_os(ENGINE_DATA_ROOT_ENV),
+        fallback,
+    )
+}
+
+/// [`engine_data_root`] with the base directories, distribution and override
+/// supplied explicitly (see [`app_root_for_with`]).
+pub(crate) fn engine_data_root_for_with(
+    env: &PathEnv,
+    dist: Distribution,
+    override_env: Option<OsString>,
+    fallback: &Path,
+) -> AppResult<PathBuf> {
+    if let Some(explicit) = override_env {
         let candidate = PathBuf::from(explicit);
         if candidate.as_os_str().is_empty() {
             // ignore an empty override
@@ -234,38 +611,63 @@ pub fn engine_data_root(fallback: &Path) -> AppResult<PathBuf> {
                 "{ENGINE_DATA_ROOT_ENV} verður að vera algjör slóð"
             )));
         } else {
+            let protected = env.protected_roots(dist);
+            if let Some(root) = protected_root_containing(env, &candidate, dist) {
+                return Err(AppError::InvalidPath(format!(
+                    "{ENGINE_DATA_ROOT_ENV} vísar inn í gagnarót annarrar útgáfu ({}); \
+                     hafnað til að vernda gögn.",
+                    root.display()
+                )));
+            }
+            if containment_key(&candidate).is_none() && !protected.is_empty() {
+                return Err(AppError::InvalidPath(format!(
+                    "{ENGINE_DATA_ROOT_ENV} gat ekki verið leyst ({}); hafnað til að vernda gögn.",
+                    candidate.display()
+                )));
+            }
             std::fs::create_dir_all(&candidate)?;
             return Ok(candidate);
         }
     }
-    if is_installed() {
-        std::fs::create_dir_all(fallback)?;
-        return Ok(fallback.to_path_buf());
+    match dist {
+        Distribution::Installed | Distribution::InstalledDev => {
+            // Defense in depth: even though `fallback` is normally
+            // `<validated app_root>\engine`, never create an engine root inside
+            // another distribution's data root.
+            if let Some(root) = protected_root_containing(env, fallback, dist) {
+                return Err(AppError::InvalidPath(format!(
+                    "Gagnarót greiningar er inni í gagnarót annarrar útgáfu ({}); hafnað.",
+                    root.display()
+                )));
+            }
+            std::fs::create_dir_all(fallback)?;
+            Ok(fallback.to_path_buf())
+        }
+        Distribution::Portable => {
+            if let Some(profile) = &env.user_profile {
+                let root = profile.join(APP_FOLDER_NAME).join("engine");
+                std::fs::create_dir_all(&root)?;
+                Ok(root)
+            } else {
+                // Last resort: keep the historic behaviour rather than failing to
+                // start, but still refuse a fallback inside another
+                // distribution's root.
+                if let Some(root) = protected_root_containing(env, fallback, dist) {
+                    return Err(AppError::InvalidPath(format!(
+                        "Gagnarót greiningar er inni í gagnarót annarrar útgáfu ({}); hafnað.",
+                        root.display()
+                    )));
+                }
+                std::fs::create_dir_all(fallback)?;
+                Ok(fallback.to_path_buf())
+            }
+        }
     }
-    if let Some(profile) = user_profile_dir() {
-        let root = profile.join(APP_FOLDER_NAME).join("engine");
-        std::fs::create_dir_all(&root)?;
-        return Ok(root);
-    }
-    // Last resort: keep the historic behaviour rather than failing to start.
-    std::fs::create_dir_all(fallback)?;
-    Ok(fallback.to_path_buf())
 }
 
 /// The canonical root holding every project's engine data directory.
 pub fn project_engine_dir(root: &Path, project_id: &str) -> PathBuf {
     root.join(project_id)
-}
-
-/// `%USERPROFILE%`, if set and absolute.
-fn user_profile_dir() -> Option<PathBuf> {
-    let raw = std::env::var_os("USERPROFILE")?;
-    let p = PathBuf::from(raw);
-    if p.is_absolute() {
-        Some(p)
-    } else {
-        None
-    }
 }
 
 /// The Store-Python virtual locations that may hold the "real" bytes for a path.
@@ -393,6 +795,26 @@ fn looks_secret(token: &str) -> bool {
 mod tests {
     use super::*;
 
+    fn temp_dir(tag: &str) -> PathBuf {
+        let dir = std::env::temp_dir().join(format!("bim-paths-{}-{}", tag, std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        dir
+    }
+
+    /// A synthetic base-directory environment: no test ever touches the real
+    /// `%LOCALAPPDATA%` / `%USERPROFILE%`.
+    fn synthetic_env(base: &Path) -> PathEnv {
+        let local = base.join("LocalAppData");
+        let profile = base.join("Profile");
+        std::fs::create_dir_all(&local).unwrap();
+        std::fs::create_dir_all(&profile).unwrap();
+        PathEnv {
+            local_app_data: Some(local),
+            user_profile: Some(profile),
+        }
+    }
+
     #[test]
     fn redacts_keys_and_keeps_plain_text() {
         let msg = "call failed: Authorization: Bearer sk-abcdef1234567890abcdef1234567890 at /tmp/x";
@@ -415,48 +837,98 @@ mod tests {
     }
 
     #[test]
-    fn installed_root_from_local_app_data_is_dedicated() {
-        let local = PathBuf::from("C:/Users/x/AppData/Local");
-        let root = installed_root_from(Some(local.clone())).unwrap();
-        assert_eq!(root, local.join("Teikningayfirferd"));
-        // It must never be the Tauri bundle-id directory nor the install dir.
-        assert_ne!(root, local.join("is.bimreview.teikningar"));
-        assert_ne!(root, local.join("Teikningayfirferð"));
-        assert!(installed_root_from(None).is_none());
+    fn installed_root_is_dedicated_and_dev_root_is_distinct() {
+        let base = temp_dir("roots");
+        let env = synthetic_env(&base);
+        let installed = env.installed_root().unwrap();
+        let dev = env.installed_dev_root().unwrap();
+        assert_eq!(installed, base.join("LocalAppData").join("Teikningayfirferd"));
+        assert_eq!(dev, base.join("LocalAppData").join("Teikningayfirferd-DEV"));
+        // Distinct from the release data root, the NSIS install directories
+        // (product name) and the WebView2 profiles (identifier).
+        assert_ne!(dev, installed);
+        assert_ne!(dev, base.join("LocalAppData").join("Teikningayfirferd"));
+        assert_ne!(dev, base.join("LocalAppData").join("Teikningayfirferð DEV"));
+        assert_ne!(dev, base.join("LocalAppData").join(RELEASE_IDENTIFIER));
+        assert_ne!(dev, base.join("LocalAppData").join(DEV_QUALIFICATION_IDENTIFIER));
+        assert!(PathEnv::default().installed_dev_root().is_none());
+        let _ = std::fs::remove_dir_all(&base);
     }
 
     #[test]
-    fn distribution_is_a_known_variant() {
-        assert!(DISTRIBUTION == "portable" || DISTRIBUTION == "installed");
+    fn distribution_variants_are_known_and_parse_strictly() {
+        assert!(matches!(
+            current_distribution(),
+            Distribution::Portable | Distribution::Installed | Distribution::InstalledDev
+        ));
         assert_eq!(is_installed(), DISTRIBUTION == "installed");
+        assert_eq!(is_installed_dev(), DISTRIBUTION == "installed-dev");
+        assert_eq!(Distribution::parse("installed-dev"), Distribution::InstalledDev);
+        assert_eq!(Distribution::parse("installed"), Distribution::Installed);
+        assert_eq!(Distribution::parse("portable"), Distribution::Portable);
+        // An unknown token falls back to the least-privileged root.
+        assert_eq!(Distribution::parse("bogus"), Distribution::Portable);
+        assert_eq!(Distribution::parse(""), Distribution::Portable);
     }
 
     #[test]
-    fn foreign_root_is_the_other_distribution_root() {
-        // Each distribution treats the other's root as foreign; they never
-        // coincide, so in-place cross-registration is always blocked.
-        let expected_foreign = if is_installed() {
-            portable_root()
-        } else {
-            installed_root()
-        };
-        assert_eq!(foreign_root(), expected_foreign);
-        if let (Some(foreign), Some(installed), Some(portable)) =
-            (foreign_root(), installed_root(), portable_root())
-        {
-            assert_ne!(installed, portable);
-            if is_installed() {
-                assert_eq!(foreign, portable);
-            } else {
-                assert_eq!(foreign, installed);
+    fn protected_roots_exclude_own_root_and_include_the_others() {
+        let base = temp_dir("protected");
+        let env = synthetic_env(&base);
+        let installed = env.installed_root().unwrap();
+        let dev = env.installed_dev_root().unwrap();
+        let portable = env.portable_root().unwrap();
+
+        let for_dev = env.protected_roots(Distribution::InstalledDev);
+        assert!(for_dev.contains(&installed));
+        assert!(for_dev.contains(&portable));
+        assert!(!for_dev.contains(&dev));
+
+        let for_release = env.protected_roots(Distribution::Installed);
+        assert!(for_release.contains(&dev));
+        assert!(for_release.contains(&portable));
+        assert!(!for_release.contains(&installed));
+
+        let for_portable = env.protected_roots(Distribution::Portable);
+        assert!(for_portable.contains(&installed));
+        assert!(for_portable.contains(&dev));
+        assert!(!for_portable.contains(&portable));
+        let _ = std::fs::remove_dir_all(&base);
+    }
+
+    #[test]
+    fn release_and_dev_identifiers_are_distinct() {
+        assert_ne!(RELEASE_IDENTIFIER, DEV_QUALIFICATION_IDENTIFIER);
+        assert!(DEV_QUALIFICATION_IDENTIFIER.starts_with(RELEASE_IDENTIFIER));
+    }
+
+    #[test]
+    fn identifier_match_is_enforced_for_every_variant() {
+        // Explicit per-variant assertions run regardless of which distribution
+        // this test binary was compiled as.
+        assert!(check_identifier_for(Distribution::Portable, "anything").is_ok());
+        assert!(check_identifier_for(Distribution::Installed, RELEASE_IDENTIFIER).is_ok());
+        assert!(check_identifier_for(Distribution::Installed, DEV_QUALIFICATION_IDENTIFIER).is_err());
+        assert!(check_identifier_for(Distribution::InstalledDev, DEV_QUALIFICATION_IDENTIFIER).is_ok());
+        assert!(check_identifier_for(Distribution::InstalledDev, RELEASE_IDENTIFIER).is_err());
+        assert!(check_identifier_for(Distribution::InstalledDev, "is.bimreview.teikningar.dev ").is_ok());
+        // The current-distribution wrapper agrees with the explicit variant.
+        match current_distribution() {
+            Distribution::Portable => assert!(check_distribution_matches_identifier("anything").is_ok()),
+            Distribution::Installed => {
+                assert!(check_distribution_matches_identifier(RELEASE_IDENTIFIER).is_ok());
+                assert!(check_distribution_matches_identifier(DEV_QUALIFICATION_IDENTIFIER).is_err());
+            }
+            Distribution::InstalledDev => {
+                assert!(check_distribution_matches_identifier(DEV_QUALIFICATION_IDENTIFIER).is_ok());
+                assert!(check_distribution_matches_identifier(RELEASE_IDENTIFIER).is_err());
             }
         }
     }
 
     #[test]
     fn resolves_within_uses_canonical_containment() {
-        let base = std::env::temp_dir().join(format!("bim-paths-{}", std::process::id()));
-        let _ = std::fs::remove_dir_all(&base);
+        let base = temp_dir("within");
         std::fs::create_dir_all(base.join("inner").join("deeper")).unwrap();
         std::fs::write(base.join("inner").join("f.txt"), b"x").unwrap();
 
@@ -470,28 +942,166 @@ mod tests {
 
         // A normal file tree has no reparse points.
         assert!(!tree_has_reparse_point(&base).unwrap());
+        let _ = std::fs::remove_dir_all(&base);
+    }
 
+    #[test]
+    fn path_within_resolves_nonexistent_tails_and_aliases() {
+        let base = temp_dir("key");
+        let root = base.join("Teikningayfirferd");
+        // Not yet created.
+        assert!(path_within(&root.join("engine").join("prj-a"), &root));
+        assert!(!path_within(&root.join("..").join("other"), &root));
+
+        // A shared string prefix is NOT containment (component boundary).
+        assert!(!path_within(&base.join("Teikningayfirferd-DEV"), &root));
+        assert!(!path_within(&base.join("Teikningayfirferd2"), &root));
+        assert!(path_within(&base.join("Teikningayfirferd-DEV"), &base.join("Teikningayfirferd-DEV")));
+
+        // Case difference, trailing dot and `..` all resolve to the same tree.
+        let casey = base.join("TEIKNINGAYFIRFERD");
+        let trailing = base.join("Teikningayfirferd.");
+        let dotted = base.join("zzz").join("..").join("Teikningayfirferd").join("engine");
+        assert!(path_within(&casey.join("engine"), &root), "case-insensitive containment");
+        assert!(path_within(&trailing.join("engine"), &root), "trailing-dot containment");
+        assert!(path_within(&dotted, &root), "lexical .. containment");
+
+        assert!(!path_within(&base.join("Elsewhere"), &root));
+        let _ = std::fs::remove_dir_all(&base);
+    }
+
+    #[test]
+    fn resolve_real_resolves_a_nonexistent_descendant_of_a_real_tree() {
+        let base = temp_dir("real");
+        let future = base.join("not-yet").join("engine");
+        let resolved = resolve_real(&future).expect("a descendant of an existing tree resolves");
+        assert!(resolved.starts_with(std::fs::canonicalize(&base).unwrap()));
+        assert!(resolved.ends_with(Path::new("not-yet").join("engine")));
+        assert!(path_within(&future, &base));
+        assert!(!path_within(&base, &future));
+        let _ = std::fs::remove_dir_all(&base);
+    }
+
+    #[test]
+    fn app_root_selects_the_dev_root_and_never_falls_back_to_release() {
+        let base = temp_dir("approot");
+        let env = synthetic_env(&base);
+        let legacy = base.join("legacy-appdata-dev");
+
+        let root = app_root_for_with(&env, Distribution::InstalledDev, None, &legacy)
+            .expect("DEV app root");
+        assert_eq!(root, env.installed_dev_root().unwrap());
+        assert_ne!(root, env.installed_root().unwrap());
+        assert!(root.is_dir(), "the DEV root is created");
+        // No production file is imported into the DEV root.
+        assert!(!root.join("projects.json").exists());
+
+        let release = app_root_for_with(&env, Distribution::Installed, None, &legacy)
+            .expect("release app root");
+        assert_eq!(release, env.installed_root().unwrap());
+        assert_ne!(release, root);
+        let _ = std::fs::remove_dir_all(&base);
+    }
+
+    #[test]
+    fn engine_root_selects_the_dev_fallback_and_is_checked() {
+        let base = temp_dir("enginearm");
+        let env = synthetic_env(&base);
+        let dev_app = env.installed_dev_root().unwrap();
+        let fallback = dev_app.join("engine");
+        let root = engine_data_root_for_with(&env, Distribution::InstalledDev, None, &fallback)
+            .expect("DEV engine root");
+        assert_eq!(root, fallback);
+        assert_ne!(root, env.installed_root().unwrap().join("engine"));
+        let _ = std::fs::remove_dir_all(&base);
+    }
+
+    #[test]
+    fn overrides_into_a_protected_root_are_refused_and_create_nothing() {
+        let base = temp_dir("override");
+        let env = synthetic_env(&base);
+        let installed = env.installed_root().unwrap();
+
+        // App root override inside the release root (case/trailing-dot variants).
+        for candidate in [
+            installed.join("would-collide"),
+            base.join("LocalAppData").join("TEIKNINGAYFIRFERD").join("would-collide"),
+            base.join("LocalAppData").join("Teikningayfirferd.").join("would-collide"),
+            base.join("LocalAppData").join("zzz").join("..").join("Teikningayfirferd").join("x"),
+        ] {
+            let err = app_root_for_with(
+                &env,
+                Distribution::InstalledDev,
+                Some(candidate.clone().into_os_string()),
+                // legacy deliberately inside the protected root so no import can
+                // happen even if the override were (wrongly) accepted.
+                &installed.join("legacy"),
+            );
+            assert!(err.is_err(), "override {candidate:?} must be refused");
+            assert!(!candidate.exists(), "no directory may be created for {candidate:?}");
+        }
+
+        // Engine override inside the release root.
+        assert!(engine_data_root_for_with(
+            &env,
+            Distribution::InstalledDev,
+            Some(installed.join("engine").into_os_string()),
+            &base,
+        )
+        .is_err());
+
+        // An independent override is accepted and created.
+        let independent = base.join("independent").join("engine");
+        let ok = engine_data_root_for_with(
+            &env,
+            Distribution::InstalledDev,
+            Some(independent.clone().into_os_string()),
+            &base,
+        )
+        .expect("independent engine root");
+        assert_eq!(ok, independent);
+        assert!(independent.is_dir());
+        let _ = std::fs::remove_dir_all(&base);
+    }
+
+    #[test]
+    fn portable_engine_fallback_is_guarded_when_the_profile_is_unknown() {
+        let base = temp_dir("portable-engine");
+        let env = PathEnv {
+            local_app_data: Some(base.join("LocalAppData")),
+            user_profile: None,
+        };
+        let installed = env.installed_root().unwrap();
+        // A fallback inside the release root is refused even for the portable
+        // distribution's last-resort branch.
+        assert!(engine_data_root_for_with(
+            &env,
+            Distribution::Portable,
+            None,
+            &installed.join("engine"),
+        )
+        .is_err());
+        let independent = base.join("independent");
+        let ok = engine_data_root_for_with(&env, Distribution::Portable, None, &independent)
+            .expect("independent fallback");
+        assert_eq!(ok, independent);
         let _ = std::fs::remove_dir_all(&base);
     }
 
     #[test]
     fn import_legacy_copies_only_absent_and_never_overwrites() {
-        let base = std::env::temp_dir().join(format!("bim-legacy-{}", std::process::id()));
-        let _ = std::fs::remove_dir_all(&base);
+        let base = temp_dir("legacy");
         let root = base.join("root");
         let legacy = base.join("legacy");
         std::fs::create_dir_all(&root).unwrap();
         std::fs::create_dir_all(&legacy).unwrap();
 
-        // Legacy has a registry the canonical root lacks, and a settings file the
-        // canonical root already has with different content.
         std::fs::write(legacy.join("projects.json"), b"legacy-projects").unwrap();
         std::fs::write(legacy.join("settings.json"), b"legacy-settings").unwrap();
         std::fs::write(root.join("settings.json"), b"local-settings").unwrap();
 
-        import_legacy_if_absent(&root, &legacy);
+        import_legacy_if_absent(&root, &legacy, &[]);
 
-        // The absent file was copied verbatim; the existing file was preserved.
         assert_eq!(
             std::fs::read(root.join("projects.json")).unwrap(),
             b"legacy-projects"
@@ -505,12 +1115,41 @@ mod tests {
         assert!(legacy.join("settings.json").is_file());
 
         // Second run is a no-op and must not change anything.
-        import_legacy_if_absent(&root, &legacy);
+        import_legacy_if_absent(&root, &legacy, &[]);
         assert_eq!(
             std::fs::read(root.join("settings.json")).unwrap(),
             b"local-settings"
         );
+        let _ = std::fs::remove_dir_all(&base);
+    }
 
+    #[test]
+    fn import_legacy_refuses_a_legacy_dir_inside_a_protected_root() {
+        // A legacy directory that resolves into a protected (other-distribution)
+        // root must never be read, so a junction/symlink alias of the legacy
+        // directory onto production data cannot leak it.
+        let base = temp_dir("legacy-prot");
+        let protected = base.join("production-root");
+        let legacy = protected.join("legacy-alias");
+        let root = base.join("dev-root");
+        std::fs::create_dir_all(&legacy).unwrap();
+        std::fs::create_dir_all(&root).unwrap();
+        std::fs::write(legacy.join("projects.json"), b"production-projects").unwrap();
+
+        import_legacy_if_absent(&root, &legacy, std::slice::from_ref(&protected));
+        assert!(
+            !root.join("projects.json").exists(),
+            "a legacy dir inside a protected root must never be imported"
+        );
+        assert!(legacy.join("projects.json").is_file());
+
+        // With no protected roots the same source is copied (proves the guard,
+        // not a spelling accident).
+        import_legacy_if_absent(&root, &legacy, &[]);
+        assert_eq!(
+            std::fs::read(root.join("projects.json")).unwrap(),
+            b"production-projects"
+        );
         let _ = std::fs::remove_dir_all(&base);
     }
 }

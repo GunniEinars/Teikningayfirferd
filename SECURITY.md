@@ -77,8 +77,26 @@ transmission. Historical authorization is **not** consent for changed files.
 - Each project has its own SQLite database under its own project id.
 - Reconciliation/graph and findings are scoped by `run_id`; a reference can never
   resolve across runs, and findings can never link records from two runs.
-- The installed and portable/source data roots are separate, so one cannot
-  overwrite the other's data.
+- The release-installed, portable/source and DEV-qualification data roots are
+  separate, so one cannot overwrite another's data.
+- **Distribution isolation is fail-closed.** One binary is built as exactly one
+  distribution (a compile-time constant, not a runtime environment variable):
+  `portable` (`%USERPROFILE%\.teikningayfirferd`), `installed`
+  (`%LOCALAPPDATA%\Teikningayfirferd`) or `installed-dev`
+  (`%LOCALAPPDATA%\Teikningayfirferd-DEV`). No distribution registers, imports
+  or mutates another's root in place (the sole cross-distribution access is the
+  user-selected, copies-only `migrate_project`, which never modifies its
+  source). A `BIM_APP_ROOT` or `BIM_ENGINE_DATA_ROOT` override that resolves into
+  another distribution's root - including through a junction/symlink alias, a
+  case difference or a trailing-dot spelling - is refused before it is created,
+  and a legacy app-data directory that resolves into another distribution's root
+  is never imported. The DEV build refuses to start unless its compiled-in
+  distribution matches the application identifier it was packaged with.
+- **Incompatible stores are never rewritten.** A `projects.json`, `settings.json`,
+  `folder_authorizations.json` or `pending-deletions.json` whose declared schema
+  version is newer than this build understands is refused with an explicit
+  diagnostic and left byte-for-byte unchanged, so an older application can never
+  silently discard a newer application's fields.
 
 ## 7. Safe migrations
 

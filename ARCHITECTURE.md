@@ -27,6 +27,29 @@ The Rust shell never does engineering analysis. It launches the frozen engine,
 streams progress, stores credentials in the Windows credential store, and
 renders the UI. All analysis logic lives in Python.
 
+### Runtime distributions and data roots
+
+One binary is built as exactly one *distribution*, embedded at compile time by
+`build.rs` from the Cargo feature the packaging configuration enables (it cannot
+be changed by a runtime environment variable):
+
+- `portable` - the development checkout / portable ZIP, data root
+  `%USERPROFILE%\.teikningayfirferd`;
+- `installed` - the release NSIS application, data root
+  `%LOCALAPPDATA%\Teikningayfirferd`;
+- `installed-dev` - the isolated DEV qualification application, data root
+  `%LOCALAPPDATA%\Teikningayfirferd-DEV`.
+
+Each distribution owns a distinct root; none reads, registers, imports or
+mutates another's root in place, and an explicit `BIM_APP_ROOT` /
+`BIM_ENGINE_DATA_ROOT` override that resolves into another distribution's root is
+refused. The DEV build additionally refuses to start unless its compiled-in
+distribution matches the application identifier it was packaged with
+(`desktop/src-tauri/src/paths.rs`). Registry, settings, credential, authorization
+and pending-deletion stores live under the same per-distribution app root, so the
+runtime data namespace is isolated as a whole. See `BUILD.md` - "Side-by-side DEV
+qualification installation".
+
 ## 2. Frozen engine integration
 
 - At release the Python engine is frozen with PyInstaller (onedir) into

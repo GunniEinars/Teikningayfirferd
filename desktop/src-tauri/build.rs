@@ -12,24 +12,34 @@ fn main() {
     //
     //   * "portable"  (default) — the development checkout and the portable ZIP.
     //                   Mutable state lives under `%USERPROFILE%\.teikningayfirferd`.
-    //   * "installed" — the NSIS-installed desktop application. Mutable state
-    //                   lives under `%LOCALAPPDATA%\Teikningayfirferd`, which is
-    //                   distinct from both the portable root and the install
+    //   * "installed" — the NSIS-installed release desktop application. Mutable
+    //                   state lives under `%LOCALAPPDATA%\Teikningayfirferd`, which
+    //                   is distinct from both the portable root and the install
     //                   directory, so the two distributions can never overwrite
     //                   each other's databases or settings.
+    //   * "installed-dev" — the isolated DEV *qualification* application, built
+    //                   only by the qualification packaging channel
+    //                   (`tauri.qualification.conf.json` enables the
+    //                   `dev-qualification` feature). Mutable state lives under
+    //                   `%LOCALAPPDATA%\Teikningayfirferd-DEV`, distinct from
+    //                   every other distribution's root, install directory and
+    //                   WebView2 profile.
     //
     // The value is embedded as a compile-time constant (`paths::DISTRIBUTION`)
     // so it is visible in diagnostics and cannot be spoofed by a runtime env var.
     //
-    // The `installed` Cargo feature (enabled by tauri.installer.conf.json) is
-    // authoritative, so the installer configuration alone selects the installed
-    // variant; `BIM_DISTRIBUTION` remains a documented override for direct
-    // `cargo`/`tauri` invocations.
-    let distribution = if std::env::var_os("CARGO_FEATURE_INSTALLED").is_some() {
+    // The Cargo features are authoritative, so the packaging configuration alone
+    // selects the variant; `dev-qualification` takes precedence over `installed`
+    // (the qualification config enables both). `BIM_DISTRIBUTION` remains a
+    // documented override for direct `cargo`/`tauri` invocations.
+    let distribution = if std::env::var_os("CARGO_FEATURE_DEV_QUALIFICATION").is_some() {
+        "installed-dev"
+    } else if std::env::var_os("CARGO_FEATURE_INSTALLED").is_some() {
         "installed"
     } else {
         match std::env::var("BIM_DISTRIBUTION").as_deref() {
             Ok("installed") => "installed",
+            Ok("installed-dev") => "installed-dev",
             _ => "portable",
         }
     };

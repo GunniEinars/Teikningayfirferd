@@ -6,15 +6,25 @@ repository scripts; do not invent alternates.
 
 ## Distribution modes (read this first)
 
-The project has exactly two buildable modes today. They use the **same freshly
-frozen Python engine** but keep **separate per-user data roots**, so one can
-never overwrite the other's data.
+The project has two buildable channels and three runtime *distributions*. They
+use the **same freshly frozen Python engine** but keep **separate per-user data
+roots**, so one can never overwrite the other's data.
 
 | Mode | Produced by | Artifact | Data root |
 |---|---|---|---|
 | **SOURCE DEV** | `npm run dev` / `cargo tauri dev` in `desktop/` | none (runs from source) | source tree |
 | **INSTALLED DEV** | `./build_release.ps1 -Mode installed` | `dist/phase6c/release/Teikningayfirferd-Setup-<ver>-x64.exe` | `%LOCALAPPDATA%\Teikningayfirferd` |
+| **DEV QUALIFICATION INSTALLED** | `./build_release.ps1 -Mode installed -Channel qualification -QualificationId <id>` | `dist/qualification/<id>/Teikningayfirferd-Setup-<ver>-qual-<id>-x64.exe` | `%LOCALAPPDATA%\Teikningayfirferd-DEV` |
 | **FUTURE USER DISTRIBUTION** | **not built / not available** | — | — |
+
+> The **DEV QUALIFICATION INSTALLED** build installs side-by-side with the
+> release application under its own identity (product `Teikningayfirferð DEV`,
+> identifier `is.bimreview.teikningar.dev`, install dir
+> `%LOCALAPPDATA%\Teikningayfirferð DEV`, WebView2 profile
+> `%LOCALAPPDATA%\is.bimreview.teikningar.dev`) and its own data root. It never
+> overwrites, upgrades, uninstalls, registers in place or otherwise modifies the
+> release application or its data. See "Side-by-side DEV qualification
+> installation" below.
 
 > A **USER** installer does **not** exist and must not be claimed as ready. Only
 > the Installed DEV NSIS setup is produced. A portable ZIP mode exists in the
@@ -173,6 +183,67 @@ qualification id is fresh and the output namespace is correct before a long
 build; it is also the non-destructive interface the packaging tests exercise. An
 already-used identity fails closed exactly as a real build would.
 
+## Side-by-side DEV qualification installation
+
+A `-Channel qualification -Mode installed` build produces an **installation
+isolation** variant: the same application, built with a distinct **installation
+identity** and a distinct **runtime data root**, so it can be installed and
+tested beside the release application on the same Windows workstation without
+overwriting, uninstalling, upgrading, reading, importing or modifying the
+release application's files and data.
+
+Installation identity, application data and build identity are three distinct
+concerns and are protected independently:
+
+| Concern | release | DEV qualification |
+|---|---|---|
+| Tauri `productName` / display name | `Teikningayfirferð` | `Teikningayfirferð DEV` |
+| Tauri `identifier` | `is.bimreview.teikningar` | `is.bimreview.teikningar.dev` |
+| NSIS install directory (currentUser) | `%LOCALAPPDATA%\Teikningayfirferð` | `%LOCALAPPDATA%\Teikningayfirferð DEV` |
+| Uninstall entry | `HKCU\…\Uninstall\Teikningayfirferð` | `HKCU\…\Uninstall\Teikningayfirferð DEV` |
+| Manufacturer product key | `HKCU\Software\BIM Drawing Analysis\Teikningayfirferð` | `…\Teikningayfirferð DEV` |
+| Start-menu folder | `Teikningayfirferð` | `Teikningayfirferð DEV` |
+| WebView2 profile | `%LOCALAPPDATA%\is.bimreview.teikningar` | `%LOCALAPPDATA%\is.bimreview.teikningar.dev` |
+| Tauri app-data directory | `%APPDATA%\is.bimreview.teikningar` | `%APPDATA%\is.bimreview.teikningar.dev` |
+| **Mutable data root** | `%LOCALAPPDATA%\Teikningayfirferd` | `%LOCALAPPDATA%\Teikningayfirferd-DEV` |
+| Downgrade policy | (Tauri default) | `bundle.windows.allowDowngrades = false` |
+
+The identity is **stable between qualification builds**: the qualification id
+identifies the individual artifact, not a new application family, so successive
+DEV builds upgrade *each other* (and refuse a downgrade) rather than creating
+duplicate installations.
+
+The mutable data root is chosen at **build time** by the `dev-qualification`
+Cargo feature (selected by `desktop/src-tauri/tauri.qualification.conf.json`), so
+it is a compile-time constant that a runtime environment variable cannot change
+(`desktop/src-tauri/src/paths.rs`). The DEV build:
+
+- resolves its app root to `%LOCALAPPDATA%\Teikningayfirferd-DEV`;
+- never falls back to the release root when its root is missing or empty;
+- never imports or copies production projects, settings or credentials (its
+  legacy-import namespace is its own identifier, and a legacy directory that
+  resolves into another distribution's root is refused);
+- refuses to start unless its compiled-in distribution matches the application
+  identifier it was packaged with (a mis-packaged build fails closed);
+- refuses a `BIM_APP_ROOT` / `BIM_ENGINE_DATA_ROOT` override that resolves into
+  another distribution's root (including through a junction/symlink alias, a
+  case difference or a trailing-dot spelling).
+
+The only cross-distribution access is the user-selected, copies-only migration
+(`migrate_project`): it reads a source engine data directory and writes a new
+copy into this distribution's root, and never modifies the source.
+
+The release identity and the ordinary release build are **unchanged**. The
+identity separation is asserted offline, before anything is built, by
+`Assert-InstallationIsolation` (`desktop/packaging/qualification.ps1`): a
+qualification installer that reuses the release product name, identifier or
+start-menu folder, that omits the `dev-qualification` feature, or that has
+`allowDowngrades = true` is refused.
+
+> **No installer is built or installed by the offline verification described
+> here.** The qualification channel writes only under
+> `dist/qualification/<id>/` (git-ignored).
+
 ## Developer (SOURCE DEV) build
 
 ```powershell
@@ -260,12 +331,13 @@ Both channels additionally record: `channel` (`release`/`qualification`),
 `application_version`, `build_id`, `qualification_id` (`null` for release),
 `target_arch`, `source_canonical`, `source_real_root`,
 `packaging_workflow_version`, `build_configuration` (mode, channel, target,
-target arch, bundler, Tauri config), and `toolchain` — the *actual* versions of
-the tools used (Python, PyInstaller, PyMuPDF, Rust, Cargo, Rust target,
-Node, npm, Tauri CLI, NSIS, MinGW/GNU). These appended keys are ignored by older
-readers. The toolchain record is **provenance for drift investigation, not a
-reproducibility guarantee**: timestamps and packaging metadata differ across
-machines, so byte-identical output is not claimed.
+target arch, bundler, Tauri config), `installation` (product name and
+application identifier the artifact installs as), and `toolchain` — the
+*actual* versions of the tools used (Python, PyInstaller, PyMuPDF, Rust, Cargo,
+Rust target, Node, npm, Tauri CLI, NSIS, MinGW/GNU). These appended keys are
+ignored by older readers. The toolchain record is **provenance for drift
+investigation, not a reproducibility guarantee**: timestamps and packaging
+metadata differ across machines, so byte-identical output is not claimed.
 
 ```powershell
 Get-FileHash -Algorithm SHA256 dist\phase6c\release\Teikningayfirferd-Setup-0.6.12-x64.exe

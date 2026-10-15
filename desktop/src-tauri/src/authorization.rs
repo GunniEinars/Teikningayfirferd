@@ -93,6 +93,22 @@ impl Default for AuthorizationFile {
     }
 }
 
+/// The declared `version` of `text`, when it can be read at all.
+///
+/// `Ok(None)` — no `version` key; `Ok(Some(v))` — a declared version; `Err(())`
+/// — the key is present but is not a non-negative integer, which cannot be
+/// proven compatible and is therefore refused (fail closed) rather than treated
+/// as the current version.
+fn declared_version(text: &str) -> Result<Option<u64>, ()> {
+    let Ok(value) = serde_json::from_str::<serde_json::Value>(text) else {
+        return Ok(None);
+    };
+    match value.get("version") {
+        None => Ok(None),
+        Some(v) => v.as_u64().map(Some).ok_or(()),
+    }
+}
+
 pub struct AuthorizationStore {
     path: PathBuf,
     lock: Mutex<()>,
@@ -107,16 +123,45 @@ impl AuthorizationStore {
         })
     }
 
-    fn load(&self) -> AuthorizationFile {
+    fn load(&self) -> AppResult<AuthorizationFile> {
         match fs::read_to_string(&self.path) {
             Ok(text) if !text.trim().is_empty() => {
-                serde_json::from_str(&text).unwrap_or_default()
+                // Read the declared version before parsing the whole document, so
+                // a newer or malformed-version file this build cannot represent is
+                // refused (and never rewritten with the unknown fields dropped)
+                // rather than silently defaulted.
+                match declared_version(&text) {
+                    Ok(Some(found)) if found > AUTH_VERSION as u64 => {
+                        return Err(AppError::Message(format!(
+                            "Heimildaskráin ({}) er frá nýrri útgáfu forritsins (útgáfa \
+                             {found}, þessi útgáfa þekkir {AUTH_VERSION}). Hún er \
+                             hvorki lesin né endurskrifuð.",
+                            self.path.display()
+                        )));
+                    }
+                    Err(()) => {
+                        return Err(AppError::Message(format!(
+                            "Heimildaskráin ({}) tilgreinir ógilda skemaútgáfu; hún er \
+                             hvorki lesin né endurskrifuð.",
+                            self.path.display()
+                        )));
+                    }
+                    _ => {}
+                }
+                Ok(serde_json::from_str(&text).unwrap_or_default())
             }
-            _ => AuthorizationFile::default(),
+            _ => Ok(AuthorizationFile::default()),
         }
     }
 
     fn save(&self, file: &AuthorizationFile) -> AppResult<()> {
+        if file.version > AUTH_VERSION {
+            return Err(AppError::Message(format!(
+                "Neitað að skrifa heimildaskrá með óstuddri útgáfu {} (þessi útgáfa \
+                 þekkir {AUTH_VERSION}).",
+                file.version
+            )));
+        }
         let tmp = self.path.with_extension("json.tmp");
         fs::write(&tmp, serde_json::to_string_pretty(file)?)?;
         if self.path.exists() {
@@ -140,7 +185,7 @@ impl AuthorizationStore {
         ttl_secs: u64,
     ) -> AppResult<FolderAuthorization> {
         let _guard = self.lock.lock().unwrap();
-        let mut file = self.load();
+        let mut file = self.load()?;
         file.entries
             .retain(|e| !(e.folder == folder && e.scope == scope));
         let entry = FolderAuthorization {
@@ -157,7 +202,7 @@ impl AuthorizationStore {
 
     pub fn revoke(&self, folder: &str, scope: &str) -> AppResult<bool> {
         let _guard = self.lock.lock().unwrap();
-        let mut file = self.load();
+        let mut file = self.load()?;
         let before = file.entries.len();
         file.entries
             .retain(|e| !(e.folder == folder && e.scope == scope));
@@ -182,8 +227,12 @@ impl AuthorizationStore {
         now: u64,
     ) -> Option<FolderAuthorization> {
         let _guard = self.lock.lock().unwrap();
-        self.load()
-            .entries
+        // A store that cannot be read (including a newer, unsupported schema
+        // version) yields no valid authorization: fail closed with no consent.
+        let Ok(file) = self.load() else {
+            return None;
+        };
+        file.entries
             .into_iter()
             .find(|e| e.is_valid(folder, fingerprint, scope, now))
     }
@@ -202,7 +251,7 @@ impl AuthorizationStore {
         now: u64,
     ) -> AppResult<Option<FolderAuthorization>> {
         let _guard = self.lock.lock().unwrap();
-        let mut file = self.load();
+        let mut file = self.load()?;
         let idx = file
             .entries
             .iter()
@@ -493,6 +542,44 @@ mod tests {
         assert!(store
             .find_valid("C:/drawings", "fp1", SCOPE_PROJECT_METADATA)
             .is_none());
+        let _ = fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn future_authorization_schema_is_refused_and_fails_closed() {
+        let (store, dir) = temp_store("future");
+        let path = dir.join(AUTH_FILE);
+        let future = br#"{"version":99,"entries":[],"future_field":1}"#;
+        fs::write(&path, future).unwrap();
+        // No valid authorization can be derived from an unreadable store.
+        assert!(store
+            .find_valid("C:/drawings", "fp1", SCOPE_PROJECT_METADATA)
+            .is_none());
+        // A grant (a rewrite) is refused and the file is byte-for-byte unchanged.
+        assert!(store
+            .grant("C:/drawings", "fp1", SCOPE_PROJECT_METADATA)
+            .is_err());
+        assert_eq!(fs::read(&path).unwrap(), future);
+        let _ = fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn malformed_authorization_version_is_refused_and_fails_closed() {
+        let (store, dir) = temp_store("malformed");
+        let path = dir.join(AUTH_FILE);
+        for body in [
+            br#"{"version":"2","entries":[]}"#.as_slice(),
+            br#"{"version":1.5,"entries":[]}"#.as_slice(),
+        ] {
+            fs::write(&path, body).unwrap();
+            assert!(store
+                .find_valid("C:/drawings", "fp1", SCOPE_PROJECT_METADATA)
+                .is_none());
+            assert!(store
+                .grant("C:/drawings", "fp1", SCOPE_PROJECT_METADATA)
+                .is_err());
+            assert_eq!(fs::read(&path).unwrap(), body);
+        }
         let _ = fs::remove_dir_all(&dir);
     }
 

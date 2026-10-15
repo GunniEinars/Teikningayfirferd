@@ -10,20 +10,21 @@ correctness.
 |---|---|---|
 | Python unit + integration | `cd bim_review_engine; python -m pytest tests -q` | Offline and deterministic by default |
 | Rust shell | `cd desktop/src-tauri; cargo test` | Needs MinGW on `PATH` |
+| Rust distribution/data-root (DEV variant) | `cd desktop/src-tauri; cargo test --features dev-qualification` | Also compiles the `installed-dev` arm so the DEV data-root selection and identifier guard are exercised (`DISTRIBUTION == "installed-dev"`); offline |
 | TypeScript typecheck | `cd desktop; npm run typecheck` | `tsc --noEmit` |
 | Frontend layout contract | `cd desktop; npm run test:layout` | CSS/DOM structural checks |
 | Build-workspace guards | `powershell -NoProfile -ExecutionPolicy Bypass -File desktop\packaging\workspace_paths.tests.ps1` | Source-root + artifact-path guards; offline, no build |
 | Release publication recovery | `powershell -NoProfile -ExecutionPolicy Bypass -File desktop\packaging\release_publish.tests.ps1` | Crash-recovery of publication + journal containment; offline |
-| Qualification build channel | `powershell -NoProfile -ExecutionPolicy Bypass -File desktop\packaging\qualification.tests.ps1` | Release/qualification layout, id validation, duplicate refusal, `-ValidateOnly`; offline, no build |
+| Qualification build channel | `powershell -NoProfile -ExecutionPolicy Bypass -File desktop\packaging\qualification.tests.ps1` | Release/qualification layout, id validation, duplicate refusal, DEV installation-identity + data-root isolation, `-ValidateOnly`; offline, no build |
 | Toolchain provenance | `powershell -NoProfile -ExecutionPolicy Bypass -File desktop\packaging\toolchain.tests.ps1` | Actual tool versions captured best-effort; offline |
 | Offline qualification | `python -m tools.phase9_qualification`; `python -m tools.phase9_ground_truth` | Emits `snapshots/*` artifacts |
 
 Current results (this repository state):
 
-- Python: **1469 passed, 6 skipped, 0 failed** (adds the E-1 localized-dimension
-  bridge suite §12 and the visual-to-element binding suite §13).
-- Rust: **104 passed, 0 failed, 1 ignored** (shell tests; plus the extra
-  credential/redaction test binaries).
+- Python: **1485 passed, 6 skipped, 0 failed**.
+- Rust: **121 passed, 0 failed, 1 ignored** (shell tests; plus the extra
+  credential/redaction test binaries). The same suite is green with
+  `--features dev-qualification`.
 - TypeScript typecheck: clean.
 - Layout contract: **27/27 passed**.
 
@@ -110,6 +111,41 @@ only in a real build. The suites exercise the real `build_release.ps1` up to the
 `-ValidateOnly` return (guard, toolchain, identity/duplicate checks, plan and
 manifest construction) and the publication/recovery helpers directly. No
 installer may be built as part of these tests.
+
+### 1.3 Installation and data-root isolation (offline)
+
+The same suite (`qualification.tests.ps1`, scenarios G and H) proves the
+side-by-side DEV installation identity is genuinely separate, from the **real**
+packaging configuration and with synthetic negative controls:
+
+- `Assert-InstallationIsolation` passes for the real repository: the DEV product
+  name, application identifier and start-menu folder all differ from the release
+  identity; the qualification config enables `installed` + `dev-qualification`,
+  targets NSIS, installs `currentUser`, and sets `allowDowngrades = false`;
+- the `paths.rs` release/DEV identifier constants and the DEV data-root folder
+  are cross-checked against the configs, so the runtime fail-closed guard and the
+  packaged identity cannot drift;
+- the channel plan selects the release installer config for release and the DEV
+  installer config for qualification;
+- negative controls fail closed — a qualification identifier equal to the release
+  identifier, a colliding product name, a missing `dev-qualification` feature,
+  `allowDowngrades = true`, and a colliding start-menu folder are each refused;
+- `-ValidateOnly` end-to-end records the DEV identity in the plan and manifest
+  (`installation.product_name`, `installation.application_identifier`,
+  `installation.isolated = true`) for qualification, and the release identity for
+  release.
+
+The Rust suites (`cargo test`) cover the runtime half directly: the DEV data root
+is distinct from every other root, a `BIM_APP_ROOT`/`BIM_ENGINE_DATA_ROOT`
+override into a protected root is refused, a legacy directory inside a protected
+root is never imported, a distribution/identifier mismatch fails closed, and a
+future/unsupported schema version in `projects.json`, `settings.json`,
+`folder_authorizations.json` or `pending-deletions.json` is refused and left
+byte-for-byte unchanged.
+
+**Not exercised here:** an actual installation of the DEV variant. It requires a
+real installer build and an isolated install, which are separate, explicitly
+authorized steps.
 
 ## 2. Synthetic drawing fixtures and ground truth
 

@@ -4,6 +4,73 @@ Factual version history. Historical benchmark outcomes and limitations are
 preserved as recorded; they are not rewritten. Where a phase produced a report,
 the report file is named.
 
+## Unreleased — Isolated DEV side-by-side qualification installation (offline; no installer built or installed)
+
+Installation isolation, runtime data isolation and a schema-compatibility guard
+only: no engine behaviour, model integration, analysis skill or engineering
+change; no installer was built, installed or published; the release identity and
+the ordinary release build are unchanged.
+
+- **WHY.** The first qualification-channel installer (`qual-2026-10-15-4b46e69`)
+  was a correct packaging artifact but **unsafe to install**: it shared the
+  release application's Tauri identity, product name, publisher/NSIS identity,
+  installation destination, Windows uninstall registration, WebView2 profile and
+  data roots. Installing it would have collided with or downgraded the installed
+  `0.6.12` application. Installation identity, application data and build
+  identity are three distinct concerns and are now protected independently.
+- **ADDED (identity)** a stable, isolated DEV qualification installation identity
+  via `desktop/src-tauri/tauri.qualification.conf.json` (selected only by the
+  qualification channel): product `Teikningayfirferð DEV`, identifier
+  `is.bimreview.teikningar.dev`, start-menu folder `Teikningayfirferð DEV`, NSIS
+  `allowDowngrades = false`, and Cargo features `["installed",
+  "dev-qualification"]`. The release identity and the release installer config
+  are untouched. `build_release.ps1` now selects the merged config from the
+  channel plan (`$plan.TauriConfig`) and asserts
+  `Assert-InstallationIsolation` offline before building.
+- **ADDED (data isolation)** a third runtime distribution, `installed-dev`, in
+  `desktop/src-tauri/src/paths.rs` (feature-gated by `build.rs`), whose mutable
+  data root is `%LOCALAPPDATA%\Teikningayfirferd-DEV` — distinct from the
+  release root, the release/DEV install directories and every WebView2 profile.
+  No distribution registers or mutates another's root in place; a
+  `BIM_APP_ROOT`/`BIM_ENGINE_DATA_ROOT` override that resolves into another
+  distribution's root is refused before it is created — including a junction/
+  symlink alias, a Windows case difference, a trailing dot/space or a `..`
+  component — and an unresolvable override fails closed. Root selection and
+  override validation are parameterized over an injectable base-directory
+  environment so they are fully unit-tested hermetically (no test touches the
+  real `%LOCALAPPDATA%`/`%USERPROFILE%`). The sole cross-distribution access
+  remains the user-selected, copies-only `migrate_project`.
+- **HARDENED (cross-distribution reads)** `list_engine_runs` now refuses a
+  frontend-supplied engine data directory that resolves inside another
+  distribution's application-data root (defense in depth for the import preview;
+  the engine's `runs` command is read-only, but a frontend path is not a trust
+  boundary).
+- **ADDED (fail-closed startup guard)** `check_distribution_matches_identifier`
+  refuses to start a build whose compiled-in distribution does not match the
+  application identifier it was packaged with.
+- **ADDED (schema guard)** fail-closed refusal of future/unsupported schema
+  versions for `projects.json` (`REGISTRY_VERSION`), `settings.json`
+  (`schema_version`/`SETTINGS_VERSION`, newly added and server-owned),
+  `folder_authorizations.json` and `pending-deletions.json`: a newer version, or
+  a present-but-malformed (non-integer) version, is never deserialized into a
+  lossy view, never rewritten, and the refusal is surfaced with an explicit
+  diagnostic. Older documents load unchanged.
+- **TESTS** new installation-identity isolation and negative-control scenarios in
+  `desktop/packaging/qualification.tests.ps1` (colliding identifier, colliding
+  product name, missing `dev-qualification` feature, `allowDowngrades=true`,
+  colliding start-menu folder; plus a `paths.rs` ↔ config identifier cross-check);
+  new Rust unit tests for the DEV root, protected-root override refusal
+  (including junction/case/trailing-dot/`..` aliases), protected legacy-import
+  refusal, per-variant identifier/distribution match, the DEV engine-root arm,
+  and the future- and malformed-schema guards for every store. The Rust suite is
+  green both with plain `cargo test` and with `cargo test --features
+  dev-qualification` (which compiles the `installed-dev` arm). All offline; no
+  build, no install.
+- **DOCS** `BUILD.md` ("Side-by-side DEV qualification installation", manifest
+  fields), `ARCHITECTURE.md`, `SECURITY.md`, `TESTING.md`.
+- **PRESERVED** `dist\qualification\qual-2026-10-15-4b46e69\` and the historical
+  `0.6.13` release-style artifact, unchanged and un-tagged.
+
 ## Unreleased — Development qualification build channel (offline; no installer built)
 
 Packaging/build-channel correction only: no engine behaviour, model integration,

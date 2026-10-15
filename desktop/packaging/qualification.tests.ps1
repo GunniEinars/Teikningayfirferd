@@ -192,6 +192,83 @@ try {
     Assert-Equal $mfRelease.qualification_id $null 'release manifest has a null qualification id'
     Assert-Equal $mfRelease.build_id '0.9.99' 'release build identity is the version'
 
+    # -- G. Installation identity isolation (real configuration) ------------
+    Write-Host 'Scenario G: DEV qualification installation identity is isolated'
+    $iso = Assert-InstallationIsolation -RepoRoot $script:RepoRoot
+    Assert-True (-not [string]::IsNullOrWhiteSpace([string]$iso.DevProductName)) "DEV product name is present ('$($iso.DevProductName)')"
+    Assert-True ($iso.DevProductName -ne $iso.ReleaseProductName) 'DEV product name differs from the release product name'
+    Assert-True ($iso.DevIdentifier -ne $iso.ReleaseIdentifier) "DEV identifier differs from the release identifier ('$($iso.DevIdentifier)')"
+    Assert-True ($iso.DevFeatures -contains 'dev-qualification') 'qualification enables the dev-qualification feature'
+    Assert-True ($iso.DevFeatures -contains 'installed') 'qualification enables the installed feature'
+    Assert-Equal $iso.DevAllowDowngrades $false 'qualification sets allowDowngrades=false'
+    Assert-True ($iso.DevStartMenu -ne $iso.ReleaseStartMenu) 'DEV start menu folder differs from the release start menu folder'
+    Assert-True (-not [string]::IsNullOrWhiteSpace([string]$iso.DevStartMenu)) 'DEV start menu folder is explicitly set'
+    # The Rust-side identity constants must match the packaging configuration, so
+    # the runtime fail-closed guard and the packaged identity cannot drift.
+    $pathsRs = Get-Content -Raw -Encoding UTF8 -LiteralPath (Join-Path $script:RepoRoot 'desktop\src-tauri\src\paths.rs')
+    Assert-True ($pathsRs -match [regex]::Escape('pub const RELEASE_IDENTIFIER: &str = "' + $iso.ReleaseIdentifier + '";')) 'paths.rs release identifier matches the config'
+    Assert-True ($pathsRs -match [regex]::Escape('pub const DEV_QUALIFICATION_IDENTIFIER: &str = "' + $iso.DevIdentifier + '";')) 'paths.rs DEV identifier matches the config'
+    Assert-True ($pathsRs -match [regex]::Escape('const INSTALLED_DEV_FOLDER_NAME: &str = "Teikningayfirferd-DEV";')) 'paths.rs DEV data root is the isolated folder'
+    Assert-True ($pathsRs -match [regex]::Escape('const INSTALLED_FOLDER_NAME: &str = "Teikningayfirferd";')) 'paths.rs release data root is unchanged'
+
+    # The channel selects the merged config (release identity vs DEV identity).
+    $relPlanG = Resolve-BuildChannel -RepoRoot $script:RepoRoot -Channel release -AppVersion '0.9.99' -Mode installed
+    Assert-Equal $relPlanG.TauriConfig 'src-tauri/tauri.installer.conf.json' 'release installed build uses the release installer config'
+    $qualPlanG = Resolve-BuildChannel -RepoRoot $script:RepoRoot -Channel qualification -QualificationId 'qual-tests-iso' -AppVersion '0.5.3' -Mode installed
+    Assert-Equal $qualPlanG.TauriConfig 'src-tauri/tauri.qualification.conf.json' 'qualification installed build uses the DEV installer config'
+
+    # -- H. Installation-identity negative controls -------------------------
+    Write-Host 'Scenario H: installation-identity negative controls fail closed'
+    $fakeRepoRoot = Join-Path $base 'identity-repo'
+    $fakeTauri = Join-Path $fakeRepoRoot 'desktop\src-tauri'
+    New-Item -ItemType Directory -Force -Path $fakeTauri | Out-Null
+    function Set-FakeConfig([string]$Name, [string]$Json) {
+        [IO.File]::WriteAllText((Join-Path $fakeTauri $Name), $Json, (New-Object Text.UTF8Encoding($false)))
+    }
+    function Set-BaselineFakeConfigs {
+        Set-FakeConfig 'tauri.conf.json' '{"productName":"P","identifier":"id.release"}'
+        Set-FakeConfig 'tauri.installer.conf.json' '{"bundle":{"windows":{"nsis":{"startMenuFolder":"P"}}}}'
+        Set-FakeConfig 'tauri.qualification.conf.json' '{"productName":"P DEV","identifier":"id.release.dev","build":{"features":["installed","dev-qualification"]},"bundle":{"targets":["nsis"],"windows":{"allowDowngrades":false,"nsis":{"startMenuFolder":"P DEV","installMode":"currentUser"}}}}'
+    }
+    Set-BaselineFakeConfigs
+    Assert-True ($null -ne (Assert-InstallationIsolation -RepoRoot $fakeRepoRoot)) 'a well-isolated synthetic qualification config passes'
+
+    Set-BaselineFakeConfigs
+    Set-FakeConfig 'tauri.qualification.conf.json' '{"productName":"P DEV","identifier":"id.release","build":{"features":["installed","dev-qualification"]},"bundle":{"targets":["nsis"],"windows":{"allowDowngrades":false,"nsis":{"startMenuFolder":"P DEV","installMode":"currentUser"}}}}'
+    Assert-Throws { Assert-InstallationIsolation -RepoRoot $fakeRepoRoot } 'a qualification identifier equal to the release identifier is refused' 'identifier'
+
+    Set-BaselineFakeConfigs
+    Set-FakeConfig 'tauri.qualification.conf.json' '{"productName":"P","identifier":"id.release.dev","build":{"features":["installed","dev-qualification"]},"bundle":{"targets":["nsis"],"windows":{"allowDowngrades":false,"nsis":{"startMenuFolder":"P DEV","installMode":"currentUser"}}}}'
+    Assert-Throws { Assert-InstallationIsolation -RepoRoot $fakeRepoRoot } 'a qualification product name equal to the release product name is refused' 'product name'
+
+    Set-BaselineFakeConfigs
+    Set-FakeConfig 'tauri.qualification.conf.json' '{"productName":"P DEV","identifier":"id.release.dev","build":{"features":["installed"]},"bundle":{"targets":["nsis"],"windows":{"allowDowngrades":false,"nsis":{"startMenuFolder":"P DEV","installMode":"currentUser"}}}}'
+    Assert-Throws { Assert-InstallationIsolation -RepoRoot $fakeRepoRoot } 'a missing dev-qualification feature is refused' 'dev-qualification'
+
+    Set-BaselineFakeConfigs
+    Set-FakeConfig 'tauri.qualification.conf.json' '{"productName":"P DEV","identifier":"id.release.dev","build":{"features":["installed","dev-qualification"]},"bundle":{"targets":["nsis"],"windows":{"allowDowngrades":true,"nsis":{"startMenuFolder":"P DEV","installMode":"currentUser"}}}}'
+    Assert-Throws { Assert-InstallationIsolation -RepoRoot $fakeRepoRoot } 'allowDowngrades=true is refused' 'allowDowngrades'
+
+    Set-BaselineFakeConfigs
+    Set-FakeConfig 'tauri.qualification.conf.json' '{"productName":"P DEV","identifier":"id.release.dev","build":{"features":["installed","dev-qualification"]},"bundle":{"targets":["nsis"],"windows":{"allowDowngrades":false,"nsis":{"startMenuFolder":"P","installMode":"currentUser"}}}}'
+    Assert-Throws { Assert-InstallationIsolation -RepoRoot $fakeRepoRoot } 'a start menu folder equal to the release folder is refused' 'start menu'
+
+    Set-BaselineFakeConfigs
+    Set-FakeConfig 'tauri.qualification.conf.json' '{"productName":"P DEV","identifier":"id.release.dev","build":{"features":["installed","dev-qualification"]},"bundle":{"targets":["nsis"],"windows":{"allowDowngrades":false,"nsis":{"installMode":"currentUser"}}}}'
+    Assert-Throws { Assert-InstallationIsolation -RepoRoot $fakeRepoRoot } 'a missing DEV start menu folder is refused' 'start menu'
+
+    # Strict-mode safety: a qualification config with no `bundle` section must
+    # fail with a clean refusal, not a raw property error.
+    Set-BaselineFakeConfigs
+    Set-FakeConfig 'tauri.qualification.conf.json' '{"productName":"P DEV","identifier":"id.release.dev","build":{"features":["installed","dev-qualification"]}}'
+    Assert-Throws { Assert-InstallationIsolation -RepoRoot $fakeRepoRoot } 'a qualification config with no bundle section is refused cleanly' 'allowDowngrades'
+
+    # Strict-mode safety: a present-but-empty `bundle` object (zero properties)
+    # must also fail cleanly rather than with a PropertyNotFoundException.
+    Set-BaselineFakeConfigs
+    Set-FakeConfig 'tauri.qualification.conf.json' '{"productName":"P DEV","identifier":"id.release.dev","build":{"features":["installed","dev-qualification"]},"bundle":{}}'
+    Assert-Throws { Assert-InstallationIsolation -RepoRoot $fakeRepoRoot } 'a qualification config with an empty bundle object is refused cleanly' 'allowDowngrades'
+
     # -- F. End-to-end validate-only runs (no build) -------------------------
     Write-Host 'Scenario F: build_release.ps1 -ValidateOnly (no build)'
     $planDir = Join-Path $base 'plans'
@@ -207,6 +284,11 @@ try {
     Assert-Equal $p1.plan.artifact_dir (Join-Path $script:RepoRoot 'dist\phase6c\release') 'release plan writes to the release namespace'
     Assert-Equal $p1.plan.artifact_name 'Teikningayfirferd-Setup-0.9.99-x64.exe' 'release plan artifact name is unchanged'
     Assert-True (-not (Test-Path -LiteralPath (Join-Path $p1.plan.artifact_dir $p1.plan.artifact_name))) 'release validate-only created no artifact'
+    Assert-Equal $p1.plan.tauri_config 'src-tauri/tauri.installer.conf.json' 'release plan uses the release installer config'
+    Assert-Equal $p1.plan.installation.product_name $iso.ReleaseProductName 'release plan keeps the release product name'
+    Assert-Equal $p1.plan.installation.application_identifier $iso.ReleaseIdentifier 'release plan keeps the release application identifier'
+    Assert-Equal $p1.plan.installation.isolated $false 'release plan is not flagged isolated'
+    Assert-Equal $p1.manifest.installation.application_identifier $iso.ReleaseIdentifier 'release manifest records the release identifier'
 
     # F2. Qualification channel with a fresh id.
     $freshId = 'qual-tests-' + [guid]::NewGuid().ToString('N').Substring(0, 8)
@@ -219,6 +301,13 @@ try {
     Assert-Equal $p2.plan.qualification_id $freshId 'qualification plan records the id'
     Assert-Equal $p2.plan.artifact_dir (Join-Path $script:RepoRoot ("dist\qualification\" + $freshId)) 'qualification plan writes to dist\qualification\<id>'
     Assert-True (-not $p2.plan.artifact_dir.StartsWith((Join-Path $script:RepoRoot 'dist\phase6c'), [StringComparison]::OrdinalIgnoreCase)) 'qualification plan never targets the release namespace'
+    Assert-Equal $p2.plan.tauri_config 'src-tauri/tauri.qualification.conf.json' 'qualification plan uses the DEV installer config'
+    Assert-Equal $p2.plan.installation.isolated $true 'qualification plan records an isolated installation identity'
+    Assert-Equal $p2.plan.installation.product_name $iso.DevProductName 'qualification plan records the DEV product name'
+    Assert-Equal $p2.plan.installation.application_identifier $iso.DevIdentifier 'qualification plan records the DEV application identifier'
+    Assert-True ($p2.plan.installation.product_name -ne $iso.ReleaseProductName) 'qualification plan product name differs from the release identity'
+    Assert-True ($p2.plan.installation.application_identifier -ne $iso.ReleaseIdentifier) 'qualification plan identifier differs from the release identity'
+    Assert-Equal $p2.manifest.installation.application_identifier $iso.DevIdentifier 'qualification manifest records the DEV identifier'
     Assert-Equal $p2.manifest.channel 'qualification' 'qualification plan manifest records the channel'
     Assert-Equal $p2.manifest.qualification_id $freshId 'qualification plan manifest records the id'
     Assert-Equal $p2.manifest.application_version $script:CommittedVersion 'qualification plan uses the committed version unchanged'

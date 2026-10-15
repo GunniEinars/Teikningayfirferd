@@ -250,7 +250,24 @@ if ((-not $isQualification) -and $QualificationId) {
 
 $ConfJson0 = (Read-Utf8 $ConfPath) | ConvertFrom-Json
 $targetVersion = if ($Version) { $Version } else { $ConfJson0.version }
-$ProductName = $ConfJson0.productName
+
+# Installation identity. The ordinary release identity is unchanged (base Tauri
+# config). An isolated DEV qualification *installer* must use its own product
+# name, application identifier, start-menu identity and downgrade policy; this
+# is asserted from the real packaging configuration BEFORE anything is built, so
+# a qualification installer can never silently collide with, upgrade or
+# downgrade the release application. (Portable builds install nothing, so only
+# the installed qualification channel carries the DEV install identity.)
+$IdentityIsolation = $null
+if ($isQualification -and $Mode -eq 'installed') {
+    $IdentityIsolation = Assert-InstallationIsolation -RepoRoot $RepoRoot
+    $ProductName = $IdentityIsolation.DevProductName
+    $InstallationIdentifier = $IdentityIsolation.DevIdentifier
+} else {
+    $ProductName = $ConfJson0.productName
+    $InstallationIdentifier = $ConfJson0.identifier
+}
+Write-Host "Installation identity: $ProductName ($InstallationIdentifier)"
 
 # A qualification id is explicit or derived from the UTC time + source commit.
 $qualId = ""
@@ -297,7 +314,8 @@ if ($ValidateOnly) {
         -Triple $Triple -SourceRoot $RepoInfo.Root -SourceCommit $RepoInfo.Commit `
         -SourceDirty $RepoInfo.Dirty -SourceOverride $RepoInfo.Overridden `
         -SourceCanonical $RepoInfo.IsCanonical -SourceRealRoot $RepoInfo.RealRoot `
-        -Toolchain $toolchain -BuiltAtUtc ((Get-Date).ToUniversalTime().ToString("o"))
+        -Toolchain $toolchain -BuiltAtUtc ((Get-Date).ToUniversalTime().ToString("o")) `
+        -InstallationIdentifier $InstallationIdentifier
     $planOutput = [ordered]@{
         plan = [ordered]@{
             channel             = $plan.Channel
@@ -312,6 +330,12 @@ if ($ValidateOnly) {
             manifest_name       = $plan.ManifestName
             checksum_name       = $plan.ChecksumName
             tauri_config        = $plan.TauriConfig
+            installation        = [ordered]@{
+                product_name           = $ProductName
+                application_identifier = $InstallationIdentifier
+                tauri_config           = $plan.TauriConfig
+                isolated               = [bool]($null -ne $IdentityIsolation)
+            }
             allowed_roots       = $plan.AllowedRoots
         }
         manifest = $planManifest
@@ -413,9 +437,14 @@ try {
         $bundleDir = Join-Path $TargetDir "$Triple\release\bundle\nsis"
         [void](Assert-PathUnderRoot -Path $bundleDir -Root $TargetDir)
         Remove-Item -LiteralPath $bundleDir -Recurse -Force -ErrorAction SilentlyContinue
+        # The channel decides the merged configuration: the release channel uses
+        # the release installer config (unchanged identity); the qualification
+        # channel uses the isolated DEV installer config (distinct product
+        # name, identifier and start-menu identity, allowDowngrades=false).
+        if (-not $plan.TauriConfig) { Fail "no installer configuration resolved for the installed build" }
         Push-Location $DesktopDir
         try {
-            & $tauriCmd[0] $tauriCmd[1] build --target $Triple --config "src-tauri/tauri.installer.conf.json"
+            & $tauriCmd[0] $tauriCmd[1] build --target $Triple --config $plan.TauriConfig
             if ($LASTEXITCODE -ne 0) { Fail "Tauri build failed" }
         } finally { Pop-Location }
     } else {
@@ -466,7 +495,8 @@ try {
             -SourceCanonical $RepoInfo.IsCanonical -SourceRealRoot $RepoInfo.RealRoot `
             -Toolchain $toolchain -BuiltAtUtc ((Get-Date).ToUniversalTime().ToString("o")) `
             -EngineSha256 $EngineSha -EngineTreeSha256 $stageTree -EngineFiles $engineFiles `
-            -MainExeSha256 $MainSha -InstallerBytes $SetupSize -InstallerSha256 $SetupSha
+            -MainExeSha256 $MainSha -InstallerBytes $SetupSize -InstallerSha256 $SetupSha `
+            -InstallationIdentifier $InstallationIdentifier
         $stagedManifest = Join-Path $Staging $plan.ManifestName
         Write-Utf8 $stagedManifest ($manifest | ConvertTo-Json -Depth 6)
 
@@ -523,7 +553,8 @@ try {
             -SourceCanonical $RepoInfo.IsCanonical -SourceRealRoot $RepoInfo.RealRoot `
             -Toolchain $toolchain -BuiltAtUtc ((Get-Date).ToUniversalTime().ToString("o")) `
             -EngineSha256 $EngineSha -EngineTreeSha256 $stageTree -EngineFiles $engineFiles `
-            -MainExeSha256 $MainSha -ArchiveBytes $ZipSize -ArchiveSha256 $ZipSha
+            -MainExeSha256 $MainSha -ArchiveBytes $ZipSize -ArchiveSha256 $ZipSha `
+            -InstallationIdentifier $InstallationIdentifier
         $stagedManifest = Join-Path $Staging $plan.ManifestName
         Write-Utf8 $stagedManifest ($manifest | ConvertTo-Json -Depth 6)
 

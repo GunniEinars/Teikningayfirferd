@@ -276,6 +276,20 @@ pub fn run() {
     let outcome = tauri::Builder::default()
         .plugin(tauri_plugin_dialog::init())
         .setup(|app| {
+            // Fail closed before any data path is resolved: a build whose
+            // compiled-in distribution does not match the application identifier
+            // it was packaged with (for example a qualification build that kept
+            // the release identifier, or a release build carrying the DEV
+            // identifier) must not start and risk sharing a data root or a
+            // WebView2 profile with the wrong distribution.
+            if let Err(err) =
+                paths::check_distribution_matches_identifier(app.config().identifier.as_str())
+            {
+                runtime_guard::fatal(
+                    "Forritið er ekki rétt byggt fyrir þetta auðkenni og getur ekki haldið áfram.",
+                    &paths::redact(&err.to_string()),
+                );
+            }
             // Never panic into a silent exit: with `panic = "abort"` and no
             // console, an `expect` here would abort with no user-visible
             // diagnostic. Report the failure with the same Icelandic message
@@ -300,9 +314,10 @@ pub fn run() {
             // filesystem removal and the registry update. Non-destructive: it
             // never removes a directory and never guesses at data.
             let _reconciled = deletion::reconcile_pending_deletions(&registry, &app_data_dir);
+            let initial = settings.load()?;
             let bridge = bridge::Bridge::new(
-                settings.load().python_path.as_deref(),
-                settings.load().engine_dir.as_deref(),
+                initial.python_path.as_deref(),
+                initial.engine_dir.as_deref(),
             );
             // Verify the interpreter and engine at startup. The result is kept
             // so the diagnostics view can report it without re-running Python.

@@ -188,6 +188,8 @@ export interface VisualStatus {
 }
 
 export interface Settings {
+  /** Server-owned schema version of the persisted document (not user-editable). */
+  schema_version?: number;
   theme: "system" | "light" | "dark";
   python_path: string | null;
   engine_dir: string | null;
@@ -238,6 +240,11 @@ export interface Diagnostics {
   build_target: string;
   build_host: string;
   is_windows_gnu: boolean;
+  /** Runtime distribution: "portable", "installed" or "installed-dev". */
+  distribution?: string;
+  installed?: boolean;
+  /** True for the isolated DEV qualification distribution. */
+  installed_dev?: boolean;
   webview2_loader_filename: string;
   debug_build: boolean;
   remote_debug_enabled: boolean;

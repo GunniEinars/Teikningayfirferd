@@ -28,9 +28,17 @@ if (-not (Get-Command Assert-PathUnderRoot -ErrorAction SilentlyContinue)) {
 
 # Bumped whenever the packaging workflow's outputs/fields change, so a manifest
 # can be tied to the workflow version that produced it.
-$script:PackagingWorkflowVersion = '1.1.0'
+$script:PackagingWorkflowVersion = '1.2.0'
 $script:Channels = @('release', 'qualification')
 $script:QualificationRootRelative = 'dist\qualification'
+
+# Catalogue configuration files (relative to the repository root) that define
+# the installation identities. The release identity is the base Tauri config;
+# the install *bundle* configuration lives in the installer config. The isolated
+# DEV identity is the qualification installer config.
+$script:BaseConfRelative = 'desktop\src-tauri\tauri.conf.json'
+$script:ReleaseInstallerConfRelative = 'desktop\src-tauri\tauri.installer.conf.json'
+$script:QualificationInstallerConfRelative = 'desktop\src-tauri\tauri.qualification.conf.json'
 
 # Windows reserved device names: a directory/file whose stem is one of these
 # names a device, not a file, even with an extension. Never allow one as a
@@ -104,6 +112,116 @@ function Assert-SafeVersionToken {
     return $Version
 }
 
+# Read and parse a UTF-8 JSON configuration file, failing closed when absent.
+function Read-JsonFile {
+    param([Parameter(Mandatory)][string]$Path)
+    if (-not (Test-Path -LiteralPath $Path)) {
+        throw "REFUSED: expected configuration file not found: $Path"
+    }
+    return ([IO.File]::ReadAllText($Path, [Text.Encoding]::UTF8) | ConvertFrom-Json)
+}
+
+# Read a property that may be absent without triggering a strict-mode
+# PropertyNotFoundException. Returns $null when the object or property is absent.
+# Uses `.Properties.Match(...)` rather than `-contains` over `.Properties.Name`,
+# because member enumeration of `.Name` over a *zero-property* object is itself a
+# strict-mode error.
+function Get-JsonProperty {
+    param([AllowNull()]$Object, [Parameter(Mandatory)][string]$Name)
+    if ($null -eq $Object) { return $null }
+    if (@($Object.PSObject.Properties.Match($Name)).Count -gt 0) { return $Object.$Name }
+    return $null
+}
+
+# Resolve the raw installation identities from the configuration files: the
+# release identity (base Tauri config + installer bundle config) and the
+# isolated DEV qualification identity (qualification installer config). No
+# filesystem mutation. Strict-mode-safe: every property is read defensively.
+function Get-InstallationIsolation {
+    param([Parameter(Mandatory)][string]$RepoRoot)
+    $base = Read-JsonFile (Join-Path $RepoRoot $script:BaseConfRelative)
+    $installer = Read-JsonFile (Join-Path $RepoRoot $script:ReleaseInstallerConfRelative)
+    $qual = Read-JsonFile (Join-Path $RepoRoot $script:QualificationInstallerConfRelative)
+
+    $releaseWindows = Get-JsonProperty (Get-JsonProperty $installer 'bundle') 'windows'
+    $releaseNsis = Get-JsonProperty $releaseWindows 'nsis'
+    $releaseStartMenu = Get-JsonProperty $releaseNsis 'startMenuFolder'
+
+    $qualBuild = Get-JsonProperty $qual 'build'
+    $qualFeatures = @()
+    $features = Get-JsonProperty $qualBuild 'features'
+    if ($features) { $qualFeatures = @($features) }
+
+    $qualBundle = Get-JsonProperty $qual 'bundle'
+    $qualWindows = Get-JsonProperty $qualBundle 'windows'
+    $qualNsis = Get-JsonProperty $qualWindows 'nsis'
+    $qualTargets = @()
+    $targets = Get-JsonProperty $qualBundle 'targets'
+    if ($targets) { $qualTargets = @($targets) }
+
+    return [pscustomobject]@{
+        ReleaseProductName      = Get-JsonProperty $base 'productName'
+        ReleaseIdentifier       = Get-JsonProperty $base 'identifier'
+        ReleaseStartMenu        = $releaseStartMenu
+        DevProductName          = Get-JsonProperty $qual 'productName'
+        DevIdentifier           = Get-JsonProperty $qual 'identifier'
+        DevStartMenu            = Get-JsonProperty $qualNsis 'startMenuFolder'
+        DevFeatures             = $qualFeatures
+        DevAllowDowngrades      = Get-JsonProperty $qualWindows 'allowDowngrades'
+        DevBundleTargets        = $qualTargets
+        DevNsisInstallMode      = Get-JsonProperty $qualNsis 'installMode'
+    }
+}
+
+# Prove, offline, that the DEV qualification identity is genuinely separate from
+# the release identity. Fails closed (throws) on any collision or missing
+# isolation property. Reads the actual packaging configuration files (base,
+# release installer and qualification installer); it does not restate them.
+function Assert-InstallationIsolation {
+    param([Parameter(Mandatory)][string]$RepoRoot)
+    $i = Get-InstallationIsolation -RepoRoot $RepoRoot
+    if ([string]::IsNullOrWhiteSpace([string]$i.DevProductName)) {
+        throw 'REFUSED: qualification product name is empty.'
+    }
+    if ($i.DevProductName -eq $i.ReleaseProductName) {
+        throw ("REFUSED: qualification product name equals the release product name " +
+               "('$($i.ReleaseProductName)'); the installer would collide with or upgrade the release application.")
+    }
+    if ([string]::IsNullOrWhiteSpace([string]$i.DevIdentifier)) {
+        throw 'REFUSED: qualification application identifier is empty.'
+    }
+    if ($i.DevIdentifier -eq $i.ReleaseIdentifier) {
+        throw ("REFUSED: qualification identifier equals the release identifier " +
+               "('$($i.ReleaseIdentifier)'); the WebView2 profile and Tauri data directory would be shared.")
+    }
+    if ($i.DevFeatures -notcontains 'dev-qualification') {
+        throw 'REFUSED: qualification config does not enable the dev-qualification feature (wrong runtime data root).'
+    }
+    if ($i.DevFeatures -notcontains 'installed') {
+        throw 'REFUSED: qualification config does not enable the installed feature.'
+    }
+    if ($i.DevAllowDowngrades -ne $false) {
+        throw 'REFUSED: qualification config must set bundle.windows.allowDowngrades=false.'
+    }
+    if ($i.DevBundleTargets -notcontains 'nsis') {
+        throw 'REFUSED: qualification config must target the nsis bundler.'
+    }
+    if ($i.DevNsisInstallMode -ne 'currentUser') {
+        throw "REFUSED: qualification config must install per-user (currentUser), found '$($i.DevNsisInstallMode)'."
+    }
+    if ([string]::IsNullOrWhiteSpace([string]$i.DevStartMenu)) {
+        throw ('REFUSED: qualification config must set an explicit, non-empty ' +
+               'start menu folder (bundle.windows.nsis.startMenuFolder); a default ' +
+               'would be derived from the product name.')
+    }
+    if (-not [string]::IsNullOrWhiteSpace([string]$i.ReleaseStartMenu) -and
+        $i.DevStartMenu -eq $i.ReleaseStartMenu) {
+        throw ("REFUSED: qualification start menu folder equals the release start menu folder " +
+               "('$($i.ReleaseStartMenu)'); shortcuts would collide.")
+    }
+    return $i
+}
+
 # Compute the output layout for a build and return a plan object. Performs no
 # filesystem mutation; every derived qualification path is containment-checked
 # against the repository and the qualification root before use.
@@ -130,7 +248,10 @@ function Resolve-BuildChannel {
                   elseif ($Triple -match '^(i[3-6]86|x86)') { 'x86' }
                   elseif ($Triple -match '^aarch64') { 'arm64' }
                   else { ($Triple -split '-')[0] }
-    $tauriConfig = if ($Mode -eq 'installed') { 'src-tauri/tauri.installer.conf.json' } else { $null }
+    $tauriConfig = if ($Mode -eq 'installed') {
+        if ($isQualification) { 'src-tauri/tauri.qualification.conf.json' }
+        else { 'src-tauri/tauri.installer.conf.json' }
+    } else { $null }
 
     if ($isQualification) {
         $id = Assert-QualificationId $QualificationId
@@ -260,7 +381,8 @@ function New-BuildManifest {
         [AllowNull()]$InstallerBytes = $null,
         [AllowNull()]$InstallerSha256 = $null,
         [AllowNull()]$ArchiveBytes = $null,
-        [AllowNull()]$ArchiveSha256 = $null
+        [AllowNull()]$ArchiveSha256 = $null,
+        [AllowEmptyString()][string]$InstallationIdentifier = ''
     )
     if ($Triple -ne $Plan.TargetTriple) {
         throw "REFUSED: target triple '$Triple' does not match the resolved plan's '$($Plan.TargetTriple)'."
@@ -307,6 +429,14 @@ function New-BuildManifest {
         target_arch  = $Plan.TargetArch
         bundler      = if ($Plan.Mode -eq 'installed') { 'nsis' } else { 'zip' }
         tauri_config = $Plan.TauriConfig
+    }
+    # Installation identity: which product/identifier this artifact installs as.
+    # For a qualification build this is the isolated DEV identity, which must
+    # differ from the release identity (Assert-InstallationIsolation).
+    $m.installation = [ordered]@{
+        product_name           = $ProductName
+        application_identifier = $InstallationIdentifier
+        tauri_config           = $Plan.TauriConfig
     }
     $m.toolchain = $Toolchain
     return $m

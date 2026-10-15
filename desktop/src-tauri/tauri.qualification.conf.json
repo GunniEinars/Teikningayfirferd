@@ -1,0 +1,43 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "Teikningayfirferð DEV",
+  "identifier": "is.bimreview.teikningar.dev",
+  "build": {
+    "features": ["installed", "dev-qualification"]
+  },
+  "bundle": {
+    "active": true,
+    "targets": ["nsis"],
+    "publisher": "BIM Drawing Analysis",
+    "copyright": "© 2026 BIM Drawing Analysis. Öll réttindi áskilin.",
+    "category": "Productivity",
+    "shortDescription": "DEV prófunarútgáfa (aðskilin gagnarót) — ekki útgáfa til dreifingar.",
+    "longDescription": "Teikningayfirferð DEV er aðskilin þróunar-/prófunarútgáfa (qualification) til að keyra og prófa byggingar á sömu Windows-vél og venjulega forritið. Hún notar eigið auðkenni, eigin uppsetningarslóð, eigin Start-valmynd og eigin gagnarót (%LOCALAPPDATA%\\Teikningayfirferd-DEV), svo hún lesi eða skrifi aldrei yfir gögn hinnar uppsettu útgáfu. Hún flytur ekki inn núverandi verkefni, stillingar eða lykla. Ekki er útgáfa fyrir almenna notkun.",
+    "icon": [
+      "icons/32x32.png",
+      "icons/128x128.png",
+      "icons/128x128@2x.png",
+      "icons/icon.ico"
+    ],
+    "resources": {
+      "engine/": "engine/"
+    },
+    "windows": {
+      "webviewInstallMode": {
+        "type": "skip"
+      },
+      "allowDowngrades": false,
+      "nsis": {
+        "installMode": "currentUser",
+        "languages": ["Icelandic"],
+        "customLanguageFiles": {
+          "Icelandic": "nsis/Icelandic.nsh"
+        },
+        "displayLanguageSelector": false,
+        "installerIcon": "icons/icon.ico",
+        "startMenuFolder": "Teikningayfirferð DEV",
+        "compression": "lzma"
+      }
+    }
+  }
+}

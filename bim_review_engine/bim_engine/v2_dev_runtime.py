@@ -131,8 +131,10 @@ ENV_V2_DEV = "BIM_V2_DEV"
 ENV_V2_SYNTHETIC_ROOTS = "BIM_V2_SYNTHETIC_ROOTS"
 
 #: Folder names of the known production data roots (see ``desktop/src-tauri/src/
-#: paths.rs``): the installed distribution and the portable/development root.
+#: paths.rs``): the installed release distribution, the isolated DEV
+#: qualification distribution and the portable/development root.
 _INSTALLED_FOLDER_NAME = "Teikningayfirferd"
+_INSTALLED_DEV_FOLDER_NAME = "Teikningayfirferd-DEV"
 _PORTABLE_FOLDER_NAME = ".teikningayfirferd"
 
 #: The render regime for a *necessary* V2 read.
@@ -217,6 +219,7 @@ def _production_data_roots(env: Mapping[str, str] | None = None) -> tuple[Path, 
         local = source.get("LOCALAPPDATA")
         if local:
             roots.append(Path(local) / _INSTALLED_FOLDER_NAME)
+            roots.append(Path(local) / _INSTALLED_DEV_FOLDER_NAME)
         home = source.get("USERPROFILE")
         if home:
             roots.append(Path(home) / _PORTABLE_FOLDER_NAME)

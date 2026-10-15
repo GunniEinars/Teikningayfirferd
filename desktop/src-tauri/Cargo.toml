@@ -36,6 +36,12 @@ custom-protocol = ["tauri/custom-protocol"]
 # `tauri.installer.conf.json` (`build.features`) so the installer configuration
 # alone selects the installed variant, independent of any environment variable.
 installed = []
+# Selects the isolated DEV *qualification* application (data root
+# `%LOCALAPPDATA%\Teikningayfirferd-DEV`). Enabled only by
+# `tauri.qualification.conf.json`, which the `-Channel qualification` installer
+# build selects; it takes precedence over `installed` and never affects the
+# release/portable identities.
+dev-qualification = []
 
 [dependencies]
 tauri = { version = "2", features = [] }
