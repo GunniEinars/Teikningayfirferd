@@ -207,8 +207,10 @@ evidence/durability) ran read-only. Confirmed findings and disposition:
 
 ## M. Git commits and remote synchronization
 
-**See the accompanying commit(s)** on the authoritative root
-(`…númera sniða`, confirmed by `git rev-parse --show-toplevel`). Only synthetic
+**Commit `d3369e3`** ("fix(v2): Phase 9 live-qualification corrective action —
+localized coordinate contract, reuse & fan-out control") on the authoritative root
+(`…númera sniða`, confirmed by `git rev-parse --show-toplevel`); pushed to
+`origin/master` and verified synchronized (`origin/master == HEAD`). Only synthetic
 fixtures, sanitized code, tests, docs and the PROPOSED manifest are committed. No
 raw provider captures, credentials, runtime databases, client drawings or
 confidential assets. V2 remains disabled by default.
