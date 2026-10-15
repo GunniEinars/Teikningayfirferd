@@ -21,6 +21,7 @@ import fitz
 
 from bim_engine.v2_qualification import GroundTruthCase, GroundTruthDiscrepancy
 from tests._pdf_fixture import blank_pdf, drawing_pdf, run_pdf_run
+from tests._pdf_save import save_deterministic
 
 AB = 297.0
 BC = 537.0
@@ -123,7 +124,7 @@ def project_interdisciplinary(tmp_path: Path) -> Project:
                   notes="interdisciplinary relationship (AR/ST)")
 
 
-def scanned_from(builder, path: Path) -> Path:
+def scanned_from(builder, path: Path, *, deterministic: bool = False) -> Path:
     """Render a drawing to pixels so it has **no native text layer** (a scan).
 
     The visual content (title block, axes and dimensions) is preserved as raster
@@ -138,7 +139,10 @@ def scanned_from(builder, path: Path) -> Path:
     doc = fitz.open()
     page = doc.new_page(width=src_page.rect.width, height=src_page.rect.height)
     page.insert_image(page.rect, pixmap=pix)
-    doc.save(str(path))
+    if deterministic:
+        save_deterministic(doc, path)
+    else:
+        doc.save(str(path))
     doc.close()
     src.close()
     src_path.unlink(missing_ok=True)

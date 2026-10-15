@@ -710,6 +710,28 @@ class V2DurableRun:
             return 0
         return int(row["attempts"]) + int(row["completed"])
 
+    def provider_request_count_experiment_wide(self) -> int:
+        """Cumulative external provider requests across the whole pilot database.
+
+        Phase 9 Gate-0 (E): the authorized ceiling is experiment-wide, so it must
+        not be reset by starting a new ``run_id`` in the same disposable pilot
+        database. This counts every ``provider_visual_read`` row regardless of
+        ``run_id``: ``SUM(attempts) + COUNT(completed)``. ``attempts`` counts every
+        paid call that produced only a retryable failure; ``completed`` counts each
+        committed read (exactly one successful call each), so no external attempt is
+        under-counted. Scoped to the pilot database, which is dedicated to one
+        bounded experiment.
+        """
+        row = self.db.conn.execute(
+            "SELECT COALESCE(SUM(attempts), 0) AS attempts, "
+            "COALESCE(SUM(CASE WHEN status = ? THEN 1 ELSE 0 END), 0) AS completed "
+            "FROM v2_requirement_results WHERE skill_id = ?",
+            (STATE_COMPLETED, "provider_visual_read"),
+        ).fetchone()
+        if row is None:
+            return 0
+        return int(row["attempts"]) + int(row["completed"])
+
     def content_fingerprint(self) -> str:
         """A deterministic fingerprint of the *committed* work (coverage-stable).
 

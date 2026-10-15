@@ -1237,6 +1237,20 @@ def _run_pass(
                 "request"
             )
 
+        # The declared inspection regime is an invariant of the live path: the
+        # authorized runtime executes exactly the regime the operator authorized, so
+        # a caller cannot request localized crops under an overview-only
+        # authorization (Phase 9 Gate-0 review, G0-4). An over-broad direct
+        # ``localized_escalation`` therefore fails closed rather than silently
+        # exceeding the authorization.
+        declared_regime = bool(getattr(live_authorization, "localized_escalation", False))
+        if localized_escalation and not declared_regime:
+            raise V2DevError(
+                "localized escalation was requested but the live-pilot authorization "
+                "does not declare it; refusing to execute an unauthorized regime"
+            )
+        localized_escalation = declared_regime
+
     durable = V2DurableRun(db, run_id)
     t0 = time.perf_counter()
     _plan_durable(durable, plan, snapshot)

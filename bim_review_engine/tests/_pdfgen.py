@@ -4,8 +4,10 @@ from __future__ import annotations
 
 import fitz
 
+from tests._pdf_save import save_deterministic
 
-def make_pdf(path, pages):
+
+def make_pdf(path, pages, *, deterministic: bool = False):
     """Create a PDF with the given page specs.
 
     Each spec may contain: width, height, text, fontsize, x, y, rotation, cropbox.
@@ -26,7 +28,10 @@ def make_pdf(path, pages):
             page.set_rotation(int(spec["rotation"]))
         if spec.get("cropbox"):
             page.set_cropbox(fitz.Rect(*spec["cropbox"]))
-    doc.save(str(path))
+    if deterministic:
+        save_deterministic(doc, path)
+    else:
+        doc.save(str(path))
     doc.close()
     return path
 

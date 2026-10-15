@@ -9,6 +9,9 @@ entry point for the pilot and fails closed unless *every* gate holds:
 * ``BIM_V2_LIVE_PILOT=1`` with ``BIM_V2_LIVE_PILOT_ID``,
   ``BIM_V2_LIVE_PILOT_CONTENT`` (the exact content fingerprint) and
   ``BIM_V2_LIVE_PILOT_MAX_REQUESTS`` (a positive ceiling);
+* optionally ``BIM_V2_LIVE_PILOT_LOCALIZED=1`` to authorize overview->localized
+  escalation (the accepted Phase 9 localized ``region`` regime). Off by default:
+  without it the pilot runs the shipped whole-page overview;
 * the credential is present in the process environment as ``DEEPSEEK_API_KEY``
   (injected by the installed shell); it is never printed or stored.
 
@@ -88,6 +91,7 @@ def run(data_dir: str, run_id: str, *, env=None) -> int:
             "pilot_id": authorization.pilot_id,
             "content_fingerprint": authorization.content_fingerprint,
             "max_authorized_requests": authorization.max_requests,
+            "localized_escalation": bool(authorization.localized_escalation),
             "diagnostic_capture": {
                 "enabled": capture is not None,
                 "record_count": capture.count if capture is not None else 0,

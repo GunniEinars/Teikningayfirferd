@@ -4,6 +4,39 @@ Factual version history. Historical benchmark outcomes and limitations are
 preserved as recorded; they are not rewritten. Where a phase produced a report,
 the report file is named.
 
+## Unreleased - Phase 9 Gate-0 remediation (offline; V2 off by default, no live calls)
+
+Resolved the seven Gate-0 blockers that prevented the multi-scenario live DeepSeek
+qualification, and corrected two defects found by independent review. Report:
+`PHASE9_GATE0_REMEDIATION_REPORT.md`. No external provider call was made.
+
+- **FIXED (G0-3).** Deterministic synthetic PDFs. `tests/_pdf_save.save_deterministic`
+  (PyMuPDF `no_new_id`) removes the random trailer `/ID`; `drawing_pdf`/`blank_pdf`/
+  `scanned_from`/`make_pdf` gained an opt-in `deterministic=True` (default unchanged)
+  used only by the qualification collection, so unrelated accepted fixtures are
+  untouched. Byte-reproducibility verified across separate processes
+  (`tests/test_phase9_fixture_determinism.py`).
+- **FIXED (G0-4).** Localized inspection is now reachable on the sanctioned live path:
+  `LivePilotAuthorization.localized_escalation` (env `BIM_V2_LIVE_PILOT_LOCALIZED`,
+  default off) is threaded by `run_live_pilot`; `run_v2_dev_analysis` enforces the
+  declared regime and fails closed on a contradiction
+  (`tests/test_phase9_live_localized_wiring.py`).
+- **ADDED (G0-7).** One 14-sheet synthetic qualification collection with independent
+  ground truth covering native conflicts, equivalent units, raster-only small
+  dimensions, localized escalation, dense/rotated annotations, repeated labels,
+  an unreadable sheet and a binding negative case
+  (`tests/_v2_phase9_qualification.py`).
+- **ADDED.** Offline end-to-end rehearsal through the sanctioned entry point with an
+  instrumented mock (`tests/_v2_phase9_rehearsal.py`,
+  `tools/phase9_qualification_rehearsal.py`): TP=3/FP=0/FN=0, 3 localized crops,
+  0 new dispatch on a repeat, native-only pages never dispatched, no live call.
+- **FIXED (review).** Experiment-wide attempt accounting: `run_live_pilot` now uses
+  `V2DurableRun.provider_request_count_experiment_wide()`, so a new run id cannot
+  reset the authorized ceiling (`tests/test_phase9_pilot_experiment_ceiling.py`).
+- **FIXED (G0-5/G0-6).** Manifest v1.3.0 pins the exact synthetic source SHA-256 and
+  content fingerprint, the wire model (`deepseek-flash`), the prompt/schema versions
+  and the 30-attempt cumulative ceiling; it remains a proposal (unauthorized).
+
 ## Unreleased - Phase 9 localized visual intelligence, evidence upgrades & reliable provider reuse (offline; V2 off by default)
 
 Corrected the two Phase 8 review limitations and added a genuinely localized

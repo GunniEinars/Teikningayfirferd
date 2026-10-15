@@ -1324,13 +1324,17 @@ components; a new behavior is a new version, never a silent reinterpretation.
   the data dir inside `BIM_V2_SYNTHETIC_ROOTS` (fail-closed allowlist, production
   roots denied); `BIM_V2_LIVE_PILOT=1` with `BIM_V2_LIVE_PILOT_ID`,
   `BIM_V2_LIVE_PILOT_CONTENT` (the exact `pilot_content_fingerprint` of the run's
-  pinned source collection) and `BIM_V2_LIVE_PILOT_MAX_REQUESTS` (a positive
-  ceiling). An environment variable alone never admits a live provider: the
+  pinned source collection), `BIM_V2_LIVE_PILOT_MAX_REQUESTS` (a positive ceiling)
+  and, only when the experiment must exercise the Phase 9 localized regime,
+  `BIM_V2_LIVE_PILOT_LOCALIZED=1` (default off; the declared regime is enforced and
+  an over-broad `localized_escalation` fails closed). An environment variable alone
+  never admits a live provider: the
   content binding and the ceiling are checked against the *actual* evidence before
   anything is rendered or transmitted.
-- **Bounded scope.** The ceiling counts cumulative external attempts
-  (`V2DurableRun.provider_request_count()`), so repeated invocations cannot
-  multiply it; exhaustion leaves the remaining regions necessary and *unresolved*
+- **Bounded scope.** The ceiling counts cumulative external attempts across the
+  whole pilot database (`V2DurableRun.provider_request_count_experiment_wide()`),
+  so neither repeated invocations nor a new `run_id` can multiply it; exhaustion
+  leaves the remaining regions necessary and *unresolved*
   (`OUTCOME_BUDGET_EXHAUSTED`), never silently dropped. `max_retries=0` makes the
   ceiling exact. One active dispatcher (sequential).
 - **Synthetic qualification.** `tests/_v2_pilot_fixture.py` (3 generated sheets),

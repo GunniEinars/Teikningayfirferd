@@ -18,6 +18,7 @@ from bim_engine.controller import ProcessingController
 from bim_engine.index_store import stable_hash
 from bim_engine.indexing import IndexingController
 from bim_engine.storage import Database
+from tests._pdf_save import save_deterministic
 
 W, H = 1191.0, 842.0
 DIM_Y = 697.0
@@ -50,6 +51,18 @@ def callout(
         _insert(page, x - 38.0, y - 18.0, glyph, 9.0)
 
 
+def _save_pdf(doc, path: Path, deterministic: bool) -> None:
+    """Save via the deterministic writer only when explicitly requested.
+
+    Default saves keep PyMuPDF's behaviour (a random trailer ``/ID``); the
+    qualification collection opts in so its source bytes are reproducible.
+    """
+    if deterministic:
+        save_deterministic(doc, path)
+    else:
+        doc.save(str(path))
+
+
 def drawing_pdf(
     path: Path,
     *,
@@ -61,6 +74,7 @@ def drawing_pdf(
     width: float = W,
     height: float = H,
     axes: bool = True,
+    deterministic: bool = False,
 ) -> Path:
     """Write one synthetic drawing sheet with a real, extractable layout."""
     doc = fitz.open()
@@ -85,16 +99,18 @@ def drawing_pdf(
         _insert(page, tx, ty + 62.0, category, 11.0)
     for c in callouts:
         callout(page, **c)
-    doc.save(str(path))
+    _save_pdf(doc, path, deterministic)
     doc.close()
     return path
 
 
-def blank_pdf(path: Path, *, width: float = W, height: float = H) -> Path:
+def blank_pdf(
+    path: Path, *, width: float = W, height: float = H, deterministic: bool = False
+) -> Path:
     """A page with no native text (forces an alternative/visual read)."""
     doc = fitz.open()
     doc.new_page(width=float(width), height=float(height))
-    doc.save(str(path))
+    _save_pdf(doc, path, deterministic)
     doc.close()
     return path
 

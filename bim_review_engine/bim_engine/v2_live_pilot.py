@@ -27,6 +27,15 @@ An environment variable or a Python method alone therefore never admits a live
 provider: permission is narrow (one bounded, content-bound synthetic pilot),
 explicit, and auditable (the pilot id and content fingerprint are recorded).
 
+The **inspection regime** is part of the authorization. By default the pilot runs
+the shipped whole-page overview. When the operator additionally declares
+``BIM_V2_LIVE_PILOT_LOCALIZED=1`` the same authorization enables overview->localized
+escalation: a necessary region whose authoritative question is a low-trust
+observation with a known source coordinate is rendered as a genuine bounded crop
+(the accepted Phase 9 ``region`` regime) so the shipped validator can trust a small
+label it would quarantine from an overview. Enabling it is explicit, bounded,
+content-bound and default-off; it never relaxes the evidence ladder.
+
 Honest boundary (stated, not hidden): this module is not a sandbox — a hostile
 in-process caller could still perform its own I/O. Its guarantee is that *this*
 path refuses every live call without a valid, content-bound, bounded
@@ -68,6 +77,11 @@ ENV_V2_PILOT_ID = "BIM_V2_LIVE_PILOT_ID"
 ENV_V2_PILOT_CONTENT = "BIM_V2_LIVE_PILOT_CONTENT"
 #: The maximum external requests authorized for this bounded experiment.
 ENV_V2_PILOT_MAX_REQUESTS = "BIM_V2_LIVE_PILOT_MAX_REQUESTS"
+#: Whether the authorized pilot may escalate a justified low-trust overview read to
+#: a genuine bounded localized crop (the accepted Phase 9 ``region`` regime). Off by
+#: default: normal V1/V2 behaviour is a whole-page overview, and localized
+#: escalation is only ever reached under an explicit, content-bound authorization.
+ENV_V2_PILOT_LOCALIZED = "BIM_V2_LIVE_PILOT_LOCALIZED"
 
 #: The initial pilot's provider/reasoning defaults. The model id is the actual
 #: API model identifier the engine already sends for the shipped provider.
@@ -95,6 +109,13 @@ class LivePilotAuthorization:
     content_fingerprint: str
     max_requests: int
     provider_kind: str = PROVIDER_DEEPSEEK
+    #: Whether this authorization permits overview->localized escalation (the
+    #: accepted Phase 9 localized ``region`` regime). Default ``False`` keeps the
+    #: shipped whole-page-overview behaviour; the pilot path enables it only when the
+    #: operator declares it (``BIM_V2_LIVE_PILOT_LOCALIZED``). It never weakens the
+    #: evidence ladder: a crop is trusted only when it is genuinely localized,
+    #: source-bound and coordinate-contained.
+    localized_escalation: bool = False
 
     def permits_provider(self, provider: Any) -> bool:
         """Whether this authorization covers the passed live provider."""
@@ -113,6 +134,7 @@ class LivePilotAuthorization:
             "content_fingerprint": self.content_fingerprint,
             "max_requests": self.max_requests,
             "provider_kind": self.provider_kind,
+            "localized_escalation": self.localized_escalation,
         }
 
 
@@ -156,7 +178,10 @@ def live_pilot_authorization(
             f"missing/invalid: {', '.join(sorted(set(problems)))}"
         )
     return LivePilotAuthorization(
-        pilot_id=pilot_id, content_fingerprint=content, max_requests=max_requests
+        pilot_id=pilot_id,
+        content_fingerprint=content,
+        max_requests=max_requests,
+        localized_escalation=_truthy(source.get(ENV_V2_PILOT_LOCALIZED)),
     )
 
 
@@ -295,7 +320,9 @@ def run_live_pilot(
     # the single authorized maximum (a fully-committed repeat needs 0 anyway), even
     # when earlier attempts failed and had to be retried.
     durable = V2DurableRun(db, run_id)
-    already = durable.provider_request_count()
+    # Experiment-wide (Phase 9 Gate-0 E): a NEW run id must not reset the
+    # authorized ceiling, so the cumulative count spans the whole pilot database.
+    already = durable.provider_request_count_experiment_wide()
     remaining = max(0, int(authorization.max_requests) - already)
     effective = (
         replace(authorization, max_requests=remaining)
@@ -314,6 +341,10 @@ def run_live_pilot(
         env=env,
         render=render,
         diagnostic_capture=diagnostic_capture,
+        # The declared inspection regime travels with the authorization: the
+        # sanctioned live path executes exactly what the operator authorized. Off by
+        # default, so an un-declared pilot runs the shipped whole-page overview.
+        localized_escalation=bool(effective.localized_escalation),
     )
 
 
@@ -323,6 +354,7 @@ __all__ = [
     "ENV_V2_PILOT_ID",
     "ENV_V2_PILOT_CONTENT",
     "ENV_V2_PILOT_MAX_REQUESTS",
+    "ENV_V2_PILOT_LOCALIZED",
     "DEFAULT_PILOT_MODEL",
     "DEFAULT_PILOT_TIMEOUT_S",
     "DEFAULT_PILOT_MAX_OUTPUT_TOKENS",

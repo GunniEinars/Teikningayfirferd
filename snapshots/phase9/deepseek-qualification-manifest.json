@@ -1,117 +1,242 @@
 {
   "manifest_kind": "v2_phase9_deepseek_qualification_proposal",
-  "manifest_version": "1.1.0",
-  "status": "PROPOSED — NOT AUTHORIZED — NO LIVE CALL MAY BE MADE FROM THIS FILE",
-  "phase": "Phase 9 — Localized Visual Intelligence, Evidence Upgrades & Reliable Provider Reuse",
+  "manifest_version": "1.3.0",
+  "supersedes": "1.2.0",
+  "status": "PROPOSED - NOT AUTHORIZED - NO LIVE CALL MAY BE MADE FROM THIS FILE",
+  "phase": "Phase 9 - Localized Visual Intelligence, Evidence Upgrades & Reliable Provider Reuse",
   "repository": "https://github.com/GunniEinars/Teikningayfirfer-.git",
-  "prepared_against_source_revision": "3c56674ef4c805122794ed497728110360b6c87c (Phase 9 completion implementation commit; recorded in PHASE9_COMPLETION_REPORT.md section K)",
-  "offline_ground_truth_baseline": {
-    "note": "Measured offline by tools/phase9_ground_truth.py before any live run; the live run must be compared against this, not against an assumption. Mock accuracy does NOT predict DeepSeek accuracy.",
-    "artifact": "snapshots/phase9/phase9-ground-truth.json",
-    "harness": "bim_review_engine/tools/phase9_ground_truth.py",
-    "deterministic_native_recall": 1.0,
-    "deterministic_native_false_positives": 0,
-    "deterministic_native_false_negatives": 0,
-    "deterministic_provider_requests": 0,
-    "live_calls": 0,
-    "per_question_coverage": "bim_engine/v2_question_coverage.py (explicit, fail-closed)"
+  "prepared_against_source_revision": {
+    "content_implementation_revision": "3c56674ef4c805122794ed497728110360b6c87c",
+    "gate0_remediation_revision": "THIS COMMIT (Gate-0 remediation: deterministic fixtures, localized live wiring, expanded synthetic collection)",
+    "note": "The synthetic source files are content-addressed below; their SHA-256 values verify the authorized bytes independently of the commit id."
   },
-  "authorization": {
-    "required": true,
-    "kind": "explicit, content-bound, cumulative request authorization",
-    "operator_action": "Authorize THIS manifest's exact synthetic content fingerprints and the cumulative request ceiling below, for this exact source revision only.",
-    "historical_authorization_is_not_consent": true,
-    "no_installed_or_client_content": true,
-    "paused_demo21_untouched": true
+  "gate0_resolution": {
+    "G0-1_source_fingerprints_null": "RESOLVED - exact per-file SHA-256 and a reproducible collection content fingerprint are pinned below.",
+    "G0-2_not_authorized": "RESOLVED - this revision is a complete, content-bound proposal; status remains NOT AUTHORIZED pending explicit operator approval.",
+    "G0-3_non_reproducible_pdfs": "RESOLVED - qualification fixtures use a deterministic save (PyMuPDF no_new_id), verified byte-identical across separate processes (tests/test_phase9_fixture_determinism.py).",
+    "G0-4_localized_not_wired": "RESOLVED - the sanctioned live entrypoint now enables overview->localized escalation under the authorization (BIM_V2_LIVE_PILOT_LOCALIZED=1), default off (tests/test_phase9_live_localized_wiring.py).",
+    "G0-5_model_identity": "RESOLVED - model is deepseek-flash (DeepSeek-V4.1-Flash), read from the shipped engine constants.",
+    "G0-6_ceiling_conflict": "RESOLVED - cumulative ceiling is 30 external attempts, enforced experiment-wide across all run ids in the pilot database.",
+    "G0-7_scenario_coverage": "RESOLVED - one 14-sheet synthetic collection covers the required scenarios (see scenario_coverage)."
   },
   "content": {
     "all_synthetic": true,
-    "fixtures": [
-      "tests/_v2_pilot_fixture.project_deepseek_pilot (native conflict + equivalent band + one raster-only scanned sheet)",
-      "tests/_v2_phase6_fixtures.project_visual_only_conflict (a conflict that exists only in pixels)",
-      "tests/_pdfgen.make_pdf labelled localized sheets (small dimensions, adjacent similar labels, rotated annotations, grid references)"
-    ],
-    "source_fingerprints": {
-      "note": "Exact SHA-256 of every synthetic source PDF, recorded at authorization time from tests/_v2_pilot_fixture.source_pdf_sha256(fixture_root). No placeholder may be sent before it is filled.",
-      "pinned_at_authorization": false,
-      "algorithm": "sha256",
-      "value": null
+    "confidential": false,
+    "generator": "tests/_v2_phase9_qualification.build_qualification_collection (drawing_pdf/scanned_from/blank_pdf with deterministic=True)",
+    "generation_determinism": {
+      "reproducible": true,
+      "mechanism": "PyMuPDF doc.save(no_new_id=True) suppresses the random trailer /ID; the visible content, rendering and text extraction are unchanged.",
+      "verified": "identical bytes and content fingerprint across separate Python processes"
     },
-    "projection_scheme_fingerprint": {
-      "note": "The v2-dev source-snapshot identity (bim_engine.v2_dev_runtime.source_snapshot_id) for the pinned collection.",
-      "value": null
+    "collection": {
+      "id": "phase9_qualification",
+      "pages": 14,
+      "content_fingerprint": "0f182ee8daee184985dfb93f4f17dfcaae9b16dcc6eed3f114ea757c865345ec",
+      "source_snapshot_id": "6934f4d587e8bae1b7919281814ce1442e93a76474b3715f87ab87ce96b19fa2",
+      "source_pdfs_sha256": {
+        "adj-1.pdf": "11c71bc49bf997adbc191401c6dd609137f9500113bc54cd158bdf8e91d67d89",
+        "adj-2.pdf": "07003698e0dfb174fabc6ca6cd46ff2eddcc7d7ad84f7fb0dba7622e75576792",
+        "dense.pdf": "428220f2bd90365d2f8122bd1e61db9454905ecb1522e138cd48d254b0fdf237",
+        "plan-a.pdf": "7cdaf694b7fb3a0bcafcfcb07db38da4f109fc2b6b22d36aaa19d83092ae72c6",
+        "plan-b.pdf": "89f5539debc7c16572c8b376265d30ca85d53784ffcdb2f01153d04c2b321d9a",
+        "rep-1.pdf": "17178803fad0512a711dd35568a08b078a4f584093b8174be75efb2dc7df208b",
+        "rep-2.pdf": "04924fa7cbda05cf80120937ce83783c8f3054e620901ea8d495ea9c7bb8e35a",
+        "rotated.pdf": "20d99adb388fca2c005d25d8c5987df94d8e3d4475f21551529238a73342cef7",
+        "scan-multi.pdf": "f54e78458d6f818f98aecb0c684bea9d08f15ea4fa19e7c1f5fa14efff6d2994",
+        "scan-small.pdf": "8d25c7732dc7bf5c54fa68ab9861f9f2da042ce0629602ee6564467fe344b956",
+        "section-c.pdf": "a10b452afe3b2f3a4617d73e17d7e0077096fbce7d89105d85aaad36613ce276",
+        "units-a.pdf": "b35747287d76a601eca42cd30a76922fcdd5b9a935cdea6f46a36c9453987838",
+        "units-b.pdf": "b7fa874383dab50ef8884db11bb867b6151d9ec72c115d64975cc48108857543",
+        "unreadable.pdf": "96e326ed3b99a120004e5022e8c8658577043cb922727c57e2e3b20edad3927d"
+      }
     }
   },
   "inspection_plan": {
-    "regimes": ["page_overview (orientation only)", "region (genuine localized crop; the accepted localized regime)"],
-    "rules": [
-      "overview first: a whole-page read is for orientation and locates candidate regions",
-      "localized second: a low-trust overview read of a bounded element is escalated ONCE to a genuine crop of that region (localized_escalation=True)",
-      "a crop equal to the whole page is never treated as localized proof",
-      "a localized reading outside the requested crop is refused",
-      "equivalent whole-page requests and identical crops are never dispatched twice"
+    "regimes": [
+      "page_overview (orientation)",
+      "region (genuine bounded localized crop; the accepted Phase 9 regime)"
     ],
-    "escalation_flag": "localized_escalation=True",
-    "scenarios": [
-      {"id": "S1", "goal": "small dimension readable only in a crop", "inspection": ["page_overview", "region"], "ground_truth": "exact printed value; correct source-element binding"},
-      {"id": "S2", "goal": "two similar labels in adjacent regions", "inspection": ["page_overview", "region"], "ground_truth": "each label bound to its own element; no cross-binding"},
-      {"id": "S3", "goal": "conflicting overview vs crop measurement", "inspection": ["page_overview", "region"], "ground_truth": "contradiction preserved, never resolved by confidence/recency"},
-      {"id": "S4", "goal": "rotated annotation / rotated sheet", "inspection": ["region"], "ground_truth": "reading mapped to the correct unrotated source coordinate"},
-      {"id": "S5", "goal": "grid-line reference", "inspection": ["page_overview", "region"], "ground_truth": "grid reference text and its source element"},
-      {"id": "S6", "goal": "native-readable control (no crop needed)", "inspection": ["native"], "ground_truth": "zero provider calls; native value unchanged"},
-      {"id": "S7", "goal": "partially scanned / completely unreadable", "inspection": ["page_overview", "region"], "ground_truth": "unresolved evidence stays unresolved; no false completeness"}
+    "escalation_enabled_by": "BIM_V2_LIVE_PILOT_LOCALIZED=1 (default off)",
+    "expected_initial_overviews": [
+      "scan-small.pdf",
+      "scan-multi.pdf",
+      "unreadable.pdf"
+    ],
+    "expected_escalations": [
+      "scan-small.pdf GRID A-B",
+      "scan-multi.pdf GRID A-B",
+      "scan-multi.pdf GRID B-C"
+    ],
+    "native_only_no_dispatch": [
+      "plan-a.pdf",
+      "plan-b.pdf",
+      "section-c.pdf",
+      "units-a.pdf",
+      "units-b.pdf",
+      "rep-1.pdf",
+      "rep-2.pdf",
+      "adj-1.pdf",
+      "adj-2.pdf",
+      "dense.pdf",
+      "rotated.pdf"
+    ],
+    "rules": [
+      "an overview is orientation only; a small label read from it is quarantined",
+      "a justified low-trust region escalates ONCE to a genuine bounded crop",
+      "a crop equal to the page is never localized proof; a reading outside the crop is refused",
+      "equivalent overview requests and identical crops are never dispatched twice"
     ]
   },
+  "selected_engineering_skills": [
+    "dimension_consistency",
+    "evidence_finding_validation"
+  ],
   "provider_settings": {
     "provider": "deepseek",
-    "model": "deepseek-chat (current documented DeepSeek vision-capable model id at authorization time)",
-    "prompt_version": "see bim_engine.constants.PROMPT_VERSION",
-    "response_schema_version": "see bim_engine.constants.VISUAL_SCHEMA_VERSION",
-    "region_read_prompt_version": "see bim_engine.v2_provider_boundary.V2_REGION_READ_PROMPT_VERSION",
-    "boundary_version": "see bim_engine.v2_provider_boundary.V2_PROVIDER_BOUNDARY_VERSION",
-    "thinking": null,
-    "reasoning_effort": null,
-    "max_output_tokens": null,
-    "dpi": 144.0,
+    "model": "deepseek-flash",
+    "model_version": "DeepSeek-V4.1-Flash",
+    "prompt_version": "5b.0",
+    "response_schema_version": "4.3.0",
+    "region_read_prompt_version": "2.0.0",
+    "localized_inspection_version": "1.0.0",
+    "boundary_version": "2.0.0",
+    "thinking": false,
+    "max_output_tokens": 4096,
     "timeout_s": 120.0,
-    "json_mode": true
+    "json_mode": true,
+    "dpi": 120.0
   },
   "execution_policy": {
     "concurrency": 1,
-    "retries": "provider-documented default; a malformed/unusable response is retried as a visible failure, never committed as a resolved result",
-    "cumulative_request_authorization": 40,
-    "per_run_request_ceiling": 12,
+    "max_retries": 0,
+    "cumulative_request_authorization": 30,
+    "per_run_request_ceiling": 30,
+    "ceiling_note": "30 actual external attempts across the entire experiment, including failed or uncertain attempts, counted across ALL run ids in the disposable pilot database (V2DurableRun.provider_request_count_experiment_wide). It is a safety ceiling, not a target.",
+    "expected_attempts": "~6-8 (two invocations: one overview pass, one localized pass), well within the ceiling",
+    "attempt_counter_durability": "durable in the disposable pilot database; cumulative across run ids (a new run id does not reset it); survives restart.",
     "abort_conditions": [
       "any source fingerprint mismatch (fail closed)",
       "provider or model mismatch versus this manifest",
-      "request ceiling reached (region left necessary and unresolved; reported honestly)",
-      "operator cancellation",
-      "a changed installed/authorized state"
+      "request ceiling reached",
+      "equal requests multiplying / circuit breaker non-progress",
+      "any unauthorized or unexpected source selected",
+      "inconsistent evidence provenance or durable state",
+      "operator cancellation"
+    ]
+  },
+  "ground_truth": {
+    "discrepancies": [
+      {
+        "element": "GRID A-B",
+        "pages": [
+          "90071-AR-902-30000-1-00-A41",
+          "90071-ST-902-30100-1-00-A41"
+        ],
+        "values": [
+          "7200",
+          "7500"
+        ]
+      },
+      {
+        "element": "GRID B-C",
+        "pages": [
+          "90071-AR-902-30000-1-00-A41",
+          "90071-AR-902-30300-1-00-A41"
+        ],
+        "values": [
+          "5000",
+          "5300"
+        ]
+      },
+      {
+        "element": "GRID B-C",
+        "pages": [
+          "90071-AR-902-33000-1-00-A41",
+          "90071-ST-902-33100-1-00-A41"
+        ],
+        "values": [
+          "7200",
+          "5400"
+        ]
+      }
     ],
-    "recovery": "a crash in any materialization window must reuse the already-committed durable result (zero new requests); escalated crops are bound by the source-scoped request identity"
+    "positive_controls_no_finding": [
+      "plan-a/plan-b GRID B-C (equal)",
+      "plan-a/section-c GRID A-B (equal)",
+      "units-a/units-b GRID A-B (equivalent units)",
+      "adj-1/adj-2 GRID A-B (equal)"
+    ],
+    "unrelated_never_compared": [
+      "rep-1.pdf vs rep-2.pdf (repeated label, no relationship)"
+    ],
+    "legitimately_unresolved": [
+      "unreadable.pdf (blank sheet; stays open)"
+    ],
+    "raster_visual_truth": {
+      "scan-small.pdf": [
+        "9500"
+      ],
+      "scan-multi.pdf": [
+        "9500",
+        "5400"
+      ]
+    }
   },
-  "expected_evidence_improvements": [
-    "a short label read from a localized crop is trusted where the same read from an overview is quarantined",
-    "a genuinely different acquisition of a claim coexists with, and is not discarded by, an earlier quarantined read (finding A1)",
-    "the overview->localized escalation converges and never re-crops a region forever (Phase 9 review finding)",
-    "provider request identity is stable across a canonical-materialization crash window; a committed result is reused, not re-billed (finding A2)"
-  ],
-  "ground_truth_measurements": [
-    "exact text recognition against the synthetic ground truth",
-    "correct source-element binding (a measurement is never counted if bound to the wrong element/relationship)",
-    "dimension and unit interpretation",
-    "engineering discrepancy recall / false positives / false negatives",
-    "evidence authority correctness (model observation never verified_fact)",
-    "crop necessity and reuse (unique new observations per crop)",
-    "coverage / question-resolution correctness",
-    "provider-request deduplication (no duplicate compatible dispatch)"
-  ],
-  "telemetry": {
-    "tokens": "per request (prompt/completion/total) and cumulative",
-    "latency_ms": "per request and aggregate",
-    "requests": "counted by provider_called outcomes (never a derived counter)",
-    "amortized_cost_per_admissible_observation": true,
-    "memory_and_render_overhead": "crop render time and peak RSS recorded"
+  "scenario_coverage": {
+    "native_readable_conflicts": "plan-a/plan-b (GRID A-B), plan-a/section-c (GRID B-C)",
+    "raster_only_small_dimensions": "scan-small.pdf, scan-multi.pdf",
+    "correct_and_incorrect_dimensions": "plan-a/plan-b equal B-C (correct) vs section-c B-C (incorrect)",
+    "equivalent_units": "units-a 7200 vs units-b 7200 mm",
+    "closely_positioned_unrelated_numbers": "adj-1/adj-2 (equal A-B vs differing B-C)",
+    "dense_annotations": "dense.pdf (30 annotations)",
+    "repeated_identifiers_different_drawings": "rep-1.pdf / rep-2.pdf",
+    "plan_to_section_relationship": "plan-a.pdf -> section-c.pdf",
+    "rotated_annotations": "rotated.pdf (90-degree page rotation)",
+    "overview_to_localized_escalation": "scan-small.pdf, scan-multi.pdf",
+    "multiple_questions_one_sheet": "scan-multi.pdf (GRID A-B and GRID B-C)",
+    "unreadable_or_ambiguous": "unreadable.pdf",
+    "source_element_binding_negative": "adj-1/adj-2 (only B-C fires; the equal A-B must not)"
   },
-  "authorization_scope": "This file proposes an experiment. It authorizes NOTHING. A separate, explicit, content-bound operator authorization referencing the exact pinned fingerprints and the cumulative ceiling is required before any transmission."
+  "offline_rehearsal": {
+    "harness": "tools/phase9_qualification_rehearsal.py (sanctioned live entrypoint + instrumented mock)",
+    "provider_requests_pass_overview": 2,
+    "provider_requests_pass_escalation": 3,
+    "provider_requests_pass_repeat": 0,
+    "localized_acquisitions": 3,
+    "all_crops_smaller_than_page": true,
+    "native_only_pages_dispatched": false,
+    "true_positive": 3,
+    "false_positive": 0,
+    "false_negative": 0,
+    "subjects_resolved": 3,
+    "unresolved_mandatory_questions": 1,
+    "repeat_localized_redispatched": false,
+    "live_calls": 0,
+    "external_attempts_pass_overview": 3,
+    "external_attempts_pass_escalation": 4,
+    "external_attempts_pass_repeat": 1,
+    "repeat_note": "the permanently-unreadable page is re-read each pass (1 external attempt); resolved subjects are never re-dispatched"
+  },
+  "confirmation": {
+    "v2_off_by_default": true,
+    "installed_or_client_content": "none",
+    "sl2n21_demo21_untouched": true,
+    "live_calls_made_under_this_revision": 0
+  },
+  "authorization_scope": "This file proposes an experiment. It authorizes NOTHING. A separate, explicit, content-bound operator authorization referencing these exact fingerprints and the 30-attempt ceiling is required before any transmission.",
+  "live_calls_made": 0,
+  "post_review_corrections": [
+    {
+      "id": "PR-1",
+      "scope": "experiment-wide attempt accounting",
+      "finding": "the authorized ceiling was per-run-id; a new run id bypassed the 'experiment-wide' ceiling",
+      "correction": "run_live_pilot now uses V2DurableRun.provider_request_count_experiment_wide(); regression tests/test_phase9_pilot_experiment_ceiling.py"
+    },
+    {
+      "id": "PR-2",
+      "scope": "declared localized regime enforcement",
+      "finding": "the declared regime was threaded only by run_live_pilot; the lower-level runtime API could execute localized crops under an overview-only authorization",
+      "correction": "run_v2_dev_analysis now enforces the authorization's declared regime and fails closed on a contradiction; tests/test_phase9_live_localized_wiring.py::test_runtime_refuses_an_undeclared_localized_regime"
+    }
+  ]
 }

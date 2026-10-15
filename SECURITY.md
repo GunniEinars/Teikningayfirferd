@@ -46,6 +46,12 @@ transmission. Historical authorization is **not** consent for changed files.
   or `Authorization` header, and never touches the durable ledger, canonical
   evidence or `visual_observations`. Diagnostic artifacts must not be published to
   GitHub.
+- **V2 localized live regime** is default-off and authorization-bound. The
+  sanctioned live entry point enables overview->localized crops only when the
+  content-bound authorization declares `BIM_V2_LIVE_PILOT_LOCALIZED=1`, and
+  `run_v2_dev_analysis` fails closed if a caller requests localized escalation
+  the authorization did not declare. A whole-page render is never accepted as
+  localized proof and a reading outside the requested crop is refused.
 - No telemetry or analytics is sent anywhere.
 
 ## 4. DeepSeek key management
