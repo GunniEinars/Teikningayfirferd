@@ -465,3 +465,43 @@ blocker), while `additional_evidence_required`, page-readability, subject and
 relationship questions stay mandatory.
 
 All offline; no live provider call is made or authorized.
+
+## 14. Schema-alignment & evidence-aware escalation tests (offline)
+
+The context-aware live DeepSeek requalification at revision `d2e3793` read the
+engineering content correctly (4/4 dimensions, 6/6 grid labels, accurate
+coordinates) but missed the `GRID A-B` `9400`-vs-`9700` discrepancy. The central
+failure was application-side: (1) the model-facing schema advertised
+`target_identifier` while the prompt/parser/adapter expected `element_identifier`,
+and (2) `unverified_target_reference` suppressed the localized crop.
+`tests/test_v2_live_schema_escalation.py` reproduces the recorded live shape
+(overview `9700` with `target_identifier="GRID A-B"`, `element_identifier` absent,
+`property="span_length"`, `unit="mm"`, `requires_further_inspection=true`,
+classification `unverified_target_reference`; matching `GRID B-C = 5000`; unrelated
+`2600` detail) and proves the corrected path through the **real** parser, coordinate
+contract, validator, canonical materializer, E-1 adapter, binding verifier,
+specialist planner and `dimension_consistency`:
+
+- the live-shaped overview still justifies exactly one `GRID A-B` context crop and
+  the planted discrepancy is detected as `interpreted` (AI-supported), never a
+  verified fact, with human verification outstanding;
+- the unrelated `2600` detail does not displace the engineering question and never
+  binds;
+- the matching `GRID B-C` control **is admitted and compared** (non-vacuous) and is
+  not flagged;
+- the actual live field usage on a *localized* reading (`target_identifier` only) is
+  not auto-accepted: the frozen validator classifies it `unverified_target_reference`
+  and it is refused at the trust gate (`reading_not_trusted`) — the correct
+  fail-closed outcome, not acceptance;
+- `target_identifier` (a cross-drawing reference) is never read as the measured
+  element, under any status: the adapter refuses a grid span carried only there
+  (`element_not_a_grid_span`), so a proposed reference never masquerades as fact;
+- a provider-disabled replay dispatches nothing and reproduces equivalent findings;
+- the rendered prompt advertises `element_identifier`/`target_identifier` and does not
+  leak the fixture's `GRID A-B` example; the proposed manifest
+  (`tools/v2_schema_escalation_manifest.py`) is current, unauthorized and
+  content-bound.
+
+The frozen Phase 5H artifacts remain unmodified (`tests/test_phase5i_frozen_artifacts.py`).
+The full applicable Python (1484 passed, 6 skipped), Rust (104 + integration) and
+desktop (`npm run typecheck`, `npm run test:layout` 27/27) suites pass.

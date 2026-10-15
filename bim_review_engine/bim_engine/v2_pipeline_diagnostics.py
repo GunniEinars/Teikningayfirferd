@@ -41,7 +41,15 @@ from typing import Any, Mapping, Sequence
 from .v2_element_binding import context_labels_from_observations
 
 #: Version of the diagnostics projection (a behavioural change is a new version).
-PIPELINE_DIAGNOSTICS_VERSION = "1.0.0"
+#: 2.0.0 (schema/escalation correction) adds the *proposal* and *inspection* records:
+#: "the model proposed an identifier", "the identifier was classified unverified",
+#: "an engineering inspection is still necessary" and "a localized crop was
+#: recorded", so the live ``d2e3793`` failure (a correct reading that never justified
+#: a crop) is distinguishable from a model that simply produced nothing.
+#: 2.1.0 (independent review correction) reports the *decided* inspection necessity
+#: (the planner's own ``necessary`` flag) rather than the raw low-trust question
+#: origin, so the count cannot overstate authorizable paid work.
+PIPELINE_DIAGNOSTICS_VERSION = "2.1.0"
 
 #: The ordered stage names, for a stable report shape.
 STAGES = (
@@ -56,6 +64,100 @@ STAGES = (
     "engineering_finding_generated",
     "human_verification_required",
 )
+
+#: New *proposal / inspection* stage names (additive; the linear engineering stage
+#: order above is unchanged). These make the live ``d2e3793`` failure distinguishable:
+#: a correct, located reading whose identifier was unverified must still be recorded
+#: as "engineering inspection necessary" and reach "localized crop proposed/admitted".
+PROPOSAL_STAGES = (
+    "model_value_recognized",
+    "target_identifier_proposed",
+    "identifier_classified_unverified",
+    "engineering_inspection_necessary",
+    "localized_crop_recorded",
+)
+
+
+def _question_field(question: Any, name: str, default: Any = None) -> Any:
+    if isinstance(question, Mapping):
+        return question.get(name, default)
+    return getattr(question, name, default)
+
+
+def _inspection_summary(collection: Any, follow_ups: Any = ()) -> dict:
+    """Necessary vs advisory inspection subjects, and recorded localized crops.
+
+    ``necessary_inspections_decided`` is the *decided* necessity from the planner's
+    follow-up proposals (``FollowUpProposalV3.necessary``), never the raw question
+    origin — a ``low_trust_observation`` subject that has already been read is not
+    "necessary". ``inspection_eligible_subjects`` reports the open inspection-eligible
+    (low-trust) origins for visibility. Derived only from the canonical collection
+    and the planner's own decision — no provider and no second evidence model.
+    """
+    eligible = 0
+    advisory = 0
+    for question in getattr(collection, "questions", ()) or ():
+        if str(_question_field(question, "status", "")) != "open":
+            continue
+        origin = str(_question_field(question, "origin", "") or "")
+        if origin == "low_trust_observation":
+            eligible += 1
+        elif origin == "model_requested_followup":
+            advisory += 1
+    decided = 0
+    for proposal in follow_ups or ():
+        if bool(getattr(proposal, "necessary", False)):
+            decided += 1
+    localized_observations = 0
+    crops: set = set()
+    for drawing in getattr(collection, "drawings", ()) or ():
+        page_uid = str(getattr(drawing, "page_uid", "") or "")
+        for obs in getattr(drawing, "observations", ()) or ():
+            acquisition = getattr(obs, "acquisition", None)
+            if not isinstance(acquisition, Mapping):
+                continue
+            if str(acquisition.get("render_kind") or "").lower() != "region":
+                continue
+            localized_observations += 1
+            # One *crop* is identified by its image content (or, failing that, its
+            # region key); several observations from the same crop count once.
+            crop_key = (
+                page_uid,
+                str(acquisition.get("image_sha256") or "")
+                or str(acquisition.get("region_key") or ""),
+            )
+            crops.add(crop_key)
+    return {
+        "necessary_inspections_decided": decided,
+        "inspection_eligible_subjects": eligible,
+        "advisory_subjects": advisory,
+        "localized_crops": len(crops),
+        "localized_crop_observations": localized_observations,
+    }
+
+
+def _proposal_state(obs: Any) -> dict:
+    """Per-observation proposal/authority state (additive diagnostics record).
+
+    Purely observational: it reports what the model *proposed* and how the
+    (frozen) validator classified it. A grid span carried in ``target_identifier``
+    is recorded as what it is — a proposal in the cross-reference field — and is
+    never treated as an element binding.
+    """
+    from .constants import VALID_UNVERIFIED_REF
+
+    element_declared = str(getattr(obs, "element_identifier", "") or "").strip()
+    target = str(getattr(obs, "target_identifier", "") or "").strip()
+    status = str(getattr(obs, "validation_status", "") or "")
+    return {
+        "model_value_recognized": bool(str(getattr(obs, "text_seen", "") or "").strip()),
+        "proposed_identifier": element_declared or target or None,
+        "element_identifier_proposed": element_declared or None,
+        "target_identifier": target or None,
+        "identifier_validation_status": status,
+        "identifier_unverified": status == VALID_UNVERIFIED_REF,
+    }
+
 
 #: Reason codes grouped by the *stage that they fail*. Each group is the set of
 #: reasons that mean the reading did NOT reach that stage (the admission function
@@ -112,6 +214,7 @@ def pipeline_diagnostics(
     findings: Sequence[Any] = (),
     *,
     default_unit: str | None = None,
+    follow_ups: Any = (),
 ) -> dict:
     """Build the deterministic per-stage diagnostics ledger for one run."""
     from .drawing_model import _OBSERVATION_TRUSTED  # noqa: F401 (documented mirror)
@@ -181,6 +284,7 @@ def pipeline_diagnostics(
                 "pdf_y": getattr(obs, "pdf_y", None),
                 "comparison_ready": admission.admitted,
             }
+            record.update(_proposal_state(obs))
             if binding is not None:
                 record["binding"] = {
                     "bound": bool(binding.bound),
@@ -206,10 +310,28 @@ def pipeline_diagnostics(
         1 for f in finding_dicts if str(f.get("evidence_class") or "") != "verified"
     )
 
+    # Additive proposal/inspection counters: distinguish a correct reading whose
+    # identifier was unverified from a model that produced nothing.
+    inspection = _inspection_summary(collection, follow_ups)
+    counts["model_value_recognized"] = sum(
+        1 for r in records if r.get("model_value_recognized")
+    )
+    counts["target_identifier_proposed"] = sum(
+        1 for r in records if r.get("proposed_identifier")
+    )
+    counts["identifier_classified_unverified"] = sum(
+        1 for r in records if r.get("identifier_unverified")
+    )
+    # The *decided* necessity (planner), not the raw low-trust origin.
+    counts["engineering_inspection_necessary"] = inspection["necessary_inspections_decided"]
+    counts["localized_crop_recorded"] = inspection["localized_crops"]
+
     return {
         "diagnostics_version": PIPELINE_DIAGNOSTICS_VERSION,
         "stages": list(STAGES),
+        "proposal_stages": list(PROPOSAL_STAGES),
         "counts": counts,
+        "inspection": inspection,
         "dimension_observations": dimension_observations,
         "observations": records,
     }
@@ -234,5 +356,6 @@ def _as_float(value: Any) -> float | None:
 __all__ = [
     "PIPELINE_DIAGNOSTICS_VERSION",
     "STAGES",
+    "PROPOSAL_STAGES",
     "pipeline_diagnostics",
 ]

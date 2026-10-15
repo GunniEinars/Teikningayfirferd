@@ -137,8 +137,9 @@ def _admit(**overrides):
 
 
 def test_adapter_version_is_declared():
-    # 1.1.0 adds the binding-evidence check (the element is verified against the
-    # located grid labels of the same acquisition, not merely declared).
+    # 1.1.0 added the binding-evidence check (the element is verified against the
+    # located grid labels of the same acquisition, not merely declared). The schema
+    # alignment correction does not change the adapter (no target_identifier mapping).
     assert DIMENSION_ADAPTER_VERSION == "1.1.0"
 
 

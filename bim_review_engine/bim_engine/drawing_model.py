@@ -41,6 +41,7 @@ from .constants import (
     EVID_UNSUPPORTED,
     EVID_VERIFIED_FACT,
     INSUFFICIENT,
+    OBS_DIMENSION,
     OBS_EVIDENCE_INFERENCE,
     OBS_EVIDENCE_QUARANTINED,
     RESOLVED_SELF,
@@ -873,6 +874,46 @@ def _observations(
     return tuple(out)
 
 
+#: Observation types whose reading is an engineering measurement/level — a value a
+#: higher-resolution, genuinely localized read could corroborate. Deliberately
+#: narrow: a cross-reference, a view title, a scale label, a note or a bare marker
+#: is not, on its own, a quantity whose inspection is necessary.
+_ENGINEERING_MEASUREMENT_OBSERVATION_TYPES = frozenset({
+    OBS_DIMENSION,
+    "measurement",
+    "level",
+    "elevation",
+    "elevation_marker",
+    "datum",
+})
+
+
+def engineering_reading_requires_localized_inspection(obs: Any) -> bool:
+    """Whether an *uncertain* reading is a located engineering measurement.
+
+    This is the evidence-derived counterpart to the validation-status gate. The
+    governing rule (live requalification at ``d2e3793``): **insufficient evidence
+    authority must not, on its own, mean that a justified inspection is
+    unnecessary.** An ``unverified_target_reference`` overview dimension is a real
+    reading of a located engineering quantity; it must remain eligible for exactly
+    one localized crop even though its *identifier* is not yet corroborated. The
+    predicate is intentionally conservative so no irrelevant paid work is created:
+
+    * it fires only for a *measurement-like* reading (a dimension / measurement /
+      level / elevation / datum), never for a reference, view title, scale label,
+      note or bare marker fragment; and
+    * it requires a *located* source coordinate (an unlocated reading cannot justify
+      a bounded crop).
+
+    The model's own ``requires_further_inspection`` flag is deliberately **not**
+    consulted here: a flag alone must never manufacture a mandatory inspection.
+    """
+    otype = str(getattr(obs, "observation_type", "") or "").strip().lower()
+    if otype not in _ENGINEERING_MEASUREMENT_OBSERVATION_TYPES:
+        return False
+    return getattr(obs, "pdf_x", None) is not None and getattr(obs, "pdf_y", None) is not None
+
+
 def derive_questions(
     model: DrawingModel, *, max_questions: int = 200
 ) -> tuple[tuple[QuestionEvidence, ...], bool]:
@@ -962,20 +1003,43 @@ def derive_questions(
             # duplicate raises no new engineering question (Phase 9 review finding
             # F3: a stale trusted duplicate must not keep a resolved subject open).
             continue
-        if (
+        # Inspection necessity is separated from evidence authority: a reading that
+        # is not trusted, OR that is an uncertain-but-located engineering
+        # measurement, is eligible for one justified localized re-inspection. The
+        # second clause is the correction for the live ``d2e3793`` failure, where an
+        # ``unverified_target_reference`` overview dimension (real evidence, an
+        # uncorroborated identifier) was routed to the *advisory* follow-up origin
+        # and so never justified the crop that could corroborate it.
+        inspection_eligible = (
             not source_ok
             or obs.validation_status in VALID_UNTRUSTED
             or obs.evidence_level == OBS_EVIDENCE_QUARANTINED
-        ):
-            why_insufficient = (
-                f"validation status {obs.validation_status!r} is not trusted"
-                if source_ok
-                else (
+            or (
+                obs.validation_status not in _OBSERVATION_TRUSTED
+                and engineering_reading_requires_localized_inspection(obs)
+            )
+        )
+        if inspection_eligible:
+            if not source_ok:
+                why_insufficient = (
                     "the reading's acquisition was taken from a different source "
                     "revision than the page's current content, so it is not evidence "
                     "about the current source"
                 )
-            )
+            elif (
+                obs.validation_status in VALID_UNTRUSTED
+                or obs.evidence_level == OBS_EVIDENCE_QUARANTINED
+            ):
+                why_insufficient = (
+                    f"validation status {obs.validation_status!r} is not trusted"
+                )
+            else:
+                why_insufficient = (
+                    f"the reading is a located engineering measurement whose "
+                    f"validation status {obs.validation_status!r} is not yet "
+                    "corroborated by a trusted read; a localized read of the region "
+                    "is justified"
+                )
             questions.append(
                 QuestionEvidence(
                     question_id=stable_hash(

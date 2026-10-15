@@ -50,7 +50,7 @@ V2_PROVIDER_DISPATCH_ENABLED = False
 #: unchanged; the shipped containment validator remains the sole authority.
 #: 3.1.0 (E-1) adds the localized *dimension binding* contract: for a dimension /
 #: elevation reading the model must also report the element it measures
-#: (``element_identifier``, e.g. ``GRID A-B``), its ``property`` and its ``unit``
+#: (``element_identifier``, e.g. a grid span), its ``property`` and its ``unit``
 #: when printed, so a validated localized reading can be associated with a specific
 #: engineering element. A reading whose element cannot be identified stays an
 #: observation and is never compared.
@@ -60,7 +60,14 @@ V2_PROVIDER_DISPATCH_ENABLED = False
 #: the engine verifies the declared span against those located labels
 #: (:mod:`bim_engine.v2_element_binding`). A declared element is never accepted on
 #: its own; an isolated number with no located bounding labels is never bound.
-V2_REGION_READ_PROMPT_VERSION = "3.2.0"
+#: 3.3.0 (schema alignment) advertises a **versioned extension** of the discovery
+#: schema that actually documents the ``element_identifier`` / ``property`` /
+#: ``unit`` / coordinate fields the pipeline consumes (the shared, frozen schema
+#: only documented ``target_identifier``, which the live model — correctly following
+#: the advertised schema — used for the grid span, so the adapter saw no element).
+#: ``target_identifier`` keeps its distinct cross-reference meaning; the fixture's
+#: ``GRID A-B`` example is removed from the rendered prompt.
+V2_REGION_READ_PROMPT_VERSION = "3.3.0"
 
 
 @dataclass(frozen=True)
@@ -161,6 +168,7 @@ def _request_fingerprint(
     being dispatched (and billed) again.
     """
     from .v2_localized_contract import LOCALIZED_CONTRACT_VERSION
+    from .v2_response_schema import V2_RESPONSE_SCHEMA_VERSION, schema_digest
 
     return stable_hash(
         "v2-provider-dispatch",
@@ -173,6 +181,10 @@ def _request_fingerprint(
         # contract bump must invalidate a previously committed result even if the
         # region-read prompt version is unchanged.
         LOCALIZED_CONTRACT_VERSION,
+        # The advertised response schema is likewise part of the transmitted
+        # contract (schema alignment: the live model followed the schema). The
+        # digest covers the *rendered* schema even if the version string is forgotten.
+        V2_RESPONSE_SCHEMA_VERSION, schema_digest(),
         question_id, region_key, region_digest, task_kind,
         provider, model or "", str(thinking),
         reasoning_effort or "", str(max_output_tokens), source_digest,

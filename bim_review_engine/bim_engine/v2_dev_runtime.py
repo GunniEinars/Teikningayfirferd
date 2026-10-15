@@ -1461,6 +1461,7 @@ def _run_pass(
         diagnostics = _pipeline_diagnostics(
             collection, run_findings,
             default_unit=_detect_default_unit(db, run_id),
+            follow_ups=execution.follow_up,
         )
     except Exception:  # pragma: no cover - diagnostics must never break a run
         diagnostics = {}

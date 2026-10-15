@@ -55,7 +55,12 @@ ORCHESTRATOR_CONTRACT_VERSION = "1.0.0"
 # 4.0.0 (corrective action §4): a weak (low-trust) reading authorizes a paid
 # re-inspection only when it is engineering-relevant; a bare grid marker/fragment
 # is recorded but is not, on its own, a mandatory inspection.
-FOLLOWUP_NECESSITY_POLICY_VERSION = "4.0.0-engineering-relevance"
+# 5.0.0 (schema/escalation correction): inspection necessity is separated from
+# evidence authority — an uncertain-but-*located engineering measurement* (e.g. an
+# ``unverified_target_reference`` overview dimension) is inspection-eligible, so a
+# correct reading is never suppressed merely because its identifier is unverified.
+# The bound is unchanged: one localized crop per (page, subject) region.
+FOLLOWUP_NECESSITY_POLICY_VERSION = "5.0.0-uncertain-measurement-eligibility"
 
 #: Question origins that are **advisory model suggestions**, not independently
 #: justified engineering requirements. A `model_requested_followup` is a model's own

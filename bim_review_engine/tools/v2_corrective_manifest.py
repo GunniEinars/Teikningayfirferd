@@ -37,6 +37,11 @@ from bim_engine.deepseek import (  # noqa: E402
     DEEPSEEK_MODEL_ID,
     DEEPSEEK_MODEL_VERSION,
 )
+from bim_engine.orchestration import FOLLOWUP_NECESSITY_POLICY_VERSION  # noqa: E402
+from bim_engine.v2_response_schema import (  # noqa: E402
+    V2_RESPONSE_SCHEMA_VERSION,
+    schema_digest,
+)
 from bim_engine.skill_dimension import DIMENSION_ADAPTER_VERSION  # noqa: E402
 from bim_engine.specialist_planning import SPECIALIST_PLANNER_VERSION  # noqa: E402
 from bim_engine.v2_localized_contract import LOCALIZED_CONTRACT_VERSION  # noqa: E402
@@ -92,10 +97,13 @@ def build_manifest() -> dict:
                 "prompt_version": PROMPT_VERSION,
                 "response_schema_version": VISUAL_SCHEMA_VERSION,
                 "region_read_prompt_version": V2_REGION_READ_PROMPT_VERSION,
+                "v2_response_schema_version": V2_RESPONSE_SCHEMA_VERSION,
+                "v2_response_schema_digest": schema_digest(),
                 "localized_contract_version": LOCALIZED_CONTRACT_VERSION,
                 "localized_inspection_version": LOCALIZED_INSPECTION_VERSION,
                 "dimension_adapter_version": DIMENSION_ADAPTER_VERSION,
                 "specialist_planner_version": SPECIALIST_PLANNER_VERSION,
+                "followup_necessity_policy_version": FOLLOWUP_NECESSITY_POLICY_VERSION,
             },
         },
         "planted_ground_truth": {
@@ -142,13 +150,23 @@ def build_manifest() -> dict:
             "source-bound, in-crop, element-bound localized observation is converted "
             "into a DimensionObservation by "
             "skill_dimension.canonical_dimension_from_observation "
-            "(DIMENSION_ADAPTER_VERSION 1.0.0) and consumed by the "
-            "dimension_consistency specialist (SPECIALIST_PLANNER_VERSION 1.2.0); a "
+            f"(DIMENSION_ADAPTER_VERSION {DIMENSION_ADAPTER_VERSION}) and consumed by the "
+            "dimension_consistency specialist "
+            f"(SPECIALIST_PLANNER_VERSION {SPECIALIST_PLANNER_VERSION}); a "
             "model-involved conflict is an AI-supported candidate, never a verified "
             "fact. Proven offline (test_v2_corrective_e1_dimension_bridge.py).",
-            "OPEN LIMITATION: V2_REGION_READ_PROMPT_VERSION 3.1.0 (the dimension "
-            "binding contract) is proven offline only; no real DeepSeek response has "
-            "yet been shown to follow it. This experiment is the first live test of it.",
+            "COMPLETE (schema alignment): the model-facing region-read schema now "
+            "advertises the element_identifier/property/unit fields the pipeline "
+            "consumes (V2_RESPONSE_SCHEMA_VERSION "
+            f"{V2_RESPONSE_SCHEMA_VERSION}), and inspection necessity is separated "
+            "from evidence authority (FOLLOWUP_NECESSITY_POLICY_VERSION "
+            f"{FOLLOWUP_NECESSITY_POLICY_VERSION}), so an unverified-but-located "
+            "overview dimension still justifies exactly one localized crop. Proven "
+            "offline (test_v2_live_schema_escalation.py).",
+            "OPEN LIMITATION: V2_REGION_READ_PROMPT_VERSION "
+            f"{V2_REGION_READ_PROMPT_VERSION} and the V2 response-schema extension are "
+            "proven offline only; no real DeepSeek response has yet been shown to "
+            "follow them. This experiment is the first live test of them.",
         ],
         "expected_measures": [
             "correct localized observations (GRID A-B = 9700 bound to the correct element)",

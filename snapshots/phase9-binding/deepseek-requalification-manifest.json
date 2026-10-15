@@ -33,13 +33,16 @@
       "v2_provider_boundary": "2.0.0",
       "prompt_version": "5b.0",
       "response_schema_version": "4.3.0",
-      "region_read_prompt_version": "3.2.0",
+      "region_read_prompt_version": "3.3.0",
+      "v2_response_schema_version": "1.0.0",
+      "v2_response_schema_digest": "55611464cf407e6e32b37502903669b4a827682a86b25ea67018ba790fe27726",
       "localized_contract_version": "1.0.0",
       "localized_inspection_version": "2.1.0",
       "dimension_adapter_version": "1.1.0",
       "element_binding_version": "1.0.0",
-      "pipeline_diagnostics_version": "1.0.0",
-      "specialist_planner_version": "1.2.0"
+      "pipeline_diagnostics_version": "2.1.0",
+      "specialist_planner_version": "1.3.0",
+      "followup_necessity_policy_version": "5.0.0-uncertain-measurement-eligibility"
     }
   },
   "planted_ground_truth": {
@@ -117,6 +120,6 @@
   ],
   "prerequisites": [
     "COMPLETE: element binding is verified against located grid-axis labels (v2_element_binding.ELEMENT_BINDING_VERSION 1.0.0); a declared element is never accepted alone.",
-    "OPEN LIMITATION: V2_REGION_READ_PROMPT_VERSION 3.2.0 is proven offline only; this experiment is the first live test of the binding-evidence contract."
+    "OPEN LIMITATION: V2_REGION_READ_PROMPT_VERSION 3.3.0 is proven offline only; this experiment is the first live test of the binding-evidence contract."
   ]
 }

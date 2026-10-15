@@ -571,7 +571,12 @@ def extract_native_dimensions(
 #: a new version). ``1.1.0`` adds the deterministic **binding-evidence** check:
 #: a model-proposed ``element_identifier`` is admitted only when it is verified
 #: against the located grid-axis labels of the same acquisition
-#: (:mod:`bim_engine.v2_element_binding`), never merely declared.
+#: (:mod:`bim_engine.v2_element_binding`), never merely declared. The schema
+#: alignment correction (``V2_REGION_READ_PROMPT_VERSION`` 3.3.0) deliberately does
+#: **not** add a ``target_identifier`` -> element mapping: that field means a
+#: cross-drawing reference and a span used there is a schema misuse that must fail
+#: closed (the reading is classified ``unverified_target_reference`` and refused),
+#: never be silently re-read as the measured element.
 DIMENSION_ADAPTER_VERSION = "1.1.0"
 
 #: Validation statuses under which a *model* localized reading may be trusted.
@@ -874,6 +879,11 @@ def canonical_dimension_from_observation(
     Otherwise it returns ``None``: the observation stays canonical evidence /
     a human-review candidate and never becomes a comparison-ready dimension. Use
     :func:`dimension_admission` for the machine-readable refusal reason.
+
+    NOTE: ``context_labels=None`` is an explicit *low-level opt-out* from binding
+    verification (used only by direct unit tests). Production must never use it:
+    :func:`localized_dimension_observations` always supplies the acquisition's
+    located labels (``require_binding_evidence=True``), so production fails closed.
     """
     return _admit_dimension(
         obs,
@@ -1086,7 +1096,7 @@ DIMENSION_SCHEMA_DOC: dict[str, Any] = {
             "observation_type": "dimension",
             "text_seen": "<the individual printed dimension, e.g. '7200' or '7.2 m'>",
             "comparison_type": "numeric_measurement",
-            "element_identifier": "<the element or grid span the dimension belongs to, e.g. 'GRID A-B'>",
+            "element_identifier": "<the element or grid span the dimension belongs to, e.g. 'GRID 1-2'>",
             "property": "<measured property, e.g. 'span_length'>",
             "unit": "<mm|cm|m, or empty when the drawing set's default applies>",
             "direction": "horizontal|vertical",

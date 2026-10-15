@@ -4,6 +4,92 @@ Factual version history. Historical benchmark outcomes and limitations are
 preserved as recorded; they are not rewritten. Where a phase produced a report,
 the report file is named.
 
+## Unreleased — Schema alignment + evidence-aware escalation (offline; V2 off by default, no live calls)
+
+Corrects the two defects demonstrated by the context-aware live DeepSeek
+requalification at revision `d2e3793`. The run read the engineering content
+correctly (4/4 dimensions, 6/6 grid labels, accurate coordinates) but the
+**application** could not act on it: no `GRID A-B` localization was planned and the
+`9400`-vs-`9700` discrepancy was missed. No external provider call was made in this
+change.
+
+- **ROOT CAUSE (1) — schema mismatch (proven by reading the recorded live shape).**
+  The V2 region-read prompt advertised the frozen shared schema
+  (`visual_schema.DISCOVERY_SCHEMA_DOC`), which documents `target_identifier` and not
+  `element_identifier`; the prose contract, the parser and the E-1 adapter expected
+  `element_identifier`. The model followed the advertised schema and put the grid
+  span in `target_identifier`, so the adapter saw no element
+  (`element_not_a_grid_span`).
+- **ROOT CAUSE (2) — escalation suppressed by a narrow validation-status gate.**
+  `unverified_target_reference` is not in `VALID_UNTRUSTED`, so
+  `drawing_model.derive_questions` routed the overview `GRID A-B` reading to the
+  *advisory* origin `model_requested_followup`; `v2_dev_runtime._escalation_descriptors`
+  accepts only `low_trust_observation`, so no localized crop was planned. The
+  unrelated `2600` detail (classified `overview_only_small_text`, i.e. untrusted) was
+  the only region escalated.
+- **ADDED (versioned response-schema extension).**
+  `bim_engine/v2_response_schema.py` (`V2_RESPONSE_SCHEMA_VERSION = "1.0.0"`): a
+  strict, versioned superset of the frozen schema that documents the
+  `element_identifier` / `property` / `unit` / coordinate fields the pipeline
+  consumes, and keeps `target_identifier` as the distinct cross-reference field. The
+  frozen Phase 5H artifacts (`visual_schema.py`, `constants.py`) are **not** modified
+  (`test_phase5i_frozen_artifacts.py` still passes).
+- **CHANGED (prompt contract).** `V2_REGION_READ_PROMPT_VERSION = "3.3.0"`: the
+  region read now renders the versioned schema extension, distinguishes
+  `element_identifier` from `target_identifier`, and no longer contains the fixture's
+  `GRID A-B` example. The schema version is part of the provider **request** and
+  **content-reuse** identities (`v2_provider_boundary._request_fingerprint`,
+  `v2_provider_integration._content_key`), so no result produced under the old
+  contract can be reused.
+  The rendered schema's own digest (`v2_response_schema.schema_digest()`) is
+  also part of both identities, so editing a field description without bumping
+  the version cannot silently reuse a stale result. The binding fields are
+  described for the `dimension` observation the E-1 adapter admits; the prompt
+  no longer mentions `elevation_marker`/`top_level` semantics the adapter does
+  not implement.
+- **DECISION (no `target_identifier` -> element mapping).** An independent
+  adversarial review proved that a narrow "typed mapping" from a grid-span-shaped
+  `target_identifier` to an element would be unreachable behind the frozen trust
+  gate for the observed live value (the validator classifies such a reading
+  `unverified_target_reference`), so it cannot rescue the live shape and would only
+  risk conflating a cross-drawing reference with a measured element. It was removed.
+  The correction is the *contract*: the model is told to use `element_identifier`,
+  and the overview escalation re-reads the region under it. A model that still
+  misuses `target_identifier` fails closed (the reading is refused and the question
+  stays open); `DIMENSION_ADAPTER_VERSION` stays `1.1.0`.
+- **CHANGED (inspection necessity separated from evidence authority).**
+  `FOLLOWUP_NECESSITY_POLICY_VERSION = "5.0.0-uncertain-measurement-eligibility"`:
+  an uncertain-but-**located engineering measurement** now raises an
+  inspection-eligible (`low_trust_observation`) question, so a real dimension reading
+  is not suppressed merely because its identifier is unverified. The predicate
+  (`drawing_model.engineering_reading_requires_localized_inspection`) fires only for
+  measurement-like readings with a located coordinate and **never** consults the
+  model's `requires_further_inspection` flag — a flag alone cannot create a mandatory
+  inspection. One crop per `(page, subject)` region remains the hard bound.
+- **CHANGED (planner provenance).** `SPECIALIST_PLANNER_VERSION = "1.3.0"`:
+  `_weak_reading_is_engineering_relevant` reuses the shared located-measurement
+  predicate, so the two relevance checks cannot silently diverge.
+- **CHANGED (observability).** `PIPELINE_DIAGNOSTICS_VERSION = "2.1.0"`: adds
+  `model_value_recognized`, `target_identifier_proposed`,
+  `identifier_classified_unverified`, `engineering_inspection_necessary` and
+  `localized_crop_recorded` (per-observation proposal records plus an `inspection`
+  summary), so a correct reading that failed to justify a crop is distinguishable
+  from a model that produced nothing. `engineering_inspection_necessary` reports the
+  planner's *decided* necessity (an independent-review correction), not the raw
+  low-trust question origin, so it never overstates authorizable paid work (the
+  eligible subjects remain visible separately).
+- **TESTS.** `tests/test_v2_live_schema_escalation.py`: a failing-first reproduction of
+  the recorded live shape (`target_identifier` + `unverified_target_reference`) that
+  proves the corrected end-to-end path (real parser → coordinate contract → validator
+  → canonical materializer → E-1 adapter → binding verifier → planner →
+  `dimension_consistency` → findings), non-vacuous matching/binding-negative controls,
+  a provider-disabled replay, inspection-identity accounting, prompt/schema agreement,
+  and the new manifest.
+- **ADDED (proposed manifest).** `tools/v2_schema_escalation_manifest.py` →
+  `snapshots/phase9-schema-escalation/deepseek-requalification-manifest.json`:
+  fully content-bound, measured from the corrected dry run, **PROPOSED** and
+  unauthorized. It does not reuse any previous allowance.
+
 ## Unreleased — Visual-to-element binding correction (offline; V2 off by default, no live calls)
 
 Corrects the defect demonstrated by the targeted live qualification at revision

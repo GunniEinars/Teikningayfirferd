@@ -59,7 +59,12 @@ from .constants import (
     SKILL_EVIDENCE_VALIDATION,
     VALID_OK,
 )
-from .drawing_model import CollectionModel, DrawingModel, build_collection_model
+from .drawing_model import (
+    CollectionModel,
+    DrawingModel,
+    build_collection_model,
+    engineering_reading_requires_localized_inspection,
+)
 from .evidence_envelope import (
     EVK_DRAWING_REFERENCE,
     EVK_NATIVE_DIMENSION,
@@ -121,7 +126,10 @@ from .visual_comparison import Quantity, parse_quantity
 # from BOTH sides. Versioned here (the planner owns *which* canonical evidence the
 # specialist consumes); the skill's own deterministic comparison rules are
 # unchanged. ``bim_engine/constants.py`` is a frozen Phase 5H artifact.
-SPECIALIST_PLANNER_VERSION = "1.2.0"
+# 1.3.0 (schema/escalation correction) reuses the shared located-measurement
+# predicate (drawing_model.engineering_reading_requires_localized_inspection) so
+# the two relevance checks can never silently diverge.
+SPECIALIST_PLANNER_VERSION = "1.3.0"
 
 # The Phase 3 workflow is off by default: it is imported only by the offline
 # tests and never by the live execution path.
@@ -1066,6 +1074,8 @@ def _weak_reading_is_engineering_relevant(
     if not same:
         return True
     for obs in same:
+        if engineering_reading_requires_localized_inspection(obs):
+            return True
         otype = str(getattr(obs, "observation_type", "") or "").strip().lower()
         if otype in _WEAK_ENGINEERING_OBSERVATION_TYPES:
             return True

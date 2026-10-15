@@ -36,7 +36,12 @@ from bim_engine.deepseek import (  # noqa: E402
 )
 from bim_engine.skill_dimension import DIMENSION_ADAPTER_VERSION  # noqa: E402
 from bim_engine.specialist_planning import SPECIALIST_PLANNER_VERSION  # noqa: E402
+from bim_engine.orchestration import FOLLOWUP_NECESSITY_POLICY_VERSION  # noqa: E402
 from bim_engine.v2_element_binding import ELEMENT_BINDING_VERSION  # noqa: E402
+from bim_engine.v2_response_schema import (  # noqa: E402
+    V2_RESPONSE_SCHEMA_VERSION,
+    schema_digest,
+)
 from bim_engine.v2_localized_contract import LOCALIZED_CONTRACT_VERSION  # noqa: E402
 from bim_engine.v2_localized_inspection import (  # noqa: E402
     DIMENSION_CONTEXT_PT,
@@ -192,12 +197,15 @@ def build_manifest() -> dict:
                 "prompt_version": PROMPT_VERSION,
                 "response_schema_version": VISUAL_SCHEMA_VERSION,
                 "region_read_prompt_version": V2_REGION_READ_PROMPT_VERSION,
+                "v2_response_schema_version": V2_RESPONSE_SCHEMA_VERSION,
+                "v2_response_schema_digest": schema_digest(),
                 "localized_contract_version": LOCALIZED_CONTRACT_VERSION,
                 "localized_inspection_version": LOCALIZED_INSPECTION_VERSION,
                 "dimension_adapter_version": DIMENSION_ADAPTER_VERSION,
                 "element_binding_version": ELEMENT_BINDING_VERSION,
                 "pipeline_diagnostics_version": PIPELINE_DIAGNOSTICS_VERSION,
                 "specialist_planner_version": SPECIALIST_PLANNER_VERSION,
+                "followup_necessity_policy_version": FOLLOWUP_NECESSITY_POLICY_VERSION,
             },
         },
         "planted_ground_truth": {
