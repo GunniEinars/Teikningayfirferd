@@ -707,6 +707,8 @@ const is: Record<string, string> = {
   "report.scope.reviewed": "Yfirfarnar niðurstöður (staðfestar, hafnaðar, leystar)",
   "report.scope.reviewedInclStale": "Yfirfarnar niðurstöður, þ.m.t. úreltar",
   "report.scope.all": "Allar niðurstöður (þ.m.t. óyfirfarnar tillögur)",
+  "report.scope.excludesUnreviewed":
+    "Umfangið sem valið er felur ekki {n} óyfirfarinn/-ar tillögu/-ur gervigreindar. Veldu umfang sem felur þær inn (t.d. „Allar niðurstöður“) svo þær glatist ekki í skýrslunni.",
   "report.template": "Snið skýrslu",
   "report.template.default": "Hlutlaus (sjálfgefið)",
   "report.template.verkis": "Verkís",

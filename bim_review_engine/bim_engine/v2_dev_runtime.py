@@ -276,6 +276,53 @@ def _authorize_synthetic(resolved: Path, env: Mapping[str, str] | None = None) -
     return resolved
 
 
+def _protected_production_roots(env: Mapping[str, str] | None = None) -> tuple[Path, ...]:
+    """Release + portable production data roots a live trial must never touch.
+
+    This is :func:`_production_data_roots` **without** the DEV qualification root:
+    the installed release (``Teikningayfirferd``) and the portable/development
+    (``.teikningayfirferd``) roots remain inaccessible to the real-project trial,
+    while the isolated DEV application root (``Teikningayfirferd-DEV``) is the one
+    root a trial may operate in — and only through :func:`authorize_live_data_dir`
+    under a valid, content-bound live authorization.
+    """
+    sources: list[Mapping[str, str]] = [os.environ]
+    if env is not None:
+        sources.append(env)
+    roots: list[Path] = []
+    for source in sources:
+        local = source.get("LOCALAPPDATA")
+        if local:
+            roots.append(Path(local) / _INSTALLED_FOLDER_NAME)
+        home = source.get("USERPROFILE")
+        if home:
+            roots.append(Path(home) / _PORTABLE_FOLDER_NAME)
+    home = os.path.expanduser("~")
+    if home:
+        roots.append(Path(home) / _PORTABLE_FOLDER_NAME)
+    return tuple({path.resolve() for path in roots})
+
+
+def _dev_trial_roots(env: Mapping[str, str] | None = None) -> tuple[Path, ...]:
+    """The DEV qualification application data root(s) a live trial may operate in.
+
+    ``%LOCALAPPDATA%\\Teikningayfirferd-DEV`` — the isolated DEV application root.
+    This is the **only** non-synthetic root a real-project trial may use, so the
+    enforced guarantee matches the documented one ("only the DEV application root
+    can be a trial root"). Empty when ``LOCALAPPDATA`` is unavailable, in which
+    case the trial fails closed.
+    """
+    sources: list[Mapping[str, str]] = [os.environ]
+    if env is not None:
+        sources.append(env)
+    roots: list[Path] = []
+    for source in sources:
+        local = source.get("LOCALAPPDATA")
+        if local:
+            roots.append(Path(local) / _INSTALLED_DEV_FOLDER_NAME)
+    return tuple({path.resolve() for path in roots})
+
+
 def authorize_synthetic_data_dir(
     data_dir: Any, env: Mapping[str, str] | None = None
 ) -> Path:
@@ -286,6 +333,71 @@ def authorize_synthetic_data_dir(
     disposable synthetic projects — never on installed production or SLN21 data.
     """
     return _authorize_synthetic(Path(data_dir).expanduser().resolve(), env)
+
+
+def authorize_live_data_dir(
+    data_dir: Any,
+    live_authorization: Any,
+    env: Mapping[str, str] | None = None,
+) -> Path:
+    """Authorize a run data directory for a **live real-project trial** (DEV-only).
+
+    This is the single, narrow relaxation that lets the *normal DEV application
+    data root* work without a disposable app-root override. A directory is
+    accepted when either:
+
+    * it is inside an explicitly authorized synthetic root
+      (``BIM_V2_SYNTHETIC_ROOTS``), unchanged — so offline/dev parity holds; or
+    * the supplied ``live_authorization`` names it as the data root it is bound to
+      (``permits_data_dir``), i.e. the operator explicitly authorized *this
+      project's* engine data directory.
+
+    The trial branch requires a real, content-bound authorization object (the
+    offline/mock path passes ``live_authorization=None`` and therefore stays
+    synthetic-only) **and** the bound directory must lie inside the DEV
+    application data root (``%LOCALAPPDATA%\\Teikningayfirferd-DEV``); it is also
+    refused when the directory is, or contains, a protected **release/portable**
+    production root. So the only non-synthetic root a trial can use is the DEV
+    application root — never the installed release, the portable/development root,
+    or an arbitrary operator-chosen directory. Fails closed otherwise.
+    """
+    require_dev(env)
+    resolved = Path(data_dir).expanduser().resolve()
+    synthetic_ok = False
+    try:
+        _authorize_synthetic(resolved, env)
+        synthetic_ok = True
+    except V2DevError:
+        synthetic_ok = False
+    permits = getattr(live_authorization, "permits_data_dir", None)
+    trial_ok = callable(permits) and bool(permits(resolved))
+    if not (synthetic_ok or trial_ok):
+        raise V2DevError(
+            f"path {str(resolved)!r} is neither inside an authorized synthetic root "
+            f"({ENV_V2_SYNTHETIC_ROOTS}) nor the data root bound to a live "
+            "authorization; refusing to run V2"
+        )
+    # The trial branch is confined to the DEV application data root: the enforced
+    # guarantee is exactly the documented one, so a bound root anywhere else
+    # (including an arbitrary operator-chosen engine root) is refused even though
+    # it is not production.
+    if trial_ok and not synthetic_ok:
+        if not any(_is_within(resolved, root) for root in _dev_trial_roots(env)):
+            raise V2DevError(
+                "the data root bound to the live authorization is not inside the DEV "
+                "application data root; refusing a live V2 trial outside DEV"
+            )
+    # Belt-and-braces for the trial branch (the synthetic branch already refused
+    # these): never, under any authorization, touch a protected release/portable
+    # production root or a directory that would contain one.
+    for production in _protected_production_roots(env):
+        if _is_within(resolved, production) or _is_within(production, resolved):
+            raise V2DevError(
+                "refusing to run V2 against the installed/portable production data "
+                f"root {str(production)!r}; a live trial may only operate on the "
+                "project data directory bound to the operator's authorization"
+            )
+    return resolved
 
 
 def authorize_synthetic_path(
@@ -311,16 +423,32 @@ def _require_authorized_db(db: Database, env: Mapping[str, str] | None = None) -
 
 
 def _authorize_run_targets(
-    config: Any, db: Database, env: Mapping[str, str] | None = None
+    config: Any,
+    db: Database,
+    env: Mapping[str, str] | None = None,
+    *,
+    live_authorization: Any = None,
 ) -> None:
     """Authorize **every** directory the run writes to.
 
     The database actually written to is authoritative; the configured data dir
     (used for rendered-image storage) is authorized too. A caller cannot authorize
-    one directory and operate on another: both must be synthetic.
+    one directory and operate on another.
+
+    Without a live authorization both directories must be synthetic. With a live,
+    content-bound authorization, the project data directory it names may be the
+    (non-synthetic) DEV trial root instead — see :func:`authorize_live_data_dir`.
+    The branch is chosen by the *presence of an authorization*, so the offline
+    fixture/mock path stays synthetic-only.
     """
-    authorize_synthetic_data_dir(Path(db.db_path).resolve().parent, env)
+    db_dir = Path(db.db_path).resolve().parent
     data_dir = getattr(config, "data_dir", None)
+    if live_authorization is not None:
+        authorize_live_data_dir(db_dir, live_authorization, env)
+        if data_dir is not None:
+            authorize_live_data_dir(data_dir, live_authorization, env)
+        return
+    authorize_synthetic_data_dir(db_dir, env)
     if data_dir is not None:
         authorize_synthetic_data_dir(data_dir, env)
 
@@ -1355,7 +1483,9 @@ def _run_pass(
 ):
     """One full pass; returns ``(report, execution)`` for callers that need both."""
     require_dev(env)
-    _authorize_run_targets(config, db, env)
+    # With a live authorization the project data root it binds may be used
+    # (DEV real-project trial); without one only a synthetic root is admitted.
+    _authorize_run_targets(config, db, env, live_authorization=live_authorization)
     if live_authorization is not None and provider is None:
         raise V2DevError(
             "a live-pilot authorization was supplied without a provider; refusing "
@@ -1836,6 +1966,7 @@ __all__ = [
     "require_dev",
     "authorized_synthetic_roots",
     "authorize_synthetic_data_dir",
+    "authorize_live_data_dir",
     "authorize_synthetic_path",
     "pilot_content_fingerprint",
     "v2_pipeline_versions",

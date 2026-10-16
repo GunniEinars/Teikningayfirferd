@@ -68,6 +68,20 @@ transmission. Historical authorization is **not** consent for changed files.
   overview and/or bounded localized crops of the approved pages, plus the region
   prompt and the output schema. Consent never carries a secret or a drawing
   payload, and the consent document travels in the child *environment*, not argv.
+- **Live V2 real-project trial data-root binding** (Phase 16). A live V2 consent
+  also binds the exact **engine data directory** it may operate in (the project's
+  own data root). This is the one narrow relaxation that lets the normal *DEV*
+  application data root work without a disposable app-root override: the engine's
+  data-directory authorization
+  (`v2_dev_runtime.authorize_live_data_dir`) admits a non-synthetic root **only**
+  when the run carries a valid, content-bound live authorization that names it.
+  The offline/mock/offline-fixture path passes no authorization and therefore
+  stays **synthetic-only**. The authorization never admits the installed release
+  (`%LOCALAPPDATA%\Teikningayfirferd`) or portable (`.teikningayfirferd`)
+  production roots — a bound root that is, or would contain, either is refused —
+  and the shell additionally refuses a project whose data lives in a *foreign*
+  distribution root. A record that predates this binding is treated as not
+  granted and requires a fresh one-time consent.
 
 ## 4. DeepSeek key management
 

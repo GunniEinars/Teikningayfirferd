@@ -76,6 +76,13 @@ pub struct V2LiveAuthorization {
     /// `None` = no arbitrary project spending cap (run to the natural end).
     pub max_requests: Option<u32>,
     pub authorized_at: String,
+    /// The exact engine data directory this consent binds (the DEV real-project
+    /// trial root). The engine independently refuses a protected release/portable
+    /// production root, so this can never widen access to production data.
+    /// `#[serde(default)]` keeps a legacy record readable (it is then treated as
+    /// not-yet-bound and requires a fresh grant).
+    #[serde(default)]
+    pub data_root: String,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -221,6 +228,12 @@ impl V2ConsentStore {
         match self.find(project_id) {
             None => V2LiveConsentState::Required,
             Some(entry) => {
+                if entry.data_root.trim().is_empty() {
+                    // A record that predates the DEV trial data-root binding cannot
+                    // authorize a real-project run; require a fresh one-time grant
+                    // rather than pretending it is usable.
+                    return V2LiveConsentState::Required;
+                }
                 if !current_fingerprint.trim().is_empty()
                     && entry.source_fingerprint == current_fingerprint
                 {
@@ -250,6 +263,7 @@ pub fn consent_document(record: &V2LiveAuthorization) -> serde_json::Value {
         },
         "max_requests": record.max_requests,
         "authorized_at": record.authorized_at,
+        "data_root": record.data_root,
     })
 }
 
@@ -265,17 +279,19 @@ pub fn record_view(record: &V2LiveAuthorization) -> serde_json::Value {
         "max_requests": record.max_requests,
         "authorized_at": record.authorized_at,
         "source_identity_count": record.source_sha256.len(),
+        "data_root": record.data_root,
     })
 }
 
-/// A fresh record for `project_id` bound to `source_fingerprint` and the exact
-/// source identities.
+/// A fresh record for `project_id` bound to `source_fingerprint`, the exact
+/// source identities, and the engine data directory the trial may operate in.
 pub fn new_record(
     project_id: &str,
     source_fingerprint: &str,
     source_sha256: Vec<String>,
     scope: V2LiveScope,
     max_requests: Option<u32>,
+    data_root: String,
 ) -> V2LiveAuthorization {
     V2LiveAuthorization {
         project_id: project_id.to_string(),
@@ -285,6 +301,7 @@ pub fn new_record(
         scope,
         max_requests,
         authorized_at: now_iso(),
+        data_root,
     }
 }
 
@@ -314,6 +331,7 @@ mod tests {
             vec!["a".repeat(64)],
             validate_scope(true, true, true).unwrap(),
             None,
+            "C:/trial/project/data".to_string(),
         );
         store.grant(record).unwrap();
         assert_eq!(store.state("p1", "fp1"), V2LiveConsentState::Authorized);
@@ -321,6 +339,41 @@ mod tests {
         assert_eq!(store.state("p1", "fp2"), V2LiveConsentState::Stale);
         // An empty current identity is never authorized.
         assert_eq!(store.state("p1", ""), V2LiveConsentState::Stale);
+        let _ = fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn a_record_without_a_bound_data_root_is_never_authorized() {
+        // A record predating the DEV trial data-root binding cannot authorize a
+        // real-project run: the state is Required so a fresh grant is demanded.
+        let dir = temp_dir("noroot");
+        let store = V2ConsentStore::new(&dir).unwrap();
+        store
+            .grant(new_record(
+                "p1",
+                "fp1",
+                vec!["a".repeat(64)],
+                validate_scope(true, true, true).unwrap(),
+                None,
+                String::new(),
+            ))
+            .unwrap();
+        assert_eq!(store.state("p1", "fp1"), V2LiveConsentState::Required);
+        let _ = fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn a_legacy_record_file_without_data_root_still_parses() {
+        // A store written before the trial binding (no `data_root` field) must
+        // still load (serde default), and is then treated as not authorized.
+        let dir = temp_dir("legacy");
+        fs::write(
+            dir.join(CONSENT_FILE),
+            br#"{"version":1,"entries":[{"project_id":"p1","authorization_id":"x","source_fingerprint":"fp1","source_sha256":[],"scope":{"overview":true,"localized_crops":true,"crop_expansion":true},"max_requests":null,"authorized_at":"2026-01-01T00:00:00Z"}]}"#,
+        )
+        .unwrap();
+        let store = V2ConsentStore::new(&dir).unwrap();
+        assert_eq!(store.state("p1", "fp1"), V2LiveConsentState::Required);
         let _ = fs::remove_dir_all(&dir);
     }
 
@@ -335,6 +388,7 @@ mod tests {
                 vec!["a".repeat(64)],
                 validate_scope(true, true, true).unwrap(),
                 Some(6),
+                "C:/trial/project/data".to_string(),
             ))
             .unwrap();
         assert!(store.revoke("p1").unwrap());
@@ -368,10 +422,14 @@ mod tests {
             vec!["a".repeat(64)],
             validate_scope(true, true, true).unwrap(),
             None,
+            "C:/trial/project/data".to_string(),
         );
         let doc = consent_document(&record);
         assert_eq!(doc["kind"], CONSENT_KIND);
         assert_eq!(doc["max_requests"], serde_json::Value::Null);
+        // The bound DEV trial data root travels with the document (an identity,
+        // never drawing content).
+        assert_eq!(doc["data_root"], "C:/trial/project/data");
         // Only identities/scope are present, never a drawing payload.
         assert!(doc.get("pixels").is_none());
         assert_eq!(doc["source_sha256"].as_array().unwrap().len(), 1);

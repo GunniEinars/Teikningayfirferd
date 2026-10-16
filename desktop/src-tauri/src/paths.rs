@@ -287,6 +287,27 @@ pub fn foreign_roots() -> Vec<PathBuf> {
     protected_roots()
 }
 
+/// The roots a live V2 real-project trial may never bind: the installed release
+/// (`%LOCALAPPDATA%\Teikningayfirferd`) and portable/development
+/// (`%USERPROFILE%\.teikningayfirferd`) data roots. The DEV qualification root is
+/// deliberately excluded — it is the one root a trial may use — mirroring the
+/// engine's `v2_dev_runtime._protected_production_roots`, so the shell refuses
+/// exactly what the engine refuses for every distribution.
+pub fn trial_protected_roots() -> Vec<PathBuf> {
+    let env = PathEnv::from_process();
+    [env.installed_root(), env.portable_root()]
+        .into_iter()
+        .flatten()
+        .collect()
+}
+
+/// `%LOCALAPPDATA%\Teikningayfirferd-DEV` (the DEV qualification application data
+/// root), if `LOCALAPPDATA` is available. This is the only non-synthetic root a
+/// live V2 real-project trial may operate in.
+pub fn installed_dev_root() -> Option<PathBuf> {
+    PathEnv::from_process().installed_dev_root()
+}
+
 /// True when `candidate`, after canonicalization, lies inside or equals `root`
 /// (also canonicalized). Returns false when either path cannot be resolved, so
 /// an unresolvable root never blocks a legitimate operation.

@@ -4,6 +4,55 @@ Factual version history. Historical benchmark outcomes and limitations are
 preserved as recorded; they are not rewritten. Where a phase produced a report,
 the report file is named.
 
+## Unreleased — DEV real-project V2 trial path (offline implementation + tests; no provider call)
+
+Adds the **one** remaining change needed for a small, explicitly authorized
+real-document trial in the normal DEV desktop workflow: a content-bound live
+consent may now bind the exact **engine data directory** it authorizes, so the
+normal DEV application data root works **without a disposable app-root override**.
+**No live provider call was made; no installer was built/launched; no real client
+data was accessed; V2 remains DEV-only; the release 0.6.12 application is
+unchanged.** See
+[`PHASE16_DEV_REAL_PROJECT_TRIAL_REPORT.md`](PHASE16_DEV_REAL_PROJECT_TRIAL_REPORT.md).
+
+- **ADDED (engine)** `v2_dev_runtime.authorize_live_data_dir(data_dir,
+  live_authorization)`: admits a run data directory that is either inside an
+  authorized synthetic root (unchanged) **or** the exact data root a valid,
+  content-bound live authorization binds **and which lies inside the DEV
+  application data root** (`%LOCALAPPDATA%\Teikningayfirferd-DEV`). The trial branch
+  requires a real authorization object, so the offline fixture/mock path stays
+  synthetic-only, and it refuses the installed release and portable production roots
+  in all cases. The DEV qualification root is the only non-synthetic root a trial
+  may use — a bound root anywhere else is refused.
+- **CHANGED (engine)** `v2_dev_runtime._authorize_run_targets` selects the check by
+  the *presence of a live authorization*: with one, the bound DEV root is admitted;
+  without one, both run targets must be synthetic.
+- **ADDED (engine)** `V2LiveConsent.data_root` + `permits_data_dir` and `data_root`
+  parsing/validation in `v2_live_consent.load_live_consent` (absolute path or
+  null; empty = synthetic-only). `to_provenance` records only a boolean
+  `trial_data_root`, never the local path.
+- **CHANGED (bridge)** `bim_bridge._run_v2_analysis` parses the consent before the
+  data-directory authorization and routes it through `authorize_live_data_dir` when
+  a consent is present, else `authorize_synthetic_data_dir` (offline fixtures stay
+  synthetic-only).
+- **CHANGED (shell)** `v2_consent.rs`: `V2LiveAuthorization` carries a
+  `data_root` (serde-defaulted for legacy files); `state()` treats a record with no
+  bound root as not-yet-granted. `set_v2_live_authorization` binds
+  `project.engine_data_dir` and refuses a project whose data lives in a foreign
+  distribution root; `consent_document` carries the bound root.
+- **CHANGED (GUI)** the report scope is made explicit: the results view states how
+  many **unreviewed** AI candidates the current scope excludes, so an unreviewed
+  interpreted finding can never silently disappear merely because the
+  confirmed-only default scope was selected. Report scope semantics are unchanged.
+- **TESTS** `tests/test_v2_real_project_trial.py` (15): the bound-root parse/refuse
+  matrix and the full bridge route (real child process, declared-live offline
+  provider) proving the DEV root is admitted with a bound consent, the GRID A-B
+  conflict surfaces and the B-C control yields none, the release root and a
+  mismatched/unbound root are refused, an offline fixture stays synthetic-only, and
+  a historical V1 run is not resumed as V2. Rust: legacy-record and unbound-root
+  consent tests plus the shell binding test. Frontend: the report-scope
+  explicitness contract.
+
 ## Unreleased — live V2 DeepSeek provider mode in the normal desktop workflow (offline implementation + tests; no provider call)
 
 Adds the **one** missing connection between the accepted GUI V2 workflow and the

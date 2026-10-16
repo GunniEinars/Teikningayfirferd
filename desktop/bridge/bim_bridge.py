@@ -1585,6 +1585,7 @@ def _run_v2_analysis(cfg, db, run_id: str, args) -> dict:
     from bim_engine.v2_dev_runtime import (
         InstrumentedMockProvider,
         V2DevError,
+        authorize_live_data_dir,
         authorize_synthetic_data_dir,
         run_v2_dev_analysis,
     )
@@ -1595,13 +1596,41 @@ def _run_v2_analysis(cfg, db, run_id: str, args) -> dict:
             f"{ENV_V2_DEV}=1 in a development/test process only"
         )
 
-    # Authorize every directory the pass writes to (the database's directory and
-    # the configured data dir), failing closed before anything is touched.
     _ensure_engine_on_path()
-    authorize_synthetic_data_dir(_Path(db.db_path).resolve().parent)
+
+    # The explicit, content-bound operator consent for a **live** external
+    # analysis, supplied only by the shell (server-side) via the process-scoped
+    # ``BIM_V2_LIVE_CONSENT`` document. Absent = the ordinary offline/DEV path.
+    # It is parsed first (pure, no write) so the data-directory authorization can
+    # honour the DEV real-project trial root it binds — or, without it, stay
+    # synthetic-only.
+    from bim_engine.v2_live_consent import (
+        V2LiveConsentError,
+        build_live_provider,
+        load_live_consent,
+    )
+
+    try:
+        consent = load_live_consent()
+    except V2LiveConsentError as exc:
+        # A declared-but-invalid consent must fail closed; it must never silently
+        # fall back to the offline fixture or to a live-without-consent read.
+        raise V2DevError(str(exc)) from exc
+
+    # Authorize every directory the pass writes to (the database's directory and
+    # the configured data dir), failing closed before anything is touched. With a
+    # valid live consent the project's own authorized data root is admitted (the
+    # DEV real-project trial); without one only an authorized synthetic root is.
+    db_dir = _Path(db.db_path).resolve().parent
     configured_data_dir = getattr(cfg, "data_dir", None)
-    if configured_data_dir is not None:
-        authorize_synthetic_data_dir(configured_data_dir)
+    if consent is not None:
+        authorize_live_data_dir(db_dir, consent)
+        if configured_data_dir is not None:
+            authorize_live_data_dir(configured_data_dir, consent)
+    else:
+        authorize_synthetic_data_dir(db_dir)
+        if configured_data_dir is not None:
+            authorize_synthetic_data_dir(configured_data_dir)
 
     resume = bool(getattr(args, "resume", False))
     # Record (or validate) the explicit mode before any work: a run may never
@@ -1621,21 +1650,6 @@ def _run_v2_analysis(cfg, db, run_id: str, args) -> dict:
             "provide at most one DEV offline fixture "
             "(--offline-responder or --offline-responses), not both"
         )
-    # The explicit, content-bound operator consent for a **live** external
-    # analysis, supplied only by the shell (server-side) via the process-scoped
-    # ``BIM_V2_LIVE_CONSENT`` document. Absent = the ordinary offline/DEV path.
-    from bim_engine.v2_live_consent import (
-        V2LiveConsentError,
-        build_live_provider,
-        load_live_consent,
-    )
-
-    try:
-        consent = load_live_consent()
-    except V2LiveConsentError as exc:
-        # A declared-but-invalid consent must fail closed; it must never silently
-        # fall back to the offline fixture or to a live-without-consent read.
-        raise V2DevError(str(exc)) from exc
 
     if consent is not None:
         # No silent fallback between regimes: a live consent and an offline

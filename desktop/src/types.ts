@@ -718,6 +718,8 @@ export interface V2LiveAuthorizationRecordView {
   max_requests: number | null;
   authorized_at: string;
   source_identity_count: number;
+  /** The engine data directory the consent binds (the DEV trial root). */
+  data_root?: string;
 }
 
 export interface V2LiveAuthorizationInfo {

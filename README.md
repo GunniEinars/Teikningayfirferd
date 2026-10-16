@@ -180,6 +180,16 @@ certify engineering correctness.
   proven offline only (see `PHASE12_V2_DESKTOP_INTEGRATION_REPORT.md`). Enabling it
   for real drawings is a separate, explicit decision. The 116-document rehearsal
   (`snapshots/phase11-116/`) measures that layer offline.
+- **A DEV real-project V2 trial is available for a single explicitly authorized
+  project.** A content-bound live consent now also binds the exact engine data
+  directory it authorizes, so the **normal DEV application data root works without
+  a disposable app-root override** (Phase 16,
+  `PHASE16_DEV_REAL_PROJECT_TRIAL_REPORT.md`). The offline fixture/mock path stays
+  synthetic-only, and the installed release and portable production roots remain
+  inaccessible to the trial. A live trial still requires `BIM_V2_DEV=1`, a fresh
+  content-bound consent for the exact project and source PDF identities, and the
+  operator's explicit "live" selection; it is **not** exercised live in this
+  change.
 - **The V2 offline provider-response fixture is DEV-only and strictly confined.**
   A synthetic GUI V2 run can only produce the interpreted `GRID A-B` discrepancy if
   it is given a structured offline fixture

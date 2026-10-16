@@ -2092,6 +2092,31 @@ pub fn set_v2_live_authorization(
                     .into(),
             ));
         }
+        // The engine data directory this consent binds (the DEV real-project trial
+        // root). A trial may only operate in the DEV application data root, and the
+        // engine independently refuses both a non-DEV root and a protected
+        // release/portable production root; refusing here gives a clear early error.
+        let data_root = project.engine_data_dir.clone();
+        let within_dev = crate::paths::installed_dev_root()
+            .map(|root| crate::paths::path_within(Path::new(&data_root), &root))
+            .unwrap_or(false);
+        if !within_dev {
+            return Err(AppError::Message(
+                "Lifandi V2-tilraun má aðeins keyra í gagnarót DEV-uppsetningarinnar \
+                 (Teikningayfirferd-DEV); greiningargögn þessa verkefnis eru annars staðar."
+                    .into(),
+            ));
+        }
+        if let Some(foreign) = crate::paths::trial_protected_roots()
+            .into_iter()
+            .find(|root| crate::paths::path_within(Path::new(&data_root), root))
+        {
+            return Err(AppError::Message(format!(
+                "Greiningargögn þessa verkefnis eru inni í gagnarót annarrar útgáfu \
+                 ({}); lifandi V2-tilraun má ekki keyra þar.",
+                foreign.display()
+            )));
+        }
         // A ceiling of 0 is not a meaningful bound; treat it as "no cap".
         let ceiling = max_requests.filter(|m| *m > 0);
         let record = crate::v2_consent::new_record(
@@ -2100,6 +2125,7 @@ pub fn set_v2_live_authorization(
             sources,
             scope,
             ceiling,
+            data_root,
         );
         state.v2_consents.grant(record)?;
     }
@@ -2913,6 +2939,27 @@ mod analysis_mode_tests {
         assert!(
             body.contains("require_v2_dev()?"),
             "granting a live-V2 consent must require the DEV gate"
+        );
+    }
+
+    #[test]
+    fn set_v2_live_authorization_binds_the_project_data_root() {
+        // The consent must bind the exact engine data directory of the project
+        // (the DEV real-project trial root) and refuse a foreign distribution
+        // root, so the engine can authorize the normal DEV data root for a live
+        // trial without a disposable app-root override.
+        let src = include_str!("commands.rs");
+        assert!(
+            src.contains("let data_root = project.engine_data_dir.clone();"),
+            "the consent must bind the project's engine data directory"
+        );
+        assert!(
+            src.contains("crate::paths::path_within(Path::new(&data_root), root)"),
+            "the grant must refuse a foreign distribution data root"
+        );
+        assert!(
+            src.contains("ceiling,\n            data_root,"),
+            "the bound data root must be passed into the recorded consent"
         );
     }
 }

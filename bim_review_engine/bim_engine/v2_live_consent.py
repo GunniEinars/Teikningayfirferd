@@ -44,6 +44,7 @@ import json
 import os
 import re
 from dataclasses import dataclass
+from pathlib import Path
 from typing import Any, Mapping
 
 from .constants import PROVIDER_DEEPSEEK
@@ -52,7 +53,12 @@ from .deepseek import (
     DEEPSEEK_MODEL_ID,
     DEEPSEEK_MODEL_VERSION,
 )
-from .v2_dev_runtime import V2DevError, pilot_content_fingerprint, require_dev
+from .v2_dev_runtime import (
+    V2DevError,
+    _is_within,
+    pilot_content_fingerprint,
+    require_dev,
+)
 from .vision import VisionConfig, build_provider
 
 #: The consent-document version (the shape/semantics below).
@@ -148,6 +154,11 @@ class V2LiveConsent:
     provider: str = PROVIDER_DEEPSEEK
     model: str = DEFAULT_LIVE_MODEL
     authorized_at: str = ""
+    #: The exact engine data directory this authorization binds (the DEV
+    #: real-project trial root). Empty when the authorization only permits a
+    #: synthetic root (the previous behaviour). The runtime independently refuses
+    #: this root if it is a protected release/portable production root.
+    data_root: str = ""
 
     # -- regime / provider ---------------------------------------------------
     @property
@@ -181,6 +192,21 @@ class V2LiveConsent:
         """Whether the run's exact source-file identities are the approved set."""
         return bool(source_sha256) and frozenset(source_sha256) == self.source_sha256
 
+    def permits_data_dir(self, path: Any) -> bool:
+        """Whether ``path`` is the data directory this authorization binds.
+
+        Empty (unbound) always returns ``False`` so a legacy/synthetic-only
+        authorization can never admit a real (non-synthetic) data root. The
+        runtime additionally refuses a bound root that is a protected
+        release/portable production root.
+        """
+        if not self.data_root:
+            return False
+        try:
+            return _is_within(Path(path).resolve(), Path(self.data_root).resolve())
+        except OSError:  # pragma: no cover - defensive
+            return False
+
     # -- serialization -------------------------------------------------------
     def to_dict(self) -> dict[str, Any]:
         return {
@@ -191,14 +217,16 @@ class V2LiveConsent:
             "scope": self.scope.to_dict(),
             "max_requests": self.max_requests,
             "authorized_at": self.authorized_at,
+            "data_root": self.data_root,
         }
 
     def to_provenance(self, *, content_fingerprint: str = "") -> dict[str, Any]:
         """A bounded, non-confidential provenance record for the run event.
 
         It records the authorization identity, the provider/model, the approved
-        regimes and the derived content fingerprint — never the raw source or
-        image payloads.
+        regimes, the derived content fingerprint and whether a DEV trial data root
+        was bound — never the raw source or image payloads and never the local
+        path itself.
         """
         return {
             "kind": "live_consent",
@@ -208,6 +236,7 @@ class V2LiveConsent:
             "scope": self.scope.to_dict(),
             "request_ceiling": self.max_requests,
             "source_identity_count": len(self.source_sha256),
+            "trial_data_root": bool(self.data_root),
             "content_fingerprint": content_fingerprint,
         }
 
@@ -278,6 +307,19 @@ def load_live_consent(env: Mapping[str, str] | None = None) -> V2LiveConsent | N
 
     scope = V2LiveScope.from_dict(document.get("scope"))
 
+    # The optional DEV trial data root this authorization binds. Absent/empty
+    # means the authorization permits only a synthetic root (the previous
+    # behaviour). A present value must be an absolute path.
+    raw_root = document.get("data_root")
+    if raw_root is None or (isinstance(raw_root, str) and not raw_root.strip()):
+        data_root = ""
+    elif not isinstance(raw_root, str) or not os.path.isabs(raw_root.strip()):
+        raise V2LiveConsentError(
+            "live consent 'data_root' must be an absolute path or null"
+        )
+    else:
+        data_root = os.path.normpath(raw_root.strip())
+
     raw_max = document.get("max_requests")
     max_requests: int | None
     if raw_max is None:
@@ -299,6 +341,7 @@ def load_live_consent(env: Mapping[str, str] | None = None) -> V2LiveConsent | N
         provider=provider,
         model=model,
         authorized_at=str(document.get("authorized_at") or ""),
+        data_root=data_root,
     )
 
 

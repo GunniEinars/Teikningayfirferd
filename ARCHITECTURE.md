@@ -387,6 +387,20 @@ absence means **no region is dispatched**. The shell injects no credential for t
 offline/mock V2 path. A *live* V2 analysis is a separate, explicitly consented
 regime (see §18).
 
+**DEV real-project trial data root (Phase 16).** The synthetic-root requirement is
+relaxed for exactly one case: a run that carries a valid, content-bound live
+authorization may operate in the exact engine data directory that authorization
+binds, so the *normal DEV application data root* works without a disposable
+app-root override. The choice is made by the **presence of an authorization** —
+the offline fixture/mock path passes none and stays synthetic-only. The bound root
+is refused when it is, or would contain, the installed release
+(`%LOCALAPPDATA%\Teikningayfirferd`) or portable (`.teikningayfirferd`) production
+root; only the DEV qualification root (`%LOCALAPPDATA%\Teikningayfirferd-DEV`) can
+be a trial root, and the shell additionally refuses a project whose data lives in a
+foreign distribution root. `v2_dev_runtime.authorize_live_data_dir` is the single
+entry point; `_authorize_run_targets` routes to it only when a live authorization
+is present.
+
 **DEV offline response fixture (normal route).** Because the V2 pass builds no
 live provider, a synthetic GUI run can only surface the interpreted `GRID A-B`
 discrepancy if it is given deterministic model-like readings. The normal route

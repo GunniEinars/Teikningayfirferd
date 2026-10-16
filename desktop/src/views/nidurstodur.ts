@@ -544,6 +544,11 @@ const REPORT_SCOPE_PRESETS: Record<string, ReportIncludeState> = {
   all: { investigation: true, unreviewed: true, rejected: true, stale: true },
 };
 
+// Mirrors the engine's report bucketing (`report_pdf._bucket_for`): a finding
+// whose review status is one of these does not fall into the "unreviewed" bucket.
+// Anything else (including the explicit `unreviewed` status) is unreviewed.
+const NON_UNREVIEWED_STATUSES = new Set(["accepted", "open", "deferred", "rejected", "resolved"]);
+
 let reportScope = "confirmed";
 let reportIncludes: ReportIncludeState = { ...REPORT_SCOPE_PRESETS.confirmed };
 let reportIncludeHistory = false;
@@ -610,6 +615,30 @@ function reportSection(_contract: NonNullable<typeof state.contract>): HTMLEleme
     checkbox(t("report.include.evidence"), reportIncludeEvidence, (v) => { reportIncludeEvidence = v; }),
   );
 
+  // The confirmed-only default scope deliberately excludes *unreviewed* AI
+  // candidates. For a fresh run whose findings are still unreviewed, that would
+  // silently produce a report with no findings. Make the exclusion explicit: say
+  // how many unreviewed candidates the current scope omits and name the scope
+  // that includes them. The report scope semantics are unchanged — the count is
+  // taken directly from the contract, so a finding can never silently disappear
+  // merely because the default scope was chosen.
+  const unreviewedFindings = _contract.findings.filter(
+    (f) =>
+      !f.machine_stale &&
+      !NON_UNREVIEWED_STATUSES.has(f.review_status || "unreviewed"),
+  ).length;
+  const scopeExclusionNotice =
+    !reportIncludes.unreviewed && unreviewedFindings > 0
+      ? h(
+          "div",
+          { class: "callout warning" },
+          icon("alert", 16),
+          h("span", {
+            text: t("report.scope.excludesUnreviewed", { n: formatNumber(unreviewedFindings) }),
+          }),
+        )
+      : null;
+
   const generateBtn = h(
     "button",
     { class: "btn primary", disabled: reportBusy, on: { click: () => void runReport() } },
@@ -646,6 +675,7 @@ function reportSection(_contract: NonNullable<typeof state.contract>): HTMLEleme
         h("label", { text: t("report.scope") }),
         scopeSelect,
       ),
+      scopeExclusionNotice,
       h(
         "div",
         { class: "field" },

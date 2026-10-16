@@ -744,3 +744,28 @@ credential fail-closed behaviour.
 The live path remains DEV-gated and synthetic-root constrained; the first
 authorized live test is therefore synthetic. Lifting that constraint for real
 documents is a separate, explicitly authorized change.
+
+## 18. DEV real-project V2 trial (offline, no network)
+
+`tests/test_v2_real_project_trial.py` (15) pins the one narrow relaxation that lets
+the **normal DEV application data root** work for a single explicitly authorized
+project (Phase 16, `PHASE16_DEV_REAL_PROJECT_TRIAL_REPORT.md`), through the **real
+bridge child process** with a declared-live, network-free provider. **No provider
+call and no production data are used.**
+
+- `authorize_live_data_dir` unit matrix: a bound consent admits the DEV-root data
+  directory (and a subdirectory); the installed release root is refused even when
+  the consent names it; an unbound or mismatched consent (and `None`) admit nothing;
+  `V2LiveConsent` parses/validates an absolute `data_root` (a relative one is
+  refused) and `permits_data_dir` contains the run target;
+- the full route admits a **non-synthetic** DEV root with a bound consent, surfaces
+  exactly one `interpreted` GRID A-B conflict and persists it into the review
+  contract, while the GRID B-C control yields no finding;
+- an unbound consent, a mismatched root and a release-root data root are each
+  refused (`v2_dev_refused`); an offline fixture against a non-synthetic root stays
+  refused (synthetic-only);
+- a historical V1 run cannot be resumed as V2 (`analysis_mode_refused`); without
+  `BIM_V2_DEV=1` the route is refused; and the previous synthetic route still works.
+
+The trial remains DEV-only and is proven **offline only**; a live real-document run
+is a separate, explicitly authorized deployment.

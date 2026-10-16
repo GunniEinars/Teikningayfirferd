@@ -223,6 +223,23 @@ ok(
   /analysis_mode:\s*"v2_engineering",\s*cloud:\s*true/.test(verkefniTs),
 );
 
+console.log("report scope explicitness contract");
+// Unreviewed AI candidates must never silently disappear merely because the
+// confirmed-only scope is the default: the results view must state, from the
+// contract, how many unreviewed candidates the current scope omits.
+ok(
+  "report scope makes an excluded unreviewed-candidate count explicit",
+  /report\.scope\.excludesUnreviewed/.test(nidurstodurTs),
+);
+ok(
+  "the excluded count is derived from the contract findings (never invented)",
+  /_contract\.findings\.filter\(/.test(nidurstodurTs),
+);
+ok(
+  "the default report scope stays the confirmed-only preset",
+  /let reportScope = "confirmed";/.test(nidurstodurTs),
+);
+
 console.log("");
 console.log(`${checks - failures}/${checks} checks passed`);
 if (failures > 0) {
