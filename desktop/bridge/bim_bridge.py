@@ -1532,9 +1532,19 @@ def _run_v2_analysis(cfg, db, run_id: str, args) -> dict:
       must not be a known installed/portable production root;
     * the run may not silently change analysis mode.
 
-    No external provider is constructed here: an optional offline responder
-    fixture is used, and its absence means no region is dispatched (deterministic
-    synthesis only). This mirrors the accepted Gate B workflow: an overview pass,
+    No external provider is constructed here: an optional offline fixture is used,
+    and its absence means no region is dispatched (deterministic synthesis only).
+    Two DEV-only fixture seams exist and are mutually exclusive:
+
+    * ``--offline-responses <file>`` — the **preferred**, structured response-file
+      interface the desktop shell forwards (a versioned JSON document confined to
+      an authorized synthetic root, bound to the run's source identities and
+      validated against the provider-response schema); and
+    * ``--offline-responder <module:attr>`` — the Python-only test seam used by the
+      engine's own integration tests. It is never forwarded by the desktop shell
+      (no arbitrary Python import is exposed to the application).
+
+    The offline fixture mirrors the accepted Gate B workflow: an overview pass,
     then an evidence-driven localized escalation pass whose durable reuse means the
     overview is never re-transmitted.
     """
@@ -1572,10 +1582,38 @@ def _run_v2_analysis(cfg, db, run_id: str, args) -> dict:
     select_analysis_mode(db, run_id, ANALYSIS_MODE_V2_ENGINEERING, is_resume=resume)
 
     provider = None
+    fixture_provenance = None
     responder_spec = getattr(args, "offline_responder", None)
+    responses_path = getattr(args, "offline_responses", None)
+    if responder_spec and responses_path:
+        raise V2DevError(
+            "provide at most one DEV offline fixture "
+            "(--offline-responder or --offline-responses), not both"
+        )
     if responder_spec:
         responder = _resolve_offline_responder(responder_spec)
         provider = InstrumentedMockProvider(responses={}, responder=responder)
+        fixture_provenance = {"kind": "offline_responder"}
+    elif responses_path:
+        # The structured response-file interface the normal desktop route forwards.
+        # The loader re-enforces the DEV gate, the synthetic-root confinement and
+        # the provider-response schema, and the binding check fails closed unless
+        # the fixture is bound to this exact run's source/acquisition identities.
+        from bim_engine.v2_offline_fixture import (
+            load_offline_fixture,
+            page_source_identities,
+            verify_offline_fixture,
+        )
+
+        fixture = load_offline_fixture(responses_path)
+        run_page_uids, run_source_fingerprints = page_source_identities(db, run_id)
+        verify_offline_fixture(
+            fixture,
+            page_uids=run_page_uids,
+            source_fingerprints=run_source_fingerprints,
+        )
+        provider = InstrumentedMockProvider(responses=dict(fixture.responses))
+        fixture_provenance = fixture.to_provenance()
 
     localized = bool(getattr(args, "v2_localized_escalation", False))
     # Exactly one pass when escalation is not requested: the overview pass. Only
@@ -1612,6 +1650,10 @@ def _run_v2_analysis(cfg, db, run_id: str, args) -> dict:
             "partial_coverage": final.partial_coverage,
             "provider_live": final.provider_live,
             "live_requests": final.live_requests,
+            # Honest provenance: whether the readings came from a DEV offline
+            # fixture. A synthetic-fixture finding must never be confused with a
+            # real provider finding in a normal user project.
+            "provider_fixture": fixture_provenance,
             "passes": len(reports),
             "unresolved_mandatory": int(coverage.get("unresolved_mandatory", 0) or 0),
             "unresolved_advisory": int(coverage.get("unresolved_advisory", 0) or 0),
@@ -2267,6 +2309,20 @@ def build_parser() -> argparse.ArgumentParser:
             "DEV-only offline provider fixture seam (`module:attr`). Only honoured "
             "in the V2 engineering mode; the module must expose a callable "
             "`responder(request) -> str`. No network access is ever made; absent "
+            "means the V2 pass dispatches nothing (deterministic synthesis only). "
+            "Python test seam only; the desktop shell never forwards it."
+        ),
+    )
+    p_pl.add_argument(
+        "--offline-responses",
+        dest="offline_responses",
+        default=None,
+        help=(
+            "DEV-only structured provider-response fixture file (JSON). Only "
+            "honoured in the V2 engineering mode, requires BIM_V2_DEV=1, and must "
+            "resolve inside an authorized synthetic root; it is schema-validated and "
+            "bound to the run's source identities. This is the fixture the normal "
+            "desktop analysis route forwards. No network access is ever made; absent "
             "means the V2 pass dispatches nothing (deterministic synthesis only)."
         ),
     )

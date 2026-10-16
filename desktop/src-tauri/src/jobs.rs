@@ -108,6 +108,15 @@ pub struct JobOptions {
     /// fails closed unless the DEV runtime is enabled in this process.
     #[serde(default)]
     pub analysis_mode: Option<String>,
+    /// DEV-only structured offline provider-response fixture for the V2
+    /// engineering mode (a JSON file inside the authorized synthetic root). It is
+    /// *never* set from frontend text: `start_analysis` derives it from the
+    /// process-scoped `BIM_V2_OFFLINE_RESPONSES` variable, and only for the V2
+    /// mode. The engine independently re-enforces the DEV gate, the synthetic-root
+    /// confinement and the run's source-identity binding. `None` means the V2 pass
+    /// dispatches nothing (deterministic synthesis only).
+    #[serde(default)]
+    pub offline_responses: Option<String>,
 }
 
 /// Terminal outcome of a multi-step job, distinct from an error.
@@ -499,6 +508,20 @@ pub(crate) fn pipeline_args(
                 // evidence-driven localized crop. The engine performs both passes
                 // internally; this opts the pass into the localized escalation.
                 args.push("--v2-localized-escalation".into());
+                // DEV-only structured offline fixture. Only ever set for the V2
+                // mode (and only from a process-scoped variable), so no ordinary
+                // V1 invocation gains fixture behaviour. The engine re-validates
+                // the file (DEV gate, synthetic-root confinement, schema, source
+                // identity binding) or fails closed.
+                if let Some(path) = options
+                    .offline_responses
+                    .as_deref()
+                    .map(str::trim)
+                    .filter(|p| !p.is_empty())
+                {
+                    args.push("--offline-responses".into());
+                    args.push(path.to_string());
+                }
             }
         }
         // Cloud flags are only present when the caller verified a recorded,
@@ -1220,6 +1243,47 @@ mod tests {
             assert!(
                 !args.iter().any(|a| a == "--analysis-mode"),
                 "step {step} must not receive --analysis-mode: {args:?}"
+            );
+        }
+    }
+
+    #[test]
+    fn offline_responses_flag_is_forwarded_only_for_v2_visual() {
+        // A V2 run with a process-scoped fixture forwards the structured fixture
+        // path to the visual step, exactly once, immediately after the mode flag.
+        let v2 = JobOptions {
+            analysis_mode: Some("v2_engineering".to_string()),
+            offline_responses: Some("C:/synthetic/responses.json".to_string()),
+            ..JobOptions::default()
+        };
+        let args = visual_args(&v2);
+        let idx = args
+            .iter()
+            .position(|a| a == "--offline-responses")
+            .expect("the V2 offline fixture must be forwarded");
+        assert_eq!(
+            args.get(idx + 1).map(String::as_str),
+            Some("C:/synthetic/responses.json")
+        );
+        assert_eq!(args.iter().filter(|a| *a == "--offline-responses").count(), 1);
+
+        // The shipped V1 default forwards nothing (flag-free invocation unchanged).
+        assert!(!visual_args(&JobOptions::default())
+            .iter()
+            .any(|a| a == "--offline-responses"));
+        // A V1 run with a stray fixture value still forwards nothing.
+        let v1 = JobOptions {
+            analysis_mode: None,
+            offline_responses: Some("C:/synthetic/responses.json".to_string()),
+            ..JobOptions::default()
+        };
+        assert!(!visual_args(&v1).iter().any(|a| a == "--offline-responses"));
+        // The fixture is visual-only: deterministic steps never receive it.
+        for step in ["extract", "index", "detect"] {
+            let args = pipeline_args("D:/data", "run-1", step, &v2);
+            assert!(
+                !args.iter().any(|a| a == "--offline-responses"),
+                "step {step} must not receive --offline-responses: {args:?}"
             );
         }
     }

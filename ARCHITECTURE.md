@@ -385,6 +385,28 @@ installed/portable production root. No live provider path is constructed: the DE
 mode uses an optional offline responder fixture, and its absence means **no
 region is dispatched**. The shell does not inject a credential for the V2 mode.
 
+**DEV offline response fixture (normal route).** Because the V2 pass builds no
+live provider, a synthetic GUI run can only surface the interpreted `GRID A-B`
+discrepancy if it is given deterministic model-like readings. The normal route
+therefore accepts a **structured response file**: `bim_engine/v2_offline_fixture.py`
+owns a versioned JSON document (provider-response objects keyed by the same
+request identity the shipped `ScriptedVisionProvider` supports), confined to an
+authorized synthetic root (`authorize_synthetic_path`, real-path resolved so a
+symlink/junction escape is refused), schema-checked, and **bound to the run's
+source/acquisition identities** (its `page_uids` and source SHA-256 set). The
+shell forwards it only for the V2 visual step and only from the process-scoped
+`BIM_V2_OFFLINE_RESPONSES` variable (never a frontend field), as
+`pipeline --step visual --offline-responses <file>`. A missing, malformed,
+out-of-root or wrongly-bound fixture fails closed (`v2_dev_refused`) and leaves the
+engineering questions unresolved; it is mutually exclusive with the Python-only
+`--offline-responder` test seam (which the shell never forwards, so no arbitrary
+`module:attr` import is exposed to the application). An absent fixture dispatches
+nothing. The run records whether a fixture was used
+(`analysis_mode.v2.provider_fixture`, durable across a later fixture-less replay),
+and the review contract surfaces a synthetic-provenance note so a fixture-derivable
+finding is never presented as a live-model reading. No provider credential is
+read and no network call is made by this path.
+
 **Honest completeness.** The V2 step envelope carries `engineering_complete` /
 `partial_coverage`; `jobs.rs` lifts a partial result (`visual_incomplete`) so the
 job shows "Lokið að hluta", and the review contract's `analysis_mode.v2` projection

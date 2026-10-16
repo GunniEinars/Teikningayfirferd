@@ -180,3 +180,16 @@ certify engineering correctness.
   proven offline only (see `PHASE12_V2_DESKTOP_INTEGRATION_REPORT.md`). Enabling it
   for real drawings is a separate, explicit decision. The 116-document rehearsal
   (`snapshots/phase11-116/`) measures that layer offline.
+- **The V2 offline provider-response fixture is DEV-only and strictly confined.**
+  A synthetic GUI V2 run can only produce the interpreted `GRID A-B` discrepancy if
+  it is given a structured offline fixture
+  (`bim_engine/v2_offline_fixture.py`; `PHASE13_OFFLINE_V2_FIXTURE_REPORT.md`). The
+  fixture is a versioned JSON document that must resolve inside an authorized
+  synthetic root, pass the provider-response schema check, and be bound to the run's
+  `page_uids` and source SHA-256 set; a missing/malformed/out-of-root/mis-bound
+  fixture fails closed (`v2_dev_refused`) and leaves the questions unresolved. It is
+  forwarded only by the normal V2 visual step, only from the process-scoped
+  `BIM_V2_OFFLINE_RESPONSES` variable (never from the UI), requires no credential,
+  and makes no network call. The run records that a synthetic fixture was used and
+  the results view labels it; a fixture-derived finding is never presented as a
+  live-model reading.

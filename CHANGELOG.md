@@ -4,6 +4,45 @@ Factual version history. Historical benchmark outcomes and limitations are
 preserved as recorded; they are not rewritten. Where a phase produced a report,
 the report file is named.
 
+## Unreleased — DEV-only structured offline provider-response fixture for the normal V2 route (no provider call)
+
+Lets the **normal** V2 desktop analysis route (`start_analysis` → `jobs.rs` →
+`bim_bridge.py pipeline --step visual --analysis-mode v2_engineering`) consume
+explicitly supplied synthetic provider responses, so a synthetic GUI run can
+produce and persist the interpreted `GRID A-B` finding end-to-end. **No installer
+was built or launched; no live provider call was made; V2 remains off by default
+and is not enabled in the installed 0.6.12 application; no installed/SLN21/DEMO21
+or real client data was touched.**
+See [`PHASE13_OFFLINE_V2_FIXTURE_REPORT.md`](PHASE13_OFFLINE_V2_FIXTURE_REPORT.md).
+
+- **ADDED (engine)** `bim_engine/v2_offline_fixture.py`: a versioned structured
+  JSON fixture (`responses` keyed by the shipped scripted-provider identity),
+  DEV-gated, confined to an authorized synthetic root (real-path resolved), checked
+  against the provider-response schema, and **bound to the run's `page_uids` +
+  source SHA-256 set**; `load_offline_fixture` / `verify_offline_fixture` /
+  `page_source_identities`. `v2_dev_runtime` gains a public
+  `authorize_synthetic_path` (shared containment; `authorize_synthetic_data_dir`
+  now delegates, behaviour-preserving).
+- **ADDED (bridge)** `bim_bridge.py pipeline --step visual --offline-responses
+  <file>` (V2 mode only), mutually exclusive with the Python-only
+  `--offline-responder`; absent/malformed/out-of-root/mis-bound fixtures fail
+  closed (`v2_dev_refused`) and dispatch nothing.
+- **ADDED (shell)** `JobOptions.offline_responses` forwarded only for the V2 visual
+  step; `start_analysis` derives it from the process-scoped
+  `BIM_V2_OFFLINE_RESPONSES` variable only (never a frontend/UI field). The shell
+  never forwards `--offline-responder`, so no arbitrary `module:attr` import is
+  exposed to the application.
+- **ADDED (honest provenance)** the run records `provider_fixture`; the review
+  contract exposes it durably (a later fixture-less replay cannot wash it away) and
+  adds a synthetic-fixture note; the results view shows a DEV/gervigögn callout.
+- **ADDED (tooling)** `tools/v2_offline_fixture.py` writes the fixture for a
+  synthetic project (A-B discrepancy or B-C control), offline.
+- **TESTS** `tests/test_v2_offline_fixture.py` (16) drives the real bridge child
+  process: the A-B finding persists, the B-C control is compared and produces no
+  finding, replay inserts nothing, and missing/malformed/out-of-root/mis-bound/
+  double-fixture inputs fail closed; `V1` forwards nothing. Rust unit tests cover
+  the visual/V2-only flag forwarding and the process-scoped helper.
+
 ## Unreleased — Opt-in V2 engineering analysis mode in the normal desktop workflow (off by default; no provider call)
 
 Connects the corrected V2 engineering layer to the **normal** `start_analysis` →

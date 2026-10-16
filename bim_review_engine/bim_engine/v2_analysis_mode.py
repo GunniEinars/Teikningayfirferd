@@ -158,6 +158,38 @@ def mode_from_record(record: Mapping[str, Any] | None) -> str:
     return normalize_analysis_mode(record.get("mode"))
 
 
+def recorded_provider_fixture(db: Database, run_id: str) -> dict[str, Any] | None:
+    """The run's synthetic-fixture provenance, durable across a replay.
+
+    A run's mode is immutable, but a later fixture-less V2 replay of the same run
+    (which durably reuses the fixture-derived findings) would otherwise overwrite
+    the newest event's ``provider_fixture`` with ``None`` while the synthetic
+    findings remain. Once any recorded pass for the run used an offline fixture,
+    that provenance must stay visible, so this returns the most recent recorded
+    non-empty fixture record (read-only, newest first). Returns ``None`` when no
+    pass used a fixture.
+    """
+    rows = db.conn.execute(
+        "SELECT detail FROM run_events WHERE run_id = ? AND kind = ? "
+        "ORDER BY event_id DESC",
+        (run_id, ANALYSIS_MODE_EVENT_KIND),
+    ).fetchall()
+    for row in rows:
+        raw = row["detail"]
+        if not raw:
+            continue
+        try:
+            payload = json.loads(raw)
+        except (TypeError, ValueError):
+            continue
+        if not isinstance(payload, dict):
+            continue
+        fixture = payload.get("provider_fixture")
+        if isinstance(fixture, dict) and fixture:
+            return fixture
+    return None
+
+
 def effective_analysis_mode(db: Database, run_id: str) -> str:
     """The mode a run is bound to: the recorded mode, else V1 (the default)."""
     return mode_from_record(recorded_analysis_mode(db, run_id))
@@ -229,6 +261,7 @@ __all__ = [
     "pipeline_versions",
     "record_analysis_mode",
     "recorded_analysis_mode",
+    "recorded_provider_fixture",
     "mode_from_record",
     "effective_analysis_mode",
     "select_analysis_mode",

@@ -244,19 +244,16 @@ def _is_within(path: Path, root: Path) -> bool:
         return False
 
 
-def authorize_synthetic_data_dir(
-    data_dir: Any, env: Mapping[str, str] | None = None
-) -> Path:
-    """Return the resolved data dir only if it is an authorized synthetic root.
+def _authorize_synthetic(resolved: Path, env: Mapping[str, str] | None = None) -> Path:
+    """Shared containment check: ``resolved`` must be an authorized synthetic path.
 
-    Fails closed. The directory must be *inside* one of the explicitly
-    authorized synthetic roots (``BIM_V2_SYNTHETIC_ROOTS``) and must not be, or
-    contain, a known installed/portable production data root. This is the
-    control that keeps V2 (including a future live synthetic pilot) operating
-    only on disposable synthetic projects — never on installed production or
-    SLN21 data.
+    Fails closed. The path must be *inside* one of the explicitly authorized
+    synthetic roots (``BIM_V2_SYNTHETIC_ROOTS``) and must not be, or contain, a
+    known installed/portable production data root. This is the control that keeps
+    V2 (including a future live synthetic pilot and the DEV offline fixture)
+    operating only on disposable synthetic resources — never on installed
+    production or SLN21 data.
     """
-    resolved = Path(data_dir).expanduser().resolve()
     for production in _production_data_roots(env):
         if _is_within(resolved, production) or _is_within(production, resolved):
             raise V2DevError(
@@ -273,10 +270,38 @@ def authorize_synthetic_data_dir(
         )
     if not any(_is_within(resolved, root) for root in roots):
         raise V2DevError(
-            f"data directory {str(resolved)!r} is not inside an authorized synthetic "
+            f"path {str(resolved)!r} is not inside an authorized synthetic "
             f"root ({ENV_V2_SYNTHETIC_ROOTS}); refusing to run V2"
         )
     return resolved
+
+
+def authorize_synthetic_data_dir(
+    data_dir: Any, env: Mapping[str, str] | None = None
+) -> Path:
+    """Return the resolved data dir only if it is an authorized synthetic root.
+
+    Fails closed. See :func:`_authorize_synthetic`. This is the control that
+    keeps V2 (including a future live synthetic pilot) operating only on
+    disposable synthetic projects — never on installed production or SLN21 data.
+    """
+    return _authorize_synthetic(Path(data_dir).expanduser().resolve(), env)
+
+
+def authorize_synthetic_path(
+    path: Any, env: Mapping[str, str] | None = None
+) -> Path:
+    """Authorize an arbitrary V2 **resource** path (file or directory), DEV-gated.
+
+    Unlike :func:`authorize_synthetic_data_dir` (which authorizes a *data*
+    directory and is called by already-DEV-gated code), this entry point is the
+    one used by the DEV offline *fixture* loader, so it also enforces the DEV
+    gate (``BIM_V2_DEV=1``). The real path is resolved first, so a symlink or NTFS
+    junction that points outside the authorized synthetic root is rejected rather
+    than trusted.
+    """
+    require_dev(env)
+    return _authorize_synthetic(Path(path).expanduser().resolve(), env)
 
 
 def _require_authorized_db(db: Database, env: Mapping[str, str] | None = None) -> Path:
@@ -1686,6 +1711,7 @@ __all__ = [
     "require_dev",
     "authorized_synthetic_roots",
     "authorize_synthetic_data_dir",
+    "authorize_synthetic_path",
     "pilot_content_fingerprint",
     "v2_pipeline_versions",
     "plan_dev_durable",

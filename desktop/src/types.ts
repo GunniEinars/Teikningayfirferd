@@ -519,6 +519,11 @@ export interface AnalysisModeProjection {
     unresolved_mandatory: number;
     unresolved_advisory: number;
     open_questions: AnalysisModeOpenQuestion[];
+    /**
+     * DEV-only offline provider fixture provenance (`null` when no fixture was
+     * used). A synthetic-fixture finding is never a live-model finding.
+     */
+    provider_fixture?: { kind?: string; fixture_version?: string } | null;
   } | null;
 }
 

@@ -1755,6 +1755,10 @@ pub fn start_analysis(
 
     let mut options = crate::jobs::JobOptions::default();
     options.analysis_mode = forwarding_analysis_mode(&analysis_mode);
+    // DEV-only structured offline fixture (process-scoped; never frontend text).
+    // Only the V2 engineering mode can carry it; a V1 run forwards nothing.
+    options.offline_responses =
+        offline_responses_for_mode(&analysis_mode, v2_offline_fixture_env().as_deref());
     // The resume choice is explicit and independent of authorization: a new
     // analysis must never reuse a persisted visual run by accident.
     options.resume = req.resume;
@@ -2268,6 +2272,36 @@ pub(crate) fn forwarding_analysis_mode(resolved: &str) -> Option<String> {
     }
 }
 
+/// Process-scoped DEV offline-fixture variable (a structured response file path).
+pub(crate) const ENV_V2_OFFLINE_RESPONSES: &str = "BIM_V2_OFFLINE_RESPONSES";
+
+/// The `JobOptions.offline_responses` value for a resolved analysis mode.
+///
+/// The DEV offline fixture is a **process-scoped test configuration**: it is read
+/// only from `BIM_V2_OFFLINE_RESPONSES`, only when the V2 engineering mode was
+/// explicitly selected, and it is never supplied from the frontend. A V1 run
+/// therefore never forwards it (the shipped invocation stays byte-for-byte
+/// unchanged), and an ordinary/installed process cannot reach it at all. The
+/// engine independently re-enforces the DEV gate, the synthetic-root confinement
+/// and the source-identity binding, so forwarding a path here never dispatches
+/// anything by itself.
+pub(crate) fn offline_responses_for_mode(
+    resolved: &str,
+    fixture: Option<&str>,
+) -> Option<String> {
+    if resolved != "v2_engineering" {
+        return None;
+    }
+    fixture
+        .map(str::trim)
+        .filter(|p| !p.is_empty())
+        .map(str::to_string)
+}
+
+fn v2_offline_fixture_env() -> Option<String> {
+    std::env::var(ENV_V2_OFFLINE_RESPONSES).ok()
+}
+
 fn require_v2_dev() -> AppResult<()> {
     if v2_dev_enabled() {
         Ok(())
@@ -2634,7 +2668,7 @@ mod migration_tests {
 
 #[cfg(test)]
 mod analysis_mode_tests {
-    use super::normalize_analysis_mode;
+    use super::{normalize_analysis_mode, offline_responses_for_mode};
 
     #[test]
     fn analysis_mode_defaults_to_v1_and_accepts_the_v2_spelling() {
@@ -2653,6 +2687,44 @@ mod analysis_mode_tests {
     fn analysis_mode_rejects_unknown_values() {
         assert!(normalize_analysis_mode(Some("v3")).is_err());
         assert!(normalize_analysis_mode(Some("turbo")).is_err());
+    }
+
+    #[test]
+    fn offline_fixture_is_forwarded_only_for_the_v2_mode() {
+        // The structured offline fixture is process-scoped test configuration: it
+        // is forwarded for the V2 mode and for nothing else.
+        assert_eq!(
+            offline_responses_for_mode("v2_engineering", Some(" C:/synthetic/r.json ")),
+            Some("C:/synthetic/r.json".to_string())
+        );
+        assert_eq!(offline_responses_for_mode("v1", Some("C:/synthetic/r.json")), None);
+        assert_eq!(offline_responses_for_mode("v2_engineering", None), None);
+        assert_eq!(offline_responses_for_mode("v2_engineering", Some("  ")), None);
+    }
+
+    #[test]
+    fn start_analysis_builds_the_fixture_option_through_the_helper() {
+        // Bind the assertion to the real call site: `start_analysis` must derive
+        // `options.offline_responses` through `offline_responses_for_mode` (and
+        // the process-scoped env), never from the frontend request. A revert to a
+        // request-sourced path would reintroduce an arbitrary user-controlled file.
+        let src = include_str!("commands.rs");
+        assert!(
+            src.contains(
+                "options.offline_responses =\n        offline_responses_for_mode(&analysis_mode, v2_offline_fixture_env().as_deref());"
+            ),
+            "start_analysis must derive offline_responses via offline_responses_for_mode"
+        );
+        // The frontend request type must not carry a fixture path.
+        let req_struct = src
+            .split("pub struct StartAnalysisReq")
+            .nth(1)
+            .and_then(|s| s.split('}').next())
+            .unwrap_or("");
+        assert!(
+            !req_struct.contains("offline_responses"),
+            "StartAnalysisReq must not accept a fixture path from the frontend"
+        );
     }
 }
 

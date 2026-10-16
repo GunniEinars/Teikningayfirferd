@@ -339,6 +339,7 @@ def _analysis_mode_projection(db: Database, run_id: str) -> dict:
         ANALYSIS_MODE_V1,
         normalize_analysis_mode,
         recorded_analysis_mode,
+        recorded_provider_fixture,
     )
 
     record = recorded_analysis_mode(db, run_id)
@@ -356,6 +357,8 @@ def _analysis_mode_projection(db: Database, run_id: str) -> dict:
         mode = str(record.get("mode") or ANALYSIS_MODE_V1)
     v2 = None
     if mode != ANALYSIS_MODE_V1:
+        # Durable across a fixture-less replay: see ``recorded_provider_fixture``.
+        fixture = recorded_provider_fixture(db, run_id)
         v2 = {
             "execution_status": record.get("execution_status"),
             "engineering_complete": bool(record.get("engineering_complete")),
@@ -365,6 +368,10 @@ def _analysis_mode_projection(db: Database, run_id: str) -> dict:
             "unresolved_mandatory": int(record.get("unresolved_mandatory") or 0),
             "unresolved_advisory": int(record.get("unresolved_advisory") or 0),
             "open_questions": [dict(q) for q in (record.get("open_questions") or [])],
+            # Honest provenance: a DEV offline fixture (no external request) versus
+            # a live provider. A synthetic-fixture finding must never be mistaken
+            # for a real provider finding in a normal user project.
+            "provider_fixture": dict(fixture) if isinstance(fixture, dict) else None,
         }
     return {
         "mode": mode,
@@ -409,6 +416,13 @@ def build_review_contract(
             "This run used the opt-in V2 engineering analysis mode and its coverage "
             "is PARTIAL: mandatory questions remain unresolved. That is not a "
             "completed engineering review; each finding still requires human review."
+        )
+    if analysis_mode.get("v2") and analysis_mode["v2"].get("provider_fixture"):
+        notes.append(
+            "This run was produced with a DEV offline provider fixture (synthetic "
+            "responses; no external provider was contacted). Its findings are "
+            "test/synthetic in provenance and must not be read as findings from a "
+            "live model."
         )
     return {
         "contract": CONTRACT_TYPE,

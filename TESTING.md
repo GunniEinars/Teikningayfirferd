@@ -22,12 +22,12 @@ correctness.
 
 Current results (this repository state):
 
-- Python: **1518 passed, 6 skipped, 0 failed**.
-- Rust: **125 passed, 0 failed, 1 ignored** (shell tests; plus the extra
+- Python: **1565 passed, 6 skipped, 0 failed**.
+- Rust: **131 passed, 0 failed, 1 ignored** (shell tests; plus the extra
   credential/redaction test binaries). The same suite is green with
   `--features dev-qualification`.
 - TypeScript typecheck: clean.
-- Layout contract: **32/32 passed**.
+- Layout contract: **39/39 passed**.
 
 The 6 skips are environmental/opt-in only (live provider tests that require
 authorization, a symlink-privilege test, and fixture-absent offline tests).

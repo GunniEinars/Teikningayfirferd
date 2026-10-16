@@ -189,6 +189,17 @@ function summarySection(contract: NonNullable<typeof state.contract>): HTMLEleme
         )
       : null;
 
+  // Honest provenance: a DEV offline provider fixture (synthetic responses, no
+  // external provider) must never be presented as a real model reading.
+  const fixtureNote = v2?.provider_fixture
+    ? h(
+        "div",
+        { class: "callout warning" },
+        icon("alert", 16),
+        h("span", { text: t("results.mode.v2.fixture") }),
+      )
+    : null;
+
   return h(
     "div",
     { class: "stack" },
@@ -206,6 +217,7 @@ function summarySection(contract: NonNullable<typeof state.contract>): HTMLEleme
     ),
     notes,
     modeNote,
+    fixtureNote,
     incomplete,
   );
 }

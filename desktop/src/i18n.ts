@@ -386,6 +386,8 @@ const is: Record<string, string> = {
     "V2 verkfræðigreining: lokið að því er greiningarlagið getur staðfest.",
   "results.mode.v2.partial":
     "V2 verkfræðigreining: ÓLOKIÐ — {n} óleystar skylduspurningar. Þetta er ekki fullbúin verkfræðileg yfirferð.",
+  "results.mode.v2.fixture":
+    "DEV/gervigögn: þessi niðurstaða er byggð á stöðluðum gerviviðbrögðum (engin raunþjónusta var notuð). Niðurstöðurnar eru prófunargögn, ekki raunveruleg greining.",
   "results.review.title": "Staða yfirferðar",
   "results.review.progress": "{reviewed} af {total} athugasemdum yfirfarnar",
   "results.review.notReviewed": "Óyfirfarin",
