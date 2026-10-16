@@ -839,6 +839,7 @@ mod tests {
             script: None,
             engine_dir: None,
             api_key: crate::credentials::SecretString::default(),
+            v2_live_consent: None,
         }
     }
 

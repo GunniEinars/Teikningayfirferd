@@ -15,6 +15,7 @@ from __future__ import annotations
 import json
 import tempfile
 
+from bim_engine.constants import PROVIDER_DEEPSEEK
 from bim_engine.v2_dev_runtime import (
     ENV_V2_DEV,
     ENV_V2_SYNTHETIC_ROOTS,
@@ -151,6 +152,41 @@ def fixture_bc_responder(request) -> str:
     return _BC_RESPOND(request)
 
 
+class LiveBindingProvider(InstrumentedMockProvider):
+    """A *declared-live* deterministic provider that performs no network I/O.
+
+    It exists so the integrated desktop live-admission path can be exercised
+    offline: the provider boundary admits it only through a valid, content-bound
+    live authorization, and it records every ``analyze`` invocation so a refused
+    dispatch is provable (zero calls).
+    """
+
+    kind = PROVIDER_DEEPSEEK
+    name = "v2_binding_live"
+    is_live = True
+    requires_authorization = True
+
+    def __init__(self, *, responder=None):
+        super().__init__(
+            responses={}, model="deepseek-flash", responder=responder, authorized=True
+        )
+        self.analyze_calls = 0
+
+    def analyze(self, request):
+        self.analyze_calls += 1
+        return super().analyze(request)
+
+
+def live_ab_provider() -> "LiveBindingProvider":
+    """DEV live test provider factory: planted GRID A-B raster reading (9700)."""
+    return LiveBindingProvider(responder=_AB_RESPOND)
+
+
+def live_bc_provider() -> "LiveBindingProvider":
+    """DEV live test provider factory: GRID B-C matching control (equal, 5000)."""
+    return LiveBindingProvider(responder=_BC_RESPOND)
+
+
 def run_two_passes(tmp_path, **kwargs):
     """An overview pass then a localized pass; returns ``(project, reports)``."""
     project = project_realistic_conflict(tmp_path)
@@ -177,5 +213,8 @@ __all__ = [
     "responder",
     "fixture_ab_responder",
     "fixture_bc_responder",
+    "LiveBindingProvider",
+    "live_ab_provider",
+    "live_bc_provider",
     "run_two_passes",
 ]

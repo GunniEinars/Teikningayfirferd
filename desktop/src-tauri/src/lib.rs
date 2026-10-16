@@ -15,6 +15,7 @@ mod orphans;
 mod paths;
 mod registry;
 mod settings;
+mod v2_consent;
 
 // The lib's own unit-test binary must embed the same Common-Controls v6
 // side-by-side manifest that tauri-build links into the application binary.
@@ -322,6 +323,7 @@ pub fn run() {
             let settings = settings::SettingsStore::new(&app_data_dir)?;
             let registry = registry::Registry::new(&app_data_dir)?;
             let authorizations = authorization::AuthorizationStore::new(&app_data_dir)?;
+            let v2_consents = v2_consent::V2ConsentStore::new(&app_data_dir)?;
             // Complete any permanent deletion that was interrupted between the
             // filesystem removal and the registry update. Non-destructive: it
             // never removes a directory and never guesses at data.
@@ -340,6 +342,7 @@ pub fn run() {
                 engine_data_root,
                 registry,
                 authorizations,
+                v2_consents,
                 settings,
                 jobs: jobs::JobManager::default(),
                 startup: Mutex::new(Some(startup)),
@@ -388,6 +391,8 @@ pub fn run() {
             commands::run_status,
             commands::visual_status,
             commands::set_cloud_authorization,
+            commands::v2_live_authorization,
+            commands::set_v2_live_authorization,
             commands::start_analysis,
             commands::analysis_job,
             commands::stop_analysis,

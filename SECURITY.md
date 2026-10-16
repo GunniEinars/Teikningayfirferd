@@ -53,6 +53,21 @@ transmission. Historical authorization is **not** consent for changed files.
   the authorization did not declare. A whole-page render is never accepted as
   localized proof and a reading outside the requested crop is refused.
 - No telemetry or analytics is sent anywhere.
+- **Live V2 engineering analysis** (Phase 15) is a separate, explicit,
+  content-bound regime. The operator grants a consent
+  (`desktop/src-tauri/src/v2_consent.rs` → `bim_engine/v2_live_consent.py`,
+  `BIM_V2_LIVE_CONSENT`) that declares the provider/model, the approved scope
+  (whole-page `overview`, bounded `localized_crops`, and the intrinsic
+  `crop_expansion` within the approved pages) and the exact **source-file SHA-256
+  set**. The engine re-verifies the binding at the provider boundary before any
+  render or transmission; a changed source invalidates the consent. A saved API
+  key is **not** authorization. `max_requests=None` is the default (no arbitrary
+  project spending cap); the finite per-content attempt budget, deduplication,
+  reuse and cancellation safeguards are unaffected. The original PDFs and the
+  project database remain local; the transmitted material is a rendered whole-page
+  overview and/or bounded localized crops of the approved pages, plus the region
+  prompt and the output schema. Consent never carries a secret or a drawing
+  payload, and the consent document travels in the child *environment*, not argv.
 
 ## 4. DeepSeek key management
 

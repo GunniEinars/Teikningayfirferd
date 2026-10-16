@@ -381,9 +381,11 @@ no second evidence model and no promotion of a candidate to a verified fact.
 **Fail-closed boundaries.** The V2 mode requires (a) the explicit selection,
 (b) `BIM_V2_DEV=1` in the process (checked in the shell *and* independently in the
 bridge/engine), and (c) an authorized synthetic data root that is not a known
-installed/portable production root. No live provider path is constructed: the DEV
-mode uses an optional offline responder fixture, and its absence means **no
-region is dispatched**. The shell does not inject a credential for the V2 mode.
+installed/portable production root. By default no live provider path is
+constructed: the DEV mode uses an optional offline responder fixture, and its
+absence means **no region is dispatched**. The shell injects no credential for the
+offline/mock V2 path. A *live* V2 analysis is a separate, explicitly consented
+regime (see §18).
 
 **DEV offline response fixture (normal route).** Because the V2 pass builds no
 live provider, a synthetic GUI run can only surface the interpreted `GRID A-B`
@@ -431,3 +433,57 @@ model reading is not element-bound, incomplete merely for lacking
 cross-references — and its resolution is a resolved relationship edge (not a
 further page read), so it justifies no paid perception.
 See [`PHASE14_GUI_ACCEPTANCE_BLOCKER_FIX_REPORT.md`](PHASE14_GUI_ACCEPTANCE_BLOCKER_FIX_REPORT.md).
+
+## 18. Live V2 DeepSeek provider mode (Phase 15, explicit content-bound consent)
+
+The opt-in V2 engineering mode (§17) can use the **existing** live DeepSeek
+provider integration through the *normal* desktop route when the operator grants
+an explicit, content-bound consent. No second provider stack, scheduler, evidence
+model or results store is added: the live path reuses
+`vision.build_provider`/`deepseek`, the Phase 9 provider boundary, the durable
+ledger and the review/report contract.
+
+**Consent (`bim_engine/v2_live_consent.py`).** A versioned JSON document
+(`BIM_V2_LIVE_CONSENT`, injected by the shell into the analysis child
+*environment*) declares the authorization id, provider/model (`deepseek` /
+`deepseek-flash`), the approved **scope** (whole-page `overview`, bounded
+`localized_crops`, and the intrinsic `crop_expansion` within the approved pages),
+and the exact **source-file SHA-256 set**. `max_requests` is `None` by default —
+**no arbitrary project spending cap** — or an explicit positive ceiling for a
+bounded experiment. The engine re-verifies the binding at the backend provider
+boundary: it must match either the Gate B internal content fingerprint *or* the
+run's exact source-identity set, and the declared regime must match the requested
+one, before any render/transmission (`v2_dev_runtime._authorization_binds_to_snapshot`
+→ `LiveAnalysisAuthorization`/`V2LiveConsent`). An available API key is never
+implied consent; a changed source file invalidates the consent.
+
+**Unbounded, but not unsafe.** `v2_provider_integration.dispatch_provider_requests`
+treats `max_requests=None` as "run to the natural end of the finite, de-duplicated
+work queue". The reliability safeguards are unaffected: the finite
+`MAX_CONTENT_ATTEMPTS` per content identity, request/content deduplication,
+canonical/durable reuse, controlled concurrency, cooperative cancellation and the
+durable exactly-once result commitment all still bound the work.
+
+**Measured cost.** `V2DevReport` reports `provider_usage` (tokens, images,
+external requests, content reuse) and a conservative peak/cache-miss
+`estimated_cost_usd`; both are recorded on the run's analysis-mode event and
+surfaced in the review contract (`analysis_mode.v2`). They are *reported*, never
+enforced as a project cap.
+
+**Shell enforcement.** `desktop/src-tauri/src/v2_consent.rs` owns the per-project
+`V2ConsentStore` (content-bound, no secrets). `start_analysis` requires a recorded
+consent bound to the project's current content identity **and** a resolvable
+credential; the consent document travels through the bridge environment
+(`Bridge::with_v2_live_consent`), never argv. Granting/revoking consent is a
+DEV-only command; the GUI shows a live-consent block that names the transmitted
+material (whole-page overview and/or bounded localized crops of the approved
+pages) and states that the original PDFs and project database stay local. A live
+consent and an offline fixture are mutually exclusive (no silent fallback).
+
+**Boundary retained.** The live V2 path remains DEV-gated and synthetic-root
+constrained in this phase, so the first authorized live test is synthetic. Lifting
+the synthetic-root constraint for real-document review is a separate, explicitly
+authorized change. A DEV-only `--live-provider module:attr` seam lets the engine's
+tests exercise the live admission boundary deterministically and offline; it is
+never forwarded by the shell.
+See [`PHASE15_LIVE_V2_DESKTOP_INTEGRATION_REPORT.md`](PHASE15_LIVE_V2_DESKTOP_INTEGRATION_REPORT.md).

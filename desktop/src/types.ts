@@ -702,3 +702,25 @@ export interface V2DevStatus {
   content_fingerprint?: string;
   [key: string]: unknown;
 }
+
+// --- Live V2 engineering analysis consent (DEV-only, content-bound) ---
+export interface V2LiveScope {
+  overview: boolean;
+  localized_crops: boolean;
+  crop_expansion: boolean;
+}
+
+export interface V2LiveAuthorizationRecordView {
+  authorization_id: string;
+  source_fingerprint: string;
+  scope: V2LiveScope;
+  /** `null` = no arbitrary project spending cap (run to the natural end). */
+  max_requests: number | null;
+  authorized_at: string;
+  source_identity_count: number;
+}
+
+export interface V2LiveAuthorizationInfo {
+  state: "required" | "authorized" | "stale";
+  authorization: V2LiveAuthorizationRecordView | null;
+}

@@ -473,6 +473,39 @@ def pilot_content_fingerprint(snapshot: Any) -> str:
     return stable_hash("v2-pilot-content", source_snapshot_id(snapshot))
 
 
+def _snapshot_source_sha_set(snapshot: Any) -> frozenset[str]:
+    """The set of source-file SHA-256 identities a run would transmit."""
+    return frozenset(
+        str(sha)
+        for _page, sha in (getattr(snapshot, "page_source_fingerprints", ()) or ())
+        if sha
+    )
+
+
+def _authorization_binds_to_snapshot(live_authorization: Any, snapshot: Any) -> bool:
+    """Whether a live authorization binds to this run's exact source content.
+
+    Two authorization shapes are supported:
+
+    * the Gate B pilot authorization binds to the engine's internal
+      ``pilot_content_fingerprint`` (``permits_content``); and
+    * the integrated live **consent** binds to the run's exact set of source-file
+      SHA-256 identities (``permits_sources``), which the desktop shell can
+      compute without knowing the engine's page ids.
+
+    Either binding is sufficient; both are verified here, at the backend provider
+    boundary, before anything is rendered or transmitted.
+    """
+    fingerprint = pilot_content_fingerprint(snapshot)
+    permits_content = getattr(live_authorization, "permits_content", None)
+    if callable(permits_content) and permits_content(fingerprint):
+        return True
+    permits_sources = getattr(live_authorization, "permits_sources", None)
+    if callable(permits_sources):
+        return bool(permits_sources(_snapshot_source_sha_set(snapshot)))
+    return False
+
+
 V2_DEV_PLAN_IDENTITY_VERSION = "1.0.0"
 
 
@@ -616,6 +649,14 @@ class V2DevReport:
     provider_live: bool = False
     #: External requests actually attempted in this pass (0 for the mock/reuse).
     live_requests: int = 0
+    #: Measured provider usage (tokens/images) aggregated over this pass's
+    #: outcomes, plus the actual external request count and content-reuse count.
+    #: Empty for the mock/reuse path. Never contains a confidential payload.
+    provider_usage: Mapping[str, Any] = field(default_factory=dict)
+    #: A *conservative* (peak, all-cache-miss) upper-bound cost estimate in USD for
+    #: the measured usage, or ``None`` when no priced usage was measured. This is
+    #: reported, never enforced as a project cap (production cost policy).
+    estimated_cost_usd: float | None = None
     durable_counts: Mapping[str, int] = field(default_factory=dict)
     content_fingerprint: str = ""
     timings_ms: Mapping[str, float] = field(default_factory=dict)
@@ -688,6 +729,8 @@ class V2DevReport:
             "provider_telemetry": dict(self.provider_telemetry),
             "provider_live": self.provider_live,
             "live_requests": self.live_requests,
+            "provider_usage": dict(self.provider_usage),
+            "estimated_cost_usd": self.estimated_cost_usd,
             "durable_counts": dict(self.durable_counts),
             "content_fingerprint": self.content_fingerprint,
             "timings_ms": dict(self.timings_ms),
@@ -1200,6 +1243,7 @@ def run_v2_dev_analysis(
     diagnostic_capture: Any = None,
     localized_escalation: bool = False,
     persist_findings: bool = False,
+    allow_whole_page: bool = True,
 ) -> V2DevReport:
     """Run one complete V2 analysis pass on an already-ingested run.
 
@@ -1233,6 +1277,7 @@ def run_v2_dev_analysis(
         diagnostic_capture=diagnostic_capture,
         localized_escalation=localized_escalation,
         persist_findings=persist_findings,
+        allow_whole_page=allow_whole_page,
     )
     return report
 
@@ -1306,6 +1351,7 @@ def _run_pass(
     diagnostic_capture: Any = None,
     localized_escalation: bool = False,
     persist_findings: bool = False,
+    allow_whole_page: bool = True,
 ):
     """One full pass; returns ``(report, execution)`` for callers that need both."""
     require_dev(env)
@@ -1333,12 +1379,10 @@ def _run_pass(
     # mismatched authorization therefore fails closed and no external request can
     # be made under it (historical authorization is not consent for changed files).
     if live_authorization is not None:
-        fingerprint = pilot_content_fingerprint(snapshot)
-        if not live_authorization.permits_content(fingerprint):
+        if not _authorization_binds_to_snapshot(live_authorization, snapshot):
             raise V2DevError(
-                "the live-pilot authorization is not bound to this collection's "
-                "content fingerprint; refusing to render or dispatch any external "
-                "request"
+                "the live authorization is not bound to this run's source content; "
+                "refusing to render or dispatch any external request"
             )
 
         # The declared inspection regime is an invariant of the live path: the
@@ -1439,13 +1483,22 @@ def _run_pass(
         images: dict[str, tuple[ImageInput, ...]] = {}
         bad: list[str] = []
         if localized_escalation:
+            # When the authorization does not permit whole-page overview images, a
+            # necessary region with no localized crop descriptor must NOT fall back
+            # to a whole-page render: it is refused and left a visible, unresolved
+            # region. The approved content is never widened by a fallback path.
+            renderable = to_render
+            if not allow_whole_page:
+                descriptor_regions = set(descriptors)
+                renderable = [r for r in to_render if r in descriptor_regions]
+                bad.extend(r for r in to_render if r not in descriptor_regions)
             t0 = time.perf_counter()
             images, contexts, failed_regions = _render_inspections(
-                db, config, run_id, to_render, descriptors,
+                db, config, run_id, renderable, descriptors,
                 page_by_region=page_by_region, cancel_event=cancel_event,
             )
             timings["render"] = (time.perf_counter() - t0) * 1000.0
-            for region in to_render:
+            for region in renderable:
                 if region in images:
                     dispatchable.add(region)
                 elif region in failed_regions:
@@ -1453,30 +1506,37 @@ def _run_pass(
                     # unresolved necessary inspection (never silently dropped).
                     bad.append(region)
         else:
-            required_pages = sorted({page_by_region[r] for r in to_render})
-            t0 = time.perf_counter()
-            images_by_page, contexts_by_page, failed_pages = _render_regions(
-                db, config, run_id, required_pages, cancel_event=cancel_event
-            )
-            timings["render"] = (time.perf_counter() - t0) * 1000.0
-            for region in to_render:
-                page = page_by_region[region]
-                if page in images_by_page:
-                    images[region] = images_by_page[page]
-                    dispatchable.add(region)
-                elif page in failed_pages:
-                    bad.append(region)
-                # else: not rendered because the pass was cancelled mid-render; the
-                # region stays necessary and unresolved but is not a render failure.
-            # Every dispatchable page has a real ValidationContext carrying the
-            # render that was actually sent (coordinate mapping), the render regime,
-            # and the page's native source text (untrusted corroboration only). A
-            # committed region whose page was not re-rendered still needs a context,
-            # but its result is reused without consulting the context.
-            contexts = {
-                page: contexts_by_page.get(page, ValidationContext(page_uid=page))
-                for page in required_pages
-            }
+            # A whole-page overview regime. When the authorization does not permit
+            # whole-page images, no region may be rendered here: every necessary
+            # region is refused and left a visible, unresolved region.
+            if not allow_whole_page:
+                bad.extend(to_render)
+                contexts: dict[str, Any] = {}
+            else:
+                required_pages = sorted({page_by_region[r] for r in to_render})
+                t0 = time.perf_counter()
+                images_by_page, contexts_by_page, failed_pages = _render_regions(
+                    db, config, run_id, required_pages, cancel_event=cancel_event
+                )
+                timings["render"] = (time.perf_counter() - t0) * 1000.0
+                for region in to_render:
+                    page = page_by_region[region]
+                    if page in images_by_page:
+                        images[region] = images_by_page[page]
+                        dispatchable.add(region)
+                    elif page in failed_pages:
+                        bad.append(region)
+                    # else: not rendered because the pass was cancelled mid-render; the
+                    # region stays necessary and unresolved but is not a render failure.
+                # Every dispatchable page has a real ValidationContext carrying the
+                # render that was actually sent (coordinate mapping), the render regime,
+                # and the page's native source text (untrusted corroboration only). A
+                # committed region whose page was not re-rendered still needs a context,
+                # but its result is reused without consulting the context.
+                contexts = {
+                    page: contexts_by_page.get(page, ValidationContext(page_uid=page))
+                    for page in required_pages
+                }
         unrenderable = tuple(sorted(bad))
         rendered_regions = len(images)
         view = _dispatch_view(execution, dispatchable)
@@ -1565,6 +1625,12 @@ def _run_pass(
         )
     except Exception:  # pragma: no cover - diagnostics must never break a run
         diagnostics = {}
+    usage_model = getattr(dispatch_vision_config, "model", None) or (
+        getattr(provider, "model", None) if provider is not None else None
+    )
+    provider_usage, estimated_cost_usd = _provider_usage_and_cost(
+        provider_report, usage_model
+    )
     report = V2DevReport(
         run_id=run_id,
         dev_version=V2_DEV_RUNTIME_VERSION,
@@ -1606,6 +1672,8 @@ def _run_pass(
         live_requests=(
             provider_report.live_requests if provider_report is not None else 0
         ),
+        provider_usage=provider_usage,
+        estimated_cost_usd=estimated_cost_usd,
         durable_counts=durable.task_counts(),
         content_fingerprint=execution.content_fingerprint(),
         timings_ms={k: round(v, 3) for k, v in timings.items()},
@@ -1626,6 +1694,63 @@ def _run_pass(
         ),
     )
     return report, execution
+
+
+def _provider_usage_and_cost(
+    report: ProviderIntegrationReport | None, model: str | None
+) -> tuple[dict[str, Any], float | None]:
+    """Aggregate measured provider usage and a conservative cost estimate.
+
+    Reads only the provider-reported token/image counts the pass actually
+    observed; never estimates work that was not done. The cost is a peak,
+    all-cache-miss upper bound (``deepseek.DeepSeekPricing``), so it can only
+    over-estimate, never under-estimate. It is *reported*, not enforced: there is
+    no arbitrary project spending cap.
+    """
+    if report is None or not report.outcomes or not report.live:
+        # Offline/mock/reuse: there is no external usage to measure or price.
+        return {}, None
+    input_tokens = output_tokens = total_tokens = images = 0
+    measured = 0
+    for outcome in report.outcomes:
+        usage = outcome.usage or {}
+        if not usage:
+            continue
+        measured += 1
+        input_tokens += int(usage.get("input_tokens") or 0)
+        output_tokens += int(usage.get("output_tokens") or 0)
+        total_tokens += int(usage.get("total_tokens") or 0)
+        images += int(usage.get("images") or 0)
+    aggregate: dict[str, Any] = {
+        "measured_outcomes": measured,
+        "input_tokens": input_tokens,
+        "output_tokens": output_tokens,
+        "total_tokens": total_tokens,
+        "images": images,
+        "external_requests": int(report.live_requests),
+        "reused_content": int(report.reused_content),
+        "reused_durable": int(report.reused_durable),
+        "reused_canonical": int(report.reused_canonical),
+    }
+    cost: float | None = None
+    if measured:
+        from .deepseek import pricing_for
+
+        pricing = pricing_for(model)
+        if pricing is not None:
+            rates = pricing.conservative_prices_per_1k()
+            cost = round(
+                input_tokens / 1000.0 * rates["pricing_input_per_1k"]
+                + output_tokens / 1000.0 * rates["pricing_output_per_1k"],
+                9,
+            )
+            aggregate["cost_basis"] = {
+                "pricing_input_per_1k": rates["pricing_input_per_1k"],
+                "pricing_output_per_1k": rates["pricing_output_per_1k"],
+                "currency": rates["currency"],
+                "note": "peak, all-cache-miss upper bound; reported, not enforced",
+            }
+    return aggregate, cost
 
 
 def _provider_outcome_counts(report: ProviderIntegrationReport | None) -> dict[str, int]:

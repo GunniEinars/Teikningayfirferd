@@ -203,6 +203,25 @@ ok(
   "choosing a non-heild level clears the DEV V2 mode",
   /id !== "heild"\) selectedV2Mode = false/.test(verkefniTs),
 );
+// Live V2 (external DeepSeek) is opt-in and content-bound: the GUI must load the
+// authoritative consent state from the backend, grant it through the dedicated
+// command, and forward `cloud: true` only when the operator chose live.
+ok(
+  "live V2 is off by default and requires an explicit consent toggle",
+  /let v2LiveMode = false;/.test(verkefniTs),
+);
+ok(
+  "the GUI loads the recorded live-V2 consent state from the backend",
+  /api\s*\.?\s*v2LiveAuthorization\(project\.id\)/.test(verkefniTs),
+);
+ok(
+  "granting live-V2 consent uses the dedicated content-bound command",
+  /setV2LiveAuthorization\(project\.id/.test(verkefniTs),
+);
+ok(
+  "a live V2 run forwards cloud:true together with the analysis_mode",
+  /analysis_mode:\s*"v2_engineering",\s*cloud:\s*true/.test(verkefniTs),
+);
 
 console.log("");
 console.log(`${checks - failures}/${checks} checks passed`);

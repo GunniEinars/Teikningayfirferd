@@ -4,6 +4,67 @@ Factual version history. Historical benchmark outcomes and limitations are
 preserved as recorded; they are not rewritten. Where a phase produced a report,
 the report file is named.
 
+## Unreleased — live V2 DeepSeek provider mode in the normal desktop workflow (offline implementation + tests; no provider call)
+
+Adds the **one** missing connection between the accepted GUI V2 workflow and the
+existing Gate B live DeepSeek provider integration: an explicit, content-bound
+operator consent that lets the *same* `start_analysis` → Rust job → bridge → V2
+orchestrator route use the live provider for a selected project. **No live
+provider call was made; no installer was built/launched; no real client data was
+accessed; V2 remains DEV-only; the six-request experimental ceiling is not carried
+into ordinary project analysis.** See
+[`PHASE15_LIVE_V2_DESKTOP_INTEGRATION_REPORT.md`](PHASE15_LIVE_V2_DESKTOP_INTEGRATION_REPORT.md).
+
+- **ADDED (engine)** `bim_engine/v2_live_consent.py`: a versioned,
+  content-bound consent document (`BIM_V2_LIVE_CONSENT`) and
+  `V2LiveConsent`/`V2LiveScope`. It implements the *existing* provider-boundary
+  contract (`permits_provider`/`permits_content`/`localized_escalation`/
+  `max_requests`) plus a source-set binding (`permits_sources`). `max_requests`
+  defaults to **`None` = no arbitrary project cap**; a positive integer is an
+  optional explicit ceiling. The credential is read at call time from
+  `DEEPSEEK_API_KEY` (the shell's existing secure credential), never printed or
+  stored. No second provider stack or scheduler was added.
+- **CHANGED (engine)** `v2_provider_integration.dispatch_provider_requests`
+  accepts `max_requests is None` (unbounded) while retaining the finite
+  `MAX_CONTENT_ATTEMPTS` budget, request/content deduplication, canonical/durable
+  reuse and cooperative cancellation.
+- **CHANGED (engine)** `v2_dev_runtime._run_pass` verifies a live authorization
+  either against the internal content fingerprint (Gate B pilot) **or** against
+  the run's exact source-file SHA-256 set (the desktop consent), before any render
+  or dispatch. `V2DevReport` now reports measured `provider_usage` (tokens/images,
+  external requests, reuse) and a conservative `estimated_cost_usd` (peak,
+  cache-miss upper bound; reported, never enforced).
+- **CHANGED (engine)** `v2_analysis_mode` + `review_contract`: durable
+  `provider_authorization` provenance on the run's append-only analysis-mode
+  record, surfaced in the review contract (`analysis_mode.v2.provider_authorization`,
+  `provider_usage`, `estimated_cost_usd`) with an explicit live-transmission note.
+- **CHANGED (bridge)** `bim_bridge._run_v2_analysis`: a live consent builds the
+  shipped DeepSeek provider (or a DEV-only `--live-provider module:attr` test seam)
+  and passes `live_authorization`/`dispatch_vision_config` through the existing V2
+  runtime. A live consent and an offline fixture are **mutually exclusive** (no
+  silent fallback); a declared-but-invalid consent fails closed. A declared
+  positive ceiling is enforced **cumulatively over the run** (both passes).
+- **CHANGED (shell)** `desktop/src-tauri/src/v2_consent.rs` (new):
+  `V2ConsentStore`, `V2LiveScope`, `V2ConsentState` and the engine consent
+  document. New DEV-only commands `v2_live_authorization` (read state) and
+  `set_v2_live_authorization` (grant/revoke, content-bound). `start_analysis`
+  requires a recorded, content-bound consent **and** a credential for a live V2
+  run; an API key alone is never authorization. The consent travels in the child
+  *environment* (`with_v2_live_consent`), never argv.
+- **CHANGED (GUI)** the DEV V2 start card gains an explicit live-consent block
+  that names the transmitted material (whole-page overview and/or bounded
+  localized crops of the approved pages), the DeepSeek provider, and that the
+  original PDFs and project database stay local. Live is default-off.
+- **TESTS** `tests/test_v2_live_desktop.py` (27): consent validation/expiry/scope;
+  source-binding enforced at the provider boundary; the full desktop route
+  (real bridge child process) with a live-shaped, network-free provider surfaces
+  the GRID A-B `interpreted` discrepancy and the GRID B-C non-finding; no-consent,
+  wrong-source and fixture+consent combinations fail closed; the ceiling is
+  cumulative; replay re-dispatches nothing; V1 and no-DEV-gate routes are
+  unchanged; the credential never appears in stdout/stderr. A **mocked live
+  dispatch is not a live-provider verification.**
+- **DOCS** `ARCHITECTURE.md` §17, `TESTING.md`, `SECURITY.md`.
+
 ## Unreleased — GUI V2 acceptance blockers: genuine relationship evidence + honest completion (offline; no provider call)
 
 Fixes the two blockers the first installed DEV GUI acceptance exposed: (1) the

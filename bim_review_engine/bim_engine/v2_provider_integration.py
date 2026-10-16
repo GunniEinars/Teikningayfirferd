@@ -897,12 +897,21 @@ def dispatch_provider_requests(
     necessary/unresolved and an explicit
     :data:`OUTCOME_BUDGET_EXHAUSTED` outcome is recorded — never a silent drop and
     never a claim of completeness.
+
+    ``max_requests=None`` means **no arbitrary project spending cap**: the
+    analysis runs to the natural end of its finite, de-duplicated work queue. The
+    technical safeguards are unaffected — the finite per-content attempt budget
+    (:data:`MAX_CONTENT_ATTEMPTS`), request/content deduplication, canonical and
+    durable reuse, and the finite plan all still bound the work; only the
+    artificial money/request ceiling is removed.
     """
     _ensure_mock_provider(provider, live_authorization=live_authorization)
     is_live = bool(getattr(provider, "is_live", False))
-    max_live_requests = (
-        int(live_authorization.max_requests) if live_authorization is not None else 0
-    )
+    if live_authorization is None:
+        max_live_requests: int | None = 0
+    else:
+        declared = getattr(live_authorization, "max_requests", None)
+        max_live_requests = None if declared is None else int(declared)
     boundary = plan_provider_dispatch(
         execution, vision_config, task_kind=task_kind,
         source_digest=source_digest, region_digest=region_digest,
@@ -1031,7 +1040,12 @@ def dispatch_provider_requests(
         # once the budget is spent (the reuse shortcut inside ``dispatch_task``
         # must not be blocked by the ceiling).
         already_committed = durable.provider_result(intent.request_fingerprint) is not None
-        if is_live and not already_committed and live_requests >= max_live_requests:
+        if (
+            is_live
+            and not already_committed
+            and max_live_requests is not None
+            and live_requests >= max_live_requests
+        ):
             outcomes.append(
                 DispatchOutcome(
                     task=task, status=OUTCOME_BUDGET_EXHAUSTED, observations=(),

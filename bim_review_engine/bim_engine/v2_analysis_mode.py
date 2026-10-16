@@ -190,6 +190,37 @@ def recorded_provider_fixture(db: Database, run_id: str) -> dict[str, Any] | Non
     return None
 
 
+def recorded_provider_authorization(db: Database, run_id: str) -> dict[str, Any] | None:
+    """The run's live-authorization provenance, durable across a replay.
+
+    A run's mode is immutable, but a later replay (which durably reuses the
+    live-derived findings) would otherwise overwrite the newest event's
+    ``provider_authorization`` with ``None`` while the live findings remain. Once
+    any recorded pass for the run used a live authorization, that provenance must
+    stay visible, so this returns the most recent recorded non-empty record
+    (read-only, newest first). Returns ``None`` when no pass used a live provider.
+    """
+    rows = db.conn.execute(
+        "SELECT detail FROM run_events WHERE run_id = ? AND kind = ? "
+        "ORDER BY event_id DESC",
+        (run_id, ANALYSIS_MODE_EVENT_KIND),
+    ).fetchall()
+    for row in rows:
+        raw = row["detail"]
+        if not raw:
+            continue
+        try:
+            payload = json.loads(raw)
+        except (TypeError, ValueError):
+            continue
+        if not isinstance(payload, dict):
+            continue
+        authorization = payload.get("provider_authorization")
+        if isinstance(authorization, dict) and authorization:
+            return authorization
+    return None
+
+
 def effective_analysis_mode(db: Database, run_id: str) -> str:
     """The mode a run is bound to: the recorded mode, else V1 (the default)."""
     return mode_from_record(recorded_analysis_mode(db, run_id))
@@ -262,6 +293,7 @@ __all__ = [
     "record_analysis_mode",
     "recorded_analysis_mode",
     "recorded_provider_fixture",
+    "recorded_provider_authorization",
     "mode_from_record",
     "effective_analysis_mode",
     "select_analysis_mode",

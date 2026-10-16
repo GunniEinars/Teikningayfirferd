@@ -1517,6 +1517,33 @@ def _resolve_offline_responder(spec: str):
     return responder
 
 
+def _resolve_live_provider(spec: str):
+    """Resolve a DEV-only ``module:attr`` live-provider factory (fail closed).
+
+    Python test seam only: it lets the engine's own integration tests exercise the
+    *real* live-admission boundary (``is_live``/``requires_authorization``) with a
+    deterministic, network-free provider. The desktop shell never forwards it; a
+    real run builds the shipped DeepSeek provider instead.
+    """
+    import importlib
+
+    from bim_engine.v2_analysis_mode import AnalysisModeError
+
+    module_name, sep, attr = str(spec or "").partition(":")
+    if not sep or not module_name or not attr:
+        raise AnalysisModeError("the live test provider must be given as 'module:attr'")
+    try:
+        module = importlib.import_module(module_name)
+    except Exception as exc:  # noqa: BLE001
+        raise AnalysisModeError(
+            f"the live test provider module {module_name!r} could not be imported: {exc}"
+        ) from exc
+    factory = getattr(module, attr, None)
+    if not callable(factory):
+        raise AnalysisModeError(f"the live test provider {spec!r} is not a callable")
+    return factory
+
+
 def _run_v2_analysis(cfg, db, run_id: str, args) -> dict:
     """The visual step under the ``v2_engineering`` analysis mode (DEV-only).
 
@@ -1583,14 +1610,79 @@ def _run_v2_analysis(cfg, db, run_id: str, args) -> dict:
 
     provider = None
     fixture_provenance = None
+    authorization_provenance = None
+    live_authorization = None
+    dispatch_vision_config = None
     responder_spec = getattr(args, "offline_responder", None)
     responses_path = getattr(args, "offline_responses", None)
+    live_provider_spec = getattr(args, "live_provider", None)
     if responder_spec and responses_path:
         raise V2DevError(
             "provide at most one DEV offline fixture "
             "(--offline-responder or --offline-responses), not both"
         )
-    if responder_spec:
+    # The explicit, content-bound operator consent for a **live** external
+    # analysis, supplied only by the shell (server-side) via the process-scoped
+    # ``BIM_V2_LIVE_CONSENT`` document. Absent = the ordinary offline/DEV path.
+    from bim_engine.v2_live_consent import (
+        V2LiveConsentError,
+        build_live_provider,
+        load_live_consent,
+    )
+
+    try:
+        consent = load_live_consent()
+    except V2LiveConsentError as exc:
+        # A declared-but-invalid consent must fail closed; it must never silently
+        # fall back to the offline fixture or to a live-without-consent read.
+        raise V2DevError(str(exc)) from exc
+
+    if consent is not None:
+        # No silent fallback between regimes: a live consent and an offline
+        # fixture can never both be active, and a live run never happens without
+        # the explicit content-bound consent.
+        if responder_spec or responses_path:
+            raise V2DevError(
+                "a live V2 consent and a DEV offline fixture were both supplied; "
+                "refusing an ambiguous dispatch path (no silent fallback)"
+            )
+        if live_provider_spec is not None:
+            # DEV-only deterministic test seam. The provider must declare itself
+            # live and match the consented provider kind; the consent binding is
+            # verified at the backend provider boundary regardless.
+            from bim_engine.constants import PROVIDER_DEEPSEEK
+            from bim_engine.vision import VisionConfig
+
+            factory = _resolve_live_provider(live_provider_spec)
+            provider = factory()
+            if not consent.permits_provider(provider):
+                raise V2DevError(
+                    "the DEV live test provider does not match the live consent "
+                    "(must declare is_live and the consented provider kind)"
+                )
+            dispatch_vision_config = VisionConfig(
+                provider=PROVIDER_DEEPSEEK,
+                model=consent.model,
+                authorized=True,
+                collection_authorized=True,
+                json_mode=True,
+                thinking=False,
+                max_retries=0,
+            )
+        else:
+            # The shipped path: build the real DeepSeek provider from the process
+            # credential. Never any network call here — the boundary dispatches
+            # only after the content binding is verified.
+            session = build_live_provider(consent)
+            provider = session.provider
+            dispatch_vision_config = session.vision_config
+        live_authorization = consent
+    elif live_provider_spec is not None:
+        raise V2DevError(
+            "a DEV live test provider was supplied without a live V2 consent; "
+            "refusing to build a live provider without an explicit authorization"
+        )
+    elif responder_spec:
         responder = _resolve_offline_responder(responder_spec)
         provider = InstrumentedMockProvider(responses={}, responder=responder)
         fixture_provenance = {"kind": "offline_responder"}
@@ -1615,21 +1707,63 @@ def _run_v2_analysis(cfg, db, run_id: str, args) -> dict:
         provider = InstrumentedMockProvider(responses=dict(fixture.responses))
         fixture_provenance = fixture.to_provenance()
 
-    localized = bool(getattr(args, "v2_localized_escalation", False))
-    # Exactly one pass when escalation is not requested: the overview pass. Only
-    # add the second, evidence-driven localized escalation pass when it was
-    # explicitly requested (a `(False, False)` tuple would run the overview twice
-    # and misreport the run's work).
-    escalations = (False, True) if localized else (False,)
+    if live_authorization is not None:
+        # The authorized regime is an invariant of the live path: execute exactly
+        # what the operator authorized (never an unapproved overview read).
+        localized = bool(consent.localized_escalation)
+        if not consent.scope.overview:
+            # Crops-only consent: the whole-page overview pass is not authorized at
+            # all, so it is never run (the localized pass is the only regime).
+            escalations = (True,)
+        else:
+            escalations = (False, True) if localized else (False,)
+    else:
+        localized = bool(getattr(args, "v2_localized_escalation", False))
+        # Exactly one pass when escalation is not requested: the overview pass. Only
+        # add the second, evidence-driven localized escalation pass when it was
+        # explicitly requested (a `(False, False)` tuple would run the overview twice
+        # and misreport the run's work).
+        escalations = (False, True) if localized else (False,)
     reports = []
+    # A declared positive request ceiling is cumulative over the whole run, not
+    # per pass: a bounded experiment cannot multiply its external requests by
+    # running a second (localized) pass. The default (``None``) imposes no cap.
+    ceiling_durable = None
+    if live_authorization is not None and live_authorization.max_requests is not None:
+        from bim_engine.v2_durable import V2DurableRun
+
+        ceiling_durable = V2DurableRun(db, run_id)
     for escalate in escalations:
+        pass_authorization = live_authorization
+        if ceiling_durable is not None:
+            from dataclasses import replace as _dc_replace
+
+            already = ceiling_durable.provider_request_count()
+            remaining = max(0, int(live_authorization.max_requests) - already)
+            pass_authorization = _dc_replace(live_authorization, max_requests=remaining)
         reports.append(
             run_v2_dev_analysis(
                 db, cfg, run_id, provider=provider, render=True,
                 localized_escalation=escalate, persist_findings=True,
+                live_authorization=pass_authorization,
+                dispatch_vision_config=dispatch_vision_config,
+                # The consent's whole-page permission is an invariant of a live
+                # run: when it is not granted, a necessary region with no
+                # localized crop is refused (left unresolved), never widened to a
+                # whole-page render.
+                allow_whole_page=(
+                    consent.scope.overview if live_authorization is not None else True
+                ),
             )
         )
     final = reports[-1]
+
+    if live_authorization is not None:
+        # Durable, non-confidential provenance: which authorization admitted the
+        # live transmission and the exact source identity it was bound to.
+        authorization_provenance = consent.to_provenance(
+            content_fingerprint=final.content_fingerprint
+        )
 
     coverage = dict(final.question_coverage or {})
     open_questions = [
@@ -1654,6 +1788,13 @@ def _run_v2_analysis(cfg, db, run_id: str, args) -> dict:
             # fixture. A synthetic-fixture finding must never be confused with a
             # real provider finding in a normal user project.
             "provider_fixture": fixture_provenance,
+            # The content-bound operator authorization that admitted any live
+            # external transmission (None when nothing was transmitted).
+            "provider_authorization": authorization_provenance,
+            # Measured usage/time/cost (reported, never an arbitrary cap).
+            "provider_usage": dict(final.provider_usage),
+            "estimated_cost_usd": final.estimated_cost_usd,
+            "timings_ms": dict(final.timings_ms),
             "passes": len(reports),
             "unresolved_mandatory": int(coverage.get("unresolved_mandatory", 0) or 0),
             "unresolved_advisory": int(coverage.get("unresolved_advisory", 0) or 0),
@@ -2324,6 +2465,18 @@ def build_parser() -> argparse.ArgumentParser:
             "bound to the run's source identities. This is the fixture the normal "
             "desktop analysis route forwards. No network access is ever made; absent "
             "means the V2 pass dispatches nothing (deterministic synthesis only)."
+        ),
+    )
+    p_pl.add_argument(
+        "--live-provider",
+        dest="live_provider",
+        default=None,
+        help=(
+            "DEV-only deterministic live-provider factory seam (`module:attr`). "
+            "Only honoured in the V2 engineering mode AND only together with a "
+            "live consent; the returned provider must declare itself live and match "
+            "the consented provider kind. Python test seam only; the desktop shell "
+            "never forwards it (a real run builds the shipped DeepSeek provider)."
         ),
     )
     p_pl.add_argument(

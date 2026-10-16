@@ -25,6 +25,7 @@ import type {
   VisualStatus,
   V2DevRunResult,
   V2DevStatus,
+  V2LiveAuthorizationInfo,
 } from "./types";
 
 export function inTauri(): boolean {
@@ -139,6 +140,28 @@ export const api = {
   visualStatus: (projectId: string) => call<VisualStatus>("visual_status", { projectId }),
   setCloudAuthorization: (projectId: string, authorized: boolean) =>
     call<Project>("set_cloud_authorization", { projectId, authorized }),
+  // Live V2 engineering analysis consent (DEV-only). Content-bound; never
+  // implied by an API key.
+  v2LiveAuthorization: (projectId: string) =>
+    call<V2LiveAuthorizationInfo>("v2_live_authorization", { projectId }),
+  setV2LiveAuthorization: (
+    projectId: string,
+    req: {
+      authorized: boolean;
+      overview?: boolean;
+      localizedCrops?: boolean;
+      cropExpansion?: boolean;
+      maxRequests?: number | null;
+    },
+  ) =>
+    call<V2LiveAuthorizationInfo>("set_v2_live_authorization", {
+      projectId,
+      authorized: req.authorized,
+      overview: req.overview ?? null,
+      localizedCrops: req.localizedCrops ?? null,
+      cropExpansion: req.cropExpansion ?? null,
+      maxRequests: req.maxRequests ?? null,
+    }),
   startAnalysis: (req: {
     project_id: string;
     level: string;

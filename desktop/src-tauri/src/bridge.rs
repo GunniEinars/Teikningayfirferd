@@ -44,6 +44,11 @@ pub struct Bridge {
     /// [`SecretString`] redacts itself from `Debug`, so this field can never
     /// leak into a log or an error message.
     pub api_key: SecretString,
+    /// The content-bound live-V2 consent document (`BIM_V2_LIVE_CONSENT`),
+    /// injected into the child *environment* only and read by the engine solely
+    /// in the V2 engineering mode. It contains identities/scope, never a secret
+    /// or a drawing payload.
+    pub v2_live_consent: Option<String>,
 }
 
 impl Bridge {
@@ -65,6 +70,7 @@ impl Bridge {
                 // engine directory is neither required nor forwarded.
                 engine_dir: None,
                 api_key: SecretString::default(),
+                v2_live_consent: None,
             });
         }
         // Development layout: interpreter + repository bridge script.
@@ -92,12 +98,20 @@ impl Bridge {
             script: Some(script),
             engine_dir,
             api_key: SecretString::default(),
+            v2_live_consent: None,
         })
     }
 
     /// Attach a resolved credential for the child environment.
     pub fn with_api_key(mut self, key: Option<String>) -> Self {
         self.api_key = SecretString::new(key);
+        self
+    }
+
+    /// Attach the content-bound live-V2 consent document for the child
+    /// environment. It is read by the engine only in the V2 engineering mode.
+    pub fn with_v2_live_consent(mut self, consent: Option<String>) -> Self {
+        self.v2_live_consent = consent.filter(|c| !c.trim().is_empty());
         self
     }
 
@@ -118,9 +132,28 @@ impl Bridge {
         }
         // Hand the credential to the analysis process through its environment,
         // never through argv (argv is visible in process listings and can be
-        // captured in logs/crash reports).
-        if let Some(key) = self.api_key.expose() {
-            cmd.env(crate::credentials::DEEPSEEK_KEY_ENV, key);
+        // captured in logs/crash reports). When this bridge carries no credential
+        // the variable is explicitly removed, so an ambient key in the desktop
+        // process environment is never inherited by a credential-free run.
+        match self.api_key.expose() {
+            Some(key) => {
+                cmd.env(crate::credentials::DEEPSEEK_KEY_ENV, key);
+            }
+            None => {
+                cmd.env_remove(crate::credentials::DEEPSEEK_KEY_ENV);
+            }
+        }
+        // A live-V2 consent travels through the child environment too (never
+        // argv); it carries only source identities and scope, never content. When
+        // this bridge carries no consent the variable is removed, so an ambient
+        // consent is never inherited by a non-live (offline/mock) run.
+        match &self.v2_live_consent {
+            Some(consent) => {
+                cmd.env(crate::v2_consent::ENV_V2_LIVE_CONSENT, consent);
+            }
+            None => {
+                cmd.env_remove(crate::v2_consent::ENV_V2_LIVE_CONSENT);
+            }
         }
         cmd.stdin(Stdio::null())
             .stdout(Stdio::piped())
@@ -320,6 +353,7 @@ mod tests {
             script: Some(PathBuf::from("bim_bridge.py")),
             engine_dir: None,
             api_key: SecretString::new(Some(key.to_string())),
+            v2_live_consent: None,
         }
     }
 
@@ -349,6 +383,29 @@ mod tests {
     }
 
     #[test]
+    fn v2_live_consent_is_injected_via_env_and_not_argv() {
+        let consent = "{\"kind\":\"v2_live_analysis_consent\"}";
+        let bridge = bridge_with_key("sk-test-key-abcdefghijkl").with_v2_live_consent(Some(consent.to_string()));
+        let cmd = bridge.base_command();
+        let env_values: Vec<String> = cmd
+            .get_envs()
+            .map(|(_, v)| v.map(|v| v.to_string_lossy().to_string()).unwrap_or_default())
+            .collect();
+        assert!(
+            env_values.iter().any(|v| v == consent),
+            "live consent was not injected into the child environment"
+        );
+        let args: Vec<String> = cmd
+            .get_args()
+            .map(|a| a.to_string_lossy().to_string())
+            .collect();
+        assert!(
+            !args.iter().any(|a| a.contains("v2_live_analysis_consent")),
+            "live consent must never appear in command-line arguments"
+        );
+    }
+
+    #[test]
     fn debug_output_never_reveals_the_key() {
         let key = "sk-test-debug-abcdefghijklmnop";
         let rendered = format!("{:?}", bridge_with_key(key));
@@ -365,6 +422,7 @@ mod tests {
             script: None,
             engine_dir: None,
             api_key: SecretString::default(),
+            v2_live_consent: None,
         };
         let cmd = bridge.base_command();
         let args: Vec<String> = cmd

@@ -113,6 +113,8 @@ pub struct AppState {
     pub registry: Registry,
     /// Pre-registration folder authorizations for AI-assisted creation.
     pub authorizations: crate::authorization::AuthorizationStore,
+    /// Content-bound operator consents for a live V2 engineering analysis.
+    pub v2_consents: crate::v2_consent::V2ConsentStore,
     pub settings: SettingsStore,
     pub jobs: crate::jobs::JobManager,
     pub startup: Mutex<Option<StartupCheck>>,
@@ -1725,16 +1727,20 @@ pub fn start_analysis(
     // usable in this process. Only the V2 engineering mode is a non-default
     // selection; everything else stays the shipped V1 pipeline.
     let analysis_mode = normalize_analysis_mode(req.analysis_mode.as_deref())?;
-    if analysis_mode == "v2_engineering" {
+    let is_v2 = analysis_mode == "v2_engineering";
+    // The V2 engineering mode runs a live external analysis only when the caller
+    // requested cloud processing *and* the operator granted an explicit,
+    // content-bound consent for this project.
+    let live_v2 = is_v2 && req.level == "heild" && req.cloud;
+    if is_v2 {
         if req.level != "heild" {
             return Err(AppError::Message(
                 "V2-stilltur greiningarhamur er aðeins í boði fyrir heildargreiningu."
                     .into(),
             ));
         }
-        // No cloud consent or credential is required or used: the V2 DEV path
-        // never builds a live provider. Requiring the DEV flag here is the shell
-        // half of the fail-closed gate (the engine enforces it independently).
+        // Requiring the DEV flag here is the shell half of the fail-closed gate
+        // (the engine enforces it independently).
         if !v2_dev_enabled() {
             return Err(AppError::Message(
                 "V2-stilltur greiningarhamur er ekki virkur í þessari uppsetningu \
@@ -1743,15 +1749,66 @@ pub fn start_analysis(
             ));
         }
     }
-    // The complete ("heild") level runs the authorized visual pass, so it must
-    // carry the resolved credential; deterministic levels never receive it. The
-    // V2 engineering mode is DEV-only and mock-only, so it deliberately uses the
-    // plain bridge (no credential is ever injected).
-    let bridge = if req.level == "heild" && analysis_mode != "v2_engineering" {
+    if live_v2 {
+        // Fail closed: a live V2 analysis requires a recorded, content-bound
+        // consent for the *current registered content* — never merely the
+        // presence of an API key. A changed collection is stale and must be
+        // re-authorized; the engine independently re-verifies the source bytes
+        // before any transmission.
+        let current = cloud_content_fingerprint(&project);
+        match state.v2_consents.state(&project.id, &current) {
+            crate::v2_consent::V2LiveConsentState::Authorized => {}
+            crate::v2_consent::V2LiveConsentState::Stale => {
+                return Err(AppError::Message(
+                    "Skráðar teikningar hafa breyst frá því heimild fyrir lifandi V2-\
+                     greiningu var veitt. Staðfestu heimild að nýju áður en keyrt er."
+                        .into(),
+                ));
+            }
+            crate::v2_consent::V2LiveConsentState::Required => {
+                return Err(AppError::Message(
+                    "Heimild fyrir lifandi V2-greiningu (utanaðkomandi DeepSeek-vinnslu) \
+                     hefur ekki verið staðfest fyrir þetta teikningasafn. Staðfestu \
+                     heimild áður en keyrt er; API-lykill einn og sér er ekki heimild."
+                        .into(),
+                ));
+            }
+        }
+        // A credential must exist; the engine fails closed without one, but a
+        // clear early message is friendlier than a late engine refusal.
+        let store = CredentialStore::new(&state.app_data_dir)?;
+        if store.resolve()?.value.is_none() {
+            return Err(AppError::Message(
+                "Enginn DeepSeek-lykill er tiltækur. Vistaðu lykil í Stillingum áður en \
+                 lifandi V2-greining er keyrð."
+                    .into(),
+            ));
+        }
+    }
+    // The complete ("heild") level runs a *live* visual pass (V1 cloud, or the
+    // authorized live V2 mode), so it must carry the resolved credential;
+    // deterministic levels and the mock/offline V2 path never receive it.
+    let bridge = if live_v2 || (req.level == "heild" && !is_v2) {
         state.ai_bridge()?
     } else {
         state.bridge()?
     };
+    // The content-bound live consent document travels in the child environment.
+    let live_consent_json = if live_v2 {
+        let record = state.v2_consents.find(&project.id).ok_or_else(|| {
+            AppError::Message(
+                "Heimild fyrir lifandi V2-greiningu fannst ekki; hún var ekki endurlesin."
+                    .into(),
+            )
+        })?;
+        Some(
+            serde_json::to_string(&crate::v2_consent::consent_document(&record))
+                .map_err(|e| AppError::Message(format!("gat ekki byggt heimildarskjal: {e}")))?,
+        )
+    } else {
+        None
+    };
+    let bridge = bridge.with_v2_live_consent(live_consent_json);
 
     let mut options = crate::jobs::JobOptions::default();
     options.analysis_mode = forwarding_analysis_mode(&analysis_mode);
@@ -1766,7 +1823,7 @@ pub fn start_analysis(
     // A stale cooperative-pause request is cleared by `JobManager::start` only
     // once the start has been accepted (after its active-job guard), so a
     // rejected start can never cancel the Pause of an already-running job.
-    if req.level == "heild" && req.cloud {
+    if req.level == "heild" && req.cloud && !is_v2 {
         // Fail closed: cloud execution requires a recorded authorization that is
         // bound to the *current registered content*, never merely the presence
         // of a key or a matching run id. A changed or re-added collection, or a
@@ -1965,6 +2022,94 @@ pub fn set_cloud_authorization(
     project.updated_at = now_iso();
     state.registry.upsert(project.clone())?;
     Ok(with_consent(project))
+}
+
+/// The current live-V2 consent state for a project (read-only, DEV-only).
+///
+/// Returns the authoritative state (`required`/`authorized`/`stale`) and a
+/// non-confidential view of the recorded authorization (scope, ceiling, ids) —
+/// never the source bytes.
+#[tauri::command]
+pub fn v2_live_authorization(state: State<'_, AppState>, project_id: String) -> AppResult<Value> {
+    require_v2_dev()?;
+    let project = state.project(&project_id)?;
+    let current = cloud_content_fingerprint(&project);
+    let consent_state = state.v2_consents.state(&project.id, &current);
+    let record = state.v2_consents.find(&project.id);
+    Ok(json!({
+        "state": consent_state,
+        "authorization": record.as_ref().map(crate::v2_consent::record_view),
+    }))
+}
+
+/// Grant or revoke the explicit, content-bound consent for a **live** V2
+/// engineering analysis of this project (DEV-only).
+///
+/// The consent is bound to the project's current content identity and the exact
+/// source-file SHA-256 identities it was granted for; it is not implied by an API
+/// key. Changing the registered drawings makes it stale and requires a fresh
+/// grant. `max_requests = None` (default) means no arbitrary project spending cap.
+#[tauri::command]
+pub fn set_v2_live_authorization(
+    state: State<'_, AppState>,
+    project_id: String,
+    authorized: bool,
+    overview: Option<bool>,
+    localized_crops: Option<bool>,
+    crop_expansion: Option<bool>,
+    max_requests: Option<u32>,
+) -> AppResult<Value> {
+    require_v2_dev()?;
+    let project = state.project(&project_id)?;
+    if !authorized {
+        state.v2_consents.revoke(&project.id)?;
+    } else {
+        let scope = crate::v2_consent::validate_scope(
+            overview.unwrap_or(true),
+            localized_crops.unwrap_or(true),
+            crop_expansion.unwrap_or(true),
+        )?;
+        let fingerprint = cloud_content_fingerprint(&project);
+        if fingerprint.trim().is_empty() {
+            return Err(AppError::Message(
+                "Ekki tókst að ákvarða auðkenni skráðra teikninga; heimild fyrir \
+                 lifandi V2-greiningu var ekki skráð."
+                    .into(),
+            ));
+        }
+        let root = project.relink_root.as_deref().unwrap_or(&project.folder);
+        let identity = authorization::collection_identity(Path::new(root))?;
+        let mut sources: Vec<String> = identity
+            .entries
+            .into_iter()
+            .map(|e| e.sha256)
+            .collect();
+        sources.sort();
+        sources.dedup();
+        if sources.is_empty() {
+            return Err(AppError::Message(
+                "Engar PDF-teikningar fundust í teikningamöppunni; heimild var ekki skráð."
+                    .into(),
+            ));
+        }
+        // A ceiling of 0 is not a meaningful bound; treat it as "no cap".
+        let ceiling = max_requests.filter(|m| *m > 0);
+        let record = crate::v2_consent::new_record(
+            &project.id,
+            &fingerprint,
+            sources,
+            scope,
+            ceiling,
+        );
+        state.v2_consents.grant(record)?;
+    }
+    let current = cloud_content_fingerprint(&project);
+    let consent_state = state.v2_consents.state(&project.id, &current);
+    let record = state.v2_consents.find(&project.id);
+    Ok(json!({
+        "state": consent_state,
+        "authorization": record.as_ref().map(crate::v2_consent::record_view),
+    }))
 }
 
 #[tauri::command]
@@ -2724,6 +2869,50 @@ mod analysis_mode_tests {
         assert!(
             !req_struct.contains("offline_responses"),
             "StartAnalysisReq must not accept a fixture path from the frontend"
+        );
+    }
+
+    #[test]
+    fn start_analysis_binds_live_v2_to_a_recorded_content_bound_consent() {
+        // The live V2 route must derive its authorization from the *recorded*
+        // project consent (content-bound), never from frontend text or the mere
+        // presence of an API key, and must inject it via the bridge environment.
+        let src = include_str!("commands.rs");
+        assert!(
+            src.contains("let live_v2 = is_v2 && req.level == \"heild\" && req.cloud;"),
+            "live V2 must require the explicit cloud request"
+        );
+        assert!(
+            src.contains("state.v2_consents.state(&project.id, &current)"),
+            "start_analysis must check the recorded live-V2 consent state"
+        );
+        assert!(
+            src.contains("bridge.with_v2_live_consent(live_consent_json)"),
+            "the live consent must be injected through the bridge"
+        );
+        // The frontend request must never carry consent scope/ceiling.
+        let req_struct = src
+            .split("pub struct StartAnalysisReq")
+            .nth(1)
+            .and_then(|s| s.split('}').next())
+            .unwrap_or("");
+        assert!(
+            !req_struct.contains("consent") && !req_struct.contains("scope"),
+            "StartAnalysisReq must not accept consent scope from the frontend"
+        );
+    }
+
+    #[test]
+    fn set_v2_live_authorization_is_dev_gated() {
+        let src = include_str!("commands.rs");
+        let body = src
+            .split("pub fn set_v2_live_authorization")
+            .nth(1)
+            .and_then(|s| s.split("\n}").next())
+            .unwrap_or("");
+        assert!(
+            body.contains("require_v2_dev()?"),
+            "granting a live-V2 consent must require the DEV gate"
         );
     }
 }

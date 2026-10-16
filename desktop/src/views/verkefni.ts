@@ -19,7 +19,7 @@ import {
   stopAnalysis,
   toast,
 } from "../state";
-import type { ComparisonSummary, DraftField, FolderInspection, Project, ProjectDraft } from "../types";
+import type { ComparisonSummary, DraftField, FolderInspection, Project, ProjectDraft, V2LiveAuthorizationInfo } from "../types";
 import { badge, confirmDialog, emptyState, openModal, runStatusBadge } from "../components/ui";
 
 let selectedLevel = "grunn";
@@ -29,6 +29,14 @@ let selectedLevel = "grunn";
  * installed process never shows it and never selects it.
  */
 let selectedV2Mode = false;
+/**
+ * Whether the operator chose to run the V2 engineering mode **live** (external
+ * DeepSeek) rather than offline. Live execution additionally requires a recorded,
+ * content-bound consent; an API key alone is never authorization.
+ */
+let v2LiveMode = false;
+let v2LiveInfo: V2LiveAuthorizationInfo | null = null;
+let v2LiveLoadedFor: string | null = null;
 let importing = false;
 // Guards against duplicate remove/delete submissions while one is in flight.
 let mutating = false;
@@ -406,6 +414,117 @@ function analysisCard(project: Project): HTMLElement {
   // level, so the displayed level always matches the mode actually launched.
   const v2Mode = state.v2DevAvailable && selectedV2Mode && selectedLevel === "heild";
 
+  // Load the recorded live-V2 consent state once per project. The state is
+  // authoritative from the backend and content-bound; the GUI never upgrades an
+  // unknown/absent state to authorized.
+  if (state.v2DevAvailable && v2LiveLoadedFor !== project.id) {
+    v2LiveLoadedFor = project.id;
+    v2LiveMode = false;
+    v2LiveInfo = null;
+    void api
+      .v2LiveAuthorization(project.id)
+      .then((info) => {
+        v2LiveInfo = info;
+        emit("project");
+      })
+      .catch(() => {
+        /* leave unknown -> treated as required (fail closed) */
+      });
+  }
+  const v2LiveConsent = v2LiveInfo?.state ?? "required";
+  const v2LiveAuthorized = v2LiveConsent === "authorized";
+  const v2LiveStale = v2LiveConsent === "stale";
+
+  const grantV2Live = async () => {
+    try {
+      v2LiveInfo = await api.setV2LiveAuthorization(project.id, {
+        authorized: true,
+        overview: true,
+        localizedCrops: true,
+        cropExpansion: true,
+        maxRequests: null,
+      });
+      v2LiveLoadedFor = project.id;
+      toast(t("analysis.v2live.authorized"), "success");
+      emit("project");
+    } catch (err) {
+      toast(errorMessage(err), "error");
+    }
+  };
+  const revokeV2Live = async () => {
+    try {
+      v2LiveInfo = await api.setV2LiveAuthorization(project.id, { authorized: false });
+      v2LiveMode = false;
+      toast(t("analysis.v2live.revoke"), "info");
+      emit("project");
+    } catch (err) {
+      toast(errorMessage(err), "error");
+    }
+  };
+
+  // The live V2 consent block. It states, explicitly, that rendered image
+  // content (a whole-page overview and/or bounded localized crops) may leave the
+  // workstation when live is chosen; the original PDFs and the project database
+  // stay local.
+  const v2LiveBlock = (): HTMLElement =>
+    h(
+      "div",
+      { class: "callout info stack" },
+      h("div", { class: "row" }, icon("info", 16), h("b", { text: t("analysis.v2live.title") })),
+      h("p", { class: "hint", text: t("analysis.v2live.explain") }),
+      v2LiveStale
+        ? h(
+            "div",
+            { class: "callout warning stack" },
+            h("span", { text: t("analysis.v2live.stale") }),
+            h(
+              "button",
+              { class: "btn", on: { click: () => void grantV2Live() } },
+              icon("check", 15),
+              t("analysis.v2live.reconfirm"),
+            ),
+          )
+        : v2LiveAuthorized
+          ? h(
+              "div",
+              { class: "stack" },
+              h(
+                "div",
+                { class: "row wrap" },
+                badge(t("analysis.v2live.authorized"), "status-accepted"),
+                h(
+                  "button",
+                  { class: "btn ghost sm", on: { click: () => void revokeV2Live() } },
+                  t("analysis.v2live.revoke"),
+                ),
+              ),
+              h(
+                "label",
+                { class: "row", style: { gap: "9px", cursor: "pointer" } },
+                h("input", {
+                  attrs: {
+                    type: "checkbox",
+                    name: "v2livemode",
+                    ...(v2LiveMode ? { checked: "checked" } : {}),
+                  },
+                  on: {
+                    change: () => {
+                      v2LiveMode = !v2LiveMode;
+                      emit("project");
+                    },
+                  },
+                }),
+                h("span", { class: "label", text: t("analysis.v2live.run") }),
+              ),
+            )
+          : h(
+              "button",
+              { class: "btn", on: { click: () => void grantV2Live() } },
+              icon("check", 15),
+              t("analysis.v2live.authorize"),
+            ),
+    );
+
   const modeOption = (): HTMLElement =>
     h(
       "label",
@@ -431,18 +550,24 @@ function analysisCard(project: Project): HTMLElement {
       h("p", { class: "hint", style: { marginTop: "6px" }, text: t("analysis.mode.v2.desc") }),
     );
 
-  // The full-analysis action is only enabled once its required cloud
-  // authorization has been recorded; the deterministic level needs nothing. The
-  // DEV V2 mode requires no cloud authorization because it never transmits.
-  const heildReady = v2Mode || selectedLevel !== "heild" || cloudReady;
+  // The full-analysis action is only enabled once its required authorization has
+  // been recorded: V1/V2 needs cloud consent; a live V2 run needs the explicit,
+  // content-bound live consent. The offline V2 mode never transmits.
+  const heildReady = v2Mode
+    ? !v2LiveMode || v2LiveAuthorized
+    : selectedLevel !== "heild" || cloudReady;
 
   const runAgain = () => {
     if (!heildReady) {
-      toast(t("analysis.cloud.required"), "error");
+      toast(v2Mode ? t("analysis.v2live.required") : t("analysis.cloud.required"), "error");
       return;
     }
     if (v2Mode) {
-      void startAnalysis("heild", { analysis_mode: "v2_engineering" });
+      if (v2LiveMode) {
+        void startAnalysis("heild", { analysis_mode: "v2_engineering", cloud: true, provider: "deepseek" });
+      } else {
+        void startAnalysis("heild", { analysis_mode: "v2_engineering" });
+      }
     } else if (selectedLevel === "heild") {
       void startAnalysis("heild", { cloud: true, provider: "deepseek" });
     } else {
@@ -455,13 +580,17 @@ function analysisCard(project: Project): HTMLElement {
   // (reusing its completed work) instead of planning a brand-new run.
   const resumeAnalysis = () => {
     if (!heildReady) {
-      toast(t("analysis.cloud.required"), "error");
+      toast(v2Mode ? t("analysis.v2live.required") : t("analysis.cloud.required"), "error");
       return;
     }
     if (v2Mode) {
       // A resume of a run created as V2 continues the same mode; the engine fails
       // closed if the run was created as V1 (it must never become V2 silently).
-      void startAnalysis("heild", { analysis_mode: "v2_engineering", resume: true });
+      if (v2LiveMode) {
+        void startAnalysis("heild", { analysis_mode: "v2_engineering", cloud: true, provider: "deepseek", resume: true });
+      } else {
+        void startAnalysis("heild", { analysis_mode: "v2_engineering", resume: true });
+      }
     } else if (selectedLevel === "heild") {
       void startAnalysis("heild", { cloud: true, provider: "deepseek", resume: true });
     } else {
@@ -530,6 +659,7 @@ function analysisCard(project: Project): HTMLElement {
     ),
     state.v2DevAvailable ? modeOption() : null,
     selectedLevel === "heild" && !v2Mode ? cloudBlock() : null,
+    v2Mode ? v2LiveBlock() : null,
     h("div", { class: "callout info" }, icon("info", 16), h("span", { text: t("analysis.noFabricated") })),
     controls,
   );

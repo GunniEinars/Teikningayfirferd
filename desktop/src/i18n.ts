@@ -640,9 +640,21 @@ const is: Record<string, string> = {
   "analysis.mode.title": "Greiningarhamur (DEV)",
   "analysis.mode.v2": "V2 verkfræðigreining (tilrauna, DEV)",
   "analysis.mode.v2.desc":
-    "Notar innbyggða V2 verkfræðilegu greiningarlagið (staðbundið/eingöngu gervigögn). Engu er sent; raunþjónustuaðili er óvirkur. Aðeins í þróunaruppsetningu.",
+    "Notar innbyggða V2 verkfræðilegu greiningarlagið. Sjálfgefið er það staðbundið (engu sent). Veldu „lifandi“ hér fyrir neðan til að nota DeepSeek með sérstakri, innihaldsbundinni heimild. Aðeins í þróunaruppsetningu.",
   "analysis.mode.label": "Greiningarhamur",
   "analysis.level.grunn.short": "Grunngreining",
+  "analysis.v2live.title": "Lifandi V2-greining (DeepSeek)",
+  "analysis.v2live.explain":
+    "Lifandi V2-greining sendir valdar myndir úr teikningunum til DeepSeek: yfirlitsmynd af heilli síðu og/eða afmarkaða nákvæma skurði innan leyfðu síðnanna, ásamt beiðni og skema. Upprunalegu PDF-skjölin og gagnagrunnur verkefnisins verða áfram staðbundin. Heimildin bindst nákvæmum innihaldsauðkennum skránna; breytist safnið þarf nýja heimild. API-lykill einn og sér er ekki heimild.",
+  "analysis.v2live.authorize": "Veita heimild fyrir lifandi V2-greiningu",
+  "analysis.v2live.authorized": "Heimild skráð fyrir lifandi V2-greiningu",
+  "analysis.v2live.revoke": "Afturkalla heimild",
+  "analysis.v2live.stale":
+    "Skráðar teikningar hafa breyst frá því heimild var veitt. Staðfestu heimild að nýju fyrir uppfærða safnið.",
+  "analysis.v2live.reconfirm": "Endurskrá heimild",
+  "analysis.v2live.run": "Keyra lifandi (sendir valdar myndir til DeepSeek)",
+  "analysis.v2live.required":
+    "Skrá þarf heimild fyrir lifandi V2-greiningu áður en hún er keyrð.",
   "analysis.cloud.title": "Heimild fyrir utanaðkomandi vinnslu",
   "analysis.cloud.explain":
     "Myndgreining sendir teikningar til DeepSeek. Það krefst sérstakrar heimildar fyrir þetta teikningasafn — API-lykill einn og sér nægir ekki. Heimildin er munað og gildir áfram fyrir óbreyttar teikningar, svo ekki þarf að staðfesta hana fyrir hverja greiningu.",

@@ -339,6 +339,7 @@ def _analysis_mode_projection(db: Database, run_id: str) -> dict:
         ANALYSIS_MODE_V1,
         normalize_analysis_mode,
         recorded_analysis_mode,
+        recorded_provider_authorization,
         recorded_provider_fixture,
     )
 
@@ -359,12 +360,15 @@ def _analysis_mode_projection(db: Database, run_id: str) -> dict:
     if mode != ANALYSIS_MODE_V1:
         # Durable across a fixture-less replay: see ``recorded_provider_fixture``.
         fixture = recorded_provider_fixture(db, run_id)
+        authorization = recorded_provider_authorization(db, run_id)
         v2 = {
             "execution_status": record.get("execution_status"),
             "engineering_complete": bool(record.get("engineering_complete")),
             "partial_coverage": bool(record.get("partial_coverage")),
             "provider_live": bool(record.get("provider_live")),
             "live_requests": int(record.get("live_requests") or 0),
+            "provider_usage": dict(record.get("provider_usage") or {}),
+            "estimated_cost_usd": record.get("estimated_cost_usd"),
             "unresolved_mandatory": int(record.get("unresolved_mandatory") or 0),
             "unresolved_advisory": int(record.get("unresolved_advisory") or 0),
             "open_questions": [dict(q) for q in (record.get("open_questions") or [])],
@@ -372,6 +376,11 @@ def _analysis_mode_projection(db: Database, run_id: str) -> dict:
             # a live provider. A synthetic-fixture finding must never be mistaken
             # for a real provider finding in a normal user project.
             "provider_fixture": dict(fixture) if isinstance(fixture, dict) else None,
+            # The content-bound live authorization that admitted any external
+            # transmission (None when the run transmitted nothing).
+            "provider_authorization": (
+                dict(authorization) if isinstance(authorization, dict) else None
+            ),
         }
     return {
         "mode": mode,
@@ -423,6 +432,13 @@ def build_review_contract(
             "responses; no external provider was contacted). Its findings are "
             "test/synthetic in provenance and must not be read as findings from a "
             "live model."
+        )
+    if analysis_mode.get("v2") and analysis_mode["v2"].get("provider_authorization"):
+        notes.append(
+            "This run performed a live V2 provider analysis under an explicit, "
+            "content-bound operator authorization recorded on the run "
+            "(provider_authorization). The authorization binds the transmitted "
+            "source identities; the original PDFs and project database remain local."
         )
     return {
         "contract": CONTRACT_TYPE,

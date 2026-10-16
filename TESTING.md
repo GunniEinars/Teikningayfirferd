@@ -709,3 +709,38 @@ DEV-gated synthetic root:
 The accepted Gate B fixture (`tests/_v2_realistic_fixture.py`) and its evidence are
 unchanged. The full applicable Python suite passes; no live provider call is made
 or authorized.
+
+## 17. Live V2 desktop integration (offline, no network)
+
+`tests/test_v2_live_desktop.py` (27) exercises the **live** V2 path — an explicit,
+content-bound consent (`BIM_V2_LIVE_CONSENT`) that admits the *existing* provider
+boundary — through the **real bridge child process**, with a DEV-only
+`--live-provider module:attr` seam in place of the shipped DeepSeek provider. **No
+network request is made, and a mocked live dispatch is not a live-provider
+verification**; the shipped DeepSeek provider build is exercised only for
+credential fail-closed behaviour.
+
+- consent document validation: absent consent is inert; a declared-but-malformed
+  consent fails closed (wrong kind/version/provider/model, empty/invalid source
+  set, non-positive or non-integer ceiling, impossible scope); the default is
+  `max_requests=None` (no arbitrary cap); `max_requests=0/negative` is refused;
+- source-binding is enforced **at the backend provider boundary**: an authorization
+  bound to a different source set raises before any dispatch and the provider's
+  `analyze` is never called;
+- the full route surfaces exactly one `interpreted` GRID A-B `9400/9700` finding
+  (persisted once, `binding_reconstructed == 1`, `provider_live is True`,
+  `live_requests >= 1`), and the GRID B-C control yields no finding;
+- the review contract exposes the durable `provider_authorization` provenance
+  (no fixture), the measured `provider_usage` and the run's `estimated_cost_usd`;
+- no consent, a wrong source set, and a consent combined with an offline fixture
+  each fail closed (`v2_dev_refused`) — there is no silent fallback;
+- an explicit ceiling is enforced **cumulatively over the run** (the localized
+  pass is left unresolved, honestly partial, `provider_request_count() <= 1`);
+- replay inserts no duplicate finding, performs no new external request (durable
+  reuse precedes dispatch) and keeps the live provenance durable;
+- the V1 route and the no-DEV-gate route are unchanged, and the credential never
+  appears in stdout/stderr.
+
+The live path remains DEV-gated and synthetic-root constrained; the first
+authorized live test is therefore synthetic. Lifting that constraint for real
+documents is a separate, explicitly authorized change.
