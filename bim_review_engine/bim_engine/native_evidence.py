@@ -50,10 +50,28 @@ from .storage import Database
 
 # Version of the native-evidence adapter contract. A behavioural change is a new
 # version (the repository's "a new behaviour is a new version" rule).
-NATIVE_EVIDENCE_ADAPTER_VERSION = "1.0.0"
+# ``1.1.0`` makes the canonical projection budget **sheet-size aware** (see
+# :func:`native_span_budget`): a fixed per-page span cap silently truncated the
+# native representation of physically large, densely annotated sheets (the real
+# five-drawing trial truncated two A1 sheets), so the budget now scales with the
+# sheet's own area. It is never reduced below the configured bound and never
+# becomes unbounded.
+NATIVE_EVIDENCE_ADAPTER_VERSION = "1.1.0"
+
+#: The reference drawing-sheet area (A3 landscape, pt²) that a configured
+#: ``max_native_spans`` budget is calibrated for. Sheets of this area keep the
+#: configured budget exactly; a physically larger sheet holds proportionally more
+#: annotation at the same print density, so its budget scales with its area.
+NATIVE_SPAN_REFERENCE_AREA_PT2 = 1191.0 * 842.0
+#: Hard upper multiplier on the area-scaled budget, so a proportional budget can
+#: never become effectively unlimited for an exceptionally large sheet.
+NATIVE_SPAN_BUDGET_MAX_MULTIPLIER = 8
 
 __all__ = [
     "NATIVE_EVIDENCE_ADAPTER_VERSION",
+    "NATIVE_SPAN_REFERENCE_AREA_PT2",
+    "NATIVE_SPAN_BUDGET_MAX_MULTIPLIER",
+    "native_span_budget",
     "ExtractionCompleteness",
     "NativeSourceRegion",
     "NativeEvidenceBundle",
@@ -63,6 +81,28 @@ __all__ = [
     "native_source_regions",
     "build_native_evidence_bundle",
 ]
+
+
+def native_span_budget(
+    base: int | None, width_pt: float | None, height_pt: float | None
+) -> int | None:
+    """The effective native-projection span budget for a sheet of this size.
+
+    ``base`` is the configured budget for a reference-area sheet (A3 landscape).
+    A physically larger sheet receives a proportionally larger budget so its
+    greater annotation capacity is not silently truncated, ``base`` is a *floor*
+    (a smaller sheet is never given less than the configured bound), and the
+    result is capped at :data:`NATIVE_SPAN_BUDGET_MAX_MULTIPLIER` × ``base`` so the
+    projection always stays bounded. A ``None`` base (no bound requested) or an
+    unknown page size is returned unchanged.
+    """
+    if base is None or base <= 0:
+        return base
+    if not width_pt or not height_pt or float(width_pt) <= 0 or float(height_pt) <= 0:
+        return int(base)
+    area = float(width_pt) * float(height_pt)
+    scaled = int(round(float(base) * area / NATIVE_SPAN_REFERENCE_AREA_PT2))
+    return max(int(base), min(scaled, int(base) * NATIVE_SPAN_BUDGET_MAX_MULTIPLIER))
 
 
 @dataclass(frozen=True)
@@ -178,9 +218,10 @@ def text_evidence_from_extraction(
     ordered = sorted(
         extraction.spans, key=lambda s: (s.block_no, s.line_no, s.span_no)
     )
-    truncated = max_spans is not None and len(ordered) > max_spans
-    if max_spans is not None:
-        ordered = ordered[:max_spans]
+    effective = native_span_budget(max_spans, extraction.width_pt, extraction.height_pt)
+    truncated = effective is not None and len(ordered) > effective
+    if effective is not None:
+        ordered = ordered[:effective]
     out = [
         TextEvidence(
             anchor_key=native_span_anchor_key(
@@ -230,7 +271,10 @@ def extraction_completeness(
         )
     warnings = _json_list(row["warnings"])
     span_count = int(row["span_count"] or 0)
-    truncated = max_native_spans is not None and span_count > max_native_spans
+    effective_budget = native_span_budget(
+        max_native_spans, row["width_pt"], row["height_pt"]
+    )
+    truncated = effective_budget is not None and span_count > effective_budget
     requires_alternative = bool(row["requires_alternative"])
     status = str(row["extraction_status"] or "")
     complete = status == PAGE_EXTRACTED and not requires_alternative
@@ -243,7 +287,7 @@ def extraction_completeness(
         uncertainty.append(f"page extraction status is {status!r}, not extracted")
     if truncated:
         uncertainty.append(
-            f"canonical projection is truncated ({span_count} spans > {max_native_spans})"
+            f"canonical projection is truncated ({span_count} spans > {effective_budget})"
         )
     if int(row["image_block_count"] or 0):
         uncertainty.append(

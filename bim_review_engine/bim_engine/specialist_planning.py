@@ -802,7 +802,16 @@ def _non_comparable_questions(
                 ),
                 "missing_kind": "insufficient_evidence",
                 "page_uid": drawing.page_uid,
-                "subject_key": None,
+                # A deterministic, page-scoped *subject* (not ``None``): the
+                # follow-up region identity is ``hash(page, subject_key)``, so a
+                # subject-less origin would collide with the other subject-less
+                # native questions on the same page (``native_projection_truncated``,
+                # ``native_evidence_incomplete``) and one could suppress or
+                # mis-route the other's escalation. Scoping this question to the
+                # page's dimension annotations keeps its region disjoint.
+                "subject_key": stable_hash(
+                    "v2-dims", drawing.run_id, drawing.page_uid
+                ),
             }
         )
     return tuple(out)
@@ -1104,10 +1113,29 @@ def _marginal_resolution_gain(
     reused from the planner's map when supplied (it is otherwise an extra query).
     """
     origin = str(question.get("origin") or "")
-    if origin not in ("identity_missing", "low_trust_observation", EVIDENCE_GAP_ORIGIN):
-        return False
     page_uid = question.get("page_uid")
-    if not page_uid or collection.drawing(page_uid) is None:
+    if not page_uid:
+        return False
+    drawing = collection.drawing(page_uid)
+    if drawing is None:
+        return False
+    if origin == "dimensions_not_comparable":
+        # A page whose printed dimensions could not be individually resolved is
+        # not a dead end. Its own resolution requirement is "a higher-resolution
+        # read, or a corrected/cleaned annotation", i.e. a *reading* question —
+        # not an extraction failure — so it does not require an incomplete native
+        # extraction. A bounded localized read of the ambiguous annotation region
+        # can genuinely resolve it, but only when those annotations actually
+        # carry a known source coordinate (a trustworthy crop location); with no
+        # located ambiguity the question stays native/human and no paid read is
+        # authorized.
+        return any(
+            d.pdf_x is not None
+            and d.pdf_y is not None
+            and d.validation_status != VALID_QUARANTINED
+            for d in getattr(drawing, "dimensions", ()) or ()
+        )
+    if origin not in ("identity_missing", "low_trust_observation", EVIDENCE_GAP_ORIGIN):
         return False
     if page_completeness is not None and page_uid in page_completeness:
         completeness = page_completeness[page_uid]

@@ -744,9 +744,24 @@ def _native_text(
         "FROM text_spans WHERE page_uid = ? ORDER BY block_no, line_no, span_no",
         (page_uid,),
     ).fetchall()
-    truncated = len(rows) > max_spans
+    # The canonical projection budget is sheet-size aware (see
+    # ``native_evidence.native_span_budget``): a physically larger, more densely
+    # annotated sheet is not silently truncated by a fixed per-page cap, while the
+    # projection always stays bounded. A missing page row keeps the plain budget.
+    page_row = db.conn.execute(
+        "SELECT width_pt, height_pt FROM pages WHERE page_uid = ?", (page_uid,)
+    ).fetchone()
+    if page_row is not None:
+        from .native_evidence import native_span_budget
+
+        effective_spans = native_span_budget(
+            max_spans, page_row["width_pt"], page_row["height_pt"]
+        )
+    else:
+        effective_spans = max_spans
+    truncated = effective_spans is not None and len(rows) > effective_spans
     out: list[TextEvidence] = []
-    for r in rows[:max_spans]:
+    for r in rows[:effective_spans]:
         out.append(
             TextEvidence(
                 anchor_key=native_span_anchor_key(

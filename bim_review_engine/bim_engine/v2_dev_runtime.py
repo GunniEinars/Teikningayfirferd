@@ -634,7 +634,10 @@ def _authorization_binds_to_snapshot(live_authorization: Any, snapshot: Any) -> 
     return False
 
 
-V2_DEV_PLAN_IDENTITY_VERSION = "1.0.0"
+# ``1.1.0``: ``dev_plan_digest`` now also covers the deterministic *native
+# evidence base* (the native dimension extractor and the projection adapter), so a
+# run planned against the older evidence cannot be resumed after this change.
+V2_DEV_PLAN_IDENTITY_VERSION = "1.1.0"
 
 
 def source_snapshot_id(snapshot: Any) -> str:
@@ -691,12 +694,23 @@ def dev_plan_digest(run_id: str) -> str:
     requirement results (keyed by their stable id) are never orphaned, and a changed
     *source* is still caught by :func:`source_snapshot_id`.
     """
+    # The deterministic *native evidence base* is part of the plan identity: the
+    # extractor and the projection adapter are what the plan was derived from, so a
+    # changed evidence base must fail a resume closed rather than reuse evidence
+    # produced under the older extractor. (These versions are the operative resume
+    # guard; ``bim_engine/constants.py`` is under the frozen Phase 5H integrity
+    # guard and is therefore not used as the version lever.)
+    from .native_evidence import NATIVE_EVIDENCE_ADAPTER_VERSION
+    from .skill_dimension import NATIVE_DIMENSION_EXTRACTOR_VERSION
+
     return stable_hash(
         "v2-dev-plan",
         V2_DEV_PLAN_IDENTITY_VERSION,
         ORCHESTRATOR_VERSION,
         SPECIALIST_PLANNER_VERSION,
         skill_version_fingerprint(),
+        NATIVE_DIMENSION_EXTRACTOR_VERSION,
+        NATIVE_EVIDENCE_ADAPTER_VERSION,
         run_id,
     )
 
@@ -1123,9 +1137,33 @@ def _escalation_descriptors(
         if region not in wanted:
             continue
         q = q_by_id.get(str(f.question_id))
-        if q is None or str(q.get("origin")) != "low_trust_observation":
+        if q is None:
             continue
+        origin = str(q.get("origin") or "")
         page = str(q.get("page_uid") or "")
+        if origin == "dimensions_not_comparable":
+            # An unresolved-dimension question is a *reading* gap: escalate to a
+            # genuinely localized crop only when the ambiguous annotations actually
+            # carry a trustworthy, tight crop location. When they are spread across
+            # the sheet no single crop is trustworthy, so no descriptor is produced
+            # and the region falls back to the bounded, authorized whole-page
+            # overview (the observation from which is never verified element
+            # evidence).
+            drawing = (
+                collection.drawing(page) if page else None
+            )
+            centre = _dimension_region_descriptor(drawing)
+            if centre is None:
+                continue
+            cx, cy = centre
+            context_pt = context_pt_for_observation_type("dimension")
+            out[region] = (
+                page, float(cx), float(cy), "dimensions_not_comparable",
+                float(context_pt),
+            )
+            continue
+        if origin != "low_trust_observation":
+            continue
         subject = str(q.get("subject_key") or "")
         obs = obs_by_key.get((page, subject))
         if obs is None or obs.pdf_x is None or obs.pdf_y is None:
@@ -1137,6 +1175,45 @@ def _escalation_descriptors(
             page, float(obs.pdf_x), float(obs.pdf_y), subject, float(context_pt),
         )
     return out
+
+
+def _dimension_region_descriptor(drawing: Any) -> tuple[float, float] | None:
+    """A trustworthy localized crop centre for a page's ambiguous dimensions.
+
+    Returns ``None`` (no crop -> whole-page overview fallback) unless the
+    dimension annotations with a known source coordinate form one tight cluster:
+    only a *specific, bounded* region is a trustworthy crop. The choice is
+    deterministic (points are sorted, then single-linkage clustered) so the crop
+    geometry — part of the provider request identity — is reproducible.
+    """
+    points = sorted(
+        (float(d.pdf_x), float(d.pdf_y))
+        for d in (getattr(drawing, "dimensions", ()) or ())
+        if getattr(d, "pdf_x", None) is not None and getattr(d, "pdf_y", None) is not None
+    )
+    if not points:
+        return None
+    context_pt = context_pt_for_observation_type("dimension")
+    clusters: list[list[tuple[float, float]]] = [[points[0]]]
+    for x, y in points[1:]:
+        joined = False
+        for cluster in clusters:
+            if any(
+                abs(x - px) <= context_pt and abs(y - py) <= context_pt
+                for px, py in cluster
+            ):
+                cluster.append((x, y))
+                joined = True
+                break
+        if not joined:
+            clusters.append([(x, y)])
+    clusters.sort(key=lambda c: (-len(c), min(c)))
+    best = clusters[0]
+    xs = [p[0] for p in best]
+    ys = [p[1] for p in best]
+    if (max(xs) - min(xs)) > 2.0 * context_pt or (max(ys) - min(ys)) > 2.0 * context_pt:
+        return None  # ambiguous annotations are spread: no trustworthy crop
+    return ((min(xs) + max(xs)) / 2.0, (min(ys) + max(ys)) / 2.0)
 
 
 def _render_inspections(
@@ -1194,11 +1271,20 @@ def _render_inspections(
         try:
             if region in descriptors:
                 _, cx, cy, subject, context_pt = descriptors[region]
+                # The crop's recorded reason must name the origin it actually
+                # serves, so provenance is not mislabelled when the escalated
+                # question is an unresolved *dimension* rather than a low-trust
+                # observation.
+                reason = (
+                    "dimensions_not_comparable"
+                    if subject == "dimensions_not_comparable"
+                    else "low_trust_observation"
+                )
                 doc = controller._open_source(run, meta)
                 try:
                     frame = open_page_frame(doc, meta["page_index"])
                     localized = plan_localized_region(
-                        page_uid, reason="low_trust_observation",
+                        page_uid, reason=reason,
                         centre_pt=(cx, cy), bounds=frame.rect, subject_key=subject,
                         context_pt=context_pt,
                     )

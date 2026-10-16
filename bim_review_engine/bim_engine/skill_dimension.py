@@ -87,7 +87,16 @@ from .visual_comparison import (
     to_base_value,
 )
 
+#: Version of the deterministic **native** dimension extractor (a behavioural
+#: change is a new version). ``1.1.0`` stops the extractor treating the ISO
+#: drawing-frame (sheet-ruler) zone ticks and already-extracted section/detail
+#: marker glyphs as structural grid axes: the first real five-drawing trial bound
+#: dimensions to those glyphs and fabricated ``GRID 3-2``/``GRID 1-4`` element
+#: identities. Genuine in-drawing axes (clear of the frame band) still bind.
+NATIVE_DIMENSION_EXTRACTOR_VERSION = "1.1.0"
+
 __all__ = [
+    "NATIVE_DIMENSION_EXTRACTOR_VERSION",
     "DimensionObservation",
     "DimensionConflict",
     "DimensionAnalysis",
@@ -339,7 +348,58 @@ def _has_coords(s) -> bool:
     return all(s[k] is not None for k in ("x0", "y0", "x1", "y1"))
 
 
-def _axis_labels(spans, width: float, height: float) -> tuple[list[_Axis], list[_Axis]]:
+#: The outer fraction of a sheet that carries the drawing-frame (ISO 5457) zone
+#: ruler — the row letters and column numbers printed in the border band. These
+#: are a *sheet-management* artefact, never a structural grid axis, so a
+#: dimension must never be bound to a frame span. A genuine in-drawing axis label
+#: (the real-fixture layout prints them at ~5-11 % from the edge) is clear of the
+#: band. The value is a bounded fraction of the sheet, not a fixed length, so it
+#: behaves identically at any sheet size or scale.
+_FRAME_BAND_FRAC = 0.04
+
+
+def _in_frame_band(s, width: float, height: float) -> bool:
+    """Whether a glyph lies in the outer drawing-frame border band on any edge."""
+    if not width or not height:
+        return False
+    bx = _FRAME_BAND_FRAC * width
+    by = _FRAME_BAND_FRAC * height
+    return (
+        float(s["x0"]) < bx
+        or float(s["y0"]) < by
+        or float(s["x1"]) > width - bx
+        or float(s["y1"]) > height - by
+    )
+
+
+def _is_marker_glyph(s, boxes) -> bool:
+    """Whether a span *is* an already-extracted marker glyph (not merely near one).
+
+    A marker box is the glyph run the indexing stored, so the marker's own span
+    essentially coincides with it (overlap ≥ half the span's area). A genuine
+    in-drawing grid-axis label that merely sits next to a section bubble is only
+    marginally overlapped and is kept as an axis candidate — an unguarded
+    "overlaps any marker" test would silently drop it.
+    """
+    if not boxes or not _has_coords(s):
+        return False
+    sx0, sy0, sx1, sy1 = (
+        float(s["x0"]), float(s["y0"]), float(s["x1"]), float(s["y1"]),
+    )
+    span_area = max(0.0, sx1 - sx0) * max(0.0, sy1 - sy0)
+    if span_area <= 0.0:
+        return False
+    for bx0, by0, bx1, by1 in boxes:
+        ix = min(sx1, bx1) - max(sx0, bx0)
+        iy = min(sy1, by1) - max(sy0, by0)
+        if ix > 0.0 and iy > 0.0 and (ix * iy) / span_area >= 0.5:
+            return True
+    return False
+
+
+def _axis_labels(
+    spans, width: float, height: float, *, marker_boxes: Sequence[Any] = ()
+) -> tuple[list[_Axis], list[_Axis]]:
     vertical: list[_Axis] = []
     horizontal: list[_Axis] = []
     for s in spans:
@@ -348,12 +408,18 @@ def _axis_labels(spans, width: float, height: float) -> tuple[list[_Axis], list[
         text = (s["text"] or "").strip()
         if len(text) != 1:
             continue
+        # A drawing-frame zone tick (any border) or an already-extracted marker
+        # glyph (a section/detail bubble number) is not a structural grid axis:
+        # binding a dimension to such a glyph would fabricate an element identity
+        # (the real trial produced ``GRID 3-2``/``GRID 1-4`` from a frame ruler and
+        # from section-marker numerals). Never treat them as axes.
+        if _in_frame_band(s, width, height) or _is_marker_glyph(s, marker_boxes):
+            continue
         cx = (float(s["x0"]) + float(s["x1"])) / 2.0
         cy = (float(s["y0"]) + float(s["y1"])) / 2.0
         # A letter axis sits in the top border strip and defines a vertical grid
         # line; a digit axis sits in the left border strip and defines a
-        # horizontal grid line. A section/detail marker glyph never qualifies
-        # (it is not in a border strip).
+        # horizontal grid line.
         if text.upper() in _AXIS_LETTERS and height and float(s["y0"]) < 0.25 * height:
             vertical.append(_Axis(text.upper(), cx, cy, "vertical"))
         elif text in _AXIS_DIGITS and width and float(s["x0"]) < 0.25 * width:
@@ -469,7 +535,16 @@ def extract_native_dimensions(
         "ORDER BY y0, x0",
         (page_uid,),
     ).fetchall()
-    vertical, horizontal = _axis_labels(spans, width, height)
+    # Marker glyph boxes (section/detail bubble numerals) are excluded from the
+    # axis candidates: such a glyph is a reference marker, never a grid axis.
+    marker_boxes = [
+        (float(m["x0"]), float(m["y0"]), float(m["x1"]), float(m["y1"]))
+        for m in db.conn.execute(
+            "SELECT x0, y0, x1, y1 FROM markers WHERE page_uid = ?", (page_uid,)
+        ).fetchall()
+        if all(m[k] is not None for k in ("x0", "y0", "x1", "y1"))
+    ]
+    vertical, horizontal = _axis_labels(spans, width, height, marker_boxes=marker_boxes)
     tb_x, tb_y = _title_block_region(width, height)
     out: list[DimensionObservation] = []
     seen: set[tuple[float, float, str]] = set()

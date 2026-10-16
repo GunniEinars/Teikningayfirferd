@@ -4,6 +4,65 @@ Factual version history. Historical benchmark outcomes and limitations are
 preserved as recorded; they are not rewritten. Where a phase produced a report,
 the report file is named.
 
+## Unreleased — real-drawing V2 coverage fixes (native dimension honesty, grounded dimension escalation, sheet-size-aware projection)
+
+Fixes the three concrete blockers exposed by the first real five-drawing trial
+(project `prj-18df1b1ef39605f8`, run `run-20261016-200316-e52ab346`; preserved
+unchanged). **No new engineering feature, no new pipeline and no scheduler
+change were introduced; no live provider call is made by the source change
+itself.** The changes are:
+
+- **FIXED (engine, `skill_dimension.py`)** the deterministic native dimension
+  extractor no longer treats the ISO drawing-frame (sheet-ruler) border zone ticks
+  or an already-extracted section/detail marker glyph as a structural grid axis.
+  On the real vector PDFs those glyphs had been bracketing dimension-like tokens
+  and fabricating element identities (`GRID 3-2`, `GRID 1-4`) that were not real
+  measured spans. Genuine in-drawing axes (clear of the outer 4 % frame band and
+  not a marker glyph) still bind exactly as before; the synthetic fixtures'
+  layout (axes at ≈5–11 % from the edge) is unchanged. A marker glyph is excluded
+  only when the span *is* the marker (≥ half-overlapped by the marker box), so a
+  genuine axis merely beside a bubble is kept. New
+  `NATIVE_DIMENSION_EXTRACTOR_VERSION = "1.1.0"`.
+- **FIXED (engine, `specialist_planning.py` + `v2_dev_runtime.py`)**: an
+  unresolved `dimensions_not_comparable` question can now justify a **grounded,
+  bounded, deduplicated** visual read. Previously it was classified as a
+  native-only question and could never escalate, so a failed deterministic
+  comparison silently produced **zero** provider work. It now requires a *located,
+  non-quarantined* measurement (a quarantined/combined token alone authorizes
+  nothing), carries a page-scoped non-null `subject_key` so its follow-up region
+  identity cannot collide with the other subject-less native questions on the same
+  page, and escalates to a genuinely localized crop only when the ambiguous
+  annotations form one tight cluster (otherwise the existing bounded
+  whole-page-overview regime is used, still subject to `allow_whole_page` and the
+  live authorization). The crop's recorded `reason` names the dimension origin,
+  not `low_trust_observation`. Replay reuses the durably committed request, so no
+  duplicate paid dispatch occurs.
+- **UNCHANGED (deliberate, `v2_question_coverage.py`)**: `dimensions_not_comparable`
+  is *not* closed by a broad visual-read match. An independent review confirmed
+  that a page-scoped `visual_observation` requirement would let an unrelated
+  trusted page read silently resolve the dimension question (false completeness),
+  so it remains a mandatory native-annotation question with an explicit,
+  origin-specific reason. The visual read informs the review (candidates/findings);
+  only corrected/extended native dimension evidence closes the question.
+- **CHANGED (engine, `v2_dev_runtime.py`)** `dev_plan_digest` now also covers the
+  deterministic native evidence base (`NATIVE_DIMENSION_EXTRACTOR_VERSION`,
+  `NATIVE_EVIDENCE_ADAPTER_VERSION`) and `V2_DEV_PLAN_IDENTITY_VERSION` is
+  `1.1.0`, so an interrupted run planned on the older evidence fails a resume
+  closed. `SKILL_DIMENSION_CONSISTENCY_VERSION` is deliberately left at `1.0.0`:
+  the skill's analysis contract is unchanged and `bim_engine/constants.py` is under
+  the frozen Phase 5H integrity guard (`test_phase5i_frozen_artifacts.py`); the
+  evidence-base version in the plan identity is the operative guard.
+- **FIXED (engine, `native_evidence.py` + `drawing_model.py`)** the canonical
+  native-text projection budget is now **sheet-size aware**
+  (`native_span_budget`): a fixed 500-span cap silently truncated two dense A1
+  sheets. The budget scales with the sheet's own area relative to an A3 reference,
+  is never reduced below the configured bound, and is capped at 8×, so it stays
+  bounded. `NATIVE_EVIDENCE_ADAPTER_VERSION` is now `1.1.0`.
+- **TESTS** new `bim_review_engine/tests/test_v2_real_drawing_coverage_fixes.py`
+  (5) pins the frame-band/marker axis exclusion (with a control), the sheet-size
+  budget, and the grounded dimension escalation. Full engine suite: 1623 passed,
+  6 skipped.
+
 ## Unreleased — DEV real-project V2 trial path (offline implementation + tests; no provider call)
 
 Adds the **one** remaining change needed for a small, explicitly authorized

@@ -1036,6 +1036,22 @@ ordering.
     The execution outcome is folded in: a requirement whose analysis did not
     complete (error/blocked/cancelled) is reported unsatisfied, so a scope can
     never report complete while its specialist failed.
+  - **Real-drawing coverage fixes (first live five-drawing trial).** The canonical
+    native-text projection budget is sheet-size aware
+    (`native_evidence.native_span_budget`, adapter v1.1.0): it scales with the
+    sheet's own area relative to an A3 reference, never falls below the configured
+    bound and is capped at 8×, so a dense A1 sheet is not silently truncated by a
+    fixed 500-span cap. Native dimension element identity (extractor v1.1.0) comes
+    only from a structural grid axis — never the ISO drawing-frame ruler ticks or
+    section-marker glyphs. An unresolved `dimensions_not_comparable` question
+    authorizes a bounded, grounded visual read only when the page carries a located,
+    non-quarantined measurement, escalating to a localized crop only when the
+    ambiguous annotations form one tight cluster (else the bounded whole-page
+    overview, still gated by `allow_whole_page`); replay reuses the durably
+    committed request, so no duplicate paid dispatch occurs. Closure stays native:
+    a broad page read can never resolve it (only corrected/extended native
+    annotation evidence), and it carries a page-scoped non-null `subject_key` so its
+    follow-up region cannot collide with other subject-less native questions.
 - **Reuses:** `specialist_planning` (the plan and its deterministic executors,
   reused unchanged), `orchestration` (contracts/coverage), `evidence_envelope`,
   `drawing_model`, `cross_drawing`, `native_evidence` and the production rules. No

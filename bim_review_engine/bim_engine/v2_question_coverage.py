@@ -501,11 +501,25 @@ def question_coverage(
                     addressing.append(env.identity_key)
         status = STATUS_RESOLVED if addressing else STATUS_UNRESOLVED
         if not kinds:
-            reason = (
-                "this is a native/accounting question; only the underlying native "
-                "evidence (a resolved relationship/reference, a complete projection) "
-                "resolves it, never a visual read"
-            )
+            if origin == "dimensions_not_comparable":
+                # A *reading* may inform this question and is authorized where
+                # grounded, but a model observation is not canonical native
+                # annotation evidence: only corrected/extended native dimension
+                # evidence can close it. Closure is deliberately NOT a broad
+                # visual-read match, so an unrelated trusted page read can never
+                # silently flip this question to resolved (false completeness).
+                reason = (
+                    "the page's printed dimensions could not be individually resolved "
+                    "to a comparable span; a bounded, grounded visual read may inform "
+                    "the review, but only corrected/extended native annotation evidence "
+                    "closes this question, never a visual read alone"
+                )
+            else:
+                reason = (
+                    "this is a native/accounting question; only the underlying native "
+                    "evidence (a resolved relationship/reference, a complete projection) "
+                    "resolves it, never a visual read"
+                )
         elif addressing:
             reason = "canonical evidence genuinely addresses this question"
         elif subject_specific:

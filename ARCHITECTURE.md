@@ -179,6 +179,13 @@ many workers; one worker may run many skills.
   operates only on validated structured observations with matching
   element/property/direction and, for cross-drawing work, an explicit
   relationship edge. It **fails closed** without relatedness.
+- Native dimension element identity (`skill_dimension.extract_native_dimensions`,
+  extractor v1.1.0) is derived only from a *structural* grid axis: the ISO
+  drawing-frame border-ruler zone ticks and already-extracted section/detail
+  marker glyphs are never treated as axes, so a dimension is never bound to a
+  sheet-management artefact. An unassociated (or quarantined) token stays an
+  honest, located uncertainty — never a fabricated `GRID a-b` element — and may
+  justify a bounded, grounded visual read (below).
 - Evidence classification (`skill_evidence.py`): `verified_fact`,
   `ai_supported_candidate`, `uncertain_observation`, `unsupported_claim`. A
   model cannot validate its own claim by restating it. Only a candidate that
