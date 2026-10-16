@@ -657,7 +657,13 @@ def cmd_review_report(args: argparse.Namespace) -> int:
             return _fail(
                 f"mistókst að búa til skýrsluna: {redact_text(str(exc))}", 5
             )
-        return _ok(result.to_dict())
+        # The report result has no ``saved`` key of its own; the shell/frontend
+        # contract (and the cancel path, which returns ``{"saved": false}``) expects
+        # a truthful boolean. Returning the file's own success evidence explicitly
+        # prevents a successful export from being reported as "no report created".
+        payload = dict(result.to_dict())
+        payload["saved"] = True
+        return _ok(payload)
     finally:
         db.close()
 

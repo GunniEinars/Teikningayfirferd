@@ -711,11 +711,16 @@ async function runReport(): Promise<void> {
       template: reportTemplate,
     };
     const res = await api.generateReviewReport(project.id, req);
-    if (!res.saved) {
+    // The authoritative success signal is the engine's own exported file path.
+    // A missing legacy `saved` field must never turn a genuine export into a
+    // "no report was created" message: only an explicit cancel or the absence of
+    // an output path counts as not saved.
+    const outputPath = typeof res.output_path === "string" ? res.output_path : "";
+    if (res.saved === false || outputPath.length === 0) {
       toast(t("report.cancelled"), "info");
     } else {
-      lastReport = res;
-      toast(t("report.saved", { path: res.output_path ?? "" }), "success");
+      lastReport = { ...res, saved: true, output_path: outputPath };
+      toast(t("report.saved", { path: outputPath }), "success");
     }
   } catch (err) {
     toast(`${t("report.failed")} ${errorMessage(err)}`, "error");

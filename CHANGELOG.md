@@ -4,6 +4,40 @@ Factual version history. Historical benchmark outcomes and limitations are
 preserved as recorded; they are not rewritten. Where a phase produced a report,
 the report file is named.
 
+## Unreleased — report export honesty (false "no report created" + misleading scope label)
+
+Fixes two user-visible reporting defects observed on the second real five-drawing
+DEV run (project `SLN21` / `prj-18df250aa93c1d58`, run
+`run-20261016-230504-e2e84f59`; the run and its database are preserved
+unchanged). **Report/UI only — no engineering behaviour, no schema, no pipeline
+and no provider call changed.**
+
+- **FIXED (bridge, `desktop/bridge/bim_bridge.py`)** `review-report` now returns
+  `saved: true` on a successful export. Previously the success payload omitted the
+  `saved` field that the shell/frontend contract (`ReportResult.saved`) and the
+  cancel path (`{"saved": false}`) rely on, so the GUI read `undefined` as *not
+  saved* and showed "Skýrslugerð var hætt; engin skrá var búin til" even though the
+  PDF had been written.
+- **FIXED (UI, `desktop/src/views/nidurstodur.ts`)** the export result is judged by
+  the engine's own returned output path; a missing legacy `saved` field, or a
+  rejected promise, can no longer turn a genuine export into a false failure. Only
+  an explicit cancel (`saved: false`) or an absent output path is treated as not
+  saved.
+- **FIXED (engine, `report_pdf.py`)** the report's stated scope (`Umfang: …` on the
+  cover and in the body) is now derived from the groups **actually included**
+  (`ReportOptions.resolved_groups()`), not from the preset name alone. A preset
+  refined by an include toggle no longer states a narrower scope than the findings
+  it contains (e.g. "staðfestar niðurstöður" while unreviewed candidates are
+  present). An unrefined preset keeps its established label.
+- **FIXED (engine, `report_pdf.py`)** a deterministic Phase 3 rule finding is no
+  longer described with AI wording: the unreviewed bucket, the summary/scope rows
+  and the per-finding classification labels now name the finding's actual
+  provenance (`vélræn` for a deterministic rule, `gervigreind` for a Phase 4
+  visual candidate), preserving the distinction between deterministic findings,
+  AI-supported candidates, human-confirmed results and unresolved questions.
+- **TESTS** new `bim_review_engine/tests/test_report_export_honesty.py` (4);
+  full engine suite green.
+
 ## Unreleased — real-drawing V2 coverage fixes (native dimension honesty, grounded dimension escalation, sheet-size-aware projection)
 
 Fixes the three concrete blockers exposed by the first real five-drawing trial

@@ -115,14 +115,17 @@ GROUP_ORDER = ("confirmed", "investigation", "unreviewed", "rejected", "stale")
 GROUP_TITLES_IS = {
     "confirmed": "Staðfestar niðurstöður - yfirfarnar af manni",
     "investigation": "Niðurstöður sem þarfnast frekari rannsóknar",
-    "unreviewed": "Óyfirfarnar tillögur gervigreindar",
+    # Covers *both* deterministic rule findings and AI-supported candidates, so a
+    # deterministic finding is never mis-described as an AI proposal.
+    "unreviewed": "Óyfirfarnar niðurstöður greiningarvélarinnar",
     "rejected": "Hafnaðar eða leystar niðurstöður",
     "stale": "Úreltar niðurstöður - ekki staðfestar í nýjustu greiningu",
 }
 GROUP_NOTE_IS = {
     "confirmed": "Niðurstöður sem yfirferðarmaður hefur samþykkt sem raunverulegar.",
     "investigation": "Niðurstöður sem yfirferðarmaður hefur merkt opin eða frestað.",
-    "unreviewed": "Tillögur greiningarvélarinnar sem engin mannleg ákvörðun liggur fyrir um. "
+    "unreviewed": "Niðurstöður greiningarvélarinnar - vélrænar reglur og gervigreindar "
+                  "tillögur - sem engin mannleg ákvörðun liggur fyrir um. "
                   "Þær eru EKKI staðfestar staðreyndir.",
     "rejected": "Niðurstöður sem yfirferðarmaður hefur hafnað eða merkt leystar.",
     "stale": "Niðurstöður sem nýjasta greiningin staðfesti ekki. Söguleg yfirferð er varðveitt "
@@ -1034,7 +1037,7 @@ def render_report(data: dict, options: ReportOptions, fonts: Fonts,
     summary_rows = [
         ["Staðfestar - samþykktar", str(len(buckets["confirmed"])), "Yfirfarnar af manni"],
         ["Þarfnast frekari rannsóknar", str(len(buckets["investigation"])), "Opin/frestuð"],
-        ["Óyfirfarnar tillögur", str(len(buckets["unreviewed"])), "Engin mannleg ákvörðun"],
+        ["Óyfirfarnar niðurstöður", str(len(buckets["unreviewed"])), "Engin mannleg ákvörðun"],
         ["Hafnaðar eða leystar", str(len(buckets["rejected"])), "Hafnað/leyst"],
         ["Úreltar - ekki staðfestar", str(len(buckets["stale"])), "Ekki staðfest í nýjustu greiningu"],
         ["Samtals í skýrslu", str(total_included), "Valið umfang"],
@@ -1043,7 +1046,8 @@ def render_report(data: dict, options: ReportOptions, fonts: Fonts,
     w.table(["Flokkur", "Fjöldi", "Athugasemd"], summary_rows, [0.42, 0.12, 0.46])
     w.text(
         "Eftirfarandi töflur sýna niðurstöður eftir yfirferðarstöðu. "
-        "Óyfirfarnar tillögur gervigreindar eru aðeins vísbendingar og eru ekki staðfestar.",
+        "Óyfirfarnar niðurstöður - hvort sem þær koma úr vélrænum reglum eða "
+        "gervigreind - eru aðeins vísbendingar og eru ekki staðfestar.",
         size=8.6, color=MUTED, gap=6,
     )
 
@@ -1053,14 +1057,14 @@ def render_report(data: dict, options: ReportOptions, fonts: Fonts,
     scope_rows = [
         ["Staðfestar niðurstöður", _incl(groups["confirmed"])],
         ["Niðurstöður til frekari rannsóknar", _incl(groups["investigation"])],
-        ["Óyfirfarnar tillögur gervigreindar", _incl(groups["unreviewed"])],
+        ["Óyfirfarnar niðurstöður greiningarvélarinnar", _incl(groups["unreviewed"])],
         ["Hafnaðar/leystar niðurstöður", _incl(groups["rejected"])],
         ["Úreltar niðurstöður", _incl(groups["stale"])],
         ["Söguskrá yfirferðar - review history", _incl(options.include_history)],
         ["Myndræn sönnunargögn - úrklippur", _incl(options.include_evidence)],
     ]
     w.table(["Þáttur", "Innifalið"], scope_rows, [0.72, 0.28])
-    w.text(f"Umfang: {_scope_label(options.scope)}. {DISCLAIMER_IS}", size=8.6, color=MUTED, gap=6)
+    w.text(f"Umfang: {_scope_label(options)}. {DISCLAIMER_IS}", size=8.6, color=MUTED, gap=6)
 
     # Verkefna- og greiningarupplýsingar
     w.heading("Verkefni og greining")
@@ -1163,13 +1167,40 @@ def _incl(value: bool) -> str:
     return "Já" if value else "Nei"
 
 
-def _scope_label(scope: str) -> str:
-    return {
-        "confirmed": "staðfestar niðurstöður",
-        "reviewed": "yfirfarnar niðurstöður",
-        "reviewed_incl_stale": "yfirfarnar niðurstöður, þ.m.t. úreltar",
-        "all": "allar niðurstöður",
-    }.get(scope, "staðfestar niðurstöður")
+#: Human-readable scope name for each preset, used only when the *resolved*
+#: inclusion set matches that preset exactly.
+_SCOPE_PRESET_LABELS = {
+    "confirmed": "staðfestar niðurstöður",
+    "reviewed": "yfirfarnar niðurstöður",
+    "reviewed_incl_stale": "yfirfarnar niðurstöður, þ.m.t. úreltar",
+    "all": "allar niðurstöður",
+}
+
+#: Per-group wording for the honest fallback, in report order.
+_SCOPE_GROUP_LABELS = (
+    ("confirmed", "staðfestar niðurstöður"),
+    ("investigation", "niðurstöður til frekari rannsóknar"),
+    ("unreviewed", "óyfirfarnar niðurstöður"),
+    ("rejected", "hafnaðar/leystar niðurstöður"),
+    ("stale", "úreltar niðurstöður"),
+)
+
+
+def _scope_label(options: "ReportOptions") -> str:
+    """The stated scope, derived from the groups actually included.
+
+    The scope preset is only a starting point: per-group include/exclude toggles
+    refine it. The label must therefore describe the *resolved* inclusion set, so
+    the report can never claim a narrower scope than the findings it contains
+    (e.g. "staðfestar niðurstöður" while unreviewed candidates are included). An
+    unrefined preset keeps its established name.
+    """
+    groups = options.resolved_groups()
+    for name, defaults in options._SCOPE_DEFAULTS.items():
+        if all(bool(groups[key]) == bool(defaults[key]) for key in defaults):
+            return _SCOPE_PRESET_LABELS.get(name, name)
+    parts = [label for key, label in _SCOPE_GROUP_LABELS if groups.get(key)]
+    return ", ".join(parts) if parts else "engar niðurstöður"
 
 
 def _basename(rel_path: str) -> str:
@@ -1220,7 +1251,7 @@ def _cover(w: _Writer, data: dict, options: ReportOptions, generated_at: str,
                          fontname=w.fonts.bold_name, fontsize=24, color=(1, 1, 1))
         page.insert_text((MARGIN_L, 100), "Verkfræðileg yfirferð teikninga",
                          fontname=w.fonts.reg_name, fontsize=12, color=(0.85, 0.9, 0.97))
-        scope_title = _scope_label(options.scope)
+        scope_title = _scope_label(options)
         page.insert_text((MARGIN_L, 126), f"Umfang: {scope_title}",
                          fontname=w.fonts.reg_name, fontsize=10.5, color=(0.85, 0.9, 0.97))
         w.y = 185
@@ -1266,6 +1297,10 @@ def _finding_block(w: _Writer, item: dict, data: dict, options: ReportOptions,
     status = REVIEW_STATUS_IS.get(item.get("review_status"), item.get("review_status") or "—")
     kind_is = "Vélræn niðurstaða - Phase 3" if item["kind"] == "phase3_finding" \
         else "Sjónræn niðurstaða - Phase 4"
+    # The finding's classification comes from a deterministic rule for a Phase 3
+    # finding and from the vision model for a Phase 4 finding. Name the actual
+    # provenance so a deterministic finding is never called an AI proposal.
+    origin_is = "vélræn" if item["kind"] == "phase3_finding" else "gervigreind"
     header = f"#{item['finding_id']} · {kind_is} · {item.get('rule_id') or '—'}"
     w.ensure(30)
     w.page.draw_rect(w.fitz.Rect(MARGIN_L, w.y, PAGE_W - MARGIN_R, w.y + 20),
@@ -1275,9 +1310,9 @@ def _finding_block(w: _Writer, item: dict, data: dict, options: ReportOptions,
     w.y += 26
 
     w.key_values([
-        ("Flokkur - gervigreind", CATEGORY_IS.get(item.get("category"), item.get("category") or "—")),
-        ("Alvarleiki - gervigreind", sev),
-        ("Gæði sönnunargagna - gervigreind", conf),
+        (f"Flokkur - {origin_is}", CATEGORY_IS.get(item.get("category"), item.get("category") or "—")),
+        (f"Alvarleiki - {origin_is}", sev),
+        (f"Gæði sönnunargagna - {origin_is}", conf),
         ("Yfirferðarstaða - mannleg", status),
     ])
     w.text(item.get("title_is") or "—", size=11, bold=True, gap=2)
