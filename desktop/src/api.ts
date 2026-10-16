@@ -148,6 +148,7 @@ export const api = {
     max_requests?: number;
     max_cost?: number;
     concurrency?: number;
+    analysis_mode?: string;
   }) => call<JobState>("start_analysis", { req }),
   analysisJob: (projectId: string) => call<JobState | null>("analysis_job", { projectId }),
   stopAnalysis: (projectId: string) => call<boolean>("stop_analysis", { projectId }),

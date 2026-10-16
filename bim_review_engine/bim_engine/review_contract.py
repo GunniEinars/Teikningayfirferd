@@ -40,7 +40,7 @@ from .storage import Database
 from .visual_store import page_file_index
 
 CONTRACT_TYPE = "bim_review_engine.drawing_review"
-CONTRACT_VERSION = "1.2.0"
+CONTRACT_VERSION = "1.3.0"
 
 # Viewer / packaging contract. Static facts, not runtime data.
 VIEWER_CONTRACT = {
@@ -325,6 +325,54 @@ def _inventory(db: Database, run_id: str) -> dict:
 _PROCESSED_PAGE_STATES = frozenset({PAGE_EXTRACTED, PAGE_ALTERNATIVE_REQUIRED})
 
 
+def _analysis_mode_projection(db: Database, run_id: str) -> dict:
+    """The run's explicit analysis mode and (for V2) its honest coverage.
+
+    A run with no recorded mode is V1 and reports ``recorded=False`` — the
+    default is never presented as if the operator had selected it. For a V2 run
+    the recorded coverage/completeness and unresolved question count are surfaced
+    so the workspace can present a *partial* engineering review truthfully. This
+    is a read-only projection over the append-only ``run_events`` record; it adds
+    no new source of truth.
+    """
+    from .v2_analysis_mode import (
+        ANALYSIS_MODE_V1,
+        effective_analysis_mode,
+        recorded_analysis_mode,
+    )
+
+    record = recorded_analysis_mode(db, run_id)
+    if record is None:
+        return {
+            "mode": ANALYSIS_MODE_V1,
+            "recorded": False,
+            "pipeline_versions": {},
+            "v2": None,
+        }
+    try:
+        mode = effective_analysis_mode(db, run_id)
+    except Exception:  # pragma: no cover - defensive
+        mode = str(record.get("mode") or ANALYSIS_MODE_V1)
+    v2 = None
+    if mode != ANALYSIS_MODE_V1:
+        v2 = {
+            "execution_status": record.get("execution_status"),
+            "engineering_complete": bool(record.get("engineering_complete")),
+            "partial_coverage": bool(record.get("partial_coverage")),
+            "provider_live": bool(record.get("provider_live")),
+            "live_requests": int(record.get("live_requests") or 0),
+            "unresolved_mandatory": int(record.get("unresolved_mandatory") or 0),
+            "unresolved_advisory": int(record.get("unresolved_advisory") or 0),
+            "open_questions": [dict(q) for q in (record.get("open_questions") or [])],
+        }
+    return {
+        "mode": mode,
+        "recorded": True,
+        "pipeline_versions": dict(record.get("pipeline_versions") or {}),
+        "v2": v2,
+    }
+
+
 def build_review_contract(
     db: Database, run_id: str, visual_run_id: str | None = None
 ) -> dict:
@@ -353,6 +401,13 @@ def build_review_contract(
             "table does not exist. Persisted review status/note values are shown, "
             "but no historical event history is available and none is fabricated. "
             "Run the explicit 'upgrade-database' operation to enable audit history."
+        )
+    analysis_mode = _analysis_mode_projection(db, run_id)
+    if analysis_mode.get("v2") and not analysis_mode["v2"]["engineering_complete"]:
+        notes.append(
+            "This run used the opt-in V2 engineering analysis mode and its coverage "
+            "is PARTIAL: mandatory questions remain unresolved. That is not a "
+            "completed engineering review; each finding still requires human review."
         )
     return {
         "contract": CONTRACT_TYPE,
@@ -389,6 +444,7 @@ def build_review_contract(
         "coverage": coverage,
         "uncertainty": uncertainty,
         "inventory": inventory,
+        "analysis_mode": analysis_mode,
         "notes": notes,
     }
 

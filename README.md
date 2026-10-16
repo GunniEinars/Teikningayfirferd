@@ -42,6 +42,7 @@ collection**, not 500 independent PDFs:
 | **Cross-drawing intelligence** (deterministic graph projection) | Implemented (Phase 9), tested | `cross_drawing.py` |
 | **116-document offline rehearsal** (116 distinct synthetic PDFs through the production pipeline + DEV specialist layer; measured recall/false-positives, finiteness, cancel/replay) | Implemented (Phase 11), tested | `tools/phase116_rehearsal.py`, `tests/test_phase116_rehearsal.py` |
 | **Document inventory in the review workspace** (every registered drawing with status, identifier and processed vs incomplete page counts) | Implemented (Phase 11), tested | `review_contract.py`, `desktop/src/views/nidurstodur.ts` |
+| **Opt-in V2 engineering analysis mode** (DEV-only, off by default; selected explicitly for a new run via `start_analysis`, recorded durably, runs the integrated V2 layer through the normal visual step; findings persist into the existing `visual_findings` contract; a partial result is never shown as complete) | Implemented (Phase 12), tested | `v2_analysis_mode.py`, `v2_finding_materialization.py`, `bim_bridge.py`, `jobs.rs`, `commands.rs`, `nidurstodur.ts` |
 | PDF reporting (selectable neutral / Verkís template; content identical either way) | Implemented | `report_pdf.py`, `findings_report.py`, `PDF_EXPORT_UPGRADE_REPORT.md` |
 | **Safe project lifecycle**: remove from application vs permanent delete | Implemented (Phase 10), tested | `deletion.rs`, `commands.rs` |
 | **Orphaned project data discovery & cleanup** | Implemented (Phase 10), tested | `orphans.rs`, `components/settings.ts` |
@@ -168,9 +169,14 @@ certify engineering correctness.
   wider dimension-context crop and the binding-evidence contract
   (`V2_REGION_READ_PROMPT_VERSION = 3.2.0`) are **proven offline only** — not yet
   exercised against real DeepSeek (see `snapshots/phase9-binding/`).
-- **The corrected V2 engineering layer is off the production path.** The shipped
-  analysis workflow runs `extract|index|detect|visual` (V1 skills); the localized
-  grid-span reconciliation and per-question coverage live in the V2 layer, reachable
-  only through the synthetic-only, `BIM_V2_DEV`-gated DEV runtime. The 116-document
-  rehearsal (`snapshots/phase11-116/`) measures that layer offline; enabling it for
-  real drawings is a separate, explicit decision (see `PHASE11_116_READINESS_REPORT.md`).
+- **The corrected V2 engineering layer is opt-in and DEV-only.** The shipped
+  default workflow still runs `extract|index|detect|visual` (V1 skills). A new run
+  may *explicitly* select the V2 engineering analysis mode (`v2_engineering`); the
+  mode is recorded durably and is refused unless the DEV runtime is enabled
+  (`BIM_V2_DEV=1`) against an authorized synthetic root. The mode runs the V2 layer
+  **as the visual step** of the normal workflow and persists its candidates into the
+  existing `visual_findings`/review/report contracts. It is **not** enabled in the
+  installed 0.6.12 application, it never makes a live provider request, and it is
+  proven offline only (see `PHASE12_V2_DESKTOP_INTEGRATION_REPORT.md`). Enabling it
+  for real drawings is a separate, explicit decision. The 116-document rehearsal
+  (`snapshots/phase11-116/`) measures that layer offline.

@@ -4,6 +4,52 @@ Factual version history. Historical benchmark outcomes and limitations are
 preserved as recorded; they are not rewritten. Where a phase produced a report,
 the report file is named.
 
+## Unreleased — Opt-in V2 engineering analysis mode in the normal desktop workflow (off by default; no provider call)
+
+Connects the corrected V2 engineering layer to the **normal** `start_analysis` →
+`jobs.rs` → bridge `pipeline` → engine workflow as an explicit, DEV-only, opt-in
+*analysis mode*, and persists its findings into the existing contract. **No live
+provider call was made; V2 remains off by default and is not enabled in the
+installed 0.6.12 application; no client/installed/SLN21/DEMO21 data was touched.**
+See [`PHASE12_V2_DESKTOP_INTEGRATION_REPORT.md`](PHASE12_V2_DESKTOP_INTEGRATION_REPORT.md).
+
+- **ADDED (durable analysis mode)** `bim_engine/v2_analysis_mode.py`: the mode is
+  recorded append-only (`run_events` kind `analysis_mode_selected`) with the exact
+  V2 pipeline version set. A run with no record is V1; `select_analysis_mode`
+  fails closed — a run may never silently change mode and a resume of a V1 run may
+  not become V2.
+- **ADDED (findings integration)** `bim_engine/v2_finding_materialization.py`
+  routes the V2 synthesis candidates into the **existing** `visual_findings`
+  table (idempotent by candidate fingerprint), so the review contract, results
+  view and report display them with their comparison payload and evidence
+  authority — no second evidence model, no promotion of a candidate.
+- **ADDED (workflow wiring)** `StartAnalysisReq.analysis_mode` → `JobOptions` →
+  bridge `pipeline --step visual --analysis-mode`; `jobs.rs` forwards the mode on
+  the visual step only, lifts a partial V2 envelope to `visual_incomplete`, and
+  the UI shows a DEV-gated experimental V2 mode option (hidden unless
+  `BIM_V2_DEV=1`). `bim_bridge.py` runs `_run_v2_analysis` (two passes: overview
+  + evidence-driven localized escalation) with an optional DEV-only offline
+  responder fixture (`module:attr`); its absence means no dispatch.
+- **ADDED (fail-closed gates)** the V2 mode requires the explicit selection, the
+  DEV flag (checked in the shell *and* the engine) and an authorized synthetic
+  root; the shell injects no credential for it; a live provider is never built.
+- **ADDED (contract + UI)** the review contract (`CONTRACT_VERSION` **1.3.0**)
+  carries the run's `analysis_mode` projection (mode, pipeline versions and — for
+  V2 — `engineering_complete`/`partial_coverage`/unresolved counts/open
+  questions). The results view shows a partial-coverage warning for a V2 run.
+- **TESTS** `tests/test_v2_desktop_integration.py` (8): the bridge contract is
+  driven as a real child process against a synthetic project, pinning the V1
+  default, the DEV/synthetic-root fail-closed gates, the corrected GRID A-B
+  *interpreted* finding persisted into `visual_findings`, the GRID B-C matching
+  control (admitted, no finding), replay without duplicate findings or dispatch,
+  and no live dispatch without a responder. Rust: `normalize_analysis_mode` and
+  the mode forwarding/partial-envelope classification. Layout contract 32 → **37**
+  checks. Full engine suite **1546 passed, 6 skipped**; Rust **127 passed**;
+  typecheck clean; packaging suites pass.
+- **LIMITATION (recorded).** No live-provider verification and no GUI launch were
+  performed; the mode is proven offline only and is not enabled in the installed
+  application.
+
 ## Unreleased — Gate B authorization package, corrected (preparation only; no provider call; V2 off)
 
 Offline preparation of the content-bound authorization package for the Gate B live

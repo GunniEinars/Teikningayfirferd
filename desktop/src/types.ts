@@ -285,6 +285,11 @@ export interface JobState {
   visual_incomplete: boolean;
   /** True while the job is in a durable cooperative Pause (resumable). */
   paused?: boolean;
+  /**
+   * The explicit analysis mode selected for this run. `undefined`/`"v1"` is the
+   * shipped V1 pipeline; `"v2_engineering"` is the opt-in, DEV-only V2 review.
+   */
+  analysis_mode?: string | null;
 }
 
 export interface PdfRef {
@@ -488,7 +493,33 @@ export interface ReviewContract {
   coverage: { available: boolean; passes?: CoveragePass[]; note?: string };
   uncertainty: { available: boolean; passes?: unknown[] };
   inventory?: RunInventory;
+  /** The run's explicit analysis mode and (for V2) its honest coverage. */
+  analysis_mode?: AnalysisModeProjection;
   notes: string[];
+}
+
+export interface AnalysisModeOpenQuestion {
+  question_id?: string;
+  origin?: string;
+  status?: string;
+  page_uid?: string | null;
+  statement?: string;
+}
+
+export interface AnalysisModeProjection {
+  mode: string;
+  recorded: boolean;
+  pipeline_versions?: Record<string, string>;
+  v2?: {
+    execution_status?: string | null;
+    engineering_complete: boolean;
+    partial_coverage: boolean;
+    provider_live: boolean;
+    live_requests: number;
+    unresolved_mandatory: number;
+    unresolved_advisory: number;
+    open_questions: AnalysisModeOpenQuestion[];
+  } | null;
 }
 
 export interface EngineRunSummary {

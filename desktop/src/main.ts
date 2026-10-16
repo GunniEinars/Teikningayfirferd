@@ -253,6 +253,7 @@ async function bootstrap(): Promise<void> {
   if (inTauri()) {
     try {
       if (await api.v2DevAvailable()) {
+        state.v2DevAvailable = true;
         navItems.push({ view: "v2dev", icon: "review", labelKey: "V2 DEV" });
       }
     } catch {

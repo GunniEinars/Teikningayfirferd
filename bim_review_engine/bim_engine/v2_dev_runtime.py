@@ -93,6 +93,10 @@ from .v2_evidence_materialization import (
     existing_materialized_visual_run_id,
     materialize_provider_outcomes,
 )
+from .v2_finding_materialization import (
+    FindingMaterializationReport,
+    materialize_candidate_findings,
+)
 from .v2_provider_boundary import plan_provider_dispatch
 from .v2_provider_integration import (
     ProviderIntegrationReport,
@@ -387,6 +391,46 @@ def _counts(values) -> dict[str, int]:
     return dict(sorted(out.items()))
 
 
+def v2_pipeline_versions() -> dict[str, str]:
+    """The V2 engineering pipeline version set (single source of truth).
+
+    Exposed here because this DEV runtime is the only module already permitted to
+    consume the off-by-default V2 orchestrator/planner; the analysis-mode record
+    attaches it to a run so a reader can name the exact layer that produced its
+    findings. Read-only: it imports version constants and computes nothing.
+    """
+    from .orchestration import FOLLOWUP_NECESSITY_POLICY_VERSION
+    from .orchestrator import ORCHESTRATOR_VERSION
+    from .skill_dimension import DIMENSION_ADAPTER_VERSION
+    from .v2_element_binding import ELEMENT_BINDING_VERSION
+    from .v2_evidence_identity import V2_EVIDENCE_IDENTITY_VERSION
+    from .v2_evidence_materialization import V2_EVIDENCE_MATERIALIZATION_VERSION
+    from .v2_lifecycle import V2_LIFECYCLE_VERSION
+    from .v2_localized_contract import LOCALIZED_CONTRACT_VERSION
+    from .v2_provider_boundary import (
+        V2_PROVIDER_BOUNDARY_VERSION,
+        V2_REGION_READ_PROMPT_VERSION,
+    )
+    from .v2_response_schema import V2_RESPONSE_SCHEMA_VERSION
+
+    return {
+        "v2_dev_runtime_version": V2_DEV_RUNTIME_VERSION,
+        "v2_lifecycle_version": V2_LIFECYCLE_VERSION,
+        "orchestrator_version": ORCHESTRATOR_VERSION,
+        "specialist_planner_version": SPECIALIST_PLANNER_VERSION,
+        "followup_necessity_policy_version": FOLLOWUP_NECESSITY_POLICY_VERSION,
+        "element_binding_version": ELEMENT_BINDING_VERSION,
+        "dimension_adapter_version": DIMENSION_ADAPTER_VERSION,
+        "v2_evidence_identity_version": V2_EVIDENCE_IDENTITY_VERSION,
+        "v2_evidence_materialization_version": V2_EVIDENCE_MATERIALIZATION_VERSION,
+        "v2_provider_boundary_version": V2_PROVIDER_BOUNDARY_VERSION,
+        "v2_region_read_prompt_version": V2_REGION_READ_PROMPT_VERSION,
+        "v2_response_schema_version": V2_RESPONSE_SCHEMA_VERSION,
+        "localized_contract_version": LOCALIZED_CONTRACT_VERSION,
+        "localized_inspection_version": LOCALIZED_INSPECTION_VERSION,
+    }
+
+
 def pilot_content_fingerprint(snapshot: Any) -> str:
     """A content fingerprint of the exact *source* content a run would transmit.
 
@@ -577,6 +621,10 @@ class V2DevReport:
     #: -> finding -> human verification). Distinguishes "the model returned a value"
     #: from "the value was bound to an element"; no confidential payloads.
     pipeline_diagnostics: Mapping[str, Any] = field(default_factory=dict)
+    #: The persisted ``visual_findings`` materialization of this pass's candidates
+    #: (only when ``persist_findings`` was requested). ``inserted`` counts *new*
+    #: shipped findings rows; a replay refreshes existing rows and inserts nothing.
+    persisted_findings: Mapping[str, Any] = field(default_factory=dict)
 
     @property
     def partial_coverage(self) -> bool:
@@ -626,6 +674,7 @@ class V2DevReport:
             "findings": [_finding_to_dict(f) for f in self.findings],
             "question_coverage": dict(self.question_coverage),
             "pipeline_diagnostics": dict(self.pipeline_diagnostics),
+            "persisted_findings": dict(self.persisted_findings),
         }
 
 
@@ -1125,6 +1174,7 @@ def run_v2_dev_analysis(
     dispatch_vision_config: Any = None,
     diagnostic_capture: Any = None,
     localized_escalation: bool = False,
+    persist_findings: bool = False,
 ) -> V2DevReport:
     """Run one complete V2 analysis pass on an already-ingested run.
 
@@ -1157,6 +1207,7 @@ def run_v2_dev_analysis(
         dispatch_vision_config=dispatch_vision_config,
         diagnostic_capture=diagnostic_capture,
         localized_escalation=localized_escalation,
+        persist_findings=persist_findings,
     )
     return report
 
@@ -1229,6 +1280,7 @@ def _run_pass(
     dispatch_vision_config: Any = None,
     diagnostic_capture: Any = None,
     localized_escalation: bool = False,
+    persist_findings: bool = False,
 ):
     """One full pass; returns ``(report, execution)`` for callers that need both."""
     require_dev(env)
@@ -1457,6 +1509,26 @@ def _run_pass(
             )
 
     run_findings = _findings_from_execution(execution)
+
+    # Route the synthesis candidates into the *existing* persisted findings
+    # contract (the shipped ``visual_findings`` table), so the review contract,
+    # the report and the desktop results view can display them. Off unless the
+    # integrated path asks for it; a pure replay refreshes rows and inserts none.
+    persisted_findings: FindingMaterializationReport | None = None
+    if persist_findings:
+        from .constants import PROMPT_VERSION, VISUAL_SCHEMA_VERSION
+
+        model_name = getattr(dispatch_vision_config, "model", None) or (
+            getattr(provider, "model", None) if provider is not None else None
+        )
+        persisted_findings = materialize_candidate_findings(
+            db, run_id, execution.synthesis.candidates,
+            provider=(getattr(provider, "kind", None) if provider is not None else None),
+            model=model_name,
+            prompt_version=PROMPT_VERSION,
+            response_schema_version=VISUAL_SCHEMA_VERSION,
+            is_live=bool(provider_report.live) if provider_report is not None else False,
+        )
     try:
         from .skill_dimension import detect_default_unit as _detect_default_unit
         from .v2_pipeline_diagnostics import pipeline_diagnostics as _pipeline_diagnostics
@@ -1516,6 +1588,9 @@ def _run_pass(
         contradictions=len(execution.contradictions),
         findings=run_findings,
         pipeline_diagnostics=diagnostics,
+        persisted_findings=(
+            persisted_findings.to_dict() if persisted_findings is not None else {}
+        ),
         materialization=materialization.to_dict() if materialization else {},
         reassessed=bool(materialization and materialization.materialized),
         remaining_necessary_follow_ups=len(remaining_necessary),
@@ -1612,6 +1687,7 @@ __all__ = [
     "authorized_synthetic_roots",
     "authorize_synthetic_data_dir",
     "pilot_content_fingerprint",
+    "v2_pipeline_versions",
     "plan_dev_durable",
     "source_snapshot_id",
     "dev_plan_digest",

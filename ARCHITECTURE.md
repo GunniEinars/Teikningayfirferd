@@ -215,11 +215,13 @@ is read-only unless an explicit, atomic migration/upgrade command is run.
 8. **Report:** `report_pdf.py` / `findings_report.py` export JSON + PDF.
 9. **Review:** a human accepts/rejects each finding; the decision is appended to
    `review_events`. The read-only review contract (`review_contract.py`,
-   `CONTRACT_VERSION` **1.2.0**) additionally carries a complete **document
+   `CONTRACT_VERSION` **1.3.0**) additionally carries a complete **document
    inventory** — every registered source file with its status, native drawing
    identifier, per-page states, processed-vs-incomplete counts and a
-   `needs_alternative` flag for a sheet with no native text. It is a pure
-   projection over `run_files`/`run_pages`/`drawing_identities` and adds no new
+   `needs_alternative` flag for a sheet with no native text — and the run's
+   explicit **analysis mode** (V1 default / opt-in V2 engineering) with the V2
+   coverage/unresolved-question summary. It is a pure projection over
+   `run_files`/`run_pages`/`drawing_identities`/`run_events` and adds no new
    source of truth; the Rust shell pipes the whole contract through unchanged.
 
 ## 13. Project lifecycle: removal, deletion and orphan cleanup (Phase 10)
@@ -345,3 +347,46 @@ Sequencing: the original roadmap Stage 1 (evidence reuse / output efficiency /
 resilience) is **deferred, not cancelled** — see `ARCHITECTURE_V2.md` §M. Phases 1
 and 2 are contract/projection/verification layers; they do not enable any
 unfinished V2 pipeline or orchestrator runtime.
+
+## 17. Opt-in V2 engineering analysis mode (Phase 12, off by default)
+
+The corrected V2 engineering layer is now reachable through the **normal
+application workflow** as an explicit, opt-in *analysis mode* — without a parallel
+project database, scheduler, evidence system or application. The mode reuses the
+existing run, ingestion, durable V2 orchestration and review/report contract.
+
+**Selection and identity.** A new run may select the mode at `start_analysis`
+(`StartAnalysisReq.analysis_mode`), which forwards `--analysis-mode` through
+`jobs.rs` to the bridge `pipeline --step visual`. Two modes exist:
+
+- `v1` (default, absent) — the shipped `extract|index|detect|visual` pipeline,
+  byte-for-byte unchanged;
+- `v2_engineering` — the *visual step* runs the integrated V2 layer
+  (`v2_dev_runtime.run_v2_dev_analysis`, two passes: an overview read then an
+  evidence-driven localized escalation) instead of the V1 `VisualController`.
+
+The selected mode is recorded **append-only** on the run (`v2_analysis_mode.py`,
+`run_events.kind = "analysis_mode_selected"`) with the exact pipeline version set.
+A run with no record is V1. `select_analysis_mode` **fails closed**: a run may
+never silently change mode, and a resume of a run created as V1 may not become V2.
+
+**Findings integration.** `v2_finding_materialization.py` routes the V2 synthesis
+*candidates* into the **existing** `visual_findings` table (via
+`VisualStore.upsert_visual_finding`, keyed idempotently on the candidate
+fingerprint, under the deterministic materialized visual-run id), so the review
+contract, the results view and the PDF report display them with their comparison
+payload and evidence authority (`ai_supported_candidate` vs `verified_native`) —
+no second evidence model and no promotion of a candidate to a verified fact.
+
+**Fail-closed boundaries.** The V2 mode requires (a) the explicit selection,
+(b) `BIM_V2_DEV=1` in the process (checked in the shell *and* independently in the
+bridge/engine), and (c) an authorized synthetic data root that is not a known
+installed/portable production root. No live provider path is constructed: the DEV
+mode uses an optional offline responder fixture, and its absence means **no
+region is dispatched**. The shell does not inject a credential for the V2 mode.
+
+**Honest completeness.** The V2 step envelope carries `engineering_complete` /
+`partial_coverage`; `jobs.rs` lifts a partial result (`visual_incomplete`) so the
+job shows "Lokið að hluta", and the review contract's `analysis_mode.v2` projection
+carries the unresolved-question count. A partial V2 result is never presented as a
+completed engineering review.

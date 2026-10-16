@@ -382,6 +382,10 @@ const is: Record<string, string> = {
     "Myndrænar athugasemdir eru vélrænar ályktanir, ekki staðfesting sérfræðings. Ekkert er merkt sem staðfest villa.",
   "results.coverageNotComplete":
     "Athugaðu: greiningunni er ekki lokið — niðurstöður ná ekki til allra teikninga.",
+  "results.mode.v2.complete":
+    "V2 verkfræðigreining: lokið að því er greiningarlagið getur staðfest.",
+  "results.mode.v2.partial":
+    "V2 verkfræðigreining: ÓLOKIÐ — {n} óleystar skylduspurningar. Þetta er ekki fullbúin verkfræðileg yfirferð.",
   "results.review.title": "Staða yfirferðar",
   "results.review.progress": "{reviewed} af {total} athugasemdum yfirfarnar",
   "results.review.notReviewed": "Óyfirfarin",
@@ -631,6 +635,11 @@ const is: Record<string, string> = {
   "analysis.level.heild.desc":
     "Öll þrep: lestur, venslagreining, ákvörðunarbundin greining og myndgreining með DeepSeek (krefst heimildar).",
   "analysis.heild.start": "Hefja heildargreiningu",
+  "analysis.mode.title": "Greiningarhamur (DEV)",
+  "analysis.mode.v2": "V2 verkfræðigreining (tilrauna, DEV)",
+  "analysis.mode.v2.desc":
+    "Notar innbyggða V2 verkfræðilegu greiningarlagið (staðbundið/eingöngu gervigögn). Engu er sent; raunþjónustuaðili er óvirkur. Aðeins í þróunaruppsetningu.",
+  "analysis.mode.label": "Greiningarhamur",
   "analysis.level.grunn.short": "Grunngreining",
   "analysis.cloud.title": "Heimild fyrir utanaðkomandi vinnslu",
   "analysis.cloud.explain":

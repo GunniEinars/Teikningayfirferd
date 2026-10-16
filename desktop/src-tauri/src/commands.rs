@@ -1707,6 +1707,12 @@ pub struct StartAnalysisReq {
     /// default; `1` = the deterministic serial baseline / safe fallback.
     #[serde(default)]
     pub concurrency: Option<u32>,
+    /// Explicit analysis mode for a **new** run. Omitted/`"v1"` = the shipped V1
+    /// pipeline (default). `"v2_engineering"` selects the opt-in, DEV-only
+    /// integrated V2 engineering review; it is refused unless the DEV runtime is
+    /// enabled in this process (`BIM_V2_DEV=1`) and the level is `heild`.
+    #[serde(default)]
+    pub analysis_mode: Option<String>,
 }
 
 #[tauri::command]
@@ -1715,15 +1721,40 @@ pub fn start_analysis(
     req: StartAnalysisReq,
 ) -> AppResult<JobState> {
     let project = state.project(&req.project_id)?;
+    // Resolve the explicit analysis mode up front and fail closed when it is not
+    // usable in this process. Only the V2 engineering mode is a non-default
+    // selection; everything else stays the shipped V1 pipeline.
+    let analysis_mode = normalize_analysis_mode(req.analysis_mode.as_deref())?;
+    if analysis_mode == "v2_engineering" {
+        if req.level != "heild" {
+            return Err(AppError::Message(
+                "V2-stilltur greiningarhamur er aðeins í boði fyrir heildargreiningu."
+                    .into(),
+            ));
+        }
+        // No cloud consent or credential is required or used: the V2 DEV path
+        // never builds a live provider. Requiring the DEV flag here is the shell
+        // half of the fail-closed gate (the engine enforces it independently).
+        if !v2_dev_enabled() {
+            return Err(AppError::Message(
+                "V2-stilltur greiningarhamur er ekki virkur í þessari uppsetningu \
+                 (krefst BIM_V2_DEV=1 í þróunarferli)."
+                    .into(),
+            ));
+        }
+    }
     // The complete ("heild") level runs the authorized visual pass, so it must
-    // carry the resolved credential; deterministic levels never receive it.
-    let bridge = if req.level == "heild" {
+    // carry the resolved credential; deterministic levels never receive it. The
+    // V2 engineering mode is DEV-only and mock-only, so it deliberately uses the
+    // plain bridge (no credential is ever injected).
+    let bridge = if req.level == "heild" && analysis_mode != "v2_engineering" {
         state.ai_bridge()?
     } else {
         state.bridge()?
     };
 
     let mut options = crate::jobs::JobOptions::default();
+    options.analysis_mode = Some(analysis_mode);
     // The resume choice is explicit and independent of authorization: a new
     // analysis must never reuse a persisted visual run by accident.
     options.resume = req.resume;
@@ -2207,6 +2238,23 @@ fn v2_dev_enabled() -> bool {
     v2_dev_flag(std::env::var("BIM_V2_DEV").ok().as_deref())
 }
 
+/// Resolve a caller-supplied analysis mode to its canonical value (fail closed).
+///
+/// Absent/empty/known V1 spellings resolve to `"v1"`; `"v2_engineering"` (and its
+/// narrow aliases) resolve to the V2 engineering mode; anything else is refused.
+pub(crate) fn normalize_analysis_mode(raw: Option<&str>) -> AppResult<String> {
+    let value = raw.unwrap_or("").trim().to_ascii_lowercase();
+    match value.as_str() {
+        "" | "v1" | "default" | "heild" | "grunn" => Ok("v1".to_string()),
+        "v2" | "v2_engineering" | "v2-engineering" | "v2engineering" => {
+            Ok("v2_engineering".to_string())
+        }
+        other => Err(AppError::Message(format!(
+            "Óþekktur greiningarhamur: {other}"
+        ))),
+    }
+}
+
 fn require_v2_dev() -> AppResult<()> {
     if v2_dev_enabled() {
         Ok(())
@@ -2568,6 +2616,30 @@ mod migration_tests {
         fs::write(dir.join("bim_review.sqlite3"), b"x").unwrap();
         assert!(looks_like_engine_project(&dir));
         let _ = fs::remove_dir_all(&dir);
+    }
+}
+
+#[cfg(test)]
+mod analysis_mode_tests {
+    use super::normalize_analysis_mode;
+
+    #[test]
+    fn analysis_mode_defaults_to_v1_and_accepts_the_v2_spelling() {
+        assert_eq!(normalize_analysis_mode(None).unwrap(), "v1");
+        assert_eq!(normalize_analysis_mode(Some("")).unwrap(), "v1");
+        assert_eq!(normalize_analysis_mode(Some(" V1 ")).unwrap(), "v1");
+        assert_eq!(normalize_analysis_mode(Some("heild")).unwrap(), "v1");
+        assert_eq!(
+            normalize_analysis_mode(Some("V2_Engineering")).unwrap(),
+            "v2_engineering"
+        );
+        assert_eq!(normalize_analysis_mode(Some("v2")).unwrap(), "v2_engineering");
+    }
+
+    #[test]
+    fn analysis_mode_rejects_unknown_values() {
+        assert!(normalize_analysis_mode(Some("v3")).is_err());
+        assert!(normalize_analysis_mode(Some("turbo")).is_err());
     }
 }
 

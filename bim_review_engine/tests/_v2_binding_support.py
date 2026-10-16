@@ -23,6 +23,7 @@ from bim_engine.v2_dev_runtime import (
 )
 from bim_engine.v2_localized_inspection import DIMENSION_CONTEXT_PT, plan_localized_region
 from tests._v2_realistic_fixture import (
+    CONTROL_BAND,
     PLANTED_CONFLICT,
     W,
     H,
@@ -119,6 +120,37 @@ def responder(
     return _respond
 
 
+#: Module-level responders for the DEV-only bridge seam (`module:attr`), which
+#: takes a plain callable rather than a factory. ``fixture_ab_responder`` reports
+#: the planted GRID A-B raster reading; ``fixture_bc_responder`` reports the GRID
+#: B-C matching control. Both are deterministic and offline.
+#: The unrelated section-marker numeral the live model conflated with axis A
+#: (source coordinate on the raster sheet). The A-B fixture reports the exact live
+#: mis-declaration so the engine's geometry-based *reconstruction* is exercised.
+MARKER_LABEL = (("1", (150.0, 240.0)),)
+LIVE_MIS_DECLARATION = "GRID 1 - B"
+
+_AB_RESPOND = responder(
+    element=LIVE_MIS_DECLARATION, labels=tuple(AB_LABELS) + MARKER_LABEL,
+)
+_BC_RESPOND = responder(
+    value=CONTROL_BAND["raster_value"],
+    element=CONTROL_BAND["element"],
+    value_pt=BC_VALUE_PT,
+    labels=BC_LABELS,
+)
+
+
+def fixture_ab_responder(request) -> str:
+    """DEV offline fixture: the planted GRID A-B raster reading (9700)."""
+    return _AB_RESPOND(request)
+
+
+def fixture_bc_responder(request) -> str:
+    """DEV offline fixture: the GRID B-C matching control (equal, 5000)."""
+    return _BC_RESPOND(request)
+
+
 def run_two_passes(tmp_path, **kwargs):
     """An overview pass then a localized pass; returns ``(project, reports)``."""
     project = project_realistic_conflict(tmp_path)
@@ -143,5 +175,7 @@ __all__ = [
     "crop_bbox",
     "norm",
     "responder",
+    "fixture_ab_responder",
+    "fixture_bc_responder",
     "run_two_passes",
 ]

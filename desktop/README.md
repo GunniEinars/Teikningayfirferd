@@ -2,7 +2,7 @@
 
 An Icelandic desktop application wrapped around the existing Python BIM drawing
 analysis engine. It provides project registration, a findings dashboard driven
-by the real Drawing Review / Evidence Locator contracts (v1.2.0), and a
+by the real Drawing Review / Evidence Locator contracts (v1.3.0), and a
 side-by-side PDF review workspace with evidence overlays.
 
 This is a **development-only** application. It is not packaged for distribution,
@@ -27,7 +27,7 @@ desktop/
     i18n.ts               Centralised Icelandic dictionary (all UI strings)
     state.ts              Keyed pub/sub store + async actions
     api.ts                Typed wrappers over the Tauri command surface
-    types.ts              Contract types (v1.2.0)
+    types.ts              Contract types (v1.3.0)
     format.ts             Icelandic number/date/byte formatting
     findings.ts           Filtering + derived statistics
     dom.ts                Tiny DOM helpers + inline icon set

@@ -169,6 +169,26 @@ function summarySection(contract: NonNullable<typeof state.contract>): HTMLEleme
     ? h("div", { class: "callout warning" }, icon("alert", 16), h("span", { text: t("results.coverageNotComplete") }))
     : null;
 
+  // The run's explicit analysis mode. A V2 engineering run whose coverage is
+  // partial must never be presented as a completed engineering review.
+  const mode = contract.analysis_mode;
+  const v2 = mode?.v2 ?? null;
+  const modeNote =
+    mode?.recorded && mode.mode !== "v1" && v2
+      ? h(
+          "div",
+          { class: v2.engineering_complete ? "callout info" : "callout warning" },
+          icon(v2.engineering_complete ? "info" : "alert", 16),
+          h("span", {
+            text: v2.engineering_complete
+              ? t("results.mode.v2.complete")
+              : t("results.mode.v2.partial", {
+                  n: formatNumber(v2.unresolved_mandatory ?? 0),
+                }),
+          }),
+        )
+      : null;
+
   return h(
     "div",
     { class: "stack" },
@@ -185,6 +205,7 @@ function summarySection(contract: NonNullable<typeof state.contract>): HTMLEleme
       h("div", { class: "card-body" }, grid),
     ),
     notes,
+    modeNote,
     incomplete,
   );
 }

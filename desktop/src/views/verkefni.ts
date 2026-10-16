@@ -23,6 +23,12 @@ import type { ComparisonSummary, DraftField, FolderInspection, Project, ProjectD
 import { badge, confirmDialog, emptyState, openModal, runStatusBadge } from "../components/ui";
 
 let selectedLevel = "grunn";
+/**
+ * DEV-only experimental V2 engineering mode. Only reachable when the backend
+ * reports the V2 development runtime is enabled (`BIM_V2_DEV=1`); a normal or
+ * installed process never shows it and never selects it.
+ */
+let selectedV2Mode = false;
 let importing = false;
 // Guards against duplicate remove/delete submissions while one is in flight.
 let mutating = false;
@@ -385,16 +391,49 @@ function analysisCard(project: Project): HTMLElement {
             ),
     );
 
+  // DEV-only experimental V2 engineering mode. When selected it needs no cloud
+  // authorization (it never transmits) and runs the V2 layer as the `heild`
+  // analysis instead of the V1 visual pass.
+  const v2Mode = state.v2DevAvailable && selectedV2Mode;
+
+  const modeOption = (): HTMLElement =>
+    h(
+      "label",
+      {
+        class: `stat${v2Mode ? " accent" : ""}`,
+        style: { cursor: "pointer" },
+      },
+      h(
+        "div",
+        { class: "row", style: { gap: "9px" } },
+        h("input", {
+          attrs: { type: "checkbox", name: "v2mode", ...(v2Mode ? { checked: "checked" } : {}) },
+          on: {
+            change: () => {
+              selectedV2Mode = !selectedV2Mode;
+              if (selectedV2Mode) selectedLevel = "heild";
+              emit("project");
+            },
+          },
+        }),
+        h("span", { class: "label", text: t("analysis.mode.v2") }),
+      ),
+      h("p", { class: "hint", style: { marginTop: "6px" }, text: t("analysis.mode.v2.desc") }),
+    );
+
   // The full-analysis action is only enabled once its required cloud
-  // authorization has been recorded; the deterministic level needs nothing.
-  const heildReady = selectedLevel !== "heild" || cloudReady;
+  // authorization has been recorded; the deterministic level needs nothing. The
+  // DEV V2 mode requires no cloud authorization because it never transmits.
+  const heildReady = v2Mode || selectedLevel !== "heild" || cloudReady;
 
   const runAgain = () => {
     if (!heildReady) {
       toast(t("analysis.cloud.required"), "error");
       return;
     }
-    if (selectedLevel === "heild") {
+    if (v2Mode) {
+      void startAnalysis("heild", { analysis_mode: "v2_engineering" });
+    } else if (selectedLevel === "heild") {
       void startAnalysis("heild", { cloud: true, provider: "deepseek" });
     } else {
       void startAnalysis("grunn");
@@ -409,7 +448,11 @@ function analysisCard(project: Project): HTMLElement {
       toast(t("analysis.cloud.required"), "error");
       return;
     }
-    if (selectedLevel === "heild") {
+    if (v2Mode) {
+      // A resume of a run created as V2 continues the same mode; the engine fails
+      // closed if the run was created as V1 (it must never become V2 silently).
+      void startAnalysis("heild", { analysis_mode: "v2_engineering", resume: true });
+    } else if (selectedLevel === "heild") {
       void startAnalysis("heild", { cloud: true, provider: "deepseek", resume: true });
     } else {
       void startAnalysis("grunn", { resume: true });
@@ -447,7 +490,11 @@ function analysisCard(project: Project): HTMLElement {
             on: { click: runAgain },
           },
           icon("play", 16),
-          selectedLevel === "heild" ? t("analysis.heild.start") : t("analysis.run"),
+          v2Mode
+            ? t("analysis.mode.v2")
+            : selectedLevel === "heild"
+              ? t("analysis.heild.start")
+              : t("analysis.run"),
         ),
     h(
       "button",
@@ -471,7 +518,8 @@ function analysisCard(project: Project): HTMLElement {
       levelOption("grunn", "analysis.level.grunn", "analysis.level.grunn.desc", true),
       levelOption("heild", "analysis.level.heild", "analysis.level.heild.desc", true),
     ),
-    selectedLevel === "heild" ? cloudBlock() : null,
+    state.v2DevAvailable ? modeOption() : null,
+    selectedLevel === "heild" && !v2Mode ? cloudBlock() : null,
     h("div", { class: "callout info" }, icon("info", 16), h("span", { text: t("analysis.noFabricated") })),
     controls,
   );

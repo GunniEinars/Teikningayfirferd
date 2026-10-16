@@ -56,6 +56,10 @@ pub struct JobState {
     /// True while the current job is in a durable cooperative Pause (the engine
     /// settled in-flight work and stopped dispatching; the run stays resumable).
     pub paused: bool,
+    /// The explicit analysis mode selected for this run (`None`/`"v1"` = the
+    /// shipped V1 pipeline; `"v2_engineering"` = the opt-in V2 engineering
+    /// review). Recorded on the engine run so it survives a restart.
+    pub analysis_mode: Option<String>,
 }
 
 /// Options that shape *how* the supported analysis steps run. The cloud flags
@@ -97,6 +101,13 @@ pub struct JobOptions {
     /// reprocessed, so forwarding it on a resume is a no-op.
     #[serde(default)]
     pub skills: bool,
+    /// Explicit analysis mode for a **new** run. `None` (default) is the shipped
+    /// V1 pipeline; `"v2_engineering"` selects the opt-in, DEV-only integrated V2
+    /// engineering review. The mode is recorded on the engine run and the engine
+    /// refuses a run that would silently change mode; the shell additionally
+    /// fails closed unless the DEV runtime is enabled in this process.
+    #[serde(default)]
+    pub analysis_mode: Option<String>,
 }
 
 /// Terminal outcome of a multi-step job, distinct from an error.
@@ -291,6 +302,7 @@ impl JobManager {
                 failed_step: None,
                 visual_incomplete: false,
                 paused: false,
+                analysis_mode: options.analysis_mode.clone(),
             }),
             child: Mutex::new(None),
             cancel: Arc::new(AtomicBool::new(false)),
@@ -331,9 +343,13 @@ impl JobManager {
             // pages. The parent job must not then claim "Lokið". The engine's
             // persisted `visual-status` is the authority; a read failure is
             // treated as *incomplete* (never as proof of success).
+            // A V2 engineering pass reports its own honest completeness in the
+            // step envelope; `run_steps` lifts that onto the job state. The V1
+            // path continues to consult the persisted `visual-status` authority.
             let visual_incomplete = is_heild
                 && matches!(result, Ok(JobOutcome::Completed))
-                && visual_stage_incomplete(&bridge, &data_dir, &run_id);
+                && (handle.state.lock().unwrap().visual_incomplete
+                    || visual_stage_incomplete(&bridge, &data_dir, &run_id));
             let mut st = handle.state.lock().unwrap();
             st.active = false;
             st.step = None;
@@ -466,6 +482,25 @@ fn pipeline_args(
         step.into(),
     ];
     if step == "visual" {
+        // Explicit analysis mode. Absent keeps the shipped V1 pipeline exactly as
+        // before; `v2_engineering` selects the opt-in, DEV-only integrated V2
+        // engineering review. The mode is also the durable run identity: the
+        // engine records it and refuses a run that would change mode.
+        if let Some(mode) = options
+            .analysis_mode
+            .as_deref()
+            .map(str::trim)
+            .filter(|m| !m.is_empty())
+        {
+            args.push("--analysis-mode".into());
+            args.push(mode.to_string());
+            if mode == "v2_engineering" {
+                // The accepted Gate B workflow reads an overview first, then an
+                // evidence-driven localized crop. The engine performs both passes
+                // internally; this opts the pass into the localized escalation.
+                args.push("--v2-localized-escalation".into());
+            }
+        }
         // Cloud flags are only present when the caller verified a recorded,
         // project-specific authorization. The visual step always executes; if
         // it is not authorized the engine reports `blocked` honestly rather
@@ -640,6 +675,13 @@ fn run_steps(
         if *step == "visual" && bridge_output_paused(&output) {
             return Ok(JobOutcome::Paused);
         }
+        // A V2 engineering pass reports `engineering_complete=false` /
+        // `partial_coverage=true` in its envelope when mandatory questions remain
+        // open. Lift that honestly onto the job so a partial V2 result is never
+        // displayed as a completed engineering review.
+        if *step == "visual" && bridge_output_partial(&output) {
+            handle.state.lock().unwrap().visual_incomplete = true;
+        }
     }
     Ok(JobOutcome::Completed)
 }
@@ -663,6 +705,30 @@ fn bridge_output_paused(output: &str) -> bool {
                 }
             }
             return false;
+        }
+    }
+    false
+}
+
+/// True when a bridge step envelope reports an honest *partial* V2 result.
+///
+/// Only an envelope that declares an `analysis_mode` (the V2 engineering path) is
+/// consulted; the V1 path is judged by the persisted `visual-status` authority.
+/// A partial V2 pass must never be presented as a completed engineering review.
+fn bridge_output_partial(output: &str) -> bool {
+    for line in output.lines().rev() {
+        let trimmed = line.trim();
+        if trimmed.is_empty() {
+            continue;
+        }
+        if let Ok(value) = serde_json::from_str::<serde_json::Value>(trimmed) {
+            let data = value.get("data").unwrap_or(&value);
+            if data.get("analysis_mode").and_then(|v| v.as_str()).is_none() {
+                return false;
+            }
+            let complete = data.get("engineering_complete").and_then(|v| v.as_bool());
+            let partial = data.get("partial_coverage").and_then(|v| v.as_bool());
+            return complete == Some(false) || partial == Some(true);
         }
     }
     false
@@ -772,6 +838,7 @@ mod tests {
                 failed_step: None,
                 visual_incomplete: false,
                 paused: true,
+                analysis_mode: None,
             }),
             child: Mutex::new(None),
             cancel: Arc::new(AtomicBool::new(false)),
@@ -1078,6 +1145,55 @@ mod tests {
         assert!(!bridge_output_paused(""));
     }
 
+    #[test]
+    fn analysis_mode_is_forwarded_only_when_selected() {
+        // Default (V1): no mode flag is emitted, so the shipped pipeline is
+        // byte-for-byte the previous invocation.
+        assert!(!visual_args(&JobOptions::default())
+            .iter()
+            .any(|a| a == "--analysis-mode"));
+        // An explicit V2 selection forwards the mode and the localized escalation.
+        let v2 = JobOptions {
+            analysis_mode: Some("v2_engineering".to_string()),
+            ..JobOptions::default()
+        };
+        let args = visual_args(&v2);
+        let idx = args
+            .iter()
+            .position(|a| a == "--analysis-mode")
+            .expect("V2 mode must be forwarded");
+        assert_eq!(args.get(idx + 1).map(String::as_str), Some("v2_engineering"));
+        assert!(args.iter().any(|a| a == "--v2-localized-escalation"));
+    }
+
+    #[test]
+    fn analysis_mode_flag_is_visual_only() {
+        let options = JobOptions {
+            analysis_mode: Some("v2_engineering".to_string()),
+            ..JobOptions::default()
+        };
+        for step in ["extract", "index", "detect"] {
+            let args = pipeline_args("D:/data", "run-1", step, &options);
+            assert!(
+                !args.iter().any(|a| a == "--analysis-mode"),
+                "step {step} must not receive --analysis-mode: {args:?}"
+            );
+        }
+    }
+
+    #[test]
+    fn partial_v2_envelope_is_detected() {
+        let partial = r#"{"ok": true, "data": {"step": "visual", "analysis_mode": "v2_engineering", "engineering_complete": false, "partial_coverage": true}}"#;
+        assert!(bridge_output_partial(partial));
+        let complete = r#"{"ok": true, "data": {"analysis_mode": "v2_engineering", "engineering_complete": true, "partial_coverage": false}}"#;
+        assert!(!bridge_output_partial(complete));
+        // The V1 path has no analysis_mode: it is never classified as a V2
+        // partial (its completeness is judged by the persisted visual-status).
+        let v1 = r#"{"ok": true, "data": {"step": "visual", "status": "completed"}}"#;
+        assert!(!bridge_output_partial(v1));
+        assert!(!bridge_output_partial(""));
+    }
+
     // -- exclusive remove/delete admission (Phase 10) -----------------------
 
     #[test]
@@ -1139,6 +1255,7 @@ mod tests {
                 failed_step: None,
                 visual_incomplete: false,
                 paused: true,
+                analysis_mode: None,
             }),
             child: Mutex::new(None),
             cancel: Arc::new(AtomicBool::new(false)),

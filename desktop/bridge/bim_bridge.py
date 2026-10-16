@@ -1279,6 +1279,26 @@ def _run_detect(cfg, db, run_id: str, args) -> dict:
 def _run_visual(cfg, db, run_id: str, args) -> dict:
     from bim_engine.visual_controller import AnalysisControl, VisualController
     from bim_engine.vision import build_provider
+    from bim_engine.v2_analysis_mode import (
+        ANALYSIS_MODE_V2_ENGINEERING,
+        normalize_analysis_mode,
+    )
+
+    # The analysis mode is explicit and opt-in. An absent/`v1` value keeps the
+    # shipped V1 pipeline below completely unchanged; only an explicit
+    # `v2_engineering` selection runs the integrated V2 engineering layer.
+    analysis_mode = normalize_analysis_mode(getattr(args, "analysis_mode", None))
+    if analysis_mode == ANALYSIS_MODE_V2_ENGINEERING:
+        return _run_v2_analysis(cfg, db, run_id, args)
+
+    # A run may never silently change mode: a V1 selection on a run already bound
+    # to the V2 engineering mode fails closed (no silent downgrade). A run with no
+    # recorded mode is V1 and this is a no-op.
+    from bim_engine.v2_analysis_mode import select_analysis_mode
+
+    select_analysis_mode(
+        db, run_id, analysis_mode, is_resume=bool(getattr(args, "resume", False))
+    )
 
     vcfg = _vision_config_from_args(args)
     provider = build_provider(vcfg)
@@ -1472,6 +1492,140 @@ def _run_visual_followups(controller, db, run_id: str, outcome, args) -> dict:
     return summary
 
 
+def _resolve_offline_responder(spec: str):
+    """Resolve a DEV-only ``module:attr`` offline responder callable (fail closed)."""
+    import importlib
+
+    from bim_engine.v2_analysis_mode import AnalysisModeError
+
+    module_name, sep, attr = str(spec or "").partition(":")
+    if not sep or not module_name or not attr:
+        raise AnalysisModeError(
+            "the offline responder must be given as 'module:attr'"
+        )
+    try:
+        module = importlib.import_module(module_name)
+    except Exception as exc:  # noqa: BLE001
+        raise AnalysisModeError(
+            f"the offline responder module {module_name!r} could not be imported: {exc}"
+        ) from exc
+    responder = getattr(module, attr, None)
+    if not callable(responder):
+        raise AnalysisModeError(
+            f"the offline responder {spec!r} is not a callable"
+        )
+    return responder
+
+
+def _run_v2_analysis(cfg, db, run_id: str, args) -> dict:
+    """The visual step under the ``v2_engineering`` analysis mode (DEV-only).
+
+    Runs the *integrated V2 engineering layer* — the same ingested run, the same
+    database, the same durable lifecycle and the same review/reporting contract,
+    but the V2 specialist/orchestrator synthesis with an evidence-driven visual
+    read — instead of the V1 visual controller.
+
+    Fail-closed boundaries (before any write or render):
+
+    * the DEV gate must be set in this process (``BIM_V2_DEV=1``);
+    * the data directory must be an explicitly authorized **synthetic** root and
+      must not be a known installed/portable production root;
+    * the run may not silently change analysis mode.
+
+    No external provider is constructed here: an optional offline responder
+    fixture is used, and its absence means no region is dispatched (deterministic
+    synthesis only). This mirrors the accepted Gate B workflow: an overview pass,
+    then an evidence-driven localized escalation pass whose durable reuse means the
+    overview is never re-transmitted.
+    """
+    from pathlib import Path as _Path
+
+    from bim_engine.v2_analysis_mode import (
+        ANALYSIS_MODE_V2_ENGINEERING,
+        record_analysis_mode,
+        select_analysis_mode,
+    )
+    from bim_engine.v2_dev_runtime import (
+        InstrumentedMockProvider,
+        V2DevError,
+        authorize_synthetic_data_dir,
+        run_v2_dev_analysis,
+    )
+
+    if not _v2_dev_enabled():
+        raise V2DevError(
+            "the V2 engineering analysis mode is disabled in this build; set "
+            f"{ENV_V2_DEV}=1 in a development/test process only"
+        )
+
+    # Authorize every directory the pass writes to (the database's directory and
+    # the configured data dir), failing closed before anything is touched.
+    _ensure_engine_on_path()
+    authorize_synthetic_data_dir(_Path(db.db_path).resolve().parent)
+    configured_data_dir = getattr(cfg, "data_dir", None)
+    if configured_data_dir is not None:
+        authorize_synthetic_data_dir(configured_data_dir)
+
+    resume = bool(getattr(args, "resume", False))
+    # Record (or validate) the explicit mode before any work: a run may never
+    # silently change mode, and a historical V1 run may not be reprocessed as V2.
+    select_analysis_mode(db, run_id, ANALYSIS_MODE_V2_ENGINEERING, is_resume=resume)
+
+    provider = None
+    responder_spec = getattr(args, "offline_responder", None)
+    if responder_spec:
+        responder = _resolve_offline_responder(responder_spec)
+        provider = InstrumentedMockProvider(responses={}, responder=responder)
+
+    localized = bool(getattr(args, "v2_localized_escalation", False))
+    reports = []
+    for escalate in (False, localized):
+        reports.append(
+            run_v2_dev_analysis(
+                db, cfg, run_id, provider=provider, render=True,
+                localized_escalation=escalate, persist_findings=True,
+            )
+        )
+    final = reports[-1]
+
+    coverage = dict(final.question_coverage or {})
+    open_questions = [
+        {
+            "question_id": str(q.get("question_id") or ""),
+            "origin": str(q.get("origin") or ""),
+            "status": str(q.get("status") or ""),
+            "page_uid": q.get("page_uid"),
+            "statement": str(q.get("statement") or "")[:280],
+        }
+        for q in final.open_questions[:200]
+    ]
+    record_analysis_mode(
+        db, run_id, ANALYSIS_MODE_V2_ENGINEERING,
+        extra={
+            "execution_status": final.execution_status,
+            "engineering_complete": final.engineering_complete,
+            "partial_coverage": final.partial_coverage,
+            "provider_live": final.provider_live,
+            "live_requests": final.live_requests,
+            "passes": len(reports),
+            "unresolved_mandatory": int(coverage.get("unresolved_mandatory", 0) or 0),
+            "unresolved_advisory": int(coverage.get("unresolved_advisory", 0) or 0),
+            "open_questions": open_questions,
+        },
+    )
+
+    data = final.to_dict()
+    data["step"] = "visual"
+    data["run_id"] = run_id
+    data["analysis_mode"] = ANALYSIS_MODE_V2_ENGINEERING
+    # The V2 pass has no cooperative-pause semantics in the DEV path; it either
+    # completes (possibly partial) or raises. A partial result is reported
+    # honestly through `engineering_complete`/`partial_coverage`, never as paused.
+    data["paused"] = False
+    data["v2_passes"] = len(reports)
+    return data
+
+
 _PIPELINE_FUNCS = {
     "extract": _run_extract,
     "index": _run_index,
@@ -1491,6 +1645,7 @@ def cmd_pipeline(args: argparse.Namespace) -> int:
         return _fail(f"gagnagrunnur fannst ekki: {data_dir}", 3)
     try:
         from bim_engine.controller import RunNotFoundError
+        from bim_engine.v2_analysis_mode import AnalysisModeError
 
         if db.get_run(args.run_id) is None:
             return _fail(f"greining fannst ekki: {args.run_id}", 4)
@@ -1498,6 +1653,14 @@ def cmd_pipeline(args: argparse.Namespace) -> int:
             result = _PIPELINE_FUNCS[step](cfg, db, args.run_id, args)
         except RunNotFoundError:
             return _fail(f"greining fannst ekki: {args.run_id}", 4)
+        except AnalysisModeError as exc:
+            return _fail(str(exc), 2, "analysis_mode_refused")
+        except Exception as exc:  # noqa: BLE001 - the V2 gate raises V2DevError
+            from bim_engine.v2_dev_runtime import V2DevError
+
+            if isinstance(exc, V2DevError):
+                return _fail(str(exc), 2, "v2_dev_refused")
+            raise
         return _ok(result)
     finally:
         db.close()
@@ -2077,6 +2240,39 @@ def build_parser() -> argparse.ArgumentParser:
             "The choice is recorded on the visual run; a run created without it "
             "(including every historical/stopped run) is never retroactively "
             "processed by a newer skill version."
+        ),
+    )
+    p_pl.add_argument(
+        "--analysis-mode",
+        dest="analysis_mode",
+        default=None,
+        help=(
+            "Explicit analysis mode. Absent/`v1` = the shipped V1 pipeline "
+            "(default). `v2_engineering` = the integrated V2 engineering review "
+            "(DEV-only: requires BIM_V2_DEV=1 and an authorized synthetic data "
+            "root; the real provider stays disabled). The selected mode is "
+            "recorded on the run and a run may never silently change mode."
+        ),
+    )
+    p_pl.add_argument(
+        "--offline-responder",
+        dest="offline_responder",
+        default=None,
+        help=(
+            "DEV-only offline provider fixture seam (`module:attr`). Only honoured "
+            "in the V2 engineering mode; the module must expose a callable "
+            "`responder(request) -> str`. No network access is ever made; absent "
+            "means the V2 pass dispatches nothing (deterministic synthesis only)."
+        ),
+    )
+    p_pl.add_argument(
+        "--v2-localized-escalation",
+        dest="v2_localized_escalation",
+        action="store_true",
+        help=(
+            "DEV-only: enable the evidence-driven localized crop escalation in the "
+            "integrated V2 pass (the accepted Gate B workflow). Ignored outside the "
+            "V2 engineering mode."
         ),
     )
     p_pl.set_defaults(func=cmd_pipeline)

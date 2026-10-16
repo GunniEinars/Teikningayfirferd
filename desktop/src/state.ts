@@ -73,6 +73,12 @@ export interface AppModel {
   reviewDraft: ReviewDraft;
   reviewHistory: Record<string, ReviewEvent[]>;
   reviewHistoryLoading: string | null;
+  /**
+   * DEV-only: whether the backend reports the V2 development runtime is enabled
+   * (`BIM_V2_DEV=1`). In a normal/installed process this is false, so the
+   * experimental V2 engineering option never appears.
+   */
+  v2DevAvailable: boolean;
 }
 
 export const state: AppModel = {
@@ -102,6 +108,7 @@ export const state: AppModel = {
   reviewDraft: { findingKey: null, status: "", note: "", dirty: false, saving: false },
   reviewHistory: {},
   reviewHistoryLoading: null,
+  v2DevAvailable: false,
 };
 
 type Listener = () => void;
@@ -465,6 +472,7 @@ export async function startAnalysis(
     max_requests?: number;
     max_cost?: number;
     concurrency?: number;
+    analysis_mode?: string;
   },
 ): Promise<void> {
   const project = selectedProject();

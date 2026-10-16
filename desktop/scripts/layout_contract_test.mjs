@@ -172,6 +172,30 @@ ok(
   /needs_alternative:\s*boolean/.test(typesTs),
 );
 
+console.log("opt-in V2 analysis-mode connection contract");
+ok(
+  "results view renders the analysis-mode/partial-coverage note",
+  /analysis_mode/.test(nidurstodurTs) && /results\.mode\.v2\.partial/.test(nidurstodurTs),
+);
+ok(
+  "ReviewContract carries the analysis mode projection",
+  /analysis_mode\?:\s*AnalysisModeProjection/.test(typesTs),
+);
+// The DEV V2 mode option must be gated on the backend's DEV availability so a
+// normal/installed process never shows it (and never selects it by default).
+ok(
+  "the V2 engineering option is DEV-gated (never shown in a normal process)",
+  /state\.v2DevAvailable\s*\?\s*modeOption\(\)/.test(verkefniTs),
+);
+ok(
+  "the V2 engineering option is off by default",
+  /let selectedV2Mode = false;/.test(verkefniTs),
+);
+ok(
+  "starting a V2 run forwards the explicit analysis_mode",
+  /analysis_mode:\s*"v2_engineering"/.test(verkefniTs),
+);
+
 console.log("");
 console.log(`${checks - failures}/${checks} checks passed`);
 if (failures > 0) {
