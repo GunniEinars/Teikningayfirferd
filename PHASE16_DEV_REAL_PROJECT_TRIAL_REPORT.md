@@ -144,7 +144,11 @@ made in this phase.
 
 Focused independent security and product-behaviour reviews were obtained; their
 confirmed findings are recorded in §I of the run summary / commit and were fixed
-before commit. (This change was not exercised live and is not claimed as
+before commit. The security review's one non-theoretical finding — the docs
+overstated "only the DEV root" — was closed by making the engine and shell enforce
+exactly that. A subsequent self-review found and fixed a minor GUI reactivity issue
+(the report-scope notice now re-renders when an include checkbox is toggled, so it
+never goes stale). (This change was not exercised live and is not claimed as
 independently certified.)
 
 ## I. Smallest remaining step to a 2–5 PDF real-document trial

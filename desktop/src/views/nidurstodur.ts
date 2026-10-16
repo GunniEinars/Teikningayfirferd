@@ -599,7 +599,9 @@ function reportSection(_contract: NonNullable<typeof state.contract>): HTMLEleme
   const checkbox = (label: string, checked: boolean, onChange: (v: boolean) => void): HTMLElement => {
     const input = h("input", {
       attrs: { type: "checkbox", ...(checked ? { checked: "checked" } : {}) },
-      on: { change: (e) => onChange((e.target as HTMLInputElement).checked) },
+      // Re-render after a toggle so the scope-exclusion notice (which depends on
+      // `reportIncludes.unreviewed`) always reflects the current selection.
+      on: { change: (e) => { onChange((e.target as HTMLInputElement).checked); emit("contract"); } },
     }) as HTMLInputElement;
     return h("label", { class: "row", style: { gap: "6px", alignItems: "center" } }, input, h("span", { text: label }));
   };

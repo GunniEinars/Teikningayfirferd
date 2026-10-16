@@ -239,6 +239,10 @@ ok(
   "the default report scope stays the confirmed-only preset",
   /let reportScope = "confirmed";/.test(nidurstodurTs),
 );
+ok(
+  "report include toggles re-render so the scope-exclusion notice stays accurate",
+  /onChange\(\(e\.target as HTMLInputElement\)\.checked\); emit\("contract"\);/.test(nidurstodurTs),
+);
 
 console.log("");
 console.log(`${checks - failures}/${checks} checks passed`);
