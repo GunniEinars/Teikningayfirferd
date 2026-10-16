@@ -166,8 +166,11 @@ passed.
 
 ## L. Git commit and clean-tree verification
 
-See the commit recorded in the repository history for this phase; the working tree is
-left clean after committing only the intended files (no secrets, no client material).
+Committed as `36e20d5ff2398daca3d321e18f1a9700b21803e2` on `master` (parent
+`bcb35a2`), pushed to `origin/master`; only the intended files were staged (no
+secrets, no client material) and the working tree is clean
+(`## master...origin/master`, nothing ahead/behind). No installer was built or
+published.
 
 ## M. Exact smallest next test requiring operator approval
 
