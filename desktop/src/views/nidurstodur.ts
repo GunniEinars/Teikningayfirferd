@@ -14,7 +14,7 @@ import {
   state,
   toast,
 } from "../state";
-import type { Finding, ReportRequest, ReportResult } from "../types";
+import type { Finding, ReportRequest, ReportResult, RunInventoryFile } from "../types";
 import {
   applyFilters,
   findingStats,
@@ -94,6 +94,8 @@ export function mountNidurstodur(container: HTMLElement): void {
     }
 
     page.appendChild(summarySection(contract));
+    const inventory = inventorySection(contract);
+    if (inventory) page.appendChild(inventory);
     page.appendChild(reviewProgressSection(contract));
     page.appendChild(reportSection(contract));
     page.appendChild(findingsSection(contract.findings));
@@ -184,6 +186,84 @@ function summarySection(contract: NonNullable<typeof state.contract>): HTMLEleme
     ),
     notes,
     incomplete,
+  );
+}
+
+/**
+ * The complete registered-document inventory.
+ *
+ * A reviewer of a large collection must be able to confirm which drawings were
+ * registered and see, per document, whether it was examined. The backend supplies
+ * this as a read-only projection (`contract.inventory`); this section renders it
+ * and never invents a document or a status.
+ */
+function inventorySection(contract: NonNullable<typeof state.contract>): HTMLElement | null {
+  const inv = contract.inventory;
+  if (!inv) return null;
+  const files = inv.files ?? [];
+  const summary = t("results.inventory.summary", {
+    done: formatNumber(inv.processed_pages ?? 0),
+    total: formatNumber(inv.total_pages ?? 0),
+  });
+  const incomplete =
+    (inv.incomplete_pages ?? 0) > 0
+      ? h(
+          "div",
+          { class: "callout warning" },
+          icon("alert", 16),
+          h("span", {
+            text: t("results.inventory.incomplete", { n: formatNumber(inv.incomplete_pages ?? 0) }),
+          }),
+        )
+      : null;
+
+  const list = h("div", { class: "inventory-list" });
+  for (const file of files) list.appendChild(inventoryRow(file));
+
+  return h(
+    "div",
+    { class: "card" },
+    h(
+      "div",
+      { class: "card-head" },
+      h("h2", { text: t("results.inventory.title") }),
+      h("div", { class: "spacer" }),
+      h("span", { class: "hint", text: summary }),
+    ),
+    h("div", { class: "card-body stack" }, incomplete, list),
+  );
+}
+
+function inventoryRow(file: RunInventoryFile): HTMLElement {
+  const label = file.drawing_identifier || stripPdfExtension(file.rel_path);
+  // A file whose page(s) carry no native text is extracted but still needs an
+  // alternative (visual) read; it must never be shown as fully processed.
+  const statusClass =
+    file.status === "extracted" && !file.needs_alternative
+      ? "inventory-status ok"
+      : "inventory-status warn";
+  const error =
+    file.error && file.status !== "extracted"
+      ? h("span", { class: "hint", text: t("results.inventory.error", { error: file.error }) })
+      : null;
+  return h(
+    "div",
+    { class: "inventory-row" },
+    h(
+      "div",
+      { class: "inventory-main" },
+      h("span", { class: "inventory-name", text: label }),
+      h("span", { class: "hint", text: file.rel_path }),
+    ),
+    h("span", {
+      class: statusClass,
+      text: file.needs_alternative ? t("results.inventory.needsAlternative") : file.status,
+    }),
+    h("span", {
+      class: "hint",
+      text: t("results.inventory.pagesSuffix", { n: formatNumber(file.page_count) }),
+    }),
+    error,
   );
 }
 

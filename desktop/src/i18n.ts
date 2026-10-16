@@ -371,6 +371,13 @@ const is: Record<string, string> = {
   "results.openInReview": "Opna í teikningayfirferð",
   "results.covered": "Yfirferð náði til {done} af {total} síðum",
   "results.coverageUnavailable": "Yfirferð upplýsingar ekki tiltækar",
+  "results.inventory.title": "Skrá yfir teikningar",
+  "results.inventory.summary": "{done} af {total} síðum unnar",
+  "results.inventory.incomplete":
+    "{n} síður eru óunnar — greiningin lauk ekki þeim.",
+  "results.inventory.needsAlternative": "Þarf myndgreiningu",
+  "results.inventory.pagesSuffix": "{n} síður",
+  "results.inventory.error": "Skráarvilla: {error}",
   "results.trustNote":
     "Myndrænar athugasemdir eru vélrænar ályktanir, ekki staðfesting sérfræðings. Ekkert er merkt sem staðfest villa.",
   "results.coverageNotComplete":

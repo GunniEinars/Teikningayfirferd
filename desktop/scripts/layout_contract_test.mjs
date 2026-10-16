@@ -148,6 +148,30 @@ ok(
   /job\?\.visual_incomplete/.test(verkefniTs),
 );
 
+console.log("document inventory connection contract");
+const nidurstodurTs = readFileSync(join(srcDir, "views", "nidurstodur.ts"), "utf8");
+ok(
+  "results view renders the run inventory",
+  /inventorySection\(contract\)/.test(nidurstodurTs),
+);
+ok(
+  "results view reads the contract inventory (never invents documents)",
+  /const inv = contract\.inventory/.test(nidurstodurTs),
+);
+const typesTs = readFileSync(join(srcDir, "types.ts"), "utf8");
+ok(
+  "ReviewContract carries the inventory",
+  /inventory\?:\s*RunInventory/.test(typesTs),
+);
+ok(
+  "RunInventory distinguishes processed from incomplete pages",
+  /processed_pages:\s*number/.test(typesTs) && /incomplete_pages:\s*number/.test(typesTs),
+);
+ok(
+  "inventory flags a no-native-text sheet that still needs a visual read",
+  /needs_alternative:\s*boolean/.test(typesTs),
+);
+
 console.log("");
 console.log(`${checks - failures}/${checks} checks passed`);
 if (failures > 0) {

@@ -40,6 +40,8 @@ collection**, not 500 independent PDFs:
 | **V2 evidence-driven specialist planning & routing** (off by default; evidence-derived requirements, both-endpoint prerequisites, dependency-ordered deterministic specialists, reproducible coverage/decision record, follow-up proposals) | Implemented (Phase 3), tested | `specialist_planning.py` |
 | **V2 visual-to-element binding** (off by default; a dimension value is bound to a grid span only when the bounding axis labels are located in the same acquisition — verified deterministically, never asserted; context-aware localized crop; per-stage pipeline diagnostics; advisory model-followup policy) | Implemented (correction), tested | `v2_element_binding.py`, `v2_pipeline_diagnostics.py`, `skill_dimension.py`, `v2_localized_inspection.py` |
 | **Cross-drawing intelligence** (deterministic graph projection) | Implemented (Phase 9), tested | `cross_drawing.py` |
+| **116-document offline rehearsal** (116 distinct synthetic PDFs through the production pipeline + DEV specialist layer; measured recall/false-positives, finiteness, cancel/replay) | Implemented (Phase 11), tested | `tools/phase116_rehearsal.py`, `tests/test_phase116_rehearsal.py` |
+| **Document inventory in the review workspace** (every registered drawing with status, identifier and processed vs incomplete page counts) | Implemented (Phase 11), tested | `review_contract.py`, `desktop/src/views/nidurstodur.ts` |
 | PDF reporting (selectable neutral / Verkís template; content identical either way) | Implemented | `report_pdf.py`, `findings_report.py`, `PDF_EXPORT_UPGRADE_REPORT.md` |
 | **Safe project lifecycle**: remove from application vs permanent delete | Implemented (Phase 10), tested | `deletion.rs`, `commands.rs` |
 | **Orphaned project data discovery & cleanup** | Implemented (Phase 10), tested | `orphans.rs`, `components/settings.ts` |
@@ -166,3 +168,9 @@ certify engineering correctness.
   wider dimension-context crop and the binding-evidence contract
   (`V2_REGION_READ_PROMPT_VERSION = 3.2.0`) are **proven offline only** — not yet
   exercised against real DeepSeek (see `snapshots/phase9-binding/`).
+- **The corrected V2 engineering layer is off the production path.** The shipped
+  analysis workflow runs `extract|index|detect|visual` (V1 skills); the localized
+  grid-span reconciliation and per-question coverage live in the V2 layer, reachable
+  only through the synthetic-only, `BIM_V2_DEV`-gated DEV runtime. The 116-document
+  rehearsal (`snapshots/phase11-116/`) measures that layer offline; enabling it for
+  real drawings is a separate, explicit decision (see `PHASE11_116_READINESS_REPORT.md`).

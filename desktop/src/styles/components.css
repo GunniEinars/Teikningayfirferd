@@ -914,3 +914,43 @@ textarea.review-note {
   align-items: center;
   gap: 10px;
 }
+
+
+.inventory-list {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  max-height: 320px;
+  overflow: auto;
+}
+.inventory-row {
+  display: grid;
+  grid-template-columns: 1fr 120px 90px;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 2px;
+  border-bottom: 1px solid var(--border, rgba(0, 0, 0, 0.08));
+}
+.inventory-main {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.inventory-name {
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.inventory-status {
+  font-variant: small-caps;
+  letter-spacing: 0.02em;
+}
+.inventory-status.warn {
+  color: var(--warn, #b45309);
+}
+
+.inventory-status.ok {
+  color: var(--ok, #15803d);
+}

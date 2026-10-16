@@ -1,4 +1,4 @@
-/** TypeScript shapes for the engine's read-only data contracts (v1.1.0). */
+/** TypeScript shapes for the engine's read-only data contracts (v1.2.0). */
 
 export interface Project {
   id: string;
@@ -442,6 +442,31 @@ export interface CoveragePass {
   [key: string]: unknown;
 }
 
+/** One registered source document and its per-page examination state. */
+export interface RunInventoryFile {
+  rel_path: string;
+  status: string;
+  error: string | null;
+  page_count: number;
+  drawing_identifier: string | null;
+  identity_agreement: string | null;
+  needs_alternative: boolean;
+  pages: { page_index: number; status: string; reused: boolean }[];
+}
+
+/** The complete registered-document inventory of a run (read-only projection). */
+export interface RunInventory {
+  total_files: number;
+  total_pages: number;
+  processed_pages: number;
+  incomplete_pages: number;
+  alternative_required_pages: number;
+  failed_pages: number;
+  page_states: Record<string, number>;
+  file_states: Record<string, number>;
+  files: RunInventoryFile[];
+}
+
 export interface ReviewContract {
   contract: string;
   contract_version: string;
@@ -462,6 +487,7 @@ export interface ReviewContract {
   };
   coverage: { available: boolean; passes?: CoveragePass[]; note?: string };
   uncertainty: { available: boolean; passes?: unknown[] };
+  inventory?: RunInventory;
   notes: string[];
 }
 

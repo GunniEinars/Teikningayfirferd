@@ -4,6 +4,41 @@ Factual version history. Historical benchmark outcomes and limitations are
 preserved as recorded; they are not rewritten. Where a phase produced a report,
 the report file is named.
 
+## Unreleased — 116-document readiness: offline rehearsal + document inventory (no provider call; V2 off)
+
+Offline engineering work toward a safe, finite 116-document review. No live
+provider call was made; no installer was built; V2 remains off by default; no
+installed data or historical project was touched. See
+[`PHASE11_116_READINESS_REPORT.md`](PHASE11_116_READINESS_REPORT.md).
+
+- **ADDED (offline 116-document rehearsal)** `bim_review_engine/tools/phase116_rehearsal.py`
+  + `tests/test_phase116_rehearsal.py`: 116 distinct synthetic engineering PDFs
+  (native plans/sections, raster-only scans, unreadable/ambiguous/rotated sheets)
+  driven through the real `ProcessingController`/`IndexingController`,
+  `DetectionController`, the shipped V1 engineering-skills stage and the V2
+  specialist/orchestrator layer (synthetic-only DEV runtime; deterministic mock
+  provider). Ground truth is scored, never injected into the validator/adapter/
+  matcher. Artifact: `snapshots/phase11-116/phase11-116-rehearsal.json`
+  (`synthetic: true`). Measured: V1 native recall 20/28, FP 0; V2 recall 28/28,
+  FP 0; the 8 raster-only conflicts recovered entirely by source-grounded span
+  **reconstruction** (`binding_reconstructed = 8`); live requests 0.
+- **ADDED (document inventory in the review contract + UI)** `review_contract._inventory`
+  projects `run_files`/`run_pages`/`drawing_identities` into a read-only inventory
+  (per-file status, native identifier, per-page states, processed/incomplete/
+  failed/alternative-required counts, and a `needs_alternative` flag for a
+  no-native-text sheet). `CONTRACT_VERSION` **1.1.0 → 1.2.0**. The desktop results
+  view renders it (`nidurstodur.ts`), so a reviewer can see every registered
+  drawing and its state. No Rust change (the whole contract is piped through
+  `read_review_contract` unchanged).
+- **TESTS** `tests/test_review_inventory.py` (3) and 9 rehearsal tests; desktop
+  layout contract extended to 32 checks.
+- **FIXED (from independent review)** the rehearsal applies a fail-closed
+  production-root guard before its first write; its raster reads use the live
+  `GRID 1 - B` mis-declaration so reconstruction is genuinely exercised; cancel is
+  proven by telemetry calls and a genuine mid-flight cancel probe; source-file
+  distinctness (116 unique SHA-256) is asserted; the inventory distinguishes a
+  no-native-text sheet and a deterministic identity pick is used.
+
 ## Unreleased — Source-grounded engineering relationship reconciliation (offline; V2 remains off; no provider call)
 
 Corrects the one remaining engineering limitation recorded by the last completed

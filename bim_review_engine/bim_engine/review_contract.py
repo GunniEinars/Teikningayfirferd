@@ -30,12 +30,17 @@ from .drawing_evidence import (
     build_finding_evidence,
     build_visual_finding_evidence,
 )
+from .constants import (
+    PAGE_ALTERNATIVE_REQUIRED,
+    PAGE_EXTRACTED,
+    PAGE_FAILED,
+)
 from .findings_store import FindingsStore
 from .storage import Database
 from .visual_store import page_file_index
 
 CONTRACT_TYPE = "bim_review_engine.drawing_review"
-CONTRACT_VERSION = "1.1.0"
+CONTRACT_VERSION = "1.2.0"
 
 # Viewer / packaging contract. Static facts, not runtime data.
 VIEWER_CONTRACT = {
@@ -246,6 +251,80 @@ def _coverage_and_uncertainty(db: Database, run_id: str, vrids: list[str]) -> tu
     )
 
 
+def _inventory(db: Database, run_id: str) -> dict:
+    """The complete registered-document inventory for a run (read-only projection).
+
+    The desktop reviewer must be able to confirm *which* drawings were registered
+    and see, per document, whether it was examined — the gap a 116-document review
+    cannot work around. This is a pure projection over the existing
+    ``run_files`` / ``run_pages`` membership rows and the ``drawing_identities``
+    index; it adds no new source of truth and writes nothing.
+    """
+    # Deterministic pick: the primary identity row for the file's first page. The
+    # index normally keeps one row per page; the explicit ORDER BY makes the
+    # projection order-independent if a future migration ever stores more than one.
+    identities: dict[str, object] = {}
+    for row in db.conn.execute(
+        "SELECT page_uid, full_identifier, agreement, confidence "
+        "FROM drawing_identities WHERE run_id = ? "
+        "ORDER BY page_uid, confidence DESC, rowid",
+        (run_id,),
+    ):
+        identities.setdefault(row["page_uid"], row)
+    files: list[dict] = []
+    for row in db.get_run_files(run_id):
+        pages = db.get_run_pages_for_file(int(row["run_file_id"]))
+        first_uid = pages[0]["page_uid"] if pages else None
+        identity = identities.get(first_uid) if first_uid else None
+        page_statuses = [p["status"] for p in pages]
+        files.append({
+            "rel_path": row["rel_path"],
+            "status": row["status"],
+            "error": row["first_error"],
+            "page_count": int(row["page_count"] or len(pages)),
+            "drawing_identifier": identity["full_identifier"] if identity else None,
+            "identity_agreement": identity["agreement"] if identity else None,
+            # A file whose page(s) carry no native text is registered and
+            # extracted, but it still needs an alternative (visual) read before
+            # it can be analysed: the reviewer must not read it as fully examined.
+            "needs_alternative": PAGE_ALTERNATIVE_REQUIRED in page_statuses,
+            "pages": [
+                {
+                    "page_index": int(p["page_index"]),
+                    "status": p["status"],
+                    "reused": bool(p["reused"]),
+                }
+                for p in pages
+            ],
+        })
+    page_states = db.count_run_pages_by_status(run_id)
+    total_pages = sum(page_states.values())
+    # Extraction is "processed" once a page reached a terminal, accounted state
+    # (native text extracted, or an explicit alternative-required marker). A page
+    # still pending/processing/failed has not been processed; the reviewer sees it
+    # as outstanding, and it is never counted as analysed.
+    processed_pages = sum(
+        n for state, n in page_states.items() if state in _PROCESSED_PAGE_STATES
+    )
+    return {
+        "total_files": len(files),
+        "total_pages": total_pages,
+        "processed_pages": processed_pages,
+        "incomplete_pages": total_pages - processed_pages,
+        "alternative_required_pages": int(
+            page_states.get(PAGE_ALTERNATIVE_REQUIRED, 0)),
+        "failed_pages": int(page_states.get(PAGE_FAILED, 0)),
+        "page_states": page_states,
+        "file_states": db.count_run_files_by_status(run_id),
+        "files": files,
+    }
+
+
+#: Page statuses whose extraction reached a terminal, accounted state. A page that
+#: is pending/processing/failed is deliberately *not* counted as processed.
+_PROCESSED_PAGE_STATES = frozenset({PAGE_EXTRACTED, PAGE_ALTERNATIVE_REQUIRED})
+
+
 def build_review_contract(
     db: Database, run_id: str, visual_run_id: str | None = None
 ) -> dict:
@@ -258,6 +337,7 @@ def build_review_contract(
     vrids = _visual_run_ids(db, run_id, visual_run_id)
     visual = _visual_findings(db, run_id, vrids, index, vrids[-1] if vrids else None)
     coverage, uncertainty, analysis = _coverage_and_uncertainty(db, run_id, vrids)
+    inventory = _inventory(db, run_id)
     findings = phase3 + visual
     schema_version, audit_available = _review_schema_state(db)
     notes = [
@@ -308,6 +388,7 @@ def build_review_contract(
         },
         "coverage": coverage,
         "uncertainty": uncertainty,
+        "inventory": inventory,
         "notes": notes,
     }
 

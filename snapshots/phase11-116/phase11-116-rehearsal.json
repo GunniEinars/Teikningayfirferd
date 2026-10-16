@@ -1,0 +1,1051 @@
+{
+  "type": "bim_review_engine.phase11_116_rehearsal",
+  "rehearsal_version": "1.0.0",
+  "synthetic": true,
+  "confidential": false,
+  "provider": "instrumented deterministic mock (no live call)",
+  "live_calls": 0,
+  "inventory": {
+    "documents": 116,
+    "pages": 116,
+    "by_category": {
+      "ambiguous": 2,
+      "equivalent_units": 2,
+      "matching_control": 24,
+      "native_conflict": 40,
+      "raster_pair_native": 12,
+      "raster_pair_scan": 12,
+      "rotated": 1,
+      "unreadable": 3,
+      "unrelated": 20
+    },
+    "relationship_edges": 45,
+    "unreadable_pages": 3,
+    "distinct_source_sha256": 116,
+    "all_source_distinct": true
+  },
+  "ingest": {
+    "duration_ms": 4385.36,
+    "run_files": 116,
+    "file_states": {
+      "extracted": 116
+    },
+    "text_spans": 1803,
+    "drawing_identities": 116,
+    "detection_findings": 0
+  },
+  "engineering_v1": {
+    "duration_ms": 145.83,
+    "native_reads": 389,
+    "findings": [
+      {
+        "element": "GRID A-B",
+        "values": [
+          "7050",
+          "7300"
+        ],
+        "refs": [
+          "90071-AR-902-20011-1-00-A41",
+          "90071-AR-902-20012-1-00-A41"
+        ],
+        "severity": "inquiry",
+        "evidence_class": "unknown",
+        "skill_ids": [
+          "dimension_consistency"
+        ]
+      },
+      {
+        "element": "GRID A-B",
+        "values": [
+          "7410",
+          "7160"
+        ],
+        "refs": [
+          "90071-AR-902-20034-1-00-A41",
+          "90071-AR-902-20033-1-00-A41"
+        ],
+        "severity": "inquiry",
+        "evidence_class": "unknown",
+        "skill_ids": [
+          "dimension_consistency"
+        ]
+      },
+      {
+        "element": "GRID A-B",
+        "values": [
+          "7000",
+          "7250"
+        ],
+        "refs": [
+          "90071-AR-902-20001-1-00-A41",
+          "90071-AR-902-20002-1-00-A41"
+        ],
+        "severity": "inquiry",
+        "evidence_class": "unknown",
+        "skill_ids": [
+          "dimension_consistency"
+        ]
+      },
+      {
+        "element": "GRID A-B",
+        "values": [
+          "7100",
+          "7350"
+        ],
+        "refs": [
+          "90071-AR-902-20021-1-00-A41",
+          "90071-AR-902-20022-1-00-A41"
+        ],
+        "severity": "inquiry",
+        "evidence_class": "unknown",
+        "skill_ids": [
+          "dimension_consistency"
+        ]
+      },
+      {
+        "element": "GRID A-B",
+        "values": [
+          "7370",
+          "7120"
+        ],
+        "refs": [
+          "90071-AR-902-20026-1-00-A41",
+          "90071-AR-902-20025-1-00-A41"
+        ],
+        "severity": "inquiry",
+        "evidence_class": "unknown",
+        "skill_ids": [
+          "dimension_consistency"
+        ]
+      },
+      {
+        "element": "GRID A-B",
+        "values": [
+          "7090",
+          "7340"
+        ],
+        "refs": [
+          "90071-AR-902-20019-1-00-A41",
+          "90071-AR-902-20020-1-00-A41"
+        ],
+        "severity": "inquiry",
+        "evidence_class": "unknown",
+        "skill_ids": [
+          "dimension_consistency"
+        ]
+      },
+      {
+        "element": "GRID A-B",
+        "values": [
+          "7260",
+          "7010"
+        ],
+        "refs": [
+          "90071-AR-902-20004-1-00-A41",
+          "90071-AR-902-20003-1-00-A41"
+        ],
+        "severity": "inquiry",
+        "evidence_class": "unknown",
+        "skill_ids": [
+          "dimension_consistency"
+        ]
+      },
+      {
+        "element": "GRID A-B",
+        "values": [
+          "7430",
+          "7180"
+        ],
+        "refs": [
+          "90071-AR-902-20038-1-00-A41",
+          "90071-AR-902-20037-1-00-A41"
+        ],
+        "severity": "inquiry",
+        "evidence_class": "unknown",
+        "skill_ids": [
+          "dimension_consistency"
+        ]
+      },
+      {
+        "element": "GRID A-B",
+        "values": [
+          "7040",
+          "7290"
+        ],
+        "refs": [
+          "90071-AR-902-20009-1-00-A41",
+          "90071-AR-902-20010-1-00-A41"
+        ],
+        "severity": "inquiry",
+        "evidence_class": "unknown",
+        "skill_ids": [
+          "dimension_consistency"
+        ]
+      },
+      {
+        "element": "GRID A-B",
+        "values": [
+          "7280",
+          "7030"
+        ],
+        "refs": [
+          "90071-AR-902-20008-1-00-A41",
+          "90071-AR-902-20007-1-00-A41"
+        ],
+        "severity": "inquiry",
+        "evidence_class": "unknown",
+        "skill_ids": [
+          "dimension_consistency"
+        ]
+      },
+      {
+        "element": "GRID A-B",
+        "values": [
+          "7150",
+          "7400"
+        ],
+        "refs": [
+          "90071-AR-902-20031-1-00-A41",
+          "90071-AR-902-20032-1-00-A41"
+        ],
+        "severity": "inquiry",
+        "evidence_class": "unknown",
+        "skill_ids": [
+          "dimension_consistency"
+        ]
+      },
+      {
+        "element": "GRID A-B",
+        "values": [
+          "7420",
+          "7170"
+        ],
+        "refs": [
+          "90071-AR-902-20036-1-00-A41",
+          "90071-AR-902-20035-1-00-A41"
+        ],
+        "severity": "inquiry",
+        "evidence_class": "unknown",
+        "skill_ids": [
+          "dimension_consistency"
+        ]
+      },
+      {
+        "element": "GRID A-B",
+        "values": [
+          "7310",
+          "7060"
+        ],
+        "refs": [
+          "90071-AR-902-20014-1-00-A41",
+          "90071-AR-902-20013-1-00-A41"
+        ],
+        "severity": "inquiry",
+        "evidence_class": "unknown",
+        "skill_ids": [
+          "dimension_consistency"
+        ]
+      },
+      {
+        "element": "GRID A-B",
+        "values": [
+          "7360",
+          "7110"
+        ],
+        "refs": [
+          "90071-AR-902-20024-1-00-A41",
+          "90071-AR-902-20023-1-00-A41"
+        ],
+        "severity": "inquiry",
+        "evidence_class": "unknown",
+        "skill_ids": [
+          "dimension_consistency"
+        ]
+      },
+      {
+        "element": "GRID A-B",
+        "values": [
+          "7380",
+          "7130"
+        ],
+        "refs": [
+          "90071-AR-902-20028-1-00-A41",
+          "90071-AR-902-20027-1-00-A41"
+        ],
+        "severity": "inquiry",
+        "evidence_class": "unknown",
+        "skill_ids": [
+          "dimension_consistency"
+        ]
+      },
+      {
+        "element": "GRID A-B",
+        "values": [
+          "7140",
+          "7390"
+        ],
+        "refs": [
+          "90071-AR-902-20029-1-00-A41",
+          "90071-AR-902-20030-1-00-A41"
+        ],
+        "severity": "inquiry",
+        "evidence_class": "unknown",
+        "skill_ids": [
+          "dimension_consistency"
+        ]
+      },
+      {
+        "element": "GRID A-B",
+        "values": [
+          "7320",
+          "7070"
+        ],
+        "refs": [
+          "90071-AR-902-20016-1-00-A41",
+          "90071-AR-902-20015-1-00-A41"
+        ],
+        "severity": "inquiry",
+        "evidence_class": "unknown",
+        "skill_ids": [
+          "dimension_consistency"
+        ]
+      },
+      {
+        "element": "GRID A-B",
+        "values": [
+          "7190",
+          "7440"
+        ],
+        "refs": [
+          "90071-AR-902-20039-1-00-A41",
+          "90071-AR-902-20040-1-00-A41"
+        ],
+        "severity": "inquiry",
+        "evidence_class": "unknown",
+        "skill_ids": [
+          "dimension_consistency"
+        ]
+      },
+      {
+        "element": "GRID A-B",
+        "values": [
+          "7080",
+          "7330"
+        ],
+        "refs": [
+          "90071-AR-902-20017-1-00-A41",
+          "90071-AR-902-20018-1-00-A41"
+        ],
+        "severity": "inquiry",
+        "evidence_class": "unknown",
+        "skill_ids": [
+          "dimension_consistency"
+        ]
+      },
+      {
+        "element": "GRID A-B",
+        "values": [
+          "7270",
+          "7020"
+        ],
+        "refs": [
+          "90071-AR-902-20006-1-00-A41",
+          "90071-AR-902-20005-1-00-A41"
+        ],
+        "severity": "inquiry",
+        "evidence_class": "unknown",
+        "skill_ids": [
+          "dimension_consistency"
+        ]
+      }
+    ],
+    "finding_count": 20,
+    "planted_discrepancies": 28,
+    "recall": 0.7142857142857143,
+    "false_positives": 0,
+    "has_coverage_ledger": false
+  },
+  "engineering_v2": {
+    "findings": [
+      {
+        "element": "GRID A-B",
+        "values": [
+          "7140",
+          "7390"
+        ],
+        "refs": [
+          "90071-AR-902-20029-1-00-A41",
+          "90071-AR-902-20030-1-00-A41"
+        ],
+        "severity": "inquiry",
+        "evidence_class": "verified",
+        "skill_ids": [
+          "dimension_consistency"
+        ]
+      },
+      {
+        "element": "GRID A-B",
+        "values": [
+          "7410",
+          "7160"
+        ],
+        "refs": [
+          "90071-AR-902-20034-1-00-A41",
+          "90071-AR-902-20033-1-00-A41"
+        ],
+        "severity": "inquiry",
+        "evidence_class": "verified",
+        "skill_ids": [
+          "dimension_consistency"
+        ]
+      },
+      {
+        "element": "GRID A-B",
+        "values": [
+          "8060",
+          "8360"
+        ],
+        "refs": [
+          "90071-AR-902-20097-1-00-A41",
+          "90071-AR-902-20098-1-00-A41"
+        ],
+        "severity": "inquiry",
+        "evidence_class": "interpreted",
+        "skill_ids": [
+          "dimension_consistency"
+        ]
+      },
+      {
+        "element": "GRID A-B",
+        "values": [
+          "7370",
+          "7120"
+        ],
+        "refs": [
+          "90071-AR-902-20026-1-00-A41",
+          "90071-AR-902-20025-1-00-A41"
+        ],
+        "severity": "inquiry",
+        "evidence_class": "verified",
+        "skill_ids": [
+          "dimension_consistency"
+        ]
+      },
+      {
+        "element": "GRID A-B",
+        "values": [
+          "7380",
+          "7130"
+        ],
+        "refs": [
+          "90071-AR-902-20028-1-00-A41",
+          "90071-AR-902-20027-1-00-A41"
+        ],
+        "severity": "inquiry",
+        "evidence_class": "verified",
+        "skill_ids": [
+          "dimension_consistency"
+        ]
+      },
+      {
+        "element": "GRID A-B",
+        "values": [
+          "7040",
+          "7290"
+        ],
+        "refs": [
+          "90071-AR-902-20009-1-00-A41",
+          "90071-AR-902-20010-1-00-A41"
+        ],
+        "severity": "inquiry",
+        "evidence_class": "verified",
+        "skill_ids": [
+          "dimension_consistency"
+        ]
+      },
+      {
+        "element": "GRID A-B",
+        "values": [
+          "7270",
+          "7020"
+        ],
+        "refs": [
+          "90071-AR-902-20006-1-00-A41",
+          "90071-AR-902-20005-1-00-A41"
+        ],
+        "severity": "inquiry",
+        "evidence_class": "verified",
+        "skill_ids": [
+          "dimension_consistency"
+        ]
+      },
+      {
+        "element": "GRID A-B",
+        "values": [
+          "8330",
+          "8030"
+        ],
+        "refs": [
+          "90071-AR-902-20092-1-00-A41",
+          "90071-AR-902-20091-1-00-A41"
+        ],
+        "severity": "inquiry",
+        "evidence_class": "interpreted",
+        "skill_ids": [
+          "dimension_consistency"
+        ]
+      },
+      {
+        "element": "GRID A-B",
+        "values": [
+          "8320",
+          "8020"
+        ],
+        "refs": [
+          "90071-AR-902-20090-1-00-A41",
+          "90071-AR-902-20089-1-00-A41"
+        ],
+        "severity": "inquiry",
+        "evidence_class": "interpreted",
+        "skill_ids": [
+          "dimension_consistency"
+        ]
+      },
+      {
+        "element": "GRID A-B",
+        "values": [
+          "7310",
+          "7060"
+        ],
+        "refs": [
+          "90071-AR-902-20014-1-00-A41",
+          "90071-AR-902-20013-1-00-A41"
+        ],
+        "severity": "inquiry",
+        "evidence_class": "verified",
+        "skill_ids": [
+          "dimension_consistency"
+        ]
+      },
+      {
+        "element": "GRID A-B",
+        "values": [
+          "8040",
+          "8340"
+        ],
+        "refs": [
+          "90071-AR-902-20093-1-00-A41",
+          "90071-AR-902-20094-1-00-A41"
+        ],
+        "severity": "inquiry",
+        "evidence_class": "interpreted",
+        "skill_ids": [
+          "dimension_consistency"
+        ]
+      },
+      {
+        "element": "GRID A-B",
+        "values": [
+          "8070",
+          "8370"
+        ],
+        "refs": [
+          "90071-AR-902-20099-1-00-A41",
+          "90071-AR-902-20100-1-00-A41"
+        ],
+        "severity": "inquiry",
+        "evidence_class": "interpreted",
+        "skill_ids": [
+          "dimension_consistency"
+        ]
+      },
+      {
+        "element": "GRID A-B",
+        "values": [
+          "7260",
+          "7010"
+        ],
+        "refs": [
+          "90071-AR-902-20004-1-00-A41",
+          "90071-AR-902-20003-1-00-A41"
+        ],
+        "severity": "inquiry",
+        "evidence_class": "verified",
+        "skill_ids": [
+          "dimension_consistency"
+        ]
+      },
+      {
+        "element": "GRID A-B",
+        "values": [
+          "7050",
+          "7300"
+        ],
+        "refs": [
+          "90071-AR-902-20011-1-00-A41",
+          "90071-AR-902-20012-1-00-A41"
+        ],
+        "severity": "inquiry",
+        "evidence_class": "verified",
+        "skill_ids": [
+          "dimension_consistency"
+        ]
+      },
+      {
+        "element": "GRID A-B",
+        "values": [
+          "7000",
+          "7250"
+        ],
+        "refs": [
+          "90071-AR-902-20001-1-00-A41",
+          "90071-AR-902-20002-1-00-A41"
+        ],
+        "severity": "inquiry",
+        "evidence_class": "verified",
+        "skill_ids": [
+          "dimension_consistency"
+        ]
+      },
+      {
+        "element": "GRID A-B",
+        "values": [
+          "7100",
+          "7350"
+        ],
+        "refs": [
+          "90071-AR-902-20021-1-00-A41",
+          "90071-AR-902-20022-1-00-A41"
+        ],
+        "severity": "inquiry",
+        "evidence_class": "verified",
+        "skill_ids": [
+          "dimension_consistency"
+        ]
+      },
+      {
+        "element": "GRID A-B",
+        "values": [
+          "7090",
+          "7340"
+        ],
+        "refs": [
+          "90071-AR-902-20019-1-00-A41",
+          "90071-AR-902-20020-1-00-A41"
+        ],
+        "severity": "inquiry",
+        "evidence_class": "verified",
+        "skill_ids": [
+          "dimension_consistency"
+        ]
+      },
+      {
+        "element": "GRID A-B",
+        "values": [
+          "7080",
+          "7330"
+        ],
+        "refs": [
+          "90071-AR-902-20017-1-00-A41",
+          "90071-AR-902-20018-1-00-A41"
+        ],
+        "severity": "inquiry",
+        "evidence_class": "verified",
+        "skill_ids": [
+          "dimension_consistency"
+        ]
+      },
+      {
+        "element": "GRID A-B",
+        "values": [
+          "8050",
+          "8350"
+        ],
+        "refs": [
+          "90071-AR-902-20095-1-00-A41",
+          "90071-AR-902-20096-1-00-A41"
+        ],
+        "severity": "inquiry",
+        "evidence_class": "interpreted",
+        "skill_ids": [
+          "dimension_consistency"
+        ]
+      },
+      {
+        "element": "GRID A-B",
+        "values": [
+          "7280",
+          "7030"
+        ],
+        "refs": [
+          "90071-AR-902-20008-1-00-A41",
+          "90071-AR-902-20007-1-00-A41"
+        ],
+        "severity": "inquiry",
+        "evidence_class": "verified",
+        "skill_ids": [
+          "dimension_consistency"
+        ]
+      },
+      {
+        "element": "GRID A-B",
+        "values": [
+          "7190",
+          "7440"
+        ],
+        "refs": [
+          "90071-AR-902-20039-1-00-A41",
+          "90071-AR-902-20040-1-00-A41"
+        ],
+        "severity": "inquiry",
+        "evidence_class": "verified",
+        "skill_ids": [
+          "dimension_consistency"
+        ]
+      },
+      {
+        "element": "GRID A-B",
+        "values": [
+          "7360",
+          "7110"
+        ],
+        "refs": [
+          "90071-AR-902-20024-1-00-A41",
+          "90071-AR-902-20023-1-00-A41"
+        ],
+        "severity": "inquiry",
+        "evidence_class": "verified",
+        "skill_ids": [
+          "dimension_consistency"
+        ]
+      },
+      {
+        "element": "GRID A-B",
+        "values": [
+          "7320",
+          "7070"
+        ],
+        "refs": [
+          "90071-AR-902-20016-1-00-A41",
+          "90071-AR-902-20015-1-00-A41"
+        ],
+        "severity": "inquiry",
+        "evidence_class": "verified",
+        "skill_ids": [
+          "dimension_consistency"
+        ]
+      },
+      {
+        "element": "GRID A-B",
+        "values": [
+          "8310",
+          "8010"
+        ],
+        "refs": [
+          "90071-AR-902-20088-1-00-A41",
+          "90071-AR-902-20087-1-00-A41"
+        ],
+        "severity": "inquiry",
+        "evidence_class": "interpreted",
+        "skill_ids": [
+          "dimension_consistency"
+        ]
+      },
+      {
+        "element": "GRID A-B",
+        "values": [
+          "8300",
+          "8000"
+        ],
+        "refs": [
+          "90071-AR-902-20086-1-00-A41",
+          "90071-AR-902-20085-1-00-A41"
+        ],
+        "severity": "inquiry",
+        "evidence_class": "interpreted",
+        "skill_ids": [
+          "dimension_consistency"
+        ]
+      },
+      {
+        "element": "GRID A-B",
+        "values": [
+          "7430",
+          "7180"
+        ],
+        "refs": [
+          "90071-AR-902-20038-1-00-A41",
+          "90071-AR-902-20037-1-00-A41"
+        ],
+        "severity": "inquiry",
+        "evidence_class": "verified",
+        "skill_ids": [
+          "dimension_consistency"
+        ]
+      },
+      {
+        "element": "GRID A-B",
+        "values": [
+          "7420",
+          "7170"
+        ],
+        "refs": [
+          "90071-AR-902-20036-1-00-A41",
+          "90071-AR-902-20035-1-00-A41"
+        ],
+        "severity": "inquiry",
+        "evidence_class": "verified",
+        "skill_ids": [
+          "dimension_consistency"
+        ]
+      },
+      {
+        "element": "GRID A-B",
+        "values": [
+          "7150",
+          "7400"
+        ],
+        "refs": [
+          "90071-AR-902-20031-1-00-A41",
+          "90071-AR-902-20032-1-00-A41"
+        ],
+        "severity": "inquiry",
+        "evidence_class": "verified",
+        "skill_ids": [
+          "dimension_consistency"
+        ]
+      }
+    ],
+    "finding_count": 28,
+    "recall": 1.0,
+    "false_positives": 0,
+    "by_authority_class": {
+      "interpreted": 8,
+      "verified": 20
+    },
+    "planted_raster_discrepancies": 8,
+    "raster_recall": 1.0,
+    "pipeline_diagnostics": {
+      "model_observation_received": 48,
+      "coordinate_validation_passed": 12,
+      "source_localization_passed": 12,
+      "dimension_value_parsed": 12,
+      "unit_established": 12,
+      "element_binding_established": 12,
+      "binding_rejected": 0,
+      "comparison_ready_admitted": 12,
+      "engineering_finding_generated": 28,
+      "human_verification_required": 8,
+      "model_value_recognized": 24,
+      "target_identifier_proposed": 12,
+      "identifier_classified_unverified": 0,
+      "engineering_inspection_necessary": 3,
+      "localized_crop_recorded": 12,
+      "binding_reconstructed": 8
+    }
+  },
+  "termination": {
+    "overview": {
+      "provider_requests": 12,
+      "necessary_follow_ups": 15,
+      "rendered_regions": 15,
+      "unrenderable_regions": 0,
+      "live_requests": 0,
+      "provider_live": false,
+      "open_questions": 29,
+      "engineering_complete": false,
+      "provider_telemetry": {
+        "calls": 15,
+        "served": 15,
+        "missing": 0,
+        "distinct_fingerprints": 15,
+        "by_task_kind": {
+          "native_evidence_incomplete": 15
+        }
+      }
+    },
+    "localized": {
+      "provider_requests": 12,
+      "necessary_follow_ups": 15,
+      "rendered_regions": 15,
+      "unrenderable_regions": 0,
+      "live_requests": 0,
+      "provider_live": false,
+      "open_questions": 13,
+      "engineering_complete": false,
+      "provider_telemetry": {
+        "calls": 15,
+        "served": 15,
+        "missing": 0,
+        "distinct_fingerprints": 15,
+        "by_task_kind": {
+          "low_trust_observation": 12,
+          "native_evidence_incomplete": 3
+        }
+      }
+    },
+    "replay": {
+      "provider_requests": 0,
+      "necessary_follow_ups": 3,
+      "rendered_regions": 3,
+      "unrenderable_regions": 0,
+      "live_requests": 0,
+      "provider_live": false,
+      "open_questions": 13,
+      "engineering_complete": false,
+      "provider_telemetry": {
+        "calls": 0,
+        "served": 0,
+        "missing": 0,
+        "distinct_fingerprints": 0,
+        "by_task_kind": {}
+      },
+      "findings_identical_to_localized": true
+    },
+    "cancelled": {
+      "provider_requests": 0,
+      "necessary_follow_ups": 3,
+      "rendered_regions": 0,
+      "unrenderable_regions": 0,
+      "live_requests": 0,
+      "provider_live": false,
+      "open_questions": 5,
+      "engineering_complete": false,
+      "provider_telemetry": {
+        "calls": 0,
+        "served": 0,
+        "missing": 0,
+        "distinct_fingerprints": 0,
+        "by_task_kind": {}
+      },
+      "dispatched_nothing": true,
+      "telemetry_calls": 0
+    },
+    "midway_cancel": {
+      "telemetry_calls": 1,
+      "provider_requests": 0,
+      "live_requests": 0,
+      "necessary_follow_ups": 1,
+      "stopped_after_first_call": true
+    },
+    "bounded_rounds": {
+      "rounds_run": 2,
+      "max_rounds": 5,
+      "bounded": true,
+      "open_questions_per_round": [
+        13,
+        13
+      ],
+      "provider_requests_per_round": [
+        0,
+        0
+      ],
+      "telemetry_calls_per_round": [
+        0,
+        0
+      ]
+    }
+  },
+  "coverage": {
+    "subjects_total": 36,
+    "subjects_resolved": 36,
+    "subjects_unresolved": 0,
+    "unresolved_mandatory_questions": 13,
+    "coverage_complete": false,
+    "open_question_origins": [
+      "additional_evidence_required",
+      "dimensions_not_comparable",
+      "native_evidence_incomplete"
+    ],
+    "open_question_pages": [
+      "07bc75a194505a1ba2b97d19cd5d1f26698b492f3c46b0bd4d5be3bdc3f24235",
+      "0851bbc6e7ffd0492a9b4b889127dcfdf25de8a56c63692f5defb90b57f2c50f",
+      "1d60fe6bab1f40b4408c6759c86bb3be8d28106ab872ef4d0be4332cfb70befb",
+      "2c7756e087d777b706d364e5fb0d232b0a5b2b9afb0983e0a072f216f0308075",
+      "31875e0366a48979f65f999abc3a1fe817aab5cc92a1b0894301aad7fc8ff886",
+      "5a68c8d2bf84745485b6b934beb3b1e41383b7ee0e20dd4ca083decebc569dfe",
+      "6018d61135f10b0122b322ea2c3b660f937baa0ce35284da2ac6aeb9dfcad637",
+      "610b6ca925f95e7a3d347d277e84eac8d81cefa1eda0e7e3b47f0ae4b5580a21",
+      "6b17796ae6253922c1e0fff4d9baba98b6550a04d8c40d6284c686ec6baeaf7b",
+      "6c71a66f83543b5d9d0afcbc09b2e0827ec956baf979d56c634bdc33953ab110",
+      "6df95e7238064e00415c311af19b16f63ded57d539974c793ace2d9b37757411",
+      "811aa147e12310c8c4d3a0b7b6bb35118c82f9d63aada75d52e4343258fc1fe8",
+      "e18610e86ce63aad73c4d6c5ee899c4a528e5b91600bb5309301c62e434e32af"
+    ],
+    "engineering_complete": false
+  },
+  "provider_budget": {
+    "live_requests": 0,
+    "provider_live": false,
+    "provider_requests_localized": 12,
+    "provider_outcomes": {
+      "dispatched": 12,
+      "unusable_response": 3
+    },
+    "durable_provider_reads_committed": 24,
+    "no_duplicate_dispatch": true
+  },
+  "durable_reconciliation": {
+    "task_counts": {
+      "pending": 0,
+      "running": 0,
+      "completed": 307,
+      "failed": 3,
+      "blocked": 0,
+      "deferred": 3,
+      "cancelled": 0
+    },
+    "provider_reads_committed": 24,
+    "overview_requests": 12,
+    "localized_requests": 12,
+    "dispatched_total": 24,
+    "telemetry_calls_total": 30,
+    "reconciled": true,
+    "attempts_reconciled": true
+  },
+  "report": {
+    "contract_findings": 20,
+    "contract_inventory_files": 116,
+    "duration_ms": 3469.22,
+    "page_count": 15,
+    "included_findings": 20,
+    "excluded_findings": 0,
+    "sha256": "ec25d97a898871107222b6140b866490cba7b89874af4936614a49bc4ae73ac6",
+    "size_bytes": 297645,
+    "buckets": {
+      "confirmed": 0,
+      "investigation": 0,
+      "unreviewed": 0,
+      "rejected": 0,
+      "stale": 20
+    }
+  },
+  "resources": {
+    "wall_ms": 17555.79,
+    "data_dir_bytes": 8630112,
+    "db_bytes": 4411392,
+    "cpu_memory_note": "CPU/RSS not sampled in-process; wall time and on-disk growth are the recorded resource signals.",
+    "collection": {
+      "drawings": 116,
+      "resolved_page_pairs": 45,
+      "relationship_edges": 146,
+      "identity_agreement": {
+        "filename_only": 12,
+        "none": 3,
+        "titleblock_only": 101
+      }
+    }
+  },
+  "ground_truth": {
+    "discrepancies": 28,
+    "unreadable_pages": 3,
+    "expected_open_origins": [
+      "native_evidence_incomplete"
+    ]
+  },
+  "limitations": [
+    "The provider is a deterministic mock; mock accuracy does not predict DeepSeek accuracy.",
+    "Only natively-readable and model-localized discrepancies are compared; a conflict visible only in an unreadable scan stays an open question.",
+    "The V2 layer is off the production path; this rehearsal drives it through the sanctioned, synthetic-only DEV runtime."
+  ]
+}

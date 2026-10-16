@@ -214,7 +214,13 @@ is read-only unless an explicit, atomic migration/upgrade command is run.
    (`_skill_model_fallback_pages`) selects any model task.
 8. **Report:** `report_pdf.py` / `findings_report.py` export JSON + PDF.
 9. **Review:** a human accepts/rejects each finding; the decision is appended to
-   `review_events`.
+   `review_events`. The read-only review contract (`review_contract.py`,
+   `CONTRACT_VERSION` **1.2.0**) additionally carries a complete **document
+   inventory** — every registered source file with its status, native drawing
+   identifier, per-page states, processed-vs-incomplete counts and a
+   `needs_alternative` flag for a sheet with no native text. It is a pure
+   projection over `run_files`/`run_pages`/`drawing_identities` and adds no new
+   source of truth; the Rust shell pipes the whole contract through unchanged.
 
 ## 13. Project lifecycle: removal, deletion and orphan cleanup (Phase 10)
 

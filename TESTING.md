@@ -18,15 +18,16 @@ correctness.
 | Qualification build channel | `powershell -NoProfile -ExecutionPolicy Bypass -File desktop\packaging\qualification.tests.ps1` | Release/qualification layout, id validation, duplicate refusal, DEV installation-identity + data-root isolation, `-ValidateOnly`; offline, no build |
 | Toolchain provenance | `powershell -NoProfile -ExecutionPolicy Bypass -File desktop\packaging\toolchain.tests.ps1` | Actual tool versions captured best-effort; offline |
 | Offline qualification | `python -m tools.phase9_qualification`; `python -m tools.phase9_ground_truth` | Emits `snapshots/*` artifacts |
+| Offline 116-document rehearsal | `python -m tools.phase116_rehearsal` | 116 distinct synthetic PDFs through the production + DEV pipeline; emits `snapshots/phase11-116/` |
 
 Current results (this repository state):
 
-- Python: **1485 passed, 6 skipped, 0 failed**.
-- Rust: **121 passed, 0 failed, 1 ignored** (shell tests; plus the extra
+- Python: **1518 passed, 6 skipped, 0 failed**.
+- Rust: **125 passed, 0 failed, 1 ignored** (shell tests; plus the extra
   credential/redaction test binaries). The same suite is green with
   `--features dev-qualification`.
 - TypeScript typecheck: clean.
-- Layout contract: **27/27 passed**.
+- Layout contract: **32/32 passed**.
 
 The 6 skips are environmental/opt-in only (live provider tests that require
 authorization, a symlink-privilege test, and fixture-absent offline tests).
