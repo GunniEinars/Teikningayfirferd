@@ -31,9 +31,9 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import subprocess
 import sys
-import tempfile
 from pathlib import Path
 
 from bim_engine.constants import VCAT_DIMENSION_CONFLICT
@@ -42,16 +42,13 @@ from bim_engine.storage import Database
 from bim_engine.v2_analysis_mode import (
     ANALYSIS_MODE_EVENT_KIND,
     ANALYSIS_MODE_V2_ENGINEERING,
+    normalize_analysis_mode,
     recorded_analysis_mode,
 )
 from bim_engine.v2_dev_runtime import ENV_V2_DEV, ENV_V2_SYNTHETIC_ROOTS
+from bim_engine.v2_finding_materialization import materialize_candidate_findings
 
-from tests._v2_binding_support import (
-    fixture_ab_responder,
-    fixture_bc_responder,
-)
 from tests._v2_realistic_fixture import (
-    CONTROL_BAND,
     PLANTED_CONFLICT,
     project_realistic_conflict,
 )
@@ -64,7 +61,8 @@ _BC = "tests._v2_binding_support:fixture_bc_responder"
 
 
 def _run_bridge(project, root: Path, *, mode: str | None, responder: str | None,
-                dev: bool = True, resume: bool = False, roots: str | None = None) -> dict:
+                dev: bool = True, resume: bool = False, roots: str | None = None,
+                localized: bool = True) -> dict:
     """Invoke the bridge exactly as the Rust shell does; return the JSON envelope."""
     env = dict(os.environ)
     if dev:
@@ -84,7 +82,8 @@ def _run_bridge(project, root: Path, *, mode: str | None, responder: str | None,
         args += ["--analysis-mode", mode]
     if responder is not None:
         args += ["--offline-responder", responder]
-        args += ["--v2-localized-escalation"]
+        if localized:
+            args += ["--v2-localized-escalation"]
     if resume:
         args += ["--resume"]
     proc = subprocess.run(
@@ -299,6 +298,98 @@ def test_v1_run_cannot_silently_become_v2(tmp_path):
         assert out.get("error_kind") == "analysis_mode_refused"
     finally:
         plain.db.close()
+
+
+def test_v2_non_escalating_mode_runs_exactly_one_pass(tmp_path):
+    # The overview pass must run once when the localized escalation is not
+    # requested (a `(False, localized)` tuple ran it twice).
+    project = project_realistic_conflict(tmp_path)
+    try:
+        out = _run_bridge(
+            project, tmp_path, mode="v2_engineering", responder=_AB, localized=False,
+        )
+        assert out["ok"] is True, out
+        assert out["data"]["v2_passes"] == 1
+    finally:
+        project.db.close()
+
+
+def test_finding_materialization_creates_a_consistent_visual_run(tmp_path):
+    # Whatever route creates the materialized visual run first (evidence
+    # observations or findings), it must carry one authoritative metadata set.
+    project = project_realistic_conflict(tmp_path)
+    run_id = project.run_id
+    db = project.db
+    try:
+        page_uid = db.conn.execute(
+            "SELECT page_uid FROM run_pages WHERE run_id = ? LIMIT 1", (run_id,)
+        ).fetchone()["page_uid"]
+
+        class _Candidate:
+            evidence_class = "interpreted"
+            payload = {
+                "kind": "candidate",
+                "fingerprint": "fp-consistency-check",
+                "category": VCAT_DIMENSION_CONFLICT,
+                "source_page_uid": page_uid,
+                "title_is": "Mögulegt ósamræmi",
+                "summary_is": "prófun",
+                "comparison": {"source": {}, "target": {}},
+            }
+
+        report = materialize_candidate_findings(
+            db, run_id, [_Candidate()],
+            provider="mock", model="m", prompt_version="p",
+            response_schema_version="s",
+        )
+        row = db.conn.execute(
+            "SELECT skills_enabled FROM visual_runs WHERE visual_run_id = ?",
+            (report.visual_run_id,),
+        ).fetchone()
+        assert row is not None
+        # The materialized run is a projection of the V2 pass, not a skills run.
+        assert int(row["skills_enabled"]) == 0
+    finally:
+        project.db.close()
+
+
+def _rust_alias_arms(text: str) -> dict:
+    """Extract the alias-arm literals from Rust ``normalize_analysis_mode``.
+
+    Anchored on the ``match value.as_str()`` block and the arm structure
+    (a quoted-literal alternation immediately before ``=>``), not on exact
+    result-literal formatting or a fixed window, so whitespace/rustfmt changes
+    cannot break the test while a genuine alias change still fails it.
+    """
+    body = text[text.index("fn normalize_analysis_mode") :]
+    arms = re.findall(
+        r'((?:\s*"[a-z0-9_\-]*"\s*\|)*\s*"[a-z0-9_\-]*")\s*=>\s*'
+        r'(?:Ok\("([a-z0-9_]+)"\.to_string\(\)\)|\{)',
+        body,
+    )
+    out: dict = {}
+    for pattern, ok_value in arms:
+        out[ok_value or ""] = set(re.findall(r'"([a-z0-9_\-]*)"', pattern))
+    return out
+
+
+def test_analysis_mode_aliases_match_the_shell():
+    # The shell (Rust) and the engine (Python) each parse the same mode strings;
+    # the alias tables must not drift, or the shell's credential/bridge decision
+    # could disagree with the run's durable mode identity.
+    src = (REPO_ROOT / "desktop" / "src-tauri" / "src" / "commands.rs").read_text(
+        encoding="utf-8"
+    )
+    arms = _rust_alias_arms(src)
+    v1_aliases = arms.get("v1", set())
+    v2_aliases = arms.get("", set())  # the block-body arm returns v2_engineering
+    assert v1_aliases == {"", "v1", "default", "heild", "grunn"}
+    assert v2_aliases == {"v2", "v2_engineering", "v2-engineering", "v2engineering"}
+    # Every alias the shell accepts, the engine classifies identically.
+    for alias in v1_aliases:
+        assert normalize_analysis_mode(alias) == "v1"
+    for alias in v2_aliases:
+        assert normalize_analysis_mode(alias) == "v2_engineering"
 
 
 def test_provider_dispatch_blocked_when_authorization_is_absent(tmp_path):

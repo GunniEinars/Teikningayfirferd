@@ -83,31 +83,20 @@ def _ensure_visual_run(
     response_schema_version: str,
     is_live: bool,
 ) -> None:
-    """Create the canonical materialized visual run once (idempotent)."""
-    from .constants import SCHEMA_VERSION
-    from .v2_evidence_materialization import (
-        MATERIALIZED_PHASE,
-        V2_EVIDENCE_MATERIALIZATION_VERSION,
-    )
+    """Ensure the canonical materialized visual run exists (single authoritative behaviour).
 
-    if store.get_visual_run(vrid) is not None:
-        return
-    try:
-        store.create_visual_run(
-            vrid, run_id, MATERIALIZED_PHASE, provider=provider, model=model,
-            model_version=None, prompt_version=prompt_version,
-            response_schema_version=response_schema_version,
-            visual_rule_version=V2_EVIDENCE_MATERIALIZATION_VERSION,
-            engine_version=V2_EVIDENCE_MATERIALIZATION_VERSION,
-            schema_version=SCHEMA_VERSION, visual_config=None,
-            manifest_fingerprint=None, index_digest=None, detection_id=None,
-            authorized=True, is_live=bool(is_live), budget=None, status="completed",
-            notes="V2 engineering findings materialized from the integrated runtime",
-            skills_enabled=True,
-        )
-    except Exception:
-        if store.get_visual_run(vrid) is None:
-            raise
+    Delegates to the *evidence* materializer so both the observation and finding
+    routes create the run with identical metadata (in particular a consistent
+    ``skills_enabled`` flag); the materialized run is a projection of the V2 pass,
+    not a skills run, and whichever route runs first must not change that.
+    """
+    from .v2_evidence_materialization import _ensure_visual_run as _ensure_evidence_run
+
+    _ensure_evidence_run(
+        store, vrid, run_id, provider=provider, model=model,
+        prompt_version=prompt_version,
+        response_schema_version=response_schema_version, is_live=is_live,
+    )
 
 
 def _text(payload: Mapping[str, Any], key: str) -> str | None:

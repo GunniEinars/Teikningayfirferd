@@ -307,7 +307,16 @@ function analysisCard(project: Project): HTMLElement {
         { class: "row", style: { gap: "9px" } },
         h("input", {
           attrs: { type: "radio", name: "level", value: id, ...(isSel ? { checked: "checked" } : {}), ...(enabled ? {} : { disabled: "disabled" }) },
-          on: { change: () => { if (enabled) { selectedLevel = id; emit("project"); } } },
+          on: {
+            change: () => {
+              if (!enabled) return;
+              selectedLevel = id;
+              // The DEV V2 mode applies only to `heild`; selecting a different
+              // level clears it so the shown level always matches the launch.
+              if (id !== "heild") selectedV2Mode = false;
+              emit("project");
+            },
+          },
         }),
         h("span", { class: "label", text: t(titleKey) }),
       ),
@@ -393,8 +402,9 @@ function analysisCard(project: Project): HTMLElement {
 
   // DEV-only experimental V2 engineering mode. When selected it needs no cloud
   // authorization (it never transmits) and runs the V2 layer as the `heild`
-  // analysis instead of the V1 visual pass.
-  const v2Mode = state.v2DevAvailable && selectedV2Mode;
+  // analysis instead of the V1 visual pass. It is only in effect at the `heild`
+  // level, so the displayed level always matches the mode actually launched.
+  const v2Mode = state.v2DevAvailable && selectedV2Mode && selectedLevel === "heild";
 
   const modeOption = (): HTMLElement =>
     h(

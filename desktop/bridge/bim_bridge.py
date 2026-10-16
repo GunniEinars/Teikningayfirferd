@@ -1578,8 +1578,13 @@ def _run_v2_analysis(cfg, db, run_id: str, args) -> dict:
         provider = InstrumentedMockProvider(responses={}, responder=responder)
 
     localized = bool(getattr(args, "v2_localized_escalation", False))
+    # Exactly one pass when escalation is not requested: the overview pass. Only
+    # add the second, evidence-driven localized escalation pass when it was
+    # explicitly requested (a `(False, False)` tuple would run the overview twice
+    # and misreport the run's work).
+    escalations = (False, True) if localized else (False,)
     reports = []
-    for escalate in (False, localized):
+    for escalate in escalations:
         reports.append(
             run_v2_dev_analysis(
                 db, cfg, run_id, provider=provider, render=True,

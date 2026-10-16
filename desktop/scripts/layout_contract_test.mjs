@@ -195,6 +195,14 @@ ok(
   "starting a V2 run forwards the explicit analysis_mode",
   /analysis_mode:\s*"v2_engineering"/.test(verkefniTs),
 );
+ok(
+  "the DEV V2 mode is bound to the heild level (display matches the launch)",
+  /selectedV2Mode\s*&&\s*selectedLevel === "heild"/.test(verkefniTs),
+);
+ok(
+  "choosing a non-heild level clears the DEV V2 mode",
+  /id !== "heild"\) selectedV2Mode = false/.test(verkefniTs),
+);
 
 console.log("");
 console.log(`${checks - failures}/${checks} checks passed`);

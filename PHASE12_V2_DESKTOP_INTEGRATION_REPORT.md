@@ -267,6 +267,23 @@ performed. Findings and dispositions:
 | R4 | `record_analysis_mode` could persist a mode for a run that then failed | **Accepted (fail-closed):** the minimal mode+versions record is written on selection (honest: the operator selected V2); a later V1 run on that run is refused rather than silently falling back |
 | R5 | Review-contract version bump not documented | **Fixed:** `CONTRACT_VERSION` 1.3.0 reflected in `ARCHITECTURE.md`, `desktop/README.md`, `CHANGELOG.md` and this report; layout contract extended to 37 checks |
 
+A first review pass (six tracks) raised a further set, corrected in a follow-up
+change and re-reviewed:
+
+| id | finding | disposition |
+|---|---|---|
+| R6 | The V2 bridge loop `for escalate in (False, localized)` ran the overview pass **twice** when localization was off, misreporting `v2_passes`/metrics | **Fixed:** `escalations = (False, True) if localized else (False,)`; regression test `test_v2_non_escalating_mode_runs_exactly_one_pass` (fails pre-fix) |
+| R7 | The shell set `options.analysis_mode = Some(normalize_analysis_mode(None))` = `Some("v1")`, so **every** ordinary V1 `heild` run forwarded `--analysis-mode v1`, breaking the documented/tested "absent = unchanged" invariant | **Fixed:** `forwarding_analysis_mode` maps `"v1"` → `None`; test `the_shell_default_mode_forwards_no_analysis_flag` exercises the real `normalize_analysis_mode → forwarding_analysis_mode → pipeline_args` chain and asserts the `start_analysis` call site uses the helper |
+| R8 | The DEV V2 toggle was sticky and could launch a `heild` V2 run while a deterministic level was displayed | **Fixed:** `v2Mode` requires `selectedLevel === "heild"`, and choosing another level clears the toggle; layout guards added |
+| R9 | The finding materializer duplicated `_ensure_visual_run` with a divergent `skills_enabled` for the same visual-run id | **Fixed:** it delegates to the evidence materializer; regression test `test_finding_materialization_creates_a_consistent_visual_run` (fails pre-fix) |
+| R10 | Duplicate `run_events` scan in the projection/selection | **Fixed:** `mode_from_record` derives the mode from the already-fetched record |
+| R11 | Drift risk between the Rust and Python mode parsers | **Fixed:** `test_analysis_mode_aliases_match_the_shell` (structural, non-vacuous parity guard) |
+| R12 | Unused test imports | **Fixed:** removed `tempfile`, `fixture_ab_responder`, `fixture_bc_responder`, `CONTROL_BAND`; public exports and persisted/serialized fields were intentionally kept |
+
+An independent focused re-review of the corrections confirmed the fixes and that
+the new regression tests fail against the pre-fix code; it also prompted the
+stronger call-site binding (R7) and the structural alias extraction (R11).
+
 **This is an engineer's report; it is not independent certification.**
 
 ---
@@ -275,10 +292,10 @@ performed. Findings and dispositions:
 
 | Suite | Result |
 |---|---|
-| Python engine `python -m pytest tests -q` | **1546 passed, 6 skipped** (+8 new) |
-| Rust shell `cargo test` (GNU, ASCII `CARGO_TARGET_DIR`) | **127 passed, 0 failed, 1 ignored** (+5 new) |
+| Python engine `python -m pytest tests -q` | **1549 passed, 6 skipped** (+11 new) |
+| Rust shell `cargo test` (GNU, ASCII `CARGO_TARGET_DIR`) | **128 passed, 0 failed, 1 ignored** (+6 new) |
 | TypeScript `npm run typecheck` | clean |
-| Layout `npm run test:layout` | **37/37 passed** (+5 new) |
+| Layout `npm run test:layout` | **39/39 passed** (+7 new) |
 | Packaging `workspace_paths / release_publish / qualification / toolchain .tests.ps1` | all passed |
 
 `cargo test` requires `CARGO_TARGET_DIR` redirected to an ASCII path (MinGW `ld`

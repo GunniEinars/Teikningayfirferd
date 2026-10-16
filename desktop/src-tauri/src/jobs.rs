@@ -466,7 +466,7 @@ impl JobManager {
     }
 }
 
-fn pipeline_args(
+pub(crate) fn pipeline_args(
     data_dir: &str,
     run_id: &str,
     step: &str,
@@ -1164,6 +1164,49 @@ mod tests {
             .expect("V2 mode must be forwarded");
         assert_eq!(args.get(idx + 1).map(String::as_str), Some("v2_engineering"));
         assert!(args.iter().any(|a| a == "--v2-localized-escalation"));
+    }
+
+    #[test]
+    fn the_shell_default_mode_forwards_no_analysis_flag() {
+        // The real start_analysis chain: resolve the requested mode, map it to the
+        // forwarded option, then build the visual-step arguments. The default V1
+        // run must remain the flag-free invocation it always was.
+        use crate::commands::{forwarding_analysis_mode, normalize_analysis_mode};
+
+        // Bind the assertion to the real call site: `start_analysis` must forward
+        // through `forwarding_analysis_mode`, never `Some(<resolved>)` (a revert to
+        // the latter reintroduces the flag on every ordinary V1 run).
+        let commands_src = include_str!("commands.rs");
+        assert!(
+            commands_src.contains("options.analysis_mode = forwarding_analysis_mode(&analysis_mode);"),
+            "start_analysis must build the mode option through forwarding_analysis_mode"
+        );
+        assert!(
+            !commands_src.contains("options.analysis_mode = Some("),
+            "start_analysis must not forward a resolved mode with Some(...)"
+        );
+
+        for raw in [None, Some("v1"), Some("heild")] {
+            let resolved = normalize_analysis_mode(raw).unwrap();
+            let options = JobOptions {
+                analysis_mode: forwarding_analysis_mode(&resolved),
+                ..JobOptions::default()
+            };
+            let args = pipeline_args("D:/data", "run-1", "visual", &options);
+            assert!(
+                !args.iter().any(|a| a == "--analysis-mode"),
+                "default mode {raw:?} must not forward --analysis-mode: {args:?}"
+            );
+        }
+
+        // An explicit V2 selection still forwards the mode through the same chain.
+        let resolved = normalize_analysis_mode(Some("v2_engineering")).unwrap();
+        let options = JobOptions {
+            analysis_mode: forwarding_analysis_mode(&resolved),
+            ..JobOptions::default()
+        };
+        let args = pipeline_args("D:/data", "run-1", "visual", &options);
+        assert!(args.iter().any(|a| a == "--analysis-mode"));
     }
 
     #[test]

@@ -1754,7 +1754,7 @@ pub fn start_analysis(
     };
 
     let mut options = crate::jobs::JobOptions::default();
-    options.analysis_mode = Some(analysis_mode);
+    options.analysis_mode = forwarding_analysis_mode(&analysis_mode);
     // The resume choice is explicit and independent of authorization: a new
     // analysis must never reuse a persisted visual run by accident.
     options.resume = req.resume;
@@ -2252,6 +2252,19 @@ pub(crate) fn normalize_analysis_mode(raw: Option<&str>) -> AppResult<String> {
         other => Err(AppError::Message(format!(
             "Óþekktur greiningarhamur: {other}"
         ))),
+    }
+}
+
+/// The `JobOptions.analysis_mode` value the shell forwards for a resolved mode.
+///
+/// The shipped V1 default must produce the **flag-free** visual invocation it
+/// always produced, so a resolved `"v1"` forwards `None` (no `--analysis-mode`).
+/// Only a genuinely selected non-default mode is forwarded.
+pub(crate) fn forwarding_analysis_mode(resolved: &str) -> Option<String> {
+    if resolved == "v1" {
+        None
+    } else {
+        Some(resolved.to_string())
     }
 }
 

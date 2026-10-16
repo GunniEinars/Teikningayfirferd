@@ -43,12 +43,27 @@ See [`PHASE12_V2_DESKTOP_INTEGRATION_REPORT.md`](PHASE12_V2_DESKTOP_INTEGRATION_
   *interpreted* finding persisted into `visual_findings`, the GRID B-C matching
   control (admitted, no finding), replay without duplicate findings or dispatch,
   and no live dispatch without a responder. Rust: `normalize_analysis_mode` and
-  the mode forwarding/partial-envelope classification. Layout contract 32 → **37**
-  checks. Full engine suite **1546 passed, 6 skipped**; Rust **127 passed**;
+  the mode forwarding/partial-envelope classification. Layout contract 32 → **39**
+  checks. Full engine suite **1549 passed, 6 skipped**; Rust **128 passed**;
   typecheck clean; packaging suites pass.
 - **LIMITATION (recorded).** No live-provider verification and no GUI launch were
   performed; the mode is proven offline only and is not enabled in the installed
   application.
+- **Review corrections (adversarial review).** Fixed: (1) the V2 bridge ran the
+  overview pass twice when the localized escalation was not requested
+  (`escalations = (False, True) if localized else (False,)`); (2) the default V1
+  run forwarded `--analysis-mode v1` on every `heild` start — the shell now maps
+  the default to `None` (`forwarding_analysis_mode`), keeping the shipped V1
+  invocation flag-free; (3) the DEV V2 UI toggle could launch a `heild` V2 run
+  while a deterministic level was displayed — the mode is now bound to the
+  `heild` level and cleared when another level is chosen; (4) the finding
+  materializer's duplicated `_ensure_visual_run` set a divergent `skills_enabled`
+  — it now delegates to the evidence materializer (one authoritative metadata
+  set). Also: removed a redundant `run_events` scan in the analysis-mode
+  projection/selection, removed unused test imports, and added regression tests
+  (bridge single-pass, materialized-run metadata consistency, shell→job-arguments
+  chain bound to the call site, Rust/Python alias parity). Layout contract 37 →
+  **39** checks.
 
 ## Unreleased — Gate B authorization package, corrected (preparation only; no provider call; V2 off)
 

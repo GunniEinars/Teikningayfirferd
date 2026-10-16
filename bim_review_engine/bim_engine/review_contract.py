@@ -337,7 +337,7 @@ def _analysis_mode_projection(db: Database, run_id: str) -> dict:
     """
     from .v2_analysis_mode import (
         ANALYSIS_MODE_V1,
-        effective_analysis_mode,
+        normalize_analysis_mode,
         recorded_analysis_mode,
     )
 
@@ -349,8 +349,9 @@ def _analysis_mode_projection(db: Database, run_id: str) -> dict:
             "pipeline_versions": {},
             "v2": None,
         }
+    # Derive the mode from the record already fetched (no second run_events scan).
     try:
-        mode = effective_analysis_mode(db, run_id)
+        mode = normalize_analysis_mode(record.get("mode"))
     except Exception:  # pragma: no cover - defensive
         mode = str(record.get("mode") or ANALYSIS_MODE_V1)
     v2 = None

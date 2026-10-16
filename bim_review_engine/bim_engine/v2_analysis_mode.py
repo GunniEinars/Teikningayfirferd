@@ -147,16 +147,20 @@ def recorded_analysis_mode(db: Database, run_id: str) -> dict[str, Any] | None:
     return payload if isinstance(payload, dict) else None
 
 
-def effective_analysis_mode(db: Database, run_id: str) -> str:
-    """The mode a run is bound to: the recorded mode, else V1 (the default)."""
-    record = recorded_analysis_mode(db, run_id)
+def mode_from_record(record: Mapping[str, Any] | None) -> str:
+    """The mode a recorded ``analysis_mode_selected`` payload binds a run to.
+
+    A missing record is V1 (the default). A recorded but unrecognised mode is
+    never silently treated as V1: ``normalize_analysis_mode`` raises.
+    """
     if record is None:
         return ANALYSIS_MODE_V1
-    try:
-        return normalize_analysis_mode(record.get("mode"))
-    except AnalysisModeError:
-        # A recorded but unrecognised mode is never silently treated as V1.
-        raise
+    return normalize_analysis_mode(record.get("mode"))
+
+
+def effective_analysis_mode(db: Database, run_id: str) -> str:
+    """The mode a run is bound to: the recorded mode, else V1 (the default)."""
+    return mode_from_record(recorded_analysis_mode(db, run_id))
 
 
 def select_analysis_mode(
@@ -184,7 +188,8 @@ def select_analysis_mode(
     """
     resolved = normalize_analysis_mode(requested)
     existing = recorded_analysis_mode(db, run_id)
-    existing_mode = effective_analysis_mode(db, run_id)
+    # Derive the existing mode from the record already fetched (no second scan).
+    existing_mode = mode_from_record(existing)
 
     if resolved == ANALYSIS_MODE_V2_ENGINEERING:
         if existing is not None and existing_mode != ANALYSIS_MODE_V2_ENGINEERING:
@@ -224,6 +229,7 @@ __all__ = [
     "pipeline_versions",
     "record_analysis_mode",
     "recorded_analysis_mode",
+    "mode_from_record",
     "effective_analysis_mode",
     "select_analysis_mode",
 ]
