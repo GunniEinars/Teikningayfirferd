@@ -3,6 +3,16 @@
 Status: **offline integration complete; the installer build, installation and GUI
 launch gates remain explicitly unexecuted and require operator authorization.**
 
+> **Superseded in part (2026-10-16).** The first installed DEV GUI acceptance
+> exposed two blockers in the *synthetic acceptance material and completion rule*,
+> not in the fixture mechanism itself: this fixture's native/raster relationship
+> was **injected** by a helper after indexing, so the normal `index` step removed
+> it, and an empty-candidate-pair run still reported `engineering_complete=true`.
+> The fixture machinery here (structured offline responses, bridge seam, honest
+> provenance) is unchanged and still authoritative. For the GUI acceptance
+> material and the completion rule, see the authoritative replacement:
+> [`PHASE14_GUI_ACCEPTANCE_BLOCKER_FIX_REPORT.md`](PHASE14_GUI_ACCEPTANCE_BLOCKER_FIX_REPORT.md).
+
 Honesty legend: **PROVEN** = observed directly from code/runtime/tests here;
 **IMPLEMENTED** = a production change was made; **VERIFIED** = a specific runtime
 path was exercised here; **NOT VERIFIED** = needs another environment/provider/

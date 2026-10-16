@@ -112,6 +112,7 @@ from .skill_router import (
 from .skills import SkillContext, SkillRegistry, default_registry
 from .storage import Database
 from .v2_engineering_policy import (
+    COMPARISON_NOT_PERFORMED_ORIGIN,
     RELATIONSHIP_UNRESOLVED_ORIGIN,
     native_corroboration_for_basis,
 )
@@ -663,6 +664,101 @@ def _relationship_gap_questions(
                 "subject_key": b,
             }
         )
+    return tuple(out)
+
+
+def _required_comparison_questions(
+    run_id: str,
+    collection: CollectionModel,
+    graph: Any,
+    *,
+    page_completeness: Mapping[str, Any],
+    default_unit: str | None = None,
+) -> tuple[Mapping[str, Any], ...]:
+    """Questions for a comparison-ready visual reading that was never compared.
+
+    A page whose native extraction was insufficient has **no** native evidence; its
+    only evidence is a model (visual) reading. When that reading is
+    *comparison-ready* — a model-localized, element-bound grid-span measurement
+    (``localized_dimension_observations`` already refuses everything weaker) — the
+    engineering review must corroborate it by comparing it against the counterpart
+    drawing. That comparison requires a **resolved relationship edge**. If the
+    page has none, the required comparison was not performed, so the page (and the
+    review) must not be reported as covered.
+
+    This is deliberately narrow: it is *not* "a drawing without cross-references is
+    incomplete". Only a page that (a) genuinely required an alternative read, (b)
+    actually produced an element-bound comparison-ready reading, and (c) has no
+    resolved relationship is affected. A natively-readable drawing with no
+    relationship, and an unreadable page whose model reading is not element-bound
+    (e.g. a bare value or a non-engineering fragment), are unaffected. The
+    resolution is a resolved relationship edge, never a further page read, so it
+    justifies no paid perception.
+    """
+    resolved = frozenset(frozenset(pair) for pair in graph.resolved_page_pairs())
+    out: list[Mapping[str, Any]] = []
+    for drawing in collection.drawings:
+        page_uid = drawing.page_uid
+        # `page_completeness` is required (the planner always supplies the full
+        # map); a page missing from it is treated as *not* flagged, so the rule can
+        # never over-flag on incomplete information.
+        completeness = page_completeness.get(page_uid)
+        if completeness is None or completeness.complete:
+            continue
+        if any(page_uid in pair for pair in resolved):
+            # The page participates in at least one resolved relationship, so its
+            # comparison-ready readings can (and do) take part in comparisons.
+            continue
+        identity = drawing.identity
+        localized = localized_dimension_observations(
+            drawing.observations,
+            page_uid=page_uid,
+            source_identifier=identity.full_identifier if identity else None,
+            page_source_sha256=drawing.source_file_sha256,
+            default_unit=default_unit,
+        )
+        elements = sorted(
+            {
+                str(x.element_identifier)
+                for x in localized
+                if x.comparable() and x.element_identifier
+            }
+        )
+        if not elements:
+            continue
+        out.append(
+            {
+                "question_id": stable_hash(
+                    "v2-q", run_id, page_uid, COMPARISON_NOT_PERFORMED_ORIGIN
+                ),
+                "statement": (
+                    f"was the comparison-ready visual reading of grid element "
+                    f"{', '.join(elements)} on page {page_uid} corroborated against "
+                    "a related drawing?"
+                ),
+                "origin": COMPARISON_NOT_PERFORMED_ORIGIN,
+                "status": QUESTION_OPEN,
+                "existing_evidence": [f"page:{page_uid}"],
+                "why_insufficient": (
+                    "the page's native text was insufficient, so its only evidence is "
+                    "a model reading; the reading is comparison-ready but the page has "
+                    "no resolved relationship to a counterpart drawing, so the "
+                    "cross-drawing comparison that would corroborate it was not "
+                    "performed"
+                ),
+                "resolution_requirement": (
+                    "a resolved relationship edge to the counterpart drawing and a "
+                    "performed dimension comparison (or an independent native "
+                    "corroboration of the reading)"
+                ),
+                "missing_kind": "missing_evidence",
+                "page_uid": page_uid,
+                # A distinct subject key: this question is not the page-readability
+                # gap and must not share its follow-up region identity.
+                "subject_key": "uncompared:" + ",".join(elements),
+            }
+        )
+    out.sort(key=lambda q: str(q["question_id"]))
     return tuple(out)
 
 
@@ -1391,6 +1487,10 @@ def plan_specialist_work(
                 *_gap_questions(gaps, availability_by_req),
                 *_non_comparable_questions(collection),
                 *_relationship_gap_questions(run_id, sorted(dropped_pairs)),
+                *_required_comparison_questions(
+                    run_id, collection, graph,
+                    page_completeness=page_completeness, default_unit=default_unit,
+                ),
             ),
             key=lambda q: q["question_id"],
         )

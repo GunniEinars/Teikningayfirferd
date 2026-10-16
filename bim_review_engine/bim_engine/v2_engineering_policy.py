@@ -68,6 +68,14 @@ V2_EVIDENCE_CLASSES = (
 ADDITIONAL_EVIDENCE_ORIGIN = "additional_evidence_required"
 #: Question origin for a routed cross-drawing pair with no resolved relationship.
 RELATIONSHIP_UNRESOLVED_ORIGIN = "relationship_unresolved"
+#: Question origin for an alternative-read page whose conclusive visual reading of
+#: a grid element could not be compared against a counterpart drawing because the
+#: page had no resolved relationship. The reading is comparison-ready (a
+#: model-localized, element-bound measurement) but the required cross-drawing
+#: comparison was never performed, so the engineering review must not report
+#: itself complete. A resolved relationship edge (never a further page read)
+#: resolves it.
+COMPARISON_NOT_PERFORMED_ORIGIN = "required_comparison_not_performed"
 #: ``missing_kind`` for an evidence gap that more (not different) evidence closes.
 MISSING_KIND_INSUFFICIENT = "insufficient_evidence"
 
@@ -210,6 +218,7 @@ __all__ = [
     "V2_EVIDENCE_CLASSES",
     "ADDITIONAL_EVIDENCE_ORIGIN",
     "RELATIONSHIP_UNRESOLVED_ORIGIN",
+    "COMPARISON_NOT_PERFORMED_ORIGIN",
     "RESOLVED_RELATIONSHIP_STATUSES",
     "MISSING_KIND_INSUFFICIENT",
     "native_corroboration_for_basis",

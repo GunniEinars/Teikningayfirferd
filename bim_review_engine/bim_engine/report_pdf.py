@@ -345,6 +345,10 @@ def collect_report_data(db: Database, run_id: str, options: ReportOptions) -> di
         "run": run,
         "run_id": run_id,
         "analysis": contract.get("analysis", {}),
+        # The run's explicit analysis mode and, for a V2 run, its honest coverage
+        # (partial + unresolved mandatory questions). A worked report of a run that
+        # did not obtain required evidence/comparisons must say so.
+        "analysis_mode": contract.get("analysis_mode", {}),
         "coverage": contract.get("coverage", {}),
         "uncertainty": contract.get("uncertainty", {}),
         "review_history": {
@@ -440,6 +444,14 @@ def _limitations(data: dict) -> list[str]:
         )
     else:
         out.append("Engin utanaðkomandi sjónræn greining liggur að baki þessari skýrslu.")
+    v2 = (data.get("analysis_mode") or {}).get("v2")
+    if v2 and not v2.get("engineering_complete"):
+        unresolved = int(v2.get("unresolved_mandatory") or 0)
+        out.append(
+            "Greiningin er ÓLOKIN verkfræðileg yfirferð: nauðsynleg sönnunargögn eða "
+            f"samanburðir lágu ekki fyrir ({unresolved} óleyst atriði). Niðurstöður "
+            "endurspegla ekki heildstæða yfirferð."
+        )
     return out
 
 

@@ -676,3 +676,36 @@ was missed. `tests/test_v2_relationship_reconciliation.py` proves the correction
 The full applicable Python (1505 passed, 6 skipped), Rust and desktop suites pass.
 No live provider call is made or authorized; the frozen Phase 5H artifacts remain
 unmodified.
+
+## 16. GUI V2 acceptance: genuine relationship evidence + honest completion (offline)
+
+The first installed DEV GUI acceptance failed because the accepted synthetic
+fixture's native/raster relationship was **injected** by a helper after indexing;
+the normal `index` stage (`reconcile`) rebuilt the graph from stored evidence and
+removed it, so `candidate_pairs()` was empty, no comparison ran, and the run still
+read as `engineering_complete=true`.
+
+`tests/_v2_gui_acceptance_fixture.py` replaces that with genuine evidence: the
+native sheet prints a real callout to the raster sheet's drawing number, and the
+raster file is named with that number so the engine resolves the reference to its
+identity. Nothing is injected. `tests/test_v2_gui_acceptance.py` (8) drives the real
+bridge child process through the `index` → `detect` → V2 `visual` sequence over a
+DEV-gated synthetic root:
+
+- the printed callout (`callout_target`, `resolved_unique`) yields a
+  `drawing_references_drawing` edge, and the pair **survives** a forced re-`index`;
+- the run yields exactly one `interpreted` GRID A-B `9400`/`9700` finding that
+  persists once, and the GRID B-C `5000/5000` control is admitted/compared and
+  produces no finding;
+- a replay re-dispatches nothing and stores no duplicate; no live request is made
+  (`live_requests == 0`, `provider_live is False`) — only the DEV offline fixture;
+- the **empty-candidate-pair** scenario (the original failure) is reported
+  `engineering_complete=false` / `partial_coverage=true` with the mandatory
+  `required_comparison_not_performed` question, observable through the review
+  contract and the PDF report model; and
+- independent, natively-readable drawings with no cross-references are **not**
+  flagged incomplete (the rule is deliberately narrow).
+
+The accepted Gate B fixture (`tests/_v2_realistic_fixture.py`) and its evidence are
+unchanged. The full applicable Python suite passes; no live provider call is made
+or authorized.

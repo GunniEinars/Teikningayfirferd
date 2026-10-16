@@ -4,6 +4,43 @@ Factual version history. Historical benchmark outcomes and limitations are
 preserved as recorded; they are not rewritten. Where a phase produced a report,
 the report file is named.
 
+## Unreleased — GUI V2 acceptance blockers: genuine relationship evidence + honest completion (offline; no provider call)
+
+Fixes the two blockers the first installed DEV GUI acceptance exposed: (1) the
+normal `index` stage rebuilt the relationship graph and dropped a native/raster
+edge that had been *injected* by a test helper, so no dimension comparison ran;
+(2) with zero candidate pairs the run still reported `engineering_complete=true`.
+**No installer was built or launched; no live provider call was made; V2 remains
+off by default; no installed/SLN21/DEMO21 or real client data was touched.**
+See [`PHASE14_GUI_ACCEPTANCE_BLOCKER_FIX_REPORT.md`](PHASE14_GUI_ACCEPTANCE_BLOCKER_FIX_REPORT.md).
+
+- **ADDED (fixture)** `tests/_v2_gui_acceptance_fixture.py`: a synthetic
+  native/raster pair joined by a **genuine printed reference** — the native sheet
+  prints a real callout to the raster sheet's drawing number, and the raster file
+  is named with that number so the engine resolves it. The relationship is
+  discovered by the production resolver (`reconcile`) and survives a re-`index`;
+  no edge is injected. The accepted Gate B fixture (`tests/_v2_realistic_fixture.py`)
+  is unchanged.
+- **CHANGED (honest completeness, engine)** a new mandatory question origin
+  `required_comparison_not_performed`
+  (`v2_engineering_policy.COMPARISON_NOT_PERFORMED_ORIGIN`, emitted by
+  `specialist_planning._required_comparison_questions`) keeps the review
+  incomplete when an alternative-read page's comparison-ready, element-bound
+  visual reading has no resolved relationship to a counterpart drawing. Narrow by
+  design: natively-readable independent drawings and non-element-bound readings
+  are unaffected; a resolved relationship edge (never a further read) closes it.
+- **CHANGED (report)** `report_pdf.py` copies the contract's `analysis_mode`
+  projection into the report model and adds an explicit Icelandic
+  incomplete-review caveat when a V2 run is not `engineering_complete`.
+- **TESTS** `tests/test_v2_gui_acceptance.py` (8) drives the real bridge child
+  process through the `index` → `detect` → V2 `visual` sequence: the genuine
+  relationship survives re-indexing and `candidate_pairs()` is non-empty; GRID
+  A-B `9400/9700` yields exactly one `interpreted` finding; the GRID B-C
+  `5000/5000` control is admitted/compared and yields no finding; replay inserts
+  nothing and re-dispatches nothing; the empty-candidate-pair scenario (the
+  original failure) is reported incomplete and observable through the contract
+  and the report; and independent native drawings are **not** flagged incomplete.
+
 ## Unreleased — DEV-only structured offline provider-response fixture for the normal V2 route (no provider call)
 
 Lets the **normal** V2 desktop analysis route (`start_analysis` → `jobs.rs` →

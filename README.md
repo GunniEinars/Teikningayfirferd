@@ -193,3 +193,15 @@ certify engineering correctness.
   and makes no network call. The run records that a synthetic fixture was used and
   the results view labels it; a fixture-derived finding is never presented as a
   live-model reading.
+- **A native/raster relationship must rest on genuine printed evidence, and a
+  required comparison must actually be performed.** The synthetic GUI acceptance
+  fixture (`tests/_v2_gui_acceptance_fixture.py`) therefore carries a real printed
+  reference to its counterpart sheet, so the production `index`/reconcile step
+  discovers and keeps the relationship; no relationship is ever injected.
+  Additionally, an alternative-read page whose comparison-ready, element-bound
+  visual reading has no resolved relationship to a counterpart drawing stays an
+  explicit `required_comparison_not_performed` open question, so such a run is
+  reported **incomplete** (`engineering_complete=false`, visible in the review
+  contract, the GUI and the PDF report) — it is never shown as a finished
+  engineering review. The rule never marks a plain independent drawing as
+  incomplete. See `PHASE14_GUI_ACCEPTANCE_BLOCKER_FIX_REPORT.md`.

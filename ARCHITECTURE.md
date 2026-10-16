@@ -410,5 +410,24 @@ read and no network call is made by this path.
 **Honest completeness.** The V2 step envelope carries `engineering_complete` /
 `partial_coverage`; `jobs.rs` lifts a partial result (`visual_incomplete`) so the
 job shows "Lokið að hluta", and the review contract's `analysis_mode.v2` projection
-carries the unresolved-question count. A partial V2 result is never presented as a
-completed engineering review.
+carries the unresolved-question count; `report_pdf.py` copies that projection and
+adds an explicit incomplete-review caveat. A partial V2 result is never presented
+as a completed engineering review.
+
+**Required relationships and comparisons.** A relationship between a native
+drawing and its raster counterpart is discovered *only* from genuine printed
+evidence (`references.extract_markers_and_references` → `reconcile`), never from an
+injected row; a re-`index` therefore cannot lose a real relationship, and an
+unsupported edge cannot survive one. Completion additionally requires that a
+comparison that the evidence makes necessary actually happened: an
+alternative-read page (native text insufficient) whose conclusive, model-localized,
+element-bound reading is comparison-ready but which has **no resolved relationship
+to a counterpart drawing** raises the mandatory
+`required_comparison_not_performed` question
+(`v2_engineering_policy.COMPARISON_NOT_PERFORMED_ORIGIN`, emitted by
+`specialist_planning._required_comparison_questions`). The rule is deliberately
+narrow — it never marks a natively-readable drawing, or an unreadable page whose
+model reading is not element-bound, incomplete merely for lacking
+cross-references — and its resolution is a resolved relationship edge (not a
+further page read), so it justifies no paid perception.
+See [`PHASE14_GUI_ACCEPTANCE_BLOCKER_FIX_REPORT.md`](PHASE14_GUI_ACCEPTANCE_BLOCKER_FIX_REPORT.md).
