@@ -4,6 +4,49 @@ Factual version history. Historical benchmark outcomes and limitations are
 preserved as recorded; they are not rewritten. Where a phase produced a report,
 the report file is named.
 
+## Unreleased — Gate B authorization package, corrected (preparation only; no provider call; V2 off)
+
+Offline preparation of the content-bound authorization package for the Gate B live
+synthetic DeepSeek requalification of the GRID A-B relationship correction. **No
+live provider call was made; V2 remains off by default; no fixture, model, prompt or
+schema was changed; no client/installed/SLN21/DEMO21 data was touched.** See
+[`GATE_B_AUTHORIZATION_PACKAGE.md`](GATE_B_AUTHORIZATION_PACKAGE.md).
+Verdict: **GATE B AUTHORIZATION PACKAGE READY — NO CALLS DISPATCHED**. The two
+preflight blockers are corrected:
+
+- **Request ceiling corrected to the real plan.** The draft four-call ceiling
+  covered only the GRID A-B positive path; the declared GRID B-C matching control
+  needs a third content identity, so the engine-consistent bound is **six**
+  (3 identities × `MAX_CONTENT_ATTEMPTS` 2), matching the sibling
+  `phase9-binding` manifest for the same fixture. The draft manifest now declares
+  `max_provider_calls: 6` as a **ceiling, not a target**, and separates proposed
+  maximum calls / actually dispatched / reused / failed / token usage / cost
+  estimate / enforced limits. Authorization state remains `NONE`.
+- **Persistent synthetic preparation added.** `bim_review_engine/tools/v2_gateb_prepare.py`
+  builds the accepted synthetic pair through the production extract → index path
+  and **preserves** the project in an authorized synthetic root (fail-closed:
+  default-deny roots, protected-root and directory-link refusal, nonempty-destination
+  refusal unless the same hash-verified identity with `--reuse`; `--reuse` re-authorizes
+  and opens the manifest's database strictly read-only and re-verifies its persisted
+  hash), recording the exact source hashes, content identity, project/database path
+  and planned acquisition coordinates. `bim_review_engine/tools/v2_live_pilot_run.py`
+  gains a provider-free `open_run` seam (same DEV gate + synthetic-root
+  authorization) reused by preparation and preflight; the live `run` path is
+  behaviourally unchanged.
+- **Tests.** `tests/test_gateb_preparation.py` (20 tests): persistent preparation and
+  identity binding, protected-root/directory-link refusal, persisted database-hash
+  integrity, duplicate/nonempty destination behaviour (including a manifest pointing
+  outside the authorized root and a tampered database hash; byte-identical reuse),
+  runner compatibility, three-content planning and the six-attempt bound,
+  matching-control inclusion, zero provider dispatch during preflight, budget
+  exhaustion failing closed, cancellation and replay. Full engine suite
+  **1538 passed, 6 skipped** (baseline 1518+6, +20 new).
+- **LIMITATION (recorded, not fixed).** No held-out geometry variant exists; Gate B
+  uses the accepted fixture coordinates and does not establish generalization.
+
+The corrected persistent project is prepared locally at
+`%TEMP%\kilo\gate-b-synthetic\gate-b` (disposable synthetic state; **not committed**).
+
 ## Unreleased — 116-document readiness: offline rehearsal + document inventory (no provider call; V2 off)
 
 Offline engineering work toward a safe, finite 116-document review. No live

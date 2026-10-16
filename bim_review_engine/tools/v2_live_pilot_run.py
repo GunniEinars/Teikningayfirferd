@@ -19,6 +19,11 @@ Without all of these the run refuses and JSON with ``ok: false`` is emitted. The
 request ceiling is enforced inside the provider boundary; an exhausted budget
 leaves the remaining regions visible and unresolved.
 
+The provider-free seam :func:`open_run` opens an already-prepared run (same DEV
+gate and synthetic-root authorization) and builds the canonical snapshot **without
+constructing a provider or making any request**; the offline preparation and
+preflight tooling reuse it. Only :func:`run` reaches the provider path.
+
 Usage (the exact form is recorded in the pilot manifest)::
 
     python tools/v2_live_pilot_run.py --data-dir <authorized-root> --run-id <id>
@@ -29,7 +34,9 @@ from __future__ import annotations
 import argparse
 import json
 import sys
+from dataclasses import dataclass
 from pathlib import Path
+from typing import Any
 
 _ENGINE = Path(__file__).resolve().parent.parent
 if str(_ENGINE) not in sys.path:
@@ -57,15 +64,46 @@ from bim_engine.v2_live_pilot import (  # noqa: E402
 )
 
 
-def run(data_dir: str, run_id: str, *, env=None) -> int:
+class MissingDatabaseError(V2LivePilotError):
+    """The prepared run's database does not exist inside the authorized root."""
+
+    def __init__(self, data_dir: Path) -> None:
+        self.data_dir = Path(data_dir)
+        super().__init__(f"gagnagrunnur fannst ekki: {self.data_dir}")
+
+
+@dataclass(frozen=True)
+class OpenedRun:
+    """An existing prepared run opened without any provider work.
+
+    Builds the canonical collection and the immutable evidence snapshot from the
+    prepared database only. No provider is constructed and no request is made, so
+    this object is safe to build offline (preparation / preflight).
+    """
+
+    data_dir: Path
+    config: Config
+    db: Database
+    run_id: str
+    snapshot: Any
+
+    def close(self) -> None:
+        self.db.close()
+
+
+def open_run(data_dir: str, run_id: str, *, env=None) -> OpenedRun:
+    """Open an already-prepared run: DEV-gated and synthetic-root authorized.
+
+    Resolves the authorized synthetic root, requires the prepared database and
+    builds the canonical collection + evidence snapshot. It deliberately builds
+    **no** provider and makes **no** external request: this is the sanctioned,
+    provider-free open path reused by preparation and preflight.
+    """
     require_dev(env)  # fails closed unless BIM_V2_DEV=1
-    root = authorize_synthetic_data_dir(data_dir, env)
-    data_dir_path = Path(root)
-    config = Config(data_dir=data_dir_path)
+    root = Path(authorize_synthetic_data_dir(data_dir, env))
+    config = Config(data_dir=root)
     if not config.db_path.exists():
-        print(json.dumps({"ok": False, "error": "gagnagrunnur fannst ekki",
-                          "data_dir": str(data_dir_path)}))
-        return 3
+        raise MissingDatabaseError(root)
     db = Database(config.db_path)
     try:
         collection = build_collection_model(db, run_id)
@@ -73,14 +111,31 @@ def run(data_dir: str, run_id: str, *, env=None) -> int:
             db, run_id, collection=collection,
             graph=build_cross_drawing_graph(db, run_id),
         )
-        authorization = authorize_live_pilot(snapshot, env)
+    except BaseException:
+        db.close()
+        raise
+    return OpenedRun(
+        data_dir=root, config=config, db=db, run_id=run_id, snapshot=snapshot
+    )
+
+
+def run(data_dir: str, run_id: str, *, env=None) -> int:
+    try:
+        opened = open_run(data_dir, run_id, env=env)
+    except MissingDatabaseError as exc:
+        print(json.dumps({"ok": False, "error": "gagnagrunnur fannst ekki",
+                          "data_dir": str(exc.data_dir)}))
+        return 3
+    db = opened.db
+    try:
+        authorization = authorize_live_pilot(opened.snapshot, env)
         session = build_deepseek_provider(authorization, env=env)
         # Diagnostic capture is off unless the operator explicitly points
         # BIM_V2_LIVE_PILOT_DIAGNOSTIC_DIR at a directory inside the authorized
         # synthetic root; it is credential-free and separate from canonical evidence.
         capture = diagnostic_capture_from_env(env)
         report = run_live_pilot(
-            db, config, run_id, authorization=authorization, session=session, env=env,
+            db, opened.config, run_id, authorization=authorization, session=session, env=env,
             diagnostic_capture=capture,
         )
         diagnostic_path = None
