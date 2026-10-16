@@ -223,6 +223,19 @@ installed data.
 
 **Later improvements (not blockers for the first synthetic GUI test):**
 
+- **Deferred review suggestions (post-`aa59ad5` branch review, APPROVED WITH
+  SUGGESTIONS; no functional or security blocker, deferred by operator decision):**
+  1. Remove or consume the write-only `OfflineFixture.path` field
+     (`bim_engine/v2_offline_fixture.py`).
+  2. Single-source `page_source_identities` from the engine's canonical
+     collection projection (`EvidenceSnapshot.page_source_fingerprints`) rather
+     than its own `run_pages ⋈ pages` query, so the fixture binding cannot drift
+     from the identity the durable run is bound to
+     (`bim_engine/v2_offline_fixture.py`).
+  3. De-duplicate DEV-fixture path containment: `authorize_synthetic_path`
+     (`bim_engine/v2_dev_runtime.py`) vs the bridge's pre-existing
+     `_apply_dev_visual_fixture._inside` (`desktop/bridge/bim_bridge.py`), which
+     has divergent semantics (no `normcase`, no production-root deny).
 - Harden the pre-existing `v2-dev-run --responses` DEV command to the same
   synthetic-root containment and identity binding (it currently checks only
   `is_file()` and accepts a frontend-supplied path). DEV-only and unchanged here to
