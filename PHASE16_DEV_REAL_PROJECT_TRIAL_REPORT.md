@@ -155,6 +155,14 @@ register a **new** project containing a 2–5 PDF subset, grant a fresh live con
 for that collection, and press "Keyra lifandi". That step requires separate operator
 authorization and was deliberately **not** performed here.
 
+## J. Git commit
+
+Committed as `f9d7a17ef318cb60f39fa3a050110d33e0e23a24` on `master` (parent
+`4ce0962`), pushed to `origin/master`; only the intended files were staged (no
+secrets, no client material). No installer was built or published; the installed
+release 0.6.12 and installed DEV applications were not modified, rebuilt,
+reinstalled or launched.
+
 ## LIMITATIONS (stated, not hidden)
 
 - The trial is PROVEN ONLY OFFLINE; no live network dispatch and no installed-GUI
