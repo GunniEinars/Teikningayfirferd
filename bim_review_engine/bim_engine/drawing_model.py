@@ -88,7 +88,9 @@ from .storage import Database
 from .visual_store import VisualStore
 
 # Version of the canonical projection. A behavioural change is a new version.
-DRAWING_MODEL_VERSION = "1.1.0"
+# 1.2.0 adds the native element-class specification note (concrete cover)
+# observation family; identity/normalisation of existing evidence is unchanged.
+DRAWING_MODEL_VERSION = "1.2.0"
 
 
 def native_span_anchor_key(
@@ -288,6 +290,11 @@ class DimensionEvidence:
     unit_basis: str | None
     comparable: bool
     datum: str | None = None
+    validation_note: str | None = None
+    # The extractor's located, human-readable provenance (kept verbatim so a
+    # downstream projector never re-describes a scalar specification as an
+    # axis span).
+    evidence_text: str | None = None
 
     def normalized_value(self) -> str:
         return (
@@ -313,6 +320,8 @@ class DimensionEvidence:
             "unit_basis": self.unit_basis,
             "comparable": self.comparable,
             "datum": self.datum,
+            "validation_note": self.validation_note,
+            "evidence_text": self.evidence_text,
         }
 
 
@@ -803,6 +812,8 @@ def _dimensions(
                 pdf_x=o.pdf_x, pdf_y=o.pdf_y, validation_status=o.validation_status,
                 basis=o.basis, unit_basis=o.unit_basis, comparable=o.comparable(),
                 datum=o.datum,
+                validation_note=o.validation_note,
+                evidence_text=o.evidence_text,
             )
         )
     out.sort(key=lambda d: (d.identity_key,))

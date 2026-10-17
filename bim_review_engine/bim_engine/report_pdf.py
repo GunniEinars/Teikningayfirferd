@@ -38,6 +38,7 @@ from .constants import (
     CONF_STRONG,
     CONF_VERIFIED,
     CONF_VISUAL,
+    DIM_BASIS_NATIVE_SPECIFICATION,
     REVIEW_ACCEPTED,
     REVIEW_DEFERRED,
     REVIEW_OPEN,
@@ -1179,14 +1180,30 @@ def _cmp_detail_pairs(item: dict) -> list[tuple[str, str]]:
     outcome = _cmp_text(item.get("outcome"))
     authority = _cmp_text(item.get("evidence_authority"))
     source_anchor = item.get("source_evidence") or {}
-    element = (
+    element_id = (
         item.get("element_identifier")
-        or item.get("property_name")
         or source_anchor.get("element_identifier")
+    )
+    property_name = (
+        item.get("property_name")
         or source_anchor.get("property_name")
+    )
+    element = (
+        element_id
+        or property_name
         or item.get("comparison_type")
         or "—"
     )
+    # A scalar specification (concrete cover) has an element-class identity and
+    # a named property but no measurement direction; show both so the report is
+    # not read as a dimensional span.
+    specification = any(
+        ((item.get(f"{side}_evidence") or {}).get("basis"))
+        == DIM_BASIS_NATIVE_SPECIFICATION
+        for side in ("source", "target")
+    )
+    if specification and element_id and property_name:
+        element = f"{element_id} / {property_name}"
     direction = item.get("direction")
     if direction:
         element = f"{element} ({direction})"

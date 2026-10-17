@@ -41,12 +41,13 @@ from .constants import (
     DIM_BASIS_NATIVE_AXIS_SPAN,
     DIM_BASIS_NATIVE_LEVEL,
     DIM_BASIS_NATIVE_MEASUREMENT,
+    DIM_BASIS_NATIVE_SPECIFICATION,
     RESOLVED_SELF,
     RESOLVED_UNIQUE,
 )
 from .index_store import stable_hash
 
-V2_ENGINEERING_POLICY_VERSION = "1.0.0"
+V2_ENGINEERING_POLICY_VERSION = "1.1.0"
 #: The policy module is pure and read-only; nothing activates it implicitly.
 V2_ENGINEERING_POLICY_ENABLED = False
 
@@ -86,8 +87,8 @@ def native_corroboration_for_basis(basis: str | None) -> bool:
 
     Only a model-localised reading (``DIM_BASIS_MODEL_LOCALIZED``) is *not* native
     corroboration; every native basis (axis span / printed measurement / tagged
-    level annotation) is. V2's evidence validator now derives corroboration from
-    this rule.
+    level annotation / specification note) is. V2's evidence validator now derives
+    corroboration from this rule.
 
     **Documented limitation.** The shipped V1 stage
     (``VisualController._run_engineering_skills``) and
@@ -106,6 +107,7 @@ def native_corroboration_for_basis(basis: str | None) -> bool:
         DIM_BASIS_NATIVE_AXIS_SPAN,
         DIM_BASIS_NATIVE_MEASUREMENT,
         DIM_BASIS_NATIVE_LEVEL,
+        DIM_BASIS_NATIVE_SPECIFICATION,
     )
 
 

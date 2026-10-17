@@ -134,7 +134,7 @@ def test_equal_and_conflicting_comparisons_are_persisted_and_exposed(tmp_path):
     candidate = execution.synthesis.candidates[0]
     comparison = candidate.payload["comparison"]
     assert comparison["element_identifier"] == "TS60"
-    assert comparison["skill_version"] == "1.2.0"
+    assert comparison["skill_version"] == "1.3.0"
     assert comparison["source"]["pdf_x"] is not None
     assert comparison["target"]["pdf_x"] is not None
     assert {comparison["source"]["page_uid"], comparison["target"]["page_uid"]} == {

@@ -772,7 +772,10 @@ SKILL_API_VERSION = "1.0.0"
 # comparable dimensions across related drawings and surface genuine numerical
 # discrepancies as investigation *candidates* (never a confirmed defect).
 SKILL_DIMENSION_CONSISTENCY = "dimension_consistency"
-SKILL_DIMENSION_CONSISTENCY_VERSION = "1.1.0"
+# 1.3.0 adds native concrete-cover specification notes as a distinct
+# element-class property comparison family and hardens section-marker/axis
+# identity (see ``DIM_BASIS_NATIVE_SPECIFICATION``).
+SKILL_DIMENSION_CONSISTENCY_VERSION = "1.3.0"
 
 # Evidence & finding validation: validate the evidentiary support for an AI or
 # deterministic observation and classify it as a verified fact, an AI-supported
@@ -792,11 +795,16 @@ DIM_DIRECTION_VERTICAL = "vertical"
 DIM_DIRECTION_UNKNOWN = "unknown"
 # A level/elevation annotation is neither a horizontal nor a vertical span.
 DIM_DIRECTION_LEVEL = "level"
+# A scalar specification (e.g. concrete cover) has no measurement orientation.
+DIM_DIRECTION_NOT_APPLICABLE = "not_applicable"
 
 # How a dimension observation was obtained (evidence provenance for the skill).
 DIM_BASIS_NATIVE_AXIS_SPAN = "native_text_axis_span"
 DIM_BASIS_NATIVE_MEASUREMENT = "native_text_measurement"
 DIM_BASIS_NATIVE_LEVEL = "native_text_level_annotation"
+# A native specification note declares a named element-class property (e.g.
+# "Undirstöður: 40 mm" concrete cover), not a dimension-line measurement.
+DIM_BASIS_NATIVE_SPECIFICATION = "native_text_specification_note"
 DIM_BASIS_MODEL_LOCALIZED = "model_localized_crop"
 
 # Evidence & finding validation classification (skill:evidence_finding_validation).

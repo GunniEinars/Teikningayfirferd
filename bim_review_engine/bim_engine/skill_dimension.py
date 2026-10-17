@@ -45,8 +45,10 @@ from .constants import (
     DIM_BASIS_NATIVE_AXIS_SPAN,
     DIM_BASIS_NATIVE_LEVEL,
     DIM_BASIS_NATIVE_MEASUREMENT,
+    DIM_BASIS_NATIVE_SPECIFICATION,
     DIM_DIRECTION_HORIZONTAL,
     DIM_DIRECTION_LEVEL,
+    DIM_DIRECTION_NOT_APPLICABLE,
     DIM_DIRECTION_UNKNOWN,
     DIM_DIRECTION_VERTICAL,
     OBS_DIMENSION,
@@ -100,17 +102,16 @@ from .visual_comparison import (
 #: tag is the element identity and the project number from the title block is the
 #: datum identity, so the same named level on two related sheets can be compared.
 #: An untagged level (``+40.610``) is deliberately not admitted: without a tag its
-#: physical property cannot be established.
-NATIVE_DIMENSION_EXTRACTOR_VERSION = "1.2.0"
+#: physical property cannot be established. ``1.3.0`` adds the native
+#: element-class specification note family and hardens section-marker/axis
+#: identity, so any durable V2 plan produced under 1.2.0 must fail closed rather
+#: than resume and reuse old requirement results.
+NATIVE_DIMENSION_EXTRACTOR_VERSION = "1.3.0"
 
-#: V2 relationship-skill identity. The Phase 5H frozen constant
-#: (``SKILL_DIMENSION_CONSISTENCY_VERSION`` = 1.1.0) remains the V1 skill identity
-#: and is intentionally not rewritten. The V2 orchestrator's subject-gated
-#: relationship contract and its pair_comparison observation are a behavioural
-#: change, so the *V2 skill object* carries its own version; this participates in
-#: V2 requirement ids and stored comparison provenance and makes an old durable
-#: V2 plan fail closed.
-V2_DIMENSION_COMPARISON_SKILL_VERSION = "1.2.0"
+#: V2 relationship-skill identity. It participates in V2 requirement ids and
+#: stored comparison provenance; because 1.3.0 changes the native evidence and
+#: comparison family, an old durable V2 plan must not be resumable.
+V2_DIMENSION_COMPARISON_SKILL_VERSION = "1.3.0"
 
 __all__ = [
     "NATIVE_DIMENSION_EXTRACTOR_VERSION",
@@ -385,6 +386,9 @@ class DimensionObservation:
     validation_status: str = VALID_OK
     unit_basis: str | None = None
     datum: str | None = None
+    # Why a preserved observation could not be admitted to a comparison. Set
+    # only where a real deterministic reason exists (never a fabricated one).
+    validation_note: str | None = None
 
     def comparable(self) -> bool:
         # A quarantined reading (combined/ambiguous/unsupported) is preserved for
@@ -465,6 +469,7 @@ def _obs_dict(o: DimensionObservation) -> dict:
         "unit_basis": o.unit_basis,
         "datum": o.datum,
         "validation_status": o.validation_status,
+        "validation_note": o.validation_note,
         "pdf_x": o.pdf_x,
         "pdf_y": o.pdf_y,
         "basis": o.basis,
@@ -568,6 +573,50 @@ def _is_marker_glyph(s, boxes) -> bool:
     return False
 
 
+_DRAWING_REFERENCE_RE = re.compile(r"\d{3,}-[A-Z]{2,}-\d{2,}", re.IGNORECASE)
+
+
+def _is_section_marker_glyph(s, spans, width: float, height: float) -> bool:
+    """Whether a single-character span is a section/detail marker numeral.
+
+    A section marker is printed as a numeral with a short leader dash directly
+    below it (``3`` over ``-``) or next to a full drawing-number reference
+    (``5`` beside ``99999-XX-999-00000-1-ZZ-017``). The marker table already
+    catches most of these, but a marker the indexer did not classify would
+    otherwise become a fake structural-grid axis and bind arbitrary nearby
+    dimensions (including rebar designations) to a fabricated ``GRID`` span.
+    Structural axis bubbles carry neither this standalone dash nor an adjacent
+    drawing reference.
+    """
+    if not _has_coords(s):
+        return False
+    cx = (float(s["x0"]) + float(s["x1"])) / 2.0
+    cy = (float(s["y0"]) + float(s["y1"])) / 2.0
+    glyph_bottom = float(s["y1"])
+    max_dx = 0.05 * width
+    max_dy = 0.05 * height
+    for other in spans:
+        if other is s or not _has_coords(other):
+            continue
+        text = (other["text"] or "").strip()
+        if not text:
+            continue
+        ocx = (float(other["x0"]) + float(other["x1"])) / 2.0
+        ocy = (float(other["y0"]) + float(other["y1"])) / 2.0
+        if text in ("-", "\u2013", "\u2014"):
+            dy = float(other["y0"]) - glyph_bottom
+            if abs(ocx - cx) <= 15.0 and -2.0 <= dy <= 32.0:
+                return True
+            continue
+        if (
+            _DRAWING_REFERENCE_RE.search(text)
+            and abs(ocx - cx) <= max_dx
+            and abs(ocy - cy) <= max_dy
+        ):
+            return True
+    return False
+
+
 def _axis_labels(
     spans, width: float, height: float, *, marker_boxes: Sequence[Any] = ()
 ) -> tuple[list[_Axis], list[_Axis]]:
@@ -579,12 +628,18 @@ def _axis_labels(
         text = (s["text"] or "").strip()
         if len(text) != 1:
             continue
-        # A drawing-frame zone tick (any border) or an already-extracted marker
-        # glyph (a section/detail bubble number) is not a structural grid axis:
-        # binding a dimension to such a glyph would fabricate an element identity
-        # (the real trial produced ``GRID 3-2``/``GRID 1-4`` from a frame ruler and
-        # from section-marker numerals). Never treat them as axes.
-        if _in_frame_band(s, width, height) or _is_marker_glyph(s, marker_boxes):
+        # A drawing-frame zone tick (any border), an already-extracted marker
+        # glyph (a section/detail bubble number), or an unclassified marker
+        # numeral with its leader dash/drawing reference is not a structural
+        # grid axis: binding a dimension to such a glyph would fabricate an
+        # element identity (the real trial produced ``GRID 3-2``/``GRID 1-4``
+        # from a frame ruler and from section-marker numerals). Never treat them
+        # as axes.
+        if (
+            _in_frame_band(s, width, height)
+            or _is_marker_glyph(s, marker_boxes)
+            or _is_section_marker_glyph(s, spans, width, height)
+        ):
             continue
         cx = (float(s["x0"]) + float(s["x1"])) / 2.0
         cy = (float(s["y0"]) + float(s["y1"])) / 2.0
@@ -614,7 +669,7 @@ def _valid_v_pair(pair, width: float, height: float):
     if pair is None:
         return None
     a, b = pair
-    if (b.x - a.x) < 0.05 * width or abs(a.y - b.y) > 0.05 * height:
+    if (b.x - a.x) < 0.05 * width or abs(a.y - b.y) > 0.02 * height:
         return None
     return pair
 
@@ -624,7 +679,7 @@ def _valid_h_pair(pair, width: float, height: float):
     if pair is None:
         return None
     a, b = pair
-    if (b.y - a.y) < 0.05 * height or abs(a.x - b.x) > 0.05 * width:
+    if (b.y - a.y) < 0.05 * height or abs(a.x - b.x) > 0.02 * width:
         return None
     return pair
 
@@ -683,6 +738,219 @@ def normalize_dimension_quantity(
     return quantity.unit, quantity.value, quantity.family, "explicit"
 
 
+# ---------------------------------------------------------------------------
+# Native specification notes (element-class properties)
+# ---------------------------------------------------------------------------
+#
+# The real SLN21 structural sheets declare concrete cover as an explicitly
+# labelled, element-class note ("Undirstöður: 40 mm", "Veggir að utanverðu:
+# 40 mm", ...). The label names the element class and the value carries an
+# explicit millimetre unit, so the property is readable without guessing which
+# nearby dimension line or graphical element it belongs to. Only the exact
+# labels below are admitted; an arbitrary nearby number, a rebar designation, a
+# section/detail number or an ISO frame tick can never become cover evidence.
+_COVER_ELEMENT_LABELS: dict[str, str] = {
+    "undirstöður": "Undirstöður",
+    "botnplötur að neðan": "Botnplötur að neðan",
+    "botnplötur að ofan": "Botnplötur að ofan",
+    "berandi plötur inni": "Berandi plötur inni",
+    "veggir að utanverðu": "Veggir að utanverðu",
+    "veggir að innanverðu": "Veggir að innanverðu",
+    "súlur": "Súlur",
+    "súlur og bitar": "Súlur og bitar",
+    "ásteypulag á stálplötur": "Ásteypulag á stálplötur",
+    "slitplata að ofan": "Slitplata að ofan",
+}
+
+# A declaration is exactly ``<known label>: <value> [mm]`` on one native text
+# span. The label is looked up after whitespace/case folding, never guessed.
+_COVER_NOTE_PREFIX_RE = re.compile(
+    r"^\s*(?P<label>[^:]{2,64}?)\s*:\s*(?P<rest>.*?)\s*$"
+)
+_COVER_NOTE_VALUE_RE = re.compile(
+    r"^(?P<value>\d{1,4})\s*(?P<unit>mm)?$", re.IGNORECASE
+)
+_COVER_MIN_MM = 10
+_COVER_MAX_MM = 100
+
+
+def _fold_label(value: str | None) -> str:
+    return " ".join((value or "").casefold().split())
+
+
+def _cover_observation(
+    *,
+    label: str,
+    declaration: Mapping[str, Any],
+    page_uid: str,
+    source_identifier: str | None,
+    quarantined: bool,
+    reason: str | None,
+) -> DimensionObservation:
+    value = (
+        float(declaration["value"])
+        if declaration.get("value") is not None
+        else 0.0
+    )
+    unit = (
+        "mm"
+        if declaration.get("value") is not None and declaration.get("unit_ok")
+        else ""
+    )
+    family = "length" if unit else "ambiguous"
+    cx, cy = float(declaration["cx"]), float(declaration["cy"])
+    text = str(declaration["text"])
+    if quarantined:
+        evidence = (
+            f"{text} at ({cx:.0f}, {cy:.0f}) pt — {reason}; "
+            "preserved but not compared"
+        )
+    else:
+        evidence = (
+            f"{text} at ({cx:.0f}, {cy:.0f}) pt — {label} concrete cover, "
+            "explicit mm; orientation/datum not applicable"
+        )
+    return DimensionObservation(
+        page_uid=page_uid,
+        source_identifier=source_identifier,
+        raw_value=text,
+        value=value,
+        unit=unit,
+        family=family,
+        direction=DIM_DIRECTION_NOT_APPLICABLE,
+        element_identifier=label,
+        property_name="concrete_cover",
+        pdf_x=cx,
+        pdf_y=cy,
+        evidence_text=evidence,
+        basis=DIM_BASIS_NATIVE_SPECIFICATION,
+        validation_status=VALID_QUARANTINED if quarantined else VALID_OK,
+        unit_basis=("explicit" if unit else None),
+        validation_note=reason if quarantined else None,
+    )
+
+
+def _specification_note_observations(
+    spans: Sequence[Any],
+    width: float,
+    height: float,
+    page_uid: str,
+    source_identifier: str | None,
+) -> tuple[list[DimensionObservation], set[int]]:
+    """Read explicit element-class concrete-cover declarations from native text.
+
+    Returns the observations plus the ids of the source spans that were consumed
+    as specification notes. A consumed span is never re-read by the ordinary
+    dimension path (so ``Súlur: 40 mm`` cannot also become a bare measurement).
+    """
+    if width <= 0 or height <= 0:
+        return [], set()
+    tb_x, tb_y = _title_block_region(width, height)
+    consumed: set[int] = set()
+    by_label: dict[str, list[dict[str, Any]]] = {}
+    for s in spans:
+        if not _has_coords(s):
+            continue
+        text = (s["text"] or "").strip()
+        if not text:
+            continue
+        prefix = _COVER_NOTE_PREFIX_RE.match(text)
+        if prefix is None:
+            continue
+        label = _COVER_ELEMENT_LABELS.get(_fold_label(prefix.group("label")))
+        if label is None:
+            continue
+        consumed.add(id(s))
+        rest = (prefix.group("rest") or "").strip()
+        if not rest:
+            # A bare section heading ("Steypuhulur:") is not a declaration.
+            continue
+        cx = (float(s["x0"]) + float(s["x1"])) / 2.0
+        cy = (float(s["y0"]) + float(s["y1"])) / 2.0
+        if cx > tb_x and cy > tb_y:
+            continue  # title block / scale field, never an engineering note
+        value: int | None = None
+        unit_ok = False
+        reason: str | None = None
+        value_match = _COVER_NOTE_VALUE_RE.match(rest)
+        if value_match is None:
+            reason = (
+                "cover declaration is not a single numeric value with an "
+                "explicit millimetre unit"
+            )
+        else:
+            value = int(value_match.group("value"))
+            unit_ok = bool(value_match.group("unit"))
+            if not unit_ok:
+                reason = "cover declaration lacks an explicit millimetre unit"
+            elif not (_COVER_MIN_MM <= value <= _COVER_MAX_MM):
+                reason = (
+                    f"cover value {value} mm is outside the defensible "
+                    f"{_COVER_MIN_MM}-{_COVER_MAX_MM} mm range"
+                )
+        by_label.setdefault(label, []).append(
+            {
+                "value": value,
+                "unit_ok": unit_ok,
+                "reason": reason,
+                "text": text,
+                "cx": cx,
+                "cy": cy,
+            }
+        )
+
+    out: list[DimensionObservation] = []
+    emitted: set[tuple[str, str | None, str | None]] = set()
+
+    def emit(label: str, item: Mapping[str, Any], *, reason: str | None) -> None:
+        key = (label, str(item.get("value")), reason)
+        if key in emitted:
+            return
+        emitted.add(key)
+        out.append(
+            _cover_observation(
+                label=label,
+                declaration=item,
+                page_uid=page_uid,
+                source_identifier=source_identifier,
+                quarantined=reason is not None,
+                reason=reason,
+            )
+        )
+
+    for label in sorted(by_label):
+        items = sorted(
+            by_label[label], key=lambda c: (c["cy"], c["cx"], c["text"])
+        )
+        invalid = [c for c in items if c["reason"] is not None]
+        valid = [c for c in items if c["reason"] is None]
+        values = sorted({int(c["value"]) for c in valid})
+        if invalid:
+            # Fail closed: an invalid/ambiguous declaration for the same element
+            # class makes the page's cover value undecidable.
+            for item in items:
+                reason = item["reason"] or (
+                    "the same element class has another invalid or conflicting "
+                    "cover declaration on this page"
+                )
+                emit(label, item, reason=reason)
+            continue
+        if len(values) > 1:
+            all_values = ", ".join(f"{v} mm" for v in values)
+            reason = (
+                "conflicting cover declarations on the same page: " + all_values
+            )
+            for item in items:
+                emit(label, item, reason=reason)
+            continue
+        if valid:
+            emit(label, valid[0], reason=None)
+
+    out.sort(key=lambda o: (o.element_identifier or "", o.pdf_y, o.pdf_x, o.raw_value))
+    return out, consumed
+
+
+
 def extract_native_dimensions(
     db,
     run_id: str,
@@ -720,8 +988,16 @@ def extract_native_dimensions(
     # One datum lookup per page (never one SQL query per printed level).
     project_datum = _page_project_datum(db, run_id, page_uid)
     out: list[DimensionObservation] = []
+    specification, specification_spans = _specification_note_observations(
+        spans, width, height, page_uid, source_identifier
+    )
+    out.extend(specification)
     seen: set[tuple[float, float, str]] = set()
     for s in spans:
+        if id(s) in specification_spans:
+            # Already read as an explicit element-class specification note; the
+            # ordinary dimension path must not reinterpret the same text.
+            continue
         if not _has_coords(s):
             continue
         text = (s["text"] or "").strip()

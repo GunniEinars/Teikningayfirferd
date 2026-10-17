@@ -218,7 +218,12 @@ def _v1_contexts(collection, graph) -> list:
                 has_native_text=True,
                 dimension_token_count=len(obs),
                 comparable_dimension_count=len(d.comparable_dimensions()),
-                has_axis_grid=any(o.element_identifier for o in obs),
+                has_axis_grid=any(
+                    o.element_identifier
+                    and o.family != "level"
+                    and o.property_name != "concrete_cover"
+                    for o in obs
+                ),
                 relationship_edge_count=edge_count,
             )
         )

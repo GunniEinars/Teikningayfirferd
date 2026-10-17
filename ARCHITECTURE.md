@@ -168,7 +168,7 @@ many workers; one worker may run many skills.
   `insufficient_context`), prerequisites, missing context, a stable
   `dedupe_key` and a `context_digest`. `RoutingPlan.summary()` is the bounded
   audit projection persisted on the skill-run provenance row.
-- Shipped skills: `dimension_consistency` (v1.1.0) and
+- Shipped skills: `dimension_consistency` (v1.3.0) and
   `evidence_finding_validation` (v1.0.0). The dimension skill declares
   `relationship_scope = True`, so it is also scheduled across related pairs.
 - See `ENGINEERING_SKILLS.md`.
@@ -180,12 +180,25 @@ many workers; one worker may run many skills.
   element/property/direction and, for cross-drawing work, an explicit
   relationship edge. It **fails closed** without relatedness.
 - Native dimension element identity (`skill_dimension.extract_native_dimensions`,
-  extractor v1.2.0) is derived only from a *structural* grid axis: the ISO
+  extractor v1.3.0) is derived only from a *structural* grid axis: the ISO
   drawing-frame border-ruler zone ticks and already-extracted section/detail
-  marker glyphs are never treated as axes, so a dimension is never bound to a
-  sheet-management artefact. An unassociated (or quarantined) token stays an
-  honest, located uncertainty — never a fabricated `GRID a-b` element — and may
-  justify a bounded, grounded visual read (below).
+  marker glyphs are never treated as axes. An unclassified marker numeral with a
+  leader dash or an adjacent full drawing-number reference is also excluded, and
+  a candidate axis pair must be genuinely collinear (2 % of the sheet, not 5 %).
+  An unassociated (or quarantined) token stays an honest, located uncertainty —
+  never a fabricated `GRID a-b` element — and may justify a bounded, grounded
+  visual read (below).
+- **Native element-class specification notes** (`Undirstöður: 40 mm`,
+  `Veggir að utanverðu: 40 mm`) are a separate native reading family. Only exact
+  whitelisted concrete-cover labels are admitted, the value must carry an
+  explicit millimetre unit and fall in the defensible 10–100 mm cover range, and
+  the label itself is the element-class identity (`property_name =
+  concrete_cover`, direction `not_applicable`). A repeated identical declaration
+  on one page is deduplicated; a contradictory or malformed declaration on one
+  page is preserved as `quarantined` with its real reason and is never compared.
+  Equal cover values on two related drawings are completed comparisons; a
+  difference is an advisory candidate. This family is native-only: a model
+  reading is never substituted for the printed value.
 - **Tagged level annotations** (`+59.75_TS50`) are a separate native reading:
   the printed tag is the element/property identity, the value is normalised to
   millimetres, and the title-block project number is the datum identity. A level

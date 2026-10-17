@@ -4,6 +4,76 @@ Factual version history. Historical benchmark outcomes and limitations are
 preserved as recorded; they are not rewritten. Where a phase produced a report,
 the report file is named.
 
+## Unreleased — Native element-class specification comparison (concrete cover)
+
+Adds a second real native comparison family beyond tagged elevation labels:
+explicit, labelled concrete-cover declarations printed on the structural
+drawings. No provider was contacted, no historical run was resumed or modified,
+and the installed 0.6.12 release is untouched.
+
+- **ADDED (native extractor, `skill_dimension.py` /
+  `_specification_note_observations`)** exact whitelisted element-class cover
+  declarations (`Undirstöður`, `Botnplötur að neðan/ofan`, `Berandi plötur
+  inni`, `Veggir að innan/utanverðu`, `Súlur`, `Súlur og bitar`, `Ásteypulag á
+  stálplötur`, `Slitplata að ofan`) are read from the native text layer with the
+  printed label as the element-class identity, an explicit millimetre value and
+  a new `native_text_specification_note` basis. The value must lie in the
+  defensible 10–100 mm cover range. A repeated identical declaration is
+  deduplicated; a malformed, out-of-range or contradictory same-page
+  declaration is preserved as quarantined with its real reason and is never
+  compared. A consumed specification span can never also become a bare
+  measurement. `SKILL_DIMENSION_CONSISTENCY_VERSION` → **1.3.0**,
+  `NATIVE_DIMENSION_EXTRACTOR_VERSION` → **1.3.0**,
+  `V2_DIMENSION_COMPARISON_SKILL_VERSION` → **1.3.0**,
+  `DRAWING_MODEL_VERSION` → **1.2.0**, `V2_ENGINEERING_POLICY_VERSION` → **1.1.0**,
+  `SPECIALIST_PLANNER_VERSION` → **1.6.0**.
+- **FIXED (native axis identity, `skill_dimension.py`)** an unclassified
+  section/detail marker numeral with a leader dash or beside a full
+  drawing-number reference is no longer treated as a structural grid axis, and a
+  candidate axis pair must be collinear within 2 % of the sheet instead of 5 %.
+  On the real 116-sheet set this removed every fabricated `GRID` observation,
+  including rebar designations (for example a `K…c…` bar label) that had been
+  bound to section-marker numerals. The ISO frame ruler and marker glyphs remain
+  excluded; a genuine collinear axis pair still binds (positive control).
+- **ADDED (comparison / durability / review)** the new observations flow through
+  the existing subject projection, relationship gate, `compare_dimension_pairs`,
+  deterministic executor, durable comparison store and review contract. Equal
+  cover values on related drawings are completed `comparable_equal` records, a
+  real difference is an advisory candidate, unrelated pairs are refused and
+  one-sided readings are unpaired. `source_page_uid`, `target_page_uid`,
+  `(pdf_x, pdf_y)`, the printed text and the element class are preserved; the
+  canonical projection now carries the extractor's located evidence verbatim, so
+  a scalar specification is never re-described as an axis span.
+- **ADDED (report, `report_pdf.py`)** a cover comparison is labelled
+  `element class / concrete_cover` (direction `not_applicable`), so the PDF does
+  not present a scalar specification as a dimension span. The Results view
+  already displayed element and property separately and required no structural
+  change.
+- **REAL-SOURCE ACCEPTANCE (offline, read-only)** on a disposable copy of the
+  protected 116-drawing run: **315** comparison records over **60** related
+  pairs — the existing **59** tagged-level equalities (including six `TS.10`)
+  plus **256** concrete-cover equalities over 50 pairs. All 315 are equal
+  comparisons, not findings; there were no supported real differences, 0 refused
+  and 0 unexamined planned pairs, and 241 candidate pairs remained
+  `pairs_not_eligible` because they shared no comparison subject. 402 native
+  cover observations were located (all validated); `Berandi plötur inni` and
+  `Súlur og bitar` are located but have no related counterpart and are honestly
+  unpaired. The source database SHA-256 was identical before and after.
+- **DOCUMENTED AI BOUNDARY** the values are native and authoritative; no model
+  reading was substituted and no live call was made. Future AI value is limited
+  to contextual interpretation (which element a note governs, note/detail intent,
+  graphical context) and would require independent native evidence before any
+  comparison is admitted.
+- **BASELINE** the mutable Phase 5H code registry was rebaselined for
+  `constants.py` and `visual_controller.py` with the transition recorded in
+  `snapshots/phase6d/code-registry-history.json`; the frozen Phase 5F/5G
+  artifacts and the 11/16 result are unchanged.
+- **TESTS** engine **1695 passed / 6 skipped** (including the 13 new
+  specification tests); frontend `npm run typecheck` clean and layout contract
+  **69/69**; Rust **144 passed / 1 ignored**; all four packaging PowerShell
+  suites passed. Documentation: `ARCHITECTURE.md` §9, `ARCHITECTURE_V2.md`
+  Phase 9 and `TESTING.md`.
+
 ## Unreleased - Comparison run provenance and project-scoped comparison filters
 
 Clarifies the deterministic comparison container identity and two Results

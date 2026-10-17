@@ -1899,6 +1899,74 @@ dimension is not the same as knowing what it measures; but reading a *number* an
   real axis column is not excluded by construction. The one live test of this
   contract remains to be run, under new content-bound authorization.
 
+### Phase 9 (implemented) — native element-class specification comparison
+
+The real SLN21 set prints concrete cover as an explicitly labelled element-class
+note, e.g. `Undirstöður: 40 mm`, `Veggir að utanverðu: 40 mm`, `Súlur: 40 mm`.
+The label names the element class and the value carries an explicit millimetre
+unit, so no graphical leader or nearby dimension line has to be guessed. This is
+a native-only comparison family that extends the existing pipeline without a
+second parser, store or executor:
+
+* **Extractor (`skill_dimension._specification_note_observations`).** Only exact
+  whitelisted labels are admitted (`Undirstöður`, the two `Botnplötur` faces,
+  `Berandi plötur inni`, the two `Veggir` faces, `Súlur`, `Súlur og bitar`,
+  `Ásteypulag á stálplötur`, `Slitplata að ofan`). The value must be a single
+  number with an explicit `mm` and lie in 10–100 mm. The observation carries
+  `basis = native_text_specification_note`, `direction = not_applicable`,
+  `property_name = concrete_cover`, the exact printed label, and the located
+  `(pdf_x, pdf_y)` of the native span. A repeated identical declaration on one
+  page is deduplicated. A malformed declaration (no explicit mm), an
+  out-of-range value, or contradictory values for the same label on one page is
+  preserved as `quarantined` with a real `validation_note` and is never compared.
+  A consumed specification span is not re-read as a bare measurement.
+* **Axis hardening (same extractor).** Section/detail marker numerals that the
+  marker table did not classify are excluded as axes when they carry a leader
+  dash or sit beside a full drawing-number reference; a candidate axis pair must
+  be collinear within 2 % of the sheet (previously 5 %). On the real 116-sheet
+  set this removed every fabricated `GRID` observation, including rebar
+  designations that had been bound to section-marker numerals.
+* **Planner / executor / durability.** The normal `build_skill_contexts` subject
+  projection, relationship subject gate, `compare_dimension_pairs`,
+  `_execute_dimension_consistency`, `persist_dimension_comparisons` and review
+  contract are unchanged in shape. The new observations simply contribute a
+  `(element class, concrete_cover, not_applicable)` subject; equal values on
+  related drawings become completed `comparable_equal` records, a real difference
+  becomes an advisory candidate, and unrelated/one-sided readings are refused or
+  reported unpaired. No provider call is made.
+* **Real-source acceptance (offline, read-only).** On a disposable copy of the
+  protected 116-drawing run the deterministic pass produced **315** records over
+  **60** related pairs: the pre-existing **59** tagged-level equalities
+  (including the 6 `TS.10` equalities) plus **256** concrete-cover equalities.
+  All 315 are equal comparisons, not findings; there were no supported real
+  differences, 0 refused pairs and 0 unexamined planned pairs. 402 native cover
+  observations were located, all `validated`; the remaining 241 candidate pairs
+  had no shared comparison subject and are reported `pairs_not_eligible`, never
+  as "compared, no issue". The source database hash was identical before and
+  after.
+* **Coverage of the family.** `Undirstöður` 31 pairs, `Súlur` 31,
+  `Botnplötur að neðan/ofan` 47 each, `Veggir að innan/utanverðu` 50 each.
+  `Berandi plötur inni` and `Súlur og bitar` are located but have no related
+  counterpart in this set, so they are honestly unpaired. The report and Results
+  view show both the element class and `concrete_cover`; the PDF report labels
+  the direction `not_applicable` rather than implying a dimensional span.
+* **Native vs AI provenance.** The family is native text only. The printed value
+  is authoritative; a model-localized reading cannot replace it, and the
+  existing `DIM_BASIS_MODEL_LOCALIZED` authority rules are unchanged. Potential
+  future AI value (not authorized here) is contextual interpretation of which
+  physical element a note governs, note/detail intent, and graphical context
+  around a located annotation; each would require independent native/source
+  evidence before any comparison could be admitted.
+* **Versioning / registry.** `SKILL_DIMENSION_CONSISTENCY_VERSION` 1.3.0,
+  `NATIVE_DIMENSION_EXTRACTOR_VERSION` 1.3.0,
+  `V2_DIMENSION_COMPARISON_SKILL_VERSION` 1.3.0,
+  `DRAWING_MODEL_VERSION` 1.2.0, `V2_ENGINEERING_POLICY_VERSION` 1.1.0 and
+  `SPECIALIST_PLANNER_VERSION` 1.6.0. The
+  mutable Phase 5H code registry was rebaselined for `constants.py` and
+  `visual_controller.py`, with the transition recorded in
+  `snapshots/phase6d/code-registry-history.json`; no frozen Phase 5F/5G
+  evaluation artifact changed.
+
 ---
 
 ## N. Risks and unknowns

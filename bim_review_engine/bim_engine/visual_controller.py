@@ -2607,7 +2607,7 @@ class VisualController:
             normalized_value={"value": o.value, "unit": o.unit, "family": o.family},
             validation_status=o.validation_status,
             validation_note=(
-                "combined/ambiguous reading quarantined for investigation"
+                (o.validation_note or "combined/ambiguous reading quarantined for investigation")
                 if quarantined else None
             ),
             comparison={"structured": {
@@ -2694,9 +2694,13 @@ class VisualController:
                     dimension_token_count=len(obs),
                     comparable_dimension_count=sum(1 for o in obs if o.comparable()),
                     # A level tag is an element identity, not a structural grid
-                    # axis; keep this routing context honest.
+                    # axis; keep this routing context honest. A scalar cover
+                    # specification is an element-class property, not a grid span.
                     has_axis_grid=any(
-                        o.element_identifier and o.family != "level" for o in obs
+                        o.element_identifier
+                        and o.family != "level"
+                        and o.property_name != "concrete_cover"
+                        for o in obs
                     ),
                     relationship_edge_count=edge_count,
                 )

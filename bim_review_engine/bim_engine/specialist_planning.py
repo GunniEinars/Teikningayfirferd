@@ -144,7 +144,10 @@ from .visual_comparison import Quantity, parse_quantity
 # subject-gated and emits explicit pair_comparison observations; both are
 # behavioural changes to the plan and its evidence contract, so a durable plan
 # created under 1.4.0 must fail closed rather than be silently reused.
-SPECIALIST_PLANNER_VERSION = "1.5.0"
+# 1.6.0 excludes native specification notes (concrete cover) from the
+# has_axis_grid routing provenance, so a cover-only page is not described as
+# exposing a structural grid.
+SPECIALIST_PLANNER_VERSION = "1.6.0"
 
 # The Phase 3 workflow is off by default: it is imported only by the offline
 # tests and never by the live execution path.
@@ -418,8 +421,18 @@ def build_skill_contexts(
             page_source_sha256=d.source_file_sha256,
             default_unit=default_unit,
         )
-        elements = [x.element_identifier for x in d.dimensions]
-        elements.extend(o.element_identifier for o in localized)
+        # A level tag is an element identity, not a structural grid axis; a
+        # scalar cover specification is an element-class property, not a grid
+        # span. Keep the routing provenance honest.
+        has_axis_grid = any(
+            o.element_identifier
+            and o.family != "level"
+            and o.property_name != "concrete_cover"
+            for o in d.dimensions
+        ) or any(
+            o.element_identifier and o.property_name != "concrete_cover"
+            for o in localized
+        )
         # The *logical comparison slots* this drawing can actually contribute.
         # The router uses the intersection across a related pair so an edge alone
         # never schedules a vacuous pair comparison. Incomparable readings are
@@ -451,7 +464,7 @@ def build_skill_contexts(
                     len(d.comparable_dimensions())
                     + sum(1 for o in localized if o.comparable())
                 ),
-                has_axis_grid=any(elements),
+                has_axis_grid=has_axis_grid,
                 relationship_edge_count=_edge_count(d, graph),
                 observation_types=tuple(
                     sorted({o.observation_type for o in d.observations})
@@ -1634,6 +1647,7 @@ def _to_dimension_observation(
     if d.pdf_x is not None and d.pdf_y is not None:
         loc = f" at ({float(d.pdf_x):.0f}, {float(d.pdf_y):.0f}) pt"
     between = f" between axes {d.element_identifier}" if d.element_identifier else ""
+    preserved = getattr(d, "evidence_text", None)
     return DimensionObservation(
         page_uid=page_uid,
         source_identifier=source_identifier,
@@ -1646,11 +1660,12 @@ def _to_dimension_observation(
         property_name=d.property_name,
         pdf_x=float(d.pdf_x or 0.0),
         pdf_y=float(d.pdf_y or 0.0),
-        evidence_text=f"{d.raw_value}{loc}{between}",
+        evidence_text=preserved or f"{d.raw_value}{loc}{between}",
         basis=d.basis,
         validation_status=d.validation_status,
         unit_basis=d.unit_basis,
         datum=getattr(d, "datum", None),
+        validation_note=getattr(d, "validation_note", None),
     )
 
 
@@ -1703,6 +1718,7 @@ def _comparison_anchor(o: DimensionObservation) -> Mapping[str, Any]:
         "basis": o.basis,
         "unit_basis": o.unit_basis,
         "validation_status": o.validation_status,
+        "validation_note": o.validation_note,
         "pdf_x": o.pdf_x,
         "pdf_y": o.pdf_y,
         "evidence_text": o.evidence_text,
@@ -2004,6 +2020,9 @@ def _execute_dimension_consistency(ctx: _ExecContext) -> _ExecOutcome:
             "basis": o.basis,
             "unit_basis": o.unit_basis,
             "datum": o.datum,
+            "validation_status": o.validation_status,
+            "validation_note": o.validation_note,
+            "evidence_text": o.evidence_text,
             "source_identifier": o.source_identifier,
             "pdf_x": o.pdf_x,
             "pdf_y": o.pdf_y,

@@ -27,10 +27,10 @@
     "snapshots/phase5f/phase5f-deterministic-results.json": "5675c7647e2ff0a0c320bef2ac74bd5721e5b93b3a9c824af86e4a2fe326ad9f"
   },
   "phase5h_changed_code_hashes": {
-    "bim_engine/constants.py": "80d8917101a224d8775c992ee910dc06dc8f0ad242cdc4760d5a680744eda380",
+    "bim_engine/constants.py": "d3fb1d994f8321425874428abad70621b25d9fceeab8da56725b222fa7187a0c",
     "bim_engine/visual_schema.py": "6b6d41e73f7ba42ab3011b3ec2fec19808c5e66071c85e7330d01fbbccda99b1",
     "bim_engine/visual_discovery.py": "2fad8458b5ab4ac8f0c0a52a0509de99d2594a30901d0d2aa6e0e5340939682e",
-    "bim_engine/visual_controller.py": "e49502f22a9b18e6ff84010f7be2f87a3deb75e4a3e5eb3e368733ef0d6a6976",
+    "bim_engine/visual_controller.py": "fd120d02164da0af104b8a9dff5da5839c738cbd5b9e976ca25b83f917406af3",
     "bim_engine/visual_comparison.py": "be779515c280b6c39d90bf794697f72cfeb9df3521d33c00a953b5711d7472ec",
     "bim_engine/vision_qualification_v2.py": "0b152ff93eceaf89ddd60dc87a72d9741ddc4c9694c017ec7165cb2fe10aa40d",
     "bim_engine/phase5h_regression.py": "b17045362446d547bb0eb5641a1b571e5fe866d8ffe98804cc9c80dc1261a8ad",
@@ -211,5 +211,21 @@
       "bim_engine/visual_controller.py": "e49502f22a9b18e6ff84010f7be2f87a3deb75e4a3e5eb3e368733ef0d6a6976"
     },
     "reason": "Adds the dimension_consistency skill v1.1.0 / native extractor 1.2.0 rule for tagged level annotations (constants gain the level direction and native-level basis; visual_controller persists a level observation as an elevation comparison with its project datum). Also fixes the Results-page scroll/focus regression and equivalent full-rebuild interactions in the frontend (frontend files are not tracked by this Phase 5H code registry). No prompt semantic, deterministic comparison rule for spans, human-review path or frozen Phase 5F/5G artifact changed; the frozen 11/16 result and the preserved SLN21/DEMO21 runs are untouched."
+  },
+  "code_registry_rebaselined_v2_native_specification": {
+    "phase": "V2 native element-class specification comparison (concrete cover)",
+    "files": [
+      "bim_engine/constants.py",
+      "bim_engine/visual_controller.py"
+    ],
+    "superseded_hashes": {
+      "bim_engine/constants.py": "80d8917101a224d8775c992ee910dc06dc8f0ad242cdc4760d5a680744eda380",
+      "bim_engine/visual_controller.py": "e49502f22a9b18e6ff84010f7be2f87a3deb75e4a3e5eb3e368733ef0d6a6976"
+    },
+    "replacement_hashes": {
+      "bim_engine/constants.py": "d3fb1d994f8321425874428abad70621b25d9fceeab8da56725b222fa7187a0c",
+      "bim_engine/visual_controller.py": "fd120d02164da0af104b8a9dff5da5839c738cbd5b9e976ca25b83f917406af3"
+    },
+    "reason": "Adds the dimension_consistency skill v1.3.0 native concrete-cover specification comparison (constants gain the scalar-specification direction, native-specification basis and the 1.3.0 durable skill identity; visual_controller persists the real quarantine reason instead of the generic combined/ambiguous note and no longer reports a concrete-cover-only page as having an axis grid). The new family reads only exact, whitelisted element-class labels with an explicit millimetre unit, and compares them only across resolved drawing relationships. The same change hardens the existing span/axis binding rule: unclassified section-marker numerals with a leader dash or adjacent drawing reference are not axes, and axis pairs must be collinear within 2 % of the sheet. No prompt semantic, level comparison rule, human-review path or frozen Phase 5F/5G artifact changed; the frozen 11/16 result and the preserved SLN21/DEMO21 runs are untouched."
   }
 }

@@ -151,10 +151,19 @@ certify engineering correctness.
   project number (the datum identity) and the two sheets have a resolved direct
   relationship edge. An untagged level (`+40.610`), a drawing-frame tick, a
   section-marker glyph and a whole-page model reading are never admitted. On the
-  current five real SLN21 drawings this yields agreeing `TS.10` comparisons across
-  two elevations and one section; the other named levels on the two elevations
-  are refused because those sheets have no direct edge (no comparison is inferred
+  protected 116-sheet SLN21 set this yields 59 agreeing comparisons over 10
+  eligible pairs (including six `TS.10` equalities); the remaining named levels
+  are refused where the sheets have no direct edge (no comparison is inferred
   through a shared neighbour).
+- **Native concrete-cover comparison is a separate, explicitly labelled family.**
+  Only the printed element-class declarations (`Undirstöður: 40 mm`,
+  `Veggir að utanverðu: 40 mm`, …) are admitted, with an explicit millimetre unit
+  and a 10–100 mm cover range; the label is the element-class identity and the
+  direction is `not_applicable`. Rebar designations, section/detail numbers,
+  frame ticks, arbitrary nearby numbers and malformed or contradictory
+  declarations never become comparable cover evidence. On the protected
+  116-sheet set this yields 256 equal comparisons over 50 related pairs with no
+  supported real difference; the values are native text, never model readings.
 - A stopped historical run (DEMO21) is kept on its original recorded plan and
   skill versions; new Phase 9 routing does not retroactively change it.
 - **Permanent deletion is bounded.** It removes only an application-owned engine

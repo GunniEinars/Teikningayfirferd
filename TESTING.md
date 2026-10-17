@@ -66,6 +66,19 @@ authorization, a symlink-privilege test, and fixture-absent offline tests).
   native-corroborated elevation comparison that materialises through the V2
   evidence policy; and `refused_unrelated`/`unpaired`/`incompatible_pairs`
   coverage is disjoint and honest.
+- `bim_review_engine/tests/test_v2_native_specification_comparison.py` (13 tests)
+  proves the native concrete-cover family offline: exact labelled declarations
+  are bound to an element class with explicit mm and `not_applicable`
+  direction; rebar designations, section/detail numbers, frame ticks, arbitrary
+  numbers, prose notes, non-cover labels, title-block text, a missing unit,
+  out-of-range values and contradictory same-page declarations never become
+  comparable cover evidence (the last three are preserved as quarantined with
+  their real reason); equal values persist as completed comparisons, a genuine
+  difference is a supported candidate, unrelated pairs are refused and one-sided
+  readings are unpaired; the canonical projection preserves the located scalar
+  provenance (never "between axes"); and unclassified section-marker numerals
+  (leader dash or adjacent drawing reference) are never treated as grid axes,
+  while a genuine collinear axis pair still binds.
 
 ### 1.1 Build-workspace guards (offline)
 
@@ -879,8 +892,12 @@ The comparison path is proven at three levels:
   ```
 
   No provider is contacted and the recorded run is never resumed or rewritten.
-  The normal Results view consumes the same contract: 59 stored comparisons over
-  10 eligible pairs with 301/10/291 pair coverage, six `TS.10` equalities, no
-  equality presented as a defect, and the 342 questions retained in the contract.
-  V1 projects (no recorded V2 mode) continue to use the legacy comparison-stage
+  The normal Results view consumes the same contract: **315** stored comparisons
+  over **60** eligible pairs with 301/60/241 pair coverage (59 tagged-level
+  equalities including six `TS.10`, plus 256 concrete-cover equalities over 50
+  pairs), no equality presented as a defect, no supported real difference, 402
+  located native cover observations, no fabricated `GRID` observation, and the
+  268 questions retained in the contract. The PDF report shows the element class
+  and `concrete_cover` (not just the raw note) for every cover comparison. V1
+  projects (no recorded V2 mode) continue to use the legacy comparison-stage
   derivation.

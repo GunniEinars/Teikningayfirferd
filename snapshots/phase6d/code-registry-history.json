@@ -161,6 +161,22 @@
       "superseded_sha256": "44ea4730a0fbbe1cf8385453de1313ddba133a2fc057486fd58937ae068c68e5",
       "replacement_sha256": "e49502f22a9b18e6ff84010f7be2f87a3deb75e4a3e5eb3e368733ef0d6a6976",
       "reason": "Persist a tagged level as an elevation comparison with its project datum, add refused/unpaired/incompatible coverage counters, and keep has_axis_grid false when only level identities exist; no frozen evaluation artifact or preserved run changed."
+    },
+    {
+      "phase": "V2 native element-class specification comparison",
+      "version": "0.6.13-unreleased",
+      "file": "bim_engine/constants.py",
+      "superseded_sha256": "80d8917101a224d8775c992ee910dc06dc8f0ad242cdc4760d5a680744eda380",
+      "replacement_sha256": "d3fb1d994f8321425874428abad70621b25d9fceeab8da56725b222fa7187a0c",
+      "reason": "Bump dimension_consistency to 1.3.0 and add the scalar-specification direction/native-specification basis plus the durable native extractor/V2 skill 1.3.0 identities for whitelisted native concrete-cover notes; no frozen evaluation artifact or preserved run changed."
+    },
+    {
+      "phase": "V2 native element-class specification comparison",
+      "version": "0.6.13-unreleased",
+      "file": "bim_engine/visual_controller.py",
+      "superseded_sha256": "e49502f22a9b18e6ff84010f7be2f87a3deb75e4a3e5eb3e368733ef0d6a6976",
+      "replacement_sha256": "fd120d02164da0af104b8a9dff5da5839c738cbd5b9e976ca25b83f917406af3",
+      "reason": "Persist the real deterministic quarantine reason carried by a native observation instead of the generic combined/ambiguous note, and stop reporting a concrete-cover-only page as having an axis grid; no frozen evaluation artifact or preserved run changed."
     }
   ],
   "manifest_transitions": [
@@ -217,6 +233,11 @@
       "phase": "V2 tagged-level comparison",
       "version": "0.6.13-unreleased",
       "manifest_sha256": "6d9c90b363528d9f51d7003e01506e678c5d3b89bf0f63751b8110df3c64e0f6"
+    },
+    {
+      "phase": "V2 native element-class specification comparison",
+      "version": "0.6.13-unreleased",
+      "manifest_sha256": "f36a6ee3ee255d2101a371766d3699befbb94f8ad2d4079e9bddaa60fc1dbb8a"
     }
   ],
   "archival_code_maps": {
@@ -311,6 +332,12 @@
       "snapshots/phase5h/phase5h-baseline-manifest.json": "6d9c90b363528d9f51d7003e01506e678c5d3b89bf0f63751b8110df3c64e0f6",
       "superseded": "53dc9c65e83fb124f727a2b33c0b6be1487649844cd4e2d15c5c138fd3573bb3",
       "reason": "Results scroll/focus correction and tagged-level comparison rebaseline of the mutable code registry (constants.py and visual_controller.py; the new skill_dimension-level rule and UI files are not tracked by the Phase 5H registry). The 31 tagged-level readings and agreeing TS.10 comparisons are offline, read-only evidence from the existing isolated SLN21 copies; no frozen Phase 5F/5G artifact, evaluation score, preserved run or installed release changed."
+    },
+    {
+      "version": "0.6.13-unreleased",
+      "snapshots/phase5h/phase5h-baseline-manifest.json": "f36a6ee3ee255d2101a371766d3699befbb94f8ad2d4079e9bddaa60fc1dbb8a",
+      "superseded": "6d9c90b363528d9f51d7003e01506e678c5d3b89bf0f63751b8110df3c64e0f6",
+      "reason": "V2 native element-class specification comparison rebaseline of the mutable code registry (constants.py and visual_controller.py; the extractor, planner and policy files are not tracked by the Phase 5H registry). The concrete-cover family is read offline from the existing isolated SLN21 copies; no frozen Phase 5F/5G artifact, evaluation score, preserved run or installed release changed."
     }
   ]
 }
