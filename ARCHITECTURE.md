@@ -229,7 +229,7 @@ is read-only unless an explicit, atomic migration/upgrade command is run.
 8. **Report:** `report_pdf.py` / `findings_report.py` export JSON + PDF.
 9. **Review:** a human accepts/rejects each finding; the decision is appended to
    `review_events`. The read-only review contract (`review_contract.py`,
-   `CONTRACT_VERSION` **1.5.0**) additionally carries a complete **document
+   `CONTRACT_VERSION` **1.6.0**) additionally carries a complete **document
    inventory** — every registered source file with its status, native drawing
    identifier, per-page states, processed-vs-incomplete counts and a
    `needs_alternative` flag for a sheet with no native text — and the run's
@@ -566,3 +566,27 @@ The corrected path is:
 The relationship graph's candidate count is not the comparison count. A pair with
 no shared comparable subject is reported as **not eligible**, never as examined or
 as evidence of agreement.
+
+**Comparison-run provenance is separate from AI dispatch.** A canonical V2
+materialization run is exposed as `v2_visual_run_id`; a deterministic-only pass
+leaves that field `null`. The durable container that actually holds the
+comparison rows is exposed as `comparison_materialization_run_id`; the full set
+of containers is `comparison_materialization_run_ids`, and
+`comparison_materialization_deterministic` is true only when every container is
+deterministic. `comparison_materialization_deterministic_run_ids` names the
+deterministic subset, so a mixed run still states which rows imply no provider
+read. When the comparison container(s) differ from the canonical visual run, the
+contract adds an explicit note: deterministic containers say no external AI
+visual read is implied, while any other container only reports the storage
+identity and leaves provider/live provenance to the separate fields.
+This is a naming/semantics correction, not a new provider path.
+
+In Results, textual authority and coordinate precision are separate badges:
+`Native texti` / `AI-studningur` describes how the value was read, while
+`Áætluð staðsetning` / `Punktstaðsetning` is derived only from the recorded
+location status/rect/point. A native point-only anchor therefore never reads as
+an "unverified reading", and the AI-support warning is driven by the reading's
+model/non-corroborated provenance (V1 or V2), never by coordinate precision.
+Comparison filters are scoped to the selected project: they survive ordinary
+navigation and in-project refreshes, and reset only when `selectedProjectId`
+changes.

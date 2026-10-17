@@ -290,6 +290,33 @@ ok(
     /pane\.setEvidence\(\[side\], 0\)/.test(nidurstodurTs) &&
     /pane\.destroy\(\)/.test(nidurstodurTs),
 );
+ok(
+  "comparison filters reset only when the selected project changes",
+  /cmpProjectId === state\.selectedProjectId\) return;/.test(nidurstodurTs) &&
+    /cmpProjectId = state\.selectedProjectId;/.test(nidurstodurTs) &&
+    /syncComparisonProject\(\);/.test(nidurstodurTs),
+);
+const i18nTs = readFileSync(join(srcDir, "i18n.ts"), "utf8");
+ok(
+  "comparison authority label describes native text, not verified coordinates",
+  i18nTs.includes('"results.comparison.authorityVerified": "Native texti"'),
+);
+ok(
+  "comparison approximate badge describes coordinate precision, not reading trust",
+  i18nTs.includes('"results.comparison.approximate": "Áætluð staðsetning"') &&
+    !i18nTs.includes("Óstaðfest lesning"),
+);
+ok(
+  "comparison precision badge is derived from evidence location, not the reading flag",
+  /function comparisonLocationApproximate\(item: ComparisonRecord\)/.test(nidurstodurTs) &&
+    /comparisonLocationApproximate\(item\)/.test(nidurstodurTs) &&
+    !/function comparisonApproximate\(/.test(nidurstodurTs),
+);
+ok(
+  "comparison AI warning is gated on reading/model authority rather than coordinate precision",
+  /if \(comparisonReadingUncertain\(item\)\) return true;/.test(nidurstodurTs) &&
+    /comparisonAiSupported\(item\)[\s\S]{0,160}aiNote/.test(nidurstodurTs),
+);
 
 console.log("project page state-preservation contract");
 const verkefniViewTs = readFileSync(join(srcDir, "views", "verkefni.ts"), "utf8");

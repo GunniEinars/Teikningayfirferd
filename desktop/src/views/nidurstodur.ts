@@ -594,7 +594,22 @@ let cmpQuery = "";
 let cmpState = "";
 let cmpAuthority = "";
 let cmpPage = 0;
+let cmpProjectId: string | null = null;
 const CMP_PAGE_SIZE = 40;
+
+/**
+ * Comparison filters belong to one project. They survive ordinary navigation
+ * and contract refreshes inside that project, but a project switch starts from
+ * a clean view so a filter from another project can never hide its comparisons.
+ */
+function syncComparisonProject(): void {
+  if (cmpProjectId === state.selectedProjectId) return;
+  cmpProjectId = state.selectedProjectId;
+  cmpQuery = "";
+  cmpState = "";
+  cmpAuthority = "";
+  cmpPage = 0;
+}
 
 function comparisonGroup(item: ComparisonRecord): ComparisonGroup {
   switch (item.comparison_state) {
@@ -694,12 +709,24 @@ function comparisonBasis(item: ComparisonRecord, side: "source" | "target"): str
     .join(" · ");
 }
 
-function comparisonApproximate(item: ComparisonRecord): boolean {
+function comparisonReadingUncertain(item: ComparisonRecord): boolean {
   return Boolean(
     item.approximate?.source ||
       item.approximate?.target ||
       item.source_evidence?.approximate ||
       item.target_evidence?.approximate,
+  );
+}
+
+/**
+ * Coordinate precision only. The contract's `approximate` reading flag is a
+ * trust/corroboration signal and must never be rendered as a location label.
+ */
+function comparisonLocationApproximate(item: ComparisonRecord): boolean {
+  return [item.source_side, item.target_side].some(
+    (side) =>
+      side?.location?.status === "approximate" &&
+      Boolean(side.location.rect),
   );
 }
 
@@ -709,6 +736,26 @@ function comparisonPointOnly(item: ComparisonRecord): boolean {
       side?.location?.status === "approximate" &&
       !side.location.rect &&
       Boolean(side.location.point),
+  );
+}
+
+/**
+ * True when the reading itself is model-supported or not natively
+ * corroborated. This covers V1 model-localized rows (`approximate` reading
+ * flag) and V2 `ai_supported_candidate`/model-basis rows, and is separate from
+ * coordinate precision.
+ */
+function comparisonAiSupported(item: ComparisonRecord): boolean {
+  if (comparisonReadingUncertain(item)) return true;
+  if (item.evidence_authority === "ai_supported_candidate") return true;
+  const bases = [
+    item.basis?.source,
+    item.basis?.target,
+    item.source_evidence?.basis,
+    item.target_evidence?.basis,
+  ];
+  return bases.some(
+    (basis) => typeof basis === "string" && basis.startsWith("model_"),
   );
 }
 
@@ -754,6 +801,10 @@ function comparisonBadge(group: ComparisonGroup): HTMLElement {
 }
 
 function comparisonsSection(contract: NonNullable<typeof state.contract>): HTMLElement {
+  // Reset only when the selected project actually changed. The filter controls
+  // are rebuilt with this section, so ordinary same-project renders keep the
+  // current filter and paging state.
+  syncComparisonProject();
   const data = contract.comparisons;
   const items = data?.items ?? [];
   const pc = data?.pair_coverage;
@@ -1086,10 +1137,10 @@ function comparisonRow(item: ComparisonRecord): HTMLElement {
       { class: "comparison-side" },
       comparisonBadge(group),
       h("span", { class: "badge plain", text: authorityLabel(item.evidence_authority) }),
-      comparisonApproximate(item)
-        ? h("span", { class: "badge sev-warning", text: t("results.comparison.approximate") })
-        : comparisonPointOnly(item)
-          ? h("span", { class: "badge plain", text: t("results.comparison.pointOnly") })
+      comparisonPointOnly(item)
+        ? h("span", { class: "badge plain", text: t("results.comparison.pointOnly") })
+        : comparisonLocationApproximate(item)
+          ? h("span", { class: "badge plain", text: t("results.comparison.approximate") })
           : null,
       h("span", { class: "hint", text: t("results.comparison.open") }),
     ),
@@ -1178,17 +1229,17 @@ function openComparisonDetail(item: ComparisonRecord): void {
       { class: "row wrap", style: { gap: "6px" } },
       comparisonBadge(group),
       h("span", { class: "badge plain", text: authorityLabel(item.evidence_authority) }),
-      comparisonApproximate(item)
-        ? h("span", { class: "badge sev-warning", text: t("results.comparison.approximate") })
-        : comparisonPointOnly(item)
-          ? h("span", { class: "badge plain", text: t("results.comparison.pointOnly") })
+      comparisonPointOnly(item)
+        ? h("span", { class: "badge plain", text: t("results.comparison.pointOnly") })
+        : comparisonLocationApproximate(item)
+          ? h("span", { class: "badge plain", text: t("results.comparison.approximate") })
           : null,
       item.skill_id
         ? h("span", { class: "badge plain", text: `${item.skill_id}${item.skill_version ? " " + item.skill_version : ""}` })
         : null,
     ),
     h("div", { class: "callout info" }, icon("info", 16), h("span", { text: note })),
-    comparisonApproximate(item)
+    comparisonAiSupported(item)
       ? h("div", { class: "callout warning" }, icon("alert", 16), h("span", { text: t("results.comparison.aiNote") }))
       : null,
     h(

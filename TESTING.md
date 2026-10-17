@@ -22,12 +22,12 @@ correctness.
 
 Current results (this repository state):
 
-- Python: **1664 passed, 6 skipped, 0 failed**.
+- Python: **1682 passed, 6 skipped, 0 failed**.
 - Rust: **144 passed, 0 failed, 1 ignored** (141 library/shell tests plus the 3
   credential/redaction integration tests). The same suite is green with
   `--features dev-qualification`.
 - TypeScript typecheck: clean.
-- Layout contract: **59/59 passed**.
+- Layout contract: **69/69 passed**.
 - Rendered browser interaction check: **passed at 1920x1080, 1600x900,
   1366x768 and 1180x720** (scroll, focus, filter and report-notice controls).
 - Packaging guards: workspace paths, release publication, qualification channel
@@ -50,6 +50,12 @@ authorization, a symlink-privilege test, and fixture-absent offline tests).
   at the top; typing an explanation leaves the textarea focused. The script
   prints SKIP (exit 0) when Playwright/Chromium is unavailable; run it with
   `--require` to make absence a failure.
+- `desktop/scripts/layout_contract_test.mjs` additionally pins comparison
+  filter isolation (reset only on a `selectedProjectId` change) and the
+  separation of textual authority (`Native texti` / `AI-studningur`) from
+  coordinate precision (`Áætluð staðsetning` / `Punktstaðsetning`); the AI
+  warning is asserted to be gated on model authority, not on coordinate
+  precision.
 - `bim_review_engine/tests/test_v2_native_level_comparison.py` (15 tests) proves
   the native tagged-level rule offline: `+59.75_TS50` is bound to `TS50` on
   `project:21031` and compares equal across related sheets; an untagged level
@@ -841,7 +847,18 @@ The comparison path is proven at three levels:
   nothing. It also asserts the workspace projection carries raw/normalised values,
   unit, the canonical evidence sides with page/point coordinates, and that the PDF
   report emits the same values with units and source/target coordinates (all
-  enumerated, with an explicit total).
+  enumerated, with an explicit total). A deterministic-only run is additionally
+  pinned: `v2_visual_run_id` stays `null`, while
+  `comparison_materialization_run_id`,
+  `comparison_materialization_run_ids` and
+  `analysis_mode.v2.comparison_run_id(s)` name the comparison container(s),
+  `comparison_materialization_deterministic` is true, and the contract states
+  that no external AI visual read is implied. A mixed run whose primary
+  container is canonical AI and which also holds a deterministic container is
+  also pinned: the deterministic subset is named explicitly and the note claims
+  no provider read only for that subset. A legacy V1 model comparison is
+  asserted to leave all of those V2-only fields empty and to produce no
+  deterministic note.
 - `tests/test_v2_run_lifecycle_questions.py` - `planned -> running -> terminal`
   lifecycle, truthfulness of `insufficient`, and retrieval of all 342 questions
   from the durable ledger.

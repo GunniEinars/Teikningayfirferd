@@ -309,6 +309,16 @@ def test_v1_comparison_projection_keeps_legacy_provenance_and_honest_location(tm
         assert item["source_side"]["location"]["status"] == "sheet_only"
         assert item["target_side"]["location"]["status"] == "sheet_only"
         assert "model_claim_unsupported" in contract["comparisons"]["by_state"]
+        # A legacy V1 model comparison is never described as a deterministic V2
+        # comparison container (the new provenance fields are V2-only).
+        assert contract["comparison_materialization_run_id"] is None
+        assert contract["comparison_materialization_run_ids"] == []
+        assert contract["comparison_materialization_deterministic"] is None
+        assert contract["comparison_materialization_deterministic_run_ids"] == []
+        assert not any(
+            "materialized deterministically" in note
+            for note in contract["notes"]
+        )
         from bim_engine import report_pdf
         pairs = dict(report_pdf._cmp_detail_pairs(item))
         assert "K12c200 B1" in pairs["Eining / þáttur"]
@@ -473,3 +483,115 @@ def test_unlocated_or_unbound_ai_reading_never_becomes_comparison_ready(tmp_path
         "element_not_a_grid_span",
         "unit_not_established",
     )
+
+
+def test_deterministic_comparison_container_is_not_reported_as_ai_visual_run(tmp_path):
+    """A deterministic comparison-only run has its own durable identity.
+
+    `v2_visual_run_id` is reserved for an AI/canonical visual materialization.
+    The comparison container is exposed separately, so a null visual run can
+    never hide the provenance of the persisted comparison rows (and a
+    deterministic container is never misreported as provider activity).
+    """
+    from bim_engine.v2_analysis_mode import record_analysis_mode
+
+    db, run_id, _, graph = _seed_pair(
+        tmp_path,
+        a_levels=[_level("+59.75_TS50")],
+        b_levels=[_level("+59.75_TS50", 900.0, 800.0)],
+    )
+    record_analysis_mode(db, run_id, "v2_engineering")
+    _, _, execution = _execute(db, run_id, graph)
+    persisted = persist_dimension_comparisons(db, run_id, execution)
+    assert persisted["visual_run_id"]
+
+    contract = build_review_contract(db, run_id)
+    assert contract["comparison_materialization_run_id"] == persisted["visual_run_id"]
+    assert contract["comparison_materialization_run_ids"] == [
+        persisted["visual_run_id"]
+    ]
+    assert contract["comparison_materialization_deterministic"] is True
+    assert contract["comparison_materialization_deterministic_run_ids"] == [
+        persisted["visual_run_id"]
+    ]
+    assert contract["v2_visual_run_id"] is None
+    assert contract["analysis_mode"]["v2"]["visual_run_id"] is None
+    assert (
+        contract["analysis_mode"]["v2"]["comparison_run_id"]
+        == persisted["visual_run_id"]
+    )
+    assert contract["analysis_mode"]["v2"]["comparison_run_ids"] == [
+        persisted["visual_run_id"]
+    ]
+    assert contract["analysis_mode"]["v2"]["provider_live"] is False
+    assert contract["analysis_mode"]["v2"]["live_requests"] == 0
+    assert any(
+        "no external AI visual read" in note for note in contract["notes"]
+    )
+    db.close()
+
+
+def test_mixed_comparison_containers_report_the_deterministic_subset(tmp_path):
+    """A mixed run must never hide a deterministic container behind an AI one.
+
+    The singular primary container is the one with the most rows, which may be
+    the canonical AI container. The contract must still name the deterministic
+    subset and state that only that subset implies no provider read.
+    """
+    from bim_engine.constants import SCHEMA_VERSION
+    from bim_engine.visual_store import VisualStore
+
+    db, run_id, _, graph = _seed_pair(
+        tmp_path,
+        a_levels=[_level("+59.75_TS50")],
+        b_levels=[_level("+59.75_TS50", 900.0, 800.0)],
+    )
+    _, _, execution = _execute(db, run_id, graph)
+    persisted = persist_dimension_comparisons(db, run_id, execution)
+    deterministic_id = persisted["visual_run_id"]
+
+    canonical = "test-canonical-ai-container"
+    VisualStore(db).create_visual_run(
+        canonical, run_id, "v2_canonical_materialization",
+        provider="deepseek", model="test", model_version="1",
+        prompt_version="test", response_schema_version="test",
+        visual_rule_version="test", engine_version="test",
+        schema_version=SCHEMA_VERSION, visual_config=None,
+        manifest_fingerprint=None, index_digest=None, detection_id=None,
+        authorized=True, is_live=False, budget=None, status="completed",
+    )
+    for index in range(2):
+        db.conn.execute(
+            "INSERT INTO visual_comparisons "
+            "(visual_run_id, run_id, comparison_kind, outcome, created_at, "
+            "deterministic_json) VALUES (?,?,?,?,?,?)",
+            (
+                canonical,
+                run_id,
+                "v2_dimension_consistency",
+                "equal_comparable",
+                "2026-10-17T00:00:00+00:00",
+                json.dumps({"comparison_key": f"mixed-{index}"}),
+            ),
+        )
+    db.conn.commit()
+
+    contract = build_review_contract(db, run_id)
+    assert contract["v2_visual_run_id"] == canonical
+    assert contract["comparison_materialization_run_id"] == canonical
+    assert set(contract["comparison_materialization_run_ids"]) == {
+        canonical,
+        deterministic_id,
+    }
+    assert contract["comparison_materialization_deterministic"] is False
+    assert contract["comparison_materialization_deterministic_run_ids"] == [
+        deterministic_id
+    ]
+    notes = [
+        note for note in contract["notes"]
+        if "Deterministic comparison container" in note
+    ]
+    assert notes
+    assert deterministic_id in notes[0]
+    assert "no external AI visual read" in notes[0]
+    db.close()

@@ -4,6 +4,56 @@ Factual version history. Historical benchmark outcomes and limitations are
 preserved as recorded; they are not rewritten. Where a phase produced a report,
 the report file is named.
 
+## Unreleased - Comparison run provenance and project-scoped comparison filters
+
+Clarifies the deterministic comparison container identity and two Results
+usability defects found during the three-drawing acceptance review. No provider
+was contacted, no protected run was resumed or changed, and no comparator rule
+was relaxed.
+
+- **FIXED (review contract, `review_contract.py`, version 1.6.0)**
+  `v2_visual_run_id` remains the canonical V2 materialization run (its
+  provider/live provenance is reported separately) and is `null` for a
+  deterministic-only pass. The durable container(s) actually holding the V2
+  comparison rows are exposed as `comparison_materialization_run_id` (primary),
+  `comparison_materialization_run_ids` (all containers),
+  `comparison_materialization_deterministic_run_ids` (deterministic subset), and
+  `comparison_materialization_deterministic` (true only when every container is
+  deterministic), plus `analysis_mode.v2.comparison_run_id(s)`. V1 comparison
+  rows are excluded by `comparison_kind`, so a legacy model comparison is never
+  described as deterministic V2. When a deterministic container differs from
+  the canonical visual run, the contract states that no external AI visual read
+  is implied; other containers only report storage identity.
+- **FIXED (Results wording, `desktop/src/views/nidurstodur.ts` +
+  `desktop/src/i18n.ts`)** textual authority and coordinate precision are now
+  separate: the authority badge is `Native texti` or `AI-studningur`; the
+  precision badge is `Áætluð staðsetning` or `Punktstaðsetning` and is derived
+  only from the canonical evidence-side location status/rect/point. The
+  contract's `approximate` reading flag (including V1 non-corroborated/model
+  provenance) continues to drive the AI-support warning, so legacy model rows
+  keep their warning while a native point-only anchor no longer reads as an
+  "unverified reading".
+- **FIXED (comparison filters, `desktop/src/views/nidurstodur.ts`)** comparison
+  search/outcome/authority filters and paging reset only when the selected
+  project changes. Ordinary navigation, contract refreshes and in-project
+  re-renders preserve them, and the existing body-only refresh keeps scroll and
+  focus intact.
+- **INSPECTED (offline, read-only; reported, not a new test artifact)** the
+  protected 116-drawing set and the three-drawing run were inspected read-only.
+  No genuine AI-required dimension comparison was established: all 116 Tekla
+  PDFs carried a complete native text layer (no page required alternative
+  extraction; no large raster overlays), and the historical model readings that
+  appeared to be missing from native text were checked against rendered crops
+  and found to be misreads (for example, a claimed `480/250/175` on
+  `20100-3-30-005` is printed natively as `400/208/177`). Accordingly no
+  planner/admission change was made and no provider request was issued. The
+  59-comparison/6-`TS.10` offline acceptance remains unchanged.
+- **TESTS** `tests/test_v2_comparison_pipeline.py` pins the deterministic
+  comparison-container identity; `desktop/scripts/layout_contract_test.mjs` pins
+  project-scoped filters and the authority/precision wording. Python suite
+  1682 passed / 6 skipped; layout contract 69/69.
+- **DOCS** `ARCHITECTURE.md` §18 and `TESTING.md` updated.
+
 ## Unreleased - V2 comparison results visible and usable in Results, Project and PDF
 
 Makes the already-verified real V2 comparison records understandable and

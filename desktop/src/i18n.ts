@@ -383,7 +383,7 @@ const is: Record<string, string> = {
   "results.comparison.filterState": "Niðurstaða",
   "results.comparison.filterAuthority": "Heimild",
   "results.comparison.filterAll": "Allt",
-  "results.comparison.authorityVerified": "Staðfest native texti",
+  "results.comparison.authorityVerified": "Native texti",
   "results.comparison.authorityAi": "AI-studningur",
   "results.comparison.authorityNone": "Engin heimild",
   "results.comparison.noItems": "Engir vistaðir samanburðir passa við síurnar.",
@@ -406,7 +406,7 @@ const is: Record<string, string> = {
   "results.comparison.coordinates": "Hnit (PDF-punktar)",
   "results.comparison.page": "Blaðsíða",
   "results.comparison.noCoordinates": "Engin hnit skráð",
-  "results.comparison.approximate": "Óstaðfest lesning",
+  "results.comparison.approximate": "Áætluð staðsetning",
   "results.comparison.pointOnly": "Punktstaðsetning",
   "results.comparison.exactness": "Nákvæmni",
   "results.comparison.authority": "Heimild",
@@ -421,7 +421,7 @@ const is: Record<string, string> = {
   "results.comparison.modelClaimNote":
     "Líkanfullyrðing uppfyllti ekki skilyrði fyrir samanburði. Það er hvorki samhljómur né staðfest misræmi og krefst mannlegrar yfirferðar ef efni hennar skiptir máli.",
   "results.comparison.aiNote":
-    "Lesningin er að hluta líkanstudd eða ekki staðfest native texti og krefst mannlegrar yfirferðar. Staðsetning hverrar hliðar er sýnd sérstaklega (nákvæm, áætluð eða aðeins teikning).",
+    "Lesningin er að hluta líkanstudd eða ekki staðfest native texti og krefst mannlegrar yfirferðar. Textaheimild og staðsetningarnákvæmni eru sýndar aðskildar.",
   "results.comparison.prev": "Fyrri síða",
   "results.comparison.next": "Næsta síða",
   "results.comparison.pageInfo": "{from}–{to} af {total}",

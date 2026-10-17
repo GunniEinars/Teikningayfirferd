@@ -43,7 +43,7 @@ from .storage import Database
 from .visual_store import page_file_index
 
 CONTRACT_TYPE = "bim_review_engine.drawing_review"
-CONTRACT_VERSION = "1.5.0"
+CONTRACT_VERSION = "1.6.0"
 
 # Viewer / packaging contract. Static facts, not runtime data.
 VIEWER_CONTRACT = {
@@ -276,7 +276,14 @@ def _coverage_and_uncertainty(db: Database, run_id: str, vrids: list[str]) -> tu
 
 
 def _v2_materialization_run_id(db: Database, run_id: str) -> str | None:
-    """The actual V2 materialization visual-run identity, if one exists."""
+    """The canonical V2 visual materialization run, if one exists.
+
+    This deliberately remains ``None`` for a deterministic-only V2 pass. The
+    run's provider/live provenance is reported separately (``provider_live``,
+    ``live_requests``, ``provider_fixture``); the phase alone does not imply a
+    live provider call. The deterministic comparison container is exposed by
+    :func:`_v2_comparison_materialization`.
+    """
     row = db.conn.execute(
         "SELECT visual_run_id FROM visual_runs WHERE run_id = ? "
         "AND phase = 'v2_canonical_materialization' "
@@ -284,6 +291,57 @@ def _v2_materialization_run_id(db: Database, run_id: str) -> str | None:
         (run_id,),
     ).fetchone()
     return str(row["visual_run_id"]) if row is not None else None
+
+
+def _v2_comparison_materialization(
+    db: Database, run_id: str
+) -> tuple[str | None, list[str], bool | None, list[str]]:
+    """The container(s) that hold persisted *V2* comparison rows.
+
+    Returns ``(primary, ids, deterministic, deterministic_ids)``. V1 comparison
+    rows are excluded by ``comparison_kind`` so a legacy model comparison is
+    never described as a deterministic V2 comparison. ``primary`` is the
+    container holding the most rows (ties broken by id); ``ids`` keeps every
+    container so a multi-container run is not misrepresented by the singular
+    field. ``deterministic`` is ``True`` only when every container is the
+    deterministic comparison container (or explicitly provider
+    ``deterministic``); ``None`` when there are no V2 comparison rows.
+    """
+    try:
+        rows = db.conn.execute(
+            "SELECT visual_run_id, COUNT(*) AS n FROM visual_comparisons "
+            "WHERE run_id = ? AND comparison_kind = ? "
+            "GROUP BY visual_run_id ORDER BY n DESC, visual_run_id",
+            (run_id, "v2_dimension_consistency"),
+        ).fetchall()
+    except sqlite3.OperationalError:
+        return None, [], None, []
+    ids = [str(row["visual_run_id"]) for row in rows if row["visual_run_id"]]
+    if not ids:
+        return None, [], None, []
+    phases: dict[str, tuple[str, str | None]] = {}
+    placeholders = ",".join("?" for _ in ids)
+    for row in db.conn.execute(
+        f"SELECT visual_run_id, phase, provider FROM visual_runs "
+        f"WHERE visual_run_id IN ({placeholders})",
+        tuple(ids),
+    ):
+        phases[str(row["visual_run_id"])] = (
+            str(row["phase"] or ""),
+            str(row["provider"] or "") or None,
+        )
+    deterministic_ids = [
+        vrid
+        for vrid in ids
+        if phases.get(vrid, ("", None))[0] == "v2_engineering_comparison"
+        or phases.get(vrid, ("", None))[1] == "deterministic"
+    ]
+    return (
+        ids[0],
+        ids,
+        len(deterministic_ids) == len(ids),
+        deterministic_ids,
+    )
 
 
 def _row_get(row: sqlite3.Row, key: str, default: Any = None) -> Any:
@@ -906,8 +964,16 @@ def build_review_contract(
         )
     analysis_mode = _analysis_mode_projection(db, run_id)
     v2_visual_run_id = _v2_materialization_run_id(db, run_id)
+    (
+        comparison_run_id,
+        comparison_run_ids,
+        comparison_deterministic,
+        comparison_deterministic_ids,
+    ) = _v2_comparison_materialization(db, run_id)
     if analysis_mode.get("v2") is not None:
         analysis_mode["v2"]["visual_run_id"] = v2_visual_run_id
+        analysis_mode["v2"]["comparison_run_id"] = comparison_run_id
+        analysis_mode["v2"]["comparison_run_ids"] = comparison_run_ids
     comparisons = _comparisons(db, run_id, all_vrids, index=index)
     observation_summary = _observation_summary(db, vrids)
     durable_questions = _durable_questions(db, run_id)
@@ -938,6 +1004,34 @@ def build_review_contract(
             "inconsistency finding, and a different outcome remains an advisory "
             "candidate requiring human review."
         )
+        if comparison_run_ids:
+            if comparison_deterministic:
+                notes.append(
+                    "The persisted V2 comparisons were materialized "
+                    "deterministically in visual run(s) "
+                    f"{', '.join(comparison_run_ids)}; no external AI visual "
+                    "read or provider dispatch is implied by that comparison-run "
+                    "identity."
+                )
+            elif comparison_deterministic_ids:
+                notes.append(
+                    "The persisted V2 comparisons are stored in visual run(s) "
+                    f"{', '.join(comparison_run_ids)}. Deterministic comparison "
+                    "container(s) "
+                    f"{', '.join(comparison_deterministic_ids)} imply no external "
+                    "AI visual read; provider/live provenance for the remaining "
+                    "container(s) is reported separately."
+                )
+            elif (
+                comparison_run_id
+                and comparison_run_id != v2_visual_run_id
+            ) or len(comparison_run_ids) > 1:
+                notes.append(
+                    "The persisted V2 comparisons are stored in visual run(s) "
+                    f"{', '.join(comparison_run_ids)}; provider/live provenance "
+                    "is reported separately and this comparison-run identity does "
+                    "not by itself imply a provider call."
+                )
     elif observation_summary["count"]:
         notes.append(
             "Model observations are persisted and visible, but no supported "
@@ -960,6 +1054,12 @@ def build_review_contract(
         "visual_run_ids": vrids,
         "comparison_run_ids": [v for v in all_vrids if v not in vrids],
         "v2_visual_run_id": v2_visual_run_id,
+        "comparison_materialization_run_id": comparison_run_id,
+        "comparison_materialization_run_ids": comparison_run_ids,
+        "comparison_materialization_deterministic": comparison_deterministic,
+        "comparison_materialization_deterministic_run_ids": (
+            comparison_deterministic_ids
+        ),
         "analysis": analysis,
         "viewer": VIEWER_CONTRACT,
         "review_history": {

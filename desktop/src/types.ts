@@ -591,6 +591,27 @@ export interface ReviewContract {
   run: RunInfo;
   visual_run_id: string | null;
   visual_run_ids: string[];
+  comparison_run_ids: string[];
+  /**
+   * The AI/canonical visual materialization run, or null when the pass was
+   * deterministic-only (no provider read).
+   */
+  v2_visual_run_id: string | null;
+  /**
+   * The persisted visual-run container that holds the comparison rows. This may
+   * be a deterministic `v2_engineering_comparison` container and does not imply
+   * that a provider was called.
+   */
+  comparison_materialization_run_id: string | null;
+  /** Every container holding V2 comparison rows (a run may have more than one). */
+  comparison_materialization_run_ids: string[];
+  /**
+   * True only when every comparison container is deterministic; null when no
+   * V2 comparison rows exist.
+   */
+  comparison_materialization_deterministic: boolean | null;
+  /** The subset of comparison containers known to be deterministic. */
+  comparison_materialization_deterministic_run_ids: string[];
   analysis: Record<string, unknown>;
   viewer: Record<string, unknown>;
   findings: Finding[];
@@ -633,6 +654,12 @@ export interface AnalysisModeProjection {
     partial_coverage: boolean;
     provider_live: boolean;
     live_requests: number;
+    /** AI/canonical visual materialization run; null for a deterministic pass. */
+    visual_run_id?: string | null;
+    /** Deterministic/AI container that holds the persisted comparison rows. */
+    comparison_run_id?: string | null;
+    /** Every container holding V2 comparison rows. */
+    comparison_run_ids?: string[];
     /** Provider-reported cost of the measured reads (all executed passes). */
     measured_cost_usd?: number | null;
     /** Conservative peak upper-bound cost over the same measured tokens. */
