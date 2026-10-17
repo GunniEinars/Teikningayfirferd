@@ -98,6 +98,53 @@ def test_preset_scope_labels_are_preserved(tmp_path):
     ) == "yfirfarnar niðurstöður, þ.m.t. úreltar"
 
 
+def test_refined_scope_label_stays_inside_the_cover_margin(tmp_path):
+    """A long, honest fallback scope must not overflow the cover's right margin.
+
+    The fallback scope names every included group and can be much longer than a
+    preset name; the cover draws it inside the accent band, so it must be wrapped
+    and bounded (regression found in the ac4cbb0 review).
+    """
+    db, cfg, src, sheet, puid, ids = _populated_db(tmp_path)
+    out = tmp_path / "wide-scope.pdf"
+    options = report_pdf.ReportOptions(scope="all", include_stale=False)
+    label = report_pdf._scope_label(options)
+    try:
+        report_pdf.build_review_report_pdf(db, RUN, options=options, output_path=out)
+    finally:
+        db.close()
+    right_edge = report_pdf.PAGE_W - report_pdf.MARGIN_R
+    doc = fitz.open(str(out))
+    try:
+        spans = [
+            span
+            for block in doc[0].get_text("dict")["blocks"]
+            for line in block.get("lines", [])
+            for span in line.get("spans", [])
+            if "Umfang:" in span["text"]
+        ]
+        assert spans, "the cover must state the scope"
+        for span in spans:
+            assert span["bbox"][2] <= right_edge + 0.5, (span["text"], span["bbox"])
+    finally:
+        doc.close()
+    # The label itself is still stated (the authoritative copy is in the body).
+    assert "óyfirfarnar" in label
+
+
+def test_gui_unreviewed_scope_wording_is_provenance_neutral():
+    """The GUI checkbox/scope wording must not call the unreviewed bucket AI-only.
+
+    The unreviewed bucket contains deterministic Phase 3 findings as well as
+    AI-supported candidates, so the same honesty rule that the PDF wording follows
+    must hold on the GUI surface.
+    """
+    source = (BRIDGE.parent.parent / "src" / "i18n.ts").read_text(encoding="utf-8")
+    assert "tillögur gervigreindar" not in source
+    assert "tillögu/-ur gervigreindar" not in source
+    assert 'Óyfirfarnar niðurstöður (gervigreind eða vélræn)' in source
+
+
 def test_deterministic_finding_not_labelled_ai(tmp_path):
     """A deterministic rule finding must not be classified as an AI proposal."""
     db, cfg, src, sheet, puid, ids = _populated_db(tmp_path)

@@ -1928,7 +1928,15 @@ def _provider_usage_and_cost(
         return {}, None
     input_tokens = output_tokens = total_tokens = images = 0
     measured = 0
+    measured_cost = 0.0
+    measured_cost_seen = False
     for outcome in report.outcomes:
+        # Only a genuinely new external request contributes measured usage. A
+        # durable/content/canonical reuse outcome replays the *original* read's
+        # usage mapping (``provider_called`` is False), so counting it here would
+        # bill the first pass a second time.
+        if not getattr(outcome, "provider_called", False):
+            continue
         usage = outcome.usage or {}
         if not usage:
             continue
@@ -1937,6 +1945,10 @@ def _provider_usage_and_cost(
         output_tokens += int(usage.get("output_tokens") or 0)
         total_tokens += int(usage.get("total_tokens") or 0)
         images += int(usage.get("images") or 0)
+        cost_estimate = usage.get("cost_estimate")
+        if cost_estimate is not None:
+            measured_cost += float(cost_estimate)
+            measured_cost_seen = True
     aggregate: dict[str, Any] = {
         "measured_outcomes": measured,
         "input_tokens": input_tokens,
@@ -1948,25 +1960,150 @@ def _provider_usage_and_cost(
         "reused_durable": int(report.reused_durable),
         "reused_canonical": int(report.reused_canonical),
     }
-    cost: float | None = None
-    if measured:
-        from .deepseek import pricing_for
-
-        pricing = pricing_for(model)
-        if pricing is not None:
-            rates = pricing.conservative_prices_per_1k()
-            cost = round(
-                input_tokens / 1000.0 * rates["pricing_input_per_1k"]
-                + output_tokens / 1000.0 * rates["pricing_output_per_1k"],
-                9,
-            )
-            aggregate["cost_basis"] = {
-                "pricing_input_per_1k": rates["pricing_input_per_1k"],
-                "pricing_output_per_1k": rates["pricing_output_per_1k"],
-                "currency": rates["currency"],
-                "note": "peak, all-cache-miss upper bound; reported, not enforced",
-            }
+    if measured_cost_seen:
+        # Provider-reported cost for the measured reads (actual cache-hit/miss and
+        # request-time rates). Distinct from the *conservative* estimate below.
+        aggregate["measured_cost_usd"] = round(measured_cost, 9)
+    cost, basis = _conservative_cost(
+        input_tokens, output_tokens, model, measured=bool(measured)
+    )
+    if basis is not None:
+        aggregate["cost_basis"] = basis
     return aggregate, cost
+
+
+def _conservative_cost(
+    input_tokens: int, output_tokens: int, model: str | None, *, measured: bool
+) -> tuple[float | None, dict[str, Any] | None]:
+    """A peak, all-cache-miss upper-bound cost for measured token counts.
+
+    ``measured`` mirrors the pre-existing single-pass semantics: a cost (and its
+    ``cost_basis``) is produced when at least one external read was measured, even
+    if the provider reported no token detail (the estimate is then ``0.0``, not
+    ``None``). With nothing measured there is no priced usage, so both are ``None``.
+    """
+    if not measured:
+        return None, None
+    from .deepseek import pricing_for
+
+    pricing = pricing_for(model)
+    if pricing is None:
+        return None, None
+    rates = pricing.conservative_prices_per_1k()
+    cost = round(
+        input_tokens / 1000.0 * rates["pricing_input_per_1k"]
+        + output_tokens / 1000.0 * rates["pricing_output_per_1k"],
+        9,
+    )
+    return cost, {
+        "pricing_input_per_1k": rates["pricing_input_per_1k"],
+        "pricing_output_per_1k": rates["pricing_output_per_1k"],
+        "currency": rates["currency"],
+        "note": "peak, all-cache-miss upper bound; reported, not enforced",
+    }
+
+
+#: The numeric usage keys summed across passes (never the ``cost_basis`` mapping).
+_USAGE_SUM_KEYS = (
+    "measured_outcomes",
+    "input_tokens",
+    "output_tokens",
+    "total_tokens",
+    "images",
+    "reused_content",
+    "reused_durable",
+    "reused_canonical",
+)
+
+
+def aggregate_run_accounting(
+    reports: Sequence[Any], *, model: str | None = None
+) -> dict[str, Any]:
+    """Whole-run provider accounting over *every* executed pass.
+
+    A multi-pass live run (an overview pass followed by an evidence-driven
+    localized escalation pass) reports usage per pass; the *final* pass alone is
+    not the run. Summing the honest per-pass accounting keeps the run summary,
+    the review contract and every downstream consumer in agreement:
+
+    * ``live_requests`` / ``external_requests`` — genuinely new external requests
+      summed over all executed passes; a durable/content/canonical reuse never
+      contributes (the reuse shortcut is not a new billable request);
+    * ``reused_durable``/``reused_content``/``reused_canonical`` — durable reuse
+      counted separately, never as new external work;
+    * measured ``input_tokens``/``output_tokens``/``total_tokens``/``images``
+      summed over passes. A reused response replays the *original* read's usage
+      mapping, but the per-pass measurement already excludes it
+      (``provider_called``), so summing never bills the first pass twice;
+    * ``measured_cost_usd`` — the provider-reported cost of the measured reads
+      (the provider's own cache-hit/miss and request-time accounting);
+    * ``estimated_cost_usd`` — a *recomputed*, conservative peak all-cache-miss
+      upper bound over the summed tokens (reported, never enforced as a cap).
+
+    When no pass ran against a live provider, usage stays empty and costs stay
+    ``None``, exactly as the single-pass path did, so mock/offline behaviour is
+    unchanged. This is accounting only: retry, deduplication and cancellation
+    behaviour are untouched.
+    """
+    passes = [r for r in reports if r is not None]
+    provider_live = any(bool(getattr(r, "provider_live", False)) for r in passes)
+    live_requests = sum(int(getattr(r, "live_requests", 0) or 0) for r in passes)
+    provider_requests = sum(int(getattr(r, "provider_requests", 0) or 0) for r in passes)
+    outcomes: dict[str, int] = {}
+    for r in passes:
+        for status, count in (getattr(r, "provider_outcomes", {}) or {}).items():
+            outcomes[str(status)] = outcomes.get(str(status), 0) + int(count or 0)
+    if not provider_live:
+        return {
+            "passes": len(passes),
+            "provider_live": False,
+            "live_requests": 0,
+            "provider_requests": provider_requests,
+            "provider_outcomes": dict(sorted(outcomes.items())),
+            "provider_usage": {},
+            "measured_cost_usd": None,
+            "estimated_cost_usd": None,
+        }
+    totals: dict[str, int] = {key: 0 for key in _USAGE_SUM_KEYS}
+    measured_cost = 0.0
+    measured_cost_seen = False
+    for r in passes:
+        usage = getattr(r, "provider_usage", {}) or {}
+        for key in _USAGE_SUM_KEYS:
+            totals[key] += int(usage.get(key) or 0)
+        pass_cost = usage.get("measured_cost_usd")
+        if pass_cost is not None:
+            measured_cost += float(pass_cost)
+            measured_cost_seen = True
+    usage_aggregate: dict[str, Any] = {
+        "measured_outcomes": totals["measured_outcomes"],
+        "input_tokens": totals["input_tokens"],
+        "output_tokens": totals["output_tokens"],
+        "total_tokens": totals["total_tokens"],
+        "images": totals["images"],
+        "external_requests": live_requests,
+        "reused_content": totals["reused_content"],
+        "reused_durable": totals["reused_durable"],
+        "reused_canonical": totals["reused_canonical"],
+    }
+    if measured_cost_seen:
+        usage_aggregate["measured_cost_usd"] = round(measured_cost, 9)
+    cost, basis = _conservative_cost(
+        totals["input_tokens"], totals["output_tokens"], model,
+        measured=bool(totals["measured_outcomes"]),
+    )
+    if basis is not None:
+        usage_aggregate["cost_basis"] = basis
+    return {
+        "passes": len(passes),
+        "provider_live": True,
+        "live_requests": live_requests,
+        "provider_requests": provider_requests,
+        "provider_outcomes": dict(sorted(outcomes.items())),
+        "provider_usage": usage_aggregate,
+        "measured_cost_usd": usage_aggregate.get("measured_cost_usd"),
+        "estimated_cost_usd": cost,
+    }
 
 
 def _provider_outcome_counts(report: ProviderIntegrationReport | None) -> dict[str, int]:
@@ -2065,6 +2202,7 @@ __all__ = [
     "V2DevReport",
     "run_v2_dev_analysis",
     "run_v2_dev_rounds",
+    "aggregate_run_accounting",
     "v2_dev_status",
     "v2_dev_recover",
     "v2_dev_pause",

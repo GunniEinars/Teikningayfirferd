@@ -731,7 +731,9 @@ credential fail-closed behaviour.
   (persisted once, `binding_reconstructed == 1`, `provider_live is True`,
   `live_requests >= 1`), and the GRID B-C control yields no finding;
 - the review contract exposes the durable `provider_authorization` provenance
-  (no fixture), the measured `provider_usage` and the run's `estimated_cost_usd`;
+  (no fixture), the whole-run measured `provider_usage` (`aggregate_run_accounting`
+  over **every** executed pass), the provider-reported `measured_cost_usd` and the
+  conservative `estimated_cost_usd`;
 - no consent, a wrong source set, and a consent combined with an offline fixture
   each fail closed (`v2_dev_refused`) — there is no silent fallback;
 - an explicit ceiling is enforced **cumulatively over the run** (the localized
@@ -769,3 +771,30 @@ call and no production data are used.**
 
 The trial remains DEV-only and is proven **offline only**; a live real-document run
 is a separate, explicitly authorized deployment.
+
+## 19. Two-pass live usage accounting and grounded escalation (offline)
+
+`tests/test_v2_live_usage_accounting.py` (11) proves that the run summary, the review
+contract and the durable ledger agree over **every** executed pass, not the final
+pass alone (the second real run made five overview requests and reported zero because
+its escalation pass only reused them). It covers: new requests in pass one + durable
+reuse in pass two; new requests in both passes; a failed/incomplete second pass; a
+fully reused run with zero new paid requests; and measured (`measured_cost_usd`) vs
+conservative (`estimated_cost_usd`) cost reporting. The end-to-end cases run the real
+runtime and the normal bridge route with a live-shaped, network-free provider and
+assert `provider_request_count()` agreement; no network request is made.
+
+`tests/test_v2_localized_escalation_grounding.py` (6) pins the localized-escalation
+decision offline: a genuinely located unresolved measurement produces exactly one
+authorized, source-grounded crop whose observation is persisted with the source
+page/region identity preserved; an ungroundable ambiguity (annotations that chain
+wider than one bounded crop) invents no crop location; an unauthorized whole-page
+read is refused rather than widened; overview and crop request identities are
+distinct; and a grounded crop is dispatched once, then durably reused. This is the
+offline explanation for the second run's five whole-page reads and no new crop
+(a correct refusal, not a deduplication defect); no production planning code changed.
+
+`tests/test_report_export_honesty.py` (6) additionally guards the corrections found
+by independent review of `ac4cbb0`: a long fallback scope label stays inside the
+cover's right margin, and the GUI unreviewed-bucket wording is provenance-neutral
+(`gervigreind eða vélræn`).

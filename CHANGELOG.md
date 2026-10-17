@@ -4,6 +4,65 @@ Factual version history. Historical benchmark outcomes and limitations are
 preserved as recorded; they are not rewritten. Where a phase produced a report,
 the report file is named.
 
+## Unreleased — two-pass live accounting, localized-escalation controls, and report-review corrections
+
+Closes the accounting and localized-escalation gaps diagnosed after the second real
+five-drawing DEV run (`run-20261016-230504-e2e84f59`, project `SLN21`), and corrects
+the two defects confirmed by independent review of `ac4cbb0`. **No new feature, no
+new pipeline, no scheduler change and no live provider call is made by this
+change.** Offline only; the preserved run and the installed DEV application are
+untouched.
+
+- **FIXED (engine, `v2_dev_runtime.py` + `desktop/bridge/bim_bridge.py`)** the run
+  summary (and the review contract) no longer report only the *final* pass. The
+  second real run made five real DeepSeek requests in its overview pass, all
+  durably reused by the escalation pass, so the final-pass-only summary reported
+  **zero** external requests. `aggregate_run_accounting()` sums the honest
+  per-pass accounting over **every executed pass**: genuinely new external
+  requests (`live_requests`/`external_requests`), durable reuse counted
+  separately (`reused_durable`/`reused_content`/`reused_canonical`), and measured
+  input/output/image accounting. Retry, deduplication and cancellation behaviour
+  are unchanged; no arbitrary request/spending ceiling is introduced.
+- **FIXED (engine, `v2_dev_runtime.py`)** `_provider_usage_and_cost` measures usage
+  only for outcomes where the provider was actually called
+  (`provider_called`). A durable/content/canonical reuse replay maps the *original*
+  read's usage, so counting it would have priced the first pass twice. Provider
+  cost is reported as `measured_cost_usd` (from the provider's own token/rate
+  accounting) and kept distinct from the conservative peak all-cache-miss
+  `estimated_cost_usd` upper bound over the same measured tokens
+  (`bim_review_engine/bim_engine/review_contract.py`, `desktop/src/types.ts`).
+- **REVIEW CORRECTIONS (`ac4cbb0`)** independent adversarial review confirmed two
+  low-severity defects, both corrected here:
+  - **FIXED (engine, `report_pdf.py`)** the honest fallback scope label (which can
+    name every included group) was drawn unwrapped on the cover and overflowed the
+    right margin (measured x1 = 593.6 pt vs the 547.0 pt margin edge on an A4
+    cover). It is now wrapped inside the accent band, bounded to the content width;
+    the authoritative fully wrapped scope stays in the body.
+  - **FIXED (UI, `desktop/src/i18n.ts`, `DEMO.md`)** the GUI still called the
+    `unreviewed` bucket "tillögur gervigreindar" (AI-only) although that bucket also
+    holds deterministic Phase 3 findings; the checkbox and scope wording are now
+    provenance-neutral ("gervigreind eða vélræn"). This is a pre-existing wording
+    inconsistency, not introduced by `ac4cbb0`, but it contradicted the same
+    provenance-honesty fix.
+- **VERIFIED OFFLINE — grounded localized escalation.** The second run made five
+  whole-page reads and no new localized crop: reproduced offline, this is the
+  engine's **correct refusal** — no `low_trust_observation`/`dimensions_not_comparable`
+  region had a single trustworthy crop location, so no descriptor was produced and
+  the committed whole-page read was durably reused (overview and crop request
+  identities are distinct, so this is not a deduplication defect). No production
+  planning code was changed. New controls:
+  `bim_review_engine/tests/test_v2_localized_escalation_grounding.py` (positive: a
+  genuinely located unresolved measurement produces exactly one authorized,
+  source-grounded crop whose observation is persisted; negatives: an ungroundable
+  ambiguity invents no crop, an unauthorized whole-page read is refused, overview
+  and crop identities differ, and a grounded crop is dispatched once then reused).
+- **TESTS** new `bim_review_engine/tests/test_v2_live_usage_accounting.py` (11;
+  includes the end-to-end run-summary ↔ review-contract ↔ durable-ledger agreement
+  through the normal bridge route and the A–E offline cases);
+  `tests/test_v2_localized_escalation_grounding.py` (6); two new report guards in
+  `tests/test_report_export_honesty.py` (now 6). Full engine suite green;
+  `desktop` typecheck and layout contract green.
+
 ## Unreleased — report export honesty (false "no report created" + misleading scope label)
 
 Fixes two user-visible reporting defects observed on the second real five-drawing

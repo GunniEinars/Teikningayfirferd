@@ -1297,6 +1297,16 @@ components; a new behavior is a new version, never a silent reinterpretation.
   arrives mid-render stops the paid dispatch entirely, and `run_v2_dev_rounds`
   checks the cancel between rounds. Regions not dispatched stay necessary and
   unresolved, so coverage cannot over-claim.
+- **Whole-run usage accounting.** A live run may execute more than one pass (an
+  overview pass, then an evidence-driven localized-escalation pass). Usage is
+  therefore aggregated over **every executed pass**
+  (`v2_dev_runtime.aggregate_run_accounting`), never read from the final pass
+  alone: genuinely new external requests and durable reuse are summed separately
+  (a reused response replays the original read's usage and is never re-billed),
+  and the provider-reported cost (`measured_cost_usd`) is kept distinct from the
+  conservative peak `estimated_cost_usd` upper bound. The bridge records the same
+  aggregate in the analysis-mode record, so the run summary, the review contract
+  and the durable ledger agree. No arbitrary request/spending ceiling is imposed.
 - **One integrated path, no parallel stack.** It reuses, unchanged: the
   canonical evidence the shipped `ProcessingController`/`IndexingController`
   produced; the durable lifecycle `V2DurableRun` (additive `v2_*` tables, no

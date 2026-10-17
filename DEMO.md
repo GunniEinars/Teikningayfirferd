@@ -87,8 +87,8 @@ Authoritative companions: [`README.md`](README.md),
 15. Stay in **Niðurstöður**, scroll to **Yfirferðarskýrsla (Review report)**.
 16. Because nothing is human-confirmed yet, the **default scope is "confirmed
     findings"** and would produce an empty report. In the checkboxes, tick
-    **"Óyfirfarnar tillögur gervigreindar" (Unreviewed AI suggestions)** so the
-    candidates are included.
+    **"Óyfirfarnar niðurstöður (gervigreind eða vélræn)" (Unreviewed findings —
+    AI-supported or deterministic)** so the candidates are included.
 17. Click **Búa til yfirferðarskýrslu (Create review report)**; in the Windows
     **Save As** dialog choose a location and filename and save.
 18. Open the saved PDF. It contains the finding `#8` (`conflicting_dimension`)
@@ -129,8 +129,8 @@ Authoritative companions: [`README.md`](README.md),
 - If the results table looks empty, confirm the project selector (top bar) shows
   **`SYNTH-ACCEPT-061 (synthetic)`** and that **Niðurstöður** is selected.
 - If the exported PDF has no findings, the report scope is still
-  *confirmed-only*; tick **Óyfirfarnar tillögur gervigreindar** (step 16) and
-  regenerate.
+  *confirmed-only*; tick **Óyfirfarnar niðurstöður (gervigreind eða vélræn)**
+  (step 16) and regenerate.
 - The 0.6.12 installed build has been verified to launch from the Start menu and
   to run the full walkthrough above; see [`PHASE10_REPORT.md`](PHASE10_REPORT.md)
   and [`PHASE9_FINAL_ACCEPTANCE_REPORT.md`](PHASE9_FINAL_ACCEPTANCE_REPORT.md) §K.

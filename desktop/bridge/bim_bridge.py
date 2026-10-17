@@ -1591,6 +1591,7 @@ def _run_v2_analysis(cfg, db, run_id: str, args) -> dict:
     from bim_engine.v2_dev_runtime import (
         InstrumentedMockProvider,
         V2DevError,
+        aggregate_run_accounting,
         authorize_live_data_dir,
         authorize_synthetic_data_dir,
         run_v2_dev_analysis,
@@ -1785,6 +1786,17 @@ def _run_v2_analysis(cfg, db, run_id: str, args) -> dict:
             content_fingerprint=final.content_fingerprint
         )
 
+    # Usage/work accounting must span *every* executed pass. The overview and the
+    # localized-escalation pass each report their own measured usage; the final
+    # pass alone would report zero external requests whenever the escalation
+    # reused the overview's committed reads. Genuinely new external requests and
+    # durable reuse are summed separately, so a reused response is never counted
+    # as newly billable and the first pass is never billed twice.
+    accounting_model = getattr(dispatch_vision_config, "model", None) or (
+        getattr(provider, "model", None) if provider is not None else None
+    )
+    accounting = aggregate_run_accounting(reports, model=accounting_model)
+
     coverage = dict(final.question_coverage or {})
     open_questions = [
         {
@@ -1802,8 +1814,8 @@ def _run_v2_analysis(cfg, db, run_id: str, args) -> dict:
             "execution_status": final.execution_status,
             "engineering_complete": final.engineering_complete,
             "partial_coverage": final.partial_coverage,
-            "provider_live": final.provider_live,
-            "live_requests": final.live_requests,
+            "provider_live": accounting["provider_live"],
+            "live_requests": accounting["live_requests"],
             # Honest provenance: whether the readings came from a DEV offline
             # fixture. A synthetic-fixture finding must never be confused with a
             # real provider finding in a normal user project.
@@ -1811,9 +1823,13 @@ def _run_v2_analysis(cfg, db, run_id: str, args) -> dict:
             # The content-bound operator authorization that admitted any live
             # external transmission (None when nothing was transmitted).
             "provider_authorization": authorization_provenance,
-            # Measured usage/time/cost (reported, never an arbitrary cap).
-            "provider_usage": dict(final.provider_usage),
-            "estimated_cost_usd": final.estimated_cost_usd,
+            # Measured usage/time/cost over *all* passes (reported, never an
+            # arbitrary cap). `measured_cost_usd` is the provider-reported cost of
+            # the measured reads; `estimated_cost_usd` is the conservative peak
+            # upper bound over the same measured tokens — the two are distinct.
+            "provider_usage": accounting["provider_usage"],
+            "measured_cost_usd": accounting["measured_cost_usd"],
+            "estimated_cost_usd": accounting["estimated_cost_usd"],
             "timings_ms": dict(final.timings_ms),
             "passes": len(reports),
             "unresolved_mandatory": int(coverage.get("unresolved_mandatory", 0) or 0),
@@ -1823,6 +1839,16 @@ def _run_v2_analysis(cfg, db, run_id: str, args) -> dict:
     )
 
     data = final.to_dict()
+    # The run summary's work/usage accounting is the whole run, not the final
+    # pass: a localized escalation that reused the overview's reads must not
+    # report zero external requests while the durable ledger records five.
+    data["provider_live"] = accounting["provider_live"]
+    data["live_requests"] = accounting["live_requests"]
+    data["provider_requests"] = accounting["provider_requests"]
+    data["provider_outcomes"] = accounting["provider_outcomes"]
+    data["provider_usage"] = accounting["provider_usage"]
+    data["measured_cost_usd"] = accounting["measured_cost_usd"]
+    data["estimated_cost_usd"] = accounting["estimated_cost_usd"]
     data["step"] = "visual"
     data["run_id"] = run_id
     data["analysis_mode"] = ANALYSIS_MODE_V2_ENGINEERING

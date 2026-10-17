@@ -1251,9 +1251,20 @@ def _cover(w: _Writer, data: dict, options: ReportOptions, generated_at: str,
                          fontname=w.fonts.bold_name, fontsize=24, color=(1, 1, 1))
         page.insert_text((MARGIN_L, 100), "Verkfræðileg yfirferð teikninga",
                          fontname=w.fonts.reg_name, fontsize=12, color=(0.85, 0.9, 0.97))
-        scope_title = _scope_label(options)
-        page.insert_text((MARGIN_L, 126), f"Umfang: {scope_title}",
-                         fontname=w.fonts.reg_name, fontsize=10.5, color=(0.85, 0.9, 0.97))
+        # The honest fallback scope can name every included group and is therefore
+        # long. It must never run past the right margin (regression: ac4cbb0), so it
+        # is wrapped inside the accent band (at most two lines, bounded by the
+        # content width). The authoritative, fully wrapped scope remains in the body
+        # ("Skýrslugerð og afmörkun"); the cover is only a bounded summary.
+        scope_lines = w.wrap(f"Umfang: {_scope_label(options)}", CONTENT_W, 10.5)
+        if len(scope_lines) > 2:
+            scope_lines = scope_lines[:1] + [
+                w._fit(" ".join(scope_lines[1:]), 10.5, False, CONTENT_W)
+            ]
+        for i, line in enumerate(scope_lines):
+            page.insert_text((MARGIN_L, 126 + 12 * i), line,
+                             fontname=w.fonts.reg_name, fontsize=10.5,
+                             color=(0.85, 0.9, 0.97))
         w.y = 185
         # Optional approved company branding. Never fabricated: only a logo/name the
         # caller actually supplied is drawn; otherwise the report is clean/unbranded.

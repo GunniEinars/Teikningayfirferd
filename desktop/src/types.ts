@@ -516,6 +516,10 @@ export interface AnalysisModeProjection {
     partial_coverage: boolean;
     provider_live: boolean;
     live_requests: number;
+    /** Provider-reported cost of the measured reads (all executed passes). */
+    measured_cost_usd?: number | null;
+    /** Conservative peak upper-bound cost over the same measured tokens. */
+    estimated_cost_usd?: number | null;
     unresolved_mandatory: number;
     unresolved_advisory: number;
     open_questions: AnalysisModeOpenQuestion[];

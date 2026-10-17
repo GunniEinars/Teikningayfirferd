@@ -368,6 +368,10 @@ def _analysis_mode_projection(db: Database, run_id: str) -> dict:
             "provider_live": bool(record.get("provider_live")),
             "live_requests": int(record.get("live_requests") or 0),
             "provider_usage": dict(record.get("provider_usage") or {}),
+            # Provider-reported cost of the measured reads, distinct from the
+            # conservative peak upper bound below. Both cover *all* executed
+            # passes (a ready-only replay of the last pass would under-report).
+            "measured_cost_usd": record.get("measured_cost_usd"),
             "estimated_cost_usd": record.get("estimated_cost_usd"),
             "unresolved_mandatory": int(record.get("unresolved_mandatory") or 0),
             "unresolved_advisory": int(record.get("unresolved_advisory") or 0),
