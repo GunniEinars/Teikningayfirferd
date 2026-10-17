@@ -239,9 +239,73 @@ ok(
   "the default report scope stays the confirmed-only preset",
   /let reportScope = "confirmed";/.test(nidurstodurTs),
 );
+// Regression: the previous reactivity fix re-rendered the whole Results page on
+// every report-option toggle. That emptied `.content`, clamped scrollTop to 0
+// and destroyed the focused checkbox. The notice must update in place instead.
 ok(
-  "report include toggles re-render so the scope-exclusion notice stays accurate",
-  /onChange\(\(e\.target as HTMLInputElement\)\.checked\); emit\("contract"\);/.test(nidurstodurTs),
+  "report include toggles do not re-render the whole page",
+  !/onChange\(\(e\.target as HTMLInputElement\)\.checked\); emit\("contract"\);/.test(nidurstodurTs),
+);
+ok(
+  "report include toggles refresh only the dependent controls",
+  /onChange\(\(e\.target as HTMLInputElement\)\.checked\); syncReportControls\?\.\(\);/.test(nidurstodurTs),
+);
+ok(
+  "report scope change updates controls in place (no page rebuild)",
+  /reportIncludes = \{ \.\.\.\(REPORT_SCOPE_PRESETS\[reportScope\] \?\? REPORT_SCOPE_PRESETS\.confirmed\) \};\s*syncReportControls\?\.\(\);/.test(nidurstodurTs),
+);
+ok(
+  "scope-exclusion notice is toggled by display, not removed with the page",
+  /scopeExclusionNotice\.style\.display = showNotice \? "" : "none";/.test(nidurstodurTs),
+);
+ok(
+  "report generation updates the button in place (no page rebuild)",
+  /syncReportControls\?\.\(\);[\s\S]*?const res = await api\.generateReviewReport/.test(nidurstodurTs),
+);
+ok(
+  "results filters refresh only the findings section",
+  /on\("filters", \(\) => refreshFindings\?\.\(\)\);/.test(nidurstodurTs),
+);
+ok(
+  "filter refresh never clears the page or the filter controls",
+  /const refresh = \(\) => \{[\s\S]*?clear\(body\);[\s\S]*?countHint\.textContent/.test(nidurstodurTs),
+);
+
+console.log("project page state-preservation contract");
+const verkefniViewTs = readFileSync(join(srcDir, "views", "verkefni.ts"), "utf8");
+ok(
+  "project panel captures scroll/focus before rebuilding",
+  /const priorScroll = container\.scrollTop;/.test(verkefniViewTs) &&
+    /const focusKey =\s*active instanceof HTMLInputElement/.test(verkefniViewTs),
+);
+ok(
+  "project panel restores scroll and focus after rebuilding",
+  /if \(priorScroll > 0\) container\.scrollTop = priorScroll;/.test(verkefniViewTs) &&
+    /match\?\.focus\(\{ preventScroll: true \}\)/.test(verkefniViewTs),
+);
+
+console.log("review workspace state-preservation contract");
+const stateTs = readFileSync(join(srcDir, "state.ts"), "utf8");
+const noteFnStart = stateTs.indexOf("export function setReviewNote");
+const noteFn = stateTs.slice(noteFnStart, stateTs.indexOf("function applyReviewResult", noteFnStart));
+ok(
+  "review note typing updates only the dirty marker (never re-renders the panel)",
+  noteFnStart !== -1 && /emit\("reviewDirty"\)/.test(noteFn) && !/emit\("reviewDraft"\)/.test(noteFn),
+);
+const reviewTs = readFileSync(join(srcDir, "views", "teikningayfirferd.ts"), "utf8");
+ok(
+  "review panel preserves the details scroll position across a status re-render",
+  /const priorScroll = sameFinding\s*\?\s*container\.querySelector<HTMLElement>\("\.details-scroll"\)\?\.scrollTop \?\? 0\s*:\s*0;/.test(reviewTs),
+);
+ok(
+  "review panel resets to the top when the selected finding changes",
+  /const sameFinding = previousKey !== null && previousKey === currentKey;/.test(reviewTs) &&
+    /container\.dataset\.findingKey = currentKey;/.test(reviewTs),
+);
+ok(
+  "review panel restores focus to the chosen status control",
+  /dataset: \{ reviewStatus: choice\.status \}/.test(reviewTs) &&
+    /buttons\.find\(\(b\) => b\.dataset\.reviewStatus === focusedStatus\)\?\.focus\(\{ preventScroll: true \}\)/.test(reviewTs),
 );
 
 console.log("");

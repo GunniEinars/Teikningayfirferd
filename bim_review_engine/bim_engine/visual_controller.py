@@ -2580,6 +2580,7 @@ class VisualController:
                                          comparison_role=None):
         """Build a persisted validated observation from a native dimension."""
         from .constants import (
+            COMPARISON_TYPE_ELEVATION,
             COMPARISON_TYPE_NUMERIC,
             OBS_DIMENSION,
             VALID_OK,
@@ -2596,10 +2597,13 @@ class VisualController:
             coordinate_approximate=False,
             evidence_text=o.evidence_text,
             confidence="high",
-            comparison_type=COMPARISON_TYPE_NUMERIC,
+            comparison_type=(
+                COMPARISON_TYPE_ELEVATION if o.family == "level" else COMPARISON_TYPE_NUMERIC
+            ),
             element_identifier=o.element_identifier,
             property_name=o.property_name,
             unit=o.unit or None,
+            datum=o.datum,
             normalized_value={"value": o.value, "unit": o.unit, "family": o.family},
             validation_status=o.validation_status,
             validation_note=(
@@ -2614,6 +2618,7 @@ class VisualController:
                 "property_name": o.property_name,
                 "basis": o.basis,
                 "family": o.family,
+                "datum": o.datum,
                 "quarantined": quarantined,
                 "origin": "skill:dimension_consistency",
             }},
@@ -2688,7 +2693,11 @@ class VisualController:
                     has_native_text=True,
                     dimension_token_count=len(obs),
                     comparable_dimension_count=sum(1 for o in obs if o.comparable()),
-                    has_axis_grid=any(o.element_identifier for o in obs),
+                    # A level tag is an element identity, not a structural grid
+                    # axis; keep this routing context honest.
+                    has_axis_grid=any(
+                        o.element_identifier and o.family != "level" for o in obs
+                    ),
                     relationship_edge_count=edge_count,
                 )
             )
@@ -2797,6 +2806,9 @@ class VisualController:
                 "conflicts": len(analysis.conflicts),
                 "equal_pairs": len(analysis.equal_pairs),
                 "incomparable": len(analysis.incomparable),
+                "refused_unrelated_pairs": len(analysis.refused_unrelated),
+                "incompatible_pairs": len(analysis.incompatible_pairs),
+                "unpaired": len(analysis.unpaired),
                 "pages_routed": sorted(routed_dimension),
                 "model_fallback_pages": sorted(self._skill_model_fallback_pages(run_id)),
                 # Phase 9: auditable routing plan — why each skill was selected or

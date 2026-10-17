@@ -5,7 +5,6 @@ import { t, vocab } from "../i18n";
 import { formatNumber, formatPercent, stripPdfExtension } from "../format";
 import { api, errorMessage } from "../api";
 import {
-  emit,
   on,
   openFindingInReview,
   resetFilters,
@@ -30,6 +29,8 @@ import {
   severityBadge,
 } from "../components/ui";
 
+let refreshFindings: (() => void) | null = null;
+
 export function mountNidurstodur(container: HTMLElement): void {
   container.className = "content";
   const page = h("div", { class: "page" });
@@ -37,6 +38,10 @@ export function mountNidurstodur(container: HTMLElement): void {
 
   const render = () => {
     clear(page);
+    // Both refreshers below belong to the DOM that is about to be replaced.
+    // Never let an event reach a stale, detached section.
+    refreshFindings = null;
+    syncReportControls = null;
     const project = selectedProject();
     const contract = state.contract;
 
@@ -98,12 +103,17 @@ export function mountNidurstodur(container: HTMLElement): void {
     if (inventory) page.appendChild(inventory);
     page.appendChild(reviewProgressSection(contract));
     page.appendChild(reportSection(contract));
-    page.appendChild(findingsSection(contract.findings));
+    const findings = findingsSection(contract.findings);
+    page.appendChild(findings.element);
+    refreshFindings = findings.refresh;
   };
 
   render();
   on("contract", render);
-  on("filters", render);
+  // Filtering changes only the findings list. Updating the whole page here
+  // destroyed the search input and reset `.content`'s scroll position on every
+  // keystroke, so the focused control and the reader's place were both lost.
+  on("filters", () => refreshFindings?.());
   on("project", render);
   on("runStatus", render);
 }
@@ -363,75 +373,86 @@ function reviewProgressSection(contract: NonNullable<typeof state.contract>): HT
   );
 }
 
+interface SelectField {
+  element: HTMLElement;
+  select: HTMLSelectElement;
+}
+
 function selectField(
   label: string,
   value: string,
   options: [string, string][],
   onChange: (v: string) => void,
-): HTMLElement {
+): SelectField {
   const select = h("select", { class: "select", on: { change: (e) => onChange((e.target as HTMLSelectElement).value) } }) as HTMLSelectElement;
   select.appendChild(h("option", { attrs: { value: "" }, text: label }));
   for (const [val, text] of options) {
     select.appendChild(h("option", { attrs: { value: val, ...(value === val ? { selected: "selected" } : {}) }, text }));
   }
-  return h("div", { class: "field" }, h("label", { text: label }), select);
+  return { element: h("div", { class: "field" }, h("label", { text: label }), select), select };
 }
 
-function findingsSection(all: Finding[]): HTMLElement {
-  const filters = state.filters;
-  const filtered = applyFilters(all, filters);
+function findingsSection(all: Finding[]): { element: HTMLElement; refresh: () => void } {
+  const initial = state.filters;
 
   const searchInput = h("input", {
     class: "input",
-    attrs: { placeholder: t("common.searchPlaceholder"), value: filters.q, "aria-label": t("common.search") },
+    attrs: { placeholder: t("common.searchPlaceholder"), value: initial.q, "aria-label": t("common.search") },
     on: { input: (e) => setFilters({ q: (e.target as HTMLInputElement).value }) },
   }) as HTMLInputElement;
+
+  const drawing = selectField(
+    t("results.filters.drawing"),
+    initial.drawing,
+    uniqueDrawings(all).map((d) => [d, stripPdfExtension(d)] as [string, string]),
+    (v) => setFilters({ drawing: v }),
+  );
+  const category = selectField(
+    t("results.filters.type"),
+    initial.category,
+    uniqueValues(all, (f) => f.category).map((c) => [c, vocab("category", c)] as [string, string]),
+    (v) => setFilters({ category: v }),
+  );
+  const status = selectField(
+    t("results.filters.status"),
+    initial.reviewStatus,
+    uniqueValues(all, (f) => f.review_status).map((c) => [c, vocab("reviewStatus", c)] as [string, string]),
+    (v) => setFilters({ reviewStatus: v }),
+  );
+  const confidence = selectField(
+    t("results.filters.confidence"),
+    initial.confidence,
+    uniqueValues(all, (f) => f.confidence).map((c) => [c, vocab("confidence", c)] as [string, string]),
+    (v) => setFilters({ confidence: v }),
+  );
+  const severity = selectField(
+    t("results.filters.severity"),
+    initial.severity,
+    uniqueValues(all, (f) => f.severity).map((c) => [c, vocab("severity", c)] as [string, string]),
+    (v) => setFilters({ severity: v }),
+  );
+  const availability = selectField(
+    t("results.filters.availability"),
+    initial.availability === "all" ? "" : initial.availability,
+    [
+      ["source", t("results.filters.availability.source")],
+      ["target", t("results.filters.availability.target")],
+      ["both", t("results.filters.availability.both")],
+      ["missing", t("results.filters.availability.missing")],
+    ],
+    (v) => setFilters({ availability: (v || "all") as typeof initial.availability }),
+  );
 
   const filterBar = h(
     "div",
     { class: "filter-bar" },
     h("div", { class: "search" }, icon("search", 16), searchInput),
-    selectField(
-      t("results.filters.drawing"),
-      filters.drawing,
-      uniqueDrawings(all).map((d) => [d, stripPdfExtension(d)] as [string, string]),
-      (v) => setFilters({ drawing: v }),
-    ),
-    selectField(
-      t("results.filters.type"),
-      filters.category,
-      uniqueValues(all, (f) => f.category).map((c) => [c, vocab("category", c)] as [string, string]),
-      (v) => setFilters({ category: v }),
-    ),
-    selectField(
-      t("results.filters.status"),
-      filters.reviewStatus,
-      uniqueValues(all, (f) => f.review_status).map((c) => [c, vocab("reviewStatus", c)] as [string, string]),
-      (v) => setFilters({ reviewStatus: v }),
-    ),
-    selectField(
-      t("results.filters.confidence"),
-      filters.confidence,
-      uniqueValues(all, (f) => f.confidence).map((c) => [c, vocab("confidence", c)] as [string, string]),
-      (v) => setFilters({ confidence: v }),
-    ),
-    selectField(
-      t("results.filters.severity"),
-      filters.severity,
-      uniqueValues(all, (f) => f.severity).map((c) => [c, vocab("severity", c)] as [string, string]),
-      (v) => setFilters({ severity: v }),
-    ),
-    selectField(
-      t("results.filters.availability"),
-      filters.availability === "all" ? "" : filters.availability,
-      [
-        ["source", t("results.filters.availability.source")],
-        ["target", t("results.filters.availability.target")],
-        ["both", t("results.filters.availability.both")],
-        ["missing", t("results.filters.availability.missing")],
-      ],
-      (v) => setFilters({ availability: (v || "all") as typeof filters.availability }),
-    ),
+    drawing.element,
+    category.element,
+    status.element,
+    confidence.element,
+    severity.element,
+    availability.element,
     h(
       "button",
       { class: "btn ghost sm", on: { click: () => resetFilters() } },
@@ -440,28 +461,54 @@ function findingsSection(all: Finding[]): HTMLElement {
     ),
   );
 
+  const countHint = h("span", { class: "hint" });
   const body = h("div", { class: "card-body flush" });
-  if (all.length === 0) {
-    body.appendChild(emptyState("results", t("results.empty.title"), t("results.empty.body")));
-  } else if (filtered.length === 0) {
-    body.appendChild(emptyState("search", t("results.emptyFiltered.title"), t("results.emptyFiltered.body")));
-  } else {
-    body.appendChild(findingsTable(filtered));
-  }
 
-  return h(
-    "div",
-    { class: "card" },
-    h(
+  // Re-render only the findings body and keep the filter controls (and their
+  // focus) intact. Rebuilding the whole page here reset scroll and dropped the
+  // caret after every keystroke.
+  const refresh = () => {
+    const current = state.filters;
+    if (searchInput.value !== current.q) searchInput.value = current.q;
+    drawing.select.value = current.drawing;
+    category.select.value = current.category;
+    status.select.value = current.reviewStatus;
+    confidence.select.value = current.confidence;
+    severity.select.value = current.severity;
+    availability.select.value = current.availability === "all" ? "" : current.availability;
+
+    const filtered = applyFilters(all, current);
+    clear(body);
+    if (all.length === 0) {
+      body.appendChild(emptyState("results", t("results.empty.title"), t("results.empty.body")));
+    } else if (filtered.length === 0) {
+      body.appendChild(emptyState("search", t("results.emptyFiltered.title"), t("results.emptyFiltered.body")));
+    } else {
+      body.appendChild(findingsTable(filtered));
+    }
+    countHint.textContent = t("results.findingsFiltered", {
+      shown: formatNumber(filtered.length),
+      total: formatNumber(all.length),
+    });
+  };
+  refresh();
+
+  return {
+    element: h(
       "div",
-      { class: "card-head" },
-      h("h2", { text: t("results.findings") }),
-      h("div", { class: "spacer" }),
-      h("span", { class: "hint", text: t("results.findingsFiltered", { shown: formatNumber(filtered.length), total: formatNumber(all.length) }) }),
+      { class: "card" },
+      h(
+        "div",
+        { class: "card-head" },
+        h("h2", { text: t("results.findings") }),
+        h("div", { class: "spacer" }),
+        countHint,
+      ),
+      filterBar,
+      body,
     ),
-    filterBar,
-    body,
-  );
+    refresh,
+  };
 }
 
 function findingsTable(findings: Finding[]): HTMLElement {
@@ -556,6 +603,10 @@ let reportIncludeEvidence = true;
 let reportTemplate = "default";
 let reportBusy = false;
 let lastReport: ReportResult | null = null;
+// In-place refresher owned by the currently mounted report card. Every state
+// change below updates only the affected controls, so the `.content` scroll
+// container is never emptied and the reader's position/focus survive.
+let syncReportControls: (() => void) | null = null;
 
 function reportSection(_contract: NonNullable<typeof state.contract>): HTMLElement {
   const scopeSelect = h("select", {
@@ -564,7 +615,7 @@ function reportSection(_contract: NonNullable<typeof state.contract>): HTMLEleme
       change: (e) => {
         reportScope = (e.target as HTMLSelectElement).value;
         reportIncludes = { ...(REPORT_SCOPE_PRESETS[reportScope] ?? REPORT_SCOPE_PRESETS.confirmed) };
-        emit("contract");
+        syncReportControls?.();
       },
     },
   }) as HTMLSelectElement;
@@ -596,25 +647,27 @@ function reportSection(_contract: NonNullable<typeof state.contract>): HTMLEleme
     );
   }
 
-  const checkbox = (label: string, checked: boolean, onChange: (v: boolean) => void): HTMLElement => {
+  const includeInputs: Record<string, HTMLInputElement> = {};
+  const checkbox = (key: string, label: string, checked: boolean, onChange: (v: boolean) => void): HTMLElement => {
     const input = h("input", {
       attrs: { type: "checkbox", ...(checked ? { checked: "checked" } : {}) },
-      // Re-render after a toggle so the scope-exclusion notice (which depends on
-      // `reportIncludes.unreviewed`) always reflects the current selection.
-      on: { change: (e) => { onChange((e.target as HTMLInputElement).checked); emit("contract"); } },
+      // The native checkbox already reflects the click. Only the dependent
+      // notice/busy state is refreshed, never the whole Results page.
+      on: { change: (e) => { onChange((e.target as HTMLInputElement).checked); syncReportControls?.(); } },
     }) as HTMLInputElement;
+    includeInputs[key] = input;
     return h("label", { class: "row", style: { gap: "6px", alignItems: "center" } }, input, h("span", { text: label }));
   };
 
   const includes = h(
     "div",
     { class: "stack" },
-    checkbox(t("report.include.investigation"), reportIncludes.investigation, (v) => { reportIncludes.investigation = v; }),
-    checkbox(t("report.include.unreviewed"), reportIncludes.unreviewed, (v) => { reportIncludes.unreviewed = v; }),
-    checkbox(t("report.include.rejected"), reportIncludes.rejected, (v) => { reportIncludes.rejected = v; }),
-    checkbox(t("report.include.stale"), reportIncludes.stale, (v) => { reportIncludes.stale = v; }),
-    checkbox(t("report.include.history"), reportIncludeHistory, (v) => { reportIncludeHistory = v; }),
-    checkbox(t("report.include.evidence"), reportIncludeEvidence, (v) => { reportIncludeEvidence = v; }),
+    checkbox("investigation", t("report.include.investigation"), reportIncludes.investigation, (v) => { reportIncludes.investigation = v; }),
+    checkbox("unreviewed", t("report.include.unreviewed"), reportIncludes.unreviewed, (v) => { reportIncludes.unreviewed = v; }),
+    checkbox("rejected", t("report.include.rejected"), reportIncludes.rejected, (v) => { reportIncludes.rejected = v; }),
+    checkbox("stale", t("report.include.stale"), reportIncludes.stale, (v) => { reportIncludes.stale = v; }),
+    checkbox("history", t("report.include.history"), reportIncludeHistory, (v) => { reportIncludeHistory = v; }),
+    checkbox("evidence", t("report.include.evidence"), reportIncludeEvidence, (v) => { reportIncludeEvidence = v; }),
   );
 
   // The confirmed-only default scope deliberately excludes *unreviewed* AI
@@ -629,34 +682,55 @@ function reportSection(_contract: NonNullable<typeof state.contract>): HTMLEleme
       !f.machine_stale &&
       !NON_UNREVIEWED_STATUSES.has(f.review_status || "unreviewed"),
   ).length;
-  const scopeExclusionNotice =
-    !reportIncludes.unreviewed && unreviewedFindings > 0
-      ? h(
-          "div",
-          { class: "callout warning" },
-          icon("alert", 16),
-          h("span", {
-            text: t("report.scope.excludesUnreviewed", { n: formatNumber(unreviewedFindings) }),
-          }),
-        )
-      : null;
+  const scopeExclusionNotice = h(
+    "div",
+    { class: "callout warning" },
+    icon("alert", 16),
+    h("span", {
+      text: t("report.scope.excludesUnreviewed", { n: formatNumber(unreviewedFindings) }),
+    }),
+  );
 
+  const generateLabel = h("span", {
+    text: t(reportBusy ? "report.generating" : "report.generate"),
+  });
   const generateBtn = h(
     "button",
     { class: "btn primary", disabled: reportBusy, on: { click: () => void runReport() } },
     icon("file", 16),
-    t(reportBusy ? "report.generating" : "report.generate"),
+    generateLabel,
   );
 
-  const resultRow = lastReport?.saved
-    ? h(
+  const resultHost = h("div", { class: "stack" });
+  const renderResult = () => {
+    clear(resultHost);
+    if (!lastReport?.saved) return;
+    resultHost.appendChild(
+      h(
         "div",
         { class: "callout" },
         icon("check", 16),
         h("span", { text: `${t("report.pages", { n: lastReport.page_count ?? 0 })} · ${lastReport.output_path ?? ""}` }),
         h("button", { class: "btn ghost sm", on: { click: () => void openReport() } }, icon("external", 14), t("report.open")),
-      )
-    : null;
+      ),
+    );
+  };
+
+  const sync = () => {
+    includeInputs.investigation.checked = reportIncludes.investigation;
+    includeInputs.unreviewed.checked = reportIncludes.unreviewed;
+    includeInputs.rejected.checked = reportIncludes.rejected;
+    includeInputs.stale.checked = reportIncludes.stale;
+    includeInputs.history.checked = reportIncludeHistory;
+    includeInputs.evidence.checked = reportIncludeEvidence;
+    const showNotice = !reportIncludes.unreviewed && unreviewedFindings > 0;
+    scopeExclusionNotice.style.display = showNotice ? "" : "none";
+    generateBtn.disabled = reportBusy;
+    generateLabel.textContent = t(reportBusy ? "report.generating" : "report.generate");
+    renderResult();
+  };
+  syncReportControls = sync;
+  sync();
 
   return h(
     "div",
@@ -677,7 +751,6 @@ function reportSection(_contract: NonNullable<typeof state.contract>): HTMLEleme
         h("label", { text: t("report.scope") }),
         scopeSelect,
       ),
-      scopeExclusionNotice,
       h(
         "div",
         { class: "field" },
@@ -685,7 +758,10 @@ function reportSection(_contract: NonNullable<typeof state.contract>): HTMLEleme
         templateSelect,
       ),
       includes,
-      h("div", { class: "row", style: { gap: "10px", alignItems: "center" } }, generateBtn, resultRow),
+      // The dependent notice sits below the controls it describes, so toggling
+      // it never moves the checkbox the user just activated.
+      scopeExclusionNotice,
+      h("div", { class: "row", style: { gap: "10px", alignItems: "center" } }, generateBtn, resultHost),
       h("div", { class: "hint", text: t("report.hint") }),
     ),
   );
@@ -695,7 +771,9 @@ async function runReport(): Promise<void> {
   const project = selectedProject();
   if (!project || reportBusy) return;
   reportBusy = true;
-  emit("contract");
+  // Update the button in place. A full Results re-render here would also reset
+  // the report form's scroll position while the export is running.
+  syncReportControls?.();
   try {
     const req: ReportRequest = {
       scope: reportScope,
@@ -726,7 +804,7 @@ async function runReport(): Promise<void> {
     toast(`${t("report.failed")} ${errorMessage(err)}`, "error");
   } finally {
     reportBusy = false;
-    emit("contract");
+    syncReportControls?.();
   }
 }
 

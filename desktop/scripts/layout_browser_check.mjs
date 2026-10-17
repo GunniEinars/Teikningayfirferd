@@ -195,6 +195,191 @@ const PAGE_AUDIT = () => {
   return out;
 };
 
+// Regression check for the Results-page scroll/focus defect: toggling a report
+// option must not rebuild the page, move `.content`, or drop keyboard focus.
+// The dependent exclusion notice must still update, and the scope preset must
+// still drive all four include checkboxes.
+const REPORT_INTERACTION_CHECK = () => {
+  const nav = (name) => {
+    const b = [...document.querySelectorAll(".nav-item")].find((x) => (x.textContent || "").includes(name));
+    b.click();
+  };
+  const active = () =>
+    [...document.querySelectorAll(".view-host > .content")].find((c) => getComputedStyle(c).display !== "none");
+
+  nav("Niðurstöður");
+  const content = active();
+  const card = [...content.querySelectorAll(".card")].find(
+    (c) => (c.querySelector("h2")?.textContent || "").includes("Yfirferðarskýrsla"),
+  );
+  if (!card) return { ok: false, reason: "report card not found" };
+  const labels = [...card.querySelectorAll("label")];
+  const unreviewedLabel = labels.find((l) => (l.textContent || "").includes("Óyfirfarnar"));
+  const unreviewed = unreviewedLabel?.querySelector("input[type=checkbox]");
+  if (!unreviewed) return { ok: false, reason: "unreviewed toggle not found" };
+  const notice = [...card.querySelectorAll(".callout.warning")].find((n) =>
+    (n.textContent || "").includes("óyfirfar"),
+  );
+
+  unreviewed.scrollIntoView({ block: "center" });
+  const before = content.scrollTop;
+  const noticeBefore = notice ? getComputedStyle(notice).display !== "none" : false;
+  unreviewed.focus();
+  unreviewed.click();
+  const after = content.scrollTop;
+  const checked = unreviewed.checked;
+  const focused = document.activeElement === unreviewed;
+  const connected = unreviewed.isConnected;
+  const noticeAfter = notice ? getComputedStyle(notice).display !== "none" : false;
+
+  // Toggle back and verify the node still survives (no re-render).
+  unreviewed.click();
+  const restored = unreviewed.checked === !checked && unreviewed.isConnected;
+
+  const scope = card.querySelector("select");
+  scope.value = "all";
+  scope.dispatchEvent(new Event("change", { bubbles: true }));
+  const scopeInputs = [...card.querySelectorAll("label input[type=checkbox]")].slice(0, 4);
+  const allChecked = scopeInputs.every((i) => i.checked);
+  const scopeStable = Math.abs(content.scrollTop - after) <= 1;
+
+  // Findings filtering must not replace the focused search field.
+  const findingsCard = [...content.querySelectorAll(".card")].find(
+    (c) => (c.querySelector("h2")?.textContent || "") === "Athugasemdir",
+  );
+  let filterFocus = null;
+  let filterStable = null;
+  const search = findingsCard?.querySelector("input.input");
+  if (search) {
+    search.scrollIntoView({ block: "center" });
+    const fbefore = content.scrollTop;
+    search.focus();
+    search.value = "x";
+    search.dispatchEvent(new Event("input", { bubbles: true }));
+    filterFocus = document.activeElement === search && search.isConnected;
+    filterStable = Math.abs(content.scrollTop - fbefore) <= 1;
+    // Clear the shared filter so later checks see the full finding list.
+    search.value = "";
+    search.dispatchEvent(new Event("input", { bubbles: true }));
+  }
+
+  return {
+    ok:
+      Math.abs(after - before) <= 1 &&
+      focused &&
+      connected &&
+      checked === true &&
+      noticeBefore === true &&
+      noticeAfter === false &&
+      restored &&
+      allChecked &&
+      scopeStable &&
+      filterFocus !== false &&
+      filterStable !== false,
+    before,
+    after,
+    focused,
+    connected,
+    noticeBefore,
+    noticeAfter,
+    restored,
+    allChecked,
+    scopeStable,
+    filterFocus,
+    filterStable,
+  };
+};
+
+// Project-page equivalent: selecting an analysis level rebuilds the project
+// panel, but must keep `.content`'s scroll and the chosen radio focused.
+const PROJECT_INTERACTION_CHECK = () => {
+  const nav = (name) => {
+    const b = [...document.querySelectorAll(".nav-item")].find((x) => (x.textContent || "").includes(name));
+    b.click();
+  };
+  const active = () =>
+    [...document.querySelectorAll(".view-host > .content")].find((c) => getComputedStyle(c).display !== "none");
+  nav("Verkefni");
+  const content = active();
+  const target = [...content.querySelectorAll('input[name="level"]')].find((r) => !r.checked && !r.disabled);
+  if (!target) return { ok: true, skipped: true };
+  target.scrollIntoView({ block: "center" });
+  const before = content.scrollTop;
+  target.focus();
+  target.click();
+  const after = content.scrollTop;
+  const replacement = [...content.querySelectorAll('input[name="level"]')].find(
+    (r) => r.value === target.value,
+  );
+  const focused = document.activeElement === replacement;
+  return { ok: Math.abs(after - before) <= 1 && focused, before, after, focused };
+};
+
+// Review-workspace equivalent: choosing a review status re-renders the details
+// panel, but must keep the inner `.details-scroll` position and focus.
+const REVIEW_INTERACTION_CHECK = () => {
+  const nav = (name) => {
+    const b = [...document.querySelectorAll(".nav-item")].find((x) => (x.textContent || "").includes(name));
+    b.click();
+  };
+  const active = () =>
+    [...document.querySelectorAll(".view-host > .content")].find((c) => getComputedStyle(c).display !== "none");
+  nav("Teikningayfirferð");
+  const content = active();
+  if (!content.querySelector(".details-scroll")) content.querySelector(".list-item")?.click();
+  const scroll = content.querySelector(".details-scroll");
+  if (!scroll) return { ok: false, reason: "no details panel" };
+  scroll.scrollTop = Math.min(120, Math.max(0, scroll.scrollHeight - scroll.clientHeight));
+  const btn = scroll.querySelector('button[data-review-status="accepted"]');
+  if (!btn) return { ok: false, reason: "no review status control" };
+  // Focus first: the browser may reveal the focused control, and the *settled*
+  // position is the one the UI must preserve across the status re-render.
+  btn.focus();
+  const before = scroll.scrollTop;
+  btn.click();
+  const next = content.querySelector(".details-scroll");
+  const after = next ? next.scrollTop : -1;
+  const focused = document.activeElement?.dataset?.reviewStatus === "accepted";
+
+  // Typing an explanation must not replace the textarea or drop focus.
+  let noteFocus = null;
+  let noteConnected = null;
+  const note = content.querySelector(".review-note");
+  if (note) {
+    note.focus();
+    note.value = "x";
+    note.dispatchEvent(new Event("input", { bubbles: true }));
+    noteFocus = document.activeElement === note;
+    noteConnected = note.isConnected;
+  }
+
+  // Switching to a different finding must open at its beginning, not inherit
+  // the previous finding's scroll offset.
+  let navTop = null;
+  const items = [...content.querySelectorAll(".list-item")];
+  if (items.length > 1) {
+    window.confirm = () => true;
+    const other = items.find((i) => !i.classList.contains("active")) ?? items[1];
+    other.click();
+    const navScroll = content.querySelector(".details-scroll");
+    navTop = navScroll ? navScroll.scrollTop : -1;
+  }
+  return {
+    ok:
+      after === before &&
+      focused &&
+      (navTop === null || navTop === 0) &&
+      noteFocus !== false &&
+      noteConnected !== false,
+    before,
+    after,
+    focused,
+    navTop,
+    noteFocus,
+    noteConnected,
+  };
+};
+
 // Per-page minimum rendered control counts: guards against auditing an empty or
 // still-loading page and reporting a false pass.
 const MIN_CONTROLS = { verkefni: 8, nidurstodur: 10, teikningayfirferd: 20 };
@@ -275,6 +460,43 @@ async function main() {
         failures++;
         bad++;
         console.log(`  FAIL  ${label}: page errors: ${errors.join(" | ")}`);
+      }
+      const interaction = await page.evaluate(REPORT_INTERACTION_CHECK);
+      if (!interaction.ok) {
+        failures++;
+        bad++;
+        console.log(
+          `  FAIL  ${label} results interaction: ${JSON.stringify(interaction)}`,
+        );
+      } else {
+        console.log(
+          `  PASS  ${label} results interaction (scroll ${interaction.before}->${interaction.after}, ` +
+            `focus=${interaction.focused}, notice=${interaction.noticeBefore}->${interaction.noticeAfter}, ` +
+            `filterFocus=${interaction.filterFocus})`,
+        );
+      }
+      const projectInteraction = await page.evaluate(PROJECT_INTERACTION_CHECK);
+      if (!projectInteraction.ok) {
+        failures++;
+        bad++;
+        console.log(`  FAIL  ${label} project interaction: ${JSON.stringify(projectInteraction)}`);
+      } else {
+        console.log(
+          `  PASS  ${label} project interaction (scroll ${projectInteraction.before}->${projectInteraction.after}, ` +
+            `focus=${projectInteraction.focused ?? "skipped"})`,
+        );
+      }
+      const reviewInteraction = await page.evaluate(REVIEW_INTERACTION_CHECK);
+      if (!reviewInteraction.ok) {
+        failures++;
+        bad++;
+        console.log(`  FAIL  ${label} review interaction: ${JSON.stringify(reviewInteraction)}`);
+      } else {
+        console.log(
+          `  PASS  ${label} review interaction (details scroll ${reviewInteraction.before}->${reviewInteraction.after}, ` +
+            `focus=${reviewInteraction.focused}, newFindingTop=${reviewInteraction.navTop}, ` +
+            `noteFocus=${reviewInteraction.noteFocus})`,
+        );
       }
       await page.close();
     }

@@ -388,6 +388,20 @@ function renderEvidenceNav(
 // ---------------------------------------------------------------------------
 
 function renderDetailsPanel(container: HTMLElement): void {
+  // A review-status change re-renders this panel. Preserve the reader's place
+  // and the keyboard focus on the chosen status instead of silently jumping the
+  // inner `.details-scroll` back to the top. A *different* finding, however,
+  // must open at its own beginning.
+  const currentKey = state.selection.findingKey ?? "";
+  const previousKey = container.dataset.findingKey ?? null;
+  const sameFinding = previousKey !== null && previousKey === currentKey;
+  const priorScroll = sameFinding
+    ? container.querySelector<HTMLElement>(".details-scroll")?.scrollTop ?? 0
+    : 0;
+  const focusedStatus = sameFinding
+    ? (document.activeElement as HTMLElement | null)?.dataset?.reviewStatus ?? null
+    : null;
+  container.dataset.findingKey = currentKey;
   clear(container);
   const finding = currentFinding();
   const project = selectedProject();
@@ -471,6 +485,13 @@ function renderDetailsPanel(container: HTMLElement): void {
 
   container.appendChild(head);
   container.appendChild(scroll);
+  if (focusedStatus) {
+    const buttons = [...scroll.querySelectorAll<HTMLElement>("button[data-review-status]")];
+    buttons.find((b) => b.dataset.reviewStatus === focusedStatus)?.focus({ preventScroll: true });
+  }
+  // Restore after focusing: some WebView builds reveal a focused descendant
+  // even with preventScroll, which would otherwise leave the panel at the end.
+  if (priorScroll > 0) scroll.scrollTop = priorScroll;
 }
 
 function kv(k: string, v: string): HTMLElement {
@@ -547,6 +568,7 @@ function reviewPanel(finding: Finding): HTMLElement {
         {
           class: `btn sm ${active ? "primary" : "ghost"}`,
           title: t(choice.labelKey),
+          dataset: { reviewStatus: choice.status },
           on: { click: () => chooseReviewStatus(choice.status) },
         },
         icon(choice.icon, 14),

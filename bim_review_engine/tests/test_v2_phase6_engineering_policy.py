@@ -18,6 +18,7 @@ from __future__ import annotations
 from bim_engine.constants import (
     DIM_BASIS_MODEL_LOCALIZED,
     DIM_BASIS_NATIVE_AXIS_SPAN,
+    DIM_BASIS_NATIVE_LEVEL,
     DIM_BASIS_NATIVE_MEASUREMENT,
     SKILL_DIMENSION_CONSISTENCY,
     SKILL_EVIDENCE_VALIDATION,
@@ -60,6 +61,7 @@ def test_policy_module_is_off_by_default():
 def test_native_corroboration_is_a_property_of_the_reading_basis():
     assert native_corroboration_for_basis(DIM_BASIS_NATIVE_AXIS_SPAN) is True
     assert native_corroboration_for_basis(DIM_BASIS_NATIVE_MEASUREMENT) is True
+    assert native_corroboration_for_basis(DIM_BASIS_NATIVE_LEVEL) is True
     assert native_corroboration_for_basis(DIM_BASIS_MODEL_LOCALIZED) is False
     # Fail closed: a missing or unknown basis is never assumed native.
     assert native_corroboration_for_basis(None) is False

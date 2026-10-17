@@ -54,7 +54,7 @@ text, so it is safe to log.
 
 | Skill id | Version | Title (is) | Scope | Task kinds |
 |---|---|---|---|---|
-| `dimension_consistency` | 1.0.0 | Samræmi málsetningar | page + relationship | `observation_extract`, `cross_compare` |
+| `dimension_consistency` | 1.1.0 | Samræmi málsetningar | page + relationship | `observation_extract`, `cross_compare` |
 | `evidence_finding_validation` | 1.0.0 | Réttmæti heimilda og athugasemda | page | (none — validation only) |
 
 ### 3.1 Dimension Consistency (`skill_dimension.py`)
@@ -66,6 +66,13 @@ text, so it is safe to log.
 - Associates a dimension to an element/property/direction using the page's own
   axis geometry; without a supported association the dimension is preserved but
   not compared.
+- **Tagged level annotations (1.1.0, extractor 1.2.0).** A printed level with an
+  explicit tag (`+59.75_TS50`, `+41.10_TS.10`) is element-bound by that tag and
+  normalised to millimetres. The title-block project number supplies the datum
+  identity (`project:21031`). Such a level is compared only when the same tag,
+  the same datum and an explicit relationship edge are present. An untagged
+  level (`+40.610`), a drawing-frame tick, a section-marker glyph and a
+  whole-page model observation are never admitted as level evidence.
 - Compares only across **related** drawings (an explicit relationship edge) and
   only when element + property + direction match. Fails closed without
   relatedness.
@@ -78,9 +85,10 @@ text, so it is safe to log.
   localized visual observation contributes a comparable dimension only through the
   canonical adapter `canonical_dimension_from_observation` /
   `localized_dimension_observations` (`DIMENSION_ADAPTER_VERSION`, in the same
-  module — the skill's own deterministic rules are unchanged, so the *skill*
-  version is not bumped; the planner that decides which evidence is consumed is:
-  `SPECIALIST_PLANNER_VERSION = 1.2.0`). The adapter admits a reading only when it
+  module — the adapter's admission rule is unchanged, so that addition did not
+  bump the skill; the later tagged-level rule did bump it to 1.1.0. The planner
+  that decides which evidence is consumed is:
+  `SPECIALIST_PLANNER_VERSION = 1.4.0`). The adapter admits a reading only when it
   is a trusted, genuinely localized (`render_kind == "region"`), source-bound
   (the page's current source fingerprint — never on a missing binding), in-crop,
   element-bound grid-span measurement with a valid length unit; it reuses

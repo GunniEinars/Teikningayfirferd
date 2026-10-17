@@ -22,15 +22,44 @@ correctness.
 
 Current results (this repository state):
 
-- Python: **1565 passed, 6 skipped, 0 failed**.
-- Rust: **131 passed, 0 failed, 1 ignored** (shell tests; plus the extra
-  credential/redaction test binaries). The same suite is green with
+- Python: **1664 passed, 6 skipped, 0 failed**.
+- Rust: **144 passed, 0 failed, 1 ignored** (141 library/shell tests plus the 3
+  credential/redaction integration tests). The same suite is green with
   `--features dev-qualification`.
 - TypeScript typecheck: clean.
-- Layout contract: **39/39 passed**.
+- Layout contract: **59/59 passed**.
+- Rendered browser interaction check: **passed at 1920x1080, 1600x900,
+  1366x768 and 1180x720** (scroll, focus, filter and report-notice controls).
+- Packaging guards: workspace paths, release publication, qualification channel
+  and toolchain provenance all passed.
 
 The 6 skips are environmental/opt-in only (live provider tests that require
 authorization, a symlink-privilege test, and fixture-absent offline tests).
+
+### 1.0a Results scroll/focus and native-level regression coverage
+
+- `desktop/scripts/layout_browser_check.mjs` (run after `npm run build`) drives
+  the real rendered DOM at 1920x1080, 1600x900, 1366x768 and 1180x720 and
+  asserts: toggling a report option leaves `.content.scrollTop` unchanged, keeps
+  the checkbox focused and connected, and updates the unreviewed-exclusion
+  notice; changing the report scope checks the preset's four boxes without
+  rebuilding the page; typing in the Results search keeps focus in the same
+  input; selecting an analysis level on the project page preserves `.content`
+  scroll and the chosen radio; choosing a review status preserves `.details-scroll`
+  and returns focus to the status control; switching findings opens the new one
+  at the top; typing an explanation leaves the textarea focused. The script
+  prints SKIP (exit 0) when Playwright/Chromium is unavailable; run it with
+  `--require` to make absence a failure.
+- `bim_review_engine/tests/test_v2_native_level_comparison.py` (15 tests) proves
+  the native tagged-level rule offline: `+59.75_TS50` is bound to `TS50` on
+  `project:21031` and compares equal across related sheets; an untagged level
+  (`+40.610`) is preserved as an incomparable level even when real in-drawing
+  axes bracket it; section-marker glyphs, frame ticks, unrelated sheets and
+  mismatched project datums are refused; a level in the title block is not read;
+  a missing project number leaves the level incomparable; a level conflict is a
+  native-corroborated elevation comparison that materialises through the V2
+  evidence policy; and `refused_unrelated`/`unpaired`/`incompatible_pairs`
+  coverage is disjoint and honest.
 
 ### 1.1 Build-workspace guards (offline)
 

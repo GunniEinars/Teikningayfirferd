@@ -29,7 +29,7 @@
       "localized_contract_version": "1.0.0",
       "localized_inspection_version": "2.1.0",
       "dimension_adapter_version": "1.2.0",
-      "specialist_planner_version": "1.3.0",
+      "specialist_planner_version": "1.4.0",
       "followup_necessity_policy_version": "5.0.0-uncertain-measurement-eligibility"
     }
   },
@@ -69,7 +69,7 @@
     "Stop after the run; no Phase 10."
   ],
   "prerequisites": [
-    "COMPLETE (E-1): the localized-dimension bridge is wired — a trusted, source-bound, in-crop, element-bound localized observation is converted into a DimensionObservation by skill_dimension.canonical_dimension_from_observation (DIMENSION_ADAPTER_VERSION 1.2.0) and consumed by the dimension_consistency specialist (SPECIALIST_PLANNER_VERSION 1.3.0); a model-involved conflict is an AI-supported candidate, never a verified fact. Proven offline (test_v2_corrective_e1_dimension_bridge.py).",
+    "COMPLETE (E-1): the localized-dimension bridge is wired — a trusted, source-bound, in-crop, element-bound localized observation is converted into a DimensionObservation by skill_dimension.canonical_dimension_from_observation (DIMENSION_ADAPTER_VERSION 1.2.0) and consumed by the dimension_consistency specialist (SPECIALIST_PLANNER_VERSION 1.4.0); a model-involved conflict is an AI-supported candidate, never a verified fact. Proven offline (test_v2_corrective_e1_dimension_bridge.py).",
     "COMPLETE (schema alignment): the model-facing region-read schema now advertises the element_identifier/property/unit fields the pipeline consumes (V2_RESPONSE_SCHEMA_VERSION 1.1.0), and inspection necessity is separated from evidence authority (FOLLOWUP_NECESSITY_POLICY_VERSION 5.0.0-uncertain-measurement-eligibility), so an unverified-but-located overview dimension still justifies exactly one localized crop. Proven offline (test_v2_live_schema_escalation.py).",
     "OPEN LIMITATION: V2_REGION_READ_PROMPT_VERSION 3.4.0 and the V2 response-schema extension are proven offline only; no real DeepSeek response has yet been shown to follow them. This experiment is the first live test of them."
   ],

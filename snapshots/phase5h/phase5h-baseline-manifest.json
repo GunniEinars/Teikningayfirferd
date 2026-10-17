@@ -27,10 +27,10 @@
     "snapshots/phase5f/phase5f-deterministic-results.json": "5675c7647e2ff0a0c320bef2ac74bd5721e5b93b3a9c824af86e4a2fe326ad9f"
   },
   "phase5h_changed_code_hashes": {
-    "bim_engine/constants.py": "a17609ea45d106ce589affcd1a41fe87b29a4097c9f3d7aca419efdd2636f287",
+    "bim_engine/constants.py": "80d8917101a224d8775c992ee910dc06dc8f0ad242cdc4760d5a680744eda380",
     "bim_engine/visual_schema.py": "6b6d41e73f7ba42ab3011b3ec2fec19808c5e66071c85e7330d01fbbccda99b1",
     "bim_engine/visual_discovery.py": "2fad8458b5ab4ac8f0c0a52a0509de99d2594a30901d0d2aa6e0e5340939682e",
-    "bim_engine/visual_controller.py": "44ea4730a0fbbe1cf8385453de1313ddba133a2fc057486fd58937ae068c68e5",
+    "bim_engine/visual_controller.py": "e49502f22a9b18e6ff84010f7be2f87a3deb75e4a3e5eb3e368733ef0d6a6976",
     "bim_engine/visual_comparison.py": "be779515c280b6c39d90bf794697f72cfeb9df3521d33c00a953b5711d7472ec",
     "bim_engine/vision_qualification_v2.py": "0b152ff93eceaf89ddd60dc87a72d9741ddc4c9694c017ec7165cb2fe10aa40d",
     "bim_engine/phase5h_regression.py": "b17045362446d547bb0eb5641a1b571e5fe866d8ffe98804cc9c80dc1261a8ad",
@@ -195,5 +195,21 @@
       "bim_engine/visual_controller.py": "44ea4730a0fbbe1cf8385453de1313ddba133a2fc057486fd58937ae068c68e5"
     },
     "reason": "Phase 9 final-acceptance review correction. Skills-stage audit provenance is now idempotent per (skill_id, skill_version) rather than only versus the most recent row, so re-processing a run can never append a duplicate skill-run provenance row. No analysis semantic, prompt, deterministic comparison rule, human-review path or frozen Phase 5F/5G artifact changed; the frozen 11/16 result and the stopped DEMO21 run are untouched. (The companion cross-drawing-graph and router corrections in bim_engine/cross_drawing.py, bim_engine/skill_router.py and tools/phase9_qualification.py are new Phase 9 files and are not tracked by this Phase 5H code registry.)"
+  },
+  "code_registry_rebaselined_v2_tagged_levels_and_ui": {
+    "phase": "V2 tagged-level comparison and Results scroll/focus correction",
+    "files": [
+      "bim_engine/constants.py",
+      "bim_engine/visual_controller.py"
+    ],
+    "superseded_hashes": {
+      "bim_engine/constants.py": "a17609ea45d106ce589affcd1a41fe87b29a4097c9f3d7aca419efdd2636f287",
+      "bim_engine/visual_controller.py": "44ea4730a0fbbe1cf8385453de1313ddba133a2fc057486fd58937ae068c68e5"
+    },
+    "replacement_hashes": {
+      "bim_engine/constants.py": "80d8917101a224d8775c992ee910dc06dc8f0ad242cdc4760d5a680744eda380",
+      "bim_engine/visual_controller.py": "e49502f22a9b18e6ff84010f7be2f87a3deb75e4a3e5eb3e368733ef0d6a6976"
+    },
+    "reason": "Adds the dimension_consistency skill v1.1.0 / native extractor 1.2.0 rule for tagged level annotations (constants gain the level direction and native-level basis; visual_controller persists a level observation as an elevation comparison with its project datum). Also fixes the Results-page scroll/focus regression and equivalent full-rebuild interactions in the frontend (frontend files are not tracked by this Phase 5H code registry). No prompt semantic, deterministic comparison rule for spans, human-review path or frozen Phase 5F/5G artifact changed; the frozen 11/16 result and the preserved SLN21/DEMO21 runs are untouched."
   }
 }

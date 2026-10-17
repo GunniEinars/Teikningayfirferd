@@ -130,7 +130,7 @@ from .visual_comparison import Quantity, parse_quantity
 # 1.3.0 (schema/escalation correction) reuses the shared located-measurement
 # predicate (drawing_model.engineering_reading_requires_localized_inspection) so
 # the two relevance checks can never silently diverge.
-SPECIALIST_PLANNER_VERSION = "1.3.0"
+SPECIALIST_PLANNER_VERSION = "1.4.0"
 
 # The Phase 3 workflow is off by default: it is imported only by the offline
 # tests and never by the live execution path.
@@ -1617,6 +1617,7 @@ def _to_dimension_observation(
         basis=d.basis,
         validation_status=d.validation_status,
         unit_basis=d.unit_basis,
+        datum=getattr(d, "datum", None),
     )
 
 
@@ -1675,6 +1676,16 @@ def _execute_dimension_consistency(ctx: _ExecContext) -> _ExecOutcome:
         candidates = tuple(
             _candidate_to_dict(c, ctx) for c in conflicts
         )
+        refused = [
+            (a, b)
+            for (a, b) in ctx.analysis.refused_unrelated
+            if {a.page_uid, b.page_uid} == pair
+        ]
+        incompatible = [
+            (a, b)
+            for (a, b) in ctx.analysis.incompatible_pairs
+            if {a.page_uid, b.page_uid} == pair
+        ]
         return _ExecOutcome(
             candidates=candidates,
             contradictions=contradictions,
@@ -1682,6 +1693,14 @@ def _execute_dimension_consistency(ctx: _ExecContext) -> _ExecOutcome:
                 "conflicts": len(conflicts),
                 "equal_pairs": len(equal_pairs),
                 "observations_compared": len(observations),
+                # Honest coverage: same-subject readings were found, but the
+                # relationship gate refused them; and comparable readings with no
+                # counterpart on the other endpoint.
+                "refused_unrelated_pairs": len(refused),
+                "incompatible_pairs": len(incompatible),
+                "unpaired": len(
+                    [o for o in ctx.analysis.unpaired if o.page_uid in pair]
+                ),
             },
         )
     # Page scope: read the individual native/localized dimensions from the
@@ -1700,11 +1719,34 @@ def _execute_dimension_consistency(ctx: _ExecContext) -> _ExecOutcome:
             "direction": o.direction,
             "element_identifier": o.element_identifier,
             "property_name": o.property_name,
+            "basis": o.basis,
+            "unit_basis": o.unit_basis,
+            "datum": o.datum,
+            "source_identifier": o.source_identifier,
+            "pdf_x": o.pdf_x,
+            "pdf_y": o.pdf_y,
             "comparable": o.comparable(),
         }
         for o in observations
     )
-    return _ExecOutcome(observations=readings, detail={"readings": len(readings)})
+    return _ExecOutcome(
+        observations=readings,
+        detail={
+            "readings": len(readings),
+            "comparable": sum(1 for o in observations if o.comparable()),
+            "incomparable": sum(1 for o in observations if not o.comparable()),
+            "unpaired": len(
+                [o for o in ctx.analysis.unpaired if o.page_uid == req.page_uid]
+            ),
+            "incompatible_pairs": len(
+                [
+                    (a, b)
+                    for (a, b) in ctx.analysis.incompatible_pairs
+                    if req.page_uid in (a.page_uid, b.page_uid)
+                ]
+            ),
+        },
+    )
 
 
 def _candidate_to_dict(conflict: Any, ctx: _ExecContext) -> Mapping[str, Any]:

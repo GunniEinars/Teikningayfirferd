@@ -4,6 +4,67 @@ Factual version history. Historical benchmark outcomes and limitations are
 preserved as recorded; they are not rewritten. Where a phase produced a report,
 the report file is named.
 
+## Unreleased - Results scroll/focus fix and native tagged-level comparison
+
+Fixes the user-visible Results-page scroll jump and advances the real-drawing
+comparison path using only native PDF text. **No live provider call, no new
+pipeline, no scheduler change, no schema change and no modification of the
+preserved SLN21/DEMO21 runs.** The installed 0.6.12 release is untouched.
+
+- **FIXED (UI, `desktop/src/views/nidurstodur.ts`)** checking or unchecking a
+  report option no longer re-renders the whole Results page. The root cause was
+  `emit("contract")` on every checkbox change: the view's `render()` called
+  `clear(page)`, collapsing the `.content` scroll container (the browser then
+  clamped `scrollTop` to 0) and destroying the focused checkbox. The report
+  controls now update only the dependent notice/busy/result nodes in place; the
+  scope preset updates the four include checkboxes directly; report generation
+  updates the button and result row without rebuilding the page. The
+  scope-exclusion notice moved below the controls it describes, so toggling it
+  cannot move the checkbox the user just activated.
+- **FIXED (UI, `desktop/src/views/nidurstodur.ts`)** Results filters now refresh
+  only the findings body and count. Previously `setFilters()` rebuilt the page,
+  which reset the scroll position and dropped focus from the search input after
+  every keystroke. Reset still syncs the filter controls explicitly.
+- **FIXED (UI, `desktop/src/views/teikningayfirferd.ts` + `desktop/src/state.ts`)**
+  choosing a review status preserves the inner `.details-scroll` position and
+  returns keyboard focus to the chosen status control across the details
+  re-render; switching to a different finding still opens it at the top. Typing
+  an explanation now emits only `reviewDirty`, so the textarea is not replaced
+  and keeps focus mid-edit.
+- **FIXED (UI, `desktop/src/views/verkefni.ts`)** level/mode/consent controls that
+  rebuild the project panel preserve the `.content` scroll position and restore
+  focus to the same named control.
+- **ADDED (engine, `skill_dimension.py`)** deterministic extraction of **tagged
+  level annotations** such as `+59.75_TS50` (extractor `1.2.0`). The printed tag
+  (`TS50`, `TS.10`) is the element/property identity; the value is normalised to
+  millimetres; the title block project number supplies the datum identity
+  (`project:21031`). A level is comparable only when both the tag and the datum
+  are established and the two pages have a resolved relationship edge.
+- **VERSIONED** the canonical drawing projection (`DRAWING_MODEL_VERSION` 1.1.0)
+  and the specialist planner (`SPECIALIST_PLANNER_VERSION` 1.4.0) because the
+  projection now carries a level datum and the planner consumes level readings.
+- **REFUSED BY DESIGN** a signed untagged level (`+40.610`, `+40`, `+40.610 m`),
+  a frame-ruler tick, a section-marker glyph and a whole-page model observation
+  are never admitted as element-bound level evidence.
+- **REAL EVIDENCE (offline, read-only)** on the existing five isolated SLN21
+  PDFs the deterministic extractor now finds 31 tagged level observations. The
+  comparison produces 6 pairwise equal results for the named level `TS.10`
+  (`+41.10`) across the two elevation sheets and the section sheet, with 0
+  conflicts; all values agree. `TS00/TS20/TS30/TS40/TS50` are present on the two
+  elevation sheets but those sheets have no direct relationship edge, so the
+  comparison is refused rather than inferred through a shared neighbour. The two
+  bare plan levels (`+40.610`, `+41.060`) remain unbound (no tag and no
+  structural axes), which is an honest refusal, not a silent completion.
+- **TESTS** new `bim_review_engine/tests/test_v2_native_level_comparison.py`
+  (15; positive tagged-level binding/comparison, canonical projection, level
+  conflict materialisation, page-scope provenance, signed-form negatives,
+  marker/frame, unrelated-sheet, mismatched-datum, title-block, non-string and
+  missing-datum refusals, and unpaired/refused coverage cases).
+  `desktop/scripts/layout_browser_check.mjs` now drives
+  the real rendered Results report toggles, Results search, project analysis
+  level and review-status controls at four viewport sizes and asserts stable
+  scroll, retained focus and the updated exclusion notice.
+
 ## Unreleased — two-pass live accounting, localized-escalation controls, and report-review corrections
 
 Closes the accounting and localized-escalation gaps diagnosed after the second real

@@ -145,6 +145,22 @@
       "superseded_sha256": "1e8996d8b63125a1cf6ddefa52e0819002d7a133f9f0ef82b5ed5aed2a76ba2f",
       "replacement_sha256": "44ea4730a0fbbe1cf8385453de1313ddba133a2fc057486fd58937ae068c68e5",
       "reason": "Phase 9 final-acceptance review correction. Skills-stage audit provenance is now idempotent per (skill_id, skill_version) rather than only versus the most recent row, so re-processing a run can never append a duplicate skill-run provenance row. No analysis semantic, prompt, deterministic comparison rule, human-review path or frozen Phase 5F/5G artifact changed; the frozen 11/16 result and the stopped DEMO21 run are untouched."
+    },
+    {
+      "phase": "V2 tagged-level comparison",
+      "version": "0.6.13-unreleased",
+      "file": "bim_engine/constants.py",
+      "superseded_sha256": "a17609ea45d106ce589affcd1a41fe87b29a4097c9f3d7aca419efdd2636f287",
+      "replacement_sha256": "80d8917101a224d8775c992ee910dc06dc8f0ad242cdc4760d5a680744eda380",
+      "reason": "Bump dimension_consistency to 1.1.0 and add the level direction/native-level basis; no frozen evaluation artifact or preserved run changed."
+    },
+    {
+      "phase": "V2 tagged-level comparison",
+      "version": "0.6.13-unreleased",
+      "file": "bim_engine/visual_controller.py",
+      "superseded_sha256": "44ea4730a0fbbe1cf8385453de1313ddba133a2fc057486fd58937ae068c68e5",
+      "replacement_sha256": "e49502f22a9b18e6ff84010f7be2f87a3deb75e4a3e5eb3e368733ef0d6a6976",
+      "reason": "Persist a tagged level as an elevation comparison with its project datum, add refused/unpaired/incompatible coverage counters, and keep has_axis_grid false when only level identities exist; no frozen evaluation artifact or preserved run changed."
     }
   ],
   "manifest_transitions": [
@@ -196,6 +212,11 @@
       "phase": "9-final-acceptance",
       "version": "0.6.7",
       "manifest_sha256": "b03a446e87f13c1735cb425b239664c0b4b93fd9f832daaf2f7a63e91a2125a1"
+    },
+    {
+      "phase": "V2 tagged-level comparison",
+      "version": "0.6.13-unreleased",
+      "manifest_sha256": "6d9c90b363528d9f51d7003e01506e678c5d3b89bf0f63751b8110df3c64e0f6"
     }
   ],
   "archival_code_maps": {
@@ -284,6 +305,12 @@
       "snapshots/phase5h/phase5h-baseline-manifest.json": "53dc9c65e83fb124f727a2b33c0b6be1487649844cd4e2d15c5c138fd3573bb3",
       "superseded": "b03a446e87f13c1735cb425b239664c0b4b93fd9f832daaf2f7a63e91a2125a1",
       "reason": "Repository sanitization (0.6.7 source, sanitized published history): two real project-name references in the manifest's reason strings were replaced during client-data sanitization; the manifest's own hash entry and the phase5i integrity frozen-artifact hash record were updated accordingly. No evaluation artifact, score, code hash or source file was changed."
+    },
+    {
+      "version": "0.6.13-unreleased",
+      "snapshots/phase5h/phase5h-baseline-manifest.json": "6d9c90b363528d9f51d7003e01506e678c5d3b89bf0f63751b8110df3c64e0f6",
+      "superseded": "53dc9c65e83fb124f727a2b33c0b6be1487649844cd4e2d15c5c138fd3573bb3",
+      "reason": "Results scroll/focus correction and tagged-level comparison rebaseline of the mutable code registry (constants.py and visual_controller.py; the new skill_dimension-level rule and UI files are not tracked by the Phase 5H registry). The 31 tagged-level readings and agreeing TS.10 comparisons are offline, read-only evidence from the existing isolated SLN21 copies; no frozen Phase 5F/5G artifact, evaluation score, preserved run or installed release changed."
     }
   ]
 }

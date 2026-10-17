@@ -88,7 +88,7 @@ from .storage import Database
 from .visual_store import VisualStore
 
 # Version of the canonical projection. A behavioural change is a new version.
-DRAWING_MODEL_VERSION = "1.0.0"
+DRAWING_MODEL_VERSION = "1.1.0"
 
 
 def native_span_anchor_key(
@@ -287,6 +287,7 @@ class DimensionEvidence:
     basis: str
     unit_basis: str | None
     comparable: bool
+    datum: str | None = None
 
     def normalized_value(self) -> str:
         return (
@@ -311,6 +312,7 @@ class DimensionEvidence:
             "basis": self.basis,
             "unit_basis": self.unit_basis,
             "comparable": self.comparable,
+            "datum": self.datum,
         }
 
 
@@ -800,6 +802,7 @@ def _dimensions(
                 element_identifier=o.element_identifier, property_name=o.property_name,
                 pdf_x=o.pdf_x, pdf_y=o.pdf_y, validation_status=o.validation_status,
                 basis=o.basis, unit_basis=o.unit_basis, comparable=o.comparable(),
+                datum=o.datum,
             )
         )
     out.sort(key=lambda d: (d.identity_key,))

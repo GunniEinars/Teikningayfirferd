@@ -23,7 +23,7 @@ must not be mis-associated.
 bridge that converts a trusted localized visual observation into a
 `DimensionObservation` and feeds it to the V2 `dimension_consistency` specialist
 (E-1) is now wired (`skill_dimension.canonical_dimension_from_observation`,
-`SPECIALIST_PLANNER_VERSION = 1.2.0`); `test_v2_corrective_e1_dimension_bridge.py`
+`SPECIALIST_PLANNER_VERSION = 1.4.0`); `test_v2_corrective_e1_dimension_bridge.py`
 proves the discrepancy is reachable through the real
 parser/validator/materializer/skill. See ARCHITECTURE_V2 §M.6.
 

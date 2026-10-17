@@ -69,6 +69,24 @@ export function mountVerkefni(container: HTMLElement): void {
   };
 
   const renderBody = () => {
+    // Level/mode/consent controls rebuild this panel. Keep the reader's scroll
+    // position and the keyboard focus on the control they just used instead of
+    // letting `clear(body)` collapse the page and clamp `.content` to the top.
+    const priorScroll = container.scrollTop;
+    const active = document.activeElement;
+    const focusKey =
+      active instanceof HTMLInputElement && body.contains(active) && active.name
+        ? { name: active.name, value: active.value }
+        : null;
+    const restoreViewport = () => {
+      if (priorScroll > 0) container.scrollTop = priorScroll;
+      if (!focusKey) return;
+      const match = [...body.querySelectorAll<HTMLInputElement>("input")].find(
+        (i) => i.name === focusKey.name && i.value === focusKey.value,
+      );
+      match?.focus({ preventScroll: true });
+    };
+
     clear(body);
     if (state.projects.length === 0) {
       body.style.gridTemplateColumns = "1fr";
@@ -89,11 +107,13 @@ export function mountVerkefni(container: HTMLElement): void {
           ),
         ),
       );
+      restoreViewport();
       return;
     }
     body.style.gridTemplateColumns = "";
     body.appendChild(projectList());
     body.appendChild(projectPanel());
+    restoreViewport();
   };
 
   renderHead();

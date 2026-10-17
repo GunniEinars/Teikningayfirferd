@@ -168,7 +168,7 @@ many workers; one worker may run many skills.
   `insufficient_context`), prerequisites, missing context, a stable
   `dedupe_key` and a `context_digest`. `RoutingPlan.summary()` is the bounded
   audit projection persisted on the skill-run provenance row.
-- Shipped skills: `dimension_consistency` (v1.0.0) and
+- Shipped skills: `dimension_consistency` (v1.1.0) and
   `evidence_finding_validation` (v1.0.0). The dimension skill declares
   `relationship_scope = True`, so it is also scheduled across related pairs.
 - See `ENGINEERING_SKILLS.md`.
@@ -180,12 +180,19 @@ many workers; one worker may run many skills.
   element/property/direction and, for cross-drawing work, an explicit
   relationship edge. It **fails closed** without relatedness.
 - Native dimension element identity (`skill_dimension.extract_native_dimensions`,
-  extractor v1.1.0) is derived only from a *structural* grid axis: the ISO
+  extractor v1.2.0) is derived only from a *structural* grid axis: the ISO
   drawing-frame border-ruler zone ticks and already-extracted section/detail
   marker glyphs are never treated as axes, so a dimension is never bound to a
   sheet-management artefact. An unassociated (or quarantined) token stays an
   honest, located uncertainty — never a fabricated `GRID a-b` element — and may
   justify a bounded, grounded visual read (below).
+- **Tagged level annotations** (`+59.75_TS50`) are a separate native reading:
+  the printed tag is the element/property identity, the value is normalised to
+  millimetres, and the title-block project number is the datum identity. A level
+  is compared only when the same tag, the same project datum and an explicit
+  page relationship edge are all present. An untagged level, a frame tick or a
+  section-marker glyph never becomes level evidence. This rule is what produced
+  the first real (agreeing) cross-sheet comparisons on the five SLN21 PDFs.
 - Evidence classification (`skill_evidence.py`): `verified_fact`,
   `ai_supported_candidate`, `uncertain_observation`, `unsupported_claim`. A
   model cannot validate its own claim by restating it. Only a candidate that

@@ -254,7 +254,9 @@ export function chooseReviewStatus(status: string): void {
 export function setReviewNote(note: string): void {
   state.reviewDraft = { ...state.reviewDraft, note };
   syncDirty();
-  emit("reviewDraft");
+  // Typing changes only the dirty marker. Emitting `reviewDraft` here would
+  // re-render the details panel and steal focus from the textarea mid-edit.
+  emit("reviewDirty");
 }
 
 function applyReviewResult(result: ReviewMutationResult): void {

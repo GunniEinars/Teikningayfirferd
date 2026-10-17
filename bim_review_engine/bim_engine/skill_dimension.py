@@ -36,14 +36,17 @@ from typing import Any, Iterable, Mapping, Sequence
 from .constants import (
     CMP_ROLE_SOURCE,
     CMP_ROLE_TARGET,
+    COMPARISON_TYPE_ELEVATION,
     COMPARISON_TYPE_NUMERIC,
     CONF_POSSIBLE,
     DCMP_DIFFERENT,
     DCMP_EQUAL,
     DIM_BASIS_MODEL_LOCALIZED,
     DIM_BASIS_NATIVE_AXIS_SPAN,
+    DIM_BASIS_NATIVE_LEVEL,
     DIM_BASIS_NATIVE_MEASUREMENT,
     DIM_DIRECTION_HORIZONTAL,
+    DIM_DIRECTION_LEVEL,
     DIM_DIRECTION_UNKNOWN,
     DIM_DIRECTION_VERTICAL,
     OBS_DIMENSION,
@@ -93,7 +96,12 @@ from .visual_comparison import (
 #: marker glyphs as structural grid axes: the first real five-drawing trial bound
 #: dimensions to those glyphs and fabricated ``GRID 3-2``/``GRID 1-4`` element
 #: identities. Genuine in-drawing axes (clear of the frame band) still bind.
-NATIVE_DIMENSION_EXTRACTOR_VERSION = "1.1.0"
+#: ``1.2.0`` adds *tagged level annotations* (``+59.75_TS50``): the printed level
+#: tag is the element identity and the project number from the title block is the
+#: datum identity, so the same named level on two related sheets can be compared.
+#: An untagged level (``+40.610``) is deliberately not admitted: without a tag its
+#: physical property cannot be established.
+NATIVE_DIMENSION_EXTRACTOR_VERSION = "1.2.0"
 
 __all__ = [
     "NATIVE_DIMENSION_EXTRACTOR_VERSION",
@@ -107,6 +115,8 @@ __all__ = [
     "compare_dimension_pairs",
     "dimension_subject",
     "classify_dimension_text",
+    "classify_level_text",
+    "classify_untagged_level_text",
     "direction_for_element",
     "canonical_dimension_from_observation",
     "dimension_admission",
@@ -208,6 +218,139 @@ def classify_dimension_text(text: str | None) -> DimensionText:
     return DimensionText("single", q)
 
 
+#: A printed level/elevation annotation with an explicit level tag, e.g.
+#: ``+59.75_TS50``. The tag (``TS50``) is the identity of the level; the sign and
+#: two/three-decimal value are the project level in metres. An untagged level is
+#: deliberately *not* matched by this pattern.
+_LEVEL_ANNOTATION_RE = re.compile(
+    r"^\s*([+-])\s*(\d{1,3})([.,])(\d{1,3})\s*[_\-\s]\s*"
+    r"([A-Za-z][A-Za-z0-9]*(?:\.[A-Za-z0-9]+)*)\s*$"
+)
+
+
+@dataclass(frozen=True)
+class LevelText:
+    """A parsed tagged level annotation (canonical value in millimetres)."""
+
+    raw_value: str
+    element_identifier: str
+    value_mm: float
+    unit_basis: str = "level_notation_metres"
+
+
+def classify_level_text(text: str | None) -> LevelText | None:
+    """Parse a *tagged* level annotation, or return ``None``.
+
+    Engineering basis: the printed tag is an explicit level/property identity
+    (e.g. ``TS50`` = a named top-of-steel level), so two related sheets printing
+    the same tag describe the same property. The value is a metric project level
+    written with a sign and 1-3 decimals (``+59.75`` = 59.75 m = 59750 mm). A bare
+    level without a tag is refused because its physical property is not
+    established by the drawing.
+    """
+    raw = (text or "").strip()
+    if not raw or len(raw) > 24:
+        return None
+    m = _LEVEL_ANNOTATION_RE.match(raw)
+    if m is None:
+        return None
+    tag = (m.group(5) or "").strip()
+    if len(tag) < 2 or len(tag) > 16:
+        return None
+    if norm_identifier(tag) in {
+        "MM", "CM", "M", "KM", "FT", "IN", "KN", "MPA", "M2", "MM2", "CM2",
+    }:
+        return None  # a unit suffix is not a level identity
+    sign = -1.0 if m.group(1) == "-" else 1.0
+    metres = float(f"{m.group(2)}.{m.group(4)}")
+    return LevelText(
+        raw_value=raw,
+        element_identifier=norm_identifier(tag),
+        value_mm=round(sign * metres * 1000.0, 3),
+    )
+
+
+#: A **signed** numeric token without a level tag, e.g. ``+40.610``, ``+40``,
+#: ``+40.6100`` or ``+40.610 m``. It may be a genuine level, but it has no
+#: property identity; it must never fall through to the grid-span path (which
+#: would bind it to an arbitrary axis pair and could turn two levels into a
+#: dimension "conflict"). Signed dimensions are unusual; refusing to compare
+#: them is the fail-closed choice.
+_UNTAGGED_LEVEL_RE = re.compile(
+    r"^\s*([+-])\s*(\d{1,6})(?:[.,](\d{1,6}))?\s*(mm|cm|m|km|ft|in)?\s*$",
+    re.IGNORECASE,
+)
+
+_UNIT_TO_MM = {"mm": 1.0, "cm": 10.0, "m": 1000.0, "km": 1_000_000.0, "ft": 304.8, "in": 25.4}
+
+
+@dataclass(frozen=True)
+class UntaggedLevelText:
+    """A bare signed level-like token (value normalised to millimetres)."""
+
+    value_mm: float
+    unit_basis: str
+
+
+def classify_untagged_level_text(text: str | None) -> UntaggedLevelText | None:
+    """Parse a bare *signed* level-like token, or return ``None``.
+
+    Kept separate from :func:`classify_level_text` so the caller can preserve the
+    reading as an explicit, incomparable uncertainty instead of passing it to the
+    ordinary grid-span association. Unit conventions:
+    ``mm/cm/m/km/ft/in`` are converted explicitly; an unsuffixed decimal is the
+    metric level notation (metres); an unsuffixed integer with a small magnitude
+    is also metres, while a larger integer is read as millimetres. The value is
+    only for human investigation — the reading is never compared.
+    """
+    raw = (text or "").strip()
+    if not raw or len(raw) > 24:
+        return None
+    m = _UNTAGGED_LEVEL_RE.match(raw)
+    if m is None:
+        return None
+    frac = m.group(3)
+    number = float(f"{m.group(2)}.{frac}" if frac else m.group(2))
+    sign = -1.0 if m.group(1) == "-" else 1.0
+    number *= sign
+    unit = (m.group(4) or "").lower()
+    if unit:
+        return UntaggedLevelText(round(number * _UNIT_TO_MM[unit], 3), "explicit_unit")
+    if frac is not None:
+        return UntaggedLevelText(round(number * 1000.0, 3), "level_notation_metres")
+    if abs(number) <= 200:
+        return UntaggedLevelText(round(number * 1000.0, 3), "level_notation_metres")
+    return UntaggedLevelText(round(number, 3), "millimetres")
+
+
+def _page_project_datum(db, run_id: str, page_uid: str) -> str | None:
+    """The drawing set's declared datum identity, from the title-block project no.
+
+    This is an identity key, not a guessed zero: sheets of one project share the
+    project datum only when their title blocks declare the same project number.
+    The lookup is scoped to the current run (``page_uid`` is content-derived and
+    can recur in another run) and fails closed when the field/table is absent.
+    """
+    try:
+        row = db.conn.execute(
+            "SELECT field_value FROM titleblock_fields "
+            "WHERE run_id = ? AND page_uid = ? AND field_key = 'project_number' "
+            "ORDER BY confidence DESC, field_id LIMIT 1",
+            (run_id, page_uid),
+        ).fetchone()
+        row_keys = set(row.keys()) if row is not None else set()
+        raw = row["field_value"] if row is not None and "field_value" in row_keys else ""
+        # A legacy/malformed row may hold a non-text value; fail closed.
+        value = raw.strip() if isinstance(raw, str) else ""
+        # Identity only (never a path/query): allow ordinary project-number
+        # punctuation and non-ASCII characters, but no control characters.
+        if not re.fullmatch(r"[^\x00-\x1f]{2,64}", value):
+            return None
+    except Exception:  # missing table / legacy fixture: no datum is established
+        return None
+    return f"project:{norm_identifier(value)}"
+
+
 @dataclass(frozen=True)
 class DimensionObservation:
     """One individual, normalised dimension reading.
@@ -232,15 +375,20 @@ class DimensionObservation:
     basis: str = DIM_BASIS_NATIVE_AXIS_SPAN
     validation_status: str = VALID_OK
     unit_basis: str | None = None
+    datum: str | None = None
 
     def comparable(self) -> bool:
         # A quarantined reading (combined/ambiguous/unsupported) is preserved for
         # human investigation but never participates in a comparison.
-        return (
-            self.validation_status not in (VALID_QUARANTINED,)
-            and bool(self.element_identifier)
-            and self.family in ("length", "unitless")
-        )
+        if self.validation_status in (VALID_QUARANTINED,) or not self.element_identifier:
+            return False
+        if self.family == "level":
+            # A level is comparable only when it was read from native text, its
+            # printed tag provides the identity, and the drawing set's datum
+            # identity is known. A model-localized or datum-less reading is
+            # preserved but never compared.
+            return self.basis == DIM_BASIS_NATIVE_LEVEL and bool(self.datum)
+        return self.family in ("length", "unitless")
 
 
 @dataclass(frozen=True)
@@ -275,6 +423,19 @@ class DimensionAnalysis:
     conflicts: list[DimensionConflict] = field(default_factory=list)
     equal_pairs: list[tuple[DimensionObservation, DimensionObservation]] = field(default_factory=list)
     incomparable: list[DimensionObservation] = field(default_factory=list)
+    # Coverage of the comparison attempt itself:
+    # * refused_unrelated: the same element/property appears on two pages, but no
+    #   explicit relationship edge permits a comparison (a fail-closed refusal);
+    # * unpaired: a comparable reading has no same-subject reading on another page.
+    refused_unrelated: list[tuple[DimensionObservation, DimensionObservation]] = field(
+        default_factory=list
+    )
+    # Related pages whose readings could not be compared (datum/unit/subject
+    # compatibility failed). Preserved so the refusal is visible in coverage.
+    incompatible_pairs: list[tuple[DimensionObservation, DimensionObservation]] = field(
+        default_factory=list
+    )
+    unpaired: list[DimensionObservation] = field(default_factory=list)
 
     @property
     def comparable_observations(self) -> list[DimensionObservation]:
@@ -293,6 +454,7 @@ def _obs_dict(o: DimensionObservation) -> dict:
         "property_name": o.property_name,
         "raw_value": o.raw_value,
         "unit_basis": o.unit_basis,
+        "datum": o.datum,
         "validation_status": o.validation_status,
         "pdf_x": o.pdf_x,
         "pdf_y": o.pdf_y,
@@ -546,21 +708,93 @@ def extract_native_dimensions(
     ]
     vertical, horizontal = _axis_labels(spans, width, height, marker_boxes=marker_boxes)
     tb_x, tb_y = _title_block_region(width, height)
+    # One datum lookup per page (never one SQL query per printed level).
+    project_datum = _page_project_datum(db, run_id, page_uid)
     out: list[DimensionObservation] = []
     seen: set[tuple[float, float, str]] = set()
     for s in spans:
         if not _has_coords(s):
             continue
         text = (s["text"] or "").strip()
-        if not text or len(text) > 16:
+        if not text:
             continue
-        classified = classify_dimension_text(text)
-        if classified.kind == "invalid":
+        level = classify_level_text(text) if len(text) <= 24 else None
+        if level is None and len(text) > 16:
             continue
         cx = (float(s["x0"]) + float(s["x1"])) / 2.0
         cy = (float(s["y0"]) + float(s["y1"])) / 2.0
         if cx > tb_x and cy > tb_y:
-            continue  # title block / scale field, not a drawing dimension
+            continue  # title block / scale field, not a drawing reading
+
+        if level is not None:
+            # A tagged level carries its own identity, so it does not need a grid
+            # span. It is admitted only with a declared project datum; otherwise it
+            # is preserved but cannot be compared.
+            datum = project_datum
+            key = (round(cx, 1), round(cy, 1), text)
+            if key in seen:
+                continue
+            seen.add(key)
+            out.append(
+                DimensionObservation(
+                    page_uid=page_uid,
+                    source_identifier=source_identifier,
+                    raw_value=text,
+                    value=level.value_mm,
+                    unit="mm",
+                    family="level",
+                    direction=DIM_DIRECTION_LEVEL,
+                    element_identifier=level.element_identifier,
+                    property_name="level",
+                    pdf_x=cx,
+                    pdf_y=cy,
+                    evidence_text=(
+                        f"{text} at ({cx:.0f}, {cy:.0f}) pt — level "
+                        f"{level.element_identifier} on datum {datum or 'unresolved'}"
+                    ),
+                    basis=DIM_BASIS_NATIVE_LEVEL,
+                    unit_basis=level.unit_basis,
+                    datum=datum,
+                )
+            )
+            continue
+
+        untagged_level = classify_untagged_level_text(text)
+        if untagged_level is not None:
+            # A bare signed level without a tag has no property identity. Preserve
+            # it as a located, explicitly incomparable reading; never let the
+            # ordinary dimension path bind it to a grid span.
+            key = (round(cx, 1), round(cy, 1), text)
+            if key in seen:
+                continue
+            seen.add(key)
+            out.append(
+                DimensionObservation(
+                    page_uid=page_uid,
+                    source_identifier=source_identifier,
+                    raw_value=text,
+                    value=untagged_level.value_mm,
+                    unit="mm",
+                    family="level",
+                    direction=DIM_DIRECTION_LEVEL,
+                    element_identifier=None,
+                    property_name="level",
+                    pdf_x=cx,
+                    pdf_y=cy,
+                    evidence_text=(
+                        f"{text} at ({cx:.0f}, {cy:.0f}) pt — untagged level on datum "
+                        f"{project_datum or 'unresolved'}; no level identity, not compared"
+                    ),
+                    basis=DIM_BASIS_NATIVE_LEVEL,
+                    unit_basis=untagged_level.unit_basis,
+                    datum=project_datum,
+                )
+            )
+            continue
+
+        classified = classify_dimension_text(text)
+        if classified.kind == "invalid":
+            continue
         element, direction = _associate(cx, cy, vertical, horizontal, width, height)
 
         if classified.kind != "single" or classified.ambiguous:
@@ -1122,14 +1356,18 @@ def _to_structured(o: DimensionObservation) -> StructuredObservation:
     # native-corroborated evidence level. (Finding-level authority is derived
     # independently; this keeps the embedded structured label honest too.)
     model_localized = o.basis == DIM_BASIS_MODEL_LOCALIZED
+    is_level = o.family == "level"
     return StructuredObservation(
-        comparison_type=COMPARISON_TYPE_NUMERIC,
+        comparison_type=(
+            COMPARISON_TYPE_ELEVATION if is_level else COMPARISON_TYPE_NUMERIC
+        ),
         observed_label=label,
         page_uid=o.page_uid,
         source_identifier=o.source_identifier,
         element_identifier=o.element_identifier,
         property_name=o.property_name,
         unit=o.unit or None,
+        datum=o.datum if is_level else None,
         pdf_x=o.pdf_x,
         pdf_y=o.pdf_y,
         image_evidence=o.basis,
@@ -1164,6 +1402,8 @@ def compare_dimension_pairs(
             analysis.incomparable.append(o)
             continue
         by_subject.setdefault(dimension_subject(o), []).append(o)
+    paired_ids: set[int] = set()
+    refused_ids: set[int] = set()
     for _subject, group in sorted(by_subject.items()):
         group = sorted(group, key=lambda o: (o.page_uid, o.value, o.raw_value))
         for i in range(len(group)):
@@ -1172,7 +1412,12 @@ def compare_dimension_pairs(
                 if a.page_uid == b.page_uid:
                     continue
                 if not _related(a.page_uid, b.page_uid, allowed):
+                    analysis.refused_unrelated.append((a, b))
+                    refused_ids.add(id(a))
+                    refused_ids.add(id(b))
                     continue
+                paired_ids.add(id(a))
+                paired_ids.add(id(b))
                 result = compare_observations(
                     _to_structured(a), _to_structured(b), numeric_tolerance_mm=tolerance_mm
                 )
@@ -1190,6 +1435,13 @@ def compare_dimension_pairs(
                     )
                 elif result.outcome == DCMP_EQUAL:
                     analysis.equal_pairs.append((a, b))
+                else:
+                    analysis.incompatible_pairs.append((a, b))
+    analysis.unpaired = [
+        o
+        for o in analysis.comparable_observations
+        if id(o) not in paired_ids and id(o) not in refused_ids
+    ]
     analysis.conflicts.sort(
         key=lambda c: (c.element_identifier or "", c.direction, c.source.page_uid, c.target.page_uid)
     )

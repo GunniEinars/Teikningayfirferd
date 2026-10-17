@@ -146,6 +146,15 @@ certify engineering correctness.
   category is only a hint.
 - Quarantine is deliberately conservative: a combined annotation
   (`7200,5400 mm`) is preserved for investigation, never normalised.
+- **Tagged level comparison is narrow by design.** A level is admitted only when
+  the drawing prints an explicit tag (`+59.75_TS50`), the title block declares a
+  project number (the datum identity) and the two sheets have a resolved direct
+  relationship edge. An untagged level (`+40.610`), a drawing-frame tick, a
+  section-marker glyph and a whole-page model reading are never admitted. On the
+  current five real SLN21 drawings this yields agreeing `TS.10` comparisons across
+  two elevations and one section; the other named levels on the two elevations
+  are refused because those sheets have no direct edge (no comparison is inferred
+  through a shared neighbour).
 - A stopped historical run (DEMO21) is kept on its original recorded plan and
   skill versions; new Phase 9 routing does not retroactively change it.
 - **Permanent deletion is bounded.** It removes only an application-owned engine

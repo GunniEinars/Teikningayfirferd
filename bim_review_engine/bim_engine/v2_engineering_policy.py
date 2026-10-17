@@ -39,6 +39,7 @@ from typing import Any, Mapping, Sequence
 
 from .constants import (
     DIM_BASIS_NATIVE_AXIS_SPAN,
+    DIM_BASIS_NATIVE_LEVEL,
     DIM_BASIS_NATIVE_MEASUREMENT,
     RESOLVED_SELF,
     RESOLVED_UNIQUE,
@@ -84,8 +85,9 @@ def native_corroboration_for_basis(basis: str | None) -> bool:
     """Whether a reading is corroborated by the drawing's own native text.
 
     Only a model-localised reading (``DIM_BASIS_MODEL_LOCALIZED``) is *not* native
-    corroboration; every native basis (axis span / printed measurement) is. V2's
-    evidence validator now derives corroboration from this rule.
+    corroboration; every native basis (axis span / printed measurement / tagged
+    level annotation) is. V2's evidence validator now derives corroboration from
+    this rule.
 
     **Documented limitation.** The shipped V1 stage
     (``VisualController._run_engineering_skills``) and
@@ -100,7 +102,11 @@ def native_corroboration_for_basis(basis: str | None) -> bool:
     # basis, an unknown basis, or a missing basis is never treated as a native
     # fact — a later producer that forgets to tag its basis cannot silently
     # promote a model reading to a verified fact.
-    return basis in (DIM_BASIS_NATIVE_AXIS_SPAN, DIM_BASIS_NATIVE_MEASUREMENT)
+    return basis in (
+        DIM_BASIS_NATIVE_AXIS_SPAN,
+        DIM_BASIS_NATIVE_MEASUREMENT,
+        DIM_BASIS_NATIVE_LEVEL,
+    )
 
 
 #: The engine's *resolved* relationship statuses (the production vocabulary). A

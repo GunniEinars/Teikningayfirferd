@@ -772,7 +772,7 @@ SKILL_API_VERSION = "1.0.0"
 # comparable dimensions across related drawings and surface genuine numerical
 # discrepancies as investigation *candidates* (never a confirmed defect).
 SKILL_DIMENSION_CONSISTENCY = "dimension_consistency"
-SKILL_DIMENSION_CONSISTENCY_VERSION = "1.0.0"
+SKILL_DIMENSION_CONSISTENCY_VERSION = "1.1.0"
 
 # Evidence & finding validation: validate the evidentiary support for an AI or
 # deterministic observation and classify it as a verified fact, an AI-supported
@@ -790,10 +790,13 @@ VCAT_DIMENSION_CONFLICT = "conflicting_dimension"
 DIM_DIRECTION_HORIZONTAL = "horizontal"
 DIM_DIRECTION_VERTICAL = "vertical"
 DIM_DIRECTION_UNKNOWN = "unknown"
+# A level/elevation annotation is neither a horizontal nor a vertical span.
+DIM_DIRECTION_LEVEL = "level"
 
 # How a dimension observation was obtained (evidence provenance for the skill).
 DIM_BASIS_NATIVE_AXIS_SPAN = "native_text_axis_span"
 DIM_BASIS_NATIVE_MEASUREMENT = "native_text_measurement"
+DIM_BASIS_NATIVE_LEVEL = "native_text_level_annotation"
 DIM_BASIS_MODEL_LOCALIZED = "model_localized_crop"
 
 # Evidence & finding validation classification (skill:evidence_finding_validation).
