@@ -954,3 +954,125 @@ textarea.review-note {
 .inventory-status.ok {
   color: var(--ok, #15803d);
 }
+
+/* -- Cross-drawing comparisons (Results) -- */
+.comparison-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.comparison-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 12px;
+  align-items: center;
+  padding: 9px 10px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--bg-elevated, var(--bg-inset));
+  cursor: pointer;
+}
+.comparison-row:hover,
+.comparison-row:focus-visible {
+  border-color: var(--accent, var(--border-strong, var(--border)));
+  outline: none;
+}
+.comparison-main {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+.comparison-title {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 6px;
+  font-weight: 600;
+}
+.comparison-drawing {
+  overflow-wrap: anywhere;
+}
+.comparison-arrow {
+  color: var(--text-muted);
+}
+.comparison-element {
+  font-weight: 500;
+  color: var(--text-muted);
+  border-left: 1px solid var(--border);
+  padding-left: 6px;
+}
+.comparison-values {
+  font-size: 12.5px;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+.comparison-side {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 4px;
+}
+.comparison-detail-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+.comparison-detail-column {
+  min-width: 0;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 10px;
+}
+.comparison-detail-column h3 {
+  margin: 0 0 8px;
+  font-size: 13px;
+}
+.comparison-detail-side {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.comparison-detail-side .kv {
+  display: grid;
+  grid-template-columns: 120px minmax(0, 1fr);
+  gap: 8px;
+  font-size: 12.5px;
+}
+.comparison-detail-side .kv span {
+  color: var(--text-muted);
+}
+.comparison-detail-side .kv b {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.comparison-panes {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  min-height: 52vh;
+}
+.comparison-pane {
+  min-width: 0;
+  height: 52vh;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  overflow: hidden;
+}
+.comparison-pane .pdf-viewer {
+  height: 100%;
+}
+@media (max-width: 900px) {
+  .comparison-detail-grid,
+  .comparison-panes {
+    grid-template-columns: 1fr;
+  }
+  .comparison-row {
+    grid-template-columns: 1fr;
+  }
+  .comparison-side {
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+  }
+}

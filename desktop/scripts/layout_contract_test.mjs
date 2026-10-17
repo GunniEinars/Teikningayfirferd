@@ -270,6 +270,26 @@ ok(
   "filter refresh never clears the page or the filter controls",
   /const refresh = \(\) => \{[\s\S]*?clear\(body\);[\s\S]*?countHint\.textContent/.test(nidurstodurTs),
 );
+ok(
+  "results renders the canonical comparison records",
+  /comparisonsSection\(contract\)/.test(nidurstodurTs) &&
+    /const data = contract\.comparisons;/.test(nidurstodurTs) &&
+    /case "comparable_equal":/.test(nidurstodurTs),
+);
+ok(
+  "comparison filtering/paging re-renders only the comparison body",
+  /const refresh = \(\) => \{[\s\S]*?clear\(body\);[\s\S]*?comparisonRow\(item\)/.test(nidurstodurTs) &&
+    !/emit\("contract"\)/.test(nidurstodurTs.slice(
+      nidurstodurTs.indexOf("function comparisonsSection"),
+      nidurstodurTs.indexOf("function comparisonRow"),
+    )),
+);
+ok(
+  "comparison evidence reuses the canonical EvidenceSide panes",
+  /new PdfPane\(\{ title, role \}\)/.test(nidurstodurTs) &&
+    /pane\.setEvidence\(\[side\], 0\)/.test(nidurstodurTs) &&
+    /pane\.destroy\(\)/.test(nidurstodurTs),
+);
 
 console.log("project page state-preservation contract");
 const verkefniViewTs = readFileSync(join(srcDir, "views", "verkefni.ts"), "utf8");
@@ -282,6 +302,18 @@ ok(
   "project panel restores scroll and focus after rebuilding",
   /if \(priorScroll > 0\) container\.scrollTop = priorScroll;/.test(verkefniViewTs) &&
     /match\?\.focus\(\{ preventScroll: true \}\)/.test(verkefniViewTs),
+);
+ok(
+  "project page derives the V2 comparison stage from the review contract",
+  /function v2ComparisonCoverage\(\)/.test(verkefniViewTs) &&
+    /contract\.comparisons/.test(verkefniViewTs) &&
+    /pair_coverage/.test(verkefniViewTs) &&
+    /const v2cmp = v2ComparisonCoverage\(\)/.test(verkefniViewTs),
+);
+ok(
+  "V1 projects keep the legacy comparison-stage derivation",
+  /mode\.mode === "v1"\) return null/.test(verkefniViewTs) &&
+    /visual\?\.comparison_summary/.test(verkefniViewTs),
 );
 
 console.log("review workspace state-preservation contract");

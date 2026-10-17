@@ -32,6 +32,7 @@ from bim_engine.v2_comparison import (
     comparison_records_from_execution,
     persist_dimension_comparisons,
 )
+from bim_engine.v2_durable import V2DurableRun, ensure_v2_durable_schema
 
 DEFAULT_DB = (
     r"C:\Users\goe\AppData\Local\Teikningayfirferd-DEV\engine"
@@ -48,20 +49,84 @@ def _sha256(path: Path) -> str:
     return h.hexdigest()
 
 
+def _inside_protected_root(path: Path) -> bool:
+    """True when a write destination lies in an installed/portable data root."""
+    import os
+
+    candidates: list[Path] = []
+    local = os.environ.get("LOCALAPPDATA")
+    profile = os.environ.get("USERPROFILE")
+    if local:
+        candidates.append(Path(local) / "Teikningayfirferd")
+        candidates.append(Path(local) / "Teikningayfirferd-DEV")
+    if profile:
+        candidates.append(Path(profile) / ".teikningayfirferd")
+    try:
+        resolved = path.resolve()
+    except OSError:
+        resolved = path.absolute()
+    for root in candidates:
+        try:
+            resolved.relative_to(root.resolve())
+            return True
+        except (OSError, ValueError):
+            continue
+    return False
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--db", default=DEFAULT_DB)
     parser.add_argument("--run-id", default=DEFAULT_RUN)
     parser.add_argument("--out", default=None)
+    parser.add_argument(
+        "--copy-to", default=None,
+        help=(
+            "write the disposable work copy to this sqlite path (for GUI acceptance) "
+            "instead of discarding it; the source is still only read"
+        ),
+    )
+    parser.add_argument(
+        "--force", action="store_true",
+        help="allow --copy-to to replace an existing non-protected disposable sqlite file",
+    )
     args = parser.parse_args(argv)
 
     source = Path(args.db)
     if not source.is_file():
         print(f"acceptance database not found: {source}", file=sys.stderr)
         return 2
+    work_copy = Path(args.copy_to) if args.copy_to else None
+    if work_copy is not None:
+        try:
+            if work_copy.resolve() == source.resolve():
+                print("--copy-to must not be the protected source database", file=sys.stderr)
+                return 2
+        except OSError:
+            pass
+        if _inside_protected_root(work_copy):
+            print(
+                f"REFUSED: --copy-to {work_copy} is inside an installed/portable "
+                "application data root; acceptance copies must live in disposable storage",
+                file=sys.stderr,
+            )
+            return 2
+        if work_copy.exists() and not args.force:
+            print(
+                f"REFUSED: --copy-to {work_copy} already exists; use --force only for "
+                "a disposable acceptance copy",
+                file=sys.stderr,
+            )
+            return 2
     before = _sha256(source)
-    with tempfile.TemporaryDirectory(prefix="v2-real-acceptance-") as tmp:
-        copy = Path(tmp) / "bim_review.sqlite3"
+    temp_ctx = tempfile.TemporaryDirectory(prefix="v2-real-acceptance-")
+    try:
+        copy = Path(temp_ctx.name) / "bim_review.sqlite3"
+        if work_copy is not None:
+            work_copy.parent.mkdir(parents=True, exist_ok=True)
+            copy = work_copy
+            if copy.exists():
+                copy.unlink()
         shutil.copyfile(source, copy)
         db = Database(copy)
         collection = build_collection_model(db, args.run_id)
@@ -84,6 +149,12 @@ def main(argv: list[str] | None = None) -> int:
         ]
         persisted = persist_dimension_comparisons(db, args.run_id, execution)
         replay = persist_dimension_comparisons(db, args.run_id, execution)
+        # The canonical question ledger is part of the durable acceptance record:
+        # persist the complete set (not the bounded run-event preview).
+        ensure_v2_durable_schema(db)
+        durable = V2DurableRun(db, args.run_id)
+        questions_persisted = durable.persist_questions(execution.questions)
+        question_counts = durable.question_counts()
         contract = build_review_contract(db, args.run_id)
         mat = db.conn.execute(
             "SELECT status, started_at, completed_at FROM visual_runs "
@@ -93,8 +164,12 @@ def main(argv: list[str] | None = None) -> int:
         ).fetchone()
         materialized_status = dict(mat) if mat is not None else {}
         db.close()
-
-    after = _sha256(source)
+    finally:
+        after = _sha256(source)
+        if work_copy is None:
+            temp_ctx.cleanup()
+        else:
+            temp_ctx.cleanup()
     result = {
         "acceptance": "V2 real cross-drawing comparison (offline, read-only source)",
         "run_id": args.run_id,
@@ -143,6 +218,12 @@ def main(argv: list[str] | None = None) -> int:
             "v2_visual_run_id": contract["v2_visual_run_id"],
             "materialized_run": materialized_status,
         },
+        "questions": {
+            "persisted": questions_persisted,
+            "counts": question_counts,
+            "contract_total": contract["questions"]["total"],
+        },
+        "disposable_copy": str(copy) if work_copy is not None else None,
         "assertions": {
             "source_unchanged": before == after,
             "ts10_equal_persisted": bool(ts_equal),
@@ -152,6 +233,9 @@ def main(argv: list[str] | None = None) -> int:
             "replay_does_not_duplicate": replay["inserted"] == 0,
             "contract_sees_records": (
                 contract["counts"]["comparisons"] == len(records)
+            ),
+            "contract_sees_questions": (
+                contract["questions"]["total"] == len(execution.questions)
             ),
             "materialization_run_completed": bool(
                 materialized_status.get("completed_at")

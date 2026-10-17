@@ -13,7 +13,14 @@ import {
   state,
   toast,
 } from "../state";
-import type { Finding, ReportRequest, ReportResult, RunInventoryFile } from "../types";
+import type {
+  ComparisonRecord,
+  EvidenceSide,
+  Finding,
+  ReportRequest,
+  ReportResult,
+  RunInventoryFile,
+} from "../types";
 import {
   applyFilters,
   findingStats,
@@ -24,10 +31,12 @@ import {
   categoryBadge,
   confidenceBadge,
   emptyState,
+  openModal,
   reviewStatusBadge,
   runStatusBadge,
   severityBadge,
 } from "../components/ui";
+import { PdfPane } from "../pdf/viewer";
 
 let refreshFindings: (() => void) | null = null;
 
@@ -101,6 +110,7 @@ export function mountNidurstodur(container: HTMLElement): void {
     page.appendChild(summarySection(contract));
     const inventory = inventorySection(contract);
     if (inventory) page.appendChild(inventory);
+    page.appendChild(comparisonsSection(contract));
     page.appendChild(reviewProgressSection(contract));
     page.appendChild(reportSection(contract));
     const findings = findingsSection(contract.findings);
@@ -496,7 +506,7 @@ function findingsSection(all: Finding[]): { element: HTMLElement; refresh: () =>
   return {
     element: h(
       "div",
-      { class: "card" },
+      { class: "card", id: "findings-section" },
       h(
         "div",
         { class: "card-head" },
@@ -568,6 +578,657 @@ function findingsTable(findings: Finding[]): HTMLElement {
   const table = h("table", { class: "data" }, thead, tbody);
   return h("div", { class: "table-wrap" }, table);
 }
+
+// ---------------------------------------------------------------------------
+// Cross-drawing comparisons (canonical `contract.comparisons`)
+//
+// Comparisons are not findings. Equality is a completed comparison, a difference
+// is an advisory candidate, and a refusal is neither agreement nor disagreement.
+// The section keeps those meanings separate, filters/paginates independently of
+// the findings table, and opens the existing evidence-aware PDF panes on demand.
+// ---------------------------------------------------------------------------
+
+type ComparisonGroup = "equal" | "different" | "notComparable" | "unknown";
+
+let cmpQuery = "";
+let cmpState = "";
+let cmpAuthority = "";
+let cmpPage = 0;
+const CMP_PAGE_SIZE = 40;
+
+function comparisonGroup(item: ComparisonRecord): ComparisonGroup {
+  switch (item.comparison_state) {
+    case "comparable_equal":
+      return "equal";
+    case "comparable_different":
+      return "different";
+    case "not_comparable":
+    case "model_claim_unsupported":
+    case "insufficient_evidence":
+      return "notComparable";
+    default:
+      return "unknown";
+  }
+}
+
+function comparisonGroupLabel(group: ComparisonGroup): string {
+  return t(`results.comparison.state.${group}`);
+}
+
+function comparisonSubject(item: ComparisonRecord): string {
+  const anchors = [item.source_evidence, item.target_evidence];
+  return (
+    [item.element_identifier, item.property_name].filter(Boolean).join(" / ") ||
+    anchors
+      .map((anchor) =>
+        [anchor?.element_identifier, anchor?.property_name].filter(Boolean).join(" / "),
+      )
+      .find((value) => value.length > 0) ||
+    item.comparison_type ||
+    "–"
+  );
+}
+
+function authorityLabel(value: string | null): string {
+  if (value === "verified_native") return t("results.comparison.authorityVerified");
+  if (value === "ai_supported_candidate") return t("results.comparison.authorityAi");
+  if (value === "no_source_evidence") return t("results.comparison.authorityNone");
+  return value || "–";
+}
+
+function normalizedValue(value: number | null | undefined): string {
+  if (typeof value !== "number" || !Number.isFinite(value)) return "–";
+  return Number.isInteger(value) ? String(value) : String(Number(value.toFixed(3)));
+}
+
+function comparisonReading(item: ComparisonRecord, side: "source" | "target"): string {
+  const anchor = side === "source" ? item.source_evidence : item.target_evidence;
+  const raw =
+    (side === "source" ? item.source_value_raw : item.target_value_raw) ??
+    (side === "source" ? item.source_value : item.target_value);
+  const normalized =
+    side === "source" ? item.source_value_normalized : item.target_value_normalized;
+  const unit = anchor?.unit ?? item.unit ?? "";
+  const rawText = raw ?? "–";
+  const normText = normalizedValue(normalized ?? null);
+  return unit
+    ? `${rawText} (${normText} ${unit})`
+    : `${rawText} (${normText})`;
+}
+
+function comparisonIdentity(item: ComparisonRecord, side: "source" | "target"): string {
+  const ident = side === "source" ? item.source_identifier : item.target_identifier;
+  const relPath =
+    side === "source" ? item.source_pdf_rel_path : item.target_pdf_rel_path;
+  return ident || relPath || "–";
+}
+
+function comparisonCoordinates(item: ComparisonRecord, side: "source" | "target"): string {
+  const sideObj = side === "source" ? item.source_side : item.target_side;
+  const pageIndex =
+    side === "source" ? item.source_page_index : item.target_page_index;
+  const point = sideObj?.location?.point ?? null;
+  const x = point?.x;
+  const y = point?.y;
+  const page =
+    pageIndex === null || pageIndex === undefined
+      ? t("results.comparison.page") + " –"
+      : `${t("results.comparison.page")} ${pageIndex + 1}`;
+  if (typeof x !== "number" || typeof y !== "number") {
+    return `${page} · ${t("results.comparison.noCoordinates")}`;
+  }
+  return `${page} · ${x.toFixed(1)}, ${y.toFixed(1)} pt`;
+}
+
+function comparisonBasis(item: ComparisonRecord, side: "source" | "target"): string {
+  const anchor = side === "source" ? item.source_evidence : item.target_evidence;
+  const basis = item.basis?.[side] ?? anchor?.basis;
+  const unitBasis = item.unit_basis?.[side] ?? anchor?.unit_basis;
+  const datum = item.datum?.[side] ?? anchor?.datum;
+  return [
+    basis || "–",
+    unitBasis ? `eining: ${unitBasis}` : null,
+    datum ? `datum: ${datum}` : null,
+  ]
+    .filter(Boolean)
+    .join(" · ");
+}
+
+function comparisonApproximate(item: ComparisonRecord): boolean {
+  return Boolean(
+    item.approximate?.source ||
+      item.approximate?.target ||
+      item.source_evidence?.approximate ||
+      item.target_evidence?.approximate,
+  );
+}
+
+function comparisonPointOnly(item: ComparisonRecord): boolean {
+  return [item.source_side, item.target_side].some(
+    (side) =>
+      side?.location?.status === "approximate" &&
+      !side.location.rect &&
+      Boolean(side.location.point),
+  );
+}
+
+function locationStatusLabel(status: string | null | undefined): string {
+  if (!status) return "–";
+  const key = `location.${status}`;
+  const label = t(key);
+  return label === key ? status : label;
+}
+
+function comparisonText(item: ComparisonRecord): string {
+  return [
+    comparisonIdentity(item, "source"),
+    comparisonIdentity(item, "target"),
+    item.element_identifier,
+    item.property_name,
+    item.direction,
+    item.reason,
+    item.comparison_state,
+    item.outcome,
+    item.evidence_authority,
+    item.unit,
+    item.source_value_raw,
+    item.target_value_raw,
+    item.source_pdf_rel_path,
+    item.target_pdf_rel_path,
+  ]
+    .filter((v) => v !== null && v !== undefined)
+    .join(" ")
+    .toLowerCase();
+}
+
+function comparisonBadge(group: ComparisonGroup): HTMLElement {
+  const cls =
+    group === "equal"
+      ? "status-accepted"
+      : group === "different"
+        ? "sev-warning"
+        : group === "notComparable"
+          ? "status-unreviewed"
+          : "status-open";
+  return h("span", { class: `badge ${cls}`, text: comparisonGroupLabel(group) });
+}
+
+function comparisonsSection(contract: NonNullable<typeof state.contract>): HTMLElement {
+  const data = contract.comparisons;
+  const items = data?.items ?? [];
+  const pc = data?.pair_coverage;
+  const groupCounts: Record<ComparisonGroup, number> = {
+    equal: 0,
+    different: 0,
+    notComparable: 0,
+    unknown: 0,
+  };
+  for (const item of items) groupCounts[comparisonGroup(item)] += 1;
+  const equal = groupCounts.equal;
+  const different = groupCounts.different;
+  const notComparable = groupCounts.notComparable;
+  const unknown = groupCounts.unknown;
+  const observations = contract.observations;
+
+  const searchInput = h("input", {
+    class: "input",
+    attrs: {
+      placeholder: t("common.searchPlaceholder"),
+      value: cmpQuery,
+      "aria-label": t("common.search"),
+    },
+    on: {
+      input: (e) => {
+        cmpQuery = (e.target as HTMLInputElement).value;
+        cmpPage = 0;
+        refresh();
+      },
+    },
+  }) as HTMLInputElement;
+
+  const stateSelect = h("select", {
+    class: "select",
+    on: {
+      change: (e) => {
+        cmpState = (e.target as HTMLSelectElement).value;
+        cmpPage = 0;
+        refresh();
+      },
+    },
+  }) as HTMLSelectElement;
+  for (const [value, label] of [
+    ["", t("results.comparison.filterAll")],
+    ["equal", t("results.comparison.outcome.equal")],
+    ["different", t("results.comparison.outcome.different")],
+    ["notComparable", t("results.comparison.outcome.notComparable")],
+    ["unknown", t("results.comparison.outcome.unknown")],
+  ]) {
+    stateSelect.appendChild(
+      h("option", {
+        attrs: { value, ...(cmpState === value ? { selected: "selected" } : {}) },
+        text: label,
+      }),
+    );
+  }
+
+  const authorities = Array.from(
+    new Set(items.map((i) => i.evidence_authority).filter((v): v is string => !!v)),
+  ).sort();
+  const authoritySelect = h("select", {
+    class: "select",
+    on: {
+      change: (e) => {
+        cmpAuthority = (e.target as HTMLSelectElement).value;
+        cmpPage = 0;
+        refresh();
+      },
+    },
+  }) as HTMLSelectElement;
+  authoritySelect.appendChild(
+    h("option", {
+      attrs: { value: "", ...(cmpAuthority === "" ? { selected: "selected" } : {}) },
+      text: t("results.comparison.filterAll"),
+    }),
+  );
+  for (const value of authorities) {
+    authoritySelect.appendChild(
+      h("option", {
+        attrs: { value, ...(cmpAuthority === value ? { selected: "selected" } : {}) },
+        text: authorityLabel(value),
+      }),
+    );
+  }
+
+  const countHint = h("span", { class: "hint" });
+  const body = h("div", { class: "card-body stack", id: "comparison-body" });
+  const pageInfo = h("span", { class: "hint" });
+  const prevBtn = h(
+    "button",
+    { class: "btn ghost sm", on: { click: () => { cmpPage = Math.max(0, cmpPage - 1); refresh(); } } },
+    icon("chevronLeft", 14),
+    t("results.comparison.prev"),
+  ) as HTMLButtonElement;
+  const nextBtn = h(
+    "button",
+    { class: "btn ghost sm", on: { click: () => { cmpPage += 1; refresh(); } } },
+    t("results.comparison.next"),
+    icon("chevronRight", 14),
+  ) as HTMLButtonElement;
+
+  const filtered = () => {
+    const q = cmpQuery.trim().toLowerCase();
+    return items.filter((item) => {
+      if (cmpState && comparisonGroup(item) !== cmpState) return false;
+      if (cmpAuthority && (item.evidence_authority ?? "") !== cmpAuthority) return false;
+      return !q || comparisonText(item).includes(q);
+    });
+  };
+
+  const refresh = () => {
+    if (searchInput.value !== cmpQuery) searchInput.value = cmpQuery;
+    stateSelect.value = cmpState;
+    authoritySelect.value = cmpAuthority;
+    const rows = filtered();
+    const pages = Math.max(1, Math.ceil(rows.length / CMP_PAGE_SIZE));
+    if (cmpPage >= pages) cmpPage = pages - 1;
+    const start = cmpPage * CMP_PAGE_SIZE;
+    const visible = rows.slice(start, start + CMP_PAGE_SIZE);
+    clear(body);
+    countHint.textContent = t("results.findingsFiltered", {
+      shown: formatNumber(rows.length),
+      total: formatNumber(items.length),
+    });
+
+    if (items.length === 0) {
+      body.appendChild(
+        emptyState(
+          "results",
+          t("results.comparison.title"),
+          t("results.comparison.noComparisons"),
+        ),
+      );
+    } else if (visible.length === 0) {
+      body.appendChild(
+        emptyState(
+          "search",
+          t("results.emptyFiltered.title"),
+          t("results.comparison.noItems"),
+        ),
+      );
+    } else {
+      const list = h("div", { class: "comparison-list" });
+      for (const item of visible) list.appendChild(comparisonRow(item));
+      body.appendChild(list);
+    }
+    pageInfo.textContent = t("results.comparison.pageInfo", {
+      from: rows.length === 0 ? "0" : formatNumber(start + 1),
+      to: formatNumber(Math.min(start + CMP_PAGE_SIZE, rows.length)),
+      total: formatNumber(rows.length),
+    });
+    prevBtn.disabled = cmpPage <= 0;
+    nextBtn.disabled = cmpPage >= pages - 1;
+  };
+
+  const stats = h(
+    "div",
+    { class: "grid cols-4" },
+    statCard(t("results.comparison.total"), formatNumber(items.length)),
+    statCard(t("results.comparison.equal"), formatNumber(equal)),
+    statCard(t("results.comparison.different"), formatNumber(different)),
+    statCard(t("results.comparison.notComparable"), formatNumber(notComparable)),
+  );
+
+  const coverageLine = pc
+    ? h("div", {
+        class: "hint",
+        text: t("results.comparison.coverageValue", {
+          candidates: formatNumber(pc.candidate_pairs_total),
+          planned: formatNumber(pc.planned_pairs),
+          compared: formatNumber(pc.pairs_compared),
+          refused: formatNumber(pc.pairs_refused),
+          unexamined: formatNumber(pc.pairs_unexamined),
+          notEligible: formatNumber(pc.pairs_not_eligible),
+        }),
+      })
+    : null;
+
+  const observationRows: HTMLElement[] = [];
+  if (observations && observations.count > 0) {
+    observationRows.push(
+      h("div", {
+        class: "hint",
+        text: t("results.comparison.observationsCount", {
+          n: formatNumber(observations.count),
+          flagged: formatNumber(observations.requires_further_inspection),
+        }),
+      }),
+      h("div", {
+        class: "row wrap",
+        style: { gap: "6px", marginTop: "6px" },
+        ...Object.entries(observations.by_type ?? {})
+          .sort((a, b) => b[1] - a[1])
+          .map(([kind, count]) => h("span", { class: "badge plain", text: `${kind}: ${formatNumber(count)}` })),
+      }),
+      h("div", { class: "hint", text: t("results.comparison.observationsNote") }),
+    );
+  }
+
+  const unknownNote =
+    unknown > 0
+      ? h("div", {
+          class: "callout warning",
+          text: t("results.comparison.outcome.unknown") + `: ${formatNumber(unknown)}`,
+        })
+      : null;
+
+  refresh();
+
+  return h(
+    "div",
+    { class: "card", id: "comparison-section" },
+    h(
+      "div",
+      { class: "card-head" },
+      h("h2", { text: t("results.comparison.title") }),
+      h("div", { class: "spacer" }),
+      countHint,
+    ),
+    h(
+      "div",
+      { class: "card-body stack" },
+      h("div", { class: "hint", text: t("results.comparison.subtitle") }),
+      stats,
+      coverageLine,
+      h(
+        "div",
+        { class: "filter-bar" },
+        h("div", { class: "search" }, icon("search", 16), searchInput),
+        stateSelect,
+        authoritySelect,
+        h(
+          "button",
+          {
+            class: "btn ghost sm",
+            on: {
+              click: () => {
+                cmpQuery = "";
+                cmpState = "";
+                cmpAuthority = "";
+                cmpPage = 0;
+                refresh();
+              },
+            },
+          },
+          icon("filter", 14),
+          t("common.resetFilters"),
+        ),
+      ),
+      observations && observations.count > 0
+        ? h(
+            "div",
+            { class: "stack" },
+            h("div", { class: "hint", text: t("results.comparison.observations") }),
+            ...observationRows,
+          )
+        : null,
+      unknownNote,
+      body,
+      items.length > 0
+        ? h("div", { class: "row", style: { justifyContent: "space-between", alignItems: "center" } }, pageInfo, h("div", { class: "row" }, prevBtn, nextBtn))
+        : null,
+      h(
+        "div",
+        { class: "row", style: { justifyContent: "space-between" } },
+        h("div", { class: "hint", text: t("results.comparison.findingsNote") }),
+        h(
+          "button",
+          {
+            class: "btn ghost sm",
+            on: {
+              click: () => {
+                const target = document.getElementById("findings-section");
+                target?.scrollIntoView({ behavior: "smooth", block: "start" });
+              },
+            },
+          },
+          icon("chevronDown", 14),
+          t("results.comparison.goFindings"),
+        ),
+      ),
+    ),
+    null,
+  );
+}
+
+function comparisonRow(item: ComparisonRecord): HTMLElement {
+  const group = comparisonGroup(item);
+  const element = comparisonSubject(item);
+  const open = () => openComparisonDetail(item);
+  return h(
+    "div",
+    {
+      class: "comparison-row",
+      attrs: { role: "button", tabindex: "0" },
+      title: t("results.comparison.open"),
+      on: {
+        click: open,
+        keydown: (e) => {
+          const key = (e as KeyboardEvent).key;
+          if (key === "Enter" || key === " ") {
+            e.preventDefault();
+            open();
+          }
+        },
+      },
+    },
+    h(
+      "div",
+      { class: "comparison-main" },
+      h(
+        "div",
+        { class: "comparison-title" },
+        h("span", { class: "comparison-drawing", text: comparisonIdentity(item, "source") }),
+        h("span", { class: "comparison-arrow", text: "→" }),
+        h("span", { class: "comparison-drawing", text: comparisonIdentity(item, "target") }),
+        h("span", { class: "comparison-element", text: element }),
+      ),
+      h("div", {
+        class: "comparison-values",
+        text: `${comparisonReading(item, "source")}  →  ${comparisonReading(item, "target")}`,
+      }),
+      h("div", {
+        class: "hint",
+        text: `${comparisonCoordinates(item, "source")}  ·  ${comparisonCoordinates(item, "target")}`,
+      }),
+    ),
+    h(
+      "div",
+      { class: "comparison-side" },
+      comparisonBadge(group),
+      h("span", { class: "badge plain", text: authorityLabel(item.evidence_authority) }),
+      comparisonApproximate(item)
+        ? h("span", { class: "badge sev-warning", text: t("results.comparison.approximate") })
+        : comparisonPointOnly(item)
+          ? h("span", { class: "badge plain", text: t("results.comparison.pointOnly") })
+          : null,
+      h("span", { class: "hint", text: t("results.comparison.open") }),
+    ),
+  );
+}
+
+function comparisonDetailValue(
+  item: ComparisonRecord,
+  side: "source" | "target",
+): HTMLElement {
+  const anchor = side === "source" ? item.source_evidence : item.target_evidence;
+  const raw =
+    (side === "source" ? item.source_value_raw : item.target_value_raw) ??
+    (side === "source" ? item.source_value : item.target_value);
+  const normalized =
+    side === "source" ? item.source_value_normalized : item.target_value_normalized;
+  const unit = anchor?.unit ?? item.unit ?? "–";
+  return h(
+    "div",
+    { class: "comparison-detail-side" },
+    h("div", { class: "kv" }, h("span", { text: t("results.comparison.raw") }), h("b", { text: raw ?? "–" })),
+    h("div", { class: "kv" }, h("span", { text: t("results.comparison.normalized") }), h("b", { text: normalizedValue(normalized ?? null) })),
+    h("div", { class: "kv" }, h("span", { text: t("results.comparison.unit") }), h("b", { text: unit || "–" })),
+    h("div", { class: "kv" }, h("span", { text: t("results.comparison.unitBasis") }), h("b", { text: item.unit_basis?.[side] ?? anchor?.unit_basis ?? "–" })),
+    h("div", { class: "kv" }, h("span", { text: t("results.comparison.datum") }), h("b", { text: item.datum?.[side] ?? anchor?.datum ?? "–" })),
+    h("div", { class: "kv" }, h("span", { text: t("results.comparison.basis") }), h("b", { text: comparisonBasis(item, side) })),
+    h("div", { class: "kv" }, h("span", { text: t("results.comparison.coordinates") }), h("b", { text: comparisonCoordinates(item, side) })),
+    h("div", { class: "kv" }, h("span", { text: t("results.comparison.exactness") }), h("b", { text: locationStatusLabel(side === "source" ? item.source_side?.location?.status : item.target_side?.location?.status) })),
+    h("div", { class: "kv" }, h("span", { text: t("results.comparison.authority") }), h("b", { text: authorityLabel(item.evidence_authority) })),
+  );
+}
+
+function comparisonPane(
+  projectId: string,
+  side: EvidenceSide | null,
+  title: string,
+  role: "source" | "target",
+): { host: HTMLElement; pane: PdfPane } {
+  const pane = new PdfPane({ title, role });
+  const host = h("div", { class: "comparison-pane" }, pane.el);
+  if (!side) {
+    pane.showEmpty(t("results.comparison.noCoordinates"), "");
+    return { host, pane };
+  }
+  pane.setEvidence([side], 0);
+  if (side.pdf.rel_path) {
+    void pane.load(projectId, side.pdf.rel_path).then(() => pane.focusActive());
+  } else {
+    pane.showEmpty(t("review.pdf.notFound"), "");
+  }
+  return { host, pane };
+}
+
+function openComparisonDetail(item: ComparisonRecord): void {
+  const project = selectedProject();
+  if (!project) return;
+  const group = comparisonGroup(item);
+  const sourcePane = comparisonPane(
+    project.id,
+    item.source_side,
+    `${t("results.comparison.source")}: ${comparisonIdentity(item, "source")}`,
+    "source",
+  );
+  const targetPane = comparisonPane(
+    project.id,
+    item.target_side,
+    `${t("results.comparison.target")}: ${comparisonIdentity(item, "target")}`,
+    "target",
+  );
+  const note =
+    item.comparison_state === "model_claim_unsupported"
+      ? t("results.comparison.modelClaimNote")
+      : group === "equal"
+        ? t("results.comparison.equalNote")
+        : group === "different"
+          ? t("results.comparison.differentNote")
+          : group === "notComparable"
+            ? t("results.comparison.notComparableNote")
+            : t("results.comparison.state.unknown");
+  const element = comparisonSubject(item);
+  const body = h(
+    "div",
+    { class: "stack comparison-detail" },
+    h(
+      "div",
+      { class: "row wrap", style: { gap: "6px" } },
+      comparisonBadge(group),
+      h("span", { class: "badge plain", text: authorityLabel(item.evidence_authority) }),
+      comparisonApproximate(item)
+        ? h("span", { class: "badge sev-warning", text: t("results.comparison.approximate") })
+        : comparisonPointOnly(item)
+          ? h("span", { class: "badge plain", text: t("results.comparison.pointOnly") })
+          : null,
+      item.skill_id
+        ? h("span", { class: "badge plain", text: `${item.skill_id}${item.skill_version ? " " + item.skill_version : ""}` })
+        : null,
+    ),
+    h("div", { class: "callout info" }, icon("info", 16), h("span", { text: note })),
+    comparisonApproximate(item)
+      ? h("div", { class: "callout warning" }, icon("alert", 16), h("span", { text: t("results.comparison.aiNote") }))
+      : null,
+    h(
+      "div",
+      { class: "comparison-detail-grid" },
+      h(
+        "div",
+        { class: "comparison-detail-column" },
+        h("h3", { text: t("results.comparison.source") }),
+        comparisonDetailValue(item, "source"),
+      ),
+      h(
+        "div",
+        { class: "comparison-detail-column" },
+        h("h3", { text: t("results.comparison.target") }),
+        comparisonDetailValue(item, "target"),
+      ),
+    ),
+    h(
+      "div",
+      { class: "stack" },
+      h("div", { class: "kv" }, h("span", { text: t("results.comparison.element") }), h("b", { text: element })),
+      h("div", { class: "kv" }, h("span", { text: t("results.comparison.property") }), h("b", { text: item.property_name ?? "–" })),
+      h("div", { class: "kv" }, h("span", { text: t("results.comparison.outcome") }), h("b", { text: `${item.outcome} / ${item.comparison_state}` })),
+      h("div", { class: "kv" }, h("span", { text: t("results.comparison.raw") }), h("b", { text: `${comparisonReading(item, "source")}  →  ${comparisonReading(item, "target")}` })),
+      h("div", { class: "kv" }, h("span", { text: t("results.comparison.uncertainty") }), h("b", { text: item.reason ?? "–" })),
+    ),
+    h("div", { class: "comparison-panes" }, sourcePane.host, targetPane.host),
+  );
+  openModal({
+    title: t("results.comparison.detailTitle", { id: item.comparison_id }),
+    body,
+    wide: true,
+    onClose: () => {
+      sourcePane.pane.destroy();
+      targetPane.pane.destroy();
+    },
+  });
+}
+
 
 // ---------------------------------------------------------------------------
 // Professional review report (Phase 5D)

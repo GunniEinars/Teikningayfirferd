@@ -655,7 +655,7 @@ class _Writer:
         for label, value in pairs:
             lines = self.wrap(label, label_w - 6.0, size, bold=True)
             value_lines = self.wrap(value or "—", CONTENT_W - label_w, size)
-            for i in range(max(len(lines), 1)):
+            for i in range(max(len(lines), len(value_lines), 1)):
                 self.ensure(size * 1.4)
                 if i < len(lines):
                     self.page.insert_text((MARGIN_L, self.y + size), lines[i],
@@ -1028,6 +1028,214 @@ class _EvidenceRenderer:
 # Report rendering
 # ---------------------------------------------------------------------------
 
+_COMPARISON_STATE_LABELS = {
+    "comparable_equal": "Jafnvirði - lokinn samanburður, ekki galli",
+    "comparable_different": "Mögulegur munur - tillaga, krefst mannlegrar yfirferðar",
+    "not_comparable": "Ekki sambærilegt - hafnað með ástæðu",
+    "model_claim_unsupported": "Ekki sambærilegt - líkanfullyrðing uppfyllti ekki skilyrði",
+}
+
+
+def _comparison_group_key(state: str) -> str:
+    if state in (
+        "comparable_equal", "comparable_different", "not_comparable",
+    ):
+        return state
+    if "unsupported" in state or "insufficient" in state:
+        return "not_comparable"
+    return "other"
+
+
+_COMPARISON_AUTHORITY_LABELS = {
+    "verified_native": "staðfest native texti",
+    "ai_supported_candidate": "AI-studningur - krefst mannlegrar yfirferðar",
+    "no_source_evidence": "engin heimild skráð",
+}
+
+#: Explicit enumeration caps. If a future run exceeds the applicable cap the
+#: report states the total and the omitted count; it never truncates silently.
+#: V1 comparison runs can contain hundreds of model-claim rows, so they keep the
+#: historical compact cap; V2 run records are compact and enumerated in full up
+#: to a higher bound.
+MAX_COMPARISON_DETAILS_V2 = 500
+MAX_COMPARISON_DETAILS_LEGACY = 80
+
+
+def _cmp_text(value) -> str:
+    return "" if value is None else str(value)
+
+
+def _cmp_number(value) -> str | None:
+    if value is None or value == "":
+        return None
+    try:
+        num = float(value)
+    except (TypeError, ValueError):
+        return str(value)
+    if num.is_integer():
+        return f"{int(num)}"
+    return f"{num:g}"
+
+
+def _numeric(value) -> float | int | None:
+    if isinstance(value, bool) or not isinstance(value, (int, float)):
+        return None
+    return value
+
+
+def _cmp_reading(anchor: dict, stored_raw, stored_normalized) -> str:
+    """One side's raw and normalised reading with its unit."""
+    anchor = anchor or {}
+    raw = anchor.get("raw_value")
+    if raw is None:
+        raw = anchor.get("observed_label")
+    if raw is None:
+        raw = stored_raw
+    normalized = _numeric(anchor.get("value"))
+    if normalized is None:
+        nested = anchor.get("normalized_value")
+        if isinstance(nested, dict):
+            normalized = _numeric(nested.get("value"))
+        else:
+            normalized = _numeric(nested)
+    if normalized is None:
+        normalized = _numeric(stored_normalized)
+    unit = _cmp_text(anchor.get("unit"))
+    if not unit:
+        nested = anchor.get("normalized_value")
+        if isinstance(nested, dict):
+            unit = _cmp_text(nested.get("unit"))
+    raw_text = _cmp_text(raw) or "—"
+    norm_text = _cmp_number(normalized)
+    if norm_text is None:
+        norm_text = "—"
+    if unit:
+        return f"hrá {raw_text} · normaliserað {norm_text} {unit}"
+    return f"hrá {raw_text} · normaliserað {norm_text}"
+
+
+def _cmp_side_label(item: dict, side: str) -> str:
+    ident = item.get(f"{side}_identifier")
+    if not ident:
+        ident = item.get(f"{side}_page_uid") or "óþekkt teikning"
+    return _cmp_text(ident)
+
+
+def _cmp_location(item: dict, side: str) -> str:
+    side_obj = item.get(f"{side}_side") or {}
+    rel_path = item.get(f"{side}_pdf_rel_path") or (side_obj.get("pdf") or {}).get("rel_path")
+    page_index = item.get(f"{side}_page_index")
+    if page_index is None:
+        page_index = side_obj.get("page_index")
+    location = side_obj.get("location") or {}
+    point = location.get("point")
+    rect = location.get("rect")
+    if point is None and rect:
+        point = {
+            "x": (rect.get("x0", 0) + rect.get("x1", 0)) / 2.0,
+            "y": (rect.get("y0", 0) + rect.get("y1", 0)) / 2.0,
+        }
+    # No anchor fallback: a canonical sheet_only side means the exact point was
+    # not stored, even when the underlying observation carries an anchor.
+    drawing = _cmp_side_label(item, side)
+    page = (
+        f"bls. {int(page_index) + 1}"
+        if page_index is not None else "blaðsíða óþekkt"
+    )
+    if point is None:
+        coords = "engin hnit skráð"
+    else:
+        try:
+            coords = f"({float(point['x']):.1f}, {float(point['y']):.1f}) pt"
+        except (KeyError, TypeError, ValueError):
+            coords = "hnit ógilt"
+    status = _cmp_text(location.get("status"))
+    status_label = {
+        "exact": "nákvæm",
+        "approximate": "áætluð",
+        "sheet_only": "aðeins teikning",
+    }.get(status, status or "óþekkt")
+    pdf = _basename(rel_path) if rel_path else "PDF óþekkt"
+    return f"{drawing} · {pdf} · {page} · {coords} · staðsetning: {status_label}"
+
+
+def _cmp_basis(item: dict) -> str:
+    parts = []
+    for side, label in (("source", "Frá"), ("target", "Til")):
+        anchor = item.get(f"{side}_evidence") or {}
+        basis = (item.get("basis") or {}).get(side) or anchor.get("basis")
+        unit_basis = (item.get("unit_basis") or {}).get(side) or anchor.get("unit_basis")
+        datum = (item.get("datum") or {}).get(side) or anchor.get("datum")
+        parts.append(
+            f"{label}: {_cmp_text(basis) or '—'} / "
+            f"eining {_cmp_text(unit_basis) or '—'} / "
+            f"datum {_cmp_text(datum) or '—'}"
+        )
+    return " · ".join(parts)
+
+
+def _cmp_detail_pairs(item: dict) -> list[tuple[str, str]]:
+    state = _cmp_text(item.get("comparison_state"))
+    outcome = _cmp_text(item.get("outcome"))
+    authority = _cmp_text(item.get("evidence_authority"))
+    source_anchor = item.get("source_evidence") or {}
+    element = (
+        item.get("element_identifier")
+        or item.get("property_name")
+        or source_anchor.get("element_identifier")
+        or source_anchor.get("property_name")
+        or item.get("comparison_type")
+        or "—"
+    )
+    direction = item.get("direction")
+    if direction:
+        element = f"{element} ({direction})"
+    group = _comparison_group_key(state)
+    approximate = [
+        side for side, label in (("source", "frá"), ("target", "til"))
+        if (item.get("approximate") or {}).get(side)
+        or ((item.get(f"{side}_evidence") or {}).get("approximate"))
+    ]
+    caveat = (
+        "Jafnvirði er lokinn samanburður, ekki staðfesting á því að engin villa sé til staðar."
+        if group == "comparable_equal"
+        else "Munur er tillaga að mögulegum misræmi og krefst mannlegrar verkfræðilegrar yfirferðar; hann er ekki staðfest villa."
+        if group == "comparable_different"
+        else "Samanburður var ekki mögulegur eða líkanfullyrðing uppfyllti ekki skilyrði; það þýðir hvorki samhljóm né ósamræmi."
+    )
+    return [
+        ("Samanburður", f"{_cmp_side_label(item, 'source')} → {_cmp_side_label(item, 'target')}"),
+        ("Eining / þáttur", _cmp_text(element)),
+        (
+            "Gildi",
+            f"{_cmp_reading(item.get('source_evidence') or {}, item.get('source_value_raw'), item.get('source_value_normalized'))}"
+            "  →  "
+            f"{_cmp_reading(item.get('target_evidence') or {}, item.get('target_value_raw'), item.get('target_value_normalized'))}",
+        ),
+        ("Basis / datum", _cmp_basis(item)),
+        ("Staðsetning frá", _cmp_location(item, "source")),
+        ("Staðsetning til", _cmp_location(item, "target")),
+        (
+            "Niðurstaða / heimild",
+            f"{_COMPARISON_STATE_LABELS.get(state, state or 'óþekkt')}"
+            f" · {outcome or '—'}"
+            f" · heimild: {_COMPARISON_AUTHORITY_LABELS.get(authority, authority or 'óþekkt')}",
+        ),
+        (
+            "Athugasemd",
+            _cmp_text(item.get("reason")) or "—",
+        ),
+        (
+            "Mannleg yfirferð",
+            caveat
+            + (
+                f" · Lesningin er að hluta líkanstudd ({', '.join(approximate)}) og "
+                "ekki staðfest native texti; hún krefst mannlegrar yfirferðar."
+                if approximate else ""
+            ),
+        ),
+    ]
+
 
 def render_report(data: dict, options: ReportOptions, fonts: Fonts,
                   renderer: _EvidenceRenderer | None) -> "object":
@@ -1150,18 +1358,30 @@ def render_report(data: dict, options: ReportOptions, fonts: Fonts,
             w.table(["Þáttur", "Fjöldi", "Athugasemd"], rows, [0.56, 0.14, 0.30])
         rows = []
         if comparisons.get("count"):
+            group_counts = {
+                "comparable_equal": 0,
+                "comparable_different": 0,
+                "not_comparable": 0,
+                "other": 0,
+            }
+            for item in comparisons.get("items") or []:
+                group_counts[
+                    _comparison_group_key(_cmp_text(item.get("comparison_state")))
+                ] += 1
             rows.extend([
                 ["Samanburðir samtals", str(comparisons.get("count", 0)), "Vistaðir"],
-                ["Jafnvirði", str((comparisons.get("by_state") or {}).get(
-                    "comparable_equal", 0
-                )), "Lokinn samanburður"],
-                ["Munur", str((comparisons.get("by_state") or {}).get(
-                    "comparable_different", 0
-                )), "Tillaga - ekki staðfesting"],
-                ["Ekki sambærilegt", str((comparisons.get("by_state") or {}).get(
-                    "not_comparable", 0
-                )), "Hafnað með ástæðu"],
+                ["Jafnvirði", str(group_counts["comparable_equal"]),
+                 "Lokinn samanburður"],
+                ["Munur", str(group_counts["comparable_different"]),
+                 "Tillaga - ekki staðfesting"],
+                ["Ekki sambærilegt", str(group_counts["not_comparable"]),
+                 "Hafnað, ófullnægjandi eða líkanfullyrðing ekki tekin"],
             ])
+            if group_counts["other"]:
+                rows.append([
+                    "Óskilgreind niðurstaða", str(group_counts["other"]),
+                    "Sjá einstaka samanburði",
+                ])
         if pc:
             rows.extend([
                 ["Tengd teikningapör", str(pc.get("candidate_pairs_total", 0)),
@@ -1180,23 +1400,70 @@ def render_report(data: dict, options: ReportOptions, fonts: Fonts,
         if rows:
             w.table(["Samanburður", "Fjöldi", "Staða"], rows, [0.52, 0.14, 0.34])
         if comparisons.get("count"):
-            for c in (comparisons.get("items") or [])[:80]:
-                src = c.get("source_evidence") or {}
-                tgt = c.get("target_evidence") or {}
-                label = (
-                    c.get("element_identifier")
-                    or c.get("property_name")
-                    or c.get("comparison_type")
-                    or "samanburður"
+            detail_items = comparisons.get("items") or []
+            has_v2 = any(
+                _cmp_text(item.get("comparison_kind")) == "v2_dimension_consistency"
+                for item in detail_items
+            )
+            cap = MAX_COMPARISON_DETAILS_V2 if has_v2 else MAX_COMPARISON_DETAILS_LEGACY
+            included = detail_items[:cap]
+            omitted = max(0, len(detail_items) - len(included))
+            w.text(
+                f"Allir {len(detail_items)} vistaðir samanburðir eru hluti af gagnagrunninum. "
+                f"{len(included)} er lýst hér með hráum og normaliseruðum gildum, einingu, "
+                "basis/datum og staðsetningu á báðum teikningum.",
+                size=8.4, color=MUTED, gap=6,
+            )
+            if omitted:
+                w.text(
+                    f"{omitted} samanburðir eru ekki taldir upp í þessari skýrslu "
+                    f"(samtals {len(detail_items)}). Þeir eru varðveittir í gagnagrunninum "
+                    "og aðgengilegir í Niðurstöðum.",
+                    size=8.4, color=MUTED, gap=6,
                 )
-                w.key_values([
-                    ("Samanburður", str(label)),
-                    ("Niðurstaða", f"{c.get('outcome')} / {c.get('comparison_state')}"),
-                    ("Gildi", f"{c.get('source_value') or '—'} -> {c.get('target_value') or '—'}"),
-                    ("Heimild", f"{src.get('source_identifier') or c.get('source_page_uid') or '—'} -> "
-                                f"{tgt.get('source_identifier') or c.get('target_page_uid') or '—'}"),
-                    ("Ástæða", str(c.get("reason") or "—")[:280]),
-                ])
+            by_state: dict[str, list[dict]] = {}
+            for item in included:
+                key = _comparison_group_key(_cmp_text(item.get("comparison_state")))
+                by_state.setdefault(key, []).append(item)
+            for state in (
+                "comparable_equal", "comparable_different", "not_comparable",
+            ):
+                state_items = by_state.get(state) or []
+                if not state_items:
+                    continue
+                heading = _COMPARISON_STATE_LABELS.get(state, state)
+                w.heading(f"{heading} ({len(state_items)})")
+                if state == "comparable_equal":
+                    w.text(
+                        "Jafnvirði þýðir að samanburðurinn var framkvæmdur og gildin "
+                        "voru eins innan skilgreindrar einingar og datums. Það er ekki "
+                        "staðfesting á að engin önnur villa sé til staðar.",
+                        size=8.2, color=MUTED, gap=4,
+                    )
+                elif state == "comparable_different":
+                    w.text(
+                        "Munur er vélræn tillaga að mögulegu misræmi. Hann er ekki "
+                        "staðfest verkfræðileg villa og krefst mannlegrar yfirferðar.",
+                        size=8.2, color=MUTED, gap=4,
+                    )
+                else:
+                    w.text(
+                        "Samanburður var ekki mögulegur (t.d. ósamræmi í datumi, "
+                        "einingu eða samanburðarskilyrðum). Það er hvorki samhljómur "
+                        "né staðfest ósamræmi.",
+                        size=8.2, color=MUTED, gap=4,
+                    )
+                for item in state_items:
+                    w.key_values(_cmp_detail_pairs(item))
+            # Any unrecognised state is shown honestly, never hidden.
+            for state, state_items in by_state.items():
+                if state in (
+                    "comparable_equal", "comparable_different", "not_comparable",
+                ):
+                    continue
+                w.heading(f"Óskilgreind niðurstaða: {state} ({len(state_items)})")
+                for item in state_items:
+                    w.key_values(_cmp_detail_pairs(item))
         else:
             w.text(
                 "Enginn sambærilegur samanburður var vistaður þótt sjónræn "

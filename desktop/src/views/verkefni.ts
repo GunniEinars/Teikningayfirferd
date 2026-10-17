@@ -19,7 +19,7 @@ import {
   stopAnalysis,
   toast,
 } from "../state";
-import type { ComparisonSummary, DraftField, FolderInspection, Project, ProjectDraft, V2LiveAuthorizationInfo } from "../types";
+import type { ComparisonPairCoverage, ComparisonSummary, DraftField, FolderInspection, Project, ProjectDraft, V2LiveAuthorizationInfo } from "../types";
 import { badge, confirmDialog, emptyState, openModal, runStatusBadge } from "../components/ui";
 
 let selectedLevel = "grunn";
@@ -714,6 +714,46 @@ function stageBadge(status: StageState): HTMLElement {
   return badge(t(`analysis.stage.state.${status}`), cls);
 }
 
+interface V2ComparisonCoverage {
+  total: number;
+  equal: number;
+  different: number;
+  notComparable: number;
+  pc: ComparisonPairCoverage;
+  engineeringComplete: boolean;
+  unansweredMandatory: number;
+  questionsTotal: number;
+}
+
+/**
+ * The V2 comparison stage must be derived from the persisted V2 plan and
+ * comparison records, not from the legacy V1 visual-task summary (which is empty
+ * for a V2 run and would wrongly read as "no comparison work planned").
+ *
+ * V1 projects have no recorded V2 analysis mode and keep the existing stage
+ * derivation untouched.
+ */
+function v2ComparisonCoverage(): V2ComparisonCoverage | null {
+  const contract = state.contract;
+  const mode = contract?.analysis_mode;
+  const v2 = mode?.v2;
+  if (!contract || !v2 || !mode || mode.mode === "v1") return null;
+  const cmp = contract.comparisons;
+  if (!cmp || !cmp.pair_coverage) return null;
+  const pc = cmp.pair_coverage;
+  const byState = cmp.by_state ?? {};
+  return {
+    total: cmp.count ?? 0,
+    equal: Number(byState.comparable_equal ?? 0),
+    different: Number(byState.comparable_different ?? 0),
+    notComparable: Number(byState.not_comparable ?? 0),
+    pc,
+    engineeringComplete: Boolean(v2.engineering_complete),
+    unansweredMandatory: Number(v2.unresolved_mandatory ?? 0),
+    questionsTotal: Number(contract.questions?.total ?? 0),
+  };
+}
+
 function computeStages(): Array<{ label: string; state: StageState; detail: string }> {
   const job = state.job;
   const run = state.runStatus;
@@ -790,54 +830,88 @@ function computeStages(): Array<{ label: string; state: StageState; detail: stri
 
   let comparison: StageState = "pending";
   let comparisonDetail = "";
-  // Phase 5B.3 (Checkpoint D): the comparison stage is driven by the engine's
-  // explicit per-stage accounting, not inferred from the visual pass. A run
-  // with zero comparable relationships is reported honestly and never as a
-  // successful cross-drawing comparison.
-  const cmp = visual?.comparison_summary as ComparisonSummary | undefined;
-  if (cmp?.state) {
-    switch (cmp.state) {
-      case "no_relationships":
-        comparison = "skipped";
-        comparisonDetail = t("analysis.comparison.noRelationships");
-        break;
-      case "unresolved_relationships":
-        comparison = "partial";
-        comparisonDetail = t("analysis.comparison.unresolved");
-        break;
-      case "relationships_not_planned":
-        comparison = "pending";
-        comparisonDetail = t("analysis.comparison.notPlanned");
-        break;
-      case "planned_in_progress":
-        comparison = "running";
-        comparisonDetail = t("analysis.comparison.inProgress");
-        break;
-      case "completed_with_failures":
-        comparison = "failed";
-        comparisonDetail = t("analysis.comparison.failed");
-        break;
-      case "completed_coverage_incomplete":
-        comparison = "partial";
-        comparisonDetail = t("analysis.comparison.coverageIncomplete");
-        break;
-      case "completed_successfully":
-        comparison = "complete";
-        comparisonDetail = t("analysis.comparison.completed");
-        break;
-      default:
-        break;
+  // V2: the canonical review contract is authoritative for comparison planning
+  // and coverage. The legacy V1 visual-task summary is empty for V2 and must
+  // never be used to claim that no comparison work was planned.
+  const v2cmp = v2ComparisonCoverage();
+  if (v2cmp) {
+    const coverageDetail = t("analysis.comparison.coverageV2", {
+      candidates: formatNumber(v2cmp.pc.candidate_pairs_total),
+      compared: formatNumber(v2cmp.pc.pairs_compared),
+      notEligible: formatNumber(v2cmp.pc.pairs_not_eligible),
+    });
+    if (v2cmp.pc.candidate_pairs_total === 0) {
+      // An active run may not have persisted its graph/plan yet. Never call that
+      // "no relationships" before the run can prove it.
+      comparison = active ? "running" : "skipped";
+      comparisonDetail = active
+        ? t("analysis.comparison.inProgress")
+        : t("analysis.comparison.noRelationships");
+    } else if (v2cmp.pc.planned_pairs === 0) {
+      comparison = "pending";
+      comparisonDetail = t("analysis.comparison.notPlanned");
+    } else if (v2cmp.pc.pairs_unexamined > 0) {
+      comparison = active ? "running" : "partial";
+      comparisonDetail = t("analysis.comparison.coverageV2Partial", {
+        candidates: formatNumber(v2cmp.pc.candidate_pairs_total),
+        compared: formatNumber(v2cmp.pc.pairs_compared),
+        unexamined: formatNumber(v2cmp.pc.pairs_unexamined),
+        notEligible: formatNumber(v2cmp.pc.pairs_not_eligible),
+      });
+    } else {
+      comparison = "complete";
+      comparisonDetail = coverageDetail;
     }
-  } else if (visualState === "complete") {
-    comparison = "complete";
-  } else if (visualState === "partial") {
-    comparison = "partial";
-  } else if (visualState === "running") {
-    comparison = "running";
-  } else if (visualState === "skipped") {
-    comparison = "skipped";
-  } else if (visualState === "failed") {
-    comparison = "failed";
+  } else {
+    // Phase 5B.3 (Checkpoint D): V1 comparison stage is driven by the engine's
+    // explicit per-stage accounting, not inferred from the visual pass. A run
+    // with zero comparable relationships is reported honestly and never as a
+    // successful cross-drawing comparison.
+    const cmp = visual?.comparison_summary as ComparisonSummary | undefined;
+    if (cmp?.state) {
+      switch (cmp.state) {
+        case "no_relationships":
+          comparison = "skipped";
+          comparisonDetail = t("analysis.comparison.noRelationships");
+          break;
+        case "unresolved_relationships":
+          comparison = "partial";
+          comparisonDetail = t("analysis.comparison.unresolved");
+          break;
+        case "relationships_not_planned":
+          comparison = "pending";
+          comparisonDetail = t("analysis.comparison.notPlanned");
+          break;
+        case "planned_in_progress":
+          comparison = "running";
+          comparisonDetail = t("analysis.comparison.inProgress");
+          break;
+        case "completed_with_failures":
+          comparison = "failed";
+          comparisonDetail = t("analysis.comparison.failed");
+          break;
+        case "completed_coverage_incomplete":
+          comparison = "partial";
+          comparisonDetail = t("analysis.comparison.coverageIncomplete");
+          break;
+        case "completed_successfully":
+          comparison = "complete";
+          comparisonDetail = t("analysis.comparison.completed");
+          break;
+        default:
+          break;
+      }
+    } else if (visualState === "complete") {
+      comparison = "complete";
+    } else if (visualState === "partial") {
+      comparison = "partial";
+    } else if (visualState === "running") {
+      comparison = "running";
+    } else if (visualState === "skipped") {
+      comparison = "skipped";
+    } else if (visualState === "failed") {
+      comparison = "failed";
+    }
   }
 
   // Consolidation — findings are persisted and the view contract is available.
@@ -948,6 +1022,9 @@ function analysisProgressCard(): HTMLElement {
     );
   }
   body.appendChild(h("div", { class: "stack" }, h("div", { class: "hint", text: t("analysis.stages") }), stageList));
+
+  const v2Coverage = comparisonCoverageCard();
+  if (v2Coverage) body.appendChild(v2Coverage);
 
   const active = !!job?.active;
   const total = Number(run?.total_pages ?? 0);
@@ -1090,6 +1167,48 @@ function analysisProgressCard(): HTMLElement {
       run ? runStatusBadge(run.status) : null,
     ),
     body,
+  );
+}
+
+function comparisonCoverageCard(): HTMLElement | null {
+  const coverage = v2ComparisonCoverage();
+  if (!coverage) return null;
+  const stat = (label: string, value: string, def?: string) =>
+    h(
+      "div",
+      { class: "stat", title: def ?? t("analysis.comparison.v2.def") },
+      h("div", { class: "label", text: label }),
+      h("div", { class: "value small", text: value }),
+    );
+  const completeness = coverage.engineeringComplete
+    ? t("analysis.comparison.v2.complete")
+    : t("analysis.comparison.v2.partial", {
+        n: formatNumber(coverage.unansweredMandatory),
+      });
+  return h(
+    "div",
+    { class: "stack", style: { marginTop: "6px" } },
+    h("div", { class: "hint", text: t("analysis.comparison.v2.title") }),
+    h("div", { class: "hint", text: t("analysis.comparison.v2.subtitle") }),
+    h(
+      "div",
+      { class: "grid cols-2" },
+      stat(t("analysis.comparison.v2.candidates"), formatNumber(coverage.pc.candidate_pairs_total)),
+      stat(t("analysis.comparison.v2.planned"), formatNumber(coverage.pc.planned_pairs)),
+      stat(t("analysis.comparison.v2.compared"), formatNumber(coverage.pc.pairs_compared)),
+      stat(t("analysis.comparison.v2.notEligible"), formatNumber(coverage.pc.pairs_not_eligible)),
+      stat(t("analysis.comparison.v2.refused"), formatNumber(coverage.pc.pairs_refused)),
+      stat(t("analysis.comparison.v2.unexamined"), formatNumber(coverage.pc.pairs_unexamined)),
+      stat(t("analysis.comparison.v2.records"), formatNumber(coverage.total)),
+      stat(t("analysis.comparison.v2.completeness"), completeness),
+      stat(
+        t("analysis.comparison.v2.questions"),
+        t("analysis.comparison.v2.questionsValue", {
+          total: formatNumber(coverage.questionsTotal),
+          mandatory: formatNumber(coverage.unansweredMandatory),
+        }),
+      ),
+    ),
   );
 }
 

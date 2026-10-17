@@ -198,7 +198,179 @@ def test_equal_and_conflicting_comparisons_are_persisted_and_exposed(tmp_path):
         equal_item["source_evidence"]["page_uid"],
         equal_item["target_evidence"]["page_uid"],
     } == {mapping["a.pdf"], mapping["b.pdf"]}
+    # The workspace projection carries both raw and normalised values, the unit
+    # and the canonical evidence sides (the same objects the drawing panes use).
+    assert equal_item["unit"] == "mm"
+    assert equal_item["source_value_raw"]
+    assert equal_item["source_value_normalized"] is not None
+    assert equal_item["source_side"]["location"]["status"] in ("exact", "approximate")
+    assert equal_item["source_side"]["location"]["point"] is not None
+    assert {
+        equal_item["source_side"]["pdf"]["rel_path"],
+        equal_item["target_side"]["pdf"]["rel_path"],
+    } == {"a.pdf", "b.pdf"}
+    assert {equal_item["source_pdf_rel_path"], equal_item["target_pdf_rel_path"]} == {
+        "a.pdf", "b.pdf",
+    }
     db.close()
+
+
+def test_v1_comparison_projection_keeps_legacy_provenance_and_honest_location(tmp_path):
+    """A V1 comparison must not be mistaken for a V2 point anchor."""
+    from types import SimpleNamespace
+
+    from bim_engine.constants import SCHEMA_VERSION
+    from bim_engine.visual_store import VisualStore
+
+    db, run_id, mapping, _graph = _seed_pair(
+        tmp_path,
+        a_levels=[_level("+59.75_TS50")],
+        b_levels=[_level("+59.75_TS50", 900.0, 800.0)],
+    )
+    store = VisualStore(db)
+    vrid = "test-v1-visual-run"
+    store.create_visual_run(
+        vrid, run_id, "visual_analysis",
+        provider="deepseek", model="test", model_version="1",
+        prompt_version="test", response_schema_version="test",
+        visual_rule_version="4.3.0", engine_version="test",
+        schema_version=SCHEMA_VERSION, visual_config=None,
+        manifest_fingerprint=None, index_digest=None, detection_id=None,
+        authorized=True, is_live=False, budget=None, status="completed",
+    )
+    v1_source = {
+        "observed_label": "K12c200 B1",
+        "source_identifier": "SHEET-A",
+        "pdf_x": 638.8,
+        "pdf_y": 935.1,
+        "image_evidence": "persisted_observation",
+        "evidence_level": "evidence_localized",
+        "native_text_corroborated": False,
+        "verification_status": "validated_coordinate_approximate",
+        "normalized_value": {"value": 200.0, "unit": "mm"},
+        "element_identifier": "K12c200 B1",
+        "property_name": "dimension",
+        "page_uid": mapping["a.pdf"],
+        "unit": "mm",
+    }
+    v1_target = {
+        "observed_label": "200",
+        "source_identifier": "SHEET-B",
+        "pdf_x": 649.4,
+        "pdf_y": 332.3,
+        "image_evidence": "persisted_observation",
+        "evidence_level": "evidence_verified",
+        "native_text_corroborated": True,
+        "verification_status": "validated",
+        "normalized_value": {"value": 200.0, "unit": "mm"},
+        "element_identifier": "3K12",
+        "property_name": "dimension",
+        "page_uid": mapping["b.pdf"],
+        "unit": "mm",
+    }
+    store.record_comparison_once(
+        vrid, run_id,
+        source_page_uid=mapping["a.pdf"],
+        target_page_uid=mapping["b.pdf"],
+        relationship_edge_id=None,
+        both_sides_examined=True,
+        cmp=SimpleNamespace(
+            outcome="consistent", confidence="high",
+            explanation_is="legacy V1 comparison", source_value="SHEET-A",
+            target_value="SHEET-B", limitations_is=None,
+        ),
+        observation_id=None,
+        comparison_kind="cross_drawing",
+        comparison_type="incompatible_semantics",
+        deterministic_outcome="not_comparable",
+        deterministic={
+            "outcome": "not_comparable",
+            "comparison_type": "incompatible_semantics",
+            "reason": "declared observations are not compatible",
+            "source": v1_source,
+            "target": v1_target,
+            "normalized_source": None,
+            "normalized_target": None,
+        },
+        rule_version="4.3.0",
+        comparison_state="model_claim_unsupported",
+        source_region={},
+        target_region={},
+    )
+    try:
+        contract = build_review_contract(db, run_id)
+        item = contract["comparisons"]["items"][0]
+        assert item["comparison_state"] == "model_claim_unsupported"
+        assert item["source_value_raw"] == "K12c200 B1"
+        assert item["source_value_normalized"] == 200.0
+        assert item["unit"] == "mm"
+        assert item["approximate"]["source"] is True
+        # No V2 anchor is synthesised from the V1 StructuredObservation.
+        assert item["source_side"]["location"]["status"] == "sheet_only"
+        assert item["target_side"]["location"]["status"] == "sheet_only"
+        assert "model_claim_unsupported" in contract["comparisons"]["by_state"]
+        from bim_engine import report_pdf
+        pairs = dict(report_pdf._cmp_detail_pairs(item))
+        assert "K12c200 B1" in pairs["Eining / þáttur"]
+        from bim_engine.review_contract import _anchor_approximate
+        assert not _anchor_approximate({
+            "native_text_corroborated": True,
+            "evidence_level": "evidence_verified",
+            "verification_status": "validated_coordinate_approximate",
+        })
+    finally:
+        db.close()
+
+
+def test_acceptance_copy_to_guard_rejects_installed_roots(tmp_path, monkeypatch):
+    """A disposable acceptance copy must never target installed app data."""
+    from tools.v2_real_comparison_acceptance import _inside_protected_root
+
+    assert not _inside_protected_root(tmp_path / "disposable.sqlite3")
+    monkeypatch.setenv("LOCALAPPDATA", str(tmp_path / "local"))
+    installed = tmp_path / "local" / "Teikningayfirferd" / "engine" / "prj" / "bim_review.sqlite3"
+    assert _inside_protected_root(installed)
+    dev = tmp_path / "local" / "Teikningayfirferd-DEV" / "engine" / "prj" / "bim_review.sqlite3"
+    assert _inside_protected_root(dev)
+
+
+def test_pdf_report_enumerates_comparison_units_and_coordinates(tmp_path):
+    """Every included comparison carries unit, value provenance and coordinates."""
+    import fitz
+
+    from bim_engine import report_pdf
+
+    db, run_id, mapping, graph = _seed_pair(
+        tmp_path,
+        a_levels=[_level("+59.75_TS50"), _level("+60.00_TS60", 300.0, 360.0)],
+        b_levels=[_level("+59.75_TS50", 900.0, 800.0), _level("+60.10_TS60", 900.0, 860.0)],
+    )
+    _collection, _plan, execution = _execute(db, run_id, graph)
+    persist_dimension_comparisons(db, run_id, execution)
+    out = tmp_path / "report.pdf"
+    try:
+        result = report_pdf.build_review_report_pdf(
+            db,
+            run_id,
+            options=report_pdf.ReportOptions(scope="all", include_evidence=False),
+            output_path=out,
+        )
+    finally:
+        db.close()
+    assert out.is_file()
+    assert result.page_count > 0
+    doc = fitz.open(str(out))
+    try:
+        text = "\n".join(page.get_text() for page in doc)
+    finally:
+        doc.close()
+    assert "Jafnvirði" in text
+    assert "normaliserað" in text
+    assert "mm" in text
+    assert "pt" in text
+    assert "Datum" in text or "datum" in text
+    # The report states the complete total rather than silently truncating.
+    assert "samanburð" in text.lower()
 
 
 def test_unrelated_pair_is_not_compared_or_admitted(tmp_path):

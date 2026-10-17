@@ -30,6 +30,7 @@ from __future__ import annotations
 import json
 from datetime import datetime, timezone
 
+from .constants import DIM_BASIS_MODEL_LOCALIZED
 from .findings_store import FindingsStore
 from .index_store import IndexStore
 from .storage import Database
@@ -307,6 +308,63 @@ def _visual_observation_side(db, index, obs_row) -> dict | None:
     )
 
 
+def _comparison_anchor_side(
+    *, role: str, page_uid: str | None, anchor: dict,
+    drawing_identifier: str | None, meta: dict | None,
+) -> dict:
+    """A V2 dimension-comparison anchor (point + source-grounded provenance).
+
+    The V2 deterministic comparator stores a point (``pdf_x``/``pdf_y``) and the
+    reading's basis, unit basis and datum in ``source_region_json``. A point is
+    never promoted to a verified bounding box: the location is reported as
+    ``approximate`` (point-only), and a model-localized anchor keeps that fact in
+    its provenance. An AI-estimated coordinate is therefore never presented as
+    native verified text.
+    """
+    x = anchor.get("pdf_x")
+    y = anchor.get("pdf_y")
+    try:
+        x = float(x)
+        y = float(y)
+    except (TypeError, ValueError):
+        x = y = None
+    basis = str(anchor.get("basis") or "")
+    approximate = bool(anchor.get("approximate")) or basis == DIM_BASIS_MODEL_LOCALIZED
+    if x is not None and y is not None:
+        status = STATUS_APPROXIMATE
+        reason = (
+            "model-estimated position; not corroborated against the native text layer"
+            if approximate
+            else "native text anchor point; point-only (no verified bounding box)"
+        )
+        point = {"x": x, "y": y}
+    else:
+        status = STATUS_SHEET_ONLY
+        reason = "no coordinates recorded for this comparison side"
+        point = None
+    return _side(
+        role=role,
+        drawing_identifier=drawing_identifier,
+        page_uid=page_uid,
+        meta=meta,
+        location=_location_payload(
+            rect=None,
+            status=status,
+            reason=reason,
+            point=point,
+            provenance={
+                "origin": "v2_dimension_comparison_anchor",
+                "basis": basis or None,
+                "unit_basis": anchor.get("unit_basis"),
+                "datum": anchor.get("datum"),
+                "validation_status": anchor.get("validation_status"),
+                "approximate": approximate,
+            },
+            source_text=anchor.get("raw_value"),
+        ),
+    )
+
+
 def _comparison_region_side(db, index, *, role, page_uid, region, drawing_identifier) -> dict:
     """Build a side for a comparison region (Phase 2 reference bbox or anchor)."""
     meta = index.get(page_uid)
@@ -314,6 +372,11 @@ def _comparison_region_side(db, index, *, role, page_uid, region, drawing_identi
     source_text = None
     native_verified = False
     reference_id = None
+    if region and isinstance(region.get("evidence"), dict):
+        return _comparison_anchor_side(
+            role=role, page_uid=page_uid, anchor=region["evidence"],
+            drawing_identifier=drawing_identifier, meta=meta,
+        )
     if region:
         reference_id = region.get("reference_id")
     if reference_id is not None:
@@ -349,6 +412,34 @@ def _comparison_region_side(db, index, *, role, page_uid, region, drawing_identi
             },
             source_text=source_text,
         ),
+    )
+
+
+def build_comparison_side(
+    db: Database,
+    *,
+    role: str,
+    page_uid: str | None,
+    region: dict | None,
+    drawing_identifier: str | None,
+    index: dict[str, dict] | None = None,
+    run_id: str | None = None,
+) -> dict | None:
+    """One comparison side through the canonical evidence-location contract.
+
+    Used by the review contract to expose the *same* navigable evidence object
+    the drawing workspace already understands, without a parallel locator.
+    ``run_id`` is only needed when the caller does not pass a page/file index.
+    """
+    if not page_uid:
+        return None
+    if index is None:
+        if not run_id:
+            return None
+        index = page_file_index(db, run_id)
+    return _comparison_region_side(
+        db, index, role=role, page_uid=page_uid, region=region or {},
+        drawing_identifier=drawing_identifier,
     )
 
 
@@ -560,6 +651,7 @@ __all__ = [
     "EXACTNESS_POLICY",
     "build_finding_evidence",
     "build_visual_finding_evidence",
+    "build_comparison_side",
     "build_comparison_evidence",
     "build_evidence_document",
 ]

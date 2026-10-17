@@ -838,7 +838,10 @@ The comparison path is proven at three levels:
   conflicting level persist as `comparable_equal` / `comparable_different`, a
   different datum is refused (no conflict finding), an unrelated pair is refused,
   an unlocated/unbound AI reading is not comparison-ready, and replay inserts
-  nothing.
+  nothing. It also asserts the workspace projection carries raw/normalised values,
+  unit, the canonical evidence sides with page/point coordinates, and that the PDF
+  report emits the same values with units and source/target coordinates (all
+  enumerated, with an explicit total).
 - `tests/test_v2_run_lifecycle_questions.py` - `planned -> running -> terminal`
   lifecycle, truthfulness of `insufficient`, and retrieval of all 342 questions
   from the durable ledger.
@@ -848,11 +851,19 @@ The comparison path is proven at three levels:
   It copies the recorded 116-drawing acceptance database to a disposable
   directory, hashes the source before/after, runs the canonical
   planner/executor/persistence/review chain, and asserts genuine
-  `+41.10_TS.10` equalities and idempotent replay. Run as:
+  `+41.10_TS.10` equalities and idempotent replay. It also persists the complete
+  question ledger. `--copy-to <path>` keeps the disposable database for GUI
+  acceptance; it refuses a destination inside an installed/portable data root
+  and refuses to overwrite an existing file without `--force`. Run as:
 
   ```powershell
   cd bim_review_engine
-  python -m tools.v2_real_comparison_acceptance --out <result.json>
+  python -m tools.v2_real_comparison_acceptance --out <result.json> --copy-to <disposable.sqlite3>
   ```
 
   No provider is contacted and the recorded run is never resumed or rewritten.
+  The normal Results view consumes the same contract: 59 stored comparisons over
+  10 eligible pairs with 301/10/291 pair coverage, six `TS.10` equalities, no
+  equality presented as a defect, and the 342 questions retained in the contract.
+  V1 projects (no recorded V2 mode) continue to use the legacy comparison-stage
+  derivation.

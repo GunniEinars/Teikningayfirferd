@@ -25,10 +25,11 @@ from __future__ import annotations
 import json
 import sqlite3
 from datetime import datetime, timezone
-from typing import Any
+from typing import Any, Mapping
 
 from .drawing_evidence import (
     CONTRACT_VERSION as EVIDENCE_CONTRACT_VERSION,
+    build_comparison_side,
     build_finding_evidence,
     build_visual_finding_evidence,
 )
@@ -42,7 +43,7 @@ from .storage import Database
 from .visual_store import page_file_index
 
 CONTRACT_TYPE = "bim_review_engine.drawing_review"
-CONTRACT_VERSION = "1.4.0"
+CONTRACT_VERSION = "1.5.0"
 
 # Viewer / packaging contract. Static facts, not runtime data.
 VIEWER_CONTRACT = {
@@ -290,13 +291,136 @@ def _row_get(row: sqlite3.Row, key: str, default: Any = None) -> Any:
     return row[key] if key in row.keys() else default
 
 
-def _comparisons(db: Database, run_id: str, vrids: list[str]) -> dict:
+def _anchor_raw(anchor: Mapping[str, Any]) -> Any:
+    """The printed reading of a V1 or V2 comparison anchor."""
+    if not isinstance(anchor, Mapping):
+        return None
+    value = anchor.get("raw_value")
+    if value is not None:
+        return value
+    return anchor.get("observed_label")
+
+
+def _anchor_normalized(anchor: Mapping[str, Any]) -> Any:
+    """The normalised reading, supporting V1's nested ``normalized_value``."""
+    if not isinstance(anchor, Mapping):
+        return None
+    value = anchor.get("value")
+    if isinstance(value, (int, float)) and not isinstance(value, bool):
+        return value
+    normalized = anchor.get("normalized_value")
+    if isinstance(normalized, Mapping):
+        nested = normalized.get("value")
+        if isinstance(nested, (int, float)) and not isinstance(nested, bool):
+            return nested
+    if isinstance(normalized, (int, float)) and not isinstance(normalized, bool):
+        return normalized
+    return None
+
+
+def _anchor_unit(anchor: Mapping[str, Any]) -> Any:
+    if not isinstance(anchor, Mapping):
+        return None
+    if anchor.get("unit"):
+        return anchor.get("unit")
+    normalized = anchor.get("normalized_value")
+    if isinstance(normalized, Mapping):
+        return normalized.get("unit")
+    return None
+
+
+def _anchor_basis(anchor: Mapping[str, Any]) -> Any:
+    if not isinstance(anchor, Mapping):
+        return None
+    return anchor.get("basis") or anchor.get("image_evidence")
+
+
+def _anchor_approximate(anchor: Mapping[str, Any]) -> bool:
+    """Honest *reading* approximation for V1 and V2 anchors.
+
+    This is deliberately independent of coordinate validation: a native reading
+    whose stored point is coordinate-approximate is still a verified reading,
+    while the canonical evidence side reports its own location status
+    (``exact``/``approximate``/``sheet_only``). V2 marks a model-localized
+    reading explicitly; V1 stores its evidence level and native-corroboration
+    flag.
+    """
+    if not isinstance(anchor, Mapping):
+        return False
+    if anchor.get("approximate"):
+        return True
+    if anchor.get("native_text_corroborated") is False:
+        return True
+    if str(anchor.get("evidence_level") or "") == "evidence_localized":
+        return True
+    return False
+
+
+def _v2_anchor_region(
+    region: dict, anchor: Mapping[str, Any], kind: str
+) -> dict:
+    """Wrap a deterministic anchor as a comparison region only for V2.
+
+    A V1 ``deterministic_json`` side is a ``StructuredObservation`` with a
+    different shape (``observed_label``/``normalized_value``); it must not be
+    mistaken for a V2 point anchor. For V1 the persisted region (a reference
+    bbox or anchor) is authoritative; when it is absent the side is honestly
+    ``sheet_only``.
+    """
+    if region:
+        return region
+    if kind == "v2_dimension_consistency" or (
+        anchor.get("raw_value") is not None and anchor.get("basis")
+    ):
+        return {"evidence": dict(anchor)}
+    return {}
+
+
+def _normalized_comparison_state(
+    comparison_state: Any, deterministic_outcome: Any
+) -> str:
+    """Normalize the legacy deterministic-outcome fallback to comparison states."""
+    state = str(comparison_state or "")
+    if state:
+        return state
+    outcome = str(deterministic_outcome or "")
+    return {
+        "equal_comparable": "comparable_equal",
+        "different_comparable": "comparable_different",
+        "not_comparable": "not_comparable",
+    }.get(outcome, outcome)
+
+
+def _comparisons(
+    db: Database, run_id: str, vrids: list[str], *, index: dict[str, dict] | None = None
+) -> dict:
     """Read-only projection of the durable comparison records.
 
     Both the V1 visual comparisons and the V2 deterministic dimension comparisons
     are surfaced; ``comparison_kind`` keeps them distinguishable. Equality is a
     completed comparison, not a finding, and is labelled as such.
+
+    Each item carries the *same* evidence-location object the drawing workspace
+    already uses (``source_side``/``target_side``), plus the raw and normalised
+    readings, unit, unit basis and datum. An AI-localized anchor stays
+    approximate; no coordinate or identity is invented.
     """
+    if index is None:
+        from .visual_store import page_file_index
+
+        index = page_file_index(db, run_id)
+    drawing_ids: dict[str, str] = {}
+    try:
+        for row in db.conn.execute(
+            "SELECT page_uid, full_identifier FROM drawing_identities "
+            "WHERE run_id = ? ORDER BY page_uid, confidence DESC, rowid",
+            (run_id,),
+        ):
+            puid = str(row["page_uid"] or "")
+            if puid and row["full_identifier"]:
+                drawing_ids.setdefault(puid, str(row["full_identifier"]))
+    except sqlite3.OperationalError:
+        drawing_ids = {}
     if vrids:
         placeholders = ",".join("?" for _ in vrids)
         rows = db.conn.execute(
@@ -348,8 +472,53 @@ def _comparisons(db: Database, run_id: str, vrids: list[str]) -> dict:
                 continue
             seen_keys.add(comparison_key)
         outcome = str(row["outcome"] or "")
-        state = str(_row_get(row, "comparison_state") or _row_get(row, "deterministic_outcome") or "")
+        state = _normalized_comparison_state(
+            _row_get(row, "comparison_state"),
+            _row_get(row, "deterministic_outcome"),
+        )
         kind = str(_row_get(row, "comparison_kind") or "")
+        source_anchor = (
+            deterministic.get("source")
+            if isinstance(deterministic.get("source"), dict) else {}
+        )
+        target_anchor = (
+            deterministic.get("target")
+            if isinstance(deterministic.get("target"), dict) else {}
+        )
+        source_page_uid = _row_get(row, "source_page_uid")
+        target_page_uid = _row_get(row, "target_page_uid")
+        source_identifier = (
+            source_anchor.get("source_identifier")
+            or drawing_ids.get(str(source_page_uid or ""))
+        )
+        target_identifier = (
+            target_anchor.get("source_identifier")
+            or drawing_ids.get(str(target_page_uid or ""))
+        )
+        source_meta = index.get(str(source_page_uid or ""), {})
+        target_meta = index.get(str(target_page_uid or ""), {})
+        source_region_for_side = _v2_anchor_region(
+            source_region, source_anchor, kind
+        )
+        target_region_for_side = _v2_anchor_region(
+            target_region, target_anchor, kind
+        )
+        source_side = build_comparison_side(
+            db,
+            role="source",
+            page_uid=str(source_page_uid or "") or None,
+            region=source_region_for_side,
+            drawing_identifier=source_identifier,
+            index=index,
+        )
+        target_side = build_comparison_side(
+            db,
+            role="target",
+            page_uid=str(target_page_uid or "") or None,
+            region=target_region_for_side,
+            drawing_identifier=target_identifier,
+            index=index,
+        )
         by_outcome[outcome] = by_outcome.get(outcome, 0) + 1
         by_state[state] = by_state.get(state, 0) + 1
         by_kind[kind] = by_kind.get(kind, 0) + 1
@@ -359,6 +528,9 @@ def _comparisons(db: Database, run_id: str, vrids: list[str]) -> dict:
                 "comparison_key": comparison_key or None,
                 "comparison_kind": kind,
                 "comparison_type": _row_get(row, "comparison_type"),
+                "skill_id": _row_get(row, "skill_id"),
+                "skill_version": _row_get(row, "skill_version"),
+                "rule_version": _row_get(row, "rule_version"),
                 "outcome": outcome,
                 "comparison_state": state,
                 "reason": _row_get(row, "explanation_is"),
@@ -367,12 +539,45 @@ def _comparisons(db: Database, run_id: str, vrids: list[str]) -> dict:
                 "direction": deterministic.get("direction"),
                 "delta": deterministic.get("delta"),
                 "evidence_authority": deterministic.get("evidence_authority"),
-                "source_page_uid": _row_get(row, "source_page_uid"),
-                "target_page_uid": _row_get(row, "target_page_uid"),
+                "source_page_uid": source_page_uid,
+                "target_page_uid": target_page_uid,
+                "source_identifier": source_identifier,
+                "target_identifier": target_identifier,
+                "source_page_index": source_meta.get("page_index"),
+                "target_page_index": target_meta.get("page_index"),
+                "source_pdf_rel_path": source_meta.get("rel_path"),
+                "target_pdf_rel_path": target_meta.get("rel_path"),
                 "source_value": _row_get(row, "source_value"),
                 "target_value": _row_get(row, "target_value"),
-                "source_evidence": source_region.get("evidence"),
-                "target_evidence": target_region.get("evidence"),
+                # V2 anchors are the raw source-grounded readings. V1 stores the
+                # same concepts as ``observed_label`` / nested ``normalized_value``;
+                # both are projected to the same honest fields without inventing a
+                # value. The stored display strings remain the final fallback.
+                "source_value_raw": _anchor_raw(source_anchor) or _row_get(row, "source_value"),
+                "target_value_raw": _anchor_raw(target_anchor) or _row_get(row, "target_value"),
+                "source_value_normalized": _anchor_normalized(source_anchor),
+                "target_value_normalized": _anchor_normalized(target_anchor),
+                "unit": _anchor_unit(source_anchor) or _anchor_unit(target_anchor),
+                "unit_basis": {
+                    "source": source_anchor.get("unit_basis"),
+                    "target": target_anchor.get("unit_basis"),
+                },
+                "datum": {
+                    "source": source_anchor.get("datum"),
+                    "target": target_anchor.get("datum"),
+                },
+                "basis": {
+                    "source": _anchor_basis(source_anchor),
+                    "target": _anchor_basis(target_anchor),
+                },
+                "approximate": {
+                    "source": _anchor_approximate(source_anchor),
+                    "target": _anchor_approximate(target_anchor),
+                },
+                "source_evidence": source_region.get("evidence") or source_anchor or None,
+                "target_evidence": target_region.get("evidence") or target_anchor or None,
+                "source_side": source_side,
+                "target_side": target_side,
                 "both_sides_examined": bool(_row_get(row, "both_sides_examined", False)),
                 "attempted": bool(completeness.get("attempted", True)),
             }
@@ -703,7 +908,7 @@ def build_review_contract(
     v2_visual_run_id = _v2_materialization_run_id(db, run_id)
     if analysis_mode.get("v2") is not None:
         analysis_mode["v2"]["visual_run_id"] = v2_visual_run_id
-    comparisons = _comparisons(db, run_id, all_vrids)
+    comparisons = _comparisons(db, run_id, all_vrids, index=index)
     observation_summary = _observation_summary(db, vrids)
     durable_questions = _durable_questions(db, run_id)
     if analysis_mode.get("v2") and not analysis_mode["v2"]["engineering_complete"]:

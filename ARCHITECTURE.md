@@ -229,7 +229,7 @@ is read-only unless an explicit, atomic migration/upgrade command is run.
 8. **Report:** `report_pdf.py` / `findings_report.py` export JSON + PDF.
 9. **Review:** a human accepts/rejects each finding; the decision is appended to
    `review_events`. The read-only review contract (`review_contract.py`,
-   `CONTRACT_VERSION` **1.3.0**) additionally carries a complete **document
+   `CONTRACT_VERSION` **1.5.0**) additionally carries a complete **document
    inventory** — every registered source file with its status, native drawing
    identifier, per-page states, processed-vs-incomplete counts and a
    `needs_alternative` flag for a sheet with no native text — and the run's
@@ -551,8 +551,17 @@ The corrected path is:
 6. **Visibility** - `review_contract` exposes the V2 materialization run id, the
    comparison records and their two-sided evidence, the persisted observation
    count, pair coverage (candidate/planned/compared/refused/unexamined/not
-   eligible) and the full question ledger. `report_pdf` renders the same outcomes
-   separately from findings and marks incomplete coverage truthfully.
+   eligible) and the full question ledger. Each comparison item additionally
+   carries drawing identifiers, page indices and PDF rel paths, raw/normalised
+   readings, unit/unit basis, datum, basis, approximate flags and the canonical
+   `EvidenceSide` objects used by the drawing workspace. Results renders them in
+   a dedicated, filterable/paged section that keeps equal, different,
+   not-comparable and raw-model observations distinct and never turns equality
+   into a finding; the Project page derives the V2 comparison stage from this
+   persisted coverage (V1 projects keep the legacy stage). `report_pdf` renders
+   the same outcomes separately from findings with both drawing identities,
+   values and units, basis/datum, page/point evidence and human-verification
+   caveats, and marks incomplete coverage truthfully.
 
 The relationship graph's candidate count is not the comparison count. A pair with
 no shared comparable subject is reported as **not eligible**, never as examined or

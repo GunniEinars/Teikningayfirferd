@@ -126,6 +126,117 @@ export interface ComparisonSummary {
   all_planned_comparison_completed?: boolean;
 }
 
+/** One side of a durable comparison, as persisted by the deterministic skill. */
+export interface ComparisonAnchor {
+  page_uid?: string | null;
+  source_identifier?: string | null;
+  raw_value?: string | null;
+  value?: number | null;
+  unit?: string | null;
+  family?: string | null;
+  direction?: string | null;
+  element_identifier?: string | null;
+  property_name?: string | null;
+  datum?: string | null;
+  basis?: string | null;
+  unit_basis?: string | null;
+  validation_status?: string | null;
+  pdf_x?: number | null;
+  pdf_y?: number | null;
+  evidence_text?: string | null;
+  approximate?: boolean;
+  // V1 StructuredObservation fields (same concepts, different storage shape).
+  observed_label?: string | null;
+  normalized_value?: number | { value?: number | null; unit?: string | null } | null;
+  image_evidence?: string | null;
+  evidence_level?: string | null;
+  native_text_corroborated?: boolean | null;
+  verification_status?: string | null;
+}
+
+/**
+ * One performed cross-drawing comparison. Equality is a completed comparison,
+ * not a finding; a difference is an advisory candidate requiring human review.
+ * `source_side`/`target_side` are the canonical evidence objects the drawing
+ * workspace already consumes (exact vs approximate is explicit in each).
+ */
+export interface ComparisonRecord {
+  comparison_id: number;
+  comparison_key: string | null;
+  comparison_kind: string | null;
+  comparison_type: string | null;
+  skill_id?: string | null;
+  skill_version?: string | null;
+  rule_version?: string | null;
+  outcome: string;
+  comparison_state: string;
+  reason: string | null;
+  element_identifier: string | null;
+  property_name: string | null;
+  direction: string | null;
+  delta: number | null;
+  evidence_authority: string | null;
+  source_page_uid: string | null;
+  target_page_uid: string | null;
+  source_identifier: string | null;
+  target_identifier: string | null;
+  source_page_index: number | null;
+  target_page_index: number | null;
+  source_pdf_rel_path: string | null;
+  target_pdf_rel_path: string | null;
+  source_value: string | null;
+  target_value: string | null;
+  source_value_raw: string | null;
+  target_value_raw: string | null;
+  source_value_normalized: number | null;
+  target_value_normalized: number | null;
+  unit: string | null;
+  unit_basis: { source?: string | null; target?: string | null };
+  datum: { source?: string | null; target?: string | null };
+  basis: { source?: string | null; target?: string | null };
+  approximate: { source?: boolean; target?: boolean };
+  source_evidence: ComparisonAnchor | null;
+  target_evidence: ComparisonAnchor | null;
+  source_side: EvidenceSide | null;
+  target_side: EvidenceSide | null;
+  both_sides_examined: boolean;
+  attempted: boolean;
+}
+
+export interface ComparisonPairCoverage {
+  candidate_pairs_total: number;
+  planned_pair_requirements: number;
+  planned_pairs: number;
+  pairs_compared: number;
+  pairs_refused: number;
+  pairs_unexamined: number;
+  pairs_not_eligible: number;
+}
+
+export interface ComparisonData {
+  count: number;
+  by_outcome: Record<string, number>;
+  by_state: Record<string, number>;
+  by_kind: Record<string, number>;
+  items: ComparisonRecord[];
+  pair_coverage: ComparisonPairCoverage;
+}
+
+/** Persisted model observations, kept distinct from admitted comparisons. */
+export interface ObservationSummary {
+  count: number;
+  by_type: Record<string, number>;
+  by_validation_status: Record<string, number>;
+  requires_further_inspection: number;
+}
+
+/** The complete V2 question ledger exposed by the canonical contract. */
+export interface DurableQuestions {
+  available: boolean;
+  total: number;
+  items: AnalysisModeOpenQuestion[];
+}
+
 /** Authoritative, engine-derived live progress (never a client estimate). */
 export interface VisualProgress {
   overall: {
@@ -483,10 +594,16 @@ export interface ReviewContract {
   analysis: Record<string, unknown>;
   viewer: Record<string, unknown>;
   findings: Finding[];
+  comparisons: ComparisonData;
+  observations: ObservationSummary;
+  questions: DurableQuestions;
   counts: {
     total: number;
     phase3: number;
     visual: number;
+    comparisons: number;
+    observations?: number;
+    declared_questions?: number;
     by_review_status: Record<string, number>;
     by_severity: Record<string, number>;
   };

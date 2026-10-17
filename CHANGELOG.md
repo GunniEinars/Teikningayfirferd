@@ -4,6 +4,60 @@ Factual version history. Historical benchmark outcomes and limitations are
 preserved as recorded; they are not rewritten. Where a phase produced a report,
 the report file is named.
 
+## Unreleased - V2 comparison results visible and usable in Results, Project and PDF
+
+Makes the already-verified real V2 comparison records understandable and
+inspectable in the normal user interface. No engineering comparator rule changed,
+no provider was contacted, and the protected 116-drawing acceptance run/database
+was read-only (hashed before/after).
+
+- **FIXED (Project page, `desktop/src/views/verkefni.ts`)** a V2 run's comparison
+  stage was derived from the legacy V1 visual-task `comparison_summary`, which is
+  empty for V2 and therefore read as "no comparison work planned". The stage and a
+  new coverage block now use the canonical review contract's persisted
+  `pair_coverage` and `comparisons.count`: 301 candidate pairs, 10 eligible and
+  planned, 10 compared, 291 not eligible, plus refused/unexamined, stored
+  comparison records, engineering completeness and remaining questions. V1
+  projects (no recorded V2 mode) keep the existing derivation unchanged.
+- **ADDED (Results, `desktop/src/views/nidurstodur.ts`)** a dedicated comparison
+  section consuming `contract.comparisons`, separating completed equal
+  comparisons, supported potential differences, incomparable/refused
+  comparisons and unqualified raw model observations, with deterministic findings
+  and human-review decisions kept separate below. Each admitted comparison shows
+  both drawing identities, element/property, raw and normalised values, unit,
+  unit basis, datum, basis, evidence authority, source/target page and PDF-point
+  coordinates, uncertainty and a human-verification note. Search, outcome and
+  authority filters plus 40-row paging keep large projects usable without
+  scrolling through hundreds of unrelated items; filtering re-renders only the
+  comparison body so scroll/focus state is preserved.
+- **ADDED (evidence navigation)** comparison items now carry the existing
+  canonical `EvidenceSide` objects (`source_side`/`target_side`) built by
+  `drawing_evidence.py`; "Skoða samanburð" opens the existing evidence-aware PDF
+  panes at the recorded point. A V2 native anchor is point-only and therefore
+  labelled `approximate` with its basis in provenance; a model-localized anchor
+  stays approximate and is never presented as native verified text. No coordinate
+  is invented.
+- **FIXED (review contract, `review_contract.py`, version 1.5.0)** each
+  comparison item now carries drawing identifiers, page indices, PDF rel paths,
+  raw/normalised readings, unit, unit basis, datum, basis, approximate flags and
+  the navigable evidence sides, in addition to the existing durable fields.
+- **FIXED (PDF report, `report_pdf.py`)** every included comparison now has a
+  compact block with both drawing identities, element/property, raw and
+  normalised values with units, basis/datum, source/target page and coordinates,
+  outcome, evidence authority, reason and human-verification caveat. All included
+  comparisons are enumerated (explicit total; an intentional cap states the
+  omitted count). `_Writer.key_values` no longer drops value lines longer than the
+  label's line count, which silently truncated long evidence values.
+- **VERIFIED (disposable, offline)** `tools/v2_real_comparison_acceptance.py`
+  gained `--copy-to` and now persists the complete question ledger. On a
+  disposable copy of the protected acceptance database it produced 59 equal
+  comparison records across 10 eligible pairs (six `TS.10` equalities on three
+  related sheets), 301/10/291 pair coverage, 342 durable questions, and a
+  byte-identical protected source database. Tests cover the new contract fields
+  and the PDF unit/coordinate evidence.
+- **DOCS** `ARCHITECTURE.md` §18 and `TESTING.md` "V2 real cross-drawing
+  comparison acceptance" updated.
+
 ## Unreleased - Real V2 cross-drawing comparison persistence and review exposure
 
 Corrects the real V2 pipeline revealed by the completed 116-drawing acceptance
