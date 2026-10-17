@@ -1798,7 +1798,7 @@ def _run_v2_analysis(cfg, db, run_id: str, args) -> dict:
     accounting = aggregate_run_accounting(reports, model=accounting_model)
 
     coverage = dict(final.question_coverage or {})
-    open_questions = [
+    all_open_questions = [
         {
             "question_id": str(q.get("question_id") or ""),
             "origin": str(q.get("origin") or ""),
@@ -1806,8 +1806,13 @@ def _run_v2_analysis(cfg, db, run_id: str, args) -> dict:
             "page_uid": q.get("page_uid"),
             "statement": str(q.get("statement") or "")[:280],
         }
-        for q in final.open_questions[:200]
+        for q in final.open_questions
+        if str(q.get("status") or "") == "open"
     ]
+    # The event carries a bounded preview only. The complete canonical question
+    # set is persisted by the V2 durable ledger (``v2_questions``) and is
+    # retrievable independently, so nothing is lost to this presentation cap.
+    open_questions = all_open_questions[:200]
     record_analysis_mode(
         db, run_id, ANALYSIS_MODE_V2_ENGINEERING,
         extra={
@@ -1835,6 +1840,10 @@ def _run_v2_analysis(cfg, db, run_id: str, args) -> dict:
             "unresolved_mandatory": int(coverage.get("unresolved_mandatory", 0) or 0),
             "unresolved_advisory": int(coverage.get("unresolved_advisory", 0) or 0),
             "open_questions": open_questions,
+            "open_questions_total": len(all_open_questions),
+            "open_questions_truncated": len(all_open_questions) > len(open_questions),
+            "questions_total": int(getattr(final, "questions_total", 0) or 0),
+            "comparisons": dict(getattr(final, "comparisons", {}) or {}),
         },
     )
 
@@ -1857,6 +1866,11 @@ def _run_v2_analysis(cfg, db, run_id: str, args) -> dict:
     # honestly through `engineering_complete`/`partial_coverage`, never as paused.
     data["paused"] = False
     data["v2_passes"] = len(reports)
+    # The complete list lives in the durable V2 question ledger; this payload is
+    # an explicit, labelled preview.
+    data["open_questions"] = open_questions
+    data["open_questions_total"] = len(all_open_questions)
+    data["open_questions_truncated"] = len(all_open_questions) > len(open_questions)
     return data
 
 

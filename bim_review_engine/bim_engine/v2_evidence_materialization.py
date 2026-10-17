@@ -97,6 +97,43 @@ _MATERIALIZABLE_STATUSES = frozenset({OUTCOME_DISPATCHED, OUTCOME_REUSED_DURABLE
 
 _VALIDATED_FIELDS = frozenset(f.name for f in fields(ValidatedObservation))
 
+
+def _normalize_observation_for_persistence(obs: Any) -> None:
+    """Derive only the comparison identity that is reliably implied.
+
+    The model's own ``comparison_type`` wins. When it is absent, the canonical
+    observation kind decides the *family* (a dimension is a numeric measurement;
+    a tagged elevation marker is an elevation level). A normalized value is only
+    written when the printed value and unit parse cleanly and the declared unit
+    agrees; nothing is guessed, and the observation's validation status is never
+    raised by this normalization.
+    """
+    from .constants import (
+        COMPARISON_TYPE_ELEVATION,
+        COMPARISON_TYPE_NUMERIC,
+        OBS_DIMENSION,
+        OBS_ELEVATION_MARKER,
+    )
+
+    if obs.comparison_type is None:
+        if obs.observation_type == OBS_DIMENSION and obs.element_identifier:
+            obs.comparison_type = COMPARISON_TYPE_NUMERIC
+        elif obs.observation_type == OBS_ELEVATION_MARKER and obs.element_identifier:
+            obs.comparison_type = COMPARISON_TYPE_ELEVATION
+    if obs.normalized_value is None and obs.observation_type == OBS_DIMENSION:
+        from .visual_comparison import parse_quantity, to_base_value
+
+        quantity = parse_quantity(obs.text_seen)
+        if (
+            quantity is not None
+            and quantity.unit
+            and obs.unit
+            and quantity.unit == obs.unit
+        ):
+            base = to_base_value(quantity)
+            if base is not None:
+                obs.normalized_value = round(float(base), 6)
+
 #: The visual-run phase label for model-perception evidence routed by the DEV
 #: runtime. Distinct from the shipped V1 phases so a report/reviewer can tell the
 #: two producers apart without a second evidence model.
@@ -248,7 +285,16 @@ def _ensure_visual_run(
     is_live: bool,
 ) -> None:
     """Create the canonical visual run once (idempotent, fail-safe on a race)."""
-    if store.get_visual_run(vrid) is not None:
+    existing = store.get_visual_run(vrid)
+    if existing is not None:
+        # Never claim completion for a run that is still mid-materialization. A
+        # historical completed row without a timestamp may be stamped; a running
+        # row is left running until the caller finishes writing its observations.
+        if (
+            str(existing["status"] or "") == "completed"
+            and not existing["completed_at"]
+        ):
+            store.set_visual_run_status(vrid, "completed", completed=True)
         return
     try:
         store.create_visual_run(
@@ -259,7 +305,7 @@ def _ensure_visual_run(
             engine_version=V2_EVIDENCE_MATERIALIZATION_VERSION,
             schema_version=SCHEMA_VERSION, visual_config=None,
             manifest_fingerprint=None, index_digest=None, detection_id=None,
-            authorized=True, is_live=bool(is_live), budget=None, status="completed",
+            authorized=True, is_live=bool(is_live), budget=None, status="running",
             notes="V2 canonical materialization of validated model observations",
             skills_enabled=False,
         )
@@ -267,6 +313,9 @@ def _ensure_visual_run(
         # A concurrent creator already inserted it: that is the desired state.
         if store.get_visual_run(vrid) is None:
             raise
+        return
+    # Completion is stamped only after every observation row (and the
+    # reconciliation) has been written; see materialize_provider_outcomes.
 
 
 def _observation_records(store: VisualStore, vrid: str) -> list[ObservationRecord]:
@@ -415,6 +464,7 @@ def materialize_provider_outcomes(
             if obs is None:
                 continue
             considered += 1
+            _normalize_observation_for_persistence(obs)
             # Explicit source-region containment for a localized acquisition: the
             # reading must fall inside the crop that was actually sent. A localized
             # acquisition with no crop geometry fails closed (it cannot be shown to
@@ -490,6 +540,10 @@ def materialize_provider_outcomes(
                 quarantined += 1
 
     reconciliation = reconcile(_observation_records(store, vrid)) if run_created else None
+    if run_created:
+        # All rows are committed and reconciled: the run's completion stamp is now
+        # truthful. A crash before this point leaves the run ``running``.
+        store.set_visual_run_status(vrid, "completed", completed=True)
     return MaterializationReport(
         visual_run_id=vrid,
         considered=considered,

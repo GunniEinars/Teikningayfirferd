@@ -88,6 +88,7 @@ from .v2_durable import (
     V2DurableError,
     V2DurableRun,
 )
+from .v2_comparison import persist_dimension_comparisons
 from .v2_evidence_materialization import (
     MaterializationReport,
     existing_materialized_visual_run_id,
@@ -833,6 +834,11 @@ class V2DevReport:
     #: (only when ``persist_findings`` was requested). ``inserted`` counts *new*
     #: shipped findings rows; a replay refreshes existing rows and inserts nothing.
     persisted_findings: Mapping[str, Any] = field(default_factory=dict)
+    #: Durable cross-drawing comparison persistence for this pass (inserted,
+    #: deduplicated and the honest pair/outcome summary).
+    comparisons: Mapping[str, Any] = field(default_factory=dict)
+    #: Complete durable question-ledger counts (not the bounded event preview).
+    questions_total: int = 0
 
     @property
     def partial_coverage(self) -> bool:
@@ -885,6 +891,8 @@ class V2DevReport:
             "question_coverage": dict(self.question_coverage),
             "pipeline_diagnostics": dict(self.pipeline_diagnostics),
             "persisted_findings": dict(self.persisted_findings),
+            "comparisons": dict(self.comparisons),
+            "questions_total": int(self.questions_total),
         }
 
 
@@ -987,6 +995,7 @@ def _mirror_results(
                     "skill_version": str(getattr(result, "skill_version", "") or ""),
                     "evidence_refs": list(getattr(result, "evidence_refs", ()) or ()),
                     "candidate_count": len(getattr(result, "candidates", ()) or ()),
+                    "detail": dict(getattr(result, "detail", {}) or {}),
                 },
             )
             committed += 1
@@ -1482,18 +1491,32 @@ def run_v2_dev_analysis(
     against the run's exact ``pilot_content_fingerprint`` before any region is
     rendered or transmitted, so a mismatched or stale authorization fails closed.
     """
-    report, _ = _run_pass(
-        db, config, run_id, provider=provider, max_workers=max_workers,
-        cancel_event=cancel_event, env=env, render=render,
-        prior_region_keys=prior_region_keys, prior_evidence_keys=prior_evidence_keys,
-        prior_rounds=prior_rounds, live_authorization=live_authorization,
-        dispatch_vision_config=dispatch_vision_config,
-        diagnostic_capture=diagnostic_capture,
-        localized_escalation=localized_escalation,
-        persist_findings=persist_findings,
-        allow_whole_page=allow_whole_page,
-    )
+    try:
+        report, _ = _run_pass(
+            db, config, run_id, provider=provider, max_workers=max_workers,
+            cancel_event=cancel_event, env=env, render=render,
+            prior_region_keys=prior_region_keys, prior_evidence_keys=prior_evidence_keys,
+            prior_rounds=prior_rounds, live_authorization=live_authorization,
+            dispatch_vision_config=dispatch_vision_config,
+            diagnostic_capture=diagnostic_capture,
+            localized_escalation=localized_escalation,
+            persist_findings=persist_findings,
+            allow_whole_page=allow_whole_page,
+        )
+    except Exception as exc:
+        _mark_run_failed_quietly(db, run_id, exc)
+        raise
     return report
+
+
+def _mark_run_failed_quietly(db: Database, run_id: str, exc: BaseException) -> None:
+    """Best-effort truthful failure state; never masks the original exception."""
+    try:
+        durable = V2DurableRun(db, run_id)
+        if durable._run_row() is not None:
+            durable.mark_run_failed(f"{type(exc).__name__}: {exc}")
+    except Exception:  # pragma: no cover - the original failure is authoritative
+        pass
 
 
 def run_v2_dev_rounds(
@@ -1523,15 +1546,25 @@ def run_v2_dev_rounds(
     reports: list[V2DevReport] = []
     investigated: list[str] = []
     prior_rounds: list[Any] = []
+    durable = V2DurableRun(db, run_id)
     for _ in range(max(1, int(max_rounds))):
         if cancel_event is not None and cancel_event.is_set():
             break
-        report, execution = _run_pass(
-            db, config, run_id, provider=provider, max_workers=max_workers,
-            cancel_event=cancel_event, env=env, render=True,
-            prior_region_keys=investigated,
-            prior_evidence_keys=None, prior_rounds=prior_rounds,
-        )
+        # A run cancelled by an earlier pass is terminal: no further round may
+        # reopen it or replan it. Returning the rounds actually performed is the
+        # truthful result (typically an empty list), not an exception.
+        if durable._run_status() == RUN_CANCELLED:
+            break
+        try:
+            report, execution = _run_pass(
+                db, config, run_id, provider=provider, max_workers=max_workers,
+                cancel_event=cancel_event, env=env, render=True,
+                prior_region_keys=investigated,
+                prior_evidence_keys=None, prior_rounds=prior_rounds,
+            )
+        except Exception as exc:
+            _mark_run_failed_quietly(db, run_id, exc)
+            raise
         reports.append(report)
         new_regions = sorted(
             {
@@ -1618,6 +1651,7 @@ def _run_pass(
     durable = V2DurableRun(db, run_id)
     t0 = time.perf_counter()
     _plan_durable(durable, plan, snapshot)
+    durable.begin_execution()
     timings["durable_plan"] = (time.perf_counter() - t0) * 1000.0
 
     t0 = time.perf_counter()
@@ -1811,6 +1845,21 @@ def _run_pass(
 
     run_findings = _findings_from_execution(execution)
 
+    # Persist every performed pair comparison, including equal and refused
+    # outcomes. This is the durable evidence the review contract and PDF report
+    # consume; it is idempotent by the deterministic comparison key.
+    comparison_persist = persist_dimension_comparisons(
+        db, run_id, execution,
+        visual_run_id=(
+            materialization.visual_run_id
+            if materialization is not None and materialization.materialized
+            else None
+        ),
+    )
+    # Persist the COMPLETE question set. The run event may carry a bounded preview,
+    # but the canonical list must be retrievable in full.
+    durable.persist_questions(execution.questions)
+
     # Route the synthesis candidates into the *existing* persisted findings
     # contract (the shipped ``visual_findings`` table), so the review contract,
     # the report and the desktop results view can display them. Off unless the
@@ -1900,6 +1949,8 @@ def _run_pass(
         persisted_findings=(
             persisted_findings.to_dict() if persisted_findings is not None else {}
         ),
+        comparisons=comparison_persist,
+        questions_total=len(durable.questions()),
         materialization=materialization.to_dict() if materialization else {},
         reassessed=bool(materialization and materialization.materialized),
         remaining_necessary_follow_ups=len(remaining_necessary),
@@ -1908,6 +1959,10 @@ def _run_pass(
             if getattr(execution, "question_coverage", None)
             else {}
         ),
+    )
+    durable.finish_execution(
+        execution_status=execution.status,
+        engineering_complete=bool(execution.engineering_complete()),
     )
     return report, execution
 

@@ -58,7 +58,11 @@ from .visual_schema import DISCOVERY_SCHEMA_DOC
 #: ``1.1.0`` clarifies the axis-family rule for ``element_identifier`` (a span is
 #: bounded by two labels of the same family; never mix a letter with a numeral) so
 #: the live ``GRID 1 - B`` mis-declaration is discouraged at the contract level.
-V2_RESPONSE_SCHEMA_VERSION = "1.1.0"
+#: ``1.2.0`` adds the explicit ``comparison_type`` field (the only durable
+#: comparison identity the deterministic layer may rely on) and makes the datum
+#: requirement for tagged elevation values explicit. The prompt, parser and
+#: adapter therefore share one vocabulary; an absent field still stays ``None``.
+V2_RESPONSE_SCHEMA_VERSION = "1.2.0"
 
 #: The additional observation fields the V2 localized contract advertises on top of
 #: the shared discovery schema. Documented with the exact semantics the downstream
@@ -83,9 +87,15 @@ _V2_OBSERVATION_FIELDS: dict[str, Any] = {
         "string or null (the unit printed with the value, e.g. `mm`; null when no "
         "unit is printed and none is declared for the drawing set)"
     ),
+    "comparison_type": (
+        "string or null (`numeric_measurement` for a length/dimension value, "
+        "`elevation_level` for a tagged printed level such as `+41.10_TS.10`; null "
+        "when the reading is not a comparison-ready engineering value)"
+    ),
     "datum": (
-        "string or null (the reference datum of an elevation value; null if none is "
-        "shown)"
+        "string or null (the reference datum of an elevation value — report the "
+        "printed project/level datum tag when one is visibly present; null if none "
+        "is shown. Never infer a datum from the drawing set)"
     ),
     "coordinate_space": (
         "string or null (`normalized` or `pixel`; see the COORDINATE CONTRACT in the "

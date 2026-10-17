@@ -827,3 +827,32 @@ offline explanation for the second run's five whole-page reads and no new crop
 by independent review of `ac4cbb0`: a long fallback scope label stays inside the
 cover's right margin, and the GUI unreviewed-bucket wording is provenance-neutral
 (`gervigreind eða vélræn`).
+
+## V2 real cross-drawing comparison acceptance
+
+The comparison path is proven at three levels:
+
+- `tests/test_v2_comparison_pipeline.py` - production planner -> executor ->
+  persistence -> review contract on disposable synthetic pages. It asserts that a
+  shared tagged level plans exactly one relationship requirement, an equal and a
+  conflicting level persist as `comparable_equal` / `comparable_different`, a
+  different datum is refused (no conflict finding), an unrelated pair is refused,
+  an unlocated/unbound AI reading is not comparison-ready, and replay inserts
+  nothing.
+- `tests/test_v2_run_lifecycle_questions.py` - `planned -> running -> terminal`
+  lifecycle, truthfulness of `insufficient`, and retrieval of all 342 questions
+  from the durable ledger.
+- `tests/test_v2_runtime_lifecycle_integration.py` - a real two-pass V2 runtime
+  finalizes the run and the review contract reads the full question set.
+- `tools/v2_real_comparison_acceptance.py` - **read-only real-source acceptance**.
+  It copies the recorded 116-drawing acceptance database to a disposable
+  directory, hashes the source before/after, runs the canonical
+  planner/executor/persistence/review chain, and asserts genuine
+  `+41.10_TS.10` equalities and idempotent replay. Run as:
+
+  ```powershell
+  cd bim_review_engine
+  python -m tools.v2_real_comparison_acceptance --out <result.json>
+  ```
+
+  No provider is contacted and the recorded run is never resumed or rewritten.

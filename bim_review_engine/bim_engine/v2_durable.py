@@ -88,6 +88,9 @@ RUN_STOPPED = "stopped"
 RUN_CANCELLED = "cancelled"
 RUN_COMPLETED = "completed"
 RUN_INSUFFICIENT = "insufficient"
+#: A pass raised or could not produce a truthful result. Distinct from
+#: ``insufficient`` (the work ran but engineering coverage is incomplete).
+RUN_ERROR = "error"
 
 _SCHEMA = """
 CREATE TABLE IF NOT EXISTS v2_orchestration_runs (
@@ -100,6 +103,7 @@ CREATE TABLE IF NOT EXISTS v2_orchestration_runs (
     paused             INTEGER NOT NULL DEFAULT 0,
     stopped            INTEGER NOT NULL DEFAULT 0,
     suspended          INTEGER NOT NULL DEFAULT 0,
+    last_error         TEXT,
     created_at         TEXT NOT NULL,
     updated_at         TEXT NOT NULL
 );
@@ -111,6 +115,9 @@ CREATE TABLE IF NOT EXISTS v2_requirement_results (
     priority           INTEGER NOT NULL DEFAULT 100,
     skill_id           TEXT,
     skill_version      TEXT,
+    scope              TEXT,
+    page_uid           TEXT,
+    target_page_uid    TEXT,
     status             TEXT NOT NULL,
     attempts           INTEGER NOT NULL DEFAULT 0,
     result_fingerprint TEXT,
@@ -124,6 +131,23 @@ CREATE TABLE IF NOT EXISTS v2_requirement_results (
 );
 CREATE INDEX IF NOT EXISTS idx_v2_results_pending
     ON v2_requirement_results(run_id, plan_digest, status, priority, requirement_id);
+CREATE TABLE IF NOT EXISTS v2_questions (
+    run_id             TEXT NOT NULL,
+    plan_digest        TEXT NOT NULL,
+    question_id        TEXT NOT NULL,
+    origin             TEXT,
+    status             TEXT NOT NULL,
+    page_uid           TEXT,
+    subject_key        TEXT,
+    advisory           INTEGER NOT NULL DEFAULT 0,
+    statement          TEXT,
+    payload_json       TEXT NOT NULL,
+    created_at         TEXT NOT NULL,
+    updated_at         TEXT NOT NULL,
+    PRIMARY KEY (run_id, plan_digest, question_id)
+);
+CREATE INDEX IF NOT EXISTS idx_v2_questions_run
+    ON v2_questions(run_id, plan_digest, status, advisory, question_id);
 """
 
 
@@ -141,6 +165,27 @@ def ensure_v2_durable_schema(db: Database) -> None:
     for statement in (s.strip() for s in _SCHEMA.split(";")):
         if statement:
             db.conn.execute(statement)
+    # Additive columns for databases created before the plan projection carried
+    # scope/page identity. Existing rows keep NULL (unknown) rather than being
+    # guessed; only newly planned requirements gain the explicit projection.
+    run_columns = {
+        str(row["name"])
+        for row in db.conn.execute("PRAGMA table_info(v2_orchestration_runs)")
+    }
+    if "last_error" not in run_columns:
+        db.conn.execute(
+            "ALTER TABLE v2_orchestration_runs ADD COLUMN last_error TEXT"
+        )
+    existing = {
+        str(row["name"])
+        for row in db.conn.execute("PRAGMA table_info(v2_requirement_results)")
+    }
+    for column in ("scope", "page_uid", "target_page_uid"):
+        if column not in existing:
+            db.conn.execute(
+                f"ALTER TABLE v2_requirement_results ADD COLUMN {column} TEXT"
+            )
+    db.conn.commit()
 
 
 @dataclass(frozen=True)
@@ -291,17 +336,166 @@ class V2DurableRun:
                     """
                     INSERT OR IGNORE INTO v2_requirement_results (run_id,
                         requirement_id, plan_digest, wave, priority, skill_id,
-                        skill_version, status, attempts, created_at, updated_at)
-                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, 0, ?, ?)
+                        skill_version, scope, page_uid, target_page_uid, status,
+                        attempts, created_at, updated_at)
+                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, ?, ?)
                     """,
                     (
                         self.run_id, str(req.requirement_id), plan_digest, wave,
                         wave, getattr(req, "skill_id", None),
-                        getattr(req, "skill_version", None), STATE_PENDING, now, now,
+                        getattr(req, "skill_version", None),
+                        getattr(req, "scope", None),
+                        getattr(req, "page_uid", None),
+                        getattr(req, "target_page_uid", None),
+                        STATE_PENDING, now, now,
                     ),
                 )
                 inserted += cur.rowcount
         return inserted
+
+    # -- run lifecycle ----------------------------------------------------
+    def begin_execution(self) -> None:
+        """Transition the run row to ``running`` before any analysis work.
+
+        A cancelled run is terminal and refuses the transition. A later pass over
+        the same run (e.g. the localized escalation pass) legitimately moves a
+        completed/insufficient row back to ``running``; the final pass then writes
+        the truthful terminal state.
+        """
+        with self.db.transaction() as cur:
+            self._guard_run_writable(cur)
+            now = utcnow()
+            cur.execute(
+                "UPDATE v2_orchestration_runs SET status = ?, paused = 0, stopped = 0, "
+                "last_error = NULL, updated_at = ? WHERE run_id = ?",
+                (RUN_RUNNING, now, self.run_id),
+            )
+
+    def finish_execution(
+        self, *, execution_status: str, engineering_complete: bool
+    ) -> str:
+        """Write the truthful terminal run-level status.
+
+        A technically completed execution with open mandatory engineering work is
+        ``insufficient``, never ``completed``. Execution errors and cancellation
+        are preserved as their own terminal states.
+        """
+        status = str(execution_status or "")
+        if status == STATE_CANCELLED:
+            terminal = RUN_CANCELLED
+        elif status == "error":
+            terminal = RUN_ERROR
+        elif status in (STATE_COMPLETED, RUN_INSUFFICIENT) and engineering_complete:
+            terminal = RUN_COMPLETED
+        elif status in (STATE_COMPLETED, RUN_INSUFFICIENT):
+            terminal = RUN_INSUFFICIENT
+        else:
+            terminal = RUN_INSUFFICIENT
+        with self.db.transaction() as cur:
+            self._guard_run_writable(cur)
+            current = cur.execute(
+                "SELECT status, paused, stopped FROM v2_orchestration_runs "
+                "WHERE run_id = ?",
+                (self.run_id,),
+            ).fetchone()
+            if current is not None and int(current["stopped"] or 0):
+                terminal = RUN_STOPPED
+            elif current is not None and int(current["paused"] or 0):
+                # A pause requested while the pass was running is an operator
+                # decision, not an engineering result; it must not be overwritten.
+                terminal = RUN_PAUSED
+            cur.execute(
+                "UPDATE v2_orchestration_runs SET status = ?, updated_at = ? "
+                "WHERE run_id = ?",
+                (terminal, utcnow(), self.run_id),
+            )
+        return terminal
+
+    def mark_run_failed(self, reason: str) -> None:
+        """Record a pass-level failure without pretending the work completed."""
+        with self.db.transaction() as cur:
+            self._guard_run_writable(cur)
+            cur.execute(
+                "UPDATE v2_orchestration_runs SET status = ?, last_error = ?, "
+                "updated_at = ? WHERE run_id = ?",
+                (RUN_ERROR, str(reason)[:2000], utcnow(), self.run_id),
+            )
+
+    # -- question ledger --------------------------------------------------
+    def persist_questions(
+        self, questions: Sequence[Mapping[str, Any]], *, plan_digest: str | None = None
+    ) -> int:
+        """Persist the *complete* question set for this run.
+
+        The run event may carry only a bounded preview; the canonical list lives
+        here, keyed by run + plan + question id. A replay replaces the current
+        set atomically; question ids and their open/resolved state are preserved.
+        """
+        from .orchestration import ADVISORY_QUESTION_ORIGINS
+
+        digest = plan_digest or self._plan_digest()
+        now = utcnow()
+        rows = 0
+        with self.db.transaction() as cur:
+            self._guard_run_writable(cur)
+            cur.execute(
+                "DELETE FROM v2_questions WHERE run_id = ? AND plan_digest = ?",
+                (self.run_id, digest),
+            )
+            for q in questions:
+                qid = str(q.get("question_id") or "")
+                if not qid:
+                    continue
+                advisory = str(q.get("origin") or "") in ADVISORY_QUESTION_ORIGINS
+                cur.execute(
+                    """
+                    INSERT INTO v2_questions (run_id, plan_digest, question_id,
+                        origin, status, page_uid, subject_key, advisory, statement,
+                        payload_json, created_at, updated_at)
+                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                    """,
+                    (
+                        self.run_id, digest, qid, q.get("origin"),
+                        str(q.get("status") or "open"), q.get("page_uid"),
+                        q.get("subject_key"), int(advisory),
+                        str(q.get("statement") or ""),
+                        json.dumps(dict(q), sort_keys=True, ensure_ascii=False,
+                                   default=str),
+                        now, now,
+                    ),
+                )
+                rows += 1
+        return rows
+
+    def questions(self) -> tuple[dict[str, Any], ...]:
+        """Every durably persisted question, in deterministic id order."""
+        digest = self._plan_digest()
+        return tuple(
+            json.loads(row["payload_json"] or "{}")
+            for row in self.db.conn.execute(
+                "SELECT payload_json FROM v2_questions "
+                "WHERE run_id = ? AND plan_digest = ? ORDER BY question_id",
+                (self.run_id, digest),
+            )
+        )
+
+    def question_counts(self) -> dict[str, int]:
+        """Mandatory/advisory and open/resolved counts from the durable ledger."""
+        digest = self._plan_digest()
+        out = {"total": 0, "open": 0, "resolved": 0, "advisory": 0, "mandatory": 0}
+        for row in self.db.conn.execute(
+            "SELECT advisory, status, COUNT(*) n FROM v2_questions "
+            "WHERE run_id = ? AND plan_digest = ? GROUP BY advisory, status",
+            (self.run_id, digest),
+        ):
+            n = int(row["n"])
+            out["total"] += n
+            out["advisory" if int(row["advisory"]) else "mandatory"] += n
+            if str(row["status"]) == "open":
+                out["open"] += n
+            elif str(row["status"]) == "resolved":
+                out["resolved"] += n
+        return out
 
     # -- claims / execution ----------------------------------------------
     def next_pending(self, *, include_failed: bool = False) -> V2Task | None:
@@ -488,8 +682,8 @@ class V2DurableRun:
         with self.db.transaction() as cur:
             self._guard_run_writable(cur)
             cur.execute(
-                "UPDATE v2_orchestration_runs SET stopped = 1, status = ?, updated_at = ? "
-                "WHERE run_id = ?",
+                "UPDATE v2_orchestration_runs SET stopped = 1, paused = 0, "
+                "status = ?, updated_at = ? WHERE run_id = ?",
                 (RUN_STOPPED, utcnow(), self.run_id),
             )
             cur.execute(
@@ -582,9 +776,10 @@ class V2DurableRun:
         with self.db.transaction() as cur:
             self._guard_run_writable(cur)
             cur.execute(
-                "UPDATE v2_orchestration_runs SET paused = ?, status = ?, updated_at = ? "
-                "WHERE run_id = ?",
-                (paused, status, utcnow(), self.run_id),
+                "UPDATE v2_orchestration_runs SET paused = ?, "
+                "stopped = CASE WHEN ? = 1 THEN 0 ELSE stopped END, "
+                "status = ?, updated_at = ? WHERE run_id = ?",
+                (paused, paused, status, utcnow(), self.run_id),
             )
 
     # -- inspection ------------------------------------------------------

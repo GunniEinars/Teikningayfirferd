@@ -75,7 +75,10 @@ V2_PROVIDER_DISPATCH_ENABLED = False
 #: engine then reconstructs the measured span from the located labels alone
 #: (:func:`bim_engine.v2_element_binding.reconstruct_span_binding`) when the
 #: declaration is absent or inconsistent — the live ``GRID 1 - B`` shape.
-V2_REGION_READ_PROMPT_VERSION = "3.4.0"
+#: 3.5.0 asks the model for an explicit ``comparison_type`` and the printed
+#: datum of tagged levels, so a request's durable identity distinguishes the old
+#: and new prompt contract.
+V2_REGION_READ_PROMPT_VERSION = "3.5.0"
 
 
 @dataclass(frozen=True)

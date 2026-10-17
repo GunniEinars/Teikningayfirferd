@@ -4,6 +4,70 @@ Factual version history. Historical benchmark outcomes and limitations are
 preserved as recorded; they are not rewritten. Where a phase produced a report,
 the report file is named.
 
+## Unreleased - Real V2 cross-drawing comparison persistence and review exposure
+
+Corrects the real V2 pipeline revealed by the completed 116-drawing acceptance
+run. No provider call was made; the recorded acceptance run and database were
+inspected read-only and copied to disposable storage for every test.
+
+- **FIXED (planner, `skill_router.py` + `specialist_planning.py`)** a stored
+  relationship edge no longer schedules a vacuous pair comparison. The dimension
+  skill declares `requires_shared_subject`; the router schedules a relationship
+  requirement only when both endpoints carry at least one comparable
+  `(element, property, direction)` slot in common. On the recorded 116-drawing
+  run this reduced 301 edge-derived requirements to the 10 genuinely eligible
+  pairs (the 291 remaining pairs are reported as *not eligible*, not as
+  "compared, no issue").
+- **FIXED (execution, `specialist_planning.py`)** the relationship dimension
+  executor now emits explicit `pair_comparison` records for every performed
+  equal, conflicting, incompatible or refused comparison, with both source
+  anchors (page, drawing identifier, pdf x/y, raw value, normalised value, unit,
+  basis, datum, evidence text and authority). Equal comparisons remain
+  comparisons, never findings.
+- **ADDED (persistence, `v2_comparison.py`, `visual_store.py`)** durable,
+  idempotent comparison persistence through the existing canonical
+  `visual_comparisons` store (`comparison_kind='v2_dimension_consistency'`).
+  A single `BEGIN IMMEDIATE` check-and-insert is keyed on the deterministic
+  comparison identity, so a replay never duplicates a logical evidence pair.
+- **ADDED (orchestration, `v2_dev_runtime.py`)** the V2 pass persists all
+  comparison outcomes after materialization/reassessment and exposes inserted,
+  deduplicated and pair-coverage counts in `V2DevReport.comparisons`.
+- **FIXED (lifecycle, `v2_durable.py` + `v2_dev_runtime.py`)** the V2
+  orchestration row now transitions `planned -> running -> terminal`
+  (`completed`, `insufficient`, `cancelled`, `error`). A technically completed
+  execution with unresolved mandatory engineering work is recorded as
+  `insufficient`, never as a completed review. The materialized visual run now
+  records `completed_at`.
+- **ADDED (questions, `v2_durable.py`)** the complete question set is persisted
+  in a durable `v2_questions` ledger (id, origin, advisory/mandatory, status,
+  page, subject, statement, full payload). The run event retains only a bounded,
+  explicitly labelled preview plus the true total.
+- **FIXED (review contract, `review_contract.py`)** the canonical contract now
+  exposes the actual V2 materialization run identity, the persisted comparison
+  records (equal/conflicting/not-comparable) with source evidence, the persisted
+  observation count (even when no finding was admitted), honest pair coverage and
+  the complete question ledger. Contract version 1.4.0.
+- **FIXED (report, `report_pdf.py`)** the normal PDF report describes performed
+  comparisons, equality versus difference, refused pairs, provider observation
+  counts and incomplete pair coverage separately from findings.
+- **ADDED (model contract, `v2_response_schema.py` + prompt)** the V2 response
+  schema now advertises `comparison_type` and the datum rule for tagged levels
+  (schema 1.2.0); the materializer derives only the comparison family implied by
+  the observation kind and normalises a value only when the printed value and
+  unit parse cleanly. It never upgrades trust or rewrites historical readings.
+- **REAL EVIDENCE (offline, read-only)** `tools/v2_real_comparison_acceptance.py`
+  replayed the canonical planner/executor/persistence/review path on a disposable
+  copy of the recorded 116-drawing acceptance database: 59 equal comparisons were
+  persisted across all 10 eligible pairs, including 6 genuine `+41.10_TS.10`
+  equalities on three related SLN21 sheets. The source database SHA-256 was
+  unchanged. The report/contract expose 59 comparisons and 716 persisted model
+  observations while still admitting zero AI findings (truthful).
+- **TESTS** `tests/test_v2_comparison_pipeline.py`,
+  `tests/test_v2_run_lifecycle_questions.py` and
+  `tests/test_v2_runtime_lifecycle_integration.py` cover eligibility, equality,
+  conflict, datum refusal, unlocated-AI refusal, idempotency, lifecycle and full
+  question durability.
+
 ## Unreleased - Results scroll/focus fix and native tagged-level comparison
 
 Fixes the user-visible Results-page scroll jump and advances the real-drawing

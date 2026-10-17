@@ -515,3 +515,45 @@ authorized change. A DEV-only `--live-provider module:attr` seam lets the engine
 tests exercise the live admission boundary deterministically and offline; it is
 never forwarded by the shell.
 See [`PHASE15_LIVE_V2_DESKTOP_INTEGRATION_REPORT.md`](PHASE15_LIVE_V2_DESKTOP_INTEGRATION_REPORT.md).
+
+## 18. V2 real cross-drawing comparison persistence
+
+The completed 116-drawing V2 acceptance run exposed a gap between *performing* a
+deterministic cross-drawing comparison and *persisting/exposing* it. The planner
+had scheduled one relationship requirement per stored edge (301), the specialist
+had computed equalities and conflicts, but only conflict candidates were mirrored:
+equal outcomes (including the proven `+41.10_TS.10` tagged-level equalities) left
+no durable record, and the review contract reported zero comparisons.
+
+The corrected path is:
+
+1. **Eligibility** - `SkillRouter` consults the comparable
+   `(element, property, direction)` slots projected by `build_skill_contexts`.
+   A paired skill with `requires_shared_subject` (currently
+   `dimension_consistency`) is scheduled only when both endpoints share at least
+   one slot. An edge alone is *eligibility for investigation*, not comparability.
+2. **Execution** - the relationship dimension executor returns explicit
+   `pair_comparison` observations for equal, conflicting, incompatible and refused
+   attempts. Each carries both source anchors (page, drawing identifier, pdf x/y,
+   raw/normalised value, unit, basis, datum, evidence text) and the evidence
+   authority (`verified_native` or `ai_supported_candidate`).
+3. **Persistence** - `bim_engine/v2_comparison.py` writes the records through the
+   canonical `visual_comparisons` store
+   (`comparison_kind='v2_dimension_consistency'`) exactly once per deterministic
+   comparison key. Equal records stay comparisons; only a supported conflict feeds
+   the existing advisory candidate/finding path.
+4. **Lifecycle** - the V2 orchestration row moves `planned -> running` and then to
+   `completed` / `insufficient` / `cancelled` / `error`. A technically completed
+   pass with unresolved mandatory questions is `insufficient`; the materialized
+   visual run records `completed_at`.
+5. **Questions** - the complete question set is persisted in `v2_questions`
+   (bounded previews may remain in events, but the canonical list is complete).
+6. **Visibility** - `review_contract` exposes the V2 materialization run id, the
+   comparison records and their two-sided evidence, the persisted observation
+   count, pair coverage (candidate/planned/compared/refused/unexamined/not
+   eligible) and the full question ledger. `report_pdf` renders the same outcomes
+   separately from findings and marks incomplete coverage truthfully.
+
+The relationship graph's candidate count is not the comparison count. A pair with
+no shared comparable subject is reported as **not eligible**, never as examined or
+as evidence of agreement.

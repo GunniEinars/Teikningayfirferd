@@ -32,15 +32,15 @@
       "v2_provider_boundary": "2.0.0",
       "prompt_version": "5b.0",
       "response_schema_version": "4.3.0",
-      "v2_response_schema_version": "1.1.0",
-      "v2_response_schema_digest": "8d772e6dd33304bfcf2de0e0cd52779a5640291ddd5817ad884793c0cd59cc9d",
-      "region_read_prompt_version": "3.4.0",
+      "v2_response_schema_version": "1.2.0",
+      "v2_response_schema_digest": "e688f164c18909865f64c05636080e892d8c9df47fce933959f1ae4ac30b321f",
+      "region_read_prompt_version": "3.5.0",
       "localized_contract_version": "1.0.0",
       "localized_inspection_version": "2.1.0",
       "dimension_adapter_version": "1.2.0",
       "element_binding_version": "1.1.0",
       "pipeline_diagnostics_version": "2.2.0",
-      "specialist_planner_version": "1.4.0",
+      "specialist_planner_version": "1.5.0",
       "followup_necessity_policy_version": "5.0.0-uncertain-measurement-eligibility"
     },
     "advertised_observation_fields": [
@@ -56,6 +56,7 @@
       "element_identifier",
       "property",
       "unit",
+      "comparison_type",
       "datum",
       "coordinate_space",
       "x_norm",
@@ -148,7 +149,7 @@
   ],
   "prerequisites": [
     "COMPLETE (relationship reconciliation): a binding is verified against located labels and reconstructed from them when the declaration is inconsistent (ELEMENT_BINDING_VERSION 1.1.0); proven offline (test_v2_relationship_reconciliation.py).",
-    "COMPLETE (contract): V2_REGION_READ_PROMPT_VERSION 3.4.0 states the same-family axis rule and prefers a null element over a mixed span.",
+    "COMPLETE (contract): V2_REGION_READ_PROMPT_VERSION 3.5.0 states the same-family axis rule and prefers a null element over a mixed span.",
     "OPEN LIMITATION: the mapping from a located point to a grid span is a bounded geometric consistency check over the labels the model reported; it is proven offline only and this experiment is its first live test."
   ]
 }

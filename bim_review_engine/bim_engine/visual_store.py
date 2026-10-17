@@ -655,6 +655,77 @@ class VisualStore:
             )
             return int(cur.lastrowid)
 
+    def record_comparison_once(
+        self, visual_run_id: str, run_id: str, *, source_page_uid: str | None,
+        target_page_uid: str | None, relationship_edge_id: int | None,
+        both_sides_examined: bool, cmp, observation_id: int | None,
+        comparison_kind: str = "cross_drawing",
+        comparison_type: str | None = None,
+        deterministic_outcome: str | None = None,
+        disagreement_status: str | None = None,
+        deterministic: dict | None = None,
+        rule_version: str | None = None,
+        comparison_state: str | None = None,
+        completeness: dict | None = None,
+        source_observation_id: int | None = None,
+        target_observation_id: int | None = None,
+        followup_required: bool = False,
+        source_region: dict | None = None,
+        target_region: dict | None = None,
+        skill_id: str | None = None,
+        skill_version: str | None = None,
+    ) -> tuple[int, bool, str]:
+        """Record a comparison once, keyed by its deterministic identity.
+
+        The durable V2 comparison identity is carried in ``deterministic`` (its
+        ``comparison_key``). A single ``BEGIN IMMEDIATE`` transaction performs the
+        existence check and the insert, so replaying the same logical evidence
+        pair can never append a second comparison record. Returns
+        ``(comparison_id, inserted, actual_visual_run_id)``; a replay returns the
+        existing row's id and *its* container, never the requested one. Historical
+        rows are never rewritten.
+        """
+        deterministic = deterministic or {}
+        encoded = _json(deterministic)
+        with self.db.transaction() as cur:
+            row = cur.execute(
+                "SELECT comparison_id, visual_run_id FROM visual_comparisons "
+                "WHERE run_id = ? AND comparison_kind = ? "
+                "AND deterministic_json = ? ORDER BY comparison_id LIMIT 1",
+                (run_id, comparison_kind, encoded),
+            ).fetchone()
+            if row is not None:
+                return (
+                    int(row["comparison_id"]),
+                    False,
+                    str(row["visual_run_id"]),
+                )
+            cur.execute(
+                """
+                INSERT INTO visual_comparisons (visual_run_id, run_id, comparison_kind,
+                    source_page_uid, target_page_uid, relationship_edge_id, both_sides_examined,
+                    outcome, confidence, explanation_is, source_value, target_value,
+                    limitations_is, observation_id, comparison_type, deterministic_outcome,
+                    disagreement_status, deterministic_json, rule_version, comparison_state,
+                    completeness_json, source_observation_id, target_observation_id,
+                    followup_required, source_region_json, target_region_json, created_at,
+                    skill_id, skill_version)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                """,
+                (
+                    visual_run_id, run_id, comparison_kind, source_page_uid, target_page_uid,
+                    relationship_edge_id, int(both_sides_examined), cmp.outcome,
+                    cmp.confidence, cmp.explanation_is, cmp.source_value, cmp.target_value,
+                    cmp.limitations_is, observation_id, comparison_type,
+                    deterministic_outcome, disagreement_status, encoded,
+                    rule_version, comparison_state, _json(completeness),
+                    source_observation_id, target_observation_id,
+                    int(bool(followup_required)), _json(source_region), _json(target_region),
+                    utcnow(), skill_id, skill_version,
+                ),
+            )
+            return int(cur.lastrowid), True, visual_run_id
+
     # -- engineering-skill provenance --------------------------------------
     def record_skill_run(
         self, visual_run_id: str, run_id: str, *, skill_id: str, skill_version: str,

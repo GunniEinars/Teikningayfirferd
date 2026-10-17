@@ -354,6 +354,8 @@ def collect_report_data(db: Database, run_id: str, options: ReportOptions) -> di
         "analysis_mode": contract.get("analysis_mode", {}),
         "coverage": contract.get("coverage", {}),
         "uncertainty": contract.get("uncertainty", {}),
+        "comparisons": contract.get("comparisons", {}),
+        "observations": contract.get("observations", {}),
         "review_history": {
             "audit_events_available": audit_available,
             "schema_version": history_meta.get("schema_version"),
@@ -454,6 +456,16 @@ def _limitations(data: dict) -> list[str]:
             "Greiningin er ÓLOKIN verkfræðileg yfirferð: nauðsynleg sönnunargögn eða "
             f"samanburðir lágu ekki fyrir ({unresolved} óleyst atriði). Niðurstöður "
             "endurspegla ekki heildstæða yfirferð."
+        )
+    comparison_states = (data.get("comparisons") or {}).get("by_state") or {}
+    comparable_count = int(comparison_states.get("comparable_equal", 0)) + int(
+        comparison_states.get("comparable_different", 0)
+    )
+    if v2 and not comparable_count:
+        out.append(
+            "Enginn sambærilegur samanburður milli teikninga var vistaður. Það er "
+            "skortsstaða í yfirferðinni, ekki staðfesting á því að teikningarnar séu "
+            "samhljóða."
         )
     return out
 
@@ -1108,6 +1120,90 @@ def render_report(data: dict, options: ReportOptions, fonts: Fonts,
             ])
         w.table(["Skrá", "Teikning (auðkenni)", "Útgáfa", "Mælikvarði", "Síður"],
                 rows, [0.26, 0.34, 0.12, 0.14, 0.14], size=7.6)
+
+    # Framkvæmdir samanburðir (aðskilið frá niðurstöðum)
+    comparisons = data.get("comparisons") or {}
+    observations = data.get("observations") or {}
+    pc = comparisons.get("pair_coverage") or {}
+    coverage_present = any(
+        int(pc.get(k) or 0)
+        for k in (
+            "candidate_pairs_total", "planned_pairs", "pairs_compared",
+            "pairs_refused", "pairs_unexamined", "pairs_not_eligible",
+        )
+    )
+    if comparisons.get("count") or observations.get("count") or coverage_present:
+        w.heading("Framkvæmdir samanburðir og sjónræn sönnunargögn")
+        w.text(
+            "Samanburðir eru aðskildir frá niðurstöðum: jafnvirði er lokinn "
+            "samanburður en ekki galli; munur er tillaga sem krefst mannlegrar "
+            "yfirferðar. Sjónrænar lesningar eru ekki sjálfkrafa staðfesting.",
+            size=8.4, color=MUTED, gap=6,
+        )
+        if observations.get("count"):
+            rows = [
+                ["Sjónrænar athuganir", str(observations.get("count", 0)), "Líkanlesningar"],
+                ["Þar af krefjast frekari skoðunar", str(
+                    observations.get("requires_further_inspection", 0)
+                ), "Óstaðfest"],
+            ]
+            w.table(["Þáttur", "Fjöldi", "Athugasemd"], rows, [0.56, 0.14, 0.30])
+        rows = []
+        if comparisons.get("count"):
+            rows.extend([
+                ["Samanburðir samtals", str(comparisons.get("count", 0)), "Vistaðir"],
+                ["Jafnvirði", str((comparisons.get("by_state") or {}).get(
+                    "comparable_equal", 0
+                )), "Lokinn samanburður"],
+                ["Munur", str((comparisons.get("by_state") or {}).get(
+                    "comparable_different", 0
+                )), "Tillaga - ekki staðfesting"],
+                ["Ekki sambærilegt", str((comparisons.get("by_state") or {}).get(
+                    "not_comparable", 0
+                )), "Hafnað með ástæðu"],
+            ])
+        if pc:
+            rows.extend([
+                ["Tengd teikningapör", str(pc.get("candidate_pairs_total", 0)),
+                 "Framboð úr sambandsgrafi"],
+                ["Pör áætluð", str(pc.get("planned_pairs", 0)),
+                 "Hefðu sameiginlegt viðfang"],
+                ["Pör metin", str(pc.get("pairs_compared", 0)),
+                 "Lokinn samanburður"],
+                ["Pör hafnað", str(pc.get("pairs_refused", 0)),
+                 "Ekki sambærileg með ástæðu"],
+                ["Pör óskoðuð", str(pc.get("pairs_unexamined", 0)),
+                 "Áætluð en engin niðurstaða"],
+                ["Pör ekki hæf", str(pc.get("pairs_not_eligible", 0)),
+                 "Ekkert sameiginlegt viðfang"],
+            ])
+        if rows:
+            w.table(["Samanburður", "Fjöldi", "Staða"], rows, [0.52, 0.14, 0.34])
+        if comparisons.get("count"):
+            for c in (comparisons.get("items") or [])[:80]:
+                src = c.get("source_evidence") or {}
+                tgt = c.get("target_evidence") or {}
+                label = (
+                    c.get("element_identifier")
+                    or c.get("property_name")
+                    or c.get("comparison_type")
+                    or "samanburður"
+                )
+                w.key_values([
+                    ("Samanburður", str(label)),
+                    ("Niðurstaða", f"{c.get('outcome')} / {c.get('comparison_state')}"),
+                    ("Gildi", f"{c.get('source_value') or '—'} -> {c.get('target_value') or '—'}"),
+                    ("Heimild", f"{src.get('source_identifier') or c.get('source_page_uid') or '—'} -> "
+                                f"{tgt.get('source_identifier') or c.get('target_page_uid') or '—'}"),
+                    ("Ástæða", str(c.get("reason") or "—")[:280]),
+                ])
+        else:
+            w.text(
+                "Enginn sambærilegur samanburður var vistaður þótt sjónræn "
+                "sönnunargögn liggi fyrir; það þýðir ekki að teikningarnar séu "
+                "samhljóða.",
+                size=8.4, color=MUTED, gap=6,
+            )
 
     # Niðurstöður eftir flokkum
     any_included = False

@@ -270,6 +270,7 @@ class SkillRouter:
         graph: Any,
         *,
         max_pairs: int | None = None,
+        require_subject_gate: bool = False,
     ) -> list[SkillDecision]:
         """Targeted cross-drawing decisions for each candidate page pair.
 
@@ -286,8 +287,14 @@ class SkillRouter:
         if graph is None:
             return []
         page_selected: dict[str, set[str]] = {}
+        subjects_by_page: dict[str, frozenset[tuple[str, str, str]]] = {}
         for ctx in contexts_by_page.values():
             page_selected[ctx.page_uid] = self._selected_ids(ctx)
+            raw = (ctx.extra or {}).get("comparison_subjects")
+            if raw is not None:
+                subjects_by_page[ctx.page_uid] = frozenset(
+                    tuple(str(x) for x in subject) for subject in raw
+                )
         out: list[SkillDecision] = []
         pairs = graph.candidate_pairs()
         for a, b in (pairs if max_pairs is None else pairs[:max_pairs]):
@@ -302,21 +309,39 @@ class SkillRouter:
                     continue
                 if skill.skill_id not in page_selected.get(b, set()):
                     continue
+                shared_subjects: frozenset[tuple[str, str, str]] = frozenset()
+                if require_subject_gate and getattr(
+                    skill, "requires_shared_subject", False
+                ):
+                    # A relationship edge only makes the pair *eligible for
+                    # investigation*. The subject projection is required: if either
+                    # endpoint did not supply it, fail closed rather than silently
+                    # scheduling the old vacuous pair set.
+                    if a not in subjects_by_page or b not in subjects_by_page:
+                        continue
+                    shared_subjects = subjects_by_page[a] & subjects_by_page[b]
+                    if not shared_subjects:
+                        continue
                 digest = stable_hash(
                     "skillpairctx", a, b,
                     _context_digest(contexts_by_page[a]),
                     _context_digest(contexts_by_page[b]),
                 )
+                reason = (
+                    "both drawings are related by a stored relationship and carry "
+                    "comparable evidence; schedule a targeted cross-drawing comparison"
+                )
+                if shared_subjects:
+                    reason += (
+                        f" of {len(shared_subjects)} shared element/property slot(s)"
+                    )
                 out.append(
                     SkillDecision(
                         skill_id=skill.skill_id,
                         skill_version=skill.skill_version,
                         selected=True,
                         scope=ROUTE_SCOPE_RELATIONSHIP,
-                        reason=(
-                            "both drawings are related by a stored relationship and carry "
-                            "comparable evidence; schedule a targeted cross-drawing comparison"
-                        ),
+                        reason=reason,
                         page_uid=a,
                         target_page_uid=b,
                         prerequisites=tuple(self.prerequisites.get(skill.skill_id, ())),
@@ -336,6 +361,7 @@ class SkillRouter:
         contexts: Iterable[SkillContext],
         *,
         graph: Any = None,
+        require_subject_gate: bool = False,
     ) -> RoutingPlan:
         """Build the full routing plan for a run (pure, deterministic).
 
@@ -361,7 +387,10 @@ class SkillRouter:
                 ctx = contexts_by_page[ctx.page_uid]
             decisions.extend(self._page_decisions(run_id, ctx))
         decisions.extend(
-            self._relationship_decisions(run_id, contexts_by_page, graph)
+            self._relationship_decisions(
+                run_id, contexts_by_page, graph,
+                require_subject_gate=require_subject_gate,
+            )
         )
         decisions.sort(
             key=lambda d: (

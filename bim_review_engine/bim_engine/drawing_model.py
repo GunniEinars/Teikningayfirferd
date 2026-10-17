@@ -812,6 +812,7 @@ def _dimensions(
 def _visual_run_id(db: Database, run_id: str) -> str | None:
     row = db.conn.execute(
         "SELECT visual_run_id FROM visual_runs WHERE run_id = ? "
+        "AND COALESCE(phase, '') <> 'v2_engineering_comparison' "
         "ORDER BY COALESCE(started_at, ''), visual_run_id DESC LIMIT 1",
         (run_id,),
     ).fetchone()

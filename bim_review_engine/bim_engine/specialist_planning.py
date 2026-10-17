@@ -51,6 +51,15 @@ from dataclasses import dataclass, field
 from typing import Any, Mapping, Sequence
 
 from .constants import (
+    COMPARISON_TYPE_ELEVATION,
+    COMPARISON_TYPE_NUMERIC,
+    CSTATE_COMPARABLE_DIFFERENT,
+    CSTATE_COMPARABLE_EQUAL,
+    CSTATE_NOT_COMPARABLE,
+    DCMP_DIFFERENT,
+    DCMP_EQUAL,
+    DCMP_NOT_COMPARABLE,
+    DIM_BASIS_MODEL_LOCALIZED,
     VALID_QUARANTINED,
     EVID_AI_SUPPORTED_CANDIDATE,
     EVID_VERIFIED_FACT,
@@ -99,6 +108,7 @@ from .skill_dimension import (
     build_dimension_candidate,
     compare_dimension_pairs,
     detect_default_unit,
+    dimension_subject,
     localized_dimension_observations,
     normalize_dimension_quantity,
 )
@@ -130,7 +140,11 @@ from .visual_comparison import Quantity, parse_quantity
 # 1.3.0 (schema/escalation correction) reuses the shared located-measurement
 # predicate (drawing_model.engineering_reading_requires_localized_inspection) so
 # the two relevance checks can never silently diverge.
-SPECIALIST_PLANNER_VERSION = "1.4.0"
+# 1.5.0 (real V2 comparison correction) makes relationship-scope scheduling
+# subject-gated and emits explicit pair_comparison observations; both are
+# behavioural changes to the plan and its evidence contract, so a durable plan
+# created under 1.4.0 must fail closed rather than be silently reused.
+SPECIALIST_PLANNER_VERSION = "1.5.0"
 
 # The Phase 3 workflow is off by default: it is imported only by the offline
 # tests and never by the live execution path.
@@ -406,6 +420,22 @@ def build_skill_contexts(
         )
         elements = [x.element_identifier for x in d.dimensions]
         elements.extend(o.element_identifier for o in localized)
+        # The *logical comparison slots* this drawing can actually contribute.
+        # The router uses the intersection across a related pair so an edge alone
+        # never schedules a vacuous pair comparison. Incomparable readings are
+        # excluded by ``dimension_subject``'s caller below (only comparable ones).
+        subjects = sorted(
+            {
+                dimension_subject(o)
+                for o in d.dimensions
+                if o.comparable
+            }
+            | {
+                dimension_subject(o)
+                for o in localized
+                if o.comparable()
+            }
+        )
         out.append(
             SkillContext(
                 page_uid=d.page_uid,
@@ -426,6 +456,7 @@ def build_skill_contexts(
                 observation_types=tuple(
                     sorted({o.observation_type for o in d.observations})
                 ),
+                extra={"comparison_subjects": subjects},
             )
         )
     out.sort(key=lambda c: c.page_uid)
@@ -1471,7 +1502,9 @@ def plan_specialist_work(
     contexts = build_skill_contexts(
         collection, graph=graph, default_unit=default_unit
     )
-    routing = SkillRouter(registry).route(run_id, contexts, graph=graph)
+    routing = SkillRouter(registry).route(
+        run_id, contexts, graph=graph, require_subject_gate=True
+    )
     routed = derive_requirements(run_id, routing)
 
     # The router's candidate set and the comparison's allowed set must not
@@ -1649,6 +1682,132 @@ def _observations_for_page(
     return native + localized
 
 
+def _comparison_anchor(o: DimensionObservation) -> Mapping[str, Any]:
+    """One side of a comparison with its source-grounded provenance.
+
+    Coordinates, basis and datum are copied verbatim. A model-localized reading
+    keeps its ``basis`` and approximate status, so an AI-supported side can never
+    be mistaken for verified native PDF text downstream.
+    """
+    return {
+        "page_uid": o.page_uid,
+        "source_identifier": o.source_identifier,
+        "raw_value": o.raw_value,
+        "value": o.value,
+        "unit": o.unit,
+        "family": o.family,
+        "direction": o.direction,
+        "element_identifier": o.element_identifier,
+        "property_name": o.property_name,
+        "datum": o.datum,
+        "basis": o.basis,
+        "unit_basis": o.unit_basis,
+        "validation_status": o.validation_status,
+        "pdf_x": o.pdf_x,
+        "pdf_y": o.pdf_y,
+        "evidence_text": o.evidence_text,
+        "approximate": o.basis == DIM_BASIS_MODEL_LOCALIZED,
+    }
+
+
+def _comparison_type_for(o: DimensionObservation) -> str:
+    return (
+        COMPARISON_TYPE_ELEVATION
+        if o.family == "level"
+        else COMPARISON_TYPE_NUMERIC
+    )
+
+
+def _comparison_record(
+    *,
+    run_id: str,
+    skill_version: str,
+    outcome: str,
+    comparison_state: str,
+    reason: str,
+    source: DimensionObservation | None,
+    target: DimensionObservation | None,
+    delta: float | None = None,
+    source_page_uid: str | None = None,
+    target_page_uid: str | None = None,
+) -> Mapping[str, Any]:
+    """A deterministic, source-grounded comparison record (persistable as-is).
+
+    The record is a *performed comparison*, not a finding. Equality is preserved
+    as a completed comparison; only a genuine supported difference becomes an
+    advisory candidate through the existing conflict path.
+    """
+    src = _comparison_anchor(source) if source is not None else None
+    tgt = _comparison_anchor(target) if target is not None else None
+    src_page = source.page_uid if source else (source_page_uid or "")
+    tgt_page = target.page_uid if target else (target_page_uid or "")
+    key = stable_hash(
+        "v2-comparison",
+        skill_version,
+        outcome,
+        src_page,
+        tgt_page,
+        (source.element_identifier if source else ""),
+        (source.property_name if source else ""),
+        (source.direction if source else ""),
+        (round(float(source.value), 3) if source else ""),
+        (source.unit if source else ""),
+        (source.datum if source else ""),
+        (round(float(source.pdf_x or 0), 2) if source else ""),
+        (round(float(source.pdf_y or 0), 2) if source else ""),
+        (target.page_uid if target else ""),
+        (round(float(target.value), 3) if target else ""),
+        (target.unit if target else ""),
+        (target.datum if target else ""),
+        (round(float(target.pdf_x or 0), 2) if target else ""),
+        (round(float(target.pdf_y or 0), 2) if target else ""),
+    )
+    record = {
+        "kind": "pair_comparison",
+        "comparison_family": "dimension_consistency",
+        "comparison_key": key,
+        "run_id": run_id,
+        "source_page_uid": src_page or None,
+        "target_page_uid": tgt_page or None,
+        "skill_id": SKILL_DIMENSION_CONSISTENCY,
+        "skill_version": skill_version,
+        "comparison_type": (
+            _comparison_type_for(source or target)
+            if (source or target)
+            else None
+        ),
+        "outcome": outcome,
+        "comparison_state": comparison_state,
+        "reason": reason,
+        "element_identifier": (
+            (source.element_identifier if source else None)
+            or (target.element_identifier if target else None)
+        ),
+        "property_name": (
+            (source.property_name if source else None)
+            or (target.property_name if target else None)
+        ),
+        "direction": (
+            (source.direction if source else None)
+            or (target.direction if target else None)
+        ),
+        "source": src,
+        "target": tgt,
+        "delta": round(float(delta), 6) if delta is not None else None,
+        "evidence_authority": (
+            "no_source_evidence"
+            if source is None and target is None
+            else "ai_supported_candidate"
+            if (
+                (source is not None and source.basis == DIM_BASIS_MODEL_LOCALIZED)
+                or (target is not None and target.basis == DIM_BASIS_MODEL_LOCALIZED)
+            )
+            else "verified_native"
+        ),
+    }
+    return record
+
+
 def _execute_dimension_consistency(ctx: _ExecContext) -> _ExecOutcome:
     req = ctx.requirement
     default_unit = ctx.default_unit
@@ -1686,9 +1845,120 @@ def _execute_dimension_consistency(ctx: _ExecContext) -> _ExecOutcome:
             for (a, b) in ctx.analysis.incompatible_pairs
             if {a.page_uid, b.page_uid} == pair
         ]
+        comparable_by_page: dict[str, int] = {}
+        for o in observations:
+            if o.comparable():
+                comparable_by_page[o.page_uid] = comparable_by_page.get(o.page_uid, 0) + 1
+        # Explicit pair-level comparison records. This is the durable evidence that
+        # a pair was *attempted*, whether it agreed, conflicted, or was refused as
+        # incomparable. Equality is persisted as a completed comparison (never as
+        # an invented finding).
+        records: list[Mapping[str, Any]] = []
+        for a, b in equal_pairs:
+            records.append(
+                _comparison_record(
+                    run_id=ctx.run_id,
+                    skill_version=req.skill_version or "",
+                    outcome=DCMP_EQUAL,
+                    comparison_state=CSTATE_COMPARABLE_EQUAL,
+                    reason=(
+                        "deterministic comparison: the same element/property/"
+                        "direction resolves to equal values under a compatible unit "
+                        "and datum basis"
+                    ),
+                    source=a,
+                    target=b,
+                )
+            )
+        for conflict in conflicts:
+            records.append(
+                _comparison_record(
+                    run_id=ctx.run_id,
+                    skill_version=req.skill_version or "",
+                    outcome=DCMP_DIFFERENT,
+                    comparison_state=CSTATE_COMPARABLE_DIFFERENT,
+                    reason=(
+                        conflict.comparison.reason
+                        or "deterministic comparison found a supported value difference"
+                    ),
+                    source=conflict.source,
+                    target=conflict.target,
+                    delta=conflict.delta,
+                )
+            )
+        for a, b in incompatible:
+            records.append(
+                _comparison_record(
+                    run_id=ctx.run_id,
+                    skill_version=req.skill_version or "",
+                    outcome=DCMP_NOT_COMPARABLE,
+                    comparison_state=CSTATE_NOT_COMPARABLE,
+                    reason=(
+                        "the readings share an element/property slot but the "
+                        "deterministic rule refused them (incompatible datum, unit "
+                        "or comparison semantics)"
+                    ),
+                    source=a,
+                    target=b,
+                )
+            )
+        for a, b in refused:
+            records.append(
+                _comparison_record(
+                    run_id=ctx.run_id,
+                    skill_version=req.skill_version or "",
+                    outcome=DCMP_NOT_COMPARABLE,
+                    comparison_state=CSTATE_NOT_COMPARABLE,
+                    reason=(
+                        "no resolved relationship edge permits this comparison; the "
+                        "pair is refused rather than treated as unrelated values"
+                    ),
+                    source=a,
+                    target=b,
+                )
+            )
+        if not records:
+            if len({o.page_uid for o in observations if o.comparable()}) >= 2:
+                reason = (
+                    "no shared element/property/direction slot among the comparable "
+                    "readings on both endpoints"
+                )
+                attempted = True
+            else:
+                reason = (
+                    "no comparable reading on one or both endpoints; the pair was "
+                    "not examined"
+                )
+                attempted = False
+            records.append(
+                _comparison_record(
+                    run_id=ctx.run_id,
+                    skill_version=req.skill_version or "",
+                    outcome=DCMP_NOT_COMPARABLE,
+                    comparison_state=CSTATE_NOT_COMPARABLE,
+                    reason=reason,
+                    source=None,
+                    target=None,
+                    source_page_uid=req.page_uid,
+                    target_page_uid=req.target_page_uid,
+                )
+            )
+            records[-1] = {
+                **records[-1],
+                "attempted": attempted,
+                # The fallback has no anchors, so the primary key cannot
+                # distinguish "not examined" from "refused with no shared
+                # subject". Include the discriminator in the durable identity.
+                "comparison_key": stable_hash(
+                    "v2-comparison-pair",
+                    records[-1]["comparison_key"],
+                    bool(attempted),
+                ),
+            }
         return _ExecOutcome(
             candidates=candidates,
             contradictions=contradictions,
+            observations=tuple(records),
             detail={
                 "conflicts": len(conflicts),
                 "equal_pairs": len(equal_pairs),
@@ -1700,6 +1970,18 @@ def _execute_dimension_consistency(ctx: _ExecContext) -> _ExecOutcome:
                 "incompatible_pairs": len(incompatible),
                 "unpaired": len(
                     [o for o in ctx.analysis.unpaired if o.page_uid in pair]
+                ),
+                "comparable_source": comparable_by_page.get(req.page_uid or "", 0),
+                "comparable_target": comparable_by_page.get(
+                    req.target_page_uid or "", 0
+                ),
+                "comparison_records": len(records),
+                "pair_outcome": (
+                    "compared_equal"
+                    if equal_pairs
+                    else "compared_conflicting"
+                    if conflicts
+                    else "not_comparable"
                 ),
             },
         )
@@ -1762,6 +2044,11 @@ def _candidate_to_dict(conflict: Any, ctx: _ExecContext) -> Mapping[str, Any]:
         target_identifier=None,
         dedupe_index=None,
     )
+    comparison = dict(candidate.comparison)
+    # The V2 skill object carries its own behavioural version (1.2.0) while the
+    # frozen V1 constant stays 1.1.0. The persisted finding must not mix the two.
+    comparison["skill_id"] = ctx.requirement.skill_id
+    comparison["skill_version"] = ctx.requirement.skill_version
     data = {
         "kind": "candidate",
         "category": candidate.category,
@@ -1777,7 +2064,7 @@ def _candidate_to_dict(conflict: Any, ctx: _ExecContext) -> Mapping[str, Any]:
         "source_page_uid": candidate.source_page_uid,
         "target_identifiers": list(candidate.target_identifiers),
         "target_page_uids": list(candidate.target_page_uids),
-        "comparison": candidate.comparison,
+        "comparison": comparison,
         "fingerprint": candidate.fingerprint,
         "skill_id": ctx.requirement.skill_id,
         "skill_version": ctx.requirement.skill_version,

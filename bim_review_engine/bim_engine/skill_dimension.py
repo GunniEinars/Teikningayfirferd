@@ -103,6 +103,15 @@ from .visual_comparison import (
 #: physical property cannot be established.
 NATIVE_DIMENSION_EXTRACTOR_VERSION = "1.2.0"
 
+#: V2 relationship-skill identity. The Phase 5H frozen constant
+#: (``SKILL_DIMENSION_CONSISTENCY_VERSION`` = 1.1.0) remains the V1 skill identity
+#: and is intentionally not rewritten. The V2 orchestrator's subject-gated
+#: relationship contract and its pair_comparison observation are a behavioural
+#: change, so the *V2 skill object* carries its own version; this participates in
+#: V2 requirement ids and stored comparison provenance and makes an old durable
+#: V2 plan fail closed.
+V2_DIMENSION_COMPARISON_SKILL_VERSION = "1.2.0"
+
 __all__ = [
     "NATIVE_DIMENSION_EXTRACTOR_VERSION",
     "DimensionObservation",
@@ -1846,7 +1855,7 @@ class DimensionConsistencySkill:
     """Versioned skill contract for the dimension-consistency analysis."""
 
     skill_id = SKILL_DIMENSION_CONSISTENCY
-    skill_version = SKILL_DIMENSION_CONSISTENCY_VERSION
+    skill_version = V2_DIMENSION_COMPARISON_SKILL_VERSION
     title_is = "Samræmi málsetningar"
     description = (
         "Les einstakar másetningartölur, eðlilegar einingar, passar saman sambærilegar "
@@ -1858,6 +1867,13 @@ class DimensionConsistencySkill:
     # relationship (the deterministic dimension comparison is inherently a
     # two-drawing operation).
     relationship_scope = True
+    #: A stored relationship edge makes a pair *eligible for investigation*, but it
+    #: does not prove that arbitrary values on the two sheets measure the same
+    #: engineering subject. The router schedules a pair only when both endpoints
+    #: carry at least one comparable ``(element, property, direction)`` slot in
+    #: common; otherwise the pair stays unexamined rather than producing a vacuous
+    #: "compared nothing" requirement.
+    requires_shared_subject = True
     evidence_requirements = (
         "source_drawing_and_page",
         "individual_dimension_value",

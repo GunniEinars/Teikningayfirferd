@@ -22,8 +22,10 @@ the UI and the packaging pipeline share one source of truth.
 
 from __future__ import annotations
 
+import json
 import sqlite3
 from datetime import datetime, timezone
+from typing import Any
 
 from .drawing_evidence import (
     CONTRACT_VERSION as EVIDENCE_CONTRACT_VERSION,
@@ -40,7 +42,7 @@ from .storage import Database
 from .visual_store import page_file_index
 
 CONTRACT_TYPE = "bim_review_engine.drawing_review"
-CONTRACT_VERSION = "1.3.0"
+CONTRACT_VERSION = "1.4.0"
 
 # Viewer / packaging contract. Static facts, not runtime data.
 VIEWER_CONTRACT = {
@@ -151,6 +153,26 @@ def _phase3_findings(
     return out
 
 
+def _all_visual_run_ids(
+    db: Database, run_id: str, visual_run_id: str | None
+) -> list[str]:
+    """Every visual run, including the deterministic comparison-only container.
+
+    It must not be used for visual findings/coverage/latest selection: that run
+    carries comparison records but no provider observations or findings.
+    """
+    if visual_run_id:
+        return [visual_run_id]
+    return [
+        r["visual_run_id"]
+        for r in db.conn.execute(
+            "SELECT visual_run_id FROM visual_runs WHERE run_id = ? "
+            "ORDER BY started_at, visual_run_id",
+            (run_id,),
+        ).fetchall()
+    ]
+
+
 def _visual_run_ids(db: Database, run_id: str, visual_run_id: str | None) -> list[str]:
     if visual_run_id:
         return [visual_run_id]
@@ -158,6 +180,7 @@ def _visual_run_ids(db: Database, run_id: str, visual_run_id: str | None) -> lis
         r["visual_run_id"]
         for r in db.conn.execute(
             "SELECT visual_run_id FROM visual_runs WHERE run_id = ? "
+            "AND COALESCE(phase, '') <> 'v2_engineering_comparison' "
             "ORDER BY started_at, visual_run_id",
             (run_id,),
         ).fetchall()
@@ -249,6 +272,258 @@ def _coverage_and_uncertainty(db: Database, run_id: str, vrids: list[str]) -> tu
         {"available": True, "passes": uncertainty_passes},
         analysis,
     )
+
+
+def _v2_materialization_run_id(db: Database, run_id: str) -> str | None:
+    """The actual V2 materialization visual-run identity, if one exists."""
+    row = db.conn.execute(
+        "SELECT visual_run_id FROM visual_runs WHERE run_id = ? "
+        "AND phase = 'v2_canonical_materialization' "
+        "ORDER BY started_at DESC, visual_run_id DESC LIMIT 1",
+        (run_id,),
+    ).fetchone()
+    return str(row["visual_run_id"]) if row is not None else None
+
+
+def _row_get(row: sqlite3.Row, key: str, default: Any = None) -> Any:
+    """Read an optional column without breaking on a pre-migration database."""
+    return row[key] if key in row.keys() else default
+
+
+def _comparisons(db: Database, run_id: str, vrids: list[str]) -> dict:
+    """Read-only projection of the durable comparison records.
+
+    Both the V1 visual comparisons and the V2 deterministic dimension comparisons
+    are surfaced; ``comparison_kind`` keeps them distinguishable. Equality is a
+    completed comparison, not a finding, and is labelled as such.
+    """
+    if vrids:
+        placeholders = ",".join("?" for _ in vrids)
+        rows = db.conn.execute(
+            f"SELECT * FROM visual_comparisons WHERE run_id = ? "
+            f"AND visual_run_id IN ({placeholders}) ORDER BY comparison_id",
+            (run_id, *vrids),
+        ).fetchall()
+    else:
+        # A durable plan can exist without any visual run (cancelled/blocked
+        # before the first record). Coverage is still a real projection of the
+        # plan and must not be reported as all-zero.
+        rows = []
+    items: list[dict] = []
+    by_outcome: dict[str, int] = {}
+    by_state: dict[str, int] = {}
+    by_kind: dict[str, int] = {}
+    seen_keys: set[str] = set()
+    for row in rows:
+        deterministic = {}
+        try:
+            raw = _row_get(row, "deterministic_json")
+            deterministic = json.loads(raw) if raw else {}
+        except Exception:
+            deterministic = {}
+        source_region = {}
+        target_region = {}
+        completeness = {}
+        try:
+            source_region = (
+                json.loads(_row_get(row, "source_region_json"))
+                if _row_get(row, "source_region_json") else {}
+            )
+            target_region = (
+                json.loads(_row_get(row, "target_region_json"))
+                if _row_get(row, "target_region_json") else {}
+            )
+            completeness = (
+                json.loads(_row_get(row, "completeness_json"))
+                if _row_get(row, "completeness_json") else {}
+            )
+        except Exception:
+            pass
+        comparison_key = str(deterministic.get("comparison_key") or "")
+        if comparison_key:
+            if comparison_key in seen_keys:
+                # Defence in depth for historical rows written before the
+                # cross-container dedupe fix: one logical evidence pair is one
+                # comparison, regardless of which visual run holds the row.
+                continue
+            seen_keys.add(comparison_key)
+        outcome = str(row["outcome"] or "")
+        state = str(_row_get(row, "comparison_state") or _row_get(row, "deterministic_outcome") or "")
+        kind = str(_row_get(row, "comparison_kind") or "")
+        by_outcome[outcome] = by_outcome.get(outcome, 0) + 1
+        by_state[state] = by_state.get(state, 0) + 1
+        by_kind[kind] = by_kind.get(kind, 0) + 1
+        items.append(
+            {
+                "comparison_id": int(row["comparison_id"]),
+                "comparison_key": comparison_key or None,
+                "comparison_kind": kind,
+                "comparison_type": _row_get(row, "comparison_type"),
+                "outcome": outcome,
+                "comparison_state": state,
+                "reason": _row_get(row, "explanation_is"),
+                "element_identifier": deterministic.get("element_identifier"),
+                "property_name": deterministic.get("property_name"),
+                "direction": deterministic.get("direction"),
+                "delta": deterministic.get("delta"),
+                "evidence_authority": deterministic.get("evidence_authority"),
+                "source_page_uid": _row_get(row, "source_page_uid"),
+                "target_page_uid": _row_get(row, "target_page_uid"),
+                "source_value": _row_get(row, "source_value"),
+                "target_value": _row_get(row, "target_value"),
+                "source_evidence": source_region.get("evidence"),
+                "target_evidence": target_region.get("evidence"),
+                "both_sides_examined": bool(_row_get(row, "both_sides_examined", False)),
+                "attempted": bool(completeness.get("attempted", True)),
+            }
+        )
+    pair_records: dict[frozenset[str], list[dict]] = {}
+    for item in items:
+        src, tgt = item.get("source_page_uid"), item.get("target_page_uid")
+        if src and tgt and src != tgt:
+            pair_records.setdefault(frozenset((src, tgt)), []).append(item)
+    pairs_compared = pairs_refused = pairs_unexamined_with_record = 0
+    for recs in pair_records.values():
+        states = {str(r.get("comparison_state") or "") for r in recs}
+        if states & {"comparable_equal", "comparable_different"}:
+            pairs_compared += 1
+        elif any(bool(r.get("attempted", True)) for r in recs):
+            pairs_refused += 1
+        else:
+            # The executor explicitly recorded "not attempted" for this pair
+            # (fewer than two comparable endpoints); it is unexamined, not refused.
+            pairs_unexamined_with_record += 1
+    # The planned relationship requirements are the durable source of truth for
+    # "was this pair scheduled?", not the presence of a comparison row. A planned
+    # pair that was blocked/cancelled/skipped is unexamined, not "not eligible".
+    planned_pairs: set[frozenset[str]] = set()
+    planned_requirement_count = 0
+    try:
+        for row in db.conn.execute(
+            "SELECT page_uid, target_page_uid, scope FROM v2_requirement_results "
+            "WHERE run_id = ? AND skill_id = 'dimension_consistency'",
+            (run_id,),
+        ):
+            if str(_row_get(row, "scope") or "") != "relationship":
+                continue
+            planned_requirement_count += 1
+            src, tgt = _row_get(row, "page_uid"), _row_get(row, "target_page_uid")
+            if src and tgt and src != tgt:
+                planned_pairs.add(frozenset((str(src), str(tgt))))
+    except sqlite3.OperationalError:
+        planned_requirement_count = 0
+    if not planned_pairs:
+        # Legacy durable rows predate the explicit scope projection. Fall back to
+        # the pairs that actually produced a comparison record; never invent an
+        # eligibility classification for an unknown plan.
+        planned_pairs = set(pair_records)
+        if not planned_requirement_count:
+            planned_requirement_count = len(planned_pairs)
+    pairs_unexamined = len(planned_pairs - set(pair_records)) + pairs_unexamined_with_record
+    try:
+        from .cross_drawing import build_cross_drawing_graph
+
+        candidate_pairs_total = len(build_cross_drawing_graph(db, run_id).candidate_pairs())
+    except Exception:  # pragma: no cover - graph is an optional projection
+        candidate_pairs_total = 0
+    candidate_pairs_total = max(candidate_pairs_total, len(planned_pairs))
+    return {
+        "count": len(items),
+        "by_outcome": by_outcome,
+        "by_state": by_state,
+        "by_kind": by_kind,
+        "items": items,
+        # Honest pair coverage: a relationship edge only made a pair eligible for
+        # investigation. Pairs with no shared comparable subject were never
+        # planned and are reported as not eligible, never as "compared, no issue".
+        "pair_coverage": {
+            "candidate_pairs_total": candidate_pairs_total,
+            "planned_pair_requirements": planned_requirement_count,
+            "planned_pairs": len(planned_pairs),
+            "pairs_compared": pairs_compared,
+            "pairs_refused": pairs_refused,
+            "pairs_unexamined": pairs_unexamined,
+            "pairs_not_eligible": max(
+                0, candidate_pairs_total - len(planned_pairs)
+            ),
+        },
+    }
+
+
+def _observation_summary(db: Database, vrids: list[str]) -> dict:
+    """Count persisted model observations even when no finding was admitted."""
+    if not vrids:
+        return {
+            "count": 0,
+            "by_type": {},
+            "by_validation_status": {},
+            "requires_further_inspection": 0,
+        }
+    placeholders = ",".join("?" for _ in vrids)
+    rows = db.conn.execute(
+        f"SELECT observation_type, validation_status, COUNT(*) n "
+        f"FROM visual_observations WHERE visual_run_id IN ({placeholders}) "
+        f"GROUP BY observation_type, validation_status",
+        tuple(vrids),
+    ).fetchall()
+    by_type: dict[str, int] = {}
+    by_status: dict[str, int] = {}
+    total = 0
+    for row in rows:
+        n = int(row["n"])
+        total += n
+        by_type[str(row["observation_type"])] = (
+            by_type.get(str(row["observation_type"]), 0) + n
+        )
+        by_status[str(row["validation_status"])] = (
+            by_status.get(str(row["validation_status"]), 0) + n
+        )
+    try:
+        flagged = int(
+            db.conn.execute(
+                f"SELECT COUNT(*) n FROM visual_observations "
+                f"WHERE visual_run_id IN ({placeholders}) "
+                f"AND requires_further_inspection = 1",
+                tuple(vrids),
+            ).fetchone()["n"]
+        )
+    except sqlite3.OperationalError:
+        # Pre-migration database: fall back to the status projection only.
+        flagged = sum(
+            n for status, n in by_status.items()
+            if status not in {
+                "validated",
+                "validated_coordinate_approximate",
+                "short_label_localized_supported",
+            }
+        )
+    return {
+        "count": total,
+        "by_type": by_type,
+        "by_validation_status": by_status,
+        "requires_further_inspection": flagged,
+    }
+
+
+def _durable_questions(db: Database, run_id: str) -> dict:
+    """The complete V2 question ledger (read-only; no row is invented)."""
+    try:
+        exists = db.conn.execute(
+            "SELECT 1 FROM sqlite_master WHERE type='table' AND name='v2_questions'"
+        ).fetchone()
+    except sqlite3.OperationalError:  # pragma: no cover - defensive
+        exists = None
+    if exists is None:
+        return {"available": False, "total": 0, "items": []}
+    items = [
+        json.loads(row["payload_json"] or "{}")
+        for row in db.conn.execute(
+            "SELECT payload_json FROM v2_questions WHERE run_id = ? "
+            "ORDER BY question_id",
+            (run_id,),
+        )
+    ]
+    return {"available": True, "total": len(items), "items": items}
 
 
 def _inventory(db: Database, run_id: str) -> dict:
@@ -404,6 +679,7 @@ def build_review_contract(
     index = page_file_index(db, run_id)
     phase3 = _phase3_findings(db, run_id, index, _latest_detection_id(db, run_id))
     vrids = _visual_run_ids(db, run_id, visual_run_id)
+    all_vrids = _all_visual_run_ids(db, run_id, visual_run_id)
     visual = _visual_findings(db, run_id, vrids, index, vrids[-1] if vrids else None)
     coverage, uncertainty, analysis = _coverage_and_uncertainty(db, run_id, vrids)
     inventory = _inventory(db, run_id)
@@ -424,6 +700,12 @@ def build_review_contract(
             "Run the explicit 'upgrade-database' operation to enable audit history."
         )
     analysis_mode = _analysis_mode_projection(db, run_id)
+    v2_visual_run_id = _v2_materialization_run_id(db, run_id)
+    if analysis_mode.get("v2") is not None:
+        analysis_mode["v2"]["visual_run_id"] = v2_visual_run_id
+    comparisons = _comparisons(db, run_id, all_vrids)
+    observation_summary = _observation_summary(db, vrids)
+    durable_questions = _durable_questions(db, run_id)
     if analysis_mode.get("v2") and not analysis_mode["v2"]["engineering_complete"]:
         notes.append(
             "This run used the opt-in V2 engineering analysis mode and its coverage "
@@ -444,6 +726,19 @@ def build_review_contract(
             "(provider_authorization). The authorization binds the transmitted "
             "source identities; the original PDFs and project database remain local."
         )
+    if comparisons["count"]:
+        notes.append(
+            "Completed cross-drawing comparisons are reported separately from "
+            "findings: an equal outcome is a performed comparison, not an "
+            "inconsistency finding, and a different outcome remains an advisory "
+            "candidate requiring human review."
+        )
+    elif observation_summary["count"]:
+        notes.append(
+            "Model observations are persisted and visible, but no supported "
+            "cross-drawing comparison was admitted from them. This is not evidence "
+            "that the drawings agree."
+        )
     return {
         "contract": CONTRACT_TYPE,
         "contract_version": CONTRACT_VERSION,
@@ -456,8 +751,10 @@ def build_review_contract(
             "total_files": run["total_files"],
             "total_pages": run["total_pages"],
         },
-        "visual_run_id": visual_run_id,
+        "visual_run_id": visual_run_id or v2_visual_run_id,
         "visual_run_ids": vrids,
+        "comparison_run_ids": [v for v in all_vrids if v not in vrids],
+        "v2_visual_run_id": v2_visual_run_id,
         "analysis": analysis,
         "viewer": VIEWER_CONTRACT,
         "review_history": {
@@ -469,10 +766,16 @@ def build_review_contract(
             ),
         },
         "findings": findings,
+        "comparisons": comparisons,
+        "observations": observation_summary,
+        "questions": durable_questions,
         "counts": {
             "total": len(findings),
             "phase3": len(phase3),
             "visual": len(visual),
+            "comparisons": comparisons["count"],
+            "observations": observation_summary["count"],
+            "declared_questions": durable_questions["total"],
             "by_review_status": _counts(findings, "review_status"),
             "by_severity": _counts(findings, "severity"),
         },
