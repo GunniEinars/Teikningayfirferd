@@ -155,6 +155,18 @@ impl Bridge {
                 cmd.env_remove(crate::v2_consent::ENV_V2_LIVE_CONSENT);
             }
         }
+        // The runtime flag is decided by the compiled distribution, never by the
+        // frontend or an inherited user variable. The installed release enables
+        // the production V2 runtime for its own engine child and removes every
+        // DEV-only seam; every other distribution keeps the DEV/test behaviour.
+        if crate::paths::is_installed() {
+            cmd.env(crate::v2_consent::ENV_V2_PRODUCTION, "1");
+            cmd.env_remove("BIM_V2_DEV");
+            cmd.env_remove("BIM_V2_OFFLINE_RESPONSES");
+            cmd.env_remove("BIM_V2_SYNTHETIC_ROOTS");
+        } else {
+            cmd.env_remove(crate::v2_consent::ENV_V2_PRODUCTION);
+        }
         cmd.stdin(Stdio::null())
             .stdout(Stdio::piped())
             .stderr(Stdio::piped());

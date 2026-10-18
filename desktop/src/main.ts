@@ -252,6 +252,11 @@ async function bootstrap(): Promise<void> {
   const navItems: typeof BASE_NAV = [...BASE_NAV];
   if (inTauri()) {
     try {
+      state.v2Available = await api.v2Available();
+    } catch {
+      // A missing capability must never break the normal shell.
+    }
+    try {
       if (await api.v2DevAvailable()) {
         state.v2DevAvailable = true;
         navItems.push({ view: "v2dev", icon: "review", labelKey: "V2 DEV" });

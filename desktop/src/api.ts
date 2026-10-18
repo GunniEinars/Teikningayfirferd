@@ -180,6 +180,7 @@ export const api = {
   // Phase 7 - DEV-only V2 runtime. These commands are inert unless the
   // application process explicitly sets BIM_V2_DEV=1; they never transmit
   // content and are never exposed as an ordinary production option.
+  v2Available: () => call<boolean>("v2_available"),
   v2DevAvailable: () => call<boolean>("v2_dev_available"),
   v2DevRun: (
     projectId: string,

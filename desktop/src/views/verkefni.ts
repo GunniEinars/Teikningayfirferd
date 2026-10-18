@@ -22,17 +22,20 @@ import {
 import type { ComparisonPairCoverage, ComparisonSummary, DraftField, FolderInspection, Project, ProjectDraft, V2LiveAuthorizationInfo } from "../types";
 import { badge, confirmDialog, emptyState, openModal, runStatusBadge } from "../components/ui";
 
-let selectedLevel = "grunn";
+// The ordinary workflow starts one full engineering review. The older native-only
+// level remains available only in a development runtime, where the mode selector
+// is also exposed for controlled experiments.
+let selectedLevel = "heild";
 /**
- * DEV-only experimental V2 engineering mode. Only reachable when the backend
- * reports the V2 development runtime is enabled (`BIM_V2_DEV=1`); a normal or
- * installed process never shows it and never selects it.
+ * Development-only explicit V2 selection control. The installed release always
+ * uses the integrated V2 engineering layer for a full review; a development
+ * process may opt in for controlled experiments.
  */
 let selectedV2Mode = false;
 /**
- * Whether the operator chose to run the V2 engineering mode **live** (external
- * DeepSeek) rather than offline. Live execution additionally requires a recorded,
- * content-bound consent; an API key alone is never authorization.
+ * Development-only live/offline toggle. In the installed release the application
+ * automatically uses DeepSeek when a recorded, content-bound consent exists and
+ * otherwise performs the native/deterministic review and discloses the omission.
  */
 let v2LiveMode = false;
 let v2LiveInfo: V2LiveAuthorizationInfo | null = null;
@@ -428,16 +431,20 @@ function analysisCard(project: Project): HTMLElement {
             ),
     );
 
-  // DEV-only experimental V2 engineering mode. When selected it needs no cloud
-  // authorization (it never transmits) and runs the V2 layer as the `heild`
-  // analysis instead of the V1 visual pass. It is only in effect at the `heild`
-  // level, so the displayed level always matches the mode actually launched.
-  const v2Mode = state.v2DevAvailable && selectedV2Mode && selectedLevel === "heild";
+  // The installed release always runs the integrated V2 engineering layer for a
+  // full review; the ordinary user does not choose native vs AI. A development
+  // process may still opt in explicitly. It is only in effect at `heild`, so the
+  // displayed scope always matches the analysis actually launched.
+  const v2Production = state.v2Available && !state.v2DevAvailable;
+  const v2Mode =
+    state.v2Available &&
+    selectedLevel === "heild" &&
+    (v2Production || selectedV2Mode);
 
   // Load the recorded live-V2 consent state once per project. The state is
   // authoritative from the backend and content-bound; the GUI never upgrades an
   // unknown/absent state to authorized.
-  if (state.v2DevAvailable && v2LiveLoadedFor !== project.id) {
+  if (state.v2Available && v2LiveLoadedFor !== project.id) {
     v2LiveLoadedFor = project.id;
     v2LiveMode = false;
     v2LiveInfo = null;
@@ -454,6 +461,9 @@ function analysisCard(project: Project): HTMLElement {
   const v2LiveConsent = v2LiveInfo?.state ?? "required";
   const v2LiveAuthorized = v2LiveConsent === "authorized";
   const v2LiveStale = v2LiveConsent === "stale";
+  // In the installed release the technical choice is automatic: a valid consent
+  // means DeepSeek is used where the planner justifies it; otherwise the review
+  // still runs natively and says that AI-capable tasks were not executed.
 
   const grantV2Live = async () => {
     try {
@@ -518,24 +528,26 @@ function analysisCard(project: Project): HTMLElement {
                   t("analysis.v2live.revoke"),
                 ),
               ),
-              h(
-                "label",
-                { class: "row", style: { gap: "9px", cursor: "pointer" } },
-                h("input", {
-                  attrs: {
-                    type: "checkbox",
-                    name: "v2livemode",
-                    ...(v2LiveMode ? { checked: "checked" } : {}),
-                  },
-                  on: {
-                    change: () => {
-                      v2LiveMode = !v2LiveMode;
-                      emit("project");
-                    },
-                  },
-                }),
-                h("span", { class: "label", text: t("analysis.v2live.run") }),
-              ),
+              v2Production
+                ? h("p", { class: "hint", text: t("analysis.v2live.auto") })
+                : h(
+                    "label",
+                    { class: "row", style: { gap: "9px", cursor: "pointer" } },
+                    h("input", {
+                      attrs: {
+                        type: "checkbox",
+                        name: "v2livemode",
+                        ...(v2LiveMode ? { checked: "checked" } : {}),
+                      },
+                      on: {
+                        change: () => {
+                          v2LiveMode = !v2LiveMode;
+                          emit("project");
+                        },
+                      },
+                    }),
+                    h("span", { class: "label", text: t("analysis.v2live.run") }),
+                  ),
             )
           : h(
               "button",
@@ -570,53 +582,48 @@ function analysisCard(project: Project): HTMLElement {
       h("p", { class: "hint", style: { marginTop: "6px" }, text: t("analysis.mode.v2.desc") }),
     );
 
-  // The full-analysis action is only enabled once its required authorization has
-  // been recorded: V1/V2 needs cloud consent; a live V2 run needs the explicit,
-  // content-bound live consent. The offline V2 mode never transmits.
+  // The production review runs without a mode decision. A recorded consent makes
+  // DeepSeek dispatch automatic; without one the native review still runs and the
+  // UI states that AI-capable tasks were not executed. Development keeps its
+  // explicit live/offline choice.
   const heildReady = v2Mode
-    ? !v2LiveMode || v2LiveAuthorized
+    ? v2Production
+      ? true
+      : !v2LiveMode || v2LiveAuthorized
     : selectedLevel !== "heild" || cloudReady;
 
-  const runAgain = () => {
+  const startFullReview = (resume: boolean) => {
     if (!heildReady) {
       toast(v2Mode ? t("analysis.v2live.required") : t("analysis.cloud.required"), "error");
       return;
     }
     if (v2Mode) {
-      if (v2LiveMode) {
-        void startAnalysis("heild", { analysis_mode: "v2_engineering", cloud: true, provider: "deepseek" });
-      } else {
-        void startAnalysis("heild", { analysis_mode: "v2_engineering" });
+      const live = v2Production ? v2LiveAuthorized : v2LiveMode;
+      if (v2Production && !v2LiveAuthorized) {
+        toast(t("analysis.ai.skipped"), "info");
       }
+      void startAnalysis("heild", {
+        analysis_mode: "v2_engineering",
+        ...(live ? { cloud: true, provider: "deepseek" } : {}),
+        ...(resume ? { resume: true } : {}),
+      });
     } else if (selectedLevel === "heild") {
-      void startAnalysis("heild", { cloud: true, provider: "deepseek" });
+      void startAnalysis("heild", {
+        cloud: true,
+        provider: "deepseek",
+        ...(resume ? { resume: true } : {}),
+      });
     } else {
-      void startAnalysis("grunn");
+      void startAnalysis("grunn", resume ? { resume: true } : {});
     }
   };
+
+  const runAgain = () => startFullReview(false);
 
   // "Halda greiningu áfram" is a distinct action from starting a new analysis:
   // it asks the backend to resume the latest compatible persisted visual run
   // (reusing its completed work) instead of planning a brand-new run.
-  const resumeAnalysis = () => {
-    if (!heildReady) {
-      toast(v2Mode ? t("analysis.v2live.required") : t("analysis.cloud.required"), "error");
-      return;
-    }
-    if (v2Mode) {
-      // A resume of a run created as V2 continues the same mode; the engine fails
-      // closed if the run was created as V1 (it must never become V2 silently).
-      if (v2LiveMode) {
-        void startAnalysis("heild", { analysis_mode: "v2_engineering", cloud: true, provider: "deepseek", resume: true });
-      } else {
-        void startAnalysis("heild", { analysis_mode: "v2_engineering", resume: true });
-      }
-    } else if (selectedLevel === "heild") {
-      void startAnalysis("heild", { cloud: true, provider: "deepseek", resume: true });
-    } else {
-      void startAnalysis("grunn", { resume: true });
-    }
-  };
+  const resumeAnalysis = () => startFullReview(true);
 
   const controls = h(
     "div",
@@ -649,11 +656,13 @@ function analysisCard(project: Project): HTMLElement {
             on: { click: runAgain },
           },
           icon("play", 16),
-          v2Mode
-            ? t("analysis.mode.v2")
-            : selectedLevel === "heild"
-              ? t("analysis.heild.start")
-              : t("analysis.run"),
+          v2Production
+            ? t("analysis.review.start")
+            : v2Mode
+              ? t("analysis.mode.v2")
+              : selectedLevel === "heild"
+                ? t("analysis.heild.start")
+                : t("analysis.run"),
         ),
     h(
       "button",
@@ -674,12 +683,24 @@ function analysisCard(project: Project): HTMLElement {
     h(
       "div",
       { class: "stack" },
-      levelOption("grunn", "analysis.level.grunn", "analysis.level.grunn.desc", true),
+      // The installed release presents one full-review scope; the native-only
+      // level and the explicit mode switch remain development diagnostics.
+      v2Production
+        ? null
+        : levelOption("grunn", "analysis.level.grunn", "analysis.level.grunn.desc", true),
       levelOption("heild", "analysis.level.heild", "analysis.level.heild.desc", true),
     ),
     state.v2DevAvailable ? modeOption() : null,
     selectedLevel === "heild" && !v2Mode ? cloudBlock() : null,
     v2Mode ? v2LiveBlock() : null,
+    v2Production && !v2LiveAuthorized
+      ? h(
+          "div",
+          { class: "callout warning" },
+          icon("info", 16),
+          h("span", { text: t("analysis.ai.skipped") }),
+        )
+      : null,
     h("div", { class: "callout info" }, icon("info", 16), h("span", { text: t("analysis.noFabricated") })),
     controls,
   );

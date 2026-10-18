@@ -25,14 +25,17 @@ What it deliberately reuses (adds nothing parallel):
 
 Honest boundary (stated, not hidden):
 
-* **DEV-only and opt-in.** :data:`V2_DEV_RUNTIME_ENABLED` is ``False`` and every
-  entry point fails closed unless the process explicitly sets ``BIM_V2_DEV=1``.
-  No production module imports this module.
-* **Synthetic-data only.** Even when enabled, every entry point refuses to run
-  unless the target data directory is inside an explicitly authorized synthetic
-  root (``BIM_V2_SYNTHETIC_ROOTS``) and is not a known installed/portable
-  production data root. Installed production and SLN21 data are therefore never
-  operated on, including by a future live synthetic pilot.
+* **Explicit runtime, never an end-user mode switch.** Every entry point fails
+  closed unless the process declares one of two runtimes: the installed release
+  shell sets ``BIM_V2_PRODUCTION=1`` for its own engine child, or a
+  development/qualification process sets ``BIM_V2_DEV=1``. The ordinary user
+  never selects a native/AI mode.
+* **Runtime-confined data roots.** Production admits only the canonical release
+  data root (``%LOCALAPPDATA%\\Teikningayfirferd``); development admits only an
+  explicitly authorized synthetic root or, under a bound live consent, the DEV
+  application root. Each runtime refuses the other's root, so installed
+  production data can never be operated on by a development fixture (and vice
+  versa).
 * **Mock provider only.** Provider dispatch goes through the Phase 6 boundary,
   which refuses a *declared* live provider. The mock here is a deterministic
   scripted provider; **no network call is made** and no client content exists in
@@ -122,11 +125,18 @@ from .visual_rendering import open_page_frame
 from .visual_schema import ValidationContext
 
 V2_DEV_RUNTIME_VERSION = "1.0.0"
-#: The DEV runtime activates only when a caller opts in explicitly *and* the
-#: process sets the environment flag. It is never a production path.
+#: The runtime activates only when a caller opts in explicitly *and* the process
+#: sets one of the two runtime flags below. The production flag is set by the
+#: installed release shell itself (never by the ordinary user); the development
+#: flag remains the isolated test/qualification path.
 V2_DEV_RUNTIME_ENABLED = False
-#: The environment flag a development/testing process must set to enable this path.
+#: The environment flag a development/testing process must set to enable the
+#: DEV path (synthetic roots and, under a bound consent, the DEV app-data root).
 ENV_V2_DEV = "BIM_V2_DEV"
+#: The environment flag the installed release shell sets for its own engine
+#: child process. It enables the V2 engineering layer against the canonical
+#: release data root only; it never widens the synthetic/DEV roots.
+ENV_V2_PRODUCTION = "BIM_V2_PRODUCTION"
 #: An operator must explicitly authorize every directory V2 may operate on. The
 #: value is a platform path-list (``os.pathsep``-separated) of disposable
 #: *synthetic* roots. Nothing else is authorized, so installed production and
@@ -178,6 +188,33 @@ def require_dev(env: Mapping[str, str] | None = None) -> None:
         raise V2DevError(
             "the V2 development runtime is disabled; set "
             f"{ENV_V2_DEV}=1 in a development/test process only"
+        )
+
+
+def production_enabled(env: Mapping[str, str] | None = None) -> bool:
+    """Whether the installed release shell enabled the production V2 runtime.
+
+    Fails closed: only the literal string ``"1"`` enables it. The value is set by
+    the release shell on its own engine child process; the ordinary user never
+    selects a mode. It admits the canonical release data root only (see
+    :func:`authorize_production_data_dir`).
+    """
+    source = os.environ if env is None else env
+    return str(source.get(ENV_V2_PRODUCTION, "")).strip() == "1"
+
+
+def runtime_enabled(env: Mapping[str, str] | None = None) -> bool:
+    """Whether either the production or the development V2 runtime is enabled."""
+    return production_enabled(env) or dev_enabled(env)
+
+
+def require_runtime(env: Mapping[str, str] | None = None) -> None:
+    """Fail closed unless a V2 runtime (production or development) is enabled."""
+    if not runtime_enabled(env):
+        raise V2DevError(
+            "the V2 engineering runtime is disabled in this process; the installed "
+            "release shell enables it for its own engine, and development tests set "
+            f"{ENV_V2_DEV}=1"
         )
 
 
@@ -307,11 +344,10 @@ def _protected_production_roots(env: Mapping[str, str] | None = None) -> tuple[P
 def _dev_trial_roots(env: Mapping[str, str] | None = None) -> tuple[Path, ...]:
     """The DEV qualification application data root(s) a live trial may operate in.
 
-    ``%LOCALAPPDATA%\\Teikningayfirferd-DEV`` — the isolated DEV application root.
-    This is the **only** non-synthetic root a real-project trial may use, so the
-    enforced guarantee matches the documented one ("only the DEV application root
-    can be a trial root"). Empty when ``LOCALAPPDATA`` is unavailable, in which
-    case the trial fails closed.
+    ``%LOCALAPPDATA%\\Teikningayfirferd-DEV`` â€” the isolated DEV application root.
+    This is the **only** non-synthetic root a development real-project trial may
+    use. Empty when ``LOCALAPPDATA`` is unavailable, in which case the trial fails
+    closed.
     """
     sources: list[Mapping[str, str]] = [os.environ]
     if env is not None:
@@ -322,6 +358,91 @@ def _dev_trial_roots(env: Mapping[str, str] | None = None) -> tuple[Path, ...]:
         if local:
             roots.append(Path(local) / _INSTALLED_DEV_FOLDER_NAME)
     return tuple({path.resolve() for path in roots})
+
+
+def _release_data_roots(env: Mapping[str, str] | None = None) -> tuple[Path, ...]:
+    """The canonical installed-release data root(s) production V2 may operate in.
+
+    ``%LOCALAPPDATA%\\Teikningayfirferd``. Empty when ``LOCALAPPDATA`` is
+    unavailable, in which case production V2 fails closed.
+    """
+    sources: list[Mapping[str, str]] = [os.environ]
+    if env is not None:
+        sources.append(env)
+    roots: list[Path] = []
+    for source in sources:
+        local = source.get("LOCALAPPDATA")
+        if local:
+            roots.append(Path(local) / _INSTALLED_FOLDER_NAME)
+    return tuple({path.resolve() for path in roots})
+
+
+def _foreign_trial_roots(env: Mapping[str, str] | None = None) -> tuple[Path, ...]:
+    """Data roots the *other* runtime must not touch.
+
+    In production that is the DEV qualification root and the portable/development
+    root; in development it is the release and portable roots. The runtime's own
+    canonical root is deliberately excluded.
+    """
+    sources: list[Mapping[str, str]] = [os.environ]
+    if env is not None:
+        sources.append(env)
+    roots: list[Path] = []
+    for source in sources:
+        local = source.get("LOCALAPPDATA")
+        home = source.get("USERPROFILE")
+        if local:
+            roots.append(
+                Path(local)
+                / (
+                    _INSTALLED_DEV_FOLDER_NAME
+                    if production_enabled(env)
+                    else _INSTALLED_FOLDER_NAME
+                )
+            )
+        if home:
+            roots.append(Path(home) / _PORTABLE_FOLDER_NAME)
+    home = os.path.expanduser("~")
+    if home:
+        roots.append(Path(home) / _PORTABLE_FOLDER_NAME)
+    return tuple({path.resolve() for path in roots})
+
+
+def authorize_production_data_dir(
+    data_dir: Any, env: Mapping[str, str] | None = None
+) -> Path:
+    """Authorize a release data directory for the production V2 runtime.
+
+    Fails closed unless the production runtime is enabled, ``LOCALAPPDATA`` names
+    the canonical release root, and the directory lies inside it. The directory
+    may not be (or contain) another distribution's root. This is the only
+    non-consent path that admits a non-synthetic directory, and it never admits
+    the DEV or portable root.
+    """
+    if not production_enabled(env):
+        raise V2DevError(
+            "production V2 is not enabled in this process; refusing a non-synthetic "
+            "data directory"
+        )
+    resolved = Path(data_dir).expanduser().resolve()
+    roots = _release_data_roots(env)
+    if not roots:
+        raise V2DevError(
+            "the canonical release data root cannot be resolved (LOCALAPPDATA is "
+            "unavailable); refusing production V2"
+        )
+    if not any(_is_within(resolved, root) for root in roots):
+        raise V2DevError(
+            f"path {str(resolved)!r} is not inside the canonical installed-release "
+            "data root; refusing production V2"
+        )
+    for foreign in _foreign_trial_roots(env):
+        if _is_within(resolved, foreign) or _is_within(foreign, resolved):
+            raise V2DevError(
+                f"refusing production V2 against another distribution's data root "
+                f"{str(foreign)!r}"
+            )
+    return resolved
 
 
 def authorize_synthetic_data_dir(
@@ -341,7 +462,11 @@ def authorize_live_data_dir(
     live_authorization: Any,
     env: Mapping[str, str] | None = None,
 ) -> Path:
-    """Authorize a run data directory for a **live real-project trial** (DEV-only).
+    """Authorize a run data directory for a **live real-project analysis**.
+
+    Production (installed release) and development (DEV qualification) have
+    separate, mutually exclusive roots; see :func:`authorize_production_data_dir`
+    and the DEV branch below.
 
     This is the single, narrow relaxation that lets the *normal DEV application
     data root* work without a disposable app-root override. A directory is
@@ -362,8 +487,19 @@ def authorize_live_data_dir(
     application root — never the installed release, the portable/development root,
     or an arbitrary operator-chosen directory. Fails closed otherwise.
     """
-    require_dev(env)
+    require_runtime(env)
     resolved = Path(data_dir).expanduser().resolve()
+    if production_enabled(env):
+        # Production: the bound directory must be the project data directory the
+        # operator authorized *and* lie inside the canonical release root. No
+        # synthetic fallback exists in production.
+        permits = getattr(live_authorization, "permits_data_dir", None)
+        if not (callable(permits) and bool(permits(resolved))):
+            raise V2DevError(
+                "the production V2 data directory is not the directory bound to the "
+                "live authorization; refusing to run V2"
+            )
+        return authorize_production_data_dir(resolved, env)
     synthetic_ok = False
     try:
         _authorize_synthetic(resolved, env)
@@ -444,6 +580,20 @@ def _authorize_run_targets(
     """
     db_dir = Path(db.db_path).resolve().parent
     data_dir = getattr(config, "data_dir", None)
+    if production_enabled(env):
+        # Production V2 operates only on the canonical release data root. A live
+        # authorization additionally binds the exact project directory; without
+        # one (a native/deterministic-only pass) the release root itself is the
+        # sole admitted location.
+        if live_authorization is not None:
+            authorize_live_data_dir(db_dir, live_authorization, env)
+            if data_dir is not None:
+                authorize_live_data_dir(data_dir, live_authorization, env)
+        else:
+            authorize_production_data_dir(db_dir, env)
+            if data_dir is not None:
+                authorize_production_data_dir(data_dir, env)
+        return
     if live_authorization is not None:
         authorize_live_data_dir(db_dir, live_authorization, env)
         if data_dir is not None:
@@ -1601,9 +1751,10 @@ def _run_pass(
     allow_whole_page: bool = True,
 ):
     """One full pass; returns ``(report, execution)`` for callers that need both."""
-    require_dev(env)
-    # With a live authorization the project data root it binds may be used
-    # (DEV real-project trial); without one only a synthetic root is admitted.
+    require_runtime(env)
+    # With a live authorization the project data root it binds may be used; without
+    # one, production admits the canonical release root and development admits only
+    # an authorized synthetic root.
     _authorize_run_targets(config, db, env, live_authorization=live_authorization)
     if live_authorization is not None and provider is None:
         raise V2DevError(

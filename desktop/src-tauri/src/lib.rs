@@ -397,7 +397,8 @@ pub fn run() {
             commands::analysis_job,
             commands::stop_analysis,
             commands::pause_analysis,
-            commands::v2_dev_available,
+            commands::v2_available,
+    commands::v2_dev_available,
             commands::v2_dev_run,
             commands::v2_dev_status,
         ])

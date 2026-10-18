@@ -301,11 +301,41 @@ pub fn trial_protected_roots() -> Vec<PathBuf> {
         .collect()
 }
 
+/// The canonical data root the V2 engineering runtime may operate in for this
+/// build: the release root for the installed release, the DEV root for the
+/// qualification/portable development build.
+pub fn v2_allowed_root() -> Option<PathBuf> {
+    let env = PathEnv::from_process();
+    if is_installed() {
+        env.installed_root()
+    } else {
+        env.installed_dev_root()
+    }
+}
+
+/// Data roots the V2 runtime must never touch for this build (the other
+/// distributions, plus the portable root).
+pub fn v2_protected_roots() -> Vec<PathBuf> {
+    let env = PathEnv::from_process();
+    let own = v2_allowed_root();
+    [env.installed_root(), env.installed_dev_root(), env.portable_root()]
+        .into_iter()
+        .flatten()
+        .filter(|root| own.as_ref() != Some(root))
+        .collect()
+}
+
 /// `%LOCALAPPDATA%\Teikningayfirferd-DEV` (the DEV qualification application data
 /// root), if `LOCALAPPDATA` is available. This is the only non-synthetic root a
-/// live V2 real-project trial may operate in.
+/// development live V2 analysis may operate in.
 pub fn installed_dev_root() -> Option<PathBuf> {
     PathEnv::from_process().installed_dev_root()
+}
+
+/// `%LOCALAPPDATA%\Teikningayfirferd` (the installed release data root), if
+/// `LOCALAPPDATA` is available.
+pub fn installed_root() -> Option<PathBuf> {
+    PathEnv::from_process().installed_root()
 }
 
 /// True when `candidate`, after canonicalization, lies inside or equals `root`

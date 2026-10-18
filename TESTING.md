@@ -824,8 +824,19 @@ call and no production data are used.**
 - a historical V1 run cannot be resumed as V2 (`analysis_mode_refused`); without
   `BIM_V2_DEV=1` the route is refused; and the previous synthetic route still works.
 
-The trial remains DEV-only and is proven **offline only**; a live real-document run
-is a separate, explicitly authorized deployment.
+The trial remains development-only and is proven **offline only**; a live
+real-document run is a separate, explicitly authorized deployment.
+
+**Production V2 runtime (0.6.13).** `tests/test_v2_production_runtime.py` (4) pins
+the production boundaries: the runtime is inert without `BIM_V2_PRODUCTION=1`;
+only the canonical release root is admitted and the DEV/portable roots are refused;
+a live consent must bind the exact project directory; and a valid consent document
+is admitted in production but refused when neither runtime flag is set. Rust tests
+pin that the release bridge sets `BIM_V2_PRODUCTION=1` and removes the DEV fixture
+seams, and that consent grant/read require the available runtime. The frontend
+layout contract pins that the installed release runs V2 automatically, presents one
+full-review scope, and selects live AI from the recorded consent (with an explicit
+native-only disclosure when no consent exists).
 
 ## 19. Two-pass live usage accounting and grounded escalation (offline)
 

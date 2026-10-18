@@ -228,47 +228,47 @@ Pause/Stop/Resume semantics are unchanged (§5): a paused run keeps its pending
 tasks and is resumable. Do not resume a run that was planned under an older
 follow-up policy without reconciling it first.
 
-## 15. DEV real-project V2 trial (Phase 16)
+## 15. Full engineering review in the installed release (0.6.13+)
 
-A single, explicitly authorized real-document project can be processed by the
-**installed DEV application** through the normal GUI workflow, without a disposable
-app-root override. This is a controlled trial, not a general production feature.
+The installed release runs the integrated V2 engineering review automatically for
+a full review. The ordinary user does not select a native/AI mode, individual
+skills, drawings, worker count or analysis checks.
 
-Preconditions (all required):
+Preconditions:
 
-- the DEV runtime is enabled in the **DEV application process** (`BIM_V2_DEV=1`);
-  the release 0.6.12 application never sets it and has no V2 code path;
-- the project was **newly registered** in the DEV application (its engine data is
-  under `%LOCALAPPDATA%\Teikningayfirferd-DEV`), and a small, explicitly selected
-  PDF subset was registered for it — never the paused 116-sheet run (DEMO21), the
-  stopped historical DEMO21, SLN21 or the 116 PDFs;
-- a **fresh** live-V2 consent was granted for that project (the start card's
-  "Veita heimild fyrir lifandi V2-greiningu"), binding the project's current
-  content identity, the exact source-file SHA-256 set and its engine data
-  directory; a saved API key alone is never authorization;
-- a DeepSeek credential is stored (Stillingar).
+- the project and its source PDFs are registered in the **installed release**
+  (engine data under `%LOCALAPPDATA%\Teikningayfirferd`);
+- for external DeepSeek processing, a **fresh, content-bound live-V2 consent** is
+  recorded for that project (the start card's "Veita heimild fyrir lifandi
+  V2-greiningu"), binding the project's current content identity, the exact
+  source-file SHA-256 set and its engine data directory; a saved API key alone is
+  never authorization;
+- a DeepSeek credential is available to the application (stored in Stillingar or
+  the documented environment fallback).
 
 Procedure:
 
-1. Create a **new** project and register only the selected PDF subset. Confirm the
-   document inventory shows exactly those files.
-2. Select the DEV V2 engineering mode (`V2 verkfræðigreining`) and grant the live
-   consent for *that* collection.
-3. Tick "Keyra lifandi" and start. The job runs `extract|index|detect` then the V2
-   visual step; only necessary, evidence-driven regions of the approved pages are
-   rendered and transmitted.
-4. Monitor progress; the run may honestly finish **partial** (`engineering_complete
-   = false`) with open mandatory questions. A partial result is not a completed
-   review.
+1. Create a **new** project and register the intended drawing collection. Confirm
+   the document inventory shows exactly those files.
+2. Record the live consent for *that* collection if external AI processing is
+   intended. Without it the review still runs natively and discloses that
+   AI-capable tasks were skipped.
+3. Start **Hefja heildaryfirferð**. The job runs `extract|index|detect` then the
+   V2 visual step. The application selects the necessary reads; only
+   evidence-driven regions of the approved pages are rendered and transmitted.
+4. Monitor progress; the run may honestly finish **partial**
+   (`engineering_complete = false`) with open mandatory questions. A partial
+   result is not a completed review.
 5. Inspect the findings (AI-supported candidates) and open questions, open the
    source drawings/evidence, and export the PDF report. If a finding is still
    unreviewed, choose a report scope that includes unreviewed candidates — the
    results view states how many the current scope omits.
 
 Boundaries: changing a registered drawing (or the project scope) makes the consent
-stale and requires a fresh grant; the trial never touches the release/portable
-production roots; and the offline fixture path remains synthetic-only. Do not run
-this against production data.
+stale and requires a fresh grant; production never touches the DEV/portable roots;
+the DEV offline-fixture and test-provider seams remain synthetic-only and are
+refused by the installed release. A development real-project trial is still
+available under the separate `BIM_V2_DEV=1` gate and DEV data root.
 
 ## V2 canonical evidence foundation (Phases 1–2) — operational note
 

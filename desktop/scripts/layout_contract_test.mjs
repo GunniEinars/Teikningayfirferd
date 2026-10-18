@@ -197,7 +197,16 @@ ok(
 );
 ok(
   "the DEV V2 mode is bound to the heild level (display matches the launch)",
-  /selectedV2Mode\s*&&\s*selectedLevel === "heild"/.test(verkefniTs),
+  /selectedLevel === "heild"\s*&&\s*\n?\s*\(v2Production \|\| selectedV2Mode\)/.test(verkefniTs),
+);
+ok(
+  "the installed release runs V2 automatically without an end-user mode switch",
+  /const v2Production = state\.v2Available && !state\.v2DevAvailable;/.test(verkefniTs) &&
+    /v2Production[\s\S]{0,80}\|\| selectedV2Mode/.test(verkefniTs),
+);
+ok(
+  "the installed release presents one full-review scope",
+  /v2Production\s*\?\s*null\s*:\s*levelOption\("grunn"/.test(verkefniTs),
 );
 ok(
   "choosing a non-heild level clears the DEV V2 mode",
@@ -220,7 +229,12 @@ ok(
 );
 ok(
   "a live V2 run forwards cloud:true together with the analysis_mode",
-  /analysis_mode:\s*"v2_engineering",\s*cloud:\s*true/.test(verkefniTs),
+  /analysis_mode:\s*"v2_engineering",[\s\S]{0,120}cloud:\s*true/.test(verkefniTs),
+);
+ok(
+  "the installed release selects live AI automatically from the recorded consent",
+  /const live = v2Production \? v2LiveAuthorized : v2LiveMode;/.test(verkefniTs) &&
+    /v2Production && !v2LiveAuthorized[\s\S]{0,120}analysis\.ai\.skipped/.test(verkefniTs),
 );
 
 console.log("report scope explicitness contract");

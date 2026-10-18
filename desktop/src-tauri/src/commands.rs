@@ -1739,12 +1739,12 @@ pub fn start_analysis(
                     .into(),
             ));
         }
-        // Requiring the DEV flag here is the shell half of the fail-closed gate
-        // (the engine enforces it independently).
-        if !v2_dev_enabled() {
+        // The installed release enables the production runtime for its own
+        // engine child; a development process must opt in explicitly. The engine
+        // independently enforces the same gate and confines the data root.
+        if !v2_runtime_available() {
             return Err(AppError::Message(
-                "V2-stilltur greiningarhamur er ekki virkur í þessari uppsetningu \
-                 (krefst BIM_V2_DEV=1 í þróunarferli)."
+                "V2-stilltur greiningarhamur er ekki virkur Ã­ Ã¾essari uppsetningu."
                     .into(),
             ));
         }
@@ -2031,7 +2031,7 @@ pub fn set_cloud_authorization(
 /// never the source bytes.
 #[tauri::command]
 pub fn v2_live_authorization(state: State<'_, AppState>, project_id: String) -> AppResult<Value> {
-    require_v2_dev()?;
+    require_v2_runtime()?;
     let project = state.project(&project_id)?;
     let current = cloud_content_fingerprint(&project);
     let consent_state = state.v2_consents.state(&project.id, &current);
@@ -2059,7 +2059,7 @@ pub fn set_v2_live_authorization(
     crop_expansion: Option<bool>,
     max_requests: Option<u32>,
 ) -> AppResult<Value> {
-    require_v2_dev()?;
+    require_v2_runtime()?;
     let project = state.project(&project_id)?;
     if !authorized {
         state.v2_consents.revoke(&project.id)?;
@@ -2092,28 +2092,28 @@ pub fn set_v2_live_authorization(
                     .into(),
             ));
         }
-        // The engine data directory this consent binds (the DEV real-project trial
-        // root). A trial may only operate in the DEV application data root, and the
-        // engine independently refuses both a non-DEV root and a protected
-        // release/portable production root; refusing here gives a clear early error.
+        // The engine data directory this consent binds. The installed release may
+        // bind only the canonical release root; a development/qualification build
+        // may bind only the DEV root. The engine independently enforces the same
+        // confinement; refusing here gives a clear early error.
         let data_root = project.engine_data_dir.clone();
-        let within_dev = crate::paths::installed_dev_root()
+        let within_allowed = crate::paths::v2_allowed_root()
             .map(|root| crate::paths::path_within(Path::new(&data_root), &root))
             .unwrap_or(false);
-        if !within_dev {
+        if !within_allowed {
             return Err(AppError::Message(
-                "Lifandi V2-tilraun má aðeins keyra í gagnarót DEV-uppsetningarinnar \
-                 (Teikningayfirferd-DEV); greiningargögn þessa verkefnis eru annars staðar."
+                "Lifandi V2-greining má aðeins keyra í gagnarót þeirrar uppsetningar \
+                 sem er í notkun; greiningargögn þessa verkefnis eru annars staðar."
                     .into(),
             ));
         }
-        if let Some(foreign) = crate::paths::trial_protected_roots()
+        if let Some(foreign) = crate::paths::v2_protected_roots()
             .into_iter()
             .find(|root| crate::paths::path_within(Path::new(&data_root), root))
         {
             return Err(AppError::Message(format!(
                 "Greiningargögn þessa verkefnis eru inni í gagnarót annarrar útgáfu \
-                 ({}); lifandi V2-tilraun má ekki keyra þar.",
+                 ({}); lifandi V2-greining má ekki keyra þar.",
                 foreign.display()
             )));
         }
@@ -2483,7 +2483,34 @@ fn require_v2_dev() -> AppResult<()> {
     }
 }
 
-/// DEV-only: whether the V2 development runtime is explicitly enabled.
+/// Whether the V2 engineering runtime is available in this distribution.
+///
+/// The installed release always enables the production runtime for its own
+/// engine child (the Rust bridge sets `BIM_V2_PRODUCTION=1`); development and
+/// qualification builds keep the explicit `BIM_V2_DEV=1` opt-in.
+fn v2_runtime_available() -> bool {
+    crate::paths::is_installed() || v2_dev_enabled()
+}
+
+fn require_v2_runtime() -> AppResult<()> {
+    if v2_runtime_available() {
+        Ok(())
+    } else {
+        Err(AppError::Message(
+            "V2 engineering runtime is disabled (the installed release enables it; \
+             development requires BIM_V2_DEV=1)."
+                .into(),
+        ))
+    }
+}
+
+/// Whether the V2 engineering analysis layer is available to the normal workflow.
+#[tauri::command]
+pub fn v2_available() -> bool {
+    v2_runtime_available()
+}
+
+/// DEV-only panel availability (the separate development runtime view).
 #[tauri::command]
 pub fn v2_dev_available() -> bool {
     v2_dev_enabled()
@@ -2929,7 +2956,7 @@ mod analysis_mode_tests {
     }
 
     #[test]
-    fn set_v2_live_authorization_is_dev_gated() {
+    fn set_v2_live_authorization_requires_an_available_runtime() {
         let src = include_str!("commands.rs");
         let body = src
             .split("pub fn set_v2_live_authorization")
@@ -2937,8 +2964,8 @@ mod analysis_mode_tests {
             .and_then(|s| s.split("\n}").next())
             .unwrap_or("");
         assert!(
-            body.contains("require_v2_dev()?"),
-            "granting a live-V2 consent must require the DEV gate"
+            body.contains("require_v2_runtime()?"),
+            "granting a live-V2 consent must require an enabled V2 runtime"
         );
     }
 

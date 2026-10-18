@@ -270,6 +270,11 @@ pub fn consent_document(record: &V2LiveAuthorization) -> serde_json::Value {
 /// The environment variable the bridge forwards to the engine child process.
 pub const ENV_V2_LIVE_CONSENT: &str = "BIM_V2_LIVE_CONSENT";
 
+/// The runtime flag the installed release bridge sets on its own engine child.
+/// It enables the V2 engineering layer against the canonical release data root;
+/// it is never set by the frontend or an end-user mode control.
+pub const ENV_V2_PRODUCTION: &str = "BIM_V2_PRODUCTION";
+
 /// A non-confidential view of a record for the GUI (no source bytes).
 pub fn record_view(record: &V2LiveAuthorization) -> serde_json::Value {
     serde_json::json!({

@@ -4,6 +4,41 @@ Factual version history. Historical benchmark outcomes and limitations are
 preserved as recorded; they are not rewritten. Where a phase produced a report,
 the report file is named.
 
+## Unreleased — Integrated V2 engineering review in the installed release
+
+The installed release now runs the integrated V2 engineering layer automatically
+for a full review. The ordinary user starts one review; the application selects
+native/deterministic analysis first and, only with a recorded content-bound
+consent, the evidence-justified DeepSeek reads. No end-user native/AI or mode
+switch is required or shown in the installed workflow.
+
+- **ADDED (runtime)** `BIM_V2_PRODUCTION=1` is set by the installed shell on its
+  own engine child (`bridge.rs`) and is never read from the frontend or an
+  inherited user setting. The engine admits only the canonical release data root
+  (`%LOCALAPPDATA%\Teikningayfirferd`) for that runtime and refuses the DEV,
+  portable and arbitrary roots (`v2_dev_runtime.authorize_production_data_dir`).
+  The DEV runtime (`BIM_V2_DEV=1`) keeps its synthetic-root and DEV-root
+  confinement unchanged.
+- **ADDED (routing)** `start_analysis` accepts the V2 engineering mode in the
+  installed release and the GUI runs it automatically at the full-review level.
+  With a valid live consent the existing DeepSeek adapter and the planner's
+  necessary follow-ups are dispatched automatically; without one the native
+  review runs and the UI states that AI-capable tasks were not executed.
+- **ADDED (consent)** live-consent grant/read and the project data-root binding are
+  available in the installed release, confined to the release root; the engine
+  independently re-verifies the exact source SHA-256 set and the bound directory
+  before any render or transmission.
+- **SAFETY** the DEV offline-fixture and `--live-provider` seams remain
+  development-only and are refused by the installed release even if supplied.
+  Historical runs are never retroactively reprocessed as V2 (mode selection still
+  fails closed on resume).
+- **TESTS** engine **1713 passed / 6 skipped**, including the new
+  `tests/test_v2_production_runtime.py`; Rust **141 passed / 1 ignored** (+3
+  credential integration tests); frontend typecheck clean and layout **72/72**;
+  all four packaging PowerShell suites passed.
+- **DOCUMENTATION** `README.md`, `ARCHITECTURE.md` §17–§18, `OPERATIONS.md` §15 and
+  `TESTING.md` §18 describe the production runtime and its boundaries.
+
 ## Unreleased — Finding source/target evidence identity repair
 
 Trust-critical correction of the finding evidence projection. No analysis was

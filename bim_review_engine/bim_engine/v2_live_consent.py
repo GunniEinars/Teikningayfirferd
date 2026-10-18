@@ -3,9 +3,9 @@
 The V2 engineering analysis mode (``v2_analysis_mode.ANALYSIS_MODE_V2_ENGINEERING``)
 is reachable through the normal desktop workflow
 (``start_analysis`` -> Rust job runner -> ``bim_bridge.py pipeline --step visual
---analysis-mode v2_engineering``). By default that route dispatches nothing (a
-deterministic synthesis) or consumes a DEV-only offline fixture; it never builds a
-*real* provider.
+--analysis-mode v2_engineering``). Without this authorization that route performs
+only the deterministic/native synthesis (or, in a development process, consumes a
+DEV-only offline fixture); it never builds a *real* provider.
 
 This module owns the one missing production concept: an explicit, **content-bound
 operator authorization** that lets the *same* route use the existing live DeepSeek
@@ -57,7 +57,7 @@ from .v2_dev_runtime import (
     V2DevError,
     _is_within,
     pilot_content_fingerprint,
-    require_dev,
+    require_runtime,
 )
 from .vision import VisionConfig, build_provider
 
@@ -250,7 +250,7 @@ def load_live_consent(env: Mapping[str, str] | None = None) -> V2LiveConsent | N
     request to run it, so an incomplete declaration must never be silently
     treated as "disabled", and it must never fall back to the offline fixture.
     """
-    require_dev(env)
+    require_runtime(env)
     source = os.environ if env is None else env
     raw = str(source.get(ENV_V2_LIVE_CONSENT, "") or "").strip()
     if not raw:

@@ -718,6 +718,11 @@ const is: Record<string, string> = {
   "analysis.level.heild.desc":
     "Öll þrep: lestur, venslagreining, ákvörðunarbundin greining og myndgreining með DeepSeek (krefst heimildar).",
   "analysis.heild.start": "Hefja heildargreiningu",
+  "analysis.review.start": "Hefja heildaryfirferð",
+  "analysis.ai.skipped":
+    "Engin gild, innihaldsbundin heimild fyrir DeepSeek er skráð fyrir þetta teikningasafn. Yfirferðin keyrir staðbundið og AI-þrep verður sleppt; niðurstaðan er því ekki full verkfræðileg yfirferð.",
+  "analysis.v2live.auto":
+    "Heimild er skráð. Forritið velur sjálfkrafa hvaða lestur DeepSeek á að framkvæma og staðfestir hann; þú þarft ekki að velja greiningarham.",
   "analysis.mode.title": "Greiningarhamur (DEV)",
   "analysis.mode.v2": "V2 verkfræðigreining (tilrauna, DEV)",
   "analysis.mode.v2.desc":

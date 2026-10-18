@@ -42,7 +42,7 @@ collection**, not 500 independent PDFs:
 | **Cross-drawing intelligence** (deterministic graph projection) | Implemented (Phase 9), tested | `cross_drawing.py` |
 | **116-document offline rehearsal** (116 distinct synthetic PDFs through the production pipeline + DEV specialist layer; measured recall/false-positives, finiteness, cancel/replay) | Implemented (Phase 11), tested | `tools/phase116_rehearsal.py`, `tests/test_phase116_rehearsal.py` |
 | **Document inventory in the review workspace** (every registered drawing with status, identifier and processed vs incomplete page counts) | Implemented (Phase 11), tested | `review_contract.py`, `desktop/src/views/nidurstodur.ts` |
-| **Opt-in V2 engineering analysis mode** (DEV-only, off by default; selected explicitly for a new run via `start_analysis`, recorded durably, runs the integrated V2 layer through the normal visual step; findings persist into the existing `visual_findings` contract; a partial result is never shown as complete) | Implemented (Phase 12), tested | `v2_analysis_mode.py`, `v2_finding_materialization.py`, `bim_bridge.py`, `jobs.rs`, `commands.rs`, `nidurstodur.ts` |
+| **Integrated V2 engineering review** (the installed release runs it automatically for a full review; the ordinary user does not choose native vs AI; findings persist into the existing `visual_findings` contract; a partial result is never shown as complete) | Implemented, tested; production-enabled in 0.6.13 | `v2_analysis_mode.py`, `v2_dev_runtime.py`, `v2_finding_materialization.py`, `bim_bridge.py`, `jobs.rs`, `commands.rs`, `nidurstodur.ts` |
 | PDF reporting (selectable neutral / Verkís template; content identical either way) | Implemented | `report_pdf.py`, `findings_report.py`, `PDF_EXPORT_UPGRADE_REPORT.md` |
 | **Safe project lifecycle**: remove from application vs permanent delete | Implemented (Phase 10), tested | `deletion.rs`, `commands.rs` |
 | **Orphaned project data discovery & cleanup** | Implemented (Phase 10), tested | `orphans.rs`, `components/settings.ts` |
@@ -193,27 +193,26 @@ certify engineering correctness.
   wider dimension-context crop and the binding-evidence contract
   (`V2_REGION_READ_PROMPT_VERSION = 3.2.0`) are **proven offline only** — not yet
   exercised against real DeepSeek (see `snapshots/phase9-binding/`).
-- **The corrected V2 engineering layer is opt-in and DEV-only.** The shipped
-  default workflow still runs `extract|index|detect|visual` (V1 skills). A new run
-  may *explicitly* select the V2 engineering analysis mode (`v2_engineering`); the
-  mode is recorded durably and is refused unless the DEV runtime is enabled
-  (`BIM_V2_DEV=1`) against an authorized synthetic root. The mode runs the V2 layer
-  **as the visual step** of the normal workflow and persists its candidates into the
-  existing `visual_findings`/review/report contracts. It is **not** enabled in the
-  installed 0.6.12 application, it never makes a live provider request, and it is
-  proven offline only (see `PHASE12_V2_DESKTOP_INTEGRATION_REPORT.md`). Enabling it
-  for real drawings is a separate, explicit decision. The 116-document rehearsal
-  (`snapshots/phase11-116/`) measures that layer offline.
-- **A DEV real-project V2 trial is available for a single explicitly authorized
-  project.** A content-bound live consent now also binds the exact engine data
-  directory it authorizes, so the **normal DEV application data root works without
-  a disposable app-root override** (Phase 16,
-  `PHASE16_DEV_REAL_PROJECT_TRIAL_REPORT.md`). The offline fixture/mock path stays
-  synthetic-only, and the installed release and portable production roots remain
-  inaccessible to the trial. A live trial still requires `BIM_V2_DEV=1`, a fresh
-  content-bound consent for the exact project and source PDF identities, and the
-  operator's explicit "live" selection; it is **not** exercised live in this
-  change.
+- **The integrated V2 engineering review is the production full-review workflow
+  (0.6.13+).** A full review runs V2 automatically; the ordinary user does not
+  choose native vs AI, an analysis mode, or a worker count. The engine runs the
+  deterministic/native layer first and, when a content-bound consent is recorded,
+  dispatches only the evidence-driven visual follow-ups through the existing
+  DeepSeek adapter. Without a consent it runs the native/deterministic review and
+  explicitly discloses that AI-capable tasks did not execute. The mode is recorded
+  durably; a partial result is never shown as complete. Development/qualification
+  processes retain the explicit `BIM_V2_DEV=1` opt-in and synthetic-root
+  confinement. The offline provider-response fixture remains DEV-only. The live
+  production route is exercised on the protected 116-sheet set for 0.6.13; the
+  comparison breadth remains the two proven native families (tagged levels and
+  concrete-cover specification notes), and general element/geometry/load
+  comparison is **not** claimed.
+- **The production V2 runtime is confined to the canonical release data root.**
+  The installed shell sets `BIM_V2_PRODUCTION=1` on its own engine child; the
+  engine admits only `%LOCALAPPDATA%\Teikningayfirferd` and refuses the DEV and
+  portable roots. A live consent additionally binds the exact project engine data
+  directory and the exact source SHA-256 set. The development runtime remains
+  isolated and cannot write production data.
 - **The V2 offline provider-response fixture is DEV-only and strictly confined.**
   A synthetic GUI V2 run can only produce the interpreted `GRID A-B` discrepancy if
   it is given a structured offline fixture

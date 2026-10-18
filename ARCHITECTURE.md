@@ -426,28 +426,35 @@ contract, the results view and the PDF report display them with their comparison
 payload and evidence authority (`ai_supported_candidate` vs `verified_native`) —
 no second evidence model and no promotion of a candidate to a verified fact.
 
-**Fail-closed boundaries.** The V2 mode requires (a) the explicit selection,
-(b) `BIM_V2_DEV=1` in the process (checked in the shell *and* independently in the
-bridge/engine), and (c) an authorized synthetic data root that is not a known
-installed/portable production root. By default no live provider path is
-constructed: the DEV mode uses an optional offline responder fixture, and its
-absence means **no region is dispatched**. The shell injects no credential for the
-offline/mock V2 path. A *live* V2 analysis is a separate, explicitly consented
-regime (see §18).
+**Fail-closed runtime boundaries.** In the installed release, a full review
+automatically selects the V2 layer; the ordinary user makes no native/AI or mode
+decision. The release shell sets `BIM_V2_PRODUCTION=1` on its own engine child,
+and `v2_dev_runtime.authorize_production_data_dir` admits only the canonical
+release data root (`%LOCALAPPDATA%\Teikningayfirferd`), refusing the DEV
+qualification and portable roots. A development/qualification process instead
+sets `BIM_V2_DEV=1` and remains confined to an authorized synthetic root (or, for
+a real-project trial, the DEV application root under a bound live consent). The
+two runtimes never share a writable root. The shell and engine independently
+enforce the gate; the frontend cannot set either flag.
 
-**DEV real-project trial data root (Phase 16).** The synthetic-root requirement is
-relaxed for exactly one case: a run that carries a valid, content-bound live
-authorization may operate in the exact engine data directory that authorization
-binds, so the *normal DEV application data root* works without a disposable
-app-root override. The choice is made by the **presence of an authorization** —
-the offline fixture/mock path passes none and stays synthetic-only. The bound root
-is refused when it is, or would contain, the installed release
-(`%LOCALAPPDATA%\Teikningayfirferd`) or portable (`.teikningayfirferd`) production
-root; only the DEV qualification root (`%LOCALAPPDATA%\Teikningayfirferd-DEV`) can
-be a trial root, and the shell additionally refuses a project whose data lives in a
-foreign distribution root. `v2_dev_runtime.authorize_live_data_dir` is the single
-entry point; `_authorize_run_targets` routes to it only when a live authorization
-is present.
+**Production live routing.** The production path constructs no provider unless a
+valid, content-bound consent is present. Without one it performs the
+deterministic/native synthesis and reports that AI-capable tasks did not execute;
+it never silently claims the most comprehensive review. With one it uses the
+existing DeepSeek adapter and the evidence-driven follow-up queue (see §18).
+
+**Development real-project trial data root (Phase 16).** A development run that
+carries a valid, content-bound live authorization may operate in the exact engine
+data directory that authorization binds, so the *normal DEV application data
+root* works without a disposable app-root override. The choice is made by the
+**presence of an authorization** — the offline fixture/mock path passes none and
+stays synthetic-only. The bound root is refused when it is, or would contain, the
+installed release (`%LOCALAPPDATA%\Teikningayfirferd`) or portable
+(`.teikningayfirferd`) production root; only the DEV qualification root
+(`%LOCALAPPDATA%\Teikningayfirferd-DEV`) can be a trial root, and the shell
+additionally refuses a project whose data lives in a foreign distribution root.
+`v2_dev_runtime.authorize_live_data_dir` is the single entry point;
+`_authorize_run_targets` routes to it only when a live authorization is present.
 
 **DEV offline response fixture (normal route).** Because the V2 pass builds no
 live provider, a synthetic GUI run can only surface the interpreted `GRID A-B`
@@ -535,19 +542,22 @@ enforced as a project cap.
 **Shell enforcement.** `desktop/src-tauri/src/v2_consent.rs` owns the per-project
 `V2ConsentStore` (content-bound, no secrets). `start_analysis` requires a recorded
 consent bound to the project's current content identity **and** a resolvable
-credential; the consent document travels through the bridge environment
-(`Bridge::with_v2_live_consent`), never argv. Granting/revoking consent is a
-DEV-only command; the GUI shows a live-consent block that names the transmitted
+credential when a live request is requested; the consent document travels through
+the bridge environment (`Bridge::with_v2_live_consent`), never argv. Granting and
+revoking consent are available in the installed release as well as in the DEV
+application; the GUI shows a live-consent block that names the transmitted
 material (whole-page overview and/or bounded localized crops of the approved
-pages) and states that the original PDFs and project database stay local. A live
-consent and an offline fixture are mutually exclusive (no silent fallback).
+pages) and states that the original PDFs and project database stay local. In the
+installed release the application decides automatically whether a justified
+region is read: a valid consent means the planner's necessary follow-ups are
+dispatched, and no consent means the native review runs with an explicit
+disclosure that AI was skipped. A live consent and an offline fixture remain
+mutually exclusive (no silent fallback).
 
-**Boundary retained.** The live V2 path remains DEV-gated and synthetic-root
-constrained in this phase, so the first authorized live test is synthetic. Lifting
-the synthetic-root constraint for real-document review is a separate, explicitly
-authorized change. A DEV-only `--live-provider module:attr` seam lets the engine's
-tests exercise the live admission boundary deterministically and offline; it is
-never forwarded by the shell.
+**Boundary retained.** The development `--live-provider module:attr` and
+offline-fixture seams remain DEV-only; the installed release refuses them even if
+a local process supplies one. Production admits only the shipped DeepSeek adapter
+under a valid content-bound consent.
 See [`PHASE15_LIVE_V2_DESKTOP_INTEGRATION_REPORT.md`](PHASE15_LIVE_V2_DESKTOP_INTEGRATION_REPORT.md).
 
 ## 18. V2 real cross-drawing comparison persistence

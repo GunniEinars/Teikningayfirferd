@@ -74,9 +74,15 @@ export interface AppModel {
   reviewHistory: Record<string, ReviewEvent[]>;
   reviewHistoryLoading: string | null;
   /**
+   * Whether the integrated V2 engineering runtime is available to the normal
+   * workflow (always true in the installed release, and true in a development
+   * process only when `BIM_V2_DEV=1`).
+   */
+  v2Available: boolean;
+  /**
    * DEV-only: whether the backend reports the V2 development runtime is enabled
-   * (`BIM_V2_DEV=1`). In a normal/installed process this is false, so the
-   * experimental V2 engineering option never appears.
+   * (`BIM_V2_DEV=1`). This controls the separate development diagnostics panel,
+   * not the ordinary analysis workflow.
    */
   v2DevAvailable: boolean;
 }
@@ -108,6 +114,7 @@ export const state: AppModel = {
   reviewDraft: { findingKey: null, status: "", note: "", dirty: false, saving: false },
   reviewHistory: {},
   reviewHistoryLoading: null,
+  v2Available: false,
   v2DevAvailable: false,
 };
 

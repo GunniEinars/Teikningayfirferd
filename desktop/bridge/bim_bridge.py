@@ -1593,14 +1593,16 @@ def _run_v2_analysis(cfg, db, run_id: str, args) -> dict:
         V2DevError,
         aggregate_run_accounting,
         authorize_live_data_dir,
+        authorize_production_data_dir,
         authorize_synthetic_data_dir,
         run_v2_dev_analysis,
     )
 
-    if not _v2_dev_enabled():
+    if not _v2_runtime_enabled():
         raise V2DevError(
-            "the V2 engineering analysis mode is disabled in this build; set "
-            f"{ENV_V2_DEV}=1 in a development/test process only"
+            "the V2 engineering analysis runtime is disabled in this process; the "
+            "installed release shell enables it for its own engine, and development "
+            f"tests set {ENV_V2_DEV}=1"
         )
 
     _ensure_engine_on_path()
@@ -1630,7 +1632,19 @@ def _run_v2_analysis(cfg, db, run_id: str, args) -> dict:
     # DEV real-project trial); without one only an authorized synthetic root is.
     db_dir = _Path(db.db_path).resolve().parent
     configured_data_dir = getattr(cfg, "data_dir", None)
-    if consent is not None:
+    if _v2_production_enabled():
+        # The installed release operates only on its canonical data root. A live
+        # consent additionally binds the exact project directory; without one the
+        # deterministic/native pass still runs on the release root.
+        if consent is not None:
+            authorize_live_data_dir(db_dir, consent)
+            if configured_data_dir is not None:
+                authorize_live_data_dir(configured_data_dir, consent)
+        else:
+            authorize_production_data_dir(db_dir)
+            if configured_data_dir is not None:
+                authorize_production_data_dir(configured_data_dir)
+    elif consent is not None:
         authorize_live_data_dir(db_dir, consent)
         if configured_data_dir is not None:
             authorize_live_data_dir(configured_data_dir, consent)
@@ -1652,6 +1666,16 @@ def _run_v2_analysis(cfg, db, run_id: str, args) -> dict:
     responder_spec = getattr(args, "offline_responder", None)
     responses_path = getattr(args, "offline_responses", None)
     live_provider_spec = getattr(args, "live_provider", None)
+    if _v2_production_enabled() and (
+        responder_spec or responses_path or live_provider_spec is not None
+    ):
+        # The DEV fixture/test-provider seams are never reachable from the
+        # installed release, even if a local process sets one of their arguments.
+        raise V2DevError(
+            "the offline-fixture and test-provider seams are development-only; "
+            "the installed release admits only the shipped live provider under a "
+            "content-bound consent"
+        )
     if responder_spec and responses_path:
         raise V2DevError(
             "provide at most one DEV offline fixture "
@@ -1754,6 +1778,12 @@ def _run_v2_analysis(cfg, db, run_id: str, args) -> dict:
         from bim_engine.v2_durable import V2DurableRun
 
         ceiling_durable = V2DurableRun(db, run_id)
+    # The shell already chooses the bounded visual worker count for this step
+    # (the same production default the V1 visual pass uses). V2 consumes that
+    # choice; the ordinary user never selects a worker count.
+    orchestrator_workers = max(
+        1, min(int(getattr(args, "max_concurrency", None) or 1), 32)
+    )
     for escalate in escalations:
         pass_authorization = live_authorization
         if ceiling_durable is not None:
@@ -1765,6 +1795,7 @@ def _run_v2_analysis(cfg, db, run_id: str, args) -> dict:
         reports.append(
             run_v2_dev_analysis(
                 db, cfg, run_id, provider=provider, render=True,
+                max_workers=orchestrator_workers,
                 localized_escalation=escalate, persist_findings=True,
                 live_authorization=pass_authorization,
                 dispatch_vision_config=dispatch_vision_config,
@@ -2016,10 +2047,19 @@ def cmd_visual_control(args: argparse.Namespace) -> int:
 # ---------------------------------------------------------------------------
 
 ENV_V2_DEV = "BIM_V2_DEV"
+ENV_V2_PRODUCTION = "BIM_V2_PRODUCTION"
 
 
 def _v2_dev_enabled() -> bool:
     return os.environ.get(ENV_V2_DEV, "").strip() == "1"
+
+
+def _v2_production_enabled() -> bool:
+    return os.environ.get(ENV_V2_PRODUCTION, "").strip() == "1"
+
+
+def _v2_runtime_enabled() -> bool:
+    return _v2_dev_enabled() or _v2_production_enabled()
 
 
 def _require_v2_synthetic_data_dir(data_dir: Path) -> int | None:
