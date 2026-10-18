@@ -412,6 +412,7 @@ class ProcessingController:
                         lines=page.lines,
                         spans=page.spans,
                         extraction_ms=ms,
+                        vector_geometry=page.vector_geometry,
                     )
                     self.db.complete_run_page(rp["run_page_id"], page.status, reused=False)
                 except Exception as exc:  # per-page failure is recoverable

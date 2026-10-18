@@ -44,7 +44,7 @@ from .storage import Database
 from .visual_store import page_file_index
 
 CONTRACT_TYPE = "bim_review_engine.drawing_review"
-CONTRACT_VERSION = "1.6.0"
+CONTRACT_VERSION = "1.7.0"
 
 # Viewer / packaging contract. Static facts, not runtime data.
 VIEWER_CONTRACT = {
@@ -598,6 +598,20 @@ def _comparisons(
                 "element_identifier": deterministic.get("element_identifier"),
                 "property_name": deterministic.get("property_name"),
                 "direction": deterministic.get("direction"),
+                "element_type": (
+                    deterministic.get("element_type")
+                    or source_anchor.get("element_type")
+                    or target_anchor.get("element_type")
+                ),
+                "matching_basis": (
+                    deterministic.get("matching_basis")
+                    or source_anchor.get("matching_basis")
+                    or target_anchor.get("matching_basis")
+                ),
+                # Honest grouping identity: repeated pairwise evidence for one
+                # element/property is one engineering subject, not N checks.
+                "comparison_group": completeness.get("comparison_group"),
+                "subject_key": completeness.get("subject_key"),
                 "delta": deterministic.get("delta"),
                 "evidence_authority": deterministic.get("evidence_authority"),
                 "source_page_uid": source_page_uid,

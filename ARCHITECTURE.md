@@ -68,7 +68,7 @@ qualification installation".
 
 - One SQLite database per project, opened in **WAL** mode with a busy timeout,
   so concurrent workers wait rather than fail.
-- **Version-driven, additive migrations.** `_SCHEMA_V1_SQL â€¦ _SCHEMA_V9_SQL` in
+- **Version-driven, additive migrations.** `_SCHEMA_V1_SQL … _SCHEMA_V10_SQL` in
   `bim_engine/storage.py`; `Database.init_schema()` builds a fresh database at
   the current version or applies ordered, non-destructive migrations
   (`Database._migrate`). Every migration step and the version stamp commit in a
@@ -78,14 +78,15 @@ qualification installation".
   read can never migrate or rewrite a database.
 - No migration ever drops, rewrites or reinterprets an existing row.
 
-Current schema version: **9** (`bim_engine/constants.py: SCHEMA_VERSION`).
+Current schema version: **10** (`bim_engine/constants.py: SCHEMA_VERSION`).
 
-Key tables: `source_files`, `pages`, `text_spans` (Phase 1); `drawing_identities`,
-`markers`, `"references"`, `reference_candidates`, `relationship_nodes`,
-`relationship_edges` (Phase 2); `findings`, `rule_evaluations`, `review_events`
-(Phase 3/5C); `visual_runs`, `visual_tasks`, `visual_observations`,
-`visual_comparisons`, `visual_findings`, `visual_skill_runs`, `visual_usage`
-(Phase 4â€“8).
+Key tables: `source_files`, `pages`, `text_spans` (Phase 1);
+`drawing_identities`, `markers`, `"references"`, `reference_candidates`,
+`relationship_nodes`, `relationship_edges` (Phase 2); `findings`,
+`rule_evaluations`, `review_events` (Phase 3/5C); `page_geometry` and
+`dimension_chains` (v10 native element-bound dimension geometry); `visual_runs`,
+`visual_tasks`, `visual_observations`, `visual_comparisons`, `visual_findings`,
+`visual_skill_runs`, `visual_usage` (Phase 4–8).
 
 ## 4. Drawing relationship graph
 
@@ -94,7 +95,15 @@ Built deterministically by `bim_engine/reconcile.py` from stored evidence:
 - nodes: `page`, `drawing_identity`, `marker`, `reference_target`;
 - edges: `drawing_references_drawing` (callout), `drawing_mentions_drawing`
   (note/body), `marker_points_to_drawing`, `marker_belongs_to_drawing`,
-  `identity_of_page`, `drawing_self_reference`.
+  `identity_of_page`, `drawing_self_reference`, and `shared_element_mark`.
+
+`shared_element_mark` is created only from validated native
+`dimension_chains`: two drawings carry the same explicit element mark (for
+example column type `S2`) with a geometrically bound cross-section reading. It is
+a **type-level** relationship and authorises only the marked element/property;
+the routing decision carries that subject allow-list so an unrelated shared
+general note on the same pair is never compared. It is not evidence that two
+physical instances are the same object.
 
 Reference resolution is a pure function of the stored evidence and is
 order-independent (`graph_signature`). A resolved target is only reached from an
@@ -218,6 +227,24 @@ many workers; one worker may run many skills.
   page relationship edge are all present. An untagged level, a frame tick or a
   section-marker glyph never becomes level evidence. This rule is what produced
   the first real (agreeing) cross-sheet comparisons on the five SLN21 PDFs.
+- **Element-bound dimension chains** (`bim_engine/tagged_dimensions.py`,
+  extractor v1.0.0) bind a printed dimension chain to an explicit structural
+  element mark only when *all* of the following native evidence agrees:
+  a body-area mark (for example `S2`), a dashed leader from that mark into a
+  closed dashed footprint, a symmetric three-value chain on each axis
+  (`750 / 500 / 750`), four located extension-line ticks, and the middle value
+  matching the drawn footprint size at the sheet's declared scale. A printed
+  millimetre declaration establishes the unit; without it the chain is preserved
+  as quarantined and is never compared. The result is stored in
+  `dimension_chains` with its footprint, chain boundaries, extension ticks,
+  leader, tag bbox and scale. Repeated occurrences of the same mark/property on
+  one sheet are one corroborated reading, not independent subjects; differing
+  same-page values are preserved but quarantined. The element class `column` is
+  an explicit assumption from the S-mark convention, not a printed class.
+  Comparison requires a `shared_element_mark` relationship and is scoped to the
+  marked element only; the family is native-only. On the real SLN21 set the rule
+  finds four `S2 = 500 × 500 mm` occurrences on three framing plans (A41, A43,
+  B41) and no false positives across the other 113 sheets.
 - Evidence classification (`skill_evidence.py`): `verified_fact`,
   `ai_supported_candidate`, `uncertain_observation`, `unsupported_claim`. A
   model cannot validate its own claim by restating it. Only a candidate that

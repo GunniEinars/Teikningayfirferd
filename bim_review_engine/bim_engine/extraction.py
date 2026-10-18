@@ -7,6 +7,7 @@ boxes and the page coordinate system metadata needed to interpret them.
 
 from __future__ import annotations
 
+import math
 from dataclasses import dataclass, field
 from typing import Any
 
@@ -87,6 +88,12 @@ class PageExtraction:
     blocks: list[TextBlock] = field(default_factory=list)
     lines: list[TextLine] = field(default_factory=list)
     spans: list[TextSpan] = field(default_factory=list)
+    # A compact, deterministic subset of native vector primitives. It is stored
+    # with the page so the tagged-dimension binder can associate printed chains
+    # with dimension lines, extension ticks, footprints and leaders without
+    # reopening the PDF. Only primitives that can carry dimension geometry are
+    # kept (dashed strokes and short diagonal extension ticks).
+    vector_geometry: list[dict[str, Any]] = field(default_factory=list)
     char_count: int = 0
     text_block_count: int = 0
     image_block_count: int = 0
@@ -200,6 +207,60 @@ def read_document_info(path: str) -> PdfInfo:
         )
     finally:
         doc.close()
+
+
+def _extract_vector_geometry(page: "fitz.Page") -> list[dict[str, Any]]:
+    """Preserve only vector primitives that can carry dimension geometry.
+
+    The binder needs two distinct primitives:
+
+    * dashed strokes (``k="d"``), including diagonal leaders and the sides of a
+      dashed element footprint;
+    * short diagonal extension-line ticks (``k="t"``).
+
+    Curves, hatch fills, axis-aligned solid strokes, text backgrounds and other
+    decorative geometry are not preserved. Coordinates are verbatim PDF points;
+    nothing is inferred here.
+    """
+    out: list[dict[str, Any]] = []
+    seen: set[tuple] = set()
+
+    def add(kind: str, a, b) -> None:
+        x0, y0, x1, y1 = float(a.x), float(a.y), float(b.x), float(b.y)
+        key = (kind, round(x0, 2), round(y0, 2), round(x1, 2), round(y1, 2))
+        if key in seen:
+            return
+        seen.add(key)
+        out.append({"k": kind, "x0": x0, "y0": y0, "x1": x1, "y1": y1})
+
+    for path in page.get_drawings():
+        dashed = path.get("dashes") not in (None, "", "[] 0")
+        for item in path.get("items", ()):
+            if item[0] == "re" and dashed:
+                rect = item[1]
+                corners = (
+                    (fitz.Point(rect.x0, rect.y0), fitz.Point(rect.x1, rect.y0)),
+                    (fitz.Point(rect.x1, rect.y0), fitz.Point(rect.x1, rect.y1)),
+                    (fitz.Point(rect.x1, rect.y1), fitz.Point(rect.x0, rect.y1)),
+                    (fitz.Point(rect.x0, rect.y1), fitz.Point(rect.x0, rect.y0)),
+                )
+                for a, b in corners:
+                    add("d", a, b)
+                continue
+            if item[0] != "l":
+                continue
+            a, b = item[1], item[2]
+            dx, dy = b.x - a.x, b.y - a.y
+            length = math.hypot(dx, dy)
+            if dashed:
+                if length >= 8.0:
+                    add("d", a, b)
+                continue
+            if 2.0 <= length <= 12.0 and abs(abs(dx) - abs(dy)) <= 0.9:
+                add("t", a, b)
+        if len(out) >= 120_000:  # defensive bound on pathological vector pages
+            break
+    return out
 
 
 def extract_page(
@@ -318,6 +379,21 @@ def extract_page(
             pe.warnings.append(
                 f"page contains {pe.image_block_count} image block(s); visual processing may be required"
             )
+    try:
+        if getattr(page, "rotation", 0):
+            # The text and vector coordinates are stored in the page's native
+            # space. A rotated page is preserved but not used for geometric
+            # dimension binding, so a transform mistake can never fabricate an
+            # association.
+            pe.warnings.append(
+                "rotated page; vector dimension binding is disabled for this page"
+            )
+        else:
+            pe.vector_geometry = _extract_vector_geometry(page)
+    except Exception as exc:  # geometry is supporting evidence, never fatal
+        pe.warnings.append(
+            f"vector geometry unavailable ({exc.__class__.__name__}: {exc})"
+        )
     return pe
 
 

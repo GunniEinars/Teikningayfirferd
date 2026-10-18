@@ -33,12 +33,16 @@ ENGINE_VERSION = "0.4.0"
 #      append-only `review_events` audit table that records every human review
 #      decision. No prior table/column is altered, dropped or rewritten and no
 #      existing review data is touched by the migration.
-SCHEMA_VERSION = 9
+# v10 = element-bound dimension geometry: additive `page_geometry` (compact
+#      vector primitives needed to bind printed dimension chains to physical
+#      footprints) and `dimension_chains` (deterministic tagged-chain evidence).
+#      No prior table/column is altered or dropped.
+SCHEMA_VERSION = 10
 
 # Semantic version of the Phase 2 indexing rule-set. Bump this whenever the
 # extraction/classification rules change: pages indexed under an older version
 # are considered stale and can be regenerated without touching Phase 1 data.
-INDEX_RULE_VERSION = "2.0.1"
+INDEX_RULE_VERSION = "2.1.0"
 
 # Semantic version of the Phase 3 discrepancy rule-set. Findings are considered
 # stale when the rule-set version changes; the audit trail of what was evaluated
@@ -152,6 +156,11 @@ EDGE_MARKER_POINTS_TO = "marker_points_to_drawing"
 EDGE_MARKER_BELONGS_TO = "marker_belongs_to_drawing"
 EDGE_IDENTITY_OF_PAGE = "identity_of_page"
 EDGE_SELF_REFERENCE = "drawing_self_reference"
+# Two drawings carry the same explicit element mark (for example a column type
+# S2) *and* a deterministic, source-bound dimension for that mark. This is a
+# type-level relationship: it permits comparing a marked element's property, not
+# asserting that two physical instances are the same object.
+EDGE_SHARED_ELEMENT_MARK = "shared_element_mark"
 
 # Edge basis: how strong the evidence is. "confirmed" is reserved for links
 # proven by exact identity match *and* an explicit callout; a mere number match
@@ -159,8 +168,12 @@ EDGE_SELF_REFERENCE = "drawing_self_reference"
 EDGE_DIRECT = "direct"
 EDGE_INFERRED = "inferred"
 EDGE_CONFIRMED = "confirmed"
+# A shared explicit element mark, bound to geometry on both sheets. It is
+# resolved only for the property that carries the mark, never for arbitrary text
+# that merely mentions the mark.
+EDGE_ELEMENT_MARK = "element_mark"
 
-EDGE_BASES = (EDGE_DIRECT, EDGE_INFERRED, EDGE_CONFIRMED)
+EDGE_BASES = (EDGE_DIRECT, EDGE_INFERRED, EDGE_CONFIRMED, EDGE_ELEMENT_MARK)
 
 # Identity agreement between filename and title-block sources.
 IDENT_AGREE = "agree"
@@ -777,7 +790,7 @@ SKILL_DIMENSION_CONSISTENCY = "dimension_consistency"
 # identity. 1.4.0 scopes the family to the native ``Steypuhulur:`` note block
 # and removes non-cover layer-thickness labels from the whitelist (see
 # ``DIM_BASIS_NATIVE_SPECIFICATION``).
-SKILL_DIMENSION_CONSISTENCY_VERSION = "1.4.0"
+SKILL_DIMENSION_CONSISTENCY_VERSION = "1.5.0"
 
 # Evidence & finding validation: validate the evidentiary support for an AI or
 # deterministic observation and classify it as a verified fact, an AI-supported
@@ -807,7 +820,14 @@ DIM_BASIS_NATIVE_LEVEL = "native_text_level_annotation"
 # A native specification note declares a named element-class property (e.g.
 # "Undirstöður: 40 mm" concrete cover), not a dimension-line measurement.
 DIM_BASIS_NATIVE_SPECIFICATION = "native_text_specification_note"
+# A printed dimension chain bound to an explicit element mark and a closed
+# footprint through dimension-line/extension-tick and leader geometry.
+DIM_BASIS_NATIVE_TAGGED_CHAIN = "native_tagged_dimension_chain"
 DIM_BASIS_MODEL_LOCALIZED = "model_localized_crop"
+
+# Version of the deterministic tagged-dimension-chain extractor. A behavioural
+# change requires a new version (never silently reinterpret historical chains).
+TAGGED_DIMENSION_EXTRACTOR_VERSION = "1.0.0"
 
 # Evidence & finding validation classification (skill:evidence_finding_validation).
 EVID_VERIFIED_FACT = "verified_fact"

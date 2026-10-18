@@ -26,6 +26,10 @@ from .profiles import find_identifiers, get_profile, detect_profile
 from .reconcile import graph_signature, reconcile
 from .references import extract_markers_and_references
 from .storage import Database, utcnow
+from .tagged_dimensions import (
+    detect_tagged_dimension_chains,
+    store_tagged_dimension_chains,
+)
 from .textgroups import group_text_runs, spans_from_rows
 
 
@@ -97,6 +101,20 @@ class IndexingController:
 
         counts = self.store.write_page_index(
             run_id, page_uid, identity, group_runs, markers, references, profile.rule_version
+        )
+        # Element-bound dimension chains are native evidence. They are derived
+        # only from the page's preserved text spans and vector primitives; a page
+        # extracted before geometry persistence simply yields no chains.
+        chains = detect_tagged_dimension_chains(
+            page_uid=page_uid,
+            spans=rows,
+            geometry=self.db.get_page_geometry(page_uid),
+            page_width=page_w,
+            page_height=page_h,
+            scale=getattr(identity, "scale", None),
+        )
+        counts["dimension_chains"] = store_tagged_dimension_chains(
+            self.db, run_id, page_uid, chains
         )
         return counts
 

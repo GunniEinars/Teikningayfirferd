@@ -4,6 +4,57 @@ Factual version history. Historical benchmark outcomes and limitations are
 preserved as recorded; they are not rewritten. Where a phase produced a report,
 the report file is named.
 
+## Unreleased — Element-bound column cross-section comparisons (DEV)
+
+Adds one narrow, source-grounded native comparison family instead of more
+generic observations: a printed dimension chain is bound to an explicit column
+mark and a closed drawn footprint, then compared across drawings that carry the
+same mark.
+
+- **ADDED (schema v10)** additive `page_geometry` (zlib-compressed native vector
+  primitives needed for dimension geometry) and `dimension_chains` (validated
+  tag/chain/footprint/leader evidence). No prior table or row is altered or
+  dropped. `INDEX_RULE_VERSION` is `2.1.0`; a page extracted before v10 has no
+  geometry row and therefore yields no chains until it is freshly extracted.
+- **ADDED (`tagged_dimensions.py`, extractor `1.0.0`)** the deterministic binder.
+  It admits a chain only when an explicit body mark, a dashed leader, a closed
+  dashed footprint, a symmetric three-value chain on both axes, four extension
+  ticks, the sheet scale and a printed `mm` declaration all agree. The unit is never
+  assumed; a geometrically valid chain without the millimetre declaration is stored
+  `quarantined`.
+- **ADDED (skill `dimension_consistency` 1.4.0 → 1.5.0; planner 1.6.0 → 1.7.0)**
+  cross-drawing comparison via a new `shared_element_mark` relationship. It is
+  type-level: the same explicit mark and property must exist on both sheets. The
+  routing decision carries a subject allow-list, so the new edge cannot inflate
+  unrelated general-note comparisons (for example concrete cover).
+- **REAL-SOURCE RESULT (SLN21, 116 PDFs, accepted fingerprint
+  `647d4c80…`)** four `S2 = 500 × 500 mm` occurrences are bound on A41 (twice),
+  A43 and B41. No other sheet produced a chain (zero false positives). The
+  local-only run reproduces the previous **324** admitted comparisons exactly and
+  adds **6** pairwise records representing **2 unique element/property
+  subjects** (S2 width and S2 depth) over 3 drawings. No real difference exists
+  in this collection; a synthetic 500 vs 550 control produces
+  `comparable_different` as a possible difference, never a defect.
+- **AI** no provider request was dispatched. The historical 1,238 DeepSeek
+  observations were analysed offline: 231 element-bound numeric observations
+  were overwhelmingly duplicate concrete-cover declarations, lacked localized
+  crop/geometry authority, and identified note classes rather than structural
+  elements. Native geometry alone resolves this family; no AI call was added to
+  manufacture incremental value.
+- **UI** the existing Results comparison detail now also shows the element type,
+  the stated matching basis and the exact source evidence text; it continues to
+  show both values, drawing identities, coordinates and side-by-side PDF panes.
+- **REVIEW CORRECTIONS** chain identity is run-scoped and edge identity is
+  mark-salted, so re-analysing the same PDFs and pairs sharing several marks do
+  not collide (both covered by regression tests). The subject allow-list also
+  filters `not_comparable`/refused/unpaired coverage, not only equal/conflict
+  records. Differing same-page values for one mark/property are preserved but
+  quarantined. `CONTRACT_VERSION` is `1.7.0` and `V2_COMPARISON_VERSION` is
+  `1.1.0`; the proposed requalification manifests were regenerated for planner
+  `1.7.0`.
+- **DOCUMENTATION** `ARCHITECTURE.md` §3, §4 and §9 and `TESTING.md` describe the
+  new evidence and its refusal boundaries.
+
 ## Unreleased — Integrated V2 engineering review in the installed release
 
 The installed release now runs the integrated V2 engineering layer automatically

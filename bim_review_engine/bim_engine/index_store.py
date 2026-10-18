@@ -484,7 +484,7 @@ class IndexStore:
 
     def add_edge(self, run_id: str, edge_type: str, src_node_id: int, dst_node_id: int,
                  basis: str, confidence: float | None, reference_id: int | None,
-                 evidence: dict | None, src_key: str | None = None, dst_key: str | None = None) -> None:
+                 evidence: dict | None, src_key: str | None = None, dst_key: str | None = None) -> int:
         # The edge key is derived from stable node keys (not autoincrement ids),
         # so it is identical regardless of the order pages were processed in.
         if src_key is None:
@@ -505,6 +505,7 @@ class IndexStore:
                     json.dumps(evidence, ensure_ascii=False, sort_keys=True) if evidence else None,
                 ),
             )
+            return max(0, int(cur.rowcount or 0))
 
     def set_resolution(self, reference_id: int, status: str, target_page_uid: str | None,
                        candidate_count: int) -> None:

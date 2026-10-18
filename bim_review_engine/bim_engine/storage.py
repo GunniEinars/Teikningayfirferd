@@ -16,6 +16,7 @@ Design notes
 from __future__ import annotations
 
 import sqlite3
+import zlib
 from contextlib import contextmanager
 from datetime import datetime, timezone
 from pathlib import Path
@@ -28,6 +29,7 @@ from .constants import (
     PAGE_TERMINAL_STATES,
     RUN_CREATED,
     SCHEMA_VERSION,
+    TAGGED_DIMENSION_EXTRACTOR_VERSION,
 )
 
 _SCHEMA_V1_SQL = """
@@ -1056,6 +1058,54 @@ CREATE TABLE IF NOT EXISTS visual_skill_runs (
 CREATE INDEX IF NOT EXISTS idx_vskill_run ON visual_skill_runs(visual_run_id, skill_id);
 """
 
+# Schema v10 — element-bound dimension geometry.
+#
+# * `page_geometry` preserves the compact subset of native vector primitives
+#   (dashed segments and short extension-line ticks) that
+#   the deterministic tagged-dimension extractor needs. It is zlib-compressed
+#   JSON, one row per page, so an existing run can be re-indexed without
+#   reopening the source PDFs and without storing a second copy of the drawing.
+# * `dimension_chains` is the deterministic, versioned result: a printed
+#   dimension chain bound to an explicit element mark, a closed dashed footprint,
+#   extension ticks and a dashed leader. It never stores a conclusion, only the
+#   source geometry and the admission/refusal state.
+# No prior table/column is altered, dropped or rewritten.
+_SCHEMA_V10_SQL = """
+CREATE TABLE IF NOT EXISTS page_geometry (
+    page_uid         TEXT PRIMARY KEY REFERENCES pages(page_uid) ON DELETE CASCADE,
+    geometry_version TEXT NOT NULL,
+    primitive_count  INTEGER NOT NULL,
+    geometry_blob    BLOB NOT NULL,
+    created_at       TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS dimension_chains (
+    chain_key        TEXT NOT NULL,
+    run_id           TEXT NOT NULL,
+    page_uid         TEXT NOT NULL REFERENCES pages(page_uid) ON DELETE CASCADE,
+    element_mark     TEXT NOT NULL,
+    element_type     TEXT NOT NULL,
+    property_name    TEXT NOT NULL,
+    direction        TEXT NOT NULL,
+    value            REAL NOT NULL,
+    unit             TEXT NOT NULL,
+    unit_basis       TEXT,
+    scale            TEXT,
+    footprint_json   TEXT NOT NULL,
+    chain_json       TEXT NOT NULL,
+    leader_json      TEXT,
+    tag_bbox_json    TEXT,
+    evidence_text    TEXT NOT NULL,
+    validation_status TEXT NOT NULL,
+    validation_note  TEXT,
+    extractor_version TEXT NOT NULL,
+    created_at       TEXT NOT NULL,
+    PRIMARY KEY (run_id, chain_key)
+);
+CREATE INDEX IF NOT EXISTS idx_dimchains_run_page ON dimension_chains(run_id, page_uid);
+CREATE INDEX IF NOT EXISTS idx_dimchains_run_mark ON dimension_chains(run_id, element_mark, property_name);
+"""
+
 _SCHEMA_SQL = _SCHEMA_V1_SQL + _SCHEMA_V2_SQL + _SCHEMA_V3_SQL + _SCHEMA_V4_SQL
 
 
@@ -1179,7 +1229,8 @@ class Database:
             # half-created (and no version stamp), so it is simply retried.
             self._apply_ddl(
                 _SCHEMA_SQL + _SCHEMA_V5_SQL + _SCHEMA_V6_SQL + _SCHEMA_V7_SQL
-                + _SCHEMA_V8_SQL + _SCHEMA_V9_SQL + self._version_stamp_sql()
+                + _SCHEMA_V8_SQL + _SCHEMA_V9_SQL + _SCHEMA_V10_SQL
+                + self._version_stamp_sql()
             )
         else:
             version = int(current)
@@ -1290,6 +1341,11 @@ class Database:
             # reinterpreted. Historical visual runs keep skills_enabled = 0 and are
             # never retroactively reprocessed by a newer skill version.
             parts.append(_SCHEMA_V9_SQL)
+        if from_version < 10:
+            # v10 adds the geometry/chained-dimension tables only; no prior
+            # table/row is dropped, rewritten or reinterpreted. Historical pages
+            # simply have no geometry row until they are re-extracted.
+            parts.append(_SCHEMA_V10_SQL)
         self._apply_ddl("".join(parts) + self._version_stamp_sql())
 
     def integrity_check(self) -> str:
@@ -1475,6 +1531,27 @@ class Database:
             "SELECT * FROM pages WHERE page_uid = ?", (page_uid,)
         ).fetchone()
 
+    def get_page_geometry(self, page_uid: str) -> tuple[dict[str, Any], ...]:
+        """The preserved compact vector primitives for one page (read-only)."""
+        row = self.conn.execute(
+            "SELECT geometry_version, geometry_blob FROM page_geometry WHERE page_uid = ?",
+            (page_uid,),
+        ).fetchone()
+        if row is None or row["geometry_blob"] is None:
+            return ()
+        if str(row["geometry_version"]) != TAGGED_DIMENSION_EXTRACTOR_VERSION:
+            # Never reinterpret geometry captured by an older extractor.
+            return ()
+        import json
+
+        try:
+            decoded = json.loads(zlib.decompress(row["geometry_blob"]).decode("utf-8"))
+        except (ValueError, zlib.error, UnicodeDecodeError):
+            return ()
+        if not isinstance(decoded, list):
+            return ()
+        return tuple(decoded)
+
     def get_pages_for_sha(self, sha256: str) -> list[sqlite3.Row]:
         return list(
             self.conn.execute(
@@ -1493,13 +1570,17 @@ class Database:
         lines: Iterable[Any],
         spans: Iterable[Any],
         extraction_ms: int,
+        vector_geometry: Iterable[Any] | None = None,
+        geometry_version: str = TAGGED_DIMENSION_EXTRACTOR_VERSION,
     ) -> None:
         """Atomically replace all extracted content for one page."""
         now = utcnow()
+        vector_geometry = tuple(vector_geometry or ())
         with self.transaction() as cur:
             cur.execute("DELETE FROM text_spans WHERE page_uid = ?", (page_uid,))
             cur.execute("DELETE FROM text_lines WHERE page_uid = ?", (page_uid,))
             cur.execute("DELETE FROM text_blocks WHERE page_uid = ?", (page_uid,))
+            cur.execute("DELETE FROM page_geometry WHERE page_uid = ?", (page_uid,))
 
             cur.executemany(
                 """
@@ -1546,6 +1627,23 @@ class Database:
                     for s in spans
                 ],
             )
+            if vector_geometry:
+                cur.execute(
+                    """
+                    INSERT INTO page_geometry
+                        (page_uid, geometry_version, primitive_count, geometry_blob, created_at)
+                    VALUES (?, ?, ?, ?, ?)
+                    """,
+                    (
+                        page_uid,
+                        geometry_version,
+                        len(vector_geometry),
+                        zlib.compress(
+                            _json_dumps(vector_geometry).encode("utf-8"), 6
+                        ),
+                        now,
+                    ),
+                )
             cur.execute(
                 """
                 UPDATE pages SET

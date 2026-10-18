@@ -144,7 +144,7 @@ def test_page_without_identity_reports_missing_evidence(tmp_path):
 
 
 def test_evidence_contract_declares_deferred_kinds():
-    assert EVIDENCE_CONTRACT["vector_geometry"]["status"] == "deferred"
+    assert EVIDENCE_CONTRACT["vector_geometry"]["status"] == "implemented_partial"
     assert EVIDENCE_CONTRACT["annotation"]["status"] == "deferred"
     assert EVIDENCE_CONTRACT["native_dimension"]["status"] == "implemented"
 

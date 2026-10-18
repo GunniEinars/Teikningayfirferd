@@ -137,6 +137,9 @@ export interface ComparisonAnchor {
   direction?: string | null;
   element_identifier?: string | null;
   property_name?: string | null;
+  element_type?: string | null;
+  matching_basis?: string | null;
+  evidence_geometry?: Record<string, unknown> | null;
   datum?: string | null;
   basis?: string | null;
   unit_basis?: string | null;
@@ -173,6 +176,10 @@ export interface ComparisonRecord {
   reason: string | null;
   element_identifier: string | null;
   property_name: string | null;
+  element_type?: string | null;
+  matching_basis?: string | null;
+  comparison_group?: string | null;
+  subject_key?: string | null;
   direction: string | null;
   delta: number | null;
   evidence_authority: string | null;

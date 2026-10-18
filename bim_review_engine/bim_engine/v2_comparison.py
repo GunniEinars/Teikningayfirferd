@@ -40,7 +40,7 @@ from .index_store import stable_hash
 from .v2_evidence_materialization import existing_materialized_visual_run_id
 from .visual_store import VisualStore
 
-V2_COMPARISON_VERSION = "1.0.0"
+V2_COMPARISON_VERSION = "1.1.0"
 #: Phase label for a deterministic comparison-only visual run (no provider read).
 V2_COMPARISON_PHASE = "v2_engineering_comparison"
 V2_COMPARISON_KIND = "v2_dimension_consistency"
@@ -261,6 +261,9 @@ def persist_dimension_comparisons(
                 "comparison_key": rec.get("comparison_key"),
                 "attempted": bool(rec.get("attempted", True)),
                 "evidence_authority": authority,
+                "subject_key": rec.get("subject_key"),
+                "comparison_group": rec.get("comparison_group"),
+                "element_type": rec.get("element_type"),
                 "source_basis": (rec.get("source") or {}).get("basis"),
                 "target_basis": (rec.get("target") or {}).get("basis"),
             },

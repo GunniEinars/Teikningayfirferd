@@ -22,12 +22,11 @@ correctness.
 
 Current results (this repository state):
 
-- Python: **1704 passed, 6 skipped, 0 failed**.
-- Rust: **144 passed, 0 failed, 1 ignored** (141 library/shell tests plus the 3
-  credential/redaction integration tests). The same suite is green with
-  `--features dev-qualification`.
+- Python: **1728 passed, 6 skipped, 0 failed**.
+- Rust: **146 passed, 0 failed, 1 ignored** (143 library/shell tests plus the 3
+  credential/redaction integration tests).
 - TypeScript typecheck: clean.
-- Layout contract: **69/69 passed**.
+- Layout contract: **75/75 passed**.
 - Rendered browser interaction check: **passed at 1920x1080, 1600x900,
   1366x768 and 1180x720** (scroll, focus, filter and report-notice controls).
 - Packaging guards: workspace paths, release publication, qualification channel
@@ -35,6 +34,26 @@ Current results (this repository state):
 
 The 6 skips are environmental/opt-in only (live provider tests that require
 authorization, a symlink-privilege test, and fixture-absent offline tests).
+
+### 1.0b Element-bound dimension chain acceptance
+
+`tests/test_tagged_dimension_chains.py` is the regression gate for the native
+column cross-section family:
+
+- a synthetic real PDF carries `S2`, a dashed footprint/leader, symmetric
+  `750/500/750` chains, extension ticks and a printed `5000 mm` declaration; it is
+  driven through the production extract → index → plan → execute → persist path;
+- two sheets with the same explicit mark must produce exactly two unique
+  subjects (S2 width and S2 depth) and no unrelated concrete-cover comparison,
+  proving the subject allow-list on the `shared_element_mark` edge;
+- a 500 vs 550 pair must be persisted as `comparable_different` (a possible
+  difference), never as a defect;
+- a missing `mm` declaration must quarantine the chain, and a bare tag with nearby
+  numbers and no geometry must produce nothing;
+- when the external SLN21 acceptance collection is present, the test also asserts
+  the four authentic `S2 = 500 × 500 mm` occurrences on A41/A43/B41. The test is
+  skipped when that collection is absent; it is not replaced by synthetic data
+  for the real-source claim.
 
 ### 1.0a Results scroll/focus and native-level regression coverage
 

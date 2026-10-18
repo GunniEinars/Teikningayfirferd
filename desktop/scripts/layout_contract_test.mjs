@@ -315,6 +315,13 @@ ok(
     /pane\.destroy\(\)/.test(nidurstodurTs),
 );
 ok(
+  "comparison detail states why the element corresponds and shows the source evidence",
+  /results\.comparison\.matchingBasis/.test(nidurstodurTs) &&
+    /results\.comparison\.evidenceText/.test(nidurstodurTs) &&
+    /anchor\?\.matching_basis/.test(nidurstodurTs) &&
+    /anchor\?\.evidence_text/.test(nidurstodurTs),
+);
+ok(
   "comparison filters reset only when the selected project changes",
   /cmpProjectId === state\.selectedProjectId\) return;/.test(nidurstodurTs) &&
     /cmpProjectId = state\.selectedProjectId;/.test(nidurstodurTs) &&

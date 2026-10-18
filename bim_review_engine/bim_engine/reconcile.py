@@ -20,6 +20,7 @@ from .constants import (
     EDGE_INFERRED,
     EDGE_MARKER_BELONGS_TO,
     EDGE_MARKER_POINTS_TO,
+    EDGE_SHARED_ELEMENT_MARK,
     EDGE_SELF_REFERENCE,
     INSUFFICIENT,
     REF_CALLOUT,
@@ -31,6 +32,7 @@ from .constants import (
 from .index_store import IndexStore
 from .profiles import identifier_parts
 from .storage import Database
+from .tagged_dimensions import add_shared_element_edges
 
 _COMMON_PREFIX_MIN = 4
 
@@ -269,11 +271,14 @@ def reconcile(db: Database, store: IndexStore, run_id: str) -> dict:
                 src_key=src_puid, dst_key=tgt_key,
             )
 
+    shared_element_edges = add_shared_element_edges(db, store, run_id, page_node)
+
     return {
         "references": len(refs),
         "status_counts": status_counts,
         "nodes": len(store.iter_nodes(run_id)),
         "edges": len(store.iter_edges(run_id)),
+        "shared_element_edges": shared_element_edges,
     }
 
 
@@ -296,6 +301,11 @@ def graph_signature(store: IndexStore, run_id: str) -> list[tuple]:
                 s["node_type"], s["node_key"],
                 d["node_type"], d["node_key"],
                 e["basis"],
+                (
+                    e["edge_key"]
+                    if e["edge_type"] == EDGE_SHARED_ELEMENT_MARK
+                    else ""
+                ),
             )
         )
     return sorted(sig)
