@@ -2533,9 +2533,14 @@ pub fn v2_available() -> bool {
 }
 
 /// DEV-only panel availability (the separate development runtime view).
+///
+/// The installed release is a production process even if a user or parent
+/// environment happens to define `BIM_V2_DEV`; the child strips that flag, so
+/// the parent must not present DEV controls or treat the distribution as a
+/// development runtime.
 #[tauri::command]
 pub fn v2_dev_available() -> bool {
-    v2_dev_enabled()
+    !crate::paths::is_installed() && v2_dev_enabled()
 }
 
 /// DEV-only: run one integrated V2 analysis pass for a registered project.
@@ -2988,6 +2993,15 @@ mod analysis_mode_tests {
         assert!(
             body.contains("require_v2_runtime()?"),
             "granting a live-V2 consent must require an enabled V2 runtime"
+        );
+    }
+
+    #[test]
+    fn installed_release_never_reports_a_dev_runtime() {
+        let src = include_str!("commands.rs");
+        assert!(
+            src.contains("!crate::paths::is_installed() && v2_dev_enabled()"),
+            "the installed release must never expose the DEV runtime controls"
         );
     }
 

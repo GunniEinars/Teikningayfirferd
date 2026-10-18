@@ -264,6 +264,8 @@ const is: Record<string, string> = {
   "analysis.resume.v1Unsupported":
     "Þetta verkefni er með eldri V1-keyrslu. Sjálfvirk endurupptaka í V2 er ekki studd; opnaðu niðurstöðurnar eða byrjaðu nýja heildaryfirferð.",
   "analysis.pause": "Setja í bið",
+  "analysis.pause.v2Unsupported":
+    "V2-greining styður ekki bið í þessari útgáfu; notaðu Stöðva greiningu til að enda keyrsluna.",
   "analysis.pause.hint":
     "Stöðvar ný verk í bið, lýkur þeim sem eru í gangi og vistar stöðuna. Hægt er að halda áfram síðar.",
   "analysis.pausedNotice":

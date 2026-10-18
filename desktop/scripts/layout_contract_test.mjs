@@ -242,6 +242,10 @@ ok(
     /const resumeBlocked = v2Production && recordedV1;/.test(verkefniTs) &&
     /if \(resume && resumeBlocked\)/.test(verkefniTs),
 );
+ok(
+  "the installed release does not offer a no-op Pause for V2",
+  /v2Production && v2Mode[\s\S]{0,120}analysis\.pause\.v2Unsupported/.test(verkefniTs),
+);
 
 console.log("report scope explicitness contract");
 // Unreviewed AI candidates must never silently disappear merely because the

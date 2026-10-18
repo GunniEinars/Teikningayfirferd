@@ -597,8 +597,12 @@ function analysisCard(project: Project): HTMLElement {
   // explains it rather than starting a doomed job. A new full review still uses
   // the integrated V2 workflow.
   const recordedMode = state.contract?.analysis_mode;
+  // Historical V1 runs often carry `mode: "v1"` with `recorded: false` (the
+  // legacy pipeline never wrote a mode row). Treat any contract that is not
+  // explicitly V2 as V1 for the resume decision; an absent contract is left to
+  // the existing readiness logic.
   const recordedV1 = Boolean(
-    recordedMode?.recorded && recordedMode.mode !== "v2_engineering",
+    state.contract && recordedMode?.mode !== "v2_engineering",
   );
   const resumeBlocked = v2Production && recordedV1;
 
@@ -647,18 +651,22 @@ function analysisCard(project: Project): HTMLElement {
           "div",
           { class: "row wrap", style: { gap: "8px" } },
           // Pause = durable cooperative stop that settles in-flight work and
-          // stays resumable, distinct from Stop (which ends the run).
-          h(
-            "button",
-            {
-              class: "btn",
-              title: t("analysis.pause.hint"),
-              disabled: !!job?.paused,
-              on: { click: () => void pauseAnalysis() },
-            },
-            icon("pause", 16),
-            t("analysis.pause"),
-          ),
+          // stays resumable, distinct from Stop (which ends the run). The V2
+          // provider loop has no cooperative-pause contract, so the installed
+          // release must not offer a control that would silently do nothing.
+          v2Production && v2Mode
+            ? h("span", { class: "hint", text: t("analysis.pause.v2Unsupported") })
+            : h(
+                "button",
+                {
+                  class: "btn",
+                  title: t("analysis.pause.hint"),
+                  disabled: !!job?.paused,
+                  on: { click: () => void pauseAnalysis() },
+                },
+                icon("pause", 16),
+                t("analysis.pause"),
+              ),
           h("button", { class: "btn danger", on: { click: () => void stopAnalysis() } }, icon("stop", 16), t("analysis.stop")),
         )
       : h(
