@@ -446,13 +446,51 @@ export interface Location {
 
 export interface EvidenceSide {
   role: string;
+  /** marker | reference | target_reference | visual_observation | comparison_* */
+  evidence_role?: string | null;
+  /** True only when this location is real evidence on this page, not context. */
+  observed_evidence?: boolean;
   evidence_id: number | null;
   drawing_identifier: string | null;
+  /** The identifier a reference points at (may be missing from the collection). */
+  reference_identifier?: string | null;
+  marker_label?: string | null;
   page_uid: string | null;
   page_index: number | null;
   pdf: PdfRef;
   frame: Frame;
+  reference_resolution?: ReferenceResolution | null;
   location: Location;
+}
+
+export interface ReferenceResolution {
+  status: string;
+  stored_resolution_status?: string | null;
+  label_is?: string | null;
+  class?: string | null;
+  resolved: boolean;
+  pdf_available: boolean;
+  observed_evidence: false;
+  note_is?: string | null;
+}
+
+export interface TargetReference {
+  drawing_identifier: string;
+  reference_identifier: string;
+  resolution_status: string;
+  stored_resolution_status?: string | null;
+  resolution_label_is?: string | null;
+  resolution_class?: string | null;
+  resolved: boolean;
+  page_uid: string | null;
+  page_index: number | null;
+  rel_path: string | null;
+  pdf: PdfRef;
+  observed_evidence: false;
+  evidence_note_is?: string | null;
+  reference_ids?: number[];
+  source_page_uids?: string[];
+  occurrence_count?: number;
 }
 
 export interface LinkedDrawing {
@@ -460,6 +498,9 @@ export interface LinkedDrawing {
   drawing_identifier: string | null;
   page_uid: string | null;
   rel_path: string | null;
+  pdf?: PdfRef;
+  available?: boolean;
+  observed_evidence?: boolean;
 }
 
 export interface Evidence {
@@ -467,6 +508,7 @@ export interface Evidence {
   target: EvidenceSide | null;
   source_locations: EvidenceSide[];
   target_locations: EvidenceSide[];
+  target_references?: TargetReference[];
   linked_drawings: LinkedDrawing[];
 }
 

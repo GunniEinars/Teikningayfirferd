@@ -13,7 +13,41 @@ export function findingDrawings(f: Finding): string[] {
   push(f.evidence.target?.drawing_identifier, f.evidence.target?.pdf.rel_path);
   for (const s of f.evidence.source_locations) push(s.drawing_identifier, s.pdf.rel_path);
   for (const s of f.evidence.target_locations) push(s.drawing_identifier, s.pdf.rel_path);
+  for (const r of f.evidence.target_references ?? []) {
+    push(r.drawing_identifier, r.pdf?.rel_path ?? r.rel_path);
+  }
   return Array.from(new Set(out));
+}
+
+/** Actual observed source drawing identifiers (never a marker label). */
+export function sourceDrawings(f: Finding): string[] {
+  const out: string[] = [];
+  for (const s of f.evidence.source_locations.length
+    ? f.evidence.source_locations
+    : f.evidence.source
+      ? [f.evidence.source]
+      : []) {
+    if (s.observed_evidence === false) continue;
+    if (s.drawing_identifier && !out.includes(s.drawing_identifier)) out.push(s.drawing_identifier);
+  }
+  return out;
+}
+
+/** Referenced target identifiers, kept separate from source drawings. */
+export function targetReferences(f: Finding) {
+  return f.evidence.target_references ?? [];
+}
+
+export function targetReferenceLabel(f: Finding): string {
+  const refs = targetReferences(f);
+  if (refs.length === 0) {
+    return f.evidence.target?.drawing_identifier || f.evidence.target?.pdf.rel_path || "";
+  }
+  return refs.map((r) => r.drawing_identifier).join("; ");
+}
+
+export function targetUnresolved(f: Finding): boolean {
+  return targetReferences(f).some((r) => !r.pdf?.available);
 }
 
 export function sideAvailable(side: { pdf?: { available?: boolean } } | null | undefined): boolean {
@@ -21,13 +55,20 @@ export function sideAvailable(side: { pdf?: { available?: boolean } } | null | u
 }
 
 export function hasTarget(f: Finding): boolean {
-  return f.evidence.target_locations.length > 0 || !!f.evidence.target;
+  return (
+    f.evidence.target_locations.length > 0 ||
+    (f.evidence.target_references?.length ?? 0) > 0 ||
+    !!f.evidence.target
+  );
 }
 
 function availabilityMatch(f: Finding, mode: ResultFilters["availability"]): boolean {
   if (mode === "all") return true;
   const src = sideAvailable(f.evidence.source) || f.evidence.source_locations.some(sideAvailable);
-  const tgt = sideAvailable(f.evidence.target) || f.evidence.target_locations.some(sideAvailable);
+  const tgt =
+    sideAvailable(f.evidence.target) ||
+    f.evidence.target_locations.some(sideAvailable) ||
+    targetReferences(f).some((r) => r.pdf?.available);
   switch (mode) {
     case "source":
       return src;

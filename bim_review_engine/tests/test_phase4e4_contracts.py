@@ -24,6 +24,8 @@ from bim_engine.drawing_evidence import (
     build_finding_evidence,
     build_visual_finding_evidence,
 )
+from bim_engine.findings import DrawingRef, EvidenceRef, FindingCandidate
+from bim_engine.findings_store import FindingsStore
 from bim_engine.indexing import IndexingController
 from bim_engine.project_files import (
     IdentityMismatchError,
@@ -244,15 +246,23 @@ def test_phase3_finding_evidence_is_exact_and_points_at_the_pdf(tmp_path):
     f = db.conn.execute("SELECT finding_id FROM findings WHERE run_id = ? LIMIT 1",
                         (run_id,)).fetchone()
     ev = build_finding_evidence(db, run_id, int(f["finding_id"]))
-    sides = [s for s in (ev["source"], ev["target"]) if s]
+    sides = ev["source_locations"] + ev["target_locations"]
     assert sides, "finding should carry at least one evidence side"
-    for s in sides:
+    observed = [s for s in sides if s.get("observed_evidence", True)]
+    assert observed
+    for s in observed:
         assert s["pdf"]["rel_path"] in ("plan.pdf", "elev.pdf")
         assert s["pdf"]["content_sha256"]
         assert s["frame"]["coordinate_origin"] == "top-left"
     # A native Phase 3 evidence bbox is reported exact (not approximate).
-    statuses = {s["location"]["status"] for s in sides}
+    statuses = {s["location"]["status"] for s in observed}
     assert STATUS_EXACT in statuses or STATUS_SHEET_ONLY in statuses
+    # A target reference context is explicit and never pretends to be evidence.
+    for s in sides:
+        if not s.get("observed_evidence", True):
+            assert s["location"]["status"] == STATUS_SHEET_ONLY
+            assert s["evidence_role"] == "target_reference"
+            assert (s.get("reference_resolution") or {}).get("status")
     db.close()
 
 
@@ -401,6 +411,178 @@ def test_all_evidence_locations_preserved_and_primary_is_stable(tmp_path):
     # Nothing is deduplicated: every row is present exactly once.
     ids = [s["evidence_id"] for s in ev["source_locations"] + ev["target_locations"]]
     assert len(ids) == len(set(ids))
+    db.close()
+
+
+def _upsert_contract_finding(db, run_id, *, evidence, drawings, seed):
+    store = FindingsStore(db)
+    det = store.latest_detection(run_id)
+    cand = FindingCandidate(
+        rule_id="R-B1", rule_version="3.0.0",
+        category="conflicting_marker_target", confidence="possible_inconsistency",
+        severity="inquiry", title_is="T", summary_is="S", detail_is="D",
+        fingerprint_seed=(seed,), evidence=evidence, drawings=drawings,
+    )
+    fid, _ = store.upsert_finding(run_id, det["detection_id"], "3.0.0", cand)
+    return int(fid)
+
+
+def test_source_identity_is_the_drawing_not_a_marker_label(tmp_path):
+    db, cfg, run_id, mapping, outcome = _seed_detected_and_visual(
+        tmp_path, "run-source-identity")
+    plan_uid, elev_uid = mapping["plan.pdf"], mapping["elev.pdf"]
+    plan_ident = db.conn.execute(
+        "SELECT full_identifier FROM drawing_identities WHERE run_id = ? AND page_uid = ?",
+        (run_id, plan_uid),
+    ).fetchone()["full_identifier"]
+    elev_ident = db.conn.execute(
+        "SELECT full_identifier FROM drawing_identities WHERE run_id = ? AND page_uid = ?",
+        (run_id, elev_uid),
+    ).fetchone()["full_identifier"]
+    fid = _upsert_contract_finding(
+        db, run_id,
+        seed="source-identity",
+        drawings=[
+            DrawingRef("source", plan_uid, plan_ident, "plan.pdf", 0),
+            DrawingRef("target", elev_uid, elev_ident, "elev.pdf", 1),
+        ],
+        evidence=[EvidenceRef(
+            side="source", role="marker:marker", anchor_text="2",
+            page_uid=plan_uid, rel_path="plan.pdf", marker_id=999,
+            target_identifier="2", x0=10, y0=10, x1=20, y1=20,
+        )],
+    )
+    ev = build_finding_evidence(db, run_id, fid)
+    assert ev["source_locations"][0]["drawing_identifier"] == plan_ident
+    assert ev["source_locations"][0]["marker_label"] == "2"
+    assert ev["source_locations"][0]["reference_identifier"] is None
+    # The linked target is reference context, never a fabricated observation.
+    target = ev["target_locations"][0]
+    assert target["drawing_identifier"] == elev_ident
+    assert target["observed_evidence"] is False
+    assert target["reference_resolution"]["status"] == "resolved"
+    assert target["pdf"]["rel_path"] == "elev.pdf"
+    assert target["pdf"]["available"] is True
+    db.close()
+
+
+def test_unresolved_target_keeps_source_identity_and_has_no_target_pdf(tmp_path):
+    db, cfg, run_id, mapping, outcome = _seed_detected_and_visual(
+        tmp_path, "run-unresolved-identity")
+    plan_uid = mapping["plan.pdf"]
+    plan_ident = db.conn.execute(
+        "SELECT full_identifier FROM drawing_identities WHERE run_id = ? AND page_uid = ?",
+        (run_id, plan_uid),
+    ).fetchone()["full_identifier"]
+    ref = db.conn.execute(
+        'SELECT reference_id, normalized_identifier FROM "references" '
+        "WHERE run_id = ? AND normalized_identifier = ? LIMIT 1",
+        (run_id, MISSING),
+    ).fetchone()
+    assert ref is not None
+    fid = _upsert_contract_finding(
+        db, run_id,
+        seed="unresolved-identity",
+        drawings=[DrawingRef("source", plan_uid, plan_ident, "plan.pdf", 0)],
+        evidence=[EvidenceRef(
+            side="source", role="target", anchor_text=MISSING,
+            page_uid=plan_uid, rel_path="plan.pdf",
+            reference_id=int(ref["reference_id"]), target_identifier=MISSING,
+            x0=50, y0=60, x1=150, y1=70,
+        )],
+    )
+    ev = build_finding_evidence(db, run_id, fid)
+    assert [s["drawing_identifier"] for s in ev["source_locations"]] == [plan_ident]
+    assert ev["finding"]["source_identifier"] == plan_ident
+    target = ev["target_locations"][0]
+    assert target["drawing_identifier"] == MISSING
+    assert target["observed_evidence"] is False
+    assert target["page_uid"] is None
+    assert target["pdf"]["rel_path"] is None
+    assert target["pdf"]["available"] is False
+    assert target["reference_resolution"]["status"] == "missing"
+    assert ev["target_references"][0]["reference_identifier"] == MISSING
+    db.close()
+
+
+def _insert_reference(db, run_id, page_uid, *, key, ident, status, target_uid=None):
+    with db.transaction() as cur:
+        cur.execute(
+            'INSERT INTO "references" (run_id, page_uid, reference_key, reference_type, '
+            "raw_identifier, normalized_identifier, method, confidence, resolution_status, "
+            "resolved_target_page_uid, candidate_count, rule_version, created_at) "
+            "VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)",
+            (run_id, page_uid, key, "callout_target", ident, ident, "native",
+             1.0, status, target_uid, 2 if status == "ambiguous" else 1, "3.0.0", "now"),
+        )
+        return int(cur.lastrowid)
+
+
+def test_ambiguous_reference_is_reported_as_ambiguous_context(tmp_path):
+    db, cfg, run_id, mapping, outcome = _seed_detected_and_visual(
+        tmp_path, "run-ambiguous")
+    plan_uid = mapping["plan.pdf"]
+    plan_ident = db.conn.execute(
+        "SELECT full_identifier FROM drawing_identities WHERE run_id = ? AND page_uid = ?",
+        (run_id, plan_uid),
+    ).fetchone()["full_identifier"]
+    ident = "77031-TC-902-20100-3-001"
+    rid = _insert_reference(
+        db, run_id, plan_uid, key="amb-1", ident=ident, status="ambiguous")
+    fid = _upsert_contract_finding(
+        db, run_id,
+        seed="ambiguous-ref",
+        drawings=[DrawingRef("source", plan_uid, plan_ident, "plan.pdf", 0)],
+        evidence=[EvidenceRef(
+            side="source", role="target", anchor_text=ident,
+            page_uid=plan_uid, rel_path="plan.pdf", reference_id=rid,
+            target_identifier=ident, x0=10, y0=10, x1=20, y1=20,
+        )],
+    )
+    ev = build_finding_evidence(db, run_id, fid)
+    assert ev["source_locations"][0]["drawing_identifier"] == plan_ident
+    target = ev["target_locations"][0]
+    assert target["reference_resolution"]["status"] == "ambiguous"
+    assert target["observed_evidence"] is False
+    assert target["pdf"]["available"] is False
+    assert target["page_uid"] is None
+    db.close()
+
+
+def test_self_reference_is_not_loaded_as_a_target_pdf(tmp_path):
+    db, cfg, run_id, mapping, outcome = _seed_detected_and_visual(
+        tmp_path, "run-self-ref")
+    plan_uid = mapping["plan.pdf"]
+    plan_ident = db.conn.execute(
+        "SELECT full_identifier FROM drawing_identities WHERE run_id = ? AND page_uid = ?",
+        (run_id, plan_uid),
+    ).fetchone()["full_identifier"]
+    ident = "77031-TC-902-20000-1-10-A41"
+    rid = _insert_reference(
+        db, run_id, plan_uid, key="self-1", ident=ident,
+        status="resolved_self", target_uid=plan_uid)
+    fid = _upsert_contract_finding(
+        db, run_id,
+        seed="self-ref",
+        drawings=[DrawingRef("source", plan_uid, plan_ident, "plan.pdf", 0)],
+        evidence=[EvidenceRef(
+            side="source", role="target", anchor_text=ident,
+            page_uid=plan_uid, rel_path="plan.pdf", reference_id=rid,
+            target_identifier=ident, x0=10, y0=10, x1=20, y1=20,
+        )],
+    )
+    ev = build_finding_evidence(db, run_id, fid)
+    target = ev["target_locations"][0]
+    assert target["reference_resolution"]["status"] == "resolved_self"
+    assert target["reference_resolution"]["pdf_available"] is False
+    assert target["observed_evidence"] is False
+    assert target["pdf"]["available"] is False
+    assert target["page_uid"] is None
+    reference = ev["target_references"][0]
+    assert reference["resolved"] is False
+    assert reference["pdf"]["available"] is False
+    assert reference["pdf"]["rel_path"] is None
+    assert reference["page_uid"] is None
     db.close()
 
 

@@ -24,6 +24,9 @@ import type {
 import {
   applyFilters,
   findingStats,
+  sourceDrawings,
+  targetReferenceLabel,
+  targetUnresolved,
   uniqueDrawings,
   uniqueValues,
 } from "../findings";
@@ -540,8 +543,8 @@ function findingsTable(findings: Finding[]): HTMLElement {
   );
   const tbody = h("tbody", {});
   for (const f of findings) {
-    const source = f.evidence.source?.drawing_identifier || f.evidence.source?.pdf.rel_path || "–";
-    const target = f.evidence.target?.drawing_identifier || f.evidence.target?.pdf.rel_path || "–";
+    const source = sourceDrawings(f).join("; ") || f.evidence.source?.pdf.rel_path || "–";
+    const target = targetReferenceLabel(f) || f.evidence.target?.drawing_identifier || "–";
     const row = h(
       "tr",
       {
@@ -550,7 +553,14 @@ function findingsTable(findings: Finding[]): HTMLElement {
       },
       h("td", {}, h("span", { class: "cell-id", text: `#${f.finding_id}` }), f.rule_id ? h("div", { class: "cell-sub", text: f.rule_id }) : null),
       h("td", {}, h("div", { class: "cell-title", text: stripPdfExtension(source) })),
-      h("td", {}, h("div", { class: "cell-sub", text: stripPdfExtension(target) })),
+      h(
+        "td",
+        {},
+        h("div", { class: "cell-sub", text: stripPdfExtension(target) }),
+        targetUnresolved(f)
+          ? h("span", { class: "badge sev-warning", text: t("results.table.targetMissing") })
+          : null,
+      ),
       h(
         "td",
         { style: { maxWidth: "420px" } },

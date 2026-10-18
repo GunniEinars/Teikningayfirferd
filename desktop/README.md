@@ -165,8 +165,8 @@ The shell consumes the engine's read-only contracts through
 `bridge/bim_bridge.py`, which emits exactly one JSON object per invocation:
 
 - `doctor`, `list-folder`, `runs`, `run-status`
-- `review-contract` → Drawing Review contract v1.1.0
-- `drawing-evidence` → Drawing Evidence Locator contract v1.1.0
+- `review-contract` → Drawing Review contract v1.6.0
+- `drawing-evidence` → Drawing Evidence Locator contract v1.2.0
 - `review-history` → the append-only audit history for one finding
 - `review-finding` / `review-visual-finding` → validated, audited review writes
 - `resolve-file` → the engine's **Safe Project-File Resolver**

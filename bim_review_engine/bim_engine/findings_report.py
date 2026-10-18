@@ -167,6 +167,69 @@ def _layer_counts(db: Database, run_id: str) -> dict:
     }
 
 
+def build_findings_inventory(db: Database, run_id: str) -> list[dict]:
+    """One evidence-correct row per persisted finding, for companion inventories.
+
+    Source drawings come from the authoritative ``finding_drawings`` relation and
+    the observed source-page evidence, never from ``findings.source_identifier``
+    (which is intentionally NULL for R-D1) and never from a marker label. Target
+    identifiers are reported separately, with their resolution state and whether
+    a target PDF actually exists. This is a read-only projection.
+    """
+    from .drawing_evidence import build_finding_evidence
+
+    rows: list[dict] = []
+    for f in FindingsStore(db).list_findings(run_id):
+        ev = build_finding_evidence(db, run_id, int(f["finding_id"]))
+        sources: list[str] = []
+        source_locations: list[str] = []
+        for side in ev.get("source_locations") or []:
+            if side.get("observed_evidence") is False:
+                continue
+            ident = side.get("drawing_identifier")
+            if ident and ident not in sources:
+                sources.append(ident)
+            loc = side.get("location") or {}
+            point = loc.get("point") or {}
+            coords = ""
+            if point:
+                try:
+                    coords = f" ({float(point['x']):.1f}, {float(point['y']):.1f})"
+                except (KeyError, TypeError, ValueError):
+                    coords = ""
+            page = side.get("page_index")
+            page_text = f"p.{int(page) + 1}" if page is not None else "p.?"
+            role = side.get("evidence_role") or "evidence"
+            label = side.get("marker_label") or side.get("reference_identifier") or ""
+            source_locations.append(
+                f"{ident or '—'} {page_text}{coords} [{role}{(': ' + str(label)) if label else ''}]"
+            )
+        target_refs = ev.get("target_references") or []
+        target_drawings = [r.get("reference_identifier") for r in target_refs if r.get("reference_identifier")]
+        target_states = [
+            f"{r.get('reference_identifier')}: {r.get('resolution_status')}"
+            f"{'' if (r.get('pdf') or {}).get('available') else ' (no PDF)'}"
+            for r in target_refs
+        ]
+        rows.append({
+            "finding_id": int(f["finding_id"]),
+            "rule": f["rule_id"],
+            "category": f["category"],
+            "severity": f["severity"],
+            "confidence": f["confidence"],
+            "review_status": f["review_status"],
+            "source_drawings": "; ".join(sources),
+            "source_locations": "; ".join(source_locations),
+            "target_drawings": "; ".join(target_drawings),
+            "target_resolution": "; ".join(target_states),
+            "title_is": f["title_is"],
+            "summary_is": f["summary_is"],
+            "uncertainty_is": f["uncertainty_is"] or "",
+            "fingerprint": f["finding_fingerprint"],
+        })
+    return rows
+
+
 def build_finding_candidates(db: Database, run_id: str, detection_id: str | None = None) -> dict:
     run = db.get_run(run_id)
     if run is None:

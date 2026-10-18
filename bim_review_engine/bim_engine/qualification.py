@@ -690,6 +690,9 @@ def _evidence_anchor_ratio(db: Database, run_id: str, finding_id: int) -> float 
     except Exception:
         return None
     sides = list(doc.get("source_locations") or []) + list(doc.get("target_locations") or [])
+    # Reference-context sides carry no observed evidence and must not depress the
+    # evidence-anchor ratio (they are not evidence locations).
+    sides = [s for s in sides if s.get("observed_evidence", True)]
     if not sides:
         return None
     located = sum(1 for s in sides if (s.get("location") or {}).get("status") in ("exact", "approximate"))

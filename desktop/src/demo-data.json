@@ -36,7 +36,7 @@
  "contract": {
   "contract": "bim_review_engine.drawing_review",
   "contract_version": "1.2.0",
-  "evidence_contract_version": "1.1.0",
+  "evidence_contract_version": "1.2.0",
   "generated_at": "2026-01-02T00:00:00+00:00",
   "run": {
    "run_id": "run-20260101-000000-00000000",
@@ -125,7 +125,7 @@
      "source": {
       "role": "source",
       "evidence_id": 101,
-      "drawing_identifier": "2",
+      "drawing_identifier": "77031-TC-902-20000-1-10-A41",
       "page_uid": "058d4f3b08e3009a3c0a2557be08b25817fad9553944b28759741e0f9dced80e",
       "page_index": 0,
       "pdf": {
@@ -188,7 +188,12 @@
         "marker_id": 501,
         "native_span_verified": true
        }
-      }
+      },
+      "evidence_role": "marker",
+      "marker_label": "2",
+      "reference_identifier": null,
+      "observed_evidence": true,
+      "reference_resolution": null
      },
      "target": {
       "role": "target",
@@ -197,7 +202,7 @@
       "page_uid": "058d4f3b08e3009a3c0a2557be08b25817fad9553944b28759741e0f9dced80e",
       "page_index": 0,
       "pdf": {
-       "rel_path": "77031-TC-902-20000-1-10-A41.pdf",
+       "rel_path": "77031-TC-902-20000-3-ZZ-014.pdf",
        "content_sha256": "2d8ce1f25680c4c46c2570a4f67b8f60cafcba67f461894b3de7e09b5fc6488a",
        "size_bytes": 100201,
        "available": true
@@ -226,43 +231,36 @@
        "coordinate_unit": "pt"
       },
       "location": {
-       "status": "exact",
-       "reason": "synthetic demo anchor",
-       "rect": {
-        "x0": 640.0,
-        "y0": 930.0,
-        "x1": 780.0,
-        "y1": 942.0,
-        "width": 140.0,
-        "height": 12.0
-       },
-       "point": {
-        "x": 710.0,
-        "y": 936.0
-       },
+       "status": "sheet_only",
+       "reason": "demo reference context; no target-side observation coordinates",
+       "rect": null,
+       "point": null,
        "source_text": "77031-TC-902-20000-3-ZZ-014",
-       "native_span_anchor": {
-        "page_uid": "058d4f3b08e3009a3c0a2557be08b25817fad9553944b28759741e0f9dced80e",
-        "block_no": 201,
-        "line_no": 0,
-        "span_no": 0,
-        "anchor_key": "cd3fedfd9e3ac944e9fdaff7381cac810d9899335834fda8f60c15d2645aa108"
-       },
+       "native_span_anchor": null,
        "confidence": null,
        "provenance": {
-        "origin": "phase3_finding_evidence",
-        "evidence_id": 201,
-        "reference_id": 601,
-        "marker_id": null,
-        "native_span_verified": true
+        "origin": "target_reference",
+        "observed_evidence": false
        }
+      },
+      "evidence_role": "target_reference",
+      "observed_evidence": false,
+      "reference_identifier": "77031-TC-902-20000-3-ZZ-014",
+      "marker_label": null,
+      "reference_resolution": {
+       "status": "resolved",
+       "label_is": "Leyst í markteikningu í safninu",
+       "resolved": true,
+       "pdf_available": true,
+       "observed_evidence": false,
+       "note_is": "Tilvísaða markteikningin er til sem samhengi; engar staðsetningarsönnunargögn eru skráð."
       }
      },
      "source_locations": [
       {
        "role": "source",
        "evidence_id": 101,
-       "drawing_identifier": "2",
+       "drawing_identifier": "77031-TC-902-20000-1-10-A41",
        "page_uid": "058d4f3b08e3009a3c0a2557be08b25817fad9553944b28759741e0f9dced80e",
        "page_index": 0,
        "pdf": {
@@ -325,12 +323,17 @@
          "marker_id": 501,
          "native_span_verified": true
         }
-       }
+       },
+       "evidence_role": "marker",
+       "marker_label": "2",
+       "reference_identifier": null,
+       "observed_evidence": true,
+       "reference_resolution": null
       },
       {
        "role": "source",
        "evidence_id": 101,
-       "drawing_identifier": "2",
+       "drawing_identifier": "77031-TC-902-20000-1-10-A41",
        "page_uid": "058d4f3b08e3009a3c0a2557be08b25817fad9553944b28759741e0f9dced80e",
        "page_index": 0,
        "pdf": {
@@ -393,7 +396,12 @@
          "marker_id": 501,
          "native_span_verified": true
         }
-       }
+       },
+       "evidence_role": "marker",
+       "marker_label": "2",
+       "reference_identifier": null,
+       "observed_evidence": true,
+       "reference_resolution": null
       }
      ],
      "target_locations": [
@@ -404,7 +412,7 @@
        "page_uid": "058d4f3b08e3009a3c0a2557be08b25817fad9553944b28759741e0f9dced80e",
        "page_index": 0,
        "pdf": {
-        "rel_path": "77031-TC-902-20000-1-10-A41.pdf",
+        "rel_path": "77031-TC-902-20000-3-ZZ-014.pdf",
         "content_sha256": "2d8ce1f25680c4c46c2570a4f67b8f60cafcba67f461894b3de7e09b5fc6488a",
         "size_bytes": 100201,
         "available": true
@@ -433,36 +441,29 @@
         "coordinate_unit": "pt"
        },
        "location": {
-        "status": "exact",
-        "reason": "synthetic demo anchor",
-        "rect": {
-         "x0": 640.0,
-         "y0": 930.0,
-         "x1": 780.0,
-         "y1": 942.0,
-         "width": 140.0,
-         "height": 12.0
-        },
-        "point": {
-         "x": 710.0,
-         "y": 936.0
-        },
+        "status": "sheet_only",
+        "reason": "demo reference context; no target-side observation coordinates",
+        "rect": null,
+        "point": null,
         "source_text": "77031-TC-902-20000-3-ZZ-014",
-        "native_span_anchor": {
-         "page_uid": "058d4f3b08e3009a3c0a2557be08b25817fad9553944b28759741e0f9dced80e",
-         "block_no": 201,
-         "line_no": 0,
-         "span_no": 0,
-         "anchor_key": "cd3fedfd9e3ac944e9fdaff7381cac810d9899335834fda8f60c15d2645aa108"
-        },
+        "native_span_anchor": null,
         "confidence": null,
         "provenance": {
-         "origin": "phase3_finding_evidence",
-         "evidence_id": 201,
-         "reference_id": 601,
-         "marker_id": null,
-         "native_span_verified": true
+         "origin": "target_reference",
+         "observed_evidence": false
         }
+       },
+       "evidence_role": "target_reference",
+       "observed_evidence": false,
+       "reference_identifier": "77031-TC-902-20000-3-ZZ-014",
+       "marker_label": null,
+       "reference_resolution": {
+        "status": "resolved",
+        "label_is": "Leyst í markteikningu í safninu",
+        "resolved": true,
+        "pdf_available": true,
+        "observed_evidence": false,
+        "note_is": "Tilvísaða markteikningin er til sem samhengi; engar staðsetningarsönnunargögn eru skráð."
        }
       },
       {
@@ -472,7 +473,7 @@
        "page_uid": "058d4f3b08e3009a3c0a2557be08b25817fad9553944b28759741e0f9dced80e",
        "page_index": 0,
        "pdf": {
-        "rel_path": "77031-TC-902-20000-1-10-A41.pdf",
+        "rel_path": "77031-TC-902-20000-3-ZZ-014.pdf",
         "content_sha256": "2d8ce1f25680c4c46c2570a4f67b8f60cafcba67f461894b3de7e09b5fc6488a",
         "size_bytes": 100201,
         "available": true
@@ -501,36 +502,29 @@
         "coordinate_unit": "pt"
        },
        "location": {
-        "status": "exact",
-        "reason": "synthetic demo anchor",
-        "rect": {
-         "x0": 640.0,
-         "y0": 930.0,
-         "x1": 780.0,
-         "y1": 942.0,
-         "width": 140.0,
-         "height": 12.0
-        },
-        "point": {
-         "x": 710.0,
-         "y": 936.0
-        },
+        "status": "sheet_only",
+        "reason": "demo reference context; no target-side observation coordinates",
+        "rect": null,
+        "point": null,
         "source_text": "77031-TC-902-20000-3-ZZ-014",
-        "native_span_anchor": {
-         "page_uid": "058d4f3b08e3009a3c0a2557be08b25817fad9553944b28759741e0f9dced80e",
-         "block_no": 201,
-         "line_no": 0,
-         "span_no": 0,
-         "anchor_key": "cd3fedfd9e3ac944e9fdaff7381cac810d9899335834fda8f60c15d2645aa108"
-        },
+        "native_span_anchor": null,
         "confidence": null,
         "provenance": {
-         "origin": "phase3_finding_evidence",
-         "evidence_id": 201,
-         "reference_id": 601,
-         "marker_id": null,
-         "native_span_verified": true
+         "origin": "target_reference",
+         "observed_evidence": false
         }
+       },
+       "evidence_role": "target_reference",
+       "observed_evidence": false,
+       "reference_identifier": "77031-TC-902-20000-3-ZZ-014",
+       "marker_label": null,
+       "reference_resolution": {
+        "status": "resolved",
+        "label_is": "Leyst í markteikningu í safninu",
+        "resolved": true,
+        "pdf_available": true,
+        "observed_evidence": false,
+        "note_is": "Tilvísaða markteikningin er til sem samhengi; engar staðsetningarsönnunargögn eru skráð."
        }
       }
      ],
@@ -552,6 +546,46 @@
        "drawing_identifier": "77031-TC-902-20000-3-ZZ-013",
        "page_uid": "058d4f3b08e3009a3c0a2557be08b25817fad9553944b28759741e0f9dced80e",
        "rel_path": "77031-TC-902-20000-1-10-A41.pdf"
+      },
+      {
+       "relation": "target",
+       "drawing_identifier": "77031-TC-902-20000-3-ZZ-014",
+       "page_uid": "058d4f3b08e3009a3c0a2557be08b25817fad9553944b28759741e0f9dced80e",
+       "rel_path": "77031-TC-902-20000-3-ZZ-014.pdf",
+       "pdf": {
+        "rel_path": "77031-TC-902-20000-3-ZZ-014.pdf",
+        "content_sha256": "2d8ce1f25680c4c46c2570a4f67b8f60cafcba67f461894b3de7e09b5fc6488a",
+        "size_bytes": 100201,
+        "available": true
+       },
+       "available": true,
+       "observed_evidence": false
+      }
+     ],
+     "target_references": [
+      {
+       "drawing_identifier": "77031-TC-902-20000-3-ZZ-014",
+       "reference_identifier": "77031-TC-902-20000-3-ZZ-014",
+       "resolution_status": "resolved",
+       "resolution_label_is": "Leyst í markteikningu í safninu",
+       "resolution_class": null,
+       "resolved": true,
+       "page_uid": "058d4f3b08e3009a3c0a2557be08b25817fad9553944b28759741e0f9dced80e",
+       "page_index": 0,
+       "rel_path": "77031-TC-902-20000-3-ZZ-014.pdf",
+       "pdf": {
+        "rel_path": "77031-TC-902-20000-3-ZZ-014.pdf",
+        "content_sha256": "2d8ce1f25680c4c46c2570a4f67b8f60cafcba67f461894b3de7e09b5fc6488a",
+        "size_bytes": 100201,
+        "available": true
+       },
+       "observed_evidence": false,
+       "evidence_note_is": "Tilvísaða markteikningin er til sem samhengi.",
+       "reference_ids": [],
+       "source_page_uids": [
+        "058d4f3b08e3009a3c0a2557be08b25817fad9553944b28759741e0f9dced80e"
+       ],
+       "occurrence_count": 1
       }
      ]
     }
@@ -577,7 +611,7 @@
      "source": {
       "role": "source",
       "evidence_id": 102,
-      "drawing_identifier": "2",
+      "drawing_identifier": "77031-TC-902-20000-1-10-A41",
       "page_uid": "058d4f3b08e3009a3c0a2557be08b25817fad9553944b28759741e0f9dced80e",
       "page_index": 0,
       "pdf": {
@@ -640,7 +674,12 @@
         "marker_id": 502,
         "native_span_verified": true
        }
-      }
+      },
+      "evidence_role": "marker",
+      "marker_label": "2",
+      "reference_identifier": null,
+      "observed_evidence": true,
+      "reference_resolution": null
      },
      "target": {
       "role": "target",
@@ -649,7 +688,7 @@
       "page_uid": "058d4f3b08e3009a3c0a2557be08b25817fad9553944b28759741e0f9dced80e",
       "page_index": 0,
       "pdf": {
-       "rel_path": "77031-TC-902-20000-1-10-A41.pdf",
+       "rel_path": "77031-TC-902-20000-3-ZZ-014.pdf",
        "content_sha256": "2d8ce1f25680c4c46c2570a4f67b8f60cafcba67f461894b3de7e09b5fc6488a",
        "size_bytes": 100202,
        "available": true
@@ -678,43 +717,36 @@
        "coordinate_unit": "pt"
       },
       "location": {
-       "status": "exact",
-       "reason": "synthetic demo anchor",
-       "rect": {
-        "x0": 640.0,
-        "y0": 930.0,
-        "x1": 780.0,
-        "y1": 942.0,
-        "width": 140.0,
-        "height": 12.0
-       },
-       "point": {
-        "x": 710.0,
-        "y": 936.0
-       },
+       "status": "sheet_only",
+       "reason": "demo reference context; no target-side observation coordinates",
+       "rect": null,
+       "point": null,
        "source_text": "77031-TC-902-20000-3-ZZ-014",
-       "native_span_anchor": {
-        "page_uid": "058d4f3b08e3009a3c0a2557be08b25817fad9553944b28759741e0f9dced80e",
-        "block_no": 202,
-        "line_no": 0,
-        "span_no": 0,
-        "anchor_key": "508d208f75ae7d567f54f57e458a9c29e6231ddab2780d5308daf1d2ec044d72"
-       },
+       "native_span_anchor": null,
        "confidence": null,
        "provenance": {
-        "origin": "phase3_finding_evidence",
-        "evidence_id": 202,
-        "reference_id": 602,
-        "marker_id": null,
-        "native_span_verified": true
+        "origin": "target_reference",
+        "observed_evidence": false
        }
+      },
+      "evidence_role": "target_reference",
+      "observed_evidence": false,
+      "reference_identifier": "77031-TC-902-20000-3-ZZ-014",
+      "marker_label": null,
+      "reference_resolution": {
+       "status": "resolved",
+       "label_is": "Leyst í markteikningu í safninu",
+       "resolved": true,
+       "pdf_available": true,
+       "observed_evidence": false,
+       "note_is": "Tilvísaða markteikningin er til sem samhengi; engar staðsetningarsönnunargögn eru skráð."
       }
      },
      "source_locations": [
       {
        "role": "source",
        "evidence_id": 102,
-       "drawing_identifier": "2",
+       "drawing_identifier": "77031-TC-902-20000-1-10-A41",
        "page_uid": "058d4f3b08e3009a3c0a2557be08b25817fad9553944b28759741e0f9dced80e",
        "page_index": 0,
        "pdf": {
@@ -777,12 +809,17 @@
          "marker_id": 502,
          "native_span_verified": true
         }
-       }
+       },
+       "evidence_role": "marker",
+       "marker_label": "2",
+       "reference_identifier": null,
+       "observed_evidence": true,
+       "reference_resolution": null
       },
       {
        "role": "source",
        "evidence_id": 102,
-       "drawing_identifier": "2",
+       "drawing_identifier": "77031-TC-902-20000-1-10-A41",
        "page_uid": "058d4f3b08e3009a3c0a2557be08b25817fad9553944b28759741e0f9dced80e",
        "page_index": 0,
        "pdf": {
@@ -845,7 +882,12 @@
          "marker_id": 502,
          "native_span_verified": true
         }
-       }
+       },
+       "evidence_role": "marker",
+       "marker_label": "2",
+       "reference_identifier": null,
+       "observed_evidence": true,
+       "reference_resolution": null
       }
      ],
      "target_locations": [
@@ -856,7 +898,7 @@
        "page_uid": "058d4f3b08e3009a3c0a2557be08b25817fad9553944b28759741e0f9dced80e",
        "page_index": 0,
        "pdf": {
-        "rel_path": "77031-TC-902-20000-1-10-A41.pdf",
+        "rel_path": "77031-TC-902-20000-3-ZZ-014.pdf",
         "content_sha256": "2d8ce1f25680c4c46c2570a4f67b8f60cafcba67f461894b3de7e09b5fc6488a",
         "size_bytes": 100202,
         "available": true
@@ -885,36 +927,29 @@
         "coordinate_unit": "pt"
        },
        "location": {
-        "status": "exact",
-        "reason": "synthetic demo anchor",
-        "rect": {
-         "x0": 640.0,
-         "y0": 930.0,
-         "x1": 780.0,
-         "y1": 942.0,
-         "width": 140.0,
-         "height": 12.0
-        },
-        "point": {
-         "x": 710.0,
-         "y": 936.0
-        },
+        "status": "sheet_only",
+        "reason": "demo reference context; no target-side observation coordinates",
+        "rect": null,
+        "point": null,
         "source_text": "77031-TC-902-20000-3-ZZ-014",
-        "native_span_anchor": {
-         "page_uid": "058d4f3b08e3009a3c0a2557be08b25817fad9553944b28759741e0f9dced80e",
-         "block_no": 202,
-         "line_no": 0,
-         "span_no": 0,
-         "anchor_key": "508d208f75ae7d567f54f57e458a9c29e6231ddab2780d5308daf1d2ec044d72"
-        },
+        "native_span_anchor": null,
         "confidence": null,
         "provenance": {
-         "origin": "phase3_finding_evidence",
-         "evidence_id": 202,
-         "reference_id": 602,
-         "marker_id": null,
-         "native_span_verified": true
+         "origin": "target_reference",
+         "observed_evidence": false
         }
+       },
+       "evidence_role": "target_reference",
+       "observed_evidence": false,
+       "reference_identifier": "77031-TC-902-20000-3-ZZ-014",
+       "marker_label": null,
+       "reference_resolution": {
+        "status": "resolved",
+        "label_is": "Leyst í markteikningu í safninu",
+        "resolved": true,
+        "pdf_available": true,
+        "observed_evidence": false,
+        "note_is": "Tilvísaða markteikningin er til sem samhengi; engar staðsetningarsönnunargögn eru skráð."
        }
       },
       {
@@ -924,7 +959,7 @@
        "page_uid": "058d4f3b08e3009a3c0a2557be08b25817fad9553944b28759741e0f9dced80e",
        "page_index": 0,
        "pdf": {
-        "rel_path": "77031-TC-902-20000-1-10-A41.pdf",
+        "rel_path": "77031-TC-902-20000-3-ZZ-014.pdf",
         "content_sha256": "2d8ce1f25680c4c46c2570a4f67b8f60cafcba67f461894b3de7e09b5fc6488a",
         "size_bytes": 100202,
         "available": true
@@ -953,36 +988,29 @@
         "coordinate_unit": "pt"
        },
        "location": {
-        "status": "exact",
-        "reason": "synthetic demo anchor",
-        "rect": {
-         "x0": 640.0,
-         "y0": 930.0,
-         "x1": 780.0,
-         "y1": 942.0,
-         "width": 140.0,
-         "height": 12.0
-        },
-        "point": {
-         "x": 710.0,
-         "y": 936.0
-        },
+        "status": "sheet_only",
+        "reason": "demo reference context; no target-side observation coordinates",
+        "rect": null,
+        "point": null,
         "source_text": "77031-TC-902-20000-3-ZZ-014",
-        "native_span_anchor": {
-         "page_uid": "058d4f3b08e3009a3c0a2557be08b25817fad9553944b28759741e0f9dced80e",
-         "block_no": 202,
-         "line_no": 0,
-         "span_no": 0,
-         "anchor_key": "508d208f75ae7d567f54f57e458a9c29e6231ddab2780d5308daf1d2ec044d72"
-        },
+        "native_span_anchor": null,
         "confidence": null,
         "provenance": {
-         "origin": "phase3_finding_evidence",
-         "evidence_id": 202,
-         "reference_id": 602,
-         "marker_id": null,
-         "native_span_verified": true
+         "origin": "target_reference",
+         "observed_evidence": false
         }
+       },
+       "evidence_role": "target_reference",
+       "observed_evidence": false,
+       "reference_identifier": "77031-TC-902-20000-3-ZZ-014",
+       "marker_label": null,
+       "reference_resolution": {
+        "status": "resolved",
+        "label_is": "Leyst í markteikningu í safninu",
+        "resolved": true,
+        "pdf_available": true,
+        "observed_evidence": false,
+        "note_is": "Tilvísaða markteikningin er til sem samhengi; engar staðsetningarsönnunargögn eru skráð."
        }
       }
      ],
@@ -1004,11 +1032,56 @@
        "drawing_identifier": "77031-TC-902-20000-3-ZZ-013",
        "page_uid": "058d4f3b08e3009a3c0a2557be08b25817fad9553944b28759741e0f9dced80e",
        "rel_path": "77031-TC-902-20000-1-10-A41.pdf"
+      },
+      {
+       "relation": "target",
+       "drawing_identifier": "77031-TC-902-20000-3-ZZ-014",
+       "page_uid": "058d4f3b08e3009a3c0a2557be08b25817fad9553944b28759741e0f9dced80e",
+       "rel_path": "77031-TC-902-20000-3-ZZ-014.pdf",
+       "pdf": {
+        "rel_path": "77031-TC-902-20000-3-ZZ-014.pdf",
+        "content_sha256": "2d8ce1f25680c4c46c2570a4f67b8f60cafcba67f461894b3de7e09b5fc6488a",
+        "size_bytes": 100202,
+        "available": true
+       },
+       "available": true,
+       "observed_evidence": false
+      }
+     ],
+     "target_references": [
+      {
+       "drawing_identifier": "77031-TC-902-20000-3-ZZ-014",
+       "reference_identifier": "77031-TC-902-20000-3-ZZ-014",
+       "resolution_status": "resolved",
+       "resolution_label_is": "Leyst í markteikningu í safninu",
+       "resolution_class": null,
+       "resolved": true,
+       "page_uid": "058d4f3b08e3009a3c0a2557be08b25817fad9553944b28759741e0f9dced80e",
+       "page_index": 0,
+       "rel_path": "77031-TC-902-20000-3-ZZ-014.pdf",
+       "pdf": {
+        "rel_path": "77031-TC-902-20000-3-ZZ-014.pdf",
+        "content_sha256": "2d8ce1f25680c4c46c2570a4f67b8f60cafcba67f461894b3de7e09b5fc6488a",
+        "size_bytes": 100202,
+        "available": true
+       },
+       "observed_evidence": false,
+       "evidence_note_is": "Tilvísaða markteikningin er til sem samhengi.",
+       "reference_ids": [],
+       "source_page_uids": [
+        "058d4f3b08e3009a3c0a2557be08b25817fad9553944b28759741e0f9dced80e"
+       ],
+       "occurrence_count": 1
       }
      ]
     }
    }
-  ]
+  ],
+  "evidence_semantics": {
+   "source_locations": "Observed marker/reference text on the actual source drawing.",
+   "target_locations": "Reference context unless observed_evidence is true; no invented target coordinates.",
+   "target_references": "Referenced target identifier, resolution state and real target PDF when available."
+  }
  },
  "run_status": {
   "run_id": "run-20260101-000000-00000000",

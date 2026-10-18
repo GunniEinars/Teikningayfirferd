@@ -17,8 +17,13 @@ import {
   setView,
   state,
 } from "../state";
-import type { EvidenceSide, Finding, ReviewEvent } from "../types";
-import { applyFilters } from "../findings";
+import type { EvidenceSide, Finding, ReviewEvent, TargetReference } from "../types";
+import {
+  applyFilters,
+  sourceDrawings,
+  targetReferenceLabel,
+  targetReferences,
+} from "../findings";
 import { PdfPane } from "../pdf/viewer";
 import {
   badge,
@@ -302,9 +307,11 @@ async function updatePanes(sourceNav: HTMLElement, targetNav: HTMLElement): Prom
       : [];
   const targetLocs = finding.evidence.target_locations.length
     ? finding.evidence.target_locations
-    : finding.evidence.target
-      ? [finding.evidence.target]
-      : [];
+    : (finding.evidence.target_references ?? []).length
+      ? (finding.evidence.target_references ?? []).map(referenceSide)
+      : finding.evidence.target
+        ? [finding.evidence.target]
+        : [];
 
   const sIdx = Math.min(state.selection.sourceIndex, Math.max(0, sourceLocs.length - 1));
   const tIdx = Math.min(state.selection.targetIndex, Math.max(0, targetLocs.length - 1));
@@ -324,16 +331,84 @@ async function updatePanes(sourceNav: HTMLElement, targetNav: HTMLElement): Prom
     sourcePane.showEmpty(t("review.pdf.notFound"), t("review.noDrawings"));
   }
 
-  if (targetSide?.pdf.rel_path) {
+  if (targetSide?.pdf.rel_path && targetSide.pdf.available) {
     await targetPane.load(project.id, targetSide.pdf.rel_path);
     await targetPane.focusActive();
+  } else if (targetSide && targetSide.observed_evidence === false) {
+    // Reference context without a real target PDF. Never fall back to the
+    // source PDF: the reviewer must see that the target itself is unresolved.
+    targetPane.clearDoc();
+    targetPane.showEmpty(
+      t("review.evidence.missingTarget"),
+      targetSide.reference_resolution?.note_is || targetSide.location.reason,
+    );
   } else {
+    targetPane.clearDoc();
     targetPane.showEmpty(t("review.noTarget"), "");
   }
 }
 
+/** A target reference rendered as explicit, non-observed context. */
+function referenceSide(ref: TargetReference): EvidenceSide {
+  return {
+    role: "target",
+    evidence_role: "target_reference",
+    observed_evidence: false,
+    evidence_id: null,
+    drawing_identifier: ref.drawing_identifier,
+    reference_identifier: ref.reference_identifier,
+    marker_label: null,
+    page_uid: ref.page_uid,
+    page_index: ref.page_index,
+    pdf: ref.pdf,
+    frame: { cropbox: [], mediabox: [], page_rect: [], rotation: null, coordinate_origin: "top-left", coordinate_unit: "pt" },
+    reference_resolution: {
+      status: ref.resolution_status,
+      label_is: ref.resolution_label_is,
+      class: ref.resolution_class ?? null,
+      resolved: ref.resolved,
+      pdf_available: ref.pdf?.available ?? false,
+      observed_evidence: false,
+      note_is: ref.evidence_note_is,
+    },
+    location: {
+      status: "sheet_only",
+      reason: ref.evidence_note_is || "",
+      rect: null,
+      point: null,
+      source_text: ref.reference_identifier,
+      native_span_anchor: null,
+      confidence: null,
+      provenance: {
+        origin: "target_reference",
+        resolution_status: ref.resolution_status,
+        observed_evidence: false,
+      },
+    },
+  };
+}
+
 function sideRelPath(side: EvidenceSide | undefined): string | null {
   return side?.pdf.rel_path ?? null;
+}
+
+function evidenceTypeLabel(side: EvidenceSide): string {
+  if (side.observed_evidence === false) {
+    return side.reference_resolution?.label_is || t("review.evidence.context");
+  }
+  switch (side.evidence_role) {
+    case "marker":
+      return `${t("review.evidence.marker")} ${side.marker_label ?? ""}`.trim();
+    case "reference":
+      return `${t("review.evidence.reference")} ${side.reference_identifier ?? ""}`.trim();
+    case "comparison_anchor":
+    case "comparison_region":
+      return t("review.evidence.comparison");
+    case "visual_observation":
+      return t("review.evidence.visual");
+    default:
+      return t("review.evidence.observed");
+  }
 }
 
 function renderEvidenceNav(
@@ -359,7 +434,11 @@ function renderEvidenceNav(
     emit("selection");
   };
 
-  nav.appendChild(locationBadge(status));
+  if (active?.observed_evidence === false) {
+    nav.appendChild(badge(t("review.evidence.context"), "plain"));
+  } else {
+    nav.appendChild(locationBadge(status));
+  }
   if (locations.length > 1) {
     nav.appendChild(
       h(
@@ -373,15 +452,24 @@ function renderEvidenceNav(
   } else {
     nav.appendChild(h("span", { class: "loc-label", text: t("review.location.navigator", { n: 1, total: 1 }) }));
   }
-  const reason =
-    status === "approximate"
-      ? t("review.location.approximateHelp")
-      : status === "sheet_only"
-        ? t("review.location.sheetOnlyHelp")
-        : t("review.location.exactHelp");
-  nav.appendChild(h("span", { class: "loc-reason", text: reason }));
-  if (sideRelPath(active)) {
-    nav.appendChild(h("span", { class: "pane-sub", text: stripPdfExtension(fileNameOf(sideRelPath(active)!)) }));
+  if (active?.observed_evidence === false) {
+    nav.appendChild(h("span", { class: "loc-reason", text: evidenceTypeLabel(active) }));
+  } else {
+    const reason =
+      status === "approximate"
+        ? t("review.location.approximateHelp")
+        : status === "sheet_only"
+          ? t("review.location.sheetOnlyHelp")
+          : t("review.location.exactHelp");
+    nav.appendChild(h("span", { class: "loc-reason", text: reason }));
+  }
+  const drawingLabel = active?.drawing_identifier
+    || (sideRelPath(active) ? stripPdfExtension(fileNameOf(sideRelPath(active)!)) : "");
+  if (drawingLabel) {
+    nav.appendChild(h("span", { class: "pane-sub", text: drawingLabel }));
+  }
+  if (active?.observed_evidence !== false && active?.evidence_role) {
+    nav.appendChild(h("span", { class: "pane-sub", text: evidenceTypeLabel(active) }));
   }
 }
 
@@ -421,12 +509,21 @@ function renderDetailsPanel(container: HTMLElement): void {
       typeof content === "string" ? h("p", { text: content }) : content,
     );
 
+  const sources = sourceDrawings(finding);
   const sourceId =
+    sources.join("; ") ||
     finding.evidence.source?.drawing_identifier ||
     (finding.evidence.source?.pdf.rel_path ? stripPdfExtension(fileNameOf(finding.evidence.source.pdf.rel_path)) : "–");
+  const refs = targetReferences(finding);
   const targetId =
+    (refs.length ? targetReferenceLabel(finding) : "") ||
     finding.evidence.target?.drawing_identifier ||
     (finding.evidence.target?.pdf.rel_path ? stripPdfExtension(fileNameOf(finding.evidence.target.pdf.rel_path)) : t("review.noTarget"));
+  const targetState = refs.length
+    ? refs
+        .map((r) => `${r.drawing_identifier}: ${r.resolution_label_is || r.resolution_status}${r.pdf?.available ? "" : ` (${t("review.evidence.noPdf")})`}`)
+        .join("; ")
+    : "";
 
   const head = h(
     "div",
@@ -449,6 +546,7 @@ function renderDetailsPanel(container: HTMLElement): void {
         { class: "kv-list" },
         kv(t("review.detail.source"), sourceId),
         kv(t("review.detail.target"), targetId),
+        targetState ? kv(t("review.detail.targetState"), targetState) : null,
         kv(t("review.detail.comparison"), vocab("category", finding.category)),
       ),
     ),

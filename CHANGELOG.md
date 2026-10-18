@@ -4,6 +4,48 @@ Factual version history. Historical benchmark outcomes and limitations are
 preserved as recorded; they are not rewritten. Where a phase produced a report,
 the report file is named.
 
+## Unreleased — Finding source/target evidence identity repair
+
+Trust-critical correction of the finding evidence projection. No analysis was
+re-run, no provider was contacted, no accepted database row was rewritten and no
+original drawing was modified.
+
+- **FIXED (evidence contract, `drawing_evidence.py`, version 1.1.0 → 1.2.0)**
+  `source_locations[].drawing_identifier` is now the canonical identity of the
+  page that actually contains the marker/reference (resolved from
+  `drawing_identities`), not `finding_evidence.target_identifier`. A marker label
+  such as `2` can no longer appear as the source drawing, and R-D1 findings now
+  carry their real source sheet(s) even though `findings.source_identifier` is
+  NULL for that rule.
+- **FIXED (R-B1 target side)** a persisted Phase 3 `side='target'` evidence row is
+  the printed reference text on the source sheet, not an observation on the target
+  drawing. Such rows are now reclassified into `source_locations` with
+  `evidence_role='reference'`; the referenced target is exposed separately in
+  `target_references`. Resolved targets carry the real target PDF as reference
+  context (`observed_evidence: false`); unresolved targets carry the referenced
+  identifier with no PDF. The source PDF is never substituted for a missing
+  target.
+- **ADDED (target semantics)** `target_references` (resolution status, resolved
+  page/PDF, reference ids, source pages, occurrence count),
+  `observed_evidence`/`evidence_role` on every evidence side, `reference_resolution`
+  on target context sides, and document-level `evidence_semantics`.
+- **FIXED (Results / Review workspace / PDF report)** source labels use the
+  observed source drawing(s); the target column shows referenced identifiers and
+  an unresolved indicator; the Review workspace distinguishes marker and
+  reference locations on the source sheet, loads a resolved target PDF only as
+  reference context, and shows an explicit missing/ambiguous/self-reference
+  notice instead of a misleading substitute. The PDF report separates
+  `Heimild` / `Viðmið` from `Tilvísun`, states that reference PDFs are context,
+  and never emits evidence crops for a context side.
+- **ADDED (companion inventory)** `findings_report.build_findings_inventory`
+  projects every finding from `finding_drawings` + observed source evidence, with
+  target references and resolution state kept separate. Regenerated the local
+  review package as `review-package-2026-10-18-v2` (outside Git) and verified all
+  38 rows and the original 12 selected items against the disposable database copy.
+- **TESTS** added regression coverage for marker-label source identity,
+  resolved/unresolved/ambiguous/self-reference target semantics, and no
+  source-PDF substitution.
+
 ## Unreleased — Native element-class specification comparison (concrete cover)
 
 Adds a second real native comparison family beyond tagged elevation labels:

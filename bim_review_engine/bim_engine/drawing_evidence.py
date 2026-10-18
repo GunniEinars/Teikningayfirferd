@@ -37,7 +37,7 @@ from .storage import Database
 from .visual_store import page_file_index
 
 CONTRACT_TYPE = "bim_review_engine.drawing_evidence"
-CONTRACT_VERSION = "1.1.0"
+CONTRACT_VERSION = "1.2.0"
 
 # Location status vocabulary.
 STATUS_EXACT = "exact"
@@ -52,6 +52,50 @@ EXACTNESS_POLICY = (
     "emitted: source/target are the primary location, source_locations/"
     "target_locations contain all of them."
 )
+
+#: Identity semantics for the evidence contract. A source-side marker or
+#: reference is an observation *on the source drawing*; it is not an observation
+#: on the target drawing. A target reference side is reference context unless
+#: ``observed_evidence`` is true, in which case coordinates/evidence really were
+#: recorded on the target page.
+EVIDENCE_SEMANTICS = {
+    "source_locations": (
+        "Observed evidence on the actual source drawing(s): marker glyphs and "
+        "reference text occurrences. drawing_identifier is the canonical identity "
+        "of the page that contains the observation, never a marker label or the "
+        "identifier the reference points at."
+    ),
+    "target_locations": (
+        "Target-side entries. observed_evidence=true means real evidence on the "
+        "target page. observed_evidence=false means reference context only: the "
+        "referenced target drawing is identified (resolved PDF) or is explicitly "
+        "missing/ambiguous (no PDF). No coordinates are invented for context."
+    ),
+    "target_references": (
+        "One entry per referenced target identifier, kept separate from source "
+        "drawings. Resolution status, the resolved target PDF (if any), and the "
+        "source pages that contain the reference are reported. A missing target "
+        "never borrows the source PDF."
+    ),
+}
+
+_STATUS_RESOLVED = "resolved"
+_STATUS_SELF = "resolved_self"
+_STATUS_MISSING = "missing"
+_STATUS_AMBIGUOUS = "ambiguous"
+_STATUS_MALFORMED = "unresolved_malformed"
+_STATUS_FOREIGN = "unresolved_foreign_project"
+_STATUS_UNRESOLVED = "unresolved"
+
+_RESOLUTION_LABEL_IS = {
+    _STATUS_RESOLVED: "Leyst í markteikningu í safninu",
+    _STATUS_SELF: "Vísar á sama blað (sjálfvísun)",
+    _STATUS_MISSING: "Markteikning vantar í safnið",
+    _STATUS_AMBIGUOUS: "Tvíræð tilvísun; engin ein markteikning",
+    _STATUS_MALFORMED: "Stytt/ógilt auðkenning; ekki hægt að leysa",
+    _STATUS_FOREIGN: "Verkefnanúmer passar ekki (hugsanleg prentvilla)",
+    _STATUS_UNRESOLVED: "Tilvísun er óleyst",
+}
 
 
 def _loads(value):
@@ -105,6 +149,137 @@ def _pdf_ref(meta: dict | None) -> dict:
         "content_sha256": meta.get("sha256"),
         "size_bytes": meta.get("size_bytes"),
         "available": bool(meta.get("rel_path") and meta.get("sha256")),
+    }
+
+
+def _identity_map(db: Database, run_id: str) -> dict[str, dict]:
+    """Canonical drawing identity per page (read-only, deterministic)."""
+    out: dict[str, dict] = {}
+    for row in db.conn.execute(
+        "SELECT page_uid, full_identifier, normalized_identifier, agreement, confidence "
+        "FROM drawing_identities WHERE run_id = ? "
+        "ORDER BY page_uid, confidence DESC, rowid",
+        (run_id,),
+    ):
+        out.setdefault(row["page_uid"], dict(row))
+    return out
+
+
+def _page_drawing_identifier(
+    identities: dict[str, dict] | None, page_uid: str | None, rel_path: str | None
+) -> str | None:
+    """The canonical drawing identity of the page that contains an observation.
+
+    Never a marker label and never the identifier a reference points at. When no
+    identity row exists (a legacy/partial run), the actual file name is used as
+    the only non-invented fallback.
+    """
+    if page_uid and identities:
+        row = identities.get(page_uid)
+        if row and row.get("full_identifier"):
+            return str(row["full_identifier"])
+    if rel_path:
+        name = str(rel_path).replace("\\", "/").rsplit("/", 1)[-1]
+        return name[:-4] if name.lower().endswith(".pdf") else name
+    return None
+
+
+def _resolution_status(status: str | None, finding_class: str | None) -> str:
+    """Normalise a stored reference status into explicit evidence vocabulary."""
+    raw = str(status or "")
+    if raw == "resolved_unique":
+        return _STATUS_RESOLVED
+    if raw == "resolved_self":
+        return _STATUS_SELF
+    if raw == "ambiguous":
+        # R-D1 reports the reference's *structural* class (malformed / foreign /
+        # missing). Its candidate set can still be a partial-match ambiguity; the
+        # stored status is kept separately in stored_resolution_status.
+        if finding_class == "malformed":
+            return _STATUS_MALFORMED
+        if finding_class == "foreign_typo":
+            return _STATUS_FOREIGN
+        if finding_class == "missing":
+            return _STATUS_MISSING
+        return _STATUS_AMBIGUOUS
+    if raw in ("target_absent", "insufficient", ""):
+        if finding_class == "malformed":
+            return _STATUS_MALFORMED
+        if finding_class == "foreign_typo":
+            return _STATUS_FOREIGN
+        if raw == "target_absent" or finding_class == "missing":
+            return _STATUS_MISSING
+        return _STATUS_UNRESOLVED
+    return raw or _STATUS_UNRESOLVED
+
+
+def _resolve_entry(
+    *, reference_identifier: str, page_uid: str | None, rel_path: str | None,
+    resolution_status: str, finding_class: str | None, index: dict[str, dict],
+    identities: dict[str, dict] | None,
+) -> dict:
+    """Resolve a target identifier to a target PDF when one really exists."""
+    meta = index.get(page_uid) if page_uid else None
+    actual_path = (meta or {}).get("rel_path") or rel_path
+    status = _resolution_status(resolution_status, finding_class)
+    if status in (_STATUS_RESOLVED, _STATUS_SELF) and meta is not None and page_uid:
+        pdf = _pdf_ref(meta)
+        drawing_identifier = _page_drawing_identifier(
+            identities, page_uid, actual_path
+        )
+    else:
+        pdf = {"rel_path": None, "content_sha256": None, "size_bytes": None,
+               "available": False}
+        drawing_identifier = None
+    # A self-reference resolves to the source page; it must never be presented
+    # as an independent target PDF (the UI has a dedicated explanation for it).
+    resolved = bool(pdf.get("available")) and status == _STATUS_RESOLVED
+    if not resolved:
+        # Only a genuinely resolved, independent target may carry a PDF. A
+        # self-reference or a stored "resolved" row without a usable target must
+        # not leak the source (or any other) PDF into target reference metadata.
+        if status == _STATUS_RESOLVED:
+            status = _STATUS_UNRESOLVED
+        pdf = {"rel_path": None, "content_sha256": None, "size_bytes": None,
+               "available": False}
+        drawing_identifier = None
+    if resolved:
+        note = (
+            "Tilvísaða markteikningin er til og má opna sem samhengi. Engar "
+            "staðsetningarsönnunargögn eru skráð á markteikningunni sjálfri."
+        )
+    else:
+        note = {
+            _STATUS_MISSING: (
+                "Tilvísaða markteikningin er ekki í safninu; ekkert markteikningar-PDF er til."
+            ),
+            _STATUS_AMBIGUOUS: (
+                "Tilvísunin leysist í fleiri en eina teikningu; ekki er hægt að velja eitt markteikningar-PDF."
+            ),
+            _STATUS_MALFORMED: (
+                "Auðkennið er stytt eða ógilt; engin markteikning er leyst."
+            ),
+            _STATUS_FOREIGN: (
+                "Verkefnanúmer auðkennisins passar ekki við safnið; hugsanleg prentvilla, engin markteikning leyst."
+            ),
+            _STATUS_SELF: (
+                "Tilvísunin vísar á sama blað og heimildin; hún er ekki sjálfstæð markteikning."
+            ),
+        }.get(status, "Tilvísunin er óleyst; ekkert markteikningar-PDF er til.")
+    return {
+        "drawing_identifier": drawing_identifier or reference_identifier,
+        "reference_identifier": reference_identifier,
+        "resolution_status": status,
+        "stored_resolution_status": resolution_status or None,
+        "resolution_label_is": _RESOLUTION_LABEL_IS.get(status, status),
+        "resolution_class": finding_class,
+        "resolved": resolved,
+        "page_uid": page_uid if resolved else None,
+        "page_index": (meta or {}).get("page_index") if resolved else None,
+        "rel_path": actual_path if resolved else None,
+        "pdf": pdf,
+        "observed_evidence": False,
+        "evidence_note_is": note,
     }
 
 
@@ -164,15 +339,25 @@ def _side(
     evidence_id=None,
     meta: dict | None,
     location: dict,
+    evidence_role: str | None = None,
+    observed_evidence: bool = True,
+    reference_identifier: str | None = None,
+    marker_label: str | None = None,
+    reference_resolution: dict | None = None,
 ) -> dict:
     return {
         "role": role,
+        "evidence_role": evidence_role,
+        "observed_evidence": bool(observed_evidence),
         "evidence_id": evidence_id,
         "drawing_identifier": drawing_identifier,
+        "reference_identifier": reference_identifier,
+        "marker_label": marker_label,
         "page_uid": page_uid,
         "page_index": (meta or {}).get("page_index"),
         "pdf": _pdf_ref(meta),
         "frame": _frame(meta),
+        "reference_resolution": reference_resolution,
         "location": location,
     }
 
@@ -182,14 +367,37 @@ def _side(
 # ---------------------------------------------------------------------------
 
 
-def _phase3_sides(db, index, evidence_rows, side) -> list[dict]:
-    """One side object per persisted evidence row for ``side`` (all preserved)."""
-    out: list[dict] = []
+def _phase3_observations(
+    db, index, evidence_rows, *, identities, source_pages: set, target_pages: set
+) -> tuple[list[dict], list[dict]]:
+    """Every persisted evidence row, located on the page where it really is.
+
+    A persisted ``side='target'`` row is *not* automatically a target-drawing
+    observation: Phase 3 records the printed reference text on the source sheet.
+    The actual page identity therefore decides whether a row is a source
+    observation or a target observation. All rows are preserved exactly once.
+    """
+    source_out: list[dict] = []
+    target_out: list[dict] = []
     for row in evidence_rows:
-        if row["side"] != side:
-            continue
         page_uid = row["page_uid"]
         meta = index.get(page_uid)
+        on_source = page_uid in source_pages if source_pages else row["side"] == "source"
+        on_target = page_uid in target_pages if target_pages else row["side"] == "target"
+        if on_source:
+            observed_side = "source"
+        elif on_target:
+            observed_side = "target"
+        elif row["reference_id"] is not None and row["marker_id"] is None:
+            # The printed reference text is on a page not named by the finding's
+            # drawing links. It is still a source-sheet observation, never a
+            # verified target-side observation.
+            observed_side = "source"
+        else:
+            observed_side = row["side"]
+        drawing_identifier = _page_drawing_identifier(
+            identities, page_uid, row["rel_path"]
+        )
         rect = _rect(row["x0"], row["y0"], row["x1"], row["y1"])
         span_ok = _native_span_exists(
             db, page_uid, row["block_no"], row["line_no"], row["span_no"]
@@ -202,6 +410,14 @@ def _phase3_sides(db, index, evidence_rows, side) -> list[dict]:
             status, reason = STATUS_EXACT, "bbox recorded from the native PDF text layer"
         anchor = _span_anchor(page_uid, row["block_no"], row["line_no"], row["span_no"],
                               row["anchor_key"])
+        if row["marker_id"] is not None:
+            evidence_role, marker_label = "marker", row["target_identifier"] or None
+            reference_identifier = None
+        elif row["reference_id"] is not None:
+            evidence_role, marker_label = "reference", None
+            reference_identifier = row["target_identifier"] or None
+        else:
+            evidence_role, marker_label, reference_identifier = "evidence", None, None
         location = _location_payload(
             rect=rect, status=status, reason=reason,
             provenance={
@@ -210,19 +426,172 @@ def _phase3_sides(db, index, evidence_rows, side) -> list[dict]:
                 "reference_id": row["reference_id"],
                 "marker_id": row["marker_id"],
                 "native_span_verified": span_ok,
+                "page_identifier": drawing_identifier,
+                "observed_on": observed_side,
             },
             source_text=row["anchor_text"],
             span_anchor=anchor,
         )
-        out.append(_side(
-            role=side, drawing_identifier=row["target_identifier"] or None, page_uid=page_uid,
-            evidence_id=row["evidence_id"], meta=meta, location=location,
-        ))
+        side_obj = _side(
+            role=observed_side,
+            drawing_identifier=drawing_identifier,
+            page_uid=page_uid,
+            evidence_id=row["evidence_id"],
+            meta=meta,
+            location=location,
+            evidence_role=evidence_role,
+            observed_evidence=True,
+            reference_identifier=reference_identifier,
+            marker_label=marker_label,
+        )
+        if observed_side == "target":
+            target_out.append(side_obj)
+        else:
+            # An unrecognised stored side is still an observed row; keeping it
+            # on the source side is the truthful default (the page is known).
+            source_out.append(side_obj)
+    return source_out, target_out
+
+
+def _phase3_target_references(
+    db, index, evidence_rows, drawings, *, identities, finding_class: str | None
+) -> list[dict]:
+    """One reference entry per referenced target identifier (resolved or not)."""
+    entries: dict[str, dict] = {}
+    order: dict[str, tuple] = {}
+    for row in evidence_rows:
+        reference_id = row["reference_id"]
+        if reference_id is None:
+            continue
+        ref = db.conn.execute(
+            "SELECT reference_id, page_uid, raw_identifier, normalized_identifier, "
+            "resolution_status, resolved_target_page_uid FROM \"references\" "
+            "WHERE reference_id = ?",
+            (reference_id,),
+        ).fetchone()
+        ident = (
+            (ref["normalized_identifier"] if ref is not None else None)
+            or row["target_identifier"]
+        )
+        if not ident:
+            continue
+        entry = entries.setdefault(ident, {
+            "reference_identifier": str(ident),
+            "reference_ids": [],
+            "source_page_uids": [],
+            "resolution_status": (
+                str(ref["resolution_status"] or "") if ref is not None else "insufficient"
+            ),
+            "page_uid": None,
+            "rel_path": None,
+            "occurrence_count": 0,
+        })
+        entry["reference_ids"].append(int(reference_id))
+        entry["occurrence_count"] += 1
+        if row["page_uid"] and row["page_uid"] not in entry["source_page_uids"]:
+            entry["source_page_uids"].append(row["page_uid"])
+        # A resolved page is authoritative; never replace it with a later row.
+        if ref is not None:
+            if not entry["page_uid"] and ref["resolved_target_page_uid"]:
+                entry["page_uid"] = ref["resolved_target_page_uid"]
+            # Prefer an unresolved status if duplicate rows disagree.
+            if (
+                entry["resolution_status"] in ("", "resolved_unique")
+                and ref["resolution_status"]
+            ):
+                entry["resolution_status"] = str(ref["resolution_status"])
+        order.setdefault(ident, (1, entry["reference_ids"][0]))
+    # A linked target drawing is also a reference, even when the evidence row
+    # does not carry a reference_id (other rules may record only the link).
+    for pos, d in enumerate(drawings):
+        if d["relation"] != "target":
+            continue
+        ident = d["drawing_identifier"] or _page_drawing_identifier(
+            identities, d["page_uid"], d["rel_path"]
+        )
+        if not ident:
+            continue
+        entry = entries.setdefault(ident, {
+            "reference_identifier": str(ident),
+            "reference_ids": [],
+            "source_page_uids": [],
+            "resolution_status": "resolved_unique",
+            "page_uid": d["page_uid"],
+            "rel_path": d["rel_path"],
+            "occurrence_count": 0,
+        })
+        if not entry["page_uid"] and d["page_uid"]:
+            entry["page_uid"] = d["page_uid"]
+        if not entry["rel_path"] and d["rel_path"]:
+            entry["rel_path"] = d["rel_path"]
+        # The persisted drawing-link order is authoritative for target order.
+        order[ident] = (0, d["ordinal"] if d["ordinal"] is not None else pos)
+    out: list[dict] = []
+    for ident in sorted(entries, key=lambda k: (order.get(k, (2, 0)), k)):
+        entry = entries[ident]
+        out.append(_resolve_entry(
+            reference_identifier=entry["reference_identifier"],
+            page_uid=entry["page_uid"],
+            rel_path=entry["rel_path"],
+            resolution_status=entry["resolution_status"],
+            finding_class=finding_class,
+            index=index,
+            identities=identities,
+        ) | {
+            "reference_ids": entry["reference_ids"],
+            "source_page_uids": entry["source_page_uids"],
+            "occurrence_count": entry["occurrence_count"],
+        })
     return out
 
 
+def _target_reference_side(entry: dict, index: dict[str, dict]) -> dict:
+    """Reference context for the target pane; never invented target evidence."""
+    page_uid = entry.get("page_uid") if entry.get("resolved") else None
+    meta = index.get(page_uid) if page_uid else None
+    drawing_identifier = (
+        entry.get("drawing_identifier") if entry.get("resolved")
+        else entry.get("reference_identifier")
+    )
+    resolution = {
+        "status": entry.get("resolution_status"),
+        "label_is": entry.get("resolution_label_is"),
+        "class": entry.get("resolution_class"),
+        "resolved": bool(entry.get("resolved")),
+        "pdf_available": bool((entry.get("pdf") or {}).get("available")),
+        "observed_evidence": False,
+        "note_is": entry.get("evidence_note_is"),
+    }
+    location = _location_payload(
+        rect=None,
+        status=STATUS_SHEET_ONLY,
+        reason=entry.get("evidence_note_is") or "target reference context",
+        provenance={
+            "origin": "phase3_target_reference",
+            "reference_identifier": entry.get("reference_identifier"),
+            "reference_ids": entry.get("reference_ids"),
+            "resolution_status": entry.get("resolution_status"),
+            "observed_evidence": False,
+        },
+        source_text=entry.get("reference_identifier"),
+    )
+    return _side(
+        role="target",
+        drawing_identifier=drawing_identifier,
+        page_uid=page_uid,
+        evidence_id=None,
+        meta=meta,
+        location=location,
+        evidence_role="target_reference",
+        observed_evidence=False,
+        reference_identifier=entry.get("reference_identifier"),
+        reference_resolution=resolution,
+    )
+
+
 def build_finding_evidence(
-    db: Database, run_id: str, finding_id: int, *, index: dict[str, dict] | None = None
+    db: Database, run_id: str, finding_id: int, *, index: dict[str, dict] | None = None,
+    identities: dict[str, dict] | None = None,
 ) -> dict:
     """Build the evidence contract for one Phase 3 finding (both sides, all rows)."""
     fstore = FindingsStore(db)
@@ -231,21 +600,50 @@ def build_finding_evidence(
         raise KeyError(f"finding not found: {finding_id}")
     if index is None:
         index = page_file_index(db, run_id)
+    if identities is None:
+        identities = _identity_map(db, run_id)
     evidence = fstore.get_evidence(finding_id)
     drawings = fstore.get_finding_drawings(finding_id)
-    source_locations = _phase3_sides(db, index, evidence, "source")
-    target_locations = _phase3_sides(db, index, evidence, "target")
+    source_pages = {d["page_uid"] for d in drawings if d["relation"] == "source" and d["page_uid"]}
+    target_pages = {d["page_uid"] for d in drawings if d["relation"] == "target" and d["page_uid"]}
+    source_locations, target_observations = _phase3_observations(
+        db, index, evidence, identities=identities,
+        source_pages=source_pages, target_pages=target_pages,
+    )
+    comparison = _loads(f["comparison_json"]) or {}
+    finding_class = comparison.get("class") if isinstance(comparison, dict) else None
+    target_references = _phase3_target_references(
+        db, index, evidence, drawings,
+        identities=identities, finding_class=finding_class,
+    )
+    # Reference context is a distinct target-side object; observed target
+    # locations (if any) stay first and are never mixed with context entries.
+    target_locations = list(target_observations)
+    target_locations.extend(
+        _target_reference_side(entry, index) for entry in target_references
+    )
     links = [
         {
             "relation": d["relation"],
             "drawing_identifier": d["drawing_identifier"],
             "page_uid": d["page_uid"],
             "rel_path": d["rel_path"],
+            "pdf": _pdf_ref(index.get(d["page_uid"])),
+            "available": _pdf_ref(index.get(d["page_uid"]))["available"],
+            "observed_evidence": False,
         }
         for d in drawings
     ]
+    source_ids: list[str] = []
+    for side_obj in source_locations:
+        ident = side_obj.get("drawing_identifier")
+        if ident and ident not in source_ids:
+            source_ids.append(ident)
+    target_ids = [e["reference_identifier"] for e in target_references]
     return {
         "origin": "phase3_finding",
+        "evidence_contract_version": CONTRACT_VERSION,
+        "evidence_semantics": EVIDENCE_SEMANTICS,
         "finding": {
             "kind": "phase3_finding",
             "id": int(finding_id),
@@ -254,16 +652,21 @@ def build_finding_evidence(
             "severity": f["severity"],
             "confidence": f["confidence"],
             "review_status": f["review_status"],
-            "source_identifier": f["source_identifier"],
+            "source_identifier": f["source_identifier"] or (source_ids[0] if source_ids else None),
+            "source_identifiers": source_ids,
+            "target_identifiers": target_ids,
             "title_is": f["title_is"],
         },
         # Primary location = first evidence row in the deterministic
         # (side, ordinal, evidence_id) order; kept for backward compatibility.
         "source": source_locations[0] if source_locations else None,
         "target": target_locations[0] if target_locations else None,
-        # Every recorded location (the primary is included first).
+        # Every recorded source observation (the primary is included first).
         "source_locations": source_locations,
+        # Actual target-page observations, then reference context. The
+        # observed_evidence flag distinguishes them explicitly.
         "target_locations": target_locations,
+        "target_references": target_references,
         "linked_drawings": links,
     }
 
@@ -273,11 +676,17 @@ def build_finding_evidence(
 # ---------------------------------------------------------------------------
 
 
-def _visual_observation_side(db, index, obs_row) -> dict | None:
+def _visual_observation_side(db, index, obs_row, identities=None) -> dict | None:
     if obs_row is None:
         return None
     page_uid = obs_row["page_uid"]
     meta = index.get(page_uid)
+    role = obs_row["comparison_role"] or "source"
+    drawing_identifier = _page_drawing_identifier(
+        identities, page_uid,
+        (obs_row["source_identifier"] if role == "source"
+         else obs_row["target_identifier"]) or obs_row["source_identifier"],
+    )
     rect = _rect(obs_row["pdf_x0"], obs_row["pdf_y0"], obs_row["pdf_x1"], obs_row["pdf_y1"])
     explicit_point = None
     if rect is None and obs_row["pdf_x0"] is not None and obs_row["pdf_y0"] is not None:
@@ -289,9 +698,11 @@ def _visual_observation_side(db, index, obs_row) -> dict | None:
             "model-estimated position; not corroborated against the native text layer"
         )
     return _side(
-        role=obs_row["comparison_role"] or "source",
-        drawing_identifier=obs_row["source_identifier"] or obs_row["target_identifier"],
+        role=role,
+        drawing_identifier=drawing_identifier,
         page_uid=page_uid, evidence_id=obs_row["observation_id"], meta=meta,
+        evidence_role="visual_observation",
+        observed_evidence=True,
         location=_location_payload(
             rect=rect, status=status, reason=reason, point=explicit_point,
             provenance={
@@ -347,6 +758,8 @@ def _comparison_anchor_side(
         drawing_identifier=drawing_identifier,
         page_uid=page_uid,
         meta=meta,
+        evidence_role="comparison_anchor",
+        observed_evidence=True,
         location=_location_payload(
             rect=None,
             status=status,
@@ -402,6 +815,8 @@ def _comparison_region_side(db, index, *, role, page_uid, region, drawing_identi
     return _side(
         role=role, drawing_identifier=drawing_identifier, page_uid=page_uid,
         evidence_id=reference_id, meta=meta,
+        evidence_role="comparison_region",
+        observed_evidence=True,
         location=_location_payload(
             rect=rect, status=status, reason=reason, point=explicit_point,
             provenance={
@@ -498,7 +913,8 @@ def _drawing_id(index_store: IndexStore, run_id, page_uid):
 
 
 def build_visual_finding_evidence(
-    db: Database, visual_finding_id: int, *, index: dict[str, dict] | None = None
+    db: Database, visual_finding_id: int, *, index: dict[str, dict] | None = None,
+    identities: dict[str, dict] | None = None,
 ) -> dict:
     """Evidence contract for one visually discovered finding (all locations)."""
     store_row = db.conn.execute(
@@ -509,6 +925,8 @@ def build_visual_finding_evidence(
     run_id = store_row["run_id"]
     if index is None:
         index = page_file_index(db, run_id)
+    if identities is None:
+        identities = _identity_map(db, run_id)
     obs = None
     if store_row["observation_id"]:
         obs = db.conn.execute(
@@ -517,13 +935,18 @@ def build_visual_finding_evidence(
         ).fetchone()
     source_locations: list[dict] = []
     if obs is not None:
-        side = _visual_observation_side(db, index, obs)
+        side = _visual_observation_side(db, index, obs, identities=identities)
         if side is not None:
             source_locations.append(side)
     if not source_locations and store_row["source_page_uid"]:
         source_locations.append(_side(
-            role="source", drawing_identifier=store_row["source_identifier"],
+            role="source",
+            drawing_identifier=_page_drawing_identifier(
+                identities, store_row["source_page_uid"], None
+            ) or store_row["source_identifier"],
             page_uid=store_row["source_page_uid"], meta=index.get(store_row["source_page_uid"]),
+            evidence_role="visual_observation",
+            observed_evidence=True,
             location=_location_payload(
                 rect=None, status=STATUS_SHEET_ONLY,
                 reason="no coordinate evidence recorded for this visual finding",
@@ -532,21 +955,43 @@ def build_visual_finding_evidence(
             ),
         ))
     target_locations: list[dict] = []
+    target_references: list[dict] = []
     targets = _loads(store_row["target_page_uids_json"]) or []
     target_ids = _loads(store_row["target_identifiers_json"]) or []
     for i, tp in enumerate(targets):
-        target_locations.append(_side(
-            role="target",
-            drawing_identifier=target_ids[i] if i < len(target_ids) else None,
-            page_uid=tp, meta=index.get(tp),
-            location=_location_payload(
-                rect=None, status=STATUS_SHEET_ONLY,
-                reason="target drawing identified without a verified location",
-                provenance={"origin": "visual_finding_target"},
+        ident = target_ids[i] if i < len(target_ids) else None
+        meta = index.get(tp)
+        resolved_ident = _page_drawing_identifier(identities, tp, None) or ident
+        reference_identifier = ident or resolved_ident
+        pdf = _pdf_ref(meta)
+        entry = {
+            "drawing_identifier": resolved_ident or reference_identifier,
+            "reference_identifier": reference_identifier,
+            "resolution_status": _STATUS_RESOLVED if pdf.get("available") else _STATUS_UNRESOLVED,
+            "resolution_label_is": _RESOLUTION_LABEL_IS[
+                _STATUS_RESOLVED if pdf.get("available") else _STATUS_UNRESOLVED
+            ],
+            "resolution_class": None,
+            "resolved": bool(pdf.get("available")),
+            "page_uid": tp if pdf.get("available") else None,
+            "page_index": (meta or {}).get("page_index") if pdf.get("available") else None,
+            "rel_path": (meta or {}).get("rel_path") if pdf.get("available") else None,
+            "pdf": pdf,
+            "observed_evidence": False,
+            "evidence_note_is": (
+                "Tengd markteikning er til sem samhengi; engar staðsetningarsönnunargögn "
+                "eru skráð á markteikningunni."
             ),
-        ))
+            "reference_ids": [],
+            "source_page_uids": [store_row["source_page_uid"]] if store_row["source_page_uid"] else [],
+            "occurrence_count": 1,
+        }
+        target_references.append(entry)
+        target_locations.append(_target_reference_side(entry, index))
     return {
         "origin": "visual_finding",
+        "evidence_contract_version": CONTRACT_VERSION,
+        "evidence_semantics": EVIDENCE_SEMANTICS,
         "finding": {
             "kind": "visual_finding",
             "id": int(visual_finding_id),
@@ -555,14 +1000,27 @@ def build_visual_finding_evidence(
             "severity": store_row["severity"],
             "confidence": store_row["confidence"],
             "review_status": store_row["review_status"],
-            "source_identifier": store_row["source_identifier"],
+            "source_identifier": store_row["source_identifier"]
+            or (source_locations[0]["drawing_identifier"] if source_locations else None),
             "title_is": store_row["title_is"],
         },
         "source": source_locations[0] if source_locations else None,
         "target": target_locations[0] if target_locations else None,
         "source_locations": source_locations,
         "target_locations": target_locations,
-        "linked_drawings": [],
+        "target_references": target_references,
+        "linked_drawings": [
+            {
+                "relation": "target",
+                "drawing_identifier": e["drawing_identifier"],
+                "page_uid": e["page_uid"],
+                "rel_path": e["rel_path"],
+                "pdf": e["pdf"],
+                "available": bool(e["pdf"].get("available")),
+                "observed_evidence": False,
+            }
+            for e in target_references
+        ],
     }
 
 
@@ -588,10 +1046,12 @@ def build_evidence_document(
     The page/file index is built exactly once and reused for every finding.
     """
     index = page_file_index(db, run_id)
+    identities = _identity_map(db, run_id)
     items: list[dict] = []
     if include_phase3:
         for f in FindingsStore(db).list_findings(run_id):
-            items.append(build_finding_evidence(db, run_id, int(f["finding_id"]), index=index))
+            items.append(build_finding_evidence(
+                db, run_id, int(f["finding_id"]), index=index, identities=identities))
     if include_visual:
         for vrid in _visual_run_ids(db, run_id, visual_run_id):
             for vf in db.conn.execute(
@@ -600,7 +1060,7 @@ def build_evidence_document(
                 (vrid,),
             ).fetchall():
                 items.append(build_visual_finding_evidence(
-                    db, int(vf["visual_finding_id"]), index=index))
+                    db, int(vf["visual_finding_id"]), index=index, identities=identities))
             items.extend(build_comparison_evidence(db, vrid, index=index))
     return {
         "contract": CONTRACT_TYPE,
@@ -610,6 +1070,7 @@ def build_evidence_document(
         "visual_run_id": visual_run_id,
         "visual_run_scope": "explicit" if visual_run_id else "all_passes",
         "exactness_policy": EXACTNESS_POLICY,
+        "evidence_semantics": EVIDENCE_SEMANTICS,
         "coordinate_frame": {
             "origin": "top-left", "unit": "pt",
             "note": "PDF points; mm = pt * 25.4 / 72. Viewer applies CropBox/rotation.",
@@ -621,21 +1082,31 @@ def build_evidence_document(
 
 def _document_counts(items: list[dict]) -> dict:
     exact = approximate = sheet_only = 0
-    locations = 0
+    observed = context = target_references = 0
     for item in items:
+        target_references += len(item.get("target_references") or [])
         for key in ("source_locations", "target_locations"):
             for side in item.get(key, []) or []:
-                locations += 1
-                status = (side.get("location") or {}).get("status")
-                if status == STATUS_EXACT:
-                    exact += 1
-                elif status == STATUS_APPROXIMATE:
-                    approximate += 1
-                elif status == STATUS_SHEET_ONLY:
-                    sheet_only += 1
+                if side.get("observed_evidence", True):
+                    observed += 1
+                    status = (side.get("location") or {}).get("status")
+                    if status == STATUS_EXACT:
+                        exact += 1
+                    elif status == STATUS_APPROXIMATE:
+                        approximate += 1
+                    elif status == STATUS_SHEET_ONLY:
+                        sheet_only += 1
+                else:
+                    context += 1
     return {
         "items": len(items),
-        "locations": locations,
+        # Legacy meaning preserved: observed evidence locations only. Reference
+        # context is counted separately and never inflates evidence coverage.
+        "locations": observed,
+        "observed_locations": observed,
+        "reference_context_locations": context,
+        "target_references": target_references,
+        "all_sides": observed + context,
         "exact": exact,
         "approximate": approximate,
         "sheet_only": sheet_only,

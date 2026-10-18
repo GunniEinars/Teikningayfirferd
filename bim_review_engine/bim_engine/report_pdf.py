@@ -282,6 +282,13 @@ def _bucket_for(finding: dict) -> str:
 
 def _source_drawing_label(finding: dict) -> str | None:
     ev = finding.get("evidence") or {}
+    ids: list[str] = []
+    for side in ev.get("source_locations") or []:
+        ident = side.get("drawing_identifier") or (side.get("pdf") or {}).get("rel_path")
+        if ident and ident not in ids:
+            ids.append(ident)
+    if ids:
+        return "; ".join(ids)
     src = ev.get("source") or {}
     return src.get("drawing_identifier") or (src.get("pdf") or {}).get("rel_path")
 
@@ -1750,29 +1757,79 @@ def _finding_block(w: _Writer, item: dict, data: dict, options: ReportOptions,
     w.y += 8
 
 
+_EVIDENCE_KIND_IS = {
+    "marker": "merki",
+    "reference": "tilvísun",
+    "target_reference": "tilvísun (samhengi)",
+    "comparison_anchor": "samanburður",
+    "comparison_region": "samanburður",
+    "visual_observation": "sjónræn athugun",
+    "evidence": "staðsetning",
+}
+
+
+def _page_label(value) -> str:
+    try:
+        return str(int(value) + 1)
+    except (TypeError, ValueError):
+        return "—"
+
+
 def _evidence_text(w: _Writer, item: dict) -> None:
     ev = item.get("evidence") or {}
     sides = []
-    for role, key in (("Heimild", "source_locations"), ("Viðmið", "target_locations")):
+    for key in ("source_locations", "target_locations"):
         for side in ev.get(key) or []:
+            if key == "target_locations" and not side.get("observed_evidence", True):
+                role = "Tilvísun"
+            elif key == "target_locations":
+                role = "Viðmið"
+            else:
+                role = "Heimild"
             sides.append((role, side))
     if not sides:
         return
-    w.text("Sönnunargögn (staðsetningar)", size=9.2, bold=True, color=ACCENT, gap=2)
+    w.text("Sönnunargögn (staðsetningar og tilvísanir)", size=9.2, bold=True,
+           color=ACCENT, gap=2)
     rows = []
     for role, side in sides:
         loc = side.get("location") or {}
         pdf = side.get("pdf") or {}
+        resolution = side.get("reference_resolution") or {}
+        observed = bool(side.get("observed_evidence", True))
+        if observed:
+            role_key = str(side.get("evidence_role") or "evidence")
+            kind = _EVIDENCE_KIND_IS.get(role_key, role_key)
+            location_state = EVIDENCE_STATUS_IS.get(
+                loc.get("status"), loc.get("status") or "—"
+            )
+        else:
+            kind = "tilvísun (aðeins samhengi)"
+            location_state = (
+                resolution.get("label_is")
+                or EVIDENCE_STATUS_IS.get(loc.get("status"), loc.get("status") or "—")
+            )
+            if not resolution.get("pdf_available"):
+                location_state = f"{location_state} · ekkert PDF"
         rows.append([
             role,
+            kind,
             side.get("drawing_identifier") or "—",
             _basename(pdf.get("rel_path") or "") or "—",
-            str(side.get("page_index") if side.get("page_index") is not None else "—"),
-            EVIDENCE_STATUS_IS.get(loc.get("status"), loc.get("status") or "—"),
-            (loc.get("source_text") or "")[:80] or "—",
+            _page_label(side.get("page_index")),
+            location_state,
+            (loc.get("source_text") or "")[:70] or "—",
         ])
-    w.table(["Hlutverk", "Teikning", "Skrá", "Síða", "Staðsetning", "Texti"],
-            rows, [0.10, 0.22, 0.18, 0.07, 0.20, 0.23], size=7.4)
+    w.table(["Hlutverk", "Tegund", "Teikning", "Skrá", "Síða", "Staða", "Texti"],
+            rows, [0.09, 0.13, 0.19, 0.13, 0.05, 0.17, 0.24], size=7.2)
+    if any(not bool(s.get("observed_evidence", True)) for _r, s in sides):
+        w.text(
+            "Athugið: „Tilvísun“ er auðkenning markteikningar sem vísað er til. "
+            "Hún er ekki staðfest sönnunargagn á markteikningunni; PDF-ið er opnað "
+            "sem samhengi og engar hnit eru fundnar upp. Ef PDF vantar er það "
+            "sérstaklega tekið fram.",
+            size=7.8, color=MUTED, gap=3,
+        )
 
 
 def _evidence_images(w: _Writer, item: dict, renderer: _EvidenceRenderer) -> None:
@@ -1780,6 +1837,8 @@ def _evidence_images(w: _Writer, item: dict, renderer: _EvidenceRenderer) -> Non
     for role, key, label in (("source", "source_locations", "Heimild"),
                              ("target", "target_locations", "Viðmið")):
         for side in ev.get(key) or []:
+            if not side.get("observed_evidence", True):
+                continue
             info = renderer.render_side(side)
             if not info:
                 continue
@@ -1787,8 +1846,8 @@ def _evidence_images(w: _Writer, item: dict, renderer: _EvidenceRenderer) -> Non
             pdf = side.get("pdf") or {}
             drawing = side.get("drawing_identifier") or _basename(pdf.get("rel_path") or "")
             status_is = EVIDENCE_STATUS_IS.get(info["status"], info["status"])
-            caption = (f"{label}: {drawing} · blaðsíða {side.get('page_index')} · {status_is} "
-                       f"· skrá {_basename(pdf.get('rel_path') or '')}")
+            caption = (f"{label}: {drawing} · blaðsíða {_page_label(side.get('page_index'))} · "
+                       f"{status_is} · skrá {_basename(pdf.get('rel_path') or '')}")
             rect = w.image(rendered.image_bytes, rendered.img_width, rendered.img_height,
                            caption, max_h=300.0)
             _draw_anchor(w, rendered, rect, info)

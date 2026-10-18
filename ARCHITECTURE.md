@@ -262,6 +262,15 @@ is read-only unless an explicit, atomic migration/upgrade command is run.
    coverage/unresolved-question summary. It is a pure projection over
    `run_files`/`run_pages`/`drawing_identities`/`run_events` and adds no new
    source of truth; the Rust shell pipes the whole contract through unchanged.
+   The finding evidence locator (`drawing_evidence.py`,
+   `CONTRACT_VERSION` **1.2.0**) distinguishes the **actual source drawing** that
+   contains a printed marker/reference from the **referenced target identifier**:
+   `source_locations` carry the page's canonical drawing identity (never a marker
+   label or the referenced identifier), `target_references` report resolution
+   status and a real target PDF when one exists, and `target_locations` entries
+   with `observed_evidence: false` are explicitly reference context rather than
+   invented target-side observations. A missing/ambiguous target never borrows
+   the source PDF.
 
 ## 13. Project lifecycle: removal, deletion and orphan cleanup (Phase 10)
 

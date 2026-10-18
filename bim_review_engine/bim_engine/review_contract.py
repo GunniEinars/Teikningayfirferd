@@ -29,6 +29,7 @@ from typing import Any, Mapping
 
 from .drawing_evidence import (
     CONTRACT_VERSION as EVIDENCE_CONTRACT_VERSION,
+    EVIDENCE_SEMANTICS,
     build_comparison_side,
     build_finding_evidence,
     build_visual_finding_evidence,
@@ -149,6 +150,7 @@ def _phase3_findings(
             "evidence": {"source": ev["source"], "target": ev["target"],
                          "source_locations": ev["source_locations"],
                          "target_locations": ev["target_locations"],
+                         "target_references": ev.get("target_references", []),
                          "linked_drawings": ev["linked_drawings"]},
         })
     return out
@@ -227,6 +229,7 @@ def _visual_findings(
                 "evidence": {"source": ev["source"], "target": ev["target"],
                              "source_locations": ev["source_locations"],
                              "target_locations": ev["target_locations"],
+                             "target_references": ev.get("target_references", []),
                              "linked_drawings": ev["linked_drawings"]},
             })
     return out
@@ -1042,6 +1045,7 @@ def build_review_contract(
         "contract": CONTRACT_TYPE,
         "contract_version": CONTRACT_VERSION,
         "evidence_contract_version": EVIDENCE_CONTRACT_VERSION,
+        "evidence_semantics": EVIDENCE_SEMANTICS,
         "generated_at": datetime.now(timezone.utc).isoformat(),
         "run": {
             "run_id": run_id,
