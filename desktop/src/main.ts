@@ -222,7 +222,7 @@ function buildShell(navItems: typeof BASE_NAV): { sidebar: HTMLElement; topbar: 
     clear(engineText);
     engineText.append(
       diag?.engine_importable
-        ? `${t("settings.diag.engineImportable")} · PyMuPDF ${diag.pymupdf_version ?? "?"}`
+        ? `${t("settings.diag.engineImportable")} · PyMuPDF ${diag.pymupdf_version ?? "?"} · Shapely ${diag.shapely_version ?? "?"}`
         : t("error.bridgeFailed"),
     );
   };

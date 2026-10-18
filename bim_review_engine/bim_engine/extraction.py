@@ -89,10 +89,12 @@ class PageExtraction:
     lines: list[TextLine] = field(default_factory=list)
     spans: list[TextSpan] = field(default_factory=list)
     # A compact, deterministic subset of native vector primitives. It is stored
-    # with the page so the tagged-dimension binder can associate printed chains
+    # with the page so the tagged-dimension binder can associate printed values
     # with dimension lines, extension ticks, footprints and leaders without
-    # reopening the PDF. Only primitives that can carry dimension geometry are
-    # kept (dashed strokes and short diagonal extension ticks).
+    # reopening the PDF. Dashed strokes, non-zero solid axis-aligned strokes,
+    # solid callout leaders, short diagonal extension ticks and small curves are
+    # kept with exact path/item/seqno provenance. Zero-width hair strokes are
+    # never footprint edges; curves are never straight edges.
     vector_geometry: list[dict[str, Any]] = field(default_factory=list)
     char_count: int = 0
     text_block_count: int = 0
@@ -210,57 +212,178 @@ def read_document_info(path: str) -> PdfInfo:
 
 
 def _extract_vector_geometry(page: "fitz.Page") -> list[dict[str, Any]]:
-    """Preserve only vector primitives that can carry dimension geometry.
+    """Preserve the compact native vector subset needed for dimension geometry.
 
-    The binder needs two distinct primitives:
+    The subset is deliberately bounded and deterministic:
 
-    * dashed strokes (``k="d"``), including diagonal leaders and the sides of a
-      dashed element footprint;
-    * short diagonal extension-line ticks (``k="t"``).
+    * dashed strokes (dimension leaders, dashed element footprints);
+    * short diagonal extension ticks;
+    * solid axis-aligned strokes of non-zero width (dimension and extension
+      lines), which real structural drawings use for most dimension chains;
+    * rectangle/quad edges from native path items when they are dashed or are
+      non-zero solid strokes of a plausible element size;
+    * small curves, retained with their exact path/item provenance but never
+      treated as straight footprint edges.
 
-    Curves, hatch fills, axis-aligned solid strokes, text backgrounds and other
-    decorative geometry are not preserved. Coordinates are verbatim PDF points;
-    nothing is inferred here.
+    Zero-width ``hair`` strokes are not persisted as footprint edges because
+    text bounding boxes and other invisible artifacts are emitted that way.
+    Curves, hatch fills, large decorative geometry and every other stroke are
+    not persisted. Coordinates are verbatim PDF points; nothing is inferred.
+
+    ``get_cdrawings()`` returns the same path/item content as
+    ``get_drawings()`` but avoids constructing Python wrapper objects for every
+    point, so it is materially faster on dense sheets. ``get_drawings()`` is a
+    deterministic fallback.
     """
     out: list[dict[str, Any]] = []
     seen: set[tuple] = set()
+    bounded = False
 
-    def add(kind: str, a, b) -> None:
-        x0, y0, x1, y1 = float(a.x), float(a.y), float(b.x), float(b.y)
+    def point(value: Any) -> tuple[float, float]:
+        if hasattr(value, "x"):
+            return float(value.x), float(value.y)
+        return float(value[0]), float(value[1])
+
+    def add(
+        kind: str,
+        a: tuple[float, float],
+        b: tuple[float, float],
+        *,
+        path_index: int,
+        item_index: int,
+        style: str,
+        width: float,
+        seqno: int | None,
+        layer: str,
+    ) -> None:
+        nonlocal bounded
+        x0, y0 = a
+        x1, y1 = b
         key = (kind, round(x0, 2), round(y0, 2), round(x1, 2), round(y1, 2))
         if key in seen:
             return
         seen.add(key)
-        out.append({"k": kind, "x0": x0, "y0": y0, "x1": x1, "y1": y1})
+        out.append(
+            {
+                "k": kind,
+                "x0": x0,
+                "y0": y0,
+                "x1": x1,
+                "y1": y1,
+                "style": style,
+                "w": width,
+                "path": path_index,
+                "item": item_index,
+                "seqno": seqno,
+                "layer": layer,
+            }
+        )
+        if len(out) >= 150_000:  # defensive bound on pathological vector pages
+            bounded = True
 
-    for path in page.get_drawings():
-        dashed = path.get("dashes") not in (None, "", "[] 0")
-        for item in path.get("items", ()):
-            if item[0] == "re" and dashed:
-                rect = item[1]
-                corners = (
-                    (fitz.Point(rect.x0, rect.y0), fitz.Point(rect.x1, rect.y0)),
-                    (fitz.Point(rect.x1, rect.y0), fitz.Point(rect.x1, rect.y1)),
-                    (fitz.Point(rect.x1, rect.y1), fitz.Point(rect.x0, rect.y1)),
-                    (fitz.Point(rect.x0, rect.y1), fitz.Point(rect.x0, rect.y0)),
-                )
-                for a, b in corners:
-                    add("d", a, b)
-                continue
-            if item[0] != "l":
-                continue
-            a, b = item[1], item[2]
-            dx, dy = b.x - a.x, b.y - a.y
-            length = math.hypot(dx, dy)
+    def expand(kind: str, a, b, **kwargs) -> None:
+        if bounded:
+            return
+        aa, bb = point(a), point(b)
+        dx, dy = bb[0] - aa[0], bb[1] - aa[1]
+        length = math.hypot(dx, dy)
+        dashed = kwargs["style"] == "dashed"
+        width = kwargs["width"]
+        if kind == "line":
             if dashed:
-                if length >= 8.0:
-                    add("d", a, b)
-                continue
-            if 2.0 <= length <= 12.0 and abs(abs(dx) - abs(dy)) <= 0.9:
-                add("t", a, b)
-        if len(out) >= 120_000:  # defensive bound on pathological vector pages
-            break
+                if length >= 4.0:
+                    add("d", aa, bb, **kwargs)
+            elif width >= 0.3 and length >= 4.0 and (
+                abs(dy) < 0.6 or abs(dx) < 0.6
+            ):
+                add("s", aa, bb, **kwargs)
+            elif width >= 0.3 and 8.0 <= length <= 240.0:
+                # A solid callout/leader stroke. It is never a footprint edge
+                # (only axis-aligned solid strokes are), but it may connect a
+                # mark to a footprint when the drawing uses solid leaders.
+                add("s", aa, bb, **kwargs)
+            elif 2.0 <= length <= 14.0 and abs(abs(dx) - abs(dy)) <= 1.2:
+                # A real extension tick may be zero-width; it can never be a
+                # footprint edge, but it can still support a chain boundary.
+                add("t", aa, bb, **kwargs)
+            return
+        if not (dashed or width >= 0.3):
+            return
+        if 2.0 <= length <= 1600.0:
+            add(kind, aa, bb, **kwargs)
+
+    try:
+        raw_drawings = page.get_cdrawings()
+    except Exception:
+        raw_drawings = page.get_drawings()
+
+    for path_index, path in enumerate(raw_drawings):
+        dashes = path.get("dashes")
+        dashed = dashes not in (None, "", "[] 0")
+        width = float(path.get("width") or 0.0)
+        style = "dashed" if dashed else ("hair" if width <= 0.0 else "solid")
+        seqno = path.get("seqno")
+        try:
+            seqno = int(seqno) if seqno is not None else None
+        except (TypeError, ValueError):
+            seqno = None
+        layer = str(path.get("layer") or "")
+        for item_index, item in enumerate(path.get("items", ())):
+            if bounded:
+                break
+            kind = item[0]
+            common = dict(
+                path_index=path_index,
+                item_index=item_index,
+                style=style,
+                width=width,
+                seqno=seqno,
+                layer=layer,
+            )
+            if kind == "l":
+                expand("line", item[1], item[2], **common)
+            elif kind == "re":
+                rect = item[1]
+                if hasattr(rect, "x0"):
+                    x0, y0, x1, y1 = float(rect.x0), float(rect.y0), float(rect.x1), float(rect.y1)
+                else:
+                    x0, y0, x1, y1 = (float(rect[0]), float(rect[1]), float(rect[2]), float(rect[3]))
+                if not (dashed or width >= 0.3):
+                    continue
+                if not (2.0 <= (x1 - x0) <= 1600.0 and 2.0 <= (y1 - y0) <= 1600.0):
+                    continue
+                for a, b in (
+                    ((x0, y0), (x1, y0)),
+                    ((x1, y0), (x1, y1)),
+                    ((x1, y1), (x0, y1)),
+                    ((x0, y1), (x0, y0)),
+                ):
+                    add("d" if dashed else "s", a, b, **common)
+            elif kind == "qu":
+                quad = item[1]
+                if hasattr(quad, "ul"):
+                    points = [point(quad.ul), point(quad.ll), point(quad.lr), point(quad.ur)]
+                else:
+                    points = [point(p) for p in quad]
+                    if len(points) == 4:
+                        # cdrawings order is (ul, ll, ur, lr).
+                        points = [points[0], points[1], points[3], points[2]]
+                if len(points) != 4:
+                    continue
+                if not (dashed or width >= 0.3):
+                    continue
+                for a, b in zip(points, points[1:] + points[:1]):
+                    expand("line", a, b, **common)
+            elif kind == "c":
+                if width < 0.3:
+                    continue
+                start, end = point(item[1]), point(item[4]) if len(item) > 4 else point(item[1])
+                length = math.hypot(end[0] - start[0], end[1] - start[1])
+                if 2.0 <= length <= 1600.0:
+                    add("c", start, end, **common)
+    out.sort(key=lambda g: (g["path"], g["item"], g["k"], g["x0"], g["y0"], g["x1"], g["y1"]))
     return out
+
 
 
 def extract_page(

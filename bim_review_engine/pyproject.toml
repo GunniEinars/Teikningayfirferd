@@ -3,7 +3,7 @@ name = "bim-review-engine"
 version = "0.4.0"
 description = "BIM engineering drawing ingestion, drawing intelligence, deterministic discrepancy detection and provider-neutral visual AI analysis (Phases 1-4)."
 requires-python = ">=3.12"
-dependencies = ["PyMuPDF>=1.24"]
+dependencies = ["PyMuPDF>=1.24", "numpy>=1.26", "shapely==2.2.0"]
 
 [project.optional-dependencies]
 test = ["pytest>=7"]

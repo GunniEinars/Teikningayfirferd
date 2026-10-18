@@ -27,7 +27,8 @@ from .reconcile import graph_signature, reconcile
 from .references import extract_markers_and_references
 from .storage import Database, utcnow
 from .tagged_dimensions import (
-    detect_tagged_dimension_chains,
+    detect_tagged_dimension_evidence,
+    store_dimension_candidates,
     store_tagged_dimension_chains,
 )
 from .textgroups import group_text_runs, spans_from_rows
@@ -104,17 +105,24 @@ class IndexingController:
         )
         # Element-bound dimension chains are native evidence. They are derived
         # only from the page's preserved text spans and vector primitives; a page
-        # extracted before geometry persistence simply yields no chains.
-        chains = detect_tagged_dimension_chains(
+        # extracted before geometry persistence simply yields no chains. Every
+        # mark/footprint/chain attempt is also preserved as candidate audit
+        # evidence, including refusals and ambiguous nested footprints.
+        geometry_version = self.db.get_page_geometry_version(page_uid)
+        detection = detect_tagged_dimension_evidence(
             page_uid=page_uid,
             spans=rows,
             geometry=self.db.get_page_geometry(page_uid),
             page_width=page_w,
             page_height=page_h,
             scale=getattr(identity, "scale", None),
+            geometry_version=geometry_version,
         )
         counts["dimension_chains"] = store_tagged_dimension_chains(
-            self.db, run_id, page_uid, chains
+            self.db, run_id, page_uid, detection.chains
+        )
+        counts["dimension_candidates"] = store_dimension_candidates(
+            self.db, run_id, page_uid, detection.candidates
         )
         return counts
 

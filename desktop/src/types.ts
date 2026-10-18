@@ -374,6 +374,9 @@ export interface Diagnostics {
   engine_dir: string | null;
   engine_importable: boolean;
   pymupdf_version: string | null;
+  spatial_engine_importable: boolean;
+  shapely_version: string | null;
+  geos_version: string | null;
   engine_error: string | null;
   default_engine_data_dir: string | null;
   startup_ok: boolean;

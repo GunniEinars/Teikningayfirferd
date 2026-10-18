@@ -313,6 +313,9 @@ def cmd_doctor(args: argparse.Namespace) -> int:
         "engine_dir_exists": engine.exists(),
         "engine_importable": False,
         "pymupdf_version": None,
+        "spatial_engine_importable": False,
+        "shapely_version": None,
+        "geos_version": None,
         "frozen": _is_frozen(),
     }
     try:
@@ -330,6 +333,15 @@ def cmd_doctor(args: argparse.Namespace) -> int:
         )
     except Exception as exc:  # pragma: no cover - environment dependent
         info["pymupdf_error"] = f"{type(exc).__name__}: {exc}"
+    try:
+        import shapely
+        from bim_engine.spatial_geometry import shapely_version
+
+        info["spatial_engine_importable"] = True
+        info["shapely_version"] = shapely_version()
+        info["geos_version"] = shapely.geos_version_string
+    except Exception as exc:  # pragma: no cover - environment dependent
+        info["spatial_error"] = f"{type(exc).__name__}: {exc}"
     return _ok(info)
 
 

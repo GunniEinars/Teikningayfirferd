@@ -88,6 +88,7 @@ const is: Record<string, string> = {
   "settings.diag.engineDir": "Greiningarvél",
   "settings.diag.engineImportable": "Vél innlesanleg",
   "settings.diag.pymupdf": "PyMuPDF",
+  "settings.diag.shapely": "Shapely/GEOS",
   "settings.diag.appData": "Gagnamappa forrits",
   "settings.diag.engineDataRoot": "Stöðluð gagnamappa greiningar",
   "settings.diag.remoteDebug": "Fjarlotuauðkenning (aðeins prófanir)",

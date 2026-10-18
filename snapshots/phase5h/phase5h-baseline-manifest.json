@@ -27,7 +27,7 @@
     "snapshots/phase5f/phase5f-deterministic-results.json": "5675c7647e2ff0a0c320bef2ac74bd5721e5b93b3a9c824af86e4a2fe326ad9f"
   },
   "phase5h_changed_code_hashes": {
-    "bim_engine/constants.py": "1b5d4d280d425160a7a4b278ab7ac94cdea8cf8c329d8a3005f5ac920855c369",
+    "bim_engine/constants.py": "3863c180d5de47066e877ae597e77b566cabdd50579b090e54e4ef2be396e946",
     "bim_engine/visual_schema.py": "6b6d41e73f7ba42ab3011b3ec2fec19808c5e66071c85e7330d01fbbccda99b1",
     "bim_engine/visual_discovery.py": "2fad8458b5ab4ac8f0c0a52a0509de99d2594a30901d0d2aa6e0e5340939682e",
     "bim_engine/visual_controller.py": "a5e35c93f86015796eb7606e754f20d7546ecb4d580cea56e95fe7520062b0a7",
@@ -266,5 +266,18 @@
       "bim_engine/constants.py": "1b5d4d280d425160a7a4b278ab7ac94cdea8cf8c329d8a3005f5ac920855c369"
     },
     "reason": "Adds schema v10 (additive page_geometry and dimension_chains), the native tagged-dimension extractor version, the shared_element_mark edge type/basis and the dimension_consistency 1.5.0 / planner 1.7.0 identities. No prompt semantic, comparison admission rule for existing families, human-review path or frozen Phase 5F/5G artifact changed; the frozen 11/16 result and the preserved SLN21/DEMO21 runs are untouched."
+  },
+  "code_registry_rebaselined_v2_spatial_dimension_engine": {
+    "phase": "V2 PyMuPDF/Shapely spatial dimension engine (DEV)",
+    "files": [
+      "bim_engine/constants.py"
+    ],
+    "superseded_hashes": {
+      "bim_engine/constants.py": "1b5d4d280d425160a7a4b278ab7ac94cdea8cf8c329d8a3005f5ac920855c369"
+    },
+    "replacement_hashes": {
+      "bim_engine/constants.py": "3863c180d5de47066e877ae597e77b566cabdd50579b090e54e4ef2be396e946"
+    },
+    "reason": "Adds schema v11 (additive dimension_candidates audit), INDEX_RULE_VERSION 2.2.0, tagged-dimension extractor 2.0.0, dimension_consistency 1.6.0 and planner 1.8.0 for the Shapely spatial association layer and printed column-class evidence. No prompt semantic, existing comparison family, human-review path or frozen Phase 5F/5G artifact changed; the frozen 11/16 result and the preserved SLN21/DEMO21 runs are untouched."
   }
 }

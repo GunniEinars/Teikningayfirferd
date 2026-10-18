@@ -64,6 +64,12 @@ def _tagged_column_pdf(path: Path, *, number: str, size: int = 500) -> Path:
     doc = fitz.open()
     page = doc.new_page(width=W, height=H)
     page.insert_text((60.0, 180.0), "Allar viddir i mm nema annad se tekid fram.", fontsize=9.0)
+    page.insert_text(
+        (60.0, 194.0),
+        "Steyptar súlur S1 til S11 eru sýndar á teikningum "
+        "21031-TC-902-20100-3-S1-001 til 006.",
+        fontsize=9.0,
+    )
     page.insert_text((60.0, 210.0), "Steypuhulur:", fontsize=9.0)
     page.insert_text((60.0, 226.0), "Veggir að innanverðu: 30 mm", fontsize=9.0)
     page.insert_text((900.0, 600.0), "Nr. teikningar:", fontsize=8.0)
@@ -456,7 +462,7 @@ def test_two_marks_on_the_same_page_pair_keep_two_relationship_edges(tmp_path):
                  extractor_version, created_at)
             VALUES (?, ?, ?, 'S3', 'column', 'cross_section_width', 'horizontal',
                     300, 'mm', 'printed_mm_declaration', '1:50', '[]', '{}',
-                    '[]', '[]', 'S3 width chain', 'validated', '', '1.0.0', ?)
+                        '[]', '[]', 'S3 width chain', 'validated', '', '2.0.0', ?)
             """,
             (f"test-s3-{page_uid}", run_id, page_uid, now),
         )
@@ -521,7 +527,7 @@ def test_same_page_disagreement_is_preserved_but_quarantined():
         "evidence_text": "S2 width chain",
         "validation_status": "validated",
         "validation_note": "",
-        "extractor_version": "1.0.0",
+        "extractor_version": "2.0.0",
     }
     rows = [
         {**base, "value": 500.0},

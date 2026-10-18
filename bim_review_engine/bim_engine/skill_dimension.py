@@ -111,15 +111,17 @@ from .visual_comparison import (
 #: admits the same declarations with or without the label/value colon inside
 #: that block, and consumes the whole block so a split value cannot become a
 #: fabricated grid span. ``1.5.0`` adds the persisted element-bound dimension
-#: chain adapter (``native_tagged_dimension_chain``). Any durable V2 plan produced
-#: under an older version must fail closed rather than resume and reuse old
-#: requirement results.
-NATIVE_DIMENSION_EXTRACTOR_VERSION = "1.5.0"
+#: chain adapter (``native_tagged_dimension_chain``). ``1.6.0`` adopts the
+#: spatial extractor (solid/dashed footprints, arbitrary printed chains, printed
+#: column-class evidence and candidate audit). Any durable V2 plan produced under
+#: an older version must fail closed rather than resume and reuse old requirement
+#: results.
+NATIVE_DIMENSION_EXTRACTOR_VERSION = "1.6.0"
 
 #: V2 relationship-skill identity. It participates in V2 requirement ids and
-#: stored comparison provenance; because 1.5.0 changes the native evidence and
+#: stored comparison provenance; because 1.6.0 changes the native evidence and
 #: comparison family, an old durable V2 plan must not be resumable.
-V2_DIMENSION_COMPARISON_SKILL_VERSION = "1.5.0"
+V2_DIMENSION_COMPARISON_SKILL_VERSION = "1.6.0"
 
 __all__ = [
     "NATIVE_DIMENSION_EXTRACTOR_VERSION",
@@ -1285,12 +1287,21 @@ def _tagged_chain_dimensions(
         except (KeyError, TypeError, ValueError, json.JSONDecodeError):
             continue
         try:
+            boundaries = [float(v) for v in chain["boundaries"]]
+            if len(boundaries) >= 4:
+                # Historical 1.0.0 chains stored four boundaries; the middle
+                # pair brackets the bounded segment.
+                span = (boundaries[1], boundaries[2])
+            elif len(boundaries) == 2:
+                span = (boundaries[0], boundaries[1])
+            else:
+                raise ValueError("unsupported chain boundary count")
             if direction == DIM_DIRECTION_HORIZONTAL:
-                px = (float(chain["boundaries"][1]) + float(chain["boundaries"][2])) / 2.0
+                px = (span[0] + span[1]) / 2.0
                 py = float(chain["dimension_line"])
             elif direction == DIM_DIRECTION_VERTICAL:
                 px = float(chain["dimension_line"])
-                py = (float(chain["boundaries"][1]) + float(chain["boundaries"][2])) / 2.0
+                py = (span[0] + span[1]) / 2.0
             else:
                 px = py = None
         except (KeyError, IndexError, TypeError, ValueError):
@@ -1326,6 +1337,11 @@ def _tagged_chain_dimensions(
                 "scale": row["scale"],
                 "extractor_version": row["extractor_version"],
                 "evidence_text": str(row["evidence_text"]),
+                "element_class_evidence": chain.get("element_class_evidence"),
+                "element_class_basis": chain.get("element_class_basis"),
+                "geometry_provenance": chain.get("geometry_provenance"),
+                "candidate_stage": chain.get("candidate_stage"),
+                "alternatives": chain.get("alternatives") or [],
             }
         )
 
@@ -1356,6 +1372,11 @@ def _tagged_chain_dimensions(
                 "tag_bbox": first["tag_bbox"],
                 "scale": first["scale"],
                 "extractor_version": first["extractor_version"],
+                "element_class_evidence": first["element_class_evidence"],
+                "element_class_basis": first["element_class_basis"],
+                "candidate_stage": first["candidate_stage"],
+                "alternatives": first["alternatives"],
+                "geometry_provenance": first["geometry_provenance"],
                 "occurrence_count": len(occurrences),
                 "occurrences": [
                     {
@@ -1408,9 +1429,9 @@ def _tagged_chain_dimensions(
                     validation_note=note,
                     element_type=first["element_type"],
                     matching_basis=(
-                        "explicit_element_mark+closed_dashed_footprint+"
-                        "dimension_chain_extension_ticks+dashed_leader"
-                        "|element_class_assumed_from_mark"
+                        "explicit_element_mark+closed_footprint+"
+                        "dual_axis_dimension_segments+separate_leader"
+                        f"|element_class={first['element_class_basis'] or 'unverified'}"
                     ),
                     evidence_geometry=evidence_geometry,
                 )

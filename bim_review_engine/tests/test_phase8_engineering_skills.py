@@ -431,13 +431,15 @@ def test_migration_v8_to_current_preserves_rows(tmp_path):
     assert db.conn.execute(
         "SELECT COUNT(*) n FROM visual_skill_runs"
     ).fetchone()["n"] == 0
-    # the additive v10 geometry/chained-dimension tables exist and are empty
+    # the additive v10 geometry/chained-dimension tables and the v11 candidate
+    # audit table exist and are empty on a fresh installation
     tables = {
         r[0] for r in db.conn.execute("SELECT name FROM sqlite_master WHERE type='table'")
     }
-    assert {"page_geometry", "dimension_chains"} <= tables
+    assert {"page_geometry", "dimension_chains", "dimension_candidates"} <= tables
     assert db.conn.execute("SELECT COUNT(*) n FROM page_geometry").fetchone()["n"] == 0
     assert db.conn.execute("SELECT COUNT(*) n FROM dimension_chains").fetchone()["n"] == 0
+    assert db.conn.execute("SELECT COUNT(*) n FROM dimension_candidates").fetchone()["n"] == 0
     assert db.integrity_check() == "ok"
     db.close()
 

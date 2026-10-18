@@ -14,6 +14,8 @@ from bim_engine.storage import (
     _SCHEMA_V5_SQL,
     _SCHEMA_V6_SQL,
     _SCHEMA_V7_SQL,
+    _SCHEMA_V10_SQL,
+    _SCHEMA_V11_SQL,
 )
 
 V2_TABLES = [
@@ -478,3 +480,50 @@ def test_cli_contract_read_is_readonly_and_upgrade_is_explicit(make_config, caps
     tables = {r[0] for r in conn.execute("SELECT name FROM sqlite_master WHERE type='table'")}
     conn.close()
     assert "review_events" in tables
+
+def test_migration_from_v10_adds_v11_candidate_audit(make_config):
+    """v11 is additive: historical chains and geometry survive verbatim."""
+    cfg = make_config()
+    puid = _make_v1_db(cfg.db_path)
+    conn = sqlite3.connect(str(cfg.db_path))
+    conn.executescript(_SCHEMA_V10_SQL)
+    conn.execute(
+        """
+        INSERT INTO dimension_chains
+            (chain_key, run_id, page_uid, element_mark, element_type,
+             property_name, direction, value, unit, unit_basis, scale,
+             footprint_json, chain_json, leader_json, tag_bbox_json,
+             evidence_text, validation_status, validation_note,
+             extractor_version, created_at)
+        VALUES ('historical-chain', 'historical-run', ?, 'S2', 'column',
+                'cross_section_width', 'horizontal', 500, 'mm',
+                'printed_mm_declaration', '1:50', '[1,2,3,4]',
+                '{"boundaries": [1,2], "dimension_line": 9}', '[]', '[]',
+                'historical evidence', 'validated', '', '1.0.0', '2026-01-01')
+        """,
+        (puid,),
+    )
+    conn.execute("UPDATE meta SET value='10' WHERE key='schema_version'")
+    conn.commit()
+    conn.close()
+
+    db = Database(cfg.db_path)
+    db.init_schema()
+    try:
+        assert db.get_meta("schema_version") == "11"
+        tables = {
+            r[0] for r in db.conn.execute("SELECT name FROM sqlite_master WHERE type='table'")
+        }
+        assert "dimension_candidates" in tables
+        row = db.conn.execute(
+            "SELECT element_mark, value, extractor_version FROM dimension_chains "
+            "WHERE chain_key='historical-chain'"
+        ).fetchone()
+        assert tuple(row) == ("S2", 500.0, "1.0.0")
+        assert db.conn.execute("SELECT COUNT(*) FROM dimension_candidates").fetchone()[0] == 0
+        assert db.integrity_check() == "ok"
+        # Applying the v11 DDL twice remains idempotent.
+        with db.transaction():
+            db.conn.executescript(_SCHEMA_V11_SQL)
+    finally:
+        db.close()

@@ -94,6 +94,14 @@ function Get-BuildToolchain {
         '-c', "import fitz; v=getattr(fitz,'version',None); print(v[0] if isinstance(v,tuple) and v else (v or ''))")
     $tc.pymupdf = if ($r.ExitCode -eq 0) { Get-FirstLine $r.Text } else { $null }
 
+    $r = Invoke-ToolCapture -FilePath $PythonExe -Arguments @(
+        '-c', "import shapely;print(shapely.__version__+'/GEOS-'+shapely.geos_version_string)")
+    $tc.shapely = if ($r.ExitCode -eq 0) { Get-FirstLine $r.Text } else { $null }
+
+    $r = Invoke-ToolCapture -FilePath $PythonExe -Arguments @(
+        '-c', "import numpy;print(numpy.__version__)")
+    $tc.numpy = if ($r.ExitCode -eq 0) { Get-FirstLine $r.Text } else { $null }
+
     $r = Invoke-ToolCapture -FilePath 'rustc' -Arguments @('--version')
     $tc.rustc = if ($r.ExitCode -eq 0) { Get-FirstLine $r.Text } else { $null }
 

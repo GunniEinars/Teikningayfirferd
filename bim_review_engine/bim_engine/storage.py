@@ -23,6 +23,7 @@ from pathlib import Path
 from typing import Any, Iterable, Iterator
 
 from .constants import (
+    LEGACY_TAGGED_GEOMETRY_VERSIONS,
     PAGE_FAILED,
     PAGE_PENDING,
     PAGE_PROCESSING,
@@ -1106,6 +1107,34 @@ CREATE INDEX IF NOT EXISTS idx_dimchains_run_page ON dimension_chains(run_id, pa
 CREATE INDEX IF NOT EXISTS idx_dimchains_run_mark ON dimension_chains(run_id, element_mark, property_name);
 """
 
+# Schema v11 — spatial candidate audit.
+#
+# Every explicit element mark that reaches the spatial engine is recorded with
+# its stage: no footprint, footprint without a separate leader, ambiguous or
+# nested footprint, footprint without a supported chain on both axes, or
+# admitted/quarantined. This preserves the intermediate geometric observation
+# without turning it into an engineering comparison. No prior table/row is
+# altered or dropped.
+_SCHEMA_V11_SQL = """
+CREATE TABLE IF NOT EXISTS dimension_candidates (
+    candidate_key    TEXT NOT NULL,
+    run_id           TEXT NOT NULL,
+    page_uid         TEXT NOT NULL REFERENCES pages(page_uid) ON DELETE CASCADE,
+    stage            TEXT NOT NULL,
+    status           TEXT NOT NULL,
+    element_mark     TEXT,
+    reason           TEXT NOT NULL,
+    candidate_json   TEXT NOT NULL,
+    extractor_version TEXT NOT NULL,
+    created_at       TEXT NOT NULL,
+    PRIMARY KEY (run_id, candidate_key)
+);
+CREATE INDEX IF NOT EXISTS idx_dimcandidates_run_page
+    ON dimension_candidates(run_id, page_uid);
+CREATE INDEX IF NOT EXISTS idx_dimcandidates_run_stage
+    ON dimension_candidates(run_id, stage, status);
+"""
+
 _SCHEMA_SQL = _SCHEMA_V1_SQL + _SCHEMA_V2_SQL + _SCHEMA_V3_SQL + _SCHEMA_V4_SQL
 
 
@@ -1230,6 +1259,7 @@ class Database:
             self._apply_ddl(
                 _SCHEMA_SQL + _SCHEMA_V5_SQL + _SCHEMA_V6_SQL + _SCHEMA_V7_SQL
                 + _SCHEMA_V8_SQL + _SCHEMA_V9_SQL + _SCHEMA_V10_SQL
+                + _SCHEMA_V11_SQL
                 + self._version_stamp_sql()
             )
         else:
@@ -1346,6 +1376,10 @@ class Database:
             # table/row is dropped, rewritten or reinterpreted. Historical pages
             # simply have no geometry row until they are re-extracted.
             parts.append(_SCHEMA_V10_SQL)
+        if from_version < 11:
+            # v11 adds the candidate-audit table only. Historical chains and
+            # refusals are preserved; no prior row is reinterpreted.
+            parts.append(_SCHEMA_V11_SQL)
         self._apply_ddl("".join(parts) + self._version_stamp_sql())
 
     def integrity_check(self) -> str:
@@ -1540,8 +1574,13 @@ class Database:
         if row is None or row["geometry_blob"] is None:
             return ()
         if str(row["geometry_version"]) != TAGGED_DIMENSION_EXTRACTOR_VERSION:
-            # Never reinterpret geometry captured by an older extractor.
-            return ()
+            # Never reinterpret geometry captured by an older extractor. The
+            # v10 extractor's subset (dashed strokes and extension ticks) remains
+            # a valid *subset* for the S2 family, so it is accepted explicitly
+            # rather than silently treated as absent. New solid-footprint
+            # coverage requires a re-extraction.
+            if str(row["geometry_version"]) not in LEGACY_TAGGED_GEOMETRY_VERSIONS:
+                return ()
         import json
 
         try:
@@ -1551,6 +1590,41 @@ class Database:
         if not isinstance(decoded, list):
             return ()
         return tuple(decoded)
+
+    def get_page_geometry_version(self, page_uid: str) -> str | None:
+        row = self.conn.execute(
+            "SELECT geometry_version FROM page_geometry WHERE page_uid = ?",
+            (page_uid,),
+        ).fetchone()
+        return str(row["geometry_version"]) if row else None
+
+    def get_dimension_candidates(
+        self, run_id: str, page_uid: str | None = None
+    ) -> tuple[dict[str, Any], ...]:
+        """Read the persisted spatial candidate audit (read-only)."""
+        import json
+
+        if page_uid is None:
+            rows = self.conn.execute(
+                "SELECT * FROM dimension_candidates WHERE run_id = ? "
+                "ORDER BY stage, element_mark, candidate_key",
+                (run_id,),
+            ).fetchall()
+        else:
+            rows = self.conn.execute(
+                "SELECT * FROM dimension_candidates WHERE run_id = ? AND page_uid = ? "
+                "ORDER BY stage, element_mark, candidate_key",
+                (run_id, page_uid),
+            ).fetchall()
+        out: list[dict[str, Any]] = []
+        for row in rows:
+            item = dict(row)
+            try:
+                item["candidate"] = json.loads(item.pop("candidate_json") or "{}")
+            except (TypeError, ValueError, json.JSONDecodeError):
+                item["candidate"] = {}
+            out.append(item)
+        return tuple(out)
 
     def get_pages_for_sha(self, sha256: str) -> list[sqlite3.Row]:
         return list(

@@ -37,12 +37,15 @@ ENGINE_VERSION = "0.4.0"
 #      vector primitives needed to bind printed dimension chains to physical
 #      footprints) and `dimension_chains` (deterministic tagged-chain evidence).
 #      No prior table/column is altered or dropped.
-SCHEMA_VERSION = 10
+# v11 = spatial candidate audit: additive `dimension_candidates` (validated,
+#      ambiguous and refused mark/footprint/chain evidence). No prior table,
+#      column or row is altered, dropped or rewritten.
+SCHEMA_VERSION = 11
 
 # Semantic version of the Phase 2 indexing rule-set. Bump this whenever the
 # extraction/classification rules change: pages indexed under an older version
 # are considered stale and can be regenerated without touching Phase 1 data.
-INDEX_RULE_VERSION = "2.1.0"
+INDEX_RULE_VERSION = "2.2.0"
 
 # Semantic version of the Phase 3 discrepancy rule-set. Findings are considered
 # stale when the rule-set version changes; the audit trail of what was evaluated
@@ -790,7 +793,7 @@ SKILL_DIMENSION_CONSISTENCY = "dimension_consistency"
 # identity. 1.4.0 scopes the family to the native ``Steypuhulur:`` note block
 # and removes non-cover layer-thickness labels from the whitelist (see
 # ``DIM_BASIS_NATIVE_SPECIFICATION``).
-SKILL_DIMENSION_CONSISTENCY_VERSION = "1.5.0"
+SKILL_DIMENSION_CONSISTENCY_VERSION = "1.6.0"
 
 # Evidence & finding validation: validate the evidentiary support for an AI or
 # deterministic observation and classify it as a verified fact, an AI-supported
@@ -827,7 +830,17 @@ DIM_BASIS_MODEL_LOCALIZED = "model_localized_crop"
 
 # Version of the deterministic tagged-dimension-chain extractor. A behavioural
 # change requires a new version (never silently reinterpret historical chains).
-TAGGED_DIMENSION_EXTRACTOR_VERSION = "1.0.0"
+# 2.0.0: indexed spatial geometry, solid/dashed footprints, arbitrary-length
+#        printed chains, leader/edge disambiguation, nested-footprint refusal,
+#        printed column-note element-class evidence and candidate audit.
+TAGGED_DIMENSION_EXTRACTOR_VERSION = "2.0.0"
+
+# Geometry captured by these older extractors is a *valid subset* of the current
+# format (dashed strokes and extension ticks). It can still reproduce the S2
+# family, but it cannot support solid-footprint generalization until the page is
+# re-extracted. It is accepted explicitly, never silently reinterpreted as the
+# complete current geometry.
+LEGACY_TAGGED_GEOMETRY_VERSIONS = ("1.0.0",)
 
 # Evidence & finding validation classification (skill:evidence_finding_validation).
 EVID_VERIFIED_FACT = "verified_fact"
@@ -857,3 +870,4 @@ VRESP_INCOMPLETE = "incomplete"    # provider stopped early (finish_reason=lengt
 # Visual image cache directory name (under data_dir). Generated images never
 # leave controlled local engine storage.
 VISUAL_DIR_NAME = "visual"
+

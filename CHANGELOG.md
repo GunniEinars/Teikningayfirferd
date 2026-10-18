@@ -4,6 +4,75 @@ Factual version history. Historical benchmark outcomes and limitations are
 preserved as recorded; they are not rewritten. Where a phase produced a report,
 the report file is named.
 
+## Unreleased — PyMuPDF/Shapely spatial dimension engine (DEV)
+
+Generalizes the geometry association under the accepted `S2` feature without
+weakening its admission gates. The working `S2` comparison family is preserved;
+the real 116-PDF set still produces no additional admissible engineering subject.
+
+- **ADDED (`bim_engine/spatial_geometry.py`, Shapely 2.2.0 / GEOS 3.14.1)** a
+  focused spatial operations layer: normalized native segments with path/item/
+  seqno provenance, an `STRtree` index, indexed closed-rectangle closure,
+  extension-tick/extension-line queries and containment tests. The index answers
+  spatial questions only; it never admits an association.
+- **CHANGED (extraction, `get_cdrawings`)** the compact native geometry subset now
+  uses PyMuPDF's faster `get_cdrawings()` representation (identical path/item
+  content, measured 2.4× faster across the 116 pages) and preserves dashed
+  strokes, short extension ticks, non-zero solid axis-aligned dimension/extension
+  lines and small curves. Zero-width `hair` strokes are never footprint edges.
+  `get_drawings()` remains the fallback.
+- **CHANGED (`tagged_dimensions.py`, extractor 2.0.0)** chains are no longer
+  restricted to a symmetric three-value pattern or a dashed footprint. Any number
+  of printed values is supported; solid or dashed closed footprints are accepted;
+  the bounded segment must still match the footprint edges on both axes, with a
+  real extension tick or perpendicular extension-line endpoint at both boundaries.
+  A footprint edge is never a leader. Nested or multiple candidate footprints are
+  refused as `ambiguous_footprint`; the nearest footprint is never taken as
+  identity. The element class must now be confirmed by the printed note
+  `Steyptar súlur S1 til S11 …`; without it the chain is quarantined rather than
+  assuming the S-mark convention.
+- **ADDED (schema v11)** additive `dimension_candidates` records every
+  mark/footprint/leader/chain attempt and its stage, including refusals and
+  ambiguity. No prior table, column or row is altered, dropped or rewritten.
+  `INDEX_RULE_VERSION` → `2.2.0`; skill `dimension_consistency` → `1.6.0`;
+  `NATIVE_DIMENSION_EXTRACTOR_VERSION` → `1.6.0`; planner → `1.8.0`.
+- **REAL-SOURCE RESULT (SLN21, 116 PDFs)** the disposable full run reproduces the
+  existing **324** non-S2 comparisons with an identical semantic multiset and
+  adds the accepted **6** S2 comparisons (330 total; 4 occurrences; 2 subjects).
+  The spatial detector admits only those four `S2 = 500 × 500 mm` occurrences. It
+  records **148** candidates: 4 admitted, 5 ambiguous nested/multiple footprints
+  (including the real A41 `S3` composite), 41 footprints without a supported
+  dual-axis chain, 38 footprints without a separate leader, and 60 marks without
+  a footprint. No new subject is admitted. Pages whose v10 geometry is the older
+  dashed/extension-tick subset are read explicitly as a legacy subset; they still
+  reproduce the S2 family, and the note states that solid-footprint
+  generalization requires re-extraction.
+- **REVIEW CORRECTIONS** an independent adversarial pass found and the change
+  fixes: a stroke that is an edge/collinear with *any* local footprint can no
+  longer serve as a leader; one printed dimension segment claimed by two
+  footprints is refused (`ambiguous_shared_chain`) instead of borrowing
+  evidence; curve chords (`kind="c"`) are excluded from footprint closure,
+  leaders and ticks; nesting/overlap is checked against *all* local footprints,
+  not only leader-targeted ones; a mark outside the printed note's declared
+  range (for example `S12` against `S1 til S11`) is quarantined; STRtree query
+  results are sorted so tick/leader selection and persisted evidence are
+  deterministic; and legacy v1 geometry is accepted explicitly as a subset.
+  Regression tests cover each case.
+- **PERFORMANCE** on seven dense real sheets the indexed rectangle search took
+  **83.3 ms** versus **2,508.9 ms** for the previous O(n²) dashed search (30.1×);
+  all old physical rectangles were preserved within 2 pt. `get_cdrawings()` took
+  **16.4 s** versus **40.0 s** for `get_drawings()` across all 116 pages. The
+  full disposable run: extraction 57.7 s, indexing 29.6 s, planning 121.2 s,
+  execution 111.9 s, persistence 0.30 s; peak traced memory 133 MB.
+- **PACKAGING** `shapely==2.2.0` and `numpy>=1.26` are runtime dependencies and
+  are included in the frozen engine (GEOS DLLs collected). Shapely is BSD-3-Clause
+  and GEOS is LGPL-2.1; the redistribution obligation is recorded in
+  `THIRD_PARTY_NOTICES.md`.
+- **AI** no provider request was dispatched and no live authorization was used.
+- **DEV GUI** the installed DEV qualification/acceptance is recorded in the
+  delivery report; the production 0.6.16 installation and historical projects are
+  untouched.
+
 ## Unreleased — Element-bound column cross-section comparisons (DEV)
 
 Adds one narrow, source-grounded native comparison family instead of more

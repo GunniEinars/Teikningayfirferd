@@ -41,7 +41,7 @@
       "dimension_adapter_version": "1.2.0",
       "element_binding_version": "1.1.0",
       "pipeline_diagnostics_version": "2.2.0",
-      "specialist_planner_version": "1.7.0",
+      "specialist_planner_version": "1.8.0",
       "followup_necessity_policy_version": "5.0.0-uncertain-measurement-eligibility"
     }
   },

@@ -78,13 +78,14 @@ qualification installation".
   read can never migrate or rewrite a database.
 - No migration ever drops, rewrites or reinterprets an existing row.
 
-Current schema version: **10** (`bim_engine/constants.py: SCHEMA_VERSION`).
+Current schema version: **11** (`bim_engine/constants.py: SCHEMA_VERSION`).
 
 Key tables: `source_files`, `pages`, `text_spans` (Phase 1);
 `drawing_identities`, `markers`, `"references"`, `reference_candidates`,
 `relationship_nodes`, `relationship_edges` (Phase 2); `findings`,
-`rule_evaluations`, `review_events` (Phase 3/5C); `page_geometry` and
-`dimension_chains` (v10 native element-bound dimension geometry); `visual_runs`,
+`rule_evaluations`, `review_events` (Phase 3/5C); `page_geometry`,
+`dimension_chains` and `dimension_candidates` (v10/v11 native element-bound
+dimension geometry and candidate audit); `visual_runs`,
 `visual_tasks`, `visual_observations`, `visual_comparisons`, `visual_findings`,
 `visual_skill_runs`, `visual_usage` (Phase 4–8).
 
@@ -99,11 +100,12 @@ Built deterministically by `bim_engine/reconcile.py` from stored evidence:
 
 `shared_element_mark` is created only from validated native
 `dimension_chains`: two drawings carry the same explicit element mark (for
-example column type `S2`) with a geometrically bound cross-section reading. It is
-a **type-level** relationship and authorises only the marked element/property;
-the routing decision carries that subject allow-list so an unrelated shared
-general note on the same pair is never compared. It is not evidence that two
-physical instances are the same object.
+example column type `S2`) with a geometrically bound cross-section reading. The
+element class is confirmed by the printed note `Steyptar súlur S1 til S11 …`, not
+merely assumed from the `S` glyph. It is a **type-level** relationship and
+authorises only the marked element/property; the routing decision carries that
+subject allow-list so an unrelated shared general note on the same pair is never
+compared. It is not evidence that two physical instances are the same object.
 
 Reference resolution is a pure function of the stored evidence and is
 order-independent (`graph_signature`). A resolved target is only reached from an
@@ -228,23 +230,43 @@ many workers; one worker may run many skills.
   section-marker glyph never becomes level evidence. This rule is what produced
   the first real (agreeing) cross-sheet comparisons on the five SLN21 PDFs.
 - **Element-bound dimension chains** (`bim_engine/tagged_dimensions.py`,
-  extractor v1.0.0) bind a printed dimension chain to an explicit structural
-  element mark only when *all* of the following native evidence agrees:
-  a body-area mark (for example `S2`), a dashed leader from that mark into a
-  closed dashed footprint, a symmetric three-value chain on each axis
-  (`750 / 500 / 750`), four located extension-line ticks, and the middle value
-  matching the drawn footprint size at the sheet's declared scale. A printed
-  millimetre declaration establishes the unit; without it the chain is preserved
-  as quarantined and is never compared. The result is stored in
-  `dimension_chains` with its footprint, chain boundaries, extension ticks,
-  leader, tag bbox and scale. Repeated occurrences of the same mark/property on
-  one sheet are one corroborated reading, not independent subjects; differing
-  same-page values are preserved but quarantined. The element class `column` is
-  an explicit assumption from the S-mark convention, not a printed class.
-  Comparison requires a `shared_element_mark` relationship and is scoped to the
-  marked element only; the family is native-only. On the real SLN21 set the rule
-  finds four `S2 = 500 × 500 mm` occurrences on three framing plans (A41, A43,
-  B41) and no false positives across the other 113 sheets.
+  extractor v2.0.0; `bim_engine/spatial_geometry.py`) bind a printed dimension
+  segment to an explicit structural element mark only when *all* of the following
+  native evidence agrees:
+  - a body-area mark (for example `S2`);
+  - a closed axis-aligned footprint made of real non-hairline solid or dashed
+    strokes;
+  - a **separate** leader stroke from the mark into exactly that footprint;
+  - a printed dimension segment on **both** axes whose extension ticks (or
+    perpendicular extension-line endpoints) and drawn size agree at the sheet's
+    declared scale;
+  - a printed millimetre declaration establishing the unit;
+  - a printed note establishing the S-mark element class.
+
+  The chain is no longer restricted to a symmetric three-value pattern or a
+  dashed footprint; any number of printed values is supported, and the bounded
+  segment is matched to the footprint edges. A footprint edge is never used as a
+  leader. If a leader endpoint falls inside nested or multiple footprints, the
+  candidate is recorded `ambiguous` and refused: the nearest footprint is not
+  taken as engineering identity. The result is stored in `dimension_chains` with
+  its footprint, chain boundaries, extension ticks, leader, tag bbox, scale,
+  printed class note and path/item provenance. Every mark/footprint/chain attempt
+  is also stored in `dimension_candidates` with its stage
+  (`mark_without_footprint`, `footprint_without_leader`, `ambiguous_footprint`,
+  `footprint_without_dual_axis_chain`, `admitted`/`quarantined`), so a geometric
+  observation can be inspected without becoming an engineering comparison.
+  Repeated occurrences of the same mark/property on one sheet are one
+  corroborated reading, not independent subjects; differing same-page values are
+  preserved but quarantined. Comparison requires a `shared_element_mark`
+  relationship and is scoped to the marked element only; the family is
+  native-only.
+
+  Spatial association uses a Shapely 2.2 / GEOS 3.14 `STRtree` over normalized
+  native primitives. The index answers proximity, rectangle closure, tick and
+  containment queries only; it never admits an association. On the real SLN21 set
+  the rule finds the same four `S2 = 500 × 500 mm` occurrences on three framing
+  plans (A41, A43, B41), refuses the nested `S3` composite footprint on A41 as
+  ambiguous, and admits no additional subject.
 - Evidence classification (`skill_evidence.py`): `verified_fact`,
   `ai_supported_candidate`, `uncertain_observation`, `unsupported_claim`. A
   model cannot validate its own claim by restating it. Only a candidate that

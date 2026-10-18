@@ -40,9 +40,10 @@ authorization, a symlink-privilege test, and fixture-absent offline tests).
 `tests/test_tagged_dimension_chains.py` is the regression gate for the native
 column cross-section family:
 
-- a synthetic real PDF carries `S2`, a dashed footprint/leader, symmetric
-  `750/500/750` chains, extension ticks and a printed `5000 mm` declaration; it is
-  driven through the production extract → index → plan → execute → persist path;
+- a synthetic real PDF carries `S2`, a printed column note, a dashed
+  footprint/leader, `750/500/750` chains, extension ticks and a printed
+  `5000 mm` declaration; it is driven through the production extract → index →
+  plan → execute → persist path;
 - two sheets with the same explicit mark must produce exactly two unique
   subjects (S2 width and S2 depth) and no unrelated concrete-cover comparison,
   proving the subject allow-list on the `shared_element_mark` edge;
@@ -54,6 +55,32 @@ column cross-section family:
   the four authentic `S2 = 500 × 500 mm` occurrences on A41/A43/B41. The test is
   skipped when that collection is absent; it is not replaced by synthetic data
   for the real-source claim.
+
+### 1.0c Spatial dimension engine acceptance
+
+`tests/test_spatial_dimension_engine.py` is the regression gate for the
+Shapely/GEOS association layer (`bim_engine/spatial_geometry.py`,
+`tagged_dimensions.py` extractor v2.0.0):
+
+- a non-symmetric printed chain (`400 / 500 / 600` horizontally,
+  `300 / 500 / 700` vertically) binds the bounded `500 × 500` segment; the old
+  symmetric-only pattern is generalized, not weakened;
+- a solid footprint with a separate dashed leader binds; a footprint edge is
+  never accepted as a leader;
+- nested composite footprints (the real A41 `S3` case) are recorded
+  `ambiguous_footprint` and produce no chain;
+- a missing printed column note quarantines the chain while preserving it;
+- zero-width `hair` strokes (text-bounding-box artifacts) can never form a
+  footprint;
+- the candidate audit is persisted in `dimension_candidates`, is page-scoped and
+  is idempotent on re-index;
+- when the external SLN21 collection is present, exactly the four authentic `S2`
+  occurrences bind and the A41 `S3` nested footprint is refused.
+
+`tools/benchmark_spatial_engine.py` measures raw `get_drawings()` vs
+`get_cdrawings()`, the old O(n²) dashed-rectangle search vs the STRtree-indexed
+search, chain detection, and peak memory on the dense real sheets. It is a
+measurement tool; the full 116-PDF comparison run remains the acceptance proof.
 
 ### 1.0a Results scroll/focus and native-level regression coverage
 

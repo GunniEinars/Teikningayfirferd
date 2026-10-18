@@ -150,7 +150,10 @@ from .visual_comparison import Quantity, parse_quantity
 # 1.6.0 excludes native specification notes (concrete cover) from the
 # has_axis_grid routing provenance, so a cover-only page is not described as
 # exposing a structural grid.
-SPECIALIST_PLANNER_VERSION = "1.7.0"
+# 1.7.0 adds the shared-element-mark subject allow-list. 1.8.0 accompanies the
+# spatial dimension extractor (skill 1.6.0) and its printed column-class
+# evidence; a plan created under an older skill version must fail closed.
+SPECIALIST_PLANNER_VERSION = "1.8.0"
 
 # The Phase 3 workflow is off by default: it is imported only by the offline
 # tests and never by the live execution path.
