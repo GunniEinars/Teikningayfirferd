@@ -32,7 +32,9 @@ from .constants import (
 from .index_store import IndexStore
 from .profiles import identifier_parts
 from .storage import Database
+from .structural_notes import collect_view_size_notes
 from .tagged_dimensions import add_shared_element_edges
+from .view_references import build_view_reference_graph, store_view_reference_edges
 
 _COMMON_PREFIX_MIN = 4
 
@@ -273,12 +275,25 @@ def reconcile(db: Database, store: IndexStore, run_id: str) -> dict:
 
     shared_element_edges = add_shared_element_edges(db, store, run_id, page_node)
 
+    # Phase 20: printed callout -> unique printed target view. This is a
+    # view-level navigation/context relationship, persisted in the same graph
+    # but deliberately outside RELATIONSHIP_EDGE_TYPES so it cannot create a
+    # comparison or change the accepted page-level comparison records.
+    view_projection = build_view_reference_graph(
+        db, store, run_id, note_provider=collect_view_size_notes
+    )
+    view_counts = store_view_reference_edges(store, run_id, view_projection)
+
     return {
         "references": len(refs),
         "status_counts": status_counts,
         "nodes": len(store.iter_nodes(run_id)),
         "edges": len(store.iter_edges(run_id)),
         "shared_element_edges": shared_element_edges,
+        "view_reference_links_admitted": view_projection.counts.get("view_links_admitted", 0),
+        "view_reference_edges": view_counts.get("view_edges", 0),
+        "view_reference_nodes": view_counts.get("view_nodes", 0),
+        "view_reference_counts": view_projection.counts,
     }
 
 

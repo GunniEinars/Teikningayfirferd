@@ -1510,6 +1510,33 @@ pub fn read_dimension_annotations(
     ])
 }
 
+/// DEV-only printed view-to-view reference evidence (Phase 20).
+///
+/// Read-only: admitted printed callout -> unique target view links, plus a
+/// bounded refusal summary. The production installed distribution refuses this
+/// command before the bridge is spawned; it never changes Findings or writes a
+/// comparison.
+#[tauri::command]
+pub fn read_view_references(
+    state: State<'_, AppState>,
+    project_id: String,
+) -> AppResult<Value> {
+    if paths::is_installed() {
+        return Err(AppError::Message(
+            "Skoðun teikningatengsla er aðeins í DEV-útgáfu.".into(),
+        ));
+    }
+    let project = state.project(&project_id)?;
+    state.bridge()?.call(&[
+        "view-references",
+        "--data-dir",
+        &project.engine_data_dir,
+        "--run-id",
+        &project.run_id,
+        "--dev-inspection",
+    ])
+}
+
 // ---------------------------------------------------------------------------
 // Human review (Phase 5C)
 //

@@ -349,6 +349,32 @@ ok(
     /comparisonAiSupported\(item\)[\s\S]{0,160}aiNote/.test(nidurstodurTs),
 );
 
+console.log("view-reference inspector contract");
+const apiTs = readFileSync(join(srcDir, "api.ts"), "utf8");
+const commandsRs = readFileSync(join(here, "..", "src-tauri", "src", "commands.rs"), "utf8");
+const bridgePy = readFileSync(join(here, "..", "bridge", "bim_bridge.py"), "utf8");
+ok(
+  "DEV view-reference evidence is read-only and command-wired",
+  /viewReferences: \(projectId: string\)/.test(apiTs) &&
+    /read_view_references/.test(apiTs) &&
+    /pub fn read_view_references/.test(commandsRs) &&
+    /view-references/.test(bridgePy) &&
+    /--dev-inspection/.test(bridgePy),
+);
+ok(
+  "installed production refuses the view-reference inspector",
+  /read_view_references[\s\S]{0,700}is_installed\(\)/.test(commandsRs),
+);
+ok(
+  "view-reference UI reuses the source/target PDF panes and never writes a comparison",
+  /function viewReferenceSection/.test(nidurstodurTs) &&
+    /function openViewReferenceDetail/.test(nidurstodurTs) &&
+    /comparisonPane\(/.test(nidurstodurTs) &&
+    /view-reference-evidence/.test(nidurstodurTs) &&
+    /comparison_record_written/.test(bridgePy) &&
+    !/comparison_record_written: true/.test(bridgePy),
+);
+
 console.log("project page state-preservation contract");
 const verkefniViewTs = readFileSync(join(srcDir, "views", "verkefni.ts"), "utf8");
 ok(

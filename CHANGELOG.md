@@ -4,6 +4,60 @@ Factual version history. Historical benchmark outcomes and limitations are
 preserved as recorded; they are not rewritten. Where a phase produced a report,
 the report file is named.
 
+## Unreleased — View-to-view printed reference evidence (Phase 20, DEV)
+
+Adds a discipline-neutral, source-grounded relationship from a printed callout on
+one drawing view to exactly one printed view label on a resolved target drawing.
+The accepted 330 comparison records and the page-level relationship vocabulary are
+unchanged; view links are navigation/context evidence, not proof of the same
+physical component. See `PHASE20_VIEW_REFERENCES_REPORT_2026-10-18.md`.
+
+- **ADDED (`bim_engine/view_references.py`)** a deterministic projection over the
+  existing `"references"`, `markers`, `drawing_views`, `drawing_identities`,
+  `dimension_annotations` and `text_spans` evidence. It namespaces every
+  source/target identity by run, drawing identifier, revision, page and view;
+  records the source-view assignment basis and alternatives; resolves a target
+  view only by the *complete* printed heading label (hyphenated/dotted labels are
+  not split, generic words such as `SNIÐ` are not identities, and a
+  cross-reference-list mention is not a view label); preserves ambiguous/refused
+  links with reasons; and records reciprocal view/page references without
+  upgrading them to instance identity.
+- **ADDED (relationship graph)** `drawing_view` nodes and
+  `view_references_view` edges written by `reconcile.py` in one transaction. The
+  edge type is deliberately outside `RELATIONSHIP_EDGE_TYPES`, so the existing
+  page-level comparison scheduler cannot consume it. `IndexStore.count_derived`
+  reports `view_reference_edges` and `page_relationship_edges` separately.
+- **ADDED (`structural_notes.collect_view_size_notes`)** explicit printed
+  structural size notes (for example `Steypt veggsúla 300x300mm`) are associated
+  with a view only when the note is the view heading itself or the uniquely
+  nearest same-band heading with a bounded horizontal gap. The result is
+  type-level context, never a property comparison.
+- **ADDED (property gate)** an engineering comparison is *eligible* only when the
+  same explicit type-level subject signature is present on both sides, the
+  matched source subject itself has an independently supported property, every
+  matched property has an explicit unit basis, revisions are explicit and equal,
+  and the units are identical. No Phase 20 comparison record is written.
+- **ADDED (`dimension_interpretation.py`)** an offline bounded
+  `reference_interpretation_task` and deterministic proposal validator for the
+  `deepseek-flash` identifier. The task carries source-localized context and
+  structured output, cannot authorize dispatch, and cannot admit a relationship,
+  comparison or finding.
+- **ADDED (DEV UI)** a read-only results inspector showing source/target drawing
+  and view, printed reference, target type-level subject/properties, identity
+  scope, missing evidence, reciprocal evidence and comparison eligibility. It
+  reuses the existing side-by-side PDF panes; the production installed shell
+  refuses the command.
+- **REVIEWED (Phase 19 demotions, not remediated)** all 43 supported-to-ambiguous
+  demotions have a *different* declared scale on the same sheet that agrees with
+  the reconstructed span, while the local declaration chosen by view assignment
+  does not. They remain ambiguous as unresolved scale-authority conflicts; the
+  Phase 19 claim that all 43 were "correctly demoted" is not supported by this
+  review. No scale or termination check was weakened to recover the count.
+- **UNCHANGED** schema v13 (no migration), MAIN 0.6.16, historical project runs,
+  findings/reviews/consent/provider ledgers and the 330 accepted comparisons.
+  The graph signature/digest necessarily changes because admitted view edges are
+  persisted.
+
 ## Unreleased — View-local scale authority and discipline-neutral annotation evidence (DEV)
 
 Makes printed dimension evidence depend on the drawing view that actually

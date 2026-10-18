@@ -139,6 +139,32 @@ or reads persisted rows, reports aggregate counts and per-page timing, and can
 render source-coordinate overlays for manual review. Overlay PNGs contain
 drawing content and must stay outside Git.
 
+### 1.0e Printed view-to-view reference acceptance (Phase 20)
+
+`tests/test_view_references.py` is the regression gate for
+`bim_engine/view_references.py` and the view-level relationship extension:
+
+- a callout resolves only when its printed label equals the complete target view
+  heading label; hyphenated (`S1-2`), dotted (`1.2`) and multi-token (`S1 2`)
+  headings are not split, generic words (`ELEVATION`, `SNIÐ`) are not identities,
+  and a cross-reference-list mention does not admit a view;
+- duplicate headings are ambiguous; a page with one unlabelled view is not a
+  fallback; an ambiguous source anchor is refused rather than guessed;
+- a target type-level note does not create a property comparison;
+- the comparison gate examines only the matched subject pair, requires an
+  independently supported source property, explicit equal revisions and
+  explicit identical units, and writes no comparison record;
+- `drawing_view` nodes/edges are idempotent, atomic, and the edge type is outside
+  `RELATIONSHIP_EDGE_TYPES`, so the page-level comparison graph is unchanged;
+- structural size notes are bound to the view heading itself or the uniquely
+  nearest same-band heading, never to a neighbouring view.
+
+`bim_layout`/TypeScript contracts also assert that the DEV inspector reuses the
+source/target PDF panes, exposes `comparison_record_written`, and is refused by
+the installed production shell. The Phase 20 real-corpus evidence pack and the
+offline DeepSeek 1017 task fixture live outside Git under
+`C:\Users\goe\TeikningayfirferdAcceptance\phase20-view-references-20261018\`.
+
 `tools/build_annotation_reference_set.py` writes a deterministic, stratified
 reviewer reference set (annotation crops + view-declaration context + a standalone
 `review.html`). `tools/score_annotation_reference_set.py` scores decisive

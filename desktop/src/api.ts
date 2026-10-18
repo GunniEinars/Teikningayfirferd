@@ -27,6 +27,7 @@ import type {
   V2DevRunResult,
   V2DevStatus,
   V2LiveAuthorizationInfo,
+  ViewReferenceResponse,
 } from "./types";
 
 export function inTauri(): boolean {
@@ -118,6 +119,10 @@ export const api = {
   // shell rejects this command; the Results view hides the inspector there.
   dimensionAnnotations: (projectId: string) =>
     call<DimensionAnnotationResponse>("read_dimension_annotations", { projectId }),
+  // DEV-only: printed view-to-view reference evidence (Phase 20). Read-only;
+  // the production installed shell rejects this command.
+  viewReferences: (projectId: string) =>
+    call<ViewReferenceResponse>("read_view_references", { projectId }),
   reviewFinding: (req: {
     projectId: string;
     kind: string;

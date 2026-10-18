@@ -22,6 +22,7 @@ Usage:
     python bim_bridge.py review-contract --data-dir <dir> --run-id <id> [--visual-run-id <id>]
     python bim_bridge.py drawing-evidence --data-dir <dir> --run-id <id> [--visual-only|--phase3-only]
     python bim_bridge.py dimension-annotations --data-dir <dir> --run-id <id> --dev-inspection [--page-uid <uid>] [--status <status>] [--limit <n>]
+    python bim_bridge.py view-references --data-dir <dir> --run-id <id> --dev-inspection
     python bim_bridge.py resolve-file --data-dir <dir> --run-id <id> --rel-path <p> [--relink-to <path>] [--project-root <dir>]
     python bim_bridge.py scan --data-dir <dir> --source <folder> [--notes <text>]
     python bim_bridge.py pipeline --data-dir <dir> --run-id <id> --step <extract|index|detect|visual>
@@ -740,6 +741,230 @@ def cmd_dimension_annotations(args: argparse.Namespace) -> int:
                 },
                 "views": view_rows,
                 "annotations": annotations,
+            }
+        )
+    finally:
+        db.close()
+
+
+def cmd_view_references(args: argparse.Namespace) -> int:
+    """DEV-only read of source-grounded view-to-view reference evidence.
+
+    This command is read-only and gated like ``dimension-annotations``. It
+    returns admitted view links plus a bounded refusal summary. It never writes
+    a comparison, never changes Findings and never calls a provider.
+    """
+    if not getattr(args, "dev_inspection", False):
+        return _fail(
+            "view-reference inspection is DEV-only "
+            "(pass --dev-inspection from a non-production build)",
+            5,
+        )
+    data_dir = _data_dir(args.data_dir)
+    if not _db_path(data_dir).exists():
+        return _fail(f"gagnagrunnur fannst ekki: {data_dir}", 3)
+    _, db = _open_ro(data_dir)
+    try:
+        from bim_engine.index_store import IndexStore
+        from bim_engine.structural_notes import collect_view_size_notes
+        from bim_engine.view_references import build_view_reference_graph
+
+        try:
+            schema_version = int(db.conn.execute("PRAGMA user_version").fetchone()[0])
+        except Exception:
+            schema_version = 0
+        if schema_version < 13:
+            return _ok(
+                {
+                    "available": False,
+                    "run_id": args.run_id,
+                    "schema_version": schema_version,
+                    "counts": {"view_links_admitted": 0},
+                    "groups": [],
+                    "links": [],
+                    "ambiguous_references": [],
+                    "reason": "database predates view-level evidence (schema v13)",
+                }
+            )
+        page_rows = db.conn.execute(
+            """
+            SELECT rp.page_uid, rp.page_index, rf.rel_path, rf.sha256, rf.size_bytes,
+                   p.width_pt, p.height_pt,
+                   p.media_x0, p.media_y0, p.media_x1, p.media_y1,
+                   p.crop_x0, p.crop_y0, p.crop_x1, p.crop_y1,
+                   p.rect_x0, p.rect_y0, p.rect_x1, p.rect_y1,
+                   p.rotation
+            FROM run_pages rp
+            JOIN run_files rf ON rf.run_file_id = rp.run_file_id
+            JOIN pages p ON p.page_uid = rp.page_uid
+            WHERE rp.run_id = ?
+            """,
+            (args.run_id,),
+        ).fetchall()
+        page_map = {
+            str(row["page_uid"]): {
+                "page_index": int(row["page_index"]),
+                "rel_path": str(row["rel_path"]),
+                "sha256": row["sha256"],
+                "size_bytes": row["size_bytes"],
+                "width_pt": row["width_pt"],
+                "height_pt": row["height_pt"],
+                "frame": {
+                    "cropbox": [
+                        row["crop_x0"], row["crop_y0"],
+                        row["crop_x1"], row["crop_y1"],
+                    ],
+                    "mediabox": [
+                        row["media_x0"], row["media_y0"],
+                        row["media_x1"], row["media_y1"],
+                    ],
+                    "page_rect": [
+                        row["rect_x0"], row["rect_y0"],
+                        row["rect_x1"], row["rect_y1"],
+                    ],
+                    "rotation": row["rotation"],
+                    "coordinate_origin": "top-left",
+                    "coordinate_unit": "pt",
+                },
+            }
+            for row in page_rows
+        }
+        store = IndexStore(db)
+        projection = build_view_reference_graph(
+            db, store, args.run_id, note_provider=collect_view_size_notes
+        )
+        links: list[dict] = []
+        groups: dict[str, dict] = {}
+        for link in projection.links:
+            if not link.admitted:
+                continue
+            source_page = page_map.get(link.source_page_uid or "", {})
+            target_page = page_map.get(link.target_page_uid or "", {})
+            target_view = link.target_view_resolution.target_view
+            source_view = link.source_view
+            subject_keys = [s.subject_key for s in link.target_subjects]
+            group_key = subject_keys[0] if len(subject_keys) == 1 else "__no_unique_subject__"
+            group = groups.setdefault(
+                group_key,
+                {
+                    "group_key": group_key,
+                    "element_type": None,
+                    "note_text": None,
+                    "identity_scope": None,
+                    "properties": [],
+                    "links": [],
+                    "missing_evidence": [],
+                },
+            )
+            if len(link.target_subjects) == 1:
+                subject = link.target_subjects[0]
+                group["element_type"] = subject.element_type
+                group["note_text"] = subject.note_text
+                group["identity_scope"] = subject.identity_scope
+                group["properties"] = [p.to_dict() for p in subject.properties]
+                group["missing_evidence"] = list(link.missing_evidence)
+            record = {
+                "link_key": link.link_key,
+                "reference_id": link.reference_id,
+                "printed_marker_label": link.printed_marker_label,
+                "raw_identifier": link.raw_identifier,
+                "relationship_basis": link.relationship_basis,
+                "source": {
+                    "drawing_identifier": link.source_drawing_identifier,
+                    "revision": link.source_revision,
+                    "page_uid": link.source_page_uid,
+                    "page_index": source_page.get("page_index"),
+                    "rel_path": source_page.get("rel_path"),
+                    "sha256": source_page.get("sha256"),
+                    "size_bytes": source_page.get("size_bytes"),
+                    "frame": source_page.get("frame") or {},
+                    "view_key": source_view.view_key if source_view else None,
+                    "heading": source_view.heading if source_view else None,
+                    "scope_kind": source_view.scope_kind if source_view else None,
+                    "scale_status": source_view.scale_status if source_view else None,
+                    "applicable_scales": list(source_view.applicable_scales) if source_view else [],
+                },
+                "target": {
+                    "drawing_identifier": link.target_drawing_identifier,
+                    "revision": link.target_revision,
+                    "page_uid": link.target_page_uid,
+                    "page_index": target_page.get("page_index"),
+                    "rel_path": target_page.get("rel_path"),
+                    "sha256": target_page.get("sha256"),
+                    "size_bytes": target_page.get("size_bytes"),
+                    "frame": target_page.get("frame") or {},
+                    "view_key": target_view.view_key if target_view else None,
+                    "heading": target_view.heading if target_view else None,
+                    "scope_kind": target_view.scope_kind if target_view else None,
+                    "scale_status": target_view.scale_status if target_view else None,
+                    "applicable_scales": list(target_view.applicable_scales) if target_view else [],
+                    "heading_bbox": list(target_view.heading_bbox) if target_view and target_view.heading_bbox else None,
+                },
+                "evidence_bbox": list(link.evidence_bbox) if link.evidence_bbox else None,
+                "source_subjects": [s.to_dict() for s in link.source_subjects],
+                "target_subjects": [s.to_dict() for s in link.target_subjects],
+                "subject_link_status": link.subject_link_status,
+                "comparison_status": link.comparison_status,
+                "comparison_eligible": link.comparison_status
+                == "admissible_type_level",
+                "comparison_admitted": False,
+                "comparison_record_written": False,
+                "comparison_refusal_reason": link.comparison_refusal_reason,
+                "missing_evidence": list(link.missing_evidence),
+                "identity_scope": link.identity_scope,
+                "reciprocal_view_link": link.reciprocal_view_link,
+                "reciprocal_page_reference": link.reciprocal_page_reference,
+            }
+            links.append(record)
+            group["links"].append(record)
+
+        ambiguous = []
+        for link in projection.links:
+            if link.relationship_status != "ambiguous":
+                continue
+            ambiguous.append(
+                {
+                    "reference_id": link.reference_id,
+                    "printed_marker_label": link.printed_marker_label,
+                    "raw_identifier": link.raw_identifier,
+                    "source_drawing_identifier": link.source_drawing_identifier,
+                    "reason": link.relationship_refusal_reason
+                    or link.target_view_resolution.reason,
+                    "target_drawing_candidates": list(link.target_candidates),
+                    "target_view_candidates": [
+                        candidate.to_dict()
+                        for candidate in link.target_view_resolution.candidates
+                    ],
+                }
+            )
+        return _ok(
+            {
+                "available": True,
+                "run_id": args.run_id,
+                "schema_version": schema_version,
+                "version": projection.to_dict().get("version"),
+                "counts": dict(projection.counts),
+                "by_status": dict(projection.by_status),
+                "by_target_view_basis": dict(projection.by_target_view_basis),
+                "by_marker_kind": dict(projection.by_marker_kind),
+                "refusal_reasons": dict(projection.refusal_reasons),
+                "groups": sorted(
+                    groups.values(),
+                    key=lambda g: (
+                        -len(g["links"]),
+                        str(g.get("element_type") or ""),
+                        str(g.get("note_text") or ""),
+                        str(g.get("group_key")),
+                    ),
+                ),
+                "links": links,
+                "ambiguous_references": ambiguous,
+                "limitations": [
+                    "View links are printed navigation/context evidence, not proof that two views depict the same physical component.",
+                    "A target engineering subject is type-level local-detail context unless an independent instance identity exists.",
+                    "No Phase 20 property comparison is written; comparison_admitted can be false even when a subject is shown.",
+                    "Ambiguous and refused references preserve their candidates and reasons; they are not auto-resolved.",
+                ],
             }
         )
     finally:
@@ -2584,6 +2809,20 @@ def build_parser() -> argparse.ArgumentParser:
         help="Required DEV-only gate; the production shell never passes it.",
     )
     p_da.set_defaults(func=cmd_dimension_annotations)
+
+    p_vr = sub.add_parser(
+        "view-references",
+        help="DEV-only printed view-to-view reference evidence (read-only).",
+    )
+    p_vr.add_argument("--data-dir", dest="data_dir", required=True)
+    p_vr.add_argument("--run-id", dest="run_id", required=True)
+    p_vr.add_argument(
+        "--dev-inspection",
+        dest="dev_inspection",
+        action="store_true",
+        help="Required DEV-only gate; the production shell never passes it.",
+    )
+    p_vr.set_defaults(func=cmd_view_references)
 
     p_rr = sub.add_parser(
         "review-report",

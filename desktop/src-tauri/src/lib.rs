@@ -383,6 +383,7 @@ pub fn run() {
             commands::read_review_contract,
             commands::read_drawing_evidence,
             commands::read_dimension_annotations,
+            commands::read_view_references,
             commands::review_finding,
             commands::review_history,
             commands::resolve_source,

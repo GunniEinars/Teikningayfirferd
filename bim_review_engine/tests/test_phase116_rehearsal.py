@@ -29,6 +29,11 @@ def test_all_116_distinct_documents_enter_the_pipeline(rehearsal):
     assert inv["documents"] == DOCUMENT_COUNT == 116
     assert inv["pages"] == 116
     assert inv["relationship_edges"] == 45
+    # Phase 20 view-level navigation edges are namespaced separately from the
+    # page-level comparison graph. This fixture has no admitted view links, so
+    # both counts are the same, and the page-level inventory remains 45.
+    assert inv["page_relationship_edges"] == 45
+    assert inv["view_reference_edges"] == 0
     assert inv["unreadable_pages"] == 3
     # The 116 source PDFs are genuinely distinct files (not one file relabelled).
     assert inv["all_source_distinct"] is True

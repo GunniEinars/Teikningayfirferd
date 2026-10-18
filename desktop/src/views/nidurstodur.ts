@@ -22,6 +22,9 @@ import type {
   ReportRequest,
   ReportResult,
   RunInventoryFile,
+  ViewReferenceGroup,
+  ViewReferenceLinkRecord,
+  ViewReferenceResponse,
 } from "../types";
 import {
   applyFilters,
@@ -118,6 +121,8 @@ export function mountNidurstodur(container: HTMLElement): void {
     page.appendChild(comparisonsSection(contract));
     const dimensionEvidence = dimensionEvidenceSection();
     if (dimensionEvidence) page.appendChild(dimensionEvidence);
+    const viewReferences = viewReferenceSection();
+    if (viewReferences) page.appendChild(viewReferences);
     page.appendChild(reviewProgressSection(contract));
     page.appendChild(reportSection(contract));
     const findings = findingsSection(contract.findings);
@@ -1752,6 +1757,334 @@ function openDimensionAnnotationDetail(
     wide: true,
     onClose: () => pane.destroy(),
   });
+}
+
+
+// ---------------------------------------------------------------------------
+// Phase 20 — printed view-to-view reference evidence (DEV-only)
+//
+// This is intentionally separate from Findings and Comparisons. An admitted
+// link is a navigation/context relationship: printed callout -> unique printed
+// target view. A target type-level subject may be shown; no property comparison
+// is written here.
+// ---------------------------------------------------------------------------
+
+function viewReferencePropertyName(name: string): string {
+  switch (name) {
+    case "cross_section_width":
+      return t("results.reference.property.width");
+    case "cross_section_depth":
+      return t("results.reference.property.depth");
+    default:
+      return name;
+  }
+}
+
+function viewReferenceSubjectLabel(group: ViewReferenceGroup): string {
+  if (!group.element_type && !group.note_text) {
+    return t("results.reference.groupNoSubject");
+  }
+  const type = group.element_type ?? "\u2013";
+  return group.note_text ? `${type} \u00b7 ${group.note_text}` : type;
+}
+
+function viewReferencePropertiesLabel(properties: ViewReferenceGroup["properties"]): string {
+  if (!properties.length) return "\u2013";
+  return properties
+    .map((property) => `${viewReferencePropertyName(property.name)}: ${property.value}${property.unit ? ` ${property.unit}` : ""}`)
+    .join(" \u00b7 ");
+}
+
+function viewReferenceSide(link: ViewReferenceLinkRecord, role: "source" | "target"): EvidenceSide {
+  const side = role === "source" ? link.source : link.target;
+  const subject = role === "target" ? link.target_subjects[0] : link.source_subjects[0];
+  const box =
+    (role === "source" ? link.evidence_bbox : null)
+    ?? subject?.bbox
+    ?? side.heading_bbox
+    ?? null;
+  const width = box ? Math.max(1, box[2] - box[0]) : 0;
+  const height = box ? Math.max(1, box[3] - box[1]) : 0;
+  return {
+    role,
+    evidence_role: "view_reference",
+    observed_evidence: Boolean(box),
+    evidence_id: null,
+    drawing_identifier: side.drawing_identifier,
+    marker_label: role === "source" ? link.printed_marker_label : null,
+    page_uid: side.page_uid,
+    page_index: side.page_index,
+    pdf: {
+      rel_path: side.rel_path,
+      content_sha256: side.sha256,
+      size_bytes: side.size_bytes,
+      available: Boolean(side.rel_path),
+    },
+    frame: side.frame ?? {},
+    location: box
+      ? {
+          status: "exact",
+          reason: role === "source"
+            ? t("results.reference.sourceEvidence")
+            : t("results.reference.targetEvidence"),
+          rect: { x0: box[0], y0: box[1], x1: box[2], y1: box[3], width, height },
+          point: null,
+          source_text: link.printed_marker_label,
+          native_span_anchor: null,
+          confidence: null,
+          provenance: { source: "view_reference", link_key: link.link_key },
+        }
+      : {
+          status: "sheet_only",
+          reason: t("results.reference.noTargetBox"),
+          rect: null,
+          point: null,
+          source_text: link.printed_marker_label,
+          native_span_anchor: null,
+          confidence: null,
+          provenance: { source: "view_reference", link_key: link.link_key },
+        },
+  };
+}
+
+function openViewReferenceDetail(projectId: string, link: ViewReferenceLinkRecord): void {
+  const sourcePane = comparisonPane(
+    projectId,
+    viewReferenceSide(link, "source"),
+    `${t("results.reference.source")}: ${link.source.drawing_identifier ?? "\u2013"} \u00b7 ${link.source.heading ?? "\u2013"}`,
+    "source",
+  );
+  const targetPane = comparisonPane(
+    projectId,
+    viewReferenceSide(link, "target"),
+    `${t("results.reference.target")}: ${link.target.drawing_identifier ?? "\u2013"} \u00b7 ${link.target.heading ?? "\u2013"}`,
+    "target",
+  );
+  const subject = link.target_subjects[0] ?? null;
+  const kv = (label: string, value: string | null | undefined) =>
+    h("div", { class: "kv" }, h("span", { text: label }), h("b", { text: value ?? "\u2013" }));
+  const body = h(
+    "div",
+    { class: "stack comparison-detail" },
+    h(
+      "div",
+      { class: "row wrap", style: { gap: "6px" } },
+      h("span", { class: "badge plain", text: link.relationship_basis }),
+      h("span", { class: "badge plain", text: link.identity_scope }),
+      link.comparison_eligible
+        ? h("span", { class: "badge plain", text: t("results.reference.comparisonEligible") })
+        : h("span", { class: "badge plain", text: t("results.reference.comparisonRefused") }),
+    ),
+    h(
+      "div",
+      { class: "callout info" },
+      icon("info", 16),
+      h("span", { text: t("results.reference.disclaimer") }),
+    ),
+    h(
+      "div",
+      { class: "stack" },
+      kv(t("results.reference.printedReference"), `${link.printed_marker_label ?? "\u2013"} \u00b7 ${link.raw_identifier}`),
+      kv(t("results.reference.source"), `${link.source.drawing_identifier ?? "\u2013"} \u00b7 ${link.source.heading ?? "\u2013"}`),
+      kv(t("results.reference.target"), `${link.target.drawing_identifier ?? "\u2013"} \u00b7 ${link.target.revision ?? "\u2013"}`),
+      kv(t("results.reference.targetView"), `${link.target.heading ?? "\u2013"} (${link.target.scope_kind ?? "\u2013"})`),
+      kv(
+        t("results.reference.scale"),
+        link.target.applicable_scales.length
+          ? link.target.applicable_scales.map((scale) => `1:${scale}`).join(", ")
+          : null,
+      ),
+      kv(t("results.reference.matchingBasis"), link.relationship_basis),
+      kv(
+        t("results.reference.reciprocal"),
+        link.reciprocal_view_link
+          ? t("results.reference.reciprocalView")
+          : link.reciprocal_page_reference
+            ? t("results.reference.reciprocalPage")
+            : t("results.reference.reciprocalNone"),
+      ),
+      kv(t("results.reference.subject"), subject ? `${subject.element_type} \u00b7 ${subject.note_text}` : null),
+      kv(t("results.reference.properties"), viewReferencePropertiesLabel(subject?.properties ?? [])),
+      kv(t("results.reference.scope"), subject?.identity_scope ?? link.identity_scope),
+      kv(t("results.reference.uncertainty"), subject?.uncertainty?.join("; ") || null),
+      kv(t("results.reference.missing"), link.missing_evidence.join("; ") || null),
+      kv(t("results.reference.comparison"), `${link.comparison_status}${link.comparison_refusal_reason ? ` \u00b7 ${link.comparison_refusal_reason}` : ""}`),
+    ),
+    h("div", { class: "comparison-panes" }, sourcePane.host, targetPane.host),
+  );
+  openModal({
+    title: `${t("results.reference.detailTitle")} \u00b7 ${link.printed_marker_label ?? link.reference_id}`,
+    body,
+    wide: true,
+    onClose: () => {
+      sourcePane.pane.destroy();
+      targetPane.pane.destroy();
+    },
+  });
+}
+
+function viewReferenceSection(): HTMLElement | null {
+  if (!dimensionInspectionAvailable()) return null;
+  const project = selectedProject();
+  if (!project) return null;
+  const body = h("div", { class: "card-body stack" });
+  const status = h("div", { class: "hint" });
+  let loaded = false;
+  let loading = false;
+
+  const load = async (force = false) => {
+    if (loading || (loaded && !force)) return;
+    loading = true;
+    status.textContent = t("results.reference.loading");
+    try {
+      const response = await api.viewReferences(project.id);
+      loaded = true;
+      render(response);
+    } catch (e) {
+      status.textContent = `${t("results.reference.unavailable")}: ${errorMessage(e)}`;
+    } finally {
+      loading = false;
+    }
+  };
+
+  const render = (response: ViewReferenceResponse) => {
+    clear(body);
+    if (!response.available) {
+      body.appendChild(
+        h("div", { class: "callout info" }, icon("info", 16), h("span", {
+          text: response.reason || t("results.reference.unavailable"),
+        })),
+      );
+      return;
+    }
+    const counts = response.counts ?? {};
+    const summary = h("div", { class: "row wrap", style: { gap: "8px" } });
+    for (const [key, label] of [
+      ["view_links_admitted", "results.reference.counts.admitted"],
+      ["view_links_ambiguous", "results.reference.counts.ambiguous"],
+      ["view_links_refused", "results.reference.counts.refused"],
+      ["view_links_unresolved", "results.reference.counts.unresolved"],
+      ["distinct_target_views", "results.reference.counts.targetViews"],
+      ["distinct_target_engineering_subjects", "results.reference.counts.subjects"],
+      ["property_comparisons_admissible", "results.reference.counts.comparisons"],
+    ] as const) {
+      if (counts[key] != null) {
+        summary.appendChild(
+          h("span", { class: "badge plain", text: `${t(label)}: ${formatNumber(counts[key])}` }),
+        );
+      }
+    }
+    body.appendChild(summary);
+    const groups = response.groups ?? [];
+    if (!groups.length) {
+      body.appendChild(h("div", { class: "hint", text: t("results.reference.empty") }));
+      return;
+    }
+    let shown = 0;
+    for (const group of groups) {
+      body.appendChild(
+        h(
+          "div",
+          { class: "row wrap", style: { gap: "6px", marginTop: "8px" } },
+          h("b", { text: viewReferenceSubjectLabel(group) }),
+          h("span", { class: "badge plain", text: `${group.links.length}` }),
+          group.identity_scope
+            ? h("span", { class: "badge plain", text: group.identity_scope })
+            : null,
+        ),
+      );
+      if (group.properties.length) {
+        body.appendChild(
+          h("div", { class: "hint", text: viewReferencePropertiesLabel(group.properties) }),
+        );
+      }
+      const table = h("table", { class: "data" });
+      const head = h("thead");
+      const headRow = h("tr");
+      for (const label of [
+        t("results.reference.printedReference"),
+        t("results.reference.source"),
+        t("results.reference.target"),
+        t("results.reference.targetView"),
+        t("results.reference.subject"),
+        t("results.reference.comparison"),
+      ]) {
+        headRow.appendChild(h("th", { text: label }));
+      }
+      head.appendChild(headRow);
+      table.appendChild(head);
+      const tbody = h("tbody");
+      for (const link of group.links) {
+        if (shown >= 80) break;
+        shown += 1;
+        const row = h("tr", {
+          class: "clickable",
+          attrs: { tabindex: "0", role: "button" },
+          on: {
+            click: () => openViewReferenceDetail(project.id, link),
+            keydown: (e) => {
+              const keyName = (e as KeyboardEvent).key;
+              if (keyName === "Enter" || keyName === " ") {
+                e.preventDefault();
+                openViewReferenceDetail(project.id, link);
+              }
+            },
+          },
+        });
+        const subjectLabel = link.target_subjects[0]
+          ? `${link.target_subjects[0].element_type} \u00b7 ${link.target_subjects[0].note_text}`
+          : "\u2013";
+        row.appendChild(h("td", {}, h("b", { text: link.printed_marker_label ?? "\u2013" }), h("div", { class: "hint", text: link.raw_identifier })));
+        row.appendChild(h("td", { text: `${link.source.drawing_identifier ?? "\u2013"} \u00b7 ${link.source.heading ?? "\u2013"}` }));
+        row.appendChild(h("td", { text: link.target.drawing_identifier ?? "\u2013" }));
+        row.appendChild(h("td", { text: link.target.heading ?? "\u2013" }));
+        row.appendChild(h("td", { text: subjectLabel }));
+        row.appendChild(h("td", { text: link.comparison_status }));
+        tbody.appendChild(row);
+      }
+      table.appendChild(tbody);
+      body.appendChild(h("div", { class: "table-wrap" }, table));
+      if (shown >= 80) {
+        body.appendChild(h("div", { class: "hint", text: t("results.reference.limit") }));
+        break;
+      }
+    }
+  };
+
+  const reload = h(
+    "button",
+    { class: "btn ghost sm", on: { click: () => void load(true) } },
+    icon("refresh", 14),
+    t("results.reference.reload"),
+  );
+  const loadButton = h(
+    "button",
+    { class: "btn sm", on: { click: () => void load(true) } },
+    icon("search", 14),
+    t("results.reference.load"),
+  );
+  const card = h(
+    "div",
+    { class: "card", id: "view-reference-evidence" },
+    h(
+      "div",
+      { class: "card-head" },
+      h(
+        "div",
+        {},
+        h("h2", { text: t("results.reference.title") }),
+        h("div", { class: "sub", text: t("results.reference.subtitle") }),
+      ),
+      h("div", { class: "row", style: { gap: "6px" } }, loadButton, reload),
+    ),
+    body,
+    h("div", { class: "card-body" }, status),
+  );
+  card.appendChild(
+    h("div", { class: "card-body hint", text: t("results.reference.disclaimer") }),
+  );
+  void load(false);
+  return card;
 }
 
 

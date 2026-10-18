@@ -426,6 +426,13 @@ class IndexStore:
 
     def count_derived(self, run_id: str) -> dict[str, int]:
         q = self.db.conn.execute
+        view_edges = q(
+            "SELECT COUNT(*) n FROM relationship_edges WHERE run_id = ? AND edge_type = 'view_references_view'",
+            (run_id,),
+        ).fetchone()["n"]
+        total_edges = q(
+            "SELECT COUNT(*) n FROM relationship_edges WHERE run_id = ?", (run_id,)
+        ).fetchone()["n"]
         return {
             "identities": q("SELECT COUNT(*) n FROM drawing_identities WHERE run_id = ?", (run_id,)).fetchone()["n"],
             "titleblock_fields": q("SELECT COUNT(*) n FROM titleblock_fields WHERE run_id = ?", (run_id,)).fetchone()["n"],
@@ -434,7 +441,9 @@ class IndexStore:
             "references": q('SELECT COUNT(*) n FROM "references" WHERE run_id = ?', (run_id,)).fetchone()["n"],
             "evidence_anchors": q("SELECT COUNT(*) n FROM evidence_anchors WHERE run_id = ?", (run_id,)).fetchone()["n"],
             "nodes": q("SELECT COUNT(*) n FROM relationship_nodes WHERE run_id = ?", (run_id,)).fetchone()["n"],
-            "edges": q("SELECT COUNT(*) n FROM relationship_edges WHERE run_id = ?", (run_id,)).fetchone()["n"],
+            "edges": total_edges,
+            "view_reference_edges": view_edges,
+            "page_relationship_edges": total_edges - view_edges,
         }
 
     def reference_type_counts(self, run_id: str) -> dict[str, int]:
@@ -553,3 +562,84 @@ class IndexStore:
             "SELECT * FROM relationship_nodes WHERE run_id = ? ORDER BY node_type, node_key",
             (run_id,),
         ).fetchall()
+
+    def write_view_reference_edges(
+        self,
+        run_id: str,
+        nodes: Sequence[dict[str, Any]],
+        edges: Sequence[dict[str, Any]],
+    ) -> int:
+        """Atomically persist admitted view-level relationships.
+
+        This is a bulk companion to :meth:`upsert_node`/:meth:`add_edge`. It is
+        used by reconciliation after the graph has been cleared, and it keeps
+        the view-level evidence in the same versioned relationship graph rather
+        than creating a parallel graph store.
+        """
+
+        if not nodes or not edges:
+            return 0
+        written = 0
+        with self.db.transaction() as cur:
+            for node in nodes:
+                cur.execute(
+                    """
+                    INSERT INTO relationship_nodes (run_id, node_type, node_key, page_uid, label, attrs_json)
+                    VALUES (?, ?, ?, ?, ?, ?)
+                    ON CONFLICT(run_id, node_type, node_key) DO UPDATE SET
+                        page_uid = excluded.page_uid, label = excluded.label,
+                        attrs_json = excluded.attrs_json
+                    """,
+                    (
+                        run_id,
+                        node["node_type"],
+                        node["node_key"],
+                        node.get("page_uid"),
+                        node.get("label"),
+                        json.dumps(node.get("attrs") or {}, ensure_ascii=False, sort_keys=True),
+                    ),
+                )
+            node_ids: dict[tuple[str, str], int] = {}
+            for node in nodes:
+                key = (str(node["node_type"]), str(node["node_key"]))
+                if key in node_ids:
+                    continue
+                row = cur.execute(
+                    "SELECT node_id FROM relationship_nodes "
+                    "WHERE run_id = ? AND node_type = ? AND node_key = ?",
+                    (run_id, key[0], key[1]),
+                ).fetchone()
+                if row is not None:
+                    node_ids[key] = int(row["node_id"])
+            for edge in edges:
+                src = node_ids.get(("drawing_view", str(edge["src_key"])))
+                dst = node_ids.get(("drawing_view", str(edge["dst_key"])))
+                if src is None or dst is None:
+                    continue
+                ekey = stable_hash(
+                    "edge",
+                    edge["edge_type"],
+                    edge["src_key"],
+                    edge["dst_key"],
+                    edge.get("reference_id"),
+                )
+                cur.execute(
+                    """
+                    INSERT OR IGNORE INTO relationship_edges (run_id, edge_type, src_node_id,
+                        dst_node_id, basis, confidence, reference_id, edge_key, evidence_json)
+                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+                    """,
+                    (
+                        run_id,
+                        edge["edge_type"],
+                        src,
+                        dst,
+                        edge.get("basis"),
+                        edge.get("confidence"),
+                        edge.get("reference_id"),
+                        ekey,
+                        json.dumps(edge.get("evidence") or {}, ensure_ascii=False, sort_keys=True),
+                    ),
+                )
+                written += max(0, int(cur.rowcount or 0))
+        return written

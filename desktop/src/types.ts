@@ -552,6 +552,116 @@ export interface DimensionAnnotationResponse {
   reason?: string;
 }
 
+/**
+ * DEV-only printed view-to-view reference evidence (Phase 20).
+ *
+ * An admitted link is a source-grounded navigation/context relationship:
+ * printed callout -> unique printed target view. It is never proof that the two
+ * views depict the same physical component, and it never writes a comparison.
+ */
+export interface ViewReferenceProperty {
+  name: string;
+  value: number;
+  unit: string | null;
+  unit_status: string;
+  value_source: string;
+  identity_scope: string;
+  evidence_bbox: [number, number, number, number] | null;
+  annotation_key: string | null;
+  note_binding_supported: boolean;
+}
+
+export interface ViewReferenceSubject {
+  subject_key: string;
+  page_uid: string;
+  view_key: string;
+  view_namespaced_key: string;
+  element_type: string;
+  note_text: string;
+  discipline: string | null;
+  specialization: string | null;
+  identity_scope: string;
+  properties: ViewReferenceProperty[];
+  basis: string[];
+  bbox: [number, number, number, number] | null;
+  uncertainty: string[];
+}
+
+export interface ViewReferenceSide {
+  drawing_identifier: string | null;
+  revision: string | null;
+  page_uid: string | null;
+  page_index: number | null;
+  rel_path: string | null;
+  sha256: string | null;
+  size_bytes: number | null;
+  frame: Frame;
+  view_key: string | null;
+  heading: string | null;
+  scope_kind: string | null;
+  scale_status: string | null;
+  applicable_scales: number[];
+  heading_bbox?: [number, number, number, number] | null;
+}
+
+export interface ViewReferenceLinkRecord {
+  link_key: string;
+  reference_id: number;
+  printed_marker_label: string | null;
+  raw_identifier: string;
+  relationship_basis: string;
+  source: ViewReferenceSide;
+  target: ViewReferenceSide;
+  evidence_bbox: [number, number, number, number] | null;
+  source_subjects: ViewReferenceSubject[];
+  target_subjects: ViewReferenceSubject[];
+  subject_link_status: string;
+  comparison_status: string;
+  comparison_eligible: boolean;
+  comparison_admitted: boolean;
+  comparison_record_written: boolean;
+  comparison_refusal_reason: string | null;
+  missing_evidence: string[];
+  identity_scope: string;
+  reciprocal_view_link: boolean;
+  reciprocal_page_reference: boolean;
+}
+
+export interface ViewReferenceGroup {
+  group_key: string;
+  element_type: string | null;
+  note_text: string | null;
+  identity_scope: string | null;
+  properties: ViewReferenceProperty[];
+  links: ViewReferenceLinkRecord[];
+  missing_evidence: string[];
+}
+
+export interface ViewReferenceResponse {
+  available: boolean;
+  run_id: string;
+  schema_version?: number;
+  version?: string;
+  counts: Record<string, number>;
+  by_status?: Record<string, number>;
+  by_target_view_basis?: Record<string, number>;
+  by_marker_kind?: Record<string, number>;
+  refusal_reasons?: Record<string, number>;
+  groups: ViewReferenceGroup[];
+  links: ViewReferenceLinkRecord[];
+  ambiguous_references: Array<{
+    reference_id: number;
+    printed_marker_label: string | null;
+    raw_identifier: string;
+    source_drawing_identifier: string | null;
+    reason: string;
+    target_drawing_candidates: Array<Record<string, unknown>>;
+    target_view_candidates: Array<Record<string, unknown>>;
+  }>;
+  limitations?: string[];
+  reason?: string;
+}
+
 export interface EvidenceSide {
   role: string;
   /** marker | reference | target_reference | visual_observation | comparison_* */

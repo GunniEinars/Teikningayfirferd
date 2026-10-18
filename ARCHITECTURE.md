@@ -116,6 +116,38 @@ explicit identity match or a compatible-parts match; anything partial is
 `insufficient`/`ambiguous` (recorded with candidates), never auto-confirmed.
 A number match alone never becomes a `confirmed` edge.
 
+### 4.1 View-level printed references (Phase 20)
+
+`bim_engine/view_references.py` extends the same graph with `drawing_view` nodes
+and `view_references_view` edges. The edge type is **not** in
+`RELATIONSHIP_EDGE_TYPES`; it is view-level navigation/context evidence and cannot
+enter the page-level comparison scheduler.
+
+An admitted link requires all of:
+
+1. the printed drawing identifier resolves to one target page (existing
+   `"references"` evidence);
+2. the source callout is assigned to a grounded source view (page-scope or a
+   closed frame containing it, or a uniquely nearest printed declaration anchor
+   with a clear margin — never a distance-only guess);
+3. the printed callout label equals the *complete* printed target-view heading
+   label, with only an optional generic view-kind suffix such as `SNIÐ`. Dotted
+   and hyphenated labels are not split, generic words are not identities, and a
+   cross-reference-list mention does not admit a view;
+4. the link is not the source view itself.
+
+Ambiguous target drawings/views and unresolved source views remain explicit
+refusal records with candidates and reasons; they never become edges. Reciprocal
+view/page references are recorded as corroboration but never upgrade a link to
+engineering instance identity. Target type-level printed subjects may be shown as
+context; a property comparison has a separate, stricter gate (matched subject
+signature, independently supported source property, explicit equal revisions and
+identical explicit units) and Phase 20 writes **no** comparison record.
+
+The read-only DEV inspector (`read_view_references` → bridge `view-references`)
+returns the admitted links and bounded refusal summary; the installed production
+shell refuses the command. See `PHASE20_VIEW_REFERENCES_REPORT_2026-10-18.md`.
+
 ## 5. Cross-drawing intelligence (Phase 9)
 
 `bim_engine/cross_drawing.py` is a **read-only projection** over the persisted
