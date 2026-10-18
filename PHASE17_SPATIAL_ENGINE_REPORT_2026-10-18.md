@@ -179,7 +179,10 @@ Limitations:
 - Two qualification builds were produced; the first
   (`sln21-spatial-20261018`) was superseded because the Rust diagnostics layer
   dropped the new Shapely fields. The accepted final DEV build is
-  `sln21-spatial-20261018b`.
+  `sln21-spatial-20261018b`. Its build manifest records source commit
+  `45ada30baa3f8962bbc3945692c8e4281f84e523`, `source_dirty: false`,
+  `built_at_utc: 2026-10-18T18:19:16Z`; the later report commit is
+  documentation-only and does not change the built payload.
 - Installer:
   `dist/qualification/sln21-spatial-20261018b/Teikningayfirferd-Setup-0.5.3-qual-sln21-spatial-20261018b-x64.exe`
   SHA-256 `B993B76B871B9B073ACDB5C21D99D16275A51AAB1BE02D12A6001E6B858130A6`.
