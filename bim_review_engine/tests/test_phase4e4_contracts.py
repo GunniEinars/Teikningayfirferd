@@ -586,6 +586,43 @@ def test_self_reference_is_not_loaded_as_a_target_pdf(tmp_path):
     db.close()
 
 
+def test_reference_row_on_an_unlinked_page_is_not_a_target_observation(tmp_path):
+    db, cfg, run_id, mapping, outcome = _seed_detected_and_visual(
+        tmp_path, "run-unlinked-reference")
+    plan_uid, elev_uid = mapping["plan.pdf"], mapping["elev.pdf"]
+    plan_ident = db.conn.execute(
+        "SELECT full_identifier FROM drawing_identities WHERE run_id = ? AND page_uid = ?",
+        (run_id, plan_uid),
+    ).fetchone()["full_identifier"]
+    elev_ident = db.conn.execute(
+        "SELECT full_identifier FROM drawing_identities WHERE run_id = ? AND page_uid = ?",
+        (run_id, elev_uid),
+    ).fetchone()["full_identifier"]
+    ref = db.conn.execute(
+        'SELECT reference_id, normalized_identifier FROM "references" '
+        "WHERE run_id = ? AND normalized_identifier = ? LIMIT 1",
+        (run_id, MISSING),
+    ).fetchone()
+    assert ref is not None
+    fid = _upsert_contract_finding(
+        db, run_id,
+        seed="unlinked-reference",
+        drawings=[DrawingRef("source", plan_uid, plan_ident, "plan.pdf", 0)],
+        evidence=[EvidenceRef(
+            side="target", role="target", anchor_text=MISSING,
+            page_uid=elev_uid, rel_path="elev.pdf",
+            reference_id=int(ref["reference_id"]), target_identifier=MISSING,
+            x0=10, y0=10, x1=20, y1=20,
+        )],
+    )
+    ev = build_finding_evidence(db, run_id, fid)
+    assert [s["drawing_identifier"] for s in ev["source_locations"]] == [elev_ident]
+    assert not any(s.get("observed_evidence") for s in ev["target_locations"])
+    assert ev["target_locations"][0]["observed_evidence"] is False
+    assert ev["target_locations"][0]["reference_resolution"]["status"] == "missing"
+    db.close()
+
+
 def _evidence_order(db, evidence_ids):
     if not evidence_ids:
         return []

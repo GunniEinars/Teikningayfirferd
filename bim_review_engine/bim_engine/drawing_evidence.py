@@ -382,13 +382,22 @@ def _phase3_observations(
     for row in evidence_rows:
         page_uid = row["page_uid"]
         meta = index.get(page_uid)
-        on_source = page_uid in source_pages if source_pages else row["side"] == "source"
-        on_target = page_uid in target_pages if target_pages else row["side"] == "target"
+        is_reference_text = row["reference_id"] is not None and row["marker_id"] is None
+        if source_pages:
+            on_source = page_uid in source_pages
+        else:
+            # Without a source drawing link, a printed reference row is still a
+            # source-sheet observation, never a verified target observation.
+            on_source = is_reference_text or row["side"] == "source"
+        if target_pages:
+            on_target = page_uid in target_pages
+        else:
+            on_target = (not is_reference_text) and row["side"] == "target"
         if on_source:
             observed_side = "source"
         elif on_target:
             observed_side = "target"
-        elif row["reference_id"] is not None and row["marker_id"] is None:
+        elif is_reference_text:
             # The printed reference text is on a page not named by the finding's
             # drawing links. It is still a source-sheet observation, never a
             # verified target-side observation.
