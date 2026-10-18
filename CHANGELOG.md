@@ -69,9 +69,17 @@ the real 116-PDF set still produces no additional admissible engineering subject
   and GEOS is LGPL-2.1; the redistribution obligation is recorded in
   `THIRD_PARTY_NOTICES.md`.
 - **AI** no provider request was dispatched and no live authorization was used.
-- **DEV GUI** the installed DEV qualification/acceptance is recorded in the
-  delivery report; the production 0.6.16 installation and historical projects are
-  untouched.
+- **DEV GUI** the installed DEV qualification `sln21-spatial-20261018b`
+  (installer SHA-256 `B993B76B…130A6`) was launched against a fresh disposable
+  root. The status bar reports PyMuPDF 1.27.2.3 and Shapely 2.2.0/GEOS-3.14.1;
+  the 3-sheet A41/A43/B41 project shows 6/6 S2 width/depth comparisons with
+  footprint, dimension-line, scale, unit, matching-basis and type-level
+  evidence; the full 116-PDF project shows 330/330 comparisons including the
+  native concrete-cover records. The first qualification build was superseded
+  after the Rust diagnostics layer was found to drop the new Shapely fields;
+  `fix(ui): forward spatial engine diagnostics to the DEV shell` corrects that.
+  No production/historical project was migrated or modified. Full report:
+  `PHASE17_SPATIAL_ENGINE_REPORT_2026-10-18.md`.
 
 ## Unreleased — Element-bound column cross-section comparisons (DEV)
 
