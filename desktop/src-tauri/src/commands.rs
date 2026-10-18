@@ -1744,9 +1744,31 @@ pub fn start_analysis(
         // independently enforces the same gate and confines the data root.
         if !v2_runtime_available() {
             return Err(AppError::Message(
-                "V2-stilltur greiningarhamur er ekki virkur Ã­ Ã¾essari uppsetningu."
+                "V2-stilltur greiningarhamur er ekki virkur í þessari uppsetningu."
                     .into(),
             ));
+        }
+        // The installed release is confined to the canonical production data
+        // root. Refuse before the job starts, so extract/index/detect cannot
+        // write into an imported/relinked project outside that root before the
+        // engine's V2 authorization would run.
+        if crate::paths::is_installed() {
+            let within = crate::paths::v2_allowed_root()
+                .map(|root| {
+                    crate::paths::path_within(
+                        Path::new(&project.engine_data_dir),
+                        &root,
+                    )
+                })
+                .unwrap_or(false);
+            if !within {
+                return Err(AppError::Message(
+                    "V2-greining má aðeins keyra í gagnarót þeirrar uppsetningar \
+                     sem er í notkun. Flytja þarf verkefnið inn í hana áður en \
+                     heildaryfirferð er keyrð."
+                        .into(),
+                ));
+            }
         }
     }
     if live_v2 {
@@ -2966,6 +2988,24 @@ mod analysis_mode_tests {
         assert!(
             body.contains("require_v2_runtime()?"),
             "granting a live-V2 consent must require an enabled V2 runtime"
+        );
+    }
+
+    #[test]
+    fn start_analysis_refuses_v2_outside_the_installed_root() {
+        let src = include_str!("commands.rs");
+        let body = src
+            .split("pub fn start_analysis")
+            .nth(1)
+            .and_then(|s| s.split("\n}").next())
+            .unwrap_or("");
+        assert!(
+            body.contains("crate::paths::v2_allowed_root()"),
+            "V2 start must be confined to the runtime's allowed data root"
+        );
+        assert!(
+            body.contains("V2-greining má aðeins keyra"),
+            "an off-root V2 start must fail closed with a clear message"
         );
     }
 

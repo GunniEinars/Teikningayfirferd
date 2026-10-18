@@ -592,7 +592,21 @@ function analysisCard(project: Project): HTMLElement {
       : !v2LiveMode || v2LiveAuthorized
     : selectedLevel !== "heild" || cloudReady;
 
+  // A historical run recorded as V1 must never be resumed as V2. The engine
+  // refuses that mismatch by design, so the installed UI disables the action and
+  // explains it rather than starting a doomed job. A new full review still uses
+  // the integrated V2 workflow.
+  const recordedMode = state.contract?.analysis_mode;
+  const recordedV1 = Boolean(
+    recordedMode?.recorded && recordedMode.mode !== "v2_engineering",
+  );
+  const resumeBlocked = v2Production && recordedV1;
+
   const startFullReview = (resume: boolean) => {
+    if (resume && resumeBlocked) {
+      toast(t("analysis.resume.v1Unsupported"), "error");
+      return;
+    }
     if (!heildReady) {
       toast(v2Mode ? t("analysis.v2live.required") : t("analysis.cloud.required"), "error");
       return;
@@ -668,8 +682,8 @@ function analysisCard(project: Project): HTMLElement {
       "button",
       {
         class: "btn ghost",
-        title: t("analysis.resume"),
-        disabled: active || !heildReady,
+        title: resumeBlocked ? t("analysis.resume.v1Unsupported") : t("analysis.resume"),
+        disabled: active || !heildReady || resumeBlocked,
         on: { click: resumeAnalysis },
       },
       icon("refresh", 15),

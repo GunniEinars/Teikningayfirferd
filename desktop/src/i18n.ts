@@ -261,6 +261,8 @@ const is: Record<string, string> = {
   "analysis.title": "Greining",
   "analysis.run": "Hefja greiningu",
   "analysis.resume": "Halda greiningu áfram",
+  "analysis.resume.v1Unsupported":
+    "Þetta verkefni er með eldri V1-keyrslu. Sjálfvirk endurupptaka í V2 er ekki studd; opnaðu niðurstöðurnar eða byrjaðu nýja heildaryfirferð.",
   "analysis.pause": "Setja í bið",
   "analysis.pause.hint":
     "Stöðvar ný verk í bið, lýkur þeim sem eru í gangi og vistar stöðuna. Hægt er að halda áfram síðar.",

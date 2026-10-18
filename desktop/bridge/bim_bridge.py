@@ -1918,7 +1918,30 @@ def cmd_pipeline(args: argparse.Namespace) -> int:
     data_dir = _data_dir(args.data_dir)
     step = args.step
     if step not in _PIPELINE_FUNCS:
-        return _fail(f"óþekkt skref: {step}", 2)
+        return _fail(f"Ã³Ã¾ekkt skref: {step}", 2)
+    # A production V2 visual step must be authorized against its canonical data
+    # root *before* the database is opened/migrated. `_open` can create tables and
+    # apply additive migrations, so an off-root V2 invocation must fail closed
+    # before that write. The shell performs the same check before it starts the
+    # whole job (including extract/index/detect); this is the engine-side half.
+    if (
+        step == "visual"
+        and getattr(args, "analysis_mode", None) == "v2_engineering"
+    ):
+        _ensure_engine_on_path()
+        from bim_engine.v2_dev_runtime import (
+            V2DevError,
+            authorize_production_data_dir,
+            production_enabled,
+            require_runtime,
+        )
+
+        try:
+            require_runtime()
+            if production_enabled():
+                authorize_production_data_dir(data_dir)
+        except V2DevError as exc:
+            return _fail(str(exc), 2, "v2_dev_refused")
     cfg, db = _open(data_dir, create=False)
     if db is None:
         return _fail(f"gagnagrunnur fannst ekki: {data_dir}", 3)

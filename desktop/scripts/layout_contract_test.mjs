@@ -236,6 +236,12 @@ ok(
   /const live = v2Production \? v2LiveAuthorized : v2LiveMode;/.test(verkefniTs) &&
     /v2Production && !v2LiveAuthorized[\s\S]{0,120}analysis\.ai\.skipped/.test(verkefniTs),
 );
+ok(
+  "the installed release refuses to resume a recorded V1 run as V2",
+  /const recordedV1 = Boolean\(/.test(verkefniTs) &&
+    /const resumeBlocked = v2Production && recordedV1;/.test(verkefniTs) &&
+    /if \(resume && resumeBlocked\)/.test(verkefniTs),
+);
 
 console.log("report scope explicitness contract");
 // Unreviewed AI candidates must never silently disappear merely because the

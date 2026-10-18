@@ -32,6 +32,13 @@ switch is required or shown in the installed workflow.
   development-only and are refused by the installed release even if supplied.
   Historical runs are never retroactively reprocessed as V2 (mode selection still
   fails closed on resume).
+- **SAFETY (review correction)** the installed shell now refuses to start a V2
+  full review on a project whose engine data directory is outside the canonical
+  release root, *before* the job's extract/index/detect steps can write there.
+  The bridge's V2 visual step repeats the data-root authorization before it opens
+  or migrates the database. A recorded V1 run cannot be resumed as V2: the
+  installed UI disables that action with an explicit message, while a new full
+  review still uses the integrated V2 workflow.
 - **TESTS** engine **1713 passed / 6 skipped**, including the new
   `tests/test_v2_production_runtime.py`; Rust **141 passed / 1 ignored** (+3
   credential integration tests); frontend typecheck clean and layout **72/72**;

@@ -212,7 +212,13 @@ certify engineering correctness.
   engine admits only `%LOCALAPPDATA%\Teikningayfirferd` and refuses the DEV and
   portable roots. A live consent additionally binds the exact project engine data
   directory and the exact source SHA-256 set. The development runtime remains
-  isolated and cannot write production data.
+  isolated and cannot write production data. A project imported or relinked
+  outside that root can still be opened, but a V2 full review is refused before
+  the job starts; the project must be moved into the installed root first.
+- **Historical V1 runs are readable but are not resumed as V2.** The installed
+  release disables the resume action for a run recorded as V1 and explains why;
+  the engine independently refuses a V2 resume of a run with no recorded V2 mode.
+  A new full review of that project still uses the integrated V2 workflow.
 - **The V2 offline provider-response fixture is DEV-only and strictly confined.**
   A synthetic GUI V2 run can only produce the interpreted `GRID A-B` discrepancy if
   it is given a structured offline fixture
