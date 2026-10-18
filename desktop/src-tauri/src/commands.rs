@@ -1483,6 +1483,33 @@ pub fn read_drawing_evidence(state: State<'_, AppState>, project_id: String) -> 
     ])
 }
 
+/// DEV-only general dimension-annotation evidence.
+///
+/// The production installed distribution refuses this command before the
+/// bridge is spawned. The DEV qualification and portable builds pass the
+/// explicit bridge gate; the bridge itself also refuses without it. This is a
+/// read-only inspection surface: it never writes, migrates or calls a provider.
+#[tauri::command]
+pub fn read_dimension_annotations(
+    state: State<'_, AppState>,
+    project_id: String,
+) -> AppResult<Value> {
+    if paths::is_installed() {
+        return Err(AppError::Message(
+            "Greining á víddarmerkingu er aðeins í DEV-útgáfu.".into(),
+        ));
+    }
+    let project = state.project(&project_id)?;
+    state.bridge()?.call(&[
+        "dimension-annotations",
+        "--data-dir",
+        &project.engine_data_dir,
+        "--run-id",
+        &project.run_id,
+        "--dev-inspection",
+    ])
+}
+
 // ---------------------------------------------------------------------------
 // Human review (Phase 5C)
 //

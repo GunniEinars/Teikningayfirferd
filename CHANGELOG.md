@@ -4,6 +4,56 @@ Factual version history. Historical benchmark outcomes and limitations are
 preserved as recorded; they are not rewritten. Where a phase produced a report,
 the report file is named.
 
+## Unreleased — General printed-dimension annotation intelligence (DEV)
+
+Adds a second, deliberately weaker native evidence layer that recognizes real
+printed dimension annotations independently of the strict `S2` mark/leader/
+dual-axis family. The existing `S2` family, its candidate audit and all 330
+accepted comparison rows are unchanged.
+
+- **ADDED (`bim_engine/dimension_annotations.py`, extractor 1.0.0)** stage-separated
+  reconstruction: printed value A → line/termination/declared-scale annotation B
+  → geometric footprint association C → printed-note local detail D. A and B do
+  not require a mark, leader, closed footprint, second axis or second drawing.
+  The printed value is always the value source; the PDF-point span is never
+  converted into a new millimetre value. A Stage-C footprint that matches an
+  already admitted chain records provenance only and never creates a comparison.
+- **ADDED (schema v12, additive)** `dimension_annotations`: one row per printed
+  value with its line, boundaries, span, declared scale, scale error,
+  terminations, every plausible alternative, association, printed-note binding,
+  stage/status, exact reason and provenance. No prior table, column or row is
+  altered, dropped or rewritten. Migration is atomic and fresh/upgrade paths are
+  tested on disposable databases.
+- **ADDED (`SpatialIndex.rectangle_at`, `_candidate_is_footprint_edge`)** a
+  targeted four-sided closure check and a general rule that a closed-footprint
+  edge is not a separate dimension line. This resolves the common "rectangle side
+  looks like a dimension line" ambiguity without weakening the scale check.
+- **ADDED (DEV-only Results inspector)** a minimal review surface for persisted
+  annotation evidence with printed value, stage, status, line/boundaries, scale,
+  termination, footprint/note association, alternatives, reason and a focused PDF
+  region. The command is refused by the production installed shell and by the
+  bridge without the explicit DEV gate.
+- **ADDED (`tools/evaluate_dimension_annotations.py`, `dimension_interpretation.py`)**
+  a read-only real-run evaluator with optional source-coordinate overlays, and a
+  deterministic offline DeepSeek 1017 task builder. No live provider dispatch is
+  authorized or performed.
+- **CHANGED (`INDEX_RULE_VERSION` 2.3.0)** all existing pages become pending, so a
+  migrated run is actually re-indexed and `dimension_annotations` is populated.
+  Without this bump the inspector would read an existing run whose index state
+  still said 2.2.0 and would show no evidence.
+- **MEASURED (real 116-PDF DEV run, developer-reviewed provisional sample)** 3,200
+  printed candidates, 2,927 with a plausible line, 2,622 supported, 123 ambiguous,
+  179 refused, 3 partial, 273 observed (stage A only); 432 geometric associations
+  (418 Stage C + 14 Stage D note-bound), 19 ambiguous; 4 printed notes. Standalone
+  annotation recomputation on 116 pages measured 9.7 s; the final disposable
+  v11→v12 direct re-index measured 32.3 s and the normal scheduler `index_run`
+  measured 39.0 s (an earlier association variant measured 15.7 s; all are
+  recorded). The 8 chains and 148 candidates keep the same keys
+  and semantic content (per-page stores re-create their row timestamps); the 330
+  `visual_comparisons` rows are byte-identical. A normal scheduler `index_run`
+  completed 116/116 pages and marked every page 2.3.0. See
+  `PHASE18_DIMENSION_ANNOTATION_REPORT_2026-10-18.md`.
+
 ## Unreleased — PyMuPDF/Shapely spatial dimension engine (DEV)
 
 Generalizes the geometry association under the accepted `S2` feature without

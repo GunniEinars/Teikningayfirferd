@@ -1,0 +1,1382 @@
+"""General printed-dimension annotation reconstruction (beyond S-mark columns).
+
+The previous milestone bound one narrow evidence family: an explicit ``S`` mark,
+a separate leader, a closed footprint, a printed value on both axes, a printed mm
+declaration and a printed column-class note. That family is preserved unchanged
+in :mod:`bim_engine.tagged_dimensions`.
+
+This module answers a different, weaker question:
+
+    Which printed numeric values on this page are *dimension annotations*,
+    supported by real native line/termination geometry, independent of any
+    element mark, closed footprint, leader, second axis or second drawing?
+
+It deliberately separates the evidence stages:
+
+``A`` located printed value
+    A native text span that is a standalone dimension-like integer.
+
+``B`` located annotation geometry
+    A real dimension line (possibly broken around the text), real extension
+    lines or termination ticks at both boundaries, and a drawn span that agrees
+    with the printed value at a scale declared on the same sheet. The printed
+    value is always the source of the value; PDF-point length is never converted
+    into a new value.
+
+``C`` local geometric association
+    A closed footprint whose opposite edges coincide with the annotation's two
+    measured boundaries. This is a *geometric* association, not a structural
+    property claim.
+
+``D`` note-bound local detail
+    A printed size note such as ``Steypt sýla 500x500mm`` plus supported
+    horizontal/vertical annotations and a matching closed footprint in the same
+    detail view. That is a type-level local detail observation, not a physical
+    instance identity and not a cross-drawing comparison.
+
+``E/F`` are intentionally out of scope here. This module never admits a
+comparison and never writes to the comparison tables. A link to an already
+admitted S2 chain is recorded as provenance only.
+
+No model output, no pixel length, no nearest-neighbour admission, and no
+"probably a width" guess is used. Every stage records the exact source text and
+vector provenance, all plausible alternatives, and the specific reason a
+candidate stopped.
+"""
+
+from __future__ import annotations
+
+import json
+import math
+import re
+from dataclasses import dataclass
+from typing import Any, Iterable, Mapping, Sequence
+
+from .constants import VALID_OK
+from .spatial_geometry import Rectangle, Segment, SpatialIndex
+
+__all__ = [
+    "DIMENSION_ANNOTATION_VERSION",
+    "DimensionAnnotation",
+    "DimensionAnnotationDetection",
+    "detect_dimension_annotations",
+    "store_dimension_annotations",
+]
+
+#: Bump when the reconstruction rules materially change. A row produced under
+#: an older version must not be treated as equivalent to a current one.
+DIMENSION_ANNOTATION_VERSION = "1.0.0"
+
+_NUMBER_RE = re.compile(r"^\d{2,5}$")
+_SCALE_RE = re.compile(r"1\s*:\s*(\d+)")
+_SIZE_NOTE_RE = re.compile(
+    r"steypt[^\d]{0,60}?(\d{3,4})\s*[xX\u00d7]\s*(\d{3,4})\s*mm",
+    re.IGNORECASE,
+)
+
+UNIT_MM = "mm"
+VALUE_SOURCE_PRINTED_TEXT = "printed_text"
+PROPERTY_EXTENT = "measured_extent_along_annotation_axis"
+PROPERTY_WIDTH = "cross_section_width"
+PROPERTY_DEPTH = "cross_section_depth"
+
+STATUS_SUPPORTED = "supported"
+STATUS_PARTIAL = "partial"
+STATUS_AMBIGUOUS = "ambiguous"
+STATUS_REFUSED = "refused"
+STATUS_OBSERVED = "observed"
+
+STAGE_ANNOTATION = "dimension_annotation"
+STAGE_ASSOCIATION = "geometric_association"
+STAGE_NOTE_BOUND = "note_bound_local_detail"
+
+
+@dataclass(frozen=True)
+class _TextSpan:
+    text: str
+    x0: float
+    y0: float
+    x1: float
+    y1: float
+    size: float
+    direction_x: float
+    direction_y: float
+
+    @property
+    def cx(self) -> float:
+        return (self.x0 + self.x1) / 2.0
+
+    @property
+    def cy(self) -> float:
+        return (self.y0 + self.y1) / 2.0
+
+    @property
+    def bbox(self) -> tuple[float, float, float, float]:
+        return (self.x0, self.y0, self.x1, self.y1)
+
+    @property
+    def orientation(self) -> str | None:
+        if abs(abs(self.direction_x) - 1.0) < 0.2 and abs(self.direction_y) < 0.2:
+            return "H"
+        if abs(self.direction_x) < 0.2 and abs(abs(self.direction_y) - 1.0) < 0.2:
+            return "V"
+        return None
+
+
+def _value(obj: Any, name: str, default: Any = None) -> Any:
+    if isinstance(obj, Mapping):
+        return obj.get(name, default)
+    try:
+        return obj[name]
+    except (KeyError, IndexError, TypeError):
+        return getattr(obj, name, default)
+
+
+def _text_span(obj: Any) -> _TextSpan | None:
+    text = _value(obj, "text")
+    if text is None:
+        return None
+    try:
+        return _TextSpan(
+            text=str(text).strip(),
+            x0=float(_value(obj, "x0")),
+            y0=float(_value(obj, "y0")),
+            x1=float(_value(obj, "x1")),
+            y1=float(_value(obj, "y1")),
+            size=float(_value(obj, "size") or 0.0),
+            direction_x=float(_value(obj, "direction_x") or 0.0),
+            direction_y=float(_value(obj, "direction_y") or 0.0),
+        )
+    except (TypeError, ValueError):
+        return None
+
+
+@dataclass(frozen=True)
+class _Termination:
+    kind: str
+    segment: Segment
+
+    def to_dict(self) -> dict[str, Any]:
+        return {"kind": self.kind, "segment": self.segment.to_dict()}
+
+
+@dataclass(frozen=True)
+class _LineCandidate:
+    orientation: str
+    line: float
+    boundary0: float
+    boundary1: float
+    reconstruction: str
+    score: float
+    span_pt: float
+    scale_error: float
+    scale_denominator: int | None
+    terminators: tuple[_Termination | None, _Termination | None]
+    line_segments: tuple[Segment, ...]
+    termination_radius: float
+
+    @property
+    def terminations(self) -> int:
+        return sum(1 for item in self.terminators if item is not None)
+
+    @property
+    def scale_agrees(self) -> bool:
+        return self.scale_denominator is not None and self.scale_error <= 0.02
+
+    def to_dict(self) -> dict[str, Any]:
+        return {
+            "orientation": self.orientation,
+            "dimension_line": round(self.line, 3),
+            "boundaries": [round(self.boundary0, 3), round(self.boundary1, 3)],
+            "reconstruction": self.reconstruction,
+            "span_pt": round(self.span_pt, 3),
+            "declared_scale": self.scale_denominator,
+            "scale_error": round(self.scale_error, 6),
+            "scale_agrees": self.scale_agrees,
+            "terminations": [
+                item.to_dict() if item is not None else None
+                for item in self.terminators
+            ],
+            "line_segments": [segment.to_dict() for segment in self.line_segments],
+        }
+
+
+@dataclass(frozen=True)
+class DimensionAnnotation:
+    """One printed value and every stage of native evidence behind it."""
+
+    annotation_key: str
+    page_uid: str
+    stage: str
+    status: str
+    printed_text: str
+    printed_value: float
+    orientation: str
+    text_bbox: tuple[float, float, float, float]
+    dimension_line: float | None
+    boundaries: tuple[float, float] | None
+    span_pt: float | None
+    implied_mm_per_pt: float | None
+    declared_scale_denominator: int | None
+    scale_error: float | None
+    scale_agreement: bool
+    termination: Mapping[str, Any]
+    alternatives: tuple[Mapping[str, Any], ...]
+    association: Mapping[str, Any] | None
+    note_binding: Mapping[str, Any] | None
+    linkage: Mapping[str, Any] | None
+    property_name: str | None
+    element_type: str | None
+    identity_scope: str | None
+    comparison_eligible: bool
+    reason: str
+    evidence: Mapping[str, Any]
+    extractor_version: str = DIMENSION_ANNOTATION_VERSION
+
+    def to_row(self, run_id: str) -> dict[str, Any]:
+        return {
+            "annotation_key": self.annotation_key,
+            "run_id": run_id,
+            "page_uid": self.page_uid,
+            "stage": self.stage,
+            "status": self.status,
+            "printed_text": self.printed_text,
+            "printed_value": self.printed_value,
+            "orientation": self.orientation,
+            "text_bbox_json": json.dumps(self.text_bbox),
+            "dimension_line": self.dimension_line,
+            "boundary0": self.boundaries[0] if self.boundaries else None,
+            "boundary1": self.boundaries[1] if self.boundaries else None,
+            "span_pt": self.span_pt,
+            "implied_mm_per_pt": self.implied_mm_per_pt,
+            "declared_scale_denominator": self.declared_scale_denominator,
+            "scale_error": self.scale_error,
+            "scale_agreement": 1 if self.scale_agreement else 0,
+            "termination_json": json.dumps(dict(self.termination), sort_keys=True, default=str),
+            "alternatives_json": json.dumps(
+                [dict(item) for item in self.alternatives],
+                sort_keys=True,
+                default=str,
+            ),
+            "association_json": json.dumps(
+                dict(self.association) if self.association else None,
+                sort_keys=True,
+                default=str,
+            ),
+            "note_binding_json": json.dumps(
+                dict(self.note_binding) if self.note_binding else None,
+                sort_keys=True,
+                default=str,
+            ),
+            "linkage_json": json.dumps(
+                dict(self.linkage) if self.linkage else None,
+                sort_keys=True,
+                default=str,
+            ),
+            "property_name": self.property_name,
+            "element_type": self.element_type,
+            "identity_scope": self.identity_scope,
+            "comparison_eligible": 1 if self.comparison_eligible else 0,
+            "reason": self.reason,
+            "evidence_json": json.dumps(dict(self.evidence), sort_keys=True, default=str),
+            "extractor_version": self.extractor_version,
+        }
+
+
+@dataclass(frozen=True)
+class DimensionAnnotationDetection:
+    annotations: tuple[DimensionAnnotation, ...]
+    printed_values: int
+    values_with_plausible_line: int
+    values_without_line: int
+
+
+@dataclass(frozen=True)
+class _SizeNote:
+    text: str
+    bbox: tuple[float, float, float, float]
+    width_mm: int
+    height_mm: int
+    element_type: str
+
+    @property
+    def cx(self) -> float:
+        return (self.bbox[0] + self.bbox[2]) / 2.0
+
+
+def _in_titleblock(span: _TextSpan, page_width: float, page_height: float) -> bool:
+    """Reject the title block and the bottom scale strip.
+
+    Real dimension text lives inside the drawing frame. Title-block numerals
+    (drawing numbers, dates, scale-bar values) are not dimension annotations;
+    the region rule is deliberately conservative and only applies to the
+    bottom-right block and the bottom 10% strip.
+    """
+    if span.y0 > page_height * 0.90:
+        return True
+    if span.x1 > page_width * 0.84 and span.y0 > page_height * 0.72:
+        return True
+    if span.y1 < page_height * 0.035 or span.x1 < page_width * 0.035:
+        return True
+    return False
+
+
+def _read_scales(spans: Sequence[_TextSpan], fallback: str | None) -> list[int]:
+    """Read only standalone scale labels.
+
+    A ratio such as ``1:52`` embedded in a load note (``1:52 kN``) is not a
+    declared drawing scale. Requiring the whole native span to be the label
+    prevents a nearby line from being validated against a scale that was never
+    declared. The identity fallback is also required to be a standalone label.
+    """
+    found: set[int] = set()
+    for span in spans:
+        match = _SCALE_RE.fullmatch((span.text or "").strip())
+        if not match:
+            continue
+        denominator = int(match.group(1))
+        if 5 <= denominator <= 500:
+            found.add(denominator)
+    if fallback:
+        match = _SCALE_RE.fullmatch(fallback.strip())
+        if match:
+            denominator = int(match.group(1))
+            if 5 <= denominator <= 500:
+                found.add(denominator)
+    return sorted(found)
+
+
+def _scale_error(span_pt: float, printed_value: float, scales: Sequence[int]) -> tuple[float, int | None]:
+    if not scales or span_pt <= 0:
+        return (999.0, None)
+    best: tuple[float, int | None] = (999.0, None)
+    for denominator in scales:
+        mm_per_pt = 25.4 / 72.0 * denominator
+        error = abs(span_pt * mm_per_pt - printed_value) / max(printed_value, 1.0)
+        if error < best[0]:
+            best = (error, denominator)
+    return best
+
+
+def _termination(
+    index: SpatialIndex,
+    *,
+    orientation: str,
+    boundary: float,
+    line: float,
+    size: float,
+) -> _Termination | None:
+    """A real perpendicular extension line or short termination tick.
+
+    A long grid line crossing the dimension line is a valid extension line. The
+    screen-space radius is derived from the printed text size, not a universal
+    pixel constant.
+    """
+    axis_tolerance = max(1.0, 0.6 * size)
+    perpendicular_tolerance = max(2.0, 1.0 * size)
+    if orientation == "H":
+        px, py = boundary, line
+    else:
+        px, py = line, boundary
+    candidates: list[_Termination] = []
+    for segment in index.near_point(
+        px, py, max(axis_tolerance, perpendicular_tolerance) + 2.0
+    ):
+        if segment.tick_like:
+            if orientation == "H":
+                if (
+                    abs(segment.cx - boundary) <= axis_tolerance * 1.6
+                    and abs(segment.cy - line) <= perpendicular_tolerance
+                ):
+                    candidates.append(_Termination("tick", segment))
+            else:
+                if (
+                    abs(segment.cy - boundary) <= axis_tolerance * 1.6
+                    and abs(segment.cx - line) <= perpendicular_tolerance
+                ):
+                    candidates.append(_Termination("tick", segment))
+        if segment.kind not in {"s", "d"} or not (2.0 <= segment.length <= 2000.0):
+            continue
+        if orientation == "H" and segment.vertical:
+            if (
+                abs(segment.x0 - boundary) <= axis_tolerance
+                and min(segment.y0, segment.y1) - 0.5 <= line <= max(segment.y0, segment.y1) + 0.5
+            ):
+                candidates.append(_Termination("extension_line", segment))
+        elif orientation == "V" and segment.horizontal:
+            if (
+                abs(segment.y0 - boundary) <= axis_tolerance
+                and min(segment.x0, segment.x1) - 0.5 <= line <= max(segment.x0, segment.x1) + 0.5
+            ):
+                candidates.append(_Termination("extension_line", segment))
+    if not candidates:
+        return None
+    candidates.sort(
+        key=lambda item: (
+            0 if item.kind == "extension_line" else 1,
+            abs(item.segment.cx - px) + abs(item.segment.cy - py),
+            round(item.segment.length, 3),
+        )
+    )
+    return candidates[0]
+
+
+def _candidate_is_footprint_edge(
+    candidate: _LineCandidate, index: SpatialIndex
+) -> bool:
+    """True when the candidate stroke is itself one side of a closed footprint.
+
+    A dimension line is a separate graphical claim outside the measured object.
+    A footprint edge also has perpendicular termination geometry at both ends,
+    but its two perpendicular sides continue on the *same* side of the line and
+    are closed by an opposite parallel stroke. That closure is the cheat-sheet:
+    it distinguishes a rectangle side from a dimension line without relying on
+    a nearest-neighbour distance.
+    """
+    if candidate.terminations != 2:
+        return False
+    first, second = candidate.terminators
+    if first is None or second is None:
+        return False
+    if first.kind != "extension_line" or second.kind != "extension_line":
+        return False
+    a, b = first.segment, second.segment
+    if candidate.orientation == "V":
+        if not (a.horizontal and b.horizontal):
+            return False
+        cross_a = (
+            min(a.x0, a.x1) < candidate.line - 0.5
+            and max(a.x0, a.x1) > candidate.line + 0.5
+        )
+        cross_b = (
+            min(b.x0, b.x1) < candidate.line - 0.5
+            and max(b.x0, b.x1) > candidate.line + 0.5
+        )
+        if cross_a or cross_b:
+            # Extension lines that pass through the candidate are the normal
+            # dimension layout, not a footprint side. A footprint side whose
+            # construction lines cross it is a known rare ambiguity; it is not
+            # admitted as a dimension line without other evidence.
+            return False
+        far_a = a.x0 if abs(a.x0 - candidate.line) > abs(a.x1 - candidate.line) else a.x1
+        far_b = b.x0 if abs(b.x0 - candidate.line) > abs(b.x1 - candidate.line) else b.x1
+        if abs(far_a - far_b) > 1.0 or abs(far_a - candidate.line) < 1.0:
+            return False
+        # An opposite parallel stroke must close the two far endpoints.
+        for segment in index.near_point(far_a, (candidate.boundary0 + candidate.boundary1) / 2.0, 8.0):
+            if segment.vertical and abs(segment.x0 - far_a) <= 1.0 and segment.length >= candidate.span_pt - 1.0:
+                return True
+        return False
+    if not (a.vertical and b.vertical):
+        return False
+    cross_a = (
+        min(a.y0, a.y1) < candidate.line - 0.5
+        and max(a.y0, a.y1) > candidate.line + 0.5
+    )
+    cross_b = (
+        min(b.y0, b.y1) < candidate.line - 0.5
+        and max(b.y0, b.y1) > candidate.line + 0.5
+    )
+    if cross_a or cross_b:
+        return False
+    far_a = a.y0 if abs(a.y0 - candidate.line) > abs(a.y1 - candidate.line) else a.y1
+    far_b = b.y0 if abs(b.y0 - candidate.line) > abs(b.y1 - candidate.line) else b.y1
+    if abs(far_a - far_b) > 1.0 or abs(far_a - candidate.line) < 1.0:
+        return False
+    for segment in index.near_point((candidate.boundary0 + candidate.boundary1) / 2.0, far_a, 8.0):
+        if segment.horizontal and abs(segment.y0 - far_a) <= 1.0 and segment.length >= candidate.span_pt - 1.0:
+            return True
+    return False
+
+
+def _candidate_lines(
+    span: _TextSpan,
+    index: SpatialIndex,
+    scales: Sequence[int],
+) -> list[_LineCandidate]:
+    orientation = span.orientation
+    if orientation not in {"H", "V"}:
+        return []
+    size = span.size
+    if size <= 0:
+        return []
+    text_extent = (span.x1 - span.x0) if orientation == "H" else (span.y1 - span.y0)
+    text_mid = span.cx if orientation == "H" else span.cy
+    line_coord = span.cy if orientation == "H" else span.cx
+    max_gap = max(5.0, 2.4 * size)
+
+    if orientation == "H":
+        window = (
+            text_mid - text_extent / 2.0 - 4.0 * size,
+            span.cy - max_gap,
+            text_mid + text_extent / 2.0 + 4.0 * size,
+            span.cy + max_gap,
+        )
+    else:
+        window = (
+            span.cx - max_gap,
+            text_mid - text_extent / 2.0 - 4.0 * size,
+            span.cx + max_gap,
+            text_mid + text_extent / 2.0 + 4.0 * size,
+        )
+
+    groups: list[dict[str, Any]] = []
+    for segment in index.near_box(window, 0.5):
+        if segment.kind not in {"s", "d"} or segment.style not in {"solid", "dashed"}:
+            continue
+        if orientation == "H" and not segment.horizontal:
+            continue
+        if orientation == "V" and not segment.vertical:
+            continue
+        coord = segment.cy if orientation == "H" else segment.cx
+        if abs(coord - line_coord) > max_gap:
+            continue
+        for group in groups:
+            if abs(float(group["coord"]) - coord) <= 0.75:
+                group["segments"].append(segment)
+                break
+        else:
+            groups.append({"coord": coord, "segments": [segment]})
+
+    printed_value = float(span.text)
+    candidates: list[_LineCandidate] = []
+    for group in groups:
+        coord = float(group["coord"])
+        if orientation == "H" and span.y0 + 0.5 < coord < span.y1 - 0.5:
+            continue
+        if orientation == "V" and span.x0 + 0.5 < coord < span.x1 - 0.5:
+            continue
+        intervals: list[tuple[float, float, Segment]] = []
+        for segment in sorted(
+            group["segments"],
+            key=lambda item: min(item.x0, item.x1) if orientation == "H" else min(item.y0, item.y1),
+        ):
+            if orientation == "H":
+                a, b = min(segment.x0, segment.x1), max(segment.x0, segment.x1)
+            else:
+                a, b = min(segment.y0, segment.y1), max(segment.y0, segment.y1)
+            intervals.append((a, b, segment))
+
+        best: tuple[float, float, float, str, tuple[Segment, ...]] | None = None
+        for a, b, segment in intervals:
+            if not (a - 0.75 <= text_mid <= b + 0.75):
+                continue
+            midpoint = (a + b) / 2.0
+            alignment = abs(midpoint - text_mid)
+            length = b - a
+            if (
+                alignment <= max(1.5 * size, text_extent / 2.0 + 1.5 * size)
+                and length >= max(0.8 * size, text_extent * 0.3)
+            ):
+                error, _ = _scale_error(length, printed_value, scales)
+                score = (0.0 if error <= 0.02 else 1000.0) + alignment + abs(coord - line_coord)
+                if best is None or score < best[0]:
+                    best = (score, a, b, "line_segment", (segment,))
+
+        lefts = [item for item in intervals if item[1] <= text_mid + 1.0]
+        rights = [item for item in intervals if item[0] >= text_mid - 1.0]
+        if lefts and rights:
+            left = max(lefts, key=lambda item: item[1])
+            right = min(rights, key=lambda item: item[0])
+            gap = right[0] - left[1]
+            if (
+                left[2] is not right[2]
+                and -0.5 <= gap <= text_extent + 2.0 * size
+            ):
+                midpoint = (left[0] + right[1]) / 2.0
+                alignment = abs(midpoint - text_mid)
+                if alignment <= max(1.5 * size, text_extent / 2.0 + 1.5 * size):
+                    length = right[1] - left[0]
+                    error, _ = _scale_error(length, printed_value, scales)
+                    score = (
+                        (0.0 if error <= 0.02 else 1000.0)
+                        + alignment
+                        + abs(coord - line_coord)
+                        + 2.0
+                    )
+                    if best is None or score < best[0]:
+                        best = (score, left[0], right[1], "broken_line", (left[2], right[2]))
+
+        if best is None:
+            continue
+        score, boundary0, boundary1, reconstruction, used = best
+        span_pt = abs(boundary1 - boundary0)
+        error, denominator = _scale_error(span_pt, printed_value, scales)
+        terminators = (
+            _termination(
+                index,
+                orientation=orientation,
+                boundary=boundary0,
+                line=coord,
+                size=size,
+            ),
+            _termination(
+                index,
+                orientation=orientation,
+                boundary=boundary1,
+                line=coord,
+                size=size,
+            ),
+        )
+        candidates.append(
+            _LineCandidate(
+                orientation=orientation,
+                line=coord,
+                boundary0=boundary0,
+                boundary1=boundary1,
+                reconstruction=reconstruction,
+                score=score,
+                span_pt=span_pt,
+                scale_error=error,
+                scale_denominator=denominator,
+                terminators=terminators,
+                line_segments=used,
+                termination_radius=max(2.0, 1.0 * size),
+            )
+        )
+    return candidates
+
+
+def _status_for(candidate: _LineCandidate) -> str:
+    if candidate.scale_agrees and candidate.terminations == 2:
+        return STATUS_SUPPORTED
+    if candidate.scale_agrees and candidate.terminations == 1:
+        return STATUS_PARTIAL
+    if candidate.terminations == 2:
+        return STATUS_AMBIGUOUS
+    return STATUS_REFUSED
+
+
+def _reason_for(candidate: _LineCandidate, status: str) -> str:
+    if status == STATUS_SUPPORTED:
+        return (
+            "printed value is centred on a real dimension line with termination "
+            "geometry at both boundaries and the drawn span agrees with a scale "
+            "declared on the same sheet; the printed value is the value source"
+        )
+    if status == STATUS_PARTIAL:
+        return (
+            "printed value and drawn span agree at a declared scale, but only one "
+            "boundary has a real termination; retained as partial evidence"
+        )
+    if status == STATUS_AMBIGUOUS:
+        if candidate.scale_agrees:
+            return (
+                "two plausible dimension lines remain for this printed value; "
+                "the alternatives are recorded rather than choosing the nearest"
+            )
+        return (
+            "termination geometry exists at both boundaries, but the drawn span "
+            "does not agree with any scale declared on this sheet; this may be "
+            "rebar spacing, a callout or another graphic measurement"
+        )
+    return (
+        "no scale-consistent dimension line with termination geometry was "
+        "established; the printed value is preserved but not admitted as an "
+        "annotation"
+    )
+
+
+def _bbox_distance(
+    a: tuple[float, float, float, float], b: tuple[float, float, float, float]
+) -> float:
+    dx = max(0.0, max(a[0], b[0]) - min(a[2], b[2]))
+    dy = max(0.0, max(a[1], b[1]) - min(a[3], b[3]))
+    return math.hypot(dx, dy)
+
+
+def _local_rectangles(
+    index: SpatialIndex,
+    *,
+    orientation: str,
+    line: float,
+    boundary0: float,
+    boundary1: float,
+    page_width: float,
+    page_height: float,
+) -> list[Rectangle]:
+    """Closed footprints near an annotation, bounded to the drawing body."""
+    rectangles = index.rectangles_with_axis_bounds(
+        orientation=orientation,
+        boundary0=boundary0,
+        boundary1=boundary1,
+        line=line,
+        half_span=320.0,
+        tolerance=1.0,
+        styles=("solid", "dashed"),
+        limit=1200,
+    )
+    result: list[Rectangle] = []
+    for rectangle in rectangles:
+        if rectangle.width > page_width * 0.8 or rectangle.height > page_height * 0.8:
+            continue
+        if orientation == "H":
+            if abs(rectangle.x0 - boundary0) > 1.0 or abs(rectangle.x1 - boundary1) > 1.0:
+                continue
+            distance = min(abs(line - rectangle.y0), abs(line - rectangle.y1))
+            limit = max(80.0, 4.0 * rectangle.height + 20.0)
+        else:
+            if abs(rectangle.y0 - boundary0) > 1.0 or abs(rectangle.y1 - boundary1) > 1.0:
+                continue
+            distance = min(abs(line - rectangle.x0), abs(line - rectangle.x1))
+            limit = max(80.0, 4.0 * rectangle.width + 20.0)
+        if distance <= 0.5 or distance > limit:
+            continue
+        result.append(rectangle)
+    result.sort(
+        key=lambda rectangle: (
+            min(
+                abs(line - rectangle.y0),
+                abs(line - rectangle.y1),
+            )
+            if orientation == "H"
+            else min(
+                abs(line - rectangle.x0),
+                abs(line - rectangle.x1),
+            ),
+            rectangle.width * rectangle.height,
+            rectangle.key,
+        )
+    )
+    return result
+
+
+def _associate_geometry(
+    candidate: _LineCandidate,
+    index: SpatialIndex,
+    *,
+    page_width: float,
+    page_height: float,
+) -> dict[str, Any] | None:
+    rectangles = _local_rectangles(
+        index,
+        orientation=candidate.orientation,
+        line=candidate.line,
+        boundary0=candidate.boundary0,
+        boundary1=candidate.boundary1,
+        page_width=page_width,
+        page_height=page_height,
+    )
+    if not rectangles:
+        return None
+    best = rectangles[0]
+    distance = (
+        min(abs(candidate.line - best.y0), abs(candidate.line - best.y1))
+        if candidate.orientation == "H"
+        else min(abs(candidate.line - best.x0), abs(candidate.line - best.x1))
+    )
+    alternatives = [
+        {
+            "footprint": [round(value, 3) for value in rectangle.bbox],
+            "style": rectangle.style,
+            "distance_pt": round(
+                min(
+                    abs(candidate.line - rectangle.y0),
+                    abs(candidate.line - rectangle.y1),
+                )
+                if candidate.orientation == "H"
+                else min(
+                    abs(candidate.line - rectangle.x0),
+                    abs(candidate.line - rectangle.x1),
+                ),
+                3,
+            ),
+        }
+        for rectangle in rectangles[1:5]
+    ]
+    status = "associated"
+    reason = (
+        "the annotation boundaries coincide with the two opposite edges of one "
+        "closed native footprint; this is a geometric association only"
+    )
+    if alternatives:
+        second_distance = alternatives[0]["distance_pt"]
+        if abs(second_distance - round(distance, 3)) <= 2.0:
+            status = "ambiguous_geometry"
+            reason = (
+                "more than one closed footprint shares the annotation boundaries "
+                "within the drawing tolerance; the nearest footprint is not "
+                "promoted to structural identity"
+            )
+    return {
+        "status": status,
+        "footprint": [round(value, 3) for value in best.bbox],
+        "footprint_style": best.style,
+        "distance_pt": round(distance, 3),
+        "property_candidate": PROPERTY_EXTENT,
+        "property_basis": "opposite_edges_aligned_with_annotation_boundaries",
+        "alternatives": alternatives,
+        "reason": reason,
+    }
+
+
+def _size_notes(spans: Sequence[_TextSpan]) -> list[_SizeNote]:
+    notes: list[_SizeNote] = []
+    for span in spans:
+        text = " ".join((span.text or "").split())
+        if "mm" not in text.lower() or "steypt" not in text.lower():
+            continue
+        match = _SIZE_NOTE_RE.search(text)
+        if not match:
+            continue
+        lowered = text.lower()
+        element_type = "wall_column" if "vegg" in lowered else "column"
+        notes.append(
+            _SizeNote(
+                text=text,
+                bbox=span.bbox,
+                width_mm=int(match.group(1)),
+                height_mm=int(match.group(2)),
+                element_type=element_type,
+            )
+        )
+    return notes
+
+
+def _note_binding_for_pair(
+    note: _SizeNote,
+    horizontal: _LineCandidate,
+    vertical: _LineCandidate,
+    index: SpatialIndex,
+    *,
+    page_width: float,
+    page_height: float,
+) -> dict[str, Any] | None:
+    if not (horizontal.scale_agrees and vertical.scale_agrees):
+        return None
+    footprint = index.rectangle_at(
+        horizontal.boundary0,
+        vertical.boundary0,
+        horizontal.boundary1,
+        vertical.boundary1,
+        tolerance=1.0,
+        styles=("solid", "dashed"),
+    )
+    if footprint is None:
+        return None
+    if footprint.width > page_width * 0.8 or footprint.height > page_height * 0.8:
+        return None
+    horizontal_distance = min(abs(horizontal.line - footprint.y0), abs(horizontal.line - footprint.y1))
+    vertical_distance = min(abs(vertical.line - footprint.x0), abs(vertical.line - footprint.x1))
+    # A dimension for a different view must not bind merely because it is near
+    # the far edge of this footprint. The tolerance is tied to the footprint
+    # size, not a page-wide constant.
+    if horizontal_distance > max(40.0, 0.5 * footprint.height):
+        return None
+    if vertical_distance > max(40.0, 0.5 * footprint.width):
+        return None
+    if note.bbox[3] > footprint.y0 + 30.0:
+        return None
+    if abs(note.cx - ((footprint.x0 + footprint.x1) / 2.0)) > max(250.0, footprint.width * 2.0):
+        return None
+    note_distance = _bbox_distance(note.bbox, footprint.bbox)
+    if note_distance > 350.0:
+        return None
+    return {
+        "note_text": note.text,
+        "note_bbox": [round(value, 3) for value in note.bbox],
+        "declared_width_mm": note.width_mm,
+        "declared_height_mm": note.height_mm,
+        "element_type": note.element_type,
+        "identity_scope": "type_level_local_detail",
+        "comparison_eligible": False,
+        "footprint": [round(value, 3) for value in footprint.bbox],
+        "footprint_style": footprint.style,
+        "horizontal_boundaries": [
+            round(horizontal.boundary0, 3),
+            round(horizontal.boundary1, 3),
+        ],
+        "vertical_boundaries": [
+            round(vertical.boundary0, 3),
+            round(vertical.boundary1, 3),
+        ],
+        "note_distance_pt": round(note_distance, 3),
+        "horizontal_distance_pt": round(horizontal_distance, 3),
+        "vertical_distance_pt": round(vertical_distance, 3),
+        "reason": (
+            "a printed size note names a local cast element and both printed "
+            "dimensions independently agree with a closed footprint in the same "
+            "detail view; this is type-level local evidence, not a physical "
+            "instance identity or a cross-drawing comparison"
+        ),
+    }
+
+
+def _link_existing_chain(
+    footprint: Sequence[float],
+    orientation: str,
+    printed_value: float,
+    admitted_chains: Sequence[Any],
+) -> dict[str, Any] | None:
+    for chain in admitted_chains or ():
+        if getattr(chain, "validation_status", None) != VALID_OK:
+            continue
+        chain_footprint = tuple(float(v) for v in (getattr(chain, "footprint", ()) or ()))
+        if len(chain_footprint) != 4:
+            continue
+        if any(abs(a - b) > 1.0 for a, b in zip(chain_footprint, footprint)):
+            continue
+        property_name = str(getattr(chain, "property_name", "") or "")
+        direction = str(getattr(chain, "direction", "") or "")
+        expected = "horizontal" if orientation == "H" else "vertical"
+        if direction != expected:
+            continue
+        chain_value = getattr(chain, "value", None)
+        chain_unit = getattr(chain, "unit", None)
+        if chain_value is None or abs(float(chain_value) - float(printed_value)) > 0.5:
+            continue
+        if chain_unit is not None and str(chain_unit) != UNIT_MM:
+            continue
+        return {
+            "linkage": "existing_admitted_chain",
+            "chain_key": getattr(chain, "chain_key", None),
+            "element_mark": getattr(chain, "element_mark", None),
+            "element_type": getattr(chain, "element_type", None),
+            "property_name": property_name,
+            "validation_status": getattr(chain, "validation_status", None),
+            "new_comparison": False,
+            "reason": (
+                "the geometric annotation independently reconstructs the same "
+                "footprint extent as an existing admitted chain; no new "
+                "comparison is emitted"
+            ),
+        }
+    return None
+
+
+def detect_dimension_annotations(
+    *,
+    page_uid: str,
+    spans: Iterable[Any],
+    geometry: Iterable[Any],
+    page_width: float,
+    page_height: float,
+    scale: str | None = None,
+    geometry_version: str | None = None,
+    admitted_chains: Sequence[Any] = (),
+) -> DimensionAnnotationDetection:
+    """Reconstruct general printed-dimension annotations on one page.
+
+    ``admitted_chains`` is provenance only: a geometric annotation that matches
+    an existing admitted S2 footprint is linked to that chain, never converted
+    into a second comparison.
+    """
+    normalised = [span for span in (_text_span(item) for item in spans) if span is not None]
+    scales = _read_scales(normalised, scale)
+    index = SpatialIndex(geometry)
+    notes = _size_notes(normalised)
+
+    printed_values = 0
+    with_line = 0
+    without_line = 0
+    annotations: list[DimensionAnnotation] = []
+
+    for span in normalised:
+        if not _NUMBER_RE.fullmatch(span.text):
+            continue
+        if not (4.0 <= span.size < 10.0):
+            continue
+        if span.orientation is None or _in_titleblock(span, page_width, page_height):
+            continue
+        printed_value = float(span.text)
+        if not (20.0 <= printed_value <= 20000.0):
+            continue
+        printed_values += 1
+        candidates = _candidate_lines(span, index, scales)
+        if not candidates:
+            # Stage A is a valid observation even when no line geometry was
+            # found. Persist it as `observed` so the reviewer can see the exact
+            # missing evidence instead of the value disappearing from the audit.
+            without_line += 1
+            annotations.append(
+                DimensionAnnotation(
+                    annotation_key=_stable_annotation_key(
+                        page_uid,
+                        span.orientation,
+                        span.text,
+                        round(span.cx, 1),
+                        round(span.cy, 1),
+                        None,
+                        None,
+                        None,
+                    ),
+                    page_uid=page_uid,
+                    stage=STAGE_ANNOTATION,
+                    status=STATUS_OBSERVED,
+                    printed_text=span.text,
+                    printed_value=printed_value,
+                    orientation=span.orientation,
+                    text_bbox=span.bbox,
+                    dimension_line=None,
+                    boundaries=None,
+                    span_pt=None,
+                    implied_mm_per_pt=None,
+                    declared_scale_denominator=None,
+                    scale_error=None,
+                    scale_agreement=False,
+                    termination={},
+                    alternatives=(),
+                    association=None,
+                    note_binding=None,
+                    linkage=None,
+                    property_name=None,
+                    element_type=None,
+                    identity_scope=None,
+                    comparison_eligible=False,
+                    reason=(
+                        "printed value is dimension-like, but no plausible "
+                        "dimension line with termination geometry was found; "
+                        "retained as a located printed value only (stage A)"
+                    ),
+                    evidence={
+                        "value_source": VALUE_SOURCE_PRINTED_TEXT,
+                        "unit": UNIT_MM,
+                        "declared_scales": list(scales),
+                        "geometry_version": geometry_version,
+                        "line_segments": [],
+                        "text_bbox": [round(value, 3) for value in span.bbox],
+                        "text_direction": [
+                            round(span.direction_x, 4),
+                            round(span.direction_y, 4),
+                        ],
+                        "page_size_pt": [round(page_width, 3), round(page_height, 3)],
+                    },
+                )
+            )
+            continue
+        with_line += 1
+        candidates.sort(key=lambda item: (item.score, item.line, item.boundary0))
+        best = candidates[0]
+        status = _status_for(best)
+        edge_candidate = _candidate_is_footprint_edge(best, index)
+        if status == STATUS_SUPPORTED:
+            close = [
+                item
+                for item in candidates[1:]
+                if item.scale_agrees
+                and abs(item.line - best.line) > 1.0
+                and abs(item.score - best.score) <= 5.0
+            ]
+            if close:
+                # A footprint edge is not a dimension line. If exactly one of
+                # the close candidates is a separate line, prefer it; otherwise
+                # the ambiguity is real and must remain visible.
+                pool = [best, *close]
+                separate = [
+                    item for item in pool if not _candidate_is_footprint_edge(item, index)
+                ]
+                if len(separate) == 1:
+                    best = separate[0]
+                    status = _status_for(best)
+                    edge_candidate = False
+                else:
+                    status = STATUS_AMBIGUOUS
+            elif edge_candidate:
+                status = STATUS_AMBIGUOUS
+        reason = _reason_for(best, status)
+        if edge_candidate:
+            reason = (
+                "the closest candidate is a closed-footprint side: its "
+                "perpendicular strokes stop at the candidate and are closed by "
+                "an opposite side, so it is not a separate dimension line; "
+                + reason
+            )
+        association = (
+            _associate_geometry(best, index, page_width=page_width, page_height=page_height)
+            if status == STATUS_SUPPORTED
+            else None
+        )
+        linkage = None
+        if association and association.get("status") == "associated":
+            linkage = _link_existing_chain(
+                association["footprint"],
+                best.orientation,
+                printed_value,
+                admitted_chains,
+            )
+        stage = STAGE_ASSOCIATION if association and association.get("status") == "associated" else STAGE_ANNOTATION
+        property_name = PROPERTY_EXTENT if association else None
+        element_type = None
+        identity_scope = None
+        comparison_eligible = False
+        if association and association.get("status") == "ambiguous_geometry":
+            stage = STAGE_ANNOTATION
+            property_name = None
+        alternatives = tuple(
+            item.to_dict()
+            for item in candidates[1:6]
+            if item is not best
+        )
+        implied_mm_per_pt = (
+            printed_value / best.span_pt if best.span_pt > 0 else None
+        )
+        annotation = DimensionAnnotation(
+            annotation_key=_stable_annotation_key(
+                page_uid,
+                span.orientation,
+                span.text,
+                round(span.cx, 1),
+                round(span.cy, 1),
+                round(best.line, 1),
+                round(best.boundary0, 1),
+                round(best.boundary1, 1),
+            ),
+            page_uid=page_uid,
+            stage=stage,
+            status=status,
+            printed_text=span.text,
+            printed_value=printed_value,
+            orientation=best.orientation,
+            text_bbox=span.bbox,
+            dimension_line=best.line,
+            boundaries=(best.boundary0, best.boundary1),
+            span_pt=best.span_pt,
+            implied_mm_per_pt=implied_mm_per_pt,
+            declared_scale_denominator=best.scale_denominator,
+            scale_error=best.scale_error,
+            scale_agreement=best.scale_agrees,
+            termination={
+                "orientation": best.orientation,
+                "dimension_line": round(best.line, 3),
+                "boundaries": [round(best.boundary0, 3), round(best.boundary1, 3)],
+                "ends": [
+                    item.to_dict() if item is not None else None
+                    for item in best.terminators
+                ],
+                "reconstruction": best.reconstruction,
+            },
+            alternatives=alternatives,
+            association=association,
+            note_binding=None,
+            linkage=linkage,
+            property_name=property_name,
+            element_type=element_type,
+            identity_scope=identity_scope,
+            comparison_eligible=comparison_eligible,
+            reason=reason,
+            evidence={
+                "value_source": VALUE_SOURCE_PRINTED_TEXT,
+                "unit": UNIT_MM,
+                "declared_scales": list(scales),
+                "geometry_version": geometry_version,
+                "line_segments": [segment.to_dict() for segment in best.line_segments],
+                "text_bbox": [round(value, 3) for value in span.bbox],
+                "text_direction": [round(span.direction_x, 4), round(span.direction_y, 4)],
+                "page_size_pt": [round(page_width, 3), round(page_height, 3)],
+            },
+        )
+        annotations.append(annotation)
+
+    # Bind printed size notes to supported H/V pairs and a matching closed
+    # footprint. This is a separate stage; it never changes a Stage-B result.
+    if notes and annotations:
+        by_value: dict[float, list[DimensionAnnotation]] = {}
+        for annotation in annotations:
+            if annotation.status == STATUS_SUPPORTED and annotation.boundaries:
+                by_value.setdefault(annotation.printed_value, []).append(annotation)
+        for note in notes:
+            matches: list[tuple[DimensionAnnotation, DimensionAnnotation, dict[str, Any]]] = []
+            for width_value, height_value in ((note.width_mm, note.height_mm), (note.height_mm, note.width_mm)):
+                for horizontal in by_value.get(float(width_value), ()):
+                    for vertical in by_value.get(float(height_value), ()):
+                        if horizontal.orientation != "H" or vertical.orientation != "V":
+                            continue
+                        binding = _note_binding_for_pair(
+                            note,
+                            _LineCandidate(
+                                orientation="H",
+                                line=float(horizontal.dimension_line or 0.0),
+                                boundary0=float(horizontal.boundaries[0]),
+                                boundary1=float(horizontal.boundaries[1]),
+                                reconstruction="admitted",
+                                score=0.0,
+                                span_pt=float(horizontal.span_pt or 0.0),
+                                scale_error=float(horizontal.scale_error or 0.0),
+                                scale_denominator=horizontal.declared_scale_denominator,
+                                terminators=(None, None),
+                                line_segments=(),
+                                termination_radius=0.0,
+                            ),
+                            _LineCandidate(
+                                orientation="V",
+                                line=float(vertical.dimension_line or 0.0),
+                                boundary0=float(vertical.boundaries[0]),
+                                boundary1=float(vertical.boundaries[1]),
+                                reconstruction="admitted",
+                                score=0.0,
+                                span_pt=float(vertical.span_pt or 0.0),
+                                scale_error=float(vertical.scale_error or 0.0),
+                                scale_denominator=vertical.declared_scale_denominator,
+                                terminators=(None, None),
+                                line_segments=(),
+                                termination_radius=0.0,
+                            ),
+                            index,
+                            page_width=page_width,
+                            page_height=page_height,
+                        )
+                        if binding is not None:
+                            matches.append((horizontal, vertical, binding))
+            if not matches:
+                continue
+            # One note can label a plan and a section of the same detail type.
+            # Keep every genuinely matching view; do not choose one instance.
+            unique: dict[tuple, tuple[DimensionAnnotation, DimensionAnnotation, dict[str, Any]]] = {}
+            for item in matches:
+                key = tuple(round(v, 2) for v in item[2]["footprint"])
+                previous = unique.get(key)
+                if previous is None:
+                    unique[key] = item
+                    continue
+                previous_distance = max(
+                    float(previous[2].get("horizontal_distance_pt") or 0.0),
+                    float(previous[2].get("vertical_distance_pt") or 0.0),
+                )
+                item_distance = max(
+                    float(item[2].get("horizontal_distance_pt") or 0.0),
+                    float(item[2].get("vertical_distance_pt") or 0.0),
+                )
+                if item_distance < previous_distance:
+                    unique[key] = item
+            views = list(unique.values())
+            # If another printed note with the same declared dimensions is
+            # nearer to a view, this note is not the one that labels that view.
+            competing = [
+                other
+                for other in notes
+                if other is not note
+                and {other.width_mm, other.height_mm} == {note.width_mm, note.height_mm}
+            ]
+            kept_views = []
+            for horizontal, vertical, binding in views:
+                view_distance = _bbox_distance(note.bbox, tuple(binding["footprint"]))
+                if any(
+                    _bbox_distance(other.bbox, tuple(binding["footprint"])) < view_distance - 10.0
+                    for other in competing
+                ):
+                    continue
+                kept_views.append((horizontal, vertical, binding))
+            if not kept_views:
+                continue
+            binding_payload = {
+                "status": "bound_local_type",
+                "note_text": note.text,
+                "note_bbox": [round(value, 3) for value in note.bbox],
+                "declared_width_mm": note.width_mm,
+                "declared_height_mm": note.height_mm,
+                "element_type": note.element_type,
+                "identity_scope": "type_level_local_detail",
+                "comparison_eligible": False,
+                "views": [
+                    {
+                        "footprint": item[2]["footprint"],
+                        "footprint_style": item[2]["footprint_style"],
+                        "horizontal_boundaries": item[2]["horizontal_boundaries"],
+                        "vertical_boundaries": item[2]["vertical_boundaries"],
+                        "note_distance_pt": item[2]["note_distance_pt"],
+                    }
+                    for item in kept_views
+                ],
+                "reason": (
+                    "printed size note plus supported native dimensions and a "
+                    "matching closed footprint in the same detail view; this is "
+                    "type-level local evidence, not a cross-drawing comparison"
+                ),
+            }
+            for horizontal, vertical, binding in kept_views:
+                for annotation in (horizontal, vertical):
+                    # The objects in ``by_value`` predate earlier note updates;
+                    # resolve the current row so a second note can never
+                    # silently overwrite an existing binding.
+                    current = next(
+                        (
+                            existing
+                            for existing in annotations
+                            if existing.annotation_key == annotation.annotation_key
+                        ),
+                        annotation,
+                    )
+                    if current.note_binding is not None:
+                        continue
+                    if note.width_mm == note.height_mm:
+                        # A square note cannot distinguish the two equal values
+                        # by printed order; use the two local axes only.
+                        width_property = (
+                            PROPERTY_WIDTH
+                            if current.orientation == "H"
+                            else PROPERTY_DEPTH
+                        )
+                    else:
+                        width_property = (
+                            PROPERTY_WIDTH
+                            if current.printed_value == float(note.width_mm)
+                            else PROPERTY_DEPTH
+                        )
+                    updated = DimensionAnnotation(
+                        **{
+                            **current.__dict__,
+                            "stage": STAGE_NOTE_BOUND,
+                            "note_binding": binding_payload,
+                            "property_name": width_property,
+                            "element_type": note.element_type,
+                            "identity_scope": "type_level_local_detail",
+                            "comparison_eligible": False,
+                            "reason": (
+                                f"{current.reason}; the printed note "
+                                f"'{note.text}' independently names this local "
+                                "detail type and its two printed dimensions"
+                            ),
+                        }
+                    )
+                    annotations = [
+                        updated if existing.annotation_key == current.annotation_key else existing
+                        for existing in annotations
+                    ]
+
+    unique_annotations = {item.annotation_key: item for item in annotations}
+    return DimensionAnnotationDetection(
+        annotations=tuple(
+            sorted(
+                unique_annotations.values(),
+                key=lambda item: (
+                    item.page_uid,
+                    item.orientation,
+                    item.text_bbox,
+                    item.boundaries or (),
+                ),
+            )
+        ),
+        printed_values=printed_values,
+        values_with_plausible_line=with_line,
+        values_without_line=without_line,
+    )
+
+
+def _stable_annotation_key(*parts: Any) -> str:
+    from .index_store import stable_hash
+
+    return stable_hash("dimension-annotation", *parts)
+
+
+def store_dimension_annotations(
+    db: Any, run_id: str, page_uid: str, annotations: Sequence[DimensionAnnotation]
+) -> int:
+    """Replace one page's annotation evidence atomically (idempotent)."""
+    from .storage import utcnow
+
+    now = utcnow()
+    with db.transaction() as cur:
+        cur.execute(
+            "DELETE FROM dimension_annotations WHERE run_id = ? AND page_uid = ?",
+            (run_id, page_uid),
+        )
+        for annotation in annotations:
+            row = annotation.to_row(run_id)
+            row["created_at"] = now
+            columns = ", ".join(row)
+            placeholders = ", ".join("?" for _ in row)
+            cur.execute(
+                f"INSERT INTO dimension_annotations ({columns}) VALUES ({placeholders})",
+                tuple(row.values()),
+            )
+    return len(annotations)

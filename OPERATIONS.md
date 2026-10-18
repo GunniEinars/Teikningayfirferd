@@ -270,6 +270,29 @@ the DEV offline-fixture and test-provider seams remain synthetic-only and are
 refused by the installed release. A development real-project trial is still
 available under the separate `BIM_V2_DEV=1` gate and DEV data root.
 
+## 16. DEV dimension-annotation evidence inspector (Phase 18)
+
+The general printed-dimension evidence is inspectable only in a DEV/portable
+build. The production installed shell refuses the Tauri command before the
+bridge starts, and the bridge also requires the explicit flag:
+
+```powershell
+python desktop\bridge\bim_bridge.py dimension-annotations `
+  --data-dir <engine-data-dir> --run-id <run-id> --dev-inspection [--limit 20]
+```
+
+The command is read-only: it does not migrate the database, write a comparison or
+call a provider. A pre-v12 database reports `available: false`. The Results view
+shows the evidence list only when diagnostics identify a DEV/portable
+distribution; the inspector groups rows by printed-note binding or
+stage/status and displays the printed value, line/boundaries, declared scale,
+terminations, association, alternatives, reason and a focused PDF region.
+
+`bim_review_engine/tools/evaluate_dimension_annotations.py` is the read-only
+real-run evaluator. `--overlay-dir` renders source-coordinate overlays; those
+PNGs contain drawing content and must remain outside Git. See
+`PHASE18_DIMENSION_ANNOTATION_REPORT_2026-10-18.md`.
+
 ## V2 canonical evidence foundation (Phases 1–2) — operational note
 
 The V2 foundation (`evidence_envelope.py`, `drawing_model.py`,

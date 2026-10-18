@@ -85,7 +85,8 @@ Key tables: `source_files`, `pages`, `text_spans` (Phase 1);
 `relationship_nodes`, `relationship_edges` (Phase 2); `findings`,
 `rule_evaluations`, `review_events` (Phase 3/5C); `page_geometry`,
 `dimension_chains` and `dimension_candidates` (v10/v11 native element-bound
-dimension geometry and candidate audit); `visual_runs`,
+dimension geometry and candidate audit); `dimension_annotations` (v12 general
+printed-dimension annotation evidence); `visual_runs`,
 `visual_tasks`, `visual_observations`, `visual_comparisons`, `visual_findings`,
 `visual_skill_runs`, `visual_usage` (Phase 4–8).
 
@@ -267,6 +268,40 @@ many workers; one worker may run many skills.
   the rule finds the same four `S2 = 500 × 500 mm` occurrences on three framing
   plans (A41, A43, B41), refuses the nested `S3` composite footprint on A41 as
   ambiguous, and admits no additional subject.
+- **General printed-dimension annotations** (`bim_engine/dimension_annotations.py`,
+  extractor v1.0.0; schema v12 `dimension_annotations`) are deliberately weaker
+  than the S2 family and do not depend on it. The evidence stages are explicit:
+  - **A — located printed value**: a standalone native integer text span with a
+    dimension-compatible size and axis orientation;
+  - **B — located annotation geometry**: the printed text is centred on a real
+    dimension line (including a line broken around the text) with real
+    perpendicular extension lines or termination ticks at both boundaries, and
+    the drawn span agrees with a scale declared on the same sheet. The printed
+    value is always the value source; PDF-point length is never converted into a
+    new millimetre value;
+  - **C — local geometric association**: the two measured boundaries coincide
+    with the opposite edges of one closed native footprint. This is a geometric
+    association only; the property remains `measured_extent_along_annotation_axis`,
+    not width, thickness or spacing;
+  - **D — printed-note local detail**: a printed size note such as
+    `Steypt sýla 500x500mm` plus supported horizontal/vertical annotations and a
+    matching footprint in the same detail view. This is type-level local
+    evidence (`identity_scope = type_level_local_detail`), not a physical
+    instance identity and never a cross-drawing comparison;
+  - **E/F** (element/property counterpart and V2 comparison admission) are not
+    performed by this module. It never writes a comparison table. A Stage-C
+    footprint that matches an already admitted S2 chain records a provenance
+    link only (`linkage = existing_admitted_chain`, `new_comparison = false`).
+  A closed-footprint side whose perpendicular strokes stop at the candidate and
+  are closed by an opposite side is not treated as a separate dimension line;
+  extension lines that pass through the candidate are treated as the normal
+  dimension layout. Non-crossing extension lines can therefore be conservatively
+  refused, and a footprint side with crossing construction lines is a known rare
+  ambiguity. Rebar-spacing-looking values whose drawn span contradicts
+  every declared scale remain `ambiguous`; they are not promoted. The DEV-only
+  Results inspector reads the persisted rows through
+  `dimension-annotations --dev-inspection`; the installed production shell
+  refuses the command. See `PHASE18_DIMENSION_ANNOTATION_REPORT_2026-10-18.md`.
 - Evidence classification (`skill_evidence.py`): `verified_fact`,
   `ai_supported_candidate`, `uncertain_observation`, `unsupported_claim`. A
   model cannot validate its own claim by restating it. Only a candidate that

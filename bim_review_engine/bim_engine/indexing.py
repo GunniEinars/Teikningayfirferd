@@ -26,6 +26,10 @@ from .profiles import find_identifiers, get_profile, detect_profile
 from .reconcile import graph_signature, reconcile
 from .references import extract_markers_and_references
 from .storage import Database, utcnow
+from .dimension_annotations import (
+    detect_dimension_annotations,
+    store_dimension_annotations,
+)
 from .tagged_dimensions import (
     detect_tagged_dimension_evidence,
     store_dimension_candidates,
@@ -123,6 +127,23 @@ class IndexingController:
         )
         counts["dimension_candidates"] = store_dimension_candidates(
             self.db, run_id, page_uid, detection.candidates
+        )
+        # General printed-dimension annotations are a separate evidence layer.
+        # They never require an explicit mark, a leader, a closed footprint or a
+        # second axis, and they never write a comparison. A Stage-C footprint
+        # association is linked to an already admitted chain as provenance only.
+        annotation_detection = detect_dimension_annotations(
+            page_uid=page_uid,
+            spans=rows,
+            geometry=self.db.get_page_geometry(page_uid),
+            page_width=page_w,
+            page_height=page_h,
+            scale=getattr(identity, "scale", None),
+            geometry_version=geometry_version,
+            admitted_chains=detection.chains,
+        )
+        counts["dimension_annotations"] = store_dimension_annotations(
+            self.db, run_id, page_uid, annotation_detection.annotations
         )
         return counts
 

@@ -2,7 +2,7 @@
 
 import { clear, h, icon } from "../dom";
 import { t, vocab } from "../i18n";
-import { formatNumber, formatPercent, stripPdfExtension } from "../format";
+import { formatDecimal, formatNumber, formatPercent, stripPdfExtension } from "../format";
 import { api, errorMessage } from "../api";
 import {
   on,
@@ -15,6 +15,8 @@ import {
 } from "../state";
 import type {
   ComparisonRecord,
+  DimensionAnnotationRecord,
+  DimensionAnnotationResponse,
   EvidenceSide,
   Finding,
   ReportRequest,
@@ -114,6 +116,8 @@ export function mountNidurstodur(container: HTMLElement): void {
     const inventory = inventorySection(contract);
     if (inventory) page.appendChild(inventory);
     page.appendChild(comparisonsSection(contract));
+    const dimensionEvidence = dimensionEvidenceSection();
+    if (dimensionEvidence) page.appendChild(dimensionEvidence);
     page.appendChild(reviewProgressSection(contract));
     page.appendChild(reportSection(contract));
     const findings = findingsSection(contract.findings);
@@ -1290,6 +1294,357 @@ function openComparisonDetail(item: ComparisonRecord): void {
       sourcePane.pane.destroy();
       targetPane.pane.destroy();
     },
+  });
+}
+
+
+// ---------------------------------------------------------------------------
+// DEV-only general dimension-annotation evidence (Phase 18)
+//
+// This is deliberately additive: it does not change the Findings or Comparisons
+// views, and it never presents an annotation as an admitted comparison. The
+// backend refuses the command in the production installed distribution.
+// ---------------------------------------------------------------------------
+
+function dimensionInspectionAvailable(): boolean {
+  const diagnostics = state.diagnostics;
+  return Boolean(
+    diagnostics &&
+      (diagnostics.installed_dev === true ||
+        diagnostics.distribution === "portable" ||
+        state.v2DevAvailable),
+  );
+}
+
+function dimensionStageLabel(stage: string): string {
+  switch (stage) {
+    case "dimension_annotation":
+      return t("results.dimension.stage.annotation");
+    case "geometric_association":
+      return t("results.dimension.stage.association");
+    case "note_bound_local_detail":
+      return t("results.dimension.stage.noteBound");
+    default:
+      return stage;
+  }
+}
+
+function dimensionStatusLabel(status: string): string {
+  switch (status) {
+    case "supported":
+      return t("results.dimension.status.supported");
+    case "partial":
+      return t("results.dimension.status.partial");
+    case "ambiguous":
+      return t("results.dimension.status.ambiguous");
+    case "refused":
+      return t("results.dimension.status.refused");
+    case "observed":
+      return t("results.dimension.status.observed");
+    default:
+      return status;
+  }
+}
+
+function dimensionGroupKey(item: DimensionAnnotationRecord): string {
+  const note = item.note_binding?.note_text;
+  if (typeof note === "string" && note.trim()) return `note:${note}`;
+  return `${dimensionStageLabel(item.stage)} \u00b7 ${dimensionStatusLabel(item.status)}`;
+}
+
+function dimensionEvidenceSection(): HTMLElement | null {
+  if (!dimensionInspectionAvailable()) return null;
+  const project = selectedProject();
+  if (!project) return null;
+  const body = h("div", { class: "card-body stack" });
+  const status = h("div", { class: "hint" });
+  let loaded = false;
+  let loading = false;
+
+  const load = async (force = false) => {
+    if (loading || (loaded && !force)) return;
+    loading = true;
+    status.textContent = t("results.dimension.loading");
+    try {
+      const response = await api.dimensionAnnotations(project.id);
+      loaded = true;
+      render(response);
+    } catch (e) {
+      status.textContent = `${t("results.dimension.unavailable")}: ${errorMessage(e)}`;
+    } finally {
+      loading = false;
+    }
+  };
+
+  const render = (response: DimensionAnnotationResponse) => {
+    clear(body);
+    if (!response.available) {
+      body.appendChild(
+        h("div", { class: "callout info" }, icon("info", 16), h("span", {
+          text: response.reason || t("results.dimension.unavailable"),
+        })),
+      );
+      return;
+    }
+    const items = response.annotations ?? [];
+    const counts = response.counts?.by_stage ?? {};
+    const summary = h("div", { class: "row wrap", style: { gap: "8px" } });
+    summary.appendChild(
+      h("span", { class: "badge plain", text: `${t("results.dimension.totalEvidence")}: ${formatNumber(items.length)}` }),
+    );
+    for (const status of ["supported", "observed", "ambiguous", "refused", "partial"]) {
+      const count = items.filter((item) => item.status === status).length;
+      if (count > 0) {
+        summary.appendChild(
+          h("span", { class: "badge plain", text: `${dimensionStatusLabel(status)}: ${formatNumber(count)}` }),
+        );
+      }
+    }
+    for (const [stage, stages] of Object.entries(counts)) {
+      const total = Object.values(stages).reduce((sum, n) => sum + Number(n), 0);
+      summary.appendChild(
+        h("span", { class: "badge plain", text: `${dimensionStageLabel(stage)}: ${formatNumber(total)}` }),
+      );
+    }
+    body.appendChild(summary);
+    if (items.length === 0) {
+      body.appendChild(h("div", { class: "hint", text: t("results.dimension.empty") }));
+      return;
+    }
+    const groups = new Map<string, DimensionAnnotationRecord[]>();
+    for (const item of items) {
+      const key = dimensionGroupKey(item);
+      const group = groups.get(key) ?? [];
+      group.push(item);
+      groups.set(key, group);
+    }
+    const ordered = Array.from(groups.entries()).sort(([a], [b]) => a.localeCompare(b));
+    let shown = 0;
+    for (const [key, group] of ordered) {
+      const groupHead = h(
+        "div",
+        { class: "row wrap", style: { gap: "6px", marginTop: "8px" } },
+        h("b", { text: key }),
+        h("span", { class: "badge plain", text: `${group.length}` }),
+      );
+      body.appendChild(groupHead);
+      const table = h("table", { class: "data" });
+      const head = h("thead");
+      const headRow = h("tr");
+      for (const label of [
+        t("results.dimension.printed"),
+        t("results.dimension.stage"),
+        t("results.dimension.status"),
+        t("results.dimension.orientation"),
+        t("results.dimension.line"),
+        t("results.dimension.scale"),
+        t("results.dimension.association"),
+        t("results.dimension.reason"),
+      ]) {
+        headRow.appendChild(h("th", { text: label }));
+      }
+      head.appendChild(headRow);
+      table.appendChild(head);
+      const tbody = h("tbody");
+      for (const item of group) {
+        if (shown >= 80) break;
+        shown += 1;
+        const row = h("tr", {
+          class: "clickable",
+          attrs: { tabindex: "0", role: "button" },
+          on: {
+            click: () => openDimensionAnnotationDetail(project.id, item),
+            keydown: (e) => {
+              const keyName = (e as KeyboardEvent).key;
+              if (keyName === "Enter" || keyName === " ") {
+                e.preventDefault();
+                openDimensionAnnotationDetail(project.id, item);
+              }
+            },
+          },
+        });
+        const association = item.note_binding
+          ? t("results.dimension.note")
+          : item.association
+            ? String(item.association.status ?? "\u2013")
+            : "\u2013";
+        row.appendChild(h("td", {}, h("b", { text: `${item.printed_text} ${item.orientation}` })));
+        row.appendChild(h("td", { text: dimensionStageLabel(item.stage) }));
+        row.appendChild(h("td", { text: dimensionStatusLabel(item.status) }));
+        row.appendChild(h("td", { text: item.orientation }));
+        row.appendChild(h("td", {
+          text: item.dimension_line == null
+            ? "\u2013"
+            : `${formatDecimal(item.dimension_line, 1)} / ${formatDecimal(item.boundary0 ?? 0, 1)}\u2013${formatDecimal(item.boundary1 ?? 0, 1)}`,
+        }));
+        row.appendChild(h("td", {
+          text: item.declared_scale_denominator
+            ? `1:${item.declared_scale_denominator} (${item.scale_agreement ? "OK" : "?"})`
+            : "\u2013",
+        }));
+        row.appendChild(h("td", { text: association }));
+        row.appendChild(h("td", { class: "hint", text: item.reason }));
+        tbody.appendChild(row);
+      }
+      table.appendChild(tbody);
+      body.appendChild(h("div", { class: "table-wrap" }, table));
+      if (shown >= 80) {
+        body.appendChild(h("div", { class: "hint", text: t("results.dimension.limit") }));
+        break;
+      }
+    }
+  };
+
+  const reload = h(
+    "button",
+    { class: "btn ghost sm", on: { click: () => void load(true) } },
+    icon("refresh", 14),
+    t("results.dimension.reload"),
+  );
+  const loadButton = h(
+    "button",
+    { class: "btn sm", on: { click: () => void load(true) } },
+    icon("search", 14),
+    t("results.dimension.load"),
+  );
+  const card = h(
+    "div",
+    { class: "card", id: "dimension-evidence" },
+    h(
+      "div",
+      { class: "card-head" },
+      h(
+        "div",
+        {},
+        h("h2", { text: t("results.dimension.title") }),
+        h("div", { class: "sub", text: t("results.dimension.subtitle") }),
+      ),
+      h("div", { class: "row", style: { gap: "6px" } }, loadButton, reload),
+    ),
+    body,
+    h("div", { class: "card-body" }, status),
+  );
+  card.appendChild(
+    h("div", { class: "card-body hint", text: t("results.dimension.disclaimer") }),
+  );
+  void load(false);
+  return card;
+}
+
+function openDimensionAnnotationDetail(
+  projectId: string,
+  item: DimensionAnnotationRecord,
+): void {
+  const pane = new PdfPane({
+    title: `${t("results.dimension.detailTitle")}: ${item.printed_text}`,
+    role: "source",
+  });
+  const host = h("div", { class: "comparison-pane" }, pane.el);
+  const region = item.region ?? item.text_bbox ?? [0, 0, 0, 0];
+  const width = Math.max(1, region[2] - region[0]);
+  const height = Math.max(1, region[3] - region[1]);
+  const side: EvidenceSide = {
+    role: "source",
+    evidence_role: "dimension_annotation",
+    observed_evidence: true,
+    evidence_id: null,
+    drawing_identifier: null,
+    page_uid: item.page_uid,
+    page_index: item.page_index,
+    pdf: {
+      rel_path: item.pdf_rel_path,
+      content_sha256: null,
+      size_bytes: null,
+      available: Boolean(item.pdf_rel_path),
+    },
+    frame: item.frame ?? {},
+    location: {
+      status: "exact",
+      reason: item.reason,
+      rect: {
+        x0: region[0],
+        y0: region[1],
+        x1: region[2],
+        y1: region[3],
+        width,
+        height,
+      },
+      point: null,
+      source_text: item.printed_text,
+      native_span_anchor: null,
+      confidence: null,
+      provenance: { source: "dimension_annotation", annotation_key: item.annotation_key },
+    },
+  };
+  if (item.pdf_rel_path) {
+    pane.setEvidence([side], 0);
+    void pane.load(projectId, item.pdf_rel_path).then(() => pane.focusActive());
+  } else {
+    pane.showEmpty(t("results.dimension.noPdf"), "");
+  }
+
+  const kv = (label: string, value: string | null | undefined) =>
+    h("div", { class: "kv" }, h("span", { text: label }), h("b", { text: value ?? "\u2013" }));
+  const jsonBlock = (label: string, value: unknown) =>
+    value == null
+      ? null
+      : h(
+          "div",
+          { class: "stack" },
+          h("div", { class: "kv" }, h("span", { text: label }), h("b", { text: "" })),
+          h("pre", { class: "hint", text: JSON.stringify(value, null, 2) }),
+        );
+  const body = h(
+    "div",
+    { class: "stack comparison-detail" },
+    h(
+      "div",
+      { class: "row wrap", style: { gap: "6px" } },
+      h("span", { class: "badge plain", text: dimensionStageLabel(item.stage) }),
+      h("span", { class: "badge plain", text: dimensionStatusLabel(item.status) }),
+      h("span", { class: "badge plain", text: item.orientation }),
+      item.comparison_eligible
+        ? h("span", { class: "badge plain", text: t("results.dimension.comparable") })
+        : h("span", { class: "badge plain", text: t("results.dimension.notComparable") }),
+    ),
+    h("div", { class: "callout info" }, icon("info", 16), h("span", { text: t("results.dimension.disclaimer") })),
+    h(
+      "div",
+      { class: "stack" },
+      kv(t("results.dimension.printed"), `${item.printed_text} (${item.printed_value})`),
+      kv(t("results.dimension.page"), `${item.pdf_rel_path ?? "\u2013"} \u00b7 ${item.page_index ?? "\u2013"}`),
+      kv(t("results.dimension.line"), item.dimension_line == null ? null : formatDecimal(item.dimension_line, 2)),
+      kv(
+        t("results.dimension.boundaries"),
+        item.boundary0 == null || item.boundary1 == null
+          ? null
+          : `${formatDecimal(item.boundary0, 2)} \u2013 ${formatDecimal(item.boundary1, 2)}`,
+      ),
+      kv(t("results.dimension.span"), item.span_pt == null ? null : `${formatDecimal(item.span_pt, 3)} pt`),
+      kv(
+        t("results.dimension.scale"),
+        item.declared_scale_denominator ? `1:${item.declared_scale_denominator}` : null,
+      ),
+      kv(
+        t("results.dimension.scaleError"),
+        item.scale_error == null ? null : `${formatDecimal(item.scale_error * 100, 3)} %`,
+      ),
+      kv(t("results.dimension.property"), item.property_name),
+      kv(t("results.dimension.elementType"), item.element_type),
+      kv(t("results.dimension.identityScope"), item.identity_scope),
+      kv(t("results.dimension.reason"), item.reason),
+    ),
+    jsonBlock(t("results.dimension.terminations"), item.termination),
+    jsonBlock(t("results.dimension.association"), item.association),
+    jsonBlock(t("results.dimension.note"), item.note_binding),
+    jsonBlock(t("results.dimension.alternatives"), item.alternatives),
+    h("div", { class: "comparison-panes" }, host),
+  );
+  openModal({
+    title: `${t("results.dimension.detailTitle")} \u00b7 ${item.printed_text} ${item.orientation}`,
+    body,
+    wide: true,
+    onClose: () => pane.destroy(),
   });
 }
 

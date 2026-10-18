@@ -82,6 +82,41 @@ Shapely/GEOS association layer (`bim_engine/spatial_geometry.py`,
 search, chain detection, and peak memory on the dense real sheets. It is a
 measurement tool; the full 116-PDF comparison run remains the acceptance proof.
 
+### 1.0d General dimension-annotation acceptance
+
+`tests/test_dimension_annotations.py` is the regression gate for the general
+printed-dimension layer (`bim_engine/dimension_annotations.py`, extractor
+v1.0.0; schema v12):
+
+- a single supported line, a line broken around printed text, real extension
+  lines and termination ticks, and a declared-scale agreement at 1:50;
+- a rebar-spacing-looking value beside a line whose drawn span contradicts every
+  declared scale remains `ambiguous` and is never promoted;
+- a footprint edge is not used as the dimension line when a separate line is
+  present; non-crossing extension lines that stop at the candidate are
+  conservatively recorded `ambiguous` rather than guessed;
+- a value with no plausible line is persisted as `observed` (stage A), not
+  silently dropped;
+- an embedded ratio such as `1:52 kN` is not a declared scale;
+- S2 provenance linkage requires the chain value/unit to agree with the printed
+  value and never emits a new comparison;
+- a printed size note plus a matching footprint binds both local detail views at
+  type level (`comparison_eligible = false`);
+- title-block numerals are excluded;
+- `SpatialIndex.rectangle_at` requires four drawn sides, and
+  `rectangles_with_axis_bounds` returns only closed rectangles sharing the known
+  measured boundaries.
+
+`tests/test_dimension_interpretation.py` proves the DeepSeek 1017
+task builder is deterministic, offline, and cannot authorize a comparison or an
+element-instance identity.
+
+`tools/evaluate_dimension_annotations.py` recomputes the evidence on a real run
+or reads persisted rows, reports aggregate counts and per-page timing, and can
+render source-coordinate overlays for manual review. Overlay PNGs contain
+drawing content and must stay outside Git. The real-source evaluation is a
+developer-reviewed provisional sample, not an engineer-labelled accuracy set.
+
 ### 1.0a Results scroll/focus and native-level regression coverage
 
 - `desktop/scripts/layout_browser_check.mjs` (run after `npm run build`) drives

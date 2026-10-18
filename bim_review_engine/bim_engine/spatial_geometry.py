@@ -416,6 +416,237 @@ class SpatialIndex:
             sorted(found.values(), key=lambda r: r.key), dedupe_tolerance
         )
 
+    def rectangle_at(
+        self,
+        x0: float,
+        y0: float,
+        x1: float,
+        y1: float,
+        *,
+        tolerance: float = 1.0,
+        styles: Sequence[str] = ("solid", "dashed"),
+    ) -> Rectangle | None:
+        """Return a closed rectangle made of real strokes at these exact bounds.
+
+        This is a targeted alternative to :meth:`closed_rectangles`: when the
+        caller already knows the four expected boundaries (for example from two
+        supported printed dimensions), it asks only whether those four sides
+        are actually drawn. No proximity or nearest-edge inference is used.
+        """
+        left, right = min(x0, x1), max(x0, x1)
+        top, bottom = min(y0, y1), max(y0, y1)
+        if right - left <= 0.0 or bottom - top <= 0.0:
+            return None
+        allowed = {style for style in styles if style != "hair"}
+        if not allowed:
+            return None
+
+        def horizontal_at(y: float) -> list[Segment]:
+            return [
+                segment
+                for segment in self._by_y(y, tolerance)
+                if segment.kind in {"s", "d"}
+                and segment.style in allowed
+                and abs(segment.y0 - y) <= tolerance
+                and abs(segment.y1 - y) <= tolerance
+                and min(segment.x0, segment.x1) <= left + tolerance
+                and max(segment.x0, segment.x1) >= right - tolerance
+            ]
+
+        def vertical_at(x: float) -> list[Segment]:
+            return [
+                segment
+                for segment in self._by_x(x, tolerance)
+                if segment.kind in {"s", "d"}
+                and segment.style in allowed
+                and abs(segment.x0 - x) <= tolerance
+                and abs(segment.x1 - x) <= tolerance
+                and min(segment.y0, segment.y1) <= top + tolerance
+                and max(segment.y0, segment.y1) >= bottom - tolerance
+            ]
+
+        top_edges = horizontal_at(top)
+        bottom_edges = horizontal_at(bottom)
+        left_edges = vertical_at(left)
+        right_edges = vertical_at(right)
+        if not (top_edges and bottom_edges and left_edges and right_edges):
+            return None
+        # A rectangle is four sides of one stroke style. Mixed hairline/text
+        # artifacts are never footprint edges.
+        for style in styles:
+            if style not in allowed:
+                continue
+            for top_edge in top_edges:
+                if top_edge.style != style:
+                    continue
+                for bottom_edge in bottom_edges:
+                    if bottom_edge.style != style:
+                        continue
+                    for left_edge in left_edges:
+                        if left_edge.style != style:
+                            continue
+                        for right_edge in right_edges:
+                            if right_edge.style != style:
+                                continue
+                            return Rectangle(
+                                x0=left,
+                                y0=top,
+                                x1=right,
+                                y1=bottom,
+                                style=style,
+                                edges=(top_edge, left_edge, right_edge, bottom_edge),
+                            )
+        return None
+
+    def rectangles_with_axis_bounds(
+        self,
+        *,
+        orientation: str,
+        boundary0: float,
+        boundary1: float,
+        line: float,
+        half_span: float = 320.0,
+        tolerance: float = 1.0,
+        styles: Sequence[str] = ("solid", "dashed"),
+        limit: int = 1200,
+    ) -> list[Rectangle]:
+        """Closed rectangles sharing the two known measured boundaries.
+
+        The caller knows the two boundaries of a supported dimension but not the
+        perpendicular extent of the footprint. This method pairs real
+        perpendicular strokes at those boundaries, takes their endpoint
+        candidates and asks :meth:`rectangle_at` to verify all four sides. It
+        uses the page-level index directly; no second Shapely index is built.
+        """
+        lo, hi = min(boundary0, boundary1), max(boundary0, boundary1)
+        if hi - lo <= 0.0:
+            return []
+        found: dict[tuple, Rectangle] = {}
+
+        def add(rectangle: Rectangle | None) -> None:
+            if rectangle is None:
+                return
+            if rectangle.width < 2.0 or rectangle.height < 2.0:
+                return
+            key = (
+                round(rectangle.x0, 2),
+                round(rectangle.y0, 2),
+                round(rectangle.x1, 2),
+                round(rectangle.y1, 2),
+                rectangle.style,
+            )
+            found.setdefault(key, rectangle)
+
+        if orientation == "H":
+            def vertical_at(x: float) -> list[Segment]:
+                return [
+                    segment
+                    for segment in self._by_x(x, tolerance)
+                    if segment.vertical
+                    and abs(segment.x0 - x) <= tolerance
+                    and abs(segment.x1 - x) <= tolerance
+                    and segment.length >= 2.0
+                ]
+
+            lefts = vertical_at(lo)[:12]
+            rights = vertical_at(hi)[:12]
+            for left in lefts:
+                for right in rights:
+                    y_lo = max(min(left.y0, left.y1), min(right.y0, right.y1))
+                    y_hi = min(max(left.y0, left.y1), max(right.y0, right.y1))
+                    if y_hi - y_lo < 2.0:
+                        continue
+                    candidates = sorted(
+                        {
+                            round(value, 3)
+                            for value in (left.y0, left.y1, right.y0, right.y1)
+                            if y_lo - tolerance <= value <= y_hi + tolerance
+                        }
+                    )
+                    for index, top in enumerate(candidates):
+                        for bottom in candidates[index + 1:]:
+                            if bottom - top < 2.0:
+                                continue
+                            if (
+                                abs(top - line) > half_span
+                                and abs(bottom - line) > half_span
+                            ):
+                                continue
+                            add(
+                                self.rectangle_at(
+                                    lo,
+                                    top,
+                                    hi,
+                                    bottom,
+                                    tolerance=tolerance,
+                                    styles=styles,
+                                )
+                            )
+                        if len(found) >= limit:
+                            break
+                    if len(found) >= limit:
+                        break
+        elif orientation == "V":
+            def horizontal_at(y: float) -> list[Segment]:
+                return [
+                    segment
+                    for segment in self._by_y(y, tolerance)
+                    if segment.horizontal
+                    and abs(segment.y0 - y) <= tolerance
+                    and abs(segment.y1 - y) <= tolerance
+                    and segment.length >= 2.0
+                ]
+
+            tops = horizontal_at(lo)[:12]
+            bottoms = horizontal_at(hi)[:12]
+            for top in tops:
+                for bottom in bottoms:
+                    x_lo = max(min(top.x0, top.x1), min(bottom.x0, bottom.x1))
+                    x_hi = min(max(top.x0, top.x1), max(bottom.x0, bottom.x1))
+                    if x_hi - x_lo < 2.0:
+                        continue
+                    candidates = sorted(
+                        {
+                            round(value, 3)
+                            for value in (top.x0, top.x1, bottom.x0, bottom.x1)
+                            if x_lo - tolerance <= value <= x_hi + tolerance
+                        }
+                    )
+                    for index, left in enumerate(candidates):
+                        for right in candidates[index + 1:]:
+                            if right - left < 2.0:
+                                continue
+                            if (
+                                abs(left - line) > half_span
+                                and abs(right - line) > half_span
+                            ):
+                                continue
+                            add(
+                                self.rectangle_at(
+                                    left,
+                                    lo,
+                                    right,
+                                    hi,
+                                    tolerance=tolerance,
+                                    styles=styles,
+                                )
+                            )
+                        if len(found) >= limit:
+                            break
+                    if len(found) >= limit:
+                        break
+        result = list(found.values())
+        result.sort(
+            key=lambda rectangle: (
+                min(abs(line - rectangle.y0), abs(line - rectangle.y1))
+                if orientation == "H"
+                else min(abs(line - rectangle.x0), abs(line - rectangle.x1)),
+                rectangle.width * rectangle.height,
+                rectangle.key,
+            )
+        )
+        return result[:limit]
+
     @staticmethod
     def _dedupe_rectangles(
         rectangles: Sequence[Rectangle], tolerance: float

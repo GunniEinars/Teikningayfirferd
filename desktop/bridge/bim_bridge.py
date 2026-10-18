@@ -21,6 +21,7 @@ Usage:
     python bim_bridge.py run-status --data-dir <dir> --run-id <id>
     python bim_bridge.py review-contract --data-dir <dir> --run-id <id> [--visual-run-id <id>]
     python bim_bridge.py drawing-evidence --data-dir <dir> --run-id <id> [--visual-only|--phase3-only]
+    python bim_bridge.py dimension-annotations --data-dir <dir> --run-id <id> --dev-inspection [--page-uid <uid>] [--status <status>] [--limit <n>]
     python bim_bridge.py resolve-file --data-dir <dir> --run-id <id> --rel-path <p> [--relink-to <path>] [--project-root <dir>]
     python bim_bridge.py scan --data-dir <dir> --source <folder> [--notes <text>]
     python bim_bridge.py pipeline --data-dir <dir> --run-id <id> --step <extract|index|detect|visual>
@@ -509,6 +510,195 @@ def cmd_drawing_evidence(args: argparse.Namespace) -> int:
         return _ok(doc)
     except KeyError as exc:
         return _fail(str(exc), 4)
+    finally:
+        db.close()
+
+
+def cmd_dimension_annotations(args: argparse.Namespace) -> int:
+    """DEV-only read of general dimension-annotation evidence.
+
+    This command is deliberately gated: the installed production shell never
+    passes ``--dev-inspection``. It performs no write, no migration and no
+    provider call. A pre-v12 database simply reports ``available: false``.
+    """
+    if not getattr(args, "dev_inspection", False):
+        return _fail(
+            "dimension-annotation inspection is DEV-only "
+            "(pass --dev-inspection from a non-production build)",
+            5,
+        )
+    data_dir = _data_dir(args.data_dir)
+    if not _db_path(data_dir).exists():
+        return _fail(f"gagnagrunnur fannst ekki: {data_dir}", 3)
+    _, db = _open_ro(data_dir)
+    try:
+        try:
+            schema_version = int(
+                db.conn.execute("PRAGMA user_version").fetchone()[0]
+            )
+        except Exception:
+            schema_version = 0
+        page_rows = db.conn.execute(
+            """
+            SELECT rp.page_uid, rp.page_index, rf.rel_path,
+                   p.width_pt, p.height_pt,
+                   p.media_x0, p.media_y0, p.media_x1, p.media_y1,
+                   p.crop_x0, p.crop_y0, p.crop_x1, p.crop_y1,
+                   p.rect_x0, p.rect_y0, p.rect_x1, p.rect_y1,
+                   p.rotation
+            FROM run_pages rp
+            JOIN run_files rf ON rf.run_file_id = rp.run_file_id
+            JOIN pages p ON p.page_uid = rp.page_uid
+            WHERE rp.run_id = ?
+            """,
+            (args.run_id,),
+        ).fetchall()
+        page_map = {
+            str(row["page_uid"]): {
+                "page_index": int(row["page_index"]),
+                "rel_path": str(row["rel_path"]),
+                "width_pt": row["width_pt"],
+                "height_pt": row["height_pt"],
+                "frame": {
+                    "cropbox": [
+                        row["crop_x0"], row["crop_y0"],
+                        row["crop_x1"], row["crop_y1"],
+                    ],
+                    "mediabox": [
+                        row["media_x0"], row["media_y0"],
+                        row["media_x1"], row["media_y1"],
+                    ],
+                    "page_rect": [
+                        row["rect_x0"], row["rect_y0"],
+                        row["rect_x1"], row["rect_y1"],
+                    ],
+                    "rotation": row["rotation"],
+                    "coordinate_origin": "top-left",
+                    "coordinate_unit": "pt",
+                },
+            }
+            for row in page_rows
+        }
+        rows = db.get_dimension_annotations(
+            args.run_id,
+            page_uid=getattr(args, "page_uid", None),
+            status=getattr(args, "status", None),
+        )
+        limit = getattr(args, "limit", None)
+        if limit is not None:
+            rows = rows[: int(limit)]
+        if not rows and schema_version < 12:
+            return _ok(
+                {
+                    "available": False,
+                    "run_id": args.run_id,
+                    "schema_version": schema_version,
+                    "counts": {"total": 0},
+                    "annotations": [],
+                    "reason": "database predates dimension-annotation evidence (schema v12)",
+                }
+            )
+        counts: dict[str, dict[str, int]] = {}
+        for row in rows:
+            stage = str(row.get("stage") or "")
+            status = str(row.get("status") or "")
+            bucket = counts.setdefault(stage, {})
+            bucket[status] = bucket.get(status, 0) + 1
+        annotations = []
+        for row in rows:
+            page = page_map.get(str(row.get("page_uid")), {})
+            text_bbox = row.get("text_bbox") or [0.0, 0.0, 0.0, 0.0]
+            region = [float(v) for v in text_bbox]
+            if row.get("dimension_line") is not None and row.get("boundary0") is not None:
+                line = float(row["dimension_line"])
+                b0 = float(row["boundary0"])
+                b1 = float(row["boundary1"])
+                if row.get("orientation") == "H":
+                    line_box = [b0, line, b1, line]
+                else:
+                    line_box = [line, b0, line, b1]
+                region = [
+                    min(region[0], line_box[0]),
+                    min(region[1], line_box[1]),
+                    max(region[2], line_box[2]),
+                    max(region[3], line_box[3]),
+                ]
+            for key in ("association", "note_binding"):
+                payload = row.get(key) or {}
+                footprint = payload.get("footprint")
+                if footprint and len(footprint) == 4:
+                    region = [
+                        min(region[0], float(footprint[0])),
+                        min(region[1], float(footprint[1])),
+                        max(region[2], float(footprint[2])),
+                        max(region[3], float(footprint[3])),
+                    ]
+                note_bbox = payload.get("note_bbox")
+                if note_bbox and len(note_bbox) == 4:
+                    region = [
+                        min(region[0], float(note_bbox[0])),
+                        min(region[1], float(note_bbox[1])),
+                        max(region[2], float(note_bbox[2])),
+                        max(region[3], float(note_bbox[3])),
+                    ]
+            pad = 8.0
+            annotations.append(
+                {
+                    **{
+                        key: row.get(key)
+                        for key in (
+                            "annotation_key",
+                            "page_uid",
+                            "stage",
+                            "status",
+                            "printed_text",
+                            "printed_value",
+                            "orientation",
+                            "text_bbox",
+                            "dimension_line",
+                            "boundary0",
+                            "boundary1",
+                            "span_pt",
+                            "implied_mm_per_pt",
+                            "declared_scale_denominator",
+                            "scale_error",
+                            "scale_agreement",
+                            "termination",
+                            "alternatives",
+                            "association",
+                            "note_binding",
+                            "linkage",
+                            "property_name",
+                            "element_type",
+                            "identity_scope",
+                            "comparison_eligible",
+                            "reason",
+                            "evidence",
+                            "extractor_version",
+                        )
+                    },
+                    "page_index": page.get("page_index"),
+                    "pdf_rel_path": page.get("rel_path"),
+                    "page_width_pt": page.get("width_pt"),
+                    "page_height_pt": page.get("height_pt"),
+                    "frame": page.get("frame") or {},
+                    "region": [
+                        round(region[0] - pad, 3),
+                        round(region[1] - pad, 3),
+                        round(region[2] + pad, 3),
+                        round(region[3] + pad, 3),
+                    ],
+                }
+            )
+        return _ok(
+            {
+                "available": True,
+                "run_id": args.run_id,
+                "schema_version": schema_version,
+                "counts": {"total": len(annotations), "by_stage": counts},
+                "annotations": annotations,
+            }
+        )
     finally:
         db.close()
 
@@ -2334,6 +2524,23 @@ def build_parser() -> argparse.ArgumentParser:
     p_de.add_argument("--phase3-only", dest="phase3_only", action="store_true")
     p_de.add_argument("--visual-only", dest="visual_only", action="store_true")
     p_de.set_defaults(func=cmd_drawing_evidence)
+
+    p_da = sub.add_parser(
+        "dimension-annotations",
+        help="DEV-only general dimension-annotation evidence (read-only).",
+    )
+    p_da.add_argument("--data-dir", dest="data_dir", required=True)
+    p_da.add_argument("--run-id", dest="run_id", required=True)
+    p_da.add_argument("--page-uid", dest="page_uid", default=None)
+    p_da.add_argument("--status", dest="status", default=None)
+    p_da.add_argument("--limit", dest="limit", type=int, default=None)
+    p_da.add_argument(
+        "--dev-inspection",
+        dest="dev_inspection",
+        action="store_true",
+        help="Required DEV-only gate; the production shell never passes it.",
+    )
+    p_da.set_defaults(func=cmd_dimension_annotations)
 
     p_rr = sub.add_parser(
         "review-report",

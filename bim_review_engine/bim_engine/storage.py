@@ -1135,6 +1135,54 @@ CREATE INDEX IF NOT EXISTS idx_dimcandidates_run_stage
     ON dimension_candidates(run_id, stage, status);
 """
 
+# Schema v12 — general dimension-annotation evidence.
+#
+# Independently of an S-mark, leader, closed footprint or second axis, one row
+# records a printed value, its reconstructed dimension line and terminations,
+# the declared-scale check, every alternative, and the exact stage at which a
+# candidate stopped. Stage C/D rows add a geometric footprint association or a
+# type-level printed-note binding. No comparison table is written by this
+# extractor. No prior table/column is altered, dropped or rewritten.
+_SCHEMA_V12_SQL = """
+CREATE TABLE IF NOT EXISTS dimension_annotations (
+    annotation_key   TEXT NOT NULL,
+    run_id           TEXT NOT NULL,
+    page_uid         TEXT NOT NULL REFERENCES pages(page_uid) ON DELETE CASCADE,
+    stage            TEXT NOT NULL,
+    status           TEXT NOT NULL,
+    printed_text     TEXT NOT NULL,
+    printed_value    REAL NOT NULL,
+    orientation      TEXT NOT NULL,
+    text_bbox_json   TEXT NOT NULL,
+    dimension_line   REAL,
+    boundary0        REAL,
+    boundary1        REAL,
+    span_pt          REAL,
+    implied_mm_per_pt REAL,
+    declared_scale_denominator INTEGER,
+    scale_error      REAL,
+    scale_agreement  INTEGER NOT NULL DEFAULT 0,
+    termination_json TEXT NOT NULL,
+    alternatives_json TEXT NOT NULL,
+    association_json TEXT,
+    note_binding_json TEXT,
+    linkage_json     TEXT,
+    property_name    TEXT,
+    element_type     TEXT,
+    identity_scope   TEXT,
+    comparison_eligible INTEGER NOT NULL DEFAULT 0,
+    reason           TEXT NOT NULL,
+    evidence_json    TEXT NOT NULL,
+    extractor_version TEXT NOT NULL,
+    created_at       TEXT NOT NULL,
+    PRIMARY KEY (run_id, annotation_key)
+);
+CREATE INDEX IF NOT EXISTS idx_dimannotations_run_page
+    ON dimension_annotations(run_id, page_uid);
+CREATE INDEX IF NOT EXISTS idx_dimannotations_run_stage
+    ON dimension_annotations(run_id, stage, status);
+"""
+
 _SCHEMA_SQL = _SCHEMA_V1_SQL + _SCHEMA_V2_SQL + _SCHEMA_V3_SQL + _SCHEMA_V4_SQL
 
 
@@ -1259,7 +1307,7 @@ class Database:
             self._apply_ddl(
                 _SCHEMA_SQL + _SCHEMA_V5_SQL + _SCHEMA_V6_SQL + _SCHEMA_V7_SQL
                 + _SCHEMA_V8_SQL + _SCHEMA_V9_SQL + _SCHEMA_V10_SQL
-                + _SCHEMA_V11_SQL
+                + _SCHEMA_V11_SQL + _SCHEMA_V12_SQL
                 + self._version_stamp_sql()
             )
         else:
@@ -1380,6 +1428,11 @@ class Database:
             # v11 adds the candidate-audit table only. Historical chains and
             # refusals are preserved; no prior row is reinterpreted.
             parts.append(_SCHEMA_V11_SQL)
+        if from_version < 12:
+            # v12 adds the general dimension-annotation evidence table only.
+            # It never writes a comparison and preserves every historical chain,
+            # candidate and comparison row unchanged.
+            parts.append(_SCHEMA_V12_SQL)
         self._apply_ddl("".join(parts) + self._version_stamp_sql())
 
     def integrity_check(self) -> str:
@@ -1623,6 +1676,68 @@ class Database:
                 item["candidate"] = json.loads(item.pop("candidate_json") or "{}")
             except (TypeError, ValueError, json.JSONDecodeError):
                 item["candidate"] = {}
+            out.append(item)
+        return tuple(out)
+
+    def get_dimension_annotations(
+        self,
+        run_id: str,
+        page_uid: str | None = None,
+        *,
+        status: str | None = None,
+        limit: int | None = None,
+    ) -> tuple[dict[str, Any], ...]:
+        """Read persisted general dimension-annotation evidence (read-only).
+
+        Returns an empty tuple on a pre-v12 database rather than failing: a
+        historical run simply has no annotation evidence.
+        """
+        import json
+
+        clauses = ["run_id = ?"]
+        params: list[Any] = [run_id]
+        if page_uid is not None:
+            clauses.append("page_uid = ?")
+            params.append(page_uid)
+        if status is not None:
+            clauses.append("status = ?")
+            params.append(status)
+        sql = (
+            "SELECT * FROM dimension_annotations WHERE "
+            + " AND ".join(clauses)
+            + " ORDER BY page_uid, orientation, text_bbox_json, annotation_key"
+        )
+        if limit is not None:
+            sql += " LIMIT ?"
+            params.append(int(limit))
+        try:
+            rows = self.conn.execute(sql, tuple(params)).fetchall()
+        except sqlite3.OperationalError as exc:
+            # A pre-v12 database has no annotation table. That is a valid
+            # "no evidence" state, not a read failure. Any other schema defect
+            # must surface instead of being reported as empty evidence.
+            if "no such table" in str(exc).lower():
+                return ()
+            raise
+        out: list[dict[str, Any]] = []
+        for row in rows:
+            item = dict(row)
+            for source, target in (
+                ("text_bbox_json", "text_bbox"),
+                ("termination_json", "termination"),
+                ("alternatives_json", "alternatives"),
+                ("association_json", "association"),
+                ("note_binding_json", "note_binding"),
+                ("linkage_json", "linkage"),
+                ("evidence_json", "evidence"),
+            ):
+                raw = item.pop(source, None)
+                try:
+                    item[target] = json.loads(raw) if raw else None
+                except (TypeError, ValueError, json.JSONDecodeError):
+                    item[target] = None
+            item["scale_agreement"] = bool(item.get("scale_agreement"))
+            item["comparison_eligible"] = bool(item.get("comparison_eligible"))
             out.append(item)
         return tuple(out)
 

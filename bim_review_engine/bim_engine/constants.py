@@ -40,12 +40,20 @@ ENGINE_VERSION = "0.4.0"
 # v11 = spatial candidate audit: additive `dimension_candidates` (validated,
 #      ambiguous and refused mark/footprint/chain evidence). No prior table,
 #      column or row is altered, dropped or rewritten.
-SCHEMA_VERSION = 11
+# v12 = general dimension-annotation evidence: additive `dimension_annotations`
+#      (printed value + reconstructed line/terminations + scale check +
+#      alternatives + optional geometric association / printed-note binding).
+#      It never writes a comparison and never alters a prior row.
+SCHEMA_VERSION = 12
 
 # Semantic version of the Phase 2 indexing rule-set. Bump this whenever the
 # extraction/classification rules change: pages indexed under an older version
 # are considered stale and can be regenerated without touching Phase 1 data.
-INDEX_RULE_VERSION = "2.2.0"
+# v2.3.0 adds the general dimension-annotation evidence layer (schema v12).
+# Bumping the rule version makes every existing page pending again, so a
+# migrated run is actually re-indexed and the new table is populated; otherwise
+# the inspector would read an existing run that has no annotation rows.
+INDEX_RULE_VERSION = "2.3.0"
 
 # Semantic version of the Phase 3 discrepancy rule-set. Findings are considered
 # stale when the rule-set version changes; the audit trail of what was evaluated

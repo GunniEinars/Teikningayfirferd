@@ -454,6 +454,63 @@ export interface Location {
   provenance: Record<string, unknown>;
 }
 
+/**
+ * DEV-only general dimension-annotation evidence.
+ *
+ * A record is one printed value and the native geometry reconstructed for it.
+ * `stage` distinguishes the annotation itself from a geometric footprint
+ * association or a printed size-note binding. `comparison_eligible` is false
+ * for every record in this extractor; it never creates a comparison.
+ */
+export interface DimensionAnnotationRecord {
+  annotation_key: string;
+  page_uid: string;
+  page_index: number | null;
+  pdf_rel_path: string | null;
+  page_width_pt: number | null;
+  page_height_pt: number | null;
+  frame: Frame;
+  stage: string;
+  status: string;
+  printed_text: string;
+  printed_value: number;
+  orientation: "H" | "V" | string;
+  text_bbox: [number, number, number, number] | null;
+  dimension_line: number | null;
+  boundary0: number | null;
+  boundary1: number | null;
+  span_pt: number | null;
+  implied_mm_per_pt: number | null;
+  declared_scale_denominator: number | null;
+  scale_error: number | null;
+  scale_agreement: boolean;
+  termination: Record<string, unknown> | null;
+  alternatives: Array<Record<string, unknown>> | null;
+  association: Record<string, unknown> | null;
+  note_binding: Record<string, unknown> | null;
+  linkage: Record<string, unknown> | null;
+  property_name: string | null;
+  element_type: string | null;
+  identity_scope: string | null;
+  comparison_eligible: boolean;
+  reason: string;
+  evidence: Record<string, unknown> | null;
+  extractor_version: string;
+  region: [number, number, number, number];
+}
+
+export interface DimensionAnnotationResponse {
+  available: boolean;
+  run_id: string;
+  schema_version?: number;
+  counts: {
+    total: number;
+    by_stage?: Record<string, Record<string, number>>;
+  };
+  annotations: DimensionAnnotationRecord[];
+  reason?: string;
+}
+
 export interface EvidenceSide {
   role: string;
   /** marker | reference | target_reference | visual_observation | comparison_* */
