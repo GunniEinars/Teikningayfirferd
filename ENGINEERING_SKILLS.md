@@ -54,7 +54,7 @@ text, so it is safe to log.
 
 | Skill id | Version | Title (is) | Scope | Task kinds |
 |---|---|---|---|---|
-| `dimension_consistency` | 1.3.0 | Samræmi málsetningar | page + relationship | `observation_extract`, `cross_compare` |
+| `dimension_consistency` | 1.4.0 | Samræmi málsetningar | page + relationship | `observation_extract`, `cross_compare` |
 | `evidence_finding_validation` | 1.0.0 | Réttmæti heimilda og athugasemda | page | (none — validation only) |
 
 ### 3.1 Dimension Consistency (`skill_dimension.py`)
@@ -66,23 +66,32 @@ text, so it is safe to log.
 - Associates a dimension to an element/property/direction using the page's own
   axis geometry; without a supported association the dimension is preserved but
   not compared.
-- **Tagged level annotations (introduced at skill 1.1.0; current extractor 1.3.0).** A printed level with an
+- **Tagged level annotations (introduced at skill 1.1.0; current extractor 1.4.0).** A printed level with an
   explicit tag (`+59.75_TS50`, `+41.10_TS.10`) is element-bound by that tag and
   normalised to millimetres. The title-block project number supplies the datum
   identity (`project:21031`). Such a level is compared only when the same tag,
   the same datum and an explicit relationship edge are present. An untagged
   level (`+40.610`), a drawing-frame tick, a section-marker glyph and a
   whole-page model observation are never admitted as level evidence.
-- **Native concrete-cover specifications (1.3.0, basis
-  `native_text_specification_note`).** Only explicit, whitelisted element-class
-  cover declarations (`Undirstöður: 40 mm`, `Veggir að utanverðu: 40 mm`, …) are
-  admitted. The label is the element-class identity, the value must carry an
-  explicit `mm` and lie in 10–100 mm, and the direction is `not_applicable`.
-  Repeated identical declarations are deduplicated; malformed, out-of-range or
-  contradictory same-page declarations are quarantined with a real reason and
-  never compared. Unclassified section-marker numerals (leader dash or adjacent
-  drawing reference) are never treated as grid axes; a candidate axis pair must
-  be collinear within 2 % of the sheet. This is native-only evidence: a model
+- **Native concrete-cover specifications (1.4.0, basis
+  `native_text_specification_note`).** A declaration is admitted only inside the
+  native `Steypuhulur:` (concrete cover) note block: the heading must be present,
+  outside the title block and far-right sheet metadata/revision column, and the
+  declarations must share its note column immediately below it. Only exact
+  whitelisted element-class labels are admitted (`Undirstöður`, `Botnplötur að
+  neðan/ofan`, `Berandi plötur inni`, `Veggir að innan/utanverðu`, `Súlur`,
+  `Súlur og bitar`). `Slitplata að ofan` and `Ásteypulag á stálplötur` are layer
+  thicknesses, not concrete cover, and are not whitelisted. Inside the block the
+  label/value colon is optional, so the real colon-less `Berandi plötur inni
+  30 mm` lines are admitted. The label is the element-class identity, the value
+  must carry an explicit `mm` and lie in 10–100 mm, and the direction is
+  `not_applicable`. Repeated identical declarations are deduplicated; malformed,
+  out-of-range or contradictory same-page declarations are quarantined with a
+  real reason and never compared. The whole note block is consumed, so a split
+  label/value line cannot be re-read as a bare measurement or a fabricated grid
+  span. Unclassified section-marker numerals (leader dash or adjacent drawing
+  reference) are never treated as grid axes; a candidate axis pair must be
+  collinear within 2 % of the sheet. This is native-only evidence: a model
   reading never substitutes for the printed cover value.
 - Compares only across **related** drawings (an explicit relationship edge) and
   only when element + property + direction match. Fails closed without
@@ -98,7 +107,7 @@ text, so it is safe to log.
   `localized_dimension_observations` (`DIMENSION_ADAPTER_VERSION`, in the same
   module — the adapter's admission rule is unchanged, so that addition did not
   bump the skill; the later tagged-level rule and the native concrete-cover family
-  bumped it to 1.3.0. The planner that decides which
+  bumped it to 1.4.0 (1.4.0 scopes native cover to its note block). The planner that decides which
   evidence is consumed is:
   `SPECIALIST_PLANNER_VERSION = 1.6.0`). The adapter admits a reading only when it
   is a trusted, genuinely localized (`render_kind == "region"`), source-bound

@@ -27,7 +27,7 @@
     "snapshots/phase5f/phase5f-deterministic-results.json": "5675c7647e2ff0a0c320bef2ac74bd5721e5b93b3a9c824af86e4a2fe326ad9f"
   },
   "phase5h_changed_code_hashes": {
-    "bim_engine/constants.py": "d3fb1d994f8321425874428abad70621b25d9fceeab8da56725b222fa7187a0c",
+    "bim_engine/constants.py": "80c4c633cd985eb8c124e8473c4e7505cf274d9d81fb7c087e3208e639159b73",
     "bim_engine/visual_schema.py": "6b6d41e73f7ba42ab3011b3ec2fec19808c5e66071c85e7330d01fbbccda99b1",
     "bim_engine/visual_discovery.py": "2fad8458b5ab4ac8f0c0a52a0509de99d2594a30901d0d2aa6e0e5340939682e",
     "bim_engine/visual_controller.py": "fd120d02164da0af104b8a9dff5da5839c738cbd5b9e976ca25b83f917406af3",
@@ -227,5 +227,18 @@
       "bim_engine/visual_controller.py": "fd120d02164da0af104b8a9dff5da5839c738cbd5b9e976ca25b83f917406af3"
     },
     "reason": "Adds the dimension_consistency skill v1.3.0 native concrete-cover specification comparison (constants gain the scalar-specification direction, native-specification basis and the 1.3.0 durable skill identity; visual_controller persists the real quarantine reason instead of the generic combined/ambiguous note and no longer reports a concrete-cover-only page as having an axis grid). The new family reads only exact, whitelisted element-class labels with an explicit millimetre unit, and compares them only across resolved drawing relationships. The same change hardens the existing span/axis binding rule: unclassified section-marker numerals with a leader dash or adjacent drawing reference are not axes, and axis pairs must be collinear within 2 % of the sheet. No prompt semantic, level comparison rule, human-review path or frozen Phase 5F/5G artifact changed; the frozen 11/16 result and the preserved SLN21/DEMO21 runs are untouched."
+  },
+  "code_registry_rebaselined_v2_cover_note_block": {
+    "phase": "V2 concrete-cover note-block identity correction",
+    "files": [
+      "bim_engine/constants.py"
+    ],
+    "superseded_hashes": {
+      "bim_engine/constants.py": "d3fb1d994f8321425874428abad70621b25d9fceeab8da56725b222fa7187a0c"
+    },
+    "replacement_hashes": {
+      "bim_engine/constants.py": "80c4c633cd985eb8c124e8473c4e7505cf274d9d81fb7c087e3208e639159b73"
+    },
+    "reason": "Adversarial-review correction to the v1.3.0 native concrete-cover family. The extractor now admits a declaration only inside the native `Steypuhulur:` note block (same column, immediately below the heading), consumes the whole block so a split label/value cannot be re-read as a fabricated grid span, and removes `Slitplata að ofan` / `Ásteypulag á stálplötur` from the cover whitelist because they are layer thicknesses, not cover. It admits the real colon-less `Berandi plötur inni 30 mm` lines inside the block. Constants gain the 1.4.0 durable skill identity; no prompt semantic, level comparison rule, human-review path or frozen Phase 5F/5G artifact changed; the frozen 11/16 result and the preserved SLN21/DEMO21 runs are untouched."
   }
 }

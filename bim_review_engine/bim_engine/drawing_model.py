@@ -89,8 +89,10 @@ from .visual_store import VisualStore
 
 # Version of the canonical projection. A behavioural change is a new version.
 # 1.2.0 adds the native element-class specification note (concrete cover)
-# observation family; identity/normalisation of existing evidence is unchanged.
-DRAWING_MODEL_VERSION = "1.2.0"
+# observation family; 1.3.0 scopes it to the native ``Steypuhulur:`` note block
+# and removes the non-cover layer-thickness labels. Identity/normalisation of
+# existing evidence is unchanged.
+DRAWING_MODEL_VERSION = "1.3.0"
 
 
 def native_span_anchor_key(

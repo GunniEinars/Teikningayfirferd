@@ -16,11 +16,13 @@ import json
 import shutil
 import sys
 import tempfile
+from collections import Counter
 from pathlib import Path
 
 from bim_engine.constants import (
     CSTATE_COMPARABLE_EQUAL,
     DCMP_EQUAL,
+    DIM_BASIS_NATIVE_SPECIFICATION,
 )
 from bim_engine.cross_drawing import build_cross_drawing_graph
 from bim_engine.drawing_model import build_collection_model
@@ -147,6 +149,53 @@ def main(argv: list[str] | None = None) -> int:
             if r.get("element_identifier") == "TS.10"
             and r.get("outcome") == DCMP_EQUAL
         ]
+        # Native evidence and the concrete-cover family are asserted separately
+        # from the pre-existing tagged-level equality path. The cover family is
+        # read only from native text; no provider is contacted.
+        native_dimensions = [
+            dimension
+            for drawing in collection.drawings
+            for dimension in drawing.dimensions
+        ]
+        cover_observations = []
+        cover_page_uids: set[str] = set()
+        for drawing in collection.drawings:
+            for dimension in drawing.dimensions:
+                if dimension.property_name == "concrete_cover":
+                    cover_observations.append(dimension)
+                    cover_page_uids.add(drawing.page_uid)
+        cover_labels = Counter(
+            dimension.element_identifier for dimension in cover_observations
+        )
+        # The real sheets print the cover declarations under the native
+        # ``Steypuhulur:`` heading. The extractor admits the exact element-class
+        # labels themselves; this acceptance check proves that every admitted
+        # page in this source set really carries that cover heading.
+        heading_page_uids = {
+            drawing.page_uid
+            for drawing in collection.drawings
+            if any(
+                " ".join((span.text or "").casefold().split()).rstrip(":")
+                == "steypuhulur"
+                for span in drawing.native_text
+            )
+        }
+        fabricated_grid = [
+            dimension for dimension in native_dimensions
+            if (dimension.element_identifier or "").startswith("GRID")
+        ]
+        cover_records = [
+            record for record in records
+            if record.get("property_name") == "concrete_cover"
+        ]
+        cover_pairs = {
+            frozenset((record.get("source_page_uid"), record.get("target_page_uid")))
+            for record in cover_records
+        }
+        level_records = [
+            record for record in records
+            if record.get("property_name") == "level"
+        ]
         persisted = persist_dimension_comparisons(db, args.run_id, execution)
         replay = persist_dimension_comparisons(db, args.run_id, execution)
         # The canonical question ledger is part of the durable acceptance record:
@@ -156,6 +205,7 @@ def main(argv: list[str] | None = None) -> int:
         questions_persisted = durable.persist_questions(execution.questions)
         question_counts = durable.question_counts()
         contract = build_review_contract(db, args.run_id)
+        pair_coverage = contract["comparisons"].get("pair_coverage", {})
         mat = db.conn.execute(
             "SELECT status, started_at, completed_at FROM visual_runs "
             "WHERE run_id = ? AND phase = 'v2_canonical_materialization' "
@@ -201,6 +251,32 @@ def main(argv: list[str] | None = None) -> int:
                 for r in ts_equal if r.get("source") and r.get("target")
             }),
         },
+        "native_evidence": {
+            "native_dimension_observations": len(native_dimensions),
+            "concrete_cover_observations": len(cover_observations),
+            "concrete_cover_labels": dict(sorted(cover_labels.items())),
+            "concrete_cover_pages": len(cover_page_uids),
+            "concrete_cover_pages_with_steypuhulur_heading": len(
+                cover_page_uids & heading_page_uids
+            ),
+            "fabricated_grid_observations": len(fabricated_grid),
+        },
+        "concrete_cover_family": {
+            "records": len(cover_records),
+            "pairs": len(cover_pairs),
+            "level_records_preserved": len(level_records),
+            "all_equal": all(
+                record.get("outcome") == DCMP_EQUAL for record in cover_records
+            ),
+            "all_native": all(
+                (record.get("source") or {}).get("basis")
+                == DIM_BASIS_NATIVE_SPECIFICATION
+                and (record.get("target") or {}).get("basis")
+                == DIM_BASIS_NATIVE_SPECIFICATION
+                for record in cover_records
+            ),
+        },
+        "pair_coverage": pair_coverage,
         "persistence": {
             "inserted": persisted["inserted"],
             "deduplicated": persisted["deduplicated"],
@@ -229,6 +305,36 @@ def main(argv: list[str] | None = None) -> int:
             "ts10_equal_persisted": bool(ts_equal),
             "all_ts10_equal_state": all(
                 r.get("comparison_state") == CSTATE_COMPARABLE_EQUAL for r in ts_equal
+            ),
+            "cover_family_present": bool(cover_records),
+            "cover_pages_carry_cover_heading": (
+                bool(cover_page_uids) and cover_page_uids <= heading_page_uids
+            ),
+            "cover_family_all_equal": all(
+                record.get("outcome") == DCMP_EQUAL for record in cover_records
+            ),
+            "cover_family_native_only": all(
+                (record.get("source") or {}).get("basis")
+                == DIM_BASIS_NATIVE_SPECIFICATION
+                and (record.get("target") or {}).get("basis")
+                == DIM_BASIS_NATIVE_SPECIFICATION
+                for record in cover_records
+            ),
+            "level_family_preserved": bool(level_records),
+            "no_fabricated_grid_observations": not fabricated_grid,
+            "pair_coverage_consistent": (
+                bool(pair_coverage)
+                and pair_coverage.get("planned_pairs")
+                == pair_coverage.get("pairs_compared")
+                and pair_coverage.get("pairs_refused") == 0
+                and pair_coverage.get("pairs_unexamined") == 0
+                and pair_coverage.get("candidate_pairs_total", 0)
+                == (
+                    pair_coverage.get("planned_pairs", 0)
+                    + pair_coverage.get("pairs_not_eligible", 0)
+                    + pair_coverage.get("pairs_refused", 0)
+                    + pair_coverage.get("pairs_unexamined", 0)
+                )
             ),
             "replay_does_not_duplicate": replay["inserted"] == 0,
             "contract_sees_records": (

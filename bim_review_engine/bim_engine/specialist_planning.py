@@ -1879,8 +1879,8 @@ def _execute_dimension_consistency(ctx: _ExecContext) -> _ExecOutcome:
                     comparison_state=CSTATE_COMPARABLE_EQUAL,
                     reason=(
                         "deterministic comparison: the same element/property/"
-                        "direction resolves to equal values under a compatible unit "
-                        "and datum basis"
+                        "direction resolves to equal values under a compatible "
+                        "unit basis (and datum basis where applicable)"
                     ),
                     source=a,
                     target=b,
@@ -2064,8 +2064,9 @@ def _candidate_to_dict(conflict: Any, ctx: _ExecContext) -> Mapping[str, Any]:
         dedupe_index=None,
     )
     comparison = dict(candidate.comparison)
-    # The V2 skill object carries its own behavioural version (1.2.0) while the
-    # frozen V1 constant stays 1.1.0. The persisted finding must not mix the two.
+    # The V2 skill object carries its own behavioural version while the V1
+    # constant is versioned separately. The persisted finding must use the
+    # requirement's exact identity and never mix the two.
     comparison["skill_id"] = ctx.requirement.skill_id
     comparison["skill_version"] = ctx.requirement.skill_version
     data = {

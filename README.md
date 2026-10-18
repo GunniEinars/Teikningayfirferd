@@ -156,13 +156,19 @@ certify engineering correctness.
   are refused where the sheets have no direct edge (no comparison is inferred
   through a shared neighbour).
 - **Native concrete-cover comparison is a separate, explicitly labelled family.**
-  Only the printed element-class declarations (`Undirstöður: 40 mm`,
-  `Veggir að utanverðu: 40 mm`, …) are admitted, with an explicit millimetre unit
+  Only printed element-class declarations inside the native `Steypuhulur:`
+  (concrete cover) note block, from its left edge across its value width
+  (`Undirstöður: 40 mm`, `Veggir að utanverðu: 40 mm`, …), are admitted, with an
+  explicit millimetre unit
   and a 10–100 mm cover range; the label is the element-class identity and the
-  direction is `not_applicable`. Rebar designations, section/detail numbers,
-  frame ticks, arbitrary nearby numbers and malformed or contradictory
+  direction is `not_applicable`. `Slitplata að ofan` and `Ásteypulag á
+  stálplötur` are layer thicknesses, not cover, and are not admitted. Inside the
+  block the label/value colon is optional; the whole block is consumed, so a
+  split value cannot become a dimension. Rebar designations, section/detail
+  numbers, frame ticks, arbitrary nearby numbers and malformed or contradictory
   declarations never become comparable cover evidence. On the protected
-  116-sheet set this yields 256 equal comparisons over 50 related pairs with no
+  116-sheet set this yields 265 equal comparisons over 50 related pairs (426
+  native observations on 82 pages, every page carrying the heading) with no
   supported real difference; the values are native text, never model readings.
 - A stopped historical run (DEMO21) is kept on its original recorded plan and
   skill versions; new Phase 9 routing does not retroactively change it.

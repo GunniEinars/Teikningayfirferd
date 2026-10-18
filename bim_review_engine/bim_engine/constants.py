@@ -774,8 +774,10 @@ SKILL_API_VERSION = "1.0.0"
 SKILL_DIMENSION_CONSISTENCY = "dimension_consistency"
 # 1.3.0 adds native concrete-cover specification notes as a distinct
 # element-class property comparison family and hardens section-marker/axis
-# identity (see ``DIM_BASIS_NATIVE_SPECIFICATION``).
-SKILL_DIMENSION_CONSISTENCY_VERSION = "1.3.0"
+# identity. 1.4.0 scopes the family to the native ``Steypuhulur:`` note block
+# and removes non-cover layer-thickness labels from the whitelist (see
+# ``DIM_BASIS_NATIVE_SPECIFICATION``).
+SKILL_DIMENSION_CONSISTENCY_VERSION = "1.4.0"
 
 # Evidence & finding validation: validate the evidentiary support for an AI or
 # deterministic observation and classify it as a verified fact, an AI-supported

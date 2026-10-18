@@ -14,18 +14,26 @@ and the installed 0.6.12 release is untouched.
 - **ADDED (native extractor, `skill_dimension.py` /
   `_specification_note_observations`)** exact whitelisted element-class cover
   declarations (`Undirstöður`, `Botnplötur að neðan/ofan`, `Berandi plötur
-  inni`, `Veggir að innan/utanverðu`, `Súlur`, `Súlur og bitar`, `Ásteypulag á
-  stálplötur`, `Slitplata að ofan`) are read from the native text layer with the
-  printed label as the element-class identity, an explicit millimetre value and
-  a new `native_text_specification_note` basis. The value must lie in the
-  defensible 10–100 mm cover range. A repeated identical declaration is
-  deduplicated; a malformed, out-of-range or contradictory same-page
+  inni`, `Veggir að innan/utanverðu`, `Súlur`, `Súlur og bitar`) are read only
+  inside the native `Steypuhulur:` (concrete cover) note block: from the heading
+  left edge across its value width, immediately below the heading. Spans to the
+  left of that column and the far-right metadata/revision column are outside the
+  block and remain honest non-cover readings. The heading is the property
+  declaration; the printed label is the element-class identity. The value must
+  carry an explicit `mm` and lie in the defensible 10–100 mm cover range, using
+  the new `native_text_specification_note` basis. The block may print the
+  label/value colon or omit it; both forms are admitted, including the real
+  colon-less `Berandi plötur inni 30 mm` lines. `Slitplata að ofan` and
+  `Ásteypulag á stálplötur` are layer thicknesses on the same sheets, not
+  cover, and were removed from the whitelist. A repeated identical declaration
+  is deduplicated; a malformed, out-of-range or contradictory same-page
   declaration is preserved as quarantined with its real reason and is never
-  compared. A consumed specification span can never also become a bare
-  measurement. `SKILL_DIMENSION_CONSISTENCY_VERSION` → **1.3.0**,
-  `NATIVE_DIMENSION_EXTRACTOR_VERSION` → **1.3.0**,
-  `V2_DIMENSION_COMPARISON_SKILL_VERSION` → **1.3.0**,
-  `DRAWING_MODEL_VERSION` → **1.2.0**, `V2_ENGINEERING_POLICY_VERSION` → **1.1.0**,
+  compared. Every span in the note block is consumed, so a split
+  `Undirstöður:` / `40 mm` line can never be re-read as a bare measurement or a
+  fabricated grid span. `SKILL_DIMENSION_CONSISTENCY_VERSION` → **1.4.0**,
+  `NATIVE_DIMENSION_EXTRACTOR_VERSION` → **1.4.0**,
+  `V2_DIMENSION_COMPARISON_SKILL_VERSION` → **1.4.0**,
+  `DRAWING_MODEL_VERSION` → **1.3.0**, `V2_ENGINEERING_POLICY_VERSION` → **1.1.0**,
   `SPECIALIST_PLANNER_VERSION` → **1.6.0**.
 - **FIXED (native axis identity, `skill_dimension.py`)** an unclassified
   section/detail marker numeral with a leader dash or beside a full
@@ -50,15 +58,29 @@ and the installed 0.6.12 release is untouched.
   already displayed element and property separately and required no structural
   change.
 - **REAL-SOURCE ACCEPTANCE (offline, read-only)** on a disposable copy of the
-  protected 116-drawing run: **315** comparison records over **60** related
+  protected 116-drawing run: **324** comparison records over **60** related
   pairs — the existing **59** tagged-level equalities (including six `TS.10`)
-  plus **256** concrete-cover equalities over 50 pairs. All 315 are equal
+  plus **265** concrete-cover equalities over 50 pairs. All 324 are equal
   comparisons, not findings; there were no supported real differences, 0 refused
   and 0 unexamined planned pairs, and 241 candidate pairs remained
-  `pairs_not_eligible` because they shared no comparison subject. 402 native
-  cover observations were located (all validated); `Berandi plötur inni` and
-  `Súlur og bitar` are located but have no related counterpart and are honestly
-  unpaired. The source database SHA-256 was identical before and after.
+  `pairs_not_eligible` because they shared no comparison subject. **426** native
+  cover observations were located (all validated) on 82 pages, every one under
+  the native `Steypuhulur:` heading: `Berandi plötur inni` 64 (including the 24
+  colon-less real lines), `Botnplötur að neðan/ofan` 42 each, `Súlur` 32,
+  `Undirstöður` 32, `Veggir að innan/utanverðu` 82 each, `Súlur og bitar` 50.
+  `Berandi plötur inni` contributes 9 equalities; `Súlur og bitar` has no
+  eligible related counterpart in this set, so its same-subject readings on
+  unrelated sheets are refused by the relationship gate (not compared, not
+  called unpaired). The source database SHA-256 was identical before and after,
+  and all 116 source PDFs matched the run's SHA-256 manifest.
+- **ACCEPTANCE HARNESS** `tools/v2_real_comparison_acceptance.py` now also
+  asserts the concrete-cover family (426 native observations, 265 equal records
+  over 50 pairs), that every admitted cover page carries the native
+  `Steypuhulur:` heading, the preserved 59 level records, native-only
+  source/target provenance, zero fabricated `GRID` observations, the
+  60/60/0/0/241 planned/compared/refused/unexamined/not-eligible pair coverage
+  and the source-database hash invariant. It fails closed if any invariant is
+  not met.
 - **DOCUMENTED AI BOUNDARY** the values are native and authoritative; no model
   reading was substituted and no live call was made. Future AI value is limited
   to contextual interpretation (which element a note governs, note/detail intent,
@@ -66,13 +88,14 @@ and the installed 0.6.12 release is untouched.
   comparison is admitted.
 - **BASELINE** the mutable Phase 5H code registry was rebaselined for
   `constants.py` and `visual_controller.py` with the transition recorded in
-  `snapshots/phase6d/code-registry-history.json`; the frozen Phase 5F/5G
-  artifacts and the 11/16 result are unchanged.
-- **TESTS** engine **1695 passed / 6 skipped** (including the 13 new
+  `snapshots/phase6d/code-registry-history.json`; the 1.4.0 note-block
+  correction rebaselines `constants.py` only. The frozen Phase 5F/5G artifacts
+  and the 11/16 result are unchanged.
+- **TESTS** engine **1702 passed / 6 skipped** (including the 20
   specification tests); frontend `npm run typecheck` clean and layout contract
   **69/69**; Rust **144 passed / 1 ignored**; all four packaging PowerShell
-  suites passed. Documentation: `ARCHITECTURE.md` §9, `ARCHITECTURE_V2.md`
-  Phase 9 and `TESTING.md`.
+  suites passed. Documentation: `README.md`, `ARCHITECTURE.md` §9,
+  `ARCHITECTURE_V2.md` Phase 9, `ENGINEERING_SKILLS.md` and `TESTING.md`.
 
 ## Unreleased - Comparison run provenance and project-scoped comparison filters
 

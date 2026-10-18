@@ -50,6 +50,13 @@ def _cover(text: str, x: float = 1794.0, y: float = 195.0, *, line: int = 0) -> 
     return span(text, x, y, x + 210, y + 12, 7.0, block_no=3, line_no=line, span_no=0)
 
 
+def _heading(x: float = 1794.0, y: float = 170.0, *, line: int = 0) -> dict:
+    return span(
+        "Steypuhulur:", x, y, x + 110, y + 12, 9.0,
+        block_no=1, line_no=line, span_no=0,
+    )
+
+
 class _Graph:
     """Minimal relationship graph with the production projection surface."""
 
@@ -107,6 +114,7 @@ def test_cover_declaration_is_element_bound_with_explicit_unit(tmp_path):
     db, run_id, mapping, _ = _seed(
         tmp_path,
         a_spans=[
+            _heading(),
             _cover("Undirstöður:                     40 mm", line=0),
             _cover("Veggir að utanverðu:       40 mm", y=222.0, line=1),
             _cover("Veggir að innanverðu:     30 mm", y=232.0, line=2),
@@ -144,21 +152,31 @@ def test_arbitrary_numbers_and_non_cover_notes_are_never_cover_evidence(tmp_path
     db, run_id, mapping, _ = _seed(
         tmp_path,
         a_spans=[
-            _cover("9600", 500.0, 300.0, line=0),
-            _cover("350", 500.0, 320.0, line=1),
-            _cover("K16c150 - P0000", 500.0, 340.0, line=2),
-            _cover("2K16", 500.0, 360.0, line=3),
-            _cover("1 SNIÐ 1:20", 500.0, 380.0, line=4),
-            _cover("A", 500.0, 400.0, line=5),
-            _cover("Saga skal 25 mm djúpar þenslufúgur í botnplötur", 500.0, 420.0, line=6),
-            _cover("Þvermál borhola: 40 mm", 500.0, 440.0, line=7),
-            _cover("Undirstöður: 140 mm", 500.0, 460.0, line=8),
-            _cover("Veggir að utanverðu: 40", 500.0, 480.0, line=9),
-            _cover("Undirstöður: 40 mm", 0.8 * W, 0.8 * H, line=10),
-            _cover("Undirstöður: 40 mm", 700.0, 600.0, line=11),
-            _cover("Undirstöður:                     40 mm", 700.0, 620.0, line=12),
+            _heading(500.0, 170.0),
+            _cover("Undirstöður: 40 mm", 700.0, 240.0, line=0),
+            _cover("Undirstöður:                     40 mm", 700.0, 260.0, line=1),
+            _cover("Undirstöður: 140 mm", 500.0, 280.0, line=2),
+            _cover("Veggir að utanverðu: 40", 500.0, 300.0, line=3),
+            _cover("9600", 500.0, 300.0, line=4),
+            _cover("350", 500.0, 320.0, line=5),
+            # These two are layer thicknesses, not concrete cover, even when
+            # printed in the colon form inside the note block.
+            _cover("Slitplata að ofan: 60 mm", 500.0, 330.0, line=6),
+            _cover("Ásteypulag á stálplötur: 30 mm", 500.0, 338.0, line=7),
+            _cover("K16c150 - P0000", 500.0, 340.0, line=8),
+            _cover("2K16", 500.0, 360.0, line=9),
+            _cover("1 SNIÐ 1:20", 500.0, 380.0, line=10),
+            _cover("A", 500.0, 400.0, line=11),
+            _cover("Saga skal 25 mm djúpar þenslufúgur í botnplötur", 500.0, 420.0, line=12),
+            _cover("Þvermál borhola: 40 mm", 500.0, 440.0, line=13),
+            _cover("Undirstöður: 40 mm", 0.8 * W, 0.8 * H, line=14),
+            # A colon-less cover line outside the note block is not admitted.
+            _cover("Berandi plötur inni           30 mm", 500.0, 540.0, line=15),
         ],
-        b_spans=[_cover("Undirstöður: 40 mm", 900.0, 900.0, line=0)],
+        b_spans=[
+            _heading(900.0, 880.0),
+            _cover("Undirstöður: 40 mm", 900.0, 900.0, line=0),
+        ],
     )
     obs = [
         o
@@ -199,6 +217,12 @@ def test_arbitrary_numbers_and_non_cover_notes_are_never_cover_evidence(tmp_path
     assert clean[0].value == 40.0 and clean[0].comparable()
     # No arbitrary token was reinterpreted as a specification note.
     assert all(o.raw_value not in ("9600", "350", "2K16", "A") for o in obs)
+    # A colon-less label/value line is not guessed into a cover declaration,
+    # even when the label is whitelisted.
+    assert not [
+        o for o in obs
+        if (o.raw_value or "").startswith(("Slitplata", "Ásteypulag", "Berandi"))
+    ]
     # The title-block declaration is not read.
     assert not [o for o in obs if o.pdf_x and o.pdf_x > 0.7 * W and o.pdf_y > 0.7 * H]
 
@@ -207,6 +231,7 @@ def test_conflicting_declarations_on_one_page_are_quarantined(tmp_path):
     db, run_id, mapping, _ = _seed(
         tmp_path,
         a_spans=[
+            _heading(500.0, 170.0),
             _cover("Undirstöður: 40 mm", 500.0, 300.0, line=0),
             _cover("Undirstöður: 45 mm", 500.0, 320.0, line=1),
         ],
@@ -229,10 +254,12 @@ def test_cover_comparison_equal_conflict_and_persistence(tmp_path):
     db, run_id, mapping, graph = _seed(
         tmp_path,
         a_spans=[
+            _heading(500.0, 170.0),
             _cover("Undirstöður: 40 mm", 500.0, 300.0, line=0),
             _cover("Veggir að utanverðu: 40 mm", 500.0, 320.0, line=1),
         ],
         b_spans=[
+            _heading(900.0, 880.0),
             _cover("Undirstöður: 40 mm", 900.0, 900.0, line=0),
             _cover("Veggir að utanverðu: 45 mm", 900.0, 920.0, line=1),
         ],
@@ -259,6 +286,12 @@ def test_cover_comparison_equal_conflict_and_persistence(tmp_path):
     assert {conflict[0]["source_page_uid"], conflict[0]["target_page_uid"]} == {
         mapping["a.pdf"], mapping["b.pdf"]
     }
+    # A specification conflict is described as a specification, never as a
+    # measured axis/size dimension line.
+    candidate = execution.synthesis.candidates[0].payload
+    assert "skilgreiningin" in candidate["detail_is"]
+    assert "mælist" not in candidate["detail_is"]
+    assert "ása-" not in candidate["reviewer_action_is"]
     # Both sides are native text: the new basis is native corroboration.
     assert native_corroboration_for_basis(DIM_BASIS_NATIVE_SPECIFICATION) is True
 
@@ -278,8 +311,14 @@ def test_cover_comparison_equal_conflict_and_persistence(tmp_path):
 def test_unrelated_cover_readings_are_refused_not_compared(tmp_path):
     db, run_id, mapping, _ = _seed(
         tmp_path,
-        a_spans=[_cover("Undirstöður: 40 mm", 500.0, 300.0, line=0)],
-        b_spans=[_cover("Undirstöður: 40 mm", 900.0, 900.0, line=0)],
+        a_spans=[
+            _heading(500.0, 170.0),
+            _cover("Undirstöður: 40 mm", 500.0, 300.0, line=0),
+        ],
+        b_spans=[
+            _heading(900.0, 880.0),
+            _cover("Undirstöður: 40 mm", 900.0, 900.0, line=0),
+        ],
         related=False,
     )
     obs = _extract(db, run_id, mapping)
@@ -294,7 +333,10 @@ def test_unrelated_cover_readings_are_refused_not_compared(tmp_path):
 def test_one_sided_cover_reading_is_unpaired(tmp_path):
     db, run_id, mapping, _ = _seed(
         tmp_path,
-        a_spans=[_cover("Undirstöður: 40 mm", 500.0, 300.0, line=0)],
+        a_spans=[
+            _heading(500.0, 170.0),
+            _cover("Undirstöður: 40 mm", 500.0, 300.0, line=0),
+        ],
         b_spans=[],
         related=True,
     )
@@ -309,7 +351,10 @@ def test_one_sided_cover_reading_is_unpaired(tmp_path):
 def test_cover_only_page_is_not_reported_as_an_axis_grid(tmp_path):
     db, run_id, mapping, graph = _seed(
         tmp_path,
-        a_spans=[_cover("Undirstöður: 40 mm", 500.0, 300.0, line=0)],
+        a_spans=[
+            _heading(500.0, 170.0),
+            _cover("Undirstöður: 40 mm", 500.0, 300.0, line=0),
+        ],
         b_spans=[],
         related=False,
     )
@@ -320,6 +365,152 @@ def test_cover_only_page_is_not_reported_as_an_axis_grid(tmp_path):
     assert ctx.has_axis_grid is False
     v1_ctx = next(c for c in _v1_contexts(collection, graph) if c.page_uid == mapping["a.pdf"])
     assert v1_ctx.has_axis_grid is False
+
+
+def test_cover_label_without_steypuhulur_heading_is_not_admitted(tmp_path):
+    db, run_id, mapping, _ = _seed(
+        tmp_path,
+        a_spans=[_cover("Undirstöður: 40 mm", 500.0, 300.0, line=0)],
+        b_spans=[],
+    )
+    obs = [
+        o
+        for o in skill_dimension.extract_native_dimensions(
+            db, run_id, mapping["a.pdf"], "a"
+        )
+        if o.property_name == "concrete_cover"
+    ]
+    assert not obs
+
+
+def test_cover_heading_in_far_right_metadata_column_is_not_admitted(tmp_path):
+    db, run_id, mapping, _ = _seed(
+        tmp_path,
+        a_spans=[
+            _heading(0.85 * W, 300.0),
+            _cover("Undirstöður: 40 mm", 0.85 * W, 320.0, line=0),
+        ],
+        b_spans=[],
+    )
+    obs = [
+        o
+        for o in skill_dimension.extract_native_dimensions(
+            db, run_id, mapping["a.pdf"], "a"
+        )
+        if o.property_name == "concrete_cover"
+    ]
+    assert not obs
+
+
+def test_cover_block_does_not_consume_unrelated_left_readings(tmp_path):
+    db, run_id, mapping, _ = _seed(
+        tmp_path,
+        a_spans=[
+            _heading(1777.0, 167.0),
+            _cover("Undirstöður:                     40 mm", 1777.0, 176.0, line=0),
+            _cover("200", 1732.0, 278.0, line=1),
+            _cover("+35.10", 1629.0, 331.0, line=2),
+        ],
+        b_spans=[],
+    )
+    obs = skill_dimension.extract_native_dimensions(
+        db, run_id, mapping["a.pdf"], "a"
+    )
+    cover = [o for o in obs if o.property_name == "concrete_cover"]
+    assert len(cover) == 1 and cover[0].value == 40.0
+    # The left-hand measurement and untagged level are outside the note column;
+    # they remain honest, non-comparable readings instead of being consumed.
+    assert any((o.raw_value or "").strip() == "200" for o in obs)
+    assert any((o.raw_value or "").strip() == "+35.10" for o in obs)
+
+
+def test_cover_declaration_in_metadata_column_is_not_admitted(tmp_path):
+    db, run_id, mapping, _ = _seed(
+        tmp_path,
+        a_spans=[
+            _heading(1814.0, 173.0),
+            _cover("Undirstöður: 40 mm", 2044.0, 262.0, line=0),
+        ],
+        b_spans=[],
+    )
+    obs = [
+        o
+        for o in skill_dimension.extract_native_dimensions(
+            db, run_id, mapping["a.pdf"], "a"
+        )
+        if o.property_name == "concrete_cover"
+    ]
+    assert not obs
+
+
+def test_colonless_berandi_inside_cover_block_is_admitted(tmp_path):
+    db, run_id, mapping, _ = _seed(
+        tmp_path,
+        a_spans=[
+            _heading(500.0, 170.0),
+            _cover("Berandi plötur inni           30 mm", 500.0, 300.0, line=0),
+        ],
+        b_spans=[],
+    )
+    obs = [
+        o
+        for o in skill_dimension.extract_native_dimensions(
+            db, run_id, mapping["a.pdf"], "a"
+        )
+        if o.property_name == "concrete_cover"
+    ]
+    assert len(obs) == 1
+    assert obs[0].element_identifier == "Berandi plötur inni"
+    assert obs[0].value == 30.0 and obs[0].unit == "mm"
+    assert obs[0].validation_status == VALID_OK and obs[0].comparable()
+
+
+def test_malformed_cover_declaration_is_quarantined_with_reason(tmp_path):
+    db, run_id, mapping, _ = _seed(
+        tmp_path,
+        a_spans=[
+            _heading(500.0, 170.0),
+            _cover("Undirstöður: 40 mm.", 500.0, 300.0, line=0),
+        ],
+        b_spans=[],
+    )
+    obs = [
+        o
+        for o in skill_dimension.extract_native_dimensions(
+            db, run_id, mapping["a.pdf"], "a"
+        )
+        if o.property_name == "concrete_cover"
+    ]
+    assert len(obs) == 1
+    assert obs[0].validation_status == VALID_QUARANTINED
+    assert "not a single numeric value" in (obs[0].validation_note or "")
+    assert not obs[0].comparable()
+
+
+def test_split_cover_value_is_consumed_not_re_read(tmp_path):
+    db, run_id, mapping, _ = _seed(
+        tmp_path,
+        a_spans=[
+            _heading(500.0, 170.0),
+            span("Undirstöður:", 500.0, 300.0, 620.0, 312.0, 7.0,
+                 block_no=3, line_no=0),
+            span("40 mm", 500.0, 320.0, 550.0, 332.0, 7.0,
+                 block_no=3, line_no=1),
+            span("A", 500.0, 600.0, 508.0, 614.0, 13.0,
+                 block_no=1, line_no=0),
+            span("B", 900.0, 600.0, 908.0, 614.0, 13.0,
+                 block_no=1, line_no=1),
+        ],
+        b_spans=[],
+    )
+    obs = skill_dimension.extract_native_dimensions(
+        db, run_id, mapping["a.pdf"], "a"
+    )
+    assert not [o for o in obs if o.property_name == "concrete_cover"]
+    # The split value is inside the cover block and is consumed; it never
+    # becomes a standalone measurement or a fabricated grid span.
+    assert not [o for o in obs if (o.raw_value or "").strip() == "40 mm"]
+    assert not [o for o in obs if (o.element_identifier or "").startswith("GRID")]
 
 
 def test_report_shows_element_and_scalar_property_without_axis_language():

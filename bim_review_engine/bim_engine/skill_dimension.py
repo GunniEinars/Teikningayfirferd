@@ -104,14 +104,18 @@ from .visual_comparison import (
 #: An untagged level (``+40.610``) is deliberately not admitted: without a tag its
 #: physical property cannot be established. ``1.3.0`` adds the native
 #: element-class specification note family and hardens section-marker/axis
-#: identity, so any durable V2 plan produced under 1.2.0 must fail closed rather
-#: than resume and reuse old requirement results.
-NATIVE_DIMENSION_EXTRACTOR_VERSION = "1.3.0"
+#: identity. ``1.4.0`` restricts that family to the native ``Steypuhulur:``
+#: note block, removes two non-cover layer-thickness labels from the whitelist,
+#: admits the same declarations with or without the label/value colon inside
+#: that block, and consumes the whole block so a split value cannot become a
+#: fabricated grid span. Any durable V2 plan produced under an older version
+#: must fail closed rather than resume and reuse old requirement results.
+NATIVE_DIMENSION_EXTRACTOR_VERSION = "1.4.0"
 
 #: V2 relationship-skill identity. It participates in V2 requirement ids and
-#: stored comparison provenance; because 1.3.0 changes the native evidence and
+#: stored comparison provenance; because 1.4.0 changes the native evidence and
 #: comparison family, an old durable V2 plan must not be resumable.
-V2_DIMENSION_COMPARISON_SKILL_VERSION = "1.3.0"
+V2_DIMENSION_COMPARISON_SKILL_VERSION = "1.4.0"
 
 __all__ = [
     "NATIVE_DIMENSION_EXTRACTOR_VERSION",
@@ -758,16 +762,40 @@ _COVER_ELEMENT_LABELS: dict[str, str] = {
     "veggir að innanverðu": "Veggir að innanverðu",
     "súlur": "Súlur",
     "súlur og bitar": "Súlur og bitar",
-    "ásteypulag á stálplötur": "Ásteypulag á stálplötur",
-    "slitplata að ofan": "Slitplata að ofan",
 }
 
-# A declaration is exactly ``<known label>: <value> [mm]`` on one native text
-# span. The label is looked up after whitespace/case folding, never guessed.
-_COVER_NOTE_PREFIX_RE = re.compile(
-    r"^\s*(?P<label>[^:]{2,64}?)\s*:\s*(?P<rest>.*?)\s*$"
+# The declarations are printed under a native ``Steypuhulur:`` (concrete cover)
+# heading. The heading is the property declaration; the exact element-class
+# label then names the physical element class. ``Slitplata að ofan`` and
+# ``Ásteypulag á stálplötur`` are layer thicknesses on the same sheets, not
+# concrete cover, and are deliberately not in this whitelist.
+_COVER_HEADING = "steypuhulur"
+# The declaration list shares the heading's note column and sits immediately
+# below it. These bounds keep an unrelated whitelisted-looking phrase elsewhere
+# on the sheet (including the far-right sheet metadata/revision column) out.
+# The block starts at the heading's left edge (the declaration column) and
+# extends only across that declaration's value width. A wider rectangle was
+# found to consume unrelated numbers printed to the left of the note, including
+# an untagged level, so the left edge is authoritative and the right allowance
+# is tight enough to exclude the far-right metadata/revision column.
+_COVER_BLOCK_LEFT_SLACK_PT = 2.0
+_COVER_BLOCK_VALUE_FRACTION = 0.05
+_COVER_BLOCK_Y_FRACTION = 0.10
+_COVER_HEADING_MAX_X_FRACTION = 0.82
+_COVER_LABEL_PATTERN = "|".join(
+    r"\s+".join(re.escape(part) for part in key.split())
+    for key in sorted(_COVER_ELEMENT_LABELS, key=len, reverse=True)
 )
-_COVER_NOTE_VALUE_RE = re.compile(
+# A declaration is ``<known label>: <value> [mm]`` or the same line without the
+# colon (the real sheets print some declarations either way). A colon-less line
+# is only a declaration candidate when its remainder starts with a digit, so a
+# prose sentence that merely begins with the label is not quarantined as one.
+_COVER_PREFIX_RE = re.compile(
+    rf"^\s*(?P<label>{_COVER_LABEL_PATTERN})\s*(?P<sep>:?)\s*"
+    rf"(?P<rest>.*?)\s*$",
+    re.IGNORECASE,
+)
+_COVER_VALUE_RE = re.compile(
     r"^(?P<value>\d{1,4})\s*(?P<unit>mm)?$", re.IGNORECASE
 )
 _COVER_MIN_MM = 10
@@ -830,6 +858,33 @@ def _cover_observation(
     )
 
 
+def _cover_headings(
+    spans: Sequence[Any], width: float, height: float
+) -> list[tuple[float, float, float]]:
+    """Locate the native ``Steypuhulur:`` headings that declare cover.
+
+    A heading in the bottom-right title block or in the far-right sheet
+    metadata/revision column is not an engineering cover note. The heading
+    itself is the property declaration; a whitelisted label without it is never
+    admitted.
+    """
+    tb_x, tb_y = _title_block_region(width, height)
+    out: list[tuple[float, float, float]] = []
+    for s in spans:
+        if not _has_coords(s):
+            continue
+        if _fold_label(s["text"]).strip().rstrip(":") != _COVER_HEADING:
+            continue
+        cx = (float(s["x0"]) + float(s["x1"])) / 2.0
+        cy = (float(s["y0"]) + float(s["y1"])) / 2.0
+        if cx > tb_x and cy > tb_y:
+            continue
+        if width > 0 and cx > _COVER_HEADING_MAX_X_FRACTION * width:
+            continue
+        out.append((float(s["x0"]), float(s["x1"]), cy))
+    return out
+
+
 def _specification_note_observations(
     spans: Sequence[Any],
     width: float,
@@ -839,40 +894,65 @@ def _specification_note_observations(
 ) -> tuple[list[DimensionObservation], set[int]]:
     """Read explicit element-class concrete-cover declarations from native text.
 
-    Returns the observations plus the ids of the source spans that were consumed
-    as specification notes. A consumed span is never re-read by the ordinary
-    dimension path (so ``Súlur: 40 mm`` cannot also become a bare measurement).
+    A declaration is admitted only inside the native ``Steypuhulur:`` note block:
+    the declaration column (heading left edge) and its value width, immediately
+    below the heading. Every span in that block is consumed, so a split
+    label/value line can never be re-read by the ordinary dimension path as a
+    fabricated grid span. Numbers printed to the left of the note column, and the
+    far-right metadata/revision column, are outside the block. Returns the
+    observations plus the ids of the consumed spans.
     """
     if width <= 0 or height <= 0:
         return [], set()
-    tb_x, tb_y = _title_block_region(width, height)
-    consumed: set[int] = set()
-    by_label: dict[str, list[dict[str, Any]]] = {}
+    headings = _cover_headings(spans, width, height)
+    if not headings:
+        return [], set()
+    y_tol = _COVER_BLOCK_Y_FRACTION * height
+    value_width = _COVER_BLOCK_VALUE_FRACTION * width
+    block_ids: set[int] = set()
     for s in spans:
         if not _has_coords(s):
+            continue
+        sx = float(s["x0"])
+        sy = (float(s["y0"]) + float(s["y1"])) / 2.0
+        for hx0, hx1, hy in headings:
+            if (
+                hx0 - _COVER_BLOCK_LEFT_SLACK_PT <= sx < hx1 + value_width
+                and hy - 2.0 <= sy <= hy + y_tol
+            ):
+                block_ids.add(id(s))
+                break
+    if not block_ids:
+        return [], set()
+    consumed: set[int] = set(block_ids)
+    by_label: dict[str, list[dict[str, Any]]] = {}
+    for s in spans:
+        if id(s) not in block_ids:
             continue
         text = (s["text"] or "").strip()
         if not text:
             continue
-        prefix = _COVER_NOTE_PREFIX_RE.match(text)
+        prefix = _COVER_PREFIX_RE.match(text)
         if prefix is None:
             continue
         label = _COVER_ELEMENT_LABELS.get(_fold_label(prefix.group("label")))
         if label is None:
             continue
-        consumed.add(id(s))
         rest = (prefix.group("rest") or "").strip()
+        has_colon = bool(prefix.group("sep"))
         if not rest:
-            # A bare section heading ("Steypuhulur:") is not a declaration.
+            # A bare label ("Súlur:") is consumed but is not a declaration.
+            continue
+        if not has_colon and not rest[:1].isdigit():
+            # A prose line that merely starts with a whitelisted label is not a
+            # declaration candidate. It is consumed but not guessed.
             continue
         cx = (float(s["x0"]) + float(s["x1"])) / 2.0
         cy = (float(s["y0"]) + float(s["y1"])) / 2.0
-        if cx > tb_x and cy > tb_y:
-            continue  # title block / scale field, never an engineering note
         value: int | None = None
         unit_ok = False
         reason: str | None = None
-        value_match = _COVER_NOTE_VALUE_RE.match(rest)
+        value_match = _COVER_VALUE_RE.match(rest)
         if value_match is None:
             reason = (
                 "cover declaration is not a single numeric value with an "
@@ -2029,6 +2109,12 @@ def build_dimension_candidate(
     model_involved = (
         s.basis == DIM_BASIS_MODEL_LOCALIZED or t.basis == DIM_BASIS_MODEL_LOCALIZED
     )
+    # A scalar element-class specification is not a measured span; its conflict
+    # text must not tell the reviewer to look for an axis/size dimension line.
+    specification = (
+        s.basis == DIM_BASIS_NATIVE_SPECIFICATION
+        or t.basis == DIM_BASIS_NATIVE_SPECIFICATION
+    )
     summary = (
         f"Mögulegt ósamræmi í málsetningu: {element} er {s.raw_value} á {drawing} "
         f"en {t.raw_value} á {other}."
@@ -2043,24 +2129,44 @@ def build_dimension_candidate(
             "(enga túlkun þarf til að lesa tölurnar)."
         )
     )
-    detail = (
-        f"Hvað fannst: stærðin „{element}“ ({conflict.property_name}) mælist "
-        f"{s.raw_value} á {drawing} en {t.raw_value} á {other} "
-        f"({conflict.direction}). Munur: {conflict.delta:g} mm.\n"
-        f"Hvaða teikningar eiga í hlut: {drawing} og {other}.\n"
-        f"Hvar upplýsingarnar eru staðsettar: "
-        f"({s.evidence_text}; {t.evidence_text}).\n"
-        f"{evidence_line}"
-    )
-    reviewer_action = (
-        "Opnaðu báðar teikningarnar, staðfestu hvort ása-/stærðarmerkingin á við sama "
-        "byggingarhluta og ákvarðaðu hvort tölurnar eiga að vera þær sömu."
-        + (
-            " Athugaðu sérstaklega hina sjónrænu lesninguna (staðbundið útskot)."
-            if model_involved
-            else ""
+    if specification:
+        detail = (
+            f"Hvað fannst: skilgreiningin „{element}“ "
+            f"({conflict.property_name}) er {s.raw_value} á {drawing} en "
+            f"{t.raw_value} á {other}. Munur: {conflict.delta:g} mm.\n"
+            f"Hvaða teikningar eiga í hlut: {drawing} og {other}.\n"
+            f"Hvar upplýsingarnar eru staðsettar: "
+            f"({s.evidence_text}; {t.evidence_text}).\n"
+            f"{evidence_line}"
         )
-    )
+        reviewer_action = (
+            "Opnaðu báðar teikningarnar, staðfestu hvort skilgreiningin eigi við "
+            "sama byggingarhlutaflokk og ákvarðaðu hvort gildin eigi að vera þau sömu."
+            + (
+                " Athugaðu sérstaklega hina sjónrænu lesninguna (staðbundið útskot)."
+                if model_involved
+                else ""
+            )
+        )
+    else:
+        detail = (
+            f"Hvað fannst: stærðin „{element}“ ({conflict.property_name}) mælist "
+            f"{s.raw_value} á {drawing} en {t.raw_value} á {other} "
+            f"({conflict.direction}). Munur: {conflict.delta:g} mm.\n"
+            f"Hvaða teikningar eiga í hlut: {drawing} og {other}.\n"
+            f"Hvar upplýsingarnar eru staðsettar: "
+            f"({s.evidence_text}; {t.evidence_text}).\n"
+            f"{evidence_line}"
+        )
+        reviewer_action = (
+            "Opnaðu báðar teikningarnar, staðfestu hvort ása-/stærðarmerkingin á við sama "
+            "byggingarhluta og ákvarðaðu hvort tölurnar eigi að vera þær sömu."
+            + (
+                " Athugaðu sérstaklega hina sjónrænu lesninguna (staðbundið útskot)."
+                if model_involved
+                else ""
+            )
+        )
     uncertainty_is = (
         (
             "Önnur hlið samanburðarins er sjónræn lesning líkans úr staðbundnu "
