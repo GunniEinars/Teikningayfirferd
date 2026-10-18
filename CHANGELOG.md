@@ -4,6 +4,81 @@ Factual version history. Historical benchmark outcomes and limitations are
 preserved as recorded; they are not rewritten. Where a phase produced a report,
 the report file is named.
 
+## Unreleased — View-local scale authority and discipline-neutral annotation evidence (DEV)
+
+Makes printed dimension evidence depend on the drawing view that actually
+contains it. The previous layer treated every standalone `1:N` token on a sheet
+as applicable to every value on that sheet; that could validate a 1:10 detail
+against a 1:50 plan declaration elsewhere on the same drawing. The accepted S2
+family and all 330 comparison rows are unchanged.
+
+- **ADDED (`bim_engine/drawing_views.py`, schema v13, additive)** a conservative,
+  source-grounded view representation. A view stores page identity, a heading
+  and heading bbox, the printed declaration bbox, a region in original PDF
+  coordinates (`closed_frame | declaration_anchor | page_scope`), applicable
+  scales, detail/section/plan kind, references, confidence, detection version and
+  every excluded title-block/scale-bar declaration. No view boundary is invented;
+  a real closed frame is used only when the PDF contains one.
+- **CHANGED (`dimension_annotations.py`, extractor 2.0.0)** scale-dependent
+  validation is view-local. When several declarations are local, the printed
+  value and measured span must agree with exactly one of them; the alternatives,
+  distances and candidate views are preserved. Without a unique agreement the
+  row stays `ambiguous` or `unknown`. A page-global declaration is accepted only
+  when all standalone declarations agree or the drawing identity supplies the
+  only scale. The old blanket bottom-10% title-block rule was narrowed so
+  legitimate lower-row details are no longer hidden, while the title strip and
+  scale-bar legends remain excluded.
+- **ADDED (unit and notation semantics)** `printed_unit` is null unless the value
+  or an applicable page declaration states a unit. Bare scaled linear dimensions
+  are `inferred_construction_mm_convention`, never presented as explicit.
+  `Þvermál stangar í mm` and similar component notes are not page-level unit
+  declarations. `annotation_kind` separates line-supported linear dimensions from
+  unclassified numeric annotations; diameter/radius/level/slope/spacing/component
+  notation is form-only and never promoted to a structural property.
+- **CHANGED (`structural_notes.py`)** the cast-element size-note semantics
+  (`Steypt súla` / `Steypt veggsúla`, discipline `structural`, specialization
+  `cast_element_size_note`) moved out of the common geometry module. The common
+  layer preserves the result as a type-level property candidate with the printed
+  unit explicit in the note.
+- **ADDED (DEV inspector)** the annotation payload now includes view heading,
+  view assignment, applicable scales, scale authority, unit status, notation kind
+  and property status; the Results table and detail show them. The command
+  remains DEV-only.
+- **ADDED (`tools/build_annotation_reference_set.py`,
+  `tools/score_annotation_reference_set.py`)** a deterministic stratified
+  reviewer set (80 cases, nine evidence categories, annotation and view-context
+  crops, standalone `review.html`, held-out flag) and a provisional-label scorer.
+  Labels are explicitly developer/software-reviewer provisional; no engineer
+  approval is claimed.
+- **MEASURED (real 116-PDF DEV run)** 450 views on 116 pages, 52 pages with more
+  than one view; 3,269 annotation rows, 2,646 supported, 168 ambiguous, 179
+  refused, 3 partial, 273 observed; 432 geometric associations plus 14
+  printed-note bindings (446 total), 19 ambiguous associations. 2,502 rows use a
+  unique local declaration, 191 use printed-value/span agreement among several
+  local declarations, 453 use a page declaration, 23 remain locally ambiguous and
+  100 remain view-unknown. Units: 14 explicit note, 2,937 inferred construction
+  millimetres, 318 unresolved; no page-level explicit unit declaration was found.
+  Against v12: 2,577 supported rows stay supported, 43 are correctly demoted to
+  ambiguous, 2 title-strip values are dropped, 71 lower-row annotations are added
+  (67 supported), and 73 rows change scale evidence. The 330
+  `visual_comparisons` rows are byte-identical; the 8 chains and 148 candidates
+  keep the same keys and semantic values (per-page stores recreate timestamps).
+- **MEASURED (planner envelope projection)** on the same indexed run,
+  `plan_specialist_work` fell from 25.4 s to 0.67 s (profile 58.4 s to 1.43 s);
+  `_drawing_envelopes` calls fell from 17,632 to 232 and `stable_hash` calls from
+  3.8 M to 53 k. The planner fingerprint was byte-identical with and without the
+  projection (verified on the real run and by
+  `tests/test_planning_envelope_cache.py`), so task order, identities, evidence
+  inputs, resume semantics and comparison eligibility are unchanged. The cache is
+  per plan and bounded; no global/stateful cache was introduced.
+- **PROVISIONAL (reference set, not engineer-validated)** 80 stratified cases;
+  22 decisive developer-reviewed labels: 10 true positives, 0 false positives,
+  8 false negatives (mostly conservative refusals of small/ambiguous dimensions),
+  4 true negatives; precision 1.0 and recall 0.556 **on that deliberately
+  non-prevalence labelled subset only**. The held-out subset has only 4 decisive
+  labels. These are not whole-corpus metrics and not professional accuracy. See
+  `PHASE19_VIEW_LOCAL_EVIDENCE_REPORT_2026-10-18.md`.
+
 ## Unreleased — General printed-dimension annotation intelligence (DEV)
 
 Adds a second, deliberately weaker native evidence layer that recognizes real

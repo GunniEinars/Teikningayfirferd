@@ -496,7 +496,42 @@ export interface DimensionAnnotationRecord {
   reason: string;
   evidence: Record<string, unknown> | null;
   extractor_version: string;
+  view_key: string | null;
+  view_assignment: string;
+  view_scale_status: string;
+  applicable_scales: number[];
+  scale_authority: string;
+  printed_unit: string | null;
+  unit_status: string;
+  annotation_kind: string;
+  property_status: string;
+  view: DimensionViewRecord | null;
   region: [number, number, number, number];
+}
+
+/**
+ * Conservative, source-grounded view/scale evidence. A view is a printed
+ * declaration anchor, not an invented rectangular boundary. `region` is only
+ * populated when the PDF actually contains a closed frame.
+ */
+export interface DimensionViewRecord {
+  view_key: string;
+  run_id: string;
+  page_uid: string;
+  view_index: number;
+  heading: string | null;
+  heading_bbox: [number, number, number, number] | null;
+  region: [number, number, number, number] | null;
+  region_basis: string;
+  scope: string;
+  scope_kind: string;
+  scale_declarations: Array<Record<string, unknown>>;
+  applicable_scales: number[];
+  scale_status: string;
+  confidence: string;
+  references: string[];
+  evidence: Record<string, unknown> | null;
+  detection_version: string;
 }
 
 export interface DimensionAnnotationResponse {
@@ -506,7 +541,13 @@ export interface DimensionAnnotationResponse {
   counts: {
     total: number;
     by_stage?: Record<string, Record<string, number>>;
+    by_view_assignment?: Record<string, number>;
+    by_scale_authority?: Record<string, number>;
+    by_unit_status?: Record<string, number>;
+    by_annotation_kind?: Record<string, number>;
+    views_total?: number;
   };
+  views?: DimensionViewRecord[];
   annotations: DimensionAnnotationRecord[];
   reason?: string;
 }

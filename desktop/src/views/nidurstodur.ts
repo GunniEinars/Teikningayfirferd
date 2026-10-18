@@ -1346,6 +1346,48 @@ function dimensionStatusLabel(status: string): string {
   }
 }
 
+function dimensionViewAssignmentLabel(assignment: string): string {
+  switch (assignment) {
+    case "page_scope":
+      return t("results.dimension.assignment.page");
+    case "frame_containment":
+      return t("results.dimension.assignment.frame");
+    case "local_declaration":
+    case "local_clear_margin":
+    case "local_scale_agreement":
+      return t("results.dimension.assignment.local");
+    case "ambiguous_local":
+    case "ambiguous_frame":
+      return t("results.dimension.assignment.ambiguous");
+    default:
+      return t("results.dimension.assignment.unknown");
+  }
+}
+
+function dimensionUnitStatusLabel(status: string): string {
+  switch (status) {
+    case "explicit_drawing_declaration":
+    case "explicit_note_notation":
+      return t("results.dimension.unitExplicit");
+    case "inferred_construction_mm_convention":
+      return t("results.dimension.unitInferred");
+    default:
+      return t("results.dimension.unitUnresolved");
+  }
+}
+
+function dimensionKindLabel(kind: string): string {
+  switch (kind) {
+    case "linear_dimension":
+      return t("results.dimension.kind.linear");
+    case "unclassified_numeric_annotation":
+    case "unclassified_annotation":
+      return t("results.dimension.kind.unclassified");
+    default:
+      return kind;
+  }
+}
+
 function dimensionGroupKey(item: DimensionAnnotationRecord): string {
   const note = item.note_binding?.note_text;
   if (typeof note === "string" && note.trim()) return `note:${note}`;
@@ -1406,6 +1448,36 @@ function dimensionEvidenceSection(): HTMLElement | null {
         h("span", { class: "badge plain", text: `${dimensionStageLabel(stage)}: ${formatNumber(total)}` }),
       );
     }
+    if (response.counts?.views_total != null) {
+      summary.appendChild(
+        h("span", {
+          class: "badge plain",
+          text: `${t("results.dimension.viewCount")}: ${formatNumber(response.counts.views_total)}`,
+        }),
+      );
+    }
+    const ambiguousViewScale = items.filter(
+      (item) => item.view_scale_status === "ambiguous",
+    ).length;
+    if (ambiguousViewScale > 0) {
+      summary.appendChild(
+        h("span", {
+          class: "badge plain",
+          text: `${t("results.dimension.scaleAmbiguous")}: ${formatNumber(ambiguousViewScale)}`,
+        }),
+      );
+    }
+    const unresolvedUnit = items.filter(
+      (item) => item.unit_status === "unresolved",
+    ).length;
+    if (unresolvedUnit > 0) {
+      summary.appendChild(
+        h("span", {
+          class: "badge plain",
+          text: `${t("results.dimension.unitUnresolved")}: ${formatNumber(unresolvedUnit)}`,
+        }),
+      );
+    }
     body.appendChild(summary);
     if (items.length === 0) {
       body.appendChild(h("div", { class: "hint", text: t("results.dimension.empty") }));
@@ -1437,7 +1509,9 @@ function dimensionEvidenceSection(): HTMLElement | null {
         t("results.dimension.status"),
         t("results.dimension.orientation"),
         t("results.dimension.line"),
+        t("results.dimension.view"),
         t("results.dimension.scale"),
+        t("results.dimension.unit"),
         t("results.dimension.association"),
         t("results.dimension.reason"),
       ]) {
@@ -1478,9 +1552,20 @@ function dimensionEvidenceSection(): HTMLElement | null {
             : `${formatDecimal(item.dimension_line, 1)} / ${formatDecimal(item.boundary0 ?? 0, 1)}\u2013${formatDecimal(item.boundary1 ?? 0, 1)}`,
         }));
         row.appendChild(h("td", {
+          text: item.view?.heading
+            || (item.view_key ? dimensionViewAssignmentLabel(item.view_assignment) : t("results.dimension.unknownView")),
+        }));
+        row.appendChild(h("td", {
           text: item.declared_scale_denominator
             ? `1:${item.declared_scale_denominator} (${item.scale_agreement ? "OK" : "?"})`
-            : "\u2013",
+            : item.view_scale_status === "ambiguous"
+              ? t("results.dimension.scaleAmbiguous")
+              : "\u2013",
+        }));
+        row.appendChild(h("td", {
+          text: item.printed_unit
+            ? `${item.printed_unit} \u00b7 ${dimensionUnitStatusLabel(item.unit_status)}`
+            : dimensionUnitStatusLabel(item.unit_status),
         }));
         row.appendChild(h("td", { text: association }));
         row.appendChild(h("td", { class: "hint", text: item.reason }));
@@ -1625,6 +1710,27 @@ function openDimensionAnnotationDetail(
         t("results.dimension.scale"),
         item.declared_scale_denominator ? `1:${item.declared_scale_denominator}` : null,
       ),
+      kv(t("results.dimension.viewHeading"), item.view?.heading),
+      kv(
+        t("results.dimension.viewAssignment"),
+        dimensionViewAssignmentLabel(item.view_assignment),
+      ),
+      kv(
+        t("results.dimension.applicableScales"),
+        item.applicable_scales?.length
+          ? item.applicable_scales.map((scale) => `1:${scale}`).join(", ")
+          : null,
+      ),
+      kv(t("results.dimension.viewScaleStatus"), item.view_scale_status),
+      kv(t("results.dimension.scaleAuthority"), item.scale_authority),
+      kv(
+        t("results.dimension.unit"),
+        item.printed_unit
+          ? `${item.printed_unit} \u00b7 ${dimensionUnitStatusLabel(item.unit_status)}`
+          : dimensionUnitStatusLabel(item.unit_status),
+      ),
+      kv(t("results.dimension.kind"), dimensionKindLabel(item.annotation_kind)),
+      kv(t("results.dimension.propertyStatus"), item.property_status),
       kv(
         t("results.dimension.scaleError"),
         item.scale_error == null ? null : `${formatDecimal(item.scale_error * 100, 3)} %`,

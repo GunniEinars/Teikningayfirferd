@@ -17,6 +17,7 @@ from bim_engine.storage import (
     _SCHEMA_V10_SQL,
     _SCHEMA_V11_SQL,
     _SCHEMA_V12_SQL,
+    _SCHEMA_V13_SQL,
 )
 
 V2_TABLES = [
@@ -530,8 +531,8 @@ def test_migration_from_v10_adds_v11_and_v12_additive_tables(make_config):
     finally:
         db.close()
 
-def test_migration_from_v11_adds_v12_annotation_evidence(make_config):
-    """v12 adds the annotation-evidence table without touching prior rows."""
+def test_migration_from_v11_adds_v12_and_v13_annotation_evidence(make_config):
+    """v12/v13 add annotation/view evidence without touching prior rows."""
     cfg = make_config()
     puid = _make_v1_db(cfg.db_path)
     conn = sqlite3.connect(str(cfg.db_path))
@@ -553,20 +554,73 @@ def test_migration_from_v11_adds_v12_annotation_evidence(make_config):
     db = Database(cfg.db_path)
     db.init_schema()
     try:
-        assert db.get_meta("schema_version") == "12"
+        assert db.get_meta("schema_version") == "13"
         tables = {
             r[0] for r in db.conn.execute("SELECT name FROM sqlite_master WHERE type='table'")
         }
         assert "dimension_annotations" in tables
+        assert "drawing_views" in tables
         row = db.conn.execute(
             "SELECT element_mark, status FROM dimension_candidates "
             "WHERE candidate_key='historical-candidate'"
         ).fetchone()
         assert tuple(row) == ("S2", "validated")
         assert db.conn.execute("SELECT COUNT(*) FROM dimension_annotations").fetchone()[0] == 0
-        # Applying the v12 DDL twice remains idempotent.
-        with db.transaction():
-            db.conn.executescript(_SCHEMA_V12_SQL)
+        columns = {
+            r[1]
+            for r in db.conn.execute("PRAGMA table_info(dimension_annotations)")
+        }
+        assert {
+            "view_key", "view_assignment", "view_scale_status",
+            "applicable_scales_json", "scale_authority", "printed_unit",
+            "unit_status", "annotation_kind", "property_status",
+        } <= columns
+        # Applying the v13 DDL again remains idempotent (_apply_ddl skips
+        # already-present ADD COLUMN statements, as the migration path does).
+        db._apply_ddl(_SCHEMA_V13_SQL)
+        assert db.integrity_check() == "ok"
+    finally:
+        db.close()
+
+
+def test_migration_from_v12_preserves_historical_annotation_rows(make_config):
+    """v13 is additive: an existing v12 annotation keeps its evidence."""
+    cfg = make_config()
+    puid = _make_v1_db(cfg.db_path)
+    conn = sqlite3.connect(str(cfg.db_path))
+    conn.executescript(_SCHEMA_V12_SQL)
+    conn.execute(
+        """
+        INSERT INTO dimension_annotations
+            (annotation_key, run_id, page_uid, stage, status, printed_text,
+             printed_value, orientation, text_bbox_json, termination_json,
+             alternatives_json, evidence_json, reason, extractor_version,
+             created_at)
+        VALUES ('historical-annotation', 'historical-run', ?, 'dimension_annotation',
+                'supported', '500', 500, 'H', '[1,2,3,4]', '{}', '[]',
+                '{"unit":"mm"}', 'historical', '1.0.0', '2026-01-01')
+        """,
+        (puid,),
+    )
+    conn.execute("UPDATE meta SET value='12' WHERE key='schema_version'")
+    conn.commit()
+    conn.close()
+
+    db = Database(cfg.db_path)
+    db.init_schema()
+    try:
+        assert db.get_meta("schema_version") == "13"
+        row = db.conn.execute(
+            "SELECT printed_text, printed_value, status, extractor_version, "
+            "view_assignment, view_scale_status, unit_status, annotation_kind, "
+            "property_status "
+            "FROM dimension_annotations WHERE annotation_key='historical-annotation'"
+        ).fetchone()
+        assert tuple(row) == (
+            "500", 500, "supported", "1.0.0", "unknown", "unresolved",
+            "unresolved", "unknown", "unknown",
+        )
+        assert db.conn.execute("SELECT COUNT(*) FROM drawing_views").fetchone()[0] == 0
         assert db.integrity_check() == "ok"
     finally:
         db.close()

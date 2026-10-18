@@ -62,7 +62,7 @@ def _spans(conn: sqlite3.Connection, page_uid: str) -> list[dict[str, Any]]:
     ]
 
 
-def _pages(conn: sqlite3.Connection) -> list[sqlite3.Row]:
+def _pages(conn: sqlite3.Connection, run_id: str) -> list[sqlite3.Row]:
     return list(
         conn.execute(
             """
@@ -70,12 +70,27 @@ def _pages(conn: sqlite3.Connection) -> list[sqlite3.Row]:
                    rp.run_id, rf.rel_path
             FROM pages p
             JOIN page_geometry pg ON pg.page_uid = p.page_uid
-            JOIN run_pages rp ON rp.page_uid = p.page_uid
+            JOIN run_pages rp ON rp.page_uid = p.page_uid AND rp.run_id = ?
             JOIN run_files rf ON rf.run_file_id = rp.run_file_id
             ORDER BY rf.rel_path, p.page_index
-            """
+            """,
+            (run_id,),
         )
     )
+
+
+def _identity_scale(
+    conn: sqlite3.Connection, run_id: str, page_uid: str
+) -> str | None:
+    try:
+        row = conn.execute(
+            "SELECT scale FROM drawing_identities WHERE run_id = ? AND page_uid = ? "
+            "ORDER BY confidence DESC LIMIT 1",
+            (run_id, page_uid),
+        ).fetchone()
+    except sqlite3.OperationalError:
+        return None
+    return str(row["scale"]) if row and row["scale"] else None
 
 
 def _persisted(conn: sqlite3.Connection, run_id: str) -> list[dict[str, Any]]:
@@ -90,20 +105,96 @@ def _persisted(conn: sqlite3.Connection, run_id: str) -> list[dict[str, Any]]:
     for row in rows:
         item = dict(row)
         for key in (
+            "text_bbox_json",
             "termination_json",
             "alternatives_json",
-            "association_json",
-            "note_binding_json",
-            "linkage_json",
-            "evidence_json",
-        ):
-            raw = item.pop(key, None)
-            try:
-                item[key.replace("_json", "")] = json.loads(raw) if raw else None
-            except (TypeError, ValueError, json.JSONDecodeError):
-                item[key.replace("_json", "")] = None
+                "association_json",
+                "note_binding_json",
+                "linkage_json",
+                "evidence_json",
+                "applicable_scales_json",
+            ):
+                raw = item.pop(key, None)
+                try:
+                    item[key.replace("_json", "")] = json.loads(raw) if raw else None
+                except (TypeError, ValueError, json.JSONDecodeError):
+                    item[key.replace("_json", "")] = None
         out.append(item)
     return out
+
+
+def _annotation_key(item: dict[str, Any]) -> tuple[Any, ...]:
+    box = item.get("text_bbox") or [0.0, 0.0, 0.0, 0.0]
+    return (
+        item.get("page_uid"),
+        item.get("orientation"),
+        item.get("printed_text"),
+        round(float(box[0]), 1),
+        round(float(box[1]), 1),
+    )
+
+
+def _transitions(
+    current: list[dict[str, Any]], baseline: list[dict[str, Any]]
+) -> dict[str, Any]:
+    base = {_annotation_key(item): item for item in baseline}
+    new = {_annotation_key(item): item for item in current}
+    common = set(base) & set(new)
+    status = collections.Counter(
+        (str(base[key].get("status")), str(new[key].get("status"))) for key in common
+    )
+    scale = collections.Counter(
+        (
+            base[key].get("declared_scale_denominator"),
+            new[key].get("declared_scale_denominator"),
+        )
+        for key in common
+        if base[key].get("declared_scale_denominator")
+        != new[key].get("declared_scale_denominator")
+    )
+    return {
+        "baseline_annotations": len(base),
+        "current_annotations": len(new),
+        "matched": len(common),
+        "new_only": len(set(new) - set(base)),
+        "dropped": len(set(base) - set(new)),
+        "status_transitions": {
+            f"{old} -> {new_status}": count
+            for (old, new_status), count in sorted(
+                status.items(), key=lambda pair: -pair[1]
+            )
+        },
+        "scale_denominator_changes": {
+            f"{old} -> {new_value}": count
+            for (old, new_value), count in sorted(
+                scale.items(), key=lambda pair: -pair[1]
+            )
+        },
+        "changed_scale_rows": sum(scale.values()),
+    }
+
+
+def _view_summary(conn: sqlite3.Connection, run_id: str) -> dict[str, Any]:
+    try:
+        rows = conn.execute(
+            "SELECT * FROM drawing_views WHERE run_id = ? ORDER BY page_uid, view_index",
+            (run_id,),
+        ).fetchall()
+    except sqlite3.OperationalError:
+        return {"view_count": 0, "view_pages": 0, "multi_view_pages": 0}
+    scope = collections.Counter(str(row["scope"]) for row in rows)
+    status = collections.Counter(str(row["scale_status"]) for row in rows)
+    kind = collections.Counter(str(row["scope_kind"]) for row in rows)
+    per_page = collections.Counter(str(row["page_uid"]) for row in rows)
+    return {
+        "view_count": len(rows),
+        "view_pages": len(per_page),
+        "multi_view_pages": sum(1 for count in per_page.values() if count > 1),
+        "max_views_on_page": max(per_page.values()) if per_page else 0,
+        "view_scope_counts": dict(scope),
+        "view_scale_status_counts": dict(status),
+        "view_kind_counts": dict(kind),
+    }
 
 
 def _summary(
@@ -111,14 +202,24 @@ def _summary(
     *,
     from_db: bool,
 ) -> tuple[dict[str, Any], list[dict[str, Any]]]:
-    pages = _pages(conn)
+    run_row = conn.execute(
+        "SELECT run_id FROM runs ORDER BY created_at DESC LIMIT 1"
+    ).fetchone()
+    if run_row is None:
+        return {"pages": 0, "reason": "no run row"}, []
+    run_id = str(run_row["run_id"])
+    pages = _pages(conn, run_id)
     if not pages:
         return {"pages": 0, "reason": "no geometry/page rows"}, []
-    run_id = str(pages[0]["run_id"])
     status_counts: collections.Counter[str] = collections.Counter()
     stage_counts: collections.Counter[str] = collections.Counter()
     note_counts: collections.Counter[str] = collections.Counter()
     association_counts: collections.Counter[str] = collections.Counter()
+    view_assignment_counts: collections.Counter[str] = collections.Counter()
+    scale_authority_counts: collections.Counter[str] = collections.Counter()
+    unit_status_counts: collections.Counter[str] = collections.Counter()
+    annotation_kind_counts: collections.Counter[str] = collections.Counter()
+    scale_denominator_counts: collections.Counter[str] = collections.Counter()
     printed_values = 0
     with_line = 0
     without_line = 0
@@ -128,6 +229,13 @@ def _summary(
         for item in _persisted(conn, run_id):
             status_counts[str(item["status"])] += 1
             stage_counts[str(item["stage"])] += 1
+            view_assignment_counts[str(item.get("view_assignment") or "unknown")] += 1
+            scale_authority_counts[str(item.get("scale_authority") or "unresolved")] += 1
+            unit_status_counts[str(item.get("unit_status") or "unresolved")] += 1
+            annotation_kind_counts[str(item.get("annotation_kind") or "unknown")] += 1
+            scale_denominator_counts[
+                str(item.get("declared_scale_denominator") or "unresolved")
+            ] += 1
             if item.get("note_binding"):
                 note_counts[str(item["note_binding"].get("note_text"))] += 1
             if item.get("association"):
@@ -142,6 +250,12 @@ def _summary(
                 "status_counts": dict(status_counts),
                 "stage_counts": dict(stage_counts),
                 "association_counts": dict(association_counts),
+                "view_assignment_counts": dict(view_assignment_counts),
+                "scale_authority_counts": dict(scale_authority_counts),
+                "unit_status_counts": dict(unit_status_counts),
+                "annotation_kind_counts": dict(annotation_kind_counts),
+                "scale_denominator_counts": dict(scale_denominator_counts),
+                **_view_summary(conn, run_id),
                 "note_bound_annotations": sum(note_counts.values()),
                 "note_count": len(note_counts),
                 "note_counts": dict(note_counts),
@@ -161,6 +275,7 @@ def _summary(
             geometry=geometry,
             page_width=float(page["width_pt"]),
             page_height=float(page["height_pt"]),
+            scale=_identity_scale(conn, run_id, uid),
         )
         dt = time.perf_counter() - t0
         printed_values += detection.printed_values
@@ -169,6 +284,13 @@ def _summary(
         for annotation in detection.annotations:
             status_counts[annotation.status] += 1
             stage_counts[annotation.stage] += 1
+            view_assignment_counts[annotation.view_assignment] += 1
+            scale_authority_counts[annotation.scale_authority] += 1
+            unit_status_counts[annotation.unit_status] += 1
+            annotation_kind_counts[annotation.annotation_kind] += 1
+            scale_denominator_counts[
+                str(annotation.declared_scale_denominator or "unresolved")
+            ] += 1
             if annotation.note_binding:
                 note_counts[str(annotation.note_binding.get("note_text"))] += 1
             if annotation.association:
@@ -195,6 +317,12 @@ def _summary(
             "status_counts": dict(status_counts),
             "stage_counts": dict(stage_counts),
             "association_counts": dict(association_counts),
+            "view_assignment_counts": dict(view_assignment_counts),
+            "scale_authority_counts": dict(scale_authority_counts),
+            "unit_status_counts": dict(unit_status_counts),
+            "annotation_kind_counts": dict(annotation_kind_counts),
+            "scale_denominator_counts": dict(scale_denominator_counts),
+            **_view_summary(conn, run_id),
             "note_bound_annotations": sum(note_counts.values()),
             "note_count": len(note_counts),
             "note_counts": dict(note_counts),
@@ -205,12 +333,42 @@ def _summary(
     )
 
 
+def _views(conn: sqlite3.Connection, run_id: str, page_uid: str) -> list[dict[str, Any]]:
+    try:
+        rows = conn.execute(
+            "SELECT * FROM drawing_views WHERE run_id = ? AND page_uid = ? "
+            "ORDER BY view_index",
+            (run_id, page_uid),
+        ).fetchall()
+    except sqlite3.OperationalError:
+        return []
+    out: list[dict[str, Any]] = []
+    for row in rows:
+        item = dict(row)
+        for key in (
+            "heading_bbox_json",
+            "region_json",
+            "scale_declarations_json",
+            "applicable_scales_json",
+            "references_json",
+            "evidence_json",
+        ):
+            raw = item.pop(key, None)
+            try:
+                item[key.replace("_json", "")] = json.loads(raw) if raw else None
+            except (TypeError, ValueError, json.JSONDecodeError):
+                item[key.replace("_json", "")] = None
+        out.append(item)
+    return out
+
+
 def _render_overlay(
     pdf_path: Path,
     *,
     page_index: int,
     annotations: list[Any],
     out_path: Path,
+    views: list[dict[str, Any]] | None = None,
 ) -> None:
     if fitz is None:  # pragma: no cover
         raise SystemExit("PyMuPDF is required for overlay rendering")
@@ -237,9 +395,37 @@ def _render_overlay(
                 n = annotation.note_binding["note_bbox"]
                 xs.extend([n[0], n[2]])
                 ys.extend([n[1], n[3]])
+        for view in views or ():
+            region = view.get("region")
+            if region:
+                xs.extend([region[0], region[2]])
+                ys.extend([region[1], region[3]])
+            heading_bbox = view.get("heading_bbox")
+            if heading_bbox:
+                xs.extend([heading_bbox[0], heading_bbox[2]])
+                ys.extend([heading_bbox[1], heading_bbox[3]])
         if not xs or not ys:
             return
         clip = fitz.Rect(min(xs) - 25, min(ys) - 25, max(xs) + 25, max(ys) + 25)
+        for view in views or ():
+            region = view.get("region")
+            heading_bbox = view.get("heading_bbox")
+            label = str(view.get("heading") or "?")
+            scales = ",".join(f"1:{value}" for value in (view.get("applicable_scales") or []))
+            if region:
+                page.draw_rect(
+                    fitz.Rect(*region), color=(0.0, 0.55, 0.55), width=0.9
+                )
+            if heading_bbox:
+                page.draw_rect(
+                    fitz.Rect(*heading_bbox), color=(0.55, 0.1, 0.65), width=0.9
+                )
+                page.insert_text(
+                    (heading_bbox[0], max(0.0, heading_bbox[1] - 3.0)),
+                    f"{label} {scales}",
+                    fontsize=7.0,
+                    color=(0.4, 0.05, 0.5),
+                )
         for annotation in annotations:
             tb = annotation.text_bbox
             page.draw_rect(fitz.Rect(*tb), color=(0.1, 0.35, 0.9), width=0.7)
@@ -296,6 +482,11 @@ def main(argv: list[str] | None = None) -> int:
     )
     parser.add_argument("--limit-pages", type=int, default=4, help="max overlay pages")
     parser.add_argument("--all", action="store_true", help="include per-page timing rows in output")
+    parser.add_argument(
+        "--baseline-db",
+        default=None,
+        help="optional earlier bim_review.sqlite3 for status/scale transitions",
+    )
     args = parser.parse_args(argv)
 
     db_path = Path(args.db).expanduser().resolve()
@@ -304,6 +495,22 @@ def main(argv: list[str] | None = None) -> int:
     conn = _connect(db_path)
     try:
         summary, per_page = _summary(conn, from_db=args.from_db)
+        if args.baseline_db:
+            baseline_path = Path(args.baseline_db).expanduser().resolve()
+            if not baseline_path.exists():
+                raise SystemExit(f"baseline database not found: {baseline_path}")
+            baseline_conn = _connect(baseline_path)
+            try:
+                baseline_run = baseline_conn.execute(
+                    "SELECT run_id FROM runs ORDER BY created_at DESC LIMIT 1"
+                ).fetchone()
+                baseline_run_id = str(baseline_run["run_id"]) if baseline_run else ""
+                summary["transitions"] = _transitions(
+                    _persisted(conn, str(summary["run_id"])),
+                    _persisted(baseline_conn, baseline_run_id),
+                )
+            finally:
+                baseline_conn.close()
         if args.all:
             summary["per_page"] = per_page
         text = json.dumps(summary, indent=2, sort_keys=True)
@@ -315,7 +522,7 @@ def main(argv: list[str] | None = None) -> int:
         if args.overlay_dir:
             selected = []
             wanted = [item.lower() for item in args.page]
-            for page in _pages(conn):
+            for page in _pages(conn, str(summary["run_id"])):
                 rel = str(page["rel_path"]).lower()
                 if wanted and not any(token in rel for token in wanted):
                     continue
@@ -338,6 +545,7 @@ def main(argv: list[str] | None = None) -> int:
                     geometry=geometry,
                     page_width=float(page["width_pt"]),
                     page_height=float(page["height_pt"]),
+                    scale=_identity_scale(conn, str(summary["run_id"]), uid),
                 )
                 out_path = Path(args.overlay_dir) / f"{page['rel_path']}.png"
                 _render_overlay(
@@ -345,6 +553,7 @@ def main(argv: list[str] | None = None) -> int:
                     page_index=int(page["page_index"]),
                     annotations=list(detection.annotations),
                     out_path=out_path,
+                    views=_views(conn, str(summary["run_id"]), uid),
                 )
                 print(f"overlay: {out_path}")
     finally:

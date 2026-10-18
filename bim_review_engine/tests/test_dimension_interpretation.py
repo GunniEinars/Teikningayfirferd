@@ -13,6 +13,8 @@ def test_task_is_deterministic_and_never_authorizes_dispatch():
     annotation = {
         "printed_text": "300",
         "printed_value": 300,
+        "printed_unit": "mm",
+        "unit_status": "explicit_drawing_declaration",
         "orientation": "H",
         "text_bbox": [10, 20, 30, 28],
         "dimension_line": 34,
@@ -36,7 +38,8 @@ def test_task_is_deterministic_and_never_authorizes_dispatch():
     assert first["proposal_only"] is True
     assert first["may_create_comparison"] is False
     assert first["source_evidence"]["printed_value"] == 300
-    assert first["source_evidence"]["unit"] == "mm"
+    assert first["source_evidence"]["printed_unit"] == "mm"
+    assert first["source_evidence"]["unit_status"] == "explicit_drawing_declaration"
     assert "credential" not in str(first).lower()
     assert "secret" not in str(first).lower()
     assert "api_key" not in str(first).lower()
@@ -53,6 +56,8 @@ def test_task_does_not_invent_identity_or_comparison():
         }
     )
     assert task["may_create_comparison"] is False
+    assert task["source_evidence"]["printed_unit"] is None
+    assert task["source_evidence"]["unit_status"] == "unresolved"
     assert any(
         "physical element instance identity" in item
         for item in task["required_answer_shape"]["must_not_claim"]

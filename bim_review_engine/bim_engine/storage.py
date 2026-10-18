@@ -1183,6 +1183,51 @@ CREATE INDEX IF NOT EXISTS idx_dimannotations_run_stage
     ON dimension_annotations(run_id, stage, status);
 """
 
+# Schema v13 - view-local scale, unit and dimension semantics (Phase 19).
+#
+# Purely additive. `drawing_views` records the conservative view/declaration
+# evidence used for an annotation. The annotation columns preserve the chosen
+# view, applicable declarations, unit basis and notation/property status. No
+# historical v12 row is dropped, rewritten or reinterpreted; existing rows
+# receive only the documented defaults.
+_SCHEMA_V13_SQL = """
+CREATE TABLE IF NOT EXISTS drawing_views (
+    view_key         TEXT NOT NULL,
+    run_id           TEXT NOT NULL,
+    page_uid         TEXT NOT NULL REFERENCES pages(page_uid) ON DELETE CASCADE,
+    view_index       INTEGER NOT NULL,
+    heading          TEXT,
+    heading_bbox_json TEXT,
+    region_json      TEXT,
+    region_basis     TEXT NOT NULL,
+    scope            TEXT NOT NULL,
+    scope_kind       TEXT NOT NULL,
+    scale_declarations_json TEXT NOT NULL,
+    applicable_scales_json TEXT NOT NULL,
+    scale_status     TEXT NOT NULL,
+    confidence       TEXT NOT NULL,
+    references_json  TEXT NOT NULL,
+    evidence_json    TEXT NOT NULL,
+    detection_version TEXT NOT NULL,
+    created_at       TEXT NOT NULL,
+    PRIMARY KEY (run_id, view_key)
+);
+CREATE INDEX IF NOT EXISTS idx_drawing_views_run_page
+    ON drawing_views(run_id, page_uid);
+CREATE INDEX IF NOT EXISTS idx_drawing_views_run_scale
+    ON drawing_views(run_id, scale_status);
+
+ALTER TABLE dimension_annotations ADD COLUMN view_key TEXT;
+ALTER TABLE dimension_annotations ADD COLUMN view_assignment TEXT NOT NULL DEFAULT 'unknown';
+ALTER TABLE dimension_annotations ADD COLUMN view_scale_status TEXT NOT NULL DEFAULT 'unresolved';
+ALTER TABLE dimension_annotations ADD COLUMN applicable_scales_json TEXT NOT NULL DEFAULT '[]';
+ALTER TABLE dimension_annotations ADD COLUMN scale_authority TEXT NOT NULL DEFAULT 'unresolved';
+ALTER TABLE dimension_annotations ADD COLUMN printed_unit TEXT;
+ALTER TABLE dimension_annotations ADD COLUMN unit_status TEXT NOT NULL DEFAULT 'unresolved';
+ALTER TABLE dimension_annotations ADD COLUMN annotation_kind TEXT NOT NULL DEFAULT 'unknown';
+ALTER TABLE dimension_annotations ADD COLUMN property_status TEXT NOT NULL DEFAULT 'unknown';
+"""
+
 _SCHEMA_SQL = _SCHEMA_V1_SQL + _SCHEMA_V2_SQL + _SCHEMA_V3_SQL + _SCHEMA_V4_SQL
 
 
@@ -1308,6 +1353,7 @@ class Database:
                 _SCHEMA_SQL + _SCHEMA_V5_SQL + _SCHEMA_V6_SQL + _SCHEMA_V7_SQL
                 + _SCHEMA_V8_SQL + _SCHEMA_V9_SQL + _SCHEMA_V10_SQL
                 + _SCHEMA_V11_SQL + _SCHEMA_V12_SQL
+                + _SCHEMA_V13_SQL
                 + self._version_stamp_sql()
             )
         else:
@@ -1433,6 +1479,11 @@ class Database:
             # It never writes a comparison and preserves every historical chain,
             # candidate and comparison row unchanged.
             parts.append(_SCHEMA_V12_SQL)
+        if from_version < 13:
+            # v13 adds view/scale/unit evidence only. Historical annotation
+            # rows keep their original values and receive documented defaults
+            # for the new columns; no comparison or chain is touched.
+            parts.append(_SCHEMA_V13_SQL)
         self._apply_ddl("".join(parts) + self._version_stamp_sql())
 
     def integrity_check(self) -> str:
@@ -1730,14 +1781,60 @@ class Database:
                 ("note_binding_json", "note_binding"),
                 ("linkage_json", "linkage"),
                 ("evidence_json", "evidence"),
+                ("applicable_scales_json", "applicable_scales"),
             ):
                 raw = item.pop(source, None)
                 try:
                     item[target] = json.loads(raw) if raw else None
                 except (TypeError, ValueError, json.JSONDecodeError):
                     item[target] = None
+            if not isinstance(item.get("applicable_scales"), list):
+                item["applicable_scales"] = []
             item["scale_agreement"] = bool(item.get("scale_agreement"))
             item["comparison_eligible"] = bool(item.get("comparison_eligible"))
+            out.append(item)
+        return tuple(out)
+
+    def get_drawing_views(
+        self, run_id: str, page_uid: str | None = None
+    ) -> tuple[dict[str, Any], ...]:
+        """Read persisted view/scale evidence; empty on a pre-v13 database."""
+        import json
+
+        clauses = ["run_id = ?"]
+        params: list[Any] = [run_id]
+        if page_uid is not None:
+            clauses.append("page_uid = ?")
+            params.append(page_uid)
+        sql = (
+            "SELECT * FROM drawing_views WHERE "
+            + " AND ".join(clauses)
+            + " ORDER BY page_uid, view_index, view_key"
+        )
+        try:
+            rows = self.conn.execute(sql, tuple(params)).fetchall()
+        except sqlite3.OperationalError as exc:
+            if "no such table" in str(exc).lower():
+                return ()
+            raise
+        out: list[dict[str, Any]] = []
+        for row in rows:
+            item = dict(row)
+            for source, target in (
+                ("heading_bbox_json", "heading_bbox"),
+                ("region_json", "region"),
+                ("scale_declarations_json", "scale_declarations"),
+                ("applicable_scales_json", "applicable_scales"),
+                ("references_json", "references"),
+                ("evidence_json", "evidence"),
+            ):
+                raw = item.pop(source, None)
+                try:
+                    item[target] = json.loads(raw) if raw else None
+                except (TypeError, ValueError, json.JSONDecodeError):
+                    item[target] = None
+            if not isinstance(item.get("applicable_scales"), list):
+                item["applicable_scales"] = []
             out.append(item)
         return tuple(out)
 

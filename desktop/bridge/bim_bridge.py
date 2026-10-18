@@ -584,6 +584,10 @@ def cmd_dimension_annotations(args: argparse.Namespace) -> int:
             page_uid=getattr(args, "page_uid", None),
             status=getattr(args, "status", None),
         )
+        view_rows = db.get_drawing_views(
+            args.run_id, page_uid=getattr(args, "page_uid", None)
+        )
+        view_map = {str(row.get("view_key")): row for row in view_rows}
         limit = getattr(args, "limit", None)
         if limit is not None:
             rows = rows[: int(limit)]
@@ -599,11 +603,23 @@ def cmd_dimension_annotations(args: argparse.Namespace) -> int:
                 }
             )
         counts: dict[str, dict[str, int]] = {}
+        by_view_assignment: dict[str, int] = {}
+        by_scale_authority: dict[str, int] = {}
+        by_unit_status: dict[str, int] = {}
+        by_annotation_kind: dict[str, int] = {}
         for row in rows:
             stage = str(row.get("stage") or "")
             status = str(row.get("status") or "")
             bucket = counts.setdefault(stage, {})
             bucket[status] = bucket.get(status, 0) + 1
+            for key, target in (
+                ("view_assignment", by_view_assignment),
+                ("scale_authority", by_scale_authority),
+                ("unit_status", by_unit_status),
+                ("annotation_kind", by_annotation_kind),
+            ):
+                value = str(row.get(key) or "unknown")
+                target[value] = target.get(value, 0) + 1
         annotations = []
         for row in rows:
             page = page_map.get(str(row.get("page_uid")), {})
@@ -677,6 +693,24 @@ def cmd_dimension_annotations(args: argparse.Namespace) -> int:
                             "extractor_version",
                         )
                     },
+                    "view_key": row.get("view_key"),
+                    "view_assignment": row.get("view_assignment") or "unknown",
+                    "view_scale_status": (
+                        row.get("view_scale_status") or "unresolved"
+                    ),
+                    "applicable_scales": row.get("applicable_scales") or [],
+                    "scale_authority": (
+                        row.get("scale_authority") or "unresolved"
+                    ),
+                    "printed_unit": row.get("printed_unit"),
+                    "unit_status": row.get("unit_status") or "unresolved",
+                    "annotation_kind": (
+                        row.get("annotation_kind") or "unknown"
+                    ),
+                    "property_status": (
+                        row.get("property_status") or "unknown"
+                    ),
+                    "view": view_map.get(str(row.get("view_key"))),
                     "page_index": page.get("page_index"),
                     "pdf_rel_path": page.get("rel_path"),
                     "page_width_pt": page.get("width_pt"),
@@ -695,7 +729,16 @@ def cmd_dimension_annotations(args: argparse.Namespace) -> int:
                 "available": True,
                 "run_id": args.run_id,
                 "schema_version": schema_version,
-                "counts": {"total": len(annotations), "by_stage": counts},
+                "counts": {
+                    "total": len(annotations),
+                    "by_stage": counts,
+                    "by_view_assignment": by_view_assignment,
+                    "by_scale_authority": by_scale_authority,
+                    "by_unit_status": by_unit_status,
+                    "by_annotation_kind": by_annotation_kind,
+                    "views_total": len(view_rows),
+                },
+                "views": view_rows,
                 "annotations": annotations,
             }
         )

@@ -44,7 +44,10 @@ ENGINE_VERSION = "0.4.0"
 #      (printed value + reconstructed line/terminations + scale check +
 #      alternatives + optional geometric association / printed-note binding).
 #      It never writes a comparison and never alters a prior row.
-SCHEMA_VERSION = 12
+# v13 (Phase 19): drawing-view/scale evidence + unit and dimension semantics.
+#      Purely additive: a new drawing_views table and nullable/defaulted
+#      annotation columns. Historical v12 evidence is preserved verbatim.
+SCHEMA_VERSION = 13
 
 # Semantic version of the Phase 2 indexing rule-set. Bump this whenever the
 # extraction/classification rules change: pages indexed under an older version
@@ -53,7 +56,10 @@ SCHEMA_VERSION = 12
 # Bumping the rule version makes every existing page pending again, so a
 # migrated run is actually re-indexed and the new table is populated; otherwise
 # the inspector would read an existing run that has no annotation rows.
-INDEX_RULE_VERSION = "2.3.0"
+# v2.4.0 adds the view-local scale/unit evidence layer (schema v13). Existing
+# pages become pending so the installed inspector cannot read a v12 index as if
+# it carried view evidence.
+INDEX_RULE_VERSION = "2.4.0"
 
 # Semantic version of the Phase 3 discrepancy rule-set. Findings are considered
 # stale when the rule-set version changes; the audit trail of what was evaluated

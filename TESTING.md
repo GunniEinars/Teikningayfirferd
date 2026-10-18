@@ -86,7 +86,7 @@ measurement tool; the full 116-PDF comparison run remains the acceptance proof.
 
 `tests/test_dimension_annotations.py` is the regression gate for the general
 printed-dimension layer (`bim_engine/dimension_annotations.py`, extractor
-v1.0.0; schema v12):
+v2.0.0; schema v13):
 
 - a single supported line, a line broken around printed text, real extension
   lines and termination ticks, and a declared-scale agreement at 1:50;
@@ -102,10 +102,33 @@ v1.0.0; schema v12):
   value and never emits a new comparison;
 - a printed size note plus a matching footprint binds both local detail views at
   type level (`comparison_eligible = false`);
-- title-block numerals are excluded;
+- title-block numerals are excluded, while a legitimate bottom-row detail is not
+  hidden by the old blanket bottom-10% rule;
 - `SpatialIndex.rectangle_at` requires four drawn sides, and
   `rectangles_with_axis_bounds` returns only closed rectangles sharing the known
   measured boundaries.
+
+`tests/test_drawing_views.py` is the gate for v13 view-local scale authority:
+
+- two views with different declarations use their own scales; a 1:50 plan value
+  and a 1:10 detail value remain distinct;
+- a nearer wrong-scale label does not win when the printed value and measured
+  span agree only with another local declaration (scale agreement, not nearest);
+- genuinely conflicting local declarations with no unique agreement refuse
+  scale-dependent validation and preserve every alternative;
+- a scale-bar legend and a title-block scale are not view declarations;
+- a page-global scale is accepted only when all standalone declarations agree;
+- explicit page-level unit declarations, inferred construction-millimetre
+  convention and unresolved units are distinguished; a component note such as
+  `Þvermál stangar í mm` is not a page declaration;
+- notation categories describe form only and do not promote a structural
+  property.
+
+`tests/test_structural_notes.py` proves the structural cast-element note parser
+(`structural_notes.py`) is separate from the common geometry layer and refuses
+generic component sizes. `tests/test_planning_envelope_cache.py` proves the
+bounded per-plan envelope projection does not change the planner fingerprint and
+limits full-collection projections.
 
 `tests/test_dimension_interpretation.py` proves the DeepSeek 1017
 task builder is deterministic, offline, and cannot authorize a comparison or an
@@ -114,7 +137,13 @@ element-instance identity.
 `tools/evaluate_dimension_annotations.py` recomputes the evidence on a real run
 or reads persisted rows, reports aggregate counts and per-page timing, and can
 render source-coordinate overlays for manual review. Overlay PNGs contain
-drawing content and must stay outside Git. The real-source evaluation is a
+drawing content and must stay outside Git.
+
+`tools/build_annotation_reference_set.py` writes a deterministic, stratified
+reviewer reference set (annotation crops + view-declaration context + a standalone
+`review.html`). `tools/score_annotation_reference_set.py` scores decisive
+developer/software-reviewer labels and labels every metric as **provisional**.
+Neither tool claims qualified-engineer approval. The real-source evaluation is a
 developer-reviewed provisional sample, not an engineer-labelled accuracy set.
 
 ### 1.0a Results scroll/focus and native-level regression coverage

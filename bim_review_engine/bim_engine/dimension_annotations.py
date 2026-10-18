@@ -49,11 +49,21 @@ from __future__ import annotations
 import json
 import math
 import re
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from typing import Any, Iterable, Mapping, Sequence
 
 from .constants import VALID_OK
+from .drawing_views import (
+    DrawingView,
+    DrawingViewDetection,
+    UnitAuthority,
+    classify_printed_notation,
+    detect_drawing_views,
+    store_drawing_views,
+    unit_status_for,
+)
 from .spatial_geometry import Rectangle, Segment, SpatialIndex
+from .structural_notes import parse_size_note
 
 __all__ = [
     "DIMENSION_ANNOTATION_VERSION",
@@ -61,19 +71,15 @@ __all__ = [
     "DimensionAnnotationDetection",
     "detect_dimension_annotations",
     "store_dimension_annotations",
+    "store_drawing_views",
 ]
 
 #: Bump when the reconstruction rules materially change. A row produced under
 #: an older version must not be treated as equivalent to a current one.
-DIMENSION_ANNOTATION_VERSION = "1.0.0"
+DIMENSION_ANNOTATION_VERSION = "2.0.0"
 
 _NUMBER_RE = re.compile(r"^\d{2,5}$")
 _SCALE_RE = re.compile(r"1\s*:\s*(\d+)")
-_SIZE_NOTE_RE = re.compile(
-    r"steypt[^\d]{0,60}?(\d{3,4})\s*[xX\u00d7]\s*(\d{3,4})\s*mm",
-    re.IGNORECASE,
-)
-
 UNIT_MM = "mm"
 VALUE_SOURCE_PRINTED_TEXT = "printed_text"
 PROPERTY_EXTENT = "measured_extent_along_annotation_axis"
@@ -231,6 +237,15 @@ class DimensionAnnotation:
     comparison_eligible: bool
     reason: str
     evidence: Mapping[str, Any]
+    view_key: str | None = None
+    view_assignment: str = "unknown"
+    view_scale_status: str = "unresolved"
+    applicable_scales: tuple[int, ...] = ()
+    scale_authority: str = "unresolved"
+    printed_unit: str | None = None
+    unit_status: str = "unresolved"
+    annotation_kind: str = "linear_dimension"
+    property_status: str = "geometric_extent_only"
     extractor_version: str = DIMENSION_ANNOTATION_VERSION
 
     def to_row(self, run_id: str) -> dict[str, Any]:
@@ -279,6 +294,15 @@ class DimensionAnnotation:
             "comparison_eligible": 1 if self.comparison_eligible else 0,
             "reason": self.reason,
             "evidence_json": json.dumps(dict(self.evidence), sort_keys=True, default=str),
+            "view_key": self.view_key,
+            "view_assignment": self.view_assignment,
+            "view_scale_status": self.view_scale_status,
+            "applicable_scales_json": json.dumps(list(self.applicable_scales)),
+            "scale_authority": self.scale_authority,
+            "printed_unit": self.printed_unit,
+            "unit_status": self.unit_status,
+            "annotation_kind": self.annotation_kind,
+            "property_status": self.property_status,
             "extractor_version": self.extractor_version,
         }
 
@@ -289,6 +313,8 @@ class DimensionAnnotationDetection:
     printed_values: int
     values_with_plausible_line: int
     values_without_line: int
+    views: tuple[DrawingView, ...] = ()
+    unit_authority: UnitAuthority | None = None
 
 
 @dataclass(frozen=True)
@@ -298,6 +324,8 @@ class _SizeNote:
     width_mm: int
     height_mm: int
     element_type: str
+    discipline: str = "structural"
+    specialization: str = "cast_element_size_note"
 
     @property
     def cx(self) -> float:
@@ -305,16 +333,15 @@ class _SizeNote:
 
 
 def _in_titleblock(span: _TextSpan, page_width: float, page_height: float) -> bool:
-    """Reject the title block and the bottom scale strip.
+    """Reject the title block without hiding legitimate lower-row details.
 
-    Real dimension text lives inside the drawing frame. Title-block numerals
-    (drawing numbers, dates, scale-bar values) are not dimension annotations;
-    the region rule is deliberately conservative and only applies to the
-    bottom-right block and the bottom 10% strip.
+    An older blanket ``bottom 10%`` rule removed every detail in the lower
+    drawing row. The rule is now limited to the right-hand title block, the
+    narrow bottom-right title strip, and the page-border margins.
     """
-    if span.y0 > page_height * 0.90:
+    if span.x0 > page_width * 0.84 and span.y0 > page_height * 0.72:
         return True
-    if span.x1 > page_width * 0.84 and span.y0 > page_height * 0.72:
+    if span.x0 > page_width * 0.72 and span.y0 > page_height * 0.86:
         return True
     if span.y1 < page_height * 0.035 or span.x1 < page_width * 0.035:
         return True
@@ -814,20 +841,18 @@ def _size_notes(spans: Sequence[_TextSpan]) -> list[_SizeNote]:
     notes: list[_SizeNote] = []
     for span in spans:
         text = " ".join((span.text or "").split())
-        if "mm" not in text.lower() or "steypt" not in text.lower():
+        parsed = parse_size_note(text)
+        if parsed is None:
             continue
-        match = _SIZE_NOTE_RE.search(text)
-        if not match:
-            continue
-        lowered = text.lower()
-        element_type = "wall_column" if "vegg" in lowered else "column"
         notes.append(
             _SizeNote(
                 text=text,
                 bbox=span.bbox,
-                width_mm=int(match.group(1)),
-                height_mm=int(match.group(2)),
-                element_type=element_type,
+                width_mm=parsed.width_mm,
+                height_mm=parsed.height_mm,
+                element_type=parsed.element_type,
+                discipline=parsed.discipline,
+                specialization=parsed.specialization,
             )
         )
     return notes
@@ -962,8 +987,16 @@ def detect_dimension_annotations(
     into a second comparison.
     """
     normalised = [span for span in (_text_span(item) for item in spans) if span is not None]
-    scales = _read_scales(normalised, scale)
-    index = SpatialIndex(geometry)
+    geometry_items = tuple(geometry)
+    index = SpatialIndex(geometry_items)
+    view_detection = detect_drawing_views(
+        page_uid=page_uid,
+        spans=normalised,
+        geometry=geometry_items,
+        page_width=page_width,
+        page_height=page_height,
+        fallback_scale=scale,
+    )
     notes = _size_notes(normalised)
 
     printed_values = 0
@@ -981,13 +1014,24 @@ def detect_dimension_annotations(
         printed_value = float(span.text)
         if not (20.0 <= printed_value <= 20000.0):
             continue
+        assignment = view_detection.assignment_for(span.bbox)
+        local_scales = tuple(
+            dict.fromkeys(
+                (*assignment.applicable_scales, *assignment.candidate_scales)
+            )
+        )
         printed_values += 1
-        candidates = _candidate_lines(span, index, scales)
+        candidates = _candidate_lines(span, index, local_scales)
         if not candidates:
             # Stage A is a valid observation even when no line geometry was
             # found. Persist it as `observed` so the reviewer can see the exact
             # missing evidence instead of the value disappearing from the audit.
             without_line += 1
+            unit, unit_status = unit_status_for(
+                annotation_kind="unclassified_numeric_annotation",
+                scale_authority=assignment.scale_authority,
+                unit_authority=view_detection.unit_authority,
+            )
             annotations.append(
                 DimensionAnnotation(
                     annotation_key=_stable_annotation_key(
@@ -1030,8 +1074,11 @@ def detect_dimension_annotations(
                     ),
                     evidence={
                         "value_source": VALUE_SOURCE_PRINTED_TEXT,
-                        "unit": UNIT_MM,
-                        "declared_scales": list(scales),
+                        "unit": unit,
+                        "unit_status": unit_status,
+                        "notation_kind": classify_printed_notation(span.text),
+                        "declared_scales": list(local_scales),
+                        "view": assignment.to_evidence(),
                         "geometry_version": geometry_version,
                         "line_segments": [],
                         "text_bbox": [round(value, 3) for value in span.bbox],
@@ -1041,13 +1088,66 @@ def detect_dimension_annotations(
                         ],
                         "page_size_pt": [round(page_width, 3), round(page_height, 3)],
                     },
+                    view_key=assignment.view_key,
+                    view_assignment=assignment.assignment,
+                    view_scale_status=assignment.status,
+                    applicable_scales=assignment.applicable_scales,
+                    scale_authority=assignment.scale_authority,
+                    printed_unit=unit,
+                    unit_status=unit_status,
+                    annotation_kind="unclassified_numeric_annotation",
+                    property_status="none",
                 )
             )
             continue
         with_line += 1
         candidates.sort(key=lambda item: (item.score, item.line, item.boundary0))
-        best = candidates[0]
+        force_ambiguous_scale = False
+        resolved_best = None
+        if assignment.assignment == "ambiguous_local":
+            agreeing = [
+                item
+                for item in candidates
+                if item.scale_agrees
+                and item.scale_denominator in assignment.candidate_scales
+            ]
+            denominators = {
+                item.scale_denominator
+                for item in agreeing
+                if item.scale_denominator is not None
+            }
+            if len(denominators) == 1:
+                denominator = next(iter(denominators))
+                view_key = assignment.candidate_views.get(denominator)
+                if view_key:
+                    resolved_best = agreeing[0]
+                    assignment = replace(
+                        assignment,
+                        view_key=view_key,
+                        assignment="local_scale_agreement",
+                        status="explicit",
+                        applicable_scales=(denominator,),
+                        scale_authority=(
+                            "view_declaration_scale_agreement"
+                        ),
+                        evidence={
+                            **dict(assignment.evidence),
+                            "resolved_by": (
+                                "the printed value and the measured span agree "
+                                "with exactly one local declaration"
+                            ),
+                            "resolved_denominator": denominator,
+                            "resolved_view_key": view_key,
+                        },
+                    )
+            elif len(denominators) > 1:
+                # Different declarations agree with different candidate lines.
+                # That is not a unique scale, so validation must stay refused.
+                force_ambiguous_scale = True
+        best = resolved_best or candidates[0]
         status = _status_for(best)
+        if force_ambiguous_scale:
+            status = STATUS_AMBIGUOUS
         edge_candidate = _candidate_is_footprint_edge(best, index)
         if status == STATUS_SUPPORTED:
             close = [
@@ -1074,6 +1174,26 @@ def detect_dimension_annotations(
             elif edge_candidate:
                 status = STATUS_AMBIGUOUS
         reason = _reason_for(best, status)
+        if assignment.status == "ambiguous":
+            reason = (
+                "the local view has conflicting or co-equal scale declarations; "
+                "scale-dependent validation is refused rather than choosing a "
+                "nearby declaration. "
+                + reason
+            )
+        elif assignment.status in {"unknown", "unresolved"}:
+            reason = (
+                "no view-local scale declaration could be grounded for this "
+                "annotation; the former page-global scale was not substituted. "
+                + reason
+            )
+        elif assignment.status == "explicit" and best.scale_denominator is not None:
+            reason = (
+                f"the {('page' if assignment.assignment == 'page_scope' else 'local view')} "
+                f"declaration 1:{best.scale_denominator} applies to this "
+                "annotation; "
+                + reason
+            )
         if edge_candidate:
             reason = (
                 "the closest candidate is a closed-footprint side: its "
@@ -1107,8 +1227,46 @@ def detect_dimension_annotations(
             for item in candidates[1:6]
             if item is not best
         )
-        implied_mm_per_pt = (
+        annotation_kind = "linear_dimension"
+        unit, unit_status = unit_status_for(
+            annotation_kind=annotation_kind,
+            scale_authority=assignment.scale_authority,
+            unit_authority=view_detection.unit_authority,
+        )
+        printed_unit = (
+            unit
+            if unit_status in (
+                "explicit_drawing_declaration",
+                "explicit_note_notation",
+            )
+            else None
+        )
+        scale_agreement_value = bool(
+            best.scale_agrees
+            and assignment.status == "explicit"
+            and not force_ambiguous_scale
+        )
+        association_status = (
+            str(association.get("status"))
+            if isinstance(association, Mapping)
+            else None
+        )
+        property_status = (
+            "geometric_extent_only"
+            if association_status == "associated"
+            else (
+                "ambiguous_geometry"
+                if association_status
+                else "none"
+            )
+        )
+        printed_units_per_pt = (
             printed_value / best.span_pt if best.span_pt > 0 else None
+        )
+        implied_mm_per_pt = (
+            printed_units_per_pt
+            if printed_units_per_pt is not None and unit is not None
+            else None
         )
         annotation = DimensionAnnotation(
             annotation_key=_stable_annotation_key(
@@ -1132,9 +1290,16 @@ def detect_dimension_annotations(
             boundaries=(best.boundary0, best.boundary1),
             span_pt=best.span_pt,
             implied_mm_per_pt=implied_mm_per_pt,
-            declared_scale_denominator=best.scale_denominator,
-            scale_error=best.scale_error,
-            scale_agreement=best.scale_agrees,
+            declared_scale_denominator=(
+                best.scale_denominator if assignment.status == "explicit" else None
+            ),
+            scale_error=(
+                best.scale_error
+                if assignment.status == "explicit"
+                and best.scale_denominator is not None
+                else None
+            ),
+            scale_agreement=scale_agreement_value,
             termination={
                 "orientation": best.orientation,
                 "dimension_line": round(best.line, 3),
@@ -1156,14 +1321,32 @@ def detect_dimension_annotations(
             reason=reason,
             evidence={
                 "value_source": VALUE_SOURCE_PRINTED_TEXT,
-                "unit": UNIT_MM,
-                "declared_scales": list(scales),
+                "unit": unit,
+                "unit_status": unit_status,
+                "printed_unit": None,
+                "printed_units_per_pt": (
+                    round(printed_units_per_pt, 6)
+                    if printed_units_per_pt is not None
+                    else None
+                ),
+                "notation_kind": "linear_dimension",
+                "declared_scales": list(local_scales),
+                "view": assignment.to_evidence(),
                 "geometry_version": geometry_version,
                 "line_segments": [segment.to_dict() for segment in best.line_segments],
                 "text_bbox": [round(value, 3) for value in span.bbox],
                 "text_direction": [round(span.direction_x, 4), round(span.direction_y, 4)],
                 "page_size_pt": [round(page_width, 3), round(page_height, 3)],
             },
+            view_key=assignment.view_key,
+            view_assignment=assignment.assignment,
+            view_scale_status=assignment.status,
+            applicable_scales=assignment.applicable_scales,
+            scale_authority=assignment.scale_authority,
+            printed_unit=printed_unit,
+            unit_status=unit_status,
+            annotation_kind=annotation_kind,
+            property_status=property_status,
         )
         annotations.append(annotation)
 
@@ -1175,11 +1358,45 @@ def detect_dimension_annotations(
             if annotation.status == STATUS_SUPPORTED and annotation.boundaries:
                 by_value.setdefault(annotation.printed_value, []).append(annotation)
         for note in notes:
+            note_assignment = view_detection.assignment_for(note.bbox)
+            if note_assignment.view_key is None:
+                # A note that cannot be grounded in a view must not bind a
+                # dimension from an unknown view.
+                continue
             matches: list[tuple[DimensionAnnotation, DimensionAnnotation, dict[str, Any]]] = []
             for width_value, height_value in ((note.width_mm, note.height_mm), (note.height_mm, note.width_mm)):
                 for horizontal in by_value.get(float(width_value), ()):
                     for vertical in by_value.get(float(height_value), ()):
                         if horizontal.orientation != "H" or vertical.orientation != "V":
+                            continue
+                        # The note and both measured axes must be grounded in
+                        # compatible scale evidence. The strongest case is the
+                        # same view. A note above a detail can, however, be
+                        # assigned to the adjacent declaration anchor; in that
+                        # case the binding is still local only when both axes
+                        # and the note share one explicit denominator and the
+                        # geometric footprint/note checks below pass.
+                        if horizontal.view_key is None or vertical.view_key is None:
+                            continue
+                        shared_scales = set(horizontal.applicable_scales) & set(
+                            vertical.applicable_scales
+                        )
+                        note_scales = set(note_assignment.applicable_scales)
+                        if note_scales and not (note_scales & shared_scales):
+                            continue
+                        same_view = (
+                            horizontal.view_key == vertical.view_key
+                            and horizontal.view_key == note_assignment.view_key
+                        )
+                        same_scale_geometric = (
+                            not same_view
+                            and horizontal.view_scale_status == "explicit"
+                            and vertical.view_scale_status == "explicit"
+                            and note_assignment.status == "explicit"
+                            and len(shared_scales) == 1
+                            and bool(note_scales)
+                        )
+                        if not (same_view or same_scale_geometric):
                             continue
                         binding = _note_binding_for_pair(
                             note,
@@ -1216,6 +1433,12 @@ def detect_dimension_annotations(
                             page_height=page_height,
                         )
                         if binding is not None:
+                            binding["view_basis"] = (
+                                "same_view" if same_view else "same_scale_geometric"
+                            )
+                            binding["note_view_key"] = note_assignment.view_key
+                            binding["horizontal_view_key"] = horizontal.view_key
+                            binding["vertical_view_key"] = vertical.view_key
                             matches.append((horizontal, vertical, binding))
             if not matches:
                 continue
@@ -1267,6 +1490,11 @@ def detect_dimension_annotations(
                 "element_type": note.element_type,
                 "identity_scope": "type_level_local_detail",
                 "comparison_eligible": False,
+                "discipline": note.discipline,
+                "specialization": note.specialization,
+                "property_status": "type_level_note_binding",
+                "unit_status": "explicit_note_notation",
+                "view_basis": kept_views[0][2].get("view_basis"),
                 "views": [
                     {
                         "footprint": item[2]["footprint"],
@@ -1274,6 +1502,10 @@ def detect_dimension_annotations(
                         "horizontal_boundaries": item[2]["horizontal_boundaries"],
                         "vertical_boundaries": item[2]["vertical_boundaries"],
                         "note_distance_pt": item[2]["note_distance_pt"],
+                        "view_basis": item[2].get("view_basis"),
+                        "note_view_key": item[2].get("note_view_key"),
+                        "horizontal_view_key": item[2].get("horizontal_view_key"),
+                        "vertical_view_key": item[2].get("vertical_view_key"),
                     }
                     for item in kept_views
                 ],
@@ -1321,10 +1553,23 @@ def detect_dimension_annotations(
                             "element_type": note.element_type,
                             "identity_scope": "type_level_local_detail",
                             "comparison_eligible": False,
+                            "printed_unit": "mm",
+                            "unit_status": "explicit_note_notation",
+                            "property_status": "type_level_note_binding",
+                            "evidence": {
+                                **dict(current.evidence),
+                                "unit": "mm",
+                                "unit_status": "explicit_note_notation",
+                                "note_unit_status": "explicit_note_notation",
+                                "discipline": note.discipline,
+                                "specialization": note.specialization,
+                            },
                             "reason": (
                                 f"{current.reason}; the printed note "
                                 f"'{note.text}' independently names this local "
-                                "detail type and its two printed dimensions"
+                                "detail type and its two printed dimensions; the "
+                                "unit is explicit in the note, not inferred from "
+                                "the drawing convention"
                             ),
                         }
                     )
@@ -1349,6 +1594,8 @@ def detect_dimension_annotations(
         printed_values=printed_values,
         values_with_plausible_line=with_line,
         values_without_line=without_line,
+        views=view_detection.views,
+        unit_authority=view_detection.unit_authority,
     )
 
 

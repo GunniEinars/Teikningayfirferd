@@ -29,6 +29,7 @@ from .storage import Database, utcnow
 from .dimension_annotations import (
     detect_dimension_annotations,
     store_dimension_annotations,
+    store_drawing_views,
 )
 from .tagged_dimensions import (
     detect_tagged_dimension_evidence,
@@ -144,6 +145,9 @@ class IndexingController:
         )
         counts["dimension_annotations"] = store_dimension_annotations(
             self.db, run_id, page_uid, annotation_detection.annotations
+        )
+        counts["drawing_views"] = store_drawing_views(
+            self.db, run_id, page_uid, annotation_detection.views
         )
         return counts
 

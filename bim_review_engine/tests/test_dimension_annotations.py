@@ -162,7 +162,7 @@ def test_printed_size_note_binds_one_local_detail_view():
     ]
     spans = [
         _span("1:20", 100, 150, 130, 160, size=9),
-        _span("Steypt sýla 500x500mm", 100, 165, 180, 175, size=9),
+        _span("Steypt súla 500x500mm", 100, 165, 180, 175, size=9),
         _span("500", x0 + s / 2 - 5, y0 - 20, x0 + s / 2 + 5, y0 - 12),
         _span("500", x1 + 14, y0 + s / 2 - 5, x1 + 22, y0 + s / 2 + 5, dx=0.0, dy=1.0),
     ]

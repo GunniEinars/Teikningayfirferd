@@ -82,6 +82,12 @@ transmission. Historical authorization is **not** consent for changed files.
   and the shell additionally refuses a project whose data lives in a *foreign*
   distribution root. A record that predates this binding is treated as not
   granted and requires a fresh one-time consent.
+- **Local annotation-review artifacts.** `tools/build_annotation_reference_set.py`
+  renders source crops and a standalone `review.html`; these contain drawing
+  content. Write the output outside Git, never transmit it to a provider as part
+  of this milestone, and never commit crops, labels or reference-set JSON that
+  could contain client drawing content. The generator reads the PDFs and the
+  local database read-only.
 
 ## 4. DeepSeek key management
 

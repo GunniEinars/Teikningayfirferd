@@ -1030,8 +1030,19 @@ def _observation_for(
 
 
 def _page_envelopes(
-    collection: CollectionModel, page_uid: str
+    collection: CollectionModel,
+    page_uid: str,
+    cache: Mapping[str, tuple[EvidenceEnvelope, ...]] | None = None,
 ) -> tuple[EvidenceEnvelope, ...]:
+    """Page envelopes, optionally from a bounded per-plan projection.
+
+    ``envelope_list()`` rebuilds every page's envelopes (including all stable
+    hashes). The planner asks for one page's slice per question, so passing a
+    per-plan cache avoids thousands of identical full-collection projections
+    without changing the envelopes or their order.
+    """
+    if cache is not None:
+        return cache.get(page_uid, ())
     return tuple(
         e for e in collection.envelope_list() if e.page_uid == page_uid
     )
@@ -1082,7 +1093,10 @@ def _observation_reading_key(obs: Any) -> tuple[str, float] | None:
 
 
 def _native_reading(
-    collection: CollectionModel, question: Mapping[str, Any]
+    collection: CollectionModel,
+    question: Mapping[str, Any],
+    *,
+    page_envelopes: Mapping[str, tuple[EvidenceEnvelope, ...]] | None = None,
 ) -> tuple[EvidenceEnvelope, bool | None] | None:
     """The deterministic native dimension that re-derives a low-trust observation.
 
@@ -1105,7 +1119,7 @@ def _native_reading(
         return None
     candidates = [
         e
-        for e in _page_envelopes(collection, page_uid)
+        for e in _page_envelopes(collection, page_uid, page_envelopes)
         if e.evidence_kind == EVK_NATIVE_DIMENSION
         # Only a genuine, comparable native reading is a candidate: a
         # quarantined/combined token is preserved (value 0.0 placeholder,
@@ -1146,7 +1160,10 @@ def _native_reading(
 
 
 def _related_envelope_refs(
-    collection: CollectionModel, question: Mapping[str, Any]
+    collection: CollectionModel,
+    question: Mapping[str, Any],
+    *,
+    page_envelopes: Mapping[str, tuple[EvidenceEnvelope, ...]] | None = None,
 ) -> tuple[str, ...]:
     subject_key = question.get("subject_key")
     page_uid = question.get("page_uid")
@@ -1155,7 +1172,7 @@ def _related_envelope_refs(
     return tuple(
         sorted(
             e.identity_key
-            for e in _page_envelopes(collection, page_uid)
+            for e in _page_envelopes(collection, page_uid, page_envelopes)
             if e.subject_key == subject_key
             # A visual observation's envelope subject is
             # ``element_identifier or identity_key``; match its claim identity too
@@ -1169,7 +1186,11 @@ def _related_envelope_refs(
 
 
 def _page_observation_refs(
-    collection: CollectionModel, page_uid: Any, *, usable_only: bool = False
+    collection: CollectionModel,
+    page_uid: Any,
+    *,
+    usable_only: bool = False,
+    page_envelopes: Mapping[str, tuple[EvidenceEnvelope, ...]] | None = None,
 ) -> tuple[str, ...]:
     """Identity keys of visual observation envelopes on a page.
 
@@ -1183,7 +1204,7 @@ def _page_observation_refs(
     return tuple(
         sorted(
             e.identity_key
-            for e in _page_envelopes(collection, page_uid)
+            for e in _page_envelopes(collection, page_uid, page_envelopes)
             if e.evidence_kind == EVK_VISUAL_OBSERVATION
             and (not usable_only or materialize_allowed(e))
         )
@@ -1191,16 +1212,22 @@ def _page_observation_refs(
 
 
 def _native_answer_available(
-    collection: CollectionModel, question: Mapping[str, Any]
+    collection: CollectionModel,
+    question: Mapping[str, Any],
+    *,
+    page_envelopes: Mapping[str, tuple[EvidenceEnvelope, ...]] | None = None,
 ) -> bool:
     if str(question.get("origin") or "") != "low_trust_observation":
         return False
-    reading = _native_reading(collection, question)
+    reading = _native_reading(collection, question, page_envelopes=page_envelopes)
     return reading is not None and reading[1] is True
 
 
 def _conflicting_evidence_refs(
-    collection: CollectionModel, question: Mapping[str, Any]
+    collection: CollectionModel,
+    question: Mapping[str, Any],
+    *,
+    page_envelopes: Mapping[str, tuple[EvidenceEnvelope, ...]] | None = None,
 ) -> tuple[str, ...]:
     """Native evidence that *contradicts* a low-trust observation, if any.
 
@@ -1210,7 +1237,7 @@ def _conflicting_evidence_refs(
     """
     if str(question.get("origin") or "") != "low_trust_observation":
         return ()
-    reading = _native_reading(collection, question)
+    reading = _native_reading(collection, question, page_envelopes=page_envelopes)
     if reading is None or reading[1] is not False:
         return ()
     return (reading[0].identity_key,)
@@ -1409,32 +1436,50 @@ def propose_follow_up(
     *,
     page_completeness: Mapping[str, Any] | None = None,
     localized_escalation: bool = False,
+    page_envelopes: Mapping[str, tuple[EvidenceEnvelope, ...]] | None = None,
 ) -> FollowUpProposal:
     """Build one evidence-driven follow-up proposal for an unresolved question."""
     qid = str(question.get("question_id") or "")
     origin = str(question.get("origin") or "")
     statement = str(question.get("statement") or "")
-    related = _related_envelope_refs(collection, question)
+    related = _related_envelope_refs(
+        collection, question, page_envelopes=page_envelopes
+    )
     inspected = False
     if origin == EVIDENCE_GAP_ORIGIN:
         # The gap question has no subject_key. Recognise an existing inspection of
         # the page's region so a redundant read is not re-authorized (the gap stays
-        # open — a weak observation does not close it); only *usable* prior
+        # open â€” a weak observation does not close it); only *usable* prior
         # evidence counts as equivalent evidence.
         page_uid = question.get("page_uid")
-        inspected = bool(_page_observation_refs(collection, page_uid))
+        inspected = bool(
+            _page_observation_refs(
+                collection, page_uid, page_envelopes=page_envelopes
+            )
+        )
         related = tuple(
             sorted(
                 set(related)
-                | set(_page_observation_refs(collection, page_uid, usable_only=True))
+                | set(
+                    _page_observation_refs(
+                        collection,
+                        page_uid,
+                        usable_only=True,
+                        page_envelopes=page_envelopes,
+                    )
+                )
             )
         )
-    conflicting = _conflicting_evidence_refs(collection, question)
+    conflicting = _conflicting_evidence_refs(
+        collection, question, page_envelopes=page_envelopes
+    )
     existing = tuple(
         sorted(set(question.get("existing_evidence") or ()) | set(related))
     )
     equivalent = bool(related)
-    native_answer = _native_answer_available(collection, question)
+    native_answer = _native_answer_available(
+        collection, question, page_envelopes=page_envelopes
+    )
     marginal = _marginal_resolution_gain(
         db, collection, question, page_completeness=page_completeness
     )
@@ -1644,8 +1689,26 @@ def plan_specialist_work(
             key=lambda q: q["question_id"],
         )
     )
+    # Bounded per-plan projection. The canonical envelope order is preserved
+    # exactly (the list comes from `CollectionModel.envelope_list()`), so every
+    # identity key, generation key, evidence input and follow-up decision is
+    # unchanged; only repeated full-collection recomputation is avoided.
+    grouped_envelopes: dict[str, list[EvidenceEnvelope]] = {
+        d.page_uid: [] for d in collection.drawings
+    }
+    for envelope in collection.envelope_list():
+        grouped_envelopes.setdefault(envelope.page_uid, []).append(envelope)
+    envelopes_by_page = {
+        page_uid: tuple(items) for page_uid, items in grouped_envelopes.items()
+    }
     follow_up = tuple(
-        propose_follow_up(db, collection, q, page_completeness=page_completeness)
+        propose_follow_up(
+            db,
+            collection,
+            q,
+            page_completeness=page_completeness,
+            page_envelopes=envelopes_by_page,
+        )
         for q in questions
     )
     coverage = _coverage(collection, requirements, availability, questions)

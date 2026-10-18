@@ -78,7 +78,7 @@ qualification installation".
   read can never migrate or rewrite a database.
 - No migration ever drops, rewrites or reinterprets an existing row.
 
-Current schema version: **11** (`bim_engine/constants.py: SCHEMA_VERSION`).
+Current schema version: **13** (`bim_engine/constants.py: SCHEMA_VERSION`).
 
 Key tables: `source_files`, `pages`, `text_spans` (Phase 1);
 `drawing_identities`, `markers`, `"references"`, `reference_candidates`,
@@ -86,7 +86,9 @@ Key tables: `source_files`, `pages`, `text_spans` (Phase 1);
 `rule_evaluations`, `review_events` (Phase 3/5C); `page_geometry`,
 `dimension_chains` and `dimension_candidates` (v10/v11 native element-bound
 dimension geometry and candidate audit); `dimension_annotations` (v12 general
-printed-dimension annotation evidence); `visual_runs`,
+printed-dimension annotation evidence) and `drawing_views` (v13 grounded
+view/scale declarations; annotation rows carry the chosen view, applicable
+scales, scale authority, unit status and notation/property status); `visual_runs`,
 `visual_tasks`, `visual_observations`, `visual_comparisons`, `visual_findings`,
 `visual_skill_runs`, `visual_usage` (Phase 4–8).
 
@@ -269,39 +271,66 @@ many workers; one worker may run many skills.
   plans (A41, A43, B41), refuses the nested `S3` composite footprint on A41 as
   ambiguous, and admits no additional subject.
 - **General printed-dimension annotations** (`bim_engine/dimension_annotations.py`,
-  extractor v1.0.0; schema v12 `dimension_annotations`) are deliberately weaker
-  than the S2 family and do not depend on it. The evidence stages are explicit:
+  extractor v2.0.0; schema v13 `dimension_annotations` + `drawing_views`) are
+  deliberately weaker than the S2 family and do not depend on it. The evidence
+  stages are explicit:
   - **A — located printed value**: a standalone native integer text span with a
     dimension-compatible size and axis orientation;
   - **B — located annotation geometry**: the printed text is centred on a real
     dimension line (including a line broken around the text) with real
     perpendicular extension lines or termination ticks at both boundaries, and
-    the drawn span agrees with a scale declared on the same sheet. The printed
-    value is always the value source; PDF-point length is never converted into a
-    new millimetre value;
+    the drawn span agrees with a scale declaration grounded to the annotation's
+    local view. The printed value is always the value source; PDF-point length is
+    never converted into a new millimetre value;
   - **C — local geometric association**: the two measured boundaries coincide
     with the opposite edges of one closed native footprint. This is a geometric
     association only; the property remains `measured_extent_along_annotation_axis`,
     not width, thickness or spacing;
   - **D — printed-note local detail**: a printed size note such as
-    `Steypt sýla 500x500mm` plus supported horizontal/vertical annotations and a
-    matching footprint in the same detail view. This is type-level local
-    evidence (`identity_scope = type_level_local_detail`), not a physical
-    instance identity and never a cross-drawing comparison;
+    `Steypt súla 500x500mm` plus supported horizontal/vertical annotations and a
+    matching footprint in compatible local scale evidence. This is type-level
+    local evidence (`identity_scope = type_level_local_detail`), not a physical
+    instance identity and never a cross-drawing comparison. The note semantics
+    live in `structural_notes.py` (`discipline = structural`,
+    `specialization = cast_element_size_note`); the common layer preserves them
+    as a property candidate, not as a universal structural classification;
   - **E/F** (element/property counterpart and V2 comparison admission) are not
     performed by this module. It never writes a comparison table. A Stage-C
     footprint that matches an already admitted S2 chain records a provenance
     link only (`linkage = existing_admitted_chain`, `new_comparison = false`).
+
+  **View-local scale authority (v13).** A view is a printed declaration anchor,
+  not an invented rectangle. `drawing_views` stores the page identity, heading
+  and heading bbox, declaration bbox, a grounded anchor/region in original PDF
+  coordinates (`region_basis = closed_frame | declaration_anchor | page_scope`),
+  applicable scales, detail/section/plan kind, references, confidence and
+  detection version. A real closed frame is used only when the PDF actually
+  contains one. With several declarations, the printed value and measured span
+  must agree with exactly one local declaration; the alternatives, distances and
+  candidate views are preserved. If no unique agreement exists, the annotation
+  stays `ambiguous` or `unknown` and scale-dependent validation is refused. A
+  page-global declaration is accepted only when all standalone declarations on
+  the page agree, or the drawing identity supplies the only scale.
+
+  **Units and notation.** `printed_unit` is null unless the printed value or an
+  applicable page declaration states a unit. A bare linear dimension in a scaled
+  construction drawing is recorded as `inferred_construction_mm_convention`
+  (explicitly inferred, never presented as authoritative). A component note
+  such as `Þvermál stangar í mm` is not promoted to a page-level unit rule.
+  `annotation_kind` distinguishes a line-supported linear dimension from an
+  unclassified numeric annotation; diameter/radius/level/slope/spacing/component
+  notation is classified as form only, never as a structural property.
+
   A closed-footprint side whose perpendicular strokes stop at the candidate and
   are closed by an opposite side is not treated as a separate dimension line;
   extension lines that pass through the candidate are treated as the normal
   dimension layout. Non-crossing extension lines can therefore be conservatively
   refused, and a footprint side with crossing construction lines is a known rare
-  ambiguity. Rebar-spacing-looking values whose drawn span contradicts
-  every declared scale remain `ambiguous`; they are not promoted. The DEV-only
+  ambiguity. Rebar-spacing-looking values whose drawn span contradicts every
+  local declaration remain `ambiguous`; they are not promoted. The DEV-only
   Results inspector reads the persisted rows through
   `dimension-annotations --dev-inspection`; the installed production shell
-  refuses the command. See `PHASE18_DIMENSION_ANNOTATION_REPORT_2026-10-18.md`.
+  refuses the command. See `PHASE19_VIEW_LOCAL_EVIDENCE_REPORT_2026-10-18.md`.
 - Evidence classification (`skill_evidence.py`): `verified_fact`,
   `ai_supported_candidate`, `uncertain_observation`, `unsupported_claim`. A
   model cannot validate its own claim by restating it. Only a candidate that
