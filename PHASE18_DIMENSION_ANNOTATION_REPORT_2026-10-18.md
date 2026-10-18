@@ -274,7 +274,19 @@ production readiness.
   0 pending / 0 failed.
 - DEV bridge gate: `dimension-annotations` refuses without `--dev-inspection`
   and returns evidence with the frame when present.
-- No live provider, no production database, no installed release data.
+- DEV qualification installer built from clean source commit
+  `d3c7f28fc5950ffa8f3be57511a422ae89bc0cf5`:
+  `Teikningayfirferd-Setup-0.5.3-qual-qual-phase18-20261018-x64.exe`,
+  SHA-256 `96D3FE290E5F74FEF7D300286EC15DC30EF666BDD0A064EA639274E659085C0E`,
+  engine SHA-256 `5CD18C5BB62A36748E6DB5C105FF89F7A1C021FEE30AF87F9891A216E09B490D`.
+  The manifest records `source_dirty = false`, the correct DEV installation
+  identity and PyMuPDF 1.27.2.3 / Shapely 2.2.0 / GEOS 3.14.1. The frozen
+  `bim_bridge.exe` from that build successfully executed
+  `dimension-annotations --dev-inspection` and returned the persisted evidence
+  with the page frame.
+- No installer was installed and no installed-GUI acceptance was performed in
+  this run; that remains NOT VERIFIED. No production database, installed release
+  data or provider was touched.
 
 ## 12. Remaining limitations
 
