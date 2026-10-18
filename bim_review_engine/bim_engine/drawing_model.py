@@ -37,6 +37,7 @@ from typing import Any, Mapping
 from .constants import (
     AMBIGUOUS,
     EVID_AI_SUPPORTED_CANDIDATE,
+    DIM_BASIS_NATIVE_SPECIFICATION,
     EVID_UNCERTAIN_OBSERVATION,
     EVID_UNSUPPORTED,
     EVID_VERIFIED_FACT,
@@ -596,6 +597,21 @@ class DrawingModel:
 
     def comparable_dimensions(self) -> tuple[DimensionEvidence, ...]:
         return tuple(d for d in self.dimensions if d.comparable)
+
+    def comparable_annotation_dimensions(self) -> tuple[DimensionEvidence, ...]:
+        """Comparable *dimension annotations*, excluding specification notes.
+
+        A native element-class specification note (for example a concrete-cover
+        declaration) is a comparable reading in its own family, but it does not
+        resolve the page's ordinary dimension annotations. It must therefore
+        not suppress the ``dimensions_not_comparable`` question or the V1 model
+        fallback for genuinely unreadable native dimensions.
+        """
+        return tuple(
+            d
+            for d in self.dimensions
+            if d.comparable and d.basis != DIM_BASIS_NATIVE_SPECIFICATION
+        )
 
     def open_questions(self) -> tuple[QuestionEvidence, ...]:
         return tuple(q for q in self.questions if q.status == QUESTION_OPEN)

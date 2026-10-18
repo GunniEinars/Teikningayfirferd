@@ -30,7 +30,7 @@
     "bim_engine/constants.py": "80c4c633cd985eb8c124e8473c4e7505cf274d9d81fb7c087e3208e639159b73",
     "bim_engine/visual_schema.py": "6b6d41e73f7ba42ab3011b3ec2fec19808c5e66071c85e7330d01fbbccda99b1",
     "bim_engine/visual_discovery.py": "2fad8458b5ab4ac8f0c0a52a0509de99d2594a30901d0d2aa6e0e5340939682e",
-    "bim_engine/visual_controller.py": "fd120d02164da0af104b8a9dff5da5839c738cbd5b9e976ca25b83f917406af3",
+    "bim_engine/visual_controller.py": "a5e35c93f86015796eb7606e754f20d7546ecb4d580cea56e95fe7520062b0a7",
     "bim_engine/visual_comparison.py": "be779515c280b6c39d90bf794697f72cfeb9df3521d33c00a953b5711d7472ec",
     "bim_engine/vision_qualification_v2.py": "0b152ff93eceaf89ddd60dc87a72d9741ddc4c9694c017ec7165cb2fe10aa40d",
     "bim_engine/phase5h_regression.py": "b17045362446d547bb0eb5641a1b571e5fe866d8ffe98804cc9c80dc1261a8ad",
@@ -240,5 +240,18 @@
       "bim_engine/constants.py": "80c4c633cd985eb8c124e8473c4e7505cf274d9d81fb7c087e3208e639159b73"
     },
     "reason": "Adversarial-review correction to the v1.3.0 native concrete-cover family. The extractor now admits a declaration only inside the native `Steypuhulur:` note block (same column, immediately below the heading), consumes the whole block so a split label/value cannot be re-read as a fabricated grid span, and removes `Slitplata að ofan` / `Ásteypulag á stálplötur` from the cover whitelist because they are layer thicknesses, not cover. It admits the real colon-less `Berandi plötur inni 30 mm` lines inside the block. Constants gain the 1.4.0 durable skill identity; no prompt semantic, level comparison rule, human-review path or frozen Phase 5F/5G artifact changed; the frozen 11/16 result and the preserved SLN21/DEMO21 runs are untouched."
+  },
+  "code_registry_rebaselined_v2_cover_scope_correction": {
+    "phase": "V2 concrete-cover coverage-scope correction (final acceptance)",
+    "files": [
+      "bim_engine/visual_controller.py"
+    ],
+    "superseded_hashes": {
+      "bim_engine/visual_controller.py": "fd120d02164da0af104b8a9dff5da5839c738cbd5b9e976ca25b83f917406af3"
+    },
+    "replacement_hashes": {
+      "bim_engine/visual_controller.py": "a5e35c93f86015796eb7606e754f20d7546ecb4d580cea56e95fe7520062b0a7"
+    },
+    "reason": "Final-acceptance adversarial-review correction. A native element-class specification note (concrete cover) is comparable in its own family but does not resolve the page's ordinary dimension annotations. The V1 model fallback therefore again treats a cover-only page as needing a fallback dimension read, and the V2 dimensions_not_comparable question is no longer suppressed by cover evidence alone. Only visual_controller.py is tracked by this registry; the companion drawing_model.py and specialist_planning.py predicates are not. No comparison family, prompt semantic, human-review path or frozen Phase 5F/5G artifact changed; the frozen 11/16 result and the preserved SLN21/DEMO21 runs are untouched."
   }
 }

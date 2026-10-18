@@ -6,10 +6,10 @@
     "snapshots/phase5g/phase5g-preflight.json": "ed152e4dbdbfb1832175c15c9c3119ae3fd8519d90e8aacffd173129d2d157e3",
     "snapshots/phase5f/phase5f-vision-qualification.json": "b110fb852e623a0ed49d4775ac0d6bcb89d64b84fa0cb1c596d5414daee1aa2c",
     "snapshots/phase5f/phase5f-deterministic-results.json": "5675c7647e2ff0a0c320bef2ac74bd5721e5b93b3a9c824af86e4a2fe326ad9f",
-    "snapshots/phase5h/phase5h-baseline-manifest.json": "3c9fbbdd933ecac00323b8d962f984c0fb14b8bf16f8560d45c973028a484082"
+    "snapshots/phase5h/phase5h-baseline-manifest.json": "637c4750b0b9728daf2d06ba17214273cfb9b782be79538a7a4f30ea4123b1a5"
   },
   "sanitization_rebaseline": "Repository sanitization (removal of real client/project identifiers) rewrote two real project-name references in the baseline manifest's reason strings and in this record updated the manifest's frozen hash accordingly. No frozen Phase 5F/5G evaluation artifact was changed and no evaluation result was altered.",
-  "code_registry_rebaseline_note": "The baseline manifest's tracked Phase 5H code-registry hashes were replaced for bim_engine/constants.py and bim_engine/visual_controller.py by an explicitly logged rebaseline (tagged-level comparison and Results scroll/focus correction, then the V2 native element-class specification comparison at skill 1.3.0 with axis-identity hardening, then the 1.4.0 cover note-block identity correction), and this record was updated to the new manifest hash. The frozen Phase 5F/5G evaluation artifacts and their 11/16 result are byte-for-byte unchanged.",
+  "code_registry_rebaseline_note": "The baseline manifest's tracked Phase 5H code-registry hashes were replaced for bim_engine/constants.py and bim_engine/visual_controller.py by an explicitly logged rebaseline (tagged-level comparison and Results scroll/focus correction, then the V2 native element-class specification comparison at skill 1.3.0 with axis-identity hardening, then the 1.4.0 cover note-block identity correction, then the final-acceptance coverage-scope correction so a cover note cannot suppress ordinary dimension coverage or the V1 model fallback), and this record was updated to the new manifest hash. The frozen Phase 5F/5G evaluation artifacts and their 11/16 result are byte-for-byte unchanged.",
   "phase5i_changed_code_hashes": {
     "bim_engine/vision_qualification_holdout.py": "59b2971c57bc3859da80b7161e6c3429a34cdeb7bdc0c2909d6c7ef60d8d2cd7",
     "bim_engine/phase5i_evaluation.py": "3b27049f613f78a8b9f4ffbd1a90b5f256da09b4889950361773388036e269df",

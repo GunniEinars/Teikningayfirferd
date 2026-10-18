@@ -185,6 +185,14 @@
       "superseded_sha256": "e49502f22a9b18e6ff84010f7be2f87a3deb75e4a3e5eb3e368733ef0d6a6976",
       "replacement_sha256": "fd120d02164da0af104b8a9dff5da5839c738cbd5b9e976ca25b83f917406af3",
       "reason": "Persist the real deterministic quarantine reason carried by a native observation instead of the generic combined/ambiguous note, and stop reporting a concrete-cover-only page as having an axis grid; no frozen evaluation artifact or preserved run changed."
+    },
+    {
+      "phase": "V2 concrete-cover coverage-scope correction",
+      "version": "0.6.13-unreleased",
+      "file": "bim_engine/visual_controller.py",
+      "superseded_sha256": "fd120d02164da0af104b8a9dff5da5839c738cbd5b9e976ca25b83f917406af3",
+      "replacement_sha256": "a5e35c93f86015796eb7606e754f20d7546ecb4d580cea56e95fe7520062b0a7",
+      "reason": "Final-acceptance adversarial-review correction. A concrete-cover specification note is comparable in its own family but does not resolve the page's ordinary dimension annotations, so it no longer suppresses the dimensions_not_comparable question or removes the page from the V1 model fallback. No comparison family, prompt semantic, human-review path or frozen evaluation artifact changed."
     }
   ],
   "manifest_transitions": [
@@ -246,6 +254,16 @@
       "phase": "V2 native element-class specification comparison",
       "version": "0.6.13-unreleased",
       "manifest_sha256": "f36a6ee3ee255d2101a371766d3699befbb94f8ad2d4079e9bddaa60fc1dbb8a"
+    },
+    {
+      "phase": "V2 concrete-cover note-block identity correction",
+      "version": "0.6.13-unreleased",
+      "manifest_sha256": "3c9fbbdd933ecac00323b8d962f984c0fb14b8bf16f8560d45c973028a484082"
+    },
+    {
+      "phase": "V2 concrete-cover coverage-scope correction",
+      "version": "0.6.13-unreleased",
+      "manifest_sha256": "637c4750b0b9728daf2d06ba17214273cfb9b782be79538a7a4f30ea4123b1a5"
     }
   ],
   "archival_code_maps": {
@@ -352,6 +370,12 @@
       "snapshots/phase5h/phase5h-baseline-manifest.json": "3c9fbbdd933ecac00323b8d962f984c0fb14b8bf16f8560d45c973028a484082",
       "superseded": "f36a6ee3ee255d2101a371766d3699befbb94f8ad2d4079e9bddaa60fc1dbb8a",
       "reason": "Cover note-block identity correction rebaseline of the mutable code registry (constants.py only; visual_controller.py is unchanged). The extractor now requires the native `Steypuhulur:` heading, consumes the note block, removes two non-cover layer-thickness labels and admits the real colon-less Berandi lines; no frozen Phase 5F/5G artifact, evaluation score, preserved run or installed release changed."
+    },
+    {
+      "version": "0.6.13-unreleased",
+      "snapshots/phase5h/phase5h-baseline-manifest.json": "637c4750b0b9728daf2d06ba17214273cfb9b782be79538a7a4f30ea4123b1a5",
+      "superseded": "3c9fbbdd933ecac00323b8d962f984c0fb14b8bf16f8560d45c973028a484082",
+      "reason": "Final-acceptance coverage-scope correction rebaseline of the mutable code registry (visual_controller.py only; the extractor, planner and drawing-model predicates are not tracked by the Phase 5H registry). A cover note no longer counts as resolving ordinary dimension annotations for the V1 fallback or the V2 dimensions_not_comparable question; no frozen Phase 5F/5G artifact, evaluation score, preserved run or installed release changed."
     }
   ]
 }

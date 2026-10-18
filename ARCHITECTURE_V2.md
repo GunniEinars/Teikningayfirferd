@@ -1931,7 +1931,10 @@ second parser, store or executor:
   label on one page is preserved as `quarantined` with a real `validation_note`
   and is never compared. Every span in the note block is consumed, so a split
   label/value line is not re-read as a bare measurement or a fabricated grid
-  span.
+  span. A specification note is comparable in its own family, but it is **not**
+  an ordinary dimension annotation: it must not suppress the
+  `dimensions_not_comparable` question and must not remove the page from the V1
+  model fallback for genuinely unreadable native dimensions.
 * **Axis hardening (same extractor).** Section/detail marker numerals that the
   marker table did not classify are excluded as axes when they carry a leader
   dash or sit beside a full drawing-number reference; a candidate axis pair must

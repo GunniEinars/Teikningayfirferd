@@ -207,7 +207,10 @@ many workers; one worker may run many skills.
   measurement or a fabricated grid span. Equal cover values on two related
   drawings are completed comparisons; a difference is an advisory candidate.
   This family is native-only: a model reading is never substituted for the
-  printed value.
+  printed value. A cover specification is comparable in its own family but is
+  not an ordinary dimension annotation: it does not suppress the
+  `dimensions_not_comparable` question and does not remove the page from the V1
+  model fallback for genuinely unreadable native dimensions.
 - **Tagged level annotations** (`+59.75_TS50`) are a separate native reading:
   the printed tag is the element/property identity, the value is normalised to
   millimetres, and the title-block project number is the datum identity. A level

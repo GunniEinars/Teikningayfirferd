@@ -19,6 +19,7 @@ from __future__ import annotations
 
 from bim_engine import skill_dimension
 from bim_engine import report_pdf
+from bim_engine.config import Config
 from bim_engine.constants import (
     CSTATE_COMPARABLE_DIFFERENT,
     CSTATE_COMPARABLE_EQUAL,
@@ -41,6 +42,7 @@ from bim_engine.v2_comparison import (
     persist_dimension_comparisons,
 )
 from bim_engine.v2_engineering_policy import native_corroboration_for_basis
+from bim_engine.visual_controller import VisualController
 from tests._seed import seed_run, span
 
 W, H = 2384.0, 1684.0
@@ -652,3 +654,60 @@ def test_genuine_collinear_axes_still_bind(tmp_path):
     )
     grid = [o for o in obs if o.raw_value == "7200"]
     assert grid and grid[0].element_identifier == "GRID A-B"
+
+
+def test_cover_note_does_not_suppress_unresolved_dimension_question(tmp_path):
+    """A cover declaration is a specification note, not a resolution of the
+    page's ordinary dimension annotations."""
+    db, run_id, mapping, graph = _seed(
+        tmp_path,
+        a_spans=[
+            _heading(),
+            _cover("Undirst\u00f6\u00f0ur:                     40 mm", line=0),
+            span("1200", 500.0, 500.0, 540.0, 514.0, 9.0, block_no=3, line_no=1),
+        ],
+        b_spans=[],
+        related=False,
+    )
+    collection = build_collection_model(db, run_id)
+    drawing = collection.drawing(mapping["a.pdf"])
+    assert drawing is not None
+    # The cover reading is comparable for its own family ...
+    assert any(
+        d.property_name == "concrete_cover" and d.comparable
+        for d in drawing.dimensions
+    )
+    # ... but it does not resolve the page's ordinary dimension annotations.
+    assert drawing.comparable_annotation_dimensions() == ()
+
+    plan = plan_specialist_work(db, run_id, collection=collection, graph=graph)
+    questions = [
+        q for q in plan.questions
+        if q["origin"] == "dimensions_not_comparable"
+        and q["page_uid"] == mapping["a.pdf"]
+    ]
+    assert len(questions) == 1
+    coverage = next(
+        c for c in plan.coverage
+        if c.scope_kind == "page" and c.scope_key == mapping["a.pdf"]
+    )
+    assert coverage.completeness != "complete"
+    db.close()
+
+
+def test_cover_note_does_not_remove_page_from_v1_model_fallback(tmp_path):
+    """V1 fallback reads genuinely unreadable dimensions; a cover note must not
+    make the page look resolved to the V1 router."""
+    db, run_id, mapping, _ = _seed(
+        tmp_path,
+        a_spans=[
+            _heading(),
+            _cover("Undirst\u00f6\u00f0ur:                     40 mm", line=0),
+            span("1200", 500.0, 500.0, 540.0, 514.0, 9.0, block_no=3, line_no=1),
+        ],
+        b_spans=[],
+        related=False,
+    )
+    controller = VisualController(db, Config(data_dir=tmp_path / "data"))
+    assert mapping["a.pdf"] in controller._skill_model_fallback_pages(run_id)
+    db.close()

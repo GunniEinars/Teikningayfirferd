@@ -86,12 +86,28 @@ and the installed 0.6.12 release is untouched.
   to contextual interpretation (which element a note governs, note/detail intent,
   graphical context) and would require independent native evidence before any
   comparison is admitted.
+- **FIXED (final acceptance review, coverage scope).** Independent adversarial
+  review confirmed that a concrete-cover specification note was being counted as
+  resolving a page's ordinary dimension annotations. That over-suppressed 65
+  mandatory `dimensions_not_comparable` questions (the earlier 268-question
+  figure) and removed cover-only pages from the V1 model fallback. A cover note
+  is comparable only in its own family: it no longer suppresses the page
+  question and no longer removes the page from the fallback. The corrected
+  canonical ledger is **333** questions (182 mandatory / 151 advisory:
+  151 model-requested, 31 low-trust, 81 reference-resolution, 70
+  `dimensions_not_comparable`); only **9** of the original 79 page questions are
+  legitimately removed, because those pages carry a genuinely comparable
+  non-cover native reading. A fresh offline run with no historical provider
+  observations produces **151** mandatory questions (81 reference + 70
+  dimension) and the same 324 comparisons over 60 pairs. No comparison family,
+  live provider call or historical run was added or resumed.
 - **BASELINE** the mutable Phase 5H code registry was rebaselined for
   `constants.py` and `visual_controller.py` with the transition recorded in
   `snapshots/phase6d/code-registry-history.json`; the 1.4.0 note-block
-  correction rebaselines `constants.py` only. The frozen Phase 5F/5G artifacts
-  and the 11/16 result are unchanged.
-- **TESTS** engine **1702 passed / 6 skipped** (including the 20
+  correction rebaselines `constants.py` only, and the final coverage-scope
+  correction rebaselines `visual_controller.py` only. The frozen Phase 5F/5G
+  artifacts and the 11/16 result are unchanged.
+- **TESTS** engine **1704 passed / 6 skipped** (including the 22
   specification tests); frontend `npm run typecheck` clean and layout contract
   **69/69**; Rust **144 passed / 1 ignored**; all four packaging PowerShell
   suites passed. Documentation: `README.md`, `ARCHITECTURE.md` §9,

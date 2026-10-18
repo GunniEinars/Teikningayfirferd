@@ -92,7 +92,10 @@ text, so it is safe to log.
   span. Unclassified section-marker numerals (leader dash or adjacent drawing
   reference) are never treated as grid axes; a candidate axis pair must be
   collinear within 2 % of the sheet. This is native-only evidence: a model
-  reading never substitutes for the printed cover value.
+  reading never substitutes for the printed cover value. The cover declaration
+  is a comparable specification, not an ordinary dimension annotation: it does
+  not resolve the page-level `dimensions_not_comparable` question and does not
+  remove a page from the V1 model fallback for unreadable native dimensions.
 - Compares only across **related** drawings (an explicit relationship edge) and
   only when element + property + direction match. Fails closed without
   relatedness.

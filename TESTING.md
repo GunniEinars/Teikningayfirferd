@@ -22,7 +22,7 @@ correctness.
 
 Current results (this repository state):
 
-- Python: **1682 passed, 6 skipped, 0 failed**.
+- Python: **1704 passed, 6 skipped, 0 failed**.
 - Rust: **144 passed, 0 failed, 1 ignored** (141 library/shell tests plus the 3
   credential/redaction integration tests). The same suite is green with
   `--features dev-qualification`.
@@ -911,7 +911,20 @@ The comparison path is proven at three levels:
   equalities including six `TS.10`, plus 265 concrete-cover equalities over 50
   pairs), no equality presented as a defect, no supported real difference, 426
   located native cover observations, no fabricated `GRID` observation, and the
-  268 questions retained in the contract. The PDF report shows the element class
-  and `concrete_cover` (not just the raw note) for every cover comparison. V1
-  projects (no recorded V2 mode) continue to use the legacy comparison-stage
-  derivation.
+  complete question ledger retained in the contract. On the canonical database
+  the corrected planner retains **333** questions (182 mandatory / 151 advisory):
+  151 model-requested follow-ups, 31 low-trust observations, 81 reference
+  resolutions and 70 `dimensions_not_comparable` pages. A *fresh* offline run
+  that deliberately seeds no historical provider observations produces **151**
+  mandatory questions (81 reference resolutions and 70
+  `dimensions_not_comparable`; no advisory follow-ups), while preserving the
+  same 324 comparisons over 60 pairs. The earlier **268**-question figure is
+  superseded: it suppressed 65 mandatory page questions because a concrete-cover
+  specification note had been counted as resolving ordinary dimension
+  annotations. Only **9** of the original 79 `dimensions_not_comparable`
+  questions are legitimately removed (pages with a genuinely comparable
+  non-cover native reading); 65 cover-only pages retain the question. A cover
+  note also no longer removes a page from the V1 model fallback. The PDF report
+  shows the element class and `concrete_cover` (not just the raw note) for every
+  cover comparison. V1 projects (no recorded V2 mode) continue to use the
+  legacy comparison-stage derivation.

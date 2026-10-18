@@ -49,6 +49,7 @@ from .constants import (
     DCMP_ERROR,
     DCMP_INSUFFICIENT,
     DCMP_NOT_COMPARABLE,
+    DIM_BASIS_NATIVE_SPECIFICATION,
     DISAGREE_AGREE,
     DISAGREE_MODEL_VS_EVIDENCE,
     DISAGREE_NOT_CROSS_CHECKED,
@@ -2556,10 +2557,12 @@ class VisualController:
 
         A page qualifies only when it carries dimension evidence the router
         selected but whose native text does *not* already resolve comparable
-        dimensions. The model is therefore a fallback for genuinely unreadable
-        native dimensions, never a replacement for authoritative evidence — and
-        a drawing whose native dimensions are already comparable adds no model
-        workload.
+        dimension annotations. An element-class specification note (such as a
+        concrete-cover declaration) is comparable in its own family but does not
+        resolve the page's ordinary dimension annotations, so it must not remove
+        the page from the model fallback. The model remains a fallback for
+        genuinely unreadable native dimensions, never a replacement for
+        authoritative evidence.
         """
         from .skill_dimension import detect_default_unit, extract_native_dimensions
 
@@ -2572,7 +2575,10 @@ class VisualController:
                 self.db, run_id, puid, ident.get("full_identifier"),
                 default_unit=default_unit,
             )
-            if obs and not any(o.comparable() for o in obs):
+            if obs and not any(
+                o.comparable() and o.basis != DIM_BASIS_NATIVE_SPECIFICATION
+                for o in obs
+            ):
                 need.add(puid)
         return need
 

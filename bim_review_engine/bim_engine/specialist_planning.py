@@ -812,9 +812,12 @@ def _non_comparable_questions(
     """Questions for a page whose printed dimensions could not all be resolved.
 
     A page is not covered merely because a dimension envelope exists: it must be
-    flagged when it has **no** individually-comparable reading, or when it carries
-    any *quarantined* token (combined/ambiguous/unsupported) — even alongside
-    comparable tokens. Otherwise the ambiguous reading would silently disappear.
+    flagged when it has **no** individually-comparable dimension annotation, or
+    when it carries any *quarantined* token (combined/ambiguous/unsupported) —
+    even alongside comparable tokens. A native element-class specification note
+    (such as a concrete-cover declaration) is not a dimension annotation and does
+    not resolve the page's generic dimension readings, so it cannot suppress this
+    question. Otherwise the ambiguous or unbound reading would silently disappear.
     """
     out: list[Mapping[str, Any]] = []
     for drawing in collection.drawings:
@@ -823,7 +826,7 @@ def _non_comparable_questions(
         has_quarantined = any(
             d.validation_status == VALID_QUARANTINED for d in drawing.dimensions
         )
-        if drawing.comparable_dimensions() and not has_quarantined:
+        if drawing.comparable_annotation_dimensions() and not has_quarantined:
             continue
         out.append(
             {
