@@ -463,14 +463,14 @@ const is: Record<string, string> = {
   "results.dimension.assignment.unknown": "Óþekkt staðsetning",
   "results.dimension.kind.linear": "Línuleg vídd",
   "results.dimension.kind.unclassified": "Óflokkuð tölumerking",
-  "results.reference.title": "Teikningatengsl (DEV)",
+  "results.reference.title": "Teikningatengsl",
   "results.reference.subtitle":
     "Prentuð hringtenging á upprunasýn sem vísar á eina prentaða marksýn. Þetta er leiðsögn, ekki sönnun um sömu einingu.",
   "results.reference.load": "Hlaða tengslum",
   "results.reference.reload": "Endurhlaða",
   "results.reference.loading": "Hleður teikningatengslum…",
   "results.reference.empty": "Engin studd teikningatengsl eru vistaðar fyrir þessa greiningu.",
-  "results.reference.unavailable": "DEV-skoðun á teikningatengslum er ekki í boði",
+  "results.reference.unavailable": "Skoðun á teikningatengslum er ekki í boði fyrir þessa keyrslu.",
   "results.reference.disclaimer":
     "Tenging sýnar á sýn er prentuð leiðsögn. Hún segir ekki að tvær sýnir sýni sömu líkamlegu einingu, og hún býr ekki til samanburð. Óvissa og neitanir eru varðveittar.",
   "results.reference.detailTitle": "Teikningatengsl",
@@ -518,7 +518,7 @@ const is: Record<string, string> = {
   "results.reference.counts.targetViews": "Markteikningssýnir",
   "results.reference.counts.subjects": "Efniseiningar",
   "results.reference.counts.comparisons": "Heimilanlegir (ekki skráðir)",
-  "results.drawingSet.title": "Teikningapakkinn (DEV)",
+  "results.drawingSet.title": "Teikningapakkinn",
   "results.drawingSet.subtitle":
     "Pakkaþekja, auðkenni og óleystar tilvísanir úr prentuðum teikningum. Rýnihópar eru aðskildir frá verkfræðiniðurstöðum.",
   "results.drawingSet.summary": "Samantekt pakka",
@@ -919,17 +919,17 @@ const is: Record<string, string> = {
   // -- Full analysis (Phase 5B) ---------------------------------------------
   "analysis.level.heild": "Heildargreining",
   "analysis.level.heild.desc":
-    "Öll þrep: lestur, venslagreining, ákvörðunarbundin greining og myndgreining með DeepSeek (krefst heimildar).",
+    "Öll þrep: lestur, venslagreining, ákvörðunarbundin greining og staðbundin V2 verkfræðigreining. DeepSeek er valfrjálst og krefst sérstakrar heimildar.",
   "analysis.heild.start": "Hefja heildargreiningu",
   "analysis.review.start": "Hefja heildaryfirferð",
   "analysis.ai.skipped":
-    "Engin gild, innihaldsbundin heimild fyrir DeepSeek er skráð fyrir þetta teikningasafn. Yfirferðin keyrir staðbundið og AI-þrep verður sleppt; niðurstaðan er því ekki full verkfræðileg yfirferð.",
+    "Engin gild, innihaldsbundin heimild fyrir DeepSeek er skráð fyrir þetta teikningasafn. Yfirferðin keyrir staðbundið og AI-þrepi er sleppt; staðbundin greining heldur áfram og verkfræðileg þekja er sýnd sérstaklega.",
   "analysis.v2live.auto":
     "Heimild er skráð. Forritið velur sjálfkrafa hvaða lestur DeepSeek á að framkvæma og staðfestir hann; þú þarft ekki að velja greiningarham.",
-  "analysis.mode.title": "Greiningarhamur (DEV)",
-  "analysis.mode.v2": "V2 verkfræðigreining (tilrauna, DEV)",
+  "analysis.mode.title": "Greiningarhamur",
+  "analysis.mode.v2": "V2 verkfræðigreining (heild)",
   "analysis.mode.v2.desc":
-    "Notar innbyggða V2 verkfræðilegu greiningarlagið. Sjálfgefið er það staðbundið (engu sent). Veldu „lifandi“ hér fyrir neðan til að nota DeepSeek með sérstakri, innihaldsbundinni heimild. Aðeins í þróunaruppsetningu.",
+    "Notar innbyggða V2 verkfræðilegu greiningarlagið. Sjálfgefið er það staðbundið (engu sent). Veldu „lifandi“ hér fyrir neðan til að nota DeepSeek með sérstakri, innihaldsbundinni heimild fyrir þetta teikningasafn.",
   "analysis.mode.label": "Greiningarhamur",
   "analysis.level.grunn.short": "Grunngreining",
   "analysis.v2live.title": "Lifandi V2-greining (DeepSeek)",
@@ -1019,6 +1019,9 @@ const is: Record<string, string> = {
   "report.scope.all": "Allar niðurstöður (þ.m.t. óyfirfarnar niðurstöður)",
   "report.scope.excludesUnreviewed":
     "Umfangið sem valið er felur ekki {n} óyfirfarinn/-ar niðurstöðu/-ur (gervigreindar eða vélrænar). Veldu umfang sem felur þær inn (t.d. „Allar niðurstöður“) svo þær glatist ekki í skýrslunni.",
+  "report.kind": "Tegund skýrslu",
+  "report.kind.management": "Stjórnendayfirlit — Yfirlit greiningar",
+  "report.kind.detailed": "Verkfræðileg greinargerð — Ítarleg",
   "report.template": "Snið skýrslu",
   "report.template.default": "Hlutlaus (sjálfgefið)",
   "report.template.verkis": "Verkís",

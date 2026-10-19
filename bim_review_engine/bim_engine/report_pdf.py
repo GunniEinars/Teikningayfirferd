@@ -53,7 +53,28 @@ from .review_contract import build_review_contract
 from .storage import Database
 
 REPORT_TYPE = "bim_review_engine.engineering_review_report"
-REPORT_VERSION = "1.0.0"
+REPORT_VERSION = "1.1.0"
+
+#: Two deliberately different reporting experiences over the *same* persisted
+#: evidence. ``management`` is a concise executive overview; ``detailed`` keeps
+#: the full technical appendix. Neither can change a finding or its review state.
+REPORT_KIND_MANAGEMENT = "management"
+REPORT_KIND_DETAILED = "detailed"
+REPORT_KINDS = (REPORT_KIND_MANAGEMENT, REPORT_KIND_DETAILED)
+REPORT_KIND_TITLES_IS = {
+    REPORT_KIND_MANAGEMENT: "Teikningayfirferð — Yfirlit greiningar",
+    REPORT_KIND_DETAILED: "Teikningayfirferð — Ítarleg greinargerð",
+}
+REPORT_KIND_SUBTITLES_IS = {
+    REPORT_KIND_MANAGEMENT: "Stjórnendayfirlit yfir staðbundna greiningu teikningasafns",
+    REPORT_KIND_DETAILED: "Verkfræðileg greinargerð með sönnunargögnum úr PDF-teikningum",
+}
+
+
+def normalize_report_kind(value: str | None) -> str:
+    """Map an arbitrary report kind to a supported one (fail-safe → detailed)."""
+    v = str(value or "").strip().lower()
+    return v if v in REPORT_KINDS else REPORT_KIND_DETAILED
 
 #: Report templates. ``default`` is the neutral layout (unchanged); ``verkis``
 #: applies the Verkís-branded header/footer. Company presentation is kept separate
@@ -174,6 +195,12 @@ class ReportOptions:
     #: Presentation template: ``"default"`` (neutral) or ``"verkis"`` (branded).
     #: It affects only header/footer/cover chrome, never the engineering content.
     template: str = TEMPLATE_DEFAULT
+    #: Reporting experience: ``"management"`` (concise executive overview) or
+    #: ``"detailed"`` (full technical appendix). The persisted evidence is the
+    #: same; only selection/detail changes.
+    report_kind: str = REPORT_KIND_DETAILED
+    #: Optional explicit title override. Empty means the kind's standard title.
+    report_title: str | None = None
 
     _SCOPE_DEFAULTS = {
         "confirmed": {"confirmed": True, "investigation": False,
@@ -219,6 +246,8 @@ class ReportOptions:
             "company_name": self.company_name,
             "logo": bool(self.logo_path),
             "template": normalize_template(self.template),
+            "report_kind": normalize_report_kind(self.report_kind),
+            "report_title": self.report_title,
         }
 
 
@@ -236,6 +265,7 @@ class ReportResult:
     buckets: dict = field(default_factory=dict)
     warnings: list = field(default_factory=list)
     template: str = TEMPLATE_DEFAULT
+    report_kind: str = REPORT_KIND_DETAILED
 
     def to_dict(self) -> dict:
         return {
@@ -253,6 +283,7 @@ class ReportResult:
             "report_type": REPORT_TYPE,
             "report_version": REPORT_VERSION,
             "template": normalize_template(self.template),
+            "report_kind": normalize_report_kind(self.report_kind),
         }
 
 
@@ -291,6 +322,102 @@ def _source_drawing_label(finding: dict) -> str | None:
         return "; ".join(ids)
     src = ev.get("source") or {}
     return src.get("drawing_identifier") or (src.get("pdf") or {}).get("rel_path")
+
+
+def _drawing_set_review(db: Database, run_id: str) -> dict:
+    """Derive the Phase 22 package review from persisted evidence (read-only).
+
+    This is the same deterministic projection the Results inspector uses. It
+    never opens a PDF for extraction, never writes a comparison and never calls
+    a provider. A pre-v13 database or stale evidence is reported honestly as
+    unavailable rather than being presented as a current package result.
+    """
+    try:
+        schema_version = int(db.conn.execute("PRAGMA user_version").fetchone()[0])
+    except Exception:
+        schema_version = 0
+    if schema_version < 13:
+        return {
+            "available": False,
+            "reason": (
+                "Gagnagrunnurinn er eldri en v13; teikningasafnsyfirferð "
+                "(tilvísanir og pakkaþekja) liggur ekki fyrir."
+            ),
+        }
+    try:
+        from .drawing_set_review import build_drawing_set_review
+        from .index_store import IndexStore
+        from .structural_notes import collect_view_size_notes
+        from .view_references import build_view_reference_graph
+
+        page_rows = db.conn.execute(
+            """
+            SELECT rp.page_uid, rp.page_index, rf.rel_path, rf.sha256, rf.size_bytes,
+                   p.width_pt, p.height_pt,
+                   p.media_x0, p.media_y0, p.media_x1, p.media_y1,
+                   p.crop_x0, p.crop_y0, p.crop_x1, p.crop_y1,
+                   p.rect_x0, p.rect_y0, p.rect_x1, p.rect_y1,
+                   p.rotation
+            FROM run_pages rp
+            JOIN run_files rf ON rf.run_file_id = rp.run_file_id
+            JOIN pages p ON p.page_uid = rp.page_uid
+            WHERE rp.run_id = ?
+            """,
+            (run_id,),
+        ).fetchall()
+        page_map = {
+            str(row["page_uid"]): {
+                "page_index": int(row["page_index"]),
+                "rel_path": str(row["rel_path"]),
+                "sha256": row["sha256"],
+                "size_bytes": row["size_bytes"],
+                "width_pt": row["width_pt"],
+                "height_pt": row["height_pt"],
+                "frame": {
+                    "cropbox": [row["crop_x0"], row["crop_y0"], row["crop_x1"], row["crop_y1"]],
+                    "mediabox": [row["media_x0"], row["media_y0"], row["media_x1"], row["media_y1"]],
+                    "page_rect": [row["rect_x0"], row["rect_y0"], row["rect_x1"], row["rect_y1"]],
+                    "rotation": row["rotation"],
+                    "coordinate_origin": "top-left",
+                    "coordinate_unit": "pt",
+                },
+            }
+            for row in page_rows
+        }
+        store = IndexStore(db)
+        projection = build_view_reference_graph(
+            db, store, run_id, note_provider=collect_view_size_notes
+        )
+        if projection.stale_evidence:
+            return {
+                "available": False,
+                "stale_evidence": True,
+                "reason": (
+                    "Tilvísanasögnun var framleidd með eldri reglum ("
+                    + "; ".join(projection.stale_reasons)
+                    + "). Endurskoða þarf verkefnið með núverandi greiningarvél."
+                ),
+            }
+        review = build_drawing_set_review(
+            projection=projection,
+            identities=list(store.iter_identities(run_id)),
+            page_context=page_map,
+            reference_rows=list(store.iter_references(run_id)),
+        )
+        payload = review.to_dict()
+        payload["available"] = True
+        return payload
+    except Exception:
+        # The report must still be produced from the findings/comparisons that
+        # do exist. The package section states that it is unavailable rather
+        # than inventing counts or failing the whole export.
+        return {
+            "available": False,
+            "reason": (
+                "Teikningasafnsyfirferð tókst ekki úr þeim gögnum sem eru "
+                "vistuð í þessum gagnagrunni."
+            ),
+        }
 
 
 def collect_report_data(db: Database, run_id: str, options: ReportOptions) -> dict:
@@ -349,12 +476,36 @@ def collect_report_data(db: Database, run_id: str, options: ReportOptions) -> di
             included.extend(buckets[key])
 
     counts = contract.get("counts", {})
+    run_detail = dict(db.get_run(run_id) or {})
+    drawing_set_review = _drawing_set_review(db, run_id)
+    analysis_mode = contract.get("analysis_mode", {}) or {}
+    observations = contract.get("observations", {}) or {}
+    v2 = analysis_mode.get("v2") or {}
+    ai = {
+        "mode": analysis_mode.get("mode"),
+        "recorded": bool(analysis_mode.get("recorded")),
+        "provider_live": bool(v2.get("provider_live")),
+        "live_requests": int(v2.get("live_requests") or 0),
+        "provider_fixture": v2.get("provider_fixture"),
+        "provider_authorization": v2.get("provider_authorization"),
+        "provider_usage": dict(v2.get("provider_usage") or {}),
+        "measured_cost_usd": v2.get("measured_cost_usd"),
+        "estimated_cost_usd": v2.get("estimated_cost_usd"),
+        "visual_findings": int(counts.get("visual") or 0),
+        "model_observations": int(observations.get("count") or 0),
+        # Incremental engineering value is only *measured* when a live model
+        # actually ran; a configured-but-unused AI feature is never counted.
+        "incremental_value_measured": bool(v2.get("provider_live")),
+    }
     data = {
         "report_type": REPORT_TYPE,
         "report_version": REPORT_VERSION,
         "generated_at": options.generated_at or datetime.now(timezone.utc).isoformat(),
         "run": run,
+        "run_detail": run_detail,
         "run_id": run_id,
+        "drawing_set_review": drawing_set_review,
+        "ai": ai,
         "analysis": contract.get("analysis", {}),
         # The run's explicit analysis mode and, for a V2 run, its honest coverage
         # (partial + unresolved mandatory questions). A worked report of a run that
@@ -474,6 +625,28 @@ def _limitations(data: dict) -> list[str]:
             "Enginn sambærilegur samanburður milli teikninga var vistaður. Það er "
             "skortsstaða í yfirferðinni, ekki staðfesting á því að teikningarnar séu "
             "samhljóða."
+        )
+    review = data.get("drawing_set_review") or {}
+    if review.get("available"):
+        out.append(
+            "Teikningasafnsyfirferð sýnir prentaðar tilvísanir og hvort markteikning "
+            "finnist í því safni sem var lagt fram. Hún fullyrðir ekki að tilvísun "
+            "sé skilyrt afhending, hönnunarvilla eða að útdráttur hafi mistekist."
+        )
+        if int(review.get("counts", {}).get("review_groups") or 0):
+            out.append(
+                "Þegar markteikning finnst ekki í safninu er það skráð sem "
+                "pakkaathugun; teikningalisti eða skilaskrá þarf til að staðfesta "
+                "hvort henni eigi að fylgja."
+            )
+    elif review.get("reason"):
+        out.append(str(review["reason"]))
+    ai = data.get("ai") or {}
+    if not ai.get("provider_live"):
+        out.append(
+            "Engin utanaðkomandi gervigreindargreining var keyrð í þessari lotu; "
+            "allar niðurstöður koma úr staðbundinni greiningu eða eru óstuddar "
+            "tillögur sem skráðar eru sem slíkar."
         )
     return out
 
@@ -782,7 +955,7 @@ class _Writer:
             page.insert_text((MARGIN_L, PAGE_H - 30), self.fonts.sanitize(footer_left),
                              fontname=self.fonts.reg_name, fontsize=7.6, color=MUTED)
             page.insert_text((MARGIN_L + CONTENT_W / 2 - 28, PAGE_H - 30),
-                             self.fonts.sanitize(f"Síða {i + 1} af {total}"),
+                             self.fonts.sanitize(f"Bls. {i + 1} af {total}"),
                              fontname=self.fonts.bold_name, fontsize=7.6, color=INK)
             page.insert_text((PAGE_W - MARGIN_R - 150, PAGE_H - 30),
                              self.fonts.sanitize(footer_right),
@@ -856,7 +1029,7 @@ class _Writer:
         page.draw_line((MARGIN_L, PAGE_H - 44.0), (PAGE_W - MARGIN_R, PAGE_H - 44.0),
                        color=RULE, width=0.6)
         y = PAGE_H - 32.0
-        pg = f"Síða {i + 1} af {total}"
+        pg = f"Bls. {i + 1} af {total}"
         pw = self.fonts.width(pg, 7.6)
         gap = 10.0
         # Left and right footer text must not run into the centred page number.
@@ -1055,9 +1228,46 @@ def _comparison_group_key(state: str) -> str:
 
 
 _COMPARISON_AUTHORITY_LABELS = {
-    "verified_native": "staðfest native texti",
+    "verified_native": "staðfest staðbundin textagreining",
     "ai_supported_candidate": "AI-studningur - krefst mannlegrar yfirferðar",
     "no_source_evidence": "engin heimild skráð",
+}
+_COMPARISON_OUTCOME_LABELS_IS = {
+    "equal_comparable": "jafnvirði",
+    "different": "munur",
+    "not_comparable": "ekki sambærilegt",
+    "insufficient": "ófullnægjandi gögn",
+}
+_PROPERTY_LABELS_IS = {
+    "concrete_cover": "Steypuhula",
+    "cross_section_width": "Þverbreidd",
+    "cross_section_depth": "Þverdýpt",
+    "wall_thickness": "Veggþykkt",
+    "slab_thickness": "Plötuþykkt",
+    "column_dimension": "Súluvídd",
+}
+_DIRECTION_LABELS_IS = {
+    "horizontal": "lárétt",
+    "vertical": "lóðrétt",
+    "not_applicable": "",
+}
+_BASIS_LABELS_IS = {
+    "native_text_specification_note": "staðbundin textaskýring",
+    "native_text_specification": "staðbundin textaskýring",
+    "native_text_annotation": "staðbundin textamerking",
+    "dimension_annotation": "víddarmerking",
+}
+_UNIT_BASIS_LABELS_IS = {
+    "explicit": "skráð",
+    "inferred": "leitt",
+    "same_document": "sama skjal",
+    "not_applicable": "á ekki við",
+}
+_DATUM_LABELS_IS = {
+    "datum": "viðmið skráð",
+    "explicit": "skráð",
+    "inferred": "leitt",
+    "not_applicable": "á ekki við",
 }
 
 #: Explicit enumeration caps. If a future run exceeds the applicable cap the
@@ -1071,6 +1281,13 @@ MAX_COMPARISON_DETAILS_LEGACY = 80
 
 def _cmp_text(value) -> str:
     return "" if value is None else str(value)
+
+
+def _cmp_label(value, mapping: dict, empty: str = "—") -> str:
+    text = _cmp_text(value)
+    if not text or text in ("-", "None"):
+        return empty
+    return mapping.get(text, text)
 
 
 def _cmp_number(value) -> str | None:
@@ -1175,9 +1392,9 @@ def _cmp_basis(item: dict) -> str:
         unit_basis = (item.get("unit_basis") or {}).get(side) or anchor.get("unit_basis")
         datum = (item.get("datum") or {}).get(side) or anchor.get("datum")
         parts.append(
-            f"{label}: {_cmp_text(basis) or '—'} / "
-            f"eining {_cmp_text(unit_basis) or '—'} / "
-            f"datum {_cmp_text(datum) or '—'}"
+            f"{label}: {_cmp_label(basis, _BASIS_LABELS_IS, 'óskráð')} · "
+            f"eining: {_cmp_label(unit_basis, _UNIT_BASIS_LABELS_IS, 'óskráð')} · "
+            f"viðmið: {_cmp_label(datum, _DATUM_LABELS_IS, 'ekki skráð')}"
         )
     return " · ".join(parts)
 
@@ -1195,10 +1412,13 @@ def _cmp_detail_pairs(item: dict) -> list[tuple[str, str]]:
         item.get("property_name")
         or source_anchor.get("property_name")
     )
+    property_label = _PROPERTY_LABELS_IS.get(_cmp_text(property_name), _cmp_text(property_name))
+    # Keep the canonical stored identifiers in the technical appendix; the
+    # localized label is shown alongside them, never instead of them.
     element = (
-        element_id
-        or property_name
-        or item.get("comparison_type")
+        _cmp_text(element_id)
+        or _cmp_text(property_name)
+        or _cmp_text(item.get("comparison_type"))
         or "—"
     )
     # A scalar specification (concrete cover) has an element-class identity and
@@ -1211,7 +1431,8 @@ def _cmp_detail_pairs(item: dict) -> list[tuple[str, str]]:
     )
     if specification and element_id and property_name:
         element = f"{element_id} / {property_name}"
-    direction = item.get("direction")
+    direction = _cmp_text(item.get("direction"))
+    has_direction = bool(direction and direction not in ("not_applicable", "none"))
     if direction:
         element = f"{element} ({direction})"
     group = _comparison_group_key(state)
@@ -1227,7 +1448,7 @@ def _cmp_detail_pairs(item: dict) -> list[tuple[str, str]]:
         if group == "comparable_different"
         else "Samanburður var ekki mögulegur eða líkanfullyrðing uppfyllti ekki skilyrði; það þýðir hvorki samhljóm né ósamræmi."
     )
-    return [
+    rows = [
         ("Samanburður", f"{_cmp_side_label(item, 'source')} → {_cmp_side_label(item, 'target')}"),
         ("Eining / þáttur", _cmp_text(element)),
         (
@@ -1236,17 +1457,29 @@ def _cmp_detail_pairs(item: dict) -> list[tuple[str, str]]:
             "  →  "
             f"{_cmp_reading(item.get('target_evidence') or {}, item.get('target_value_raw'), item.get('target_value_normalized'))}",
         ),
-        ("Basis / datum", _cmp_basis(item)),
+        ("Grundvöllur og viðmið", _cmp_basis(item)),
         ("Staðsetning frá", _cmp_location(item, "source")),
         ("Staðsetning til", _cmp_location(item, "target")),
         (
-            "Niðurstaða / heimild",
+            "Niðurstaða og heimild",
             f"{_COMPARISON_STATE_LABELS.get(state, state or 'óþekkt')}"
-            f" · {outcome or '—'}"
+            f" · {_cmp_label(outcome, _COMPARISON_OUTCOME_LABELS_IS)}"
             f" · heimild: {_COMPARISON_AUTHORITY_LABELS.get(authority, authority or 'óþekkt')}",
         ),
         (
-            "Athugasemd",
+            "Vélræn skýring",
+            (
+                "Sama eining, eiginleiki og stefna innan sambærilegs einingar- og viðmiðsgrunns."
+                if group == "comparable_equal" and has_direction
+                else "Sama eining og eiginleiki innan sambærilegs einingar- og viðmiðsgrunns."
+                if group == "comparable_equal"
+                else "Gildin eru ekki eins innan sambærilegs grunns; tillaga að misræmi."
+                if group == "comparable_different"
+                else "Ekki var hægt að bera saman með skráðum gögnum."
+            ),
+        ),
+        (
+            "Skráð skýring",
             _cmp_text(item.get("reason")) or "—",
         ),
         (
@@ -1254,11 +1487,14 @@ def _cmp_detail_pairs(item: dict) -> list[tuple[str, str]]:
             caveat
             + (
                 f" · Lesningin er að hluta líkanstudd ({', '.join(approximate)}) og "
-                "ekki staðfest native texti; hún krefst mannlegrar yfirferðar."
+                "ekki staðfest með staðbundnum texta; hún krefst mannlegrar yfirferðar."
                 if approximate else ""
             ),
         ),
     ]
+    if property_label and property_label != _cmp_text(property_name):
+        rows.insert(2, ("Skýring einingar", property_label))
+    return rows
 
 
 def render_report(data: dict, options: ReportOptions, fonts: Fonts,
@@ -1269,8 +1505,16 @@ def render_report(data: dict, options: ReportOptions, fonts: Fonts,
     generated_at = _format_date(data["generated_at"])
     revision = options.report_revision or "01"
     total_included = len(data["included"])
+    report_kind = normalize_report_kind(options.report_kind)
+    title = options.report_title or REPORT_KIND_TITLES_IS[report_kind]
+    subtitle = REPORT_KIND_SUBTITLES_IS[report_kind]
 
-    _cover(w, data, options, generated_at, revision)
+    _cover(w, data, options, generated_at, revision, title=title, subtitle=subtitle)
+
+    if report_kind == REPORT_KIND_MANAGEMENT:
+        _management_body(w, data, options, renderer, fonts)
+        _finish_report(w, data, options, generated_at, revision, report_kind)
+        return w.doc
 
     # Samantekt
     w.new_page()
@@ -1323,7 +1567,13 @@ def render_report(data: dict, options: ReportOptions, fonts: Fonts,
         ("Skýrsludagur", generated_at),
         ("Skýrslugerðaraðili", options.generated_by or "—"),
         ("Greiningarauðkenni - run", run.get("run_id") or "—"),
-        ("Greiningarstaða", run.get("status") or "—"),
+        (
+            "Greiningarstaða",
+            "Lokið"
+            if str(run.get("status")).lower() in ("completed", "complete")
+            else "Ólokið",
+        ),
+        ("Vélarútgáfa", (data.get("run_detail") or {}).get("engine_version") or "—"),
         ("Heimildamappa", project.get("origin") or "—"),
     ])
     analysis = data.get("analysis") or {}
@@ -1337,6 +1587,19 @@ def render_report(data: dict, options: ReportOptions, fonts: Fonts,
         ("Fjöldi skráa", str(ds["file_count"])),
         ("Fjöldi blaðsíðna", str(ds["page_count"])),
     ])
+    v2_detail = (data.get("analysis_mode") or {}).get("v2") or {}
+    if v2_detail:
+        w.key_values([
+            ("Tölvuvinnsla", "Lokið" if str(run.get("status")).lower() in ("completed", "complete") else "Ólokið"),
+            (
+                "Verkfræðileg þekja",
+                "Full"
+                if v2_detail.get("engineering_complete")
+                else "Hlutaþekja - óleyst atriði: "
+                + str(int(v2_detail.get("unresolved_mandatory") or 0)),
+            ),
+            ("Opinna fyrirspurna", str(len(v2_detail.get("open_questions") or []))),
+        ])
 
     # Teikningasafn
     if ds["files"]:
@@ -1496,6 +1759,12 @@ def render_report(data: dict, options: ReportOptions, fonts: Fonts,
                 size=8.4, color=MUTED, gap=6,
             )
 
+    # Phase 22 package/reference review (read-only projection over the same run)
+    _package_review_section(w, data, options, renderer, fonts, detailed=True)
+
+    # AI/provider provenance and contribution, separate from engineering evidence
+    _ai_section(w, data)
+
     # Niðurstöður eftir flokkum
     any_included = False
     for key in GROUP_ORDER:
@@ -1521,32 +1790,7 @@ def render_report(data: dict, options: ReportOptions, fonts: Fonts,
     w.y += 6
     w.callout(DISCLAIMER_IS)
 
-    if w.template == TEMPLATE_VERKIS:
-        # Branded header on every page + a footer with page numbering. The header
-        # carries the project metadata that the neutral cover band carries. A
-        # caller-supplied logo/company overrides the reconstruction when present.
-        company = (options.company_name or "").strip() or "Verkís hf."
-        header = {
-            "title": "Yfirferðarskýrsla",
-            "subtitle": "Verkfræðileg yfirferð teikninga",
-            "logo_path": options.logo_path,
-            "meta": [
-                ("Skýrsla nr.", revision),
-                ("Verkefni nr.", project.get("number") or "—"),
-                ("Dagsetning", generated_at),
-            ],
-        }
-        w.finish(
-            "",
-            f"{company} · Yfirferðarskýrsla",
-            f"{project.get('number') or '—'} · Útgáfa {revision} · {generated_at}",
-            header=header,
-        )
-    else:
-        banner = f"Yfirferðarskýrsla · {project.get('name') or '—'} · Verknr. {project.get('number') or '—'}"
-        footer_left = f"Greining: {run.get('run_id') or '—'} · Útgáfa {revision}"
-        footer_right = generated_at
-        w.finish(banner, footer_left, footer_right)
+    _finish_report(w, data, options, generated_at, revision, report_kind)
     return w.doc
 
 
@@ -1624,8 +1868,12 @@ def _cover_branding(w: _Writer, options: ReportOptions) -> None:
 
 
 def _cover(w: _Writer, data: dict, options: ReportOptions, generated_at: str,
-           revision: str) -> None:
+           revision: str, *, title: str | None = None,
+           subtitle: str | None = None) -> None:
     fitz = w.fitz
+    report_kind = normalize_report_kind(options.report_kind)
+    title = title or options.report_title or REPORT_KIND_TITLES_IS[report_kind]
+    subtitle = subtitle or REPORT_KIND_SUBTITLES_IS[report_kind]
     w.new_page()
     page = w.page
     if w.template == TEMPLATE_VERKIS:
@@ -1634,10 +1882,10 @@ def _cover(w: _Writer, data: dict, options: ReportOptions, generated_at: str,
         w.y = 104.0
     else:
         page.draw_rect(fitz.Rect(0, 0, PAGE_W, 150), color=None, fill=ACCENT)
-        page.insert_text((MARGIN_L, 72), "YFIRFERÐARSKÝRSLA",
-                         fontname=w.fonts.bold_name, fontsize=24, color=(1, 1, 1))
-        page.insert_text((MARGIN_L, 100), "Verkfræðileg yfirferð teikninga",
-                         fontname=w.fonts.reg_name, fontsize=12, color=(0.85, 0.9, 0.97))
+        page.insert_text((MARGIN_L, 68), w._fit(title.upper(), 18, True, CONTENT_W),
+                         fontname=w.fonts.bold_name, fontsize=18, color=(1, 1, 1))
+        page.insert_text((MARGIN_L, 94), w._fit(subtitle, 11, False, CONTENT_W),
+                         fontname=w.fonts.reg_name, fontsize=11, color=(0.85, 0.9, 0.97))
         # The honest fallback scope can name every included group and is therefore
         # long. It must never run past the right margin (regression: ac4cbb0), so it
         # is wrapped inside the accent band (at most two lines, bounded by the
@@ -1685,6 +1933,607 @@ def _cover(w: _Writer, data: dict, options: ReportOptions, generated_at: str,
         [0.42, 0.58],
     )
     w.callout(DISCLAIMER_IS)
+
+
+# ---------------------------------------------------------------------------
+# Phase 23 - management overview and package-reference reporting
+# ---------------------------------------------------------------------------
+
+
+_FINDING_CATEGORY_LABELS_IS = {
+    "conflicting_marker_target": "Sama merki vísar á fleiri en eina markteikningu",
+    "missing_or_unresolved_target": "Tilvísun á óskráða eða óleysta markteikningu",
+    "possible_discrepancy": "Mögulegt misræmi milli teikninga",
+    "ambiguous_reference": "Tvíræð tilvísun",
+}
+
+
+def _package_category_count(review: dict, category: str) -> int:
+    for item in review.get("categories") or []:
+        if item.get("category") == category:
+            return int(item.get("distinct_target_count") or 0)
+    return 0
+
+
+def _finding_counts(data: dict) -> dict:
+    """Counts for exactly the findings selected into this report.
+
+    The management narrative must reconcile with the cover and the selected
+    scope. Counting every group while the cover counts only ``included`` would
+    present excluded/unreviewed findings as if they were in the report.
+    """
+    selected = list(data.get("included") or [])
+    counts = {"unreviewed": 0, "investigation": 0, "confirmed": 0,
+              "rejected": 0, "stale": 0}
+    for item in selected:
+        bucket = str(item.get("group") or item.get("review_status") or "").lower()
+        if bucket in counts:
+            counts[bucket] += 1
+    counts["total"] = len(selected)
+    counts["included"] = len(selected)
+    counts["open"] = counts["unreviewed"] + counts["investigation"]
+    return counts
+
+
+def _comparison_subject(item: dict) -> str:
+    element = (
+        item.get("element_identifier")
+        or (item.get("source_evidence") or {}).get("element_identifier")
+        or item.get("property_name")
+        or (item.get("source_evidence") or {}).get("property_name")
+        or item.get("comparison_type")
+        or "óþekkt viðfang"
+    )
+    direction = item.get("direction")
+    if direction and str(direction) not in ("not_applicable", "none"):
+        return f"{element} ({direction})"
+    return str(element)
+
+
+def _comparison_subject_rows(comparisons: dict) -> list[dict]:
+    """Group pairwise comparisons by the engineering subject they concern.
+
+    A management reader needs distinct subjects, not an inflated pairwise total.
+    Pairs remain visible in the detailed report and in the application.
+    """
+    subjects: dict[str, dict] = {}
+    for item in comparisons.get("items") or []:
+        key = _comparison_subject(item)
+        entry = subjects.setdefault(
+            key,
+            {
+                "subject": key,
+                "comparisons": 0,
+                "equal": 0,
+                "different": 0,
+                "not_comparable": 0,
+                "pairs": set(),
+                "source": set(),
+                "target": set(),
+            },
+        )
+        entry["comparisons"] += 1
+        state = _comparison_group_key(_cmp_text(item.get("comparison_state")))
+        if state in ("comparable_equal", "comparable_different", "not_comparable"):
+            field = {
+                "comparable_equal": "equal",
+                "comparable_different": "different",
+                "not_comparable": "not_comparable",
+            }[state]
+        else:
+            field = "not_comparable"
+        entry[field] += 1
+        source = _cmp_side_label(item, "source")
+        target = _cmp_side_label(item, "target")
+        entry["pairs"].add((source, target))
+        entry["source"].add(source)
+        entry["target"].add(target)
+    rows = []
+    for entry in subjects.values():
+        rows.append(
+            {
+                "subject": entry["subject"],
+                "comparisons": entry["comparisons"],
+                "pairs": len(entry["pairs"]),
+                "source_drawings": len(entry["source"]),
+                "target_drawings": len(entry["target"]),
+                "equal": entry["equal"],
+                "different": entry["different"],
+                "not_comparable": entry["not_comparable"],
+            }
+        )
+    rows.sort(key=lambda row: (-row["different"], -row["comparisons"], row["subject"]))
+    return rows
+
+
+def _finding_category_rows(data: dict) -> list[dict]:
+    rows: dict[str, dict] = {}
+    for item in data.get("included") or []:
+        bucket = str(item.get("group") or item.get("review_status") or "").lower()
+        if bucket not in ("unreviewed", "investigation", "confirmed"):
+            continue
+        category = item.get("category") or item.get("rule_id") or "óþekktur flokkur"
+        entry = rows.setdefault(
+            category,
+            {"category": category, "label": None, "count": 0, "unreviewed": 0,
+             "investigation": 0, "confirmed": 0, "example": None},
+        )
+        entry["count"] += 1
+        entry[bucket] += 1
+        if entry["label"] is None:
+            entry["label"] = item.get("title_is") or _FINDING_CATEGORY_LABELS_IS.get(category)
+        if entry["example"] is None:
+            entry["example"] = item.get("summary_is") or item.get("title_is")
+    for entry in rows.values():
+        entry["label"] = (
+            entry["label"]
+            or _FINDING_CATEGORY_LABELS_IS.get(entry["category"])
+            or entry["category"]
+        )
+    return sorted(rows.values(), key=lambda row: (-row["count"], row["category"]))
+
+
+def _package_category_rows(review: dict) -> list[dict]:
+    return [
+        dict(item) for item in (review.get("categories") or [])
+        if int(item.get("group_count") or 0) > 0
+    ]
+
+
+def _package_occurrence_side(occurrence: dict) -> dict | None:
+    source = occurrence.get("source") or {}
+    rect = source.get("evidence_bbox")
+    if not rect or len(rect) != 4 or source.get("page_index") is None:
+        return None
+    if not source.get("rel_path"):
+        return None
+    return {
+        "location": {
+            "status": "exact",
+            "rect": {"x0": rect[0], "y0": rect[1], "x1": rect[2], "y1": rect[3]},
+        },
+        "pdf": {"rel_path": source["rel_path"], "available": True},
+        "page_index": source.get("page_index"),
+        "page_uid": source.get("page_uid"),
+        "drawing_identifier": source.get("drawing_identifier"),
+    }
+
+
+def _package_review_summary(w: _Writer, review: dict) -> None:
+    counts = review.get("counts") or {}
+    w.table(
+        ["Þáttur í teikningasafni", "Fjöldi", "Athugasemd"],
+        [
+            ["Skráðar teikningar í safni", str(counts.get("supplied_drawings", 0)), "Grunnur yfirferðar"],
+            ["Metin tilvísanaskrá", str(counts.get("evaluated_reference_records", 0)), "Prentuð auðkenni og sýnir"],
+            ["Þarf að skoða - hópar", str(counts.get("review_groups", 0)), "Einn hópur á hvert auðkenni/vandamál"],
+            ["Þarf að skoða - tilvik", str(counts.get("references_needing_review", 0)), "Staðsetningar í upprunateikningum"],
+            ["Markteikning ekki í pakka", str(counts.get("distinct_targets_not_supplied", 0)), "Auðkenni, ekki staðfest skilyrt skjal"],
+            ["Tilvísanir í óskráð auðkenni", str(counts.get("not_supplied_location_count", 0)), "Staðsetningar í upprunateikningum"],
+            ["Þar af auðkennisafbrigði", str(_package_category_count(review, "referenced_identifier_variant_supplied")), "Mögulegt sama skjal - krefst staðfestingar"],
+            ["Ófullnægjandi auðkenni", str(counts.get("ambiguous_reference_records", 0)), "Ekki er valið mark án sönnunar"],
+            ["Marksýn fannst ekki", str(counts.get("target_view_not_located_records", 0)), "Markteikning er til; sýn óstaðfest"],
+            ["Upprunasýn óstaðfest", str(counts.get("source_view_unresolved_records", 0)), "Ekki hægt að staðsetja upprunasýn"],
+            ["Samtals geymd tilvik", str(counts.get("accounted_reference_records", 0)), "Reikningsskil án taps"],
+        ],
+        [0.46, 0.12, 0.42],
+    )
+
+
+def _package_review_section(w: _Writer, data: dict, options: ReportOptions,
+                            renderer: _EvidenceRenderer | None, fonts: Fonts, *,
+                            detailed: bool) -> None:
+    review = data.get("drawing_set_review") or {}
+    w.heading("Teikningasafn og tilvísanir")
+    if not review.get("available"):
+        w.text(review.get("reason") or "Teikningasafnsyfirferð liggur ekki fyrir.",
+               size=8.8, color=MUTED)
+        return
+    w.text(
+        "Þessi hluti sýnir prentaðar tilvísanir í teikningunum og hvort markteikning "
+        "finnist í því safni sem var lagt fram. Hann fullyrðir hvorki að tilvísun sé "
+        "skilyrt afhending né að hönnun sé röng. Greiningin les auðkenni og staðsetningar "
+        "úr PDF-myndinni; hún býr ekki til verkfræðilegan samanburð.",
+        size=8.6, color=MUTED, gap=5,
+    )
+    _package_review_summary(w, review)
+    counts = review.get("counts") or {}
+    w.key_values([
+        ("Prentuð tilvísunarskrá", str(counts.get("printed_reference_records", 0))),
+        ("Þar af kallmerki", str(counts.get("callout_reference_records", 0))),
+        ("Aðrir prentaðir textar", str(counts.get("other_printed_reference_records", 0))),
+        ("Tilvísanir leystar í safni", str(counts.get("references_resolved_total", 0))),
+        ("Aðgangsheimild sýna", str(counts.get("view_links_admitted", 0))),
+        ("Aðrar faggreinar", "Óstaðfestar í þessum pakka"),
+    ])
+    category_rows = _package_category_rows(review)
+    if category_rows:
+        w.heading("Hópar eftir tegund", size=11)
+        w.table(
+            ["Tegund", "Hópar", "Tilvik", "Upprunateikningar", "Markauðkenni"],
+            [
+                [
+                    row.get("title_is") or row.get("category"),
+                    str(row.get("group_count", 0)),
+                    str(row.get("occurrence_count", 0)),
+                    str(row.get("source_drawing_count", 0)),
+                    str(row.get("distinct_target_count", 0)),
+                ]
+                for row in category_rows
+            ],
+            [0.44, 0.10, 0.10, 0.18, 0.18],
+        )
+        for row in category_rows:
+            w.text(f"{row.get('title_is')}: {row.get('description_is')}",
+                   size=8.2, color=MUTED, gap=3)
+
+    groups = review.get("groups") or []
+    if not groups:
+        w.text("Engir tilvísunarhópar þurfa skoðun í þessu safni.", size=8.8, color=MUTED)
+        return
+
+    if detailed:
+        w.heading("Allir tilvísunarhópar", size=11)
+        w.text(
+            "Hver hópur er auðkenndur með stöðugu, útgáfubundnu lykli. Staðsetningar "
+            "eru sýndar með upprunateikningu, skrá og blaðsíðu; markteikning er aðeins "
+            "opnuð þegar hún er til í safninu.",
+            size=8.2, color=MUTED, gap=4,
+        )
+        for group in groups:
+            w.ensure(70)
+            w.text(str(group.get("title_is") or group.get("category")),
+                   size=10.4, bold=True, gap=2)
+            w.key_values([
+                ("Tegund", str(group.get("category_title_is") or group.get("category"))),
+                ("Auðkenni tilvísunar", str(group.get("issue_key") or "—")),
+                ("Markteikning", ", ".join(group.get("target_drawing_identifiers") or []) or "—"),
+                ("Staða marks", str(group.get("target_availability") or "—")),
+                ("Tilvik / teikningar", f"{group.get('occurrence_count', 0)} / {group.get('source_drawing_count', 0)}"),
+                ("Sönnunargögn", str(group.get("evidence_state") or "—")),
+                ("Hvað var athugað", str(group.get("checked_is") or "—")),
+                ("Af hverju", str(group.get("why_is") or "—")),
+                ("Hvað þarf til", str(group.get("resolve_with_is") or "—")),
+            ])
+            occurrences = group.get("occurrences") or []
+            if occurrences:
+                row_values = []
+                for occ in occurrences:
+                    source = occ.get("source") or {}
+                    target = occ.get("target") or {}
+                    row_values.append([
+                        str(occ.get("reference_id") or "—"),
+                        str(occ.get("printed_reference") or occ.get("normalized_printed_reference") or "—"),
+                        str(source.get("drawing_identifier") or "—"),
+                        _basename(source.get("rel_path") or "") or "—",
+                        _page_label(source.get("page_index")),
+                        str(source.get("heading") or "—"),
+                        str(target.get("drawing_identifier") or "—") if target else "—",
+                    ])
+                w.table(
+                    ["Tilv.", "Prentað", "Upprunateikning", "Skrá", "Síða", "Sýn", "Markteikning"],
+                    row_values, [0.07, 0.22, 0.19, 0.14, 0.06, 0.17, 0.15], size=7.0,
+                )
+    else:
+        w.heading("Dæmi um tilvísanir sem þarfnast skoðunar", size=11)
+        w.table(
+            ["Tegund", "Markteikning", "Tilvik", "Upprunateikningar"],
+            [
+                [
+                    str(group.get("title_is") or group.get("category")),
+                    ", ".join(group.get("target_drawing_identifiers") or []) or "—",
+                    str(group.get("occurrence_count", 0)),
+                    str(group.get("source_drawing_count", 0)),
+                ]
+                for group in groups[:12]
+            ],
+            [0.50, 0.26, 0.10, 0.14],
+        )
+        if len(groups) > 12:
+            w.text(f"{len(groups) - 12} hópar til viðbótar eru í ítarlegu skýrslunni.",
+                   size=8.2, color=MUTED)
+
+    # Original source evidence for a bounded sample. The image is rendered from
+    # the recorded PDF/bbox only; a missing/unavailable PDF never produces an
+    # invented target image.
+    if options.include_evidence and renderer is not None:
+        limit = 12 if detailed else 4
+        emitted = 0
+        for group in groups:
+            if emitted >= limit:
+                break
+            for occ in group.get("occurrences") or []:
+                side = _package_occurrence_side(occ)
+                if side is None:
+                    continue
+                info = renderer.render_side(side)
+                if info is None:
+                    continue
+                rendered = info["rendered"]
+                source = occ.get("source") or {}
+                caption = (
+                    f"Uppruni: {source.get('drawing_identifier') or '—'} · "
+                    f"blaðsíða {_page_label(source.get('page_index'))} · "
+                    f"{group.get('title_is') or group.get('category')}"
+                )
+                rect = w.image(rendered.image_bytes, rendered.img_width, rendered.img_height,
+                               caption, max_h=260.0)
+                _draw_anchor(w, rendered, rect, info)
+                emitted += 1
+                break
+        if emitted == 0:
+            w.text("Engin myndræn úrklippa var tiltæk fyrir þennan hluta.",
+                   size=8.2, color=MUTED)
+
+
+def _ai_section(w: _Writer, data: dict) -> None:
+    ai = data.get("ai") or {}
+    analysis = data.get("analysis") or {}
+    w.heading("Gervigreind og uppruni niðurstaðna")
+    if not ai.get("provider_live"):
+        w.table(
+            ["Þáttur", "Staða"],
+            [
+                ["Greiningarhamur", "Staðbundin greining (engin utanaðkomandi sending)"],
+                ["DeepSeekþjónusta", "Uppsett en ekki notuð í þessari lotu"],
+                ["Líkansniðurstöður", str(ai.get("visual_findings", 0))],
+                ["Líkanathuganir", str(ai.get("model_observations", 0))],
+                ["Ályktun", "Öll greining í skýrslunni er staðbundin eða óstudd tillaga."],
+            ],
+            [0.40, 0.60],
+        )
+        return
+    usage = ai.get("provider_usage") or {}
+    w.table(
+        ["Þáttur", "Gildi"],
+        [
+            ["Greiningarhamur", str(ai.get("mode") or "—")],
+            ["Líkan", str(analysis.get("model") or "deepseek-flash")],
+            ["Lifandi beiðnir", str(ai.get("live_requests", 0))],
+            ["Inntakstókar", str(usage.get("input_tokens", "—"))],
+            ["Úttakstókar", str(usage.get("output_tokens", "—"))],
+            ["Mældur kostnaður (USD)", "—" if ai.get("measured_cost_usd") is None else str(ai.get("measured_cost_usd"))],
+            ["Hámarksáætlun (USD)", "—" if ai.get("estimated_cost_usd") is None else str(ai.get("estimated_cost_usd"))],
+            ["Heimild", "Vistuð, efnisbundin heimild fyrir þessu verkefni"],
+            ["Ályktun", "Líkanstuddar athuganir eru tillögur; þær eru ekki staðfesting."],
+        ],
+        [0.40, 0.60],
+    )
+    if ai.get("provider_fixture"):
+        w.callout("Þessi keyrsla notaði prófunarsvör (offline fixture); engin raunveruleg sending átti sér stað.")
+
+
+def _management_body(w: _Writer, data: dict, options: ReportOptions,
+                     renderer: _EvidenceRenderer | None, fonts: Fonts) -> None:
+    project = data.get("project") or {}
+    run = data.get("run") or {}
+    run_detail = data.get("run_detail") or {}
+    ds = data.get("drawing_set") or {}
+    comparisons = data.get("comparisons") or {}
+    review = data.get("drawing_set_review") or {}
+    finding_counts = _finding_counts(data)
+    subject_rows = _comparison_subject_rows(comparisons)
+    ai = data.get("ai") or {}
+    v2 = (data.get("analysis_mode") or {}).get("v2") or {}
+    completed = str(run_detail.get("status") or run.get("status") or "").lower() in (
+        "completed", "complete",
+    )
+    coverage = (
+        "Full verkfræðileg þekja"
+        if v2.get("engineering_complete")
+        else f"Hlutaþekja - {int(v2.get('unresolved_mandatory') or 0)} óleyst atriði"
+        if v2
+        else "Staðbundin greining; verkfræðileg þekja ekki mæld"
+    )
+    w.new_page()
+    w.heading("Yfirlit greiningar", space_before=0)
+    w.callout(DISCLAIMER_IS)
+    w.table(
+        ["Þáttur", "Niðurstaða"],
+        [
+            ["Verkefni", str(project.get("name") or "—")],
+            ["Verknúmer", str(project.get("number") or "—")],
+            ["Fagsvið", str(project.get("discipline") or "—")],
+            ["Teikningar", f"{int(ds.get('file_count') or 0)} PDF · {int(ds.get('page_count') or 0)} blaðsíður"],
+            ["Greiningarauðkenni", str(run.get("run_id") or data.get("run_id") or "—")],
+            ["Greiningardagur", _format_date(str(run_detail.get("completed_at") or run_detail.get("created_at") or data.get("generated_at") or ""))],
+            ["Vélarútgáfa", str(run_detail.get("engine_version") or "—")],
+            ["Greiningarhamur", "Staðbundin" + (" + lifandi AI" if ai.get("provider_live") else " (engin AI-sending)")],
+            ["Tölvuvinnsla", "Lokið" if completed else "Ólokið eða hluta"],
+            ["Verkfræðileg þekja", coverage],
+        ],
+        [0.34, 0.66],
+    )
+
+    w.heading("Niðurstöður verkfræðilegs samanburðar")
+    by_state = comparisons.get("by_state") or {}
+    equal = int(by_state.get("comparable_equal", 0))
+    different = int(by_state.get("comparable_different", 0))
+    w.text(
+        f"Greiningin framkvæmdi {int(comparisons.get('count') or 0)} vistaða samanburði "
+        f"á {len(subject_rows)} ólíkum verkfræðilegum viðföngum. Þar af voru "
+        f"{equal} jafnvirði (lokinn samanburður) og {different} munur sem er tillaga "
+        "að mögulegu misræmi og krefst mannlegrar yfirferðar. Niðurstaðan er "
+        "samanburður á skráðum gögnum, ekki staðfesting á hönnun; fjöldi samanburða "
+        "er ekki fjöldi staðfestra galla.",
+        size=9.2, gap=4,
+    )
+    if review.get("available"):
+        rc = review.get("counts") or {}
+        w.text(
+            f"Í teikningasafninu voru metin {int(rc.get('evaluated_reference_records') or 0)} "
+            f"tilvísanatilvik og myndaðir {int(rc.get('review_groups') or 0)} hópar sem "
+            f"þarfnast skoðunar ({int(rc.get('references_needing_review') or 0)} tilvik). "
+            f"{int(rc.get('distinct_targets_not_supplied') or 0)} markauðkenni fundust ekki "
+            f"í pakkanum og bera {int(rc.get('not_supplied_location_count') or 0)} tilvísanir "
+            f"í {int(rc.get('not_supplied_source_drawing_count') or 0)} upprunateikningum; "
+            "það er pakkaathugun, ekki staðfesting á að skjali vanti.",
+            size=9.2, gap=4,
+        )
+    w.text(
+        f"{finding_counts['total']} niðurstöður eru í þessari skýrslu: "
+        f"{finding_counts['open']} bíða mannlegrar yfirferðar, "
+        f"{finding_counts['confirmed']} eru staðfestar af manni, "
+        f"{finding_counts['rejected']} hafnað eða leystar og "
+        f"{finding_counts['stale']} úreltar.",
+        size=9.2, gap=4,
+    )
+
+    if subject_rows:
+        w.heading("Samanburðir eftir viðfangi", size=11)
+        w.table(
+            ["Viðfang", "Samanburðir", "Pör", "Jafnvirði", "Munur", "Ekki sambærilegt"],
+            [
+                [
+                    row["subject"], str(row["comparisons"]), str(row["pairs"]),
+                    str(row["equal"]), str(row["different"]), str(row["not_comparable"]),
+                ]
+                for row in subject_rows[:20]
+            ],
+            [0.40, 0.12, 0.10, 0.12, 0.12, 0.14],
+        )
+        if len(subject_rows) > 20:
+            w.text(f"{len(subject_rows) - 20} viðföng til viðbótar eru í ítarlegu skýrslunni.",
+                   size=8.2, color=MUTED)
+
+    category_rows = _finding_category_rows(data)
+    if category_rows:
+        w.heading("Fyrirspurnir sem þarfnast skoðunar", size=11)
+        w.table(
+            ["Flokkur", "Niðurstöður", "Óyfirfarnar", "Til rannsóknar", "Dæmi"],
+            [
+                [
+                    row["label"], str(row["count"]), str(row["unreviewed"]),
+                    str(row["investigation"]), str(row.get("example") or "—")[:70],
+                ]
+                for row in category_rows[:12]
+            ],
+            [0.30, 0.125, 0.115, 0.12, 0.34],
+            size=7.8,
+        )
+
+    if review.get("available"):
+        w.heading("Teikningasafn og pakkaþekja", size=11)
+        _package_review_summary(w, review)
+        cats = _package_category_rows(review)
+        if cats:
+            w.table(
+                ["Tegund", "Hópar", "Tilvik", "Upprunateikningar"],
+                [
+                    [row.get("title_is") or row.get("category"), str(row.get("group_count", 0)),
+                     str(row.get("occurrence_count", 0)), str(row.get("source_drawing_count", 0))]
+                    for row in cats
+                ],
+                [0.58, 0.12, 0.12, 0.18],
+            )
+
+    # A few real, source-grounded examples. These are deliberately selected from
+    # different evidence families, never manufactured to fill a page.
+    if options.include_evidence and renderer is not None:
+        w.heading("Dæmi með upprunasönnunargögnum", size=11)
+        emitted = 0
+        for item in (comparisons.get("items") or []):
+            if emitted >= 4:
+                break
+            if _comparison_group_key(_cmp_text(item.get("comparison_state"))) not in (
+                "comparable_different", "comparable_equal",
+            ):
+                continue
+            w.text(
+                f"{_comparison_subject(item)} · {_cmp_side_label(item, 'source')} → "
+                f"{_cmp_side_label(item, 'target')}",
+                size=9.0, bold=True, gap=2,
+            )
+            w.text(
+                _COMPARISON_STATE_LABELS.get(
+                    _cmp_text(item.get("comparison_state")),
+                    _cmp_text(item.get("comparison_state")),
+                ),
+                size=8.2, color=MUTED, gap=2,
+            )
+            for side_key, label in (("source_side", "Uppruni"), ("target_side", "Viðmið")):
+                side = item.get(side_key)
+                if not side:
+                    continue
+                info = renderer.render_side(side)
+                if info is None:
+                    continue
+                rendered = info["rendered"]
+                caption = (
+                    f"{label}: {_cmp_side_label(item, side_key.split('_')[0])} · "
+                    f"blaðsíða {_page_label(side.get('page_index'))}"
+                )
+                rect = w.image(rendered.image_bytes, rendered.img_width, rendered.img_height,
+                               caption, max_h=200.0)
+                _draw_anchor(w, rendered, rect, info)
+                emitted += 1
+                break
+        if emitted < 4 and review.get("available"):
+            groups = review.get("groups") or []
+            if groups:
+                for occ in (groups[0].get("occurrences") or []):
+                    side = _package_occurrence_side(occ)
+                    if side is None:
+                        continue
+                    info = renderer.render_side(side)
+                    if info is None:
+                        continue
+                    rendered = info["rendered"]
+                    caption = (
+                        f"Tilvísun: {(occ.get('source') or {}).get('drawing_identifier') or '—'} · "
+                        f"blaðsíða {_page_label((occ.get('source') or {}).get('page_index'))}"
+                    )
+                    rect = w.image(rendered.image_bytes, rendered.img_width, rendered.img_height,
+                                   caption, max_h=200.0)
+                    _draw_anchor(w, rendered, rect, info)
+                    emitted += 1
+                    break
+
+    # The limitations are a distinct final section rather than two orphan lines
+    # at the bottom of an evidence page.
+    w.new_page()
+    w.heading("Það sem greiningin gat ekki staðfest", space_before=0)
+    for line in data.get("limitations", []):
+        w.text("- " + line, size=8.8, color=INK, gap=3)
+    w.y += 4
+    w.text(
+        "Verkfræðingur verður að yfirfara hverja niðurstöðu sem er merkt óyfirfarin, "
+        "opin eða til rannsóknar. Skýrslan er vinnugagn, ekki samþykki, vottun eða "
+        "hönnunaryfirlýsing.",
+        size=8.8, color=INK, gap=4,
+    )
+
+
+def _finish_report(w: _Writer, data: dict, options: ReportOptions,
+                   generated_at: str, revision: str, kind: str) -> None:
+    project = data.get("project") or {}
+    title = options.report_title or REPORT_KIND_TITLES_IS[kind]
+    subtitle = REPORT_KIND_SUBTITLES_IS[kind]
+    if w.template == TEMPLATE_VERKIS:
+        company = (options.company_name or "").strip() or "Verkís hf."
+        header = {
+            "title": title,
+            "subtitle": subtitle,
+            "logo_path": options.logo_path,
+            "meta": [
+                ("Skýrsla nr.", revision),
+                ("Verkefni nr.", project.get("number") or "—"),
+                ("Dagsetning", generated_at),
+            ],
+        }
+        w.finish(
+            "",
+            f"{company} · {title}",
+            f"{project.get('number') or '—'} · Útgáfa {revision} · {generated_at}",
+            header=header,
+        )
+    else:
+        banner = f"{title} · {project.get('name') or '—'} · Verknr. {project.get('number') or '—'}"
+        w.finish(
+            banner,
+            f"Greining: {data.get('run_id') or '—'} · Útgáfa {revision}",
+            generated_at,
+        )
 
 
 def _finding_block(w: _Writer, item: dict, data: dict, options: ReportOptions,
@@ -1937,6 +2786,7 @@ def build_review_report_pdf(
         buckets={key: len(data["groups"][key]) for key in GROUP_ORDER},
         warnings=warnings,
         template=normalize_template(options.template),
+        report_kind=normalize_report_kind(options.report_kind),
     )
     return result
 
@@ -1944,6 +2794,11 @@ def build_review_report_pdf(
 __all__ = [
     "REPORT_TYPE",
     "REPORT_VERSION",
+    "REPORT_KIND_MANAGEMENT",
+    "REPORT_KIND_DETAILED",
+    "REPORT_KINDS",
+    "REPORT_KIND_TITLES_IS",
+    "normalize_report_kind",
     "TEMPLATE_DEFAULT",
     "TEMPLATE_VERKIS",
     "REPORT_TEMPLATES",

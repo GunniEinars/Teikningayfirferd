@@ -1173,6 +1173,8 @@ export interface ReportRequest {
   company?: string;
   /** Presentation template: "default" (neutral) or "verkis" (branded). */
   template?: "default" | "verkis" | string;
+  /** Reporting experience: "management" (concise) or "detailed" (full appendix). */
+  report_kind?: "management" | "detailed" | string;
 }
 
 /** Result of a report export. `saved` is false when the user cancelled. */
@@ -1191,6 +1193,7 @@ export interface ReportResult {
   warnings?: string[];
   report_type?: string;
   report_version?: string;
+  report_kind?: string;
 }
 
 // --- V2 development runtime (Phase 7, DEV-only) ---

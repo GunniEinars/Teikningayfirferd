@@ -22,7 +22,7 @@ correctness.
 
 Current results (this repository state):
 
-- Python: **1840 passed, 6 skipped, 0 failed**.
+- Python: **1843 passed, 6 skipped, 0 failed**.
 - Rust: **146 passed, 0 failed, 1 ignored** (143 library/shell tests plus the 3
   credential/redaction integration tests).
 - TypeScript typecheck: clean.
@@ -218,6 +218,39 @@ reviewer reference set (annotation crops + view-declaration context + a standalo
 developer/software-reviewer labels and labels every metric as **provisional**.
 Neither tool claims qualified-engineer approval. The real-source evaluation is a
 developer-reviewed provisional sample, not an engineer-labelled accuracy set.
+
+### 1.0f MAIN report and production reference-review integration (Phase 23)
+
+`tests/test_phase23_release_integration.py` guards the release integration:
+
+- **Both report kinds** are generated from one persisted run: the management
+  overview is concise and grouped, the detailed report keeps the full appendix.
+  Both include the Phase 22 drawing-set review, the AI/provenance statement and
+  `Bls. X af Y` on every page (asserted per page, not over a joined string).
+- **Production read-only review**: `view-references` is available without the
+  historical DEV gate, returns the same deterministic review, and leaves the
+  SQLite file (and all comparisons/findings) byte-for-byte unchanged.
+- **Live output budgeting**: the live V2 session no longer passes a fixed 4096
+  output-token cap; real task-specific budgets apply (`page_overview`,
+  `region_discovery` and `tile` ≥ 8192). Truncation is still surfaced as an
+  incomplete response, never accepted as complete.
+- **Scope reconciliation**: the management narrative counts exactly the findings
+  selected into the report (`scope`/include toggles), not every stored group.
+
+Acceptance on the real 116-PDF collection:
+
+- Fresh run `run-20261019-095222-4aa71031` in project
+  `prj-d69dfa2c00464a72`: **330** closed comparisons, exactly matching the
+  accepted 324 native + 6 S2 baseline; 38 inquiry findings; V2 coverage
+  **partial** (151 open questions) and therefore not reported as complete.
+- Drawing-set review: **79** groups, **354** occurrences, **14** target
+  identifiers absent from the package, **69** referring locations in **31**
+  source drawings; reconciles to **970** evaluated records.
+- Management PDF: **6 pages**, 4 source crops, all page numbers correct.
+- Detailed PDF: **260 pages**, 160 source crops, all page numbers correct.
+- Both PDFs are opened with PyMuPDF; no blank/corrupt pages, no missing page
+  numbers, no mojibake, and no text outside the page box. See the Phase 23
+  handover for SHA-256 values.
 
 ### 1.0a Results scroll/focus and native-level regression coverage
 

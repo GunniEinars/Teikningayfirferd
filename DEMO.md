@@ -1,136 +1,148 @@
-# DEMO — Management demonstration runbook
+# DEMO — Five-minute management demonstration (MAIN 0.7.0)
 
-A short, repeatable demonstration of the **currently installed** product for a
-non-technical engineering manager. It shows what the tool does and, just as
-importantly, what it deliberately does **not** claim.
+A short, factual walkthrough of the **installed MAIN release** using the fresh
+116-drawing project prepared for the demonstration. It shows what the product
+establishes and what it deliberately does **not** claim.
 
-- **No live DeepSeek call is made.** The demonstration replays an already
-  completed analysis on the built-in synthetic project.
-- **No finding is changed.** Nothing is marked engineer-confirmed; no run is
-  started, resumed or reset.
-- **Read-only for data.** The only output written is a PDF you choose to export.
+- **Scope:** fresh local analysis; **no DeepSeek call** was made or is made in
+  this walkthrough. A configured API key alone is not a transmission consent.
+- **Read-only:** no finding is confirmed, no run is started/resumed/reset, and no
+  historical project is changed. The only output is a PDF the operator exports.
+- **Project:** `SLN21 — Heildaryfirferð 116 burðarvirkisteikninga`
+  (`prj-d69dfa2c00464a72`, run `run-20261019-095222-4aa71031`).
+- **Source:** the authoritative 116-PDF structural collection with content
+  fingerprint `647d4c80aa868e7e6e5b1e5af6bcecaf51b5b9e237eada1b6e764949339f8bbc`.
 
-Authoritative companions: [`README.md`](README.md),
-[`PHASE9_FINAL_ACCEPTANCE_REPORT.md`](PHASE9_FINAL_ACCEPTANCE_REPORT.md) §K
-(what was verified on the installed build), [`TESTING.md`](TESTING.md) §7.
+Authoritative companions: [`README.md`](README.md), [`TESTING.md`](TESTING.md),
+[`RELEASING.md`](RELEASING.md), and the Phase 23 handover.
 
 ---
 
-## 1. Prerequisites
+## 1. Before the meeting
 
-- Installed DEV **0.6.12** (Start-menu shortcut
-  `…\Start Menu\Programs\Teikningayfirferð\Teikningayfirferð.lnk`).
-- The synthetic project **`SYNTH-ACCEPT-061 (synthetic)`** present in the
-  project list (it carries the completed run `run-20261012-233622-492c8157`).
-- A screen large enough to show the app window; no network needed.
+1. Confirm the installed release is **0.7.0** (Settings → About/Um).
+2. Confirm the demonstration project is the first visible project and its status
+   is **Lokið**. All 116 source PDFs must remain at
+   `C:\Users\goe\TeikningayfirferdAcceptance\SLN21-Full-116-20261017\pdfs`.
+3. Confirm no provider key is required and no live analysis is queued.
+4. Historical projects remain in the registry; they are not deleted, renamed or
+   reinterpreted. The demonstration profile shows the new project first.
 
-## 2. Division of responsibility (say this up front)
+## 2. Script (about five minutes)
 
-| Actor | Responsibility | What it is **not** |
-|---|---|---|
-| **DeepSeek** (vision model) | Reads *visual* drawing information — describes what is drawn, extracts candidate visual observations. | Not the authority on whether a discrepancy is real. |
-| **The application** | Indexes the drawings, extracts native PDF text/geometry, and maps their relationships into a cross-drawing graph. | Not a CAD/geometry solver for arbitrary drawings. |
-| **Engineering Skills** | Select specialized checks (e.g. dimension consistency, evidence validation) and route them to the relevant pages/pairs. | Not a catalogue of autonomous agents. |
-| **Deterministic Python logic** | Validates and compares measurements (unit normalisation, same-element/same-direction matching, numeric delta). | Not a model; it does not "interpret" — it computes. |
-| **Engineers** | Review the candidate findings and decide. | — |
+### Step 1 — Project and source set
 
-> **Headline for management:** the app produces *evidence-backed candidate
-> findings for human review*. It does **not** autonomously certify engineering
-> correctness. Every machine finding is labelled *unreviewed* until a person
-> reviews it.
+Open **Verkefni** and select **SLN21 — Heildaryfirferð 116
+burðarvirkisteikninga**.
 
-## 3. Demonstration script (about 10 minutes)
+Say: *„Þetta er ný, heildstæð staðbundin greining á 116 burðarvirkisteikningum.
+Verknúmer 21031. Engin teikning var send úr tölvunni.“*
 
-### Step 1 — Open the installed application
-1. Open **Start → Teikningayfirferð** (or the shortcut above). Point out that
-   this is the installed product, not a developer build.
-2. The app opens on **Verkefni (Projects)** with the last project selected.
+Point at: **116 PDF · 116 blaðsíður**, project number **21031**, discipline
+**Burðarvirki**, status **Lokið**.
 
-### Step 2 — The drawing collection
-3. In the project list, click **`SYNTH-ACCEPT-061 (synthetic)`**.
-4. Show the collection summary: **6 PDF drawings**, folder, size, last analysis
-   `Lokið (Completed)` — the cross-drawing relationship map is already built.
+### Step 2 — What the local engine established
 
-### Step 3 — The completed analysis
-5. Click **Niðurstöður (Results)** in the left navigation.
-6. Show the overview: **6 drawings · 30 findings** — **1 deterministic
-   (rule-based)** and **29 visual** — **30 need review / 0 reviewed**. Say:
-   *"Nothing is confirmed yet; these are candidates."*
+Open **Niðurstöður**.
 
-### Step 4 — The identified discrepancy (7200 mm vs 7500 mm)
-7. In the findings table, find row **`#8`** (it is sorted near the bottom; scroll
-   down). It is tagged **`conflicting_dimension`**.
-8. Point out the two drawing columns: **source `90001-ST-101-00001…`** and
-   **related `90001-ST-101-00003…`**, and the text:
-   *"GRID A-B is 7200 on …00001 but 7500 on …00003."*
+- **330 vistaðir samanburðir** on **14 distinct engineering subjects**.
+- All **330 are closed, equal comparisons** in this run: 324 native
+  dimension/measurement records plus 6 level/S2 records. Equality means the two
+  recorded readings agree; it is **not** a statement that the design is free of
+  errors.
+- **38 inquiry findings** (20 conflicting marker targets, 18 missing/unresolved
+  targets), all **unreviewed**. No engineer has approved them.
+- **Truthful coverage:** computational run **completed**, engineering coverage
+  **partial** — 151 open questions (reference resolution and dimensions that
+  could not be individually resolved). Do not present this as 100% engineering
+  coverage.
 
-### Step 5 — Evidence and drawing references
-9. Click the row to open **Teikningayfirferð (Drawing review)**.
-10. Show the side-by-side view: **left = source drawing**, **right = related
-    drawing**, both rendered, with zoom controls.
-11. Read the explanation: *the span "GRID A-B" measures 7200 on the plan and
-    7500 on the section; difference 300 mm*; and the provenance line stating it
-    comes from **deterministic comparison of the drawings' native text** (no
-    interpretation is needed to read the numbers).
-12. Point at the **"ÓVISSA / VANTAR GÖGN" (Uncertainty / missing data)** box:
-    the comparison is mechanical, a difference is *not* proof of an error, and it
-    does not say which value is correct. **This is the honesty guarantee.**
+Say: *„Kerfið fullyrðir ekki að allt sé rétt. Það sýnir hvað var borið saman,
+hvað er óleyst og hvað þarf að skoða.“*
 
-### Step 6 — Engineer-review safeguards
-13. Return to **Niðurstöður** and point at the banner:
-    *"Visual findings are mechanical inferences, not an expert's confirmation.
-    Nothing is marked as a confirmed defect."*
-14. Show the review-status column: every finding is **Óyfirfarið (Unreviewed)**.
-    A finding only becomes *Confirmed* when a person accepts it.
+### Step 3 — Drawing-set reference review
 
-### Step 7 — The PDF report
-15. Stay in **Niðurstöður**, scroll to **Yfirferðarskýrsla (Review report)**.
-16. Because nothing is human-confirmed yet, the **default scope is "confirmed
-    findings"** and would produce an empty report. In the checkboxes, tick
-    **"Óyfirfarnar niðurstöður (gervigreind eða vélræn)" (Unreviewed findings —
-    AI-supported or deterministic)** so the candidates are included.
-17. Click **Búa til yfirferðarskýrslu (Create review report)**; in the Windows
-    **Save As** dialog choose a location and filename and save.
-18. Open the saved PDF. It contains the finding `#8` (`conflicting_dimension`)
-    with the 7200/7500 text, the **300 mm** delta, the source and target drawing
-    numbers, the deterministic-source note, the uncertainty statement and
-    embedded evidence images. It also states plainly that the report is a working
-    document, **not** a formal engineering approval, certification or design
-    statement.
+Scroll to **Teikningapakkinn**.
 
-## 4. What to say about scope and limits
+- **970** evaluated reference records, **79 review groups**, **354** referring
+  locations.
+- **14 target identifiers** are not present in the supplied package; they carry
+  **69 referring locations** across **31 source drawings**.
+- Other groups: identifier variants (7 targets), incomplete identifiers (4),
+  target view not located (40 groups / 200 occurrences), source view not
+  grounded (21 groups / 73 occurrences).
 
-- Detection is a **candidate generation** step; the demonstration does not claim
-  it finds *all* discrepancies.
-- The 7200/7500 case is a **synthetic** fixture; it demonstrates the *mechanism*,
-  not production accuracy on real projects.
-- One known provider limitation should be stated if asked: during the live
-  qualification one deep-visual call on the section sheet was **truncated by the
-  provider's output-token limit**, so that page's visual coverage is recorded
-  `partial`. It was handled honestly (nothing was invented) and does not affect
-  the 7200/7500 finding, which comes from native PDF text. See
-  [`PHASE9_FINAL_ACCEPTANCE_REPORT.md`](PHASE9_FINAL_ACCEPTANCE_REPORT.md) §I.
+Say explicitly: *„Þetta er pakkaathugun. Það er ekki staðfesting á því að
+teikningu vanti, og ekki staðfesting á hönnunarvillu. Teikningalisti eða
+skilaskrá þarf til að túlka þetta.“*
 
-## 5. Do / Don't
+Open one group: source drawing, PDF/file, page and printed reference are shown.
+A target drawing opens **only** when it is actually present in the package; a
+missing or ambiguous target shows source evidence only.
 
-- **Do** let the audience read the uncertainty and disclaimer text.
-- **Do** keep it read-only: navigate and (optionally) export a PDF.
-- **Don't** click **Hefja heildargreiningu (Start full analysis)** — that would
-  make a new (billable, provider) analysis run.
-- **Don't** click **Fjarlægja úr forriti** or **Eyða verkefni og
-  greiningargögnum**, and don't run **Hreinsa gömul verkefnagögn** — those change
-  project registrations or delete analysis data. The demonstration is read-only.
-- **Don't** mark any finding as confirmed; the demonstration shows the
-  *unreviewed* state.
-- **Don't** present the tool as approving drawings for construction.
+### Step 4 — Source evidence
 
-## 6. Recovery
+Open a comparison and a reference group. Show the source/target panes and the
+recorded page/bbox. Confirm the page numbers and drawing identifiers match the
+PDFs.
 
-- If the results table looks empty, confirm the project selector (top bar) shows
-  **`SYNTH-ACCEPT-061 (synthetic)`** and that **Niðurstöður** is selected.
-- If the exported PDF has no findings, the report scope is still
-  *confirmed-only*; tick **Óyfirfarnar niðurstöður (gervigreind eða vélræn)**
-  (step 16) and regenerate.
-- The 0.6.12 installed build has been verified to launch from the Start menu and
-  to run the full walkthrough above; see [`PHASE10_REPORT.md`](PHASE10_REPORT.md)
-  and [`PHASE9_FINAL_ACCEPTANCE_REPORT.md`](PHASE9_FINAL_ACCEPTANCE_REPORT.md) §K.
+### Step 5 — The two reports
+
+In **Niðurstöður → Skýrsla**:
+
+1. **Tegund skýrslu: Stjórnendayfirlit — Yfirlit greiningar**. Scope **Allar
+   skráðar niðurstöður** (the default for a fresh run), template **Verkís**.
+   Export and open: management overview, grouped subjects, inquiry categories,
+   package summary, four source crops, limitations. About **6 pages**.
+2. **Tegund skýrslu: Verkfræðileg greinargerð — Ítarleg**. Export and open:
+   full inventory, reference-review groups with occurrences, detailed
+   comparisons with raw/normalised values, units, basis/datum and source
+   locations, AI/provenance section and open questions. About **260 pages** in
+   this run; all 38 findings are included.
+
+Both reports use the Verkís header (logo left, title centred, date right), the
+Verkís footer, and **Bls. X af Y** on every page. No API key is required.
+
+**Do not** describe the reports as engineer approval, safety assurance or
+regulatory compliance. The disclaimer is on the first page and in the limitations
+section.
+
+### Step 6 — Persistence and no-key operation
+
+Close the application and relaunch it from the normal Start-menu shortcut. The
+project, results, review states and exported reports must still be available.
+Confirm the DeepSeek panel is **configured but inactive**; the local workflow does
+not depend on a key.
+
+## 3. What to say about AI
+
+- The full DeepSeek adapter and consent gate are installed.
+- For this new project, **no live provider consent exists** and **no call was
+  dispatched**. Live-provider status is **NOT VERIFIED**; do not claim otherwise.
+- A future authorized test must be small, content-bound to the exact 116-source
+  fingerprint, and must preserve the request ledger, model identifier, tokens and
+  cost. This walkthrough does not perform it.
+
+## 4. Do / Don't
+
+- **Do** let the audience read the partial-coverage and limitation text.
+- **Do** use the report's source evidence and page numbers.
+- **Don't** click **Hefja heildargreiningu** during the meeting unless a fresh run
+  is intended; it is not needed to demonstrate the prepared project.
+- **Don't** mark findings confirmed merely to populate the management report; the
+  export scope already includes unreviewed findings.
+- **Don't** delete projects, clear orphan data or reset the queue.
+- **Don't** present equality as proof that no design error exists.
+
+## 5. Recovery
+
+- If results look empty, confirm the new project is selected and **Niðurstöður**
+  is open; the prepared run is `run-20261019-095222-4aa71031`.
+- If a report has no findings, set scope to **Allar skráðar niðurstöður** (not
+  confirmed-only) and export again.
+- If a source PDF cannot open, verify the acceptance folder exists and matches the
+  recorded fingerprint; do not relink to a different collection without a new
+  analysis and a new consent review.
+- If the application fails to launch, restore the verified 0.6.16 rollback
+  installer and production backup recorded in the Phase 23 handover; do not
+  attempt in-place database repair.

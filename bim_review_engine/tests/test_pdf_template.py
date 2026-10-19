@@ -62,16 +62,17 @@ def test_verkis_template_renders_branding_and_pagination(tmp_path):
     text = _text(out)
     assert "VERKÍS" in text                    # vector wordmark, on the page
     assert "Verkís hf." in text                # branded footer identity
-    assert "Yfirferðarskýrsla" in text         # branded header title
+    assert "Ítarleg greinargerð" in text       # branded header title
     assert res.page_count >= 1
     for i in range(res.page_count):
-        assert f"Síða {i + 1} af {res.page_count}" in text
+        assert f"Bls. {i + 1} af {res.page_count}" in text
 
 
 def test_both_templates_preserve_engineering_content(tmp_path):
     db, cfg, src, sheet, puid, ids = _populated_db(tmp_path)
     common = dict(scope="all", include_history=True, project_name="DEMO21",
-                  project_number="77031", generated_by="Prófari")
+                  project_number="77031", generated_by="Prófari",
+                  generated_at="2026-10-14T12:00:00+00:00")
     texts = {}
     rendered = {}
     for template in ("default", "verkis"):
@@ -104,9 +105,9 @@ def _content_lines(path: Path) -> list[str]:
     and disclaimer). Remaining chrome (dates, page numbers) collapses in a set.
     """
     drop_substrings = (
-        "VERKÍS", "Verkís hf.", "Síða ", "Skýrsla nr.", "Verkefni nr.",
-        "Dagsetning:", "Yfirferðarskýrsla", "Verkfræðileg yfirferð teikninga",
-        "YFIRFERÐARSKÝRSLA", "Greining:", "Útgáfa 01",
+        "VERKÍS", "Verkís hf.", "Bls. ", "Skýrsla nr.", "Verkefni nr.",
+        "Dagsetning:", "Ítarleg greinargerð", "Verkfræðileg greinargerð",
+        "TEIKNINGAYFIRFER", "Greining:", "Útgáfa 01",
         "Verknr.", "14.10.2026",
     )
     doc = fitz.open(str(path))
@@ -173,7 +174,7 @@ def test_verkis_long_metadata_does_not_overlap_chrome(tmp_path):
             if any(lbl in w[4] for lbl in ("Skýrsla", "Verkefni", "Dagsetning"))
         }
         meta = [w for w in header if (w[5], w[6]) in meta_lines]
-        title = [w for w in header if "Yfirferðarskýrsla" in w[4]]
+        title = [w for w in header if "Ítarleg" in w[4] or "greinargerð" in w[4]]
         subtitle = [w for w in header if "Verkfræðileg" in w[4]]
         assert meta and title and subtitle
         centre_right = max(max(w[2] for w in title), max(w[2] for w in subtitle))
@@ -200,7 +201,7 @@ def test_verkis_multipage_pagination(tmp_path):
     assert res.page_count > 1
     text = _text(out)
     for i in range(res.page_count):
-        assert f"Síða {i + 1} af {res.page_count}" in text
+        assert f"Bls. {i + 1} af {res.page_count}" in text
         assert "VERKÍS" in text
 
 

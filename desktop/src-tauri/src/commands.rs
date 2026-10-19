@@ -1512,20 +1512,17 @@ pub fn read_dimension_annotations(
 
 /// DEV-only printed view-to-view reference evidence (Phase 20).
 ///
-/// Read-only: admitted printed callout -> unique target view links, plus a
-/// bounded refusal summary. The production installed distribution refuses this
-/// command before the bridge is spawned; it never changes Findings or writes a
-/// comparison.
+/// Read-only: admitted printed callout -> unique target view links, plus the
+/// grouped drawing-set reference review and a bounded refusal summary.
+///
+/// Phase 23 promotes this accepted read-only projection to the installed MAIN
+/// release. It never writes a comparison, never changes Findings and never calls
+/// a provider; the bridge independently enforces the read-only contract.
 #[tauri::command]
 pub fn read_view_references(
     state: State<'_, AppState>,
     project_id: String,
 ) -> AppResult<Value> {
-    if paths::is_installed() {
-        return Err(AppError::Message(
-            "Skoðun teikningatengsla er aðeins í DEV-útgáfu.".into(),
-        ));
-    }
     let project = state.project(&project_id)?;
     state.bridge()?.call(&[
         "view-references",
@@ -1533,7 +1530,6 @@ pub fn read_view_references(
         &project.engine_data_dir,
         "--run-id",
         &project.run_id,
-        "--dev-inspection",
     ])
 }
 
@@ -2325,6 +2321,9 @@ pub struct ReportRequest {
     /// Affects only header/footer/cover chrome, never the report's content.
     #[serde(default)]
     pub template: Option<String>,
+    /// Reporting experience: "management" (concise overview) or "detailed".
+    #[serde(default)]
+    pub report_kind: Option<String>,
 }
 
 fn report_default_true() -> bool {
@@ -2361,7 +2360,16 @@ pub async fn generate_review_report(
     if base.is_empty() {
         base = project.id.clone();
     }
-    let default_name = format!("Yfirferdarskyrsla-{base}.pdf");
+    let report_kind = match options.report_kind.as_deref() {
+        Some("management") => "management",
+        _ => "detailed",
+    };
+    let kind_stem = if report_kind == "management" {
+        "Yfirlit-greiningar"
+    } else {
+        "Itarleg-greinargerd"
+    };
+    let default_name = format!("{kind_stem}-{base}.pdf");
 
     let dialog_app = app.clone();
     let picked = tauri::async_runtime::spawn_blocking(move || {
@@ -2445,6 +2453,8 @@ pub async fn generate_review_report(
     };
     args.push("--template".to_string());
     args.push(template.to_string());
+    args.push("--report-kind".to_string());
+    args.push(report_kind.to_string());
     if let Some(root) = project_root_override(&project) {
         args.push("--project-root".to_string());
         args.push(root);
@@ -3017,7 +3027,7 @@ mod analysis_mode_tests {
         // `options.offline_responses` through `offline_responses_for_mode` (and
         // the process-scoped env), never from the frontend request. A revert to a
         // request-sourced path would reintroduce an arbitrary user-controlled file.
-        let src = include_str!("commands.rs");
+        let src = include_str!("commands.rs").replace("\r\n", "\n");
         assert!(
             src.contains(
                 "options.offline_responses =\n        offline_responses_for_mode(&analysis_mode, v2_offline_fixture_env().as_deref());"
@@ -3113,7 +3123,7 @@ mod analysis_mode_tests {
         // (the DEV real-project trial root) and refuse a foreign distribution
         // root, so the engine can authorize the normal DEV data root for a live
         // trial without a disposable app-root override.
-        let src = include_str!("commands.rs");
+        let src = include_str!("commands.rs").replace("\r\n", "\n");
         assert!(
             src.contains("let data_root = project.engine_data_dir.clone();"),
             "the consent must bind the project's engine data directory"

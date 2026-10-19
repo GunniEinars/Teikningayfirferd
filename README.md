@@ -40,18 +40,19 @@ collection**, not 500 independent PDFs:
 | **V2 evidence-driven specialist planning & routing** (off by default; evidence-derived requirements, both-endpoint prerequisites, dependency-ordered deterministic specialists, reproducible coverage/decision record, follow-up proposals) | Implemented (Phase 3), tested | `specialist_planning.py` |
 | **V2 visual-to-element binding** (off by default; a dimension value is bound to a grid span only when the bounding axis labels are located in the same acquisition — verified deterministically, never asserted; context-aware localized crop; per-stage pipeline diagnostics; advisory model-followup policy) | Implemented (correction), tested | `v2_element_binding.py`, `v2_pipeline_diagnostics.py`, `skill_dimension.py`, `v2_localized_inspection.py` |
 | **Cross-drawing intelligence** (deterministic graph projection) | Implemented (Phase 9), tested | `cross_drawing.py` |
-| **Printed view-to-view references** (DEV-only read-only inspector: printed callout → unique printed target view, source/target evidence, type-level context, explicit refusals; no comparison admission) | Implemented (Phase 20), tested | `view_references.py`, `bim_bridge.py`, `commands.rs`, `nidurstodur.ts`, `PHASE20_VIEW_REFERENCES_REPORT_2026-10-18.md` |
+| **Printed view-to-view references** (read-only inspector in DEV and installed MAIN: printed callout → unique printed target view, source/target evidence, type-level context, explicit refusals; no comparison admission) | Implemented (Phases 20/23), tested | `view_references.py`, `bim_bridge.py`, `commands.rs`, `nidurstodur.ts`, `PHASE20_VIEW_REFERENCES_REPORT_2026-10-18.md` |
 | **Validated cross-view evidence** (marker/heading-kind evidence, source-callout and target-note highlighting, competing scale declarations, bounded ambiguous/refused lists; 70-link developer review) | Implemented (Phase 21), tested | `view_references.py`, `drawing_views.py`, `dimension_annotations.py`, `bim_bridge.py`, `nidurstodur.ts`, `PHASE21_VIEW_REFERENCE_VALIDATION_REPORT_2026-10-19.md` |
-| **Drawing-set reference coverage review** (grouped missing/variant/ambiguous/ungrounded references, exact source PDF evidence, no design-error inference, no new Findings class) | Implemented (Phase 22, DEV), tested | `drawing_set_review.py`, `bim_bridge.py`, `nidurstodur.ts`, `PHASE22_DRAWING_SET_REFERENCE_REVIEW_2026-10-19.md` |
+| **Drawing-set reference coverage review** (grouped missing/variant/ambiguous/ungrounded references, exact source PDF evidence, no design-error inference, no new Findings class; read-only and available in installed MAIN) | Implemented (Phases 22/23), tested | `drawing_set_review.py`, `bim_bridge.py`, `nidurstodur.ts`, `PHASE22_DRAWING_SET_REFERENCE_REVIEW_2026-10-19.md` |
 | **116-document offline rehearsal** (116 distinct synthetic PDFs through the production pipeline + DEV specialist layer; measured recall/false-positives, finiteness, cancel/replay) | Implemented (Phase 11), tested | `tools/phase116_rehearsal.py`, `tests/test_phase116_rehearsal.py` |
 | **Document inventory in the review workspace** (every registered drawing with status, identifier and processed vs incomplete page counts) | Implemented (Phase 11), tested | `review_contract.py`, `desktop/src/views/nidurstodur.ts` |
 | **Integrated V2 engineering review** (the installed release runs it automatically for a full review; the ordinary user does not choose native vs AI; findings persist into the existing `visual_findings` contract; a partial result is never shown as complete) | Implemented, tested; production-enabled in 0.6.13 | `v2_analysis_mode.py`, `v2_dev_runtime.py`, `v2_finding_materialization.py`, `bim_bridge.py`, `jobs.rs`, `commands.rs`, `nidurstodur.ts` |
-| PDF reporting (selectable neutral / Verkís template; content identical either way) | Implemented | `report_pdf.py`, `findings_report.py`, `PDF_EXPORT_UPGRADE_REPORT.md` |
+| PDF reporting (two experiences: management overview and detailed engineering report; selectable neutral / Verkís template; both include Phase 22 reference review and exact `Bls. X af Y` pagination) | Implemented (Phase 23), tested | `report_pdf.py`, `findings_report.py`, `PDF_EXPORT_UPGRADE_REPORT.md` |
 | **Safe project lifecycle**: remove from application vs permanent delete | Implemented (Phase 10), tested | `deletion.rs`, `commands.rs` |
 | **Orphaned project data discovery & cleanup** | Implemented (Phase 10), tested | `orphans.rs`, `components/settings.ts` |
 | **Clean re-import & fresh skill-enabled analysis** | Implemented, documented | `commands.rs`, `visual_controller.py`, `skill_router.py` |
 | Installed DEV NSIS qualification | **0.5.3 / qual-phase22-20261019-267dea2** installed & hash-verified side-by-side; MAIN 0.6.16 untouched | `build_release.ps1`, `dist/qualification/` |
-| USER distribution installer | **Not produced** | — |
+| MAIN release integration | **0.7.0** — accepted Phase 18–22 DEV capabilities plus two PDF report experiences and production read-only reference review; see handover/`CHANGELOG.md` | `build_release.ps1`, `dist/phase6c/release/` |
+| USER distribution installer | **Not produced** (separate later milestone) | — |
 
 ## Technology stack
 
@@ -210,6 +211,13 @@ certify engineering correctness.
   comparison breadth remains the two proven native families (tagged levels and
   concrete-cover specification notes), and general element/geometry/load
   comparison is **not** claimed.
+- **Phase 23 MAIN acceptance is local-only by design.** The fresh 116-drawing
+  project (`prj-d69dfa2c00464a72` / `run-20261019-095222-4aa71031`) ran extract,
+  index, detect and V2 native engineering with no provider dispatch. The
+  DeepSeek adapter, consent gate and no-key path are installed and offline-tested,
+  but no live DeepSeek call was authorized for this new project; live-provider
+  acceptance remains **NOT VERIFIED**. A configured API key alone is never a
+  transmission authorization.
 - **The production V2 runtime is confined to the canonical release data root.**
   The installed shell sets `BIM_V2_PRODUCTION=1` on its own engine child; the
   engine admits only `%LOCALAPPDATA%\Teikningayfirferd` and refuses the DEV and

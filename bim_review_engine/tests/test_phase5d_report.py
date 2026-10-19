@@ -208,8 +208,9 @@ def test_pdf_contains_icelandic_and_page_numbers(tmp_path):
         pages = doc.page_count
         assert pages >= 1
         for i in range(pages):
-            assert f"Síða {i + 1} af {pages}" in doc[i].get_text()
-        assert "YFIRFERÐARSKÝRSLA" in doc[0].get_text()
+            assert f"Bls. {i + 1} af {pages}" in doc[i].get_text()
+        assert "TEIKNINGAYFIRFER" in doc[0].get_text()
+        assert "GREINARGER" in doc[0].get_text()
     finally:
         doc.close()
     assert res.page_count == pages

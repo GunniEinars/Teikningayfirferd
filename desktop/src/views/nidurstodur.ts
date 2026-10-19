@@ -1768,7 +1768,7 @@ function openDimensionAnnotationDetail(
 
 
 // ---------------------------------------------------------------------------
-// Phase 20 — printed view-to-view reference evidence (DEV-only)
+// Phase 20/23 — printed view-to-view reference evidence (read-only, MAIN).
 //
 // This is intentionally separate from Findings and Comparisons. An admitted
 // link is a navigation/context relationship: printed callout -> unique printed
@@ -2456,8 +2456,22 @@ function appendViewReferenceIssues(body: HTMLElement, response: ViewReferenceRes
   );
 }
 
+function referenceInspectionAvailable(): boolean {
+  // Phase 23: the read-only drawing-set/view reference review is part of the
+  // installed MAIN product, not a DEV-only diagnostic. The Rust command and the
+  // engine projection both remain read-only.
+  const diagnostics = state.diagnostics;
+  return Boolean(
+    diagnostics &&
+      (diagnostics.installed === true ||
+        diagnostics.installed_dev === true ||
+        diagnostics.distribution === "portable" ||
+        state.v2DevAvailable),
+  );
+}
+
 function viewReferenceSection(): HTMLElement | null {
-  if (!dimensionInspectionAvailable()) return null;
+  if (!referenceInspectionAvailable()) return null;
   const project = selectedProject();
   if (!project) return null;
   const body = h("div", { class: "card-body stack" });
@@ -2661,11 +2675,16 @@ const REPORT_SCOPE_PRESETS: Record<string, ReportIncludeState> = {
 // Anything else (including the explicit `unreviewed` status) is unreviewed.
 const NON_UNREVIEWED_STATUSES = new Set(["accepted", "open", "deferred", "rejected", "resolved"]);
 
-let reportScope = "confirmed";
-let reportIncludes: ReportIncludeState = { ...REPORT_SCOPE_PRESETS.confirmed };
+// A fresh, unreviewed run must still produce a useful demonstration report.
+// Default to the all-evidence scope and the executive (management) experience;
+// the detailed technical report is one selection away. Nothing is marked
+// reviewed or confirmed by this choice.
+let reportScope = "all";
+let reportIncludes: ReportIncludeState = { ...REPORT_SCOPE_PRESETS.all };
 let reportIncludeHistory = false;
 let reportIncludeEvidence = true;
-let reportTemplate = "default";
+let reportTemplate = "verkis";
+let reportKind = "management";
 let reportBusy = false;
 let lastReport: ReportResult | null = null;
 // In-place refresher owned by the currently mounted report card. Every state
@@ -2709,6 +2728,20 @@ function reportSection(_contract: NonNullable<typeof state.contract>): HTMLEleme
   for (const [value, label] of templateOptions) {
     templateSelect.appendChild(
       h("option", { attrs: { value, ...(reportTemplate === value ? { selected: "selected" } : {}) }, text: label }),
+    );
+  }
+
+  const kindSelect = h("select", {
+    class: "select",
+    on: { change: (e) => { reportKind = (e.target as HTMLSelectElement).value; syncReportControls?.(); } },
+  }) as HTMLSelectElement;
+  const kindOptions: [string, string][] = [
+    ["management", t("report.kind.management")],
+    ["detailed", t("report.kind.detailed")],
+  ];
+  for (const [value, label] of kindOptions) {
+    kindSelect.appendChild(
+      h("option", { attrs: { value, ...(reportKind === value ? { selected: "selected" } : {}) }, text: label }),
     );
   }
 
@@ -2819,6 +2852,12 @@ function reportSection(_contract: NonNullable<typeof state.contract>): HTMLEleme
       h(
         "div",
         { class: "field" },
+        h("label", { text: t("report.kind") }),
+        kindSelect,
+      ),
+      h(
+        "div",
+        { class: "field" },
         h("label", { text: t("report.template") }),
         templateSelect,
       ),
@@ -2852,6 +2891,7 @@ async function runReport(): Promise<void> {
       include_approximate_evidence: true,
       generated_by: "Yfirferðarmaður",
       template: reportTemplate,
+      report_kind: reportKind,
     };
     const res = await api.generateReviewReport(project.id, req);
     // The authoritative success signal is the engine's own exported file path.

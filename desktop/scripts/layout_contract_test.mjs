@@ -260,8 +260,9 @@ ok(
   /_contract\.findings\.filter\(/.test(nidurstodurTs),
 );
 ok(
-  "the default report scope stays the confirmed-only preset",
-  /let reportScope = "confirmed";/.test(nidurstodurTs),
+  "the fresh-run report scope defaults to all recorded evidence",
+  /let reportScope = "all";/.test(nidurstodurTs) &&
+    /REPORT_SCOPE_PRESETS\.all/.test(nidurstodurTs),
 );
 // Regression: the previous reactivity fix re-rendered the whole Results page on
 // every report-option toggle. That emptied `.content`, clamped scrollTop to 0
@@ -362,8 +363,9 @@ ok(
     /--dev-inspection/.test(bridgePy),
 );
 ok(
-  "installed production refuses the view-reference inspector",
-  /read_view_references[\s\S]{0,700}is_installed\(\)/.test(commandsRs),
+  "the installed MAIN release exposes the read-only view-reference inspector",
+  /pub fn read_view_references/.test(commandsRs) &&
+    !/read_view_references[\s\S]{0,700}is_installed\(\)/.test(commandsRs),
 );
 ok(
   "view-reference UI reuses the source/target PDF panes and never writes a comparison",

@@ -16,7 +16,9 @@ Source control, branching and installer-to-commit traceability are in
   new version.
 - Accepted Installed DEV releases (see `CHANGELOG.md`): 0.6.3 → 0.6.4 → 0.6.5
   → 0.6.6 (built, hash-verified, **not** installed) → 0.6.7 (Phase 9 acceptance)
-  → **0.6.12** (Phase 10; current accepted — installed non-admin and verified).
+  → 0.6.12 (Phase 10) → 0.6.16 (MAIN baseline, Phase 22) → **0.7.0** (Phase 23
+  MAIN integration; local analysis and both PDF reports verified on the installed
+  release; live DeepSeek **not** authorized in this milestone).
   `0.6.13` is **not** in this list: it is a retained, unapproved development
   qualification artifact, not an accepted release (see `BUILD.md` → "Retained
   non-release artifact: 0.6.13").

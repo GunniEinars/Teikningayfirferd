@@ -103,8 +103,14 @@ def test_view_references_read_only_returns_drawing_set_review(tmp_path):
     assert "villa" not in group["summary_is"].lower()
 
 
-def test_view_references_requires_dev_inspection(tmp_path):
+def test_view_references_read_only_projection_is_available_without_dev_gate(tmp_path):
+    """Phase 23: the accepted read-only review is part of the installed product.
+
+    It must remain read-only and deterministic, but it is no longer refused merely
+    because the process is a production build.
+    """
     data_dir, run_id = _seed(tmp_path)
+    before = (data_dir / "bim_review.sqlite3").read_bytes()
     out = _run_bridge(
         "view-references",
         "--data-dir",
@@ -112,8 +118,9 @@ def test_view_references_requires_dev_inspection(tmp_path):
         "--run-id",
         run_id,
     )
-    assert out["ok"] is False
-    assert "DEV-only" in out.get("error", "")
+    assert out["ok"] is True
+    assert out["data"]["drawing_set_review"] is not None
+    assert (data_dir / "bim_review.sqlite3").read_bytes() == before
 
 
 def test_stale_index_evidence_is_refused_without_a_review(tmp_path):

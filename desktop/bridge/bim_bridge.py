@@ -748,18 +748,13 @@ def cmd_dimension_annotations(args: argparse.Namespace) -> int:
 
 
 def cmd_view_references(args: argparse.Namespace) -> int:
-    """DEV-only read of source-grounded view-to-view reference evidence.
+    """Read-only projection of printed view-to-view reference evidence.
 
-    This command is read-only and gated like ``dimension-annotations``. It
-    returns admitted view links plus a bounded refusal summary. It never writes
-    a comparison, never changes Findings and never calls a provider.
+    Read-only and available to the installed MAIN release: the projection never
+    writes a comparison, never changes Findings and never calls a provider. The
+    historical ``--dev-inspection`` flag is accepted for compatibility but is no
+    longer an admission gate; the command's safety is its read-only contract.
     """
-    if not getattr(args, "dev_inspection", False):
-        return _fail(
-            "view-reference inspection is DEV-only "
-            "(pass --dev-inspection from a non-production build)",
-            5,
-        )
     data_dir = _data_dir(args.data_dir)
     if not _db_path(data_dir).exists():
         return _fail(f"gagnagrunnur fannst ekki: {data_dir}", 3)
@@ -853,7 +848,7 @@ def cmd_view_references(args: argparse.Namespace) -> int:
                     "reason": (
                         "view evidence was produced by stale rules ("
                         + "; ".join(projection.stale_reasons)
-                        + "); reindex the project with the current DEV engine"
+                        + "); reindex the project with the installed analysis engine"
                     ),
                 }
             )
@@ -1181,6 +1176,8 @@ def cmd_review_report(args: argparse.Namespace) -> int:
             company_name=getattr(args, "company", None),
             logo_path=_safe_logo_path(getattr(args, "logo", None), data_dir, project_root),
             template=getattr(args, "template", None) or "default",
+            report_kind=getattr(args, "report_kind", None) or "detailed",
+            report_title=getattr(args, "report_title", None),
         )
         try:
             result = build_review_report_pdf(
@@ -2881,7 +2878,7 @@ def build_parser() -> argparse.ArgumentParser:
 
     p_vr = sub.add_parser(
         "view-references",
-        help="DEV-only printed view-to-view reference evidence (read-only).",
+        help="Printed view-to-view reference and drawing-set review (read-only).",
     )
     p_vr.add_argument("--data-dir", dest="data_dir", required=True)
     p_vr.add_argument("--run-id", dest="run_id", required=True)
@@ -2889,7 +2886,7 @@ def build_parser() -> argparse.ArgumentParser:
         "--dev-inspection",
         dest="dev_inspection",
         action="store_true",
-        help="Required DEV-only gate; the production shell never passes it.",
+        help="Legacy compatibility flag; read-only inspection is no longer DEV-gated.",
     )
     p_vr.set_defaults(func=cmd_view_references)
 
@@ -2944,6 +2941,12 @@ def build_parser() -> argparse.ArgumentParser:
         choices=["default", "verkis"],
         help="Presentation template: neutral (default) or Verkís-branded.",
     )
+    p_rr.add_argument(
+        "--report-kind", dest="report_kind", default="detailed",
+        choices=["management", "detailed"],
+        help="Reporting experience: concise management overview or detailed review.",
+    )
+    p_rr.add_argument("--report-title", dest="report_title", default=None)
     p_rr.add_argument("--project-root", dest="project_root", default=None)
     p_rr.add_argument("--visual-run-id", dest="visual_run_id", default=None)
     p_rr.set_defaults(func=cmd_review_report)

@@ -74,7 +74,10 @@ ENV_V2_LIVE_CONSENT = "BIM_V2_LIVE_CONSENT"
 #: pilot so the integrated route exercises the same provider contract).
 DEFAULT_LIVE_MODEL = DEEPSEEK_MODEL_ID
 DEFAULT_LIVE_MODEL_VERSION = DEEPSEEK_MODEL_VERSION
-DEFAULT_LIVE_MAX_OUTPUT_TOKENS = 4096
+#: ``None`` means "auto": the per-task budgets in ``constants.OUTPUT_TOKENS_BY_TASK``
+#: (with reasoning headroom) are used. A fixed 4096 previously overrode those
+#: budgets and truncated dense-sheet JSON on ``finish_reason=length``.
+DEFAULT_LIVE_MAX_OUTPUT_TOKENS: int | None = None
 DEFAULT_LIVE_TIMEOUT_S = 120.0
 
 _SHA256_RE = re.compile(r"^[0-9a-f]{64}$")
@@ -359,7 +362,7 @@ def build_live_provider(
     *,
     env: Mapping[str, str] | None = None,
     timeout_s: float = DEFAULT_LIVE_TIMEOUT_S,
-    max_output_tokens: int = DEFAULT_LIVE_MAX_OUTPUT_TOKENS,
+    max_output_tokens: int | None = DEFAULT_LIVE_MAX_OUTPUT_TOKENS,
 ) -> V2LiveSession:
     """Build the shipped DeepSeek provider for an authorized live V2 run.
 
@@ -383,7 +386,9 @@ def build_live_provider(
         collection_authorized=True,
         json_mode=True,
         thinking=False,
-        max_output_tokens=int(max_output_tokens),
+        max_output_tokens=(
+            int(max_output_tokens) if max_output_tokens is not None else None
+        ),
         timeout_s=float(timeout_s),
         max_retries=0,
     )

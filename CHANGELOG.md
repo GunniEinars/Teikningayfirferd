@@ -4,6 +4,57 @@ Factual version history. Historical benchmark outcomes and limitations are
 preserved as recorded; they are not rewritten. Where a phase produced a report,
 the report file is named.
 
+## 0.7.0 — MAIN integration, two report experiences and production reference review (Phase 23)
+
+Integrates the accepted Phase 18–22 DEV line into MAIN and closes the
+demonstration release gates. No new engineering comparison family and no change
+to comparison admission.
+
+- **ADDED (MAIN reports)** two explicitly different experiences over the same
+  persisted evidence: `management` (`Teikningayfirferð — Yfirlit greiningar`,
+  concise, grouped subjects/inquiries/package summary, bounded source crops) and
+  `detailed` (`Teikningayfirferð — Ítarleg greinargerð`, full inventory,
+  all review groups/occurrences, pairwise values/units/basis/source locations,
+  AI provenance and open questions). The report kind is carried through the
+  bridge, Rust command and Results UI. Page numbering is `Bls. X af Y`; the
+  Verkís header/footer, logo position and date are unchanged.
+- **ADDED (report integration)** the Phase 22 drawing-set review is derived
+  read-only inside report generation from the same run. Management reports show
+  package totals, categories and a bounded set of source crops; detailed reports
+  enumerate all 79 groups / 354 occurrences with source drawing, file, page,
+  printed reference and exact/absent/ambiguous target state. A pre-v13 or stale
+  database reports the review as unavailable instead of inventing counts.
+- **CHANGED (production review)** `view-references` and the drawing-set review
+  are no longer DEV-gated. The command remains read-only (no comparison, finding
+  or provider write) and is available in the installed MAIN release; the
+  dimension-annotation inspector remains DEV-only.
+- **CHANGED (DeepSeek sizing)** the live V2 session no longer overrides every
+  task with a fixed 4096 output-token ceiling. `None` now means “use the
+  task-specific budgets” (`page_overview` 12288, localized reads ≥ 4096, with
+  reasoning headroom). Truncated responses remain incomplete and are never
+  accepted as complete. No provider identifier or endpoint changed
+  (`deepseek-flash`, `https://api.deepseek.com`).
+- **VERIFIED (fresh 116-PDF run)** project `prj-d69dfa2c00464a72`, run
+  `run-20261019-095222-4aa71031`: 116 files/116 pages, 970 reference records,
+  330 comparisons (324 native numeric + 6 level/S2), all closed/equal, matching
+  the accepted baseline without copying historical rows; 38 inquiry findings
+  (20 `conflicting_marker_target`, 18 `missing_or_unresolved_target`), all
+  unreviewed. V2 engineering coverage is **partial** (151 open questions) and is
+  reported as such; computational status is completed.
+- **VERIFIED (package review)** 79 groups / 354 occurrences / 14 absent target
+  identifiers / 69 referring locations in 31 source drawings / 970 reconciled
+  records; 7 identifier-variant targets, 4 incomplete identifiers, 40
+  target-view-not-located groups (200) and 21 ungrounded-source-view groups (73).
+- **VERIFIED (reports, pre-install)** management PDF 6 pages, 4 source crops;
+  detailed PDF 260 pages, 160 source crops; every page has `Bls. X af Y`, no
+  blank/corrupt pages, all pages readable, Icelandic characters render, and
+  contents derive from the new run. Exact hashes are in the Phase 23 handover.
+- **SAFETY / UNCHANGED** schema v13; no destructive cleanup; no historical
+  project removed or reinterpreted; MAIN 0.6.16 and all prior runs preserved;
+  local analysis works without an API key. **No live DeepSeek call was made**;
+  the new project has no provider consent. Live-provider acceptance remains
+  **NOT VERIFIED** and must not be inferred from offline/mock tests.
+
 ## Unreleased — Drawing-set reference coverage review (Phase 22, DEV)
 
 Turns the persisted printed-reference/view-link evidence into a grouped,
