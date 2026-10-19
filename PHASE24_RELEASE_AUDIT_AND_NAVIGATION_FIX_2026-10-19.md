@@ -309,6 +309,7 @@ made. Evidence and screenshots:
 | Active search filter | 23 matching rows; value and selected row preserved; offset 3,001 → 3,001 (a separate browser fixture proves a 1/32 reduction) |
 | Drawing-set review (`Teikningapakkinn`) | loaded read-only: 116 drawings, 98 target identifiers, 79 review groups, 354 review references, 14 absent target identifiers; opened a variant group and read its source/target state |
 | Comparison detail (3-drawing DEV project) | opened comparison #1; 2 PDF canvases; `+41.10_TS.10` / 41100 mm, native-text authority and source location rendered correctly |
+| Report builder | management/detailed kind selector present; Generate opened the native Save As dialog; canceled without writing. No 0.7.3 PDF was exported in this phase |
 | Restart | closed and relaunched; app opened, full 116 project reopened, 38 findings, run “Lokið”, 116/116 pages |
 | Page errors | none |
 | Provider dispatch | none; DEV project SQLite main/WAL/SHM hashes unchanged before/after (`FCE6AD5B…EABFE8`, empty WAL) |
