@@ -52,9 +52,9 @@ collection**, not 500 independent PDFs:
 | **Safe project lifecycle**: remove from application vs permanent delete | Implemented (Phase 10), tested | `deletion.rs`, `commands.rs` |
 | **Orphaned project data discovery & cleanup** | Implemented (Phase 10), tested | `orphans.rs`, `components/settings.ts` |
 | **Clean re-import & fresh skill-enabled analysis** | Implemented, documented | `commands.rs`, `visual_controller.py`, `skill_router.py` |
-| Installed DEV NSIS qualification | **0.5.3 / qual-phase24-20261019-255796d** installed & hash-verified side-by-side; MAIN 0.7.2 untouched | `build_release.ps1`, `dist/qualification/` |
+| Installed DEV NSIS qualification | **0.5.3 / qual-phase25e-20261019-033fae5** installed & hash-verified side-by-side; MAIN 0.7.2 untouched | `build_release.ps1`, `dist/qualification/` |
 | MAIN release integration | **0.7.2** — accepted Phase 18–22 DEV capabilities plus two PDF report experiences and production read-only reference review; see handover/`CHANGELOG.md` | `build_release.ps1`, `dist/phase6c/release/` |
-| MAIN patch candidate (Phase 24) | **0.7.3** built and hash-recorded, **not installed or tagged**; awaits explicit operator approval. Navigation fix only; no engine/report/schema/provider change | `desktop/src/navigation.ts`, `dist/phase6c/release/Teikningayfirferd-Setup-0.7.3-x64.exe` |
+| MAIN patch candidate (Phase 25) | **0.7.4** built and hash-recorded, **not installed or tagged**; awaits explicit operator approval. Includes the accepted Phase 24 navigation fix, authentic Verkís report branding and the shared Icelandic presentation contract. The uninstalled 0.7.3 candidate is superseded | `desktop/src/presentation.ts`, `bim_engine/assets/verkis-logo.png`, `dist/phase6c/release/Teikningayfirferd-Setup-0.7.4-x64.exe` |
 | USER distribution installer | **Not produced** (separate later milestone) | — |
 
 ## Technology stack

@@ -155,56 +155,95 @@ labelled **Tæknileg skráning** row with `property_name`, `comparison_type`,
 
 ## 4. Report content verification
 
-Reports were exported read-only from the accepted 116-PDF project
-(`prj-d69dfa2c00464a72`, run `run-20261019-095222-4aa71031`, 330 comparisons).
+Reports were exported through the **installed DEV qualification GUI** from a
+disposable read-only copy of the accepted 116-PDF project
+(`run-20261019-095222-4aa71031`, 330 comparisons, 38 findings). The copy was
+registered only in the isolated DEV data root; the installed MAIN 0.7.2 data
+was not touched.
 
-Interim export before the final wording commit:
-
-| Report | Pages | Findings | Evidence crops | Logo pages |
+| Report | Pages | Findings | Logo pages | Project metadata |
 |---|---|---|---|---|
-| management | 6 | 38 | 4 | 6/6 |
-| detailed | 275 | 38 | 160 | 275/275 |
+| management | 6 | 38 | 6/6 | 21031 · Burðarvirki · A4 - Stage 4 |
+| detailed | 293 | 38 | 293/293 | 21031 · Burðarvirki · A4 - Stage 4 |
 
-Text scan found no `deterministic comparison`, `Native`, `Datum`,
-`Normaliserað`, `Native texti`, `equal_comparable`, `comparable_equal`,
-`not_comparable`, `concrete_cover`, `native_text`, `level_notation_metres`,
-`project:21031`, `numeric_measurement` or `elevation_level`. The only English
-match was `COLUMN TYPE S2`, which is original drawing text and is retained as
-exact evidence.
+The page count rose from 275 to 293 because the detailed report now retains the
+labelled **Tæknileg skráning** row required to preserve raw comparison evidence.
 
-Rendered page crops were inspected at 150 DPI: cover, second page and a
-comparison-detail page in both report kinds. The logo is sharp, unclipped and
-correctly proportioned; the equality wording, human-review caveat, property
-names, basis and values are Icelandic.
+Rendered pages were inspected at 140–150 DPI: cover, subject table, comparison
+detail and final page in both report kinds. The authentic logo is sharp,
+unclipped and correctly proportioned; the management subject table has readable
+headers; the equality wording, human-review limitation, property names, basis
+and values are Icelandic.
+
+A text scan of the final PDFs found no `deterministic comparison`, `Datum`,
+`Normaliserað`, `Lokinn jafnvirðis`, `extracted`, `(plan)` or normal-label
+English state leakage. The remaining English tokens (`COLUMN TYPE S2`,
+`concrete_cover`, `verified_native`, `equal_comparable`) occur only in original
+drawing text or inside the explicitly labelled **Tæknileg skráning** provenance
+row.
 
 ## 5. Automated tests
 
 | Suite | Result |
 |---|---|
-| Python `pytest tests -q` | 1875 passed, 6 skipped, 0 failed (6:54) |
+| Python `pytest tests -q` | **1875 passed, 6 skipped, 0 failed** (6:54) |
 | Rust `cargo test` | 143 library/shell passed, 0 failed, 1 ignored; 3 credential/redaction integration passed |
 | TypeScript `npm run typecheck` | clean |
 | Layout `npm run test:layout` | 97/97 passed |
-| Localization `npm run test:localization` | 8 states, 31 reasons, 10 dimension clauses |
-| Branding/presentation pytest | 18 passed |
-| Packaging guards | workspace paths, release publication, qualification channel, toolchain provenance all passed |
+| Localization `npm run test:localization` | 9 states, 36 reasons, 10 dimension clauses |
+| Branding/presentation pytest | 39 passed in the focused run |
+| Packaging guards | workspace paths, release publication, qualification channel and toolchain provenance all passed |
 
 ## 6. Installed DEV acceptance
 
-Pending: build a DEV qualification installer from the qualified commit, install
-side-by-side, and exercise:
+Final DEV qualification: `qual-phase25e-20261019-033fae5` from source commit
+`033fae58ce50a3f95adf6142803e703ea80bbc2e`.
 
-- Results → Finding → Drawing Review → Back to Results at three deep offsets;
-- delayed Results rendering and repeated navigation;
-- comparison detail, dimension detail and view-reference detail;
-- both report exports through the installed GUI;
-- restart persistence;
-- no provider dispatch.
+| Artifact | Value |
+|---|---|
+| Installer | `dist\qualification\qual-phase25e-20261019-033fae5\Teikningayfirferd-Setup-0.5.3-qual-qual-phase25e-20261019-033fae5-x64.exe` |
+| Installer SHA-256 | `6BE008F6C5806377B12E884C0899511CC31D17BAB16B807A6F4F5C1800149DDB` |
+| Engine SHA-256 | `54B69A0AD5C70C57F0FCF7307F3E4449EE68F21F4163B06EE22E0B19AD98BC38` |
+| Executable SHA-256 | `7188C4CD6429BF01118D5E086654DD49D7D796DEA68E7AA1B49CF8A7074B0506` |
 
-## 7. MAIN candidate
+Installed acceptance:
 
-Pending: build a new immutable MAIN version (proposed **0.7.4**, because 0.7.3
-was built but never installed or tagged) from the qualified commit.
+- Results → Finding → Drawing Review → Back to Results at findings **#6, #14
+  and #24** restored the exact `.content` scroll positions **24225, 25429 and
+  26866**; the selected rows remained marked and both evidence canvases were
+  present after each return.
+- Delayed Results rendering (330 comparisons) completed without losing the
+  snapshot; repeated navigation did not regress.
+- Comparison detail showed **Samanburði lokið — gildi samsvara**, the mechanical
+  reason, **Takmarkanir og yfirferð verkfræðings**, and **Tæknileg skráning**.
+- The drawing inventory shows **Unnin**, not `extracted`.
+- The View Reference inspector shows localized scope text; no `(plan)` token was
+  found in the installed UI.
+- Both report kinds were exported through the installed GUI.
+- After a full application restart, the same project reopened with **330/330
+  comparisons and 38/38 findings**, and the disposable engine copy still had
+  **1 run / 6 events / 330 comparisons** — no analysis or provider dispatch was
+  triggered.
+
+## 7. MAIN release candidate
+
+Version: **0.7.4** (0.7.3 was built but never installed or tagged).
+
+| Artifact | Value |
+|---|---|
+| Source commit | `033fae58ce50a3f95adf6142803e703ea80bbc2e` |
+| Source dirty | **false** |
+| Installer | `dist\phase6c\release\Teikningayfirferd-Setup-0.7.4-x64.exe` |
+| Installer bytes | 44,197,625 |
+| Installer SHA-256 | `A835959983AC65DE48CF3619C21239683BD5EA381D8D6D79B747901457972F61` |
+| Engine SHA-256 | `02CF08B66B79E3EBE09584E2AE4012C337FC5B809C594AB4E044D9942D1A0C9C` |
+| Executable SHA-256 | `1ADCDCB7F7C08359E28D2DB9EAB6E0265D7ADAF32F00CC3793FA5456027F57F7` |
+| Engine files | 81 (includes `presentation_is.json` and `assets/verkis-logo.png`) |
+
+The candidate was **not installed**. MAIN 0.7.2 remains installed and untouched;
+its installed executable timestamp is 2026-10-19 11:33 and its installer remains
+at `dist\phase6c\release\Teikningayfirferd-Setup-0.7.2-x64.exe`. Explicit
+operator approval is required before replacing it.
 
 ## 8. Limitations
 
