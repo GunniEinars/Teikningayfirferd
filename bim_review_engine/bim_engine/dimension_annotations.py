@@ -664,6 +664,32 @@ def _candidate_lines(
     return candidates
 
 
+def _text_line_gap(
+    candidate: _LineCandidate,
+    text_bbox: tuple[float, float, float, float],
+) -> float:
+    """Distance from the printed value to a parallel dimension line.
+
+    This is a *text-placement* tie-breaker only. It does not establish scale
+    authority and it is used only when two candidates describe the same
+    dimension chain (identical boundaries) and both already agree with the
+    assigned scale.
+    """
+
+    x0, y0, x1, y1 = text_bbox
+    if candidate.orientation == "H":
+        if candidate.line < y0:
+            return y0 - candidate.line
+        if candidate.line > y1:
+            return candidate.line - y1
+        return 0.0
+    if candidate.line < x0:
+        return x0 - candidate.line
+    if candidate.line > x1:
+        return candidate.line - x1
+    return 0.0
+
+
 def _status_for(candidate: _LineCandidate) -> str:
     if candidate.scale_agrees and candidate.terminations == 2:
         return STATUS_SUPPORTED
@@ -692,10 +718,17 @@ def _reason_for(candidate: _LineCandidate, status: str) -> str:
                 "two plausible dimension lines remain for this printed value; "
                 "the alternatives are recorded rather than choosing the nearest"
             )
+        if candidate.scale_denominator is not None:
+            return (
+                "termination geometry exists at both boundaries, but the drawn "
+                f"span does not agree with the assigned local view scale declaration "
+                f"1:{candidate.scale_denominator}. This may be rebar spacing, a "
+                "callout or another graphic measurement"
+            )
         return (
-            "termination geometry exists at both boundaries, but the drawn span "
-            "does not agree with any scale declared on this sheet; this may be "
-            "rebar spacing, a callout or another graphic measurement"
+            "termination geometry exists at both boundaries, but no admitted "
+            "local view declaration supports the drawn span. This may be rebar "
+            "spacing, a callout or another graphic measurement"
         )
     return (
         "no scale-consistent dimension line with termination geometry was "
@@ -1149,6 +1182,7 @@ def detect_dimension_annotations(
         if force_ambiguous_scale:
             status = STATUS_AMBIGUOUS
         edge_candidate = _candidate_is_footprint_edge(best, index)
+        anchor_reason = None
         if status == STATUS_SUPPORTED:
             close = [
                 item
@@ -1162,15 +1196,51 @@ def detect_dimension_annotations(
                 # the close candidates is a separate line, prefer it; otherwise
                 # the ambiguity is real and must remain visible.
                 pool = [best, *close]
+                same_chain = all(
+                    abs(item.boundary0 - best.boundary0) <= 0.5
+                    and abs(item.boundary1 - best.boundary1) <= 0.5
+                    for item in pool
+                )
+                anchored: list[_LineCandidate] = []
+                if same_chain:
+                    # Parallel lines with the same boundaries describe the same
+                    # dimension chain. The printed value is normally placed
+                    # immediately beside its own line. Choose only when that
+                    # placement is unambiguous by a real margin; otherwise keep
+                    # the ambiguity.
+                    ranked = sorted(
+                        pool,
+                        key=lambda item: (
+                            _text_line_gap(item, span.bbox),
+                            item.line,
+                        ),
+                    )
+                    if (
+                        len(ranked) >= 2
+                        and _text_line_gap(ranked[0], span.bbox) + 2.0
+                        < _text_line_gap(ranked[1], span.bbox)
+                    ):
+                        anchored = [ranked[0]]
                 separate = [
-                    item for item in pool if not _candidate_is_footprint_edge(item, index)
+                    item
+                    for item in (anchored or pool)
+                    if not _candidate_is_footprint_edge(item, index)
                 ]
                 if len(separate) == 1:
                     best = separate[0]
                     status = _status_for(best)
                     edge_candidate = False
+                    if anchored and best is anchored[0]:
+                        # Applied after the common reason composition below.
+                        anchor_reason = (
+                            "the printed value is placed immediately beside one "
+                            "of two otherwise identical dimension lines"
+                        )
+                    else:
+                        anchor_reason = None
                 else:
                     status = STATUS_AMBIGUOUS
+                    anchor_reason = None
             elif edge_candidate:
                 status = STATUS_AMBIGUOUS
         reason = _reason_for(best, status)
@@ -1188,12 +1258,29 @@ def detect_dimension_annotations(
                 + reason
             )
         elif assignment.status == "explicit" and best.scale_denominator is not None:
+            others = tuple(
+                item
+                for item in (assignment.evidence.get("other_page_declarations") or ())
+                if int(item.get("denominator") or 0) != int(best.scale_denominator)
+            )
+            other_note = ""
+            if others:
+                shown = ", ".join(
+                    f"1:{item['denominator']} at {item.get('heading') or 'unlabelled view'!r}"
+                    for item in others[:3]
+                )
+                other_note = (
+                    f" other printed declarations on this sheet ({shown}) were "
+                    "not substituted without independent view membership;"
+                )
             reason = (
-                f"the {('page' if assignment.assignment == 'page_scope' else 'local view')} "
-                f"declaration 1:{best.scale_denominator} applies to this "
-                "annotation; "
+                f"the assigned {('page' if assignment.assignment == 'page_scope' else 'local view')} "
+                f"declaration 1:{best.scale_denominator} is used for this "
+                f"annotation;{other_note} "
                 + reason
             )
+        if anchor_reason:
+            reason = f"{anchor_reason}; " + reason
         if edge_candidate:
             reason = (
                 "the closest candidate is a closed-footprint side: its "

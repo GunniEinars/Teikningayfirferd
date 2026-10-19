@@ -66,6 +66,24 @@ def _detect(spans, geometry, *, width=1000.0, height=600.0, scale=None):
     )
 
 
+def test_nearby_dimension_value_is_not_joined_into_view_heading():
+    # S1-005: "550" is a dimension label printed 55 pt to the left of the real
+    # detail heading. It sits on nearly the same baseline and previously became
+    # part of the heading ("550 Undirstaða U5"), which is not the printed view
+    # title. The heading join must remain local to a short adjacent marker.
+    spans = [
+        _span("Undirstaða U5", 274.7, 982.2, 335.1, 992.7, size=8.0),
+        _span("550", 206.8, 983.6, 219.4, 992.0, size=8.0),
+        _span("1:50", 274.7, 993.5, 293.1, 1004.1, size=8.0),
+    ]
+    detection = _detect(spans, [])
+    assert len(detection.views) == 1
+    view = detection.views[0]
+    assert view.heading == "Undirstaða U5"
+    assert view.heading_bbox is not None
+    assert view.heading_bbox[0] >= 270.0
+
+
 def test_two_views_use_their_own_declared_scale():
     spans = [
         _span("PLAN A", 80, 530, 130, 545, size=10.0),
@@ -156,6 +174,34 @@ def test_scale_agreement_overrides_a_nearer_wrong_scale_label():
         item["denominator"]
         for item in annotation.evidence["view"]["alternatives"]
     } == {10, 50}
+
+
+def test_other_page_declaration_is_preserved_but_not_substituted():
+    # The nearest declaration is 1:10. The 1:50 declaration is on the same
+    # sheet but outside the conservative local radius. Its agreement with the
+    # 1764 span is not used to reassign the view; it is preserved as a competing
+    # printed declaration and the annotation remains ambiguous.
+    spans = [
+        _span("1 SNIÐ", 130, 100, 180, 115, size=10.0),
+        _span("1:10", 140, 120, 170, 136),
+        _span("PLAN A", 1450, 100, 1500, 115, size=10.0),
+        _span("1:50", 1460, 120, 1490, 136),
+        _span("1764", 145, 240, 165, 248),
+    ]
+    geometry = [
+        _seg(100, 250, 200, 250),
+        _tick(100, 250),
+        _tick(200, 250),
+    ]
+    detection = _detect(spans, geometry, width=1600.0)
+    annotation = detection.annotations[0]
+    assert annotation.view_assignment == "local_declaration"
+    assert annotation.declared_scale_denominator == 10
+    assert annotation.status == STATUS_AMBIGUOUS
+    others = annotation.evidence["view"]["other_page_declarations"]
+    assert {item["denominator"] for item in others} == {50}
+    assert "not substituted" in annotation.reason
+    assert "other printed declarations" in annotation.reason
 
 
 def test_conflicting_local_declarations_refuse_scale_validation():
@@ -254,6 +300,36 @@ def test_bottom_left_detail_is_not_hidden_by_title_block_rule():
     assert annotation.printed_value == 353
     assert annotation.declared_scale_denominator == 10
     assert annotation.status == STATUS_SUPPORTED
+
+
+def test_text_adjacent_duplicate_chain_is_resolved_by_print_placement():
+    # Two parallel horizontal lines have identical boundaries and both agree
+    # with the 1:20 declaration. The printed "2000" sits immediately beside the
+    # upper line, so the duplicate parallel line is not a genuine engineering
+    # ambiguity. This tie-break uses print placement, not a new termination or
+    # scale rule.
+    spans = [
+        _span("3 SNIÐ", 80, 100, 130, 115, size=10.0),
+        _span("1:20", 90, 120, 120, 136),
+        _span("2000", 230, 341, 250, 349),
+    ]
+    geometry = [
+        _seg(100, 340, 383.464, 340),
+        _tick(100, 340),
+        _tick(383.464, 340),
+        _seg(100, 353, 383.464, 353),
+        _tick(100, 353),
+        _tick(383.464, 353),
+        _seg(100, 334, 100, 358),
+        _seg(383.464, 334, 383.464, 358),
+    ]
+    detection = _detect(spans, geometry)
+    annotation = detection.annotations[0]
+    assert annotation.status == STATUS_SUPPORTED
+    assert annotation.declared_scale_denominator == 20
+    assert annotation.dimension_line is not None
+    assert abs(annotation.dimension_line - 340.0) <= 1.0
+    assert "placed immediately beside" in annotation.reason
 
 
 def test_unit_authority_distinguishes_explicit_inferred_and_unresolved():

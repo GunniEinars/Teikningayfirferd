@@ -59,7 +59,18 @@ def _identity(page_uid, identifier, revision="T01"):
     }
 
 
-def _reference(ref_id, source_page, target_page, marker, *, status="resolved_unique", raw="21031-TC-902-20000-3-ZZ-020"):
+def _reference(
+    ref_id,
+    source_page,
+    target_page,
+    marker,
+    *,
+    status="resolved_unique",
+    raw="21031-TC-902-20000-3-ZZ-020",
+    marker_bbox=(90.0, 100.0, 110.0, 110.0),
+    marker_method="circle",
+    marker_confidence=0.91,
+):
     return {
         "reference_id": ref_id,
         "page_uid": source_page,
@@ -72,10 +83,13 @@ def _reference(ref_id, source_page, target_page, marker, *, status="resolved_uni
         "marker_kind": "section",
         "text_bbox_json": "[100, 100, 200, 110]",
         "confidence": 0.85,
+        "marker_bbox": marker_bbox,
+        "marker_method": marker_method,
+        "marker_confidence": marker_confidence,
     }
 
 
-def _projection(*, references, views, identities, annotations=(), notes=(), candidates=None):
+def _projection(*, references, views, identities, annotations=(), notes=(), candidates=None, markers=()):
     return build_view_reference_projection(
         run_id="run-test",
         references=references,
@@ -84,6 +98,7 @@ def _projection(*, references, views, identities, annotations=(), notes=(), cand
         annotations=annotations,
         note_observations=notes,
         target_candidates=candidates,
+        markers=markers,
     )
 
 
@@ -118,6 +133,38 @@ def test_unique_numeric_target_view_is_admitted():
     assert link.comparison_status == "not_attempted"
     assert link.to_dict()["comparison_admitted"] is False
     assert proj.counts["view_links_admitted"] == 1
+
+
+def test_source_callout_and_target_heading_evidence_are_explicit():
+    marker = {
+        "page_uid": "target",
+        "marker_id": 7,
+        "x0": 100.0,
+        "y0": 100.0,
+        "x1": 150.0,
+        "y1": 110.0,
+        "marker_label": "1",
+        "marker_kind": "section",
+        "method": "circle",
+        "confidence": 0.88,
+    }
+    proj = _projection(
+        references=[_reference(1, "source", "target", "1")],
+        views=_base_views(),
+        identities=[_identity("source", "A"), _identity("target", "B")],
+        markers=[marker],
+    )
+    link = proj.links[0]
+    assert link.relationship_status == VIEW_LINK_ADMITTED
+    assert link.marker_bbox == (90.0, 100.0, 110.0, 110.0)
+    assert link.marker_method == "circle"
+    assert link.marker_confidence == 0.91
+    assert link.target_heading_kind == "section_marker_bubble"
+    assert link.target_heading_marker_bbox == (100.0, 100.0, 150.0, 110.0)
+    payload = link.to_dict()
+    assert payload["marker_bbox"] == [90.0, 100.0, 110.0, 110.0]
+    assert payload["target_heading_kind"] == "section_marker_bubble"
+    assert payload["target_heading_marker_bbox"] == [100.0, 100.0, 150.0, 110.0]
 
 
 def test_hyphenated_label_is_not_split_into_its_parts():

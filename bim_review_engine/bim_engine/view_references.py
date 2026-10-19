@@ -364,6 +364,19 @@ class ViewReferenceLink:
     evidence_bbox: tuple[float, float, float, float] | None
     reciprocal_view_link: bool = False
     reciprocal_page_reference: bool = False
+    # Exact printed-callout evidence. ``evidence_bbox`` is the printed
+    # reference text (for example the target drawing number); the marker bbox is
+    # the printed balloon/bubble label itself. Both are required to highlight
+    # the real callout rather than only its text.
+    marker_bbox: tuple[float, float, float, float] | None = None
+    marker_method: str | None = None
+    marker_confidence: float | None = None
+    # How the matched target heading is printed. A pure section-marker bubble
+    # can legitimately act as the detail label when a title/note and scale are
+    # printed in the same band; that is recorded explicitly instead of being
+    # silently treated as a formal view title.
+    target_heading_kind: str = "unknown"
+    target_heading_marker_bbox: tuple[float, float, float, float] | None = None
 
     @property
     def admitted(self) -> bool:
@@ -406,6 +419,15 @@ class ViewReferenceLink:
             "comparison_refusal_reason": self.comparison_refusal_reason,
             "missing_evidence": list(self.missing_evidence),
             "evidence_bbox": list(self.evidence_bbox) if self.evidence_bbox else None,
+            "marker_bbox": list(self.marker_bbox) if self.marker_bbox else None,
+            "marker_method": self.marker_method,
+            "marker_confidence": self.marker_confidence,
+            "target_heading_kind": self.target_heading_kind,
+            "target_heading_marker_bbox": (
+                list(self.target_heading_marker_bbox)
+                if self.target_heading_marker_bbox
+                else None
+            ),
             "reciprocal_view_link": self.reciprocal_view_link,
             "reciprocal_page_reference": self.reciprocal_page_reference,
         }
@@ -903,6 +925,25 @@ def _property_gate(
     return COMPARISON_ADMISSIBLE_TYPE_LEVEL, None, ()
 
 
+def _marker_at_heading(
+    markers_by_page: Mapping[str, Sequence[Any]],
+    page_uid: str | None,
+    heading_bbox: tuple[float, float, float, float] | None,
+) -> Any | None:
+    if not page_uid or not heading_bbox:
+        return None
+    for marker in markers_by_page.get(str(page_uid), ()):
+        box = (
+            float(marker["x0"]),
+            float(marker["y0"]),
+            float(marker["x1"]),
+            float(marker["y1"]),
+        )
+        if all(abs(box[i] - heading_bbox[i]) <= 2.0 for i in range(4)):
+            return marker
+    return None
+
+
 def _target_candidates_for(
     reference_id: int,
     candidates_by_reference: Mapping[int, Sequence[Any]],
@@ -933,8 +974,12 @@ def build_view_reference_projection(
     annotations: Sequence[Any] = (),
     note_observations: Sequence[Mapping[str, Any]] = (),
     target_candidates: Mapping[int, Sequence[Any]] | None = None,
+    markers: Sequence[Any] = (),
 ) -> ViewReferenceProjection:
     views_by_page = view_identities(run_id=run_id, views=views, identities=identities)
+    markers_by_page: dict[str, list[Any]] = {}
+    for marker in markers:
+        markers_by_page.setdefault(str(marker["page_uid"]), []).append(marker)
     identity_by_page = _identity_map(identities)
     annotation_subjects = subject_observations_from_annotations(views_by_page, annotations)
     note_subjects = subject_observations_from_notes(views_by_page, note_observations)
@@ -1065,6 +1110,21 @@ def build_view_reference_projection(
             comparison_reason = "the view relationship itself is not admitted"
             missing = tuple(dict.fromkeys((*missing, "admitted view relationship")))
 
+        target_heading_marker = _marker_at_heading(
+            markers_by_page,
+            str(target_page_uid) if target_page_uid else None,
+            target_view.heading_bbox if target_view else None,
+        )
+        target_heading_kind = "unresolved"
+        if target_heading_marker is not None:
+            target_heading_kind = "section_marker_bubble"
+        elif target_view is not None:
+            target_heading_kind = (
+                "printed_detail_label"
+                if re.search(r"(sni|deili|detail|section)", target_view.heading or "", re.I)
+                else "printed_view_label"
+            )
+        marker_bbox = _value(row, "marker_bbox")
         links.append(
             ViewReferenceLink(
                 link_key=stable_key(
@@ -1104,6 +1164,26 @@ def build_view_reference_projection(
                 comparison_refusal_reason=comparison_reason,
                 missing_evidence=missing,
                 evidence_bbox=tuple(box) if box else None,
+                marker_bbox=tuple(marker_bbox) if marker_bbox else None,
+                marker_method=str(_value(row, "marker_method"))
+                if _value(row, "marker_method")
+                else None,
+                marker_confidence=(
+                    float(_value(row, "marker_confidence"))
+                    if _value(row, "marker_confidence") is not None
+                    else None
+                ),
+                target_heading_kind=target_heading_kind,
+                target_heading_marker_bbox=(
+                    (
+                        float(target_heading_marker["x0"]),
+                        float(target_heading_marker["y0"]),
+                        float(target_heading_marker["x1"]),
+                        float(target_heading_marker["y1"]),
+                    )
+                    if target_heading_marker is not None
+                    else None
+                ),
             )
         )
 
@@ -1255,6 +1335,18 @@ def build_view_reference_graph(
         marker = markers.get(int(item["marker_id"])) if item.get("marker_id") else None
         item["marker_label"] = marker["marker_label"] if marker else None
         item["marker_kind"] = marker["marker_kind"] if marker else None
+        item["marker_bbox"] = (
+            (
+                float(marker["x0"]),
+                float(marker["y0"]),
+                float(marker["x1"]),
+                float(marker["y1"]),
+            )
+            if marker
+            else None
+        )
+        item["marker_method"] = _value(marker, "method") if marker else None
+        item["marker_confidence"] = _value(marker, "confidence") if marker else None
         joined.append(item)
 
     views = db.get_drawing_views(run_id)
@@ -1291,6 +1383,7 @@ def build_view_reference_graph(
         annotations=annotations,
         note_observations=notes,
         target_candidates=candidates,
+        markers=list(markers.values()),
     )
 
 

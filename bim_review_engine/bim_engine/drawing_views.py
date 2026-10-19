@@ -582,13 +582,27 @@ def _heading_for(
         chosen = above[0][2]
         chosen_box = _bbox(chosen)
         # Join a same-line marker number ("4", "3", "A") with its keyword.
+        # The sibling must be a short label token printed immediately beside the
+        # keyword. A distant numeric dimension label (for example "550" before
+        # "Undirstaða U5") is a separate printed annotation and must not become
+        # part of the view heading.
+        def _is_short_marker_label(span: Any) -> bool:
+            text = " ".join(str(_value(span, "text", "") or "").split())
+            return bool(
+                text
+                and len(text) <= 8
+                and not any(ch.isspace() for ch in text)
+                and all(ch.isalnum() or ch in "._-" for ch in text)
+            )
+
         siblings = [
             span
             for _gap, _dx, span in above
             if _bbox(span) is not None
             and abs(_bbox(span)[1] - chosen_box[1]) <= 4.0
             and _bbox(span)[2] <= chosen_box[0] + 2.0
-            and 0.0 <= chosen_box[0] - _bbox(span)[2] <= 120.0
+            and 0.0 <= chosen_box[0] - _bbox(span)[2] <= 32.0
+            and _is_short_marker_label(span)
         ]
         group = [chosen, *siblings]
         group.sort(key=lambda span: _bbox(span)[0])
@@ -972,6 +986,43 @@ def detect_drawing_views(
     )
 
 
+def _other_page_declarations(
+    detection: DrawingViewDetection,
+    selected: DrawingView,
+    box: Sequence[float],
+) -> tuple[dict[str, Any], ...]:
+    """Preserve nearby *other* printed declarations as audit evidence.
+
+    This does not change the assignment and does not make another scale
+    authoritative. It records that the sheet contains competing declarations so
+    a refusal can state what was and was not substituted.
+    """
+
+    others: list[dict[str, Any]] = []
+    for view in detection.views:
+        if view.view_key == selected.view_key:
+            continue
+        if not view.scale_declarations:
+            continue
+        distance = _bbox_distance(box, view.anchor_bbox)
+        for declaration in view.scale_declarations:
+            if declaration.kind != "view_declaration":
+                continue
+            others.append(
+                {
+                    "view_key": view.view_key,
+                    "heading": view.heading,
+                    "scope_kind": view.scope_kind,
+                    "denominator": int(declaration.denominator),
+                    "anchor_bbox": [round(v, 3) for v in view.anchor_bbox],
+                    "distance_pt": round(distance, 3),
+                    "region_basis": view.region_basis,
+                }
+            )
+    others.sort(key=lambda item: (item["distance_pt"], item["denominator"], item["view_key"]))
+    return tuple(others[:6])
+
+
 def _assign(detection: DrawingViewDetection, box: Sequence[float]) -> ViewAssignment:
     page_scope = (
         detection.views[0]
@@ -1060,6 +1111,10 @@ def _assign(detection: DrawingViewDetection, box: Sequence[float]) -> ViewAssign
                 evidence={
                     "view_heading": selected.heading,
                     "region_basis": selected.region_basis,
+                    "view_membership": "closed_frame_containment",
+                    "other_page_declarations": _other_page_declarations(
+                        detection, selected, box
+                    ),
                 },
             )
         return ViewAssignment(
@@ -1143,6 +1198,10 @@ def _assign(detection: DrawingViewDetection, box: Sequence[float]) -> ViewAssign
                 evidence={
                     "view_heading": selected.heading,
                     "scope_kind": selected.scope_kind,
+                    "view_membership": "nearest_local_declaration",
+                    "other_page_declarations": _other_page_declarations(
+                        detection, selected, box
+                    ),
                 },
             )
         return ViewAssignment(

@@ -901,6 +901,15 @@ def cmd_view_references(args: argparse.Namespace) -> int:
                     "heading_bbox": list(target_view.heading_bbox) if target_view and target_view.heading_bbox else None,
                 },
                 "evidence_bbox": list(link.evidence_bbox) if link.evidence_bbox else None,
+                "marker_bbox": list(link.marker_bbox) if link.marker_bbox else None,
+                "marker_method": link.marker_method,
+                "marker_confidence": link.marker_confidence,
+                "target_heading_kind": link.target_heading_kind,
+                "target_heading_marker_bbox": (
+                    list(link.target_heading_marker_bbox)
+                    if link.target_heading_marker_bbox
+                    else None
+                ),
                 "source_subjects": [s.to_dict() for s in link.source_subjects],
                 "target_subjects": [s.to_dict() for s in link.target_subjects],
                 "subject_link_status": link.subject_link_status,
@@ -937,6 +946,24 @@ def cmd_view_references(args: argparse.Namespace) -> int:
                     ],
                 }
             )
+        refused = []
+        for link in projection.links:
+            if link.relationship_status != "refused":
+                continue
+            refused.append(
+                {
+                    "reference_id": link.reference_id,
+                    "printed_marker_label": link.printed_marker_label,
+                    "raw_identifier": link.raw_identifier,
+                    "source_drawing_identifier": link.source_drawing_identifier,
+                    "source_page_uid": link.source_page_uid,
+                    "target_drawing_identifier": link.target_drawing_identifier,
+                    "target_page_uid": link.target_page_uid,
+                    "reason": link.relationship_refusal_reason
+                    or link.target_view_resolution.reason,
+                }
+            )
+        refused.sort(key=lambda item: int(item["reference_id"]))
         return _ok(
             {
                 "available": True,
@@ -959,6 +986,8 @@ def cmd_view_references(args: argparse.Namespace) -> int:
                 ),
                 "links": links,
                 "ambiguous_references": ambiguous,
+                "refused_references": refused[:40],
+                "refused_references_total": len(refused),
                 "limitations": [
                     "View links are printed navigation/context evidence, not proof that two views depict the same physical component.",
                     "A target engineering subject is type-level local-detail context unless an independent instance identity exists.",

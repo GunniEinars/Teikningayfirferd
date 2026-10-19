@@ -1795,14 +1795,35 @@ function viewReferencePropertiesLabel(properties: ViewReferenceGroup["properties
     .join(" \u00b7 ");
 }
 
+function unionBox(
+  a: [number, number, number, number] | null | undefined,
+  b: [number, number, number, number] | null | undefined,
+): [number, number, number, number] | null {
+  if (!a) return b ?? null;
+  if (!b) return a;
+  return [Math.min(a[0], b[0]), Math.min(a[1], b[1]), Math.max(a[2], b[2]), Math.max(a[3], b[3])];
+}
+
+function targetHeadingKindLabel(kind: string | null | undefined): string {
+  switch (kind) {
+    case "section_marker_bubble":
+      return t("results.reference.headingKind.markerBubble");
+    case "printed_detail_label":
+      return t("results.reference.headingKind.detailLabel");
+    case "printed_view_label":
+      return t("results.reference.headingKind.viewLabel");
+    default:
+      return kind || "\u2013";
+  }
+}
+
 function viewReferenceSide(link: ViewReferenceLinkRecord, role: "source" | "target"): EvidenceSide {
   const side = role === "source" ? link.source : link.target;
   const subject = role === "target" ? link.target_subjects[0] : link.source_subjects[0];
   const box =
-    (role === "source" ? link.evidence_bbox : null)
-    ?? subject?.bbox
-    ?? side.heading_bbox
-    ?? null;
+    role === "source"
+      ? unionBox(link.marker_bbox, link.evidence_bbox) ?? subject?.bbox ?? side.heading_bbox ?? null
+      : unionBox(link.target.heading_bbox, subject?.bbox) ?? side.heading_bbox ?? null;
   const width = box ? Math.max(1, box[2] - box[0]) : 0;
   const height = box ? Math.max(1, box[3] - box[1]) : 0;
   return {
@@ -1888,6 +1909,29 @@ function openViewReferenceDetail(projectId: string, link: ViewReferenceLinkRecor
       kv(t("results.reference.source"), `${link.source.drawing_identifier ?? "\u2013"} \u00b7 ${link.source.heading ?? "\u2013"}`),
       kv(t("results.reference.target"), `${link.target.drawing_identifier ?? "\u2013"} \u00b7 ${link.target.revision ?? "\u2013"}`),
       kv(t("results.reference.targetView"), `${link.target.heading ?? "\u2013"} (${link.target.scope_kind ?? "\u2013"})`),
+      kv(t("results.reference.targetHeadingKind"), targetHeadingKindLabel(link.target_heading_kind)),
+      kv(
+        t("results.reference.calloutBox"),
+        link.marker_bbox
+          ? `${link.marker_bbox.map((value) => value.toFixed(1)).join(", ")}${link.marker_method ? ` \u00b7 ${link.marker_method}` : ""}`
+          : null,
+      ),
+      kv(
+        t("results.reference.referenceTextBox"),
+        link.evidence_bbox
+          ? link.evidence_bbox.map((value) => value.toFixed(1)).join(", ")
+          : null,
+      ),
+      kv(
+        t("results.reference.targetHeadingBox"),
+        link.target.heading_bbox
+          ? link.target.heading_bbox.map((value) => value.toFixed(1)).join(", ")
+          : null,
+      ),
+      kv(
+        t("results.reference.targetNoteBox"),
+        subject?.bbox ? subject.bbox.map((value) => value.toFixed(1)).join(", ") : null,
+      ),
       kv(
         t("results.reference.scale"),
         link.target.applicable_scales.length
@@ -1921,6 +1965,78 @@ function openViewReferenceDetail(projectId: string, link: ViewReferenceLinkRecor
       targetPane.pane.destroy();
     },
   });
+}
+
+function appendViewReferenceIssues(body: HTMLElement, response: ViewReferenceResponse): void {
+  const ambiguous = response.ambiguous_references ?? [];
+  const refused = response.refused_references ?? [];
+  const addDetails = (
+    title: string,
+    rows: Array<{ id: number; label: string; source: string; target: string; reason: string }>,
+  ) => {
+    if (!rows.length) return;
+    const table = h("table", { class: "data" });
+    const head = h("thead");
+    const headRow = h("tr");
+    for (const label of [
+      t("results.reference.printedReference"),
+      t("results.reference.source"),
+      t("results.reference.target"),
+      t("results.reference.reason"),
+    ]) {
+      headRow.appendChild(h("th", { text: label }));
+    }
+    head.appendChild(headRow);
+    table.appendChild(head);
+    const tbody = h("tbody");
+    for (const row of rows) {
+      const tr = h("tr");
+      tr.appendChild(h("td", {}, h("b", { text: row.label }), h("div", { class: "hint", text: `#${row.id}` })));
+      tr.appendChild(h("td", { text: row.source }));
+      tr.appendChild(h("td", { text: row.target }));
+      tr.appendChild(h("td", { text: row.reason }));
+      tbody.appendChild(tr);
+    }
+    table.appendChild(tbody);
+    body.appendChild(
+      h(
+        "details",
+        { style: { marginTop: "8px" } },
+        h("summary", { text: `${title} (${rows.length})` }),
+        h("div", { class: "table-wrap" }, table),
+      ),
+    );
+  };
+
+  addDetails(
+    t("results.reference.ambiguousTitle"),
+    ambiguous.slice(0, 12).map((item) => ({
+      id: item.reference_id,
+      label: item.printed_marker_label ?? "\u2013",
+      source: item.source_drawing_identifier ?? "\u2013",
+      target:
+        item.target_view_candidates
+          .map((candidate) => String((candidate as { printed_label?: string }).printed_label ?? ""))
+          .filter(Boolean)
+          .join(", ") ||
+        item.target_drawing_candidates
+          .map((candidate) => String((candidate as { identifier?: string }).identifier ?? ""))
+          .filter(Boolean)
+          .join(", ") ||
+        "\u2013",
+      reason: item.reason,
+    })),
+  );
+  addDetails(
+    `${t("results.reference.refusedTitle")}${response.refused_references_total && response.refused_references_total > refused.length ? ` (${refused.length}/${response.refused_references_total})` : ""}`,
+    refused.slice(0, 20).map((item) => ({
+      id: item.reference_id,
+      label: item.printed_marker_label ?? "\u2013",
+      source: item.source_drawing_identifier ?? "\u2013",
+      target: item.target_drawing_identifier ?? "\u2013",
+      reason: item.reason,
+    })),
+  );
 }
 
 function viewReferenceSection(): HTMLElement | null {
@@ -1978,7 +2094,6 @@ function viewReferenceSection(): HTMLElement | null {
     const groups = response.groups ?? [];
     if (!groups.length) {
       body.appendChild(h("div", { class: "hint", text: t("results.reference.empty") }));
-      return;
     }
     let shown = 0;
     for (const group of groups) {
@@ -2049,6 +2164,7 @@ function viewReferenceSection(): HTMLElement | null {
         break;
       }
     }
+    appendViewReferenceIssues(body, response);
   };
 
   const reload = h(

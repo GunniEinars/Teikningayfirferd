@@ -148,6 +148,25 @@ The read-only DEV inspector (`read_view_references` → bridge `view-references`
 returns the admitted links and bounded refusal summary; the installed production
 shell refuses the command. See `PHASE20_VIEW_REFERENCES_REPORT_2026-10-18.md`.
 
+**Phase 21 evidence enrichment.** Each admitted link/edge also carries the exact
+source marker balloon bbox (`marker_bbox`, method/confidence) and a
+`target_heading_kind` (`section_marker_bubble`, `printed_detail_label`,
+`printed_view_label`) with the target heading marker bbox. A pure section
+balloon is accepted only as part of a printed heading band that also contains a
+`1:N` declaration; it is displayed as a marker bubble, not silently promoted to
+a formal view title. The inspector highlights the union of the marker and
+reference text on the source and the union of target heading and note on the
+target, and lists bounded ambiguous/refused references with reasons.
+
+View-membership ambiguity is evidence, not an invitation to pick a scale. An
+annotation whose nearest declaration does not agree with the drawn span retains
+the competing declarations (denominator, heading, anchor bbox, distance) in
+`view.other_page_declarations`; the refusal states that they were not
+substituted. All 43 Phase 19 demotions remain ambiguous under this rule. A
+narrow printed-text placement tie-break may select between two parallel
+candidates only when they share identical boundaries, both already agree with
+the assigned scale, and the printed value is unambiguously beside one line.
+
 ## 5. Cross-drawing intelligence (Phase 9)
 
 `bim_engine/cross_drawing.py` is a **read-only projection** over the persisted

@@ -165,6 +165,21 @@ the installed production shell. The Phase 20 real-corpus evidence pack and the
 offline DeepSeek 1017 task fixture live outside Git under
 `C:\Users\goe\TeikningayfirferdAcceptance\phase20-view-references-20261018\`.
 
+**Phase 21 additions.** `test_drawing_views.py` now covers:
+
+- a nearby dimension value (`550`) is not joined into a view heading;
+- competing page declarations are preserved but not substituted;
+- two identical parallel dimension lines are resolved only by a clear
+  printed-text placement margin, never by a new scale rule.
+
+`test_view_references.py` now covers the exact source marker bbox,
+marker method/confidence, target heading kind and target heading marker bbox in
+the link and its serialized evidence. The DEV inspector contract also asserts
+the bounded ambiguous/refused lists and the marker/note highlighting unions.
+The Phase 21 stratified review pack is generated outside Git by
+`C:\Users\goe\AppData\Local\Temp\kilo\phase21\audit.py`; it is evidence, not a
+pytest fixture, and contains drawing crops that must not enter Git.
+
 `tools/build_annotation_reference_set.py` writes a deterministic, stratified
 reviewer reference set (annotation crops + view-declaration context + a standalone
 `review.html`). `tools/score_annotation_reference_set.py` scores decisive

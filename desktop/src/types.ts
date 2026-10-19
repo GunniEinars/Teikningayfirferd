@@ -613,6 +613,11 @@ export interface ViewReferenceLinkRecord {
   source: ViewReferenceSide;
   target: ViewReferenceSide;
   evidence_bbox: [number, number, number, number] | null;
+  marker_bbox: [number, number, number, number] | null;
+  marker_method: string | null;
+  marker_confidence: number | null;
+  target_heading_kind: string;
+  target_heading_marker_bbox: [number, number, number, number] | null;
   source_subjects: ViewReferenceSubject[];
   target_subjects: ViewReferenceSubject[];
   subject_link_status: string;
@@ -658,6 +663,17 @@ export interface ViewReferenceResponse {
     target_drawing_candidates: Array<Record<string, unknown>>;
     target_view_candidates: Array<Record<string, unknown>>;
   }>;
+  refused_references?: Array<{
+    reference_id: number;
+    printed_marker_label: string | null;
+    raw_identifier: string;
+    source_drawing_identifier: string | null;
+    source_page_uid: string | null;
+    target_drawing_identifier: string | null;
+    target_page_uid: string | null;
+    reason: string;
+  }>;
+  refused_references_total?: number;
   limitations?: string[];
   reason?: string;
 }

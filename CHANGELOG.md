@@ -4,6 +4,42 @@ Factual version history. Historical benchmark outcomes and limitations are
 preserved as recorded; they are not rewritten. Where a phase produced a report,
 the report file is named.
 
+## Unreleased — Cross-view validation and actionable target evidence (Phase 21, DEV)
+
+Validates the Phase 20 view links against original PDFs and makes the accepted
+evidence explicit without manufacturing a comparison. No schema change, no new
+comparison and no provider dispatch. See
+`PHASE21_VIEW_REFERENCE_VALIDATION_REPORT_2026-10-19.md`.
+
+- **VERIFIED (stratified review)** 50 admitted links (plus 14 rejection controls)
+  passed independent PyMuPDF text/identity/scale-band checks and visual crop
+  review; 20 deterministically held-out admitted links also passed. This is a
+  developer/software-review sample, not a corpus-wide precision estimate.
+- **CORRECTED (view heading)** a nearby dimension label is no longer joined into
+  a view heading. `550 Undirstaða U5` becomes `Undirstaða U5`; the sibling join
+  now requires a short marker token within 32 pt.
+- **ADDED (scale-conflict evidence)** ambiguous dimension annotations retain the
+  competing printed declarations (denominator, heading, anchor bbox, distance)
+  and the refusal states that they were not substituted without independent view
+  membership. All 43 Phase 19 demotions remain ambiguous; none is promoted by
+  circular scale agreement.
+- **CORRECTED (provisional false negatives)** one of eight (2000, case-006) is
+  admitted by a narrow printed-text placement tie-break between two identical
+  parallel dimension lines. The other seven remain refused/ambiguous because the
+  candidate geometry does not match the printed chain; termination rules are
+  unchanged.
+- **ADDED (evidence payload)** admitted links/graph edges now carry the exact
+  printed callout marker bbox, marker method/confidence, target heading kind
+  (`section_marker_bubble`, `printed_detail_label`, `printed_view_label`) and
+  target heading marker bbox. This distinguishes a detail label from a mere
+  balloon while preserving the printed scale band.
+- **ADDED (DEV UI)** the inspector highlights the source callout bubble plus
+  reference text and the target heading plus note, shows heading-kind and exact
+  coordinates, and renders bounded ambiguous/refused lists with reasons. It never
+  writes a comparison.
+- **UNCHANGED** schema v13, `RELATIONSHIP_EDGE_TYPES`, the 330 accepted
+  comparisons, MAIN 0.6.16 and all historical project data.
+
 ## Unreleased — View-to-view printed reference evidence (Phase 20, DEV)
 
 Adds a discipline-neutral, source-grounded relationship from a printed callout on
