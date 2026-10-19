@@ -20,6 +20,7 @@ interface PresentationData {
   comparison_state_short: Record<string, string>;
   comparison_groups: Record<string, string>;
   comparison_group_labels: Record<string, string>;
+  comparison_group_notes: Record<string, string>;
   comparison_notes: Record<string, string>;
   comparison_authorities: Record<string, string>;
   comparison_outcomes: Record<string, string>;
@@ -101,18 +102,29 @@ export function humanReviewStatement(): string {
   return P.human_review.statement;
 }
 
+const STATE_ALIASES: Record<string, string> = {
+  source_conflict: "conflicting_source_observations",
+  evaluation_error: "incomplete_or_failed",
+};
+
+function canonicalState(state: string | null | undefined): string | null | undefined {
+  if (!state) return state;
+  return STATE_ALIASES[state] ?? state;
+}
+
 export function comparisonStateLabel(
   state: string | null | undefined,
   short = false,
 ): string {
   if (!state) return P.comparison_states.unknown;
   const map = short ? P.comparison_state_short : P.comparison_states;
-  return map[state] ?? `Óskilgreint: ${state}`;
+  const canonical = canonicalState(state) ?? state;
+  return map[canonical] ?? `Óskilgreint: ${state}`;
 }
 
 export function comparisonGroupKey(state: string | null | undefined): ComparisonGroup {
   if (!state) return "unknown";
-  const group = P.comparison_groups[state];
+  const group = P.comparison_groups[canonicalState(state) ?? state];
   if (
     group === "equal" ||
     group === "different" ||
@@ -127,6 +139,10 @@ export function comparisonGroupKey(state: string | null | undefined): Comparison
 
 export function comparisonGroupLabel(group: ComparisonGroup): string {
   return P.comparison_group_labels[group] ?? P.comparison_group_labels.unknown;
+}
+
+export function comparisonGroupNote(group: ComparisonGroup): string {
+  return P.comparison_group_notes[group] ?? P.comparison_group_notes.unknown;
 }
 
 export function isMeasurementComparison(
@@ -149,10 +165,12 @@ export function comparisonNote(
   if (state === "model_verdict_conflicts_with_evidence") {
     return P.comparison_notes.modelConflict;
   }
-  if (state === "conflicting_source_observations") {
+  if (state === "conflicting_source_observations" || state === "source_conflict") {
     return P.comparison_notes.conflictingSource;
   }
-  if (state === "incomplete_or_failed") return P.comparison_notes.incompleteFailed;
+  if (state === "incomplete_or_failed" || state === "evaluation_error") {
+    return P.comparison_notes.incompleteFailed;
+  }
   const group = comparisonGroupKey(state);
   if (group === "equal") {
     return measurement ? P.comparison_notes.equal : P.comparison_notes.equalIdentifier;

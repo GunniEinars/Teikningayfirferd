@@ -24,7 +24,7 @@ correctness.
 
 Current results (this repository state):
 
-- Python: **1871 passed, 6 skipped, 0 failed** (Phase 25 adds branding,
+- Python: **1875 passed, 6 skipped, 0 failed** (Phase 25 adds branding,
   presentation-contract, real-vocabulary and review-regression tests).
 - Rust: **146 passed, 0 failed, 1 ignored** (143 library/shell tests plus the 3
   credential/redaction integration tests).

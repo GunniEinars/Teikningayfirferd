@@ -181,7 +181,7 @@ names, basis and values are Icelandic.
 
 | Suite | Result |
 |---|---|
-| Python `pytest tests -q` | 1871 passed, 6 skipped, 0 failed (7:18) |
+| Python `pytest tests -q` | 1875 passed, 6 skipped, 0 failed (6:54) |
 | Rust `cargo test` | 143 library/shell passed, 0 failed, 1 ignored; 3 credential/redaction integration passed |
 | TypeScript `npm run typecheck` | clean |
 | Layout `npm run test:layout` | 97/97 passed |

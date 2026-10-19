@@ -1631,7 +1631,7 @@ def render_report(data: dict, options: ReportOptions, fonts: Fonts,
         w.heading("Samanburðir og sjónræn sönnunargögn")
         w.text(
             "Samanburðir eru aðskildir frá niðurstöðum: „Samanburði lokið — gildi "
-            "samsvara“ þýðir að skráð mæligildi samsvara samkvæmt staðfestum "
+            "samsvara“ þýðir að skráð gildi samsvara samkvæmt staðfestum "
             "samanburðarforsendum, en ekki að hönnunin í heild sé rétt. Munur er "
             "tillaga sem krefst yfirferðar verkfræðings, og óleyst eða ófullnægjandi "
             "mat er aldrei jákvæð staðfesting. Sjónrænar lesningar eru ekki "
@@ -1663,7 +1663,7 @@ def render_report(data: dict, options: ReportOptions, fonts: Fonts,
             rows.extend([
                 ["Samanburðir samtals", str(comparisons.get("count", 0)), "Vistaðir"],
                 ["Samanburði lokið — gildi samsvara", str(group_counts["comparable_equal"]),
-                 "Mæligildi samsvara"],
+                 "Gildi samsvara"],
                 ["Mögulegur munur", str(group_counts["comparable_different"]),
                  "Tillaga — ekki staðfesting"],
                 ["Ekki sambærilegt", str(group_counts["not_comparable"]),
@@ -1737,8 +1737,15 @@ def render_report(data: dict, options: ReportOptions, fonts: Fonts,
                     else "Óskilgreind niðurstaða"
                 )
                 w.heading(f"{heading} ({len(state_items)})")
+                group_key = {
+                    "comparable_equal": "equal",
+                    "comparable_different": "different",
+                    "not_comparable": "notComparable",
+                    "unresolved": "unresolved",
+                    "incomplete": "incomplete",
+                }.get(state, "unknown")
                 w.text(
-                    presentation_is.comparison_note(state),
+                    presentation_is.comparison_group_note(group_key),
                     size=8.2, color=MUTED, gap=4,
                 )
                 for item in state_items:
@@ -2348,8 +2355,10 @@ def _management_body(w: _Writer, data: dict, options: ReportOptions,
     w.heading("Niðurstöður verkfræðilegs samanburðar")
     by_state = comparisons.get("by_state") or {}
     equal = int(by_state.get("comparable_equal", 0))
-    different = int(by_state.get("comparable_different", 0)) + int(
-        by_state.get("conflicting_source_observations", 0)
+    different = (
+        int(by_state.get("comparable_different", 0))
+        + int(by_state.get("conflicting_source_observations", 0))
+        + int(by_state.get("source_conflict", 0))
     )
     w.text(
         f"Greiningin framkvæmdi {int(comparisons.get('count') or 0)} vistaða samanburði "

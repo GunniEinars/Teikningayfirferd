@@ -74,6 +74,10 @@ for (const [section, key] of [
   ["association_statuses", "ambiguous_geometry"],
   ["property_statuses", "geometric_extent_only"],
   ["scope_kinds", "general"],
+  ["scope_kinds", "plan"],
+  ["properties", "top_level"],
+  ["properties", "drawing_number"],
+  ["comparison_group_notes", "equal"],
 ]) {
   check(contract[section]?.[key], `missing ${section}.${key}`);
 }

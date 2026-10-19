@@ -310,3 +310,36 @@ def test_remaining_dimension_reference_vocabulary_is_mapped():
     assert p.direction_label("unknown") == "Óþekkt stefna"
     assert p.scope_kind_label("general") == "Almennt"
     assert p.property_status_label("geometric_extent_only") == "Aðeins rúmfræðilegt bil"
+
+
+def test_aggregate_group_notes_are_not_measurement_only():
+    equal = p.comparison_group_note("equal")
+    assert "mæligildi" not in equal.lower()
+    assert "skráðum gildum" in equal.lower()
+    assert "upprunagögn" in p.comparison_group_note("different").lower()
+    assert "sönnun" in p.comparison_group_note("unresolved").lower()
+    assert "mistókst" in p.comparison_group_note("incomplete").lower()
+
+
+def test_legacy_normalized_states_and_v1_properties_are_mapped():
+    assert p.comparison_state_label("source_conflict") != "Óskilgreint: source_conflict"
+    assert p.comparison_group_key("source_conflict") == "different"
+    assert p.comparison_group_key("evaluation_error") == "incomplete"
+    assert "upprunagögn" in p.comparison_note("source_conflict").lower()
+    assert "mistókst" in p.comparison_note("evaluation_error").lower()
+    for prop, expected in (
+        ("depth", "Dýpt"),
+        ("top_level", "Efsta hæð"),
+        ("drawing_number", "Teikninganúmer"),
+    ):
+        assert p.property_label(prop) == expected
+
+
+def test_plan_scope_kind_is_localized():
+    assert p.scope_kind_label("plan") == "Grunnmynd"
+
+
+def test_identifier_difference_note_uses_identifier_wording():
+    note = p.comparison_note("comparable_different", measurement=False).lower()
+    assert "auðkenni" in note
+    assert "mæligildin" not in note

@@ -88,16 +88,30 @@ def human_review_statement() -> str:
     return _data()["human_review"]["statement"]
 
 
+_STATE_ALIASES = {
+    "source_conflict": "conflicting_source_observations",
+    "evaluation_error": "incomplete_or_failed",
+}
+
+
+def _canonical_state(state: str | None) -> str | None:
+    if not state:
+        return state
+    return _STATE_ALIASES.get(state, state)
+
+
 def comparison_state_label(state: str | None, *, short: bool = False) -> str:
     data = _data()
     map_name = "comparison_state_short" if short else "comparison_states"
     labels = data[map_name]
+    state = _canonical_state(state)
     if not state:
         return labels["unknown"]
     return labels.get(state, "Óskilgreint: %s" % state)
 
 
 def comparison_group_key(state: str | None) -> str:
+    state = _canonical_state(state)
     if not state:
         return "unknown"
     return _data()["comparison_groups"].get(state, "unknown")
@@ -108,15 +122,21 @@ def comparison_group_label(group: str) -> str:
     return labels.get(group, labels["unknown"])
 
 
+def comparison_group_note(group: str) -> str:
+    data = _data()
+    notes = data["comparison_group_notes"]
+    return notes.get(group, notes["unknown"])
+
+
 def comparison_note(state: str | None, *, measurement: bool = True) -> str:
     data = _data()
     if state == "model_claim_unsupported":
         return data["comparison_notes"]["modelClaim"]
     if state == "model_verdict_conflicts_with_evidence":
         return data["comparison_notes"]["modelConflict"]
-    if state == "conflicting_source_observations":
+    if state in ("conflicting_source_observations", "source_conflict"):
         return data["comparison_notes"]["conflictingSource"]
-    if state == "incomplete_or_failed":
+    if state in ("incomplete_or_failed", "evaluation_error"):
         return data["comparison_notes"]["incompleteFailed"]
     group = comparison_group_key(state)
     if group == "equal":

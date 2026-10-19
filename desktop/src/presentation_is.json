@@ -199,7 +199,10 @@
     "measurement": "Mæling",
     "span_length": "Bil að lengd",
     "measured_extent_along_annotation_axis": "Mælt bil með merkingu",
-    "referenced_target": "Tilgreint mark"
+    "referenced_target": "Tilgreint mark",
+    "depth": "Dýpt",
+    "top_level": "Efsta hæð",
+    "drawing_number": "Teikninganúmer"
   },
   "locations": {
     "exact": "Nákvæm staðsetning",
@@ -371,6 +374,15 @@
     "elevation": "Hæð",
     "view": "Sýn",
     "drawing": "Teikning",
-    "unknown": "Óþekkt"
+    "unknown": "Óþekkt",
+    "plan": "Grunnmynd"
+  },
+  "comparison_group_notes": {
+    "equal": "Samanburði lokið með skráðum gildum sem samsvara samkvæmt staðfestum samanburðarforsendum. Það staðfestir ekki hönnunina í heild.",
+    "different": "Skráð gildi víkja frá hvoru öðru eða upprunagögnin gefa misvísandi mynd. Þetta er vélræn ábending sem krefst yfirferðar, ekki staðfest hönnunarvilla.",
+    "notComparable": "Samanburður var ekki heimilaður vegna skilyrða um einingu, viðmið, auðkenni eða samanburðarsemantík. Það er hvorki samhljómur né staðfest ósamræmi.",
+    "unresolved": "Niðurstaða líkans og vélræn sönnun stangast á eða tenging liggur ekki fyrir; krefst yfirferðar verkfræðings.",
+    "incomplete": "Sönnun ekki næg eða vinnsla mistókst; mati er ekki lokið og niðurstaðan er ekki jákvæð staðfesting.",
+    "unknown": "Niðurstaðan er ekki skilgreind í þessari útgáfu. Hún er ekki túlkuð sem samhljómur eða staðfest ósamræmi."
   }
 }

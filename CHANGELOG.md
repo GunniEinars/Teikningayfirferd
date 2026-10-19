@@ -59,6 +59,11 @@ state, schema or provider protocol changed. See
   `of` no longer triggers the English-prose fallback; and the remaining
   dimension/reference values (`drawing_identity`, `unclassified`, direction
   `unknown`, scope/heading kinds, property statuses) are localized.
+- **FIXED (final review pass)** PDF group summaries use neutral/group-specific
+  notes instead of measurement-only wording; `scope_kind="plan"`, legacy
+  `source_conflict`/`evaluation_error` states and V1 `depth`/`top_level`/
+  `drawing_number` properties are mapped. The candidate passed a final
+  independent adversarial review with no blocker/high/medium finding.
 - **FIXED (PDF typography)** the base-14 fallback now maps the Icelandic low
   opening quote `„` (and low single quote `‚`) to a readable ASCII quote instead
   of a dash-like glyph.
