@@ -13,7 +13,8 @@ Installed application: `C:\Users\goe\AppData\Local\Teikningayfirferð`
 | Accepted DEV branch | `feat/element-bound-column-dimensions` |
 | Controlled MAIN integration merge | `28d095c` (`--no-ff`, no conflicts) |
 | Phase 23 implementation commit | `19500bf` |
-| Final release source commit | `0a5021877c87caa9bc33636610fe6ddcf6109ef0` |
+| Final release source commit (built/tagged) | `0a5021877c87caa9bc33636610fe6ddcf6109ef0` |
+| Final documentation HEAD | `ad10ceb` (docs-only; installer remains traceable to `0a50218`) |
 | Release tag | annotated `v0.7.2` → `0a50218` |
 | Working tree | clean; `source_dirty=false` in the build manifest |
 
