@@ -978,6 +978,10 @@ def cmd_view_references(args: argparse.Namespace) -> int:
                 "groups": sorted(
                     groups.values(),
                     key=lambda g: (
+                        # Subject-bearing groups contain the actionable
+                        # target-side evidence and must never be hidden behind
+                        # the large no-subject group in the bounded inspector.
+                        0 if g.get("properties") or g.get("note_text") else 1,
                         -len(g["links"]),
                         str(g.get("element_type") or ""),
                         str(g.get("note_text") or ""),

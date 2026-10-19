@@ -2091,7 +2091,11 @@ function viewReferenceSection(): HTMLElement | null {
       }
     }
     body.appendChild(summary);
-    const groups = response.groups ?? [];
+    const groups = [...(response.groups ?? [])].sort((a, b) => {
+      const aSubject = a.properties.length || a.note_text ? 0 : 1;
+      const bSubject = b.properties.length || b.note_text ? 0 : 1;
+      return aSubject - bSubject || b.links.length - a.links.length;
+    });
     if (!groups.length) {
       body.appendChild(h("div", { class: "hint", text: t("results.reference.empty") }));
     }
