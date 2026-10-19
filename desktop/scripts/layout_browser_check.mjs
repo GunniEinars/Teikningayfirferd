@@ -221,6 +221,14 @@ const REPORT_INTERACTION_CHECK = () => {
     (n.textContent || "").includes("óyfirfar"),
   );
 
+  // Start from the confirmed-only preset so the unreviewed candidates are
+  // excluded and the dependent exclusion notice is genuinely visible. The
+  // default `all` scope already includes them, which would make this check
+  // vacuous (and previously assumed a stale default).
+  const scope = card.querySelector("select");
+  scope.value = "confirmed";
+  scope.dispatchEvent(new Event("change", { bubbles: true }));
+
   unreviewed.scrollIntoView({ block: "center" });
   const before = content.scrollTop;
   const noticeBefore = notice ? getComputedStyle(notice).display !== "none" : false;
@@ -236,7 +244,6 @@ const REPORT_INTERACTION_CHECK = () => {
   unreviewed.click();
   const restored = unreviewed.checked === !checked && unreviewed.isConnected;
 
-  const scope = card.querySelector("select");
   scope.value = "all";
   scope.dispatchEvent(new Event("change", { bubbles: true }));
   const scopeInputs = [...card.querySelectorAll("label input[type=checkbox]")].slice(0, 4);
@@ -254,7 +261,9 @@ const REPORT_INTERACTION_CHECK = () => {
     search.scrollIntoView({ block: "center" });
     const fbefore = content.scrollTop;
     search.focus();
-    search.value = "x";
+    // Keep the page height stable (the point is focus/scroll preservation, not
+    // the clamped height of a deliberately empty result list).
+    search.value = "R-B1";
     search.dispatchEvent(new Event("input", { bubbles: true }));
     filterFocus = document.activeElement === search && search.isConnected;
     filterStable = Math.abs(content.scrollTop - fbefore) <= 1;
@@ -287,6 +296,251 @@ const REPORT_INTERACTION_CHECK = () => {
     scopeStable,
     filterFocus,
     filterStable,
+  };
+};
+
+// Regression check for the reported Results -> Drawing Review -> Results defect.
+// The visible `.content` container (not the window) must return to its exact
+// position, keep the selected finding highlighted and visible, and preserve the
+// active filter. It also proves that a direct detail entry and a project switch
+// cannot inherit another project's saved position.
+const NAVIGATION_RESTORE_CHECK = async () => {
+  const nav = (name) => {
+    const b = [...document.querySelectorAll(".nav-item")].find((x) => (x.textContent || "").includes(name));
+    b.click();
+  };
+  const active = () =>
+    [...document.querySelectorAll(".view-host > .content")].find((c) => getComputedStyle(c).display !== "none");
+  const frames = (n) =>
+    new Promise((resolve) => {
+      let left = Math.max(1, n);
+      const tick = () => (--left <= 0 ? resolve() : requestAnimationFrame(tick));
+      requestAnimationFrame(tick);
+    });
+  const backButton = (root) =>
+    [...root.querySelectorAll("button")].find((b) => (b.textContent || "").includes("Til baka"));
+  const rowByKey = (root, key) =>
+    [...root.querySelectorAll("tr[data-finding-key]")].find((r) => r.dataset.findingKey === key) ?? null;
+  const visible = (container, row) => {
+    const a = container.getBoundingClientRect();
+    const b = row.getBoundingClientRect();
+    return b.top >= a.top - 1 && b.bottom <= a.bottom + 1;
+  };
+
+  // 1. Seed a Results snapshot, then reach Drawing Review through Verkefni. A
+  // direct Review entry must not claim that saved Results snapshot; back opens
+  // Results at the top.
+  nav("Niðurstöður");
+  await frames(2);
+  const seedResults = active();
+  seedResults.scrollTop = Math.max(0, seedResults.scrollHeight - seedResults.clientHeight);
+  await frames(1);
+  nav("Verkefni");
+  nav("Teikningayfirferð");
+  await frames(2);
+  let review = active();
+  const firstItem = review.querySelector(".list-item");
+  if (firstItem) firstItem.click();
+  await frames(2);
+  const directBack = !!backButton(review);
+  backButton(review)?.click();
+  await frames(3);
+  const directTop = active().scrollTop;
+
+  // 2. Repeated deep-scroll -> finding -> review -> back cycles at deliberately
+  // different offsets. Alternating back control / sidebar proves both return
+  // paths.
+  nav("Niðurstöður");
+  await frames(2);
+  const results = active();
+  const cycles = [];
+  for (let i = 0; i < 3; i += 1) {
+    const rows = [...results.querySelectorAll("#findings-section tbody tr[data-finding-key]")];
+    if (!rows.length) return { ok: false, reason: "no finding rows" };
+    const max = Math.max(0, results.scrollHeight - results.clientHeight);
+    const order = [
+      [Math.round(max * 0.55), Math.round(max * 0.7), Math.round(max * 0.85), max],
+      [Math.round(max * 0.7), Math.round(max * 0.82), Math.round(max * 0.92), max],
+      [Math.round(max * 0.82), Math.round(max * 0.9), Math.round(max * 0.97), max],
+    ][i];
+    const attempts = [];
+    let target = null;
+    for (const candidate of order) {
+      results.scrollTop = Math.max(0, Math.min(max, candidate));
+      await frames(1);
+      const visibleRows = rows.filter((row) => visible(results, row));
+      attempts.push({ at: results.scrollTop, visible: visibleRows.length });
+      if (visibleRows.length) {
+        target = visibleRows[visibleRows.length - 1];
+        break;
+      }
+    }
+    if (!target) return { ok: false, reason: "no finding row visible near the bottom", attempts };
+    const before = results.scrollTop;
+    const wasVisible = visible(results, target);
+    const key = target.dataset.findingKey;
+    target.click();
+    await frames(2);
+    review = active();
+    const inReview = !!review.querySelector(".review-layout");
+    // Alternate the return path: the explicit back control and the sidebar
+    // Results entry must both restore the same viewport.
+    const viaSidebar = i === 2;
+    const backClicked = viaSidebar ? true : !!backButton(review);
+    if (viaSidebar) nav("Niðurstöður");
+    else backButton(review)?.click();
+    await frames(3);
+    const restored = active();
+    const row = rowByKey(restored, key);
+    cycles.push({
+      before,
+      after: restored.scrollTop,
+      key,
+      attempts,
+      inViewport: wasVisible,
+      inReview,
+      backClicked,
+      viaSidebar,
+      selected: !!row?.classList.contains("selected"),
+      visible: row ? visible(restored, row) : false,
+    });
+  }
+
+  // 3. An active findings filter must survive the round trip and still restore
+  // the position of the selected row.
+  let filterPreserved = null;
+  const search = results.querySelector("#findings-section input.input");
+  const rowsForFilter = [...results.querySelectorAll("#findings-section tbody tr[data-finding-key]")];
+  if (!search || !rowsForFilter.length) {
+    filterPreserved = { error: "missing search control or finding rows" };
+  } else {
+    const sampleKey = rowsForFilter[0].dataset.findingKey ?? "";
+    const term = sampleKey.includes(":") ? sampleKey.split(":").pop() : sampleKey.slice(0, 8);
+    search.value = term;
+    search.dispatchEvent(new Event("input", { bubbles: true }));
+    await frames(2);
+    const filteredRows = [...results.querySelectorAll("#findings-section tbody tr[data-finding-key]")];
+    if (!filteredRows.length) {
+      filterPreserved = { error: `filter '${term}' returned no rows`, term };
+    } else {
+      const target = filteredRows[0];
+      target.scrollIntoView({ block: "center" });
+      await frames(1);
+      const before = results.scrollTop;
+      const key = target.dataset.findingKey;
+      target.click();
+      await frames(2);
+      review = active();
+      const okBack = !!backButton(review);
+      backButton(review)?.click();
+      await frames(3);
+      const restored = active();
+      const row = rowByKey(restored, key);
+      const restoredSearch = restored.querySelector("#findings-section input.input");
+      filterPreserved = {
+        term,
+        value: restoredSearch?.value ?? "",
+        before,
+        after: restored.scrollTop,
+        okBack,
+        selected: !!row?.classList.contains("selected"),
+        visible: row ? visible(restored, row) : false,
+      };
+      restoredSearch.value = "";
+      restoredSearch.dispatchEvent(new Event("input", { bubbles: true }));
+      await frames(2);
+    }
+  }
+
+  // 4. Switching project while in Drawing Review must not restore a saved
+  // Results position for the project the Review was opened from, even if the
+  // newly selected project has its own old Results snapshot.
+  nav("Niðurstöður");
+  await frames(2);
+  let projectSwitch = { skipped: true };
+  let projectSelect = document.querySelector(".topbar select");
+  if (projectSelect && projectSelect.options.length > 1) {
+    const projectA = projectSelect.value;
+    const optionB = [...projectSelect.options].find((o) => o.value && o.value !== projectA);
+    if (optionB) {
+      // Create a non-top Results snapshot for project B.
+      projectSelect.value = optionB.value;
+      projectSelect.dispatchEvent(new Event("change", { bubbles: true }));
+      await frames(8);
+      const resultsB = active();
+      const maxB = Math.max(0, resultsB.scrollHeight - resultsB.clientHeight);
+      resultsB.scrollTop = Math.min(400, maxB);
+      await frames(1);
+      const seededB = resultsB.scrollTop;
+      nav("Verkefni");
+      await frames(1);
+
+      // Return to A and open a finding from A's Results.
+      projectSelect = document.querySelector(".topbar select");
+      projectSelect.value = projectA;
+      projectSelect.dispatchEvent(new Event("change", { bubbles: true }));
+      await frames(8);
+      nav("Niðurstöður");
+      await frames(2);
+      const resultsA = active();
+      const rowsA = [...resultsA.querySelectorAll("#findings-section tbody tr[data-finding-key]")];
+      if (rowsA.length) rowsA[0].click();
+      await frames(2);
+      review = active();
+
+      // Switch to B while the Review is open, then return.
+      projectSelect = document.querySelector(".topbar select");
+      projectSelect.value = optionB.value;
+      projectSelect.dispatchEvent(new Event("change", { bubbles: true }));
+      await frames(8);
+      review = active();
+      const okBack = !!backButton(review);
+      backButton(review)?.click();
+      await frames(4);
+      const restored = active();
+      projectSwitch = {
+        skipped: false,
+        seededB,
+        okBack,
+        after: restored.scrollTop,
+        top: restored.scrollTop <= 1,
+        selectedRows: restored.querySelectorAll("tr.selected").length,
+      };
+    }
+  }
+
+  const cyclesOk =
+    new Set(cycles.map((c) => c.before)).size === cycles.length &&
+    cycles.every(
+      (c) =>
+        c.inViewport &&
+        c.inReview &&
+        c.backClicked &&
+        Math.abs(c.after - c.before) <= 1 &&
+        c.selected &&
+        c.visible,
+    );
+  const filterOk = !!(
+    filterPreserved &&
+    !filterPreserved.error &&
+    filterPreserved.value === filterPreserved.term &&
+    filterPreserved.okBack &&
+    Math.abs(filterPreserved.after - filterPreserved.before) <= 1 &&
+    filterPreserved.selected &&
+    filterPreserved.visible
+  );
+  const projectOk =
+    projectSwitch.skipped ||
+    (projectSwitch.okBack &&
+      projectSwitch.seededB > 1 &&
+      projectSwitch.top &&
+      projectSwitch.selectedRows === 0);
+  return {
+    ok: directBack && directTop <= 1 && cyclesOk && filterOk && projectOk,
+    directTop,
+    cycles,
+    filterPreserved,
+    projectSwitch,
   };
 };
 
@@ -420,16 +674,36 @@ async function main() {
       const page = await browser.newPage({ viewport: { width: w, height: h } });
       const errors = [];
       page.on("pageerror", (e) => errors.push(String(e)));
-      await page.goto(`http://127.0.0.1:${port}/`, { waitUntil: "load" });
+      await page.goto(`http://127.0.0.1:${port}/?longdemo=1`, { waitUntil: "load" });
       await page.waitForSelector(".view-host > .content", { timeout: 15000 });
       // Wait until the demo data has actually rendered queryable content.
       await page.waitForFunction(
         () => document.querySelectorAll(".view-host .list-item, .view-host tr").length > 0,
         { timeout: 15000 },
       );
+      // Run the navigation restore check on the fresh page first, before any
+      // other audit navigation has created a saved Results viewport.
+      const navigation = await page.evaluate(NAVIGATION_RESTORE_CHECK);
       const audit = await page.evaluate(PAGE_AUDIT);
       const label = `${w}x${h}`;
       let bad = 0;
+      if (!navigation.ok) {
+        failures++;
+        bad++;
+        console.log(`  FAIL  ${label} navigation restore: ${JSON.stringify(navigation)}`);
+      } else {
+        const cycleText = navigation.cycles
+          .map(
+            (c) =>
+              `${c.before}->${c.after}${c.viaSidebar ? " sidebar" : ""}${c.visible ? "" : " (hidden)"}`,
+          )
+          .join(", ");
+        console.log(
+          `  PASS  ${label} navigation restore (directTop=${navigation.directTop}, ` +
+            `cycles ${cycleText}, filter=${navigation.filterPreserved ? "preserved" : "n/a"}, ` +
+            `projectSwitch=${navigation.projectSwitch.skipped ? "n/a" : `top=${navigation.projectSwitch.after}`})`,
+        );
+      }
       for (const a of audit) {
         const problems = [];
         if (a.pageScroll.v) problems.push("page vertical scroll");

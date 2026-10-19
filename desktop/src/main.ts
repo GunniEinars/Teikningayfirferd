@@ -31,6 +31,11 @@ import {
   refreshSettingsState,
 } from "./components/settings";
 import { installDemoMode } from "./demo";
+import {
+  hasViewport,
+  rememberViewport,
+  restoreViewport,
+} from "./navigation";
 import { mountVerkefni } from "./views/verkefni";
 import { mountNidurstodur } from "./views/nidurstodur";
 import { mountTeikningayfirferd } from "./views/teikningayfirferd";
@@ -165,18 +170,57 @@ function buildShell(navItems: typeof BASE_NAV): { sidebar: HTMLElement; topbar: 
     v2dev: vV2Dev,
   };
 
+  // The view roots are mounted once and the `.content` root of each page is the
+  // actual scroll container. Track the previously applied route here so the
+  // position can be captured before the view is hidden, and restored after it is
+  // shown again (Results -> Drawing Review -> Results). This deliberately does
+  // not rely on the browser window history: the Tauri shell has no router.
+  let appliedView: View | null = null;
+  let cancelRestore: (() => void) | null = null;
+
   const applyRoute = () => {
+    const entering = appliedView !== state.view;
+    if (entering && appliedView) {
+      cancelRestore?.();
+      cancelRestore = null;
+      rememberViewport(
+        appliedView,
+        state.selectedProjectId,
+        views[appliedView],
+        appliedView === "nidurstodur" ? state.selection.findingKey : null,
+      );
+    }
+
     for (const item of navItems) {
       const active = state.view === item.view;
       navButtons.get(item.view)?.classList.toggle("active", active);
       const el = views[item.view];
       el.style.display = active ? "" : "none";
-      // Entering a view always starts at the top so a previous scroll offset
-      // never hides the page heading or action bar. On the two scrolling pages
-      // the page root itself is the scroll container; on the review workspace the
-      // root is fixed and scrolls internally, so this is a harmless no-op there.
-      if (active && el.scrollTop !== 0) el.scrollTop = 0;
     }
+
+    if (entering) {
+      if (state.view === "nidurstodur") {
+        if (state.returningFromReview && hasViewport("nidurstodur", state.selectedProjectId)) {
+          cancelRestore = restoreViewport(
+            "nidurstodur",
+            state.selectedProjectId,
+            views.nidurstodur,
+            { anchorSelector: "[data-finding-key]" },
+          );
+        } else {
+          // A fresh visit (from Verkefni, after a project switch, or with no
+          // saved position) starts at the top.
+          views.nidurstodur.scrollTop = 0;
+        }
+        state.returningFromReview = false;
+      } else {
+        // Entering another view starts at its top. The review workspace has a
+        // fixed root and scrolls internally, so this is a harmless no-op there.
+        views[state.view].scrollTop = 0;
+      }
+    }
+    appliedView = state.view;
+
     const titleKey = navItems.find((n) => n.view === state.view)?.labelKey ?? "app.name";
     titleEl.textContent = t(titleKey);
     subtitleEl.textContent = t("app.tagline");

@@ -54,6 +54,31 @@ and pending-deletion stores live under the same per-distribution app root, so th
 runtime data namespace is isolated as a whole. See `BUILD.md` - "Side-by-side DEV
 qualification installation".
 
+### Desktop view navigation and viewport restoration
+
+The shell has no router. Each view root (`verkefni`, `nidurstodur`,
+`teikningayfirferd`, optional `v2dev`) is mounted once by
+`desktop/src/main.ts`; `applyRoute` only toggles `display` and the sidebar
+state. The actual scroll container is the active view's `.content` element (the
+window itself never scrolls), so restoring `window.scrollY` would be wrong.
+
+`desktop/src/navigation.ts` owns route-scoped viewport memory. A snapshot stores
+the view, the selected project id, the `.content.scrollTop` and (for Results) the
+stable finding key. `applyRoute` captures the outgoing view *before* hiding it.
+Entering Results from a Drawing Review that was itself opened from Results
+restores the snapshot after layout (two animation frames, then a
+`ResizeObserver` only while delayed data is still changing the page height).
+The saved offset is authoritative; the finding anchor is used only to keep the
+selected row visible after a clamped/reflowed layout. A different project, a
+direct entry into Drawing Review, or an ordinary sidebar visit starts at the top.
+There are no sleeps or polling timers in this path.
+
+The Results findings table carries `data-finding-key` on each row and a
+`selected` class. Selection changes update those classes in place; the page is
+not rebuilt, so filters, search text, comparison paging, expanded `<details>` and
+the scroll position survive the round trip. See
+`PHASE24_RELEASE_AUDIT_AND_NAVIGATION_FIX_2026-10-19.md`.
+
 ## 2. Frozen engine integration
 
 - At release the Python engine is frozen with PyInstaller (onedir) into

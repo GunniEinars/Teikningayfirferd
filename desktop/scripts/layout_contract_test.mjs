@@ -150,6 +150,84 @@ ok(
 
 console.log("document inventory connection contract");
 const nidurstodurTs = readFileSync(join(srcDir, "views", "nidurstodur.ts"), "utf8");
+
+console.log("overview/detail navigation restore contract");
+const navTs = readFileSync(join(srcDir, "navigation.ts"), "utf8");
+const stateTsNav = readFileSync(join(srcDir, "state.ts"), "utf8");
+ok(
+  "route navigation no longer resets the active view to the top",
+  !/if \(active && el\.scrollTop !== 0\) el\.scrollTop = 0;/.test(mainTs),
+);
+ok(
+  "route navigation captures the previous viewport before hiding it",
+  /rememberViewport\([\s\S]{0,220}appliedView/.test(mainTs),
+);
+ok(
+  "returning to Results restores the saved viewport",
+  /restoreViewport\(\s*"nidurstodur"/.test(mainTs) && /hasViewport\("nidurstodur"/.test(mainTs),
+);
+ok(
+  "viewport snapshots are project-scoped",
+  /`\$\{view\}\\u0000\$\{projectId \?\? ""\}`/.test(navTs),
+);
+ok(
+  "viewport restoration uses frames/observers, not sleeps or timers",
+  /requestAnimationFrame/.test(navTs) &&
+    /ResizeObserver/.test(navTs) &&
+    /MutationObserver/.test(navTs) &&
+    !/setTimeout|setInterval/.test(navTs),
+);
+ok(
+  "delayed anchor insertion keeps restoration alive",
+  /return !!anchor && isVisibleWithin\(el, anchor\);/.test(navTs) &&
+    /mutations\.observe\(el, \{ childList: true, subtree: true \}\)/.test(navTs),
+);
+ok(
+  "anchor correction updates the settled scroll position",
+  /scrollIntoView\(\{ block: "nearest" \}\)[\s\S]{0,200}lastApplied = el\.scrollTop;/.test(navTs),
+);
+ok(
+  "entering Results from Drawing Review is treated as a return only when Review was opened from Results",
+  /reviewEnteredFromResults = state\.view === "nidurstodur";/.test(stateTsNav) &&
+    /state\.returningFromReview =[\s\S]{0,160}reviewEnteredFromResults/.test(stateTsNav),
+);
+ok(
+  "a project switch clears the Review return context",
+  /reviewEnteredFromResults = false;\s*reviewOriginProjectId = null;/.test(stateTsNav) &&
+    /state\.selectedProjectId === reviewOriginProjectId/.test(stateTsNav),
+);
+ok(
+  "Results re-render retains the reader position on the same project",
+  /let retainedScrollTop = 0;/.test(nidurstodurTs) &&
+    /container\.scrollTop = Math\.min\(retainedScrollTop, max\);/.test(nidurstodurTs),
+);
+ok(
+  "findings rows carry a stable identity for selection/anchoring",
+  /dataset:\s*\{\s*findingKey:\s*key\s*\}/.test(nidurstodurTs),
+);
+ok(
+  "the selected finding row is visually marked",
+  /class:\s*key === state\.selection\.findingKey \? "selected" : ""/.test(nidurstodurTs),
+);
+ok(
+  "selection changes update the highlight without rebuilding the page",
+  /on\("selection", \(\) => syncFindingSelection\?\.\(\)\);/.test(nidurstodurTs),
+);
+const browserCheck = readFileSync(join(here, "layout_browser_check.mjs"), "utf8");
+const demoTs = readFileSync(join(srcDir, "demo.ts"), "utf8");
+ok(
+  "rendered check exercises the Results -> Review -> Results round trip",
+  /NAVIGATION_RESTORE_CHECK/.test(browserCheck) &&
+    /navigation restore/.test(browserCheck) &&
+    /backButton/.test(browserCheck),
+);
+ok(
+  "rendered check uses a long finding list with distinct deep offsets",
+  /longdemo=1/.test(browserCheck) &&
+    /longDemoContract/.test(demoTs) &&
+    /new Set\(cycles\.map/.test(browserCheck),
+);
+
 ok(
   "results view renders the run inventory",
   /inventorySection\(contract\)/.test(nidurstodurTs),

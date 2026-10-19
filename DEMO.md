@@ -86,6 +86,15 @@ Open a comparison and a reference group. Show the source/target panes and the
 recorded page/bbox. Confirm the page numbers and drawing identifiers match the
 PDFs.
 
+### Step 4b — Review round trip
+
+Scroll far down to **Athugasemdir**, open a finding, inspect it in
+**Teikningayfirferð**, then click **Til baka í niðurstöður**. The Results page
+must return to the same scroll position with the same finding highlighted, filter
+and search text intact. Opening the next finding can continue immediately. This
+is a local UI check; it does not write a review decision and does not contact a
+provider.
+
 ### Step 5 — The two reports
 
 In **Niðurstöður → Skýrsla**:

@@ -164,8 +164,27 @@ export function dismissToast(id: number): void {
 // Navigation & selection
 // ---------------------------------------------------------------------------
 
+// Whether the currently open Drawing Review workspace was entered from Results,
+// and for which project. A review opened from Verkefni, or whose project changed
+// while it was open, must not claim a Results return context.
+let reviewEnteredFromResults = false;
+let reviewOriginProjectId: string | null = null;
+
 export function setView(view: View): void {
   if (state.view === view) return;
+  if (view === "teikningayfirferd") {
+    reviewEnteredFromResults = state.view === "nidurstodur";
+    reviewOriginProjectId = reviewEnteredFromResults ? state.selectedProjectId : null;
+  }
+  // Entering Results from a Drawing Review that was itself opened from Results
+  // for the same project is a return, not a fresh visit: the shell restores that
+  // project's previous Results viewport instead of starting at the top. Any
+  // other entry into Results starts at the top.
+  state.returningFromReview =
+    view === "nidurstodur" &&
+    state.view === "teikningayfirferd" &&
+    reviewEnteredFromResults &&
+    state.selectedProjectId === reviewOriginProjectId;
   state.view = view;
   emit("route");
 }
@@ -370,6 +389,12 @@ export async function loadProjects(): Promise<void> {
 }
 
 export async function selectProject(projectId: string): Promise<void> {
+  if (state.selectedProjectId !== projectId) {
+    // A Review opened under one project cannot claim a return context after the
+    // operator has switched to another project.
+    reviewEnteredFromResults = false;
+    reviewOriginProjectId = null;
+  }
   state.selectedProjectId = projectId;
   state.contract = null;
   state.contractError = null;

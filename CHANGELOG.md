@@ -4,6 +4,39 @@ Factual version history. Historical benchmark outcomes and limitations are
 preserved as recorded; they are not rewritten. Where a phase produced a report,
 the report file is named.
 
+## Unreleased — Review navigation restoration (Phase 24)
+
+Fixes the operator-reported Results → Drawing Review → `Til baka í niðurstöður`
+defect. No analysis, comparison admission, report content, schema or provider
+behaviour changed. See
+`PHASE24_RELEASE_AUDIT_AND_NAVIGATION_FIX_2026-10-19.md`.
+
+- **FIXED (navigation)** `applyRoute` used to reset the active view's
+  `.content.scrollTop` to zero on every route entry. Returning from Drawing
+  Review therefore discarded the reader's position. A shared, project-scoped
+  viewport snapshot now captures the outgoing Results container and restores the
+  exact offset after the view is shown again. Restoration uses animation frames,
+  a `ResizeObserver` for delayed layout and a `MutationObserver` for a
+  late-inserted selected row; it contains no sleep or polling timer.
+- **FIXED (selected finding)** Results finding rows now carry a stable
+  `data-finding-key` and a `selected` class. Selection changes toggle the class
+  in place without rebuilding the page. The saved finding identity is used only
+  to keep that row visible if the restored offset was clamped by a changed list;
+  it never jumps to a different item.
+- **SAFETY (scope)** Snapshots are keyed by view *and* project id, and the Review
+  carries its origin project id, so a position cannot be restored into another
+  project or after a project switch. A Drawing Review opened from Verkefni, a
+  direct detail entry, and an ordinary sidebar visit all start Results at the
+  top. Filters, search text, comparison paging, expanded sections and review
+  selection are preserved because the view is not remounted. A background
+  contract/run-status refresh on the same project also retains the visible
+  Results scroll position.
+- **VERIFIED** static layout contract **93/93**; rendered browser check passed at
+  1920x1080, 1600x900, 1366x768 and 1180x720, including three distinct deep
+  offsets over a 32-row fixture per size, filter preservation, direct-entry top
+  and project-switch isolation. TypeScript typecheck clean; full Python and Rust
+  suites run for the patch candidate (results recorded in the Phase 24 report).
+
 ## 0.7.2 — MAIN integration, two report experiences and production reference review (Phase 23)
 
 Integrates the accepted Phase 18–22 DEV line into MAIN and closes the

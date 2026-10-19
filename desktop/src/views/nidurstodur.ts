@@ -5,6 +5,7 @@ import { t, vocab } from "../i18n";
 import { formatDecimal, formatNumber, formatPercent, stripPdfExtension } from "../format";
 import { api, errorMessage } from "../api";
 import {
+  findingKey,
   on,
   openFindingInReview,
   resetFilters,
@@ -51,17 +52,44 @@ import {
 import { PdfPane } from "../pdf/viewer";
 
 let refreshFindings: (() => void) | null = null;
+let syncFindingSelection: (() => void) | null = null;
 
 export function mountNidurstodur(container: HTMLElement): void {
   container.className = "content";
   const page = h("div", { class: "page" });
   container.appendChild(page);
 
+  // Contract/run-status refreshes rebuild this page. Remember the reader's
+  // position so a background poll, a review-conflict reload or an analysis
+  // completion cannot clamp the visible Results page back to the top. The
+  // retained value is not overwritten while a loading card replaces the page.
+  let renderedProjectId: string | null = null;
+  let retainedScrollTop = 0;
+  container.addEventListener(
+    "scroll",
+    () => {
+      if (state.contract && !state.contractLoading) {
+        retainedScrollTop = container.scrollTop;
+      }
+    },
+    { passive: true },
+  );
+
   const render = () => {
+    const sameProject =
+      renderedProjectId !== null && renderedProjectId === state.selectedProjectId;
+    if (!sameProject) retainedScrollTop = 0;
+    renderedProjectId = state.selectedProjectId;
+    requestAnimationFrame(() => {
+      if (renderedProjectId !== state.selectedProjectId) return;
+      const max = Math.max(0, container.scrollHeight - container.clientHeight);
+      container.scrollTop = Math.min(retainedScrollTop, max);
+    });
     clear(page);
     // Both refreshers below belong to the DOM that is about to be replaced.
     // Never let an event reach a stale, detached section.
     refreshFindings = null;
+    syncFindingSelection = null;
     syncReportControls = null;
     const project = selectedProject();
     const contract = state.contract;
@@ -132,6 +160,7 @@ export function mountNidurstodur(container: HTMLElement): void {
     const findings = findingsSection(contract.findings);
     page.appendChild(findings.element);
     refreshFindings = findings.refresh;
+    syncFindingSelection = findings.syncSelection;
   };
 
   render();
@@ -140,6 +169,10 @@ export function mountNidurstodur(container: HTMLElement): void {
   // destroyed the search input and reset `.content`'s scroll position on every
   // keystroke, so the focused control and the reader's place were both lost.
   on("filters", () => refreshFindings?.());
+  // Selection changes only toggle the existing row highlight. The page is not
+  // rebuilt, so returning from Drawing Review keeps the exact scroll container
+  // position as well as the selected finding identity.
+  on("selection", () => syncFindingSelection?.());
   on("project", render);
   on("runStatus", render);
 }
@@ -418,7 +451,11 @@ function selectField(
   return { element: h("div", { class: "field" }, h("label", { text: label }), select), select };
 }
 
-function findingsSection(all: Finding[]): { element: HTMLElement; refresh: () => void } {
+function findingsSection(all: Finding[]): {
+  element: HTMLElement;
+  refresh: () => void;
+  syncSelection: () => void;
+} {
   const initial = state.filters;
 
   const searchInput = h("input", {
@@ -490,6 +527,15 @@ function findingsSection(all: Finding[]): { element: HTMLElement; refresh: () =>
   const countHint = h("span", { class: "hint" });
   const body = h("div", { class: "card-body flush" });
 
+  // Update the highlight only. No row, filter control or page node is replaced,
+  // so the container's scroll position is untouched.
+  const syncSelection = () => {
+    const currentKey = state.selection.findingKey;
+    for (const row of body.querySelectorAll<HTMLElement>("tr[data-finding-key]")) {
+      row.classList.toggle("selected", row.dataset.findingKey === currentKey);
+    }
+  };
+
   // Re-render only the findings body and keep the filter controls (and their
   // focus) intact. Rebuilding the whole page here reset scroll and dropped the
   // caret after every keystroke.
@@ -512,6 +558,7 @@ function findingsSection(all: Finding[]): { element: HTMLElement; refresh: () =>
     } else {
       body.appendChild(findingsTable(filtered));
     }
+    syncSelection();
     countHint.textContent = t("results.findingsFiltered", {
       shown: formatNumber(filtered.length),
       total: formatNumber(all.length),
@@ -534,6 +581,7 @@ function findingsSection(all: Finding[]): { element: HTMLElement; refresh: () =>
       body,
     ),
     refresh,
+    syncSelection,
   };
 }
 
@@ -558,9 +606,12 @@ function findingsTable(findings: Finding[]): HTMLElement {
   for (const f of findings) {
     const source = sourceDrawings(f).join("; ") || f.evidence.source?.pdf.rel_path || "–";
     const target = targetReferenceLabel(f) || f.evidence.target?.drawing_identifier || "–";
+    const key = findingKey(f.kind, f.finding_id);
     const row = h(
       "tr",
       {
+        class: key === state.selection.findingKey ? "selected" : "",
+        dataset: { findingKey: key },
         on: { click: () => openFindingInReview(f.kind, f.finding_id) },
         title: t("results.openInReview"),
       },

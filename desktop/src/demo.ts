@@ -32,6 +32,46 @@ function defaultSettings(): Settings {
   return { theme: "system", python_path: null, engine_dir: null, locale: "is" };
 }
 
+/**
+ * Browser-check-only long list. `?longdemo=1` clones the two representative
+ * findings into a 32-row table so the rendered navigation check can exercise
+ * distinct deep scroll positions and repeated open/back cycles. It is never
+ * active in the packaged Tauri application or in the default demo.
+ */
+function longDemoContract(contract: ReviewContract): ReviewContract {
+  if (new URLSearchParams(window.location.search).get("longdemo") !== "1") return contract;
+  const base = contract.findings;
+  if (!base.length) return contract;
+  const extra: typeof base = [];
+  for (let i = 0; i < 30; i += 1) {
+    const source = base[i % base.length];
+    extra.push({
+      ...source,
+      finding_id: 1000 + i,
+      fingerprint: `${source.fingerprint}-longdemo-${i}`,
+      title_is: `${source.title_is} (sýnishorn ${i + 3})`,
+      summary_is: `${source.summary_is} Sýnishornsröð ${i + 3}.`,
+    });
+  }
+  return {
+    ...contract,
+    findings: [...base, ...extra],
+    counts: {
+      ...contract.counts,
+      total: contract.counts.total + extra.length,
+      phase3: contract.counts.phase3 + extra.length,
+      by_review_status: {
+        ...contract.counts.by_review_status,
+        unreviewed: (contract.counts.by_review_status.unreviewed ?? 0) + extra.length,
+      },
+      by_severity: {
+        ...contract.counts.by_severity,
+        inquiry: (contract.counts.by_severity.inquiry ?? 0) + extra.length,
+      },
+    },
+  };
+}
+
 /** Build a minimal single-page PDF so the viewer has something to render. */
 function blankSheetPdf(width: number, height: number): ArrayBuffer {
   const ops: string[] = [];
@@ -73,7 +113,7 @@ export function installDemoMode(): void {
   console.info("[demo] Tauri ekki tiltækt — notar sýnigögn.");
 
   const projects = demo.projects as unknown as Project[];
-  const contract = demo.contract as unknown as ReviewContract;
+  const contract = longDemoContract(demo.contract as unknown as ReviewContract);
   const runStatus = demo.run_status as unknown as RunStatus;
   const settings = defaultSettings();
 
