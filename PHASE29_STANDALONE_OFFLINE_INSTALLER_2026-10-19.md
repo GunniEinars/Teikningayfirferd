@@ -145,6 +145,12 @@ below.
 9. Ran a second fresh project from a 2-PDF subset of the corpus; it completed and
    produced 6 comparisons, proving analysis of new input rather than baked-in
    demonstration data.
+10. Silently uninstalled the disposable DEV qualification build. The DEV install
+    directory and Start Menu shortcut were removed; the DEV data root remained
+    byte-for-byte unchanged (17 files, 63,999,660 bytes); MAIN 0.7.6's install
+    directory, executable, engine and Start Menu shortcut remained present, and
+    the MAIN executable/engine hashes were unchanged. No production data or
+    unrelated project was removed.
 
 ## Test results
 

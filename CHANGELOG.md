@@ -52,7 +52,10 @@ provider key.
   38 inquiry findings, 151 unresolved mandatory questions and 79 drawing-set
   reference groups, matching the accepted 0.7.6 baseline; both report kinds
   exported and were inspected; restart persistence passed. A fresh run with the
-  final 0.7.7 engine reproduced the same counts and both reports. **Clean-machine
+  final 0.7.7 engine reproduced the same counts and both reports. The DEV
+  qualification build was silently uninstalled: its install directory and
+  shortcut were removed, its data root was unchanged, and MAIN 0.7.6's
+  executable/engine hashes and shortcut were unchanged. **Clean-machine
   qualification remains incomplete:** this environment has no clean Windows
   VM/sandbox and is non-admin, and the development host has WebView2 installed.
   The delivered setup is therefore *built, payload-verified and locally

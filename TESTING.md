@@ -482,6 +482,11 @@ version. The Phase 29 evidence additionally extracted the compiled setup with
 (214,156,024 bytes), and extracted its inner payload to establish the contained
 WebView2 runtime version **155.0.4283.62** (the wrapper is `1.3.287.9`).
 
+The Phase 29 run additionally installed the DEV qualification variant silently,
+exercised the installed GUI/engine, and silently uninstalled it: the DEV install
+directory and shortcut were removed, the DEV data root was byte-for-byte
+unchanged, and MAIN 0.7.6's executable/engine hashes and shortcut were unchanged.
+
 **Not exercised here:** installation on a machine that has **no** WebView2
 runtime and no network. That requires a genuinely clean Windows VM/sandbox or
 the intended second computer. The development host has WebView2, so its local
