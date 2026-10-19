@@ -26,7 +26,7 @@ Current results (this repository state):
 - Rust: **146 passed, 0 failed, 1 ignored** (143 library/shell tests plus the 3
   credential/redaction integration tests).
 - TypeScript typecheck: clean.
-- Layout contract: **96/96 passed** (includes the Phase 24 navigation-restore
+- Layout contract: **97/97 passed** (includes the Phase 24 navigation-restore
   contract).
 - Rendered browser interaction check: **passed at 1920x1080, 1600x900,
   1366x768 and 1180x720** (scroll, focus, filter, report-notice and

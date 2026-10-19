@@ -32,7 +32,7 @@ behaviour changed. See
   selection are preserved because the view is not remounted. A background
   contract/run-status refresh on the same project also retains the visible
   Results scroll position.
-- **VERIFIED** static layout contract **96/96**; rendered browser check passed at
+- **VERIFIED** static layout contract **97/97**; rendered browser check passed at
   1920x1080, 1600x900, 1366x768 and 1180x720, including three distinct deep
   offsets over a 32-row fixture per size, a same-project contract refresh, a real
   reduced filter (1/32 rows), a non-visible anchor that is not pulled into view,

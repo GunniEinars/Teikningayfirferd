@@ -184,12 +184,19 @@ function buildShell(navItems: typeof BASE_NAV): { sidebar: HTMLElement; topbar: 
     if (entering && appliedView) {
       cancelRestore?.();
       cancelRestore = null;
-      rememberViewport(
-        appliedView,
-        appliedProjectId,
-        views[appliedView],
-        appliedView === "nidurstodur" ? state.selection.findingKey : null,
-      );
+      // A Results page replaced by its short loading card during a contract
+      // reload must not overwrite a good snapshot with the transient zero.
+      const resultsLoading =
+        appliedView === "nidurstodur" &&
+        (state.contractLoading || appliedProjectId !== state.selectedProjectId);
+      if (!resultsLoading) {
+        rememberViewport(
+          appliedView,
+          appliedProjectId,
+          views[appliedView],
+          appliedView === "nidurstodur" ? state.selection.findingKey : null,
+        );
+      }
     }
 
     for (const item of navItems) {

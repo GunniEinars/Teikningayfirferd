@@ -121,7 +121,7 @@ export function restoreViewport(
       if (Math.abs(el.scrollTop - target) > 1) el.scrollTop = target;
     }
     const anchor = anchorNode();
-    if (snapshot.anchorVisible && anchor && !isVisibleWithin(el, anchor)) {
+    if (!anchorCorrected && snapshot.anchorVisible && anchor && !isVisibleWithin(el, anchor)) {
       // The row was visible when the operator left, but the list reflowed and
       // would now be off-screen. Correct once, then keep that corrected place.
       anchor.scrollIntoView({ block: "nearest" });

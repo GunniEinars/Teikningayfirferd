@@ -184,7 +184,29 @@ found and this phase corrected:
   direct entry, uses a 32-row `?longdemo=1` fixture with three distinct deep
   offsets, requires the filter/rows to exist, and is run with `--require`);
 - Results refreshes could reset the visible scroll position (now retained on the
-  same project).
+  same project, with the programmatic clamp-to-zero scroll event suppressed).
+
+A second adversarial review (after the first fixes) found one remaining blocker
+and several edge cases, all corrected before the final build:
+
+- a page rebuild cleared the page before its animation-frame restore and the
+  scroll listener recorded the transient zero (now a generation-guarded
+  `restoringRender` flag suppresses that event);
+- the anchor correction could pull a row the operator had already scrolled past
+  back into view (the snapshot now records whether the row was visible at
+  capture, and correction runs once only in that case);
+- a missing/deleted anchor or a short error page could keep observers attached
+  forever (restoration now settles once the saved offset is reachable, or once
+  the contract is no longer loading; `isPending` is supplied by the shell);
+- an in-flight restore was not cancelled on a project switch (now cancelled, and
+  snapshots are captured under the project that was actually applied);
+- the rendered filter check used a term that matched every row (now a unique
+  long-list id reduces 32 rows to 1);
+- the rendered check did not exercise a contract/run-status rebuild (now a
+  same-value project selection triggers the same full-render path and asserts
+  the position is retained);
+- the rendered check did not exercise an off-screen selected row (now a sidebar
+  Review round trip at offset 100 asserts the row is not pulled back).
 
 ---
 
@@ -198,7 +220,9 @@ found and this phase corrected:
 | Verkefni → Results | **PASS** | Fresh entry starts at top; no return flag. |
 | Verkefni → Drawing Review → back with an existing Results snapshot | **PASS** | Direct-entry check seeds a prior snapshot, then opens Review from Verkefni; Results opens at top. |
 | Project switch while in Drawing Review → back, with a saved snapshot for the new project | **PASS** | Origin project id differs; Results opens at top for the new project. |
-| Results contract/run-status refresh on the same project | **PASS** | Visible `.content` position is retained; project change resets to top. |
+| Results contract/run-status refresh on the same project | **PASS** | Same-value project selection exercises the full render path; 32 rows before/after, scroll unchanged (e.g. 2192 to 2192). |
+| Selected row already scrolled out of view when leaving via sidebar | **PASS** | Returns to offset 100, not to the row; exact position is authoritative. |
+| Active search filter survives the round trip | **PASS** | Unique long-list id reduces 32 rows to 1; value and selected row are preserved. |
 | Results comparison detail, package-review group/occurrence, view-reference detail | **PASS / unchanged** | These are modals; no route change. Existing modal tests and layout checks pass. |
 | Verkefni project selection and panel re-render | **PASS / unchanged** | Existing scroll/focus preservation test passes. |
 | Drawing Review details panel status change and note typing | **PASS / unchanged** | Existing `.details-scroll`/focus tests pass. |
@@ -214,6 +238,24 @@ audit. The only verified product defect in scope was the navigation restoration
 defect, now fixed and regression-tested.
 
 Known limitations that are **not** release blockers for the local product:
+
+- If the operator moves to a different finding inside Drawing Review, returning
+  restores the original Results viewport (the launch context) and highlights the
+  new live selection. If the new selection is far away, the highlight may be
+  outside the restored viewport; the original position is deliberately not
+  abandoned. Moving within Review and then back is therefore best treated as
+  "return to where I left Results".
+- If the contract is already loading when Results is left, the shell preserves
+  the previous good snapshot instead of capturing the short loading card. A
+  route change at that exact moment before any snapshot exists still starts at
+  the top.
+- Findings table rows are mouse-activated; keyboard activation is not part of
+  this fix.
+- The pre-existing asynchronous contract/status assignment race on very fast
+  project switching was not redesigned. Project switching was exercised in the
+  rendered check and the installed GUI without a wrong-project display.
+- Report scope/include/last-report module state is not reset on a project switch;
+  it is unrelated to the navigation defect and was not changed.
 
 - No clean presentation profile; historical projects remain visible (Phase 23
   §21). A new project is clearly named and first in the list.
@@ -245,22 +287,60 @@ report source and the installed reports. no-key export remains supported.
 
 ## 7. Installed DEV GUI acceptance
 
-Filled after the qualification build/install in §8. The evidence covers repeated
-deep-scroll → finding → Drawing Review → back cycles, filters, source/target PDF
-display, package-reference review, reopening and no unwanted reanalysis/provider
-dispatch.
+The final qualification build (`qual-phase24-20261019-5b6eabb`) was installed
+side-by-side as **Teikningayfirferð DEV** (identifier
+`is.bimreview.teikningar.dev`, data root
+`%LOCALAPPDATA%\Teikningayfirferd-DEV`). The installed WebView2 GUI was driven
+read-only through its explicit local remote-debugging test port against the
+DEV 116-drawing project `prj-18df52389f284df4` (38 findings, completed local run).
+No review decision was saved, no analysis was started and no provider call was
+made. Evidence and screenshots:
+`C:\Users\goe\TeikningayfirferdAcceptance\phase24-dev-2026-10-19\`.
+
+| Check | Result |
+|---|---|
+| Results `.content` height | 8,595 px; viewport 922 px; 38 finding rows |
+| Deep-scroll cycle 1 (finding 6) | `.content.scrollTop` 3,453 → 3,453; row selected and visible; Review rendered 2 PDF canvases |
+| Deep-scroll cycle 2 (finding 14) | 4,757 → 4,757; row selected and visible; Review rendered 2 PDF canvases |
+| Deep-scroll cycle 3 (finding 24) | 6,138 → 6,138; row selected and visible; Review rendered 2 PDF canvases |
+| Same-project contract refresh (real full-render path) | 4,450 → 4,450; 38 → 38 rows |
+| Selected row already off-screen when leaving via sidebar | 100 → 100 (row not pulled back) |
+| Active search filter | 23 matching rows; value and selected row preserved; offset 3,001 → 3,001 (a separate browser fixture proves a 1/32 reduction) |
+| Drawing-set review (`Teikningapakkinn`) | loaded read-only: 116 drawings, 98 target identifiers, 79 review groups, 354 review references, 14 absent target identifiers; opened a variant group and read its source/target state |
+| Comparison detail (3-drawing DEV project) | opened comparison #1; 2 PDF canvases; `+41.10_TS.10` / 41100 mm, native-text authority and source location rendered correctly |
+| Restart | closed and relaunched; app opened, full 116 project reopened, 38 findings, run “Lokið”, 116/116 pages |
+| Page errors | none |
+| Provider dispatch | none; DEV project SQLite main/WAL/SHM hashes unchanged before/after (`FCE6AD5B…EABFE8`, empty WAL) |
+
+Source/target PDF display is therefore exercised (2 canvases in every finding
+review and in the comparison detail). The first package group in the absent-
+target category intentionally has no target PDF; a variant group with a supplied
+target was opened separately to verify its source/target evidence text.
 
 ---
 
 ## 8. Source and package integrity
 
 - Branch: `fix/main-navigation-restore`
-- Source commit: `75e22a8a1d09fd17716d0037266f11ea95ac250f`
+- Source commit: `5b6eabb6d6cea8fa4e2fce024564e757a1742825`
 - Working tree at build: clean (`source_dirty=false` in the qualification
   manifest)
-- Qualification id: `qual-phase24-20261019-75e22a8`
-- Qualification installer and installed-hash evidence: filled after the build
-  completes below.
+- Qualification id: `qual-phase24-20261019-5b6eabb`
+- Qualification installer:
+  `Teikningayfirferd-Setup-0.5.3-qual-qual-phase24-20261019-5b6eabb-x64.exe`,
+  43,247,484 bytes, SHA-256
+  `F7778406D7903161A4A7BCAC9DE82E18ED8B4319489C19F1E0CEA62978E92621`
+- Built main exe SHA-256
+  `4A04FFFAFB1B223A9690B62A520EA5A606A215150979DD0EE8E3A7155B481C39`
+- Built engine SHA-256
+  `F5192758B550F37844932AC3E483B473F68018EDE3DEC5DB99E2542768CE5D08`
+  (79 files, tree SHA-256
+  `47608bcd764a51f0a3ec8783b091ab6668e46aed978699a80b9b178e7e3f94a2`)
+- Installed DEV exe/engine hashes match the built values above.
+- Qualification version reports the committed `0.5.3`, not the patch version:
+  the qualification channel deliberately uses the committed version and a
+  separate build identity. The MAIN patch candidate is built with
+  `-Channel release -Version 0.7.3`; its installer hash is recorded separately.
 
 Test evidence for this commit:
 
@@ -270,7 +350,7 @@ Test evidence for this commit:
 | Rust default | 146 passed (143 lib/shell + 3 integration), 0 failed, 1 ignored |
 | Rust `--features dev-qualification` | same 146 passed, 1 ignored |
 | TypeScript `tsc --noEmit` | clean |
-| Layout contract | 93/93 passed |
+| Layout contract | 97/97 passed |
 | Rendered browser check (`--require`) | passed at 1920x1080, 1600x900, 1366x768, 1180x720 |
 | Packaging guards | workspace, release-publication, qualification-channel, toolchain all passed |
 

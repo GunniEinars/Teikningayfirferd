@@ -163,6 +163,10 @@ ok(
   /rememberViewport\([\s\S]{0,220}appliedView/.test(mainTs),
 );
 ok(
+  "a Results loading card cannot overwrite a good snapshot",
+  /const resultsLoading =[\s\S]{0,180}state\.contractLoading/.test(mainTs),
+);
+ok(
   "returning to Results restores the saved viewport",
   /restoreViewport\(\s*"nidurstodur"/.test(mainTs) && /hasViewport\("nidurstodur"/.test(mainTs),
 );
@@ -190,9 +194,10 @@ ok(
 );
 ok(
   "anchor correction updates the settled scroll position and runs once",
-  /scrollIntoView\(\{ block: "nearest" \}\)[\s\S]{0,200}anchorCorrected = true;[\s\S]{0,400}lastApplied = el\.scrollTop;/.test(
-    navTs,
-  ),
+  /!anchorCorrected && snapshot\.anchorVisible/.test(navTs) &&
+    /scrollIntoView\(\{ block: "nearest" \}\)[\s\S]{0,200}anchorCorrected = true;[\s\S]{0,400}lastApplied = el\.scrollTop;/.test(
+      navTs,
+    ),
 );
 ok(
   "entering Results from Drawing Review is treated as a return only when Review was opened from Results",
