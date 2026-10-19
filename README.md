@@ -51,8 +51,9 @@ collection**, not 500 independent PDFs:
 | **Safe project lifecycle**: remove from application vs permanent delete | Implemented (Phase 10), tested | `deletion.rs`, `commands.rs` |
 | **Orphaned project data discovery & cleanup** | Implemented (Phase 10), tested | `orphans.rs`, `components/settings.ts` |
 | **Clean re-import & fresh skill-enabled analysis** | Implemented, documented | `commands.rs`, `visual_controller.py`, `skill_router.py` |
-| Installed DEV NSIS qualification | **0.5.3 / qual-phase22-20261019-267dea2** installed & hash-verified side-by-side; MAIN 0.6.16 untouched | `build_release.ps1`, `dist/qualification/` |
+| Installed DEV NSIS qualification | **0.5.3 / qual-phase24-20261019-255796d** installed & hash-verified side-by-side; MAIN 0.7.2 untouched | `build_release.ps1`, `dist/qualification/` |
 | MAIN release integration | **0.7.2** — accepted Phase 18–22 DEV capabilities plus two PDF report experiences and production read-only reference review; see handover/`CHANGELOG.md` | `build_release.ps1`, `dist/phase6c/release/` |
+| MAIN patch candidate (Phase 24) | **0.7.3** built and hash-recorded, **not installed or tagged**; awaits explicit operator approval. Navigation fix only; no engine/report/schema/provider change | `desktop/src/navigation.ts`, `dist/phase6c/release/Teikningayfirferd-Setup-0.7.3-x64.exe` |
 | USER distribution installer | **Not produced** (separate later milestone) | — |
 
 ## Technology stack

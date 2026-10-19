@@ -39,6 +39,20 @@ behaviour changed. See
   direct-entry top and project-switch isolation. TypeScript typecheck clean; full Python and Rust
   suites run for the patch candidate (results recorded in the Phase 24 report).
 
+- **VERIFIED (installed DEV)** qualification `qual-phase24-20261019-255796d`
+  installed side-by-side and exercised through the installed WebView2 GUI:
+  three deep offsets restored exactly (3,453→3,453; 4,757→4,757;
+  6,138→6,138), same-project refresh 4,450→4,450, off-screen anchor 100→100,
+  filter and selected row preserved, source/target PDFs rendered, package review
+  and comparison detail opened read-only, restart reopened the 116-drawing
+  project. DEV project DB and MAIN data hashes unchanged; no provider dispatch.
+- **BUILT (MAIN candidate, not installed)** `0.7.3`, source commit
+  `f839b5a`, installer
+  `Teikningayfirferd-Setup-0.7.3-x64.exe` (43,296,885 bytes, SHA-256
+  `7092FB80713DC4B89CA03B765CBD82F67D111DD79E308B4E9FA4737C36A945DF`).
+  The candidate is not installed, tagged, published or accepted; installation
+  awaits explicit operator approval.
+
 ## 0.7.2 — MAIN integration, two report experiences and production reference review (Phase 23)
 
 Integrates the accepted Phase 18–22 DEV line into MAIN and closes the

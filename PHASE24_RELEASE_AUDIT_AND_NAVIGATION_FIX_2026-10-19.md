@@ -409,11 +409,71 @@ artifact unless the exception is documented.
 
 ## 12. MAIN patch-release gate
 
+**Status: READY FOR EXPLICIT OPERATOR APPROVAL. Not installed, not tagged.**
+
 Candidate version: **0.7.3** (next patch above installed 0.7.2).
-Exact change list, commit, installer hash, tests, reviewer findings and rollback
-evidence are recorded below after the qualification build. Installation on the
-MAIN identity is **not** performed in this phase. **Stop here for explicit
-operator approval.**
+
+| Item | Value |
+|---|---|
+| Release source commit | `f839b5a793a9e976af73b5ec528450cbedadcdb5` |
+| Source state | clean (`source_dirty=false`); release version files restored to 0.5.3 after build |
+| Installer | `dist\phase6c\release\Teikningayfirferd-Setup-0.7.3-x64.exe` |
+| Installer bytes / SHA-256 | 43,296,885 / `7092FB80713DC4B89CA03B765CBD82F67D111DD79E308B4E9FA4737C36A945DF` |
+| Built main exe SHA-256 | `FB789C4DA6F0E89F682E2EB84BF3A9C642A3D37016EB67F2024AAB33BCE3D9D2` |
+| Built engine SHA-256 / tree | `968F31A901868876116CE344E5F6F25EFCED6A7727CD7737D8E02090BC61873D` / `a896a210005048feef2c8da9052a69d7fbb8c1344b23fc2d6e6b83f57461863d` |
+| Built manifest | `build-manifest-0.7.3.json` |
+| Installed DEV acceptance source | `255796d92bee5ca03f1021d7bf0aeb124f03ba81` (code-identical; the release commit adds only the recorded qualification hashes) |
+
+**Exact change list since 0.7.2**
+
+- `desktop/src/navigation.ts` (new): project-scoped viewport snapshot and
+  restoration.
+- `desktop/src/main.ts`: capture before hide, restore on return, project-origin
+  cancellation, loading-card snapshot protection.
+- `desktop/src/state.ts`: Review origin project and return flag.
+- `desktop/src/views/nidurstodur.ts`: finding row identity/highlight, retained
+  position across contract/run-status rebuilds, clamp-event suppression.
+- `desktop/src/demo.ts`: browser-check-only long-list fixture (`?longdemo=1`).
+- `desktop/scripts/layout_browser_check.mjs`,
+  `desktop/scripts/layout_contract_test.mjs`: regression checks.
+- Documentation: `ARCHITECTURE.md`, `TESTING.md`, `CHANGELOG.md`, `README.md`,
+  `DEMO.md`, this report.
+
+No change to the Python analysis engine, bridge protocol, Rust commands,
+comparison admission, report generator, schema/migrations or provider code.
+
+**Test evidence:** Python 1,843 passed / 6 skipped; Rust 146 passed / 1 ignored
+(default and `dev-qualification`); TypeScript clean; layout 97/97; rendered
+browser check passed at four sizes with three distinct deep offsets, refresh,
+1/32 filter, off-screen anchor and project-switch cases; all four packaging
+guard suites passed. Independent adversarial review found the refresh blocker on
+the first cut; after correction and a third pass, **no blocker** remained. The
+installed DEV GUI was exercised through WebView2 with the evidence in section 7.
+
+**Backup / rollback:** the Phase 23 production backup and its restore proof
+remain valid; the 0.7.2 installer remains at
+`dist\phase6c\release\Teikningayfirferd-Setup-0.7.2-x64.exe` (SHA-256
+`021b4cd9...014748`). If the patch fails after installation, uninstall 0.7.3 and
+reinstall the 0.7.2 installer; no schema migration or data rewrite is involved.
+
+**Data compatibility:** no schema change; the accepted project remains
+`integrity_check=ok`, 116 files, 330 comparisons, 38 unreviewed findings, 151
+questions, zero provider rows, with its pre-phase DB hash
+`501b337e...2143bf` unchanged. The DEV acceptance project DB hash
+`fce6ad5b...eabfe8` is also unchanged.
+
+**Reports:** the report generator and bridge are unchanged from 0.7.2. The
+accepted 0.7.2 management (6 pp) and detailed (260 pp) PDF hashes remain
+`b6a90465...3c9f3` and `c8e98684...84e0e` (with-key exports; no-key variants
+recorded in section 6). The uninstalled 0.7.3 candidate was not used to
+re-export; the operator should repeat the two report exports after approval and
+before final acceptance.
+
+**DeepSeek:** no consent for `prj-d69dfa2c00464a72`; no live request; status
+remains **AWAITING EXPLICIT PROJECT-BOUND AUTHORIZATION**.
+
+**Stop point:** installing 0.7.3 on the MAIN identity, tagging `v0.7.3`, and
+publishing anything require explicit operator approval. None has been done.
 
 ---
 
