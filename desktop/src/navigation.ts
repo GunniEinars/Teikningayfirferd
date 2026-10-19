@@ -10,9 +10,10 @@
  *
  * 1. A snapshot is keyed by both the view and the project id, so a position can
  *    never be restored into a different project.
- * 2. Restoration never jumps to an unrelated item. The saved scroll offset is
- *    authoritative; the item anchor is only used to keep the selected row
- *    visible after a clamped/changed layout (for example delayed data loading).
+ * 2. The saved scroll offset is authoritative. The item anchor is only used to
+ *    keep a row visible when it was visible when the snapshot was taken and the
+ *    layout changed; a row the operator had already scrolled away from is never
+ *    pulled back into view.
  */
 
 import type { View } from "./state";
@@ -22,12 +23,32 @@ export interface ViewportSnapshot {
   scrollTop: number;
   /** Stable identity of the selected overview item, when applicable. */
   anchor: string | null;
+  /** Whether that item was visible in the saved viewport. */
+  anchorVisible: boolean;
 }
 
 const snapshots = new Map<string, ViewportSnapshot>();
 
 function snapshotKey(view: View, projectId: string | null): string {
   return `${view}\u0000${projectId ?? ""}`;
+}
+
+function anchorElement(
+  el: HTMLElement,
+  selector: string | undefined,
+  anchor: string | null,
+): HTMLElement | null {
+  if (!selector || !anchor) return null;
+  for (const node of el.querySelectorAll<HTMLElement>(selector)) {
+    if (node.dataset.findingKey === anchor) return node;
+  }
+  return null;
+}
+
+function isVisibleWithin(el: HTMLElement, node: HTMLElement): boolean {
+  const host = el.getBoundingClientRect();
+  const rect = node.getBoundingClientRect();
+  return rect.top >= host.top - 1 && rect.bottom <= host.bottom + 1;
 }
 
 /** Remember the current viewport. Scroll values are clamped to valid positions. */
@@ -37,10 +58,12 @@ export function rememberViewport(
   el: HTMLElement,
   anchor: string | null = null,
 ): void {
+  const node = anchorElement(el, "[data-finding-key]", anchor);
   snapshots.set(snapshotKey(view, projectId), {
     projectId,
     scrollTop: Math.max(0, el.scrollTop),
     anchor: anchor || null,
+    anchorVisible: !!node && isVisibleWithin(el, node),
   });
 }
 
@@ -61,76 +84,67 @@ export function forgetViewports(projectId?: string | null): void {
 
 type RestoreHandle = () => void;
 
-function anchorElement(
-  el: HTMLElement,
-  selector: string | undefined,
-  anchor: string | null,
-): HTMLElement | null {
-  if (!selector || !anchor) return null;
-  for (const node of el.querySelectorAll<HTMLElement>(selector)) {
-    if (node.dataset.findingKey === anchor) return node;
-  }
-  return null;
-}
-
-function isVisibleWithin(el: HTMLElement, node: HTMLElement): boolean {
-  const host = el.getBoundingClientRect();
-  const rect = node.getBoundingClientRect();
-  return rect.top >= host.top - 1 && rect.bottom <= host.bottom + 1;
-}
-
 /**
  * Restore a saved viewport after the view has been made visible.
  *
  * The first application happens on the next animation frame (the browser must
  * lay out the newly shown view first). A ResizeObserver keeps the target valid
  * while a delayed render changes the page height, and a MutationObserver keeps
- * it valid while the selected row itself is inserted later (for example the
- * contract finishing a reload). Both disconnect as soon as the target is
- * reachable and the anchor is visible, or as soon as the operator scrolls.
- * There is no timer and no fixed sleep.
+ * it valid while the selected row itself is inserted later. Both disconnect as
+ * soon as the target is reachable and settled, or as soon as the operator
+ * scrolls. There is no timer and no fixed sleep.
  */
 export function restoreViewport(
   view: View,
   projectId: string | null,
   el: HTMLElement,
-  opts: { anchorSelector?: string } = {},
+  opts: { anchorSelector?: string; isPending?: () => boolean } = {},
 ): RestoreHandle {
   const snapshot = snapshots.get(snapshotKey(view, projectId));
   if (!snapshot) return () => {};
 
   let cancelled = false;
   let lastApplied = -1;
+  let anchorCorrected = false;
   let observer: ResizeObserver | null = null;
   let mutations: MutationObserver | null = null;
 
-  const targetTop = () =>
-    Math.min(snapshot.scrollTop, Math.max(0, el.scrollHeight - el.clientHeight));
-
+  const maxScroll = () => Math.max(0, el.scrollHeight - el.clientHeight);
+  const targetTop = () => Math.min(snapshot.scrollTop, maxScroll());
+  const targetReachable = () => snapshot.scrollTop <= maxScroll() + 1;
   const anchorNode = () => anchorElement(el, opts.anchorSelector, snapshot.anchor);
 
   const apply = () => {
     if (cancelled || !el.isConnected) return;
-    const target = targetTop();
-    if (Math.abs(el.scrollTop - target) > 1) el.scrollTop = target;
-    const anchor = anchorNode();
-    if (anchor && !isVisibleWithin(el, anchor)) {
-      // The saved offset was clamped or the list reflowed. Keep the originally
-      // selected item visible, without selecting or jumping to a different one.
-      anchor.scrollIntoView({ block: "nearest" });
+    if (!anchorCorrected) {
+      const target = targetTop();
+      if (Math.abs(el.scrollTop - target) > 1) el.scrollTop = target;
     }
-    // Anchor correction changes scrollTop; record the *settled* position so the
+    const anchor = anchorNode();
+    if (snapshot.anchorVisible && anchor && !isVisibleWithin(el, anchor)) {
+      // The row was visible when the operator left, but the list reflowed and
+      // would now be off-screen. Correct once, then keep that corrected place.
+      anchor.scrollIntoView({ block: "nearest" });
+      anchorCorrected = true;
+    }
+    // Anchor correction changes scrollTop; record the settled position so the
     // next resize is not mistaken for a user scroll.
     lastApplied = el.scrollTop;
   };
 
   const settled = () => {
-    const target = targetTop();
-    if (Math.abs(el.scrollTop - target) > 1) return false;
-    if (!snapshot.anchor || !opts.anchorSelector) return true;
-    // An expected anchor that has not been inserted yet is not a settled view.
+    if (Math.abs(el.scrollTop - targetTop()) > 1 && !anchorCorrected) return false;
+    if (anchorCorrected) return true;
+    if (!targetReachable()) {
+      // A short loading/error page is not a final layout. Keep observing only
+      // while the application says the contract is still loading.
+      return opts.isPending ? !opts.isPending() && Math.abs(el.scrollTop - targetTop()) <= 1 : false;
+    }
+    if (!snapshot.anchorVisible || !opts.anchorSelector || !snapshot.anchor) return true;
     const anchor = anchorNode();
-    return !!anchor && isVisibleWithin(el, anchor);
+    // If the item was removed, the exact saved offset is still the correct
+    // result; do not wait forever for a row that no longer exists.
+    return !anchor || isVisibleWithin(el, anchor);
   };
 
   function stop(): void {

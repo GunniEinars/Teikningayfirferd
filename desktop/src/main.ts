@@ -176,6 +176,7 @@ function buildShell(navItems: typeof BASE_NAV): { sidebar: HTMLElement; topbar: 
   // shown again (Results -> Drawing Review -> Results). This deliberately does
   // not rely on the browser window history: the Tauri shell has no router.
   let appliedView: View | null = null;
+  let appliedProjectId: string | null = null;
   let cancelRestore: (() => void) | null = null;
 
   const applyRoute = () => {
@@ -185,7 +186,7 @@ function buildShell(navItems: typeof BASE_NAV): { sidebar: HTMLElement; topbar: 
       cancelRestore = null;
       rememberViewport(
         appliedView,
-        state.selectedProjectId,
+        appliedProjectId,
         views[appliedView],
         appliedView === "nidurstodur" ? state.selection.findingKey : null,
       );
@@ -205,7 +206,10 @@ function buildShell(navItems: typeof BASE_NAV): { sidebar: HTMLElement; topbar: 
             "nidurstodur",
             state.selectedProjectId,
             views.nidurstodur,
-            { anchorSelector: "[data-finding-key]" },
+            {
+              anchorSelector: "[data-finding-key]",
+              isPending: () => state.contractLoading,
+            },
           );
         } else {
           // A fresh visit (from Verkefni, after a project switch, or with no
@@ -220,6 +224,7 @@ function buildShell(navItems: typeof BASE_NAV): { sidebar: HTMLElement; topbar: 
       }
     }
     appliedView = state.view;
+    appliedProjectId = state.selectedProjectId;
 
     const titleKey = navItems.find((n) => n.view === state.view)?.labelKey ?? "app.name";
     titleEl.textContent = t(titleKey);
@@ -272,6 +277,16 @@ function buildShell(navItems: typeof BASE_NAV): { sidebar: HTMLElement; topbar: 
   };
 
   on("route", applyRoute);
+  on("project", () => {
+    if (appliedProjectId !== null && appliedProjectId !== state.selectedProjectId) {
+      // A pending restore belongs to the previous project's Results page. Cancel
+      // it before the new project's data replaces that page.
+      cancelRestore?.();
+      cancelRestore = null;
+      appliedProjectId = state.selectedProjectId;
+      views[state.view].scrollTop = 0;
+    }
+  });
   on("projects", renderProjectSelect);
   on("project", () => {
     renderProjectSelect();

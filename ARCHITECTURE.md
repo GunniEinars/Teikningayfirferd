@@ -68,8 +68,9 @@ stable finding key. `applyRoute` captures the outgoing view *before* hiding it.
 Entering Results from a Drawing Review that was itself opened from Results
 restores the snapshot after layout (two animation frames, then a
 `ResizeObserver` only while delayed data is still changing the page height).
-The saved offset is authoritative; the finding anchor is used only to keep the
-selected row visible after a clamped/reflowed layout. A different project, a
+The saved offset is authoritative; the finding anchor is used only when that row
+was visible when the operator left and a clamped/reflowed layout would hide it.
+A row the operator had already scrolled past is never pulled back into view. A different project, a
 direct entry into Drawing Review, or an ordinary sidebar visit starts at the top.
 There are no sleeps or polling timers in this path.
 

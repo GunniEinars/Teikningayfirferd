@@ -178,13 +178,21 @@ ok(
     !/setTimeout|setInterval/.test(navTs),
 );
 ok(
-  "delayed anchor insertion keeps restoration alive",
-  /return !!anchor && isVisibleWithin\(el, anchor\);/.test(navTs) &&
+  "delayed anchor insertion keeps restoration alive only while loading",
+  /targetReachable\(\)/.test(navTs) &&
+    /isPending/.test(navTs) &&
     /mutations\.observe\(el, \{ childList: true, subtree: true \}\)/.test(navTs),
 );
 ok(
-  "anchor correction updates the settled scroll position",
-  /scrollIntoView\(\{ block: "nearest" \}\)[\s\S]{0,200}lastApplied = el\.scrollTop;/.test(navTs),
+  "anchor correction is applied only when the row was visible at capture",
+  /anchorVisible: !!node && isVisibleWithin\(el, node\)/.test(navTs) &&
+    /snapshot\.anchorVisible && anchor/.test(navTs),
+);
+ok(
+  "anchor correction updates the settled scroll position and runs once",
+  /scrollIntoView\(\{ block: "nearest" \}\)[\s\S]{0,200}anchorCorrected = true;[\s\S]{0,400}lastApplied = el\.scrollTop;/.test(
+    navTs,
+  ),
 );
 ok(
   "entering Results from Drawing Review is treated as a return only when Review was opened from Results",
@@ -200,6 +208,12 @@ ok(
   "Results re-render retains the reader position on the same project",
   /let retainedScrollTop = 0;/.test(nidurstodurTs) &&
     /container\.scrollTop = Math\.min\(retainedScrollTop, max\);/.test(nidurstodurTs),
+);
+ok(
+  "Results re-render suppresses the programmatic clamp-to-zero scroll event",
+  /let restoringRender = false;/.test(nidurstodurTs) &&
+    /if \(restoringRender\) return;/.test(nidurstodurTs) &&
+    /if \(generation === renderGeneration\) restoringRender = false;/.test(nidurstodurTs),
 );
 ok(
   "findings rows carry a stable identity for selection/anchoring",
@@ -226,6 +240,11 @@ ok(
   /longdemo=1/.test(browserCheck) &&
     /longDemoContract/.test(demoTs) &&
     /new Set\(cycles\.map/.test(browserCheck),
+);
+ok(
+  "browser check exercises a same-project contract refresh and a real filter reduction",
+  /refreshPreserved/.test(browserCheck) &&
+    /filteredCount < filterPreserved\.totalRows/.test(browserCheck),
 );
 
 ok(

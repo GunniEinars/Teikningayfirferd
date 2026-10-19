@@ -406,15 +406,61 @@ const NAVIGATION_RESTORE_CHECK = async () => {
     });
   }
 
-  // 3. An active findings filter must survive the round trip and still restore
-  // the position of the selected row.
+  // 3. The saved offset is authoritative: if the selected finding was already
+  // scrolled out of view when the operator left via the sidebar, returning must
+  // not pull that row back into view.
+  results.scrollTop = Math.min(100, Math.max(0, results.scrollHeight - results.clientHeight));
+  await frames(1);
+  const anchorBefore = results.scrollTop;
+  nav("Teikningayfirferð");
+  await frames(2);
+  review = active();
+  const anchorBack = !!backButton(review);
+  backButton(review)?.click();
+  await frames(3);
+  const anchorRestored = active();
+  const anchorAfter = anchorRestored.scrollTop;
+  const anchorPulled = Math.abs(anchorAfter - anchorBefore) > 1;
+
+  // 4. A same-project contract refresh must not reset the visible position.
+  // Dispatching `change` with the current value makes the shell reload the same
+  // project's contract, which is the same full-page render path used by
+  // run-status polling and review-conflict reloads.
+  const refreshContent = active();
+  const refreshMax = Math.max(0, refreshContent.scrollHeight - refreshContent.clientHeight);
+  refreshContent.scrollTop = Math.round(refreshMax * 0.62);
+  await frames(1);
+  const refreshBefore = refreshContent.scrollTop;
+  const refreshRowsBefore = refreshContent.querySelectorAll(
+    "#findings-section tbody tr[data-finding-key]",
+  ).length;
+  const projectSelectForRefresh = document.querySelector(".topbar select");
+  projectSelectForRefresh.dispatchEvent(new Event("change", { bubbles: true }));
+  await frames(10);
+  const refreshAfter = active().scrollTop;
+  const refreshRowsAfter = active().querySelectorAll(
+    "#findings-section tbody tr[data-finding-key]",
+  ).length;
+  const refreshPreserved = {
+    before: refreshBefore,
+    after: refreshAfter,
+    rowsBefore: refreshRowsBefore,
+    rowsAfter: refreshRowsAfter,
+  };
+
+  // 4. An active findings filter must survive the round trip, must actually
+  // reduce the list, and must still restore the selected row.
   let filterPreserved = null;
   const search = results.querySelector("#findings-section input.input");
   const rowsForFilter = [...results.querySelectorAll("#findings-section tbody tr[data-finding-key]")];
   if (!search || !rowsForFilter.length) {
     filterPreserved = { error: "missing search control or finding rows" };
   } else {
-    const sampleKey = rowsForFilter[0].dataset.findingKey ?? "";
+    // Use a cloned long-list id (unique) so the filter must reduce the list.
+    const uniqueRow =
+      rowsForFilter.find((r) => (r.dataset.findingKey ?? "").split(":").pop().length > 3) ??
+      rowsForFilter[rowsForFilter.length - 1];
+    const sampleKey = uniqueRow.dataset.findingKey ?? "";
     const term = sampleKey.includes(":") ? sampleKey.split(":").pop() : sampleKey.slice(0, 8);
     search.value = term;
     search.dispatchEvent(new Event("input", { bubbles: true }));
@@ -439,6 +485,8 @@ const NAVIGATION_RESTORE_CHECK = async () => {
       const restoredSearch = restored.querySelector("#findings-section input.input");
       filterPreserved = {
         term,
+        filteredCount: filteredRows.length,
+        totalRows: rowsForFilter.length,
         value: restoredSearch?.value ?? "",
         before,
         after: restored.scrollTop,
@@ -452,7 +500,7 @@ const NAVIGATION_RESTORE_CHECK = async () => {
     }
   }
 
-  // 4. Switching project while in Drawing Review must not restore a saved
+  // 5. Switching project while in Drawing Review must not restore a saved
   // Results position for the project the Review was opened from, even if the
   // newly selected project has its own old Results snapshot.
   nav("Niðurstöður");
@@ -523,22 +571,36 @@ const NAVIGATION_RESTORE_CHECK = async () => {
   const filterOk = !!(
     filterPreserved &&
     !filterPreserved.error &&
+    filterPreserved.filteredCount < filterPreserved.totalRows &&
     filterPreserved.value === filterPreserved.term &&
     filterPreserved.okBack &&
     Math.abs(filterPreserved.after - filterPreserved.before) <= 1 &&
     filterPreserved.selected &&
     filterPreserved.visible
   );
+  const refreshOk =
+    Math.abs(refreshPreserved.after - refreshPreserved.before) <= 1 &&
+    refreshPreserved.rowsBefore === refreshPreserved.rowsAfter;
   const projectOk =
-    projectSwitch.skipped ||
-    (projectSwitch.okBack &&
-      projectSwitch.seededB > 1 &&
-      projectSwitch.top &&
-      projectSwitch.selectedRows === 0);
+    !projectSwitch.skipped &&
+    projectSwitch.okBack &&
+    projectSwitch.seededB > 1 &&
+    projectSwitch.top &&
+    projectSwitch.selectedRows === 0;
   return {
-    ok: directBack && directTop <= 1 && cyclesOk && filterOk && projectOk,
+    ok:
+      directBack &&
+      directTop <= 1 &&
+      anchorBack &&
+      !anchorPulled &&
+      cyclesOk &&
+      refreshOk &&
+      filterOk &&
+      projectOk,
     directTop,
+    anchorPreserved: { before: anchorBefore, after: anchorAfter, pulled: anchorPulled, back: anchorBack },
     cycles,
+    refreshPreserved,
     filterPreserved,
     projectSwitch,
   };
@@ -700,7 +762,9 @@ async function main() {
           .join(", ");
         console.log(
           `  PASS  ${label} navigation restore (directTop=${navigation.directTop}, ` +
-            `cycles ${cycleText}, filter=${navigation.filterPreserved ? "preserved" : "n/a"}, ` +
+            `cycles ${cycleText}, anchor=${navigation.anchorPreserved.before}->${navigation.anchorPreserved.after}, ` +
+            `refresh=${navigation.refreshPreserved.before}->${navigation.refreshPreserved.after}, ` +
+            `filter=${navigation.filterPreserved?.filteredCount ?? "?"}/${navigation.filterPreserved?.totalRows ?? "?"}, ` +
             `projectSwitch=${navigation.projectSwitch.skipped ? "n/a" : `top=${navigation.projectSwitch.after}`})`,
         );
       }

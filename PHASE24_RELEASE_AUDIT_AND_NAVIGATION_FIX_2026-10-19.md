@@ -254,9 +254,29 @@ dispatch.
 
 ## 8. Source and package integrity
 
-Filled after commit/build: branch commit, clean working tree, qualification id,
-installer SHA-256, manifest source commit, installed DEV binary/engine hashes,
-test counts.
+- Branch: `fix/main-navigation-restore`
+- Source commit: `75e22a8a1d09fd17716d0037266f11ea95ac250f`
+- Working tree at build: clean (`source_dirty=false` in the qualification
+  manifest)
+- Qualification id: `qual-phase24-20261019-75e22a8`
+- Qualification installer and installed-hash evidence: filled after the build
+  completes below.
+
+Test evidence for this commit:
+
+| Suite | Result |
+|---|---|
+| Python | 1,843 passed, 6 skipped, 0 failed (574.88 s) |
+| Rust default | 146 passed (143 lib/shell + 3 integration), 0 failed, 1 ignored |
+| Rust `--features dev-qualification` | same 146 passed, 1 ignored |
+| TypeScript `tsc --noEmit` | clean |
+| Layout contract | 93/93 passed |
+| Rendered browser check (`--require`) | passed at 1920x1080, 1600x900, 1366x768, 1180x720 |
+| Packaging guards | workspace, release-publication, qualification-channel, toolchain all passed |
+
+The browser check used a 32-row `?longdemo=1` fixture and restored three
+distinct deep offsets per viewport (`1944/2475/2899` at 1920x1080;
+`4630/5893/6904` at 1366x768), with the third return via the sidebar.
 
 ---
 

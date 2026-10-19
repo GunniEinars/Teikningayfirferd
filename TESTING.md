@@ -26,7 +26,7 @@ Current results (this repository state):
 - Rust: **146 passed, 0 failed, 1 ignored** (143 library/shell tests plus the 3
   credential/redaction integration tests).
 - TypeScript typecheck: clean.
-- Layout contract: **93/93 passed** (includes the Phase 24 navigation-restore
+- Layout contract: **96/96 passed** (includes the Phase 24 navigation-restore
   contract).
 - Rendered browser interaction check: **passed at 1920x1080, 1600x900,
   1366x768 and 1180x720** (scroll, focus, filter, report-notice and
@@ -274,9 +274,11 @@ Acceptance on the real 116-PDF collection:
   a direct Drawing Review entry returns Results at the top; three repeated
   deep-scroll → finding → Drawing Review → back cycles (three distinct offsets
   over a 32-row `?longdemo=1` fixture) restore the exact `.content.scrollTop`,
-  keep the selected row visible and highlighted; an active findings search
-  survives the round trip; a Direct Review entry after an earlier Results visit
-  opens at the top; and switching project while in Drawing Review cannot restore
+  keep the selected row visible and highlighted; a same-project contract refresh
+  retains the visible position; an active search reduces the list (1/32) and
+  survives the round trip; a selected row that was already scrolled out of view
+  is not pulled back; a Direct Review entry after an earlier Results visit opens
+  at the top; and switching project while in Drawing Review cannot restore
   a saved Results position for the new project. The check reads the rendered DOM,
   not an internal variable.
 - `desktop/scripts/layout_contract_test.mjs` additionally pins comparison

@@ -65,9 +65,14 @@ export function mountNidurstodur(container: HTMLElement): void {
   // retained value is not overwritten while a loading card replaces the page.
   let renderedProjectId: string | null = null;
   let retainedScrollTop = 0;
+  let restoringRender = false;
+  let renderGeneration = 0;
   container.addEventListener(
     "scroll",
     () => {
+      // Clearing the page during a rebuild clamps scrollTop to zero. That is a
+      // programmatic side effect, not the operator moving the viewport.
+      if (restoringRender) return;
       if (state.contract && !state.contractLoading) {
         retainedScrollTop = container.scrollTop;
       }
@@ -80,10 +85,16 @@ export function mountNidurstodur(container: HTMLElement): void {
       renderedProjectId !== null && renderedProjectId === state.selectedProjectId;
     if (!sameProject) retainedScrollTop = 0;
     renderedProjectId = state.selectedProjectId;
+    const generation = ++renderGeneration;
+    restoringRender = true;
     requestAnimationFrame(() => {
+      if (generation !== renderGeneration) return;
       if (renderedProjectId !== state.selectedProjectId) return;
       const max = Math.max(0, container.scrollHeight - container.clientHeight);
       container.scrollTop = Math.min(retainedScrollTop, max);
+      requestAnimationFrame(() => {
+        if (generation === renderGeneration) restoringRender = false;
+      });
     });
     clear(page);
     // Both refreshers below belong to the DOM that is about to be replaced.

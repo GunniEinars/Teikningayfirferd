@@ -21,8 +21,9 @@ behaviour changed. See
 - **FIXED (selected finding)** Results finding rows now carry a stable
   `data-finding-key` and a `selected` class. Selection changes toggle the class
   in place without rebuilding the page. The saved finding identity is used only
-  to keep that row visible if the restored offset was clamped by a changed list;
-  it never jumps to a different item.
+  when that row was visible when the operator left and the restored list reflowed;
+  it never pulls a row the operator had already scrolled past back into view, and
+  never jumps to a different item.
 - **SAFETY (scope)** Snapshots are keyed by view *and* project id, and the Review
   carries its origin project id, so a position cannot be restored into another
   project or after a project switch. A Drawing Review opened from Verkefni, a
@@ -31,10 +32,11 @@ behaviour changed. See
   selection are preserved because the view is not remounted. A background
   contract/run-status refresh on the same project also retains the visible
   Results scroll position.
-- **VERIFIED** static layout contract **93/93**; rendered browser check passed at
+- **VERIFIED** static layout contract **96/96**; rendered browser check passed at
   1920x1080, 1600x900, 1366x768 and 1180x720, including three distinct deep
-  offsets over a 32-row fixture per size, filter preservation, direct-entry top
-  and project-switch isolation. TypeScript typecheck clean; full Python and Rust
+  offsets over a 32-row fixture per size, a same-project contract refresh, a real
+  reduced filter (1/32 rows), a non-visible anchor that is not pulled into view,
+  direct-entry top and project-switch isolation. TypeScript typecheck clean; full Python and Rust
   suites run for the patch candidate (results recorded in the Phase 24 report).
 
 ## 0.7.2 — MAIN integration, two report experiences and production reference review (Phase 23)
