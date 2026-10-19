@@ -52,6 +52,7 @@ to comparison admission.
   detailed PDF 260 pages, 160 source crops; every page has `Bls. X af Y`, no
   blank/corrupt pages, all pages readable, Icelandic characters render, and
   contents derive from the new run. Exact hashes are in the Phase 23 handover.
+- **ACCEPTED (installed 0.7.2)** installer SHA-256 `021b4cd9…014748`; installed exe `83da4a32…a2ab86`; installed engine `c5517dee…c2777e`. Both report kinds exported through the installed GUI, with and without an API key, opened and page-number-validated. Full acceptance record: `PHASE23_MAIN_RELEASE_HANDOVER_2026-10-19.md`.
 - **SAFETY / UNCHANGED** schema v13; no destructive cleanup; no historical
   project removed or reinterpreted; MAIN 0.6.16 and all prior runs preserved;
   local analysis works without an API key. **No live DeepSeek call was made**;
