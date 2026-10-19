@@ -394,8 +394,9 @@ distinct deep offsets per viewport (`1944/2475/2899` at 1920x1080;
 
 ## 11. Git publication
 
-`master` is 35 commits ahead of `origin/master` at `7b78f38`; `v0.7.2` is local
-only. The unpushed history contains project-identifying metadata and production
+At the start of Phase 24, `master` was 35 commits ahead of `origin/master` at
+`7b78f38`; the six Phase 24 commits on `fix/main-navigation-restore` make the
+current branch 41 commits ahead. `v0.7.2` remains local only. The unpushed history contains project-identifying metadata and production
 acceptance results (project number, drawing identifiers, run IDs, result counts),
 which `GIT_WORKFLOW.md` §5 and `AGENTS.md` prohibit publishing even to a private
 origin. No push, force-push or history rewrite was performed.
