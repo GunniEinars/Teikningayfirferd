@@ -4,6 +4,54 @@ Factual version history. Historical benchmark outcomes and limitations are
 preserved as recorded; they are not rewritten. Where a phase produced a report,
 the report file is named.
 
+## Unreleased — Drawing-set reference coverage review (Phase 22, DEV)
+
+Turns the persisted printed-reference/view-link evidence into a grouped,
+reviewer-facing package-completeness review. No schema change, no new
+comparison, no provider dispatch and no new Findings class. See
+`PHASE22_DRAWING_SET_REFERENCE_REVIEW_2026-10-19.md`.
+
+- **ADDED (`bim_engine/drawing_set_review.py`)** read-time deterministic grouping
+  of 970 evaluated records into 79 review groups / 354 occurrences on the fresh
+  116-drawing project. Categories separate exact absent targets (6 targets, 34
+  locations), one-segment identifier variants (7 targets, 34 locations),
+  outside-project reference (1), incomplete identifiers (4, 12), target view not
+  located (40 groups, 200) and ungrounded source view (21 groups, 73). The review
+  distinguishes `referenced_not_supplied` from a confirmed missing deliverable
+  and never asserts a design error.
+- **ADDED (stable identity/counts)** every group has a versioned, run-scoped
+  `issue_key`, occurrence count, distinct source-drawing count, source pages and
+  exact PDF bboxes. Category and package totals reconcile explicitly:
+  970 evaluated = 116 title-block identities + 41 self references + 218
+  cross-drawing admitted view links + 241 document-level mentions + 354 review
+  occurrences. The phase-21 total of 222 admitted view links (including four
+  same-drawing links) is preserved.
+- **ADDED (DEV UI)** the existing results inspector now shows package summary,
+  distinct missing targets/sources/locations, category groups and drill-down to
+  all occurrences. Target panes open only for an exact supplied target; a variant
+  or ambiguous target is never opened as if it were exact. Missing targets show
+  source evidence only. The review reuses the existing source/target PDF panes
+  and never writes a comparison or a finding.
+- **ADDED (evidence tool)** `tools/phase22_reference_evidence.py` builds a
+  deterministic 20-group reviewed subset and a disjoint 20-group held-out
+  subset, verifies source text/bboxes, exact target availability, PDF SHA-256 and
+  size with PyMuPDF, and scans all 116 PDFs for full printed identifiers missing
+  from persisted records. Real run: reviewed 20/20, held-out 20/20, 116/116 pages
+  scanned, 528 direct identifier occurrences, 0 unmatched pages. This is a
+  developer/software review, not qualified-engineer accuracy.
+- **SAFETY GATES** stale persisted view evidence is refused; `insufficient` /
+  `pending` / unknown target states become an explicit incomplete-resolution
+  review question, never present/absent; duplicate identifiers become ambiguous,
+  not exact; generic callout labels become ambiguous view markers, not a missing
+  view. The review is read-only: the bridge/tool do not change the SQLite file
+  (measured size and SHA-256 unchanged).
+- **UNCHANGED** schema v13, the 330 historical accepted comparisons, the fresh
+  Phase 21 project's zero property comparisons, MAIN 0.6.16 and all historical
+  project data. No live provider call was made.
+- **MEASURED** Phase 22 review build ~0.2 s; `view-references` bridge response
+  ~1.24 s and 2.65 MB on the real 970-record project; SQLite growth 0 bytes.
+  Installed DEV GUI acceptance: see the Phase 22 report.
+
 ## Unreleased — Cross-view validation and actionable target evidence (Phase 21, DEV)
 
 Validates the Phase 20 view links against original PDFs and makes the accepted

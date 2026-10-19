@@ -119,8 +119,9 @@ export const api = {
   // shell rejects this command; the Results view hides the inspector there.
   dimensionAnnotations: (projectId: string) =>
     call<DimensionAnnotationResponse>("read_dimension_annotations", { projectId }),
-  // DEV-only: printed view-to-view reference evidence (Phase 20). Read-only;
-  // the production installed shell rejects this command.
+  // DEV-only: printed view-to-view reference evidence and the Phase 22
+  // drawing-set package review. Read-only; the production installed shell
+  // rejects this command.
   viewReferences: (projectId: string) =>
     call<ViewReferenceResponse>("read_view_references", { projectId }),
   reviewFinding: (req: {

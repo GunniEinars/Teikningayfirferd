@@ -17,6 +17,10 @@ import type {
   ComparisonRecord,
   DimensionAnnotationRecord,
   DimensionAnnotationResponse,
+  DrawingSetReviewGroup,
+  DrawingSetReviewOccurrence,
+  DrawingSetReviewResponse,
+  DrawingSetReviewSide,
   EvidenceSide,
   Finding,
   ReportRequest,
@@ -1783,6 +1787,392 @@ function viewReferencePropertyName(name: string): string {
   }
 }
 
+function drawingSetEvidenceStateLabel(state: string): string {
+  switch (state) {
+    case "confirmed_package_observation":
+      return t("results.drawingSet.evidence.confirmed");
+    case "ambiguous_identifier":
+    case "ambiguous_evidence":
+      return t("results.drawingSet.evidence.ambiguous");
+    default:
+      return t("results.drawingSet.evidence.question");
+  }
+}
+
+function drawingSetAvailabilityLabel(availability: string): string {
+  switch (availability) {
+    case "supplied_exact":
+      return t("results.drawingSet.targetAvailable");
+    case "supplied_variant_only":
+      return t("results.drawingSet.targetVariantAvailable");
+    case "ambiguous_multiple_supplied":
+      return t("results.drawingSet.targetAmbiguous");
+    case "mixed":
+      return t("results.drawingSet.targetMixed");
+    case "unresolved":
+      return t("results.drawingSet.targetUnresolved");
+    default:
+      return t("results.drawingSet.targetNotAvailable");
+  }
+}
+
+function drawingSetSideToEvidence(
+  side: DrawingSetReviewSide,
+  role: "source" | "target",
+  occurrence: DrawingSetReviewOccurrence,
+): EvidenceSide {
+  const box =
+    role === "source"
+      ? unionBox(side.evidence_bbox, side.marker_bbox)
+      : unionBox(side.heading_bbox, side.evidence_bbox);
+  const width = box ? Math.max(1, box[2] - box[0]) : 0;
+  const height = box ? Math.max(1, box[3] - box[1]) : 0;
+  return {
+    role,
+    evidence_role: "drawing_set_reference",
+    observed_evidence: Boolean(box),
+    evidence_id: occurrence.reference_id,
+    drawing_identifier: side.drawing_identifier,
+    reference_identifier: role === "target" ? occurrence.printed_reference : null,
+    marker_label: side.marker_label,
+    page_uid: side.page_uid,
+    page_index: side.page_index,
+    pdf: {
+      rel_path: side.rel_path,
+      content_sha256: side.sha256,
+      size_bytes: side.size_bytes,
+      available: Boolean(side.rel_path),
+    },
+    frame: side.frame ?? {},
+    location: box
+      ? {
+          status: "exact",
+          reason:
+            role === "source"
+              ? t("results.reference.sourceEvidence")
+              : t("results.reference.targetEvidence"),
+          rect: { x0: box[0], y0: box[1], x1: box[2], y1: box[3], width, height },
+          point: null,
+          source_text: side.source_text ?? occurrence.printed_reference,
+          native_span_anchor: null,
+          confidence: null,
+          provenance: { source: "drawing_set_review", reference_id: String(occurrence.reference_id) },
+        }
+      : {
+          status: "sheet_only",
+          reason:
+            role === "source"
+              ? t("results.reference.noTargetBox")
+              : t("results.drawingSet.targetViewMissing"),
+          rect: null,
+          point: null,
+          source_text: side.source_text ?? occurrence.printed_reference,
+          native_span_anchor: null,
+          confidence: null,
+          provenance: { source: "drawing_set_review", reference_id: String(occurrence.reference_id) },
+        },
+  };
+}
+
+function openDrawingSetOccurrence(
+  projectId: string,
+  group: DrawingSetReviewGroup,
+  occurrence: DrawingSetReviewOccurrence,
+): void {
+  const sourceSide = drawingSetSideToEvidence(occurrence.source, "source", occurrence);
+  const sourcePane = comparisonPane(
+    projectId,
+    sourceSide,
+    `${t("results.drawingSet.source")}: ${occurrence.source.drawing_identifier ?? "–"}`,
+    "source",
+    true,
+  );
+  const targetNavigable =
+    occurrence.target !== null &&
+    occurrence.target.pdf_available &&
+    Boolean(occurrence.target.rel_path) &&
+    occurrence.target.page_index != null &&
+    occurrence.target_availability === "supplied_exact";
+  let targetPane: { host: HTMLElement; pane: PdfPane } | null = null;
+  if (targetNavigable && occurrence.target) {
+    targetPane = comparisonPane(
+      projectId,
+      drawingSetSideToEvidence(occurrence.target, "target", occurrence),
+      `${t("results.drawingSet.target")}: ${occurrence.target.drawing_identifier ?? "–"}`,
+      "target",
+      true,
+    );
+  }
+  const kv = (label: string, value: string | number | null | undefined) =>
+    h("div", { class: "kv" }, h("span", { text: label }), h("b", { text: value == null ? "–" : String(value) }));
+  let targetNote = t("results.drawingSet.targetUnresolvedNote");
+  if (occurrence.target_availability === "supplied_variant_only") {
+    targetNote = t("results.drawingSet.targetVariant");
+  } else if (occurrence.target_availability === "ambiguous_multiple_supplied") {
+    targetNote = t("results.drawingSet.targetAmbiguousNote");
+  } else if (occurrence.target_availability === "not_supplied") {
+    targetNote = t("results.drawingSet.targetNotSupplied");
+  } else if (occurrence.target_availability === "supplied_exact") {
+    if (
+      occurrence.target_view_status === "not_applicable" ||
+      occurrence.target_view_status === "ambiguous"
+    ) {
+      targetNote = t("results.drawingSet.targetViewAmbiguousNote");
+    } else if (
+      occurrence.target_view_status === "resolved_unique" &&
+      occurrence.target?.heading_bbox
+    ) {
+      targetNote = t("results.drawingSet.targetViewPresent");
+    } else {
+      targetNote = t("results.drawingSet.targetViewMissing");
+    }
+  }
+  const body = h(
+    "div",
+    { class: "stack comparison-detail" },
+    h(
+      "div",
+      { class: "row wrap", style: { gap: "6px" } },
+      h("span", { class: "badge plain", text: group.category_title_is }),
+      h("span", { class: "badge plain", text: drawingSetEvidenceStateLabel(group.evidence_state) }),
+      h("span", { class: "badge plain", text: drawingSetAvailabilityLabel(occurrence.target_availability) }),
+    ),
+    h("div", { class: "callout info" }, icon("info", 16), h("span", { text: targetNote })),
+    h(
+      "div",
+      { class: "stack" },
+      kv(t("results.drawingSet.occurrence"), `#${occurrence.reference_id}`),
+      kv(t("results.reference.printedReference"), occurrence.printed_reference),
+      kv(t("results.drawingSet.source"), `${occurrence.source.drawing_identifier ?? "–"} · ${occurrence.source.page_index != null ? occurrence.source.page_index + 1 : "–"}`),
+      kv(t("results.drawingSet.target"), `${occurrence.target?.drawing_identifier ?? occurrence.printed_reference} (${drawingSetAvailabilityLabel(occurrence.target_availability)})`),
+      kv(t("results.reference.targetView"), occurrence.target?.heading ?? "–"),
+      kv(t("results.drawingSet.checked"), group.checked_is),
+      kv(t("results.drawingSet.why"), group.why_is),
+      kv(t("results.drawingSet.resolveWith"), group.resolve_with_is),
+      kv(t("results.reference.calloutBox"), occurrence.marker_bbox?.map((value) => value.toFixed(1)).join(", ") ?? null),
+      kv(t("results.reference.referenceTextBox"), occurrence.source.evidence_bbox?.map((value) => value.toFixed(1)).join(", ") ?? null),
+      kv(t("results.drawingSet.technicalReason"), group.technical_reason),
+    ),
+    h(
+      "div",
+      { class: "comparison-panes" },
+      sourcePane.host,
+      targetPane ? targetPane.host : null,
+    ),
+  );
+  openModal({
+    title: `${t("results.drawingSet.occurrence")} · ${occurrence.printed_reference}`,
+    body,
+    wide: true,
+    onClose: () => {
+      sourcePane.pane.destroy();
+      targetPane?.pane.destroy();
+    },
+  });
+}
+
+function openDrawingSetGroup(projectId: string, group: DrawingSetReviewGroup): void {
+  const table = h("table", { class: "data" });
+  const head = h("thead");
+  const headRow = h("tr");
+  for (const label of [
+    t("results.drawingSet.occurrence"),
+    t("results.drawingSet.source"),
+    t("results.drawingSet.target"),
+    t("results.reference.targetView"),
+  ]) {
+    headRow.appendChild(h("th", { text: label }));
+  }
+  head.appendChild(headRow);
+  table.appendChild(head);
+  const tbody = h("tbody");
+  for (const occurrence of group.occurrences) {
+    const row = h("tr", {
+      class: "clickable",
+      attrs: { tabindex: "0", role: "button" },
+      on: {
+        click: () => openDrawingSetOccurrence(projectId, group, occurrence),
+        keydown: (e) => {
+          const keyName = (e as KeyboardEvent).key;
+          if (keyName === "Enter" || keyName === " ") {
+            e.preventDefault();
+            openDrawingSetOccurrence(projectId, group, occurrence);
+          }
+        },
+      },
+    });
+    row.appendChild(
+      h("td", {}, h("b", { text: `#${occurrence.reference_id}` }), h("div", { class: "hint", text: occurrence.printed_marker_label ? `${t("results.reference.printedReference")}: ${occurrence.printed_marker_label}` : occurrence.printed_reference })),
+    );
+    row.appendChild(
+      h("td", { text: `${occurrence.source.drawing_identifier ?? "–"} · ${occurrence.source.page_index != null ? occurrence.source.page_index + 1 : "–"}` }),
+    );
+    row.appendChild(
+      h("td", { text: `${occurrence.target?.drawing_identifier ?? occurrence.printed_reference} · ${drawingSetAvailabilityLabel(occurrence.target_availability)}` }),
+    );
+    row.appendChild(h("td", { text: occurrence.target?.heading ?? "–" }));
+    tbody.appendChild(row);
+  }
+  table.appendChild(tbody);
+  const kv = (label: string, value: string | number | null | undefined) =>
+    h("div", { class: "kv" }, h("span", { text: label }), h("b", { text: value == null ? "–" : String(value) }));
+  const body = h(
+    "div",
+    { class: "stack comparison-detail" },
+    h(
+      "div",
+      { class: "row wrap", style: { gap: "6px" } },
+      h("span", { class: "badge plain", text: group.category_title_is }),
+      h("span", { class: "badge plain", text: drawingSetEvidenceStateLabel(group.evidence_state) }),
+      h("span", { class: "badge plain", text: drawingSetAvailabilityLabel(group.target_availability) }),
+      h("span", {
+        class: "badge plain",
+        text:
+          group.review_status === "unreviewed"
+            ? t("results.drawingSet.unreviewed")
+            : group.review_status,
+      }),
+    ),
+    h("div", { class: "callout info" }, icon("info", 16), h("span", { text: group.summary_is })),
+    h(
+      "div",
+      { class: "stack" },
+      kv(t("results.drawingSet.checked"), group.checked_is),
+      kv(t("results.drawingSet.why"), group.why_is),
+      kv(t("results.drawingSet.resolveWith"), group.resolve_with_is),
+      kv(t("results.drawingSet.technicalReason"), group.technical_reason),
+      kv(
+        t("results.drawingSet.group.targetLabel"),
+        group.target_drawing_identifiers.length
+          ? group.target_drawing_identifiers.join(", ")
+          : group.normalized_target_identifier ?? group.target_drawing_identifier,
+      ),
+      kv(t("results.drawingSet.group.sourceCountLabel"), group.source_drawing_count),
+      kv(t("results.drawingSet.group.occurrenceCountLabel"), group.occurrence_count),
+    ),
+    h("h3", { text: t("results.drawingSet.occurrences") }),
+    h("div", { class: "table-wrap" }, table),
+  );
+  openModal({
+    title: `${t("results.drawingSet.groupTitle")} · ${group.title_is}`,
+    body,
+    wide: true,
+  });
+}
+
+function drawingSetReviewBlock(projectId: string, review: DrawingSetReviewResponse): HTMLElement {
+  const counts = review.counts ?? {};
+  const summary = h("div", { class: "row wrap", style: { gap: "8px" } });
+  for (const [key, label] of [
+    ["supplied_drawings", "results.drawingSet.counts.supplied"],
+    ["distinct_printed_target_identifiers", "results.drawingSet.counts.referenced"],
+    ["distinct_targets_supplied_exact", "results.drawingSet.counts.suppliedExact"],
+    ["distinct_targets_not_supplied", "results.drawingSet.counts.notSupplied"],
+    ["not_supplied_source_drawing_count", "results.drawingSet.counts.notSuppliedSources"],
+    ["not_supplied_location_count", "results.drawingSet.counts.notSuppliedLocations"],
+    ["distinct_targets_ambiguous_identifier", "results.drawingSet.counts.ambiguous"],
+    ["ambiguous_reference_records", "results.drawingSet.counts.ambiguousRecords"],
+    ["callout_reference_records", "results.drawingSet.counts.callouts"],
+    ["references_resolved_total", "results.drawingSet.counts.resolved"],
+    ["view_links_admitted", "results.drawingSet.counts.viewResolved"],
+    ["document_references_resolved", "results.drawingSet.counts.documentResolved"],
+    ["references_needing_review", "results.drawingSet.counts.needsReview"],
+    ["review_groups", "results.drawingSet.counts.groups"],
+  ] as const) {
+    if (counts[key] != null) {
+      summary.appendChild(
+        h("span", { class: "badge plain", text: `${t(label)}: ${formatNumber(counts[key])}` }),
+      );
+    }
+  }
+  const block = h(
+    "div",
+    { class: "stack", style: { marginBottom: "12px" } },
+    h("div", { class: "row wrap", style: { gap: "6px", alignItems: "center" } }, h("h3", { text: t("results.drawingSet.summary") })),
+    summary,
+    counts.accounted_reference_records != null && counts.evaluated_reference_records != null
+      ? h("div", {
+          class: "hint",
+          text: t("results.drawingSet.reconciliation", {
+            accounted: formatNumber(counts.accounted_reference_records),
+            evaluated: formatNumber(counts.evaluated_reference_records),
+          }),
+        })
+      : null,
+    h("div", { class: "callout info" }, icon("info", 16), h("span", { text: review.limitations[0] ?? "" })),
+  );
+  const activeCategories = review.categories.filter((category) => category.group_count > 0);
+  if (!activeCategories.length) {
+    block.appendChild(h("div", { class: "hint", text: t("results.drawingSet.noGroups") }));
+  }
+  for (const category of activeCategories) {
+    const groups = review.groups.filter((group) => group.category === category.category);
+    const details = h(
+      "details",
+      category.priority <= 3 ? { attrs: { open: "open" }, style: { marginTop: "6px" } } : { style: { marginTop: "6px" } },
+    );
+    details.appendChild(
+      h(
+        "summary",
+        { text: `${category.title_is} · ${t("results.drawingSet.groupCount", { n: formatNumber(category.group_count) })} · ${t("results.drawingSet.occurrenceCount", { n: formatNumber(category.occurrence_count) })}` },
+      ),
+    );
+    details.appendChild(
+      h("div", { class: "hint", text: category.description_is }),
+    );
+    const table = h("table", { class: "data" });
+    const head = h("thead");
+    const headRow = h("tr");
+    for (const label of [
+      t("results.drawingSet.header.group"),
+      t("results.drawingSet.header.availability"),
+      t("results.drawingSet.header.occurrences"),
+      t("results.drawingSet.header.sources"),
+    ]) {
+      headRow.appendChild(h("th", { text: label }));
+    }
+    head.appendChild(headRow);
+    table.appendChild(head);
+    const tbody = h("tbody");
+    for (const group of groups) {
+      const row = h("tr", {
+        class: "clickable",
+        attrs: { tabindex: "0", role: "button" },
+        on: {
+          click: () => openDrawingSetGroup(projectId, group),
+          keydown: (e) => {
+            const keyName = (e as KeyboardEvent).key;
+            if (keyName === "Enter" || keyName === " ") {
+              e.preventDefault();
+              openDrawingSetGroup(projectId, group);
+            }
+          },
+        },
+      });
+      row.appendChild(h("td", {}, h("b", { text: group.title_is }), h("div", { class: "hint", text: group.summary_is })));
+      row.appendChild(h("td", { text: drawingSetAvailabilityLabel(group.target_availability) }));
+      row.appendChild(h("td", { text: formatNumber(group.occurrence_count) }));
+      row.appendChild(h("td", { text: formatNumber(group.source_drawing_count) }));
+      tbody.appendChild(row);
+    }
+    table.appendChild(tbody);
+    details.appendChild(h("div", { class: "table-wrap" }, table));
+    block.appendChild(details);
+  }
+  const limitations = h(
+    "details",
+    { style: { marginTop: "8px" } },
+    h("summary", { text: `${t("results.drawingSet.limitations")} (${review.limitations.length})` }),
+  );
+  const list = h("ul", { class: "stack" });
+  for (const limitation of review.limitations) {
+    list.appendChild(h("li", { text: limitation }));
+  }
+  limitations.appendChild(list);
+  block.appendChild(limitations);
+  return block;
+}
+
 function viewReferenceSubjectLabel(group: ViewReferenceGroup): string {
   if (!group.element_type && !group.note_text) {
     return t("results.reference.groupNoSubject");
@@ -2100,6 +2490,15 @@ function viewReferenceSection(): HTMLElement | null {
       );
       return;
     }
+    if (response.drawing_set_review) {
+      body.appendChild(drawingSetReviewBlock(project.id, response.drawing_set_review));
+    }
+    body.appendChild(
+      h("div", { class: "row wrap", style: { gap: "6px", marginTop: "12px" } },
+        h("h3", { text: t("results.reference.title") }),
+        h("span", { class: "hint", text: t("results.reference.subtitle") }),
+      ),
+    );
     const counts = response.counts ?? {};
     const summary = h("div", { class: "row wrap", style: { gap: "8px" } });
     for (const [key, label] of [
@@ -2219,8 +2618,8 @@ function viewReferenceSection(): HTMLElement | null {
       h(
         "div",
         {},
-        h("h2", { text: t("results.reference.title") }),
-        h("div", { class: "sub", text: t("results.reference.subtitle") }),
+        h("h2", { text: t("results.drawingSet.title") }),
+        h("div", { class: "sub", text: t("results.drawingSet.subtitle") }),
       ),
       h("div", { class: "row", style: { gap: "6px" } }, loadButton, reload),
     ),

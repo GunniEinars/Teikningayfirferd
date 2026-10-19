@@ -167,6 +167,53 @@ narrow printed-text placement tie-break may select between two parallel
 candidates only when they share identical boundaries, both already agree with
 the assigned scale, and the printed value is unambiguously beside one line.
 
+### 4.2 Drawing-set reference coverage review (Phase 22)
+
+`bim_engine/drawing_set_review.py` is a deterministic, read-time projection over
+the same persisted references, drawing identities, drawing views and marker
+evidence. It adds **no** graph database, no extraction pass, no schema migration,
+no comparison and no Findings class.
+
+`build_drawing_set_review(...)` reconciles every non-title-block printed
+identifier into one of:
+
+- a resolved view link (cross-drawing or same-drawing);
+- a resolved document-level mention (a printed drawing identifier in a note or
+  body text, with no view claim);
+- a self reference or title-block identity (excluded from package issues); or
+- one grouped review issue:
+  - `referenced_target_not_supplied` — the exact printed identifier is not a
+    supplied drawing;
+  - `referenced_identifier_variant_supplied` — exact identifier absent, but one
+    supplied identifier differs in exactly one segment and shares the final two
+    segments;
+  - `referenced_outside_project_series` — a variant whose differing segment is
+    the project prefix;
+  - `incomplete_reference_identifier` / `ambiguous_target_drawing` — the printed
+    identifier is too short or matches several supplied drawings;
+  - `target_resolution_incomplete` — `insufficient`, `pending`, invalid or any
+    future non-terminal target status; never shown as present or absent;
+  - `target_view_not_located` — target drawing present, no unique printed view
+    heading matched the callout label;
+  - `source_view_not_grounded` — the source callout could not be assigned to a
+    grounded view without guessing;
+  - explicit revision/ambiguous/unresolved view categories.
+
+Each group carries a versioned, run-scoped stable `issue_key`, exact printed
+reference, source page/bbox/marker, target availability, source and target
+candidate context, evidence state (`confirmed_package_observation`,
+`open_review_question`, `ambiguous_identifier`/`ambiguous_evidence`),
+`review_status="unreviewed"`, and Icelandic checked/why/resolve text. Groups
+deduplicate by evidence identity and retain **all** occurrences, so the UI shows
+distinct targets, affected source drawings and referring locations separately.
+`review_status` is not wired into the human review ledger; this is a separate
+read-only issue class.
+
+A missing target is never described as a required deliverable or a design error.
+The bridge refuses stale persisted view evidence before building the review, and
+the evidence tool verified the real 116-drawing corpus read-only. See
+`PHASE22_DRAWING_SET_REFERENCE_REVIEW_2026-10-19.md`.
+
 ## 5. Cross-drawing intelligence (Phase 9)
 
 `bim_engine/cross_drawing.py` is a **read-only projection** over the persisted

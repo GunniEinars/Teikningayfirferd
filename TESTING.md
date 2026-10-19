@@ -22,11 +22,11 @@ correctness.
 
 Current results (this repository state):
 
-- Python: **1728 passed, 6 skipped, 0 failed**.
+- Python: **1836 passed, 6 skipped, 0 failed**.
 - Rust: **146 passed, 0 failed, 1 ignored** (143 library/shell tests plus the 3
   credential/redaction integration tests).
 - TypeScript typecheck: clean.
-- Layout contract: **75/75 passed**.
+- Layout contract: **78/78 passed**.
 - Rendered browser interaction check: **passed at 1920x1080, 1600x900,
   1366x768 and 1180x720** (scroll, focus, filter and report-notice controls).
 - Packaging guards: workspace paths, release publication, qualification channel
@@ -179,6 +179,38 @@ the bounded ambiguous/refused lists and the marker/note highlighting unions.
 The Phase 21 stratified review pack is generated outside Git by
 `C:\Users\goe\AppData\Local\Temp\kilo\phase21\audit.py`; it is evidence, not a
 pytest fixture, and contains drawing crops that must not enter Git.
+
+**Phase 22 additions.** `test_drawing_set_review.py` covers the read-time package
+review:
+
+- absent targets are grouped once per target, with distinct source-drawing and
+  referring-location counts, and are never worded as a design error or required
+  deliverable;
+- exact-absent, one-segment variant, outside-project variant, incomplete and
+  ambiguous identifiers are distinct; `insufficient`/`pending`/unknown target
+  states become `target_resolution_incomplete`, never present/absent;
+- duplicate supplied identifiers are ambiguous, not exact; a generic callout
+  label is ambiguous, not a missing view; a revision conflict is unresolved;
+- source groups spanning several target drawings keep every target and a null
+  singular target;
+- category-specific why text, dynamic supplied-count limitations and
+  run-scoped/versioned issue keys are asserted;
+- cross-process `PYTHONHASHSEED` replay produces the same category for a
+  segment-count tie;
+- negative controls prove ordinary dimensions, scale legends, sheet numbers and
+  reinforcement notation are not reference identifiers, and title-block /
+  self references are excluded from package issues.
+
+`test_phase22_bridge.py` proves the DEV bridge returns the review read-only
+(SQLite SHA-256 unchanged), refuses stale evidence with
+`drawing_set_review: null`, and still requires `--dev-inspection`.
+`test_phase22_evidence_tool.py` proves the reviewed/held-out subsets are
+deterministic and disjoint and that the direct-identifier scan fails closed when
+PDFs are missing or their SHA-256/size does not match persisted evidence.
+`tools/phase22_reference_evidence.py` produces the real evidence pack outside
+Git; it refuses output inside the repository/source tree and aborts on stale
+evidence. It verifies source text/bboxes, exact target availability and PDF
+hashes with PyMuPDF directly; it does not use qualified-engineer labels.
 
 `tools/build_annotation_reference_set.py` writes a deterministic, stratified
 reviewer reference set (annotation crops + view-declaration context + a standalone

@@ -765,6 +765,7 @@ def cmd_view_references(args: argparse.Namespace) -> int:
         return _fail(f"gagnagrunnur fannst ekki: {data_dir}", 3)
     _, db = _open_ro(data_dir)
     try:
+        from bim_engine.drawing_set_review import build_drawing_set_review
         from bim_engine.index_store import IndexStore
         from bim_engine.structural_notes import collect_view_size_notes
         from bim_engine.view_references import build_view_reference_graph
@@ -783,6 +784,7 @@ def cmd_view_references(args: argparse.Namespace) -> int:
                     "groups": [],
                     "links": [],
                     "ambiguous_references": [],
+                    "drawing_set_review": None,
                     "reason": "database predates view-level evidence (schema v13)",
                 }
             )
@@ -847,6 +849,7 @@ def cmd_view_references(args: argparse.Namespace) -> int:
                     "ambiguous_references": [],
                     "refused_references": [],
                     "refused_references_total": 0,
+                    "drawing_set_review": None,
                     "reason": (
                         "view evidence was produced by stale rules ("
                         + "; ".join(projection.stale_reasons)
@@ -854,6 +857,15 @@ def cmd_view_references(args: argparse.Namespace) -> int:
                     ),
                 }
             )
+        # Phase 22: derive the package review from the same persisted evidence.
+        # Read-only and deterministic; no PDF is opened and no provider is
+        # called. The review is a separate issue class, not a Phase 3 finding.
+        drawing_set_review = build_drawing_set_review(
+            projection=projection,
+            identities=list(store.iter_identities(args.run_id)),
+            page_context=page_map,
+            reference_rows=list(store.iter_references(args.run_id)),
+        )
         links: list[dict] = []
         groups: dict[str, dict] = {}
         for link in projection.links:
@@ -998,6 +1010,7 @@ def cmd_view_references(args: argparse.Namespace) -> int:
                 "refusal_reasons": dict(projection.refusal_reasons),
                 "evidence_versions": dict(projection.evidence_versions),
                 "stale_evidence": False,
+                "drawing_set_review": drawing_set_review.to_dict(),
                 "groups": sorted(
                     groups.values(),
                     key=lambda g: (

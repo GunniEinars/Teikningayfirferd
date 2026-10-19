@@ -642,6 +642,116 @@ export interface ViewReferenceGroup {
   missing_evidence: string[];
 }
 
+export interface DrawingSetReviewSide {
+  drawing_identifier: string | null;
+  normalized_identifier: string | null;
+  revision: string | null;
+  discipline: string | null;
+  drawing_type: string | null;
+  drawing_category: string | null;
+  page_uid: string | null;
+  page_index: number | null;
+  rel_path: string | null;
+  sha256: string | null;
+  size_bytes: number | null;
+  frame: Frame;
+  pdf_available: boolean;
+  view_key: string | null;
+  heading: string | null;
+  scope_kind: string | null;
+  scale_status: string | null;
+  applicable_scales: number[];
+  view_basis: string | null;
+  heading_bbox: [number, number, number, number] | null;
+  evidence_bbox: [number, number, number, number] | null;
+  marker_bbox: [number, number, number, number] | null;
+  marker_label: string | null;
+  marker_kind: string | null;
+  marker_method: string | null;
+  marker_confidence: number | null;
+  source_text: string | null;
+  reference_method: string | null;
+  reference_confidence: number | null;
+}
+
+export interface DrawingSetReviewOccurrence {
+  reference_id: number;
+  reference_type: string;
+  page_resolution_status: string | null;
+  printed_reference: string;
+  normalized_printed_reference: string;
+  printed_marker_label: string | null;
+  marker_kind: string | null;
+  marker_bbox: [number, number, number, number] | null;
+  marker_method: string | null;
+  marker_confidence: number | null;
+  source: DrawingSetReviewSide;
+  target: DrawingSetReviewSide | null;
+  target_availability: string;
+  target_variant_identifiers: string[];
+  target_variant_candidates: Array<Record<string, unknown>>;
+  target_view_status: string | null;
+  target_view_basis: string | null;
+  target_view_reason: string | null;
+  target_view_candidates: Array<Record<string, unknown>>;
+  target_candidates: Array<Record<string, unknown>>;
+  relationship_status: string | null;
+  relationship_basis: string | null;
+  relationship_refusal_reason: string | null;
+  revision_status: string;
+}
+
+export interface DrawingSetReviewGroup {
+  issue_key: string;
+  version: string;
+  category: string;
+  category_title_is: string;
+  title_is: string;
+  summary_is: string;
+  evidence_state: string;
+  review_status: string;
+  priority: number;
+  target_drawing_identifier: string | null;
+  target_drawing_identifiers: string[];
+  normalized_target_identifier: string | null;
+  target_availability: string;
+  target_variant_identifiers: string[];
+  source_drawing_identifiers: string[];
+  discipline: string | null;
+  occurrence_count: number;
+  source_drawing_count: number;
+  distinct_marker_labels: string[];
+  checked_is: string;
+  why_is: string;
+  resolve_with_is: string;
+  technical_reason: string | null;
+  occurrences: DrawingSetReviewOccurrence[];
+}
+
+export interface DrawingSetReviewCategory {
+  category: string;
+  title_is: string;
+  description_is: string;
+  evidence_state: string;
+  review_status: string;
+  priority: number;
+  group_count: number;
+  occurrence_count: number;
+  source_drawing_count: number;
+  distinct_target_count: number;
+}
+
+export interface DrawingSetReviewResponse {
+  version: string;
+  run_id: string;
+  counts: Record<string, number>;
+  categories: DrawingSetReviewCategory[];
+  groups: DrawingSetReviewGroup[];
+  limitations: string[];
+  stale_evidence: boolean;
+  stale_reasons: string[];
+}
+
 export interface ViewReferenceResponse {
   available: boolean;
   run_id: string;
@@ -674,6 +784,7 @@ export interface ViewReferenceResponse {
     reason: string;
   }>;
   refused_references_total?: number;
+  drawing_set_review?: DrawingSetReviewResponse | null;
   evidence_versions?: Record<string, unknown>;
   stale_evidence?: boolean;
   limitations?: string[];
