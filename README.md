@@ -52,9 +52,9 @@ collection**, not 500 independent PDFs:
 | **Safe project lifecycle**: remove from application vs permanent delete | Implemented (Phase 10), tested | `deletion.rs`, `commands.rs` |
 | **Orphaned project data discovery & cleanup** | Implemented (Phase 10), tested | `orphans.rs`, `components/settings.ts` |
 | **Clean re-import & fresh skill-enabled analysis** | Implemented, documented | `commands.rs`, `visual_controller.py`, `skill_router.py` |
-| Installed DEV NSIS qualification | **0.5.3 / qual-phase27-20261019-5c3ed1a** installed & hash-verified side-by-side; MAIN 0.7.4 untouched | `build_release.ps1`, `dist/qualification/` |
+| Installed DEV NSIS qualification | **0.5.3 / qual-phase27-20261019-ab474c1** installed & hash-verified side-by-side; MAIN 0.7.4 untouched | `build_release.ps1`, `dist/qualification/` |
 | MAIN release integration | **0.7.4** installed and operationally accepted except the Phase 26 detailed-PDF reference-status localization defect; see `PHASE26_*` evidence and `CHANGELOG.md` | `build_release.ps1`, `dist/phase6c/release/` |
-| MAIN patch candidate (Phase 27) | **0.7.5** built and hash-recorded, **not installed or tagged**; awaits explicit operator approval. Corrects detailed-report drawing-set reference-status localization and restores the approved em dash typography. Includes all 0.7.4 capabilities, the Phase 24 navigation fix, authentic Verkís branding and the shared Icelandic contract. | `bim_engine/report_pdf.py`, `desktop/src/presentation_is.json`, `dist/phase6c/release/Teikningayfirferd-Setup-0.7.5-x64.exe` |
+| MAIN patch candidate (Phase 27) | **0.7.6** built and hash-recorded, **not installed or tagged**; awaits explicit operator approval. Corrects detailed-report drawing-set reference-status localization and restores the approved em dash typography. The earlier 0.7.5 candidate is superseded and remains uninstalled. Includes all 0.7.4 capabilities, the Phase 24 navigation fix, authentic Verkís branding and the shared Icelandic contract. | `bim_engine/report_pdf.py`, `desktop/src/presentation_is.json`, `dist/phase6c/release/Teikningayfirferd-Setup-0.7.6-x64.exe` |
 | USER distribution installer | **Not produced** (separate later milestone) | — |
 
 ## Technology stack

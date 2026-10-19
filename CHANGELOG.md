@@ -29,16 +29,25 @@ schema, consent model, provider adapter or DeepSeek behaviour changed.
   glyphs through `TextWriter`, so **Samanburði lokið — gildi samsvara** now uses
   the same em dash as the GUI instead of a substituted hyphen. Curly quotes and
   other controlled typography in headings and prose are preserved.
+- **HARDENED (latent fallbacks)** finding severity, confidence, review status,
+  finding-category and evidence-caption fallbacks now use truthful Icelandic
+  fallbacks instead of raw values. These paths are not triggered by the accepted
+  data, but the invariant is now explicit.
 - **TESTS** new `tests/test_phase27_pdf_localization.py` renders the real
   drawing-set reference report layout from controlled fixtures, rejects raw enum
-  tokens in user-facing fields, preserves source identifiers verbatim, and
-  verifies the em-dash typography. The frontend localization contract covers the
-  new vocabulary.
-- **STATUS** DEV qualification passed. MAIN 0.7.5 was built from clean commit
-  `5c3ed1aa18c6aedbe8a5ced6456deb10b579db5c` and is **not installed or tagged**:
-  installer `479B35003E482A2D022667A83490263918D7FDB159413AC769860CB031ECBFAB`,
-  executable `24283D589A093831BF56B89DAEBEEA49CF8C55CA6D33B4FFDEE007DBB856D22B`,
-  frozen engine `50AC4F8CE83CAD387B8F89572840C5CC260A9BBC2025DBECDF409720D5EB52CF`.
+  tokens in user-facing fields, asserts the exact labelled technical rows,
+  preserves source identifiers verbatim, and verifies mixed typography including
+  the em dash, middle dot, arrow, `≤`, `≥`, curly quotes and ellipsis. The
+  frontend localization contract covers the new vocabulary.
+- **STATUS** DEV qualification passed on final commit
+  `ab474c18d51f9e45d4266ed9a3354b5f960e9732`. A 0.7.5 candidate was built from
+  `5c3ed1a` and is preserved as a **superseded, uninstalled artifact**
+  (`479B35003E482A2D022667A83490263918D7FDB159413AC769860CB031ECBFAB`). Because
+  the build policy forbids republishing a version, the final approval-ready
+  candidate is **0.7.6**, **not installed or tagged**:
+  installer `8315C0653002CAB2AA6798DF91564B97EF36C44D418ECB10B043BC1B9AE04423`,
+  executable `98BBD156368603F63B0F7C66D0D4344EDC41079B863B3783D3E6E19B10EA6C49`,
+  frozen engine `4445FB608F42511F873F74ECDEA4F2B605D5C6DEE43FC226948AB8A438247B56`.
   Installed MAIN 0.7.4 and its production data are preserved. See
   `PHASE27_PDF_REFERENCE_LOCALIZATION_2026-10-19.md`.
 
