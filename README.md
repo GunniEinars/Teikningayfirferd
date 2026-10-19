@@ -50,7 +50,7 @@ collection**, not 500 independent PDFs:
 | **Safe project lifecycle**: remove from application vs permanent delete | Implemented (Phase 10), tested | `deletion.rs`, `commands.rs` |
 | **Orphaned project data discovery & cleanup** | Implemented (Phase 10), tested | `orphans.rs`, `components/settings.ts` |
 | **Clean re-import & fresh skill-enabled analysis** | Implemented, documented | `commands.rs`, `visual_controller.py`, `skill_router.py` |
-| Installed DEV NSIS release | **0.6.12** installed & hash-verified (non-admin); 0.6.7 previous accepted | `build_release.ps1`, `dist/phase6c/release/` |
+| Installed DEV NSIS qualification | **0.5.3 / qual-phase22-20261019-267dea2** installed & hash-verified side-by-side; MAIN 0.6.16 untouched | `build_release.ps1`, `dist/qualification/` |
 | USER distribution installer | **Not produced** | — |
 
 ## Technology stack

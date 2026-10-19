@@ -22,7 +22,7 @@ correctness.
 
 Current results (this repository state):
 
-- Python: **1836 passed, 6 skipped, 0 failed**.
+- Python: **1840 passed, 6 skipped, 0 failed**.
 - Rust: **146 passed, 0 failed, 1 ignored** (143 library/shell tests plus the 3
   credential/redaction integration tests).
 - TypeScript typecheck: clean.

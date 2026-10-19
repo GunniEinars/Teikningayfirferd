@@ -5,8 +5,8 @@
 Date: 2026-10-19  
 Branch: `feat/element-bound-column-dimensions`  
 Starting HEAD: `9da49c7` (reported Phase 21 final)  
-Source under test: current working tree; final commit recorded below  
-DEV artifact: see §14 (filled from the qualification build)  
+Source under test: commit `267dea29ed8a94e692378cc619723b7762c70d6d`  
+DEV artifact: `qual-phase22-20261019-267dea2` (see §14)  
 Production: MAIN `Teikningayfirferð 0.6.16` unchanged
 
 ## 0. Verdict
@@ -29,8 +29,8 @@ them.
 |---|---|
 | Branch | `feat/element-bound-column-dimensions` |
 | Starting HEAD | `9da49c7` |
-| Implementation commit | recorded in §14 after commit |
-| Final HEAD at delivery | recorded in §14 |
+| Implementation commit | `267dea29ed8a94e692378cc619723b7762c70d6d` |
+| Final HEAD at delivery | acceptance commit on top of `267dea2` (exact SHA in the final delivery response) |
 | Merged to MAIN | no |
 | Production release | no |
 
@@ -322,7 +322,12 @@ Recorded on the fresh 116-drawing Phase 21 project, read-only:
 
 The response is bounded to 79 groups and 354 occurrences; it does not rescan
 native vectors or PDFs per UI filter. Occurrence detail is rendered only when a
-group is opened. The measured installed-GUI interaction time is recorded in §14.
+group is opened. In the installed DEV GUI on the 116-drawing project, clicking
+“Hlaða tengslum” rendered the complete package summary in **2.28 s**, and a
+group modal opened in **63 ms**. The source/target PDF panes finished loading in
+about **6 s** for the two real sheets (PDF rendering, not review projection);
+the target sheet opened sheet-only at 13% and the source sheet at 187% with the
+callout highlighted.
 
 ## 12. Held-out and software-review results
 
@@ -366,21 +371,52 @@ No blocker remains.
 
 ## 14. Installed DEV acceptance
 
-To be filled from the qualification build and installed GUI:
+Qualification build (DEV only; never tagged or published):
 
-- artifact id / path / SHA-256;
-- source commit;
-- installed product/identifier isolation;
-- populated 116-drawing project summary;
-- group drill-down and source/target navigation;
-- missing/variant target behavior (source-only, no invented target);
-- measured GUI load/interaction time;
-- no provider dispatch;
-- MAIN 0.6.16 untouched.
+| Item | Value |
+|---|---|
+| Qualification id | `qual-phase22-20261019-267dea2` |
+| Source commit | `267dea29ed8a94e692378cc619723b7762c70d6d` |
+| Source dirty | `false` |
+| Build time | 2026-10-19T08:50:06Z |
+| Installer | `dist/qualification/qual-phase22-20261019-267dea2/Teikningayfirferd-Setup-0.5.3-qual-qual-phase22-20261019-267dea2-x64.exe` |
+| Installer SHA-256 | `A2261F4F8E89E34AC6C198BA55073801B2D4D0DE695E7E81E6617A9654F9377A` |
+| DEV exe SHA-256 | `CE7E47AA687894D67D288CF0A9C194A312736C442D97DAEF5B9671A928899000` |
+| Engine SHA-256 | `44923961A39DF2512083F54580146B1A4BB90E594DFB43233E06B879D2469C68` |
+| Installation identity | `Teikningayfirferð DEV` / `is.bimreview.teikningar.dev` / `TeikningayfirferdDEV.exe` |
+| Mutable data root | `%LOCALAPPDATA%\Teikningayfirferd-DEV` |
+
+Installed-GUI acceptance used the existing registered 116-PDF DEV project
+`prj-18df52389f284df4` (run `run-20261017-125300-aaa2df24`), reindexed by the
+installed DEV app in deterministic basic mode. No cloud consent, provider call,
+V2 analysis or comparison was requested.
+
+Verified in the installed GUI:
+
+- package summary: 116 supplied, 98 referenced target identifiers, 80 supplied
+  exact, 14 not supplied, 31 affected source drawings, 69 referring locations,
+  4 ambiguous identifiers / 12 records, 608 callouts, 459 resolved references,
+  222 admitted view links, 241 document-level references, 354 review occurrences,
+  79 groups, reconciliation 970/970;
+- missing target `21031-TC-902-20200-3-20-002`: group shows 9 occurrences,
+  3 source drawings; occurrence #1485 opens **only** the source PDF at the exact
+  callout bbox, with “Engin mark-PDF er í pakkanum”;
+- supplied target `21031-TC-902-20000-1-00-A41`: group shows target in package,
+  no target view located; occurrence #1174 opens the source sheet at 187% with
+  the callout highlighted and the target sheet sheet-only at 13%, with an
+  explicit “marksýnin fannst ekki” note; no unrelated target was invented;
+- package review load 2.28 s; group modal 63 ms; PDF pane render about 6 s;
+- `view-references` on the installed project was read-only:
+  before/after SHA-256 equal and size 55,672,832 bytes unchanged;
+- fresh project `visual_comparisons = 0`; no new property comparison;
+- MAIN `Teikningayfirferð 0.6.16` remains installed at
+  `%LOCALAPPDATA%\Teikningayfirferð` (exe SHA-256
+  `ACB7E05DCCF8420590293EF2D1BAE0B0986A983259CC8582B5D3ADE8DDDBE254`) and was
+  not modified.
 
 ## 15. Test and independent-review evidence
 
-- Python: **1836 passed, 6 skipped, 0 failed** (full suite).
+- Python: **1840 passed, 6 skipped, 0 failed** (full suite).
 - Rust: **146 passed, 0 failed, 1 ignored**.
 - TypeScript typecheck: clean.
 - Layout contract: **78/78 passed**.

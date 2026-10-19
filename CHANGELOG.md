@@ -50,7 +50,12 @@ comparison, no provider dispatch and no new Findings class. See
   project data. No live provider call was made.
 - **MEASURED** Phase 22 review build ~0.2 s; `view-references` bridge response
   ~1.24 s and 2.65 MB on the real 970-record project; SQLite growth 0 bytes.
-  Installed DEV GUI acceptance: see the Phase 22 report.
+  Installed DEV GUI: package summary rendered in 2.28 s, group modal in 63 ms,
+  source/target PDF panes in ~6 s; review command left the 55,672,832-byte DEV
+  project database SHA-256 unchanged. Qualification artifact
+  `qual-phase22-20261019-267dea2` (installer SHA-256
+  `A2261F4F8E89E34AC6C198BA55073801B2D4D0DE695E7E81E6617A9654F9377A`) was
+  installed side-by-side and verified; MAIN 0.6.16 was untouched.
 
 ## Unreleased — Cross-view validation and actionable target evidence (Phase 21, DEV)
 
