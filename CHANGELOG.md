@@ -34,8 +34,13 @@ schema, consent model, provider adapter or DeepSeek behaviour changed.
   tokens in user-facing fields, preserves source identifiers verbatim, and
   verifies the em-dash typography. The frontend localization contract covers the
   new vocabulary.
-- **STATUS** MAIN 0.7.5 release candidate pending DEV qualification; installed
-  MAIN 0.7.4 is preserved.
+- **STATUS** DEV qualification passed. MAIN 0.7.5 was built from clean commit
+  `5c3ed1aa18c6aedbe8a5ced6456deb10b579db5c` and is **not installed or tagged**:
+  installer `479B35003E482A2D022667A83490263918D7FDB159413AC769860CB031ECBFAB`,
+  executable `24283D589A093831BF56B89DAEBEEA49CF8C55CA6D33B4FFDEE007DBB856D22B`,
+  frozen engine `50AC4F8CE83CAD387B8F89572840C5CC260A9BBC2025DBECDF409720D5EB52CF`.
+  Installed MAIN 0.7.4 and its production data are preserved. See
+  `PHASE27_PDF_REFERENCE_LOCALIZATION_2026-10-19.md`.
 
 ## Unreleased — Professional finish, authentic Verkís branding and Icelandic presentation (Phase 25)
 
