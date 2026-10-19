@@ -16,18 +16,21 @@ Design notes
 from __future__ import annotations
 
 import sqlite3
+import zlib
 from contextlib import contextmanager
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Iterable, Iterator
 
 from .constants import (
+    LEGACY_TAGGED_GEOMETRY_VERSIONS,
     PAGE_FAILED,
     PAGE_PENDING,
     PAGE_PROCESSING,
     PAGE_TERMINAL_STATES,
     RUN_CREATED,
     SCHEMA_VERSION,
+    TAGGED_DIMENSION_EXTRACTOR_VERSION,
 )
 
 _SCHEMA_V1_SQL = """
@@ -1056,6 +1059,175 @@ CREATE TABLE IF NOT EXISTS visual_skill_runs (
 CREATE INDEX IF NOT EXISTS idx_vskill_run ON visual_skill_runs(visual_run_id, skill_id);
 """
 
+# Schema v10 — element-bound dimension geometry.
+#
+# * `page_geometry` preserves the compact subset of native vector primitives
+#   (dashed segments and short extension-line ticks) that
+#   the deterministic tagged-dimension extractor needs. It is zlib-compressed
+#   JSON, one row per page, so an existing run can be re-indexed without
+#   reopening the source PDFs and without storing a second copy of the drawing.
+# * `dimension_chains` is the deterministic, versioned result: a printed
+#   dimension chain bound to an explicit element mark, a closed dashed footprint,
+#   extension ticks and a dashed leader. It never stores a conclusion, only the
+#   source geometry and the admission/refusal state.
+# No prior table/column is altered, dropped or rewritten.
+_SCHEMA_V10_SQL = """
+CREATE TABLE IF NOT EXISTS page_geometry (
+    page_uid         TEXT PRIMARY KEY REFERENCES pages(page_uid) ON DELETE CASCADE,
+    geometry_version TEXT NOT NULL,
+    primitive_count  INTEGER NOT NULL,
+    geometry_blob    BLOB NOT NULL,
+    created_at       TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS dimension_chains (
+    chain_key        TEXT NOT NULL,
+    run_id           TEXT NOT NULL,
+    page_uid         TEXT NOT NULL REFERENCES pages(page_uid) ON DELETE CASCADE,
+    element_mark     TEXT NOT NULL,
+    element_type     TEXT NOT NULL,
+    property_name    TEXT NOT NULL,
+    direction        TEXT NOT NULL,
+    value            REAL NOT NULL,
+    unit             TEXT NOT NULL,
+    unit_basis       TEXT,
+    scale            TEXT,
+    footprint_json   TEXT NOT NULL,
+    chain_json       TEXT NOT NULL,
+    leader_json      TEXT,
+    tag_bbox_json    TEXT,
+    evidence_text    TEXT NOT NULL,
+    validation_status TEXT NOT NULL,
+    validation_note  TEXT,
+    extractor_version TEXT NOT NULL,
+    created_at       TEXT NOT NULL,
+    PRIMARY KEY (run_id, chain_key)
+);
+CREATE INDEX IF NOT EXISTS idx_dimchains_run_page ON dimension_chains(run_id, page_uid);
+CREATE INDEX IF NOT EXISTS idx_dimchains_run_mark ON dimension_chains(run_id, element_mark, property_name);
+"""
+
+# Schema v11 — spatial candidate audit.
+#
+# Every explicit element mark that reaches the spatial engine is recorded with
+# its stage: no footprint, footprint without a separate leader, ambiguous or
+# nested footprint, footprint without a supported chain on both axes, or
+# admitted/quarantined. This preserves the intermediate geometric observation
+# without turning it into an engineering comparison. No prior table/row is
+# altered or dropped.
+_SCHEMA_V11_SQL = """
+CREATE TABLE IF NOT EXISTS dimension_candidates (
+    candidate_key    TEXT NOT NULL,
+    run_id           TEXT NOT NULL,
+    page_uid         TEXT NOT NULL REFERENCES pages(page_uid) ON DELETE CASCADE,
+    stage            TEXT NOT NULL,
+    status           TEXT NOT NULL,
+    element_mark     TEXT,
+    reason           TEXT NOT NULL,
+    candidate_json   TEXT NOT NULL,
+    extractor_version TEXT NOT NULL,
+    created_at       TEXT NOT NULL,
+    PRIMARY KEY (run_id, candidate_key)
+);
+CREATE INDEX IF NOT EXISTS idx_dimcandidates_run_page
+    ON dimension_candidates(run_id, page_uid);
+CREATE INDEX IF NOT EXISTS idx_dimcandidates_run_stage
+    ON dimension_candidates(run_id, stage, status);
+"""
+
+# Schema v12 — general dimension-annotation evidence.
+#
+# Independently of an S-mark, leader, closed footprint or second axis, one row
+# records a printed value, its reconstructed dimension line and terminations,
+# the declared-scale check, every alternative, and the exact stage at which a
+# candidate stopped. Stage C/D rows add a geometric footprint association or a
+# type-level printed-note binding. No comparison table is written by this
+# extractor. No prior table/column is altered, dropped or rewritten.
+_SCHEMA_V12_SQL = """
+CREATE TABLE IF NOT EXISTS dimension_annotations (
+    annotation_key   TEXT NOT NULL,
+    run_id           TEXT NOT NULL,
+    page_uid         TEXT NOT NULL REFERENCES pages(page_uid) ON DELETE CASCADE,
+    stage            TEXT NOT NULL,
+    status           TEXT NOT NULL,
+    printed_text     TEXT NOT NULL,
+    printed_value    REAL NOT NULL,
+    orientation      TEXT NOT NULL,
+    text_bbox_json   TEXT NOT NULL,
+    dimension_line   REAL,
+    boundary0        REAL,
+    boundary1        REAL,
+    span_pt          REAL,
+    implied_mm_per_pt REAL,
+    declared_scale_denominator INTEGER,
+    scale_error      REAL,
+    scale_agreement  INTEGER NOT NULL DEFAULT 0,
+    termination_json TEXT NOT NULL,
+    alternatives_json TEXT NOT NULL,
+    association_json TEXT,
+    note_binding_json TEXT,
+    linkage_json     TEXT,
+    property_name    TEXT,
+    element_type     TEXT,
+    identity_scope   TEXT,
+    comparison_eligible INTEGER NOT NULL DEFAULT 0,
+    reason           TEXT NOT NULL,
+    evidence_json    TEXT NOT NULL,
+    extractor_version TEXT NOT NULL,
+    created_at       TEXT NOT NULL,
+    PRIMARY KEY (run_id, annotation_key)
+);
+CREATE INDEX IF NOT EXISTS idx_dimannotations_run_page
+    ON dimension_annotations(run_id, page_uid);
+CREATE INDEX IF NOT EXISTS idx_dimannotations_run_stage
+    ON dimension_annotations(run_id, stage, status);
+"""
+
+# Schema v13 - view-local scale, unit and dimension semantics (Phase 19).
+#
+# Purely additive. `drawing_views` records the conservative view/declaration
+# evidence used for an annotation. The annotation columns preserve the chosen
+# view, applicable declarations, unit basis and notation/property status. No
+# historical v12 row is dropped, rewritten or reinterpreted; existing rows
+# receive only the documented defaults.
+_SCHEMA_V13_SQL = """
+CREATE TABLE IF NOT EXISTS drawing_views (
+    view_key         TEXT NOT NULL,
+    run_id           TEXT NOT NULL,
+    page_uid         TEXT NOT NULL REFERENCES pages(page_uid) ON DELETE CASCADE,
+    view_index       INTEGER NOT NULL,
+    heading          TEXT,
+    heading_bbox_json TEXT,
+    region_json      TEXT,
+    region_basis     TEXT NOT NULL,
+    scope            TEXT NOT NULL,
+    scope_kind       TEXT NOT NULL,
+    scale_declarations_json TEXT NOT NULL,
+    applicable_scales_json TEXT NOT NULL,
+    scale_status     TEXT NOT NULL,
+    confidence       TEXT NOT NULL,
+    references_json  TEXT NOT NULL,
+    evidence_json    TEXT NOT NULL,
+    detection_version TEXT NOT NULL,
+    created_at       TEXT NOT NULL,
+    PRIMARY KEY (run_id, view_key)
+);
+CREATE INDEX IF NOT EXISTS idx_drawing_views_run_page
+    ON drawing_views(run_id, page_uid);
+CREATE INDEX IF NOT EXISTS idx_drawing_views_run_scale
+    ON drawing_views(run_id, scale_status);
+
+ALTER TABLE dimension_annotations ADD COLUMN view_key TEXT;
+ALTER TABLE dimension_annotations ADD COLUMN view_assignment TEXT NOT NULL DEFAULT 'unknown';
+ALTER TABLE dimension_annotations ADD COLUMN view_scale_status TEXT NOT NULL DEFAULT 'unresolved';
+ALTER TABLE dimension_annotations ADD COLUMN applicable_scales_json TEXT NOT NULL DEFAULT '[]';
+ALTER TABLE dimension_annotations ADD COLUMN scale_authority TEXT NOT NULL DEFAULT 'unresolved';
+ALTER TABLE dimension_annotations ADD COLUMN printed_unit TEXT;
+ALTER TABLE dimension_annotations ADD COLUMN unit_status TEXT NOT NULL DEFAULT 'unresolved';
+ALTER TABLE dimension_annotations ADD COLUMN annotation_kind TEXT NOT NULL DEFAULT 'unknown';
+ALTER TABLE dimension_annotations ADD COLUMN property_status TEXT NOT NULL DEFAULT 'unknown';
+"""
+
 _SCHEMA_SQL = _SCHEMA_V1_SQL + _SCHEMA_V2_SQL + _SCHEMA_V3_SQL + _SCHEMA_V4_SQL
 
 
@@ -1179,7 +1351,10 @@ class Database:
             # half-created (and no version stamp), so it is simply retried.
             self._apply_ddl(
                 _SCHEMA_SQL + _SCHEMA_V5_SQL + _SCHEMA_V6_SQL + _SCHEMA_V7_SQL
-                + _SCHEMA_V8_SQL + _SCHEMA_V9_SQL + self._version_stamp_sql()
+                + _SCHEMA_V8_SQL + _SCHEMA_V9_SQL + _SCHEMA_V10_SQL
+                + _SCHEMA_V11_SQL + _SCHEMA_V12_SQL
+                + _SCHEMA_V13_SQL
+                + self._version_stamp_sql()
             )
         else:
             version = int(current)
@@ -1290,6 +1465,25 @@ class Database:
             # reinterpreted. Historical visual runs keep skills_enabled = 0 and are
             # never retroactively reprocessed by a newer skill version.
             parts.append(_SCHEMA_V9_SQL)
+        if from_version < 10:
+            # v10 adds the geometry/chained-dimension tables only; no prior
+            # table/row is dropped, rewritten or reinterpreted. Historical pages
+            # simply have no geometry row until they are re-extracted.
+            parts.append(_SCHEMA_V10_SQL)
+        if from_version < 11:
+            # v11 adds the candidate-audit table only. Historical chains and
+            # refusals are preserved; no prior row is reinterpreted.
+            parts.append(_SCHEMA_V11_SQL)
+        if from_version < 12:
+            # v12 adds the general dimension-annotation evidence table only.
+            # It never writes a comparison and preserves every historical chain,
+            # candidate and comparison row unchanged.
+            parts.append(_SCHEMA_V12_SQL)
+        if from_version < 13:
+            # v13 adds view/scale/unit evidence only. Historical annotation
+            # rows keep their original values and receive documented defaults
+            # for the new columns; no comparison or chain is touched.
+            parts.append(_SCHEMA_V13_SQL)
         self._apply_ddl("".join(parts) + self._version_stamp_sql())
 
     def integrity_check(self) -> str:
@@ -1475,6 +1669,175 @@ class Database:
             "SELECT * FROM pages WHERE page_uid = ?", (page_uid,)
         ).fetchone()
 
+    def get_page_geometry(self, page_uid: str) -> tuple[dict[str, Any], ...]:
+        """The preserved compact vector primitives for one page (read-only)."""
+        row = self.conn.execute(
+            "SELECT geometry_version, geometry_blob FROM page_geometry WHERE page_uid = ?",
+            (page_uid,),
+        ).fetchone()
+        if row is None or row["geometry_blob"] is None:
+            return ()
+        if str(row["geometry_version"]) != TAGGED_DIMENSION_EXTRACTOR_VERSION:
+            # Never reinterpret geometry captured by an older extractor. The
+            # v10 extractor's subset (dashed strokes and extension ticks) remains
+            # a valid *subset* for the S2 family, so it is accepted explicitly
+            # rather than silently treated as absent. New solid-footprint
+            # coverage requires a re-extraction.
+            if str(row["geometry_version"]) not in LEGACY_TAGGED_GEOMETRY_VERSIONS:
+                return ()
+        import json
+
+        try:
+            decoded = json.loads(zlib.decompress(row["geometry_blob"]).decode("utf-8"))
+        except (ValueError, zlib.error, UnicodeDecodeError):
+            return ()
+        if not isinstance(decoded, list):
+            return ()
+        return tuple(decoded)
+
+    def get_page_geometry_version(self, page_uid: str) -> str | None:
+        row = self.conn.execute(
+            "SELECT geometry_version FROM page_geometry WHERE page_uid = ?",
+            (page_uid,),
+        ).fetchone()
+        return str(row["geometry_version"]) if row else None
+
+    def get_dimension_candidates(
+        self, run_id: str, page_uid: str | None = None
+    ) -> tuple[dict[str, Any], ...]:
+        """Read the persisted spatial candidate audit (read-only)."""
+        import json
+
+        if page_uid is None:
+            rows = self.conn.execute(
+                "SELECT * FROM dimension_candidates WHERE run_id = ? "
+                "ORDER BY stage, element_mark, candidate_key",
+                (run_id,),
+            ).fetchall()
+        else:
+            rows = self.conn.execute(
+                "SELECT * FROM dimension_candidates WHERE run_id = ? AND page_uid = ? "
+                "ORDER BY stage, element_mark, candidate_key",
+                (run_id, page_uid),
+            ).fetchall()
+        out: list[dict[str, Any]] = []
+        for row in rows:
+            item = dict(row)
+            try:
+                item["candidate"] = json.loads(item.pop("candidate_json") or "{}")
+            except (TypeError, ValueError, json.JSONDecodeError):
+                item["candidate"] = {}
+            out.append(item)
+        return tuple(out)
+
+    def get_dimension_annotations(
+        self,
+        run_id: str,
+        page_uid: str | None = None,
+        *,
+        status: str | None = None,
+        limit: int | None = None,
+    ) -> tuple[dict[str, Any], ...]:
+        """Read persisted general dimension-annotation evidence (read-only).
+
+        Returns an empty tuple on a pre-v12 database rather than failing: a
+        historical run simply has no annotation evidence.
+        """
+        import json
+
+        clauses = ["run_id = ?"]
+        params: list[Any] = [run_id]
+        if page_uid is not None:
+            clauses.append("page_uid = ?")
+            params.append(page_uid)
+        if status is not None:
+            clauses.append("status = ?")
+            params.append(status)
+        sql = (
+            "SELECT * FROM dimension_annotations WHERE "
+            + " AND ".join(clauses)
+            + " ORDER BY page_uid, orientation, text_bbox_json, annotation_key"
+        )
+        if limit is not None:
+            sql += " LIMIT ?"
+            params.append(int(limit))
+        try:
+            rows = self.conn.execute(sql, tuple(params)).fetchall()
+        except sqlite3.OperationalError as exc:
+            # A pre-v12 database has no annotation table. That is a valid
+            # "no evidence" state, not a read failure. Any other schema defect
+            # must surface instead of being reported as empty evidence.
+            if "no such table" in str(exc).lower():
+                return ()
+            raise
+        out: list[dict[str, Any]] = []
+        for row in rows:
+            item = dict(row)
+            for source, target in (
+                ("text_bbox_json", "text_bbox"),
+                ("termination_json", "termination"),
+                ("alternatives_json", "alternatives"),
+                ("association_json", "association"),
+                ("note_binding_json", "note_binding"),
+                ("linkage_json", "linkage"),
+                ("evidence_json", "evidence"),
+                ("applicable_scales_json", "applicable_scales"),
+            ):
+                raw = item.pop(source, None)
+                try:
+                    item[target] = json.loads(raw) if raw else None
+                except (TypeError, ValueError, json.JSONDecodeError):
+                    item[target] = None
+            if not isinstance(item.get("applicable_scales"), list):
+                item["applicable_scales"] = []
+            item["scale_agreement"] = bool(item.get("scale_agreement"))
+            item["comparison_eligible"] = bool(item.get("comparison_eligible"))
+            out.append(item)
+        return tuple(out)
+
+    def get_drawing_views(
+        self, run_id: str, page_uid: str | None = None
+    ) -> tuple[dict[str, Any], ...]:
+        """Read persisted view/scale evidence; empty on a pre-v13 database."""
+        import json
+
+        clauses = ["run_id = ?"]
+        params: list[Any] = [run_id]
+        if page_uid is not None:
+            clauses.append("page_uid = ?")
+            params.append(page_uid)
+        sql = (
+            "SELECT * FROM drawing_views WHERE "
+            + " AND ".join(clauses)
+            + " ORDER BY page_uid, view_index, view_key"
+        )
+        try:
+            rows = self.conn.execute(sql, tuple(params)).fetchall()
+        except sqlite3.OperationalError as exc:
+            if "no such table" in str(exc).lower():
+                return ()
+            raise
+        out: list[dict[str, Any]] = []
+        for row in rows:
+            item = dict(row)
+            for source, target in (
+                ("heading_bbox_json", "heading_bbox"),
+                ("region_json", "region"),
+                ("scale_declarations_json", "scale_declarations"),
+                ("applicable_scales_json", "applicable_scales"),
+                ("references_json", "references"),
+                ("evidence_json", "evidence"),
+            ):
+                raw = item.pop(source, None)
+                try:
+                    item[target] = json.loads(raw) if raw else None
+                except (TypeError, ValueError, json.JSONDecodeError):
+                    item[target] = None
+            if not isinstance(item.get("applicable_scales"), list):
+                item["applicable_scales"] = []
+            out.append(item)
+        return tuple(out)
+
     def get_pages_for_sha(self, sha256: str) -> list[sqlite3.Row]:
         return list(
             self.conn.execute(
@@ -1493,13 +1856,17 @@ class Database:
         lines: Iterable[Any],
         spans: Iterable[Any],
         extraction_ms: int,
+        vector_geometry: Iterable[Any] | None = None,
+        geometry_version: str = TAGGED_DIMENSION_EXTRACTOR_VERSION,
     ) -> None:
         """Atomically replace all extracted content for one page."""
         now = utcnow()
+        vector_geometry = tuple(vector_geometry or ())
         with self.transaction() as cur:
             cur.execute("DELETE FROM text_spans WHERE page_uid = ?", (page_uid,))
             cur.execute("DELETE FROM text_lines WHERE page_uid = ?", (page_uid,))
             cur.execute("DELETE FROM text_blocks WHERE page_uid = ?", (page_uid,))
+            cur.execute("DELETE FROM page_geometry WHERE page_uid = ?", (page_uid,))
 
             cur.executemany(
                 """
@@ -1546,6 +1913,23 @@ class Database:
                     for s in spans
                 ],
             )
+            if vector_geometry:
+                cur.execute(
+                    """
+                    INSERT INTO page_geometry
+                        (page_uid, geometry_version, primitive_count, geometry_blob, created_at)
+                    VALUES (?, ?, ?, ?, ?)
+                    """,
+                    (
+                        page_uid,
+                        geometry_version,
+                        len(vector_geometry),
+                        zlib.compress(
+                            _json_dumps(vector_geometry).encode("utf-8"), 6
+                        ),
+                        now,
+                    ),
+                )
             cur.execute(
                 """
                 UPDATE pages SET

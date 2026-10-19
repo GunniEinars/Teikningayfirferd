@@ -23,9 +23,10 @@ unresolved questions and human-confirmed findings — and converts the
 producer-bearing evidence into immutable
 :class:`~bim_engine.evidence_envelope.EvidenceEnvelope` records for reuse.
 
-Vector geometry and the PDF annotation layer are declared as **extension
-points** (:data:`EVIDENCE_CONTRACT`) but are not persisted by this engine yet; a
-projection must never invent them.
+Vector geometry is persisted only as the compact dimension-geometry subset in
+``page_geometry`` (dashed strokes and extension ticks); the full vector drawing
+and the PDF annotation layer remain extension points. A projection must never
+invent geometry that was not preserved.
 """
 
 from __future__ import annotations
@@ -143,9 +144,9 @@ EVIDENCE_CONTRACT: Mapping[str, Mapping[str, Any]] = {
     EVK_VISUAL_OBSERVATION: {"status": "implemented", "source": "visual_observations"},
     EVK_REGION: {"status": "implemented", "source": "visual_regions"},
     EVK_VECTOR_GEOMETRY: {
-        "status": "deferred",
-        "source": "page.get_drawings",
-        "note": "not persisted by the engine; additive extraction required first",
+        "status": "implemented_partial",
+        "source": "page_geometry (compact dimension-geometry subset)",
+        "note": "dashed strokes and extension ticks only; full vector drawing remains an extension point",
     },
     EVK_ANNOTATION: {
         "status": "deferred",
@@ -298,6 +299,10 @@ class DimensionEvidence:
     # downstream projector never re-describes a scalar specification as an
     # axis span).
     evidence_text: str | None = None
+    # Optional element-bound geometry evidence (native tagged dimension chain).
+    element_type: str | None = None
+    evidence_geometry: Mapping[str, Any] | None = None
+    matching_basis: str | None = None
 
     def normalized_value(self) -> str:
         return (
@@ -325,6 +330,11 @@ class DimensionEvidence:
             "datum": self.datum,
             "validation_note": self.validation_note,
             "evidence_text": self.evidence_text,
+            "element_type": self.element_type,
+            "evidence_geometry": (
+                dict(self.evidence_geometry) if self.evidence_geometry else None
+            ),
+            "matching_basis": self.matching_basis,
         }
 
 
@@ -832,6 +842,9 @@ def _dimensions(
                 datum=o.datum,
                 validation_note=o.validation_note,
                 evidence_text=o.evidence_text,
+                element_type=getattr(o, "element_type", None),
+                evidence_geometry=getattr(o, "evidence_geometry", None),
+                matching_basis=getattr(o, "matching_basis", None),
             )
         )
     out.sort(key=lambda d: (d.identity_key,))

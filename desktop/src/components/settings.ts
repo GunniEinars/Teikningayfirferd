@@ -397,6 +397,7 @@ function diagnosticsList(diag: Diagnostics | null): HTMLElement {
   list.appendChild(diagRow(t("settings.diag.engineDir"), diag.engine_dir ?? "–", !!diag.engine_dir));
   list.appendChild(diagRow(t("settings.diag.engineImportable"), diag.engine_importable ? t("settings.diag.ok") : t("settings.diag.problem"), diag.engine_importable));
   list.appendChild(diagRow(t("settings.diag.pymupdf"), diag.pymupdf_version ?? "–", !!diag.pymupdf_version));
+  list.appendChild(diagRow(t("settings.diag.shapely"), diag.shapely_version ?? "–", !!diag.shapely_version && diag.spatial_engine_importable));
   list.appendChild(diagRow(t("settings.diag.appData"), diag.app_data_dir));
   list.appendChild(diagRow(t("settings.diag.engineDataRoot"), diag.engine_data_root));
   if (diag.remote_debug_enabled) {

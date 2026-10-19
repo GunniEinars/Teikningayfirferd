@@ -244,6 +244,69 @@ export class PdfPane {
     }
   }
 
+  /**
+   * Navigate to the evidence page and zoom/scroll so the active evidence
+   * rectangle is actually readable. `focusActive()` intentionally only changes
+   * the page and keeps the caller's fit mode; view-reference navigation needs
+   * the printed callout/detail band to be legible without manual hunting.
+   */
+  async focusEvidence(): Promise<void> {
+    try {
+      await this.focusEvidenceInner();
+    } catch {
+      // A cancelled/failed page fetch must not leave an unhandled rejection.
+      try {
+        await this.focusActive();
+      } catch {
+        /* the pane keeps its last honest state */
+      }
+    }
+  }
+
+  private async focusEvidenceInner(): Promise<void> {
+    const ev = this.evidence[this.activeIndex];
+    if (!ev?.location) {
+      await this.focusActive();
+      return;
+    }
+    const pageIndex = num(ev.page_index, 0);
+    const target = pageIndex + 1;
+    if (target !== this.pageNum && target >= 1 && target <= this.pages) {
+      this.pageNum = target;
+    }
+    if (!this.doc) return;
+    const page = await this.doc.getPage(this.pageNum);
+    const rotation = (((page.rotate + this.currentRotation()) % 360) + 360) % 360;
+    const base = page.getViewport({ scale: 1, rotation });
+    const loc = ev.location;
+    const frame = ev.frame || {};
+    if (loc.rect) {
+      const [ux0, uy0, ux1, uy1] = rectToUser(loc.rect, frame);
+      const p1 = base.convertToViewportPoint(ux0, uy0);
+      const p2 = base.convertToViewportPoint(ux1, uy1);
+      const width = Math.max(4, Math.abs(p2[0] - p1[0]));
+      const height = Math.max(4, Math.abs(p2[1] - p1[1]));
+      const availW = Math.max(120, this.wrap.clientWidth - 48);
+      const availH = Math.max(120, this.wrap.clientHeight - 48);
+      const fit = Math.min(availW / width, availH / height) * 0.82;
+      this.scale = Math.max(MIN_SCALE, Math.min(4, fit));
+      this.fitMode = "none";
+      await this.render();
+      const vp = page.getViewport({ scale: this.scale, rotation });
+      const q1 = vp.convertToViewportPoint(ux0, uy0);
+      const q2 = vp.convertToViewportPoint(ux1, uy1);
+      const left = Math.min(q1[0], q2[0]);
+      const top = Math.min(q1[1], q2[1]);
+      const right = Math.max(q1[0], q2[0]);
+      const bottom = Math.max(q1[1], q2[1]);
+      this.wrap.scrollLeft = Math.max(0, (left + right) / 2 - this.wrap.clientWidth / 2);
+      this.wrap.scrollTop = Math.max(0, (top + bottom) / 2 - this.wrap.clientHeight / 2);
+      this.updateToolbar();
+    } else {
+      await this.focusActive();
+    }
+  }
+
   clearDoc(): void {
     // Invalidate any in-flight load so it cannot repopulate a cleared pane.
     this.loadToken++;

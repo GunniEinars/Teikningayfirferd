@@ -14,6 +14,10 @@ from bim_engine.storage import (
     _SCHEMA_V5_SQL,
     _SCHEMA_V6_SQL,
     _SCHEMA_V7_SQL,
+    _SCHEMA_V10_SQL,
+    _SCHEMA_V11_SQL,
+    _SCHEMA_V12_SQL,
+    _SCHEMA_V13_SQL,
 )
 
 V2_TABLES = [
@@ -478,3 +482,145 @@ def test_cli_contract_read_is_readonly_and_upgrade_is_explicit(make_config, caps
     tables = {r[0] for r in conn.execute("SELECT name FROM sqlite_master WHERE type='table'")}
     conn.close()
     assert "review_events" in tables
+
+def test_migration_from_v10_adds_v11_and_v12_additive_tables(make_config):
+    """v11/v12 are additive: historical chains and geometry survive verbatim."""
+    cfg = make_config()
+    puid = _make_v1_db(cfg.db_path)
+    conn = sqlite3.connect(str(cfg.db_path))
+    conn.executescript(_SCHEMA_V10_SQL)
+    conn.execute(
+        """
+        INSERT INTO dimension_chains
+            (chain_key, run_id, page_uid, element_mark, element_type,
+             property_name, direction, value, unit, unit_basis, scale,
+             footprint_json, chain_json, leader_json, tag_bbox_json,
+             evidence_text, validation_status, validation_note,
+             extractor_version, created_at)
+        VALUES ('historical-chain', 'historical-run', ?, 'S2', 'column',
+                'cross_section_width', 'horizontal', 500, 'mm',
+                'printed_mm_declaration', '1:50', '[1,2,3,4]',
+                '{"boundaries": [1,2], "dimension_line": 9}', '[]', '[]',
+                'historical evidence', 'validated', '', '1.0.0', '2026-01-01')
+        """,
+        (puid,),
+    )
+    conn.execute("UPDATE meta SET value='10' WHERE key='schema_version'")
+    conn.commit()
+    conn.close()
+
+    db = Database(cfg.db_path)
+    db.init_schema()
+    try:
+        assert db.get_meta("schema_version") == str(SCHEMA_VERSION)
+        tables = {
+            r[0] for r in db.conn.execute("SELECT name FROM sqlite_master WHERE type='table'")
+        }
+        assert "dimension_candidates" in tables
+        assert "dimension_annotations" in tables
+        row = db.conn.execute(
+            "SELECT element_mark, value, extractor_version FROM dimension_chains "
+            "WHERE chain_key='historical-chain'"
+        ).fetchone()
+        assert tuple(row) == ("S2", 500.0, "1.0.0")
+        assert db.conn.execute("SELECT COUNT(*) FROM dimension_candidates").fetchone()[0] == 0
+        assert db.integrity_check() == "ok"
+        # Applying the v11 DDL twice remains idempotent.
+        with db.transaction():
+            db.conn.executescript(_SCHEMA_V11_SQL)
+    finally:
+        db.close()
+
+def test_migration_from_v11_adds_v12_and_v13_annotation_evidence(make_config):
+    """v12/v13 add annotation/view evidence without touching prior rows."""
+    cfg = make_config()
+    puid = _make_v1_db(cfg.db_path)
+    conn = sqlite3.connect(str(cfg.db_path))
+    conn.executescript(_SCHEMA_V11_SQL)
+    conn.execute(
+        """
+        INSERT INTO dimension_candidates
+            (candidate_key, run_id, page_uid, stage, status, element_mark,
+             reason, candidate_json, extractor_version, created_at)
+        VALUES ('historical-candidate', 'historical-run', ?, 'admitted',
+                'validated', 'S2', 'historical', '{}', '1.0.0', '2026-01-01')
+        """,
+        (puid,),
+    )
+    conn.execute("UPDATE meta SET value='11' WHERE key='schema_version'")
+    conn.commit()
+    conn.close()
+
+    db = Database(cfg.db_path)
+    db.init_schema()
+    try:
+        assert db.get_meta("schema_version") == "13"
+        tables = {
+            r[0] for r in db.conn.execute("SELECT name FROM sqlite_master WHERE type='table'")
+        }
+        assert "dimension_annotations" in tables
+        assert "drawing_views" in tables
+        row = db.conn.execute(
+            "SELECT element_mark, status FROM dimension_candidates "
+            "WHERE candidate_key='historical-candidate'"
+        ).fetchone()
+        assert tuple(row) == ("S2", "validated")
+        assert db.conn.execute("SELECT COUNT(*) FROM dimension_annotations").fetchone()[0] == 0
+        columns = {
+            r[1]
+            for r in db.conn.execute("PRAGMA table_info(dimension_annotations)")
+        }
+        assert {
+            "view_key", "view_assignment", "view_scale_status",
+            "applicable_scales_json", "scale_authority", "printed_unit",
+            "unit_status", "annotation_kind", "property_status",
+        } <= columns
+        # Applying the v13 DDL again remains idempotent (_apply_ddl skips
+        # already-present ADD COLUMN statements, as the migration path does).
+        db._apply_ddl(_SCHEMA_V13_SQL)
+        assert db.integrity_check() == "ok"
+    finally:
+        db.close()
+
+
+def test_migration_from_v12_preserves_historical_annotation_rows(make_config):
+    """v13 is additive: an existing v12 annotation keeps its evidence."""
+    cfg = make_config()
+    puid = _make_v1_db(cfg.db_path)
+    conn = sqlite3.connect(str(cfg.db_path))
+    conn.executescript(_SCHEMA_V12_SQL)
+    conn.execute(
+        """
+        INSERT INTO dimension_annotations
+            (annotation_key, run_id, page_uid, stage, status, printed_text,
+             printed_value, orientation, text_bbox_json, termination_json,
+             alternatives_json, evidence_json, reason, extractor_version,
+             created_at)
+        VALUES ('historical-annotation', 'historical-run', ?, 'dimension_annotation',
+                'supported', '500', 500, 'H', '[1,2,3,4]', '{}', '[]',
+                '{"unit":"mm"}', 'historical', '1.0.0', '2026-01-01')
+        """,
+        (puid,),
+    )
+    conn.execute("UPDATE meta SET value='12' WHERE key='schema_version'")
+    conn.commit()
+    conn.close()
+
+    db = Database(cfg.db_path)
+    db.init_schema()
+    try:
+        assert db.get_meta("schema_version") == "13"
+        row = db.conn.execute(
+            "SELECT printed_text, printed_value, status, extractor_version, "
+            "view_assignment, view_scale_status, unit_status, annotation_kind, "
+            "property_status "
+            "FROM dimension_annotations WHERE annotation_key='historical-annotation'"
+        ).fetchone()
+        assert tuple(row) == (
+            "500", 500, "supported", "1.0.0", "unknown", "unresolved",
+            "unresolved", "unknown", "unknown",
+        )
+        assert db.conn.execute("SELECT COUNT(*) FROM drawing_views").fetchone()[0] == 0
+        assert db.integrity_check() == "ok"
+    finally:
+        db.close()

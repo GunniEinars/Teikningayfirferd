@@ -27,13 +27,16 @@ build and safe to unit-test.
 
 from __future__ import annotations
 
+import json
 from dataclasses import dataclass, field
-from typing import Iterable
+from typing import Any, Iterable, Mapping
 
 from .constants import (
     AMBIGUOUS,
     EDGE_DRAWING_MENTIONS,
     EDGE_DRAWING_REFERENCES,
+    EDGE_ELEMENT_MARK,
+    EDGE_SHARED_ELEMENT_MARK,
     INSUFFICIENT,
     MARKER_DETAIL,
     MARKER_ELEVATION,
@@ -65,7 +68,11 @@ __all__ = [
 # Only these edge types assert a *drawing-to-drawing* relationship. Marker
 # ownership, self-reference and identity-of-page edges are structural and never
 # create a comparison candidate on their own.
-RELATIONSHIP_EDGE_TYPES = (EDGE_DRAWING_REFERENCES, EDGE_DRAWING_MENTIONS)
+RELATIONSHIP_EDGE_TYPES = (
+    EDGE_DRAWING_REFERENCES,
+    EDGE_DRAWING_MENTIONS,
+    EDGE_SHARED_ELEMENT_MARK,
+)
 
 RESOLVED_EDGE_STATUSES = (RESOLVED_UNIQUE, RESOLVED_SELF)
 
@@ -218,6 +225,9 @@ class Relationship:
     marker_kind: str | None = None
     edge_key: str | None = None
     provenance: tuple[str, ...] = ()
+    # Edge evidence (for a shared element mark this names the explicit mark and
+    # the properties it authorises). Never inferred; copied from the stored edge.
+    evidence: Mapping[str, Any] | None = None
 
     @property
     def is_resolved(self) -> bool:
@@ -250,6 +260,7 @@ class Relationship:
             "marker_kind": self.marker_kind,
             "edge_key": self.edge_key,
             "provenance": list(self.provenance),
+            "evidence": dict(self.evidence) if self.evidence else None,
         }
 
 
@@ -408,7 +419,7 @@ def build_cross_drawing_graph(
         if not resolution or resolution == "pending":
             # Derive honestly from the edge basis when no reference row backs it,
             # but never upgrade an unresolved reference to "resolved".
-            resolution = RESOLVED_UNIQUE if e["basis"] in ("direct", "confirmed") and dst["page_uid"] else TARGET_ABSENT
+            resolution = RESOLVED_UNIQUE if e["basis"] in ("direct", "confirmed", EDGE_ELEMENT_MARK) and dst["page_uid"] else TARGET_ABSENT
         provenance = ["relationship_edges"]
         if ref is not None:
             provenance.append('"references"')
@@ -421,6 +432,14 @@ def build_cross_drawing_graph(
                 provenance.append("markers")
         edge_key = e["edge_key"]
         source_page = src["page_uid"] or (ref["page_uid"] if ref is not None else "")
+        try:
+            edge_evidence = (
+                json.loads(e["evidence_json"])
+                if e["evidence_json"] and isinstance(e["evidence_json"], str)
+                else None
+            )
+        except (TypeError, ValueError):
+            edge_evidence = None
         rel = Relationship(
             dedupe_key=stable_hash(
                 "crossrel", e["edge_type"], source_page,
@@ -442,6 +461,7 @@ def build_cross_drawing_graph(
             marker_kind=marker_kind,
             edge_key=edge_key,
             provenance=tuple(provenance),
+            evidence=edge_evidence,
         )
         relationships.append(rel)
 

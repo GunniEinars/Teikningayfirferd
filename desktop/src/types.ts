@@ -137,6 +137,9 @@ export interface ComparisonAnchor {
   direction?: string | null;
   element_identifier?: string | null;
   property_name?: string | null;
+  element_type?: string | null;
+  matching_basis?: string | null;
+  evidence_geometry?: Record<string, unknown> | null;
   datum?: string | null;
   basis?: string | null;
   unit_basis?: string | null;
@@ -173,6 +176,10 @@ export interface ComparisonRecord {
   reason: string | null;
   element_identifier: string | null;
   property_name: string | null;
+  element_type?: string | null;
+  matching_basis?: string | null;
+  comparison_group?: string | null;
+  subject_key?: string | null;
   direction: string | null;
   delta: number | null;
   evidence_authority: string | null;
@@ -367,6 +374,9 @@ export interface Diagnostics {
   engine_dir: string | null;
   engine_importable: boolean;
   pymupdf_version: string | null;
+  spatial_engine_importable: boolean;
+  shapely_version: string | null;
+  geos_version: string | null;
   engine_error: string | null;
   default_engine_data_dir: string | null;
   startup_ok: boolean;
@@ -442,6 +452,343 @@ export interface Location {
   native_span_anchor: unknown;
   confidence: string | null;
   provenance: Record<string, unknown>;
+}
+
+/**
+ * DEV-only general dimension-annotation evidence.
+ *
+ * A record is one printed value and the native geometry reconstructed for it.
+ * `stage` distinguishes the annotation itself from a geometric footprint
+ * association or a printed size-note binding. `comparison_eligible` is false
+ * for every record in this extractor; it never creates a comparison.
+ */
+export interface DimensionAnnotationRecord {
+  annotation_key: string;
+  page_uid: string;
+  page_index: number | null;
+  pdf_rel_path: string | null;
+  page_width_pt: number | null;
+  page_height_pt: number | null;
+  frame: Frame;
+  stage: string;
+  status: string;
+  printed_text: string;
+  printed_value: number;
+  orientation: "H" | "V" | string;
+  text_bbox: [number, number, number, number] | null;
+  dimension_line: number | null;
+  boundary0: number | null;
+  boundary1: number | null;
+  span_pt: number | null;
+  implied_mm_per_pt: number | null;
+  declared_scale_denominator: number | null;
+  scale_error: number | null;
+  scale_agreement: boolean;
+  termination: Record<string, unknown> | null;
+  alternatives: Array<Record<string, unknown>> | null;
+  association: Record<string, unknown> | null;
+  note_binding: Record<string, unknown> | null;
+  linkage: Record<string, unknown> | null;
+  property_name: string | null;
+  element_type: string | null;
+  identity_scope: string | null;
+  comparison_eligible: boolean;
+  reason: string;
+  evidence: Record<string, unknown> | null;
+  extractor_version: string;
+  view_key: string | null;
+  view_assignment: string;
+  view_scale_status: string;
+  applicable_scales: number[];
+  scale_authority: string;
+  printed_unit: string | null;
+  unit_status: string;
+  annotation_kind: string;
+  property_status: string;
+  view: DimensionViewRecord | null;
+  region: [number, number, number, number];
+}
+
+/**
+ * Conservative, source-grounded view/scale evidence. A view is a printed
+ * declaration anchor, not an invented rectangular boundary. `region` is only
+ * populated when the PDF actually contains a closed frame.
+ */
+export interface DimensionViewRecord {
+  view_key: string;
+  run_id: string;
+  page_uid: string;
+  view_index: number;
+  heading: string | null;
+  heading_bbox: [number, number, number, number] | null;
+  region: [number, number, number, number] | null;
+  region_basis: string;
+  scope: string;
+  scope_kind: string;
+  scale_declarations: Array<Record<string, unknown>>;
+  applicable_scales: number[];
+  scale_status: string;
+  confidence: string;
+  references: string[];
+  evidence: Record<string, unknown> | null;
+  detection_version: string;
+}
+
+export interface DimensionAnnotationResponse {
+  available: boolean;
+  run_id: string;
+  schema_version?: number;
+  counts: {
+    total: number;
+    by_stage?: Record<string, Record<string, number>>;
+    by_view_assignment?: Record<string, number>;
+    by_scale_authority?: Record<string, number>;
+    by_unit_status?: Record<string, number>;
+    by_annotation_kind?: Record<string, number>;
+    views_total?: number;
+  };
+  views?: DimensionViewRecord[];
+  annotations: DimensionAnnotationRecord[];
+  reason?: string;
+}
+
+/**
+ * DEV-only printed view-to-view reference evidence (Phase 20).
+ *
+ * An admitted link is a source-grounded navigation/context relationship:
+ * printed callout -> unique printed target view. It is never proof that the two
+ * views depict the same physical component, and it never writes a comparison.
+ */
+export interface ViewReferenceProperty {
+  name: string;
+  value: number;
+  unit: string | null;
+  unit_status: string;
+  value_source: string;
+  identity_scope: string;
+  evidence_bbox: [number, number, number, number] | null;
+  annotation_key: string | null;
+  note_binding_supported: boolean;
+}
+
+export interface ViewReferenceSubject {
+  subject_key: string;
+  page_uid: string;
+  view_key: string;
+  view_namespaced_key: string;
+  element_type: string;
+  note_text: string;
+  discipline: string | null;
+  specialization: string | null;
+  identity_scope: string;
+  properties: ViewReferenceProperty[];
+  basis: string[];
+  bbox: [number, number, number, number] | null;
+  uncertainty: string[];
+}
+
+export interface ViewReferenceSide {
+  drawing_identifier: string | null;
+  revision: string | null;
+  page_uid: string | null;
+  page_index: number | null;
+  rel_path: string | null;
+  sha256: string | null;
+  size_bytes: number | null;
+  frame: Frame;
+  view_key: string | null;
+  heading: string | null;
+  scope_kind: string | null;
+  scale_status: string | null;
+  applicable_scales: number[];
+  heading_bbox?: [number, number, number, number] | null;
+}
+
+export interface ViewReferenceLinkRecord {
+  link_key: string;
+  reference_id: number;
+  printed_marker_label: string | null;
+  raw_identifier: string;
+  relationship_basis: string;
+  source: ViewReferenceSide;
+  target: ViewReferenceSide;
+  evidence_bbox: [number, number, number, number] | null;
+  marker_bbox: [number, number, number, number] | null;
+  marker_method: string | null;
+  marker_confidence: number | null;
+  target_heading_kind: string;
+  target_heading_marker_bbox: [number, number, number, number] | null;
+  source_subjects: ViewReferenceSubject[];
+  target_subjects: ViewReferenceSubject[];
+  subject_link_status: string;
+  comparison_status: string;
+  comparison_eligible: boolean;
+  comparison_admitted: boolean;
+  comparison_record_written: boolean;
+  comparison_refusal_reason: string | null;
+  missing_evidence: string[];
+  identity_scope: string;
+  reciprocal_view_link: boolean;
+  reciprocal_page_reference: boolean;
+}
+
+export interface ViewReferenceGroup {
+  group_key: string;
+  element_type: string | null;
+  note_text: string | null;
+  identity_scope: string | null;
+  properties: ViewReferenceProperty[];
+  links: ViewReferenceLinkRecord[];
+  missing_evidence: string[];
+}
+
+export interface DrawingSetReviewSide {
+  drawing_identifier: string | null;
+  normalized_identifier: string | null;
+  revision: string | null;
+  discipline: string | null;
+  drawing_type: string | null;
+  drawing_category: string | null;
+  page_uid: string | null;
+  page_index: number | null;
+  rel_path: string | null;
+  sha256: string | null;
+  size_bytes: number | null;
+  frame: Frame;
+  pdf_available: boolean;
+  view_key: string | null;
+  heading: string | null;
+  scope_kind: string | null;
+  scale_status: string | null;
+  applicable_scales: number[];
+  view_basis: string | null;
+  heading_bbox: [number, number, number, number] | null;
+  evidence_bbox: [number, number, number, number] | null;
+  marker_bbox: [number, number, number, number] | null;
+  marker_label: string | null;
+  marker_kind: string | null;
+  marker_method: string | null;
+  marker_confidence: number | null;
+  source_text: string | null;
+  reference_method: string | null;
+  reference_confidence: number | null;
+}
+
+export interface DrawingSetReviewOccurrence {
+  reference_id: number;
+  reference_type: string;
+  page_resolution_status: string | null;
+  printed_reference: string;
+  normalized_printed_reference: string;
+  printed_marker_label: string | null;
+  marker_kind: string | null;
+  marker_bbox: [number, number, number, number] | null;
+  marker_method: string | null;
+  marker_confidence: number | null;
+  source: DrawingSetReviewSide;
+  target: DrawingSetReviewSide | null;
+  target_availability: string;
+  target_variant_identifiers: string[];
+  target_variant_candidates: Array<Record<string, unknown>>;
+  target_view_status: string | null;
+  target_view_basis: string | null;
+  target_view_reason: string | null;
+  target_view_candidates: Array<Record<string, unknown>>;
+  target_candidates: Array<Record<string, unknown>>;
+  relationship_status: string | null;
+  relationship_basis: string | null;
+  relationship_refusal_reason: string | null;
+  revision_status: string;
+}
+
+export interface DrawingSetReviewGroup {
+  issue_key: string;
+  version: string;
+  category: string;
+  category_title_is: string;
+  title_is: string;
+  summary_is: string;
+  evidence_state: string;
+  review_status: string;
+  priority: number;
+  target_drawing_identifier: string | null;
+  target_drawing_identifiers: string[];
+  normalized_target_identifier: string | null;
+  target_availability: string;
+  target_variant_identifiers: string[];
+  source_drawing_identifiers: string[];
+  discipline: string | null;
+  occurrence_count: number;
+  source_drawing_count: number;
+  distinct_marker_labels: string[];
+  checked_is: string;
+  why_is: string;
+  resolve_with_is: string;
+  technical_reason: string | null;
+  occurrences: DrawingSetReviewOccurrence[];
+}
+
+export interface DrawingSetReviewCategory {
+  category: string;
+  title_is: string;
+  description_is: string;
+  evidence_state: string;
+  review_status: string;
+  priority: number;
+  group_count: number;
+  occurrence_count: number;
+  source_drawing_count: number;
+  distinct_target_count: number;
+}
+
+export interface DrawingSetReviewResponse {
+  version: string;
+  run_id: string;
+  counts: Record<string, number>;
+  categories: DrawingSetReviewCategory[];
+  groups: DrawingSetReviewGroup[];
+  limitations: string[];
+  stale_evidence: boolean;
+  stale_reasons: string[];
+}
+
+export interface ViewReferenceResponse {
+  available: boolean;
+  run_id: string;
+  schema_version?: number;
+  version?: string;
+  counts: Record<string, number>;
+  by_status?: Record<string, number>;
+  by_target_view_basis?: Record<string, number>;
+  by_marker_kind?: Record<string, number>;
+  refusal_reasons?: Record<string, number>;
+  groups: ViewReferenceGroup[];
+  links: ViewReferenceLinkRecord[];
+  ambiguous_references: Array<{
+    reference_id: number;
+    printed_marker_label: string | null;
+    raw_identifier: string;
+    source_drawing_identifier: string | null;
+    reason: string;
+    target_drawing_candidates: Array<Record<string, unknown>>;
+    target_view_candidates: Array<Record<string, unknown>>;
+  }>;
+  refused_references?: Array<{
+    reference_id: number;
+    printed_marker_label: string | null;
+    raw_identifier: string;
+    source_drawing_identifier: string | null;
+    source_page_uid: string | null;
+    target_drawing_identifier: string | null;
+    target_page_uid: string | null;
+    reason: string;
+  }>;
+  refused_references_total?: number;
+  drawing_set_review?: DrawingSetReviewResponse | null;
+  evidence_versions?: Record<string, unknown>;
+  stale_evidence?: boolean;
+  limitations?: string[];
+  reason?: string;
 }
 
 export interface EvidenceSide {

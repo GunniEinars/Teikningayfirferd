@@ -94,7 +94,7 @@ EVK_RELATIONSHIP_EDGE = "relationship_edge"
 EVK_VISUAL_OBSERVATION = "visual_observation"
 EVK_VISUAL_COMPARISON = "visual_comparison"
 EVK_REGION = "region"
-EVK_VECTOR_GEOMETRY = "vector_geometry"   # declared extension point (not persisted)
+EVK_VECTOR_GEOMETRY = "vector_geometry"   # compact dimension subset persisted in page_geometry
 EVK_ANNOTATION = "annotation"             # declared extension point (not persisted)
 
 # Region provenance (why a region exists), mirroring visual_regions.source.

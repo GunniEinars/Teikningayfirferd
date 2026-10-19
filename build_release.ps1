@@ -406,8 +406,18 @@ try {
     New-Item -ItemType Directory -Force -Path $EngineDist, $EngineWork | Out-Null
     Push-Location $RepoRoot
     try {
-        & python -m PyInstaller --noconfirm --clean `
-            --distpath $EngineDist --workpath $EngineWork --log-level WARN $SpecPath
+        # PyInstaller writes its version banner to stderr even at WARN level.
+        # Windows PowerShell 5 treats native stderr as a terminating error when
+        # ErrorActionPreference is Stop, so scope the preference to this call and
+        # still fail closed on the real exit code below.
+        $savedErrorActionPreference = $ErrorActionPreference
+        $ErrorActionPreference = "Continue"
+        try {
+            & python -m PyInstaller --noconfirm --clean `
+                --distpath $EngineDist --workpath $EngineWork --log-level WARN $SpecPath
+        } finally {
+            $ErrorActionPreference = $savedErrorActionPreference
+        }
         if ($LASTEXITCODE -ne 0) { Fail "PyInstaller engine freeze failed" }
     } finally { Pop-Location }
 
@@ -453,13 +463,25 @@ try {
         if (-not $plan.TauriConfig) { Fail "no installer configuration resolved for the installed build" }
         Push-Location $DesktopDir
         try {
-            & $tauriCmd[0] $tauriCmd[1] build --target $Triple --config $plan.TauriConfig
+            $savedTauriErrorActionPreference = $ErrorActionPreference
+            $ErrorActionPreference = "Continue"
+            try {
+                & $tauriCmd[0] $tauriCmd[1] build --target $Triple --config $plan.TauriConfig
+            } finally {
+                $ErrorActionPreference = $savedTauriErrorActionPreference
+            }
             if ($LASTEXITCODE -ne 0) { Fail "Tauri build failed" }
         } finally { Pop-Location }
     } else {
         Push-Location $DesktopDir
         try {
-            & $tauriCmd[0] $tauriCmd[1] build --target $Triple
+            $savedTauriErrorActionPreference = $ErrorActionPreference
+            $ErrorActionPreference = "Continue"
+            try {
+                & $tauriCmd[0] $tauriCmd[1] build --target $Triple
+            } finally {
+                $ErrorActionPreference = $savedTauriErrorActionPreference
+            }
             if ($LASTEXITCODE -ne 0) { Fail "Tauri build failed" }
         } finally { Pop-Location }
     }

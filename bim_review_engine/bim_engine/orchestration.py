@@ -155,6 +155,10 @@ class AnalysisRequirement:
     any_of_evidence_levels: tuple[tuple[str, tuple[str, ...]], ...] = ()
     prerequisites: tuple[EvidencePrerequisite, ...] = ()
     severity: str | None = None
+    # Optional normalised element allow-list. A relationship created solely by a
+    # shared explicit element mark authorises a comparison of that element only;
+    # the executor must not widen it to unrelated shared notes.
+    subject_element_identifiers: tuple[str, ...] = ()
 
     def evidence_scopes(self) -> tuple[str | None, ...]:
         """The page(s) on which this requirement's evidence must be present.
@@ -196,6 +200,7 @@ class AnalysisRequirement:
             ],
             "prerequisites": [p.to_dict() for p in self.prerequisites],
             "severity": self.severity,
+            "subject_element_identifiers": list(self.subject_element_identifiers),
             "dedupe_key": self.dedupe_key(),
         }
 

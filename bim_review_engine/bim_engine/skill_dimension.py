@@ -46,6 +46,8 @@ from .constants import (
     DIM_BASIS_NATIVE_LEVEL,
     DIM_BASIS_NATIVE_MEASUREMENT,
     DIM_BASIS_NATIVE_SPECIFICATION,
+    DIM_BASIS_NATIVE_TAGGED_CHAIN,
+    TAGGED_DIMENSION_EXTRACTOR_VERSION,
     DIM_DIRECTION_HORIZONTAL,
     DIM_DIRECTION_LEVEL,
     DIM_DIRECTION_NOT_APPLICABLE,
@@ -108,14 +110,18 @@ from .visual_comparison import (
 #: note block, removes two non-cover layer-thickness labels from the whitelist,
 #: admits the same declarations with or without the label/value colon inside
 #: that block, and consumes the whole block so a split value cannot become a
-#: fabricated grid span. Any durable V2 plan produced under an older version
-#: must fail closed rather than resume and reuse old requirement results.
-NATIVE_DIMENSION_EXTRACTOR_VERSION = "1.4.0"
+#: fabricated grid span. ``1.5.0`` adds the persisted element-bound dimension
+#: chain adapter (``native_tagged_dimension_chain``). ``1.6.0`` adopts the
+#: spatial extractor (solid/dashed footprints, arbitrary printed chains, printed
+#: column-class evidence and candidate audit). Any durable V2 plan produced under
+#: an older version must fail closed rather than resume and reuse old requirement
+#: results.
+NATIVE_DIMENSION_EXTRACTOR_VERSION = "1.6.0"
 
 #: V2 relationship-skill identity. It participates in V2 requirement ids and
-#: stored comparison provenance; because 1.4.0 changes the native evidence and
+#: stored comparison provenance; because 1.6.0 changes the native evidence and
 #: comparison family, an old durable V2 plan must not be resumable.
-V2_DIMENSION_COMPARISON_SKILL_VERSION = "1.4.0"
+V2_DIMENSION_COMPARISON_SKILL_VERSION = "1.6.0"
 
 __all__ = [
     "NATIVE_DIMENSION_EXTRACTOR_VERSION",
@@ -393,6 +399,12 @@ class DimensionObservation:
     # Why a preserved observation could not be admitted to a comparison. Set
     # only where a real deterministic reason exists (never a fabricated one).
     validation_note: str | None = None
+    # Element-bound native evidence (optional for backward compatibility). The
+    # geometry is the exact source evidence used to bind the printed value to the
+    # element; it is never synthesised downstream.
+    element_type: str | None = None
+    evidence_geometry: Mapping[str, Any] | None = None
+    matching_basis: str | None = None
 
     def comparable(self) -> bool:
         # A quarantined reading (combined/ambiguous/unsupported) is preserved for
@@ -477,6 +489,9 @@ def _obs_dict(o: DimensionObservation) -> dict:
         "pdf_x": o.pdf_x,
         "pdf_y": o.pdf_y,
         "basis": o.basis,
+        "element_type": o.element_type,
+        "matching_basis": o.matching_basis,
+        "evidence_geometry": dict(o.evidence_geometry) if o.evidence_geometry else None,
     }
 
 
@@ -1231,7 +1246,197 @@ def extract_native_dimensions(
                 unit_basis=unit_basis,
             )
         )
+    out.extend(_tagged_chain_dimensions(db, run_id, page_uid, source_identifier))
     return out
+
+
+def _tagged_chain_dimensions(
+    db: Any, run_id: str, page_uid: str, source_identifier: str | None = None
+) -> tuple[DimensionObservation, ...]:
+    """Comparison-ready readings from persisted, geometrically bound chains.
+
+    This is a value adapter over native evidence, not a second extractor: the
+    detection and admission decision were made and persisted at index time by
+    :mod:`bim_engine.tagged_dimensions`. A row marked quarantined is preserved as
+    an observation but never becomes comparable.
+    """
+    import json
+
+    try:
+        rows = db.conn.execute(
+            """
+            SELECT * FROM dimension_chains
+            WHERE run_id = ? AND page_uid = ?
+            ORDER BY element_mark, property_name, chain_key
+            """,
+            (run_id, page_uid),
+        ).fetchall()
+    except Exception:  # pre-v10 database: no chained evidence exists
+        return ()
+    grouped: dict[tuple, list[dict[str, Any]]] = {}
+    for row in rows:
+        try:
+            footprint = json.loads(row["footprint_json"])
+            chain = json.loads(row["chain_json"])
+            leader = json.loads(row["leader_json"]) if row["leader_json"] else None
+            tag_bbox = json.loads(row["tag_bbox_json"]) if row["tag_bbox_json"] else None
+            value = float(row["value"])
+            direction = str(row["direction"])
+            if str(row["extractor_version"]) != TAGGED_DIMENSION_EXTRACTOR_VERSION:
+                continue
+        except (KeyError, TypeError, ValueError, json.JSONDecodeError):
+            continue
+        try:
+            boundaries = [float(v) for v in chain["boundaries"]]
+            if len(boundaries) >= 4:
+                # Historical 1.0.0 chains stored four boundaries; the middle
+                # pair brackets the bounded segment.
+                span = (boundaries[1], boundaries[2])
+            elif len(boundaries) == 2:
+                span = (boundaries[0], boundaries[1])
+            else:
+                raise ValueError("unsupported chain boundary count")
+            if direction == DIM_DIRECTION_HORIZONTAL:
+                px = (span[0] + span[1]) / 2.0
+                py = float(chain["dimension_line"])
+            elif direction == DIM_DIRECTION_VERTICAL:
+                px = float(chain["dimension_line"])
+                py = (span[0] + span[1]) / 2.0
+            else:
+                px = py = None
+        except (KeyError, IndexError, TypeError, ValueError):
+            px = py = None
+        if px is None or py is None:
+            # The persisted chain has no usable dimension-line anchor; keep the
+            # row as source evidence but do not invent an observation location.
+            continue
+        mark = str(row["element_mark"])
+        key = (
+            mark,
+            str(row["property_name"]),
+            direction,
+            str(row["unit"]),
+        )
+        grouped.setdefault(key, []).append(
+            {
+                "value": value,
+                "direction": direction,
+                "mark": mark,
+                "property_name": str(row["property_name"]),
+                "unit": str(row["unit"]),
+                "unit_basis": row["unit_basis"],
+                "validation_status": str(row["validation_status"]),
+                "validation_note": row["validation_note"],
+                "element_type": str(row["element_type"]),
+                "px": px,
+                "py": py,
+                "footprint": footprint,
+                "chain": chain,
+                "leader": leader,
+                "tag_bbox": tag_bbox,
+                "scale": row["scale"],
+                "extractor_version": row["extractor_version"],
+                "evidence_text": str(row["evidence_text"]),
+                "element_class_evidence": chain.get("element_class_evidence"),
+                "element_class_basis": chain.get("element_class_basis"),
+                "geometry_provenance": chain.get("geometry_provenance"),
+                "candidate_stage": chain.get("candidate_stage"),
+                "alternatives": chain.get("alternatives") or [],
+            }
+        )
+
+    out: list[DimensionObservation] = []
+    for key in sorted(grouped):
+        grouped_occurrences = grouped[key]
+        # Repeated occurrences of the same marked element/property on one sheet
+        # (for example two S2 columns) corroborate one reading; they are not
+        # independent subjects and must not inflate pairwise comparison counts.
+        # If the same page carries *different* values for one mark/property, the
+        # disagreement is preserved but quarantined: a cross-sheet comparison
+        # must not silently choose one of the two values.
+        by_value: dict[float, list[dict[str, Any]]] = {}
+        for occurrence in grouped_occurrences:
+            by_value.setdefault(round(float(occurrence["value"]), 3), []).append(
+                occurrence
+            )
+        same_page_disagreement = len(by_value) > 1
+        for value in sorted(by_value):
+            occurrences = by_value[value]
+            first = occurrences[0]
+            evidence_geometry = {
+                "element_mark": first["mark"],
+                "element_type": first["element_type"],
+                "footprint": first["footprint"],
+                "chain": first["chain"],
+                "leader": first["leader"],
+                "tag_bbox": first["tag_bbox"],
+                "scale": first["scale"],
+                "extractor_version": first["extractor_version"],
+                "element_class_evidence": first["element_class_evidence"],
+                "element_class_basis": first["element_class_basis"],
+                "candidate_stage": first["candidate_stage"],
+                "alternatives": first["alternatives"],
+                "geometry_provenance": first["geometry_provenance"],
+                "occurrence_count": len(occurrences),
+                "occurrences": [
+                    {
+                        "footprint": o["footprint"],
+                        "chain": o["chain"],
+                        "leader": o["leader"],
+                        "tag_bbox": o["tag_bbox"],
+                    }
+                    for o in occurrences
+                ],
+            }
+            evidence_text = " | ".join(
+                dict.fromkeys(o["evidence_text"] for o in occurrences)
+            )
+            status = first["validation_status"]
+            note = first["validation_note"]
+            if any(
+                o["validation_status"] == VALID_QUARANTINED for o in occurrences
+            ):
+                status = VALID_QUARANTINED
+            if same_page_disagreement:
+                status = VALID_QUARANTINED
+                values = ", ".join(f"{v:g}" for v in sorted(by_value))
+                note = (
+                    f"same-page occurrences of {first['mark']} "
+                    f"{first['property_name']} disagree ({values} {first['unit']}); "
+                    "refused for cross-sheet comparison"
+                )
+                evidence_text = (
+                    f"{evidence_text} | SAME-PAGE DISAGREEMENT: {values} "
+                    f"{first['unit']} for {first['mark']} {first['property_name']}"
+                )
+            out.append(
+                DimensionObservation(
+                    page_uid=page_uid,
+                    source_identifier=source_identifier,
+                    raw_value=f"{first['value']:g}",
+                    value=float(first["value"]),
+                    unit=first["unit"],
+                    family="length",
+                    direction=first["direction"],
+                    element_identifier=f"COLUMN TYPE {first['mark']}",
+                    property_name=first["property_name"],
+                    pdf_x=float(first["px"]),
+                    pdf_y=float(first["py"]),
+                    evidence_text=evidence_text,
+                    basis=DIM_BASIS_NATIVE_TAGGED_CHAIN,
+                    validation_status=status,
+                    unit_basis=first["unit_basis"],
+                    validation_note=note,
+                    element_type=first["element_type"],
+                    matching_basis=(
+                        "explicit_element_mark+closed_footprint+"
+                        "dual_axis_dimension_segments+separate_leader"
+                        f"|element_class={first['element_class_basis'] or 'unverified'}"
+                    ),
+                    evidence_geometry=evidence_geometry,
+                )
+            )
+    return tuple(out)
 
 
 # ---------------------------------------------------------------------------

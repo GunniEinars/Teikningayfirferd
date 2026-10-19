@@ -54,7 +54,7 @@ text, so it is safe to log.
 
 | Skill id | Version | Title (is) | Scope | Task kinds |
 |---|---|---|---|---|
-| `dimension_consistency` | 1.4.0 | Samræmi málsetningar | page + relationship | `observation_extract`, `cross_compare` |
+| `dimension_consistency` | 1.6.0 | Samræmi málsetningar | page + relationship | `observation_extract`, `cross_compare` |
 | `evidence_finding_validation` | 1.0.0 | Réttmæti heimilda og athugasemda | page | (none — validation only) |
 
 ### 3.1 Dimension Consistency (`skill_dimension.py`)
@@ -96,6 +96,25 @@ text, so it is safe to log.
   is a comparable specification, not an ordinary dimension annotation: it does
   not resolve the page-level `dimensions_not_comparable` question and does not
   remove a page from the V1 model fallback for unreadable native dimensions.
+- **Element-bound dimension chains (1.6.0, basis
+  `native_tagged_dimension_chain`; extractor `tagged_dimensions.py` 2.0.0).** A
+  printed dimension segment is bound to an explicit structural mark only when the
+  mark, a **separate** leader into exactly one closed solid or dashed footprint,
+  a supported dimension segment on both axes, extension ticks or perpendicular
+  extension-line endpoints at both boundaries, the sheet scale, a printed
+  millimetre declaration and a printed column-class note all agree. Any number of
+  printed values is supported; a symmetric three-value pattern is not required.
+  A footprint edge is never a leader. Nested or multiple candidate footprints are
+  refused as ambiguous: the nearest footprint is not taken as identity. The
+  bounded value becomes `cross_section_width` / `cross_section_depth` of
+  `COLUMN TYPE <mark>`. Repeated same-mark occurrences on one sheet are one
+  corroborated reading. A chain without the declaration or the printed class note
+  is preserved `quarantined`; a bare tag, nearby number, frame tick or missing
+  footprint never produces a reading. Differing same-page values for one
+  mark/property are preserved but quarantined. Cross-sheet comparison uses a
+  `shared_element_mark` edge and is scoped to that mark, so it does not compare
+  unrelated notes on the same pair. This is native-only and never substitutes a
+  model reading.
 - Compares only across **related** drawings (an explicit relationship edge) and
   only when element + property + direction match. Fails closed without
   relatedness.
@@ -110,9 +129,11 @@ text, so it is safe to log.
   `localized_dimension_observations` (`DIMENSION_ADAPTER_VERSION`, in the same
   module — the adapter's admission rule is unchanged, so that addition did not
   bump the skill; the later tagged-level rule and the native concrete-cover family
-  bumped it to 1.4.0 (1.4.0 scopes native cover to its note block). The planner that decides which
-  evidence is consumed is:
-  `SPECIALIST_PLANNER_VERSION = 1.6.0`). The adapter admits a reading only when it
+  bumped it to 1.4.0 (1.4.0 scopes native cover to its note block), the
+  element-bound chain family bumped it to 1.5.0, and the spatial
+  footprint/chain generalization bumped it to 1.6.0. The planner that decides
+  which evidence is consumed is:
+  `SPECIALIST_PLANNER_VERSION = 1.8.0`). The adapter admits a reading only when it
   is a trusted, genuinely localized (`render_kind == "region"`), source-bound
   (the page's current source fingerprint — never on a missing binding), in-crop,
   element-bound grid-span measurement with a valid length unit; it reuses

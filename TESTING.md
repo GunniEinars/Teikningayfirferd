@@ -22,12 +22,11 @@ correctness.
 
 Current results (this repository state):
 
-- Python: **1704 passed, 6 skipped, 0 failed**.
-- Rust: **144 passed, 0 failed, 1 ignored** (141 library/shell tests plus the 3
-  credential/redaction integration tests). The same suite is green with
-  `--features dev-qualification`.
+- Python: **1840 passed, 6 skipped, 0 failed**.
+- Rust: **146 passed, 0 failed, 1 ignored** (143 library/shell tests plus the 3
+  credential/redaction integration tests).
 - TypeScript typecheck: clean.
-- Layout contract: **69/69 passed**.
+- Layout contract: **78/78 passed**.
 - Rendered browser interaction check: **passed at 1920x1080, 1600x900,
   1366x768 and 1180x720** (scroll, focus, filter and report-notice controls).
 - Packaging guards: workspace paths, release publication, qualification channel
@@ -35,6 +34,190 @@ Current results (this repository state):
 
 The 6 skips are environmental/opt-in only (live provider tests that require
 authorization, a symlink-privilege test, and fixture-absent offline tests).
+
+### 1.0b Element-bound dimension chain acceptance
+
+`tests/test_tagged_dimension_chains.py` is the regression gate for the native
+column cross-section family:
+
+- a synthetic real PDF carries `S2`, a printed column note, a dashed
+  footprint/leader, `750/500/750` chains, extension ticks and a printed
+  `5000 mm` declaration; it is driven through the production extract → index →
+  plan → execute → persist path;
+- two sheets with the same explicit mark must produce exactly two unique
+  subjects (S2 width and S2 depth) and no unrelated concrete-cover comparison,
+  proving the subject allow-list on the `shared_element_mark` edge;
+- a 500 vs 550 pair must be persisted as `comparable_different` (a possible
+  difference), never as a defect;
+- a missing `mm` declaration must quarantine the chain, and a bare tag with nearby
+  numbers and no geometry must produce nothing;
+- when the external SLN21 acceptance collection is present, the test also asserts
+  the four authentic `S2 = 500 × 500 mm` occurrences on A41/A43/B41. The test is
+  skipped when that collection is absent; it is not replaced by synthetic data
+  for the real-source claim.
+
+### 1.0c Spatial dimension engine acceptance
+
+`tests/test_spatial_dimension_engine.py` is the regression gate for the
+Shapely/GEOS association layer (`bim_engine/spatial_geometry.py`,
+`tagged_dimensions.py` extractor v2.0.0):
+
+- a non-symmetric printed chain (`400 / 500 / 600` horizontally,
+  `300 / 500 / 700` vertically) binds the bounded `500 × 500` segment; the old
+  symmetric-only pattern is generalized, not weakened;
+- a solid footprint with a separate dashed leader binds; a footprint edge is
+  never accepted as a leader;
+- nested composite footprints (the real A41 `S3` case) are recorded
+  `ambiguous_footprint` and produce no chain;
+- a missing printed column note quarantines the chain while preserving it;
+- zero-width `hair` strokes (text-bounding-box artifacts) can never form a
+  footprint;
+- the candidate audit is persisted in `dimension_candidates`, is page-scoped and
+  is idempotent on re-index;
+- when the external SLN21 collection is present, exactly the four authentic `S2`
+  occurrences bind and the A41 `S3` nested footprint is refused.
+
+`tools/benchmark_spatial_engine.py` measures raw `get_drawings()` vs
+`get_cdrawings()`, the old O(n²) dashed-rectangle search vs the STRtree-indexed
+search, chain detection, and peak memory on the dense real sheets. It is a
+measurement tool; the full 116-PDF comparison run remains the acceptance proof.
+
+### 1.0d General dimension-annotation acceptance
+
+`tests/test_dimension_annotations.py` is the regression gate for the general
+printed-dimension layer (`bim_engine/dimension_annotations.py`, extractor
+v2.0.0; schema v13):
+
+- a single supported line, a line broken around printed text, real extension
+  lines and termination ticks, and a declared-scale agreement at 1:50;
+- a rebar-spacing-looking value beside a line whose drawn span contradicts every
+  declared scale remains `ambiguous` and is never promoted;
+- a footprint edge is not used as the dimension line when a separate line is
+  present; non-crossing extension lines that stop at the candidate are
+  conservatively recorded `ambiguous` rather than guessed;
+- a value with no plausible line is persisted as `observed` (stage A), not
+  silently dropped;
+- an embedded ratio such as `1:52 kN` is not a declared scale;
+- S2 provenance linkage requires the chain value/unit to agree with the printed
+  value and never emits a new comparison;
+- a printed size note plus a matching footprint binds both local detail views at
+  type level (`comparison_eligible = false`);
+- title-block numerals are excluded, while a legitimate bottom-row detail is not
+  hidden by the old blanket bottom-10% rule;
+- `SpatialIndex.rectangle_at` requires four drawn sides, and
+  `rectangles_with_axis_bounds` returns only closed rectangles sharing the known
+  measured boundaries.
+
+`tests/test_drawing_views.py` is the gate for v13 view-local scale authority:
+
+- two views with different declarations use their own scales; a 1:50 plan value
+  and a 1:10 detail value remain distinct;
+- a nearer wrong-scale label does not win when the printed value and measured
+  span agree only with another local declaration (scale agreement, not nearest);
+- genuinely conflicting local declarations with no unique agreement refuse
+  scale-dependent validation and preserve every alternative;
+- a scale-bar legend and a title-block scale are not view declarations;
+- a page-global scale is accepted only when all standalone declarations agree;
+- explicit page-level unit declarations, inferred construction-millimetre
+  convention and unresolved units are distinguished; a component note such as
+  `Þvermál stangar í mm` is not a page declaration;
+- notation categories describe form only and do not promote a structural
+  property.
+
+`tests/test_structural_notes.py` proves the structural cast-element note parser
+(`structural_notes.py`) is separate from the common geometry layer and refuses
+generic component sizes. `tests/test_planning_envelope_cache.py` proves the
+bounded per-plan envelope projection does not change the planner fingerprint and
+limits full-collection projections.
+
+`tests/test_dimension_interpretation.py` proves the DeepSeek 1017
+task builder is deterministic, offline, and cannot authorize a comparison or an
+element-instance identity.
+
+`tools/evaluate_dimension_annotations.py` recomputes the evidence on a real run
+or reads persisted rows, reports aggregate counts and per-page timing, and can
+render source-coordinate overlays for manual review. Overlay PNGs contain
+drawing content and must stay outside Git.
+
+### 1.0e Printed view-to-view reference acceptance (Phase 20)
+
+`tests/test_view_references.py` is the regression gate for
+`bim_engine/view_references.py` and the view-level relationship extension:
+
+- a callout resolves only when its printed label equals the complete target view
+  heading label; hyphenated (`S1-2`), dotted (`1.2`) and multi-token (`S1 2`)
+  headings are not split, generic words (`ELEVATION`, `SNIÐ`) are not identities,
+  and a cross-reference-list mention does not admit a view;
+- duplicate headings are ambiguous; a page with one unlabelled view is not a
+  fallback; an ambiguous source anchor is refused rather than guessed;
+- a target type-level note does not create a property comparison;
+- the comparison gate examines only the matched subject pair, requires an
+  independently supported source property, explicit equal revisions and
+  explicit identical units, and writes no comparison record;
+- `drawing_view` nodes/edges are idempotent, atomic, and the edge type is outside
+  `RELATIONSHIP_EDGE_TYPES`, so the page-level comparison graph is unchanged;
+- structural size notes are bound to the view heading itself or the uniquely
+  nearest same-band heading, never to a neighbouring view.
+
+`bim_layout`/TypeScript contracts also assert that the DEV inspector reuses the
+source/target PDF panes, exposes `comparison_record_written`, and is refused by
+the installed production shell. The Phase 20 real-corpus evidence pack and the
+offline DeepSeek 1017 task fixture live outside Git under
+`C:\Users\goe\TeikningayfirferdAcceptance\phase20-view-references-20261018\`.
+
+**Phase 21 additions.** `test_drawing_views.py` now covers:
+
+- a nearby dimension value (`550`) is not joined into a view heading;
+- competing page declarations are preserved but not substituted;
+- two identical parallel dimension lines are resolved only by a clear
+  printed-text placement margin, never by a new scale rule.
+
+`test_view_references.py` now covers the exact source marker bbox,
+marker method/confidence, target heading kind and target heading marker bbox in
+the link and its serialized evidence. The DEV inspector contract also asserts
+the bounded ambiguous/refused lists and the marker/note highlighting unions.
+The Phase 21 stratified review pack is generated outside Git by
+`C:\Users\goe\AppData\Local\Temp\kilo\phase21\audit.py`; it is evidence, not a
+pytest fixture, and contains drawing crops that must not enter Git.
+
+**Phase 22 additions.** `test_drawing_set_review.py` covers the read-time package
+review:
+
+- absent targets are grouped once per target, with distinct source-drawing and
+  referring-location counts, and are never worded as a design error or required
+  deliverable;
+- exact-absent, one-segment variant, outside-project variant, incomplete and
+  ambiguous identifiers are distinct; `insufficient`/`pending`/unknown target
+  states become `target_resolution_incomplete`, never present/absent;
+- duplicate supplied identifiers are ambiguous, not exact; a generic callout
+  label is ambiguous, not a missing view; a revision conflict is unresolved;
+- source groups spanning several target drawings keep every target and a null
+  singular target;
+- category-specific why text, dynamic supplied-count limitations and
+  run-scoped/versioned issue keys are asserted;
+- cross-process `PYTHONHASHSEED` replay produces the same category for a
+  segment-count tie;
+- negative controls prove ordinary dimensions, scale legends, sheet numbers and
+  reinforcement notation are not reference identifiers, and title-block /
+  self references are excluded from package issues.
+
+`test_phase22_bridge.py` proves the DEV bridge returns the review read-only
+(SQLite SHA-256 unchanged), refuses stale evidence with
+`drawing_set_review: null`, and still requires `--dev-inspection`.
+`test_phase22_evidence_tool.py` proves the reviewed/held-out subsets are
+deterministic and disjoint and that the direct-identifier scan fails closed when
+PDFs are missing or their SHA-256/size does not match persisted evidence.
+`tools/phase22_reference_evidence.py` produces the real evidence pack outside
+Git; it refuses output inside the repository/source tree and aborts on stale
+evidence. It verifies source text/bboxes, exact target availability and PDF
+hashes with PyMuPDF directly; it does not use qualified-engineer labels.
+
+`tools/build_annotation_reference_set.py` writes a deterministic, stratified
+reviewer reference set (annotation crops + view-declaration context + a standalone
+`review.html`). `tools/score_annotation_reference_set.py` scores decisive
+developer/software-reviewer labels and labels every metric as **provisional**.
+Neither tool claims qualified-engineer approval. The real-source evaluation is a
+developer-reviewed provisional sample, not an engineer-labelled accuracy set.
 
 ### 1.0a Results scroll/focus and native-level regression coverage
 

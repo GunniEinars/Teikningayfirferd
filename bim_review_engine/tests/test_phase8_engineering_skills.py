@@ -18,6 +18,7 @@ from bim_engine.constants import (
     EVID_UNCERTAIN_OBSERVATION,
     EVID_UNSUPPORTED,
     EVID_VERIFIED_FACT,
+    SCHEMA_VERSION,
     SKILL_DIMENSION_CONSISTENCY,
     SKILL_DIMENSION_CONSISTENCY_VERSION,
     SKILL_EVIDENCE_VALIDATION,
@@ -400,7 +401,7 @@ def _make_v8_db(path) -> None:
     conn.close()
 
 
-def test_migration_v8_to_v9_preserves_rows(tmp_path):
+def test_migration_v8_to_current_preserves_rows(tmp_path):
     db_path = tmp_path / "v8.sqlite3"
     _make_v8_db(db_path)
 
@@ -413,7 +414,8 @@ def test_migration_v8_to_v9_preserves_rows(tmp_path):
 
     db = Database(db_path)  # writable open -> additive migration
     db.init_schema()
-    assert db.conn.execute("PRAGMA user_version").fetchone()[0] == 9
+    assert db.conn.execute("PRAGMA user_version").fetchone()[0] == SCHEMA_VERSION
+    assert SCHEMA_VERSION >= 10
     assert db.conn.execute("SELECT COUNT(*) n FROM visual_findings").fetchone()["n"] == n_find
     assert db.conn.execute("SELECT COUNT(*) n FROM visual_observations").fetchone()["n"] == n_obs
     # historical rows keep skills disabled
@@ -429,6 +431,15 @@ def test_migration_v8_to_v9_preserves_rows(tmp_path):
     assert db.conn.execute(
         "SELECT COUNT(*) n FROM visual_skill_runs"
     ).fetchone()["n"] == 0
+    # the additive v10 geometry/chained-dimension tables and the v11 candidate
+    # audit table exist and are empty on a fresh installation
+    tables = {
+        r[0] for r in db.conn.execute("SELECT name FROM sqlite_master WHERE type='table'")
+    }
+    assert {"page_geometry", "dimension_chains", "dimension_candidates"} <= tables
+    assert db.conn.execute("SELECT COUNT(*) n FROM page_geometry").fetchone()["n"] == 0
+    assert db.conn.execute("SELECT COUNT(*) n FROM dimension_chains").fetchone()["n"] == 0
+    assert db.conn.execute("SELECT COUNT(*) n FROM dimension_candidates").fetchone()["n"] == 0
     assert db.integrity_check() == "ok"
     db.close()
 

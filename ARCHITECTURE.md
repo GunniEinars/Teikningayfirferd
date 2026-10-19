@@ -68,7 +68,7 @@ qualification installation".
 
 - One SQLite database per project, opened in **WAL** mode with a busy timeout,
   so concurrent workers wait rather than fail.
-- **Version-driven, additive migrations.** `_SCHEMA_V1_SQL â€¦ _SCHEMA_V9_SQL` in
+- **Version-driven, additive migrations.** `_SCHEMA_V1_SQL … _SCHEMA_V10_SQL` in
   `bim_engine/storage.py`; `Database.init_schema()` builds a fresh database at
   the current version or applies ordered, non-destructive migrations
   (`Database._migrate`). Every migration step and the version stamp commit in a
@@ -78,14 +78,19 @@ qualification installation".
   read can never migrate or rewrite a database.
 - No migration ever drops, rewrites or reinterprets an existing row.
 
-Current schema version: **9** (`bim_engine/constants.py: SCHEMA_VERSION`).
+Current schema version: **13** (`bim_engine/constants.py: SCHEMA_VERSION`).
 
-Key tables: `source_files`, `pages`, `text_spans` (Phase 1); `drawing_identities`,
-`markers`, `"references"`, `reference_candidates`, `relationship_nodes`,
-`relationship_edges` (Phase 2); `findings`, `rule_evaluations`, `review_events`
-(Phase 3/5C); `visual_runs`, `visual_tasks`, `visual_observations`,
-`visual_comparisons`, `visual_findings`, `visual_skill_runs`, `visual_usage`
-(Phase 4â€“8).
+Key tables: `source_files`, `pages`, `text_spans` (Phase 1);
+`drawing_identities`, `markers`, `"references"`, `reference_candidates`,
+`relationship_nodes`, `relationship_edges` (Phase 2); `findings`,
+`rule_evaluations`, `review_events` (Phase 3/5C); `page_geometry`,
+`dimension_chains` and `dimension_candidates` (v10/v11 native element-bound
+dimension geometry and candidate audit); `dimension_annotations` (v12 general
+printed-dimension annotation evidence) and `drawing_views` (v13 grounded
+view/scale declarations; annotation rows carry the chosen view, applicable
+scales, scale authority, unit status and notation/property status); `visual_runs`,
+`visual_tasks`, `visual_observations`, `visual_comparisons`, `visual_findings`,
+`visual_skill_runs`, `visual_usage` (Phase 4–8).
 
 ## 4. Drawing relationship graph
 
@@ -94,13 +99,120 @@ Built deterministically by `bim_engine/reconcile.py` from stored evidence:
 - nodes: `page`, `drawing_identity`, `marker`, `reference_target`;
 - edges: `drawing_references_drawing` (callout), `drawing_mentions_drawing`
   (note/body), `marker_points_to_drawing`, `marker_belongs_to_drawing`,
-  `identity_of_page`, `drawing_self_reference`.
+  `identity_of_page`, `drawing_self_reference`, and `shared_element_mark`.
+
+`shared_element_mark` is created only from validated native
+`dimension_chains`: two drawings carry the same explicit element mark (for
+example column type `S2`) with a geometrically bound cross-section reading. The
+element class is confirmed by the printed note `Steyptar súlur S1 til S11 …`, not
+merely assumed from the `S` glyph. It is a **type-level** relationship and
+authorises only the marked element/property; the routing decision carries that
+subject allow-list so an unrelated shared general note on the same pair is never
+compared. It is not evidence that two physical instances are the same object.
 
 Reference resolution is a pure function of the stored evidence and is
 order-independent (`graph_signature`). A resolved target is only reached from an
 explicit identity match or a compatible-parts match; anything partial is
 `insufficient`/`ambiguous` (recorded with candidates), never auto-confirmed.
 A number match alone never becomes a `confirmed` edge.
+
+### 4.1 View-level printed references (Phase 20)
+
+`bim_engine/view_references.py` extends the same graph with `drawing_view` nodes
+and `view_references_view` edges. The edge type is **not** in
+`RELATIONSHIP_EDGE_TYPES`; it is view-level navigation/context evidence and cannot
+enter the page-level comparison scheduler.
+
+An admitted link requires all of:
+
+1. the printed drawing identifier resolves to one target page (existing
+   `"references"` evidence);
+2. the source callout is assigned to a grounded source view (page-scope or a
+   closed frame containing it, or a uniquely nearest printed declaration anchor
+   with a clear margin — never a distance-only guess);
+3. the printed callout label equals the *complete* printed target-view heading
+   label, with only an optional generic view-kind suffix such as `SNIÐ`. Dotted
+   and hyphenated labels are not split, generic words are not identities, and a
+   cross-reference-list mention does not admit a view;
+4. the link is not the source view itself.
+
+Ambiguous target drawings/views and unresolved source views remain explicit
+refusal records with candidates and reasons; they never become edges. Reciprocal
+view/page references are recorded as corroboration but never upgrade a link to
+engineering instance identity. Target type-level printed subjects may be shown as
+context; a property comparison has a separate, stricter gate (matched subject
+signature, independently supported source property, explicit equal revisions and
+identical explicit units) and Phase 20 writes **no** comparison record.
+
+The read-only DEV inspector (`read_view_references` → bridge `view-references`)
+returns the admitted links and bounded refusal summary; the installed production
+shell refuses the command. See `PHASE20_VIEW_REFERENCES_REPORT_2026-10-18.md`.
+
+**Phase 21 evidence enrichment.** Each admitted link/edge also carries the exact
+source marker balloon bbox (`marker_bbox`, method/confidence) and a
+`target_heading_kind` (`section_marker_bubble`, `printed_detail_label`,
+`printed_view_label`) with the target heading marker bbox. A pure section
+balloon is accepted only as part of a printed heading band that also contains a
+`1:N` declaration; it is displayed as a marker bubble, not silently promoted to
+a formal view title. The inspector highlights the union of the marker and
+reference text on the source and the union of target heading and note on the
+target, and lists bounded ambiguous/refused references with reasons.
+
+View-membership ambiguity is evidence, not an invitation to pick a scale. An
+annotation whose nearest declaration does not agree with the drawn span retains
+the competing declarations (denominator, heading, anchor bbox, distance) in
+`view.other_page_declarations`; the refusal states that they were not
+substituted. All 43 Phase 19 demotions remain ambiguous under this rule. A
+narrow printed-text placement tie-break may select between two parallel
+candidates only when they share identical boundaries, both already agree with
+the assigned scale, and the printed value is unambiguously beside one line.
+
+### 4.2 Drawing-set reference coverage review (Phase 22)
+
+`bim_engine/drawing_set_review.py` is a deterministic, read-time projection over
+the same persisted references, drawing identities, drawing views and marker
+evidence. It adds **no** graph database, no extraction pass, no schema migration,
+no comparison and no Findings class.
+
+`build_drawing_set_review(...)` reconciles every non-title-block printed
+identifier into one of:
+
+- a resolved view link (cross-drawing or same-drawing);
+- a resolved document-level mention (a printed drawing identifier in a note or
+  body text, with no view claim);
+- a self reference or title-block identity (excluded from package issues); or
+- one grouped review issue:
+  - `referenced_target_not_supplied` — the exact printed identifier is not a
+    supplied drawing;
+  - `referenced_identifier_variant_supplied` — exact identifier absent, but one
+    supplied identifier differs in exactly one segment and shares the final two
+    segments;
+  - `referenced_outside_project_series` — a variant whose differing segment is
+    the project prefix;
+  - `incomplete_reference_identifier` / `ambiguous_target_drawing` — the printed
+    identifier is too short or matches several supplied drawings;
+  - `target_resolution_incomplete` — `insufficient`, `pending`, invalid or any
+    future non-terminal target status; never shown as present or absent;
+  - `target_view_not_located` — target drawing present, no unique printed view
+    heading matched the callout label;
+  - `source_view_not_grounded` — the source callout could not be assigned to a
+    grounded view without guessing;
+  - explicit revision/ambiguous/unresolved view categories.
+
+Each group carries a versioned, run-scoped stable `issue_key`, exact printed
+reference, source page/bbox/marker, target availability, source and target
+candidate context, evidence state (`confirmed_package_observation`,
+`open_review_question`, `ambiguous_identifier`/`ambiguous_evidence`),
+`review_status="unreviewed"`, and Icelandic checked/why/resolve text. Groups
+deduplicate by evidence identity and retain **all** occurrences, so the UI shows
+distinct targets, affected source drawings and referring locations separately.
+`review_status` is not wired into the human review ledger; this is a separate
+read-only issue class.
+
+A missing target is never described as a required deliverable or a design error.
+The bridge refuses stale persisted view evidence before building the review, and
+the evidence tool verified the real 116-drawing corpus read-only. See
+`PHASE22_DRAWING_SET_REFERENCE_REVIEW_2026-10-19.md`.
 
 ## 5. Cross-drawing intelligence (Phase 9)
 
@@ -218,6 +330,105 @@ many workers; one worker may run many skills.
   page relationship edge are all present. An untagged level, a frame tick or a
   section-marker glyph never becomes level evidence. This rule is what produced
   the first real (agreeing) cross-sheet comparisons on the five SLN21 PDFs.
+- **Element-bound dimension chains** (`bim_engine/tagged_dimensions.py`,
+  extractor v2.0.0; `bim_engine/spatial_geometry.py`) bind a printed dimension
+  segment to an explicit structural element mark only when *all* of the following
+  native evidence agrees:
+  - a body-area mark (for example `S2`);
+  - a closed axis-aligned footprint made of real non-hairline solid or dashed
+    strokes;
+  - a **separate** leader stroke from the mark into exactly that footprint;
+  - a printed dimension segment on **both** axes whose extension ticks (or
+    perpendicular extension-line endpoints) and drawn size agree at the sheet's
+    declared scale;
+  - a printed millimetre declaration establishing the unit;
+  - a printed note establishing the S-mark element class.
+
+  The chain is no longer restricted to a symmetric three-value pattern or a
+  dashed footprint; any number of printed values is supported, and the bounded
+  segment is matched to the footprint edges. A footprint edge is never used as a
+  leader. If a leader endpoint falls inside nested or multiple footprints, the
+  candidate is recorded `ambiguous` and refused: the nearest footprint is not
+  taken as engineering identity. The result is stored in `dimension_chains` with
+  its footprint, chain boundaries, extension ticks, leader, tag bbox, scale,
+  printed class note and path/item provenance. Every mark/footprint/chain attempt
+  is also stored in `dimension_candidates` with its stage
+  (`mark_without_footprint`, `footprint_without_leader`, `ambiguous_footprint`,
+  `footprint_without_dual_axis_chain`, `admitted`/`quarantined`), so a geometric
+  observation can be inspected without becoming an engineering comparison.
+  Repeated occurrences of the same mark/property on one sheet are one
+  corroborated reading, not independent subjects; differing same-page values are
+  preserved but quarantined. Comparison requires a `shared_element_mark`
+  relationship and is scoped to the marked element only; the family is
+  native-only.
+
+  Spatial association uses a Shapely 2.2 / GEOS 3.14 `STRtree` over normalized
+  native primitives. The index answers proximity, rectangle closure, tick and
+  containment queries only; it never admits an association. On the real SLN21 set
+  the rule finds the same four `S2 = 500 × 500 mm` occurrences on three framing
+  plans (A41, A43, B41), refuses the nested `S3` composite footprint on A41 as
+  ambiguous, and admits no additional subject.
+- **General printed-dimension annotations** (`bim_engine/dimension_annotations.py`,
+  extractor v2.0.0; schema v13 `dimension_annotations` + `drawing_views`) are
+  deliberately weaker than the S2 family and do not depend on it. The evidence
+  stages are explicit:
+  - **A — located printed value**: a standalone native integer text span with a
+    dimension-compatible size and axis orientation;
+  - **B — located annotation geometry**: the printed text is centred on a real
+    dimension line (including a line broken around the text) with real
+    perpendicular extension lines or termination ticks at both boundaries, and
+    the drawn span agrees with a scale declaration grounded to the annotation's
+    local view. The printed value is always the value source; PDF-point length is
+    never converted into a new millimetre value;
+  - **C — local geometric association**: the two measured boundaries coincide
+    with the opposite edges of one closed native footprint. This is a geometric
+    association only; the property remains `measured_extent_along_annotation_axis`,
+    not width, thickness or spacing;
+  - **D — printed-note local detail**: a printed size note such as
+    `Steypt súla 500x500mm` plus supported horizontal/vertical annotations and a
+    matching footprint in compatible local scale evidence. This is type-level
+    local evidence (`identity_scope = type_level_local_detail`), not a physical
+    instance identity and never a cross-drawing comparison. The note semantics
+    live in `structural_notes.py` (`discipline = structural`,
+    `specialization = cast_element_size_note`); the common layer preserves them
+    as a property candidate, not as a universal structural classification;
+  - **E/F** (element/property counterpart and V2 comparison admission) are not
+    performed by this module. It never writes a comparison table. A Stage-C
+    footprint that matches an already admitted S2 chain records a provenance
+    link only (`linkage = existing_admitted_chain`, `new_comparison = false`).
+
+  **View-local scale authority (v13).** A view is a printed declaration anchor,
+  not an invented rectangle. `drawing_views` stores the page identity, heading
+  and heading bbox, declaration bbox, a grounded anchor/region in original PDF
+  coordinates (`region_basis = closed_frame | declaration_anchor | page_scope`),
+  applicable scales, detail/section/plan kind, references, confidence and
+  detection version. A real closed frame is used only when the PDF actually
+  contains one. With several declarations, the printed value and measured span
+  must agree with exactly one local declaration; the alternatives, distances and
+  candidate views are preserved. If no unique agreement exists, the annotation
+  stays `ambiguous` or `unknown` and scale-dependent validation is refused. A
+  page-global declaration is accepted only when all standalone declarations on
+  the page agree, or the drawing identity supplies the only scale.
+
+  **Units and notation.** `printed_unit` is null unless the printed value or an
+  applicable page declaration states a unit. A bare linear dimension in a scaled
+  construction drawing is recorded as `inferred_construction_mm_convention`
+  (explicitly inferred, never presented as authoritative). A component note
+  such as `Þvermál stangar í mm` is not promoted to a page-level unit rule.
+  `annotation_kind` distinguishes a line-supported linear dimension from an
+  unclassified numeric annotation; diameter/radius/level/slope/spacing/component
+  notation is classified as form only, never as a structural property.
+
+  A closed-footprint side whose perpendicular strokes stop at the candidate and
+  are closed by an opposite side is not treated as a separate dimension line;
+  extension lines that pass through the candidate are treated as the normal
+  dimension layout. Non-crossing extension lines can therefore be conservatively
+  refused, and a footprint side with crossing construction lines is a known rare
+  ambiguity. Rebar-spacing-looking values whose drawn span contradicts every
+  local declaration remain `ambiguous`; they are not promoted. The DEV-only
+  Results inspector reads the persisted rows through
+  `dimension-annotations --dev-inspection`; the installed production shell
+  refuses the command. See `PHASE19_VIEW_LOCAL_EVIDENCE_REPORT_2026-10-18.md`.
 - Evidence classification (`skill_evidence.py`): `verified_fact`,
   `ai_supported_candidate`, `uncertain_observation`, `unsupported_claim`. A
   model cannot validate its own claim by restating it. Only a candidate that

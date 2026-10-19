@@ -36,7 +36,7 @@ if ($nsis) {
 Write-Host 'Scenario C: full toolchain capture shape'
 $tc = Get-BuildToolchain -MingwBin 'C:\msys64\mingw64\bin' -TauriCmd @('cargo', 'tauri') -Triple 'x86_64-pc-windows-gnu'
 $expectedKeys = @(
-    'python', 'python_executable', 'pyinstaller', 'pymupdf',
+    'python', 'python_executable', 'pyinstaller', 'pymupdf', 'shapely', 'numpy',
     'rustc', 'rust_host', 'cargo', 'node', 'npm',
     'tauri_cli', 'nsis', 'nsis_path', 'mingw_gcc', 'mingw_bin', 'rust_target'
 )

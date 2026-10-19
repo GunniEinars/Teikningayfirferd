@@ -4,6 +4,422 @@ Factual version history. Historical benchmark outcomes and limitations are
 preserved as recorded; they are not rewritten. Where a phase produced a report,
 the report file is named.
 
+## Unreleased — Drawing-set reference coverage review (Phase 22, DEV)
+
+Turns the persisted printed-reference/view-link evidence into a grouped,
+reviewer-facing package-completeness review. No schema change, no new
+comparison, no provider dispatch and no new Findings class. See
+`PHASE22_DRAWING_SET_REFERENCE_REVIEW_2026-10-19.md`.
+
+- **ADDED (`bim_engine/drawing_set_review.py`)** read-time deterministic grouping
+  of 970 evaluated records into 79 review groups / 354 occurrences on the fresh
+  116-drawing project. Categories separate exact absent targets (6 targets, 34
+  locations), one-segment identifier variants (7 targets, 34 locations),
+  outside-project reference (1), incomplete identifiers (4, 12), target view not
+  located (40 groups, 200) and ungrounded source view (21 groups, 73). The review
+  distinguishes `referenced_not_supplied` from a confirmed missing deliverable
+  and never asserts a design error.
+- **ADDED (stable identity/counts)** every group has a versioned, run-scoped
+  `issue_key`, occurrence count, distinct source-drawing count, source pages and
+  exact PDF bboxes. Category and package totals reconcile explicitly:
+  970 evaluated = 116 title-block identities + 41 self references + 218
+  cross-drawing admitted view links + 241 document-level mentions + 354 review
+  occurrences. The phase-21 total of 222 admitted view links (including four
+  same-drawing links) is preserved.
+- **ADDED (DEV UI)** the existing results inspector now shows package summary,
+  distinct missing targets/sources/locations, category groups and drill-down to
+  all occurrences. Target panes open only for an exact supplied target; a variant
+  or ambiguous target is never opened as if it were exact. Missing targets show
+  source evidence only. The review reuses the existing source/target PDF panes
+  and never writes a comparison or a finding.
+- **ADDED (evidence tool)** `tools/phase22_reference_evidence.py` builds a
+  deterministic 20-group reviewed subset and a disjoint 20-group held-out
+  subset, verifies source text/bboxes, exact target availability, PDF SHA-256 and
+  size with PyMuPDF, and scans all 116 PDFs for full printed identifiers missing
+  from persisted records. Real run: reviewed 20/20, held-out 20/20, 116/116 pages
+  scanned, 528 direct identifier occurrences, 0 unmatched pages. This is a
+  developer/software review, not qualified-engineer accuracy.
+- **SAFETY GATES** stale persisted view evidence is refused; `insufficient` /
+  `pending` / unknown target states become an explicit incomplete-resolution
+  review question, never present/absent; duplicate identifiers become ambiguous,
+  not exact; generic callout labels become ambiguous view markers, not a missing
+  view. The review is read-only: the bridge/tool do not change the SQLite file
+  (measured size and SHA-256 unchanged).
+- **UNCHANGED** schema v13, the 330 historical accepted comparisons, the fresh
+  Phase 21 project's zero property comparisons, MAIN 0.6.16 and all historical
+  project data. No live provider call was made.
+- **MEASURED** Phase 22 review build ~0.2 s; `view-references` bridge response
+  ~1.24 s and 2.65 MB on the real 970-record project; SQLite growth 0 bytes.
+  Installed DEV GUI: package summary rendered in 2.28 s, group modal in 63 ms,
+  source/target PDF panes in ~6 s; review command left the 55,672,832-byte DEV
+  project database SHA-256 unchanged. Qualification artifact
+  `qual-phase22-20261019-267dea2` (installer SHA-256
+  `A2261F4F8E89E34AC6C198BA55073801B2D4D0DE695E7E81E6617A9654F9377A`) was
+  installed side-by-side and verified; MAIN 0.6.16 was untouched.
+
+## Unreleased — Cross-view validation and actionable target evidence (Phase 21, DEV)
+
+Validates the Phase 20 view links against original PDFs and makes the accepted
+evidence explicit without manufacturing a comparison. No schema change, no new
+comparison and no provider dispatch. See
+`PHASE21_VIEW_REFERENCE_VALIDATION_REPORT_2026-10-19.md`.
+
+- **VERIFIED (stratified review)** 50 admitted links (plus 14 rejection controls)
+  passed independent PyMuPDF text/identity/scale-band checks and visual crop
+  review; 20 deterministically held-out admitted links also passed. This is a
+  developer/software-review sample, not a corpus-wide precision estimate.
+- **CORRECTED (view heading)** a nearby dimension label is no longer joined into
+  a view heading. `550 Undirstaða U5` becomes `Undirstaða U5`; the sibling join
+  now requires a short marker token within 32 pt.
+- **ADDED (scale-conflict evidence)** ambiguous dimension annotations retain the
+  competing printed declarations (denominator, heading, anchor bbox, distance)
+  and the refusal states that they were not substituted without independent view
+  membership. All 43 Phase 19 demotions remain ambiguous; none is promoted by
+  circular scale agreement.
+- **CORRECTED (provisional false negatives)** one of eight (2000, case-006) is
+  admitted by a narrow printed-text placement tie-break between two identical
+  parallel dimension lines. The other seven remain refused/ambiguous because the
+  candidate geometry does not match the printed chain; termination rules are
+  unchanged.
+- **ADDED (evidence payload)** admitted links/graph edges now carry the exact
+  printed callout marker bbox, marker method/confidence, target heading kind
+  (`section_marker_bubble`, `bare_marker_bubble`, `printed_detail_label`,
+  `printed_view_label`) and target heading marker bbox. This distinguishes a
+  detail label from a mere balloon while preserving the printed scale band.
+- **SAFETY GATES** a bare target marker bubble without a printed title/size
+  note in its own heading band is ambiguous, not admitted (a note 550 pt away
+  does not qualify); an explicit source/target revision mismatch refuses the
+  view link. The semantic verifier rejects claimed edge types outside
+  `RELATIONSHIP_EDGE_TYPES`, and instance-scoped subjects are not counted as
+  type-level context.
+- **STALE EVIDENCE** the inspector and reconcile compare
+  `index_run_meta.rule_version`, `drawing_views.detection_version` and
+  `dimension_annotations.extractor_version` with the current constants. A
+  Phase 19/20 project returns `available: false` with the version reasons
+  instead of being shown as Phase 21 evidence; reconcile skips writing view
+  edges from stale evidence.
+- **PROVENANCE** `INDEX_RULE_VERSION` 2.5.0, `VIEW_DETECTION_VERSION` 1.1.0 and
+  `DIMENSION_ANNOTATION_VERSION` 2.1.0. Existing pages become pending; a
+  Phase 19/20 index is not presented as Phase 21 evidence without reindexing.
+- **ADDED (DEV UI)** the inspector highlights the source callout bubble plus
+  reference text and the target heading plus note, shows heading-kind and exact
+  coordinates, and renders bounded ambiguous/refused lists with reasons. It never
+  writes a comparison. Subject-bearing groups render before the large
+  no-subject group, and the source/target PDF panes zoom and scroll to the
+  printed evidence band (verified in the installed DEV GUI on a fresh
+  116-drawing project: 222 links, 3 subjects, 0 comparisons). Artifact
+  `qual-phase21-20261019-0d10d58`; GUI navigation measured at 0.87-1.01 s per
+  developer-only task, with no professional time-saving claim.
+- **UNCHANGED** schema v13, `RELATIONSHIP_EDGE_TYPES`, the 330 accepted
+  comparisons, MAIN 0.6.16 and all historical project data.
+
+## Unreleased — View-to-view printed reference evidence (Phase 20, DEV)
+
+Adds a discipline-neutral, source-grounded relationship from a printed callout on
+one drawing view to exactly one printed view label on a resolved target drawing.
+The accepted 330 comparison records and the page-level relationship vocabulary are
+unchanged; view links are navigation/context evidence, not proof of the same
+physical component. See `PHASE20_VIEW_REFERENCES_REPORT_2026-10-18.md`.
+
+- **ADDED (`bim_engine/view_references.py`)** a deterministic projection over the
+  existing `"references"`, `markers`, `drawing_views`, `drawing_identities`,
+  `dimension_annotations` and `text_spans` evidence. It namespaces every
+  source/target identity by run, drawing identifier, revision, page and view;
+  records the source-view assignment basis and alternatives; resolves a target
+  view only by the *complete* printed heading label (hyphenated/dotted labels are
+  not split, generic words such as `SNIÐ` are not identities, and a
+  cross-reference-list mention is not a view label); preserves ambiguous/refused
+  links with reasons; and records reciprocal view/page references without
+  upgrading them to instance identity.
+- **ADDED (relationship graph)** `drawing_view` nodes and
+  `view_references_view` edges written by `reconcile.py` in one transaction. The
+  edge type is deliberately outside `RELATIONSHIP_EDGE_TYPES`, so the existing
+  page-level comparison scheduler cannot consume it. `IndexStore.count_derived`
+  reports `view_reference_edges` and `page_relationship_edges` separately.
+- **ADDED (`structural_notes.collect_view_size_notes`)** explicit printed
+  structural size notes (for example `Steypt veggsúla 300x300mm`) are associated
+  with a view only when the note is the view heading itself or the uniquely
+  nearest same-band heading with a bounded horizontal gap. The result is
+  type-level context, never a property comparison.
+- **ADDED (property gate)** an engineering comparison is *eligible* only when the
+  same explicit type-level subject signature is present on both sides, the
+  matched source subject itself has an independently supported property, every
+  matched property has an explicit unit basis, revisions are explicit and equal,
+  and the units are identical. No Phase 20 comparison record is written.
+- **ADDED (`dimension_interpretation.py`)** an offline bounded
+  `reference_interpretation_task` and deterministic proposal validator for the
+  `deepseek-flash` identifier. The task carries source-localized context and
+  structured output, cannot authorize dispatch, and cannot admit a relationship,
+  comparison or finding.
+- **ADDED (DEV UI)** a read-only results inspector showing source/target drawing
+  and view, printed reference, target type-level subject/properties, identity
+  scope, missing evidence, reciprocal evidence and comparison eligibility. It
+  reuses the existing side-by-side PDF panes; the production installed shell
+  refuses the command.
+- **REVIEWED (Phase 19 demotions, not remediated)** all 43 supported-to-ambiguous
+  demotions have a *different* declared scale on the same sheet that agrees with
+  the reconstructed span, while the local declaration chosen by view assignment
+  does not. They remain ambiguous as unresolved scale-authority conflicts; the
+  Phase 19 claim that all 43 were "correctly demoted" is not supported by this
+  review. No scale or termination check was weakened to recover the count.
+- **UNCHANGED** schema v13 (no migration), MAIN 0.6.16, historical project runs,
+  findings/reviews/consent/provider ledgers and the 330 accepted comparisons.
+  The graph signature/digest necessarily changes because admitted view edges are
+  persisted.
+
+## Unreleased — View-local scale authority and discipline-neutral annotation evidence (DEV)
+
+Makes printed dimension evidence depend on the drawing view that actually
+contains it. The previous layer treated every standalone `1:N` token on a sheet
+as applicable to every value on that sheet; that could validate a 1:10 detail
+against a 1:50 plan declaration elsewhere on the same drawing. The accepted S2
+family and all 330 comparison rows are unchanged.
+
+- **ADDED (`bim_engine/drawing_views.py`, schema v13, additive)** a conservative,
+  source-grounded view representation. A view stores page identity, a heading
+  and heading bbox, the printed declaration bbox, a region in original PDF
+  coordinates (`closed_frame | declaration_anchor | page_scope`), applicable
+  scales, detail/section/plan kind, references, confidence, detection version and
+  every excluded title-block/scale-bar declaration. No view boundary is invented;
+  a real closed frame is used only when the PDF contains one.
+- **CHANGED (`dimension_annotations.py`, extractor 2.0.0)** scale-dependent
+  validation is view-local. When several declarations are local, the printed
+  value and measured span must agree with exactly one of them; the alternatives,
+  distances and candidate views are preserved. Without a unique agreement the
+  row stays `ambiguous` or `unknown`. A page-global declaration is accepted only
+  when all standalone declarations agree or the drawing identity supplies the
+  only scale. The old blanket bottom-10% title-block rule was narrowed so
+  legitimate lower-row details are no longer hidden, while the title strip and
+  scale-bar legends remain excluded.
+- **ADDED (unit and notation semantics)** `printed_unit` is null unless the value
+  or an applicable page declaration states a unit. Bare scaled linear dimensions
+  are `inferred_construction_mm_convention`, never presented as explicit.
+  `Þvermál stangar í mm` and similar component notes are not page-level unit
+  declarations. `annotation_kind` separates line-supported linear dimensions from
+  unclassified numeric annotations; diameter/radius/level/slope/spacing/component
+  notation is form-only and never promoted to a structural property.
+- **CHANGED (`structural_notes.py`)** the cast-element size-note semantics
+  (`Steypt súla` / `Steypt veggsúla`, discipline `structural`, specialization
+  `cast_element_size_note`) moved out of the common geometry module. The common
+  layer preserves the result as a type-level property candidate with the printed
+  unit explicit in the note.
+- **ADDED (DEV inspector)** the annotation payload now includes view heading,
+  view assignment, applicable scales, scale authority, unit status, notation kind
+  and property status; the Results table and detail show them. The command
+  remains DEV-only.
+- **ADDED (`tools/build_annotation_reference_set.py`,
+  `tools/score_annotation_reference_set.py`)** a deterministic stratified
+  reviewer set (80 cases, nine evidence categories, annotation and view-context
+  crops, standalone `review.html`, held-out flag) and a provisional-label scorer.
+  Labels are explicitly developer/software-reviewer provisional; no engineer
+  approval is claimed.
+- **MEASURED (real 116-PDF DEV run)** 450 views on 116 pages, 52 pages with more
+  than one view; 3,269 annotation rows, 2,646 supported, 168 ambiguous, 179
+  refused, 3 partial, 273 observed; 432 geometric associations plus 14
+  printed-note bindings (446 total), 19 ambiguous associations. 2,502 rows use a
+  unique local declaration, 191 use printed-value/span agreement among several
+  local declarations, 453 use a page declaration, 23 remain locally ambiguous and
+  100 remain view-unknown. Units: 14 explicit note, 2,937 inferred construction
+  millimetres, 318 unresolved; no page-level explicit unit declaration was found.
+  Against v12: 2,577 supported rows stay supported, 43 are correctly demoted to
+  ambiguous, 2 title-strip values are dropped, 71 lower-row annotations are added
+  (67 supported), and 73 rows change scale evidence. The 330
+  `visual_comparisons` rows are byte-identical; the 8 chains and 148 candidates
+  keep the same keys and semantic values (per-page stores recreate timestamps).
+- **MEASURED (planner envelope projection)** on the same indexed run,
+  `plan_specialist_work` fell from 25.4 s to 0.67 s (profile 58.4 s to 1.43 s);
+  `_drawing_envelopes` calls fell from 17,632 to 232 and `stable_hash` calls from
+  3.8 M to 53 k. The planner fingerprint was byte-identical with and without the
+  projection (verified on the real run and by
+  `tests/test_planning_envelope_cache.py`), so task order, identities, evidence
+  inputs, resume semantics and comparison eligibility are unchanged. The cache is
+  per plan and bounded; no global/stateful cache was introduced.
+- **PROVISIONAL (reference set, not engineer-validated)** 80 stratified cases;
+  22 decisive developer-reviewed labels: 10 true positives, 0 false positives,
+  8 false negatives (mostly conservative refusals of small/ambiguous dimensions),
+  4 true negatives; precision 1.0 and recall 0.556 **on that deliberately
+  non-prevalence labelled subset only**. The held-out subset has only 4 decisive
+  labels. These are not whole-corpus metrics and not professional accuracy. See
+  `PHASE19_VIEW_LOCAL_EVIDENCE_REPORT_2026-10-18.md`.
+
+## Unreleased — General printed-dimension annotation intelligence (DEV)
+
+Adds a second, deliberately weaker native evidence layer that recognizes real
+printed dimension annotations independently of the strict `S2` mark/leader/
+dual-axis family. The existing `S2` family, its candidate audit and all 330
+accepted comparison rows are unchanged.
+
+- **ADDED (`bim_engine/dimension_annotations.py`, extractor 1.0.0)** stage-separated
+  reconstruction: printed value A → line/termination/declared-scale annotation B
+  → geometric footprint association C → printed-note local detail D. A and B do
+  not require a mark, leader, closed footprint, second axis or second drawing.
+  The printed value is always the value source; the PDF-point span is never
+  converted into a new millimetre value. A Stage-C footprint that matches an
+  already admitted chain records provenance only and never creates a comparison.
+- **ADDED (schema v12, additive)** `dimension_annotations`: one row per printed
+  value with its line, boundaries, span, declared scale, scale error,
+  terminations, every plausible alternative, association, printed-note binding,
+  stage/status, exact reason and provenance. No prior table, column or row is
+  altered, dropped or rewritten. Migration is atomic and fresh/upgrade paths are
+  tested on disposable databases.
+- **ADDED (`SpatialIndex.rectangle_at`, `_candidate_is_footprint_edge`)** a
+  targeted four-sided closure check and a general rule that a closed-footprint
+  edge is not a separate dimension line. This resolves the common "rectangle side
+  looks like a dimension line" ambiguity without weakening the scale check.
+- **ADDED (DEV-only Results inspector)** a minimal review surface for persisted
+  annotation evidence with printed value, stage, status, line/boundaries, scale,
+  termination, footprint/note association, alternatives, reason and a focused PDF
+  region. The command is refused by the production installed shell and by the
+  bridge without the explicit DEV gate.
+- **ADDED (`tools/evaluate_dimension_annotations.py`, `dimension_interpretation.py`)**
+  a read-only real-run evaluator with optional source-coordinate overlays, and a
+  deterministic offline DeepSeek 1017 task builder. No live provider dispatch is
+  authorized or performed.
+- **CHANGED (`INDEX_RULE_VERSION` 2.3.0)** all existing pages become pending, so a
+  migrated run is actually re-indexed and `dimension_annotations` is populated.
+  Without this bump the inspector would read an existing run whose index state
+  still said 2.2.0 and would show no evidence.
+- **MEASURED (real 116-PDF DEV run, developer-reviewed provisional sample)** 3,200
+  printed candidates, 2,927 with a plausible line, 2,622 supported, 123 ambiguous,
+  179 refused, 3 partial, 273 observed (stage A only); 432 geometric associations
+  (418 Stage C + 14 Stage D note-bound), 19 ambiguous; 4 printed notes. Standalone
+  annotation recomputation on 116 pages measured 9.7 s; the final disposable
+  v11→v12 direct re-index measured 32.3 s and the normal scheduler `index_run`
+  measured 39.0 s (an earlier association variant measured 15.7 s; all are
+  recorded). The 8 chains and 148 candidates keep the same keys
+  and semantic content (per-page stores re-create their row timestamps); the 330
+  `visual_comparisons` rows are byte-identical. A normal scheduler `index_run`
+  completed 116/116 pages and marked every page 2.3.0. See
+  `PHASE18_DIMENSION_ANNOTATION_REPORT_2026-10-18.md`.
+
+## Unreleased — PyMuPDF/Shapely spatial dimension engine (DEV)
+
+Generalizes the geometry association under the accepted `S2` feature without
+weakening its admission gates. The working `S2` comparison family is preserved;
+the real 116-PDF set still produces no additional admissible engineering subject.
+
+- **ADDED (`bim_engine/spatial_geometry.py`, Shapely 2.2.0 / GEOS 3.14.1)** a
+  focused spatial operations layer: normalized native segments with path/item/
+  seqno provenance, an `STRtree` index, indexed closed-rectangle closure,
+  extension-tick/extension-line queries and containment tests. The index answers
+  spatial questions only; it never admits an association.
+- **CHANGED (extraction, `get_cdrawings`)** the compact native geometry subset now
+  uses PyMuPDF's faster `get_cdrawings()` representation (identical path/item
+  content, measured 2.4× faster across the 116 pages) and preserves dashed
+  strokes, short extension ticks, non-zero solid axis-aligned dimension/extension
+  lines and small curves. Zero-width `hair` strokes are never footprint edges.
+  `get_drawings()` remains the fallback.
+- **CHANGED (`tagged_dimensions.py`, extractor 2.0.0)** chains are no longer
+  restricted to a symmetric three-value pattern or a dashed footprint. Any number
+  of printed values is supported; solid or dashed closed footprints are accepted;
+  the bounded segment must still match the footprint edges on both axes, with a
+  real extension tick or perpendicular extension-line endpoint at both boundaries.
+  A footprint edge is never a leader. Nested or multiple candidate footprints are
+  refused as `ambiguous_footprint`; the nearest footprint is never taken as
+  identity. The element class must now be confirmed by the printed note
+  `Steyptar súlur S1 til S11 …`; without it the chain is quarantined rather than
+  assuming the S-mark convention.
+- **ADDED (schema v11)** additive `dimension_candidates` records every
+  mark/footprint/leader/chain attempt and its stage, including refusals and
+  ambiguity. No prior table, column or row is altered, dropped or rewritten.
+  `INDEX_RULE_VERSION` → `2.2.0`; skill `dimension_consistency` → `1.6.0`;
+  `NATIVE_DIMENSION_EXTRACTOR_VERSION` → `1.6.0`; planner → `1.8.0`.
+- **REAL-SOURCE RESULT (SLN21, 116 PDFs)** the disposable full run reproduces the
+  existing **324** non-S2 comparisons with an identical semantic multiset and
+  adds the accepted **6** S2 comparisons (330 total; 4 occurrences; 2 subjects).
+  The spatial detector admits only those four `S2 = 500 × 500 mm` occurrences. It
+  records **148** candidates: 4 admitted, 5 ambiguous nested/multiple footprints
+  (including the real A41 `S3` composite), 41 footprints without a supported
+  dual-axis chain, 38 footprints without a separate leader, and 60 marks without
+  a footprint. No new subject is admitted. Pages whose v10 geometry is the older
+  dashed/extension-tick subset are read explicitly as a legacy subset; they still
+  reproduce the S2 family, and the note states that solid-footprint
+  generalization requires re-extraction.
+- **REVIEW CORRECTIONS** an independent adversarial pass found and the change
+  fixes: a stroke that is an edge/collinear with *any* local footprint can no
+  longer serve as a leader; one printed dimension segment claimed by two
+  footprints is refused (`ambiguous_shared_chain`) instead of borrowing
+  evidence; curve chords (`kind="c"`) are excluded from footprint closure,
+  leaders and ticks; nesting/overlap is checked against *all* local footprints,
+  not only leader-targeted ones; a mark outside the printed note's declared
+  range (for example `S12` against `S1 til S11`) is quarantined; STRtree query
+  results are sorted so tick/leader selection and persisted evidence are
+  deterministic; and legacy v1 geometry is accepted explicitly as a subset.
+  Regression tests cover each case.
+- **PERFORMANCE** on seven dense real sheets the indexed rectangle search took
+  **83.3 ms** versus **2,508.9 ms** for the previous O(n²) dashed search (30.1×);
+  all old physical rectangles were preserved within 2 pt. `get_cdrawings()` took
+  **16.4 s** versus **40.0 s** for `get_drawings()` across all 116 pages. The
+  full disposable run: extraction 57.7 s, indexing 29.6 s, planning 121.2 s,
+  execution 111.9 s, persistence 0.30 s; peak traced memory 133 MB.
+- **PACKAGING** `shapely==2.2.0` and `numpy>=1.26` are runtime dependencies and
+  are included in the frozen engine (GEOS DLLs collected). Shapely is BSD-3-Clause
+  and GEOS is LGPL-2.1; the redistribution obligation is recorded in
+  `THIRD_PARTY_NOTICES.md`.
+- **AI** no provider request was dispatched and no live authorization was used.
+- **DEV GUI** the installed DEV qualification `sln21-spatial-20261018b`
+  (installer SHA-256 `B993B76B…130A6`) was launched against a fresh disposable
+  root. The status bar reports PyMuPDF 1.27.2.3 and Shapely 2.2.0/GEOS-3.14.1;
+  the 3-sheet A41/A43/B41 project shows 6/6 S2 width/depth comparisons with
+  footprint, dimension-line, scale, unit, matching-basis and type-level
+  evidence; the full 116-PDF project shows 330/330 comparisons including the
+  native concrete-cover records. The first qualification build was superseded
+  after the Rust diagnostics layer was found to drop the new Shapely fields;
+  `fix(ui): forward spatial engine diagnostics to the DEV shell` corrects that.
+  No production/historical project was migrated or modified. Full report:
+  `PHASE17_SPATIAL_ENGINE_REPORT_2026-10-18.md`.
+
+## Unreleased — Element-bound column cross-section comparisons (DEV)
+
+Adds one narrow, source-grounded native comparison family instead of more
+generic observations: a printed dimension chain is bound to an explicit column
+mark and a closed drawn footprint, then compared across drawings that carry the
+same mark.
+
+- **ADDED (schema v10)** additive `page_geometry` (zlib-compressed native vector
+  primitives needed for dimension geometry) and `dimension_chains` (validated
+  tag/chain/footprint/leader evidence). No prior table or row is altered or
+  dropped. `INDEX_RULE_VERSION` is `2.1.0`; a page extracted before v10 has no
+  geometry row and therefore yields no chains until it is freshly extracted.
+- **ADDED (`tagged_dimensions.py`, extractor `1.0.0`)** the deterministic binder.
+  It admits a chain only when an explicit body mark, a dashed leader, a closed
+  dashed footprint, a symmetric three-value chain on both axes, four extension
+  ticks, the sheet scale and a printed `mm` declaration all agree. The unit is never
+  assumed; a geometrically valid chain without the millimetre declaration is stored
+  `quarantined`.
+- **ADDED (skill `dimension_consistency` 1.4.0 → 1.5.0; planner 1.6.0 → 1.7.0)**
+  cross-drawing comparison via a new `shared_element_mark` relationship. It is
+  type-level: the same explicit mark and property must exist on both sheets. The
+  routing decision carries a subject allow-list, so the new edge cannot inflate
+  unrelated general-note comparisons (for example concrete cover).
+- **REAL-SOURCE RESULT (SLN21, 116 PDFs, accepted fingerprint
+  `647d4c80…`)** four `S2 = 500 × 500 mm` occurrences are bound on A41 (twice),
+  A43 and B41. No other sheet produced a chain (zero false positives). The
+  local-only run reproduces the previous **324** admitted comparisons exactly and
+  adds **6** pairwise records representing **2 unique element/property
+  subjects** (S2 width and S2 depth) over 3 drawings. No real difference exists
+  in this collection; a synthetic 500 vs 550 control produces
+  `comparable_different` as a possible difference, never a defect.
+- **AI** no provider request was dispatched. The historical 1,238 DeepSeek
+  observations were analysed offline: 231 element-bound numeric observations
+  were overwhelmingly duplicate concrete-cover declarations, lacked localized
+  crop/geometry authority, and identified note classes rather than structural
+  elements. Native geometry alone resolves this family; no AI call was added to
+  manufacture incremental value.
+- **UI** the existing Results comparison detail now also shows the element type,
+  the stated matching basis and the exact source evidence text; it continues to
+  show both values, drawing identities, coordinates and side-by-side PDF panes.
+- **REVIEW CORRECTIONS** chain identity is run-scoped and edge identity is
+  mark-salted, so re-analysing the same PDFs and pairs sharing several marks do
+  not collide (both covered by regression tests). The subject allow-list also
+  filters `not_comparable`/refused/unpaired coverage, not only equal/conflict
+  records. Differing same-page values for one mark/property are preserved but
+  quarantined. `CONTRACT_VERSION` is `1.7.0` and `V2_COMPARISON_VERSION` is
+  `1.1.0`; the proposed requalification manifests were regenerated for planner
+  `1.7.0`.
+- **DOCUMENTATION** `ARCHITECTURE.md` §3, §4 and §9 and `TESTING.md` describe the
+  new evidence and its refusal boundaries.
+
 ## Unreleased — Integrated V2 engineering review in the installed release
 
 The installed release now runs the integrated V2 engineering layer automatically

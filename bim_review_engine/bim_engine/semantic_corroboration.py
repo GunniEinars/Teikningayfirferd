@@ -69,6 +69,7 @@ from .constants import (
     RESOLVED_UNIQUE,
     TARGET_ABSENT,
 )
+from .cross_drawing import RELATIONSHIP_EDGE_TYPES
 from .drawing_model import CollectionModel
 from .evidence_envelope import (
     EVK_DRAWING_IDENTITY,
@@ -894,6 +895,11 @@ def _verify_relationship_edge(ctx, envelope) -> SemanticVerification:
         """,
         (ctx.run_id,),
     ).fetchall()
+    if edge_type not in RELATIONSHIP_EDGE_TYPES:
+        violations.append(
+            "the claimed edge type is not an admitted comparison relationship edge"
+        )
+        edges = []
     present = any(
         e["edge_type"] == edge_type and e["src"] == src and e["dst"] == dst
         for e in edges

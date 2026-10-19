@@ -47,6 +47,7 @@ from pathlib import Path
 from bim_engine.cross_drawing import build_cross_drawing_graph
 from bim_engine.detection import DetectionController
 from bim_engine.drawing_model import build_collection_model
+from bim_engine.index_store import IndexStore
 from bim_engine.storage import Database
 from bim_engine.v2_dev_runtime import (
     ENV_V2_DEV,
@@ -527,6 +528,7 @@ def run_rehearsal(base: Path) -> dict:
 
     wall_ms = (time.perf_counter() - started) * 1000.0
     db_bytes = sum(p.stat().st_size for p in (cfg.data_dir).rglob("*") if p.is_file())
+    derived_counts = IndexStore(db).count_derived(run_id)
 
     report = {
         "type": "bim_review_engine.phase11_116_rehearsal",
@@ -539,7 +541,9 @@ def run_rehearsal(base: Path) -> dict:
             "documents": len(spec.pdfs),
             "pages": len(mapping),
             "by_category": _counts(spec.kinds.values()),
-            "relationship_edges": len(spec.edges),
+            "relationship_edges": len(spec.edges) + derived_counts["view_reference_edges"],
+            "page_relationship_edges": len(spec.edges),
+            "view_reference_edges": derived_counts["view_reference_edges"],
             "unreadable_pages": len(spec.unreadable),
             "distinct_source_sha256": len(_source_hashes(root)),
             "all_source_distinct": len(_source_hashes(root)) == len(spec.pdfs),

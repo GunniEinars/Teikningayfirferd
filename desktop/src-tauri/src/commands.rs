@@ -32,6 +32,9 @@ pub struct StartupCheck {
     pub engine_dir: Option<String>,
     pub engine_importable: bool,
     pub pymupdf_version: Option<String>,
+    pub spatial_engine_importable: bool,
+    pub shapely_version: Option<String>,
+    pub geos_version: Option<String>,
     /// User-facing Icelandic message (never contains credentials).
     pub message_is: String,
     /// Technical detail for the developer diagnostics view (redacted).
@@ -60,6 +63,18 @@ impl StartupCheck {
                             .get("pymupdf_version")
                             .and_then(|v| v.as_str())
                             .map(String::from);
+                        let spatial_importable = data
+                            .get("spatial_engine_importable")
+                            .and_then(|v| v.as_bool())
+                            .unwrap_or(false);
+                        let shapely = data
+                            .get("shapely_version")
+                            .and_then(|v| v.as_str())
+                            .map(String::from);
+                        let geos = data
+                            .get("geos_version")
+                            .and_then(|v| v.as_str())
+                            .map(String::from);
                         let err = data
                             .get("engine_import_error")
                             .and_then(|v| v.as_str())
@@ -72,6 +87,9 @@ impl StartupCheck {
                             engine_dir,
                             engine_importable: importable,
                             pymupdf_version: pymupdf,
+                            spatial_engine_importable: spatial_importable,
+                            shapely_version: shapely,
+                            geos_version: geos,
                             message_is: if ok {
                                 "Greiningarvélin er tiltæk.".to_string()
                             } else {
@@ -87,6 +105,9 @@ impl StartupCheck {
                         engine_dir: None,
                         engine_importable: false,
                         pymupdf_version: None,
+                        spatial_engine_importable: false,
+                        shapely_version: None,
+                        geos_version: None,
                         message_is: "Tenging við greiningarvél mistókst.".to_string(),
                         detail: Some(paths::redact(&err.to_string())),
                     },
@@ -99,6 +120,9 @@ impl StartupCheck {
                 engine_dir: None,
                 engine_importable: false,
                 pymupdf_version: None,
+                spatial_engine_importable: false,
+                shapely_version: None,
+                geos_version: None,
                 message_is: "Python-túlkur fannst ekki.".to_string(),
                 detail: Some(paths::redact(&err.to_string())),
             },
@@ -189,6 +213,9 @@ pub struct Diagnostics {
     engine_dir: Option<String>,
     engine_importable: bool,
     pymupdf_version: Option<String>,
+    spatial_engine_importable: bool,
+    shapely_version: Option<String>,
+    geos_version: Option<String>,
     engine_error: Option<String>,
     default_engine_data_dir: Option<String>,
     startup_ok: bool,
@@ -231,6 +258,9 @@ pub fn diagnostics(state: State<'_, AppState>) -> AppResult<Diagnostics> {
         engine_dir: startup.engine_dir.clone().or(settings.engine_dir),
         engine_importable: startup.engine_importable,
         pymupdf_version: startup.pymupdf_version.clone(),
+        spatial_engine_importable: startup.spatial_engine_importable,
+        shapely_version: startup.shapely_version.clone(),
+        geos_version: startup.geos_version.clone(),
         engine_error: startup.detail.clone(),
         default_engine_data_dir: default_engine_data_dir(&state.engine_data_root),
         startup_ok: startup.ok,
@@ -1450,6 +1480,60 @@ pub fn read_drawing_evidence(state: State<'_, AppState>, project_id: String) -> 
         &project.engine_data_dir,
         "--run-id",
         &project.run_id,
+    ])
+}
+
+/// DEV-only general dimension-annotation evidence.
+///
+/// The production installed distribution refuses this command before the
+/// bridge is spawned. The DEV qualification and portable builds pass the
+/// explicit bridge gate; the bridge itself also refuses without it. This is a
+/// read-only inspection surface: it never writes, migrates or calls a provider.
+#[tauri::command]
+pub fn read_dimension_annotations(
+    state: State<'_, AppState>,
+    project_id: String,
+) -> AppResult<Value> {
+    if paths::is_installed() {
+        return Err(AppError::Message(
+            "Greining á víddarmerkingu er aðeins í DEV-útgáfu.".into(),
+        ));
+    }
+    let project = state.project(&project_id)?;
+    state.bridge()?.call(&[
+        "dimension-annotations",
+        "--data-dir",
+        &project.engine_data_dir,
+        "--run-id",
+        &project.run_id,
+        "--dev-inspection",
+    ])
+}
+
+/// DEV-only printed view-to-view reference evidence (Phase 20).
+///
+/// Read-only: admitted printed callout -> unique target view links, plus a
+/// bounded refusal summary. The production installed distribution refuses this
+/// command before the bridge is spawned; it never changes Findings or writes a
+/// comparison.
+#[tauri::command]
+pub fn read_view_references(
+    state: State<'_, AppState>,
+    project_id: String,
+) -> AppResult<Value> {
+    if paths::is_installed() {
+        return Err(AppError::Message(
+            "Skoðun teikningatengsla er aðeins í DEV-útgáfu.".into(),
+        ));
+    }
+    let project = state.project(&project_id)?;
+    state.bridge()?.call(&[
+        "view-references",
+        "--data-dir",
+        &project.engine_data_dir,
+        "--run-id",
+        &project.run_id,
+        "--dev-inspection",
     ])
 }
 

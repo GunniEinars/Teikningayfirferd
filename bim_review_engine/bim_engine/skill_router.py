@@ -30,10 +30,12 @@ from dataclasses import dataclass, field
 from typing import Any, Iterable, Mapping
 
 from .constants import (
+    EDGE_SHARED_ELEMENT_MARK,
     SKILL_DIMENSION_CONSISTENCY,
     SKILL_EVIDENCE_VALIDATION,
 )
 from .index_store import stable_hash
+from .profiles import norm_identifier
 from .skills import SkillContext, SkillRegistry, default_registry
 
 __all__ = [
@@ -82,6 +84,11 @@ class SkillDecision:
     missing_context: tuple[str, ...] = ()
     context_digest: str = ""
     dedupe_key: str = ""
+    # Optional subject allow-list (normalised element identifiers). A relationship
+    # that exists only because two drawings share an explicit element mark
+    # authorises a comparison of that marked element, not every unrelated note
+    # the two drawings happen to share.
+    subject_filter: tuple[str, ...] = ()
 
     def to_dict(self) -> dict:
         return {
@@ -97,6 +104,7 @@ class SkillDecision:
             "missing_context": list(self.missing_context),
             "context_digest": self.context_digest,
             "dedupe_key": self.dedupe_key,
+            "subject_filter": list(self.subject_filter),
         }
 
 
@@ -296,10 +304,49 @@ class SkillRouter:
                     tuple(str(x) for x in subject) for subject in raw
                 )
         out: list[SkillDecision] = []
+        pair_relationships: dict[frozenset[str], list[Any]] = {}
+        for rel in getattr(graph, "relationships", ()) or ():
+            if not getattr(rel, "is_resolved", False):
+                continue
+            src = getattr(rel, "source_page_uid", None)
+            dst = getattr(rel, "target_page_uid", None)
+            if src and dst:
+                pair_relationships.setdefault(frozenset((src, dst)), []).append(rel)
         pairs = graph.candidate_pairs()
         for a, b in (pairs if max_pairs is None else pairs[:max_pairs]):
             if not a or not b:
                 continue
+            pair_rels = pair_relationships.get(frozenset((a, b)), [])
+            shared_marks = {
+                str((rel.evidence or {}).get("element_mark"))
+                for rel in pair_rels
+                if getattr(rel, "edge_type", None) == EDGE_SHARED_ELEMENT_MARK
+                and (rel.evidence or {}).get("element_mark")
+            }
+            # A pair that is related *only* by an explicit element mark must not
+            # inherit an unrelated note comparison (for example the same general
+            # concrete-cover note on both sheets). The mark's own element is the
+            # authorised subject. A genuine drawing-reference edge, when present,
+            # keeps its existing broader authority.
+            only_mark_relationship = bool(shared_marks) and not any(
+                getattr(rel, "edge_type", None) != EDGE_SHARED_ELEMENT_MARK
+                for rel in pair_rels
+            )
+            allowed_subjects = (
+                frozenset(
+                    norm_identifier(
+                        str(
+                            (rel.evidence or {}).get("subject_identifier")
+                            or f"COLUMN TYPE {(rel.evidence or {}).get('element_mark')}"
+                        )
+                    )
+                    for rel in pair_rels
+                    if getattr(rel, "edge_type", None) == EDGE_SHARED_ELEMENT_MARK
+                    and (rel.evidence or {}).get("element_mark")
+                )
+                if only_mark_relationship
+                else frozenset()
+            )
             for skill in self.registry.skills():
                 if not getattr(skill, "relationship_scope", False):
                     # Only skills that declare relationship-scope applicability
@@ -320,6 +367,10 @@ class SkillRouter:
                     if a not in subjects_by_page or b not in subjects_by_page:
                         continue
                     shared_subjects = subjects_by_page[a] & subjects_by_page[b]
+                    if allowed_subjects:
+                        shared_subjects = frozenset(
+                            s for s in shared_subjects if s[0] in allowed_subjects
+                        )
                     if not shared_subjects:
                         continue
                 digest = stable_hash(
@@ -350,6 +401,7 @@ class SkillRouter:
                             "skillroute", run_id, skill.skill_id, skill.skill_version,
                             ROUTE_SCOPE_RELATIONSHIP, a, b, digest,
                         ),
+                        subject_filter=tuple(sorted(allowed_subjects)),
                     )
                 )
         out.sort(key=lambda d: (d.page_uid or "", d.target_page_uid or "", d.skill_id))

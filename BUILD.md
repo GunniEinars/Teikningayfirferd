@@ -35,14 +35,20 @@ roots**, so one can never overwrite the other's data.
 
 Required tools:
 
-- **Python 3.12** with `PyMuPDF` (`pip install -r bim_review_engine/requirements.txt`)
-  and `PyInstaller` (for freezing).
+- **Python 3.12** with the engine requirements
+  (`pip install -r bim_review_engine/requirements.txt`: PyMuPDF, NumPy,
+  Shapely 2.2/GEOS) and `PyInstaller` (for freezing).
 - **Node.js** (v20+) and **npm**.
 - **Rust** with the **GNU** target `x86_64-pc-windows-gnu` (MSVC is never used).
 - **MinGW-w64 GCC** (`x86_64-w64-mingw32-gcc`, `dlltool.exe`). Install MSYS2 and
   use `C:\msys64\mingw64\bin`.
 - **Tauri CLI** (`cargo tauri` or the `@tauri-apps/cli` dev dependency).
 - **NSIS** (bundled by the Tauri CLI) — only needed for the installer.
+
+The frozen engine now also bundles NumPy and Shapely 2.2/GEOS 3.14. The
+PyInstaller spec collects the Shapely extension and GEOS DLLs and no longer
+excludes NumPy. Redistribution obligations are recorded in
+`THIRD_PARTY_NOTICES.md`; a release must include the applicable licence texts.
 
 The GNU linker and `windres` cannot read non-ASCII paths, and this repository's
 folder name contains Icelandic characters. The release script therefore builds
@@ -357,11 +363,11 @@ Both channels additionally record: `channel` (`release`/`qualification`),
 target arch, bundler, Tauri config), `installation` (product name, application
 identifier and executable name — `main_binary_name` — the artifact installs as),
 and `toolchain` — the *actual* versions of the tools used (Python, PyInstaller,
-PyMuPDF, Rust, Cargo, Rust target, Node, npm, Tauri CLI, NSIS, MinGW/GNU). These
-appended keys are ignored by older readers. The toolchain record is **provenance
-for drift investigation, not a reproducibility guarantee**: timestamps and
-packaging metadata differ across machines, so byte-identical output is not
-claimed.
+PyMuPDF, Shapely/GEOS, Rust, Cargo, Rust target, Node, npm, Tauri CLI, NSIS,
+MinGW/GNU). These appended keys are ignored by older readers. The toolchain
+record is **provenance for drift investigation, not a reproducibility
+guarantee**: timestamps and packaging metadata differ across machines, so
+byte-identical output is not claimed.
 
 ```powershell
 Get-FileHash -Algorithm SHA256 dist\phase6c\release\Teikningayfirferd-Setup-0.6.12-x64.exe

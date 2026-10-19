@@ -60,6 +60,8 @@ from .constants import (
     DCMP_EQUAL,
     DCMP_NOT_COMPARABLE,
     DIM_BASIS_MODEL_LOCALIZED,
+    DIM_BASIS_NATIVE_MEASUREMENT,
+    DIM_BASIS_NATIVE_TAGGED_CHAIN,
     VALID_QUARANTINED,
     EVID_AI_SUPPORTED_CANDIDATE,
     EVID_VERIFIED_FACT,
@@ -84,6 +86,7 @@ from .evidence_envelope import (
 )
 from .index_store import stable_hash
 from .native_evidence import extraction_completeness
+from .profiles import norm_identifier
 from .orchestration import (
     SCOPE_COLLECTION,
     SCOPE_PAGE,
@@ -147,7 +150,10 @@ from .visual_comparison import Quantity, parse_quantity
 # 1.6.0 excludes native specification notes (concrete cover) from the
 # has_axis_grid routing provenance, so a cover-only page is not described as
 # exposing a structural grid.
-SPECIALIST_PLANNER_VERSION = "1.6.0"
+# 1.7.0 adds the shared-element-mark subject allow-list. 1.8.0 accompanies the
+# spatial dimension extractor (skill 1.6.0) and its printed column-class
+# evidence; a plan created under an older skill version must fail closed.
+SPECIALIST_PLANNER_VERSION = "1.8.0"
 
 # The Phase 3 workflow is off by default: it is imported only by the offline
 # tests and never by the live execution path.
@@ -554,6 +560,9 @@ def derive_requirements(
                     any_of_evidence_levels=any_levels,
                     prerequisites=prerequisites,
                     severity=SEV_INQUIRY,
+                    subject_element_identifiers=tuple(
+                        getattr(decision, "subject_filter", ()) or ()
+                    ),
                 )
             )
         elif decision.page_uid:
@@ -826,27 +835,90 @@ def _non_comparable_questions(
         has_quarantined = any(
             d.validation_status == VALID_QUARANTINED for d in drawing.dimensions
         )
-        if drawing.comparable_annotation_dimensions() and not has_quarantined:
+        # A page that gained a new element-bound chain must not be reported as
+        # fully covered while its other printed dimensions remain unbound. This
+        # branch only affects pages that actually carry chained evidence; the
+        # existing rule is unchanged for every other page.
+        has_chain_evidence = any(
+            d.basis == DIM_BASIS_NATIVE_TAGGED_CHAIN for d in drawing.dimensions
+        )
+        has_chain = any(
+            d.basis == DIM_BASIS_NATIVE_TAGGED_CHAIN and d.comparable
+            for d in drawing.dimensions
+        )
+        unbound_measurements = [
+            d
+            for d in drawing.dimensions
+            if d.basis == DIM_BASIS_NATIVE_MEASUREMENT and not d.element_identifier
+        ]
+        if (
+            drawing.comparable_annotation_dimensions()
+            and not has_quarantined
+            and not (has_chain and unbound_measurements)
+        ):
             continue
+        if has_chain_evidence:
+            quarantine_notes = [
+                d.validation_note
+                for d in drawing.dimensions
+                if d.validation_status == VALID_QUARANTINED and d.validation_note
+            ]
+            if unbound_measurements and has_chain:
+                statement = (
+                    f"do the remaining {len(unbound_measurements)} printed dimension "
+                    f"annotations on page {drawing.page_uid} have a defensible "
+                    "element/property binding? some element-bound chains were resolved, "
+                    "but not all printed dimensions are bound"
+                )
+                why = (
+                    "the page carries at least one geometrically bound element/property "
+                    "reading, but other printed dimension tokens remain unbound and "
+                    "cannot be compared"
+                )
+                resolution = (
+                    "a defensible element/property binding for the remaining printed "
+                    "dimension annotations"
+                )
+            else:
+                statement = (
+                    f"do the quarantined dimension readings on page "
+                    f"{drawing.page_uid} have a defensible unit/element binding?"
+                )
+                why = (
+                    "at least one printed dimension reading was quarantined"
+                    + (
+                        ": " + "; ".join(dict.fromkeys(quarantine_notes))
+                        if quarantine_notes
+                        else " for insufficient evidence"
+                    )
+                )
+                resolution = (
+                    "the missing unit/geometry evidence, or a corrected/cleaned "
+                    "annotation"
+                )
+        else:
+            statement = (
+                f"are the dimension annotations on page {drawing.page_uid} "
+                "comparable? none could be individually resolved"
+            )
+            why = (
+                "every printed dimension token was ambiguous or combined and was "
+                "quarantined for investigation"
+            )
+            resolution = (
+                "a higher-resolution read, or a corrected/cleaned annotation"
+            )
         out.append(
             {
                 "question_id": stable_hash(
                     "v2-q", drawing.run_id, drawing.page_uid, "dimensions_not_comparable"
                 ),
-                "statement": (
-                    f"are the dimension annotations on page {drawing.page_uid} "
-                    "comparable? none could be individually resolved"
-                ),
+                "statement": statement,
                 "origin": "dimensions_not_comparable",
                 "status": QUESTION_OPEN,
                 "existing_evidence": [f"page:{drawing.page_uid}"],
-                "why_insufficient": (
-                    "every printed dimension token was ambiguous or combined and was "
-                    "quarantined for investigation"
-                ),
-                "resolution_requirement": (
-                    "a higher-resolution read, or a corrected/cleaned annotation"
-                ),
+                "why_insufficient": why,
+                "resolution_requirement": resolution,
                 "missing_kind": "insufficient_evidence",
                 "page_uid": drawing.page_uid,
                 # A deterministic, page-scoped *subject* (not ``None``): the
@@ -958,8 +1030,19 @@ def _observation_for(
 
 
 def _page_envelopes(
-    collection: CollectionModel, page_uid: str
+    collection: CollectionModel,
+    page_uid: str,
+    cache: Mapping[str, tuple[EvidenceEnvelope, ...]] | None = None,
 ) -> tuple[EvidenceEnvelope, ...]:
+    """Page envelopes, optionally from a bounded per-plan projection.
+
+    ``envelope_list()`` rebuilds every page's envelopes (including all stable
+    hashes). The planner asks for one page's slice per question, so passing a
+    per-plan cache avoids thousands of identical full-collection projections
+    without changing the envelopes or their order.
+    """
+    if cache is not None:
+        return cache.get(page_uid, ())
     return tuple(
         e for e in collection.envelope_list() if e.page_uid == page_uid
     )
@@ -1010,7 +1093,10 @@ def _observation_reading_key(obs: Any) -> tuple[str, float] | None:
 
 
 def _native_reading(
-    collection: CollectionModel, question: Mapping[str, Any]
+    collection: CollectionModel,
+    question: Mapping[str, Any],
+    *,
+    page_envelopes: Mapping[str, tuple[EvidenceEnvelope, ...]] | None = None,
 ) -> tuple[EvidenceEnvelope, bool | None] | None:
     """The deterministic native dimension that re-derives a low-trust observation.
 
@@ -1033,7 +1119,7 @@ def _native_reading(
         return None
     candidates = [
         e
-        for e in _page_envelopes(collection, page_uid)
+        for e in _page_envelopes(collection, page_uid, page_envelopes)
         if e.evidence_kind == EVK_NATIVE_DIMENSION
         # Only a genuine, comparable native reading is a candidate: a
         # quarantined/combined token is preserved (value 0.0 placeholder,
@@ -1074,7 +1160,10 @@ def _native_reading(
 
 
 def _related_envelope_refs(
-    collection: CollectionModel, question: Mapping[str, Any]
+    collection: CollectionModel,
+    question: Mapping[str, Any],
+    *,
+    page_envelopes: Mapping[str, tuple[EvidenceEnvelope, ...]] | None = None,
 ) -> tuple[str, ...]:
     subject_key = question.get("subject_key")
     page_uid = question.get("page_uid")
@@ -1083,7 +1172,7 @@ def _related_envelope_refs(
     return tuple(
         sorted(
             e.identity_key
-            for e in _page_envelopes(collection, page_uid)
+            for e in _page_envelopes(collection, page_uid, page_envelopes)
             if e.subject_key == subject_key
             # A visual observation's envelope subject is
             # ``element_identifier or identity_key``; match its claim identity too
@@ -1097,7 +1186,11 @@ def _related_envelope_refs(
 
 
 def _page_observation_refs(
-    collection: CollectionModel, page_uid: Any, *, usable_only: bool = False
+    collection: CollectionModel,
+    page_uid: Any,
+    *,
+    usable_only: bool = False,
+    page_envelopes: Mapping[str, tuple[EvidenceEnvelope, ...]] | None = None,
 ) -> tuple[str, ...]:
     """Identity keys of visual observation envelopes on a page.
 
@@ -1111,7 +1204,7 @@ def _page_observation_refs(
     return tuple(
         sorted(
             e.identity_key
-            for e in _page_envelopes(collection, page_uid)
+            for e in _page_envelopes(collection, page_uid, page_envelopes)
             if e.evidence_kind == EVK_VISUAL_OBSERVATION
             and (not usable_only or materialize_allowed(e))
         )
@@ -1119,16 +1212,22 @@ def _page_observation_refs(
 
 
 def _native_answer_available(
-    collection: CollectionModel, question: Mapping[str, Any]
+    collection: CollectionModel,
+    question: Mapping[str, Any],
+    *,
+    page_envelopes: Mapping[str, tuple[EvidenceEnvelope, ...]] | None = None,
 ) -> bool:
     if str(question.get("origin") or "") != "low_trust_observation":
         return False
-    reading = _native_reading(collection, question)
+    reading = _native_reading(collection, question, page_envelopes=page_envelopes)
     return reading is not None and reading[1] is True
 
 
 def _conflicting_evidence_refs(
-    collection: CollectionModel, question: Mapping[str, Any]
+    collection: CollectionModel,
+    question: Mapping[str, Any],
+    *,
+    page_envelopes: Mapping[str, tuple[EvidenceEnvelope, ...]] | None = None,
 ) -> tuple[str, ...]:
     """Native evidence that *contradicts* a low-trust observation, if any.
 
@@ -1138,7 +1237,7 @@ def _conflicting_evidence_refs(
     """
     if str(question.get("origin") or "") != "low_trust_observation":
         return ()
-    reading = _native_reading(collection, question)
+    reading = _native_reading(collection, question, page_envelopes=page_envelopes)
     if reading is None or reading[1] is not False:
         return ()
     return (reading[0].identity_key,)
@@ -1337,32 +1436,50 @@ def propose_follow_up(
     *,
     page_completeness: Mapping[str, Any] | None = None,
     localized_escalation: bool = False,
+    page_envelopes: Mapping[str, tuple[EvidenceEnvelope, ...]] | None = None,
 ) -> FollowUpProposal:
     """Build one evidence-driven follow-up proposal for an unresolved question."""
     qid = str(question.get("question_id") or "")
     origin = str(question.get("origin") or "")
     statement = str(question.get("statement") or "")
-    related = _related_envelope_refs(collection, question)
+    related = _related_envelope_refs(
+        collection, question, page_envelopes=page_envelopes
+    )
     inspected = False
     if origin == EVIDENCE_GAP_ORIGIN:
         # The gap question has no subject_key. Recognise an existing inspection of
         # the page's region so a redundant read is not re-authorized (the gap stays
-        # open — a weak observation does not close it); only *usable* prior
+        # open â€” a weak observation does not close it); only *usable* prior
         # evidence counts as equivalent evidence.
         page_uid = question.get("page_uid")
-        inspected = bool(_page_observation_refs(collection, page_uid))
+        inspected = bool(
+            _page_observation_refs(
+                collection, page_uid, page_envelopes=page_envelopes
+            )
+        )
         related = tuple(
             sorted(
                 set(related)
-                | set(_page_observation_refs(collection, page_uid, usable_only=True))
+                | set(
+                    _page_observation_refs(
+                        collection,
+                        page_uid,
+                        usable_only=True,
+                        page_envelopes=page_envelopes,
+                    )
+                )
             )
         )
-    conflicting = _conflicting_evidence_refs(collection, question)
+    conflicting = _conflicting_evidence_refs(
+        collection, question, page_envelopes=page_envelopes
+    )
     existing = tuple(
         sorted(set(question.get("existing_evidence") or ()) | set(related))
     )
     equivalent = bool(related)
-    native_answer = _native_answer_available(collection, question)
+    native_answer = _native_answer_available(
+        collection, question, page_envelopes=page_envelopes
+    )
     marginal = _marginal_resolution_gain(
         db, collection, question, page_completeness=page_completeness
     )
@@ -1572,8 +1689,26 @@ def plan_specialist_work(
             key=lambda q: q["question_id"],
         )
     )
+    # Bounded per-plan projection. The canonical envelope order is preserved
+    # exactly (the list comes from `CollectionModel.envelope_list()`), so every
+    # identity key, generation key, evidence input and follow-up decision is
+    # unchanged; only repeated full-collection recomputation is avoided.
+    grouped_envelopes: dict[str, list[EvidenceEnvelope]] = {
+        d.page_uid: [] for d in collection.drawings
+    }
+    for envelope in collection.envelope_list():
+        grouped_envelopes.setdefault(envelope.page_uid, []).append(envelope)
+    envelopes_by_page = {
+        page_uid: tuple(items) for page_uid, items in grouped_envelopes.items()
+    }
     follow_up = tuple(
-        propose_follow_up(db, collection, q, page_completeness=page_completeness)
+        propose_follow_up(
+            db,
+            collection,
+            q,
+            page_completeness=page_completeness,
+            page_envelopes=envelopes_by_page,
+        )
         for q in questions
     )
     coverage = _coverage(collection, requirements, availability, questions)
@@ -1669,6 +1804,9 @@ def _to_dimension_observation(
         unit_basis=d.unit_basis,
         datum=getattr(d, "datum", None),
         validation_note=getattr(d, "validation_note", None),
+        element_type=getattr(d, "element_type", None),
+        evidence_geometry=getattr(d, "evidence_geometry", None),
+        matching_basis=getattr(d, "matching_basis", None),
     )
 
 
@@ -1726,6 +1864,11 @@ def _comparison_anchor(o: DimensionObservation) -> Mapping[str, Any]:
         "pdf_y": o.pdf_y,
         "evidence_text": o.evidence_text,
         "approximate": o.basis == DIM_BASIS_MODEL_LOCALIZED,
+        "element_type": o.element_type,
+        "matching_basis": o.matching_basis,
+        "evidence_geometry": (
+            dict(o.evidence_geometry) if o.evidence_geometry else None
+        ),
     }
 
 
@@ -1797,6 +1940,35 @@ def _comparison_record(
         ),
         "outcome": outcome,
         "comparison_state": comparison_state,
+        # Grouping identity for reporting: repeated instances of the same marked
+        # element/property are one engineering subject, not independent checks.
+        "subject_key": stable_hash(
+            "v2-dimension-subject",
+            (source.element_identifier if source else None)
+            or (target.element_identifier if target else None)
+            or "",
+            (source.property_name if source else None)
+            or (target.property_name if target else None)
+            or "",
+            (source.direction if source else None)
+            or (target.direction if target else None)
+            or "",
+        ),
+        "comparison_group": "|".join(
+            filter(
+                None,
+                [
+                    (source.element_identifier if source else None)
+                    or (target.element_identifier if target else None),
+                    (source.property_name if source else None)
+                    or (target.property_name if target else None),
+                ],
+            )
+        ),
+        "element_type": (
+            (source.element_type if source else None)
+            or (target.element_type if target else None)
+        ),
         "reason": reason,
         "element_identifier": (
             (source.element_identifier if source else None)
@@ -1832,21 +2004,35 @@ def _execute_dimension_consistency(ctx: _ExecContext) -> _ExecOutcome:
     default_unit = ctx.default_unit
     if req.scope == ROUTE_SCOPE_RELATIONSHIP:
         pair = {req.page_uid, req.target_page_uid}
+        allowed_subjects = frozenset(
+            getattr(req, "subject_element_identifiers", ()) or ()
+        )
+
+        def subject_allowed(observation: Any) -> bool:
+            return not allowed_subjects or norm_identifier(
+                observation.element_identifier or ""
+            ) in allowed_subjects
+
         observations = tuple(
             o
             for p in (req.page_uid, req.target_page_uid)
             if p
             for o in _observations_for_page(ctx.collection, p, default_unit=default_unit)
+            if subject_allowed(o)
         )
         conflicts = [
             c
             for c in ctx.analysis.conflicts
             if {c.source.page_uid, c.target.page_uid} == pair
+            and subject_allowed(c.source)
+            and subject_allowed(c.target)
         ]
         equal_pairs = [
             (a, b)
             for (a, b) in ctx.analysis.equal_pairs
             if {a.page_uid, b.page_uid} == pair
+            and subject_allowed(a)
+            and subject_allowed(b)
         ]
         contradictions = tuple(
             {**c.to_dict(), "kind": "conflicting_dimension"} for c in conflicts
@@ -1858,11 +2044,15 @@ def _execute_dimension_consistency(ctx: _ExecContext) -> _ExecOutcome:
             (a, b)
             for (a, b) in ctx.analysis.refused_unrelated
             if {a.page_uid, b.page_uid} == pair
+            and subject_allowed(a)
+            and subject_allowed(b)
         ]
         incompatible = [
             (a, b)
             for (a, b) in ctx.analysis.incompatible_pairs
             if {a.page_uid, b.page_uid} == pair
+            and subject_allowed(a)
+            and subject_allowed(b)
         ]
         comparable_by_page: dict[str, int] = {}
         for o in observations:
@@ -1988,7 +2178,11 @@ def _execute_dimension_consistency(ctx: _ExecContext) -> _ExecOutcome:
                 "refused_unrelated_pairs": len(refused),
                 "incompatible_pairs": len(incompatible),
                 "unpaired": len(
-                    [o for o in ctx.analysis.unpaired if o.page_uid in pair]
+                    [
+                        o
+                        for o in ctx.analysis.unpaired
+                        if o.page_uid in pair and subject_allowed(o)
+                    ]
                 ),
                 "comparable_source": comparable_by_page.get(req.page_uid or "", 0),
                 "comparable_target": comparable_by_page.get(

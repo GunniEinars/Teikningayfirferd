@@ -26,6 +26,16 @@ from .profiles import find_identifiers, get_profile, detect_profile
 from .reconcile import graph_signature, reconcile
 from .references import extract_markers_and_references
 from .storage import Database, utcnow
+from .dimension_annotations import (
+    detect_dimension_annotations,
+    store_dimension_annotations,
+    store_drawing_views,
+)
+from .tagged_dimensions import (
+    detect_tagged_dimension_evidence,
+    store_dimension_candidates,
+    store_tagged_dimension_chains,
+)
 from .textgroups import group_text_runs, spans_from_rows
 
 
@@ -97,6 +107,47 @@ class IndexingController:
 
         counts = self.store.write_page_index(
             run_id, page_uid, identity, group_runs, markers, references, profile.rule_version
+        )
+        # Element-bound dimension chains are native evidence. They are derived
+        # only from the page's preserved text spans and vector primitives; a page
+        # extracted before geometry persistence simply yields no chains. Every
+        # mark/footprint/chain attempt is also preserved as candidate audit
+        # evidence, including refusals and ambiguous nested footprints.
+        geometry_version = self.db.get_page_geometry_version(page_uid)
+        detection = detect_tagged_dimension_evidence(
+            page_uid=page_uid,
+            spans=rows,
+            geometry=self.db.get_page_geometry(page_uid),
+            page_width=page_w,
+            page_height=page_h,
+            scale=getattr(identity, "scale", None),
+            geometry_version=geometry_version,
+        )
+        counts["dimension_chains"] = store_tagged_dimension_chains(
+            self.db, run_id, page_uid, detection.chains
+        )
+        counts["dimension_candidates"] = store_dimension_candidates(
+            self.db, run_id, page_uid, detection.candidates
+        )
+        # General printed-dimension annotations are a separate evidence layer.
+        # They never require an explicit mark, a leader, a closed footprint or a
+        # second axis, and they never write a comparison. A Stage-C footprint
+        # association is linked to an already admitted chain as provenance only.
+        annotation_detection = detect_dimension_annotations(
+            page_uid=page_uid,
+            spans=rows,
+            geometry=self.db.get_page_geometry(page_uid),
+            page_width=page_w,
+            page_height=page_h,
+            scale=getattr(identity, "scale", None),
+            geometry_version=geometry_version,
+            admitted_chains=detection.chains,
+        )
+        counts["dimension_annotations"] = store_dimension_annotations(
+            self.db, run_id, page_uid, annotation_detection.annotations
+        )
+        counts["drawing_views"] = store_drawing_views(
+            self.db, run_id, page_uid, annotation_detection.views
         )
         return counts
 
