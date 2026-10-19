@@ -216,7 +216,7 @@ and several edge cases, all corrected before the final build:
 |---|---|---|
 | Results → finding → Drawing Review → `Til baka` | **PASS** | Rendered check, 4 viewport sizes, 3 distinct deep offsets per size; exact scroll restored, row visible and selected. |
 | Results → finding → Drawing Review → sidebar `Niðurstöður` | **PASS** | Third cycle per size uses the sidebar path. |
-| Results → finding → Review → next/previous finding → back | **PASS** (manual installed DEV pass) | The Results snapshot is unchanged by in-Review selection; the originating position is restored. |
+| Results → finding → Review → next finding → back | **PASS** | Installed DEV: finding 11 at offset 4,220 → next to finding 12 → back to 4,220. The Results snapshot is not changed by in-Review selection. |
 | Verkefni → Results | **PASS** | Fresh entry starts at top; no return flag. |
 | Verkefni → Drawing Review → back with an existing Results snapshot | **PASS** | Direct-entry check seeds a prior snapshot, then opens Review from Verkefni; Results opens at top. |
 | Project switch while in Drawing Review → back, with a saved snapshot for the new project | **PASS** | Origin project id differs; Results opens at top for the new project. |
@@ -303,6 +303,7 @@ made. Evidence and screenshots:
 | Deep-scroll cycle 1 (finding 6) | `.content.scrollTop` 3,453 → 3,453; row selected and visible; Review rendered 2 PDF canvases |
 | Deep-scroll cycle 2 (finding 14) | 4,757 → 4,757; row selected and visible; Review rendered 2 PDF canvases |
 | Deep-scroll cycle 3 (finding 24) | 6,138 → 6,138; row selected and visible; Review rendered 2 PDF canvases |
+| Next-finding round trip | opened finding 11 at offset 4,220, moved to finding 12 in Review, returned to offset 4,220 |
 | Same-project contract refresh (real full-render path) | 4,450 → 4,450; 38 → 38 rows |
 | Selected row already off-screen when leaving via sidebar | 100 → 100 (row not pulled back) |
 | Active search filter | 23 matching rows; value and selected row preserved; offset 3,001 → 3,001 (a separate browser fixture proves a 1/32 reduction) |
