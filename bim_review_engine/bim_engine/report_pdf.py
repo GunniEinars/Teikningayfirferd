@@ -2113,7 +2113,7 @@ def _finding_category_rows(data: dict) -> list[dict]:
         entry["label"] = (
             entry["label"]
             or _FINDING_CATEGORY_LABELS_IS.get(entry["category"])
-            or entry["category"]
+            or "Annar flokkur"
         )
     return sorted(rows.values(), key=lambda row: (-row["count"], row["category"]))
 
@@ -2331,7 +2331,7 @@ def _package_review_section(w: _Writer, data: dict, options: ReportOptions,
                 caption = (
                     f"Uppruni: {source.get('drawing_identifier') or '—'} · "
                     f"blaðsíða {_page_label(source.get('page_index'))} · "
-                    f"{group.get('title_is') or group.get('category')}"
+                    f"{group.get('title_is') or 'Óþekktur hópur'}"
                 )
                 rect = w.image(rendered.image_bytes, rendered.img_width, rendered.img_height,
                                caption, max_h=260.0)
@@ -2645,9 +2645,9 @@ def _finish_report(w: _Writer, data: dict, options: ReportOptions,
 def _finding_block(w: _Writer, item: dict, data: dict, options: ReportOptions,
                    renderer: _EvidenceRenderer | None, fonts: Fonts) -> None:
     w.ensure(64)
-    sev = SEVERITY_IS.get(item.get("severity"), item.get("severity") or "—")
-    conf = CONFIDENCE_IS.get(item.get("confidence"), item.get("confidence") or "—")
-    status = REVIEW_STATUS_IS.get(item.get("review_status"), item.get("review_status") or "—")
+    sev = SEVERITY_IS.get(item.get("severity"), "Óþekkt alvarleiki")
+    conf = CONFIDENCE_IS.get(item.get("confidence"), "Óþekkt gæðastig")
+    status = REVIEW_STATUS_IS.get(item.get("review_status"), "Óþekkt yfirferðarstaða")
     kind_is = "Vélræn niðurstaða - Phase 3" if item["kind"] == "phase3_finding" \
         else "Sjónræn niðurstaða - Phase 4"
     # The finding's classification comes from a deterministic rule for a Phase 3
@@ -2704,7 +2704,7 @@ def _finding_block(w: _Writer, item: dict, data: dict, options: ReportOptions,
         else:
             rows = [[
                 _format_date(e.get("reviewed_at") or ""),
-                REVIEW_STATUS_IS.get(e.get("new_status"), e.get("new_status") or "—"),
+                REVIEW_STATUS_IS.get(e.get("new_status"), "Óþekkt yfirferðarstaða"),
                 e.get("reviewed_by") or "—",
                 e.get("note") or "",
             ] for e in events]

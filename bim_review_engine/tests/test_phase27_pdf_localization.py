@@ -139,6 +139,10 @@ def test_pdf_reference_section_never_leaks_raw_enums(tmp_path):
     assert "Staðfest pakkaathugun" in full
     assert "Tæknileg skráning" in full
     assert "not_supplied" in full  # only inside the technical record
+    assert "tæknilegt: category=referenced_target_not_supplied" in full
+    assert "tæknilegt: target_availability=not_supplied" in full
+    assert "tæknilegt: evidence_state=confirmed_package_observation" in full
+    assert "tæknilegt: review_status=unreviewed" in full
 
     # Remove explicitly labelled technical record lines, then reject every raw
     # enum token in the remaining user-facing report text.
@@ -176,12 +180,14 @@ def test_original_source_identifiers_are_preserved_verbatim(tmp_path):
     assert "77031-TC-902-20000-1-00-A41" in full
 
 
-def test_pdf_preserves_approved_em_dash_typography():
+def test_pdf_preserves_approved_typography(monkeypatch):
+    monkeypatch.delenv("BIM_REPORT_FONT", raising=False)
     writer = _Writer(Fonts())
     writer.new_page()
-    writer.text("Samanburði lokið — gildi samsvara", size=10)
+    line = "Samanburði lokið — gildi samsvara · → ≤ ≥ „próf“ …"
+    writer.text(line, size=10)
     writer.heading("Takmarkanir og yfirferð verkfræðings", size=11)
     text = writer.doc[0].get_text()
-    assert "Samanburði lokið — gildi samsvara" in text
+    assert line in text
     assert "Takmarkanir og yfirferð verkfræðings" in text
     writer.doc.close()
