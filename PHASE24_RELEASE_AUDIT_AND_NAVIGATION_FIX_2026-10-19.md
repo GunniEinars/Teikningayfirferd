@@ -287,7 +287,7 @@ report source and the installed reports. no-key export remains supported.
 
 ## 7. Installed DEV GUI acceptance
 
-The final qualification build (`qual-phase24-20261019-5b6eabb`) was installed
+The final qualification build (`qual-phase24-20261019-255796d`) was installed
 side-by-side as **Teikningayfirferð DEV** (identifier
 `is.bimreview.teikningar.dev`, data root
 `%LOCALAPPDATA%\Teikningayfirferd-DEV`). The installed WebView2 GUI was driven
@@ -322,20 +322,20 @@ target was opened separately to verify its source/target evidence text.
 ## 8. Source and package integrity
 
 - Branch: `fix/main-navigation-restore`
-- Source commit: `5b6eabb6d6cea8fa4e2fce024564e757a1742825`
+- Source commit: `255796d92bee5ca03f1021d7bf0aeb124f03ba81`
 - Working tree at build: clean (`source_dirty=false` in the qualification
   manifest)
-- Qualification id: `qual-phase24-20261019-5b6eabb`
+- Qualification id: `qual-phase24-20261019-255796d`
 - Qualification installer:
-  `Teikningayfirferd-Setup-0.5.3-qual-qual-phase24-20261019-5b6eabb-x64.exe`,
-  43,247,484 bytes, SHA-256
-  `F7778406D7903161A4A7BCAC9DE82E18ED8B4319489C19F1E0CEA62978E92621`
+  `Teikningayfirferd-Setup-0.5.3-qual-qual-phase24-20261019-255796d-x64.exe`,
+  43,302,738 bytes, SHA-256
+  `CD775FFA1AE3DDE0C1ADE4FF7EDD2840EDE0227D0E7F070466A704E919045B4B`
 - Built main exe SHA-256
-  `4A04FFFAFB1B223A9690B62A520EA5A606A215150979DD0EE8E3A7155B481C39`
+  `FD06E132639E1B31C2FA61CD9EC17330AE71386D81A4BAB31CF60AE37470A4DA`
 - Built engine SHA-256
-  `F5192758B550F37844932AC3E483B473F68018EDE3DEC5DB99E2542768CE5D08`
+  `65E391BFBB5CC155FCED1DF35D31BAD0F1A5A41638F5B380DB03A5571F1B4DEF`
   (79 files, tree SHA-256
-  `47608bcd764a51f0a3ec8783b091ab6668e46aed978699a80b9b178e7e3f94a2`)
+  `8572fe4aee840fbb8a155a4f5b9b0ca85c943713b0aa05ba1b2a295b2afc7348`)
 - Installed DEV exe/engine hashes match the built values above.
 - Qualification version reports the committed `0.5.3`, not the patch version:
   the qualification channel deliberately uses the committed version and a
