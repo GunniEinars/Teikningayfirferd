@@ -13,6 +13,8 @@ correctness.
 | Rust distribution/data-root (DEV variant) | `cd desktop/src-tauri; cargo test --features dev-qualification` | Also compiles the `installed-dev` arm so the DEV data-root selection and identifier guard are exercised (`DISTRIBUTION == "installed-dev"`); offline |
 | TypeScript typecheck | `cd desktop; npm run typecheck` | `tsc --noEmit` |
 | Frontend layout contract | `cd desktop; npm run test:layout` | CSS/DOM structural checks |
+| Icelandic presentation contract | `cd desktop; npm run test:localization` | Shared UI/PDF state, reason and dimension wording; English-leak negatives |
+| Authentic report branding | `cd bim_review_engine; python -m pytest tests/test_pdf_template.py tests/test_presentation_is.py -q` | Packaged logo digest, true aspect ratio, per-page placement, fail-closed missing asset, localized comparison detail |
 | Build-workspace guards | `powershell -NoProfile -ExecutionPolicy Bypass -File desktop\packaging\workspace_paths.tests.ps1` | Source-root + artifact-path guards; offline, no build |
 | Release publication recovery | `powershell -NoProfile -ExecutionPolicy Bypass -File desktop\packaging\release_publish.tests.ps1` | Crash-recovery of publication + journal containment; offline |
 | Qualification build channel | `powershell -NoProfile -ExecutionPolicy Bypass -File desktop\packaging\qualification.tests.ps1` | Release/qualification layout, id validation, duplicate refusal, DEV installation-identity + data-root isolation, `-ValidateOnly`; offline, no build |
@@ -22,7 +24,8 @@ correctness.
 
 Current results (this repository state):
 
-- Python: **1843 passed, 6 skipped, 0 failed**.
+- Python: **1854 passed, 6 skipped, 0 failed** (Phase 25 adds the branding and
+  presentation-contract tests).
 - Rust: **146 passed, 0 failed, 1 ignored** (143 library/shell tests plus the 3
   credential/redaction integration tests).
 - TypeScript typecheck: clean.

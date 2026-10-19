@@ -538,7 +538,9 @@ def test_report_shows_element_and_scalar_property_without_axis_language():
         "reason": "deterministic comparison",
     }
     pairs = dict(report_pdf._cmp_detail_pairs(item))
-    assert pairs["Eining / þáttur"] == "Undirstöður / concrete_cover (not_applicable)"
+    assert pairs["Eining / þáttur"] == "Undirstöður / Steypuhula"
+    assert "not_applicable" not in pairs["Eining / þáttur"]
+    assert "concrete_cover" not in pairs["Eining / þáttur"]
     assert "between axes" not in pairs["Eining / þáttur"]
 
 

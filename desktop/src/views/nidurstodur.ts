@@ -41,6 +41,24 @@ import {
   uniqueValues,
 } from "../findings";
 import {
+  comparisonAuthorityLabel,
+  comparisonGroupKey,
+  comparisonGroupLabel,
+  comparisonNote,
+  comparisonStateLabel,
+  comparisonTypeLabel,
+  comparisonValueLabel,
+  directionLabel,
+  elementTypeLabel,
+  localizeDimensionReason,
+  localizeReason,
+  locationStatusLabel as presentationLocationLabel,
+  propertyLabel,
+  referenceStatusLabel,
+  technicalLabel,
+  type ComparisonGroup,
+} from "../presentation";
+import {
   categoryBadge,
   confidenceBadge,
   emptyState,
@@ -673,8 +691,6 @@ function findingsTable(findings: Finding[]): HTMLElement {
 // the findings table, and opens the existing evidence-aware PDF panes on demand.
 // ---------------------------------------------------------------------------
 
-type ComparisonGroup = "equal" | "different" | "notComparable" | "unknown";
-
 let cmpQuery = "";
 let cmpState = "";
 let cmpAuthority = "";
@@ -697,70 +713,16 @@ function syncComparisonProject(): void {
 }
 
 function comparisonGroup(item: ComparisonRecord): ComparisonGroup {
-  switch (item.comparison_state) {
-    case "comparable_equal":
-      return "equal";
-    case "comparable_different":
-      return "different";
-    case "not_comparable":
-    case "model_claim_unsupported":
-    case "insufficient_evidence":
-      return "notComparable";
-    default:
-      return "unknown";
-  }
-}
-
-function comparisonGroupLabel(group: ComparisonGroup): string {
-  return t(`results.comparison.state.${group}`);
-}
-
-const PROPERTY_LABELS_IS: Record<string, string> = {
-  concrete_cover: "Steypuhula",
-  cross_section_width: "Þverbreidd",
-  cross_section_depth: "Þverdýpt",
-  wall_thickness: "Veggþykkt",
-  slab_thickness: "Plötuþykkt",
-  column_dimension: "Súluvídd",
-};
-
-const COMPARISON_VALUE_LABELS_IS: Record<string, string> = {
-  native_text_specification_note: "staðbundin textaskýring",
-  native_text_specification: "staðbundin textaskýring",
-  native_text_annotation: "staðbundin textamerking",
-  dimension_annotation: "víddarmerking",
-  explicit: "skráð",
-  inferred: "leitt",
-  same_document: "sama skjal",
-  not_applicable: "á ekki við",
-  datum: "viðmið skráð",
-  equal_comparable: "jafnvirði",
-  comparable_equal: "jafnvirði",
-  comparable_different: "munur",
-  not_comparable: "ekki sambærilegt",
-  insufficient: "ófullnægjandi gögn",
-};
-
-function localizedComparisonValue(value: string | null | undefined): string {
-  if (!value || value === "-") return "–";
-  return COMPARISON_VALUE_LABELS_IS[value] ?? value;
-}
-
-function localizedProperty(value: string | null | undefined): string {
-  if (!value) return "–";
-  return PROPERTY_LABELS_IS[value] ?? value;
+  return comparisonGroupKey(item.comparison_state);
 }
 
 function comparisonReasonLabel(item: ComparisonRecord): string {
-  if (item.evidence_authority === "verified_native") {
-    return "Staðbundinn ákvarðandi samanburður á skráðum einingum og viðmiði; niðurstaðan er ekki staðfesting á hönnun.";
-  }
-  return item.reason ?? "–";
+  return localizeReason(item.reason);
 }
 
 function propertyForSubject(value: string | null | undefined): string {
   if (!value) return "";
-  return PROPERTY_LABELS_IS[value] ?? value;
+  return propertyLabel(value);
 }
 
 function comparisonSubject(item: ComparisonRecord): string {
@@ -772,16 +734,9 @@ function comparisonSubject(item: ComparisonRecord): string {
         [anchor?.element_identifier, propertyForSubject(anchor?.property_name)].filter(Boolean).join(" / "),
       )
       .find((value) => value.length > 0) ||
-    item.comparison_type ||
+    comparisonTypeLabel(item.comparison_type) ||
     "–"
   );
-}
-
-function authorityLabel(value: string | null): string {
-  if (value === "verified_native") return t("results.comparison.authorityVerified");
-  if (value === "ai_supported_candidate") return t("results.comparison.authorityAi");
-  if (value === "no_source_evidence") return t("results.comparison.authorityNone");
-  return value || "–";
 }
 
 function normalizedValue(value: number | null | undefined): string {
@@ -834,9 +789,9 @@ function comparisonBasis(item: ComparisonRecord, side: "source" | "target"): str
   const unitBasis = item.unit_basis?.[side] ?? anchor?.unit_basis;
   const datum = item.datum?.[side] ?? anchor?.datum;
   return [
-    localizedComparisonValue(basis),
-    unitBasis ? `eining: ${localizedComparisonValue(unitBasis)}` : null,
-    datum ? `viðmið: ${localizedComparisonValue(datum)}` : null,
+    comparisonValueLabel(basis),
+    unitBasis ? `eining: ${comparisonValueLabel(unitBasis)}` : null,
+    datum ? `viðmið: ${comparisonValueLabel(datum)}` : null,
   ]
     .filter(Boolean)
     .join(" · ");
@@ -892,13 +847,6 @@ function comparisonAiSupported(item: ComparisonRecord): boolean {
   );
 }
 
-function locationStatusLabel(status: string | null | undefined): string {
-  if (!status) return "–";
-  const key = `location.${status}`;
-  const label = t(key);
-  return label === key ? status : label;
-}
-
 function comparisonText(item: ComparisonRecord): string {
   return [
     comparisonIdentity(item, "source"),
@@ -929,7 +877,9 @@ function comparisonBadge(group: ComparisonGroup): HTMLElement {
         ? "sev-warning"
         : group === "notComparable"
           ? "status-unreviewed"
-          : "status-open";
+          : group === "incomplete"
+            ? "sev-inquiry"
+            : "status-open";
   return h("span", { class: `badge ${cls}`, text: comparisonGroupLabel(group) });
 }
 
@@ -945,12 +895,16 @@ function comparisonsSection(contract: NonNullable<typeof state.contract>): HTMLE
     equal: 0,
     different: 0,
     notComparable: 0,
+    unresolved: 0,
+    incomplete: 0,
     unknown: 0,
   };
   for (const item of items) groupCounts[comparisonGroup(item)] += 1;
   const equal = groupCounts.equal;
   const different = groupCounts.different;
   const notComparable = groupCounts.notComparable;
+  const unresolved = groupCounts.unresolved;
+  const incomplete = groupCounts.incomplete;
   const unknown = groupCounts.unknown;
   const observations = contract.observations;
 
@@ -985,6 +939,8 @@ function comparisonsSection(contract: NonNullable<typeof state.contract>): HTMLE
     ["equal", t("results.comparison.outcome.equal")],
     ["different", t("results.comparison.outcome.different")],
     ["notComparable", t("results.comparison.outcome.notComparable")],
+    ["unresolved", t("results.comparison.outcome.unresolved")],
+    ["incomplete", t("results.comparison.outcome.incomplete")],
     ["unknown", t("results.comparison.outcome.unknown")],
   ]) {
     stateSelect.appendChild(
@@ -1018,7 +974,7 @@ function comparisonsSection(contract: NonNullable<typeof state.contract>): HTMLE
     authoritySelect.appendChild(
       h("option", {
         attrs: { value, ...(cmpAuthority === value ? { selected: "selected" } : {}) },
-        text: authorityLabel(value),
+        text: comparisonAuthorityLabel(value),
       }),
     );
   }
@@ -1100,6 +1056,8 @@ function comparisonsSection(contract: NonNullable<typeof state.contract>): HTMLE
     statCard(t("results.comparison.equal"), formatNumber(equal)),
     statCard(t("results.comparison.different"), formatNumber(different)),
     statCard(t("results.comparison.notComparable"), formatNumber(notComparable)),
+    statCard(t("results.comparison.outcome.unresolved"), formatNumber(unresolved)),
+    statCard(t("results.comparison.outcome.incomplete"), formatNumber(incomplete)),
   );
 
   const coverageLine = pc
@@ -1136,6 +1094,22 @@ function comparisonsSection(contract: NonNullable<typeof state.contract>): HTMLE
       h("div", { class: "hint", text: t("results.comparison.observationsNote") }),
     );
   }
+
+  const unresolvedNote =
+    unresolved > 0
+      ? h("div", {
+          class: "callout info",
+          text: t("results.comparison.state.unresolved") + `: ${formatNumber(unresolved)}`,
+        })
+      : null;
+
+  const incompleteNote =
+    incomplete > 0
+      ? h("div", {
+          class: "callout warning",
+          text: t("results.comparison.state.incomplete") + `: ${formatNumber(incomplete)}`,
+        })
+      : null;
 
   const unknownNote =
     unknown > 0
@@ -1195,6 +1169,8 @@ function comparisonsSection(contract: NonNullable<typeof state.contract>): HTMLE
             ...observationRows,
           )
         : null,
+      unresolvedNote,
+      incompleteNote,
       unknownNote,
       body,
       items.length > 0
@@ -1269,7 +1245,7 @@ function comparisonRow(item: ComparisonRecord): HTMLElement {
       "div",
       { class: "comparison-side" },
       comparisonBadge(group),
-      h("span", { class: "badge plain", text: authorityLabel(item.evidence_authority) }),
+      h("span", { class: "badge plain", text: comparisonAuthorityLabel(item.evidence_authority) }),
       comparisonPointOnly(item)
         ? h("span", { class: "badge plain", text: t("results.comparison.pointOnly") })
         : comparisonLocationApproximate(item)
@@ -1297,14 +1273,14 @@ function comparisonDetailValue(
     h("div", { class: "kv" }, h("span", { text: t("results.comparison.raw") }), h("b", { text: raw ?? "–" })),
     h("div", { class: "kv" }, h("span", { text: t("results.comparison.normalized") }), h("b", { text: normalizedValue(normalized ?? null) })),
     h("div", { class: "kv" }, h("span", { text: t("results.comparison.unit") }), h("b", { text: unit || "–" })),
-    h("div", { class: "kv" }, h("span", { text: t("results.comparison.unitBasis") }), h("b", { text: localizedComparisonValue(item.unit_basis?.[side] ?? anchor?.unit_basis ?? null) })),
-    h("div", { class: "kv" }, h("span", { text: t("results.comparison.datum") }), h("b", { text: localizedComparisonValue(item.datum?.[side] ?? anchor?.datum ?? null) })),
+    h("div", { class: "kv" }, h("span", { text: t("results.comparison.unitBasis") }), h("b", { text: comparisonValueLabel(item.unit_basis?.[side] ?? anchor?.unit_basis ?? null) })),
+    h("div", { class: "kv" }, h("span", { text: t("results.comparison.datum") }), h("b", { text: comparisonValueLabel(item.datum?.[side] ?? anchor?.datum ?? null) })),
     h("div", { class: "kv" }, h("span", { text: t("results.comparison.basis") }), h("b", { text: comparisonBasis(item, side) })),
     h("div", { class: "kv" }, h("span", { text: t("results.comparison.matchingBasis") }), h("b", { text: anchor?.matching_basis ?? item.matching_basis ?? "–" })),
     h("div", { class: "kv" }, h("span", { text: t("results.comparison.evidenceText") }), h("b", { text: anchor?.evidence_text ?? "–" })),
     h("div", { class: "kv" }, h("span", { text: t("results.comparison.coordinates") }), h("b", { text: comparisonCoordinates(item, side) })),
-    h("div", { class: "kv" }, h("span", { text: t("results.comparison.exactness") }), h("b", { text: locationStatusLabel(side === "source" ? item.source_side?.location?.status : item.target_side?.location?.status) })),
-    h("div", { class: "kv" }, h("span", { text: t("results.comparison.authority") }), h("b", { text: authorityLabel(item.evidence_authority) })),
+    h("div", { class: "kv" }, h("span", { text: t("results.comparison.exactness") }), h("b", { text: presentationLocationLabel(side === "source" ? item.source_side?.location?.status : item.target_side?.location?.status) })),
+    h("div", { class: "kv" }, h("span", { text: t("results.comparison.authority") }), h("b", { text: comparisonAuthorityLabel(item.evidence_authority) })),
   );
 }
 
@@ -1348,19 +1324,17 @@ function openComparisonDetail(item: ComparisonRecord): void {
     `${t("results.comparison.target")}: ${comparisonIdentity(item, "target")}`,
     "target",
   );
-  const note =
-    item.comparison_state === "model_claim_unsupported"
-      ? t("results.comparison.modelClaimNote")
-      : group === "equal"
-        ? t("results.comparison.equalNote")
-        : group === "different"
-          ? t("results.comparison.differentNote")
-          : group === "notComparable"
-            ? t("results.comparison.notComparableNote")
-            : t("results.comparison.state.unknown");
+  const note = comparisonNote(item.comparison_state);
   const rawElement =
-    [item.element_identifier, item.property_name].filter(Boolean).join(" / ") ||
-    [item.source_evidence?.element_identifier, item.source_evidence?.property_name]
+    [item.element_identifier, item.property_name ? propertyLabel(item.property_name) : ""]
+      .filter(Boolean)
+      .join(" / ") ||
+    [
+      item.source_evidence?.element_identifier,
+      item.source_evidence?.property_name
+        ? propertyLabel(item.source_evidence.property_name)
+        : "",
+    ]
       .filter(Boolean)
       .join(" / ") ||
     item.comparison_type ||
@@ -1372,14 +1346,17 @@ function openComparisonDetail(item: ComparisonRecord): void {
       "div",
       { class: "row wrap", style: { gap: "6px" } },
       comparisonBadge(group),
-      h("span", { class: "badge plain", text: authorityLabel(item.evidence_authority) }),
+      h("span", { class: "badge plain", text: comparisonAuthorityLabel(item.evidence_authority) }),
       comparisonPointOnly(item)
         ? h("span", { class: "badge plain", text: t("results.comparison.pointOnly") })
         : comparisonLocationApproximate(item)
           ? h("span", { class: "badge plain", text: t("results.comparison.approximate") })
           : null,
       item.skill_id
-        ? h("span", { class: "badge plain", text: `${item.skill_id}${item.skill_version ? " " + item.skill_version : ""}` })
+        ? h("span", {
+            class: "badge plain",
+            text: `${t("results.comparison.technicalSkill")}: ${item.skill_id}${item.skill_version ? " " + item.skill_version : ""}`,
+          })
         : null,
     ),
     h("div", { class: "callout info" }, icon("info", 16), h("span", { text: note })),
@@ -1406,11 +1383,30 @@ function openComparisonDetail(item: ComparisonRecord): void {
       "div",
       { class: "stack" },
       h("div", { class: "kv" }, h("span", { text: t("results.comparison.element") }), h("b", { text: rawElement })),
-      h("div", { class: "kv" }, h("span", { text: t("results.comparison.elementType") }), h("b", { text: item.element_type ?? item.source_evidence?.element_type ?? "–" })),
-      h("div", { class: "kv" }, h("span", { text: t("results.comparison.property") }), h("b", { text: item.property_name ? `${localizedProperty(item.property_name)} (${item.property_name})` : "–" })),
-      h("div", { class: "kv" }, h("span", { text: t("results.comparison.outcome") }), h("b", { text: `${localizedComparisonValue(item.outcome || item.comparison_state)} (${item.outcome || "–"} / ${item.comparison_state || "–"})` })),
+      h("div", { class: "kv" }, h("span", { text: t("results.comparison.elementTypeTechnical") }), h("b", { text: item.element_type ?? item.source_evidence?.element_type ?? "–" })),
+      h("div", { class: "kv" }, h("span", { text: t("results.comparison.property") }), h("b", { text: item.property_name ? propertyLabel(item.property_name) : "–" })),
+      item.direction && item.direction !== "not_applicable"
+        ? h("div", { class: "kv" }, h("span", { text: t("results.comparison.direction") }), h("b", { text: directionLabel(item.direction) }))
+        : null,
+      h("div", { class: "kv" }, h("span", { text: t("results.comparison.outcome") }), h("b", { text: comparisonStateLabel(item.comparison_state) })),
       h("div", { class: "kv" }, h("span", { text: t("results.comparison.raw") }), h("b", { text: `${comparisonReading(item, "source")}  →  ${comparisonReading(item, "target")}` })),
-      h("div", { class: "kv" }, h("span", { text: t("results.comparison.uncertainty") }), h("b", { text: item.reason ? `${comparisonReasonLabel(item)} · Skráð: ${item.reason}` : comparisonReasonLabel(item) })),
+      h("div", { class: "kv" }, h("span", { text: t("results.comparison.uncertainty") }), h("b", { text: comparisonReasonLabel(item) })),
+      h(
+        "details",
+        { class: "technical-record" },
+        h("summary", { text: technicalLabel() }),
+        h(
+          "div",
+          { class: "stack" },
+          h("div", { class: "kv" }, h("span", { text: "comparison_state" }), h("b", { text: item.comparison_state || "–" })),
+          h("div", { class: "kv" }, h("span", { text: "outcome" }), h("b", { text: item.outcome || "–" })),
+          h("div", { class: "kv" }, h("span", { text: "evidence_authority" }), h("b", { text: item.evidence_authority || "–" })),
+          h("div", { class: "kv" }, h("span", { text: "property_name" }), h("b", { text: item.property_name || "–" })),
+          h("div", { class: "kv" }, h("span", { text: "skill_id" }), h("b", { text: item.skill_id || "–" })),
+          h("div", { class: "kv" }, h("span", { text: "skill_version" }), h("b", { text: item.skill_version || "–" })),
+          h("div", { class: "kv" }, h("span", { text: "reason" }), h("b", { text: item.reason || "–" })),
+        ),
+      ),
     ),
     h("div", { class: "comparison-panes" }, sourcePane.host, targetPane.host),
   );
@@ -1685,7 +1681,7 @@ function dimensionEvidenceSection(): HTMLElement | null {
         }));
         row.appendChild(h("td", {
           text: item.declared_scale_denominator
-            ? `1:${item.declared_scale_denominator} (${item.scale_agreement ? "OK" : "?"})`
+            ? `1:${item.declared_scale_denominator} (${item.scale_agreement ? "stenst" : "óvíst"})`
             : item.view_scale_status === "ambiguous"
               ? t("results.dimension.scaleAmbiguous")
               : "\u2013",
@@ -1696,7 +1692,12 @@ function dimensionEvidenceSection(): HTMLElement | null {
             : dimensionUnitStatusLabel(item.unit_status),
         }));
         row.appendChild(h("td", { text: association }));
-        row.appendChild(h("td", { class: "hint", text: item.reason }));
+        row.appendChild(
+          h("td", {
+            class: "hint",
+            text: localizeDimensionReason(item.reason) ?? t("results.dimension.reasonFallback"),
+          }),
+        );
         tbody.appendChild(row);
       }
       table.appendChild(tbody);
@@ -1858,16 +1859,20 @@ function openDimensionAnnotationDetail(
           : dimensionUnitStatusLabel(item.unit_status),
       ),
       kv(t("results.dimension.kind"), dimensionKindLabel(item.annotation_kind)),
-      kv(t("results.dimension.propertyStatus"), item.property_status),
+      kv(t("results.dimension.propertyStatus"), dimensionStatusLabel(item.property_status)),
       kv(
         t("results.dimension.scaleError"),
         item.scale_error == null ? null : `${formatDecimal(item.scale_error * 100, 3)} %`,
       ),
-      kv(t("results.dimension.property"), item.property_name),
+      kv(t("results.dimension.property"), propertyLabel(item.property_name)),
       kv(t("results.dimension.elementType"), item.element_type),
       kv(t("results.dimension.identityScope"), item.identity_scope),
-      kv(t("results.dimension.reason"), item.reason),
+      kv(
+        t("results.dimension.reason"),
+        localizeDimensionReason(item.reason) ?? t("results.dimension.reasonFallback"),
+      ),
     ),
+    jsonBlock(technicalLabel(), { reason: item.reason, property_name: item.property_name }),
     jsonBlock(t("results.dimension.terminations"), item.termination),
     jsonBlock(t("results.dimension.association"), item.association),
     jsonBlock(t("results.dimension.note"), item.note_binding),
@@ -1893,14 +1898,7 @@ function openDimensionAnnotationDetail(
 // ---------------------------------------------------------------------------
 
 function viewReferencePropertyName(name: string): string {
-  switch (name) {
-    case "cross_section_width":
-      return t("results.reference.property.width");
-    case "cross_section_depth":
-      return t("results.reference.property.depth");
-    default:
-      return name;
-  }
+  return propertyLabel(name);
 }
 
 function drawingSetEvidenceStateLabel(state: string): string {
@@ -2293,7 +2291,7 @@ function viewReferenceSubjectLabel(group: ViewReferenceGroup): string {
   if (!group.element_type && !group.note_text) {
     return t("results.reference.groupNoSubject");
   }
-  const type = group.element_type ?? "\u2013";
+  const type = group.element_type ? elementTypeLabel(group.element_type) : "\u2013";
   return group.note_text ? `${type} \u00b7 ${group.note_text}` : type;
 }
 
@@ -2410,11 +2408,21 @@ function openViewReferenceDetail(projectId: string, link: ViewReferenceLinkRecor
     h(
       "div",
       { class: "row wrap", style: { gap: "6px" } },
-      h("span", { class: "badge plain", text: link.relationship_basis }),
-      h("span", { class: "badge plain", text: link.identity_scope }),
-      link.comparison_eligible
-        ? h("span", { class: "badge plain", text: t("results.reference.comparisonEligible") })
-        : h("span", { class: "badge plain", text: t("results.reference.comparisonRefused") }),
+      h("span", {
+        class: "badge plain",
+        text: `${t("results.reference.technicalBasis")}: ${link.relationship_basis}`,
+      }),
+      h("span", {
+        class: "badge plain",
+        text: `${t("results.reference.technicalScope")}: ${link.identity_scope}`,
+      }),
+      h("span", {
+        class: "badge plain",
+        text: referenceStatusLabel(
+          link.comparison_status ||
+            (link.comparison_eligible ? "admissible_type_level" : "refused"),
+        ),
+      }),
     ),
     h(
       "div",
@@ -2471,8 +2479,18 @@ function openViewReferenceDetail(projectId: string, link: ViewReferenceLinkRecor
       kv(t("results.reference.properties"), viewReferencePropertiesLabel(subject?.properties ?? [])),
       kv(t("results.reference.scope"), subject?.identity_scope ?? link.identity_scope),
       kv(t("results.reference.uncertainty"), subject?.uncertainty?.join("; ") || null),
-      kv(t("results.reference.missing"), link.missing_evidence.join("; ") || null),
-      kv(t("results.reference.comparison"), `${link.comparison_status}${link.comparison_refusal_reason ? ` \u00b7 ${link.comparison_refusal_reason}` : ""}`),
+      kv(
+        t("results.reference.missing"),
+        link.missing_evidence.map((item) => localizeReason(item)).join("; ") || null,
+      ),
+      kv(
+        t("results.reference.comparison"),
+        `${referenceStatusLabel(link.comparison_status)}${
+          link.comparison_refusal_reason
+            ? ` \u00b7 ${localizeReason(link.comparison_refusal_reason)}`
+            : ""
+        }`,
+      ),
     ),
     h("div", { class: "comparison-panes" }, sourcePane.host, targetPane.host),
   );
@@ -2515,7 +2533,7 @@ function appendViewReferenceIssues(body: HTMLElement, response: ViewReferenceRes
       tr.appendChild(h("td", {}, h("b", { text: row.label }), h("div", { class: "hint", text: `#${row.id}` })));
       tr.appendChild(h("td", { text: row.source }));
       tr.appendChild(h("td", { text: row.target }));
-      tr.appendChild(h("td", { text: row.reason }));
+      tr.appendChild(h("td", { text: localizeReason(row.reason) }));
       tbody.appendChild(tr);
     }
     table.appendChild(tbody);
@@ -2664,7 +2682,10 @@ function viewReferenceSection(): HTMLElement | null {
           h("b", { text: viewReferenceSubjectLabel(group) }),
           h("span", { class: "badge plain", text: `${group.links.length}` }),
           group.identity_scope
-            ? h("span", { class: "badge plain", text: group.identity_scope })
+            ? h("span", {
+                class: "badge plain",
+                text: `${t("results.reference.technicalScope")}: ${group.identity_scope}`,
+              })
             : null,
         ),
       );
@@ -2714,7 +2735,7 @@ function viewReferenceSection(): HTMLElement | null {
         row.appendChild(h("td", { text: link.target.drawing_identifier ?? "\u2013" }));
         row.appendChild(h("td", { text: link.target.heading ?? "\u2013" }));
         row.appendChild(h("td", { text: subjectLabel }));
-        row.appendChild(h("td", { text: link.comparison_status }));
+        row.appendChild(h("td", { text: referenceStatusLabel(link.comparison_status) }));
         tbody.appendChild(row);
       }
       table.appendChild(tbody);

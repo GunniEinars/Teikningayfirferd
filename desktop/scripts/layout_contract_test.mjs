@@ -401,7 +401,7 @@ ok(
   "results renders the canonical comparison records",
   /comparisonsSection\(contract\)/.test(nidurstodurTs) &&
     /const data = contract\.comparisons;/.test(nidurstodurTs) &&
-    /case "comparable_equal":/.test(nidurstodurTs),
+    /comparisonGroupKey\(item\.comparison_state\)/.test(nidurstodurTs),
 );
 ok(
   "comparison filtering/paging re-renders only the comparison body",
@@ -432,8 +432,10 @@ ok(
 );
 const i18nTs = readFileSync(join(srcDir, "i18n.ts"), "utf8");
 ok(
-  "comparison authority label describes native text, not verified coordinates",
-  i18nTs.includes('"results.comparison.authorityVerified": "Native texti"'),
+  "comparison authority label describes native text in Icelandic, not verified coordinates",
+  i18nTs.includes(
+    '"results.comparison.authorityVerified": "Staðfest staðbundin textagreining"',
+  ),
 );
 ok(
   "comparison approximate badge describes coordinate precision, not reading trust",

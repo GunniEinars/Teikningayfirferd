@@ -27,7 +27,7 @@ function label(key: string, value: unknown): HTMLElement {
 
 function findingsList(report: V2DevRoundReport): HTMLElement {
   if (!report.findings || report.findings.length === 0) {
-    return h("div", { class: "v2dev-muted", text: "Engar tillögur (findings)." });
+    return h("div", { class: "v2dev-muted", text: "Engar tillögur." });
   }
   const list = h("div", { class: "v2dev-list" });
   for (const f of report.findings as Array<Record<string, unknown>>) {
@@ -57,8 +57,8 @@ function questionsList(report: V2DevRoundReport): HTMLElement {
 function renderReport(target: HTMLElement, report: V2DevRoundReport, heading: string): void {
   target.appendChild(h("h3", { text: heading }));
   const badge = report.engineering_complete
-    ? h("span", { class: "v2dev-badge ok", text: "Engineering review complete" })
-    : h("span", { class: "v2dev-badge warn", text: "Coverage PARTIAL — review not complete" });
+    ? h("span", { class: "v2dev-badge ok", text: "Verkfræðileg yfirferð lokið" })
+    : h("span", { class: "v2dev-badge warn", text: "Þekja að hluta — yfirferð ekki lokið" });
   target.appendChild(badge);
   target.appendChild(label("execution_status", report.execution_status));
   target.appendChild(label("engineering_complete", report.engineering_complete));
@@ -88,12 +88,12 @@ export function mountV2Dev(el: HTMLElement): void {
     { class: "v2dev-actions" },
     h("button", {
       class: "btn",
-      text: "Keyra V2 (native)",
+      text: "Keyra V2 (staðbundið)",
       on: { click: () => void run(body, { mock: false }) },
     }),
     h("button", {
       class: "btn",
-      text: "Keyra V2 (mock provider)",
+      text: "Keyra V2 (prófunarþjónn)",
       on: { click: () => void run(body, { mock: true }) },
     }),
     h("button", {
@@ -157,7 +157,7 @@ async function status(body: HTMLElement): Promise<void> {
   clear(body);
   try {
     const st = await api.v2DevStatus(project.id);
-    body.appendChild(h("h3", { text: "Durable staða" }));
+    body.appendChild(h("h3", { text: "Vistuð staða" }));
     body.appendChild(label("available", st.available));
     body.appendChild(label("status", st.status ?? "—"));
     body.appendChild(label("counts", JSON.stringify(st.counts ?? {})));

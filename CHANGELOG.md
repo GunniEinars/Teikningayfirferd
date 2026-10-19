@@ -4,6 +4,48 @@ Factual version history. Historical benchmark outcomes and limitations are
 preserved as recorded; they are not rewritten. Where a phase produced a report,
 the report file is named.
 
+## Unreleased — Professional finish, authentic Verkís branding and Icelandic presentation (Phase 25)
+
+Product-finish hardening on top of the accepted Phase 24 navigation fix. No
+comparison admission, evidence authority, numeric calculation, persisted result
+state, schema or provider protocol changed. See
+`PHASE25_PROFESSIONAL_FINISH_AND_BRANDING_2026-10-19.md`.
+
+- **FIXED (report branding)** the Verkís header/footer no longer draws the
+  earlier vector reconstruction. Both `management` and `detailed` reports place
+  the exact operator-supplied `verkis-logo.png` (188×54, SHA-256
+  `f2969ea6f5a042fbd0a636850890eb8d87e0eef48ce9dd80170e3d3cdbd38e19`) at its
+  true aspect ratio. The asset is packaged into the frozen engine; a missing or
+  hash-mismatched asset fails the export instead of substituting a lookalike.
+  Every page carries the logo; `Bls. X af Y` and the footer identity remain.
+- **ADDED (Icelandic presentation)** one shared contract,
+  `desktop/src/presentation_is.json`, now supplies comparison states, reasons,
+  authorities, outcomes, properties, element types, directions, reference
+  statuses and controlled dimension clauses to both the desktop UI
+  (`presentation.ts`) and the PDF engine (`presentation_is.py`). Internal
+  identifiers and stored evidence are unchanged; unmapped English prose is
+  replaced by a truthful Icelandic fallback and remains available only in an
+  explicitly labelled **Tæknileg skráning** view.
+- **CHANGED (equality wording)** `Lokinn jafnvirðis-samanburður` is replaced by
+  **Samanburði lokið — gildi samsvara**. The human-review area is headed
+  **Takmarkanir og yfirferð verkfræðings** and states that the result confirms
+  correspondence of the specified measurements, not the validity of the design
+  as a whole. Equal, different, not comparable, unsupported model claim,
+  unresolved, incomplete and unknown outcomes have distinct labels and badge
+  colours; a green successful-comparison badge is never used for an unresolved
+  state.
+- **FIXED (mixed language)** comparison detail, dimension reasons, view-reference
+  statuses, drawing-set technical labels and persisted legacy records no longer
+  expose unexplained English engine text in normal labels. Original drawing text
+  (`COLUMN TYPE S2` etc.), drawing identifiers, filenames and raw evidence remain
+  verbatim. PDF reports are fully Icelandic apart from that source evidence.
+- **VERIFIED (reports)** the accepted 116-PDF project exported through the bridge
+  as a 6-page management report and a 275-page detailed report; the authentic
+  logo appeared on 6/6 and 275/275 pages, and a text scan found no
+  `deterministic comparison`, `Native`, `Datum`, `Normaliserað`,
+  `Native texti` or `equal_comparable` leakage. The `COLUMN TYPE S2` occurrences
+  are original drawing text. See the Phase 25 report for crops and hashes.
+
 ## Unreleased — Review navigation restoration (Phase 24)
 
 Fixes the operator-reported Results → Drawing Review → `Til baka í niðurstöður`

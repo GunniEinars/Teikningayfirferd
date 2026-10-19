@@ -49,6 +49,7 @@ from .constants import (
     SEV_INQUIRY,
     SEV_WARNING,
 )
+from . import presentation_is
 from .review_contract import build_review_contract
 from .storage import Database
 
@@ -84,6 +85,18 @@ def normalize_report_kind(value: str | None) -> str:
 TEMPLATE_DEFAULT = "default"
 TEMPLATE_VERKIS = "verkis"
 REPORT_TEMPLATES = (TEMPLATE_DEFAULT, TEMPLATE_VERKIS)
+
+#: The authentic Verkís asset supplied by the operator on 2026-10-19. The
+#: packaged file is verified byte-for-byte before it is drawn; a missing or
+#: modified asset fails the export instead of silently substituting the old
+#: re-drawn approximation.
+VERKIS_LOGO_FILENAME = "verkis-logo.png"
+VERKIS_LOGO_SHA256 = "f2969ea6f5a042fbd0a636850890eb8d87e0eef48ce9dd80170e3d3cdbd38e19"
+VERKIS_LOGO_HEIGHT_PT = 24.0
+
+
+class ReportBrandingError(RuntimeError):
+    """The authentic approved branding could not be verified for export."""
 
 
 def normalize_template(value: str | None) -> str:
@@ -966,11 +979,10 @@ class _Writer:
         title = str(header.get("title") or "Yfirferðarskýrsla")
         subtitle = str(header.get("subtitle") or "")
         meta = list(header.get("meta") or [])
-        logo_path = header.get("logo_path")
         for i in range(total):
             page = self.doc[i]
             self.fonts.apply(page)
-            self._verkis_header(page, title, subtitle, meta, logo_path)
+            self._verkis_header(page, title, subtitle, meta)
             self._verkis_footer(page, i, total, footer_left, footer_right)
 
     def _fit(self, text: str, size: float, bold: bool, max_w: float) -> str:
@@ -996,10 +1008,10 @@ class _Writer:
                 hi = mid - 1
         return text[:lo] + ell
 
-    def _verkis_header(self, page, title: str, subtitle: str, meta: list,
-                       logo_path: str | None = None) -> None:
-        # Logo on the left, as in the supplied reference (caller logo if supplied).
-        _draw_verkis_brand(page, self.fitz, self.fonts, logo_path, MARGIN_L, 22.0, 26.0)
+    def _verkis_header(self, page, title: str, subtitle: str, meta: list) -> None:
+        # The exact approved asset on the left; the header never substitutes a
+        # caller logo or a re-drawn approximation for Verkís branding.
+        _draw_verkis_brand(page, self.fitz, MARGIN_L, 22.0, VERKIS_LOGO_HEIGHT_PT)
         tw = self.fonts.width(title, 13.0, True)
         # Keep the right-aligned metadata clear of the centred title.
         max_meta_w = (PAGE_W - MARGIN_R) - (PAGE_W / 2.0 + tw / 2.0 + 8.0)
@@ -1046,47 +1058,51 @@ class _Writer:
                          fontname=self.fonts.reg_name, fontsize=7.6, color=VERKIS_FOOT)
 
 
-def _draw_verkis_brand(page, fitz, fonts: "Fonts", logo_path: str | None,
-                       x: float, y: float, h: float) -> None:
-    """Draw the caller's logo when supplied, else the vector Verkís reconstruction."""
-    if logo_path and os.path.isfile(logo_path):
-        try:
-            pix = fitz.Pixmap(logo_path)
-            scale = min(h / max(1, pix.height), 150.0 / max(1, pix.width), 1.0)
-            iw, ih = pix.width * scale, pix.height * scale
-            page.insert_image(fitz.Rect(x, y, x + iw, y + ih), filename=logo_path)
-            return
-        except Exception:  # pragma: no cover - defensive
-            pass
-    _draw_verkis_logo(page, fitz, fonts, x, y, h)
+def verkis_logo_path() -> str:
+    """Return the packaged authentic Verkís asset, or raise.
 
-
-def _draw_verkis_logo(page, fitz, fonts: "Fonts", x: float, y: float, h: float) -> None:
-    """Draw the Verkís logo (mark + wordmark) as vector primitives.
-
-    Reconstructed from the supplied header reference so the report carries no
-    stretched low-resolution screenshot and no external asset dependency: an
-    eight-pointed star with the red chevron, followed by the ``VERKÍS`` wordmark.
+    The frozen engine carries the asset at ``bim_engine/assets/verkis-logo.png``.
+    The source checkout uses the same path. No developer-only absolute path is
+    consulted and no redrawn fallback exists.
     """
-    import math
+    here = os.path.dirname(os.path.abspath(__file__))
+    candidates = [
+        os.path.join(here, "assets", VERKIS_LOGO_FILENAME),
+    ]
+    meipass = getattr(__import__("sys"), "_MEIPASS", None)
+    if meipass:
+        candidates.append(
+            os.path.join(meipass, "bim_engine", "assets", VERKIS_LOGO_FILENAME)
+        )
+    for path in candidates:
+        if os.path.isfile(path):
+            with open(path, "rb") as handle:
+                digest = hashlib.sha256(handle.read()).hexdigest()
+            if digest.lower() != VERKIS_LOGO_SHA256:
+                raise ReportBrandingError(
+                    "The packaged Verkís logo failed SHA-256 integrity verification."
+                )
+            return path
+    raise ReportBrandingError(
+        "The authentic Verkís logo is missing from the application package. "
+        "The report was not generated; a substitute mark is not acceptable."
+    )
 
-    r = h * 0.5
-    cx, cy = x + r, y + r
-    pts = []
-    for k in range(16):
-        ang = math.pi / 2.0 + k * math.pi / 8.0
-        rad = r if k % 2 == 0 else r * 0.40
-        pts.append((cx + rad * math.cos(ang), cy - rad * math.sin(ang)))
-    page.draw_polyline(pts, color=None, fill=VERKIS_GREY, closePath=True)
-    # Red chevron "V" across the upper part of the mark.
-    page.draw_line((cx - r * 0.50, cy - r * 0.58), (cx, cy + r * 0.16),
-                   color=VERKIS_RED, width=r * 0.34)
-    page.draw_line((cx + r * 0.50, cy - r * 0.58), (cx, cy + r * 0.16),
-                   color=VERKIS_RED, width=r * 0.34)
-    # Wordmark, vertically centred with the mark.
-    wx = x + 2.0 * r + h * 0.30
-    page.insert_text((wx, y + h * 0.80), fonts.sanitize("VERKÍS"),
-                     fontname=fonts.bold_name, fontsize=h * 0.98, color=VERKIS_NAVY)
+
+def _draw_verkis_brand(page, fitz, x: float, y: float, h: float) -> None:
+    """Draw the exact approved Verkís asset, preserving its aspect ratio."""
+    logo_path = verkis_logo_path()
+    pix = fitz.Pixmap(logo_path)
+    if not pix.width or not pix.height:
+        raise ReportBrandingError("The packaged Verkís logo has invalid dimensions.")
+    scale = h / float(pix.height)
+    iw = float(pix.width) * scale
+    ih = h
+    if iw > 150.0:
+        scale = 150.0 / float(pix.width)
+        iw = 150.0
+        ih = float(pix.height) * scale
+    page.insert_image(fitz.Rect(x, y, x + iw, y + ih), filename=logo_path)
 
 
 # ---------------------------------------------------------------------------
@@ -1209,66 +1225,17 @@ class _EvidenceRenderer:
 # Report rendering
 # ---------------------------------------------------------------------------
 
-_COMPARISON_STATE_LABELS = {
-    "comparable_equal": "Jafnvirði - lokinn samanburður, ekki galli",
-    "comparable_different": "Mögulegur munur - tillaga, krefst mannlegrar yfirferðar",
-    "not_comparable": "Ekki sambærilegt - hafnað með ástæðu",
-    "model_claim_unsupported": "Ekki sambærilegt - líkanfullyrðing uppfyllti ekki skilyrði",
-}
-
-
 def _comparison_group_key(state: str) -> str:
-    if state in (
-        "comparable_equal", "comparable_different", "not_comparable",
-    ):
-        return state
-    if "unsupported" in state or "insufficient" in state:
-        return "not_comparable"
-    return "other"
+    """Collapse an engine state into a report section without losing meaning."""
+    group = presentation_is.comparison_group_key(state)
+    return {
+        "equal": "comparable_equal",
+        "different": "comparable_different",
+        "notComparable": "not_comparable",
+        "unresolved": "unresolved",
+        "incomplete": "incomplete",
+    }.get(group, "other")
 
-
-_COMPARISON_AUTHORITY_LABELS = {
-    "verified_native": "staðfest staðbundin textagreining",
-    "ai_supported_candidate": "AI-studningur - krefst mannlegrar yfirferðar",
-    "no_source_evidence": "engin heimild skráð",
-}
-_COMPARISON_OUTCOME_LABELS_IS = {
-    "equal_comparable": "jafnvirði",
-    "different": "munur",
-    "not_comparable": "ekki sambærilegt",
-    "insufficient": "ófullnægjandi gögn",
-}
-_PROPERTY_LABELS_IS = {
-    "concrete_cover": "Steypuhula",
-    "cross_section_width": "Þverbreidd",
-    "cross_section_depth": "Þverdýpt",
-    "wall_thickness": "Veggþykkt",
-    "slab_thickness": "Plötuþykkt",
-    "column_dimension": "Súluvídd",
-}
-_DIRECTION_LABELS_IS = {
-    "horizontal": "lárétt",
-    "vertical": "lóðrétt",
-    "not_applicable": "",
-}
-_BASIS_LABELS_IS = {
-    "native_text_specification_note": "staðbundin textaskýring",
-    "native_text_specification": "staðbundin textaskýring",
-    "native_text_annotation": "staðbundin textamerking",
-    "dimension_annotation": "víddarmerking",
-}
-_UNIT_BASIS_LABELS_IS = {
-    "explicit": "skráð",
-    "inferred": "leitt",
-    "same_document": "sama skjal",
-    "not_applicable": "á ekki við",
-}
-_DATUM_LABELS_IS = {
-    "datum": "viðmið skráð",
-    "explicit": "skráð",
-    "inferred": "leitt",
-    "not_applicable": "á ekki við",
-}
 
 #: Explicit enumeration caps. If a future run exceeds the applicable cap the
 #: report states the total and the omitted count; it never truncates silently.
@@ -1281,13 +1248,6 @@ MAX_COMPARISON_DETAILS_LEGACY = 80
 
 def _cmp_text(value) -> str:
     return "" if value is None else str(value)
-
-
-def _cmp_label(value, mapping: dict, empty: str = "—") -> str:
-    text = _cmp_text(value)
-    if not text or text in ("-", "None"):
-        return empty
-    return mapping.get(text, text)
 
 
 def _cmp_number(value) -> str | None:
@@ -1335,8 +1295,8 @@ def _cmp_reading(anchor: dict, stored_raw, stored_normalized) -> str:
     if norm_text is None:
         norm_text = "—"
     if unit:
-        return f"hrá {raw_text} · normaliserað {norm_text} {unit}"
-    return f"hrá {raw_text} · normaliserað {norm_text}"
+        return f"hrá {raw_text} · staðlað {norm_text} {unit}"
+    return f"hrá {raw_text} · staðlað {norm_text}"
 
 
 def _cmp_side_label(item: dict, side: str) -> str:
@@ -1392,9 +1352,9 @@ def _cmp_basis(item: dict) -> str:
         unit_basis = (item.get("unit_basis") or {}).get(side) or anchor.get("unit_basis")
         datum = (item.get("datum") or {}).get(side) or anchor.get("datum")
         parts.append(
-            f"{label}: {_cmp_label(basis, _BASIS_LABELS_IS, 'óskráð')} · "
-            f"eining: {_cmp_label(unit_basis, _UNIT_BASIS_LABELS_IS, 'óskráð')} · "
-            f"viðmið: {_cmp_label(datum, _DATUM_LABELS_IS, 'ekki skráð')}"
+            f"{label}: {presentation_is.comparison_value_label(basis) if basis else 'óskráð'} · "
+            f"eining: {presentation_is.comparison_value_label(unit_basis) if unit_basis else 'óskráð'} · "
+            f"viðmið: {presentation_is.comparison_value_label(datum) if datum else 'ekki skráð'}"
         )
     return " · ".join(parts)
 
@@ -1412,13 +1372,13 @@ def _cmp_detail_pairs(item: dict) -> list[tuple[str, str]]:
         item.get("property_name")
         or source_anchor.get("property_name")
     )
-    property_label = _PROPERTY_LABELS_IS.get(_cmp_text(property_name), _cmp_text(property_name))
+    property_label = presentation_is.property_label(_cmp_text(property_name))
     # Keep the canonical stored identifiers in the technical appendix; the
     # localized label is shown alongside them, never instead of them.
     element = (
         _cmp_text(element_id)
         or _cmp_text(property_name)
-        or _cmp_text(item.get("comparison_type"))
+        or presentation_is.comparison_type_label(_cmp_text(item.get("comparison_type")))
         or "—"
     )
     # A scalar specification (concrete cover) has an element-class identity and
@@ -1430,24 +1390,18 @@ def _cmp_detail_pairs(item: dict) -> list[tuple[str, str]]:
         for side in ("source", "target")
     )
     if specification and element_id and property_name:
-        element = f"{element_id} / {property_name}"
+        element = f"{element_id} / {property_label}"
     direction = _cmp_text(item.get("direction"))
     has_direction = bool(direction and direction not in ("not_applicable", "none"))
-    if direction:
-        element = f"{element} ({direction})"
+    if has_direction:
+        element = f"{element} ({presentation_is.direction_label(direction)})"
     group = _comparison_group_key(state)
     approximate = [
         side for side, label in (("source", "frá"), ("target", "til"))
         if (item.get("approximate") or {}).get(side)
         or ((item.get(f"{side}_evidence") or {}).get("approximate"))
     ]
-    caveat = (
-        "Jafnvirði er lokinn samanburður, ekki staðfesting á því að engin villa sé til staðar."
-        if group == "comparable_equal"
-        else "Munur er tillaga að mögulegum misræmi og krefst mannlegrar verkfræðilegrar yfirferðar; hann er ekki staðfest villa."
-        if group == "comparable_different"
-        else "Samanburður var ekki mögulegur eða líkanfullyrðing uppfyllti ekki skilyrði; það þýðir hvorki samhljóm né ósamræmi."
-    )
+    caveat = presentation_is.comparison_note(state)
     rows = [
         ("Samanburður", f"{_cmp_side_label(item, 'source')} → {_cmp_side_label(item, 'target')}"),
         ("Eining / þáttur", _cmp_text(element)),
@@ -1462,9 +1416,9 @@ def _cmp_detail_pairs(item: dict) -> list[tuple[str, str]]:
         ("Staðsetning til", _cmp_location(item, "target")),
         (
             "Niðurstaða og heimild",
-            f"{_COMPARISON_STATE_LABELS.get(state, state or 'óþekkt')}"
-            f" · {_cmp_label(outcome, _COMPARISON_OUTCOME_LABELS_IS)}"
-            f" · heimild: {_COMPARISON_AUTHORITY_LABELS.get(authority, authority or 'óþekkt')}",
+            f"{presentation_is.comparison_state_label(state)}"
+            f" · {presentation_is.comparison_outcome_label(outcome)}"
+            f" · heimild: {presentation_is.comparison_authority_label(authority)}",
         ),
         (
             "Vélræn skýring",
@@ -1480,14 +1434,14 @@ def _cmp_detail_pairs(item: dict) -> list[tuple[str, str]]:
         ),
         (
             "Skráð skýring",
-            _cmp_text(item.get("reason")) or "—",
+            presentation_is.localize_reason(_cmp_text(item.get("reason"))),
         ),
         (
-            "Mannleg yfirferð",
+            presentation_is.human_review_heading(),
             caveat
             + (
                 f" · Lesningin er að hluta líkanstudd ({', '.join(approximate)}) og "
-                "ekki staðfest með staðbundnum texta; hún krefst mannlegrar yfirferðar."
+                "ekki staðfest með staðbundnum texta; hún krefst yfirferðar verkfræðings."
                 if approximate else ""
             ),
         ),
@@ -1566,7 +1520,7 @@ def render_report(data: dict, options: ReportOptions, fonts: Fonts,
         ("Skýrsluútgáfa", revision),
         ("Skýrsludagur", generated_at),
         ("Skýrslugerðaraðili", options.generated_by or "—"),
-        ("Greiningarauðkenni - run", run.get("run_id") or "—"),
+        ("Greiningarauðkenni (keyrsla)", run.get("run_id") or "—"),
         (
             "Greiningarstaða",
             "Lokið"
@@ -1616,7 +1570,7 @@ def render_report(data: dict, options: ReportOptions, fonts: Fonts,
         w.table(["Skrá", "Teikning (auðkenni)", "Útgáfa", "Mælikvarði", "Síður"],
                 rows, [0.26, 0.34, 0.12, 0.14, 0.14], size=7.6)
 
-    # Framkvæmdir samanburðir (aðskilið frá niðurstöðum)
+    # Samanburðir (aðskilið frá niðurstöðum)
     comparisons = data.get("comparisons") or {}
     observations = data.get("observations") or {}
     pc = comparisons.get("pair_coverage") or {}
@@ -1628,11 +1582,14 @@ def render_report(data: dict, options: ReportOptions, fonts: Fonts,
         )
     )
     if comparisons.get("count") or observations.get("count") or coverage_present:
-        w.heading("Framkvæmdir samanburðir og sjónræn sönnunargögn")
+        w.heading("Samanburðir og sjónræn sönnunargögn")
         w.text(
-            "Samanburðir eru aðskildir frá niðurstöðum: jafnvirði er lokinn "
-            "samanburður en ekki galli; munur er tillaga sem krefst mannlegrar "
-            "yfirferðar. Sjónrænar lesningar eru ekki sjálfkrafa staðfesting.",
+            "Samanburðir eru aðskildir frá niðurstöðum: „Samanburði lokið — gildi "
+            "samsvara“ þýðir að skráð mæligildi samsvara samkvæmt staðfestum "
+            "samanburðarforsendum, en ekki að hönnunin í heild sé rétt. Munur er "
+            "tillaga sem krefst yfirferðar verkfræðings, og óleyst eða ófullnægjandi "
+            "mat er aldrei jákvæð staðfesting. Sjónrænar lesningar eru ekki "
+            "sjálfkrafa staðfesting.",
             size=8.4, color=MUTED, gap=6,
         )
         if observations.get("count"):
@@ -1649,6 +1606,8 @@ def render_report(data: dict, options: ReportOptions, fonts: Fonts,
                 "comparable_equal": 0,
                 "comparable_different": 0,
                 "not_comparable": 0,
+                "unresolved": 0,
+                "incomplete": 0,
                 "other": 0,
             }
             for item in comparisons.get("items") or []:
@@ -1657,12 +1616,16 @@ def render_report(data: dict, options: ReportOptions, fonts: Fonts,
                 ] += 1
             rows.extend([
                 ["Samanburðir samtals", str(comparisons.get("count", 0)), "Vistaðir"],
-                ["Jafnvirði", str(group_counts["comparable_equal"]),
-                 "Lokinn samanburður"],
-                ["Munur", str(group_counts["comparable_different"]),
-                 "Tillaga - ekki staðfesting"],
+                ["Samanburði lokið — gildi samsvara", str(group_counts["comparable_equal"]),
+                 "Mæligildi samsvara"],
+                ["Mögulegur munur", str(group_counts["comparable_different"]),
+                 "Tillaga — ekki staðfesting"],
                 ["Ekki sambærilegt", str(group_counts["not_comparable"]),
-                 "Hafnað, ófullnægjandi eða líkanfullyrðing ekki tekin"],
+                 "Hafnað vegna skilyrða"],
+                ["Óleyst", str(group_counts["unresolved"]),
+                 "Nauðsynleg tenging eða gögn liggja ekki fyrir"],
+                ["Ófullnægjandi gögn", str(group_counts["incomplete"]),
+                 "Mat ekki lokið"],
             ])
             if group_counts["other"]:
                 rows.append([
@@ -1676,7 +1639,7 @@ def render_report(data: dict, options: ReportOptions, fonts: Fonts,
                 ["Pör áætluð", str(pc.get("planned_pairs", 0)),
                  "Hefðu sameiginlegt viðfang"],
                 ["Pör metin", str(pc.get("pairs_compared", 0)),
-                 "Lokinn samanburður"],
+                 "Samanburði lokið"],
                 ["Pör hafnað", str(pc.get("pairs_refused", 0)),
                  "Ekki sambærileg með ástæðu"],
                 ["Pör óskoðuð", str(pc.get("pairs_unexamined", 0)),
@@ -1697,8 +1660,8 @@ def render_report(data: dict, options: ReportOptions, fonts: Fonts,
             omitted = max(0, len(detail_items) - len(included))
             w.text(
                 f"Allir {len(detail_items)} vistaðir samanburðir eru hluti af gagnagrunninum. "
-                f"{len(included)} er lýst hér með hráum og normaliseruðum gildum, einingu, "
-                "basis/datum og staðsetningu á báðum teikningum.",
+                f"{len(included)} er lýst hér með hráum og stöðluðum gildum, einingu, "
+                "grundvelli/viðmiði og staðsetningu á báðum teikningum.",
                 size=8.4, color=MUTED, gap=6,
             )
             if omitted:
@@ -1712,43 +1675,26 @@ def render_report(data: dict, options: ReportOptions, fonts: Fonts,
             for item in included:
                 key = _comparison_group_key(_cmp_text(item.get("comparison_state")))
                 by_state.setdefault(key, []).append(item)
-            for state in (
+            ordered = (
                 "comparable_equal", "comparable_different", "not_comparable",
+                "unresolved", "incomplete",
+            )
+            for state in ordered + tuple(
+                key for key in by_state if key not in ordered
             ):
                 state_items = by_state.get(state) or []
                 if not state_items:
                     continue
-                heading = _COMPARISON_STATE_LABELS.get(state, state)
+                heading = (
+                    presentation_is.comparison_state_label(state)
+                    if state != "other"
+                    else "Óskilgreind niðurstaða"
+                )
                 w.heading(f"{heading} ({len(state_items)})")
-                if state == "comparable_equal":
-                    w.text(
-                        "Jafnvirði þýðir að samanburðurinn var framkvæmdur og gildin "
-                        "voru eins innan skilgreindrar einingar og datums. Það er ekki "
-                        "staðfesting á að engin önnur villa sé til staðar.",
-                        size=8.2, color=MUTED, gap=4,
-                    )
-                elif state == "comparable_different":
-                    w.text(
-                        "Munur er vélræn tillaga að mögulegu misræmi. Hann er ekki "
-                        "staðfest verkfræðileg villa og krefst mannlegrar yfirferðar.",
-                        size=8.2, color=MUTED, gap=4,
-                    )
-                else:
-                    w.text(
-                        "Samanburður var ekki mögulegur (t.d. ósamræmi í datumi, "
-                        "einingu eða samanburðarskilyrðum). Það er hvorki samhljómur "
-                        "né staðfest ósamræmi.",
-                        size=8.2, color=MUTED, gap=4,
-                    )
-                for item in state_items:
-                    w.key_values(_cmp_detail_pairs(item))
-            # Any unrecognised state is shown honestly, never hidden.
-            for state, state_items in by_state.items():
-                if state in (
-                    "comparable_equal", "comparable_different", "not_comparable",
-                ):
-                    continue
-                w.heading(f"Óskilgreind niðurstaða: {state} ({len(state_items)})")
+                w.text(
+                    presentation_is.comparison_note(state),
+                    size=8.2, color=MUTED, gap=4,
+                )
                 for item in state_items:
                     w.key_values(_cmp_detail_pairs(item))
         else:
@@ -1924,7 +1870,7 @@ def _cover(w: _Writer, data: dict, options: ReportOptions, generated_at: str,
         [
             ["Skýrsluútgáfa", revision],
             ["Skýrsludagur", generated_at],
-            ["Greiningarauðkenni - run", data.get("run_id") or "—"],
+            ["Greiningarauðkenni (keyrsla)", data.get("run_id") or "—"],
             ["Tilkynnt af", options.generated_by or "—"],
             ["Fjöldi teikniskráa", str(ds["file_count"])],
             ["Fjöldi blaðsíðna", str(ds["page_count"])],
@@ -1979,14 +1925,17 @@ def _comparison_subject(item: dict) -> str:
     element = (
         item.get("element_identifier")
         or (item.get("source_evidence") or {}).get("element_identifier")
-        or item.get("property_name")
-        or (item.get("source_evidence") or {}).get("property_name")
-        or item.get("comparison_type")
-        or "óþekkt viðfang"
     )
+    if not element:
+        prop = item.get("property_name") or (item.get("source_evidence") or {}).get("property_name")
+        element = presentation_is.property_label(prop) if prop else None
+    if not element:
+        element = presentation_is.comparison_type_label(item.get("comparison_type"))
+    if not element or element == "–":
+        element = "óþekkt viðfang"
     direction = item.get("direction")
     if direction and str(direction) not in ("not_applicable", "none"):
-        return f"{element} ({direction})"
+        return f"{element} ({presentation_is.direction_label(str(direction))})"
     return str(element)
 
 
@@ -2351,12 +2300,16 @@ def _management_body(w: _Writer, data: dict, options: ReportOptions,
     different = int(by_state.get("comparable_different", 0))
     w.text(
         f"Greiningin framkvæmdi {int(comparisons.get('count') or 0)} vistaða samanburði "
-        f"á {len(subject_rows)} ólíkum verkfræðilegum viðföngum. Þar af voru "
-        f"{equal} jafnvirði (lokinn samanburður) og {different} munur sem er tillaga "
-        "að mögulegu misræmi og krefst mannlegrar yfirferðar. Niðurstaðan er "
+        f"á {len(subject_rows)} ólíkum verkfræðilegum viðföngum. Þar af lauk "
+        f"{equal} samanburði með samsvarandi mæligildum og {different} sýndi "
+        "mögulegan mun sem krefst yfirferðar verkfræðings. Niðurstaðan er "
         "samanburður á skráðum gögnum, ekki staðfesting á hönnun; fjöldi samanburða "
         "er ekki fjöldi staðfestra galla.",
         size=9.2, gap=4,
+    )
+    w.text(
+        presentation_is.human_review_statement(),
+        size=8.8, color=MUTED, gap=4,
     )
     if review.get("available"):
         rc = review.get("counts") or {}
@@ -2382,7 +2335,7 @@ def _management_body(w: _Writer, data: dict, options: ReportOptions,
     if subject_rows:
         w.heading("Samanburðir eftir viðfangi", size=11)
         w.table(
-            ["Viðfang", "Samanburðir", "Pör", "Jafnvirði", "Munur", "Ekki sambærilegt"],
+            ["Viðfang", "Samanburðir", "Pör", "Gildi samsvara", "Mögulegur munur", "Ekki sambærilegt"],
             [
                 [
                     row["subject"], str(row["comparisons"]), str(row["pairs"]),
@@ -2445,9 +2398,8 @@ def _management_body(w: _Writer, data: dict, options: ReportOptions,
                 size=9.0, bold=True, gap=2,
             )
             w.text(
-                _COMPARISON_STATE_LABELS.get(
-                    _cmp_text(item.get("comparison_state")),
-                    _cmp_text(item.get("comparison_state")),
+                presentation_is.comparison_state_label(
+                    _cmp_text(item.get("comparison_state"))
                 ),
                 size=8.2, color=MUTED, gap=2,
             )

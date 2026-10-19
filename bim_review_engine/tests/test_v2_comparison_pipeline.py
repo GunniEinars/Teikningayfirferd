@@ -375,11 +375,14 @@ def test_pdf_report_enumerates_comparison_units_and_coordinates(tmp_path):
         text = "\n".join(page.get_text() for page in doc)
     finally:
         doc.close()
-    assert "Jafnvirði" in text
-    assert "normaliserað" in text
+    assert "Samanburði lokið" in text
+    assert "gildi samsvara" in text
+    assert "staðlað" in text
     assert "mm" in text
     assert "pt" in text
-    assert "Datum" in text or "datum" in text
+    assert "viðmið" in text
+    assert "normaliserað" not in text
+    assert "Datum" not in text and "datum" not in text
     # The report states the complete total rather than silently truncating.
     assert "samanburð" in text.lower()
 

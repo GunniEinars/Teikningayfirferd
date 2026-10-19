@@ -2,6 +2,7 @@
 
 import { clear, h, icon, mount } from "../dom";
 import { t, vocab } from "../i18n";
+import { referenceStatusLabel } from "../presentation";
 import { fileNameOf, formatDateTime, formatNumber, stripPdfExtension } from "../format";
 import {
   chooseReviewStatus,
@@ -521,7 +522,7 @@ function renderDetailsPanel(container: HTMLElement): void {
     (finding.evidence.target?.pdf.rel_path ? stripPdfExtension(fileNameOf(finding.evidence.target.pdf.rel_path)) : t("review.noTarget"));
   const targetState = refs.length
     ? refs
-        .map((r) => `${r.drawing_identifier}: ${r.resolution_label_is || r.resolution_status}${r.pdf?.available ? "" : ` (${t("review.evidence.noPdf")})`}`)
+        .map((r) => `${r.drawing_identifier}: ${r.resolution_label_is || referenceStatusLabel(r.resolution_status)}${r.pdf?.available ? "" : ` (${t("review.evidence.noPdf")})`}`)
         .join("; ")
     : "";
 
@@ -555,9 +556,9 @@ function renderDetailsPanel(container: HTMLElement): void {
       h(
         "div",
         { class: "kv-list" },
-        kv("evidence_contract", finding.evidence.source_locations[0]?.location.provenance?.origin as string || "–"),
-        kv("page_uid", (finding.evidence.source?.page_uid || "–").slice(0, 16)),
-        kv("fingerprint", finding.fingerprint.slice(0, 16)),
+        kv(t("review.detail.evidenceContract"), finding.evidence.source_locations[0]?.location.provenance?.origin as string || "–"),
+        kv(t("review.detail.pageUid"), (finding.evidence.source?.page_uid || "–").slice(0, 16)),
+        kv(t("review.detail.fingerprint"), finding.fingerprint.slice(0, 16)),
       ),
     ),
     finding.uncertainty_is ? section(t("review.detail.uncertainty"), finding.uncertainty_is) : null,

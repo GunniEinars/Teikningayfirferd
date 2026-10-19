@@ -1,0 +1,276 @@
+{
+  "version": 1,
+  "language": "is",
+  "note": "Central Icelandic presentation contract. Internal engine identifiers are never changed; these maps only control user-facing labels in the desktop UI and the PDF reports.",
+  "human_review": {
+    "heading": "Takmarkanir og yfirferð verkfræðings",
+    "statement": "Niðurstaðan staðfestir samræmi tilgreindra mæligilda milli heimilda, en ekki réttmæti hönnunarinnar í heild."
+  },
+  "comparison_states": {
+    "comparable_equal": "Samanburði lokið — gildi samsvara",
+    "comparable_different": "Mögulegur munur — krefst yfirferðar",
+    "not_comparable": "Ekki sambærilegt — samanburði hafnað",
+    "model_claim_unsupported": "Ekki sambærilegt — fullyrðing líkans studd ekki",
+    "insufficient_evidence": "Sönnun ekki næg — mat ekki lokið",
+    "unresolved": "Óleyst — ekki hægt að meta",
+    "incomplete": "Ófullnægjandi gögn — mat ekki lokið",
+    "unknown": "Niðurstaða óskilgreind"
+  },
+  "comparison_state_short": {
+    "comparable_equal": "Gildi samsvara",
+    "comparable_different": "Mögulegur munur",
+    "not_comparable": "Ekki sambærilegt",
+    "model_claim_unsupported": "Studd ekki",
+    "insufficient_evidence": "Sönnun ekki næg",
+    "unresolved": "Óleyst",
+    "incomplete": "Ófullnægjandi",
+    "unknown": "Óskilgreint"
+  },
+  "comparison_groups": {
+    "comparable_equal": "equal",
+    "comparable_different": "different",
+    "not_comparable": "notComparable",
+    "model_claim_unsupported": "notComparable",
+    "insufficient_evidence": "incomplete",
+    "unresolved": "unresolved",
+    "incomplete": "incomplete",
+    "unknown": "unknown"
+  },
+  "comparison_group_labels": {
+    "equal": "Samanburði lokið — gildi samsvara",
+    "different": "Mögulegur munur — krefst yfirferðar",
+    "notComparable": "Ekki sambærilegt — samanburði hafnað",
+    "unresolved": "Óleyst — ekki hægt að meta",
+    "incomplete": "Ófullnægjandi gögn — mat ekki lokið",
+    "unknown": "Niðurstaða óskilgreind"
+  },
+  "comparison_notes": {
+    "equal": "Mæligildi þessara samanburðarhæfu eiginleika samsvara samkvæmt staðfestum samanburðarforsendum. Niðurstaðan staðfestir samræmi tilgreindra mæligilda milli heimilda, en ekki réttmæti hönnunarinnar í heild.",
+    "different": "Mæligildin víkja frá hvoru öðru samkvæmt skráðum samanburðarforsendum. Þetta er vélræn ábending um mögulegt misræmi, ekki staðfest verkfræðileg villa, og krefst yfirferðar verkfræðings.",
+    "notComparable": "Samanburður var ekki heimilaður vegna skilyrða um einingu, viðmið, auðkenni eða samanburðarsemantík. Það er hvorki samhljómur né staðfest ósamræmi.",
+    "modelClaim": "Líkan fullyrti niðurstöðu sem uppfyllti ekki skilyrði vélrænnar sönnunar. Fullyrðingin er varðveitt sem athugun en er ekki samþykktur samanburður.",
+    "unresolved": "Nauðsynleg gögn eða tenging liggja ekki fyrir, þannig að ekki er hægt að meta hvort gildin samsvara. Þetta er ekki jákvæð staðfesting.",
+    "incomplete": "Ekki liggja næg gögn til að ljúka matinu. Niðurstaðan er ekki jákvæð staðfesting á samræmi.",
+    "unknown": "Niðurstaðan er ekki skilgreind í þessari útgáfu. Hún er ekki túlkuð sem samhljómur eða staðfest ósamræmi."
+  },
+  "comparison_authorities": {
+    "verified_native": "Staðfest staðbundin textagreining",
+    "ai_supported_candidate": "Stuðningur gervigreindar — krefst yfirferðar",
+    "no_source_evidence": "Engin heimild skráð",
+    "deterministic_rule": "Vélræn regla",
+    "unspecified": "Ótilgreind heimild"
+  },
+  "comparison_outcomes": {
+    "equal_comparable": "Samsvarandi gildi",
+    "different_comparable": "Mögulegur munur",
+    "comparable_equal": "Samsvarandi gildi",
+    "comparable_different": "Mögulegur munur",
+    "not_comparable": "Ekki sambærilegt",
+    "model_claim_unsupported": "Fullyrðing líkans studd ekki",
+    "insufficient": "Ófullnægjandi gögn",
+    "insufficient_evidence": "Ófullnægjandi gögn",
+    "unresolved": "Óleyst",
+    "equal": "Samsvarar",
+    "different": "Mögulegur munur",
+    "unsupported": "Studd ekki",
+    "unknown": "Óskilgreint"
+  },
+  "comparison_values": {
+    "native_text_specification_note": "staðbundin textaskýring",
+    "native_text_specification": "staðbundin textaskýring",
+    "native_text_annotation": "staðbundin textamerking",
+    "native_text_level_annotation": "staðbundin hæðarmerking",
+    "native_tagged_dimension_chain": "merkt víddarkeðja úr upprunatexta",
+    "dimension_annotation": "víddarmerking",
+    "explicit": "skráð",
+    "level_notation_metres": "hæðarritun í metrum",
+    "printed_mm_declaration": "prentuð mm-yfirlýsing",
+    "inferred": "leitt",
+    "derived": "leitt",
+    "declared": "tilgreint",
+    "same_document": "sama skjal",
+    "same_sheet": "sama blað",
+    "not_applicable": "á ekki við",
+    "datum": "viðmið skráð",
+    "sheet_scale": "mælikvarði blaðs",
+    "measured": "mælt",
+    "computed": "reiknað",
+    "equal_comparable": "samsvarandi gildi",
+    "comparable_equal": "samsvarandi gildi",
+    "comparable_different": "mögulegur munur",
+    "different": "mögulegur munur",
+    "not_comparable": "ekki sambærilegt",
+    "insufficient": "ófullnægjandi gögn",
+    "unresolved": "óleyst",
+    "verified_native": "staðfest staðbundið",
+    "ai_supported_candidate": "stuðningur gervigreindar"
+  },
+  "comparison_types": {
+    "numeric_measurement": "Töluleg mæling",
+    "elevation_level": "Hæðarstig",
+    "visual_observation": "Sjónræn athugun",
+    "dimension_consistency": "Samræmi víddarmerkinga"
+  },
+  "element_types": {
+    "column": "Súla",
+    "slab": "Plata",
+    "wall": "Veggur",
+    "beam": "Biti",
+    "footing": "Fótstöð",
+    "foundation": "Undirstaða",
+    "pipe": "Pípa",
+    "duct": "Rás",
+    "opening": "Op",
+    "room": "Rými",
+    "door": "Hurð",
+    "window": "Gluggi",
+    "stair": "Stigi",
+    "roof": "Þak"
+  },
+  "directions": {
+    "horizontal": "lárétt",
+    "vertical": "lóðrétt",
+    "level": "hæðarstig",
+    "not_applicable": "á ekki við",
+    "none": "engin"
+  },
+  "properties": {
+    "concrete_cover": "Steypuhula",
+    "reinforcement_cover": "Hula járna",
+    "cross_section_width": "Þverbreidd",
+    "cross_section_depth": "Þverdýpt",
+    "wall_thickness": "Veggþykkt",
+    "slab_thickness": "Plötuþykkt",
+    "column_dimension": "Súluvídd",
+    "beam_depth": "Dýpt bita",
+    "beam_width": "Breidd bita",
+    "footing_thickness": "Þykkt fótstöðu",
+    "insulation_thickness": "Þykkt einangrunar",
+    "pipe_diameter": "Þvermál pípu",
+    "duct_dimension": "Mál á rás",
+    "floor_to_floor_height": "Hæð milli hæða",
+    "room_height": "Hæð rýmis",
+    "elevation": "Hæð",
+    "level": "Hæðarstig",
+    "length": "Lengd",
+    "width": "Breidd",
+    "height": "Hæð",
+    "thickness": "Þykkt",
+    "diameter": "Þvermál",
+    "radius": "Radíus",
+    "area": "Flatarmál",
+    "volume": "Rúmmál",
+    "count": "Fjöldi",
+    "weight": "Þyngd",
+    "dimension": "Mál"
+  },
+  "locations": {
+    "exact": "Nákvæm staðsetning",
+    "approximate": "Nálguð staðsetning",
+    "sheet_only": "Aðeins blað",
+    "missing": "Vantar",
+    "unresolved": "Óleyst",
+    "ambiguous": "Tvíræð",
+    "inferred": "Leitt",
+    "unknown": "Óþekkt"
+  },
+  "reference_statuses": {
+    "admitted": "Heimilað",
+    "admissible_type_level": "Heimilanlegt á tegundastigi",
+    "refused": "Hafnað",
+    "not_attempted": "Ekki reynt",
+    "projection_only_not_written": "Aðeins vörpun — ekki skráður samanburður",
+    "ambiguous": "Tvírætt",
+    "unresolved": "Óleyst",
+    "self_reference": "Tilvísun í sama blað",
+    "resolved_unique": "Leyst — eitt mark",
+    "resolved_self": "Leyst — sama blað",
+    "target_absent": "Markteikning ekki í pakka"
+  },
+  "reasons": {
+    "deterministic comparison: the same element/property/direction resolves to equal values under a compatible unit basis (and datum basis where applicable)": "Vélrænn samanburður staðfesti að sama eining, eiginleiki og stefna gefa sama gildi á samanlegum einingargrunni (og viðmiðsgrunni þar sem við á).",
+    "the readings share an element/property slot but the deterministic rule refused them (incompatible datum, unit or comparison semantics)": "Mælingarnar vísa á sama einingar- og eiginleikarammann, en vélræna reglan hafnaði samanburðinum vegna ósamræmis í viðmiði, einingu eða samanburðarskilyrðum.",
+    "no resolved relationship edge permits this comparison; the pair is refused rather than treated as unrelated values": "Engin leyst tenging heimilar þennan samanburð; parinu er hafnað í stað þess að líta á gildin sem ótengd.",
+    "deterministic comparison was not available or not conclusive": "Vélrænn samanburður var ekki tiltækur eða leiddi ekki til niðurstöðu.",
+    "model reported a definite verdict but did not examine both sides; deterministic evidence not honoured": "Líkanið gaf afdráttarlausa niðurstöðu án þess að skoða báðar hliðar; vélræn sönnun var ekki virt.",
+    "unit mismatch": "Einingarstemma ekki.",
+    "the view relationship itself is not admitted": "Tengsl sýnarinnar eru ekki heimiluð.",
+    "source view is not resolved; no source engineering subject can be associated with the callout": "Upprunasýn er ekki leyst; ekki er hægt að tengja verkfræðilegt viðfang við kallann.",
+    "the callout is only a view reference; the source view does not independently identify an engineering subject/property, so no property comparison is admitted": "Kallinn er aðeins sýnartilvísun; upprunasýnin auðkennir ekki verkfræðilegt viðfang eða eiginleika sjálfstætt, þannig að eiginleikasamanburður er ekki heimilaður.",
+    "source and target views do not carry the same explicit engineering subject/property signature": "Upprunasýn og marksýn bera ekki sama skýrta verkfræðilega viðfangs- og eiginleikafyrirskrift.",
+    "the matched subject is not explicitly type-level; instance identity is not established": "Samsvarað viðfang er ekki skýrt á tegundastigi; auðkenni einstaks hlutar er ekki staðfest.",
+    "the matching subject appears only as a printed note; at least one side lacks an independently supported property observation": "Samsvarað viðfang birtist aðeins sem prentuð athugasemd; að minnsta kosti annarri hlið vantar sjálfstætt studda eiginleikaathugun.",
+    "the source property is not independently supported; a matching target note is not source identity evidence": "Eiginleiki upprunans er ekki sjálfstætt studdur; samsvarandi athugasemd í markinu er ekki sönnun um auðkenni upprunans.",
+    "the matched properties do not all have an explicit printed unit basis": "Samsvöruðu eiginleikarnir hafa ekki allir skýran prentaðan einingargrunn.",
+    "source and target revisions differ; revision compatibility is not established": "Útgáfur upprunans og marksins víkja frá hvorri annarri; útgáfusamræmi er ekki staðfest.",
+    "revision identity is not explicit on both sides": "Útgáfuauðkenni er ekki skýrt á báðum hliðum.",
+    "property units are not identical and explicit on both sides": "Einingar eiginleikanna eru ekki þær sömu og skýrar á báðum hliðum.",
+    "target view is not resolved": "Marksýn er ekki leyst",
+    "target view has no source-grounded engineering subject/property": "Marksýn hefur ekkert verkfræðilegt viðfang eða eiginleika sem er studdur uppruna",
+    "source view identity": "auðkenni upprunasýnar",
+    "source engineering subject identity": "auðkenni verkfræðilegs viðfangs í uppruna",
+    "independent source property observation": "sjálfstæð eiginleikaathugun úr uppruna",
+    "matching explicit type-level subject signature": "samsvarandi skýr viðfangsfyrirskrift á tegundastigi",
+    "type-level identity scope on both sides": "auðkennisumfang á tegundastigi á báðum hliðum",
+    "independently supported property observation on at least one side": "sjálfstætt studd eiginleikaathugun á að minnsta kosti annarri hlið",
+    "explicit unit basis on every matched property": "skýr einingargrunnur fyrir hvern samsvaraðan eiginleika",
+    "revision compatibility": "samræmi útgáfa",
+    "explicit revision on both sides": "skýr útgáfa á báðum hliðum",
+    "consistent explicit unit": "samræmd og skýr eining",
+    "the assigned local view declaration {scale} is used for this annotation": "Staðbundin sýnaryfirlýsing {scale} er notuð fyrir þessa merkingu.",
+    "the assigned page declaration {scale} is used for this annotation": "Blöðyfirlýsing {scale} er notuð fyrir þessa merkingu."
+  },
+  "reason_patterns": [
+    {
+      "pattern": "^deterministic comparison:\\s*(.+)$",
+      "text": "Vélrænn samanburður: {0}"
+    },
+    {
+      "pattern": "^the assigned local view declaration (.+?) is used for this annotation$",
+      "text": "Staðbundin sýnaryfirlýsing {0} er notuð fyrir þessa merkingu."
+    },
+    {
+      "pattern": "^the assigned page declaration (.+?) is used for this annotation$",
+      "text": "Blöðyfirlýsing {0} er notuð fyrir þessa merkingu."
+    }
+  ],
+  "dimension_clauses": {
+    "the assigned local view declaration {scale} is used for this annotation": "Staðbundin sýnaryfirlýsing {scale} er notuð fyrir þessa merkingu",
+    "the assigned page declaration {scale} is used for this annotation": "Blöðyfirlýsing {scale} er notuð fyrir þessa merkingu",
+    "printed value is centred on a real dimension line with termination geometry at both boundaries and the drawn span agrees with a scale declared on the same sheet": "Prentgildið er miðjað á raunverulegri víddarlínu með endamörkum og teiknuð löngd stenst skráðan mælikvarða á blaðinu",
+    "the printed value is the value source": "Prentgildið er gildisheimildin",
+    "printed value is dimension-like, but no plausible dimension line with termination geometry was found": "Prentgildið er málslegt, en engin sennileg víddarlína með endamörkum fannst",
+    "retained as a located printed value only (stage A)": "aðeins varðveitt sem staðsett prentgildi (stig A)",
+    "no scale-consistent dimension line with termination geometry was established": "Málsett víddarlína sem stenst mælikvarða var ekki staðfest",
+    "the printed value is preserved but not admitted as an annotation": "prentgildið er varðveitt en ekki samþykkt sem víddarmerking",
+    "termination geometry exists at both boundaries, but the drawn span does not agree with the nearest local view scale candidate {scale}. This may be rebar spacing, a callout or another graphic measurement": "Endamörk eru til staðar, en teiknuð löngd stenst ekki nálægan mælikvarða {scale}. Þetta gæti verið járnabili, kalla eða önnur grafísk mæling",
+    "other printed declarations on this sheet ({declarations}) were not substituted without independent view membership": "Aðrar prentaðar yfirlýsingar á blaðinu ({declarations}) voru ekki notaðar án sjálfstæðrar sýnartengdar"
+  },
+  "dimension_patterns": [
+    {
+      "pattern": "^the assigned local view declaration (.+?) is used for this annotation$",
+      "text": "Staðbundin sýnaryfirlýsing {0} er notuð fyrir þessa merkingu"
+    },
+    {
+      "pattern": "^the assigned page declaration (.+?) is used for this annotation$",
+      "text": "Blöðyfirlýsing {0} er notuð fyrir þessa merkingu"
+    },
+    {
+      "pattern": "^termination geometry exists at both boundaries, but the drawn span does not agree with the nearest local view scale candidate (.+?)\\. This may be rebar spacing, a callout or another graphic measurement$",
+      "text": "Endamörk eru til staðar, en teiknuð löngd stenst ekki nálægan mælikvarða {0}. Þetta gæti verið járnabili, kalla eða önnur grafísk mæling"
+    },
+    {
+      "pattern": "^other printed declarations on this sheet \\((.+?)\\) were not substituted without independent view membership$",
+      "text": "Aðrar prentaðar yfirlýsingar á blaðinu ({0}) voru ekki notaðar án sjálfstæðrar sýnartengdar"
+    }
+  ],
+  "fallbacks": {
+    "reason": "Nánari vélræn skýring er varðveitt í tæknilegri skráningu verkefnisins.",
+    "dimension": "Nánari vélræn skýring er varðveitt í tæknilegri skráningu verkefnisins.",
+    "unknown": "Óþekkt",
+    "unknown_property": "Óþekktur eiginleiki",
+    "unknown_element": "Óþekkt eining",
+    "unknown_comparison_type": "Óþekkt samanburðartegund",
+    "technical": "Tæknileg skráning"
+  }
+}

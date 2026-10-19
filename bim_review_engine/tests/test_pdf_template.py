@@ -9,12 +9,16 @@ the data parity, plus that the chrome never overlaps the content.
 
 from __future__ import annotations
 
+import hashlib
+import io
 import json
 import subprocess
 import sys
 from pathlib import Path
 
 import fitz
+import pytest
+from PIL import Image
 
 from bim_engine import report_pdf
 from tests.test_phase5d_report import _populated_db
@@ -47,6 +51,42 @@ def _text(path: Path) -> str:
         doc.close()
 
 
+def _pixel_hash(image_bytes: bytes) -> str:
+    with Image.open(io.BytesIO(image_bytes)) as image:
+        return hashlib.sha256(image.convert("RGB").tobytes()).hexdigest()
+
+
+def _placed_logos(path: Path) -> list[dict]:
+    """Return every placed image with page, decoded pixel hash, size and bbox."""
+    placed: list[dict] = []
+    doc = fitz.open(str(path))
+    try:
+        for page_index in range(doc.page_count):
+            page = doc[page_index]
+            for image in page.get_images(full=True):
+                xref = image[0]
+                info = doc.extract_image(xref)
+                pixels = _pixel_hash(info["image"])
+                rects = page.get_image_rects(xref)
+                for rect in rects:
+                    placed.append(
+                        {
+                            "page": page_index + 1,
+                            "pixels": pixels,
+                            "width": info["width"],
+                            "height": info["height"],
+                            "rect": rect,
+                        }
+                    )
+    finally:
+        doc.close()
+    return placed
+
+
+def _source_pixels() -> str:
+    return _pixel_hash(Path(report_pdf.verkis_logo_path()).read_bytes())
+
+
 def test_template_selection_fails_safe():
     assert report_pdf.normalize_template(None) == "default"
     assert report_pdf.normalize_template("") == "default"
@@ -56,16 +96,53 @@ def test_template_selection_fails_safe():
     assert report_pdf.ReportOptions(template="verkis").to_dict()["template"] == "verkis"
 
 
-def test_verkis_template_renders_branding_and_pagination(tmp_path):
+def test_verkis_template_renders_authentic_logo_and_pagination(tmp_path):
     res, out = _render(tmp_path, "verkis")
     assert res.template == "verkis"
     text = _text(out)
-    assert "VERKÍS" in text                    # vector wordmark, on the page
     assert "Verkís hf." in text                # branded footer identity
     assert "Ítarleg greinargerð" in text       # branded header title
     assert res.page_count >= 1
     for i in range(res.page_count):
         assert f"Bls. {i + 1} af {res.page_count}" in text
+    source_hash = _source_pixels()
+    logos = [logo for logo in _placed_logos(out) if logo["pixels"] == source_hash]
+    assert len(logos) == res.page_count, "the approved logo must appear on every page"
+    for logo in logos:
+        assert (logo["width"], logo["height"]) == (188, 54)
+        assert logo["rect"].y1 <= report_pdf.VERKIS_HEADER_RULE_Y
+        assert logo["rect"].x0 >= report_pdf.MARGIN_L - 0.5
+        assert logo["rect"].x1 <= report_pdf.PAGE_W - report_pdf.MARGIN_R + 0.5
+
+
+def test_both_report_kinds_carry_the_authentic_logo(tmp_path):
+    source_hash = _source_pixels()
+    for kind in ("management", "detailed"):
+        target = tmp_path / kind
+        target.mkdir()
+        res, out = _render(target, "verkis", report_kind=kind)
+        assert res.report_kind == kind
+        logos = [logo for logo in _placed_logos(out) if logo["pixels"] == source_hash]
+        assert len(logos) == res.page_count, kind
+
+
+def test_approved_logo_source_is_the_supplied_asset():
+    path = Path(report_pdf.verkis_logo_path())
+    assert path.name == "verkis-logo.png"
+    digest = hashlib.sha256(path.read_bytes()).hexdigest()
+    assert digest == report_pdf.VERKIS_LOGO_SHA256
+    pix = fitz.Pixmap(str(path))
+    assert (pix.width, pix.height) == (188, 54)
+    assert pix.width / pix.height == pytest.approx(188 / 54, rel=0, abs=1e-9)
+
+
+def test_verkis_branding_fails_closed_without_authentic_asset(tmp_path, monkeypatch):
+    def missing() -> str:
+        raise report_pdf.ReportBrandingError("missing approved asset")
+
+    monkeypatch.setattr(report_pdf, "verkis_logo_path", missing)
+    with pytest.raises(report_pdf.ReportBrandingError):
+        _render(tmp_path, "verkis")
 
 
 def test_both_templates_preserve_engineering_content(tmp_path):
@@ -129,16 +206,17 @@ def _content_lines(path: Path) -> list[str]:
 
 def test_verkis_chrome_never_overlaps_content(tmp_path):
     res, out = _render(tmp_path, "verkis")
+    logos = _placed_logos(out)
+    source_hash = _source_pixels()
     doc = fitz.open(str(out))
     try:
         rule_y = report_pdf.VERKIS_HEADER_RULE_Y
         footer_rule_y = report_pdf.PAGE_H - 44.0
         for i in range(doc.page_count):
+            page_logos = [logo for logo in logos if logo["page"] == i + 1 and logo["pixels"] == source_hash]
+            assert page_logos, f"approved logo missing on page {i + 1}"
+            assert max(logo["rect"].y1 for logo in page_logos) < rule_y
             words = doc[i].get_text("words")
-            # The wordmark sits entirely inside the header band.
-            mark = [w for w in words if w[4].startswith("VERKÍS")]
-            assert mark, f"wordmark missing on page {i + 1}"
-            assert max(w[3] for w in mark) < rule_y
             # No word straddles the footer rule (no content/overlap collision).
             for w in words:
                 assert not (w[1] < footer_rule_y < w[3]), (i + 1, w[4])
@@ -200,9 +278,11 @@ def test_verkis_multipage_pagination(tmp_path):
         db.close()
     assert res.page_count > 1
     text = _text(out)
+    source_hash = _source_pixels()
+    logos = [logo for logo in _placed_logos(out) if logo["pixels"] == source_hash]
+    assert len(logos) == res.page_count
     for i in range(res.page_count):
         assert f"Bls. {i + 1} af {res.page_count}" in text
-        assert "VERKÍS" in text
 
 
 def _seed_many(tmp_path: Path):
@@ -237,4 +317,5 @@ def test_bridge_accepts_template_option(tmp_path):
     assert res["ok"] is True, res
     assert out.is_file()
     assert res["data"]["template"] == "verkis"
-    assert "VERKÍS" in _text(out)
+    source_hash = _source_pixels()
+    assert any(logo["pixels"] == source_hash for logo in _placed_logos(out))

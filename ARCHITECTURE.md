@@ -489,6 +489,17 @@ is read-only unless an explicit, atomic migration/upgrade command is run.
    its reasoning; the legacy plan-time skill-extraction fallback
    (`_skill_model_fallback_pages`) selects any model task.
 8. **Report:** `report_pdf.py` / `findings_report.py` export JSON + PDF.
+   **Branding (Phase 25):** the Verkís template places the operator-supplied
+   authentic `bim_engine/assets/verkis-logo.png` (SHA-256
+   `f2969ea6f5a042fbd0a636850890eb8d87e0eef48ce9dd80170e3d3cdbd38e19`) at its
+   true aspect ratio on every page. `bim_bridge.spec` packages the asset and
+   fails the build if it is absent; `verkis_logo_path()` re-verifies the digest
+   and fails the export closed rather than drawing a substitute. User-facing
+   comparison and reason wording comes from one shared contract,
+   `desktop/src/presentation_is.json`, read by both `desktop/src/presentation.ts`
+   and `bim_engine/presentation_is.py`. The contract only maps internal
+   identifiers to Icelandic labels; it never rewrites persisted evidence or
+   comparison state.
 9. **Review:** a human accepts/rejects each finding; the decision is appended to
    `review_events`. The read-only review contract (`review_contract.py`,
    `CONTRACT_VERSION` **1.6.0**) additionally carries a complete **document

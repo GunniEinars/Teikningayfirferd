@@ -101,7 +101,7 @@ const is: Record<string, string> = {
   "settings.ai": "AI-þjónusta",
   "settings.ai.provider": "AI-þjónusta",
   "settings.ai.provider.deepseek": "DeepSeek",
-  "settings.ai.model": "AI-módel",
+  "settings.ai.model": "Gervigreindarlíkan",
   "settings.ai.apiKey": "DeepSeek API-lykill",
   "settings.ai.keyPlaceholder": "Límdu API-lykilinn hér",
   "settings.ai.keySavedPlaceholder": "Lykill er vistaður — límdu nýjan til að skipta",
@@ -129,7 +129,7 @@ const is: Record<string, string> = {
   "settings.ai.status.not_configured": "Enginn API-lykill er stilltur.",
   "settings.ai.status.not_authorized": "Heimild vantar.",
   "settings.ai.status.invalid_credentials": "API-lykillinn er ekki gildur.",
-  "settings.ai.status.model_unavailable": "AI-módelið fannst ekki.",
+  "settings.ai.status.model_unavailable": "Gervigreindarlíkanið fannst ekki.",
   "settings.ai.status.image_rejected": "Módelið hafnaði myndinntaki.",
   "settings.ai.status.rate_limited": "Of margar beiðnir — reyndu aftur síðar.",
   "settings.ai.status.network_timeout": "Tenging rann út á tíma.",
@@ -377,9 +377,9 @@ const is: Record<string, string> = {
   "results.openInReview": "Opna í teikningayfirferð",
   "results.comparison.title": "Samanburðir teikninga",
   "results.comparison.subtitle":
-    "Vistaðir samanburðir úr V1/V2-greiningu. Jafnvirði er framkvæmdur samanburður, ekki staðfesting á því að engin villa sé til staðar.",
+    "Vistaðir samanburðir úr V1/V2-greiningu. „Samanburði lokið — gildi samsvara“ staðfestir samræmi tilgreindra mæligilda milli heimilda, en ekki réttmæti hönnunarinnar í heild.",
   "results.comparison.total": "Samanburðir samtals",
-  "results.comparison.equal": "Jafnvirði",
+  "results.comparison.equal": "Gildi samsvara",
   "results.comparison.different": "Mögulegur munur",
   "results.comparison.notComparable": "Ekki sambærilegt",
   "results.comparison.unknown": "Óskilgreind niðurstaða",
@@ -389,12 +389,12 @@ const is: Record<string, string> = {
   "results.comparison.filterState": "Niðurstaða",
   "results.comparison.filterAuthority": "Heimild",
   "results.comparison.filterAll": "Allt",
-  "results.comparison.authorityVerified": "Native texti",
-  "results.comparison.authorityAi": "AI-studningur",
+  "results.comparison.authorityVerified": "Staðfest staðbundin textagreining",
+  "results.comparison.authorityAi": "Stuðningur gervigreindar",
   "results.comparison.authorityNone": "Engin heimild",
   "results.comparison.noItems": "Engir vistaðir samanburðir passa við síurnar.",
   "results.comparison.noComparisons":
-    "Engir samanburðir eru vistaðir fyrir þessa greiningu. Það þýðir ekki að teikningarnar séu samhljóða.",
+    "Engir samanburðir eru vistaðir fyrir þessa greiningu. Það þýðir ekki að teikningarnar séu samhljóma.",
   "results.comparison.open": "Skoða samanburð",
   "results.dimension.title": "Víddarmerkingar (DEV)",
   "results.dimension.subtitle":
@@ -423,6 +423,8 @@ const is: Record<string, string> = {
   "results.dimension.terminations": "Endamerki",
   "results.dimension.alternatives": "Aðrir möguleikar",
   "results.dimension.reason": "Ástæða",
+  "results.dimension.reasonFallback":
+    "Nánari vélræn skýring er varðveitt í tæknilegri skráningu hér fyrir neðan.",
   "results.dimension.page": "Teikning / síða",
   "results.dimension.property": "Eiginleiki",
   "results.dimension.elementType": "Tegund einingar",
@@ -492,6 +494,8 @@ const is: Record<string, string> = {
   "results.reference.comparison": "Samanburður",
   "results.reference.comparisonAdmitted": "Samanburður heimilaður",
   "results.reference.comparisonEligible": "Samanburður heimilanlegur (ekki skráður)",
+  "results.reference.technicalBasis": "Vélrænn grundvöllur",
+  "results.reference.technicalScope": "Vélrænt auðkennisumfang",
   "results.reference.comparisonRefused": "Samanburður ekki heimilaður",
   "results.reference.sourceEvidence": "Prentuð hringtenging á upprunateikningu",
   "results.reference.targetEvidence": "Prentuð sýn / efnistákning á markteikningu",
@@ -551,7 +555,7 @@ const is: Record<string, string> = {
   "results.drawingSet.checked": "Hvað var athugað",
   "results.drawingSet.why": "Af hverju leystist það ekki",
   "results.drawingSet.resolveWith": "Hvað þarf til að leysa",
-  "results.drawingSet.technicalReason": "Tæknileg ástæða",
+  "results.drawingSet.technicalReason": "Vélræn ástæða (óþýdd tækniskráning)",
   "results.drawingSet.occurrences": "Tilvísanir í hópnum",
   "results.drawingSet.occurrence": "Tilvísun",
   "results.drawingSet.source": "Upprunateikning",
@@ -596,16 +600,19 @@ const is: Record<string, string> = {
   "results.comparison.target": "Markteikning",
   "results.comparison.element": "Eining / þáttur",
   "results.comparison.elementType": "Tegund einingar",
+  "results.comparison.elementTypeTechnical": "Tegund einingar (vélrænt)",
+  "results.comparison.technicalSkill": "Vélræn aðferð",
   "results.comparison.property": "Eiginleiki",
+  "results.comparison.direction": "Stefna",
   "results.comparison.value": "Gildi",
   "results.comparison.raw": "Hrátt",
-  "results.comparison.normalized": "Normaliserað",
+  "results.comparison.normalized": "Staðlað gildi",
   "results.comparison.unit": "Eining",
   "results.comparison.unitBasis": "Einingargrunnur",
-  "results.comparison.datum": "Datum",
+  "results.comparison.datum": "Viðmið",
   "results.comparison.basis": "Grundvöllur",
   "results.comparison.matchingBasis": "Tengigrundvöllur",
-  "results.comparison.evidenceText": "Heimildargögn",
+  "results.comparison.evidenceText": "Sönnunartexti (óbreyttur)",
   "results.comparison.location": "Staðsetning",
   "results.comparison.coordinates": "Hnit (PDF-punktar)",
   "results.comparison.page": "Blaðsíða",
@@ -615,35 +622,39 @@ const is: Record<string, string> = {
   "results.comparison.exactness": "Nákvæmni",
   "results.comparison.authority": "Heimild",
   "results.comparison.outcome": "Niðurstaða",
-  "results.comparison.uncertainty": "Óvissa / mannleg yfirferð",
+  "results.comparison.uncertainty": "Takmarkanir og yfirferð verkfræðings",
   "results.comparison.equalNote":
-    "Jafnvirði er lokinn samanburður. Það er ekki staðfesting á því að engin önnur villa sé til staðar.",
+    "Mæligildi þessara samanburðarhæfu eiginleika samsvara samkvæmt staðfestum samanburðarforsendum. Niðurstaðan staðfestir samræmi tilgreindra mæligilda milli heimilda, en ekki réttmæti hönnunarinnar í heild.",
   "results.comparison.differentNote":
-    "Munur er vélræn tillaga að mögulegu misræmi og krefst mannlegrar verkfræðilegrar yfirferðar. Hann er ekki staðfest villa.",
+    "Mæligildin víkja frá hvoru öðru samkvæmt skráðum samanburðarforsendum. Þetta er vélræn ábending um mögulegt misræmi, ekki staðfest verkfræðileg villa, og krefst yfirferðar verkfræðings.",
   "results.comparison.notComparableNote":
-    "Samanburður var ekki mögulegur (t.d. ósamræmi í datumi, einingu eða skilyrðum). Það er hvorki samhljóða né staðfest misræmi.",
+    "Samanburður var ekki heimilaður vegna skilyrða um einingu, viðmið, auðkenni eða samanburðarsemantík. Það er hvorki samhljómur né staðfest ósamræmi.",
   "results.comparison.modelClaimNote":
-    "Líkanfullyrðing uppfyllti ekki skilyrði fyrir samanburði. Það er hvorki samhljómur né staðfest misræmi og krefst mannlegrar yfirferðar ef efni hennar skiptir máli.",
+    "Líkan fullyrti niðurstöðu sem uppfyllti ekki skilyrði vélrænnar sönnunar. Fullyrðingin er varðveitt sem athugun en er ekki samþykktur samanburður.",
   "results.comparison.aiNote":
-    "Lesningin er að hluta líkanstudd eða ekki staðfest native texti og krefst mannlegrar yfirferðar. Textaheimild og staðsetningarnákvæmni eru sýndar aðskildar.",
+    "Lesningin er að hluta líkanstudd eða ekki staðfest með upprunatexta og krefst yfirferðar verkfræðings. Textaheimild og staðsetningarnákvæmni eru sýndar aðskildar.",
   "results.comparison.prev": "Fyrri síða",
   "results.comparison.next": "Næsta síða",
   "results.comparison.pageInfo": "{from}–{to} af {total}",
-  "results.comparison.observations": "Hráar AI-athuganir",
+  "results.comparison.observations": "Hráar athuganir gervigreindar",
   "results.comparison.observationsNote":
-    "Þessar líkanathuganir eru vistaðar aðskildar frá samanburðarákvörðunum. Fjöldinn er hvorki merki um samhljóm né misræmi.",
+    "Þessar athuganir gervigreindar eru vistaðar aðskildar frá samanburðarákvörðunum. Fjöldinn er hvorki merki um samhljóm né misræmi.",
   "results.comparison.observationsCount": "{n} vistaðar athuganir · {flagged} þurfa frekari skoðun",
   "results.comparison.findingsNote":
-    "Vélinlegar niðurstöður og mannlegar yfirferðarákvarðanir eru aðskildar frá samanburðinum og birtast í niðurstöðutöflunni hér fyrir neðan.",
+    "Vélrænar niðurstöður og mannlegar yfirferðarákvarðanir eru aðskildar frá samanburðinum og birtast í niðurstöðutöflunni hér fyrir neðan.",
   "results.comparison.goFindings": "Fara í niðurstöður",
-  "results.comparison.outcome.equal": "Jafnvirði",
+  "results.comparison.outcome.equal": "Gildi samsvara",
   "results.comparison.outcome.different": "Mögulegur munur",
   "results.comparison.outcome.notComparable": "Ekki sambærilegt",
+  "results.comparison.outcome.unresolved": "Óleyst",
+  "results.comparison.outcome.incomplete": "Ófullnægjandi gögn",
   "results.comparison.outcome.unknown": "Óskilgreint",
-  "results.comparison.state.equal": "Lokinn jafnvirðis-samanburður",
-  "results.comparison.state.different": "Tillaga að mögulegu misræmi",
-  "results.comparison.state.notComparable": "Hafnað - ekki sambærilegt",
-  "results.comparison.state.unknown": "Óskilgreind niðurstaða",
+  "results.comparison.state.equal": "Samanburði lokið — gildi samsvara",
+  "results.comparison.state.different": "Mögulegur munur — krefst yfirferðar",
+  "results.comparison.state.notComparable": "Ekki sambærilegt — samanburði hafnað",
+  "results.comparison.state.unresolved": "Óleyst — ekki hægt að meta",
+  "results.comparison.state.incomplete": "Ófullnægjandi gögn — mat ekki lokið",
+  "results.comparison.state.unknown": "Niðurstaða óskilgreind",
   "results.covered": "Yfirferð náði til {done} af {total} síðum",
   "results.coverageUnavailable": "Yfirferð upplýsingar ekki tiltækar",
   "results.inventory.title": "Skrá yfir teikningar",
@@ -700,7 +711,10 @@ const is: Record<string, string> = {
   "review.detail.provenance": "Uppruni gagna",
   "review.detail.observations": "Athuganir",
   "review.detail.comparison": "Staða samanburðar",
-  "review.detail.uncertainty": "Óvissa / vantar gögn",
+  "review.detail.uncertainty": "Takmarkanir og óvissa",
+  "review.detail.evidenceContract": "Sönnunarsamningur (vélrænt)",
+  "review.detail.fingerprint": "Auðkenni (tæknilegt)",
+  "review.detail.pageUid": "Síðuauðkenni (tæknilegt)",
   "review.detail.reviewStatus": "Staða yfirferðar",
   "review.detail.kind": "Tegund athugasemdar",
   "review.detail.rule": "Regla",
@@ -1056,12 +1070,18 @@ export function t(key: string, params?: Record<string, ParamValue>): string {
   return s;
 }
 
-/** Vocabulary lookup with a graceful fallback for unknown engine values. */
+/**
+ * Vocabulary lookup with a graceful, localized fallback.
+ *
+ * An unmapped engine value must never leak a raw English identifier into a
+ * normal label. Technical identifiers remain available in the explicit
+ * "Tæknileg skráning" views and in the persisted data.
+ */
 export function vocab(prefix: string, value: string | null | undefined): string {
   if (!value) return t("common.unknown");
   const key = `${prefix}.${value}`;
   const found = is[key];
-  return found ?? value;
+  return found ?? t("common.unknown");
 }
 
 export const SUPPORTED_LANGUAGE = "is";
