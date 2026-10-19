@@ -89,7 +89,7 @@ def _reference(
     }
 
 
-def _projection(*, references, views, identities, annotations=(), notes=(), candidates=None, markers=()):
+def _projection(*, references, views, identities, annotations=(), notes=(), candidates=None, markers=(), index_rule_version=None):
     return build_view_reference_projection(
         run_id="run-test",
         references=references,
@@ -99,6 +99,7 @@ def _projection(*, references, views, identities, annotations=(), notes=(), cand
         note_observations=notes,
         target_candidates=candidates,
         markers=markers,
+        index_rule_version=index_rule_version,
     )
 
 
@@ -208,6 +209,56 @@ def test_instance_scoped_target_subject_is_not_labelled_type_level_context():
     assert link.target_subjects
     assert link.subject_link_status == "no_source_grounded_subject"
     assert link.comparison_status != "admissible_type_level"
+
+
+def test_far_note_does_not_make_a_bare_marker_bubble_a_local_detail():
+    marker = {
+        "page_uid": "target",
+        "marker_id": 7,
+        "x0": 100.0,
+        "y0": 100.0,
+        "x1": 150.0,
+        "y1": 110.0,
+        "marker_label": "1",
+        "marker_kind": "unknown",
+        "method": "callout_marker_above",
+        "confidence": 0.88,
+    }
+    proj = _projection(
+        references=[_reference(1, "source", "target", "1")],
+        views=_base_views(),
+        identities=[_identity("source", "A"), _identity("target", "B")],
+        markers=[marker],
+        annotations=_note_bound_annotation(
+            "target",
+            "t1",
+            "ann-far",
+            "Steypt veggsúla 300x300mm",
+            300,
+            300,
+            note_bbox=(700, 100, 800, 110),
+        ),
+    )
+    link = proj.links[0]
+    assert link.relationship_status == VIEW_LINK_AMBIGUOUS
+    assert link.target_heading_kind == "bare_marker_bubble"
+    assert link.target_subjects == ()
+    assert link.subject_link_status == "no_source_grounded_subject"
+
+
+def test_stale_view_or_annotation_versions_are_explicit():
+    views = [dict(view, detection_version="1.0.0") for view in _base_views()]
+    proj = _projection(
+        references=[_reference(1, "source", "target", "1")],
+        views=views,
+        identities=[_identity("source", "A"), _identity("target", "B")],
+        index_rule_version="2.4.0",
+    )
+    assert proj.stale_evidence
+    assert proj.evidence_versions["index_rule"] == "2.4.0"
+    assert proj.evidence_versions["view_detection"] == ["1.0.0"]
+    assert any("index rule" in reason for reason in proj.stale_reasons)
+    assert any("view detection" in reason for reason in proj.stale_reasons)
 
 
 def test_bare_target_marker_bubble_is_not_admitted_as_a_view_heading():
@@ -431,7 +482,7 @@ def test_target_note_context_does_not_create_a_comparison():
     assert proj.counts["property_comparisons_admissible"] == 0
 
 
-def _note_bound_annotation(page_uid, view_key, key, note_text, width, depth):
+def _note_bound_annotation(page_uid, view_key, key, note_text, width, depth, note_bbox=(100, 100, 200, 110)):
     return {
         "annotation_key": key,
         "page_uid": page_uid,
@@ -446,7 +497,7 @@ def _note_bound_annotation(page_uid, view_key, key, note_text, width, depth):
         "text_bbox_json": f"[{width}, 0, {width + 10}, 10]",
         "note_binding_json": {
             "note_text": note_text,
-            "note_bbox": [100, 100, 200, 110],
+            "note_bbox": list(note_bbox),
             "discipline": "structural",
             "specialization": "cast_element_size_note",
         },
@@ -464,7 +515,7 @@ def _note_bound_annotation(page_uid, view_key, key, note_text, width, depth):
         "text_bbox_json": f"[{depth}, 0, {depth + 10}, 10]",
         "note_binding_json": {
             "note_text": note_text,
-            "note_bbox": [100, 100, 200, 110],
+            "note_bbox": list(note_bbox),
             "discipline": "structural",
             "specialization": "cast_element_size_note",
         },

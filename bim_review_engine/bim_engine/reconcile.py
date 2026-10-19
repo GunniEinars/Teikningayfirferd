@@ -282,7 +282,10 @@ def reconcile(db: Database, store: IndexStore, run_id: str) -> dict:
     view_projection = build_view_reference_graph(
         db, store, run_id, note_provider=collect_view_size_notes
     )
-    view_counts = store_view_reference_edges(store, run_id, view_projection)
+    if view_projection.stale_evidence:
+        view_counts = {"view_nodes": 0, "view_edges": 0, "view_edges_attempted": 0}
+    else:
+        view_counts = store_view_reference_edges(store, run_id, view_projection)
 
     return {
         "references": len(refs),
@@ -294,6 +297,11 @@ def reconcile(db: Database, store: IndexStore, run_id: str) -> dict:
         "view_reference_edges": view_counts.get("view_edges", 0),
         "view_reference_nodes": view_counts.get("view_nodes", 0),
         "view_reference_counts": view_projection.counts,
+        "view_reference_skipped_reason": (
+            "stale view/annotation evidence: " + "; ".join(view_projection.stale_reasons)
+            if view_projection.stale_evidence
+            else None
+        ),
     }
 
 

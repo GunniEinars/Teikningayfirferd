@@ -833,6 +833,27 @@ def cmd_view_references(args: argparse.Namespace) -> int:
         projection = build_view_reference_graph(
             db, store, args.run_id, note_provider=collect_view_size_notes
         )
+        if projection.stale_evidence:
+            return _ok(
+                {
+                    "available": False,
+                    "run_id": args.run_id,
+                    "schema_version": schema_version,
+                    "evidence_versions": dict(projection.evidence_versions),
+                    "stale_evidence": True,
+                    "counts": {"view_links_admitted": 0},
+                    "groups": [],
+                    "links": [],
+                    "ambiguous_references": [],
+                    "refused_references": [],
+                    "refused_references_total": 0,
+                    "reason": (
+                        "view evidence was produced by stale rules ("
+                        + "; ".join(projection.stale_reasons)
+                        + "); reindex the project with the current DEV engine"
+                    ),
+                }
+            )
         links: list[dict] = []
         groups: dict[str, dict] = {}
         for link in projection.links:
@@ -975,6 +996,8 @@ def cmd_view_references(args: argparse.Namespace) -> int:
                 "by_target_view_basis": dict(projection.by_target_view_basis),
                 "by_marker_kind": dict(projection.by_marker_kind),
                 "refusal_reasons": dict(projection.refusal_reasons),
+                "evidence_versions": dict(projection.evidence_versions),
+                "stale_evidence": False,
                 "groups": sorted(
                     groups.values(),
                     key=lambda g: (

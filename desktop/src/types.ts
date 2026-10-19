@@ -674,6 +674,8 @@ export interface ViewReferenceResponse {
     reason: string;
   }>;
   refused_references_total?: number;
+  evidence_versions?: Record<string, unknown>;
+  stale_evidence?: boolean;
   limitations?: string[];
   reason?: string;
 }

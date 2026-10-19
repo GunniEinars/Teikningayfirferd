@@ -32,13 +32,16 @@ from typing import Any, Callable, Iterable, Mapping, Sequence
 
 from .constants import (
     AMBIGUOUS,
+    INDEX_RULE_VERSION,
     REF_CALLOUT,
     RESOLVED_SELF,
     RESOLVED_UNIQUE,
     TARGET_ABSENT,
 )
+from .dimension_annotations import DIMENSION_ANNOTATION_VERSION
+from .drawing_views import VIEW_DETECTION_VERSION
 
-VIEW_REFERENCE_VERSION = "view-reference/1.0.0"
+VIEW_REFERENCE_VERSION = "view-reference/1.1.0"
 # Kept local to the Phase 20 module so the frozen Phase 5H constants hash and the
 # existing page-level comparison edge vocabulary remain unchanged.
 EDGE_VIEW_REFERENCES_VIEW = "view_references_view"
@@ -442,6 +445,9 @@ class ViewReferenceProjection:
     by_target_view_basis: dict[str, int] = field(default_factory=dict)
     by_marker_kind: dict[str, int] = field(default_factory=dict)
     refusal_reasons: dict[str, int] = field(default_factory=dict)
+    evidence_versions: dict[str, Any] = field(default_factory=dict)
+    stale_evidence: bool = False
+    stale_reasons: list[str] = field(default_factory=list)
 
     def to_dict(self) -> dict[str, Any]:
         return {
@@ -452,6 +458,9 @@ class ViewReferenceProjection:
             "by_target_view_basis": dict(self.by_target_view_basis),
             "by_marker_kind": dict(self.by_marker_kind),
             "refusal_reasons": dict(self.refusal_reasons),
+            "evidence_versions": dict(self.evidence_versions),
+            "stale_evidence": self.stale_evidence,
+            "stale_reasons": list(self.stale_reasons),
             "links": [link.to_dict() for link in self.links],
         }
 
@@ -942,6 +951,44 @@ def _marker_at_heading(
     return None
 
 
+def _subject_near_heading(
+    subject: Any,
+    heading_bbox: tuple[float, float, float, float] | None,
+    *,
+    max_right_gap_pt: float = 260.0,
+    max_vertical_gap_pt: float = 24.0,
+) -> bool:
+    """True when a printed subject note is in the heading's own printed band.
+
+    This is an adjacency test, not a view-membership test. A far note that the
+    note provider attached to the same view must not turn a bare callout
+    balloon into a local detail heading.
+    """
+
+    bbox = getattr(subject, "bbox", None)
+    if not heading_bbox or not bbox:
+        return False
+    if any(value is None for value in bbox):
+        return False
+    horizontal = max(
+        float(bbox[0]) - float(heading_bbox[2]),
+        float(heading_bbox[0]) - float(bbox[2]),
+        0.0,
+    )
+    vertical = max(
+        float(bbox[1]) - float(heading_bbox[3]),
+        float(heading_bbox[1]) - float(bbox[3]),
+        0.0,
+    )
+    # The note must begin to the right of (or overlap) the heading and sit on
+    # the same printed band. A note far to the left is not the label band.
+    return (
+        horizontal <= max_right_gap_pt
+        and vertical <= max_vertical_gap_pt
+        and float(bbox[2]) >= float(heading_bbox[0]) - 2.0
+    )
+
+
 def _target_candidates_for(
     reference_id: int,
     candidates_by_reference: Mapping[int, Sequence[Any]],
@@ -973,11 +1020,47 @@ def build_view_reference_projection(
     note_observations: Sequence[Mapping[str, Any]] = (),
     target_candidates: Mapping[int, Sequence[Any]] | None = None,
     markers: Sequence[Any] = (),
+    index_rule_version: str | None = None,
 ) -> ViewReferenceProjection:
     views_by_page = view_identities(run_id=run_id, views=views, identities=identities)
     markers_by_page: dict[str, list[Any]] = {}
     for marker in markers:
         markers_by_page.setdefault(str(marker["page_uid"]), []).append(marker)
+    view_versions = sorted(
+        {str(_value(view, "detection_version") or "") for view in views} - {""}
+    )
+    annotation_versions = sorted(
+        {
+            str(_value(annotation, "extractor_version") or "")
+            for annotation in annotations
+        }
+        - {""}
+    )
+    stale_reasons: list[str] = []
+    if index_rule_version and index_rule_version != INDEX_RULE_VERSION:
+        stale_reasons.append(
+            f"index rule {index_rule_version} != current {INDEX_RULE_VERSION}"
+        )
+    if any(version != VIEW_DETECTION_VERSION for version in view_versions):
+        stale_reasons.append(
+            "view detection "
+            + ", ".join(view_versions)
+            + f" != current {VIEW_DETECTION_VERSION}"
+        )
+    if any(version != DIMENSION_ANNOTATION_VERSION for version in annotation_versions):
+        stale_reasons.append(
+            "dimension annotations "
+            + ", ".join(annotation_versions)
+            + f" != current {DIMENSION_ANNOTATION_VERSION}"
+        )
+    evidence_versions = {
+        "index_rule": index_rule_version,
+        "view_detection": view_versions,
+        "dimension_annotation": annotation_versions,
+        "current_index_rule": INDEX_RULE_VERSION,
+        "current_view_detection": VIEW_DETECTION_VERSION,
+        "current_dimension_annotation": DIMENSION_ANNOTATION_VERSION,
+    }
     identity_by_page = _identity_map(identities)
     annotation_subjects = subject_observations_from_annotations(views_by_page, annotations)
     note_subjects = subject_observations_from_notes(views_by_page, note_observations)
@@ -1082,7 +1165,16 @@ def build_view_reference_projection(
         )
         target_heading_kind = "unresolved"
         if target_heading_marker is not None:
-            target_heading_kind = "bare_marker_bubble" if not target_subjects else "section_marker_bubble"
+            # Only a same-band printed title/size note makes a marker bubble a
+            # local detail label. A far note from the same view is not enough.
+            target_subjects = tuple(
+                subject
+                for subject in target_subjects
+                if _subject_near_heading(subject, target_view.heading_bbox)
+            )
+            target_heading_kind = (
+                "bare_marker_bubble" if not target_subjects else "section_marker_bubble"
+            )
         elif target_view is not None:
             target_heading_kind = (
                 "printed_detail_label"
@@ -1259,6 +1351,9 @@ def build_view_reference_projection(
     links = annotated
     links.sort(key=lambda link: (link.source_page_uid, link.reference_id, link.link_key))
     projection = ViewReferenceProjection(run_id=run_id, links=links)
+    projection.evidence_versions = evidence_versions
+    projection.stale_evidence = bool(stale_reasons)
+    projection.stale_reasons = stale_reasons
     projection.counts = _counts(links, references)
     projection.by_status = _tally(link.relationship_status for link in links)
     projection.by_target_view_basis = _tally(link.target_view_resolution.basis for link in links)
@@ -1409,6 +1504,14 @@ def build_view_reference_graph(
     for row in store.iter_candidates(run_id):
         candidates.setdefault(int(row["reference_id"]), []).append(row)
 
+    try:
+        meta = db.conn.execute(
+            "SELECT rule_version FROM index_run_meta WHERE run_id = ?", (run_id,)
+        ).fetchone()
+        index_rule_version = str(meta["rule_version"]) if meta else None
+    except Exception:
+        index_rule_version = None
+
     return build_view_reference_projection(
         run_id=run_id,
         references=joined,
@@ -1418,6 +1521,7 @@ def build_view_reference_graph(
         note_observations=notes,
         target_candidates=candidates,
         markers=list(markers.values()),
+        index_rule_version=index_rule_version,
     )
 
 

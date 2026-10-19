@@ -33,11 +33,18 @@ comparison and no provider dispatch. See
   (`section_marker_bubble`, `bare_marker_bubble`, `printed_detail_label`,
   `printed_view_label`) and target heading marker bbox. This distinguishes a
   detail label from a mere balloon while preserving the printed scale band.
-- **SAFETY GATES** a bare target marker bubble without a same-view printed
-  title/size note is ambiguous, not admitted; an explicit source/target revision
-  mismatch refuses the view link. The semantic verifier rejects claimed edge
-  types outside `RELATIONSHIP_EDGE_TYPES`, and instance-scoped subjects are not
-  counted as type-level context.
+- **SAFETY GATES** a bare target marker bubble without a printed title/size
+  note in its own heading band is ambiguous, not admitted (a note 550 pt away
+  does not qualify); an explicit source/target revision mismatch refuses the
+  view link. The semantic verifier rejects claimed edge types outside
+  `RELATIONSHIP_EDGE_TYPES`, and instance-scoped subjects are not counted as
+  type-level context.
+- **STALE EVIDENCE** the inspector and reconcile compare
+  `index_run_meta.rule_version`, `drawing_views.detection_version` and
+  `dimension_annotations.extractor_version` with the current constants. A
+  Phase 19/20 project returns `available: false` with the version reasons
+  instead of being shown as Phase 21 evidence; reconcile skips writing view
+  edges from stale evidence.
 - **PROVENANCE** `INDEX_RULE_VERSION` 2.5.0, `VIEW_DETECTION_VERSION` 1.1.0 and
   `DIMENSION_ANNOTATION_VERSION` 2.1.0. Existing pages become pending; a
   Phase 19/20 index is not presented as Phase 21 evidence without reindexing.

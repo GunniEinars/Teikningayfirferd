@@ -22,14 +22,21 @@ labels unless a qualified engineer is explicitly named.
 
 ## 2. What was actually proven from the Phase 20 corpus
 
-The persisted Phase 20 projection was rebuilt read-only with the Phase 21 code:
+The persisted Phase 20 projection was rebuilt read-only with the Phase 21 code.
+It is explicitly **stale historical evidence** (`stale_evidence = true`):
+`index_run_meta.rule_version = 2.4.0`, `drawing_views.detection_version =
+1.0.0`, `dimension_annotations.extractor_version = 2.0.0`. It is retained here
+only to validate the Phase 20 222-link set, which is the object of Phase 21 §1.
+The installed acceptance and current-rule metrics use the fresh project below
+(`INDEX_RULE_VERSION 2.5.0`, detection 1.1.0, annotations 2.1.0; 771 source
+views grounded, 222 links).
 
 | measure | value |
 |---|---:|
 | references evaluated | 970 |
 | printed callout references | 608 |
 | target drawing pages resolved | 889 |
-| source views grounded | 771 |
+| source views grounded | 772 (historical Phase 20 detection) |
 | admitted view links | 222 |
 | distinct view pairs | 219 |
 | distinct target drawings | 37 |
@@ -213,7 +220,13 @@ comparison; `property_comparisons_admissible = 0` and
   same transaction as the page-level graph.
 - The read-only inspector deliberately **recomputes** the projection from
   persisted references, views, annotations and markers; it does not consume the
-  `relationship_edges` table. This keeps the inspector independent of a stale
+  `relationship_edges` table. Before returning links it now checks
+  `index_run_meta.rule_version`, every `drawing_views.detection_version` and
+  every `dimension_annotations.extractor_version` against the current constants.
+  A stale completed project returns `available: false` with the exact version
+  reasons and is not presented as Phase 21 evidence. Reconcile likewise skips
+  writing view edges from stale evidence and records
+  `view_reference_skipped_reason`. This keeps the inspector independent of a stale
   reconcile, but means the inspector and the persisted edge set can differ until
   reconcile runs. The Phase 21 fresh project was reconciled, so both agreed
   (222 admitted links, 222 edges).
@@ -227,7 +240,9 @@ comparison; `property_comparisons_admissible = 0` and
   remains admitted.
 - Subject context is reported as type-level only when at least one target
   subject has `identity_scope = type_level_local_detail`; an instance-scoped
-  subject is not counted as type-level context.
+  subject is not counted as type-level context. A marker-bubble heading is a
+  local detail label only when a subject note is in the same printed band; a
+  far note from the same view does not qualify.
 - No schema change or migration was introduced. Schema remains v13. Rule
   versions were bumped: `INDEX_RULE_VERSION` 2.5.0, `VIEW_DETECTION_VERSION`
   1.1.0, `DIMENSION_ANNOTATION_VERSION` 2.1.0. Existing pages are therefore
@@ -295,6 +310,12 @@ Phase 21 closes that gap.
   guessing". The list header says `20 / 91`.
 - The application was closed and relaunched; the same counts and subject groups
   loaded from the persisted project database. No comparison was fabricated.
+- A read-only bridge call against the preserved Phase 20 project now returns
+  `available: false` with
+  `index rule 2.4.0 != current 2.5.0; view detection 1.0.0 != current 1.1.0;
+  dimension annotations 2.0.0 != current 2.1.0`. The stale project is therefore
+  not presented as Phase 21 evidence. The fresh project returns
+  `available: true`, 222 links and its current versions.
 - Screenshots (outside Git):
   `C:\Users\goe\AppData\Local\Temp\kilo\phase21-gui\screen-final-s4.png`,
   `...\screen-final-inspector.png`, `...\screen-issues-final.png`,
@@ -408,6 +429,8 @@ were fixed before the final build:
    have notes and remain admitted.
 2. A source/target revision mismatch was not checked at view-link admission.
    Fixed by `source_target_revision_mismatch` (explicit mismatch refuses).
+   A blank revision on one side remains navigation-only and never enables a
+   comparison (the property gate still requires both revisions).
 3. Rule/detector versions were unchanged despite changed rules, so a stale
    Phase 19/20 index could be presented as Phase 21 evidence. Fixed by bumping
    `INDEX_RULE_VERSION` 2.5.0, `VIEW_DETECTION_VERSION` 1.1.0 and
@@ -427,6 +450,17 @@ The reviewer also identified and the implementation addressed:
 - NULL marker coordinates cannot crash heading matching;
 - the GUI evidence-focus path catches page/render failures and does not union a
   distant note into an unusable highlight.
+
+A second review pass then confirmed two remaining blockers and they were fixed
+before the final build: (a) the bare-marker gate was bypassed by any same-view
+subject, including a note 550 pt away; the gate now requires a printed
+title/size note in the heading's own band (<= 260 pt right, <= 24 pt vertical),
+and far notes are dropped from the marker-bubble subject set; (b) version bumps
+were not enforced on the read/reconcile path; the inspector and reconcile now
+detect stale index/view/annotation versions and refuse to present or persist
+them. The second review also noted the `view_edges` count is inserted-now (an
+idempotent second call reports 0); `view_edges_attempted` is retained and the
+reconcile path clears first, so the persisted total is correct.
 
 The reviewer also corrected the report's claim that the inspector reads the
 persisted edge table: it recomputes the projection by design. This is a software
