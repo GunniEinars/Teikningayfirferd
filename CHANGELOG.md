@@ -55,7 +55,7 @@ comparison and no provider dispatch. See
   no-subject group, and the source/target PDF panes zoom and scroll to the
   printed evidence band (verified in the installed DEV GUI on a fresh
   116-drawing project: 222 links, 3 subjects, 0 comparisons). Artifact
-  `qual-phase21-20261019-4014862`; GUI navigation measured at 0.97-1.13 s per
+  `qual-phase21-20261019-051780f`; GUI navigation measured at 0.94-0.98 s per
   developer-only task, with no professional time-saving claim.
 - **UNCHANGED** schema v13, `RELATIONSHIP_EDGE_TYPES`, the 330 accepted
   comparisons, MAIN 0.6.16 and all historical project data.

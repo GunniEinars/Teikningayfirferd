@@ -7,8 +7,9 @@ labels unless a qualified engineer is explicitly named.
 ## 1. Starting state
 
 - Starting HEAD: `a4fb7d3` (`feat/element-bound-column-dimensions`).
-- Final code HEAD used for the installer: `4014862`; final documentation HEAD:
-  `ad1d2b7`. The branch was pushed to `origin/feat/element-bound-column-dimensions`;
+- Final code HEAD used for the installer: `051780f`; documentation HEAD at the
+  installed acceptance:
+  `051780f`. The branch was pushed to `origin/feat/element-bound-column-dimensions`;
   no merge to MAIN and no production deployment.
 - Canonical repository:
   `C:\Users\goe\Build\Formatting\Yfirferð teikninga númera sniða`.
@@ -258,10 +259,10 @@ Phase 21 closes that gap.
 ### 7.1 Artifact and isolation
 
 - Qualification artifact:
-  `dist\qualification\qual-phase21-20261019-4014862\Teikningayfirferd-Setup-0.5.3-qual-qual-phase21-20261019-4014862-x64.exe`
-- Source commit: `40148625c5f9cd44324bf74cbdebeaed8c8af3a4`.
+  `dist\qualification\qual-phase21-20261019-051780f\Teikningayfirferd-Setup-0.5.3-qual-qual-phase21-20261019-051780f-x64.exe`
+- Source commit: `051780f7aab3660133f9298d03e3ffd8534026b4`.
 - Installer SHA-256:
-  `394BE239395C93971A57EB969EB73101553B085FED457A1CCB0E1165D2DF4E92`.
+  `37BACB4CD06C7F6543EB24E9A4B112DE433C9118D90034AD7776F163E0F035BC`.
 - Installed identity: `Teikningayfirferð DEV` (`TeikningayfirferdDEV.exe`),
   installed side-by-side and launched with an isolated `LOCALAPPDATA` under
   `C:\Users\goe\AppData\Local\Temp\kilo\phase21-gui\LocalAppData`.
@@ -330,9 +331,9 @@ rendered and focused the evidence:
 
 | task | application path | scripted manual-equivalent lookup |
 |---|---:|---:|
-| S4 | 1.059 s | 0.103 s |
-| S5 | 0.973 s | 0.092 s |
-| S1-2 | 1.130 s | 0.058 s |
+| S4 | 0.976 s | 0.103 s |
+| S5 | 0.944 s | 0.092 s |
+| S1-2 | 0.955 s | 0.058 s |
 
 The "manual-equivalent" column is a **scripted PyMuPDF file-open + text-search**
 measurement, not a human reviewer. It is a perfect text search with no visual
@@ -369,7 +370,7 @@ Distinct metrics (no double counting):
   `823877D5C903C68CA44053D6806CBB6359FA04F1504678C05C946D85B5804BE3`). The
   fresh Phase 21 project wrote 0 comparison records; no historical comparison
   was written, migrated or rewritten.
-- installed GUI latency (developer-only): 1.059 s / 0.973 s / 1.130 s for the
+- installed GUI latency (developer-only): 0.976 s / 0.944 s / 0.955 s for the
   S4/S5/S1-2 click-to-focused-panes paths; no human or professional time
   saving is claimed.
 
