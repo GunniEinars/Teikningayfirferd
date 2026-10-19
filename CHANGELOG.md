@@ -35,8 +35,9 @@ schema, consent model, provider adapter or DeepSeek behaviour changed.
   data, but the invariant is now explicit.
 - **TESTS** new `tests/test_phase27_pdf_localization.py` renders the real
   drawing-set reference report layout from controlled fixtures, rejects raw enum
-  tokens in user-facing fields, asserts the exact labelled technical rows,
-  preserves source identifiers verbatim, and verifies mixed typography including
+  tokens in user-facing fields, asserts the exact technical values in the
+  rendered fixture report, preserves source identifiers verbatim, and verifies
+  mixed typography including
   the em dash, middle dot, arrow, `≤`, `≥`, curly quotes and ellipsis. The
   frontend localization contract covers the new vocabulary.
 - **STATUS** DEV qualification passed on final commit

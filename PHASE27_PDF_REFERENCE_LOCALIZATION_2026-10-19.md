@@ -75,8 +75,10 @@ technical reason and raw printed source text were not the problem.
   supplied-but-unresolved, unresolved source view, identifier variant,
   ambiguous/incomplete identifier and mixed status.
 - Rejection of raw enum tokens in user-facing report fields.
-- Exact four-line technical record per group in the rendered PDF.
-- Verbatim preservation of drawing identifiers and source evidence.
+- Exact four technical values for the fixture group in the rendered PDF; the
+  production renderer emits the four labelled rows for every group.
+- Verbatim preservation of drawing identifiers; rendered source images are
+  confirmed by the final report audit and the sampled pages.
 - Mixed typography: em dash, middle dot, arrow, `≤`, `≥`, curly quotes and
   ellipsis.
 - The human-review heading.
@@ -184,14 +186,16 @@ Built from clean `ab474c1` with `-Mode installed -Channel release -Version 0.7.6
   engine `02CF08B66B79E3EBE09584E2AE4012C337FC5B809C594AB4E044D9942D1A0C9C`,
   registry `DisplayVersion` 0.7.4.
 - Phase 26 backup `phase26-main-0.7.2-backup-20261019-20261019-182647` and all
-  12 project databases remain in place.
+  12 project database files remain in place. Logical equality is proven for the
+  10 registered projects; the two additional databases are preserved and listed
+  in the sidecar inventory.
 - Phase 27 post-install diff: **0 problems**, all integrity checks `ok`, FK 0,
   project registry equal, zero new provider records.
 - No production project was rerun, rewritten or deleted.
 - No live DeepSeek call and no provider content transmission. Live DeepSeek
   remains **NOT VERIFIED — AWAITING PROJECT-BOUND AUTHORIZATION**.
-- No Git push, force-push, history rewrite or tag. Only the historical `v0.7.2`
-  tag exists.
+- No Git push, force-push, history rewrite or tag was performed in this
+  session. Only the historical `v0.7.2` tag exists.
 - The separate second-computer offline installer was not started.
 
 ## Evidence files
@@ -201,7 +205,9 @@ Built from clean `ab474c1` with `-Mode installed -Channel release -Version 0.7.6
 - `POST-INSTALL-DIFF-PHASE27.json`
 - `RC-0.7.6-AUDIT.json`, `RC-0.7.6-detailed.pdf`
 - `reports/DEV-final-0.5.3-*.pdf`
-- rendered page images `dev-management-p00*.png`, `dev-detailed-*.png`
+- final rendered page images `dev-final-management-p002.png`,
+  `dev-final-management-p006.png`, `dev-final-detailed-p146.png`,
+  `dev-final-detailed-p149.png`, `dev-final-detailed-p302.png`
 
 ## Remaining limitations
 
