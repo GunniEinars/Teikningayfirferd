@@ -26,7 +26,7 @@ The persisted Phase 20 projection was rebuilt read-only with the Phase 21 code:
 | references evaluated | 970 |
 | printed callout references | 608 |
 | target drawing pages resolved | 889 |
-| source views grounded | 772 |
+| source views grounded | 771 |
 | admitted view links | 222 |
 | distinct view pairs | 219 |
 | distinct target drawings | 37 |
@@ -240,16 +240,16 @@ Phase 21 closes that gap.
 ### 7.1 Artifact and isolation
 
 - Qualification artifact:
-  `dist\qualification\qual-phase21-20261019-88d57da\Teikningayfirferd-Setup-0.5.3-qual-qual-phase21-20261019-88d57da-x64.exe`
-- Source commit: `88d57da1d12c9ae2d6f09d27a163423e38edac26`.
+  `dist\qualification\qual-phase21-20261019-4014862\Teikningayfirferd-Setup-0.5.3-qual-qual-phase21-20261019-4014862-x64.exe`
+- Source commit: `40148625c5f9cd44324bf74cbdebeaed8c8af3a4`.
 - Installer SHA-256:
-  `669FA55BEA6C1D21BA0E712256C0F7F9BC97802D5AFF2E2831DC72D3D21454FB`.
+  `394BE239395C93971A57EB969EB73101553B085FED457A1CCB0E1165D2DF4E92`.
 - Installed identity: `Teikningayfirferð DEV` (`TeikningayfirferdDEV.exe`),
   installed side-by-side and launched with an isolated `LOCALAPPDATA` under
   `C:\Users\goe\AppData\Local\Temp\kilo\phase21-gui\LocalAppData`.
-- Fresh disposable project: `prj-2100000000000001`, run
-  `run-20261019-011804-a966f2ea`, database
-  `...\engine\prj-21viewvalidate0001\bim_review.sqlite3` (61,235,200 bytes).
+- Fresh disposable project: `prj-21final000000001`, run
+  `run-20261019-022332-14aaa57a`, database
+  `...\engine\prj-21final000000001\bim_review.sqlite3` (61,480,960 bytes).
 - The project was created and processed through the installed engine sidecar
   (the same `bim_bridge.exe` the GUI invokes): `scan`, `extract`, `index`,
   `reconcile`, `detect`. It indexed 116 PDFs and produced 970 references,
@@ -293,8 +293,9 @@ Phase 21 closes that gap.
 - The application was closed and relaunched; the same counts and subject groups
   loaded from the persisted project database. No comparison was fabricated.
 - Screenshots (outside Git):
-  `C:\Users\goe\AppData\Local\Temp\kilo\phase21-gui\screen-s4-focused.png`,
-  `...\screen-issues-final.png`, `...\screen-issues-final2.png`.
+  `C:\Users\goe\AppData\Local\Temp\kilo\phase21-gui\screen-final-s4.png`,
+  `...\screen-final-inspector.png`, `...\screen-issues-final.png`,
+  `...\screen-issues-final2.png`.
 
 ### 7.3 Timing (developer-only, not a professional time-saving claim)
 
@@ -305,9 +306,9 @@ rendered and focused the evidence:
 
 | task | application path | scripted manual-equivalent lookup |
 |---|---:|---:|
-| S4 | 1.011 s | 0.103 s |
-| S5 | 0.935 s | 0.092 s |
-| S1-2 | 1.027 s | 0.058 s |
+| S4 | 1.059 s | 0.103 s |
+| S5 | 0.973 s | 0.092 s |
+| S1-2 | 1.130 s | 0.058 s |
 
 The "manual-equivalent" column is a **scripted PyMuPDF file-open + text-search**
 measurement, not a human reviewer. It is a perfect text search with no visual
@@ -344,7 +345,7 @@ Distinct metrics (no double counting):
   `823877D5C903C68CA44053D6806CBB6359FA04F1504678C05C946D85B5804BE3`). The
   fresh Phase 21 project wrote 0 comparison records; no historical comparison
   was written, migrated or rewritten.
-- installed GUI latency (developer-only): 1.011 s / 0.935 s / 1.027 s for the
+- installed GUI latency (developer-only): 1.059 s / 0.973 s / 1.130 s for the
   S4/S5/S1-2 click-to-focused-panes paths; no human or professional time
   saving is claimed.
 
