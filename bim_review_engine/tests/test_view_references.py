@@ -261,6 +261,50 @@ def test_stale_view_or_annotation_versions_are_explicit():
     assert any("view detection" in reason for reason in proj.stale_reasons)
 
 
+def test_small_marker_heading_offset_still_uses_the_marker_bubble_gate():
+    marker = {
+        "page_uid": "target",
+        "marker_id": 7,
+        "x0": 103.0,
+        "y0": 100.0,
+        "x1": 153.0,
+        "y1": 110.0,
+        "marker_label": "1",
+        "marker_kind": "section",
+        "method": "local_glyph_marker",
+        "confidence": 0.9,
+    }
+    proj = _projection(
+        references=[_reference(1, "source", "target", "1")],
+        views=_base_views(),
+        identities=[_identity("source", "A"), _identity("target", "B")],
+        markers=[marker],
+        annotations=_note_bound_annotation(
+            "target", "t1", "ann-offset", "Steypt veggsúla 300x300mm", 300, 300
+        ),
+    )
+    link = proj.links[0]
+    assert link.relationship_status == VIEW_LINK_ADMITTED
+    assert link.target_heading_kind == "section_marker_bubble"
+
+
+def test_target_heading_without_bbox_is_ambiguous():
+    views = []
+    for view in _base_views():
+        copy = dict(view)
+        if copy.get("view_key") == "t1":
+            copy["heading_bbox_json"] = "null"
+        views.append(copy)
+    proj = _projection(
+        references=[_reference(1, "source", "target", "1")],
+        views=views,
+        identities=[_identity("source", "A"), _identity("target", "B")],
+    )
+    link = proj.links[0]
+    assert link.relationship_status == VIEW_LINK_AMBIGUOUS
+    assert link.relationship_basis == "target_heading_bbox_missing"
+
+
 def test_bare_target_marker_bubble_is_not_admitted_as_a_view_heading():
     marker = {
         "page_uid": "target",

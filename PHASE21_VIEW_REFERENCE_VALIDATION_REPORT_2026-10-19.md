@@ -222,8 +222,10 @@ comparison; `property_comparisons_admissible = 0` and
 - The read-only inspector deliberately **recomputes** the projection from
   persisted references, views, annotations and markers; it does not consume the
   `relationship_edges` table. Before returning links it now checks
-  `index_run_meta.rule_version`, every `drawing_views.detection_version` and
-  every `dimension_annotations.extractor_version` against the current constants.
+  `index_run_meta.rule_version`, every `drawing_views.detection_version`, every
+  `dimension_annotations.extractor_version`, every reference `rule_version` and
+  every marker `rule_version` against the current constants (missing/empty
+  versions fail closed).
   A stale completed project returns `available: false` with the exact version
   reasons and is not presented as Phase 21 evidence. Reconcile likewise skips
   writing view edges from stale evidence and records
@@ -462,6 +464,15 @@ detect stale index/view/annotation versions and refuse to present or persist
 them. The second review also noted the `view_edges` count is inserted-now (an
 idempotent second call reports 0); `view_edges_attempted` is retained and the
 reconcile path clears first, so the persisted total is correct.
+
+A third review pass confirmed no blockers for the recorded scenario and found
+residual fail-open cases; these were also closed: marker/heading bbox
+similarity now tolerates a 5 pt extraction offset (a small marker inside a
+wider `3 SNIÐ` label is still not a pure marker heading), a target view without
+a heading bbox is ambiguous, missing/empty reference and marker rule versions
+are stale, `store_view_reference_edges` itself refuses a stale projection, and
+reconcile reports zero admitted view links with a
+`view_reference_stale_links_suppressed` count when it suppresses stale edges.
 
 The reviewer also corrected the report's claim that the inspector reads the
 persisted edge table: it recomputes the projection by design. This is a software

@@ -293,7 +293,16 @@ def reconcile(db: Database, store: IndexStore, run_id: str) -> dict:
         "nodes": len(store.iter_nodes(run_id)),
         "edges": len(store.iter_edges(run_id)),
         "shared_element_edges": shared_element_edges,
-        "view_reference_links_admitted": view_projection.counts.get("view_links_admitted", 0),
+        "view_reference_links_admitted": (
+            0
+            if view_projection.stale_evidence
+            else view_projection.counts.get("view_links_admitted", 0)
+        ),
+        "view_reference_stale_links_suppressed": (
+            view_projection.counts.get("view_links_admitted", 0)
+            if view_projection.stale_evidence
+            else 0
+        ),
         "view_reference_edges": view_counts.get("view_edges", 0),
         "view_reference_nodes": view_counts.get("view_nodes", 0),
         "view_reference_counts": view_projection.counts,

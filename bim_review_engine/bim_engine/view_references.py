@@ -946,7 +946,11 @@ def _marker_at_heading(
         if any(value is None for value in coords):
             continue
         box = tuple(float(value) for value in coords)
-        if all(abs(box[i] - heading_bbox[i]) <= 2.0 for i in range(4)):
+        # A pure marker heading is the *whole* printed heading, not a small
+        # marker inside a wider "3 SNIÐ" label. Compare all four edges with a
+        # small tolerance so a 3 pt extraction offset is not mistaken for a
+        # different heading kind.
+        if all(abs(box[i] - heading_bbox[i]) <= 5.0 for i in range(4)):
             return marker
     return None
 
@@ -1021,42 +1025,88 @@ def build_view_reference_projection(
     target_candidates: Mapping[int, Sequence[Any]] | None = None,
     markers: Sequence[Any] = (),
     index_rule_version: str | None = None,
+    require_current_versions: bool = False,
 ) -> ViewReferenceProjection:
     views_by_page = view_identities(run_id=run_id, views=views, identities=identities)
     markers_by_page: dict[str, list[Any]] = {}
     for marker in markers:
         markers_by_page.setdefault(str(marker["page_uid"]), []).append(marker)
-    view_versions = sorted(
-        {str(_value(view, "detection_version") or "") for view in views} - {""}
+    view_version_values = [str(_value(view, "detection_version") or "") for view in views]
+    annotation_version_values = [
+        str(_value(annotation, "extractor_version") or "") for annotation in annotations
+    ]
+    reference_versions = sorted(
+        {str(_value(reference, "rule_version") or "") for reference in references}
     )
+    marker_versions = sorted(
+        {str(_value(marker, "rule_version") or "") for marker in markers}
+    )
+    view_versions = sorted({value for value in view_version_values if value})
     annotation_versions = sorted(
-        {
-            str(_value(annotation, "extractor_version") or "")
-            for annotation in annotations
-        }
-        - {""}
+        {value for value in annotation_version_values if value}
     )
     stale_reasons: list[str] = []
     if index_rule_version and index_rule_version != INDEX_RULE_VERSION:
         stale_reasons.append(
             f"index rule {index_rule_version} != current {INDEX_RULE_VERSION}"
         )
-    if any(version != VIEW_DETECTION_VERSION for version in view_versions):
+    if require_current_versions and not index_rule_version:
+        stale_reasons.append("index rule version missing")
+    if require_current_versions and views:
+        if not view_versions or any(
+            value != VIEW_DETECTION_VERSION for value in view_version_values
+        ):
+            stale_reasons.append(
+                "view detection "
+                + (", ".join(view_versions) or "missing")
+                + f" != current {VIEW_DETECTION_VERSION}"
+            )
+    elif any(version != VIEW_DETECTION_VERSION for version in view_versions):
         stale_reasons.append(
             "view detection "
             + ", ".join(view_versions)
             + f" != current {VIEW_DETECTION_VERSION}"
         )
-    if any(version != DIMENSION_ANNOTATION_VERSION for version in annotation_versions):
+    if require_current_versions and annotations:
+        if not annotation_versions or any(
+            value != DIMENSION_ANNOTATION_VERSION
+            for value in annotation_version_values
+        ):
+            stale_reasons.append(
+                "dimension annotations "
+                + (", ".join(annotation_versions) or "missing")
+                + f" != current {DIMENSION_ANNOTATION_VERSION}"
+            )
+    elif any(version != DIMENSION_ANNOTATION_VERSION for version in annotation_versions):
         stale_reasons.append(
             "dimension annotations "
             + ", ".join(annotation_versions)
             + f" != current {DIMENSION_ANNOTATION_VERSION}"
         )
+    if require_current_versions and references:
+        if not reference_versions or any(
+            version != INDEX_RULE_VERSION for version in reference_versions
+        ):
+            stale_reasons.append(
+                "reference rule "
+                + (", ".join(reference_versions) or "missing")
+                + f" != current {INDEX_RULE_VERSION}"
+            )
+    if require_current_versions and markers:
+        if not marker_versions or any(
+            version != INDEX_RULE_VERSION for version in marker_versions
+        ):
+            stale_reasons.append(
+                "marker rule "
+                + (", ".join(marker_versions) or "missing")
+                + f" != current {INDEX_RULE_VERSION}"
+            )
     evidence_versions = {
         "index_rule": index_rule_version,
         "view_detection": view_versions,
         "dimension_annotation": annotation_versions,
+        "reference_rule": reference_versions,
+        "marker_rule": marker_versions,
         "current_index_rule": INDEX_RULE_VERSION,
         "current_view_detection": VIEW_DETECTION_VERSION,
         "current_dimension_annotation": DIMENSION_ANNOTATION_VERSION,
@@ -1209,6 +1259,13 @@ def build_view_reference_projection(
             relationship_status = VIEW_LINK_SELF
             relationship_basis = "same_view"
             refusal_reason = "the callout resolves to its own source view; no cross-view relationship exists"
+        elif target_view is not None and not target_view.heading_bbox:
+            relationship_status = VIEW_LINK_AMBIGUOUS
+            relationship_basis = "target_heading_bbox_missing"
+            refusal_reason = (
+                "the target view has no printed heading bbox; "
+                "the navigation evidence is incomplete"
+            )
         elif revision_mismatch:
             relationship_status = VIEW_LINK_REFUSED
             relationship_basis = "source_target_revision_mismatch"
@@ -1522,6 +1579,7 @@ def build_view_reference_graph(
         target_candidates=candidates,
         markers=list(markers.values()),
         index_rule_version=index_rule_version,
+        require_current_versions=True,
     )
 
 
