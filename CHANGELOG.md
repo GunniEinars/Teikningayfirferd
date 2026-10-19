@@ -39,19 +39,26 @@ provider key.
   oname/non-silent. Full suites: Python 1881 passed/6 skipped; Rust **146
   passed/1 ignored** (143 library + 3 credential/redaction integration);
   TypeScript clean; layout 97/97; all packaging guards passed.
-- **STATUS** a private 0.7.7 setup was built from this commit with the bundled
-  WebView2 runtime. The installed DEV build was exercised locally with a
-  disposable data root and no API key: a fresh 116-PDF project produced 330
-  admissible equal comparisons, 38 inquiry findings, 151 unresolved mandatory
-  questions and 79 drawing-set reference groups, matching the accepted 0.7.6
-  baseline; both report kinds exported and were inspected; restart persistence
-  passed. **Clean-machine qualification remains incomplete:** this environment
-  has no clean Windows VM/sandbox and is non-admin, and the development host has
-  WebView2 installed. The delivered setup is therefore
-  *built, payload-verified and locally exercised*, not certified on a
-  WebView2-absent offline machine. The setup is unsigned; Windows SmartScreen
-  may require an explicit "Run anyway" and must not be bypassed. See
-  `PHASE29_STANDALONE_OFFLINE_INSTALLER_2026-10-19.md`.
+- **STATUS** the private 0.7.7 release-identity setup was built from clean commit
+  `eacb46eba682cab2f6105e0dafdb17f795fd72cd`:
+  `Teikningayfirferd-Setup-0.7.7-x64.exe`, 261,295,544 bytes, SHA-256
+  `801DEEDC6B2F5B6EDC7A46C08ED54A1928189599EAF52B7FB76484F4F8E57876`;
+  engine `C96128EBB7E65CE5612E17690577C9A4AE0B96E4FDD44D67E83605D0707DB619`.
+  The final payload was extracted and its executable, engine and embedded
+  WebView2 payload matched the manifest. The release-identity setup was **not**
+  installed on the development host, because doing so would upgrade MAIN 0.7.6.
+  The installed DEV build was exercised locally with a disposable data root and
+  no API key: a fresh 116-PDF project produced 330 admissible equal comparisons,
+  38 inquiry findings, 151 unresolved mandatory questions and 79 drawing-set
+  reference groups, matching the accepted 0.7.6 baseline; both report kinds
+  exported and were inspected; restart persistence passed. A fresh run with the
+  final 0.7.7 engine reproduced the same counts and both reports. **Clean-machine
+  qualification remains incomplete:** this environment has no clean Windows
+  VM/sandbox and is non-admin, and the development host has WebView2 installed.
+  The delivered setup is therefore *built, payload-verified and locally
+  exercised*, not certified on a WebView2-absent offline machine. The setup is
+  unsigned; Windows SmartScreen may require an explicit "Run anyway" and must not
+  be bypassed. See `PHASE29_STANDALONE_OFFLINE_INSTALLER_2026-10-19.md`.
 - **CORRECTION** the Phase 27 entry below says MAIN 0.7.6 was "not installed or
   tagged". That statement is superseded: 0.7.6 is installed on the development
   computer, tagged `v0.7.6` → `ab474c1`, and its installed executable and engine

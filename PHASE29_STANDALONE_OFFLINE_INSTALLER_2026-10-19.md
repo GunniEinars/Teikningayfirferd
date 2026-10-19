@@ -185,27 +185,30 @@ that payload.
 
 **INSTALLER BUILT — CLEAN-MACHINE QUALIFICATION INCOMPLETE.**
 
-The final artifact identity (filename, SHA-256, source commit, manifest, size)
-is recorded below after the 0.7.7 release-identity build. No live DeepSeek call
-was made; no production MAIN replacement was performed; no customer data,
-database or credential was packaged.
+The final 0.7.7 release-identity setup was built from clean commit
+`eacb46eba682cab2f6105e0dafdb17f795fd72cd` (`source_dirty = false`). No live
+DeepSeek call was made; no production MAIN replacement was performed; no customer
+data, database or credential was packaged. The final payload was extracted and
+verified independently: main executable 0.7.7, engine hash and 81 engine files,
+and the embedded WebView2 runtime all match the manifest. A fresh 116-PDF run
+with the final engine reproduced 330 admissible equal comparisons, 38 inquiry
+findings, 151 unresolved mandatory questions and 79 drawing-set reference groups;
+both reports exported (6 and 302 pages) with correct branding and page numbering.
 
 ## Final artifact
-
-_Pending the 0.7.7 release-identity build._
 
 | Field | Value |
 |---|---|
 | Installer | `dist/phase6c/release/Teikningayfirferd-Setup-0.7.7-x64.exe` |
-| SHA-256 | _recorded from the build manifest_ |
-| Bytes | _recorded from the build manifest_ |
-| Source commit | _recorded from the build manifest_ |
+| SHA-256 | `801DEEDC6B2F5B6EDC7A46C08ED54A1928189599EAF52B7FB76484F4F8E57876` |
+| Bytes | 261,295,544 |
+| Source commit | `eacb46eba682cab2f6105e0dafdb17f795fd72cd` |
 | Manifest | `dist/phase6c/release/build-manifest-0.7.7.json` |
 | WebView2 strategy | `offlineInstaller` (bundled) |
 | WebView2 source wrapper | 1.3.287.9 (Edge Update setup) |
 | Contained WebView2 runtime | 155.0.4283.62 (extracted and verified) |
 | Embedded installer name | `$TEMP\MicrosoftEdgeWebView2RuntimeInstaller.exe` |
-| Frozen engine | _recorded from the build manifest_ |
+| Frozen engine | `bim_bridge.exe` SHA-256 `C96128EBB7E65CE5612E17690577C9A4AE0B96E4FDD44D67E83605D0707DB619`; tree `f6354c7b24b1b6e944399de19f6ff7b73dedb3e309cffa7728781326a8e57ecf` |
 | Install location | `%LOCALAPPDATA%\Teikningayfirferð` (currentUser, no admin) |
 | Platform | Windows x64 |
-| Disk | installer ~261 MB; installed app plus engine ~70-100 MB (to be measured) |
+| Disk | setup 261 MB; installed app + engine 114,793,270 bytes (~110 MiB), plus the WebView2 runtime footprint if it must be installed. Allow at least 500 MB free. |
