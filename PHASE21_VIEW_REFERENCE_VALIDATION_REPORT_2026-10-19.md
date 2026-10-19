@@ -7,6 +7,9 @@ labels unless a qualified engineer is explicitly named.
 ## 1. Starting state
 
 - Starting HEAD: `a4fb7d3` (`feat/element-bound-column-dimensions`).
+- Final code HEAD used for the installer: `4014862`; final documentation HEAD:
+  `ad1d2b7`. The branch was pushed to `origin/feat/element-bound-column-dimensions`;
+  no merge to MAIN and no production deployment.
 - Canonical repository:
   `C:\Users\goe\Build\Formatting\Yfirferð teikninga númera sniða`.
 - Working tree was clean when Phase 21 began.
