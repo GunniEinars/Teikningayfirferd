@@ -622,6 +622,7 @@ const is: Record<string, string> = {
   "results.comparison.exactness": "Nákvæmni",
   "results.comparison.authority": "Heimild",
   "results.comparison.outcome": "Niðurstaða",
+  "results.comparison.technicalExplanation": "Vélræn skýring",
   "results.comparison.uncertainty": "Takmarkanir og yfirferð verkfræðings",
   "results.comparison.equalNote":
     "Mæligildi þessara samanburðarhæfu eiginleika samsvara samkvæmt staðfestum samanburðarforsendum. Niðurstaðan staðfestir samræmi tilgreindra mæligilda milli heimilda, en ekki réttmæti hönnunarinnar í heild.",
@@ -663,6 +664,15 @@ const is: Record<string, string> = {
     "{n} síður eru óunnar — greiningin lauk ekki þeim.",
   "results.inventory.needsAlternative": "Þarf myndgreiningu",
   "results.inventory.pagesSuffix": "{n} síður",
+  "results.inventory.status.extracted": "Unnin",
+  "results.inventory.status.pending": "Í bið",
+  "results.inventory.status.processing": "Í vinnslu",
+  "results.inventory.status.failed": "Mistókst",
+  "results.inventory.status.skipped": "Sleppt",
+  "results.inventory.status.alternative_required": "Þarf myndgreiningu",
+  "results.inventory.status.not_processed": "Ekki unnin",
+  "results.inventory.status.missing": "Vantar",
+  "results.inventory.status.unreadable": "Ólæsileg",
   "results.inventory.error": "Skráarvilla: {error}",
   "results.trustNote":
     "Myndrænar athugasemdir eru vélrænar ályktanir, ekki staðfesting sérfræðings. Ekkert er merkt sem staðfest villa.",

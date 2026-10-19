@@ -109,3 +109,12 @@ def test_report_comparison_detail_uses_localized_status_and_reason():
     assert "Vélrænn samanburður" in rows["Skráð skýring"]
     assert "Takmarkanir og yfirferð verkfræðings" in rows
     assert "réttmæti hönnunarinnar" in rows["Takmarkanir og yfirferð verkfræðings"]
+
+
+def test_finding_detail_localizes_only_the_marker_type_token():
+    raw = "Á blaðinu X.pdf er merki „2“ (gerð: unknown) notað fyrir eitt mark."
+    rendered = p.localize_finding_detail(raw)
+    assert "(gerð: óþekkt)" in rendered
+    assert "(gerð: unknown)" not in rendered
+    assert "X.pdf" in rendered
+    assert raw.endswith("eitt mark.")

@@ -102,6 +102,9 @@ the explicit **Tæknileg skráning** view: `concrete_cover`, `comparable_equal`,
 | `level_notation_metres` | **hæðarritun í metrum** |
 | `native_text_specification_note` | **staðbundin textaskýring** |
 | `project:21031` | **verkefnisviðmið 21031** |
+| inventory `extracted` | **Unnin** |
+| reference `column` / `wall_column` | **Súla** / **Veggsúla** |
+| finding `(gerð: unknown)` | **`(gerð: óþekkt)`** |
 | `not_applicable` direction | omitted from the normal element label |
 | `COLUMN TYPE S2` | kept verbatim: original drawing text |
 | drawing identifiers, filenames, raw source values | kept verbatim |

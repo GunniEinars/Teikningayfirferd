@@ -125,7 +125,8 @@
     "door": "Hurð",
     "window": "Gluggi",
     "stair": "Stigi",
-    "roof": "Þak"
+    "roof": "Þak",
+    "wall_column": "Veggsúla"
   },
   "directions": {
     "horizontal": "lárétt",
@@ -133,6 +134,18 @@
     "level": "hæðarstig",
     "not_applicable": "á ekki við",
     "none": "engin"
+  },
+  "marker_types": {
+    "unknown": "óþekkt",
+    "circle": "hringur",
+    "triangle": "þríhyrningur",
+    "diamond": "tígull",
+    "cross": "kross",
+    "square": "ferningur",
+    "dot": "punktur",
+    "text": "texti",
+    "arrow": "ör",
+    "none": "ekkert"
   },
   "properties": {
     "concrete_cover": "Steypuhula",

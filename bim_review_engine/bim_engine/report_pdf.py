@@ -2518,7 +2518,7 @@ def _finding_block(w: _Writer, item: dict, data: dict, options: ReportOptions,
     if item.get("summary_is"):
         w.text(item["summary_is"], size=9.2, gap=3)
     if item.get("detail_is"):
-        w.text(item["detail_is"], size=9.0, color=(0.2, 0.22, 0.26), gap=3)
+        w.text(presentation_is.localize_finding_detail(item["detail_is"]), size=9.0, color=(0.2, 0.22, 0.26), gap=3)
     if item.get("uncertainty_is"):
         w.text("Óvissa: " + item["uncertainty_is"], size=8.6, color=MUTED, gap=4)
 

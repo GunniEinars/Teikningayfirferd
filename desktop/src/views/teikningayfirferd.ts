@@ -2,7 +2,7 @@
 
 import { clear, h, icon, mount } from "../dom";
 import { t, vocab } from "../i18n";
-import { referenceStatusLabel } from "../presentation";
+import { localizeFindingDetail, referenceStatusLabel } from "../presentation";
 import { fileNameOf, formatDateTime, formatNumber, stripPdfExtension } from "../format";
 import {
   chooseReviewStatus,
@@ -539,7 +539,7 @@ function renderDetailsPanel(container: HTMLElement): void {
     h("div", { class: "row wrap" }, categoryBadge(finding.category), badge(vocab("findingKind", finding.kind), "plain"), finding.rule_id ? h("span", { class: "pill-run", text: finding.rule_id }) : null),
     h("div", { class: "callout info" }, icon("info", 16), h("span", { text: t("review.trustNote") })),
     section(t("review.detail.explanation"), finding.summary_is),
-    finding.detail_is && finding.detail_is !== finding.summary_is ? section(t("review.detail.observations"), finding.detail_is) : null,
+    finding.detail_is && finding.detail_is !== finding.summary_is ? section(t("review.detail.observations"), localizeFindingDetail(finding.detail_is)) : null,
     section(
       t("review.detail.source"),
       h(

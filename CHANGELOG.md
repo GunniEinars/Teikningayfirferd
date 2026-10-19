@@ -35,8 +35,10 @@ state, schema or provider protocol changed. See
   colours; a green successful-comparison badge is never used for an unresolved
   state.
 - **FIXED (mixed language)** comparison detail, dimension reasons, view-reference
-  statuses, drawing-set technical labels and persisted legacy records no longer
-  expose unexplained English engine text in normal labels. Original drawing text
+  statuses (including `column` / `wall_column`), the drawing-inventory
+  `extracted` status, engine marker-type `unknown` inside finding detail,
+  drawing-set technical labels and persisted legacy records no longer expose
+  unexplained English engine text in normal labels. Original drawing text
   (`COLUMN TYPE S2` etc.), drawing identifiers, filenames and raw evidence remain
   verbatim. PDF reports are fully Icelandic apart from that source evidence.
 - **VERIFIED (reports)** the accepted 116-PDF project exported through the bridge

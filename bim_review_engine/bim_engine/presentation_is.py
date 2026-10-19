@@ -256,3 +256,20 @@ def technical_label() -> str:
 def note_text(key: str) -> str:
     """Expose one controlled comparison note (used by tests and reports)."""
     return _data()["comparison_notes"].get(key, _data()["comparison_notes"]["unknown"])
+
+
+_MARKER_TYPE = re.compile(r"\(gerð:\s*([A-Za-z_]+)\)")
+
+
+def localize_finding_detail(text: str | None) -> str:
+    """Localize only the marker-type token; all other evidence stays verbatim."""
+    if not text:
+        return "—"
+    data = _data()
+    labels = data["marker_types"]
+
+    def _replace(match: re.Match[str]) -> str:
+        kind = match.group(1)
+        return "(gerð: %s)" % labels.get(kind, labels["unknown"])
+
+    return _MARKER_TYPE.sub(_replace, text)

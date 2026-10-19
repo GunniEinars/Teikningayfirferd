@@ -27,6 +27,7 @@ interface PresentationData {
   comparison_types: Record<string, string>;
   element_types: Record<string, string>;
   directions: Record<string, string>;
+  marker_types: Record<string, string>;
   properties: Record<string, string>;
   locations: Record<string, string>;
   reference_statuses: Record<string, string>;
@@ -239,4 +240,16 @@ export function localizeDimensionReason(value: string | null | undefined): strin
   const normalized = [out[0], ...out.slice(1).map((part) => part.charAt(0).toLowerCase() + part.slice(1))];
   const joined = normalized.join("; ");
   return joined.charAt(0).toUpperCase() + joined.slice(1) + ".";
+}
+
+/**
+ * Localize the engine-generated marker-type token inside a stored finding
+ * detail. The prose and all drawing identifiers stay exactly as persisted.
+ */
+export function localizeFindingDetail(text: string | null | undefined): string {
+  if (!text) return "—";
+  return text.replace(/\(gerð:\s*([A-Za-z_]+)\)/g, (_match, kind: string) => {
+    const label = P.marker_types[kind];
+    return `(gerð: ${label ?? P.marker_types.unknown})`;
+  });
 }

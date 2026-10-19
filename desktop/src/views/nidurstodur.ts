@@ -365,6 +365,13 @@ function inventorySection(contract: NonNullable<typeof state.contract>): HTMLEle
   );
 }
 
+function inventoryStatusLabel(status: string | null | undefined): string {
+  if (!status) return t("common.unknown");
+  const key = `results.inventory.status.${status}`;
+  const label = t(key);
+  return label === key ? t("common.unknown") : label;
+}
+
 function inventoryRow(file: RunInventoryFile): HTMLElement {
   const label = file.drawing_identifier || stripPdfExtension(file.rel_path);
   // A file whose page(s) carry no native text is extracted but still needs an
@@ -388,7 +395,9 @@ function inventoryRow(file: RunInventoryFile): HTMLElement {
     ),
     h("span", {
       class: statusClass,
-      text: file.needs_alternative ? t("results.inventory.needsAlternative") : file.status,
+      text: file.needs_alternative
+        ? t("results.inventory.needsAlternative")
+        : inventoryStatusLabel(file.status),
     }),
     h("span", {
       class: "hint",
@@ -1390,7 +1399,8 @@ function openComparisonDetail(item: ComparisonRecord): void {
         : null,
       h("div", { class: "kv" }, h("span", { text: t("results.comparison.outcome") }), h("b", { text: comparisonStateLabel(item.comparison_state) })),
       h("div", { class: "kv" }, h("span", { text: t("results.comparison.raw") }), h("b", { text: `${comparisonReading(item, "source")}  →  ${comparisonReading(item, "target")}` })),
-      h("div", { class: "kv" }, h("span", { text: t("results.comparison.uncertainty") }), h("b", { text: comparisonReasonLabel(item) })),
+      h("div", { class: "kv" }, h("span", { text: t("results.comparison.technicalExplanation") }), h("b", { text: comparisonReasonLabel(item) })),
+      h("div", { class: "kv" }, h("span", { text: t("results.comparison.uncertainty") }), h("b", { text: comparisonNote(item.comparison_state) })),
       h(
         "details",
         { class: "technical-record" },
@@ -2475,7 +2485,7 @@ function openViewReferenceDetail(projectId: string, link: ViewReferenceLinkRecor
             ? t("results.reference.reciprocalPage")
             : t("results.reference.reciprocalNone"),
       ),
-      kv(t("results.reference.subject"), subject ? `${subject.element_type} \u00b7 ${subject.note_text}` : null),
+      kv(t("results.reference.subject"), subject ? `${elementTypeLabel(subject.element_type)} \u00b7 ${subject.note_text}` : null),
       kv(t("results.reference.properties"), viewReferencePropertiesLabel(subject?.properties ?? [])),
       kv(t("results.reference.scope"), subject?.identity_scope ?? link.identity_scope),
       kv(t("results.reference.uncertainty"), subject?.uncertainty?.join("; ") || null),
@@ -2728,7 +2738,7 @@ function viewReferenceSection(): HTMLElement | null {
           },
         });
         const subjectLabel = link.target_subjects[0]
-          ? `${link.target_subjects[0].element_type} \u00b7 ${link.target_subjects[0].note_text}`
+          ? `${elementTypeLabel(link.target_subjects[0].element_type)} \u00b7 ${link.target_subjects[0].note_text}`
           : "\u2013";
         row.appendChild(h("td", {}, h("b", { text: link.printed_marker_label ?? "\u2013" }), h("div", { class: "hint", text: link.raw_identifier })));
         row.appendChild(h("td", { text: `${link.source.drawing_identifier ?? "\u2013"} \u00b7 ${link.source.heading ?? "\u2013"}` }));
