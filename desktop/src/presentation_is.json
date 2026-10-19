@@ -229,6 +229,33 @@
     "insufficient": "Ófullnægjandi",
     "invalid": "Ógilt"
   },
+  "drawing_set_availability": {
+    "supplied_exact": "Markteikning í pakkanum",
+    "supplied_variant_only": "Aðeins mögulegt eintak",
+    "ambiguous_multiple_supplied": "Tvírætt mark",
+    "mixed": "Blönduð staða marks",
+    "unresolved": "Upplausn ófullnægjandi",
+    "not_supplied": "Ekki í pakkanum",
+    "unknown": "Óþekkt staða marks"
+  },
+  "drawing_set_evidence_states": {
+    "confirmed_package_observation": "Staðfest pakkaathugun",
+    "confirmed_printed_observation_review_question": "Opin rýnispurning",
+    "ambiguous_identifier": "Tvíræð sönnun",
+    "ambiguous_evidence": "Tvíræð sönnun",
+    "open_review_question": "Opin rýnispurning",
+    "unknown": "Óþekkt sönnunarstaða"
+  },
+  "drawing_set_review_statuses": {
+    "unreviewed": "Órýnt",
+    "reviewed": "Yfirfarið",
+    "open": "Opin",
+    "accepted": "Samþykkt",
+    "rejected": "Hafnað",
+    "resolved": "Leyst",
+    "deferred": "Frestað",
+    "unknown": "Óþekkt rýnistaða"
+  },
   "reasons": {
     "deterministic comparison: the same element/property/direction resolves to equal values under a compatible unit basis (and datum basis where applicable)": "Vélrænn samanburður staðfesti að sama eining, eiginleiki og stefna gefa sama gildi á samanlegum einingargrunni (og viðmiðsgrunni þar sem við á).",
     "the readings share an element/property slot but the deterministic rule refused them (incompatible datum, unit or comparison semantics)": "Mælingarnar vísa á sama einingar- og eiginleikarammann, en vélræna reglan hafnaði samanburðinum vegna ósamræmis í viðmiði, einingu eða samanburðarskilyrðum.",

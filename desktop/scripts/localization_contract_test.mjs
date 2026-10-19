@@ -36,6 +36,24 @@ check(
     "Niðurstaðan staðfestir samræmi tilgreindra skráðra gilda milli heimilda, en ekki réttmæti hönnunarinnar í heild.",
   "human review statement is wrong",
 );
+check(
+  contract.drawing_set_availability.not_supplied === "Ekki í pakkanum",
+  "missing target status must use the established package wording",
+);
+check(
+  contract.drawing_set_evidence_states.confirmed_package_observation ===
+    "Staðfest pakkaathugun",
+  "confirmed package observation wording is wrong",
+);
+check(
+  contract.drawing_set_evidence_states.open_review_question ===
+    "Opin rýnispurning",
+  "open review question wording is wrong",
+);
+check(
+  contract.drawing_set_review_statuses.unreviewed === "Órýnt",
+  "drawing-set unreviewed wording is wrong",
+);
 
 for (const state of [
   "comparable_equal",
@@ -102,6 +120,9 @@ const labelSections = [
   contract.comparison_authorities,
   contract.comparison_outcomes,
   contract.reference_statuses,
+  contract.drawing_set_availability,
+  contract.drawing_set_evidence_states,
+  contract.drawing_set_review_statuses,
   contract.locations,
 ];
 for (const section of labelSections) {

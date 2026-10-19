@@ -50,6 +50,9 @@ import {
   associationStatusLabel,
   comparisonValueLabel,
   directionLabel,
+  drawingSetAvailabilityLabel,
+  drawingSetEvidenceStateLabel,
+  drawingSetReviewStatusLabel,
   elementTypeLabel,
   identityScopeLabel,
   isMeasurementComparison,
@@ -1920,35 +1923,6 @@ function viewReferencePropertyName(name: string): string {
   return propertyLabel(name);
 }
 
-function drawingSetEvidenceStateLabel(state: string): string {
-  switch (state) {
-    case "confirmed_package_observation":
-      return t("results.drawingSet.evidence.confirmed");
-    case "ambiguous_identifier":
-    case "ambiguous_evidence":
-      return t("results.drawingSet.evidence.ambiguous");
-    default:
-      return t("results.drawingSet.evidence.question");
-  }
-}
-
-function drawingSetAvailabilityLabel(availability: string): string {
-  switch (availability) {
-    case "supplied_exact":
-      return t("results.drawingSet.targetAvailable");
-    case "supplied_variant_only":
-      return t("results.drawingSet.targetVariantAvailable");
-    case "ambiguous_multiple_supplied":
-      return t("results.drawingSet.targetAmbiguous");
-    case "mixed":
-      return t("results.drawingSet.targetMixed");
-    case "unresolved":
-      return t("results.drawingSet.targetUnresolved");
-    default:
-      return t("results.drawingSet.targetNotAvailable");
-  }
-}
-
 function drawingSetSideToEvidence(
   side: DrawingSetReviewSide,
   role: "source" | "target",
@@ -2160,10 +2134,7 @@ function openDrawingSetGroup(projectId: string, group: DrawingSetReviewGroup): v
       h("span", { class: "badge plain", text: drawingSetAvailabilityLabel(group.target_availability) }),
       h("span", {
         class: "badge plain",
-        text:
-          group.review_status === "unreviewed"
-            ? t("results.drawingSet.unreviewed")
-            : group.review_status,
+        text: drawingSetReviewStatusLabel(group.review_status),
       }),
     ),
     h("div", { class: "callout info" }, icon("info", 16), h("span", { text: group.summary_is })),

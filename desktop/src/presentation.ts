@@ -39,6 +39,9 @@ interface PresentationData {
   properties: Record<string, string>;
   locations: Record<string, string>;
   reference_statuses: Record<string, string>;
+  drawing_set_availability: Record<string, string>;
+  drawing_set_evidence_states: Record<string, string>;
+  drawing_set_review_statuses: Record<string, string>;
   reasons: Record<string, string>;
   reason_patterns: PatternRule[];
   dimension_clauses: Record<string, string>;
@@ -264,6 +267,26 @@ export function locationStatusLabel(value: string | null | undefined): string {
 export function referenceStatusLabel(value: string | null | undefined): string {
   if (!value) return "–";
   return P.reference_statuses[value] ?? value;
+}
+
+function mappedOrUnknown(
+  map: Record<string, string>,
+  value: string | null | undefined,
+): string {
+  if (!value) return "–";
+  return map[value] ?? map.unknown;
+}
+
+export function drawingSetAvailabilityLabel(value: string | null | undefined): string {
+  return mappedOrUnknown(P.drawing_set_availability, value);
+}
+
+export function drawingSetEvidenceStateLabel(value: string | null | undefined): string {
+  return mappedOrUnknown(P.drawing_set_evidence_states, value);
+}
+
+export function drawingSetReviewStatusLabel(value: string | null | undefined): string {
+  return mappedOrUnknown(P.drawing_set_review_statuses, value);
 }
 
 /**

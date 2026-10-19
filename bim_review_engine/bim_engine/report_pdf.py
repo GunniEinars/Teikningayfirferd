@@ -727,9 +727,50 @@ class Fonts:
             text = text.replace(src, dst)
         return text
 
-    def width(self, text: str, size: float, bold: bool = False) -> float:
+    def _needs_unicode_text(self, text: str, bold: bool = False) -> bool:
+        """True when the base-14 font has glyphs that insert_text cannot encode.
+
+        The base-14 fonts contain em dash, en dash, curly quotes and similar
+        typographic glyphs, but ``insert_text`` writes Latin-1 and substitutes
+        unsupported code points. ``TextWriter`` uses the font's glyph mapping and
+        preserves the approved typography (for example the em dash in
+        ``Samanburði lokið — gildi samsvara``).
+        """
+        if self.unicode_safe:
+            return False
         font = self.bold if bold else self.reg
-        return float(font.text_length(self.sanitize(text), fontsize=size))
+        return any(
+            ch in _TYPO_REPLACEMENTS and bool(font.has_glyph(ord(ch)))
+            for ch in text
+        )
+
+    def insert(self, page, point, text: str, *, fontname: str | None = None,
+               fontsize: float = 11.0, color=None, bold: bool = False) -> None:
+        """Insert text, preserving typographic glyphs with the base-14 fonts."""
+        raw = "" if text is None else str(text)
+        name = fontname or (self.bold_name if bold else self.reg_name)
+        is_bold = bold or name == self.bold_name
+        if not self._needs_unicode_text(raw, is_bold):
+            kwargs = {"fontname": name, "fontsize": fontsize}
+            if color is not None:
+                kwargs["color"] = color
+            page.insert_text(point, self.sanitize(raw), **kwargs)
+            return
+        import fitz
+
+        font = self.bold if is_bold else self.reg
+        writer = fitz.TextWriter(page.rect)
+        writer.append(point, raw, font=font, fontsize=fontsize)
+        if color is None:
+            writer.write_text(page)
+        else:
+            writer.write_text(page, color=color)
+
+    def width(self, text: str, size: float, bold: bool = False) -> float:
+        raw = "" if text is None else str(text)
+        font = self.bold if bold else self.reg
+        measured = raw if self._needs_unicode_text(raw, bold) else self.sanitize(raw)
+        return float(font.text_length(measured, fontsize=size))
 
 
 # ---------------------------------------------------------------------------
@@ -792,7 +833,6 @@ class _Writer:
 
     # -- primitives ---------------------------------------------------------
     def wrap(self, text: str, width: float, size: float, bold: bool = False) -> list[str]:
-        text = self.fonts.sanitize(text)
         lines: list[str] = []
         for para in str(text).split("\n"):
             words = para.split(" ")
@@ -827,8 +867,8 @@ class _Writer:
         width = CONTENT_W if width is None else width
         for line in self.wrap(s, width, size, bold):
             self.ensure(size * line_gap)
-            self.page.insert_text(
-                (x, self.y + size), line,
+            self.fonts.insert(
+                self.page, (x, self.y + size), line,
                 fontname=self.fonts.bold_name if bold else self.fonts.reg_name,
                 fontsize=size, color=color,
             )
@@ -839,8 +879,8 @@ class _Writer:
                 gap: float = 6.0) -> None:
         self.y += space_before
         self.ensure(size * 1.6)
-        self.page.insert_text((MARGIN_L, self.y + size), self.fonts.sanitize(s),
-                              fontname=self.fonts.bold_name, fontsize=size, color=ACCENT)
+        self.fonts.insert(self.page, (MARGIN_L, self.y + size), s,
+                          fontname=self.fonts.bold_name, fontsize=size, color=ACCENT)
         self.y += size * 1.35
         self.page.draw_line((MARGIN_L, self.y), (PAGE_W - MARGIN_R, self.y), color=RULE, width=0.8)
         self.y += gap
@@ -857,11 +897,11 @@ class _Writer:
             for i in range(max(len(lines), len(value_lines), 1)):
                 self.ensure(size * 1.4)
                 if i < len(lines):
-                    self.page.insert_text((MARGIN_L, self.y + size), lines[i],
-                                          fontname=self.fonts.bold_name, fontsize=size, color=MUTED)
+                    self.fonts.insert(self.page, (MARGIN_L, self.y + size), lines[i],
+                                      fontname=self.fonts.bold_name, fontsize=size, color=MUTED)
                 if i < len(value_lines):
-                    self.page.insert_text((MARGIN_L + label_w, self.y + size), value_lines[i],
-                                          fontname=self.fonts.reg_name, fontsize=size, color=INK)
+                    self.fonts.insert(self.page, (MARGIN_L + label_w, self.y + size), value_lines[i],
+                                      fontname=self.fonts.reg_name, fontsize=size, color=INK)
                 self.y += size * 1.4
         self.y += 4
 
@@ -912,9 +952,9 @@ class _Writer:
         line_h = size * 1.28
         y = y0 + 4.0 + size * 0.85
         for line in self.wrap(str(s), x1 - x, size, bold):
-            self.page.insert_text((x, y), line,
-                                  fontname=self.fonts.bold_name if bold else self.fonts.reg_name,
-                                  fontsize=size, color=color)
+            self.fonts.insert(self.page, (x, y), line,
+                              fontname=self.fonts.bold_name if bold else self.fonts.reg_name,
+                              fontsize=size, color=color)
             y += line_h
 
     def callout(self, text: str, *, color=(0.98, 0.94, 0.85), size: float = 8.8) -> None:
@@ -926,8 +966,8 @@ class _Writer:
                             color=(0.85, 0.78, 0.6), fill=color, width=0.6)
         yy = y0 + 6
         for line in lines:
-            self.page.insert_text((MARGIN_L + 8, yy + size), line,
-                                  fontname=self.fonts.reg_name, fontsize=size, color=INK)
+            self.fonts.insert(self.page, (MARGIN_L + 8, yy + size), line,
+                              fontname=self.fonts.reg_name, fontsize=size, color=INK)
             yy += size * 1.35
         self.y = y0 + h + 4
 
@@ -965,19 +1005,18 @@ class _Writer:
             self.fonts.apply(page)
             # header on every page after the cover
             if i > 0:
-                page.insert_text((MARGIN_L, 40), self.fonts.sanitize(banner),
-                                 fontname=self.fonts.bold_name, fontsize=7.6, color=MUTED)
+                self.fonts.insert(page, (MARGIN_L, 40), banner,
+                                  fontname=self.fonts.bold_name, fontsize=7.6, color=MUTED)
                 page.draw_line((MARGIN_L, 46), (PAGE_W - MARGIN_R, 46), color=RULE, width=0.6)
             page.draw_line((MARGIN_L, PAGE_H - 42), (PAGE_W - MARGIN_R, PAGE_H - 42),
                            color=RULE, width=0.6)
-            page.insert_text((MARGIN_L, PAGE_H - 30), self.fonts.sanitize(footer_left),
-                             fontname=self.fonts.reg_name, fontsize=7.6, color=MUTED)
-            page.insert_text((MARGIN_L + CONTENT_W / 2 - 28, PAGE_H - 30),
-                             self.fonts.sanitize(f"Bls. {i + 1} af {total}"),
-                             fontname=self.fonts.bold_name, fontsize=7.6, color=INK)
-            page.insert_text((PAGE_W - MARGIN_R - 150, PAGE_H - 30),
-                             self.fonts.sanitize(footer_right),
-                             fontname=self.fonts.reg_name, fontsize=7.6, color=MUTED)
+            self.fonts.insert(page, (MARGIN_L, PAGE_H - 30), footer_left,
+                              fontname=self.fonts.reg_name, fontsize=7.6, color=MUTED)
+            self.fonts.insert(page, (MARGIN_L + CONTENT_W / 2 - 28, PAGE_H - 30),
+                              f"Bls. {i + 1} af {total}",
+                              fontname=self.fonts.bold_name, fontsize=7.6, color=INK)
+            self.fonts.insert(page, (PAGE_W - MARGIN_R - 150, PAGE_H - 30), footer_right,
+                              fontname=self.fonts.reg_name, fontsize=7.6, color=MUTED)
 
     def _finish_verkis(self, header: dict, footer_left: str, footer_right: str) -> None:
         total = self.doc.page_count
@@ -996,7 +1035,7 @@ class _Writer:
         Keeps a long project number / footer value from overlapping the centred
         chrome; the value is shortened, never allowed to collide.
         """
-        text = self.fonts.sanitize(str(text))
+        text = str(text)
         if max_w <= 0:
             return ""
         if self.fonts.width(text, size, bold) <= max_w:
@@ -1024,19 +1063,18 @@ class _Writer:
         for label, value in meta:
             line = self._fit(f"{label}: {value}", 8.2, True, max_meta_w)
             wid = self.fonts.width(line, 8.2, True)
-            page.insert_text((PAGE_W - MARGIN_R - wid, y), line,
-                             fontname=self.fonts.bold_name, fontsize=8.2,
-                             color=VERKIS_NAVY)
+            self.fonts.insert(page, (PAGE_W - MARGIN_R - wid, y), line,
+                              fontname=self.fonts.bold_name, fontsize=8.2,
+                              color=VERKIS_NAVY)
             y += 12.0
         # Centered document title + subtitle.
-        page.insert_text((PAGE_W / 2.0 - tw / 2.0, 42.0), self.fonts.sanitize(title),
-                         fontname=self.fonts.bold_name, fontsize=13.0, color=VERKIS_NAVY)
+        self.fonts.insert(page, (PAGE_W / 2.0 - tw / 2.0, 42.0), title,
+                          fontname=self.fonts.bold_name, fontsize=13.0, color=VERKIS_NAVY)
         if subtitle:
             sw = self.fonts.width(subtitle, 8.4)
-            page.insert_text((PAGE_W / 2.0 - sw / 2.0, 58.0),
-                             self.fonts.sanitize(subtitle),
-                             fontname=self.fonts.reg_name, fontsize=8.4,
-                             color=VERKIS_GREY)
+            self.fonts.insert(page, (PAGE_W / 2.0 - sw / 2.0, 58.0), subtitle,
+                              fontname=self.fonts.reg_name, fontsize=8.4,
+                              color=VERKIS_GREY)
         page.draw_line((MARGIN_L, VERKIS_HEADER_RULE_Y),
                        (PAGE_W - MARGIN_R, VERKIS_HEADER_RULE_Y),
                        color=VERKIS_RULE, width=1.6)
@@ -1052,15 +1090,15 @@ class _Writer:
         # Left and right footer text must not run into the centred page number.
         left = self._fit(footer_left, 7.6, False,
                          (PAGE_W / 2.0 - pw / 2.0 - gap) - MARGIN_L)
-        page.insert_text((MARGIN_L, y), left,
-                         fontname=self.fonts.reg_name, fontsize=7.6, color=VERKIS_FOOT)
-        page.insert_text((PAGE_W / 2.0 - pw / 2.0, y), self.fonts.sanitize(pg),
-                         fontname=self.fonts.bold_name, fontsize=7.6, color=VERKIS_NAVY)
+        self.fonts.insert(page, (MARGIN_L, y), left,
+                          fontname=self.fonts.reg_name, fontsize=7.6, color=VERKIS_FOOT)
+        self.fonts.insert(page, (PAGE_W / 2.0 - pw / 2.0, y), pg,
+                          fontname=self.fonts.bold_name, fontsize=7.6, color=VERKIS_NAVY)
         right = self._fit(footer_right, 7.6, False,
                           (PAGE_W - MARGIN_R) - (PAGE_W / 2.0 + pw / 2.0 + gap))
         rw = self.fonts.width(right, 7.6)
-        page.insert_text((PAGE_W - MARGIN_R - rw, y), right,
-                         fontname=self.fonts.reg_name, fontsize=7.6, color=VERKIS_FOOT)
+        self.fonts.insert(page, (PAGE_W - MARGIN_R - rw, y), right,
+                          fontname=self.fonts.reg_name, fontsize=7.6, color=VERKIS_FOOT)
 
 
 def _verify_verkis_logo(path: str) -> None:
@@ -1862,8 +1900,8 @@ def _cover_branding(w: _Writer, options: ReportOptions) -> None:
         except Exception:  # pragma: no cover - defensive
             pass
     if company:
-        w.page.insert_text((MARGIN_L, 146), w.fonts.sanitize(company),
-                           fontname=w.fonts.reg_name, fontsize=10, color=(0.9, 0.93, 0.98))
+        w.fonts.insert(w.page, (MARGIN_L, 146), company,
+                       fontname=w.fonts.reg_name, fontsize=10, color=(0.9, 0.93, 0.98))
 
 
 def _cover(w: _Writer, data: dict, options: ReportOptions, generated_at: str,
@@ -1881,10 +1919,10 @@ def _cover(w: _Writer, data: dict, options: ReportOptions, generated_at: str,
         w.y = 104.0
     else:
         page.draw_rect(fitz.Rect(0, 0, PAGE_W, 150), color=None, fill=ACCENT)
-        page.insert_text((MARGIN_L, 68), w._fit(title.upper(), 18, True, CONTENT_W),
-                         fontname=w.fonts.bold_name, fontsize=18, color=(1, 1, 1))
-        page.insert_text((MARGIN_L, 94), w._fit(subtitle, 11, False, CONTENT_W),
-                         fontname=w.fonts.reg_name, fontsize=11, color=(0.85, 0.9, 0.97))
+        w.fonts.insert(page, (MARGIN_L, 68), w._fit(title.upper(), 18, True, CONTENT_W),
+                       fontname=w.fonts.bold_name, fontsize=18, color=(1, 1, 1))
+        w.fonts.insert(page, (MARGIN_L, 94), w._fit(subtitle, 11, False, CONTENT_W),
+                       fontname=w.fonts.reg_name, fontsize=11, color=(0.85, 0.9, 0.97))
         # The honest fallback scope can name every included group and is therefore
         # long. It must never run past the right margin (regression: ac4cbb0), so it
         # is wrapped inside the accent band (at most two lines, bounded by the
@@ -1896,9 +1934,9 @@ def _cover(w: _Writer, data: dict, options: ReportOptions, generated_at: str,
                 w._fit(" ".join(scope_lines[1:]), 10.5, False, CONTENT_W)
             ]
         for i, line in enumerate(scope_lines):
-            page.insert_text((MARGIN_L, 126 + 12 * i), line,
-                             fontname=w.fonts.reg_name, fontsize=10.5,
-                             color=(0.85, 0.9, 0.97))
+            w.fonts.insert(page, (MARGIN_L, 126 + 12 * i), line,
+                           fontname=w.fonts.reg_name, fontsize=10.5,
+                           color=(0.85, 0.9, 0.97))
         w.y = 185
         # Optional approved company branding. Never fabricated: only a logo/name the
         # caller actually supplied is drawn; otherwise the report is clean/unbranded.
@@ -2127,6 +2165,38 @@ def _package_review_summary(w: _Writer, review: dict) -> None:
     )
 
 
+def _drawing_set_group_pairs(group: dict) -> list[tuple[str, str]]:
+    """User-facing reference-group fields, resolved through the shared contract.
+
+    The persisted raw enum values are never rendered here. They remain available
+    to the explicitly labelled technical record in the detailed report.
+    """
+    return [
+        ("Tegund", str(group.get("category_title_is") or "Óþekktur flokkur")),
+        ("Auðkenni tilvísunar", str(group.get("issue_key") or "—")),
+        ("Markteikning", ", ".join(group.get("target_drawing_identifiers") or []) or "—"),
+        (
+            "Staða marks",
+            presentation_is.drawing_set_availability_label(group.get("target_availability")),
+        ),
+        (
+            "Tilvik / teikningar",
+            f"{group.get('occurrence_count', 0)} / {group.get('source_drawing_count', 0)}",
+        ),
+        (
+            "Sönnunargögn",
+            presentation_is.drawing_set_evidence_label(group.get("evidence_state")),
+        ),
+        (
+            "Rýnistaða",
+            presentation_is.drawing_set_review_status_label(group.get("review_status")),
+        ),
+        ("Hvað var athugað", str(group.get("checked_is") or "—")),
+        ("Af hverju", str(group.get("why_is") or "—")),
+        ("Hvað þarf til", str(group.get("resolve_with_is") or "—")),
+    ]
+
+
 def _package_review_section(w: _Writer, data: dict, options: ReportOptions,
                             renderer: _EvidenceRenderer | None, fonts: Fonts, *,
                             detailed: bool) -> None:
@@ -2160,7 +2230,7 @@ def _package_review_section(w: _Writer, data: dict, options: ReportOptions,
             ["Tegund", "Hópar", "Tilvik", "Upprunateikningar", "Markauðkenni"],
             [
                 [
-                    row.get("title_is") or row.get("category"),
+                    row.get("title_is") or "Óþekktur flokkur",
                     str(row.get("group_count", 0)),
                     str(row.get("occurrence_count", 0)),
                     str(row.get("source_drawing_count", 0)),
@@ -2189,18 +2259,18 @@ def _package_review_section(w: _Writer, data: dict, options: ReportOptions,
         )
         for group in groups:
             w.ensure(70)
-            w.text(str(group.get("title_is") or group.get("category")),
+            w.text(str(group.get("title_is") or "Óþekktur hópur"),
                    size=10.4, bold=True, gap=2)
+            w.key_values(_drawing_set_group_pairs(group))
+            # Raw enum values remain available for traceability, but every line
+            # is explicitly labelled as technical provenance. The user-facing
+            # fields above never receive these tokens.
+            technical = presentation_is.technical_label()
             w.key_values([
-                ("Tegund", str(group.get("category_title_is") or group.get("category"))),
-                ("Auðkenni tilvísunar", str(group.get("issue_key") or "—")),
-                ("Markteikning", ", ".join(group.get("target_drawing_identifiers") or []) or "—"),
-                ("Staða marks", str(group.get("target_availability") or "—")),
-                ("Tilvik / teikningar", f"{group.get('occurrence_count', 0)} / {group.get('source_drawing_count', 0)}"),
-                ("Sönnunargögn", str(group.get("evidence_state") or "—")),
-                ("Hvað var athugað", str(group.get("checked_is") or "—")),
-                ("Af hverju", str(group.get("why_is") or "—")),
-                ("Hvað þarf til", str(group.get("resolve_with_is") or "—")),
+                (technical, f"tæknilegt: category={group.get('category') or '—'}"),
+                (technical, f"tæknilegt: target_availability={group.get('target_availability') or '—'}"),
+                (technical, f"tæknilegt: evidence_state={group.get('evidence_state') or '—'}"),
+                (technical, f"tæknilegt: review_status={group.get('review_status') or '—'}"),
             ])
             occurrences = group.get("occurrences") or []
             if occurrences:
@@ -2227,7 +2297,7 @@ def _package_review_section(w: _Writer, data: dict, options: ReportOptions,
             ["Tegund", "Markteikning", "Tilvik", "Upprunateikningar"],
             [
                 [
-                    str(group.get("title_is") or group.get("category")),
+                    str(group.get("title_is") or "Óþekktur hópur"),
                     ", ".join(group.get("target_drawing_identifiers") or []) or "—",
                     str(group.get("occurrence_count", 0)),
                     str(group.get("source_drawing_count", 0)),
@@ -2457,7 +2527,7 @@ def _management_body(w: _Writer, data: dict, options: ReportOptions,
             w.table(
                 ["Tegund", "Hópar", "Tilvik", "Upprunateikningar"],
                 [
-                    [row.get("title_is") or row.get("category"), str(row.get("group_count", 0)),
+                    [row.get("title_is") or "Óþekktur flokkur", str(row.get("group_count", 0)),
                      str(row.get("occurrence_count", 0)), str(row.get("source_drawing_count", 0))]
                     for row in cats
                 ],
@@ -2588,8 +2658,8 @@ def _finding_block(w: _Writer, item: dict, data: dict, options: ReportOptions,
     w.ensure(30)
     w.page.draw_rect(w.fitz.Rect(MARGIN_L, w.y, PAGE_W - MARGIN_R, w.y + 20),
                      color=None, fill=(0.94, 0.96, 0.99))
-    w.page.insert_text((MARGIN_L + 6, w.y + 13.5), fonts.sanitize(header),
-                       fontname=fonts.bold_name, fontsize=9.6, color=ACCENT)
+    fonts.insert(w.page, (MARGIN_L + 6, w.y + 13.5), header,
+                 fontname=fonts.bold_name, fontsize=9.6, color=ACCENT)
     w.y += 26
 
     w.key_values([

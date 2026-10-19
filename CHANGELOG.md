@@ -4,6 +4,39 @@ Factual version history. Historical benchmark outcomes and limitations are
 preserved as recorded; they are not rewritten. Where a phase produced a report,
 the report file is named.
 
+## Unreleased — PDF reference-status localization (Phase 27)
+
+Report-presentation correction on top of installed MAIN 0.7.4. No comparison
+admission, evidence authority, numeric calculation, persisted result state,
+schema, consent model, provider adapter or DeepSeek behaviour changed.
+
+- **FIXED (raw enums in the detailed PDF)** drawing-set reference groups now
+  render `Staða marks`, `Sönnunargögn` and `Rýnistaða` through the shared
+  Icelandic presentation contract. `not_supplied` renders as **Ekki í pakkanum**,
+  `confirmed_package_observation` as **Staðfest pakkaathugun**, and
+  `open_review_question` as **Opin rýnispurning**. The same mapping is used by
+  the desktop UI.
+- **ADDED (shared vocabulary)** `drawing_set_availability`,
+  `drawing_set_evidence_states` and `drawing_set_review_statuses` were added to
+  `desktop/src/presentation_is.json`, with loaders in `presentation.ts` and
+  `presentation_is.py`. Unknown values get a truthful Icelandic fallback rather
+  than an unexplained raw token.
+- **CHANGED (technical traceability)** each detailed-report reference group
+  carries explicitly labelled **Tæknileg skráning** rows containing the persisted
+  raw `category`, `target_availability`, `evidence_state` and `review_status`.
+  These are the only places those tokens may appear.
+- **FIXED (typography)** the PDF writer preserves the base-14 font's typographic
+  glyphs through `TextWriter`, so **Samanburði lokið — gildi samsvara** now uses
+  the same em dash as the GUI instead of a substituted hyphen. Curly quotes and
+  other controlled typography in headings and prose are preserved.
+- **TESTS** new `tests/test_phase27_pdf_localization.py` renders the real
+  drawing-set reference report layout from controlled fixtures, rejects raw enum
+  tokens in user-facing fields, preserves source identifiers verbatim, and
+  verifies the em-dash typography. The frontend localization contract covers the
+  new vocabulary.
+- **STATUS** MAIN 0.7.5 release candidate pending DEV qualification; installed
+  MAIN 0.7.4 is preserved.
+
 ## Unreleased — Professional finish, authentic Verkís branding and Icelandic presentation (Phase 25)
 
 Product-finish hardening on top of the accepted Phase 24 navigation fix. No

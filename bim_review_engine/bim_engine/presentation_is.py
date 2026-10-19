@@ -236,6 +236,27 @@ def _mapped(section: str, value: str | None) -> str:
     return data[section].get(value, value)
 
 
+def _mapped_or_unknown(section: str, value: str | None) -> str:
+    """Map a controlled vocabulary value; never leak an unmapped raw token."""
+    if not value:
+        return "–"
+    data = _data()
+    labels = data[section]
+    return labels.get(value, labels["unknown"])
+
+
+def drawing_set_availability_label(value: str | None) -> str:
+    return _mapped_or_unknown("drawing_set_availability", value)
+
+
+def drawing_set_evidence_label(value: str | None) -> str:
+    return _mapped_or_unknown("drawing_set_evidence_states", value)
+
+
+def drawing_set_review_status_label(value: str | None) -> str:
+    return _mapped_or_unknown("drawing_set_review_statuses", value)
+
+
 def scale_status_label(value: str | None) -> str:
     return _mapped("scale_statuses", value)
 
