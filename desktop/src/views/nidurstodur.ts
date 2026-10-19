@@ -1296,7 +1296,13 @@ function openComparisonDetail(item: ComparisonRecord): void {
           : group === "notComparable"
             ? t("results.comparison.notComparableNote")
             : t("results.comparison.state.unknown");
-  const element = comparisonSubject(item);
+  const rawElement =
+    [item.element_identifier, item.property_name].filter(Boolean).join(" / ") ||
+    [item.source_evidence?.element_identifier, item.source_evidence?.property_name]
+      .filter(Boolean)
+      .join(" / ") ||
+    item.comparison_type ||
+    "–";
   const body = h(
     "div",
     { class: "stack comparison-detail" },
@@ -1337,12 +1343,12 @@ function openComparisonDetail(item: ComparisonRecord): void {
     h(
       "div",
       { class: "stack" },
-      h("div", { class: "kv" }, h("span", { text: t("results.comparison.element") }), h("b", { text: element })),
+      h("div", { class: "kv" }, h("span", { text: t("results.comparison.element") }), h("b", { text: rawElement })),
       h("div", { class: "kv" }, h("span", { text: t("results.comparison.elementType") }), h("b", { text: item.element_type ?? item.source_evidence?.element_type ?? "–" })),
-      h("div", { class: "kv" }, h("span", { text: t("results.comparison.property") }), h("b", { text: localizedProperty(item.property_name) })),
-      h("div", { class: "kv" }, h("span", { text: t("results.comparison.outcome") }), h("b", { text: localizedComparisonValue(item.outcome || item.comparison_state) })),
+      h("div", { class: "kv" }, h("span", { text: t("results.comparison.property") }), h("b", { text: item.property_name ? `${localizedProperty(item.property_name)} (${item.property_name})` : "–" })),
+      h("div", { class: "kv" }, h("span", { text: t("results.comparison.outcome") }), h("b", { text: `${localizedComparisonValue(item.outcome || item.comparison_state)} (${item.outcome || "–"} / ${item.comparison_state || "–"})` })),
       h("div", { class: "kv" }, h("span", { text: t("results.comparison.raw") }), h("b", { text: `${comparisonReading(item, "source")}  →  ${comparisonReading(item, "target")}` })),
-      h("div", { class: "kv" }, h("span", { text: t("results.comparison.uncertainty") }), h("b", { text: comparisonReasonLabel(item) })),
+      h("div", { class: "kv" }, h("span", { text: t("results.comparison.uncertainty") }), h("b", { text: item.reason ? `${comparisonReasonLabel(item)} · Skráð: ${item.reason}` : comparisonReasonLabel(item) })),
     ),
     h("div", { class: "comparison-panes" }, sourcePane.host, targetPane.host),
   );

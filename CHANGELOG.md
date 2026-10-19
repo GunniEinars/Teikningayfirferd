@@ -4,13 +4,13 @@ Factual version history. Historical benchmark outcomes and limitations are
 preserved as recorded; they are not rewritten. Where a phase produced a report,
 the report file is named.
 
-## 0.7.1 — MAIN integration, two report experiences and production reference review (Phase 23)
+## 0.7.2 — MAIN integration, two report experiences and production reference review (Phase 23)
 
 Integrates the accepted Phase 18–22 DEV line into MAIN and closes the
 demonstration release gates. No new engineering comparison family and no change
 to comparison admission.
 
-- **ADDED (UI)** comparison detail now shows Icelandic outcome, basis, datum, unit-basis and property labels while preserving the raw stored identifiers and source evidence. The 0.7.0 pre-acceptance build was superseded by 0.7.1 before final acceptance; 0.7.0 is not a released version.
+- **ADDED (UI)** comparison detail now shows Icelandic outcome, basis, datum, unit-basis and property labels while preserving the raw stored identifiers and source evidence. Canonical stored property/outcome identifiers and the recorded reason remain visible alongside the Icelandic labels. The 0.7.0 and 0.7.1 pre-acceptance builds were superseded by 0.7.2 before final acceptance; neither is a released version.
 - **ADDED (MAIN reports)** two explicitly different experiences over the same
   persisted evidence: `management` (`Teikningayfirferð — Yfirlit greiningar`,
   concise, grouped subjects/inquiries/package summary, bounded source crops) and

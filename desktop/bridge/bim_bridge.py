@@ -2454,7 +2454,7 @@ def cmd_pipeline(args: argparse.Namespace) -> int:
     data_dir = _data_dir(args.data_dir)
     step = args.step
     if step not in _PIPELINE_FUNCS:
-        return _fail(f"Ã³Ã¾ekkt skref: {step}", 2)
+        return _fail(f"óþekkt skref: {step}", 2)
     # A production V2 visual step must be authorized against its canonical data
     # root *before* the database is opened/migrated. `_open` can create tables and
     # apply additive migrations, so an off-root V2 invocation must fail closed
