@@ -235,9 +235,9 @@ their candidates and reasons. No target view was guessed from a numeric value or
 from being the only view on the page.
 
 The 222 admitted links were not all individually visually reviewed. A
-purposeful sample of 6 (S4, 7, 25, detail 2, intra-page 3, and the S4 reciprocal)
-was visually consistent with the printed evidence. This is **not** a statistical
-false-positive estimate.
+purposeful sample of 3 (plan B41 S4 → ZZ-020 S4, detail 00-001 2 → ZZ-001 2,
+and intra-page S1-006 3 → 3 SNIÐ) was visually consistent with the printed
+evidence. This is **not** a statistical false-positive estimate.
 
 ---
 
