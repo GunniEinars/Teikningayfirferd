@@ -33,9 +33,50 @@ check(
 );
 check(
   contract.human_review.statement ===
-    "Niðurstaðan staðfestir samræmi tilgreindra mæligilda milli heimilda, en ekki réttmæti hönnunarinnar í heild.",
+    "Niðurstaðan staðfestir samræmi tilgreindra skráðra gilda milli heimilda, en ekki réttmæti hönnunarinnar í heild.",
   "human review statement is wrong",
 );
+
+for (const state of [
+  "comparable_equal",
+  "comparable_different",
+  "not_comparable",
+  "insufficient_evidence",
+  "conflicting_source_observations",
+  "model_verdict_conflicts_with_evidence",
+  "model_claim_unsupported",
+  "incomplete_or_failed",
+]) {
+  check(contract.comparison_states[state], `missing real comparison state: ${state}`);
+}
+for (const kind of ["section", "detail", "elevation", "view", "unknown"]) {
+  check(contract.marker_types[kind], `missing marker kind: ${kind}`);
+}
+for (const value of [
+  "native_text_axis_span",
+  "native_tagged_dimension_chain",
+  "printed_mm_declaration",
+  "level_notation_metres",
+]) {
+  check(contract.comparison_values[value], `missing comparison value: ${value}`);
+}
+for (const outcome of ["consistent", "contradiction", "unable_to_evaluate", "source_conflict", "evaluation_error"]) {
+  check(contract.comparison_outcomes[outcome], `missing comparison outcome: ${outcome}`);
+}
+for (const [section, key] of [
+  ["directions", "unknown"],
+  ["element_types", "unclassified"],
+  ["scale_authorities", "drawing_identity"],
+  ["scale_statuses", "ambiguous"],
+  ["identity_scopes", "type_level_local_detail"],
+  ["orientations", "H"],
+  ["orientations", "V"],
+  ["association_statuses", "ambiguous_geometry"],
+  ["property_statuses", "geometric_extent_only"],
+  ["scope_kinds", "general"],
+]) {
+  check(contract[section]?.[key], `missing ${section}.${key}`);
+}
 
 const states = Object.values(contract.comparison_states);
 check(new Set(states).size === states.length, "comparison states must be distinct");

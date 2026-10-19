@@ -382,7 +382,7 @@ def test_pdf_report_enumerates_comparison_units_and_coordinates(tmp_path):
     assert "pt" in text
     assert "viðmið" in text
     assert "normaliserað" not in text
-    assert "Datum" not in text and "datum" not in text
+    assert "Datum" not in text
     # The report states the complete total rather than silently truncating.
     assert "samanburð" in text.lower()
 

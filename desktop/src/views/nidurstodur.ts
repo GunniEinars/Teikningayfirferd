@@ -47,9 +47,17 @@ import {
   comparisonNote,
   comparisonStateLabel,
   comparisonTypeLabel,
+  associationStatusLabel,
   comparisonValueLabel,
   directionLabel,
   elementTypeLabel,
+  identityScopeLabel,
+  isMeasurementComparison,
+  orientationLabel,
+  propertyStatusLabel,
+  scaleAuthorityLabel,
+  scopeKindLabel,
+  scaleStatusLabel,
   localizeDimensionReason,
   localizeReason,
   locationStatusLabel as presentationLocationLabel,
@@ -1333,7 +1341,8 @@ function openComparisonDetail(item: ComparisonRecord): void {
     `${t("results.comparison.target")}: ${comparisonIdentity(item, "target")}`,
     "target",
   );
-  const note = comparisonNote(item.comparison_state);
+  const measurement = isMeasurementComparison(item.comparison_type, item.property_name);
+  const note = comparisonNote(item.comparison_state, measurement);
   const rawElement =
     [item.element_identifier, item.property_name ? propertyLabel(item.property_name) : ""]
       .filter(Boolean)
@@ -1400,7 +1409,7 @@ function openComparisonDetail(item: ComparisonRecord): void {
       h("div", { class: "kv" }, h("span", { text: t("results.comparison.outcome") }), h("b", { text: comparisonStateLabel(item.comparison_state) })),
       h("div", { class: "kv" }, h("span", { text: t("results.comparison.raw") }), h("b", { text: `${comparisonReading(item, "source")}  →  ${comparisonReading(item, "target")}` })),
       h("div", { class: "kv" }, h("span", { text: t("results.comparison.technicalExplanation") }), h("b", { text: comparisonReasonLabel(item) })),
-      h("div", { class: "kv" }, h("span", { text: t("results.comparison.uncertainty") }), h("b", { text: comparisonNote(item.comparison_state) })),
+      h("div", { class: "kv" }, h("span", { text: t("results.comparison.uncertainty") }), h("b", { text: comparisonNote(item.comparison_state, measurement) })),
       h(
         "details",
         { class: "technical-record" },
@@ -1459,7 +1468,7 @@ function dimensionStageLabel(stage: string): string {
     case "note_bound_local_detail":
       return t("results.dimension.stage.noteBound");
     default:
-      return stage;
+      return t("common.unknown");
   }
 }
 
@@ -1476,7 +1485,7 @@ function dimensionStatusLabel(status: string): string {
     case "observed":
       return t("results.dimension.status.observed");
     default:
-      return status;
+      return t("common.unknown");
   }
 }
 
@@ -1518,7 +1527,7 @@ function dimensionKindLabel(kind: string): string {
     case "unclassified_annotation":
       return t("results.dimension.kind.unclassified");
     default:
-      return kind;
+      return t("common.unknown");
   }
 }
 
@@ -1674,12 +1683,12 @@ function dimensionEvidenceSection(): HTMLElement | null {
         const association = item.note_binding
           ? t("results.dimension.note")
           : item.association
-            ? String(item.association.status ?? "\u2013")
+            ? associationStatusLabel(item.association.status as string | null | undefined)
             : "\u2013";
-        row.appendChild(h("td", {}, h("b", { text: `${item.printed_text} ${item.orientation}` })));
+        row.appendChild(h("td", {}, h("b", { text: `${item.printed_text} ${orientationLabel(item.orientation as string | null | undefined)}` })));
         row.appendChild(h("td", { text: dimensionStageLabel(item.stage) }));
         row.appendChild(h("td", { text: dimensionStatusLabel(item.status) }));
-        row.appendChild(h("td", { text: item.orientation }));
+        row.appendChild(h("td", { text: orientationLabel(item.orientation as string | null | undefined) }));
         row.appendChild(h("td", {
           text: item.dimension_line == null
             ? "\u2013"
@@ -1860,8 +1869,8 @@ function openDimensionAnnotationDetail(
           ? item.applicable_scales.map((scale) => `1:${scale}`).join(", ")
           : null,
       ),
-      kv(t("results.dimension.viewScaleStatus"), item.view_scale_status),
-      kv(t("results.dimension.scaleAuthority"), item.scale_authority),
+      kv(t("results.dimension.viewScaleStatus"), scaleStatusLabel(item.view_scale_status)),
+      kv(t("results.dimension.scaleAuthority"), scaleAuthorityLabel(item.scale_authority)),
       kv(
         t("results.dimension.unit"),
         item.printed_unit
@@ -1869,14 +1878,14 @@ function openDimensionAnnotationDetail(
           : dimensionUnitStatusLabel(item.unit_status),
       ),
       kv(t("results.dimension.kind"), dimensionKindLabel(item.annotation_kind)),
-      kv(t("results.dimension.propertyStatus"), dimensionStatusLabel(item.property_status)),
+      kv(t("results.dimension.propertyStatus"), propertyStatusLabel(item.property_status)),
       kv(
         t("results.dimension.scaleError"),
         item.scale_error == null ? null : `${formatDecimal(item.scale_error * 100, 3)} %`,
       ),
       kv(t("results.dimension.property"), propertyLabel(item.property_name)),
-      kv(t("results.dimension.elementType"), item.element_type),
-      kv(t("results.dimension.identityScope"), item.identity_scope),
+      kv(t("results.dimension.elementType"), item.element_type ? elementTypeLabel(item.element_type) : null),
+      kv(t("results.dimension.identityScope"), item.identity_scope ? identityScopeLabel(item.identity_scope) : null),
       kv(
         t("results.dimension.reason"),
         localizeDimensionReason(item.reason) ?? t("results.dimension.reasonFallback"),
@@ -1890,7 +1899,7 @@ function openDimensionAnnotationDetail(
     h("div", { class: "comparison-panes" }, host),
   );
   openModal({
-    title: `${t("results.dimension.detailTitle")} \u00b7 ${item.printed_text} ${item.orientation}`,
+    title: `${t("results.dimension.detailTitle")} \u00b7 ${item.printed_text} ${orientationLabel(item.orientation as string | null | undefined)}`,
     body,
     wide: true,
     onClose: () => pane.destroy(),
@@ -2329,8 +2338,12 @@ function targetHeadingKindLabel(kind: string | null | undefined): string {
       return t("results.reference.headingKind.detailLabel");
     case "printed_view_label":
       return t("results.reference.headingKind.viewLabel");
+    case "bare_marker_bubble":
+      return t("results.reference.headingKind.bareMarker");
+    case "unresolved":
+      return t("results.reference.headingKind.unresolved");
     default:
-      return kind || "\u2013";
+      return t("results.reference.headingKind.unknown");
   }
 }
 
@@ -2446,7 +2459,7 @@ function openViewReferenceDetail(projectId: string, link: ViewReferenceLinkRecor
       kv(t("results.reference.printedReference"), `${link.printed_marker_label ?? "\u2013"} \u00b7 ${link.raw_identifier}`),
       kv(t("results.reference.source"), `${link.source.drawing_identifier ?? "\u2013"} \u00b7 ${link.source.heading ?? "\u2013"}`),
       kv(t("results.reference.target"), `${link.target.drawing_identifier ?? "\u2013"} \u00b7 ${link.target.revision ?? "\u2013"}`),
-      kv(t("results.reference.targetView"), `${link.target.heading ?? "\u2013"} (${link.target.scope_kind ?? "\u2013"})`),
+      kv(t("results.reference.targetView"), `${link.target.heading ?? "\u2013"} (${scopeKindLabel(link.target.scope_kind)})`),
       kv(t("results.reference.targetHeadingKind"), targetHeadingKindLabel(link.target_heading_kind)),
       kv(
         t("results.reference.calloutBox"),
@@ -2487,7 +2500,7 @@ function openViewReferenceDetail(projectId: string, link: ViewReferenceLinkRecor
       ),
       kv(t("results.reference.subject"), subject ? `${elementTypeLabel(subject.element_type)} \u00b7 ${subject.note_text}` : null),
       kv(t("results.reference.properties"), viewReferencePropertiesLabel(subject?.properties ?? [])),
-      kv(t("results.reference.scope"), subject?.identity_scope ?? link.identity_scope),
+      kv(t("results.reference.scope"), identityScopeLabel(subject?.identity_scope ?? link.identity_scope)),
       kv(t("results.reference.uncertainty"), subject?.uncertainty?.join("; ") || null),
       kv(
         t("results.reference.missing"),

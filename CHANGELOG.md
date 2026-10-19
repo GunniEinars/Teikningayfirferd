@@ -41,6 +41,24 @@ state, schema or provider protocol changed. See
   unexplained English engine text in normal labels. Original drawing text
   (`COLUMN TYPE S2` etc.), drawing identifiers, filenames and raw evidence remain
   verbatim. PDF reports are fully Icelandic apart from that source evidence.
+- **FIXED (adversarial-review corrections)** the presentation contract now
+  covers the engine's real `COMPARISON_STATES` (`conflicting_source_observations`,
+  `model_verdict_conflicts_with_evidence`, `incomplete_or_failed`), real outcome,
+  comparison-type, property, basis, reference, marker-kind, scale, identity,
+  orientation, category and inventory vocabularies. Marker `(gerð: section/detail/
+  elevation/view)` is no longer collapsed to “óþekkt”. The management subject
+  table keeps refused comparisons separate from unresolved/incomplete ones. The
+  detailed report now retains a labelled **Tæknileg skráning** row with the raw
+  property/type/state/outcome/authority and any unmapped raw reason. Equal wording
+  is measurement-aware, and mixed English containing an Icelandic token is no
+  longer treated as localized.
+- **FIXED (second review pass)** the management summary now counts source
+  conflicts with possible differences, matching its subject table; the
+  human-review statement is affirmative only when at least one comparison was
+  equal; identifier differences use identifier wording; the Icelandic word
+  `of` no longer triggers the English-prose fallback; and the remaining
+  dimension/reference values (`drawing_identity`, `unclassified`, direction
+  `unknown`, scope/heading kinds, property statuses) are localized.
 - **FIXED (PDF typography)** the base-14 fallback now maps the Icelandic low
   opening quote `„` (and low single quote `‚`) to a readable ASCII quote instead
   of a dash-like glyph.

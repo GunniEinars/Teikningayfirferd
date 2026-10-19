@@ -67,11 +67,17 @@ def _has_icelandic(text: str) -> bool:
     return bool(_ICELANDIC.search(text))
 
 
+_ENGLISH_PROSE = re.compile(
+    r"\b(the|and|or|not|this|that|with|from|is|are|was|were|has|have|to|in|on|by|as|at|it|its|for|source|target|"
+    r"measured|measurement|values?|comparison|property|properties|element|direction|equal|different|datum|unit|"
+    r"evidence|model|supported|unsupported|conflict|incomplete|unresolved|failed|missing|refused|unknown)\b",
+    re.IGNORECASE,
+)
+
+
 def is_likely_english(text: str) -> bool:
-    value = (text or "").strip()
-    if not value or _has_icelandic(value):
-        return False
-    return bool(re.search(r"\s", value) and re.search(r"[A-Za-z]{3}", value))
+    """Detect English engine prose even when it contains an Icelandic token."""
+    return bool(_ENGLISH_PROSE.search((text or "").strip()))
 
 
 def human_review_heading() -> str:
@@ -88,7 +94,7 @@ def comparison_state_label(state: str | None, *, short: bool = False) -> str:
     labels = data[map_name]
     if not state:
         return labels["unknown"]
-    return labels.get(state, labels["unknown"])
+    return labels.get(state, "Óskilgreint: %s" % state)
 
 
 def comparison_group_key(state: str | None) -> str:
@@ -102,33 +108,54 @@ def comparison_group_label(group: str) -> str:
     return labels.get(group, labels["unknown"])
 
 
-def comparison_note(state: str | None) -> str:
+def comparison_note(state: str | None, *, measurement: bool = True) -> str:
     data = _data()
     if state == "model_claim_unsupported":
         return data["comparison_notes"]["modelClaim"]
+    if state == "model_verdict_conflicts_with_evidence":
+        return data["comparison_notes"]["modelConflict"]
+    if state == "conflicting_source_observations":
+        return data["comparison_notes"]["conflictingSource"]
+    if state == "incomplete_or_failed":
+        return data["comparison_notes"]["incompleteFailed"]
     group = comparison_group_key(state)
-    key = {
-        "equal": "equal",
-        "different": "different",
-        "notComparable": "notComparable",
-        "unresolved": "unresolved",
-        "incomplete": "incomplete",
-    }.get(group, "unknown")
+    if group == "equal":
+        key = "equal" if measurement else "equalIdentifier"
+    elif group == "different":
+        key = "different" if measurement else "differentIdentifier"
+    else:
+        key = {
+            "notComparable": "notComparable",
+            "unresolved": "unresolved",
+            "incomplete": "incomplete",
+        }.get(group, "unknown")
     return data["comparison_notes"][key]
+
+
+def is_measurement_comparison(
+    comparison_type: str | None, property_name: str | None
+) -> bool:
+    if comparison_type in ("numeric_measurement", "elevation_level"):
+        return True
+    if comparison_type:
+        return False
+    if not property_name:
+        return True
+    return not re.search(r"identifier|target|reference", property_name)
 
 
 def comparison_authority_label(value: str | None) -> str:
     if not value:
         return "—"
     data = _data()
-    return data["comparison_authorities"].get(value, data["fallbacks"]["unknown"])
+    return data["comparison_authorities"].get(value, value)
 
 
 def comparison_outcome_label(value: str | None) -> str:
     if not value:
         return "—"
     data = _data()
-    return data["comparison_outcomes"].get(value, data["fallbacks"]["unknown"])
+    return data["comparison_outcomes"].get(value, value)
 
 
 def comparison_value_label(value: str | None) -> str:
@@ -137,49 +164,84 @@ def comparison_value_label(value: str | None) -> str:
     if value.startswith("project:"):
         return "verkefnisviðmið " + value.split(":", 1)[1]
     data = _data()
-    return data["comparison_values"].get(value, data["fallbacks"]["unknown"])
+    return data["comparison_values"].get(value, value)
 
 
 def comparison_type_label(value: str | None) -> str:
     if not value:
         return "–"
     data = _data()
-    return data["comparison_types"].get(value, data["fallbacks"]["unknown_comparison_type"])
+    return data["comparison_types"].get(value, value)
 
 
 def element_type_label(value: str | None) -> str:
     if not value:
         return "–"
     data = _data()
-    return data["element_types"].get(value, data["fallbacks"]["unknown_element"])
+    return data["element_types"].get(value, value)
 
 
 def direction_label(value: str | None) -> str:
     if not value:
         return ""
     data = _data()
-    return data["directions"].get(value, data["fallbacks"]["unknown"])
+    return data["directions"].get(value, value)
 
 
 def property_label(value: str | None) -> str:
     if not value:
         return "–"
     data = _data()
-    return data["properties"].get(value, data["fallbacks"]["unknown_property"])
+    return data["properties"].get(value, value)
 
 
 def location_label(value: str | None) -> str:
     if not value:
         return "–"
     data = _data()
-    return data["locations"].get(value, data["fallbacks"]["unknown"])
+    return data["locations"].get(value, value)
 
 
 def reference_status_label(value: str | None) -> str:
     if not value:
         return "—"
     data = _data()
-    return data["reference_statuses"].get(value, data["fallbacks"]["unknown"])
+    return data["reference_statuses"].get(value, value)
+
+
+def _mapped(section: str, value: str | None) -> str:
+    if not value:
+        return "–"
+    data = _data()
+    return data[section].get(value, value)
+
+
+def scale_status_label(value: str | None) -> str:
+    return _mapped("scale_statuses", value)
+
+
+def scale_authority_label(value: str | None) -> str:
+    return _mapped("scale_authorities", value)
+
+
+def identity_scope_label(value: str | None) -> str:
+    return _mapped("identity_scopes", value)
+
+
+def orientation_label(value: str | None) -> str:
+    return _mapped("orientations", value)
+
+
+def scope_kind_label(value: str | None) -> str:
+    return _mapped("scope_kinds", value)
+
+
+def association_status_label(value: str | None) -> str:
+    return _mapped("association_statuses", value)
+
+
+def property_status_label(value: str | None) -> str:
+    return _mapped("property_statuses", value)
 
 
 def localize_reason(value: str | None) -> str:
@@ -196,6 +258,8 @@ def localize_reason(value: str | None) -> str:
     patterned = _apply_rules(text, data["reason_patterns"])
     if patterned:
         return patterned
+    if is_likely_english(text):
+        return data["fallbacks"]["reason"]
     if _has_icelandic(text):
         return text
     return data["fallbacks"]["reason"]
@@ -215,6 +279,8 @@ def localize_reason_or_none(value: str | None) -> str | None:
     patterned = _apply_rules(text, data["reason_patterns"])
     if patterned:
         return patterned
+    if is_likely_english(text):
+        return None
     if _has_icelandic(text):
         return text
     return None
@@ -227,7 +293,7 @@ def localize_dimension_reason(value: str | None) -> str | None:
     text = value.strip()
     if not text:
         return None
-    if _has_icelandic(text):
+    if not is_likely_english(text) and _has_icelandic(text):
         return text
     data = _data()
     clauses = [clause.strip().rstrip(".") for clause in text.split(";") if clause.strip()]
@@ -242,6 +308,11 @@ def localize_dimension_reason(value: str | None) -> str | None:
         patterned = _apply_rules(clause, data["dimension_patterns"])
         if patterned:
             out.append(patterned)
+            continue
+        if is_likely_english(clause):
+            return None
+        if _has_icelandic(clause):
+            out.append(clause)
             continue
         return None
     normalized = [out[0]] + [part[:1].lower() + part[1:] for part in out[1:]]

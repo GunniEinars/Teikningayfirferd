@@ -138,6 +138,10 @@ CATEGORY_IS = {
     "broken_or_conflicting_relationship": "Rofin eða ósamræmd tengsl",
     "numbering_reference_consistency": "Samræmi númera og vísana",
     "drawing_set_consistency": "Samræmi teikningasafns",
+    "conflicting_dimension": "Misræmi í vídd",
+    "conflicting_technical_note": "Misræmi í tækniskýringu",
+    "inconsistent_representation": "Ósamræmd framsetning",
+    "visual_other": "Önnur sjónræn athugun",
 }
 EVIDENCE_STATUS_IS = {
     "exact": "Nákvæm staðsetning - textalag PDF",
@@ -1059,6 +1063,15 @@ class _Writer:
                          fontname=self.fonts.reg_name, fontsize=7.6, color=VERKIS_FOOT)
 
 
+def _verify_verkis_logo(path: str) -> None:
+    with open(path, "rb") as handle:
+        digest = hashlib.sha256(handle.read()).hexdigest()
+    if digest.lower() != VERKIS_LOGO_SHA256:
+        raise ReportBrandingError(
+            "The packaged Verkís logo failed SHA-256 integrity verification."
+        )
+
+
 def verkis_logo_path() -> str:
     """Return the packaged authentic Verkís asset, or raise.
 
@@ -1077,12 +1090,7 @@ def verkis_logo_path() -> str:
         )
     for path in candidates:
         if os.path.isfile(path):
-            with open(path, "rb") as handle:
-                digest = hashlib.sha256(handle.read()).hexdigest()
-            if digest.lower() != VERKIS_LOGO_SHA256:
-                raise ReportBrandingError(
-                    "The packaged Verkís logo failed SHA-256 integrity verification."
-                )
+            _verify_verkis_logo(path)
             return path
     raise ReportBrandingError(
         "The authentic Verkís logo is missing from the application package. "
@@ -1397,12 +1405,21 @@ def _cmp_detail_pairs(item: dict) -> list[tuple[str, str]]:
     if has_direction:
         element = f"{element} ({presentation_is.direction_label(direction)})"
     group = _comparison_group_key(state)
+    comparison_type = _cmp_text(item.get("comparison_type"))
+    measurement = presentation_is.is_measurement_comparison(comparison_type, _cmp_text(property_name))
     approximate = [
         side for side, label in (("source", "frá"), ("target", "til"))
         if (item.get("approximate") or {}).get(side)
         or ((item.get(f"{side}_evidence") or {}).get("approximate"))
     ]
-    caveat = presentation_is.comparison_note(state)
+    caveat = presentation_is.comparison_note(state, measurement=measurement)
+    mechanical = {
+        "conflicting_source_observations": "Upprunagögnin gefa misvísandi mynd af sama viðfangi.",
+        "model_verdict_conflicts_with_evidence": "Niðurstaða líkans og vélræn sönnun stangast á.",
+        "incomplete_or_failed": "Vinnsla var ófullnægjandi eða mistókst.",
+        "insufficient_evidence": "Ekki liggja næg gögn til að meta samræmi.",
+        "model_claim_unsupported": "Fullyrðing líkans uppfyllti ekki skilyrði vélrænnar sönnunar.",
+    }.get(state)
     rows = [
         ("Samanburður", f"{_cmp_side_label(item, 'source')} → {_cmp_side_label(item, 'target')}"),
         ("Eining / þáttur", _cmp_text(element)),
@@ -1423,12 +1440,17 @@ def _cmp_detail_pairs(item: dict) -> list[tuple[str, str]]:
         ),
         (
             "Vélræn skýring",
-            (
+            mechanical
+            or (
                 "Sama eining, eiginleiki og stefna innan sambærilegs einingar- og viðmiðsgrunns."
-                if group == "comparable_equal" and has_direction
+                if group == "comparable_equal" and measurement and has_direction
                 else "Sama eining og eiginleiki innan sambærilegs einingar- og viðmiðsgrunns."
+                if group == "comparable_equal" and measurement
+                else "Sama skráða auðkenni innan sambærilegs samanburðargrunns."
                 if group == "comparable_equal"
                 else "Gildin eru ekki eins innan sambærilegs grunns; tillaga að misræmi."
+                if group == "comparable_different" and measurement
+                else "Skráð auðkenni víkja frá hvoru öðru innan samanburðargrunns; tillaga að misræmi."
                 if group == "comparable_different"
                 else "Ekki var hægt að bera saman með skráðum gögnum."
             ),
@@ -1444,6 +1466,29 @@ def _cmp_detail_pairs(item: dict) -> list[tuple[str, str]]:
                 f" · Lesningin er að hluta líkanstudd ({', '.join(approximate)}) og "
                 "ekki staðfest með staðbundnum texta; hún krefst yfirferðar verkfræðings."
                 if approximate else ""
+            ),
+        ),
+        (
+            presentation_is.technical_label(),
+            " · ".join(
+                f"{label}={value}"
+                for label, value in (
+                    ("property_name", _cmp_text(property_name)),
+                    ("comparison_type", comparison_type),
+                    ("comparison_state", state),
+                    ("outcome", outcome),
+                    ("evidence_authority", authority),
+                    (
+                        "reason",
+                        _cmp_text(item.get("reason"))
+                        if presentation_is.localize_reason_or_none(
+                            _cmp_text(item.get("reason"))
+                        )
+                        is None
+                        else None,
+                    ),
+                )
+                if value
             ),
         ),
     ]
@@ -1957,6 +2002,9 @@ def _comparison_subject_rows(comparisons: dict) -> list[dict]:
                 "equal": 0,
                 "different": 0,
                 "not_comparable": 0,
+                "unresolved": 0,
+                "incomplete": 0,
+                "other": 0,
                 "pairs": set(),
                 "source": set(),
                 "target": set(),
@@ -1964,14 +2012,13 @@ def _comparison_subject_rows(comparisons: dict) -> list[dict]:
         )
         entry["comparisons"] += 1
         state = _comparison_group_key(_cmp_text(item.get("comparison_state")))
-        if state in ("comparable_equal", "comparable_different", "not_comparable"):
-            field = {
-                "comparable_equal": "equal",
-                "comparable_different": "different",
-                "not_comparable": "not_comparable",
-            }[state]
-        else:
-            field = "not_comparable"
+        field = {
+            "comparable_equal": "equal",
+            "comparable_different": "different",
+            "not_comparable": "not_comparable",
+            "unresolved": "unresolved",
+            "incomplete": "incomplete",
+        }.get(state, "other")
         entry[field] += 1
         source = _cmp_side_label(item, "source")
         target = _cmp_side_label(item, "target")
@@ -1990,6 +2037,9 @@ def _comparison_subject_rows(comparisons: dict) -> list[dict]:
                 "equal": entry["equal"],
                 "different": entry["different"],
                 "not_comparable": entry["not_comparable"],
+                "unresolved": entry["unresolved"],
+                "incomplete": entry["incomplete"],
+                "other": entry["other"],
             }
         )
     rows.sort(key=lambda row: (-row["different"], -row["comparisons"], row["subject"]))
@@ -2298,18 +2348,33 @@ def _management_body(w: _Writer, data: dict, options: ReportOptions,
     w.heading("Niðurstöður verkfræðilegs samanburðar")
     by_state = comparisons.get("by_state") or {}
     equal = int(by_state.get("comparable_equal", 0))
-    different = int(by_state.get("comparable_different", 0))
+    different = int(by_state.get("comparable_different", 0)) + int(
+        by_state.get("conflicting_source_observations", 0)
+    )
     w.text(
         f"Greiningin framkvæmdi {int(comparisons.get('count') or 0)} vistaða samanburði "
         f"á {len(subject_rows)} ólíkum verkfræðilegum viðföngum. Þar af lauk "
-        f"{equal} samanburði með samsvarandi mæligildum og {different} sýndi "
+        f"{equal} samanburði með samsvarandi skráðum gildum og {different} sýndi "
         "mögulegan mun sem krefst yfirferðar verkfræðings. Niðurstaðan er "
         "samanburður á skráðum gögnum, ekki staðfesting á hönnun; fjöldi samanburða "
         "er ekki fjöldi staðfestra galla.",
         size=9.2, gap=4,
     )
+    total_comparisons = int(comparisons.get("count") or 0)
+    other_comparisons = total_comparisons - equal - different
+    if other_comparisons > 0:
+        w.text(
+            f"{other_comparisons} samanburðir eru ekki í flokki samsvarandi eða "
+            "mögulegs munar; þeir eru óleystir, ófullnægjandi eða ekki sambærilegir "
+            "og eru ekki jákvæð staðfesting.",
+            size=8.8, color=MUTED, gap=4,
+        )
     w.text(
-        presentation_is.human_review_statement(),
+        presentation_is.human_review_statement()
+        if equal > 0
+        else "Enginn samanburður leiddi til samsvarandi skráðra gilda; skýrslan staðfestir ekki samræmi."
+        if total_comparisons > 0
+        else "Enginn samanburður var framkvæmdur; skýrslan staðfestir ekkert samræmi skráðra gilda.",
         size=8.8, color=MUTED, gap=4,
     )
     if review.get("available"):
@@ -2336,16 +2401,25 @@ def _management_body(w: _Writer, data: dict, options: ReportOptions,
     if subject_rows:
         w.heading("Samanburðir eftir viðfangi", size=11)
         w.table(
-            ["Viðfang", "Samanburðir", "Pör", "Gildi samsvara", "Mögulegur munur", "Ekki sambærilegt"],
+            ["Viðfang", "Samanburðir", "Pör", "Gildi samsvara", "Mögulegur munur", "Ekki sambærilegt", "Óleyst/vantar gögn"],
             [
                 [
                     row["subject"], str(row["comparisons"]), str(row["pairs"]),
                     str(row["equal"]), str(row["different"]), str(row["not_comparable"]),
+                    str(row["unresolved"] + row["incomplete"] + row["other"]),
                 ]
                 for row in subject_rows[:20]
             ],
-            [0.40, 0.12, 0.10, 0.12, 0.12, 0.14],
+            [0.28, 0.12, 0.08, 0.12, 0.13, 0.13, 0.14],
+            size=7.8,
         )
+        other_total = sum(row["other"] for row in subject_rows)
+        if other_total:
+            w.text(
+                f"{other_total} samanburðir hafa óskilgreinda stöðu og eru taldir með "
+                "óleystum eða ófullnægjandi samanburði; þeir eru ekki jákvæð staðfesting.",
+                size=8.0, color=MUTED,
+            )
         if len(subject_rows) > 20:
             w.text(f"{len(subject_rows) - 20} viðföng til viðbótar eru í ítarlegu skýrslunni.",
                    size=8.2, color=MUTED)
@@ -2510,7 +2584,7 @@ def _finding_block(w: _Writer, item: dict, data: dict, options: ReportOptions,
     w.y += 26
 
     w.key_values([
-        (f"Flokkur - {origin_is}", CATEGORY_IS.get(item.get("category"), item.get("category") or "—")),
+        (f"Flokkur - {origin_is}", CATEGORY_IS.get(item.get("category"), "Annar flokkur")),
         (f"Alvarleiki - {origin_is}", sev),
         (f"Gæði sönnunargagna - {origin_is}", conf),
         ("Yfirferðarstaða - mannleg", status),

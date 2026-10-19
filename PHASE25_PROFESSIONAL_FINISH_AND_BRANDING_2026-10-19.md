@@ -106,6 +106,8 @@ the explicit **Tæknileg skráning** view: `concrete_cover`, `comparable_equal`,
 | reference `column` / `wall_column` | **Súla** / **Veggsúla** |
 | finding `(gerð: unknown)` | **`(gerð: óþekkt)`** |
 | `not_applicable` direction | omitted from the normal element label |
+| `section` / `detail` / `elevation` / `view` marker kind | **snið / deili / hæð / sýn** |
+| `native_text_axis_span` | **staðbundin mæling á ás** |
 | `COLUMN TYPE S2` | kept verbatim: original drawing text |
 | drawing identifiers, filenames, raw source values | kept verbatim |
 | unknown English engine prose | Icelandic fallback; raw text only under **Tæknileg skráning** |
@@ -131,8 +133,9 @@ now displays as:
 | `not_comparable` | **Ekki sambærilegt — samanburði hafnað** |
 | `model_claim_unsupported` | **Ekki sambærilegt — fullyrðing líkans studd ekki** |
 | `insufficient_evidence` | **Sönnun ekki næg — mat ekki lokið** |
-| `unresolved` | **Óleyst — ekki hægt að meta** |
-| `incomplete` | **Ófullnægjandi gögn — mat ekki lokið** |
+| `conflicting_source_observations` | **Misræmi í upprunagögnum — krefst yfirferðar** |
+| `model_verdict_conflicts_with_evidence` | **Niðurstaða líkans stangast á við sönnun — krefst yfirferðar** |
+| `incomplete_or_failed` | **Ófullnægjandi eða mistókst — mat ekki lokið** |
 | unknown | **Niðurstaða óskilgreind** |
 
 Only `comparable_equal` receives the green `status-accepted` badge. Unresolved
@@ -141,11 +144,14 @@ and incomplete states use open/inquiry badges.
 The human-review area is headed **Takmarkanir og yfirferð verkfræðings** and
 states:
 
-> Niðurstaðan staðfestir samræmi tilgreindra mæligilda milli heimilda, en ekki
+> Niðurstaðan staðfestir samræmi tilgreindra skráðra gilda milli heimilda, en ekki
 > réttmæti hönnunarinnar í heild.
 
 The management report additionally states that the number of comparisons is not
-the number of confirmed defects.
+the number of confirmed defects. Its subject table keeps refused comparisons
+separate from unresolved/incomplete ones, and the detailed report retains a
+labelled **Tæknileg skráning** row with `property_name`, `comparison_type`,
+`comparison_state`, `outcome`, `evidence_authority` and any unmapped raw reason.
 
 ## 4. Report content verification
 
@@ -175,7 +181,7 @@ names, basis and values are Icelandic.
 
 | Suite | Result |
 |---|---|
-| Python `pytest tests -q` | 1854 passed, 6 skipped, 0 failed (10:12) |
+| Python `pytest tests -q` | 1871 passed, 6 skipped, 0 failed (7:18) |
 | Rust `cargo test` | 143 library/shell passed, 0 failed, 1 ignored; 3 credential/redaction integration passed |
 | TypeScript `npm run typecheck` | clean |
 | Layout `npm run test:layout` | 97/97 passed |

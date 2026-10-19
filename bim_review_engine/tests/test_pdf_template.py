@@ -136,6 +136,28 @@ def test_approved_logo_source_is_the_supplied_asset():
     assert pix.width / pix.height == pytest.approx(188 / 54, rel=0, abs=1e-9)
 
 
+def test_logo_integrity_rejects_modified_bytes(tmp_path):
+    fake = tmp_path / "verkis-logo.png"
+    fake.write_bytes(b"not the approved logo")
+    with pytest.raises(report_pdf.ReportBrandingError):
+        report_pdf._verify_verkis_logo(str(fake))
+
+
+def test_caller_logo_cannot_override_authentic_verkis_branding(tmp_path):
+    from PIL import Image
+
+    other = tmp_path / "other.png"
+    Image.new("RGB", (12, 7), (1, 2, 3)).save(other)
+    target = tmp_path / "report"
+    target.mkdir()
+    res, out = _render(target, "verkis", logo_path=str(other))
+    source_hash = _source_pixels()
+    logos = _placed_logos(out)
+    assert logos
+    assert all(logo["pixels"] == source_hash for logo in logos)
+    assert len(logos) == res.page_count
+
+
 def test_verkis_branding_fails_closed_without_authentic_asset(tmp_path, monkeypatch):
     def missing() -> str:
         raise report_pdf.ReportBrandingError("missing approved asset")
