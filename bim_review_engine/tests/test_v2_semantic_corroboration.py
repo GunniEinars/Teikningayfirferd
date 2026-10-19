@@ -312,6 +312,16 @@ def test_identity_and_relationship_edge_proof_types_verify(tmp_path):
     ve = verify_evidence_claim(db, run_id, edge_env)
     assert ve.verified and ve.outcome == SEMANTIC_VERIFIED
 
+    # A view-reference edge must never be verifiable as a comparison
+    # relationship edge, even if a caller names its type explicitly.
+    view_edge = replace(
+        edge_env,
+        claim={**edge_env.claim, "edge_type": "view_references_view"},
+    )
+    vv = verify_evidence_claim(db, run_id, view_edge)
+    assert not vv.verified
+    assert any("not an admitted comparison" in x for x in vv.violations)
+
 
 def test_evidence_kind_without_a_proof_type_fails_closed(tmp_path):
     db, run_id, _mapping, collection = _run(tmp_path)

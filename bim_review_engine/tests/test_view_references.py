@@ -153,6 +153,14 @@ def test_source_callout_and_target_heading_evidence_are_explicit():
         views=_base_views(),
         identities=[_identity("source", "A"), _identity("target", "B")],
         markers=[marker],
+        annotations=_note_bound_annotation(
+            "target",
+            "t1",
+            "ann-marker",
+            "Steypt veggsúla 300x300mm",
+            300,
+            300,
+        ),
     )
     link = proj.links[0]
     assert link.relationship_status == VIEW_LINK_ADMITTED
@@ -165,6 +173,68 @@ def test_source_callout_and_target_heading_evidence_are_explicit():
     assert payload["marker_bbox"] == [90.0, 100.0, 110.0, 110.0]
     assert payload["target_heading_kind"] == "section_marker_bubble"
     assert payload["target_heading_marker_bbox"] == [100.0, 100.0, 150.0, 110.0]
+
+
+def test_revision_mismatch_refuses_the_view_link():
+    proj = _projection(
+        references=[_reference(1, "source", "target", "1")],
+        views=_base_views(),
+        identities=[
+            _identity("source", "21031-TC-902-20000-1-00-B41", revision="T02"),
+            _identity("target", "21031-TC-902-20000-3-ZZ-020", revision="T01"),
+        ],
+    )
+    link = proj.links[0]
+    assert link.relationship_status == VIEW_LINK_REFUSED
+    assert link.relationship_basis == "source_target_revision_mismatch"
+    assert "T02" in (link.relationship_refusal_reason or "")
+    assert "T01" in (link.relationship_refusal_reason or "")
+    assert link.comparison_status != COMPARISON_ADMISSIBLE_TYPE_LEVEL
+
+
+def test_instance_scoped_target_subject_is_not_labelled_type_level_context():
+    annotations = _note_bound_annotation(
+        "target", "t1", "ann-instance", "Steypt veggsúla 300x300mm", 300, 300
+    )
+    for row in annotations:
+        row["identity_scope"] = "instance"
+    proj = _projection(
+        references=[_reference(1, "source", "target", "1")],
+        views=_base_views(),
+        identities=[_identity("source", "A"), _identity("target", "B")],
+        annotations=annotations,
+    )
+    link = proj.links[0]
+    assert link.target_subjects
+    assert link.subject_link_status == "no_source_grounded_subject"
+    assert link.comparison_status != "admissible_type_level"
+
+
+def test_bare_target_marker_bubble_is_not_admitted_as_a_view_heading():
+    marker = {
+        "page_uid": "target",
+        "marker_id": 7,
+        "x0": 100.0,
+        "y0": 100.0,
+        "x1": 150.0,
+        "y1": 110.0,
+        "marker_label": "1",
+        "marker_kind": "unknown",
+        "method": "callout_marker_above",
+        "confidence": 0.88,
+    }
+    proj = _projection(
+        references=[_reference(1, "source", "target", "1")],
+        views=_base_views(),
+        identities=[_identity("source", "A"), _identity("target", "B")],
+        markers=[marker],
+    )
+    link = proj.links[0]
+    assert link.relationship_status == VIEW_LINK_AMBIGUOUS
+    assert link.relationship_basis == "bare_target_marker_bubble"
+    assert link.target_heading_kind == "bare_marker_bubble"
+    assert "may be a callout" in (link.relationship_refusal_reason or "")
+    assert link.comparison_status == "not_attempted"
 
 
 def test_hyphenated_label_is_not_split_into_its_parts():

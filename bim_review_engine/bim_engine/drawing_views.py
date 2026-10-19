@@ -32,7 +32,8 @@ from typing import Any, Iterable, Mapping, Sequence
 
 from .spatial_geometry import SpatialIndex
 
-VIEW_DETECTION_VERSION = "1.0.0"
+# 1.1.0 (Phase 21): a distant dimension label is not joined into the heading.
+VIEW_DETECTION_VERSION = "1.1.0"
 
 _SCALE_RE = re.compile(r"^1\s*:\s*(\d+)$")
 _NUMERIC_RE = re.compile(r"^\d+$")
@@ -988,7 +989,7 @@ def detect_drawing_views(
 
 def _other_page_declarations(
     detection: DrawingViewDetection,
-    selected: DrawingView,
+    selected: DrawingView | None,
     box: Sequence[float],
 ) -> tuple[dict[str, Any], ...]:
     """Preserve nearby *other* printed declarations as audit evidence.
@@ -1000,7 +1001,7 @@ def _other_page_declarations(
 
     others: list[dict[str, Any]] = []
     for view in detection.views:
-        if view.view_key == selected.view_key:
+        if selected is not None and view.view_key == selected.view_key:
             continue
         if not view.scale_declarations:
             continue
@@ -1098,7 +1099,12 @@ def _assign(detection: DrawingViewDetection, box: Sequence[float]) -> ViewAssign
                         }
                         for view in framed
                     ),
-                    evidence={"containing_frames": len(framed)},
+                    evidence={
+                        "containing_frames": len(framed),
+                        "other_page_declarations": _other_page_declarations(
+                            detection, None, box
+                        ),
+                    },
                 )
         if selected.scale_status == "explicit" and selected.applicable_scales:
             return ViewAssignment(
@@ -1133,7 +1139,12 @@ def _assign(detection: DrawingViewDetection, box: Sequence[float]) -> ViewAssign
                 }
                 for declaration in selected.scale_declarations
             ),
-            evidence={"view_heading": selected.heading},
+            evidence={
+                "view_heading": selected.heading,
+                "other_page_declarations": _other_page_declarations(
+                    detection, selected, box
+                ),
+            },
         )
 
     candidates: list[tuple[float, DrawingView]] = []
@@ -1220,7 +1231,12 @@ def _assign(detection: DrawingViewDetection, box: Sequence[float]) -> ViewAssign
                 }
                 for declaration in selected.scale_declarations
             ),
-            evidence={"view_heading": selected.heading},
+            evidence={
+                "view_heading": selected.heading,
+                "other_page_declarations": _other_page_declarations(
+                    detection, selected, box
+                ),
+            },
         )
 
     # Several local declarations are candidates. Distance alone is not
@@ -1268,7 +1284,10 @@ def _assign(detection: DrawingViewDetection, box: Sequence[float]) -> ViewAssign
                 "several scale declarations are local to this annotation; the "
                 "view is resolved only if the printed value and measured span "
                 "agree with exactly one of them. The alternatives are preserved."
-            )
+            ),
+            "other_page_declarations": _other_page_declarations(
+                detection, None, box
+            ),
         },
     )
 

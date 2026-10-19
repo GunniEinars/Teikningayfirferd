@@ -59,7 +59,11 @@ SCHEMA_VERSION = 13
 # v2.4.0 adds the view-local scale/unit evidence layer (schema v13). Existing
 # pages become pending so the installed inspector cannot read a v12 index as if
 # it carried view evidence.
-INDEX_RULE_VERSION = "2.4.0"
+# v2.5.0 (Phase 21) corrects view-heading joining and adds competing printed
+# scale declarations plus the printed-text placement tie-break. Existing pages
+# become pending so a Phase 19/20 index is not presented as Phase 21 evidence
+# under an unchanged rule version.
+INDEX_RULE_VERSION = "2.5.0"
 
 # Semantic version of the Phase 3 discrepancy rule-set. Findings are considered
 # stale when the rule-set version changes; the audit trail of what was evaluated

@@ -30,9 +30,17 @@ comparison and no provider dispatch. See
   unchanged.
 - **ADDED (evidence payload)** admitted links/graph edges now carry the exact
   printed callout marker bbox, marker method/confidence, target heading kind
-  (`section_marker_bubble`, `printed_detail_label`, `printed_view_label`) and
-  target heading marker bbox. This distinguishes a detail label from a mere
-  balloon while preserving the printed scale band.
+  (`section_marker_bubble`, `bare_marker_bubble`, `printed_detail_label`,
+  `printed_view_label`) and target heading marker bbox. This distinguishes a
+  detail label from a mere balloon while preserving the printed scale band.
+- **SAFETY GATES** a bare target marker bubble without a same-view printed
+  title/size note is ambiguous, not admitted; an explicit source/target revision
+  mismatch refuses the view link. The semantic verifier rejects claimed edge
+  types outside `RELATIONSHIP_EDGE_TYPES`, and instance-scoped subjects are not
+  counted as type-level context.
+- **PROVENANCE** `INDEX_RULE_VERSION` 2.5.0, `VIEW_DETECTION_VERSION` 1.1.0 and
+  `DIMENSION_ANNOTATION_VERSION` 2.1.0. Existing pages become pending; a
+  Phase 19/20 index is not presented as Phase 21 evidence without reindexing.
 - **ADDED (DEV UI)** the inspector highlights the source callout bubble plus
   reference text and the target heading plus note, shows heading-kind and exact
   coordinates, and renders bounded ambiguous/refused lists with reasons. It never

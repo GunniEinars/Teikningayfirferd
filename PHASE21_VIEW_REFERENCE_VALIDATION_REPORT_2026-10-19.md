@@ -150,15 +150,18 @@ All eight were re-tested against original PDF geometry.
 | case-008 | 20 | refused | refused | 12.66 pt candidate, one termination, no scale agreement |
 
 The 2000 case was corrected by a narrow **printed-text placement** tie-break:
-when two candidates share the same boundaries and both already agree with the
-assigned scale, the printed value is placed immediately beside exactly one line
-by a real margin (2 pt), and that line is not a footprint edge. The rule does not
-create a scale match, does not lower termination requirements, and does not
-apply when the margin is small. Across the full 116-document corpus this resolved
-19 previously ambiguous duplicate-parallel-line annotations (all with the same
-boundaries and exact scale agreement), including case-006. Visual inspection of
-five promotions (A41 2000, ZZ-001 306, 20-005 1250, ZZ-020 150, XX-005 130)
-confirmed the printed value sits beside the selected line.
+when two candidates share the same boundaries, both have two terminations, both
+already agree with the assigned scale, the printed value is placed immediately
+beside exactly one line by a real margin (2 pt), and that line is not a footprint
+edge. The rule does not create a scale match, does not lower termination
+requirements, and does not apply when the margin is small. Across the full
+116-document corpus this resolved **13** previously ambiguous
+duplicate-parallel-line annotations (all with the same boundaries and exact scale
+agreement), including case-006; six other duplicate-line cases remain ambiguous
+because not every candidate has two terminations. Visual inspection of A41 2000,
+ZZ-001 306 and ZZ-020 150 confirmed the printed value sits beside the selected
+line; 20-005 1250 and XX-005 130 remain ambiguous after the conservative
+two-termination requirement.
 
 The small 20/25 cases were **not** indiscriminately promoted. The current
 termination rules still refuse the incorrect 12.66 pt candidates rather than
@@ -202,10 +205,32 @@ comparison; `property_comparisons_admissible = 0` and
 - `IndexStore.write_view_reference_edges` is idempotent; the edge key includes
   the reference id, so the 222 links produce 219 distinct view pairs without
   collapsing distinct printed references.
-- `graph_signature`, `count_derived`, replay/reconcile and the read-only
-  inspector all read the same persisted edges. Reconcile clears and rewrites
-  them in the same transaction as the page-level graph.
-- No schema change or migration was introduced. Schema remains v13.
+- `graph_signature`, `count_derived`, replay/reconcile and the comparison
+  planners read the persisted edges. Reconcile clears and rewrites them in the
+  same transaction as the page-level graph.
+- The read-only inspector deliberately **recomputes** the projection from
+  persisted references, views, annotations and markers; it does not consume the
+  `relationship_edges` table. This keeps the inspector independent of a stale
+  reconcile, but means the inspector and the persisted edge set can differ until
+  reconcile runs. The Phase 21 fresh project was reconciled, so both agreed
+  (222 admitted links, 222 edges).
+- The generic semantic-corroboration verifier now rejects a claimed edge type
+  outside `RELATIONSHIP_EDGE_TYPES`, so a `view_references_view` edge cannot be
+  verified as a comparison relationship.
+- View-link admission now refuses an explicit source/target revision mismatch
+  (`source_target_revision_mismatch`) and keeps a bare target marker bubble
+  ambiguous (`bare_target_marker_bubble`) unless the same view also carries a
+  printed title/size-note observation. A marker bubble with a note (S4/S5/S1-2)
+  remains admitted.
+- Subject context is reported as type-level only when at least one target
+  subject has `identity_scope = type_level_local_detail`; an instance-scoped
+  subject is not counted as type-level context.
+- No schema change or migration was introduced. Schema remains v13. Rule
+  versions were bumped: `INDEX_RULE_VERSION` 2.5.0, `VIEW_DETECTION_VERSION`
+  1.1.0, `DIMENSION_ANNOTATION_VERSION` 2.1.0. Existing pages are therefore
+  pending and must be reindexed (or a fresh project used) for Phase 21 heading
+  and annotation evidence; a Phase 19/20 index is not silently presented as
+  Phase 21 evidence.
 
 ## 7. Installed DEV GUI acceptance
 
@@ -366,7 +391,50 @@ assertion. No generic page-level readings were added.
 - GUI acceptance is developer-only; no qualified engineer reviewed the installed
   screens or timings.
 
-## 12. Next high-value engineering milestone
+## 12. Independent adversarial review (software)
+
+A separate adversarial software reviewer examined `a4fb7d3..HEAD` and the
+surrounding admission/graph/viewer code. It confirmed three blockers and they
+were fixed before the final build:
+
+1. A bare cross-drawing callout balloon could be treated as a target view
+   heading and feed type-level property context. Fixed by
+   `bare_target_marker_bubble`: a pure marker heading without a same-view
+   printed title/size-note observation is ambiguous, not admitted. S4/S5/S1-2
+   have notes and remain admitted.
+2. A source/target revision mismatch was not checked at view-link admission.
+   Fixed by `source_target_revision_mismatch` (explicit mismatch refuses).
+3. Rule/detector versions were unchanged despite changed rules, so a stale
+   Phase 19/20 index could be presented as Phase 21 evidence. Fixed by bumping
+   `INDEX_RULE_VERSION` 2.5.0, `VIEW_DETECTION_VERSION` 1.1.0 and
+   `DIMENSION_ANNOTATION_VERSION` 2.1.0; existing pages become pending.
+
+The reviewer also identified and the implementation addressed:
+
+- the generic semantic verifier now rejects claimed edge types outside
+  `RELATIONSHIP_EDGE_TYPES`;
+- type-level subject context is no longer reported for instance-scoped
+  subjects;
+- `store_view_reference_edges` reports persisted (not merely attempted) edges;
+- competing declarations are now recorded on all ambiguous view-assignment
+  paths;
+- the text-placement tie-break requires two terminations on every pool
+  candidate, with a small-margin negative test;
+- NULL marker coordinates cannot crash heading matching;
+- the GUI evidence-focus path catches page/render failures and does not union a
+  distant note into an unusable highlight.
+
+The reviewer also corrected the report's claim that the inspector reads the
+persisted edge table: it recomputes the projection by design. This is a software
+review, not a qualified-engineer certification.
+
+Because the Phase 5H code-registry manifest freezes `constants.py`, the
+`INDEX_RULE_VERSION` bump required an explicit rebaseline entry in
+`snapshots/phase5h/phase5h-baseline-manifest.json` and the Phase 5I integrity
+record, with the superseded/replacement hashes and reason. The frozen Phase
+5F/5G evaluation artifacts and the 11/16 result were not modified.
+
+## 13. Next high-value engineering milestone
 
 Add a **hold-out-validated cross-view comparison admission** for a real drawing
 pair where both sides independently carry the same type-level subject and an
@@ -376,7 +444,7 @@ until the source plan independently identifies the S4 property; until then, the
 correct next step is to improve view-membership evidence for bottom-titled
 details, not to infer a source property.
 
-## 13. Final verdict
+## 14. Final verdict
 
 **VERIFIED CROSS-VIEW ENGINEERING EVIDENCE — PRACTICAL REVIEW VALUE
 DEMONSTRATED**

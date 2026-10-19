@@ -193,6 +193,14 @@
       "superseded_sha256": "fd120d02164da0af104b8a9dff5da5839c738cbd5b9e976ca25b83f917406af3",
       "replacement_sha256": "a5e35c93f86015796eb7606e754f20d7546ecb4d580cea56e95fe7520062b0a7",
       "reason": "Final-acceptance adversarial-review correction. A concrete-cover specification note is comparable in its own family but does not resolve the page's ordinary dimension annotations, so it no longer suppresses the dimensions_not_comparable question or removes the page from the V1 model fallback. No comparison family, prompt semantic, human-review path or frozen evaluation artifact changed."
+    },
+    {
+      "phase": "Phase 21 cross-view validation and actionable target evidence (DEV)",
+      "version": "0.5.3-dev",
+      "file": "bim_engine/constants.py",
+      "superseded_sha256": "3ee33e5c17ece47a7c32f9de6c21b1d388ecd27020c91bd7998d8547ae401732",
+      "replacement_sha256": "ad59430ffa0db9c945537b79b9785973b840f5f7a327365150999d25cd490737",
+      "reason": "Bumps INDEX_RULE_VERSION to 2.5.0 so a Phase 19/20 index is not silently presented as Phase 21 view-heading/annotation evidence. No Phase 5F/5G frozen artifact, comparison family, human-review path or existing comparison row changed."
     }
   ],
   "manifest_transitions": [
@@ -264,6 +272,11 @@
       "phase": "V2 concrete-cover coverage-scope correction",
       "version": "0.6.13-unreleased",
       "manifest_sha256": "637c4750b0b9728daf2d06ba17214273cfb9b782be79538a7a4f30ea4123b1a5"
+    },
+    {
+      "phase": "Phase 21 cross-view validation and actionable target evidence (DEV)",
+      "version": "0.5.3-dev",
+      "manifest_sha256": "5bf86b4c4b13dd07875a6b4a8524b2efab7877892117ac5eb0fee1c3b26ad021"
     }
   ],
   "archival_code_maps": {

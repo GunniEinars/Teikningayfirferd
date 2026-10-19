@@ -1823,10 +1823,19 @@ function targetHeadingKindLabel(kind: string | null | undefined): string {
 function viewReferenceSide(link: ViewReferenceLinkRecord, role: "source" | "target"): EvidenceSide {
   const side = role === "source" ? link.source : link.target;
   const subject = role === "target" ? link.target_subjects[0] : link.source_subjects[0];
+  const headingBox = link.target.heading_bbox;
+  const noteBox = subject?.bbox ?? null;
+  const noteIsLocal =
+    headingBox &&
+    noteBox &&
+    Math.abs(noteBox[0] - headingBox[2]) <= 260 &&
+    Math.abs((noteBox[1] + noteBox[3]) / 2 - (headingBox[1] + headingBox[3]) / 2) <= 24;
   const box =
     role === "source"
       ? unionBox(link.marker_bbox, link.evidence_bbox) ?? subject?.bbox ?? side.heading_bbox ?? null
-      : unionBox(link.target.heading_bbox, subject?.bbox) ?? side.heading_bbox ?? null;
+      : noteIsLocal
+        ? unionBox(headingBox, noteBox)
+        : headingBox ?? noteBox ?? side.heading_bbox ?? null;
   const width = box ? Math.max(1, box[2] - box[0]) : 0;
   const height = box ? Math.max(1, box[3] - box[1]) : 0;
   return {

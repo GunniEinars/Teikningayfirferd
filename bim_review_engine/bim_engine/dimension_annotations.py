@@ -76,7 +76,9 @@ __all__ = [
 
 #: Bump when the reconstruction rules materially change. A row produced under
 #: an older version must not be treated as equivalent to a current one.
-DIMENSION_ANNOTATION_VERSION = "2.0.0"
+#: 2.1.0 (Phase 21): printed-text placement tie-break between identical parallel
+#: candidates; competing page declarations preserved as evidence.
+DIMENSION_ANNOTATION_VERSION = "2.1.0"
 
 _NUMBER_RE = re.compile(r"^\d{2,5}$")
 _SCALE_RE = re.compile(r"1\s*:\s*(\d+)")
@@ -721,7 +723,7 @@ def _reason_for(candidate: _LineCandidate, status: str) -> str:
         if candidate.scale_denominator is not None:
             return (
                 "termination geometry exists at both boundaries, but the drawn "
-                f"span does not agree with the assigned local view scale declaration "
+                f"span does not agree with the nearest local view scale candidate "
                 f"1:{candidate.scale_denominator}. This may be rebar spacing, a "
                 "callout or another graphic measurement"
             )
@@ -1199,6 +1201,7 @@ def detect_dimension_annotations(
                 same_chain = all(
                     abs(item.boundary0 - best.boundary0) <= 0.5
                     and abs(item.boundary1 - best.boundary1) <= 0.5
+                    and item.terminations == 2
                     for item in pool
                 )
                 anchored: list[_LineCandidate] = []

@@ -251,6 +251,19 @@ export class PdfPane {
    * the printed callout/detail band to be legible without manual hunting.
    */
   async focusEvidence(): Promise<void> {
+    try {
+      await this.focusEvidenceInner();
+    } catch {
+      // A cancelled/failed page fetch must not leave an unhandled rejection.
+      try {
+        await this.focusActive();
+      } catch {
+        /* the pane keeps its last honest state */
+      }
+    }
+  }
+
+  private async focusEvidenceInner(): Promise<void> {
     const ev = this.evidence[this.activeIndex];
     if (!ev?.location) {
       await this.focusActive();

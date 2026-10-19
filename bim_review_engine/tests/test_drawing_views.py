@@ -332,6 +332,30 @@ def test_text_adjacent_duplicate_chain_is_resolved_by_print_placement():
     assert "placed immediately beside" in annotation.reason
 
 
+def test_text_placement_tie_break_keeps_a_small_margin_ambiguous():
+    # The printed value is almost exactly between two identical 2000 lines.
+    # A one-point difference is not a real placement margin, so the ambiguity
+    # must remain visible.
+    spans = [
+        _span("3 SNIÐ", 80, 100, 130, 115, size=10.0),
+        _span("1:20", 90, 120, 120, 136),
+        _span("2000", 230, 341, 250, 343),
+    ]
+    geometry = [
+        _seg(100, 340, 383.464, 340),
+        _tick(100, 340),
+        _tick(383.464, 340),
+        _seg(100, 344, 383.464, 344),
+        _tick(100, 344),
+        _tick(383.464, 344),
+        _seg(100, 334, 100, 350),
+        _seg(383.464, 334, 383.464, 350),
+    ]
+    detection = _detect(spans, geometry)
+    annotation = detection.annotations[0]
+    assert annotation.status == STATUS_AMBIGUOUS
+
+
 def test_unit_authority_distinguishes_explicit_inferred_and_unresolved():
     explicit = detect_unit_authority(
         [_span("ALLAR MÁL Í MM", 10, 10, 120, 20, size=8.0)]

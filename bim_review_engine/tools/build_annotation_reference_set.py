@@ -28,6 +28,8 @@ from typing import Any
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
+from bim_engine.dimension_annotations import DIMENSION_ANNOTATION_VERSION  # noqa: E402
+
 try:
     import fitz  # type: ignore
 except Exception:  # pragma: no cover
@@ -536,7 +538,7 @@ def main(argv: list[str] | None = None) -> int:
                     "source_root": str(source_root),
                     "sampling": "deterministic stratified sample by evidence category",
                     "seed": args.seed,
-                    "engine_extractor_version": "2.0.0",
+                    "engine_extractor_version": DIMENSION_ANNOTATION_VERSION,
                     "label_policy": (
                         "Labels are provisional developer/software-reviewer labels "
                         "until a qualified engineer confirms them on the source drawing."
