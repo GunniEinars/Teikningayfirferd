@@ -1978,6 +1978,7 @@ function appendViewReferenceIssues(body: HTMLElement, response: ViewReferenceRes
   const addDetails = (
     title: string,
     rows: Array<{ id: number; label: string; source: string; target: string; reason: string }>,
+    total?: number,
   ) => {
     if (!rows.length) return;
     const table = h("table", { class: "data" });
@@ -2007,7 +2008,12 @@ function appendViewReferenceIssues(body: HTMLElement, response: ViewReferenceRes
       h(
         "details",
         { style: { marginTop: "8px" } },
-        h("summary", { text: `${title} (${rows.length})` }),
+        h("summary", {
+          text:
+            total && total > rows.length
+              ? `${title} (${rows.length} / ${total})`
+              : `${title} (${rows.length})`,
+        }),
         h("div", { class: "table-wrap" }, table),
       ),
     );
@@ -2025,7 +2031,13 @@ function appendViewReferenceIssues(body: HTMLElement, response: ViewReferenceRes
           .filter(Boolean)
           .join(", ") ||
         item.target_drawing_candidates
-          .map((candidate) => String((candidate as { identifier?: string }).identifier ?? ""))
+          .map((candidate) =>
+            String(
+              (candidate as { target_drawing_identifier?: string }).target_drawing_identifier ??
+                (candidate as { identifier?: string }).identifier ??
+                "",
+            ),
+          )
           .filter(Boolean)
           .join(", ") ||
         "\u2013",
@@ -2033,7 +2045,7 @@ function appendViewReferenceIssues(body: HTMLElement, response: ViewReferenceRes
     })),
   );
   addDetails(
-    `${t("results.reference.refusedTitle")}${response.refused_references_total && response.refused_references_total > refused.length ? ` (${refused.length}/${response.refused_references_total})` : ""}`,
+    t("results.reference.refusedTitle"),
     refused.slice(0, 20).map((item) => ({
       id: item.reference_id,
       label: item.printed_marker_label ?? "\u2013",
@@ -2041,6 +2053,7 @@ function appendViewReferenceIssues(body: HTMLElement, response: ViewReferenceRes
       target: item.target_drawing_identifier ?? "\u2013",
       reason: item.reason,
     })),
+    response.refused_references_total,
   );
 }
 
