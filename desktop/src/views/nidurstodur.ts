@@ -653,13 +653,61 @@ function comparisonGroupLabel(group: ComparisonGroup): string {
   return t(`results.comparison.state.${group}`);
 }
 
+const PROPERTY_LABELS_IS: Record<string, string> = {
+  concrete_cover: "Steypuhula",
+  cross_section_width: "Þverbreidd",
+  cross_section_depth: "Þverdýpt",
+  wall_thickness: "Veggþykkt",
+  slab_thickness: "Plötuþykkt",
+  column_dimension: "Súluvídd",
+};
+
+const COMPARISON_VALUE_LABELS_IS: Record<string, string> = {
+  native_text_specification_note: "staðbundin textaskýring",
+  native_text_specification: "staðbundin textaskýring",
+  native_text_annotation: "staðbundin textamerking",
+  dimension_annotation: "víddarmerking",
+  explicit: "skráð",
+  inferred: "leitt",
+  same_document: "sama skjal",
+  not_applicable: "á ekki við",
+  datum: "viðmið skráð",
+  equal_comparable: "jafnvirði",
+  comparable_equal: "jafnvirði",
+  comparable_different: "munur",
+  not_comparable: "ekki sambærilegt",
+  insufficient: "ófullnægjandi gögn",
+};
+
+function localizedComparisonValue(value: string | null | undefined): string {
+  if (!value || value === "-") return "–";
+  return COMPARISON_VALUE_LABELS_IS[value] ?? value;
+}
+
+function localizedProperty(value: string | null | undefined): string {
+  if (!value) return "–";
+  return PROPERTY_LABELS_IS[value] ?? value;
+}
+
+function comparisonReasonLabel(item: ComparisonRecord): string {
+  if (item.evidence_authority === "verified_native") {
+    return "Staðbundinn ákvarðandi samanburður á skráðum einingum og viðmiði; niðurstaðan er ekki staðfesting á hönnun.";
+  }
+  return item.reason ?? "–";
+}
+
+function propertyForSubject(value: string | null | undefined): string {
+  if (!value) return "";
+  return PROPERTY_LABELS_IS[value] ?? value;
+}
+
 function comparisonSubject(item: ComparisonRecord): string {
   const anchors = [item.source_evidence, item.target_evidence];
   return (
-    [item.element_identifier, item.property_name].filter(Boolean).join(" / ") ||
+    [item.element_identifier, propertyForSubject(item.property_name)].filter(Boolean).join(" / ") ||
     anchors
       .map((anchor) =>
-        [anchor?.element_identifier, anchor?.property_name].filter(Boolean).join(" / "),
+        [anchor?.element_identifier, propertyForSubject(anchor?.property_name)].filter(Boolean).join(" / "),
       )
       .find((value) => value.length > 0) ||
     item.comparison_type ||
@@ -724,9 +772,9 @@ function comparisonBasis(item: ComparisonRecord, side: "source" | "target"): str
   const unitBasis = item.unit_basis?.[side] ?? anchor?.unit_basis;
   const datum = item.datum?.[side] ?? anchor?.datum;
   return [
-    basis || "–",
-    unitBasis ? `eining: ${unitBasis}` : null,
-    datum ? `datum: ${datum}` : null,
+    localizedComparisonValue(basis),
+    unitBasis ? `eining: ${localizedComparisonValue(unitBasis)}` : null,
+    datum ? `viðmið: ${localizedComparisonValue(datum)}` : null,
   ]
     .filter(Boolean)
     .join(" · ");
@@ -1187,8 +1235,8 @@ function comparisonDetailValue(
     h("div", { class: "kv" }, h("span", { text: t("results.comparison.raw") }), h("b", { text: raw ?? "–" })),
     h("div", { class: "kv" }, h("span", { text: t("results.comparison.normalized") }), h("b", { text: normalizedValue(normalized ?? null) })),
     h("div", { class: "kv" }, h("span", { text: t("results.comparison.unit") }), h("b", { text: unit || "–" })),
-    h("div", { class: "kv" }, h("span", { text: t("results.comparison.unitBasis") }), h("b", { text: item.unit_basis?.[side] ?? anchor?.unit_basis ?? "–" })),
-    h("div", { class: "kv" }, h("span", { text: t("results.comparison.datum") }), h("b", { text: item.datum?.[side] ?? anchor?.datum ?? "–" })),
+    h("div", { class: "kv" }, h("span", { text: t("results.comparison.unitBasis") }), h("b", { text: localizedComparisonValue(item.unit_basis?.[side] ?? anchor?.unit_basis ?? null) })),
+    h("div", { class: "kv" }, h("span", { text: t("results.comparison.datum") }), h("b", { text: localizedComparisonValue(item.datum?.[side] ?? anchor?.datum ?? null) })),
     h("div", { class: "kv" }, h("span", { text: t("results.comparison.basis") }), h("b", { text: comparisonBasis(item, side) })),
     h("div", { class: "kv" }, h("span", { text: t("results.comparison.matchingBasis") }), h("b", { text: anchor?.matching_basis ?? item.matching_basis ?? "–" })),
     h("div", { class: "kv" }, h("span", { text: t("results.comparison.evidenceText") }), h("b", { text: anchor?.evidence_text ?? "–" })),
@@ -1291,10 +1339,10 @@ function openComparisonDetail(item: ComparisonRecord): void {
       { class: "stack" },
       h("div", { class: "kv" }, h("span", { text: t("results.comparison.element") }), h("b", { text: element })),
       h("div", { class: "kv" }, h("span", { text: t("results.comparison.elementType") }), h("b", { text: item.element_type ?? item.source_evidence?.element_type ?? "–" })),
-      h("div", { class: "kv" }, h("span", { text: t("results.comparison.property") }), h("b", { text: item.property_name ?? "–" })),
-      h("div", { class: "kv" }, h("span", { text: t("results.comparison.outcome") }), h("b", { text: `${item.outcome} / ${item.comparison_state}` })),
+      h("div", { class: "kv" }, h("span", { text: t("results.comparison.property") }), h("b", { text: localizedProperty(item.property_name) })),
+      h("div", { class: "kv" }, h("span", { text: t("results.comparison.outcome") }), h("b", { text: localizedComparisonValue(item.outcome || item.comparison_state) })),
       h("div", { class: "kv" }, h("span", { text: t("results.comparison.raw") }), h("b", { text: `${comparisonReading(item, "source")}  →  ${comparisonReading(item, "target")}` })),
-      h("div", { class: "kv" }, h("span", { text: t("results.comparison.uncertainty") }), h("b", { text: item.reason ?? "–" })),
+      h("div", { class: "kv" }, h("span", { text: t("results.comparison.uncertainty") }), h("b", { text: comparisonReasonLabel(item) })),
     ),
     h("div", { class: "comparison-panes" }, sourcePane.host, targetPane.host),
   );

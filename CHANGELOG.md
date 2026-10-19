@@ -4,12 +4,13 @@ Factual version history. Historical benchmark outcomes and limitations are
 preserved as recorded; they are not rewritten. Where a phase produced a report,
 the report file is named.
 
-## 0.7.0 — MAIN integration, two report experiences and production reference review (Phase 23)
+## 0.7.1 — MAIN integration, two report experiences and production reference review (Phase 23)
 
 Integrates the accepted Phase 18–22 DEV line into MAIN and closes the
 demonstration release gates. No new engineering comparison family and no change
 to comparison admission.
 
+- **ADDED (UI)** comparison detail now shows Icelandic outcome, basis, datum, unit-basis and property labels while preserving the raw stored identifiers and source evidence. The 0.7.0 pre-acceptance build was superseded by 0.7.1 before final acceptance; 0.7.0 is not a released version.
 - **ADDED (MAIN reports)** two explicitly different experiences over the same
   persisted evidence: `management` (`Teikningayfirferð — Yfirlit greiningar`,
   concise, grouped subjects/inquiries/package summary, bounded source crops) and
@@ -36,8 +37,10 @@ to comparison admission.
   (`deepseek-flash`, `https://api.deepseek.com`).
 - **VERIFIED (fresh 116-PDF run)** project `prj-d69dfa2c00464a72`, run
   `run-20261019-095222-4aa71031`: 116 files/116 pages, 970 reference records,
-  330 comparisons (324 native numeric + 6 level/S2), all closed/equal, matching
-  the accepted baseline without copying historical rows; 38 inquiry findings
+  330 comparisons (324 baseline native numeric + 6 additional S2/section-detail
+  numeric comparisons on three drawing pairs), all closed/equal. All 324 baseline
+  rows are preserved unchanged and the six additions are new evidence, not copied
+  historical rows; 38 inquiry findings
   (20 `conflicting_marker_target`, 18 `missing_or_unresolved_target`), all
   unreviewed. V2 engineering coverage is **partial** (151 open questions) and is
   reported as such; computational status is completed.

@@ -51,7 +51,7 @@ collection**, not 500 independent PDFs:
 | **Orphaned project data discovery & cleanup** | Implemented (Phase 10), tested | `orphans.rs`, `components/settings.ts` |
 | **Clean re-import & fresh skill-enabled analysis** | Implemented, documented | `commands.rs`, `visual_controller.py`, `skill_router.py` |
 | Installed DEV NSIS qualification | **0.5.3 / qual-phase22-20261019-267dea2** installed & hash-verified side-by-side; MAIN 0.6.16 untouched | `build_release.ps1`, `dist/qualification/` |
-| MAIN release integration | **0.7.0** — accepted Phase 18–22 DEV capabilities plus two PDF report experiences and production read-only reference review; see handover/`CHANGELOG.md` | `build_release.ps1`, `dist/phase6c/release/` |
+| MAIN release integration | **0.7.1** — accepted Phase 18–22 DEV capabilities plus two PDF report experiences and production read-only reference review; see handover/`CHANGELOG.md` | `build_release.ps1`, `dist/phase6c/release/` |
 | USER distribution installer | **Not produced** (separate later milestone) | — |
 
 ## Technology stack

@@ -1,4 +1,4 @@
-# DEMO — Five-minute management demonstration (MAIN 0.7.0)
+# DEMO — Five-minute management demonstration (MAIN 0.7.1)
 
 A short, factual walkthrough of the **installed MAIN release** using the fresh
 116-drawing project prepared for the demonstration. It shows what the product
@@ -20,7 +20,7 @@ Authoritative companions: [`README.md`](README.md), [`TESTING.md`](TESTING.md),
 
 ## 1. Before the meeting
 
-1. Confirm the installed release is **0.7.0** (Settings → About/Um).
+1. Confirm the installed release is **0.7.1** (Settings → About/Um).
 2. Confirm the demonstration project is the first visible project and its status
    is **Lokið**. All 116 source PDFs must remain at
    `C:\Users\goe\TeikningayfirferdAcceptance\SLN21-Full-116-20261017\pdfs`.
