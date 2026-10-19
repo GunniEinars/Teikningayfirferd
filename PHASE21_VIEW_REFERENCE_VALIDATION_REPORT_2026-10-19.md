@@ -207,12 +207,94 @@ comparison; `property_comparisons_admissible = 0` and
   them in the same transaction as the page-level graph.
 - No schema change or migration was introduced. Schema remains v13.
 
-## 7. GUI (to be completed by installed DEV acceptance)
+## 7. Installed DEV GUI acceptance
 
 The Phase 20 inspector was not visually exercised with a populated DEV project.
-Phase 21 closes that gap with a fresh disposable DEV project. See the final
-section of this report for the installed artifact, project id, screenshots and
-review timings.
+Phase 21 closes that gap.
+
+### 7.1 Artifact and isolation
+
+- Qualification artifact:
+  `dist\qualification\qual-phase21-20261019-88d57da\Teikningayfirferd-Setup-0.5.3-qual-qual-phase21-20261019-88d57da-x64.exe`
+- Source commit: `88d57da1d12c9ae2d6f09d27a163423e38edac26`.
+- Installer SHA-256:
+  `669FA55BEA6C1D21BA0E712256C0F7F9BC97802D5AFF2E2831DC72D3D21454FB`.
+- Installed identity: `Teikningayfirferð DEV` (`TeikningayfirferdDEV.exe`),
+  installed side-by-side and launched with an isolated `LOCALAPPDATA` under
+  `C:\Users\goe\AppData\Local\Temp\kilo\phase21-gui\LocalAppData`.
+- Fresh disposable project: `prj-2100000000000001`, run
+  `run-20261019-011804-a966f2ea`, database
+  `...\engine\prj-21viewvalidate0001\bim_review.sqlite3` (61,235,200 bytes).
+- The project was created and processed through the installed engine sidecar
+  (the same `bim_bridge.exe` the GUI invokes): `scan`, `extract`, `index`,
+  `reconcile`, `detect`. It indexed 116 PDFs and produced 970 references,
+  222 admitted view links, 222 persisted `view_references_view` edges and
+  186 view nodes. It wrote **0** comparison records.
+- Production data, installed MAIN 0.6.16 and all historical projects were not
+  opened for writing.
+
+### 7.2 What was observed in the real installed GUI
+
+- Inspector header: **222** admitted links, **12** ambiguous, **91** refused,
+  **624** unresolved, **147** target views, **3** engineering subjects,
+  **0** admissible comparisons.
+- Subject-bearing groups are rendered first, so S1-2, S5 and S4 are visible
+  without paging past the 219-link no-subject group. Each row shows the printed
+  reference, source view, target drawing/view, type-level subject, properties
+  and `refused` comparison status.
+- S4 detail (`Teikningatengsl · S4`):
+  - source callout bbox `413.0, 965.9, 429.2, 980.7` (marker,
+    `callout_marker_above`);
+  - source reference text bbox `354.9, 987.7, 487.2, 998.3`;
+  - target heading bbox `1369.3, 1177.9, 1385.5, 1195.7`;
+  - target note bbox `1405.8, 1177.9, 1576.3, 1195.7`;
+  - target heading kind: `section_marker_bubble`;
+  - target scale: `1:20`;
+  - subject: `wall_column · Steypt veggsúla 300x300mm`;
+  - properties: width 300 mm, depth 300 mm;
+  - identity scope: `type_level_local_detail`;
+  - missing evidence: source engineering subject identity; independent source
+    property observation;
+  - comparison: `refused`, with the reason that the callout is only a view
+    reference and the source view does not independently identify a property.
+- The source PDF pane focuses the S4 callout bubble plus the printed target
+  drawing number at 187%; the target pane focuses the S4 bubble plus
+  `Steypt veggsúla 300x300mm` and `1:20` at 119%. The printed evidence is
+  legible without manual page hunting.
+- The ambiguous list renders all 12 references with their competing target
+  drawings; the refused list renders 20 of 91 with the explicit reason
+  "the source callout could not be assigned to a grounded source view without
+  guessing". The list header says `20 / 91`.
+- The application was closed and relaunched; the same counts and subject groups
+  loaded from the persisted project database. No comparison was fabricated.
+- Screenshots (outside Git):
+  `C:\Users\goe\AppData\Local\Temp\kilo\phase21-gui\screen-s4-focused.png`,
+  `...\screen-issues-final.png`, `...\screen-issues-final2.png`.
+
+### 7.3 Timing (developer-only, not a professional time-saving claim)
+
+Three fixed real-source tasks were measured on the installed build by the
+developer/automation harness (CDP instrumentation). The application path starts
+at the click on the admitted reference row and ends when both PDF panes have
+rendered and focused the evidence:
+
+| task | application path | scripted manual-equivalent lookup |
+|---|---:|---:|
+| S4 | 1.011 s | 0.103 s |
+| S5 | 0.935 s | 0.092 s |
+| S1-2 | 1.027 s | 0.058 s |
+
+The "manual-equivalent" column is a **scripted PyMuPDF file-open + text-search**
+measurement, not a human reviewer. It is a perfect text search with no visual
+search, no file-dialog navigation and no human reading time. It is faster than
+the GUI path because the GUI also renders two PDF pages and assembles the
+evidence. Therefore:
+
+- **No professional time saving is claimed.**
+- The measured GUI value is navigation/evidence-assembly latency (~1 s for two
+  focused panes), not a human-factors study.
+- A qualified-engineer timing study remains required before claiming workflow
+  speed benefits.
 
 ## 8. Engineering benefit
 
@@ -231,8 +313,15 @@ Distinct metrics (no double counting):
 - new two-sided comparisons: 0;
 - unresolved engineering questions: the 43 scale-membership conflicts and the
   7 remaining provisional false negatives remain explicit;
-- existing 330 comparisons: preserved; no comparison record was written or
-  rewritten.
+- existing 330 comparisons: preserved in the Phase 20 evidence database
+  (`visual_comparisons = 330`, all `comparable_equal`; file mtime
+  2026-10-18 23:13:15, SHA-256
+  `823877D5C903C68CA44053D6806CBB6359FA04F1504678C05C946D85B5804BE3`). The
+  fresh Phase 21 project wrote 0 comparison records; no historical comparison
+  was written, migrated or rewritten.
+- installed GUI latency (developer-only): 1.011 s / 0.935 s / 1.027 s for the
+  S4/S5/S1-2 click-to-focused-panes paths; no human or professional time
+  saving is claimed.
 
 A target-side property is not a comparison. A navigation shortcut is not a
 structural consistency check.
@@ -274,7 +363,8 @@ assertion. No generic page-level readings were added.
   physical instance.
 - The corpus has a single revision (`T01`) for the evaluated drawings; revision
   ambiguity was therefore not exercised by a real conflicting revision.
-- The GUI section is completed only after the installed DEV acceptance below.
+- GUI acceptance is developer-only; no qualified engineer reviewed the installed
+  screens or timings.
 
 ## 12. Next high-value engineering milestone
 
@@ -285,3 +375,27 @@ claim. The B41/ZZ-020 S4 case is the natural candidate, but it cannot proceed
 until the source plan independently identifies the S4 property; until then, the
 correct next step is to improve view-membership evidence for bottom-titled
 details, not to infer a source property.
+
+## 13. Final verdict
+
+**VERIFIED CROSS-VIEW ENGINEERING EVIDENCE — PRACTICAL REVIEW VALUE
+DEMONSTRATED**
+
+This verdict is limited to what was proven:
+
+- 70 admitted links were reviewed against original PDFs (50 stratified + 20
+  held-out); no admitted false positive was observed in that developer/software
+  review, and the review is not a corpus-wide precision estimate.
+- The B41 S4 → ZZ-020 S4 pathway resolves to an exact printed target detail and
+  retrieves the printed type-level property `300x300mm` with explicit unit and
+  provenance. S5 and S1-2 provide the same one-sided retrieval.
+- The installed DEV GUI navigates from the callout to both focused PDF evidence
+  bands in about one second (developer-only measurement).
+- No two-sided property comparison, physical-instance identity, revision
+  authority or professional time saving is claimed.
+- The 43 scale-membership conflicts remain explicit ambiguities, not silent
+  promotions; the seven unresolved 20/25 provisional false negatives remain
+  refused/ambiguous rather than admitted by weakened rules.
+
+A qualified-engineer review and a human timing study are still required before
+any production or professional-efficiency claim.
