@@ -671,6 +671,7 @@ def _limitations(data: dict) -> list[str]:
 # Typographic characters a base-14 PDF font (Latin-1) cannot represent.
 _TYPO_REPLACEMENTS = {
     "\u2014": "-", "\u2013": "-", "\u201c": '"', "\u201d": '"',
+    "\u201e": '"', "\u201a": "'",
     "\u2018": "'", "\u2019": "'", "\u2026": "...", "\u00a0": " ",
     "\u2022": "-", "\u00b7": "-", "\u2192": "->", "\u2264": "<=", "\u2265": ">=",
 }

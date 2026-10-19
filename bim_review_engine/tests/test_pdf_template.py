@@ -319,3 +319,10 @@ def test_bridge_accepts_template_option(tmp_path):
     assert res["data"]["template"] == "verkis"
     source_hash = _source_pixels()
     assert any(logo["pixels"] == source_hash for logo in _placed_logos(out))
+
+
+def test_typography_fallback_keeps_icelandic_quotes_readable():
+    fonts = report_pdf.Fonts()
+    rendered = fonts.sanitize("Athugið: „Tilvísun“ er auðkenning.")
+    assert rendered == 'Athugið: "Tilvísun" er auðkenning.'
+    assert "\u201e" not in rendered

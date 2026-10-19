@@ -41,6 +41,9 @@ state, schema or provider protocol changed. See
   unexplained English engine text in normal labels. Original drawing text
   (`COLUMN TYPE S2` etc.), drawing identifiers, filenames and raw evidence remain
   verbatim. PDF reports are fully Icelandic apart from that source evidence.
+- **FIXED (PDF typography)** the base-14 fallback now maps the Icelandic low
+  opening quote `„` (and low single quote `‚`) to a readable ASCII quote instead
+  of a dash-like glyph.
 - **VERIFIED (reports)** the accepted 116-PDF project exported through the bridge
   as a 6-page management report and a 275-page detailed report; the authentic
   logo appeared on 6/6 and 275/275 pages, and a text scan found no
