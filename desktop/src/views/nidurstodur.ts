@@ -1199,6 +1199,7 @@ function comparisonPane(
   side: EvidenceSide | null,
   title: string,
   role: "source" | "target",
+  focusEvidence = false,
 ): { host: HTMLElement; pane: PdfPane } {
   const pane = new PdfPane({ title, role });
   const host = h("div", { class: "comparison-pane" }, pane.el);
@@ -1208,7 +1209,9 @@ function comparisonPane(
   }
   pane.setEvidence([side], 0);
   if (side.pdf.rel_path) {
-    void pane.load(projectId, side.pdf.rel_path).then(() => pane.focusActive());
+    void pane
+      .load(projectId, side.pdf.rel_path)
+      .then(() => (focusEvidence ? pane.focusEvidence() : pane.focusActive()));
   } else {
     pane.showEmpty(t("review.pdf.notFound"), "");
   }
@@ -1874,12 +1877,14 @@ function openViewReferenceDetail(projectId: string, link: ViewReferenceLinkRecor
     viewReferenceSide(link, "source"),
     `${t("results.reference.source")}: ${link.source.drawing_identifier ?? "\u2013"} \u00b7 ${link.source.heading ?? "\u2013"}`,
     "source",
+    true,
   );
   const targetPane = comparisonPane(
     projectId,
     viewReferenceSide(link, "target"),
     `${t("results.reference.target")}: ${link.target.drawing_identifier ?? "\u2013"} \u00b7 ${link.target.heading ?? "\u2013"}`,
     "target",
+    true,
   );
   const subject = link.target_subjects[0] ?? null;
   const kv = (label: string, value: string | null | undefined) =>
