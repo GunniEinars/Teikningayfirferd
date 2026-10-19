@@ -263,8 +263,14 @@ Exact files are under
 
 ## 18. GUI source/target inspection evidence
 
+- `gui-project-072.png` — installed 0.7.2 project screen: the new project is
+  first, 116 PDFs, 38 inquiries, status `Lokið`, run ID and data root visible.
+- `gui-results-072.png` — installed Results overview: 116 drawings, 38 inquiries,
+  330 of 330 comparisons, explicit 151-question partial-coverage warning.
 - `gui-comparison-071c.png` — comparison detail with source and target PDF
   panes, exact drawing IDs, page 1, source/target pages and 40 mm / 40 mm values.
+  (Captured on 0.7.1; the same panes are present in 0.7.2, whose detail text now
+  also shows the canonical identifiers.)
 - `gui-package-review-071b.png` — drawing-set review summary and grouped counts
   (79 groups / 354 occurrences / 14 absent / 69 locations), category groups.
 - `gui-reference-absent-071.png` — absent-target finding: source page rendered,
