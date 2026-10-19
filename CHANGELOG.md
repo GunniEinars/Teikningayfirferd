@@ -4,6 +4,59 @@ Factual version history. Historical benchmark outcomes and limitations are
 preserved as recorded; they are not rewritten. Where a phase produced a report,
 the report file is named.
 
+## 0.7.7 — Self-contained offline Windows installer (Phase 29)
+
+Packaging-only change on top of accepted MAIN 0.7.6. **No comparison
+admission, evidence authority, numeric calculation, persisted result state,
+schema, consent model, provider protocol, analysis mode or DeepSeek behaviour
+changed.** The full 0.7.6 local capability set remains available without a
+provider key.
+
+- **ADDED (`-OfflineWebView2`)** an explicit installed-build option that merges
+  `desktop/src-tauri/tauri.webview2-offline.conf.json` over the channel
+  installer config. The narrow overlay may set only
+  `bundle.windows.webviewInstallMode = { type: "offlineInstaller", silent: true }`;
+  `Assert-OfflineWebView2Config` fails closed on `skip`, `downloadBootstrapper`,
+  `embedBootstrapper`, non-silent installs and any identity/bundle override.
+- **VERIFIED (payload)** after a real build the script reads the generated NSIS
+  script, requires `INSTALLWEBVIEW2MODE "offlineInstaller"`, an existing
+  `WEBVIEW2INSTALLERPATH`, the `File "/oname=...MicrosoftEdgeWebView2RuntimeInstaller...exe"`
+  directive and a silent `ExecWait`, rejects a setup under 100 MB, and records the
+  source installer's name/version/bytes/SHA-256/Authenticode status/signer plus
+  the embedded oname in the manifest's `webview2` object. Phase 29 evidence
+  extracted the compiled setup and confirmed the embedded
+  `MicrosoftEdgeWebView2RuntimeInstaller.exe` (214,156,024 bytes); its inner
+  payload contains WebView2 runtime **155.0.4283.62** (the Edge Update wrapper is
+  1.3.287.9, not the runtime version).
+- **UNCHANGED (ordinary builds)** the normal release and qualification installer
+  configs still use `webviewInstallMode = "skip"`; only an explicit
+  `-OfflineWebView2` build changes that. The accepted 0.7.6 installer remains
+  byte-for-byte unchanged.
+- **TESTS** `desktop/packaging/offline_installer.tests.ps1` (offline, no build)
+  covers the overlay contract and negative controls, real `-ValidateOnly`
+  provenance for release and qualification, portable refusal, and the 0.7.6 hash
+  guard, plus generated-NSIS fixtures for skip/missing path/missing File/wrong
+  oname/non-silent. Full suites: Python 1881 passed/6 skipped; Rust **146
+  passed/1 ignored** (143 library + 3 credential/redaction integration);
+  TypeScript clean; layout 97/97; all packaging guards passed.
+- **STATUS** a private 0.7.7 setup was built from this commit with the bundled
+  WebView2 runtime. The installed DEV build was exercised locally with a
+  disposable data root and no API key: a fresh 116-PDF project produced 330
+  admissible equal comparisons, 38 inquiry findings, 151 unresolved mandatory
+  questions and 79 drawing-set reference groups, matching the accepted 0.7.6
+  baseline; both report kinds exported and were inspected; restart persistence
+  passed. **Clean-machine qualification remains incomplete:** this environment
+  has no clean Windows VM/sandbox and is non-admin, and the development host has
+  WebView2 installed. The delivered setup is therefore
+  *built, payload-verified and locally exercised*, not certified on a
+  WebView2-absent offline machine. The setup is unsigned; Windows SmartScreen
+  may require an explicit "Run anyway" and must not be bypassed. See
+  `PHASE29_STANDALONE_OFFLINE_INSTALLER_2026-10-19.md`.
+- **CORRECTION** the Phase 27 entry below says MAIN 0.7.6 was "not installed or
+  tagged". That statement is superseded: 0.7.6 is installed on the development
+  computer, tagged `v0.7.6` → `ab474c1`, and its installed executable and engine
+  hashes match the 0.7.6 manifest. The historical entry is preserved.
+
 ## Unreleased — PDF reference-status localization (Phase 27)
 
 Report-presentation correction on top of installed MAIN 0.7.4. No comparison

@@ -80,6 +80,15 @@
     fails closed exactly as a real build would. No artifact is produced and no
     version is stamped. An interrupted publication is still recovered/cleaned.
 
+.PARAMETER OfflineWebView2
+    Installed builds only. Merge src-tauri/tauri.webview2-offline.conf.json over
+    the channel installer config so the NSIS setup embeds Microsoft's complete
+    WebView2 Evergreen Standalone Installer and installs it silently when the
+    target machine has no runtime. This is the self-contained offline packaging
+    route; the ordinary (non-offline) installer configuration is unchanged. The
+    build verifies the generated NSIS mode/payload and records the embedded
+    runtime version and SHA-256 in the manifest.
+
 .PARAMETER PlanPath
     With -ValidateOnly, write the plan JSON to this path. Without it the plan is
     written to the output stream.
@@ -90,6 +99,7 @@
     ./build_release.ps1 -Mode portable
     ./build_release.ps1 -Mode installed -AllowNonCanonicalSource   # authorized alternate tree
     ./build_release.ps1 -Mode installed -Channel qualification -QualificationId qual-2026-10-15-1c932f8
+    ./build_release.ps1 -Mode installed -Version 0.7.7 -OfflineWebView2   # self-contained offline setup
     ./build_release.ps1 -Mode installed -Channel qualification -ValidateOnly -PlanPath .\plan.json
 #>
 [CmdletBinding()]
@@ -102,6 +112,7 @@ param(
     [string]$QualificationId,
     [switch]$AllowNonCanonicalSource,
     [switch]$ValidateOnly,
+    [switch]$OfflineWebView2,
     [string]$PlanPath
 )
 
@@ -247,6 +258,9 @@ if ($isQualification -and $Version) {
 if ((-not $isQualification) -and $QualificationId) {
     Fail "-QualificationId is only valid with -Channel qualification."
 }
+if ($OfflineWebView2 -and $Mode -ne 'installed') {
+    Fail "-OfflineWebView2 is only valid with -Mode installed (an NSIS setup); the portable ZIP installs no runtime."
+}
 
 $ConfJson0 = (Read-Utf8 $ConfPath) | ConvertFrom-Json
 $targetVersion = if ($Version) { $Version } else { $ConfJson0.version }
@@ -281,6 +295,20 @@ $plan = Resolve-BuildChannel -RepoRoot $RepoRoot -Channel $Channel -Qualificatio
     -AppVersion $targetVersion -Mode $Mode -Triple $Triple
 Write-Host "Channel : $($plan.Channel) (identity: $($plan.BuildId))"
 Write-Host "Output  : $($plan.ArtifactDir)"
+
+# The offline route is an explicit, narrow merge overlay. Validate it before the
+# duplicate pre-checks and before any version stamp, so a misconfigured offline
+# request can never build a setup that silently omits the WebView2 runtime.
+$webView2 = $null
+if ($OfflineWebView2) {
+    $webView2 = Assert-OfflineWebView2Config -RepoRoot $RepoRoot
+    Write-Host "WebView2: $($webView2.mode) (bundled offline runtime; silent=$($webView2.silent))"
+    if (-not $isQualification) {
+        Write-Warning ("This self-contained setup uses the release identity. Do not install it on " +
+                       "this development computer while MAIN is installed: it would upgrade MAIN. " +
+                       'Use a clean Windows VM or the intended second computer.')
+    }
+}
 
 # The produced executable / NSIS process identity for this build. For an
 # installed qualification build this is the isolated DEV name (asserted distinct
@@ -323,7 +351,10 @@ if ($ValidateOnly) {
         -SourceDirty $RepoInfo.Dirty -SourceOverride $RepoInfo.Overridden `
         -SourceCanonical $RepoInfo.IsCanonical -SourceRealRoot $RepoInfo.RealRoot `
         -Toolchain $toolchain -BuiltAtUtc ((Get-Date).ToUniversalTime().ToString("o")) `
-        -InstallationIdentifier $InstallationIdentifier -MainBinaryName "$MainBinaryName.exe"
+        -InstallationIdentifier $InstallationIdentifier -MainBinaryName "$MainBinaryName.exe" `
+        -WebView2 $webView2
+    $planOverlays = @()
+    if ($null -ne $webView2) { $planOverlays = @($webView2.config) }
     $planOutput = [ordered]@{
         plan = [ordered]@{
             channel             = $plan.Channel
@@ -338,6 +369,8 @@ if ($ValidateOnly) {
             manifest_name       = $plan.ManifestName
             checksum_name       = $plan.ChecksumName
             tauri_config        = $plan.TauriConfig
+            tauri_config_overlays = $planOverlays
+            webview2            = $webView2
             installation        = [ordered]@{
                 product_name           = $ProductName
                 application_identifier = $InstallationIdentifier
@@ -461,12 +494,20 @@ try {
         # channel uses the isolated DEV installer config (distinct product
         # name, identifier and start-menu identity, allowDowngrades=false).
         if (-not $plan.TauriConfig) { Fail "no installer configuration resolved for the installed build" }
+        # Tauri merges repeated --config arguments in order. The offline overlay
+        # is applied last so it can only strengthen the channel's WebView2 mode.
+        $tauriConfigArgs = @('--config', $plan.TauriConfig)
+        if ($null -ne $webView2) { $tauriConfigArgs += @('--config', $webView2.config) }
+        # Remove the previous generated NSIS directory so the post-build payload
+        # check can never read a stale installer.nsi from an earlier build.
+        $nsisOutput = Join-Path $TargetDir "$Triple\release\nsis"
+        if (Test-Path -LiteralPath $nsisOutput) { Remove-Item -LiteralPath $nsisOutput -Recurse -Force }
         Push-Location $DesktopDir
         try {
             $savedTauriErrorActionPreference = $ErrorActionPreference
             $ErrorActionPreference = "Continue"
             try {
-                & $tauriCmd[0] $tauriCmd[1] build --target $Triple --config $plan.TauriConfig
+                & $tauriCmd[0] $tauriCmd[1] build --target $Triple @tauriConfigArgs
             } finally {
                 $ErrorActionPreference = $savedTauriErrorActionPreference
             }
@@ -493,6 +534,55 @@ try {
     $MainExe = Join-Path $ReleaseBin "$MainBinaryName.exe"
     if (-not (Test-Path -LiteralPath $MainExe)) { Fail "main executable not produced: $MainExe" }
     $MainSha = (Get-FileHash -Algorithm SHA256 $MainExe).Hash
+
+    # --- 5b. Verify the generated NSIS actually embeds WebView2 ----------------
+    # The Tauri template supports several modes; the installer must not merely
+    # *declare* offline support. Read the generated NSIS script that makensis
+    # consumed, require offlineInstaller, and hash the exact runtime installer
+    # Tauri embedded. This evidence goes into the build manifest.
+    $webView2Evidence = $null
+    if ($null -ne $webView2) {
+        Step "Verifying bundled WebView2 offline runtime"
+        $nsiPath = Join-Path $TargetDir "$Triple\release\nsis\x64\installer.nsi"
+        try {
+            $nsiEvidence = Get-WebView2NsisEvidence -NsiPath $nsiPath
+        } catch {
+            Fail $_.Exception.Message
+        }
+        $wvPath = $nsiEvidence.installer_path
+        if (-not (Test-Path -LiteralPath $wvPath)) { Fail "embedded WebView2 runtime source is missing: $wvPath" }
+        $wvItem = Get-Item -LiteralPath $wvPath
+        # This version identifies Microsoft's Edge Update wrapper, not the
+        # WebView2 runtime version contained inside its payload. Name it
+        # truthfully; the contained runtime version is verified by extraction
+        # evidence in the Phase 29 report.
+        $wvVersion = $wvItem.VersionInfo.ProductVersion
+        if ([string]::IsNullOrWhiteSpace($wvVersion)) { $wvVersion = $wvItem.VersionInfo.FileVersion }
+        if ([string]::IsNullOrWhiteSpace($wvVersion)) { Fail "embedded WebView2 source installer has no file/product version" }
+        $wvSig = Get-AuthenticodeSignature -LiteralPath $wvPath
+        $wvSigner = if ($null -ne $wvSig.SignerCertificate) { [string]$wvSig.SignerCertificate.Subject } else { $null }
+        $webView2Evidence = [pscustomobject]@{
+            mode                              = 'offlineInstaller'
+            config                            = $webView2.config
+            silent                            = $true
+            source_installer_name             = [string]$wvItem.Name
+            source_installer_version          = [string]$wvVersion
+            source_installer_bytes            = [long]$wvItem.Length
+            source_installer_sha256           = (Get-FileHash -Algorithm SHA256 -LiteralPath $wvPath).Hash
+            source_installer_signature_status = [string]$wvSig.Status
+            source_installer_signer           = $wvSigner
+            embedded_name                     = [string]$nsiEvidence.embedded_name
+            embedded_path                     = [string]$nsiEvidence.embedded_path
+        }
+        Write-Host "WebView2 offline source: $($webView2Evidence.source_installer_name) $($webView2Evidence.source_installer_version)"
+        Write-Host "  embedded as : $($webView2Evidence.embedded_path)"
+        Write-Host "  bytes       : $($webView2Evidence.source_installer_bytes)"
+        Write-Host "  SHA-256     : $($webView2Evidence.source_installer_sha256)"
+        Write-Host "  signature   : $($webView2Evidence.source_installer_signature_status)"
+        if ($webView2Evidence.source_installer_signature_status -ne 'Valid') {
+            Fail "bundled WebView2 source installer signature is not valid ($($webView2Evidence.source_installer_signature_status))"
+        }
+    }
 
     # --- 6. Collect + verify the artifact -------------------------------------
     # The channel plan decides the output directories: release/portable for the
@@ -522,6 +612,9 @@ try {
         if (-not (Test-Path -LiteralPath $stagedExe)) { Fail "staging copy failed" }
         $SetupSha = (Get-FileHash -Algorithm SHA256 $stagedExe).Hash
         $SetupSize = (Get-Item $stagedExe).Length
+        if ($null -ne $webView2Evidence -and $SetupSize -lt 100MB) {
+            Fail "offline setup is only $SetupSize bytes; the bundled WebView2 runtime appears to be absent"
+        }
 
         $manifest = New-BuildManifest -Plan $plan -ProductName $ProductName -AppVersion $AppVersion `
             -Triple $Triple -SourceRoot $RepoInfo.Root -SourceCommit $RepoInfo.Commit `
@@ -530,7 +623,8 @@ try {
             -Toolchain $toolchain -BuiltAtUtc ((Get-Date).ToUniversalTime().ToString("o")) `
             -EngineSha256 $EngineSha -EngineTreeSha256 $stageTree -EngineFiles $engineFiles `
             -MainExeSha256 $MainSha -InstallerBytes $SetupSize -InstallerSha256 $SetupSha `
-            -InstallationIdentifier $InstallationIdentifier -MainBinaryName "$MainBinaryName.exe"
+            -InstallationIdentifier $InstallationIdentifier -MainBinaryName "$MainBinaryName.exe" `
+            -WebView2 $webView2Evidence
         $stagedManifest = Join-Path $Staging $plan.ManifestName
         Write-Utf8 $stagedManifest ($manifest | ConvertTo-Json -Depth 6)
 

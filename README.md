@@ -52,10 +52,10 @@ collection**, not 500 independent PDFs:
 | **Safe project lifecycle**: remove from application vs permanent delete | Implemented (Phase 10), tested | `deletion.rs`, `commands.rs` |
 | **Orphaned project data discovery & cleanup** | Implemented (Phase 10), tested | `orphans.rs`, `components/settings.ts` |
 | **Clean re-import & fresh skill-enabled analysis** | Implemented, documented | `commands.rs`, `visual_controller.py`, `skill_router.py` |
-| Installed DEV NSIS qualification | **0.5.3 / qual-phase27-20261019-ab474c1** installed & hash-verified side-by-side; MAIN 0.7.4 untouched | `build_release.ps1`, `dist/qualification/` |
-| MAIN release integration | **0.7.4** installed and operationally accepted except the Phase 26 detailed-PDF reference-status localization defect; see `PHASE26_*` evidence and `CHANGELOG.md` | `build_release.ps1`, `dist/phase6c/release/` |
-| MAIN patch candidate (Phase 27) | **0.7.6** built and hash-recorded, **not installed or tagged**; awaits explicit operator approval. Corrects detailed-report drawing-set reference-status localization and restores the approved em dash typography. The earlier 0.7.5 candidate is superseded and remains uninstalled. Includes all 0.7.4 capabilities, the Phase 24 navigation fix, authentic Verkís branding and the shared Icelandic contract. | `bim_engine/report_pdf.py`, `desktop/src/presentation_is.json`, `dist/phase6c/release/Teikningayfirferd-Setup-0.7.6-x64.exe` |
-| USER distribution installer | **Not produced** (separate later milestone) | — |
+| Installed DEV NSIS qualification | **0.5.3 / phase29-offline-trial-20261019** installed & hash-verified side-by-side; MAIN 0.7.6 untouched | `build_release.ps1`, `dist/qualification/` |
+| MAIN release integration | **0.7.6** installed, tagged `v0.7.6` → `ab474c1`, and hash-verified; source documentation HEAD `ce6b770`. Corrects the Phase 26 detailed-PDF reference-status localization and restores the approved em dash typography. | `bim_engine/report_pdf.py`, `desktop/src/presentation_is.json`, `dist/phase6c/release/Teikningayfirferd-Setup-0.7.6-x64.exe` |
+| Self-contained offline test installer (Phase 29) | **0.7.7 packaging-only candidate** built with `-OfflineWebView2`: one NSIS setup with the bundled WebView2 offline runtime. Clean-machine qualification is **incomplete** because no clean Windows VM/sandbox is available in this environment; see `PHASE29_STANDALONE_OFFLINE_INSTALLER_2026-10-19.md`. | `build_release.ps1 -OfflineWebView2`, `dist/phase6c/release/` |
+| USER distribution installer | **Not produced** (commercial distribution remains a separate milestone); the Phase 29 EXE is a private qualification artifact | — |
 
 ## Technology stack
 
@@ -190,8 +190,12 @@ certify engineering correctness.
 - Orphaned-data cleanup only deletes **verified** orphans whose database the
   engine can read and whose directory name matches a project id; an incomplete or
   unreadable orphan is reported as *ambiguous* and is not deleted.
-- No USER distribution installer is produced; only SOURCE DEV and INSTALLED DEV
-  exist (see `BUILD.md`).
+- No commercial USER distribution workflow is produced. A **private,
+  self-contained offline test setup** can be built for a second computer with
+  `-OfflineWebView2`; it keeps the normal release identity and bundles the
+  WebView2 offline runtime. It is not a commercial release, and it must not be
+  installed over MAIN on the development computer. See `BUILD.md` and
+  `PHASE29_STANDALONE_OFFLINE_INSTALLER_2026-10-19.md`.
 - **Visual-to-element binding is verified against *located* grid labels**, not
   against an independently extracted grid geometry: for a raster-only sheet the
   engine has no native text, so the binding rests on the model-located labels and a

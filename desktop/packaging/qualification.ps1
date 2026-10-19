@@ -28,7 +28,7 @@ if (-not (Get-Command Assert-PathUnderRoot -ErrorAction SilentlyContinue)) {
 
 # Bumped whenever the packaging workflow's outputs/fields change, so a manifest
 # can be tied to the workflow version that produced it.
-$script:PackagingWorkflowVersion = '1.2.0'
+$script:PackagingWorkflowVersion = '1.3.0'
 $script:Channels = @('release', 'qualification')
 $script:QualificationRootRelative = 'dist\qualification'
 
@@ -39,6 +39,12 @@ $script:QualificationRootRelative = 'dist\qualification'
 $script:BaseConfRelative = 'desktop\src-tauri\tauri.conf.json'
 $script:ReleaseInstallerConfRelative = 'desktop\src-tauri\tauri.installer.conf.json'
 $script:QualificationInstallerConfRelative = 'desktop\src-tauri\tauri.qualification.conf.json'
+# A narrow merge overlay, applied *after* the channel installer config. It may
+# only change the WebView2 install mode; Assert-OfflineWebView2Config fails
+# closed if it carries any identity, bundle or application setting.
+$script:OfflineWebView2ConfRelative = 'desktop\src-tauri\tauri.webview2-offline.conf.json'
+# The path passed to `tauri build --config` (the CLI runs from desktop/).
+$script:OfflineWebView2CliRelative = 'src-tauri/tauri.webview2-offline.conf.json'
 
 # Windows reserved device names: a directory/file whose stem is one of these
 # names a device, not a file, even with an extension. Never allow one as a
@@ -194,6 +200,125 @@ function Get-EffectiveMainBinaryName {
         if (-not [string]::IsNullOrWhiteSpace([string]$override)) { $name = $override }
     }
     return (Assert-MainBinaryNameToken ([string]$name))
+}
+
+# Validate the narrow WebView2 offline-installer overlay. The overlay is merged
+# over the channel's installer config by `tauri build --config`, in order, so it
+# must not be able to alter the product name, identifier, executable name,
+# install mode, language files or any other setting. It may set exactly one
+# thing: a bundled (offline) WebView2 installer.
+#
+# Refuses downloadBootstrapper, embedBootstrapper and skip: none of those
+# guarantees that a machine with no WebView2 runtime and no network can install.
+function Assert-OfflineWebView2Config {
+    param([Parameter(Mandatory)][string]$RepoRoot)
+    $rel = $script:OfflineWebView2ConfRelative
+    $path = Join-Path $RepoRoot $rel
+    $cfg = Read-JsonFile $path
+
+    $allowedTop = @('$schema', 'bundle')
+    foreach ($p in @($cfg.PSObject.Properties)) {
+        if ($allowedTop -notcontains $p.Name) {
+            throw "REFUSED: offline WebView2 overlay '$rel' may not set top-level property '$($p.Name)'."
+        }
+    }
+    $bundle = Get-JsonProperty $cfg 'bundle'
+    if ($null -eq $bundle) {
+        throw "REFUSED: offline WebView2 overlay '$rel' must define bundle.windows.webviewInstallMode."
+    }
+    foreach ($p in @($bundle.PSObject.Properties)) {
+        if ($p.Name -ne 'windows') {
+            throw "REFUSED: offline WebView2 overlay '$rel' may not set bundle property '$($p.Name)'."
+        }
+    }
+    $windows = Get-JsonProperty $bundle 'windows'
+    if ($null -eq $windows) {
+        throw "REFUSED: offline WebView2 overlay '$rel' must define bundle.windows.webviewInstallMode."
+    }
+    foreach ($p in @($windows.PSObject.Properties)) {
+        if ($p.Name -ne 'webviewInstallMode') {
+            throw "REFUSED: offline WebView2 overlay '$rel' may not set bundle.windows property '$($p.Name)'."
+        }
+    }
+    $mode = Get-JsonProperty $windows 'webviewInstallMode'
+    if ($null -eq $mode) {
+        throw "REFUSED: offline WebView2 overlay '$rel' must define webviewInstallMode."
+    }
+    foreach ($p in @($mode.PSObject.Properties)) {
+        if (@('type', 'silent') -notcontains $p.Name) {
+            throw "REFUSED: offline WebView2 overlay '$rel' may not set webviewInstallMode property '$($p.Name)'."
+        }
+    }
+    $type = [string](Get-JsonProperty $mode 'type')
+    if ($type -ne 'offlineInstaller') {
+        throw ("REFUSED: offline WebView2 overlay '$rel' must use type 'offlineInstaller'; " +
+               "found '$type'. downloadBootstrapper, embedBootstrapper and skip are not " +
+               'acceptable substitutes for a self-contained offline installation.')
+    }
+    $silent = Get-JsonProperty $mode 'silent'
+    if ($null -ne $silent -and -not ($silent -is [bool])) {
+        throw "REFUSED: offline WebView2 overlay '$rel' must set a boolean silent value."
+    }
+    if ($silent -eq $false) {
+        throw "REFUSED: offline WebView2 overlay '$rel' must set silent=true (unattended runtime installation)."
+    }
+    return [pscustomobject]@{
+        mode        = 'offlineInstaller'
+        silent      = $true
+        config      = $script:OfflineWebView2CliRelative
+        repo_config = $script:OfflineWebView2ConfRelative
+    }
+}
+
+# Parse and validate the NSIS script that makensis actually consumed. A setup
+# must not merely declare offline support: the active offline branch must embed
+# the runtime with the expected oname and execute it silently. This helper is
+# deliberately pure (file + text) so packaging tests can exercise every failure
+# with fixtures instead of building an installer.
+function Get-WebView2NsisEvidence {
+    param([Parameter(Mandatory)][string]$NsiPath)
+    if (-not (Test-Path -LiteralPath $NsiPath -PathType Leaf)) {
+        throw "REFUSED: generated NSIS script not found: $NsiPath"
+    }
+    $text = [IO.File]::ReadAllText($NsiPath, [Text.Encoding]::UTF8)
+    $modeDef = [regex]::Match($text, '(?m)^\s*!define\s+INSTALLWEBVIEW2MODE\s+"([^"]*)"')
+    if (-not $modeDef.Success -or $modeDef.Groups[1].Value -ne 'offlineInstaller') {
+        $found = if ($modeDef.Success) { $modeDef.Groups[1].Value } else { '(missing)' }
+        throw "REFUSED: generated NSIS does not use INSTALLWEBVIEW2MODE=offlineInstaller (found '$found')."
+    }
+    $pathDef = [regex]::Match($text, '(?m)^\s*!define\s+WEBVIEW2INSTALLERPATH\s+"([^"]*)"')
+    if (-not $pathDef.Success -or [string]::IsNullOrWhiteSpace($pathDef.Groups[1].Value)) {
+        throw 'REFUSED: generated NSIS has no WEBVIEW2INSTALLERPATH; the offline runtime is not embedded.'
+    }
+    $installerPath = $pathDef.Groups[1].Value
+    $fileDef = [regex]::Match($text, '(?m)^\s*File\s+"/oname=([^"]+)"\s+"\$\{WEBVIEW2INSTALLERPATH\}"')
+    if (-not $fileDef.Success) {
+        throw 'REFUSED: generated NSIS never embeds WEBVIEW2INSTALLERPATH (no File "/oname=..." directive).'
+    }
+    $embeddedPath = $fileDef.Groups[1].Value
+    $embeddedName = [IO.Path]::GetFileName($embeddedPath.Replace('$TEMP\', '').Replace('$TEMP/', ''))
+    if ($embeddedName -notmatch '^MicrosoftEdgeWebView2RuntimeInstaller.*\.exe$') {
+        throw "REFUSED: unexpected embedded WebView2 filename '$embeddedName'."
+    }
+    # The offline branch must run the bundled installer silently. The Tauri
+    # template passes ${WEBVIEW2INSTALLERARGS} (defined from the `silent` flag)
+    # to ExecWait; require both the silent argument definition and the actual
+    # ExecWait of the embedded payload. A branch that prompts, or that reaches a
+    # downloader, is not acceptable for the target machine's unattended setup.
+    $argsDef = [regex]::Match($text, '(?m)^\s*!define\s+WEBVIEW2INSTALLERARGS\s+"([^"]*)"')
+    if (-not $argsDef.Success -or $argsDef.Groups[1].Value -notmatch '(^|\s)/silent(\s|$)') {
+        throw 'REFUSED: generated NSIS does not install the bundled WebView2 runtime silently (/silent).'
+    }
+    $execDef = [regex]::Match($text, '(?m)^\s*ExecWait\s+"\$6\s+\$\{WEBVIEW2INSTALLERARGS\}\s+/install"')
+    if (-not $execDef.Success) {
+        throw 'REFUSED: generated NSIS does not ExecWait the bundled WebView2 runtime with the defined arguments.'
+    }
+    return [pscustomobject]@{
+        mode           = 'offlineInstaller'
+        installer_path = $installerPath
+        embedded_path  = $embeddedPath
+        embedded_name  = $embeddedName
+    }
 }
 
 # Resolve the raw installation identities from the configuration files: the
@@ -474,7 +599,8 @@ function New-BuildManifest {
         [AllowNull()]$ArchiveBytes = $null,
         [AllowNull()]$ArchiveSha256 = $null,
         [AllowEmptyString()][string]$InstallationIdentifier = '',
-        [AllowEmptyString()][string]$MainBinaryName = ''
+        [AllowEmptyString()][string]$MainBinaryName = '',
+        [AllowNull()]$WebView2 = $null
     )
     if ($Triple -ne $Plan.TargetTriple) {
         throw "REFUSED: target triple '$Triple' does not match the resolved plan's '$($Plan.TargetTriple)'."
@@ -521,6 +647,16 @@ function New-BuildManifest {
         target_arch  = $Plan.TargetArch
         bundler      = if ($Plan.Mode -eq 'installed') { 'nsis' } else { 'zip' }
         tauri_config = $Plan.TauriConfig
+    }
+    # Offline packaging provenance: recorded only for an explicit offline build,
+    # so historical manifests keep their previous shape. The evidence is read
+    # from the NSIS script and the actual embedded runtime payload after build.
+    if ($null -ne $WebView2) {
+        $m.webview2 = $WebView2
+        if ($Plan.Mode -eq 'installed') {
+            $m.build_configuration.tauri_config_overlays = @([string](Get-JsonProperty $WebView2 'config'))
+            $m.build_configuration.webview2_mode = [string](Get-JsonProperty $WebView2 'mode')
+        }
     }
     # Installation identity: which product/identifier this artifact installs as.
     # For a qualification build this is the isolated DEV identity, which must

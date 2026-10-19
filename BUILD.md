@@ -15,6 +15,7 @@ roots**, so one can never overwrite the other's data.
 | **SOURCE DEV** | `npm run dev` / `cargo tauri dev` in `desktop/` | none (runs from source) | source tree |
 | **INSTALLED DEV** | `./build_release.ps1 -Mode installed` | `dist/phase6c/release/Teikningayfirferd-Setup-<ver>-x64.exe` | `%LOCALAPPDATA%\Teikningayfirferd` |
 | **DEV QUALIFICATION INSTALLED** | `./build_release.ps1 -Mode installed -Channel qualification -QualificationId <id>` | `dist/qualification/<id>/Teikningayfirferd-Setup-<ver>-qual-<id>-x64.exe` | `%LOCALAPPDATA%\Teikningayfirferd-DEV` |
+| **SELF-CONTAINED OFFLINE TEST** | `./build_release.ps1 -Mode installed -Version <ver> -OfflineWebView2` | `dist/phase6c/release/Teikningayfirferd-Setup-<ver>-x64.exe` (bundled WebView2) | `%LOCALAPPDATA%\Teikningayfirferd` |
 | **FUTURE USER DISTRIBUTION** | **not built / not available** | — | — |
 
 > The **DEV QUALIFICATION INSTALLED** build installs side-by-side with the
@@ -30,6 +31,13 @@ roots**, so one can never overwrite the other's data.
 > the Installed DEV NSIS setup is produced. A portable ZIP mode exists in the
 > script (`-Mode portable`) but is not the Installed DEV distribution and must
 > not be presented as a user release.
+>
+> The **SELF-CONTAINED OFFLINE TEST** build is a private packaging variant, not a
+> commercial distribution. It uses the normal release identity and therefore
+> **must not be installed on the development computer while MAIN is installed**;
+> qualify it only in a clean Windows VM or on the intended second computer. It is
+> the only mode that bundles WebView2 and is suitable for a machine with no
+> WebView2 runtime and no network.
 
 ## Windows developer setup
 
@@ -128,6 +136,7 @@ install):
 
 ```powershell
 powershell -NoProfile -ExecutionPolicy Bypass -File desktop\packaging\workspace_paths.tests.ps1
+powershell -NoProfile -ExecutionPolicy Bypass -File desktop\packaging\offline_installer.tests.ps1
 ```
 
 ## Build channels: release and qualification
@@ -188,6 +197,46 @@ with `null` build-time hashes) to `-PlanPath` (or the output stream) and exits
 qualification id is fresh and the output namespace is correct before a long
 build; it is also the non-destructive interface the packaging tests exercise. An
 already-used identity fails closed exactly as a real build would.
+
+## Self-contained offline installer (`-OfflineWebView2`)
+
+The ordinary installer configurations use `webviewInstallMode = "skip"` and
+assume WebView2 is already present (the development and qualification model).
+That is **not** sufficient for a second computer with no runtime and no network.
+
+`-OfflineWebView2` merges
+`desktop/src-tauri/tauri.webview2-offline.conf.json` over the channel installer
+config with a second `tauri build --config` argument (Tauri applies repeated
+configs in order). The overlay is deliberately narrow: it may set only
+`bundle.windows.webviewInstallMode = { type: "offlineInstaller", silent: true }`.
+`Assert-OfflineWebView2Config` fails closed if the overlay is missing, selects
+`downloadBootstrapper`, `embedBootstrapper` or `skip`, is not silent, or tries to
+set any identity, executable or other bundle setting.
+
+```powershell
+# Private test build for a second computer (new immutable version).
+./build_release.ps1 -Mode installed -Version 0.7.7 -OfflineWebView2
+
+# Optional side-by-side local test build (DEV identity, disposable data root).
+./build_release.ps1 -Mode installed -Channel qualification -QualificationId <fresh-id> -OfflineWebView2
+```
+
+Tauri downloads Microsoft's complete WebView2 Evergreen **Standalone Installer**
+at build time and embeds it in the NSIS setup; the target machine does not
+download it. The build then reads the generated `installer.nsi` and requires:
+
+- `INSTALLWEBVIEW2MODE "offlineInstaller"`;
+- a non-empty `WEBVIEW2INSTALLERPATH` that exists and has a product version;
+- a final setup larger than 100 MB (the embedded runtime is about 214 MB).
+
+The manifest gains a `webview2` object with the mode, overlay, the **source
+installer** name/version/bytes/SHA-256, its Authenticode status and signer, and
+the **embedded** oname/path. The source installer's `1.3.x` version is Microsoft's
+Edge Update wrapper, **not** the WebView2 runtime version; the contained runtime
+version must be established by extraction or post-install inspection and is
+recorded as Phase evidence, not inferred from the wrapper. This is build
+evidence, not a substitute for a clean-machine install test. No installer is
+built or installed by `-ValidateOnly` or by the offline packaging tests.
 
 ## Side-by-side DEV qualification installation
 
@@ -329,7 +378,11 @@ The script performs, in order:
    is captured.
 5. **Tauri build** — for `x86_64-pc-windows-gnu` with
    `CARGO_TARGET_X86_64_PC_WINDOWS_GNU_LINKER=x86_64-w64-mingw32-gcc`; for the
-   installed mode it adds `--config src-tauri/tauri.installer.conf.json`.
+   installed mode it adds `--config src-tauri/tauri.installer.conf.json`. With
+   `-OfflineWebView2`, a second `--config
+   src-tauri/tauri.webview2-offline.conf.json` is applied last; after the Tauri
+   build the generated NSIS mode and embedded runtime path are verified before
+   publication.
 6. **Artifact verification** — exactly one NSIS setup must be produced and its
    name must equal `<ProductName>_<version>_x64-setup.exe`.
 7. **Atomic publication** — build/verify in a staging directory, write a publish
@@ -362,7 +415,10 @@ Both channels additionally record: `channel` (`release`/`qualification`),
 `packaging_workflow_version`, `build_configuration` (mode, channel, target,
 target arch, bundler, Tauri config), `installation` (product name, application
 identifier and executable name — `main_binary_name` — the artifact installs as),
-and `toolchain` — the *actual* versions of the tools used (Python, PyInstaller,
+an optional `webview2` object for `-OfflineWebView2` builds (mode, overlay,
+source installer name/version/bytes/SHA-256/signature, embedded oname), and
+`toolchain` — the *actual*
+versions of the tools used (Python, PyInstaller,
 PyMuPDF, Shapely/GEOS, Rust, Cargo, Rust target, Node, npm, Tauri CLI, NSIS,
 MinGW/GNU). These appended keys are ignored by older readers. The toolchain
 record is **provenance for drift investigation, not a reproducibility
@@ -379,7 +435,18 @@ Get-Content dist\phase6c\release\build-manifest-0.6.12.json
 - NSIS `installMode = "currentUser"` → **no administrator rights required**.
 - Start-menu folder `Teikningayfirferð`; installer language Icelandic.
 - The Python engine is bundled under `engine/` inside the app.
-- WebView2 auto-install is skipped (`webviewInstallMode = "skip"`).
+- WebView2 auto-install is skipped in the ordinary installer configurations
+  (`webviewInstallMode = "skip"`); those builds assume the runtime is present.
+- `-OfflineWebView2` instead uses `offlineInstaller` with the bundled Microsoft
+  Evergreen Standalone Installer (silent). The setup grows by roughly 214 MB and
+  is designed to install with no WebView2 runtime and no network. The build
+  records the source installer's name/version/bytes/SHA-256, Authenticode status
+  and signer, and the embedded oname in the manifest. Whether the absent-runtime,
+  no-network branch actually succeeds remains a clean-machine acceptance step.
+- The private setup is **unsigned** unless the operator signs it. Windows
+  SmartScreen may show a warning or require an explicit "Run anyway"; do not
+  suppress or bypass it. The embedded Microsoft runtime is Authenticode-signed
+  and the build refuses a non-valid signature on that payload.
 
 ## Preserving existing installed data
 

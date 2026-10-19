@@ -18,24 +18,25 @@ correctness.
 | Build-workspace guards | `powershell -NoProfile -ExecutionPolicy Bypass -File desktop\packaging\workspace_paths.tests.ps1` | Source-root + artifact-path guards; offline, no build |
 | Release publication recovery | `powershell -NoProfile -ExecutionPolicy Bypass -File desktop\packaging\release_publish.tests.ps1` | Crash-recovery of publication + journal containment; offline |
 | Qualification build channel | `powershell -NoProfile -ExecutionPolicy Bypass -File desktop\packaging\qualification.tests.ps1` | Release/qualification layout, id validation, duplicate refusal, DEV installation-identity + data-root isolation, `-ValidateOnly`; offline, no build |
+| Self-contained WebView2 packaging | `powershell -NoProfile -ExecutionPolicy Bypass -File desktop\packaging\offline_installer.tests.ps1` | Narrow overlay, refusal of skip/download/embed modes, `-ValidateOnly` provenance, accepted 0.7.6 hash unchanged; offline, no build |
 | Toolchain provenance | `powershell -NoProfile -ExecutionPolicy Bypass -File desktop\packaging\toolchain.tests.ps1` | Actual tool versions captured best-effort; offline |
 | Offline qualification | `python -m tools.phase9_qualification`; `python -m tools.phase9_ground_truth` | Emits `snapshots/*` artifacts |
 | Offline 116-document rehearsal | `python -m tools.phase116_rehearsal` | 116 distinct synthetic PDFs through the production + DEV pipeline; emits `snapshots/phase11-116/` |
 
 Current results (this repository state):
 
-- Python: **1875 passed, 6 skipped, 0 failed** (Phase 25 adds branding,
-  presentation-contract, real-vocabulary and review-regression tests).
-- Rust: **146 passed, 0 failed, 1 ignored** (143 library/shell tests plus the 3
+- Python: **1881 passed, 6 skipped, 0 failed** (Phase 25 branding/presentation
+  contracts plus the Phase 27 localization and Phase 29 regression coverage).
+- Rust: **146 passed, 0 failed, 1 ignored** (143 library/shell + 3
   credential/redaction integration tests).
 - TypeScript typecheck: clean.
 - Layout contract: **97/97 passed** (includes the Phase 24 navigation-restore
-  contract).
+  contract; Phase 29 ran it unchanged).
 - Rendered browser interaction check: **passed at 1920x1080, 1600x900,
   1366x768 and 1180x720** (scroll, focus, filter, report-notice and
   Results → Drawing Review → Results restore controls).
-- Packaging guards: workspace paths, release publication, qualification channel
-  and toolchain provenance all passed.
+- Packaging guards: workspace paths, release publication, qualification channel,
+  toolchain provenance and self-contained WebView2 packaging all passed.
 
 The 6 skips are environmental/opt-in only (live provider tests that require
 authorization, a symlink-privilege test, and fixture-absent offline tests).
@@ -452,6 +453,40 @@ initialization) is asserted statically in `qualification.tests.ps1` scenario J.
 **Not exercised here:** an actual installation of the DEV variant. It requires a
 real installer build and an isolated install, which are separate, explicitly
 authorized steps.
+
+### 1.4 Self-contained offline WebView2 packaging (offline)
+
+`offline_installer.tests.ps1` validates the Phase 29 offline route without
+building or installing anything:
+
+- the committed overlay is exactly a `bundle.windows.webviewInstallMode`
+  override with `type = "offlineInstaller"` and `silent = true`;
+- negative controls refuse `skip`, `downloadBootstrapper`, `embedBootstrapper`,
+  non-silent installs, any identity override and any other bundle setting;
+- `build_release.ps1 -ValidateOnly -OfflineWebView2` records the primary
+  installer config, exactly one overlay, `webview2.mode = offlineInstaller` in
+  the plan and manifest, and keeps the release/DEV identity unchanged;
+- a normal build remains free of offline fields, a portable + offline request is
+  refused, and the accepted 0.7.6 installer hash is unchanged.
+
+The **payload itself** is a build-time proof, not a unit test: after a real
+`-OfflineWebView2` build, `build_release.ps1` calls
+`Get-WebView2NsisEvidence`, which requires
+`INSTALLWEBVIEW2MODE "offlineInstaller"`, an existing `WEBVIEW2INSTALLERPATH`,
+the `File "/oname=...MicrosoftEdgeWebView2RuntimeInstaller...exe"` directive and
+a silent `ExecWait`. The manifest records the **source installer's**
+name/version/bytes/SHA-256 and Authenticode status/signer, plus the embedded
+oname. The `1.3.x` source version is the Edge Update wrapper, not the runtime
+version. The Phase 29 evidence additionally extracted the compiled setup with
+7-Zip, confirmed `$TEMP\MicrosoftEdgeWebView2RuntimeInstaller.exe`
+(214,156,024 bytes), and extracted its inner payload to establish the contained
+WebView2 runtime version **155.0.4283.62** (the wrapper is `1.3.287.9`).
+
+**Not exercised here:** installation on a machine that has **no** WebView2
+runtime and no network. That requires a genuinely clean Windows VM/sandbox or
+the intended second computer. The development host has WebView2, so its local
+install test exercises the setup and the application but not the absent-runtime
+branch.
 
 ## 2. Synthetic drawing fixtures and ground truth
 
