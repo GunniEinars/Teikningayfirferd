@@ -147,6 +147,15 @@ $StageDir   = Join-Path $SrcTauri "engine"
 # the source root is decided; never retype the Icelandic path by hand.
 $RepoInfo = Assert-AuthoritativeRepoRoot -RepoRoot $RepoRoot -AllowNonCanonical:$AllowNonCanonicalSource
 
+# Fail-closed provenance: a production release is only publishable from the
+# exact, clean commit it records. Qualification builds remain the explicit
+# development channel for a dirty tree. A -ValidateOnly plan constructs and
+# publishes nothing, so it may inspect a dirty tree; the real build below still
+# refuses one and the post-build check re-verifies HEAD/cleanliness.
+if (-not $ValidateOnly) {
+    Assert-ReleaseSourceClean -Dirty $RepoInfo.Dirty -Channel $Channel
+}
+
 # ASCII-only working locations (the GNU linker/windres cannot read non-ASCII
 # paths, and this repository folder name contains Icelandic characters). Every
 # path is derived from a validated USERPROFILE and asserted to be ASCII, so a
@@ -203,6 +212,20 @@ function Write-Utf8-Retry([string]$p, [string]$t) {
         catch { Start-Sleep -Milliseconds 300 }
     }
     return $false
+}
+
+# Restore the deliberately version-stamped files captured before the build.
+# Used both before the post-build provenance check and in `finally`, so a
+# failure can never leave a release version stamped into the working tree.
+function Restore-CapturedFiles([System.Collections.IDictionary]$contents) {
+    if (-not $contents) { return }
+    $failed = @()
+    foreach ($p in $contents.Keys) {
+        if (-not (Write-Utf8-Retry $p $contents[$p])) { $failed += $p }
+    }
+    if ($failed.Count -gt 0) {
+        Fail "could not restore source file(s): $($failed -join ', '). Reset with 'git checkout -- <file>'."
+    }
 }
 
 # --- 1. Toolchain validation ---------------------------------------------------
@@ -537,6 +560,25 @@ try {
     if (-not (Test-Path -LiteralPath $MainExe)) { Fail "main executable not produced: $MainExe" }
     $MainSha = (Get-FileHash -Algorithm SHA256 $MainExe).Hash
 
+    # --- 5a. Re-verify the source did not move while building ------------------
+    # The version stamp is a deliberate, temporary edit. Restore it first, then
+    # prove the manifest still describes the bytes that were built: the recorded
+    # commit is unchanged, and (for release) the tree is clean again. A release
+    # must never be published from a source tree that changed after the build
+    # started, even if the manifest was generated from the earlier state.
+    Step "Verifying source provenance after the build"
+    if ($originalContents) {
+        Restore-CapturedFiles $originalContents
+        $originalContents = $null
+    }
+    $postInfo = Assert-AuthoritativeRepoRoot -RepoRoot $RepoRoot -AllowNonCanonical:$AllowNonCanonicalSource
+    if ($postInfo.Commit -ne $RepoInfo.Commit) {
+        Fail "HEAD moved during the build ($($RepoInfo.Commit) -> $($postInfo.Commit)); refusing to publish an untraceable artifact"
+    }
+    if (-not $isQualification -and $postInfo.Dirty) {
+        Fail "the working tree changed during the release build; refusing to publish source_dirty=true"
+    }
+
     # --- 5b. Verify the generated NSIS actually embeds WebView2 ----------------
     # The Tauri template supports several modes; the installer must not merely
     # *declare* offline support. Read the generated NSIS script that makensis
@@ -717,15 +759,8 @@ try {
 }
 finally {
     if ($originalContents) {
-        $failed = @()
-        foreach ($p in $originalContents.Keys) {
-            if (-not (Write-Utf8-Retry $p ($originalContents[$p]))) { $failed += $p }
-        }
-        if ($failed.Count -gt 0) {
-            Write-Warning "Could not restore: $($failed -join ', '). Reset with 'git checkout -- <file>'."
-        } else {
-            Write-Host "Restored original version files."
-        }
+        try { Restore-CapturedFiles $originalContents }
+        catch { Write-Warning $_.Exception.Message }
     }
     if (Test-Path -LiteralPath $Staging) { [void](Assert-PathUnderRoot -Path $Staging -Root $AsciiRoot); Remove-Item -LiteralPath $Staging -Recurse -Force -ErrorAction SilentlyContinue }
 }

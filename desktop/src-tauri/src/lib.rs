@@ -8,6 +8,7 @@ mod commands;
 pub mod authorization;
 pub mod credentials;
 mod deletion;
+mod envelope;
 mod error;
 mod job_object;
 mod jobs;

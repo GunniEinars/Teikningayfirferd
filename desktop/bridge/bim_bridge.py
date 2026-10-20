@@ -760,16 +760,14 @@ def cmd_view_references(args: argparse.Namespace) -> int:
         return _fail(f"gagnagrunnur fannst ekki: {data_dir}", 3)
     _, db = _open_ro(data_dir)
     try:
-        from bim_engine.drawing_set_review import build_drawing_set_review
-        from bim_engine.index_store import IndexStore
-        from bim_engine.structural_notes import collect_view_size_notes
-        from bim_engine.view_references import build_view_reference_graph
+        from bim_engine.drawing_set_review import (
+            build_review_from_context,
+            load_view_reference_context,
+        )
 
-        try:
-            schema_version = int(db.conn.execute("PRAGMA user_version").fetchone()[0])
-        except Exception:
-            schema_version = 0
-        if schema_version < 13:
+        context = load_view_reference_context(db, args.run_id)
+        schema_version = context["schema_version"]
+        if not context["available"]:
             return _ok(
                 {
                     "available": False,
@@ -780,56 +778,12 @@ def cmd_view_references(args: argparse.Namespace) -> int:
                     "links": [],
                     "ambiguous_references": [],
                     "drawing_set_review": None,
-                    "reason": "database predates view-level evidence (schema v13)",
+                    "reason": context["reason"],
                 }
             )
-        page_rows = db.conn.execute(
-            """
-            SELECT rp.page_uid, rp.page_index, rf.rel_path, rf.sha256, rf.size_bytes,
-                   p.width_pt, p.height_pt,
-                   p.media_x0, p.media_y0, p.media_x1, p.media_y1,
-                   p.crop_x0, p.crop_y0, p.crop_x1, p.crop_y1,
-                   p.rect_x0, p.rect_y0, p.rect_x1, p.rect_y1,
-                   p.rotation
-            FROM run_pages rp
-            JOIN run_files rf ON rf.run_file_id = rp.run_file_id
-            JOIN pages p ON p.page_uid = rp.page_uid
-            WHERE rp.run_id = ?
-            """,
-            (args.run_id,),
-        ).fetchall()
-        page_map = {
-            str(row["page_uid"]): {
-                "page_index": int(row["page_index"]),
-                "rel_path": str(row["rel_path"]),
-                "sha256": row["sha256"],
-                "size_bytes": row["size_bytes"],
-                "width_pt": row["width_pt"],
-                "height_pt": row["height_pt"],
-                "frame": {
-                    "cropbox": [
-                        row["crop_x0"], row["crop_y0"],
-                        row["crop_x1"], row["crop_y1"],
-                    ],
-                    "mediabox": [
-                        row["media_x0"], row["media_y0"],
-                        row["media_x1"], row["media_y1"],
-                    ],
-                    "page_rect": [
-                        row["rect_x0"], row["rect_y0"],
-                        row["rect_x1"], row["rect_y1"],
-                    ],
-                    "rotation": row["rotation"],
-                    "coordinate_origin": "top-left",
-                    "coordinate_unit": "pt",
-                },
-            }
-            for row in page_rows
-        }
-        store = IndexStore(db)
-        projection = build_view_reference_graph(
-            db, store, args.run_id, note_provider=collect_view_size_notes
-        )
+        page_map = context["page_map"]
+        store = context["store"]
+        projection = context["projection"]
         if projection.stale_evidence:
             return _ok(
                 {
@@ -846,21 +800,18 @@ def cmd_view_references(args: argparse.Namespace) -> int:
                     "refused_references_total": 0,
                     "drawing_set_review": None,
                     "reason": (
-                        "view evidence was produced by stale rules ("
+                        "Tilvísanasögnun var framleidd með eldri reglum ("
                         + "; ".join(projection.stale_reasons)
-                        + "); reindex the project with the installed analysis engine"
+                        + "); endurskoða þarf verkefnið með uppsettu greiningarvélinni."
                     ),
                 }
             )
         # Phase 22: derive the package review from the same persisted evidence.
         # Read-only and deterministic; no PDF is opened and no provider is
         # called. The review is a separate issue class, not a Phase 3 finding.
-        drawing_set_review = build_drawing_set_review(
-            projection=projection,
-            identities=list(store.iter_identities(args.run_id)),
-            page_context=page_map,
-            reference_rows=list(store.iter_references(args.run_id)),
-        )
+        # The shared context means the UI and the exported report cannot
+        # disagree about the same project's package review.
+        drawing_set_review = build_review_from_context(context)
         links: list[dict] = []
         groups: dict[str, dict] = {}
         for link in projection.links:
@@ -1005,7 +956,7 @@ def cmd_view_references(args: argparse.Namespace) -> int:
                 "refusal_reasons": dict(projection.refusal_reasons),
                 "evidence_versions": dict(projection.evidence_versions),
                 "stale_evidence": False,
-                "drawing_set_review": drawing_set_review.to_dict(),
+                "drawing_set_review": drawing_set_review,
                 "groups": sorted(
                     groups.values(),
                     key=lambda g: (

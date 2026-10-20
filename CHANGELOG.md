@@ -4,6 +4,52 @@ Factual version history. Historical benchmark outcomes and limitations are
 preserved as recorded; they are not rewritten. Where a phase produced a report,
 the report file is named.
 
+## 0.7.8 — Architecture remediation (Phase 30)
+
+Corrective release on top of accepted MAIN 0.7.6. **No comparison admission,
+evidence authority, numeric calculation, tolerance, persisted engineering
+result, schema, consent model or provider protocol changed.** The local no-key
+analysis path is preserved.
+
+- **FIXED (F-01, cross-project stale state)** every project-scoped asynchronous
+  loader in `desktop/src/state.ts` now carries a request ticket
+  (`project_requests.ts`). A response is applied only while the selected project,
+  selection generation and request sequence still match. This covers contract,
+  run/visual/job status, review history, review save and start-analysis, including
+  A→B→A and same-project newer-refresh ordering. Regression test:
+  `desktop/scripts/project_requests_test.mjs`.
+- **FIXED (F-03, release provenance)** `build_release.ps1` refuses a
+  `-Channel release` build from a dirty tree before any version stamp. After the
+  build, the temporary version stamp is restored and HEAD/cleanliness are
+  re-verified before publication. Qualification remains the explicit dirty-tree
+  development channel. Tests: `desktop/packaging/workspace_paths.tests.ps1`
+  scenario I.
+- **FIXED (F-04, engine timeout)** synchronous engine calls now have bounded
+  deadlines (`Bridge::call_with_timeout`); a stalled child is killed and reported
+  with the operation name, never treated as success. Deadlines are
+  operation-specific (status 60 s, default read 120 s, scan/report 600 s).
+- **FIXED (F-09/F-13, one envelope)** one `BridgeEnvelope` parser is used by the
+  command bridge and the job runner, with `bridge_version` major validation. A
+  successful step with an empty/unparseable envelope is now a failure.
+- **FIXED (F-07/F-08, package review and coverage)** the UI and PDF use one
+  `load_drawing_set_review` projection. The exported report states quantified
+  extraction coverage and per-file status instead of only a qualitative caveat.
+- **FIXED (F-15, redaction)** compact-JSON/query-shaped API keys and inline
+  `sk-…` credentials are redacted in diagnostics.
+- **ADAPTED (F-17, pdf.js)** pdf.js 6 has no eval option; explicit
+  `disableAutoFetch`/`disableStream` hardening is set for untrusted PDFs.
+- **MEASURED, DEFERRED (F-05)** serial 116-PDF extraction 19.5 s; thread
+  prototype 19.7–24.0 s at 2/4/8 workers; indexing 25.4 s dominates. Serial
+  implementation preserved; no speedup claimed.
+- **DEFERRED with evidence (F-10/F-11/F-12/F-14/F-16/F-18)** no measured scale
+  trigger or no correctness impact; F-19 accepted per the audit recommendation.
+- **SOURCE PROTECTION (F-02)** a local annotated tag is created for the released
+  source; no approved off-machine destination or push authorization was available.
+  This remains an operator action; see
+  `PHASE30_ARCHITECTURE_REMEDIATION_2026-10-20.md`.
+- **STATUS** release, installation and offline-installer evidence are recorded in
+  the Phase 30 report and the final handover.
+
 ## 0.7.7 — Self-contained offline Windows installer (Phase 29)
 
 Packaging-only change on top of accepted MAIN 0.7.6. **No comparison

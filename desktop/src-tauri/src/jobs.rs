@@ -17,6 +17,7 @@ use std::time::Duration;
 use serde::{Deserialize, Serialize};
 
 use crate::bridge::Bridge;
+use crate::envelope::BridgeEnvelope;
 use crate::error::{AppError, AppResult};
 use crate::registry::now_iso;
 
@@ -667,9 +668,24 @@ fn run_steps(
         };
 
         *handle.child.lock().unwrap() = None;
-        let output = out_rx
-            .recv_timeout(Duration::from_secs(30))
-            .unwrap_or_default();
+        let output = match out_rx.recv_timeout(Duration::from_secs(30)) {
+            Ok(output) => output,
+            Err(_) if cancel.load(Ordering::SeqCst) => return Ok(JobOutcome::Cancelled),
+            Err(_) => {
+                // A successful exit with an unreadable output is not a success.
+                // Refuse to record the step as completed on an empty envelope.
+                handle.state.lock().unwrap().failed_step = Some((*step).to_string());
+                return Err(AppError::Detailed {
+                    message: format!(
+                        "Skrefið „{}“ skilaði engu læsilegu svari.",
+                        labels.get(i).copied().unwrap_or(step)
+                    ),
+                    detail: Some(
+                        "brúin lokaði án þess að skila JSON-svari innan 30 sekúndna".to_string(),
+                    ),
+                });
+            }
+        };
 
         if cancel.load(Ordering::SeqCst) {
             return Ok(JobOutcome::Cancelled);
@@ -688,6 +704,42 @@ fn run_steps(
                 detail: Some(reason),
             });
         }
+        // One envelope parser for every successful step. A multi-line reply is
+        // tolerated only by taking the last complete JSON object; a missing or
+        // incompatible protocol version fails closed rather than being read as
+        // a quiet success.
+        let envelope = BridgeEnvelope::parse_last_line(&output).ok_or_else(|| AppError::Detailed {
+            message: format!(
+                "Skrefið „{}“ skilaði ógiltu svari.",
+                labels.get(i).copied().unwrap_or(step)
+            ),
+            detail: Some(crate::paths::redact(
+                &output.chars().rev().take(400).collect::<String>().chars().rev().collect::<String>(),
+            )),
+        })?;
+        envelope
+            .validate_version()
+            .map_err(|mismatch| AppError::Detailed {
+                message: "Greiningarvélin passar ekki við þessa útgáfu forritsins.".to_string(),
+                detail: Some(crate::paths::redact(&format!(
+                    "{mismatch}. Skrefið „{}“ var ekki talið lokið.",
+                    labels.get(i).copied().unwrap_or(step)
+                ))),
+            })?;
+        if !envelope.ok {
+            let detail = envelope
+                .error
+                .clone()
+                .unwrap_or_else(|| "óþekkt villa í brúnni".to_string());
+            handle.state.lock().unwrap().failed_step = Some((*step).to_string());
+            return Err(AppError::Detailed {
+                message: format!(
+                    "Skrefið „{}“ mistókst.",
+                    labels.get(i).copied().unwrap_or(step)
+                ),
+                detail: Some(crate::paths::redact(&detail)),
+            });
+        }
         {
             let mut st = handle.state.lock().unwrap();
             st.completed_steps.push((*step).to_string());
@@ -695,66 +747,18 @@ fn run_steps(
         // A cooperative Pause exits the visual step cleanly (exit 0) with an
         // explicit `paused` marker in its JSON envelope. It is neither a
         // completed pass nor a failure: the run is durably resumable.
-        if *step == "visual" && bridge_output_paused(&output) {
+        if *step == "visual" && envelope.paused() {
             return Ok(JobOutcome::Paused);
         }
         // A V2 engineering pass reports `engineering_complete=false` /
         // `partial_coverage=true` in its envelope when mandatory questions remain
         // open. Lift that honestly onto the job so a partial V2 result is never
         // displayed as a completed engineering review.
-        if *step == "visual" && bridge_output_partial(&output) {
+        if *step == "visual" && envelope.partial_v2() {
             handle.state.lock().unwrap().visual_incomplete = true;
         }
     }
     Ok(JobOutcome::Completed)
-}
-
-/// True when a bridge JSON envelope reports a cooperative Pause.
-fn bridge_output_paused(output: &str) -> bool {
-    for line in output.lines().rev() {
-        let trimmed = line.trim();
-        if trimmed.is_empty() {
-            continue;
-        }
-        if let Ok(value) = serde_json::from_str::<serde_json::Value>(trimmed) {
-            if value.get("paused").and_then(|v| v.as_bool()) == Some(true) {
-                return true;
-            }
-            if let Some(data) = value.get("data") {
-                if data.get("paused").and_then(|v| v.as_bool()) == Some(true)
-                    || data.get("status").and_then(|v| v.as_str()) == Some("paused")
-                {
-                    return true;
-                }
-            }
-            return false;
-        }
-    }
-    false
-}
-
-/// True when a bridge step envelope reports an honest *partial* V2 result.
-///
-/// Only an envelope that declares an `analysis_mode` (the V2 engineering path) is
-/// consulted; the V1 path is judged by the persisted `visual-status` authority.
-/// A partial V2 pass must never be presented as a completed engineering review.
-fn bridge_output_partial(output: &str) -> bool {
-    for line in output.lines().rev() {
-        let trimmed = line.trim();
-        if trimmed.is_empty() {
-            continue;
-        }
-        if let Ok(value) = serde_json::from_str::<serde_json::Value>(trimmed) {
-            let data = value.get("data").unwrap_or(&value);
-            if data.get("analysis_mode").and_then(|v| v.as_str()).is_none() {
-                return false;
-            }
-            let complete = data.get("engineering_complete").and_then(|v| v.as_bool());
-            let partial = data.get("partial_coverage").and_then(|v| v.as_bool());
-            return complete == Some(false) || partial == Some(true);
-        }
-    }
-    false
 }
 
 /// Decide whether a finished `heild` visual stage left unresolved work.
@@ -811,14 +815,17 @@ fn classify_visual_incomplete(status: &serde_json::Value) -> bool {
 
 /// Extract the bridge's own error text from its JSON envelope, if present.
 fn bridge_error_reason(output: &str) -> String {
-    let trimmed = output.trim();
-    if let Ok(value) = serde_json::from_str::<serde_json::Value>(trimmed) {
-        if let Some(err) = value.get("error").and_then(|v| v.as_str()) {
-            return crate::paths::redact(err);
+    // Use the shared envelope reader rather than a fourth ad-hoc parser: a
+    // multi-line failed reply yields the same `error` field the synchronous
+    // bridge would report.
+    if let Some(envelope) = BridgeEnvelope::parse_last_line(output) {
+        if let Some(err) = envelope.error {
+            return crate::paths::redact(&err);
         }
     }
     // Fall back to the last part of the raw output (redacted).
-    let tail: String = trimmed
+    let tail: String = output
+        .trim()
         .chars()
         .rev()
         .take(400)
@@ -1160,13 +1167,23 @@ mod tests {
 
     #[test]
     fn paused_envelope_is_detected() {
-        let out = r#"{"ok": true, "data": {"step": "visual", "status": "paused", "paused": true}}"#;
-        assert!(bridge_output_paused(out));
-        let envelope = r#"{"ok": true, "paused": true, "data": {"status": "paused"}}"#;
-        assert!(bridge_output_paused(envelope));
-        let normal = r#"{"ok": true, "data": {"status": "completed", "paused": false}}"#;
-        assert!(!bridge_output_paused(normal));
-        assert!(!bridge_output_paused(""));
+        let out = r#"{"ok": true, "bridge_version": "1.0.0", "data": {"step": "visual", "status": "paused", "paused": true}}"#;
+        assert!(BridgeEnvelope::parse_last_line(out).unwrap().paused());
+        let envelope = r#"{"ok": true, "bridge_version": "1.0.0", "paused": true, "data": {"status": "paused"}}"#;
+        assert!(BridgeEnvelope::parse_last_line(envelope).unwrap().paused());
+        let normal = r#"{"ok": true, "bridge_version": "1.0.0", "data": {"status": "completed", "paused": false}}"#;
+        assert!(!BridgeEnvelope::parse_last_line(normal).unwrap().paused());
+        assert!(BridgeEnvelope::parse_last_line("").is_none());
+    }
+
+    #[test]
+    fn failed_multi_line_reply_uses_the_shared_envelope_error() {
+        let output = "progress\n{\"ok\": false, \"bridge_version\": \"1.0.0\", \"error\": \"villa í skrefi\"}\n";
+        assert_eq!(bridge_error_reason(output), "villa í skrefi");
+        // A non-envelope failure still yields a redacted diagnostic, never a
+        // silent success or an empty reason.
+        let raw = bridge_error_reason("plain failure");
+        assert!(raw.contains("plain failure"));
     }
 
     #[test]
@@ -1291,15 +1308,15 @@ mod tests {
 
     #[test]
     fn partial_v2_envelope_is_detected() {
-        let partial = r#"{"ok": true, "data": {"step": "visual", "analysis_mode": "v2_engineering", "engineering_complete": false, "partial_coverage": true}}"#;
-        assert!(bridge_output_partial(partial));
-        let complete = r#"{"ok": true, "data": {"analysis_mode": "v2_engineering", "engineering_complete": true, "partial_coverage": false}}"#;
-        assert!(!bridge_output_partial(complete));
+        let partial = r#"{"ok": true, "bridge_version": "1.0.0", "data": {"step": "visual", "analysis_mode": "v2_engineering", "engineering_complete": false, "partial_coverage": true}}"#;
+        assert!(BridgeEnvelope::parse_last_line(partial).unwrap().partial_v2());
+        let complete = r#"{"ok": true, "bridge_version": "1.0.0", "data": {"analysis_mode": "v2_engineering", "engineering_complete": true, "partial_coverage": false}}"#;
+        assert!(!BridgeEnvelope::parse_last_line(complete).unwrap().partial_v2());
         // The V1 path has no analysis_mode: it is never classified as a V2
         // partial (its completeness is judged by the persisted visual-status).
-        let v1 = r#"{"ok": true, "data": {"step": "visual", "status": "completed"}}"#;
-        assert!(!bridge_output_partial(v1));
-        assert!(!bridge_output_partial(""));
+        let v1 = r#"{"ok": true, "bridge_version": "1.0.0", "data": {"step": "visual", "status": "completed"}}"#;
+        assert!(!BridgeEnvelope::parse_last_line(v1).unwrap().partial_v2());
+        assert!(BridgeEnvelope::parse_last_line("").is_none());
     }
 
     // -- exclusive remove/delete admission (Phase 10) -----------------------

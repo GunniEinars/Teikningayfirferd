@@ -12,7 +12,8 @@
     "typecheck": "tsc --noEmit",
     "test:layout": "node scripts/layout_contract_test.mjs",
     "test:layout:browser": "node scripts/layout_browser_check.mjs",
-    "test:localization": "node scripts/localization_contract_test.mjs"
+    "test:localization": "node scripts/localization_contract_test.mjs",
+    "test:state": "node --experimental-strip-types scripts/project_requests_test.mjs"
   },
   "dependencies": {
     "@tauri-apps/api": "^2.12.2",

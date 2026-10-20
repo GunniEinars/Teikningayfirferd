@@ -7,6 +7,7 @@
 
 use std::path::{Path, PathBuf};
 use std::sync::Mutex;
+use std::time::Duration;
 
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
@@ -49,7 +50,7 @@ impl StartupCheck {
                 // The bundled frozen engine has no separate script; a `None`
                 // here means the executable itself is the bridge.
                 let script = bridge.script.as_ref().map(|p| p.display().to_string());
-                match bridge.call(&["doctor"]) {
+                match bridge.call_with_timeout(&["doctor"], Duration::from_secs(30), "doctor") {
                     Ok(data) => {
                         let engine_dir = data
                             .get("engine_dir")
@@ -417,13 +418,17 @@ pub fn test_ai_connection(state: State<'_, AppState>) -> AppResult<Value> {
     }
 
     let bridge = state.ai_bridge()?;
-    let mut result = bridge.call(&[
+    let mut result = bridge.call_with_timeout(
+        &[
+            "ai-connection-test",
+            "--provider",
+            &provider,
+            "--model",
+            &model,
+        ],
+        Duration::from_secs(90),
         "ai-connection-test",
-        "--provider",
-        &provider,
-        "--model",
-        &model,
-    ])?;
+    )?;
 
     let status = result
         .get("status")
@@ -623,7 +628,7 @@ pub fn draft_project_ai(state: State<'_, AppState>, req: DraftProjectReq) -> App
         state.bridge()?
     };
     let refs: Vec<&str> = args.iter().map(|s| s.as_str()).collect();
-    let mut out = bridge.call(&refs)?;
+    let mut out = bridge.call_with_timeout(&refs, Duration::from_secs(300), "project-metadata-ai")?;
     if let Some(obj) = out.as_object_mut() {
         obj.insert("ai_authorized".into(), json!(authorized));
         obj.insert("folder_fingerprint".into(), json!(fingerprint));
@@ -736,15 +741,19 @@ pub fn create_project(state: State<'_, AppState>, req: CreateProjectReq) -> AppR
         ));
     }
 
-    let scan = bridge.call(&[
+    let scan = bridge.call_with_timeout(
+        &[
+            "scan",
+            "--data-dir",
+            &engine_data_dir.display().to_string(),
+            "--source",
+            &folder.display().to_string(),
+            "--notes",
+            &req.description,
+        ],
+        Duration::from_secs(600),
         "scan",
-        "--data-dir",
-        &engine_data_dir.display().to_string(),
-        "--source",
-        &folder.display().to_string(),
-        "--notes",
-        &req.description,
-    ])?;
+    )?;
     let run_id = scan
         .get("run_id")
         .and_then(|v| v.as_str())
@@ -1756,13 +1765,17 @@ pub fn read_source_pdf(
 #[tauri::command]
 pub fn run_status(state: State<'_, AppState>, project_id: String) -> AppResult<Value> {
     let project = state.project(&project_id)?;
-    state.bridge()?.call(&[
+    state.bridge()?.call_with_timeout(
+        &[
+            "run-status",
+            "--data-dir",
+            &project.engine_data_dir,
+            "--run-id",
+            &project.run_id,
+        ],
+        Duration::from_secs(60),
         "run-status",
-        "--data-dir",
-        &project.engine_data_dir,
-        "--run-id",
-        &project.run_id,
-    ])
+    )
 }
 
 #[derive(Debug, Deserialize)]
@@ -2243,13 +2256,17 @@ pub fn set_v2_live_authorization(
 #[tauri::command]
 pub fn visual_status(state: State<'_, AppState>, project_id: String) -> AppResult<Value> {
     let project = state.project(&project_id)?;
-    state.bridge()?.call(&[
+    state.bridge()?.call_with_timeout(
+        &[
+            "visual-status",
+            "--data-dir",
+            &project.engine_data_dir,
+            "--run-id",
+            &project.run_id,
+        ],
+        Duration::from_secs(60),
         "visual-status",
-        "--data-dir",
-        &project.engine_data_dir,
-        "--run-id",
-        &project.run_id,
-    ])
+    )
 }
 
 #[tauri::command]
@@ -2463,7 +2480,7 @@ pub async fn generate_review_report(
     let bridge = state.bridge()?;
     let result = tauri::async_runtime::spawn_blocking(move || {
         let refs: Vec<&str> = args.iter().map(|s| s.as_str()).collect();
-        bridge.call(&refs)
+        bridge.call_with_timeout(&refs, Duration::from_secs(600), "review-report")
     })
     .await
     .map_err(|e| AppError::Message(format!("skýrslugerð mistókst: {e}")))??;

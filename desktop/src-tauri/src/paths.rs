@@ -796,8 +796,55 @@ pub fn redact(text: &str) -> String {
         if looks_secret(&token) {
             out.push_str("[redacted]");
         } else {
-            out.push_str(&token);
+            out.push_str(&redact_inline_api_keys(&token));
         }
+    }
+    out
+}
+
+/// Redact `sk-…` credentials embedded inside a token with no whitespace.
+///
+/// The token boundary is not enough for compact JSON such as
+/// `{"api_key":"sk-abc…"}`: it neither starts with `sk-` nor contains
+/// `api_key=`. This scans each token for an `sk-` marker at a word boundary and
+/// replaces the following credential-shaped run. It is deliberately
+/// conservative in the output (over-redaction is harmless in diagnostics).
+fn redact_inline_api_keys(token: &str) -> String {
+    let bytes = token.as_bytes();
+    let mut out = String::with_capacity(token.len());
+    let mut i = 0usize;
+    while i < token.len() {
+        let boundary = i == 0
+            || !bytes
+                .get(i.wrapping_sub(1))
+                .map(|b| b.is_ascii_alphanumeric() || *b == b'_' || *b == b'-')
+                .unwrap_or(false);
+        if boundary
+            && token.len().saturating_sub(i) >= 11
+            && bytes[i].eq_ignore_ascii_case(&b's')
+            && bytes[i + 1].eq_ignore_ascii_case(&b'k')
+            && bytes[i + 2] == b'-'
+        {
+            let mut end = i + 3;
+            while end < token.len() {
+                let b = bytes[end];
+                if b.is_ascii_alphanumeric() || b == b'-' || b == b'_' {
+                    end += 1;
+                } else {
+                    break;
+                }
+            }
+            // Require a credential-shaped run after the marker. A bare "sk-"
+            // in ordinary prose is left alone.
+            if end - (i + 3) >= 8 {
+                out.push_str("[redacted]");
+                i = end;
+                continue;
+            }
+        }
+        let ch = token[i..].chars().next().unwrap();
+        out.push(ch);
+        i += ch.len_utf8();
     }
     out
 }
@@ -823,7 +870,21 @@ fn split_whitespace_keep(text: &str) -> Vec<&str> {
 
 fn looks_secret(token: &str) -> bool {
     let lower = token.to_ascii_lowercase();
-    if lower.starts_with("sk-") || lower.contains("api_key=") || lower.contains("apikey=") {
+    // `sk-` alone is prose, not a credential: require a credential-shaped run
+    // after the marker (the same minimum the inline scanner uses).
+    if lower.starts_with("sk-") && lower.len() >= 11 {
+        return true;
+    }
+    if lower.contains("api_key=") || lower.contains("apikey=") {
+        return true;
+    }
+    // Compact JSON / query shapes such as `{"api_key":"…"}`, `api-key=…` and
+    // `apikey%3D…` carry no space for the token test above to see.
+    if lower.contains("api_key")
+        || lower.contains("apikey")
+        || lower.contains("api-key")
+        || lower.contains("api%5fkey")
+    {
         return true;
     }
     if lower.contains("authorization:") || lower.contains("bearer") {
@@ -885,6 +946,32 @@ mod tests {
     fn redact_leaves_ordinary_diagnostics_intact() {
         let msg = "skref 'detect' mistókst: engin gögn";
         assert!(redact(msg).contains("mistókst"));
+        assert!(!redact(msg).contains("redacted"));
+    }
+
+    #[test]
+    fn redacts_secrets_embedded_in_punctuation_dense_text() {
+        // Compact JSON with no whitespace: the token neither starts with `sk-`
+        // nor contains `api_key=`, so token-level matching alone missed it.
+        let key = "sk-abcdef1234567890abcdef1234567890";
+        let json = format!("failed: {{\"api_key\":\"{key}\"}}");
+        let red = redact(&json);
+        assert!(!red.contains(key), "JSON-packed key leaked: {red}");
+        assert!(red.contains("[redacted]"));
+
+        // URL query parameter.
+        let url = format!("GET https://example.invalid/v1?api_key={key}&x=1");
+        let red = redact(&url);
+        assert!(!red.contains(key), "URL query key leaked: {red}");
+
+        // A bare sk- marker inside a longer token.
+        let embedded = format!("payload={key};done");
+        let red = redact(&embedded);
+        assert!(!red.contains(key), "embedded key leaked: {red}");
+
+        // Ordinary prose that merely mentions the marker is not mangled.
+        let prose = "the sk- prefix is not a credential";
+        assert_eq!(redact(prose), prose);
     }
 
     #[test]

@@ -13,6 +13,7 @@ correctness.
 | Rust distribution/data-root (DEV variant) | `cd desktop/src-tauri; cargo test --features dev-qualification` | Also compiles the `installed-dev` arm so the DEV data-root selection and identifier guard are exercised (`DISTRIBUTION == "installed-dev"`); offline |
 | TypeScript typecheck | `cd desktop; npm run typecheck` | `tsc --noEmit` |
 | Frontend layout contract | `cd desktop; npm run test:layout` | CSS/DOM structural checks |
+| Cross-project state guard | `cd desktop; npm run test:state` | A→B, A→B→A, rapid switching, same-project refresh and late-failure ordering against the production request registry |
 | Icelandic presentation contract | `cd desktop; npm run test:localization` | Shared UI/PDF state, reason and dimension wording; English-leak negatives |
 | Authentic report branding | `cd bim_review_engine; python -m pytest tests/test_pdf_template.py tests/test_presentation_is.py -q` | Packaged logo digest, true aspect ratio, per-page placement, fail-closed missing asset, localized comparison detail |
 | Build-workspace guards | `powershell -NoProfile -ExecutionPolicy Bypass -File desktop\packaging\workspace_paths.tests.ps1` | Source-root + artifact-path guards; offline, no build |
@@ -25,18 +26,20 @@ correctness.
 
 Current results (this repository state):
 
-- Python: **1881 passed, 6 skipped, 0 failed** (Phase 25 branding/presentation
-  contracts plus the Phase 27 localization and Phase 29 regression coverage).
-- Rust: **146 passed, 0 failed, 1 ignored** (143 library/shell + 3
-  credential/redaction integration tests).
+- Python: **1883 passed, 6 skipped, 0 failed** (Phase 30 architecture
+  regressions plus the Phase 25/27/29 coverage).
+- Rust: **155 passed, 0 failed, 1 ignored** (152 library/shell including the new
+  timeout/envelope/redaction tests + 3 credential/redaction integration tests).
 - TypeScript typecheck: clean.
-- Layout contract: **97/97 passed** (includes the Phase 24 navigation-restore
-  contract; Phase 29 ran it unchanged).
+- Cross-project state guard: **passed** (`npm run test:state`; A→B, A→B→A, rapid
+  switching, same-project newer refresh and late failure).
+- Layout contract: **97/97 passed**.
 - Rendered browser interaction check: **passed at 1920x1080, 1600x900,
   1366x768 and 1180x720** (scroll, focus, filter, report-notice and
   Results → Drawing Review → Results restore controls).
-- Packaging guards: workspace paths, release publication, qualification channel,
-  toolchain provenance and self-contained WebView2 packaging all passed.
+- Packaging guards: workspace paths (including the release cleanliness gate and
+  modified/staged/untracked derivation), release publication, qualification
+  channel, toolchain provenance and self-contained WebView2 packaging all passed.
 
 The 6 skips are environmental/opt-in only (live provider tests that require
 authorization, a symlink-privilege test, and fixture-absent offline tests).

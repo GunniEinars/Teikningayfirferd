@@ -161,3 +161,81 @@ def test_deterministic_finding_not_labelled_ai(tmp_path):
     assert "Flokkur - gervigreind" not in text
     assert "Óyfirfarnar niðurstöður greiningarvélarinnar" in text
     assert "Óyfirfarnar tillögur gervigreindar" not in text
+
+
+def test_report_states_alternative_required_coverage(tmp_path):
+    """A no-native-text page is terminal but not fully examined.
+
+    The UI already distinguishes ``needs_alternative``; the exported artifact
+    must carry the same fact instead of calling the file fully extracted with no
+    caveat.
+    """
+    db, cfg, src, sheet, puid, ids = _populated_db(tmp_path)
+    out = tmp_path / "alternative.pdf"
+    try:
+        db.conn.execute(
+            "UPDATE run_pages SET status = 'alternative_required' "
+            "WHERE run_id = ? AND page_index = 0",
+            (RUN,),
+        )
+        data = report_pdf.collect_report_data(
+            db, RUN, report_pdf.ReportOptions(scope="all")
+        )
+        inventory = data["inventory"]
+        assert inventory["alternative_required_pages"] >= 1
+        limitations = "\n".join(data["limitations"])
+        assert "sjónræns lestrar" in limitations, limitations
+        assert any(f.get("needs_alternative") for f in data["drawing_set"]["files"])
+        report_pdf.build_review_report_pdf(
+            db, RUN,
+            options=report_pdf.ReportOptions(scope="all", report_kind="detailed"),
+            output_path=out,
+        )
+    finally:
+        db.close()
+    text = _pdf_text(out)
+    # The status cell wraps in a narrow table column; compare normalized text.
+    assert "Krefst sjónræns lestrar" in " ".join(text.split()), text[:2000]
+
+
+def test_report_states_quantified_extraction_coverage(tmp_path):
+    """The exported artifact must state extraction coverage, not only a caveat.
+
+    A "referenced drawing not in the package" group reads differently when the
+    extraction was 100% complete than when sheets failed. The counts already
+    exist in the review contract; the report must carry them.
+    """
+    db, cfg, src, sheet, puid, ids = _populated_db(tmp_path)
+    try:
+        # Make one page explicitly failed, so coverage is not trivially full.
+        db.conn.execute(
+            "UPDATE run_pages SET status = 'failed' "
+            "WHERE run_id = ? AND page_index = 0",
+            (RUN,),
+        )
+        data = report_pdf.collect_report_data(
+            db, RUN, report_pdf.ReportOptions(scope="all")
+        )
+        inventory = data["inventory"]
+        assert inventory["failed_pages"] >= 1
+        limitations = "\n".join(data["limitations"])
+        assert "Útdráttur:" in limitations, limitations
+        assert "mistókust" in limitations, limitations
+        # The drawing-set table carries a per-file status for the same reason.
+        assert data["drawing_set"]["files"]
+        assert all("status" in f for f in data["drawing_set"]["files"])
+    finally:
+        db.close()
+
+
+def test_ui_and_pdf_use_one_drawing_set_projection(tmp_path):
+    """The inspector payload and the report payload must be the same object."""
+    from bim_engine.drawing_set_review import load_drawing_set_review
+
+    db, cfg, src, sheet, puid, ids = _populated_db(tmp_path)
+    try:
+        ui = load_drawing_set_review(db, RUN)
+        pdf = report_pdf._drawing_set_review(db, RUN)
+        assert ui == pdf
+    finally:
+        db.close()

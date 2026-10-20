@@ -261,6 +261,60 @@ try {
     $after = @(Get-ChildItem -LiteralPath $victim -Recurse -File).Count
     Assert-True (Test-Path -LiteralPath $sentinel) 'sentinel file still present after refusal'
     Assert-True ($before -eq $after) 'file count unchanged after refusal'
+
+    # -- I. Release source-cleanliness gate -----------------------------------
+    Write-Host 'Scenario I: production release requires a clean source tree'
+    Assert-True ($null -eq (Assert-ReleaseSourceClean -Dirty $false -Channel 'release')) 'clean release tree accepted'
+    Assert-Throws { Assert-ReleaseSourceClean -Dirty $true -Channel 'release' } 'dirty release tree refused' 'working tree is dirty'
+    Assert-True ($null -eq (Assert-ReleaseSourceClean -Dirty $true -Channel 'qualification')) 'dirty qualification tree accepted (DEV channel)'
+    Assert-True ($null -eq (Assert-ReleaseSourceClean -Dirty $false -Channel 'qualification')) 'clean qualification tree accepted'
+
+    # -- J. Dirty-tree derivation (modified / staged / untracked) -------------
+    # The gate consumes the derived flag from Assert-AuthoritativeRepoRoot. A
+    # temporary repository proves that each of the three states is reported as
+    # dirty, so the release gate cannot be bypassed by the way a change is made.
+    if (Get-Command git -ErrorAction SilentlyContinue) {
+        Write-Host 'Scenario J: release source cleanliness sees modified, staged and untracked files'
+        $dirtyRepo = Join-Path $base 'dirty-repo'
+        New-TestGitRepo $dirtyRepo
+        $clean = Assert-AuthoritativeRepoRoot -RepoRoot $dirtyRepo -AllowNonCanonical -WarningAction SilentlyContinue
+        Assert-True (-not $clean.Dirty) 'a clean test repository is not dirty'
+        Assert-True ($null -eq (Assert-ReleaseSourceClean -Dirty $clean.Dirty -Channel 'release')) 'clean test repository passes the release gate'
+
+        Add-Content -LiteralPath (Join-Path $dirtyRepo 'seed.txt') -Value 'modified'
+        $modified = Assert-AuthoritativeRepoRoot -RepoRoot $dirtyRepo -AllowNonCanonical -WarningAction SilentlyContinue
+        Assert-True ($modified.Dirty) 'modified tracked source is dirty'
+        Assert-Throws { Assert-ReleaseSourceClean -Dirty $modified.Dirty -Channel 'release' } 'modified tracked source is refused for release'
+
+        & git -C $dirtyRepo checkout -- seed.txt | Out-Null
+        & git -C $dirtyRepo -c core.autocrlf=false add seed.txt | Out-Null
+        Add-Content -LiteralPath (Join-Path $dirtyRepo 'seed.txt') -Value 'staged'
+        & git -C $dirtyRepo -c core.autocrlf=false add seed.txt | Out-Null
+        $staged = Assert-AuthoritativeRepoRoot -RepoRoot $dirtyRepo -AllowNonCanonical -WarningAction SilentlyContinue
+        Assert-True ($staged.Dirty) 'staged change is dirty'
+        Assert-Throws { Assert-ReleaseSourceClean -Dirty $staged.Dirty -Channel 'release' } 'staged change is refused for release'
+
+        & git -C $dirtyRepo reset --hard HEAD | Out-Null
+        [IO.File]::WriteAllText((Join-Path $dirtyRepo 'untracked.txt'), "x`n", (New-Object Text.UTF8Encoding($false)))
+        $untracked = Assert-AuthoritativeRepoRoot -RepoRoot $dirtyRepo -AllowNonCanonical -WarningAction SilentlyContinue
+        Assert-True ($untracked.Dirty) 'untracked source file is dirty'
+        Assert-Throws { Assert-ReleaseSourceClean -Dirty $untracked.Dirty -Channel 'release' } 'untracked source file is refused for release'
+    } else {
+        Write-Host '  skip: git not available'
+    }
+
+    # -- K. The release gate is actually wired before the version stamp ---------
+    # Scenario I tests the function; this asserts build_release.ps1 calls it, in
+    # the real-build branch, before any version stamp is written. Removing or
+    # reordering that call would otherwise leave I green.
+    Write-Host 'Scenario K: build_release.ps1 wires the clean-tree gate before stamping'
+    $buildSource = Get-Content -Raw -Encoding UTF8 -LiteralPath (Join-Path $repoRoot 'build_release.ps1')
+    $gateIndex = $buildSource.IndexOf('Assert-ReleaseSourceClean -Dirty $RepoInfo.Dirty -Channel $Channel')
+    $stampIndex = $buildSource.IndexOf('$originalContents = [ordered]@{}')
+    Assert-True ($gateIndex -ge 0) 'the release cleanliness gate is called'
+    Assert-True ($stampIndex -gt $gateIndex) 'the gate precedes the version stamp'
+    Assert-True ($buildSource.Contains('if (-not $ValidateOnly)')) 'ValidateOnly is explicitly non-publishing'
+    Assert-True ($buildSource.Contains('if (-not $isQualification -and $postInfo.Dirty)')) 'post-build cleanliness is checked'
 }
 finally {
     if ($null -ne $savedSource) { $env:BIM_AUTHORITATIVE_SOURCE = $savedSource }

@@ -2,6 +2,7 @@
 
 import { api, errorMessage } from "./api";
 import { t } from "./i18n";
+import { ProjectRequestRegistry } from "./project_requests";
 import type {
   Diagnostics,
   JobState,
@@ -120,6 +121,13 @@ export const state: AppModel = {
 
 type Listener = () => void;
 const listeners = new Map<string, Set<Listener>>();
+
+/**
+ * Generations for every asynchronously loaded, project-scoped value. A response
+ * may only be assigned while its ticket is current, so switching project (or
+ * starting a newer refresh) can never be overwritten by an older response.
+ */
+const projectRequests = new ProjectRequestRegistry(() => state.selectedProjectId);
 
 export function on(key: string, fn: Listener): () => void {
   let set = listeners.get(key);
@@ -321,8 +329,15 @@ export async function saveReview(): Promise<boolean> {
     toast(t("review.blocked.reasonRequired"), "error");
     return false;
   }
-  state.reviewDraft = { ...draft, saving: true };
+  // The submitted values are now in flight, so the draft is clean until the
+  // reviewer types again. If they do, `dirty` becomes true and the response
+  // below must not overwrite their newer edits.
+  state.reviewDraft = { ...draft, saving: true, dirty: false };
   emit("reviewDraft");
+  const savedKey = findingKey(finding.kind, finding.finding_id);
+  // Per-finding generation: a newer save of the same finding supersedes this
+  // one, while a save of another finding does not invalidate it.
+  const ticket = projectRequests.begin(`reviewMutation:${savedKey}`, project.id);
   try {
     const result = await api.reviewFinding({
       projectId: project.id,
@@ -332,20 +347,43 @@ export async function saveReview(): Promise<boolean> {
       note,
       expectedRevision: finding.review_revision,
     });
+    // The write itself is durable for the project it was issued for. If the
+    // operator has since switched project (or started a newer review action),
+    // applying the result to the current contract/draft would attribute it to
+    // the wrong project. Returning false prevents "save and next" from
+    // advancing a different project's selection.
+    if (!ticket.isCurrent()) return false;
+    // A contract/history read issued before this write may still be in flight;
+    // it observed the pre-save state and must not overwrite what we now apply.
+    projectRequests.invalidateKind("contract");
+    projectRequests.invalidateKind(`history:${savedKey}`);
     applyReviewResult(result);
-    state.reviewDraft = {
-      findingKey: state.selection.findingKey,
-      status: result.new_status,
-      note: result.note ?? "",
-      dirty: false,
-      saving: false,
-    };
+    // The reviewer may have selected a different finding while the write was in
+    // flight, or typed into this one. Only replace a still-clean draft for the
+    // same finding; otherwise their newer edits must survive.
+    if (state.selection.findingKey === savedKey) {
+      if (state.reviewDraft.dirty) {
+        state.reviewDraft = { ...state.reviewDraft, saving: false };
+      } else {
+        state.reviewDraft = {
+          findingKey: savedKey,
+          status: result.new_status,
+          note: result.note ?? "",
+          dirty: false,
+          saving: false,
+        };
+      }
+    }
     toast(t("review.saved"), "success");
     emit("reviewDraft", "contract");
     return true;
   } catch (err) {
-    state.reviewDraft = { ...state.reviewDraft, saving: false };
-    emit("reviewDraft");
+    if (!ticket.isCurrent()) return false;
+    if (state.selection.findingKey === savedKey) {
+      // The values were not persisted; keep them as an unsaved draft.
+      state.reviewDraft = { ...state.reviewDraft, saving: false, dirty: true };
+      emit("reviewDraft");
+    }
     const msg = errorMessage(err);
     if (msg.includes("ReviewConflictError") || msg.includes("hefur breyst")) {
       toast(t("review.conflict"), "error");
@@ -362,16 +400,21 @@ export async function loadReviewHistory(kind: string, id: number): Promise<void>
   const project = selectedProject();
   if (!project) return;
   const key = findingKey(kind, id);
+  const ticket = projectRequests.begin(`history:${key}`, project.id);
+  if (!ticket.isCurrent()) return;
   state.reviewHistoryLoading = key;
   emit("reviewHistory");
   try {
     const resp = await api.reviewHistory(project.id, kind, id);
+    if (!ticket.isCurrent()) return;
     state.reviewHistory = { ...state.reviewHistory, [key]: resp.events };
   } catch {
     /* history never blocks the review workflow */
   } finally {
-    if (state.reviewHistoryLoading === key) state.reviewHistoryLoading = null;
-    emit("reviewHistory");
+    if (ticket.isCurrent()) {
+      if (state.reviewHistoryLoading === key) state.reviewHistoryLoading = null;
+      emit("reviewHistory");
+    }
   }
 }
 
@@ -380,15 +423,26 @@ export async function loadReviewHistory(kind: string, id: number): Promise<void>
 // ---------------------------------------------------------------------------
 
 export async function loadProjects(): Promise<void> {
+  const ticket = projectRequests.beginLatest("projects");
   try {
-    state.projects = await api.listProjects();
+    const projects = await api.listProjects();
+    // Import/remove/poll-completion can overlap; only the newest list may win,
+    // so an older response cannot resurrect a removed project or hide a new one.
+    if (!ticket.isCurrent()) return;
+    state.projects = projects;
     emit("projects");
   } catch (err) {
+    if (!ticket.isCurrent()) return;
     toast(errorMessage(err), "error");
   }
 }
 
 export async function selectProject(projectId: string): Promise<void> {
+  // Invalidate every response that was requested for the previous selection
+  // *before* changing the model. A slow load for A must never be able to land
+  // after B has been selected (including an A -> B -> A sequence, where the id
+  // would otherwise appear to match again).
+  projectRequests.invalidateProject();
   if (state.selectedProjectId !== projectId) {
     // A Review opened under one project cannot claim a return context after the
     // operator has switched to another project.
@@ -398,12 +452,17 @@ export async function selectProject(projectId: string): Promise<void> {
   state.selectedProjectId = projectId;
   state.contract = null;
   state.contractError = null;
+  // Do not leave the previous project's live job/progress visible under the new
+  // project while the first refresh is in flight.
+  state.job = null;
+  state.contractLoading = true;
   state.runStatus = null;
   state.visualStatus = null;
   state.selection = { findingKey: null, sourceIndex: 0, targetIndex: 0, maximize: "none" };
   state.reviewDraft = { findingKey: null, status: "", note: "", dirty: false, saving: false };
   state.reviewHistory = {};
-  emit("project", "contract", "selection", "runStatus", "visualStatus", "reviewDraft", "reviewHistory");
+  state.reviewHistoryLoading = null;
+  emit("project", "contract", "selection", "runStatus", "visualStatus", "reviewDraft", "reviewHistory", "job");
   await Promise.all([
     loadContract(projectId),
     refreshRunStatus(projectId),
@@ -413,7 +472,13 @@ export async function selectProject(projectId: string): Promise<void> {
   // Restore a live view when the backend reports an active job (e.g. after a
   // project switch). The persisted progress itself is already restored by the
   // refreshes above and does not depend on polling.
-  if (state.job?.active) ensurePolling();
+  if (jobIsActive()) ensurePolling();
+  else stopPolling();
+}
+
+/** Read the job flag dynamically (never captured across an await). */
+function jobIsActive(): boolean {
+  return state.job?.active === true;
 }
 
 export function selectedProject(): Project | null {
@@ -427,11 +492,17 @@ export function selectedProject(): Project | null {
 export async function loadContract(projectId?: string): Promise<void> {
   const id = projectId ?? state.selectedProjectId;
   if (!id) return;
+  const ticket = projectRequests.begin("contract", id);
+  // An explicit load for a project that is no longer selected must not touch
+  // the current view at all (not even its loading flag).
+  if (!ticket.isCurrent()) return;
   state.contractLoading = true;
   state.contractError = null;
   emit("contract");
   try {
-    state.contract = await api.readReviewContract(id);
+    const contract = await api.readReviewContract(id);
+    if (!ticket.isCurrent()) return;
+    state.contract = contract;
     const currentKey = state.selection.findingKey;
     const current =
       currentKey === null
@@ -449,35 +520,50 @@ export async function loadContract(projectId?: string): Promise<void> {
       resetReviewDraft(current.kind, current.finding_id);
     }
   } catch (err) {
+    // A failed request that has already been superseded must not clear the
+    // newer project's contract or show its error.
+    if (!ticket.isCurrent()) return;
     state.contract = null;
     state.contractError = errorMessage(err);
   } finally {
-    state.contractLoading = false;
-    emit("contract", "selection", "reviewDraft");
+    // Only the newest request owns the loading flag; an older request finishing
+    // later must not end the spinner for a newer load.
+    if (ticket.isCurrent()) {
+      state.contractLoading = false;
+      emit("contract", "selection", "reviewDraft");
+    }
   }
 }
 
 export async function refreshRunStatus(projectId?: string): Promise<void> {
   const id = projectId ?? state.selectedProjectId;
   if (!id) return;
+  const ticket = projectRequests.begin("runStatus", id);
   try {
-    state.runStatus = await api.runStatus(id);
+    const status = await api.runStatus(id);
+    if (!ticket.isCurrent()) return;
+    state.runStatus = status;
   } catch {
+    if (!ticket.isCurrent()) return;
     state.runStatus = null;
   }
-  emit("runStatus");
+  if (ticket.isCurrent()) emit("runStatus");
 }
 
 /** Fetch the persisted visual-analysis status (honest coverage/task facts). */
 export async function refreshVisualStatus(projectId?: string): Promise<void> {
   const id = projectId ?? state.selectedProjectId;
   if (!id) return;
+  const ticket = projectRequests.begin("visualStatus", id);
   try {
-    state.visualStatus = await api.visualStatus(id);
+    const status = await api.visualStatus(id);
+    if (!ticket.isCurrent()) return;
+    state.visualStatus = status;
   } catch {
+    if (!ticket.isCurrent()) return;
     state.visualStatus = null;
   }
-  emit("visualStatus");
+  if (ticket.isCurrent()) emit("visualStatus");
 }
 
 // ---------------------------------------------------------------------------
@@ -485,16 +571,23 @@ export async function refreshVisualStatus(projectId?: string): Promise<void> {
 // ---------------------------------------------------------------------------
 
 let pollTimer: number | null = null;
+let pollRunning = false;
+let pollRequested = false;
+const POLL_INTERVAL_MS = 2000;
 
 export async function refreshJob(projectId?: string): Promise<void> {
   const id = projectId ?? state.selectedProjectId;
   if (!id) return;
+  const ticket = projectRequests.begin("job", id);
   try {
-    state.job = await api.analysisJob(id);
+    const job = await api.analysisJob(id);
+    if (!ticket.isCurrent()) return;
+    state.job = job;
   } catch {
+    if (!ticket.isCurrent()) return;
     state.job = null;
   }
-  emit("job");
+  if (ticket.isCurrent()) emit("job");
 }
 
 export async function startAnalysis(
@@ -514,12 +607,18 @@ export async function startAnalysis(
     toast("Veldu verkefni fyrst.", "error");
     return;
   }
+  const ticket = projectRequests.begin("job", project.id);
   try {
-    state.job = await api.startAnalysis({
+    const job = await api.startAnalysis({
       project_id: project.id,
       level,
       ...(opts ?? {}),
     });
+    // The job was started for the project that was selected when the operator
+    // pressed the button. If they switched away while the IPC was in flight, the
+    // response must not be installed as the new project's job.
+    if (!ticket.isCurrent()) return;
+    state.job = job;
     emit("job");
     toast(opts?.resume ? "Greiningu haldið áfram." : "Greining hafin.", "info");
     ensurePolling();
@@ -566,18 +665,45 @@ export async function pauseAnalysis(): Promise<void> {
 }
 
 function ensurePolling(): void {
-  if (pollTimer !== null) return;
-  pollTimer = window.setInterval(async () => {
+  pollRequested = true;
+  if (pollTimer !== null || pollRunning) return;
+  pollTimer = window.setTimeout(pollOnce, POLL_INTERVAL_MS);
+}
+
+function stopPolling(): void {
+  pollRequested = false;
+  if (pollTimer !== null) {
+    window.clearTimeout(pollTimer);
+    pollTimer = null;
+  }
+}
+
+/**
+ * One poll tick. A self-rescheduling timeout (not setInterval) guarantees ticks
+ * never overlap: a slow engine status call cannot pile up spawns while the
+ * previous one is still running. The generation captured at the start prevents
+ * a tick that spans a project switch from reloading the previous project.
+ */
+async function pollOnce(): Promise<void> {
+  pollTimer = null;
+  if (pollRunning) return;
+  pollRunning = true;
+  const generationBefore = projectRequests.generation();
+  try {
     await refreshJob();
     await refreshRunStatus();
     await refreshVisualStatus();
-    if (!state.job?.active) {
-      window.clearInterval(pollTimer as number);
-      pollTimer = null;
+    if (generationBefore === projectRequests.generation() && !state.job?.active) {
+      stopPolling();
       await loadContract();
       await loadProjects();
     }
-  }, 1200);
+  } finally {
+    pollRunning = false;
+  }
+  const shouldContinue = pollRequested && state.job?.active;
+  pollRequested = false;
+  if (shouldContinue) ensurePolling();
 }
 
 // ---------------------------------------------------------------------------

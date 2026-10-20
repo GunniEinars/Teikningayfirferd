@@ -1389,10 +1389,136 @@ def build_drawing_set_review(
     )
 
 
+def load_view_reference_context(db, run_id: str) -> dict:
+    """Load the persisted inputs shared by the UI and PDF package review.
+
+    Both consumers previously assembled the same page-map SQL and the same
+    view-reference graph independently, with divergent error handling. This is
+    the single read-side projection they now share; it never opens a PDF and
+    never writes. A pre-v13 database is reported explicitly rather than being
+    presented as an empty package.
+    """
+    from .index_store import IndexStore
+    from .structural_notes import collect_view_size_notes
+    from .view_references import build_view_reference_graph
+
+    try:
+        row = db.conn.execute("PRAGMA user_version").fetchone()
+        schema_version = int(row[0]) if row is not None else 0
+    except Exception as exc:  # noqa: BLE001 - report the real read failure
+        # A locked, corrupt or permission-denied database is not "pre-v13".
+        # Masking it as an old schema would hide an operational defect from both
+        # the inspector and the exported report.
+        return {
+            "schema_version": 0,
+            "available": False,
+            "reason": (
+                "Gat ekki lesið schema-upplýsingar gagnagrunnsins "
+                f"({exc.__class__.__name__}: {exc})."
+            ),
+            "page_map": {},
+            "projection": None,
+            "store": None,
+        }
+    if schema_version < 13:
+        return {
+            "schema_version": schema_version,
+            "available": False,
+            "reason": (
+                "Gagnagrunnurinn er eldri en v13; teikningasafnsyfirferð "
+                "(tilvísanir og pakkaþekja) liggur ekki fyrir."
+            ),
+            "page_map": {},
+            "projection": None,
+            "store": None,
+        }
+    page_rows = db.conn.execute(
+        """
+        SELECT rp.page_uid, rp.page_index, rf.rel_path, rf.sha256, rf.size_bytes,
+               p.width_pt, p.height_pt,
+               p.media_x0, p.media_y0, p.media_x1, p.media_y1,
+               p.crop_x0, p.crop_y0, p.crop_x1, p.crop_y1,
+               p.rect_x0, p.rect_y0, p.rect_x1, p.rect_y1,
+               p.rotation
+        FROM run_pages rp
+        JOIN run_files rf ON rf.run_file_id = rp.run_file_id
+        JOIN pages p ON p.page_uid = rp.page_uid
+        WHERE rp.run_id = ?
+        """,
+        (run_id,),
+    ).fetchall()
+    page_map = {
+        str(row["page_uid"]): {
+            "page_index": int(row["page_index"]),
+            "rel_path": str(row["rel_path"]),
+            "sha256": row["sha256"],
+            "size_bytes": row["size_bytes"],
+            "width_pt": row["width_pt"],
+            "height_pt": row["height_pt"],
+            "frame": {
+                "cropbox": [row["crop_x0"], row["crop_y0"], row["crop_x1"], row["crop_y1"]],
+                "mediabox": [row["media_x0"], row["media_y0"], row["media_x1"], row["media_y1"]],
+                "page_rect": [row["rect_x0"], row["rect_y0"], row["rect_x1"], row["rect_y1"]],
+                "rotation": row["rotation"],
+                "coordinate_origin": "top-left",
+                "coordinate_unit": "pt",
+            },
+        }
+        for row in page_rows
+    }
+    store = IndexStore(db)
+    projection = build_view_reference_graph(
+        db, store, run_id, note_provider=collect_view_size_notes
+    )
+    return {
+        "schema_version": schema_version,
+        "available": True,
+        "reason": None,
+        "page_map": page_map,
+        "projection": projection,
+        "store": store,
+    }
+
+
+def build_review_from_context(context: dict) -> dict:
+    """Build the package-review payload from a shared context (one graph)."""
+    projection = context.get("projection")
+    if projection is None:
+        return {"available": False, "reason": context.get("reason") or "unavailable"}
+    if projection.stale_evidence:
+        return {
+            "available": False,
+            "stale_evidence": True,
+            "reason": (
+                "Tilvísanasögnun var framleidd með eldri reglum ("
+                + "; ".join(projection.stale_reasons)
+                + "). Endurskoða þarf verkefnið með núverandi greiningarvél."
+            ),
+        }
+    store = context["store"]
+    review = build_drawing_set_review(
+        projection=projection,
+        identities=list(store.iter_identities(projection.run_id)),
+        page_context=context["page_map"],
+        reference_rows=list(store.iter_references(projection.run_id)),
+    )
+    payload = review.to_dict()
+    payload["available"] = True
+    return payload
+
+
+def load_drawing_set_review(db, run_id: str) -> dict:
+    """One shared loader used by both the Results inspector and the PDF report."""
+    return build_review_from_context(load_view_reference_context(db, run_id))
+
+
 __all__ = [
     "DRAWING_SET_REVIEW_VERSION",
     "CATEGORY_ORDER",
     "DrawingSetReview",
     "DrawingSetReviewGroup",
     "build_drawing_set_review",
+    "load_view_reference_context",
+    "build_review_from_context",
+    "load_drawing_set_review",
 ]

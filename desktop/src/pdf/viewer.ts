@@ -194,7 +194,15 @@ export class PdfPane {
     try {
       const bytes = await api.readSourcePdf(projectId, relPath);
       if (this.destroyed || token !== this.loadToken) return;
-      const task = pdfjsLib.getDocument({ data: new Uint8Array(bytes) });
+      const task = pdfjsLib.getDocument({
+        data: new Uint8Array(bytes),
+        // Imported PDFs are untrusted. pdf.js 6 no longer exposes an eval
+        // option (the eval-based path is gone; the CSP also forbids eval), so
+        // the remaining hardening is to disable streaming/auto-fetch: the bytes
+        // are already fully supplied and no range request should be attempted.
+        disableAutoFetch: true,
+        disableStream: true,
+      });
       const doc = await task.promise;
       if (this.destroyed || token !== this.loadToken) {
         disposeDocument(doc);

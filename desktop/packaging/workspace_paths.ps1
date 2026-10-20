@@ -176,6 +176,30 @@ function Invoke-GitCapture {
     } finally { $ErrorActionPreference = $previous }
 }
 
+# Fail-closed provenance gate for the production release channel.
+#
+# A release installer is immutable and its manifest names the source commit.
+# If the working tree contains modified, staged or untracked files, the built
+# bytes are not described by that commit, so publishing would break the
+# installer-to-commit traceability the release policy requires.
+#
+# Qualification builds are explicitly a development channel and may be built
+# from a dirty tree; they never write into the release namespace and never
+# consume a production version.
+function Assert-ReleaseSourceClean {
+    param(
+        [Parameter(Mandatory)][bool]$Dirty,
+        [Parameter(Mandatory)][string]$Channel
+    )
+
+    if ($Channel -ne 'release') { return }
+    if (-not $Dirty) { return }
+    throw ("REFUSED: the working tree is dirty. A production release must be built from an " +
+           "exactly recorded, clean source commit. Commit or discard the changes, or use " +
+           "-Channel qualification for an explicitly designated development build. " +
+           "No files were published.")
+}
+
 # Confirm that $RepoRoot is the one authoritative git repository - not a
 # similarly named stale sibling, not a copied/relocated tree, not a legitimate
 # but unintended clone. Every check runs BEFORE any file operation and performs

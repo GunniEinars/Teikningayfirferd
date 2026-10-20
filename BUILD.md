@@ -160,6 +160,21 @@ isolated by output namespace and by identity.
 qualification build must have a traceable build identity without forcing an
 artificial application-version change or consuming an immutable release number.
 
+### Release source cleanliness (fail-closed)
+
+A `-Channel release` build refuses to start when the working tree contains any
+modified, staged or untracked file. The manifest's `source_commit` would
+otherwise describe bytes the installer does not contain. This gate is not
+bypassable from the command line; use `-Channel qualification` for an explicitly
+designated development build from a dirty tree.
+
+After the build, the script restores the deliberately version-stamped files
+(`tauri.conf.json`, `Cargo.toml`, `package.json`), re-reads the repository, and
+refuses to publish if `HEAD` moved or if the release tree is dirty again. This
+closes the window in which a source edit could land after the manifest was
+generated. `-ValidateOnly` constructs and publishes nothing, so it may inspect a
+dirty tree; it never produces a release artifact.
+
 A qualification build is produced with:
 
 ```powershell

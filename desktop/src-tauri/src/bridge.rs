@@ -6,11 +6,15 @@
 //! frontend text. Command arguments are validated JSON values produced by the
 //! Rust command layer.
 
+use std::io::Read;
 use std::path::{Path, PathBuf};
 use std::process::{Child, Command, Stdio};
+use std::sync::mpsc;
+use std::time::{Duration, Instant};
 
 use serde_json::Value;
 
+use crate::envelope::BridgeEnvelope;
 use crate::error::{AppError, AppResult};
 use crate::credentials::SecretString;
 use crate::job_object;
@@ -26,6 +30,14 @@ pub const BRIDGE_EXE_ENV: &str = "BIM_BRIDGE_EXE";
 
 /// File name of the bundled, self-contained engine executable (PyInstaller).
 const FROZEN_BRIDGE_FILENAME: &str = "bim_bridge.exe";
+
+/// Default deadline for a synchronous engine call.
+///
+/// Read-only projections are expected to finish well inside this bound. A
+/// genuinely hung child is killed and reported truthfully rather than leaving
+/// the UI waiting forever. Long-running work (full analysis) does not use this
+/// path: it is run by the job runner with its own lifecycle and cancellation.
+pub const DEFAULT_ENGINE_TIMEOUT: Duration = Duration::from_secs(120);
 
 /// A resolved bridge launcher.
 ///
@@ -175,9 +187,28 @@ impl Bridge {
         cmd
     }
 
-    /// Run a bridge command to completion and parse its JSON envelope.
+    /// Run a bridge command with the default deadline.
     pub fn call(&self, args: &[&str]) -> AppResult<Value> {
-        let child = self
+        let operation = args.first().copied().unwrap_or("óþekkt aðgerð");
+        self.call_with_timeout(args, DEFAULT_ENGINE_TIMEOUT, operation)
+    }
+
+    /// Run a bridge command to completion, but never wait forever.
+    ///
+    /// The child's stdout/stderr are drained on dedicated threads so a full pipe
+    /// cannot deadlock the wait. The child is polled with `try_wait`; on deadline
+    /// expiry it is killed and reaped, and a truthful error naming the operation
+    /// is returned. A timed-out call can therefore never report success.
+    ///
+    /// This is used only for bounded synchronous calls. The analysis pipeline is
+    /// spawned by `jobs.rs`, which owns its own cancellation and progress state.
+    pub fn call_with_timeout(
+        &self,
+        args: &[&str],
+        timeout: Duration,
+        operation: &str,
+    ) -> AppResult<Value> {
+        let mut child = self
             .base_command()
             .args(args)
             .spawn()
@@ -188,12 +219,79 @@ impl Bridge {
         // process terminates unexpectedly, the job handle closes and the child is
         // terminated rather than left orphaned.
         job_object::assign_child(&child);
-        let output = child.wait_with_output().map_err(|e| {
-            AppError::Message(format!("gat ekki beðið eftir Python-brúnni ({e})"))
-        })?;
-        let stdout = String::from_utf8_lossy(&output.stdout);
-        let stderr = String::from_utf8_lossy(&output.stderr);
-        parse_envelope(&stdout, &stderr, output.status.success())
+
+        let stdout = child.stdout.take();
+        let stderr = child.stderr.take();
+        let (out_tx, out_rx) = mpsc::channel::<Vec<u8>>();
+        let (err_tx, err_rx) = mpsc::channel::<Vec<u8>>();
+        if let Some(mut pipe) = stdout {
+            let tx = out_tx.clone();
+            std::thread::spawn(move || {
+                let mut buf = Vec::new();
+                let _ = pipe.read_to_end(&mut buf);
+                let _ = tx.send(buf);
+            });
+        }
+        if let Some(mut pipe) = stderr {
+            let tx = err_tx.clone();
+            std::thread::spawn(move || {
+                let mut buf = Vec::new();
+                let _ = pipe.read_to_end(&mut buf);
+                let _ = tx.send(buf);
+            });
+        }
+
+        let started = Instant::now();
+        let status = loop {
+            match child.try_wait() {
+                Ok(Some(status)) => break status,
+                Ok(None) => {}
+                Err(e) => {
+                    let _ = child.kill();
+                    let _ = child.wait();
+                    return Err(AppError::Detailed {
+                        message: format!("gat ekki beðið eftir greiningarvélinni ({operation})."),
+                        detail: Some(crate::paths::redact(&e.to_string())),
+                    });
+                }
+            }
+            if started.elapsed() >= timeout {
+                let _ = child.kill();
+                let _ = child.wait();
+                // The readers normally finish immediately when the child dies.
+                // Do not block the caller indefinitely on a pathological pipe.
+                let err_tail = stderr_tail(&err_rx, 250);
+                let detail = if err_tail.is_empty() {
+                    format!(
+                        "aðgerðin '{operation}' svaraði ekki innan {:.0} sekúndna; ferlinu var hætt",
+                        timeout.as_secs_f64()
+                    )
+                } else {
+                    format!(
+                        "aðgerðin '{operation}' svaraði ekki innan {:.0} sekúndna; ferlinu var hætt. stderr: {err_tail}",
+                        timeout.as_secs_f64()
+                    )
+                };
+                return Err(AppError::Detailed {
+                    message: format!(
+                        "Greiningarvélin svaraði ekki innan {:.0} sekúndna við „{operation}“; ferlinu var hætt.",
+                        timeout.as_secs_f64()
+                    ),
+                    detail: Some(crate::paths::redact(&detail)),
+                });
+            }
+            std::thread::sleep(Duration::from_millis(50));
+        };
+
+        let stdout = out_rx
+            .recv_timeout(Duration::from_secs(5))
+            .unwrap_or_default();
+        let stderr = err_rx
+            .recv_timeout(Duration::from_secs(5))
+            .unwrap_or_default();
+        let stdout = String::from_utf8_lossy(&stdout);
+        let stderr = String::from_utf8_lossy(&stderr);
+        parse_envelope(&stdout, &stderr, status.success())
     }
 
     /// Spawn a bridge command without waiting (used by the analysis job runner).
@@ -210,34 +308,60 @@ impl Bridge {
     }
 }
 
+fn stderr_tail(rx: &mpsc::Receiver<Vec<u8>>, wait_ms: u64) -> String {
+    match rx.recv_timeout(Duration::from_millis(wait_ms)) {
+        Ok(buf) => {
+            let text = String::from_utf8_lossy(&buf);
+            let tail: String = text
+                .trim()
+                .chars()
+                .rev()
+                .take(600)
+                .collect::<String>();
+            tail.chars().rev().collect()
+        }
+        Err(_) => String::new(),
+    }
+}
+
 fn parse_envelope(stdout: &str, stderr: &str, success: bool) -> AppResult<Value> {
-    let trimmed = stdout.trim();
-    let value: Value = serde_json::from_str(trimmed).map_err(|_| {
-        let detail = if trimmed.is_empty() {
+    let envelope = BridgeEnvelope::parse_document(stdout).map_err(|parse_error| {
+        let detail = if stdout.trim().is_empty() {
             let err_tail: String = stderr.trim().chars().rev().take(600).collect::<String>()
                 .chars().rev().collect();
-            format!("engin svör frá brúnni (success={success}). stderr: {err_tail}")
+            format!("engin svör frá brúnni (success={success}): {parse_error}. stderr: {err_tail}")
         } else {
-            format!("ógilt JSON frá brúnni: {}", &trimmed[..trimmed.len().min(400)])
+            // Truncate by characters, never by byte index: a malformed reply may
+            // contain non-ASCII text, and slicing a UTF-8 string at an arbitrary
+            // byte boundary panics (the release build is panic=abort).
+            let excerpt: String = stdout.trim().chars().take(400).collect();
+            format!("{parse_error}: {excerpt}")
         };
         AppError::Detailed {
             message: "Óvænt svar frá greiningarvélinni.".to_string(),
             detail: Some(crate::paths::redact(&detail)),
         }
     })?;
-    let ok = value.get("ok").and_then(|v| v.as_bool()).unwrap_or(false);
-    if !ok {
-        let message = value
-            .get("error")
-            .and_then(|v| v.as_str())
-            .unwrap_or("óþekkt villa í brúnni")
-            .to_string();
+    // The protocol version is part of the contract. A shell paired with a
+    // mismatched or stale engine must say so at the boundary instead of failing
+    // later with a confusing missing-key error.
+    envelope.validate_version().map_err(|mismatch| AppError::Detailed {
+        message: "Greiningarvélin passar ekki við þessa útgáfu forritsins.".to_string(),
+        detail: Some(crate::paths::redact(&format!(
+            "{mismatch}. Engin greining var keyrð."
+        ))),
+    })?;
+    if !envelope.ok {
+        let message = envelope
+            .error
+            .clone()
+            .unwrap_or_else(|| "óþekkt villa í brúnni".to_string());
         // A review-workflow refusal carries a machine `error_kind`; it is a
         // truthful, expected outcome with an Icelandic message and must not be
         // masked as an unexpected engine exception.
-        let review_kind = value
-            .get("error_kind")
-            .and_then(|v| v.as_str())
+        let review_kind = envelope
+            .error_kind
+            .as_deref()
             .map(|k| k.starts_with("review_"))
             .unwrap_or(false);
         if review_kind {
@@ -245,7 +369,7 @@ fn parse_envelope(stdout: &str, stderr: &str, success: bool) -> AppResult<Value>
         }
         return Err(crate::error::from_backend(message));
     }
-    Ok(value.get("data").cloned().unwrap_or(Value::Null))
+    Ok(envelope.data)
 }
 
 /// Locate the bundled, self-contained engine executable, if one is present.
@@ -457,5 +581,51 @@ mod tests {
         let resolved = resolve_frozen_bridge();
         std::env::remove_var(BRIDGE_EXE_ENV);
         assert!(resolved.is_none(), "resolved a nonexistent bridge: {resolved:?}");
+    }
+
+    #[test]
+    fn malformed_non_ascii_envelope_is_reported_without_panicking() {
+        // The error excerpt must be truncated by characters, not bytes. This
+        // string places a multi-byte Icelandic character across the old 400-byte
+        // boundary, which used to panic the whole (panic=abort) application.
+        let payload = format!("not-json {}{}", "x".repeat(397), "ð");
+        let err = parse_envelope(&payload, "", false).expect_err("malformed reply");
+        let message = err.user_message();
+        assert!(message.contains("Óvænt svar"), "{message}");
+    }
+
+    #[test]
+    #[cfg(windows)]
+    fn a_hung_engine_is_killed_and_reported_as_a_timeout() {
+        // `ping.exe` is a direct child: unlike `cmd /c ping`, killing it cannot
+        // leave a grandchild behind, so this exercises the process that the
+        // timeout owns.
+        let bridge = Bridge {
+            python: PathBuf::from("ping.exe"),
+            script: None,
+            engine_dir: None,
+            api_key: SecretString::default(),
+            v2_live_consent: None,
+        };
+        let started = Instant::now();
+        let result = bridge.call_with_timeout(
+            &["-n", "10", "127.0.0.1"],
+            Duration::from_millis(200),
+            "stalled-test",
+        );
+        let elapsed = started.elapsed();
+        let err = match result {
+            Ok(_) => panic!("a stalled child must never report success"),
+            Err(err) => err,
+        };
+        let message = err.user_message();
+        assert!(
+            message.contains("stalled-test") && message.contains("ekki"),
+            "timeout message must name the operation: {message}"
+        );
+        assert!(
+            elapsed < Duration::from_secs(8),
+            "timeout took too long: {elapsed:?}"
+        );
     }
 }

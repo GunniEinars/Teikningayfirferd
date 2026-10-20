@@ -149,6 +149,18 @@ EVIDENCE_STATUS_IS = {
     "sheet_only": "Aðeins teikningin - engin staðsetning skráð",
 }
 
+# Per-file extraction outcome, shown in the drawing-set table so a reader can
+# distinguish a fully extracted sheet from one that failed or is still pending.
+_FILE_STATUS_IS = {
+    "extracted": "Útdráttur lokið",
+    "alternative_required": "Krefst sjónræns lestrar",
+    "failed": "Mistókst",
+    "pending": "Í bið",
+    "processing": "Í vinnslu",
+    "changed": "Breytt eftir skráningu",
+    "unreadable": "Ólæsileg",
+}
+
 # Human-readable bucket definitions, in report order.
 GROUP_ORDER = ("confirmed", "investigation", "unreviewed", "rejected", "stale")
 GROUP_TITLES_IS = {
@@ -350,89 +362,18 @@ def _drawing_set_review(db: Database, run_id: str) -> dict:
     unavailable rather than being presented as a current package result.
     """
     try:
-        schema_version = int(db.conn.execute("PRAGMA user_version").fetchone()[0])
-    except Exception:
-        schema_version = 0
-    if schema_version < 13:
-        return {
-            "available": False,
-            "reason": (
-                "Gagnagrunnurinn er eldri en v13; teikningasafnsyfirferð "
-                "(tilvísanir og pakkaþekja) liggur ekki fyrir."
-            ),
-        }
-    try:
-        from .drawing_set_review import build_drawing_set_review
-        from .index_store import IndexStore
-        from .structural_notes import collect_view_size_notes
-        from .view_references import build_view_reference_graph
+        from .drawing_set_review import load_drawing_set_review
 
-        page_rows = db.conn.execute(
-            """
-            SELECT rp.page_uid, rp.page_index, rf.rel_path, rf.sha256, rf.size_bytes,
-                   p.width_pt, p.height_pt,
-                   p.media_x0, p.media_y0, p.media_x1, p.media_y1,
-                   p.crop_x0, p.crop_y0, p.crop_x1, p.crop_y1,
-                   p.rect_x0, p.rect_y0, p.rect_x1, p.rect_y1,
-                   p.rotation
-            FROM run_pages rp
-            JOIN run_files rf ON rf.run_file_id = rp.run_file_id
-            JOIN pages p ON p.page_uid = rp.page_uid
-            WHERE rp.run_id = ?
-            """,
-            (run_id,),
-        ).fetchall()
-        page_map = {
-            str(row["page_uid"]): {
-                "page_index": int(row["page_index"]),
-                "rel_path": str(row["rel_path"]),
-                "sha256": row["sha256"],
-                "size_bytes": row["size_bytes"],
-                "width_pt": row["width_pt"],
-                "height_pt": row["height_pt"],
-                "frame": {
-                    "cropbox": [row["crop_x0"], row["crop_y0"], row["crop_x1"], row["crop_y1"]],
-                    "mediabox": [row["media_x0"], row["media_y0"], row["media_x1"], row["media_y1"]],
-                    "page_rect": [row["rect_x0"], row["rect_y0"], row["rect_x1"], row["rect_y1"]],
-                    "rotation": row["rotation"],
-                    "coordinate_origin": "top-left",
-                    "coordinate_unit": "pt",
-                },
-            }
-            for row in page_rows
-        }
-        store = IndexStore(db)
-        projection = build_view_reference_graph(
-            db, store, run_id, note_provider=collect_view_size_notes
-        )
-        if projection.stale_evidence:
-            return {
-                "available": False,
-                "stale_evidence": True,
-                "reason": (
-                    "Tilvísanasögnun var framleidd með eldri reglum ("
-                    + "; ".join(projection.stale_reasons)
-                    + "). Endurskoða þarf verkefnið með núverandi greiningarvél."
-                ),
-            }
-        review = build_drawing_set_review(
-            projection=projection,
-            identities=list(store.iter_identities(run_id)),
-            page_context=page_map,
-            reference_rows=list(store.iter_references(run_id)),
-        )
-        payload = review.to_dict()
-        payload["available"] = True
-        return payload
-    except Exception:
+        return load_drawing_set_review(db, run_id)
+    except Exception as exc:  # noqa: BLE001 - the report must still be produced
         # The report must still be produced from the findings/comparisons that
-        # do exist. The package section states that it is unavailable rather
-        # than inventing counts or failing the whole export.
+        # do exist, but the failure is named instead of hidden behind a generic
+        # "unavailable": a real defect must remain diagnosable.
         return {
             "available": False,
             "reason": (
                 "Teikningasafnsyfirferð tókst ekki úr þeim gögnum sem eru "
-                "vistuð í þessum gagnagrunni."
+                f"vistuð í þessum gagnagrunni ({exc.__class__.__name__}: {exc})."
             ),
         }
 
@@ -542,6 +483,7 @@ def collect_report_data(db: Database, run_id: str, options: ReportOptions) -> di
         "included": included,
         "history_by_key": history_by_key,
         "drawing_set": _drawing_set(db, run_id),
+        "inventory": contract.get("inventory", {}),
         "project": {
             "name": options.project_name,
             "number": options.project_number,
@@ -563,6 +505,12 @@ def _drawing_set(db: Database, run_id: str) -> dict:
         rows = db.conn.execute(
             """
             SELECT rf.rel_path AS rel_path, rf.sha256 AS sha256, rf.page_count AS page_count,
+                   rf.status AS status,
+                   EXISTS(
+                       SELECT 1 FROM run_pages rp_alt
+                       WHERE rp_alt.run_file_id = rf.run_file_id
+                         AND rp_alt.status = 'alternative_required'
+                   ) AS needs_alternative,
                    rp.page_index AS page_index,
                    di.full_identifier AS identifier, di.revision_issue AS revision,
                    di.scale AS scale, di.drawing_category AS category
@@ -583,6 +531,8 @@ def _drawing_set(db: Database, run_id: str) -> dict:
             "rel_path": rel,
             "sha256": r["sha256"],
             "page_count": r["page_count"],
+            "status": r["status"],
+            "needs_alternative": bool(r["needs_alternative"]),
             "identifiers": [],
             "revisions": [],
             "scales": [],
@@ -644,6 +594,39 @@ def _limitations(data: dict) -> list[str]:
             "samhljóða."
         )
     review = data.get("drawing_set_review") or {}
+    inventory = data.get("inventory") or {}
+    total_pages = int(inventory.get("total_pages") or 0)
+    processed_pages = int(inventory.get("processed_pages") or 0)
+    incomplete_pages = int(inventory.get("incomplete_pages") or 0)
+    failed_pages = int(inventory.get("failed_pages") or 0)
+    alternative_pages = int(inventory.get("alternative_required_pages") or 0)
+    if total_pages and (incomplete_pages or failed_pages):
+        out.append(
+            f"Útdráttur: {processed_pages} af {total_pages} blaðsíðum náðu tölfræðilegu "
+            f"lokastigi; {incomplete_pages} eru ókláraðar eða í bið "
+            f"(þar af {failed_pages} mistókust). Niðurstöður og pakkaathuganir ber að "
+            "lesa með þeim fyrirvara."
+        )
+    if alternative_pages:
+        out.append(
+            f"{alternative_pages} blaðsíður bera ekkert textalag og krefjast sjónræns "
+            "lestrar. Þær eru skráðar sem útdráttur lokið í tölfræðinni en eru ekki "
+            "fullgreindar fyrr en sjónræna lestrinum er lokið."
+        )
+    inventory_files = inventory.get("files") or []
+    unaccounted = [
+        f
+        for f in inventory_files
+        if str(f.get("status") or "") != "extracted"
+        or not f.get("drawing_identifier")
+        or f.get("needs_alternative")
+    ]
+    if inventory_files and unaccounted:
+        out.append(
+            f"{len(unaccounted)} af {len(inventory_files)} skráðum skjölum luku ekki "
+            "fullum útdrætti, bera ekkert skráð teikningarauðkenni eða krefjast "
+            "sjónræns lestrar; pakkaathuganir ber að lesa í því ljósi."
+        )
     if review.get("available"):
         out.append(
             "Teikningasafnsyfirferð sýnir prentaðar tilvísanir og hvort markteikning "
@@ -1649,10 +1632,17 @@ def render_report(data: dict, options: ReportOptions, fonts: Fonts,
                 ", ".join(f["identifiers"]) or "—",
                 ", ".join(f["revisions"]) or "—",
                 ", ".join(f["scales"]) or "—",
+                (
+                    _FILE_STATUS_IS["alternative_required"]
+                    if f.get("needs_alternative")
+                    else _FILE_STATUS_IS.get(
+                        str(f.get("status") or ""), str(f.get("status") or "—")
+                    )
+                ),
                 str(f["page_count"] or "—"),
             ])
-        w.table(["Skrá", "Teikning (auðkenni)", "Útgáfa", "Mælikvarði", "Síður"],
-                rows, [0.26, 0.34, 0.12, 0.14, 0.14], size=7.6)
+        w.table(["Skrá", "Teikning (auðkenni)", "Útgáfa", "Mælikvarði", "Staða", "Síður"],
+                rows, [0.24, 0.30, 0.10, 0.12, 0.14, 0.10], size=7.6)
 
     # Samanburðir (aðskilið frá niðurstöðum)
     comparisons = data.get("comparisons") or {}
