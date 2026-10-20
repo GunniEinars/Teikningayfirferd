@@ -86,8 +86,10 @@
     WebView2 Evergreen Standalone Installer and installs it silently when the
     target machine has no runtime. This is the self-contained offline packaging
     route; the ordinary (non-offline) installer configuration is unchanged. The
-    build verifies the generated NSIS mode/payload and records the embedded
-    runtime version and SHA-256 in the manifest.
+    build verifies the generated NSIS mode/File/ExecWait branch and records the
+    source installer version/bytes/SHA-256/signature and embedded oname in the
+    manifest. The contained WebView2 runtime version is established by extraction
+    evidence, not inferred from the Edge Update wrapper version.
 
 .PARAMETER PlanPath
     With -ValidateOnly, write the plan JSON to this path. Without it the plan is

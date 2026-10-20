@@ -77,8 +77,10 @@ builds for `x86_64-pc-windows-gnu`, asserts the expected NSIS artifact name, and
 publishes atomically (installer + manifest).
 
 For a private **self-contained offline test** setup, add `-OfflineWebView2`. The
-build embeds Microsoft's WebView2 Evergreen Standalone Installer and records its
-version and SHA-256 in the manifest. A setup that uses WebView2 `skip`,
+build embeds Microsoft's WebView2 Evergreen Standalone Installer and records the
+source installer's version/bytes/SHA-256/signature and embedded oname in the
+manifest. The `1.3.x` source version is the Edge Update wrapper; the contained
+runtime version requires extraction or post-install inspection. A setup that uses WebView2 `skip`,
 `downloadBootstrapper` or `embedBootstrapper` must not be described as
 self-contained or offline. Building the setup is **not** clean-machine
 qualification: installing and running it on a machine with no WebView2 runtime
