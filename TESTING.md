@@ -26,9 +26,9 @@ correctness.
 
 Current results (this repository state):
 
-- Python: **1883 passed, 6 skipped, 0 failed** (Phase 30 architecture
+- Python: **1884 passed, 6 skipped, 0 failed** (Phase 30 architecture
   regressions plus the Phase 25/27/29 coverage).
-- Rust: **155 passed, 0 failed, 1 ignored** (152 library/shell including the new
+- Rust: **157 passed, 0 failed, 1 ignored** (154 library/shell including the new
   timeout/envelope/redaction tests + 3 credential/redaction integration tests).
 - TypeScript typecheck: clean.
 - Cross-project state guard: **passed** (`npm run test:state`; A→B, A→B→A, rapid

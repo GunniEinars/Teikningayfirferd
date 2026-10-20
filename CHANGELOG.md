@@ -23,17 +23,20 @@ analysis path is preserved.
   build, the temporary version stamp is restored and HEAD/cleanliness are
   re-verified before publication. Qualification remains the explicit dirty-tree
   development channel. Tests: `desktop/packaging/workspace_paths.tests.ps1`
-  scenario I.
+  scenarios I/J/K.
 - **FIXED (F-04, engine timeout)** synchronous engine calls now have bounded
   deadlines (`Bridge::call_with_timeout`); a stalled child is killed and reported
   with the operation name, never treated as success. Deadlines are
   operation-specific (status 60 s, default read 120 s, scan/report 600 s).
 - **FIXED (F-09/F-13, one envelope)** one `BridgeEnvelope` parser is used by the
   command bridge and the job runner, with `bridge_version` major validation. A
-  successful step with an empty/unparseable envelope is now a failure.
+  successful step with an empty/unparseable envelope is now a failure. The error
+  excerpt is character-truncated, so a non-ASCII malformed reply cannot panic the
+  `panic=abort` shell (independent-review blocker).
 - **FIXED (F-07/F-08, package review and coverage)** the UI and PDF use one
   `load_drawing_set_review` projection. The exported report states quantified
-  extraction coverage and per-file status instead of only a qualitative caveat.
+  extraction coverage, alternative-read pages, per-file status and identifier
+  gaps instead of only a qualitative caveat.
 - **FIXED (F-15, redaction)** compact-JSON/query-shaped API keys and inline
   `sk-…` credentials are redacted in diagnostics.
 - **ADAPTED (F-17, pdf.js)** pdf.js 6 has no eval option; explicit
@@ -49,6 +52,31 @@ analysis path is preserved.
   `PHASE30_ARCHITECTURE_REMEDIATION_2026-10-20.md`.
 - **STATUS** release, installation and offline-installer evidence are recorded in
   the Phase 30 report and the final handover.
+
+## 0.7.9 — Self-contained offline user installer (Phase 30 packaging)
+
+Same source commit as 0.7.8 (`f503980dcf01e0aad09134b1e9d240a315f7bcf5`) and the
+same application/engine behaviour. 0.7.9 is the immutable packaging identity for
+the embedded-runtime variant, so the two release artifacts remain distinct and
+traceable.
+
+- Windows x64 NSIS setup with the complete frozen Python engine (PyMuPDF,
+  Shapely/GEOS, NumPy and bundled dependencies), frontend, Verkís branding,
+  Icelandic presentation and both PDF report kinds.
+- WebView2 `offlineInstaller`, silent; bundled Microsoft Evergreen Standalone
+  Installer 1.3.287.9 (214,156,024 bytes, SHA-256 `0625FB5C…FF3E8`, Authenticode
+  Valid, signer Microsoft Corporation). No runtime download is required.
+- Installer: `dist\phase6c\release\Teikningayfirferd-Setup-0.7.9-x64.exe`,
+  261,635,376 bytes, SHA-256
+  `CB98E2EC7CD9F6A3C9AA9B8A100BBFBD74A8EF6C1A5C1C2F016B1B49669F403C`.
+- Staged engine SHA-256 `0B8EC50A…F4556`; application executable `DCC4FF19…F13B`.
+  The staged engine was run outside the repository (`doctor`: frozen, all native
+  dependencies importable). No project data, credentials or customer PDFs are
+  included.
+- **Clean-machine qualification is pending.** The artifact was not installed on
+  this development host (it carries the release identity and would upgrade MAIN);
+  no clean Windows VM/Sandbox is available here. The second computer provides the
+  final external acceptance.
 
 ## 0.7.7 — Self-contained offline Windows installer (Phase 29)
 

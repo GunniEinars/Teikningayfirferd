@@ -227,24 +227,83 @@ closed; the remaining items are minor/nit and recorded above.
 
 ## G. Verification performed
 
-- Python: **1,883 passed / 6 skipped / 0 failed** after the changes
-  (`python -m pytest tests -q`, 11:59).
+- Python: **1,884 passed / 6 skipped / 0 failed** after all corrections
+  (`python -m pytest tests -q`, 12:40).
 - Focused Python: report/drawing-set/Phase 22 bridge suites 32 passed; report
   suites 17 passed.
-- Rust: **155 passed / 1 ignored / 0 failed** (`cargo test`), including the new
-  stalled-child timeout, envelope version/parse, partial/paused and redaction
-  tests.
-- TypeScript: `tsc --noEmit` clean; state race test passed.
+- Rust: **157 passed / 1 ignored / 0 failed** (`cargo test`; 154 library + 3
+  integration), including the new stalled-child timeout, non-ASCII malformed
+  envelope, version/parse, partial/paused and redaction tests.
+- TypeScript: `tsc --noEmit` clean; state race test and the new state-wiring
+  contract passed.
 - Frontend layout 97/97; localization contract passed.
-- Packaging: workspace guard scenarios A–J passed, including the release
-  cleanliness gate and modified/staged/untracked derivation; release
-  publication, qualification, toolchain and offline-installer suites passed.
-- No production data was read or written; all analysis was on disposable
-  temporary databases; no provider request was made.
+- Packaging: workspace guard scenarios A–K passed, including the release
+  cleanliness gate, modified/staged/untracked derivation and the assertion that
+  the gate is wired before the version stamp; release publication, qualification,
+  toolchain and offline-installer suites passed.
+- No production analysis data was written; all analysis was on disposable
+  synthetic databases; no provider request was made.
 
 ---
 
-## H. Known limitations / not verified in this phase
+## H. Release and installation evidence
+
+- **Release source:** `f503980dcf01e0aad09134b1e9d240a315f7bcf5`
+  (`fix/pdf-localization`), clean tree before and after the build, annotated tag
+  `v0.7.8`.
+- **MAIN 0.7.8 installer:**
+  `dist\phase6c\release\Teikningayfirferd-Setup-0.7.8-x64.exe`;
+  SHA-256 `C019278E11625D0A776B49365C8DB16BE4823E7FD5EFAF5B350206EEE969F9F9`;
+  44,699,999 bytes.
+- **Installed executable:** `2769861F5BD039495226400738721794308D4C3360CD4D18BE76814D0F37E7AE`;
+  **installed engine:** `8A4280F2C5307A40F83DBCBA278F1D9DF2C5AB6CB16951DEDF3DFA8A7E6E90AD`.
+  Both match `build-manifest-0.7.8.json`.
+- Registry identity `Teikningayfirferð 0.7.8`; Start Menu shortcut
+  `…\Programs\Teikningayfirferð\Teikningayfirferð.lnk`; launched from that
+  shortcut.
+- Historical state: all **12** project databases remain; the accepted SLN21
+  project opens with 116 drawings, 38 findings, 330 comparisons, 151 unresolved
+  mandatory questions and 79 package groups. Review state/profile unchanged.
+- **Provider accounting:** `visual_usage` rows `0`; input/output tokens `0`;
+  comparisons/findings/questions identical to the pre-install backup snapshot.
+- **Reports from installed MAIN:** management 6 pages / 571,559 bytes / SHA-256
+  `5a794f50…deaa03`; detailed 304 pages / 10,615,101 bytes / SHA-256
+  `b3593c7a…697092`; both contain 330/38/79/151/14/69, Verkís branding and
+  SLN21.
+- **Isolated no-key profile:** installed MAIN launched with a disposable empty
+  root, showed “Engin verkefni ennþá”, no key or provider failure.
+- **Restart:** MAIN closed and relaunched from the Start Menu; project registry
+  and database state persisted (no analysis restarted).
+
+---
+
+## I. Standalone offline installer (0.7.9)
+
+- Path: `dist\phase6c\release\Teikningayfirferd-Setup-0.7.9-x64.exe`.
+- Source commit: `f503980dcf01e0aad09134b1e9d240a315f7bcf5` (same clean source as
+  0.7.8; 0.7.9 is the immutable packaging identity for the embedded-runtime
+  variant — no application/engine behaviour change).
+- SHA-256 `CB98E2EC7CD9F6A3C9AA9B8A100BBFBD74A8EF6C1A5C1C2F016B1B49669F403C`;
+  261,635,376 bytes.
+- Embedded engine `0B8EC50A…F4556`, tree
+  `4b8e6de7…e053a`; application executable `DCC4FF19…F13B`.
+- WebView2 `offlineInstaller`, silent; source
+  `MicrosoftEdgeWebView2RuntimeInstallerX64.exe` 1.3.287.9, 214,156,024 bytes,
+  SHA-256 `0625FB5C…FF3E8`, Authenticode **Valid**, signer Microsoft Corporation.
+  The build's post-bundle check verifies `INSTALLWEBVIEW2MODE
+  "offlineInstaller"`, the embedded runtime path and the final size.
+- The exact staged engine (hash above) was copied outside the repository and
+  `doctor` returned frozen=true, PyMuPDF 1.27.2.3, Shapely 2.2.0/GEOS-3.14.1.
+- Staged engine: 81 files, no PDF/database/project/credential files. Installer
+  binary scan found no `SLN21`, `TeikningayfirferdAcceptance`, `phase30`,
+  `api_key`, `DEEPSEEK_API_KEY` or `projects.json` markers.
+- **Not installed on this host:** the offline artifact carries the release
+  identity and would upgrade MAIN. No clean Windows VM/Sandbox is available.
+  **Clean-machine qualification remains pending on the second computer.**
+
+---
+
+## J. Known limitations / not verified in this phase
 
 - **F-02:** no independently recoverable off-machine backup. Operator action
   required.
@@ -253,6 +312,7 @@ closed; the remaining items are minor/nit and recorded above.
   frequency changed.
 - **F-10/F-12/F-14:** not measured at scale; deferred. F-14 remains fail-closed.
 - **Clean-machine offline installation:** cannot be certified on this host; see
-  the final handover.
-- **Independent adversarial review:** performed as a separate review pass after
-  implementation; its outcome is recorded in the handover, not claimed here.
+  section I and the final handover.
+- **Residual NITs:** timeout kills the direct child (the app-wide Job Object
+  covers descendants on app exit); the mid-build provenance check is a start/end
+  comparison. The frozen engine spawns no child today.
