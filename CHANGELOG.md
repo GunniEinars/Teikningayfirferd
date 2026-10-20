@@ -52,8 +52,11 @@ provider key.
   38 inquiry findings, 151 unresolved mandatory questions and 79 drawing-set
   reference groups, matching the accepted 0.7.6 baseline; both report kinds
   exported and were inspected; restart persistence passed. A fresh run with the
-  final 0.7.7 engine reproduced the same counts and both reports. The DEV
-  qualification build was silently uninstalled: its install directory and
+  final 0.7.7 engine reproduced the same counts and both reports. Silent install
+  measured 39.78 s, the GUI was responsive in 3.47 s, and the 116-PDF final-engine
+  pipeline took about 115 s (extract 27.9 + index 20.6 + detect 2.5 + visual
+  64.5). The DEV qualification build was silently uninstalled: its install
+  directory and
   shortcut were removed, its data root was unchanged, and MAIN 0.7.6's
   executable/engine hashes and shortcut were unchanged. **Clean-machine
   qualification remains incomplete:** this environment has no clean Windows

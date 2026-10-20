@@ -162,6 +162,33 @@ below.
 - Packaging: workspace paths, release publication, qualification, toolchain and
   the new offline installer suite all passed.
 
+## Performance measurements
+
+Measured on the development host (Windows x64, non-admin). The release-identity
+0.7.7 setup was not installed; installation/startup figures use the identical
+DEV qualification build (same binaries/engine and offline WebView2 mode).
+
+| Measurement | Value |
+|---|---|
+| Installer size | 261,295,544 bytes (0.7.7 release setup) |
+| Installed app + engine | 114,793,270 bytes (84 files) |
+| Silent install (DEV qualification) | 39.78 s |
+| GUI ready to responsive window | 3.47 s |
+| GUI process working set | 37.6 MB (excludes WebView2 child processes) |
+| Frozen engine `doctor` | 1.7 s |
+| 116-PDF extract | 27.9 s (final 0.7.7 engine; earlier DEV run 13.8 s) |
+| 116-PDF index | 20.6 s (final engine; earlier DEV run 17.6 s) |
+| 116-PDF detect | 2.5 s (final engine; earlier DEV run 0.3 s) |
+| 116-PDF V2 visual/native analysis | 64.5 s (final engine; earlier DEV run 61.8 s) |
+| SQLite after 116 PDFs | 64,540,672 bytes (`bim_review.sqlite3`; WAL 0 at measurement) |
+| Management report export | 3.8 s, 6 pages |
+| Detailed report export | 80.8 s, 302 pages |
+
+Peak memory during the full analysis was **not instrumented**; the reported
+working set is the UI process only. Project reopen persistence was verified, but
+a separate reload timing was not measured. Run-to-run timing varies with host
+load and warm file caches.
+
 ## Clean-machine qualification limitation
 
 A genuinely clean Windows environment could not be established on this host:
