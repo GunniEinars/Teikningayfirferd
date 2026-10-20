@@ -241,6 +241,10 @@ closed; the remaining items are minor/nit and recorded above.
   cleanliness gate, modified/staged/untracked derivation and the assertion that
   the gate is wired before the version stamp; release publication, qualification,
   toolchain and offline-installer suites passed.
+- **Real dirty-release refusal:** with one untracked root file present, an
+  attempted `-Channel release -Version 0.7.10` build exited 1 with
+  `REFUSED: the working tree is dirty`; no 0.7.10 installer or manifest was
+  created. The probe file was deleted and the tree was clean again.
 - No production analysis data was written; all analysis was on disposable
   synthetic databases; no provider request was made.
 
