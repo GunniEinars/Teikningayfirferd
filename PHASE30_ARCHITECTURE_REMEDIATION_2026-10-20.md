@@ -22,7 +22,7 @@ was **verified** by a test or real local run, and what remains **unverified**.
 | F-05 | P1 | `controller.py:process` | **Confirmed serial** | **MEASURED, DEFERRED** | Serial 116-PDF extraction measured 19.5 s. A thread-pool prototype over the real extraction/write path measured 21.4 s (2 workers), 24.0 s (4), 19.7 s (8). Indexing alone is 25.4 s. No material gain; changing the ingestion path was not justified. The serial implementation is preserved. |
 | F-06 | P2 | `state.ts` poll, `nidurstodur.ts` render | **Confirmed** | **PARTIAL FIX, REMAINDER DEFERRED** | Poll is now a self-rescheduling 2 s `setTimeout` chain, so ticks cannot overlap and spawns cannot pile up. The full Results re-render on `runStatus` remains; splitting nine sections is a larger UI change with no correctness impact. |
 | F-07 | P2 | Bridge/report drawing-set assembly | **Confirmed duplication** | **FIX NOW (done)** | Added `load_view_reference_context` / `build_review_from_context` in `drawing_set_review.py`; the bridge and the PDF report both consume it. The report names the exception type instead of hiding every failure as “unavailable”. |
-| F-08 | P2 | `report_pdf.py` | **Confirmed** | **FIX NOW (done, minimal)** | The report now carries the review contract inventory, prints quantified extraction coverage when pages are incomplete/failed, states how many registered files lack a completed extraction or identifier, and shows a per-file status column. No new source of truth. |
+| F-08 | P2 | `report_pdf.py` | **Confirmed** | **FIX NOW (done, minimal)** | The report now carries the review contract inventory, prints quantified extraction coverage when pages are incomplete/failed, states how many registered files lack a completed extraction or identifier, names files whose pages require an alternative (visual) read, and shows a per-file status column. No new source of truth. |
 | F-09 | P2 | `bridge_version` | **Confirmed** | **FIX NOW (done)** | `BridgeEnvelope::validate_version` requires the documented major version; a missing/incompatible version is refused at the boundary. |
 | F-10 | P2 | `skill_dimension.compare_dimension_pairs` | **Confirmed by reading; unmeasured at scale** | **DEFER** | At 116 drawings the pair loop is not a bottleneck (330 admitted comparisons). Optimizing comparison enumeration would touch the core admission path and requires an output-equivalence study; no scale measurement justifies it now. |
 | F-11 | P2 | `bim_bridge.spec` | **Confirmed** | **DEFER** | Harness modules are shipped but production activation is defended (`env_remove` and `v2_dev_runtime` gate). Moving them requires a frozen-engine smoke test first; that is a packaging milestone, not a correctness fix. |
@@ -162,8 +162,6 @@ Before any installed-MAIN change, a complete backup was created at:
 ---
 
 ## E. `visual_controller.py` focused review
-
-Reviewed paths: `AnalysisControl`, `VisualController.plan/run`, serial and
 concurrent dispatch, per-worker controller/connection ownership, task claiming,
 pause/resume, recovery, fingerprint reservation, render reuse, provider dispatch
 gates, budget checks, response persistence, completion derivation.
@@ -191,7 +189,43 @@ that warranted a code change.**
 
 ---
 
-## F. Verification performed
+## F. Independent adversarial review
+
+A separate reviewer inspected the uncommitted diff and the production failure
+paths, and ran focused Python, Rust, TypeScript and packaging tests. It initially
+returned **BLOCK** on one panic path and one report-coverage omission; both were
+corrected before the release build.
+
+- **BLOCKER fixed:** the malformed-envelope error excerpt sliced a UTF-8 string
+  at a byte index; a non-ASCII malformed reply could panic the `panic=abort`
+  shell. It now truncates by characters (`bridge.rs`), with a non-ASCII
+  regression test.
+- **MAJOR fixed:** the exported PDF counted `alternative_required` pages as
+  processed and printed “Útdráttur lokið” without the UI's visual-read caveat.
+  The report now states the alternative-read count, marks the file “Krefst
+  sjónræns lestrar”, and a regression test covers it.
+- **MINOR fixed:** same-finding draft edits typed during a save are no longer
+  overwritten; a stale save returns false so “save and next” cannot advance a
+  different project; a successful save invalidates older contract/history reads;
+  `loadProjects` is generation-guarded; the previous project's job is cleared
+  synchronously on selection; the job runner checks `ok:false` and uses the
+  shared envelope for error reasons; the coverage sentence no longer
+  double-counts failed pages; a PRAGMA read failure is reported as such rather
+  than “pre-v13”.
+- **TESTS strengthened:** static wiring assertions now fail if a state loader
+  drops its ticket or the release gate is removed/reordered; the timeout test
+  uses a direct `ping.exe` child; report tests cover the alternative-read class.
+- **Residual NITs accepted/documented:** the timeout kills the direct child and
+  the app-wide Job Object covers descendants only on app exit; the mid-build
+  provenance check is a start/end comparison. The frozen engine spawns no child
+  today. These do not alter the release decision.
+
+Verdict after corrections: the reviewer's blocking defect and major finding are
+closed; the remaining items are minor/nit and recorded above.
+
+---
+
+## G. Verification performed
 
 - Python: **1,883 passed / 6 skipped / 0 failed** after the changes
   (`python -m pytest tests -q`, 11:59).
@@ -210,7 +244,7 @@ that warranted a code change.**
 
 ---
 
-## G. Known limitations / not verified in this phase
+## H. Known limitations / not verified in this phase
 
 - **F-02:** no independently recoverable off-machine backup. Operator action
   required.
