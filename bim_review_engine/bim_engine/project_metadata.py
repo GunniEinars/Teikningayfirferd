@@ -27,9 +27,9 @@ from typing import Iterable, Sequence
 
 import fitz
 
-from .profiles import get_profile, norm_identifier
+from .profiles import detect_profile, get_profile, norm_identifier
 from .textgroups import SpanRef, group_text_runs
-from .drawing_identity import extract_titleblock
+from .drawing_identity import extract_titleblock, filename_identifier
 
 # Title-block fields that are useful for project creation, in presentation order.
 INTERESTING_FIELDS: tuple[str, ...] = (
@@ -280,6 +280,13 @@ def extract_titleblock_fields(
         page = doc[page_index]
         spans = _span_refs_from_page(page)
         runs = group_text_runs(spans, profile)
+        if not profile_name or profile_name == "auto":
+            # Positive label evidence may select a specific profile; absence of
+            # evidence stays general-purpose. ``auto`` never means Tekla.
+            detected = detect_profile([r.text for r in runs])
+            if detected != profile.name:
+                profile = get_profile(detected)
+                runs = group_text_runs(spans, profile)
         tb = extract_titleblock(runs, profile, page.rect.width, page.rect.height)
         out: dict[str, FieldValue] = {}
         for key, fv in tb.fields.items():
@@ -408,14 +415,13 @@ def build_project_draft(
             entry["fields"] = sorted(fields)
             for key, fv in fields.items():
                 field_samples.setdefault(key, []).append(fv)
-            # The drawing number comes from the filename (deterministic) and the
-            # title-block field if present.
+            # The drawing number comes from the filename (deterministic,
+            # adaptive grammar) and the title-block field if present.
             profile = get_profile(profile_name)
-            matches = profile.drawing_re.finditer(pdf_path.stem)
-            for m in matches:
-                drawing_numbers[m.group("id")] = drawing_numbers.get(m.group("id"), 0) + 1
-                entry["drawing_number"] = m.group("id")
-                break
+            found_number = filename_identifier(pdf_path.name, profile)
+            if found_number:
+                drawing_numbers[found_number] = drawing_numbers.get(found_number, 0) + 1
+                entry["drawing_number"] = found_number
         except Exception as exc:  # noqa: BLE001 - a single bad file must not abort
             entry["error"] = f"{type(exc).__name__}: {exc}"
             warnings.append(f"gat ekki lesið {pdf_path.name}: {type(exc).__name__}")

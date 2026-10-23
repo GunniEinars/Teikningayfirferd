@@ -6,10 +6,10 @@
     "snapshots/phase5g/phase5g-preflight.json": "ed152e4dbdbfb1832175c15c9c3119ae3fd8519d90e8aacffd173129d2d157e3",
     "snapshots/phase5f/phase5f-vision-qualification.json": "b110fb852e623a0ed49d4775ac0d6bcb89d64b84fa0cb1c596d5414daee1aa2c",
     "snapshots/phase5f/phase5f-deterministic-results.json": "5675c7647e2ff0a0c320bef2ac74bd5721e5b93b3a9c824af86e4a2fe326ad9f",
-    "snapshots/phase5h/phase5h-baseline-manifest.json": "5bf86b4c4b13dd07875a6b4a8524b2efab7877892117ac5eb0fee1c3b26ad021"
+    "snapshots/phase5h/phase5h-baseline-manifest.json": "33261cbe1fe008b00d300727a71f8964d54af4f9f62ed31c46d3bfa75741390e"
   },
   "sanitization_rebaseline": "Repository sanitization (removal of real client/project identifiers) rewrote two real project-name references in the baseline manifest's reason strings and in this record updated the manifest's frozen hash accordingly. No frozen Phase 5F/5G evaluation artifact was changed and no evaluation result was altered.",
-  "code_registry_rebaseline_note": "The baseline manifest's tracked Phase 5H code-registry hashes were replaced for bim_engine/constants.py and bim_engine/visual_controller.py by an explicitly logged rebaseline (tagged-level comparison and Results scroll/focus correction, then the V2 native element-class specification comparison at skill 1.3.0 with axis-identity hardening, then the 1.4.0 cover note-block identity correction, then the final-acceptance coverage-scope correction so a cover note cannot suppress ordinary dimension coverage or the V1 model fallback, then the element-bound column cross-section family with schema v10 and skill 1.5.0/planner 1.7.0, then the PyMuPDF/Shapely spatial dimension engine with schema v11 candidate audit and skill 1.6.0/planner 1.8.0, then the general printed-dimension annotation evidence layer with schema v12, then the view-local scale authority and unit-semantics layer with schema v13, then the Phase 21 cross-view validation/evidence layer with INDEX_RULE_VERSION 2.5.0), and this record was updated to the new manifest hash. The frozen Phase 5F/5G evaluation artifacts and their 11/16 result are byte-for-byte unchanged.",
+  "code_registry_rebaseline_note": "The baseline manifest's tracked Phase 5H code-registry hashes were replaced for bim_engine/constants.py and bim_engine/visual_controller.py by an explicitly logged rebaseline (tagged-level comparison and Results scroll/focus correction, then the V2 native element-class specification comparison at skill 1.3.0 with axis-identity hardening, then the 1.4.0 cover note-block identity correction, then the final-acceptance coverage-scope correction so a cover note cannot suppress ordinary dimension coverage or the V1 model fallback, then the element-bound column cross-section family with schema v10 and skill 1.5.0/planner 1.7.0, then the PyMuPDF/Shapely spatial dimension engine with schema v11 candidate audit and skill 1.6.0/planner 1.8.0, then the general printed-dimension annotation evidence layer with schema v12, then the view-local scale authority and unit-semantics layer with schema v13, then the Phase 21 cross-view validation/evidence layer with INDEX_RULE_VERSION 2.5.0), and this record was updated to the new manifest hash. The frozen Phase 5F/5G evaluation artifacts and their 11/16 result are byte-for-byte unchanged, then the Stage 1 offline OCR foundation with additive schema v14 OCR evidence/cache/completeness tables (OCR feature-flagged OFF; constants.py only), then the Stage 2 adaptive native title-block/identifier generalisation with INDEX_RULE_VERSION 2.6.0 (no schema change; OCR remains OFF and unfused); this record and its frozen baseline-manifest hash were updated accordingly. The frozen Phase 5F/5G evaluation artifacts and their 11/16 result remain byte-for-byte unchanged. Then the Stage 3 final-gate remediation added run-scoped coverage, OCR plan generations, detection selected-rule scope and renderer-version cache identity (schema v15; constants.py only); this record and its frozen baseline-manifest hash were updated accordingly. The frozen Phase 5F/5G evaluation artifacts and their 11/16 result remain byte-for-byte unchanged.",
   "phase5i_changed_code_hashes": {
     "bim_engine/vision_qualification_holdout.py": "59b2971c57bc3859da80b7161e6c3429a34cdeb7bdc0c2909d6c7ef60d8d2cd7",
     "bim_engine/phase5i_evaluation.py": "3b27049f613f78a8b9f4ffbd1a90b5f256da09b4889950361773388036e269df",
@@ -20,5 +20,42 @@
     "tests/test_phase5i_safeguards.py": "c491331a99c1bd76f21cb20c33da1464b3353d1ffcd1a4f356d44cc7aa87eaed",
     "tests/test_phase5i_frozen_artifacts.py": "a8b3d1b5f5abb5e9c0001f5e025682acc314a6fe044a726fb63d2d3ade862a06"
   },
-  "note": "The frozen Phase 5F/5G/5H evaluation artifacts are referred to by hash only and are never rewritten by Phase 5I."
+  "note": "The frozen Phase 5F/5G/5H evaluation artifacts are referred to by hash only and are never rewritten by Phase 5I.",
+  "phase5i_integrity_manifest_entry_transitions": [
+    {
+      "version": "0.7.9+stage1",
+      "file": "snapshots/phase5h/phase5h-baseline-manifest.json",
+      "superseded_sha256": "5bf86b4c4b13dd07875a6b4a8524b2efab7877892117ac5eb0fee1c3b26ad021",
+      "replacement_sha256": "139f0a7e37ad72359dbf6b39318ff2a3f9f09464b45e0f454403789d9b59f180",
+      "reason": "Stage 1 offline OCR foundation: additive schema v14 OCR evidence/cache/read-completeness tables and SCHEMA_VERSION=14. No Phase 5F/5G frozen artifact, comparison family, human-review path, preserved run, installed application or release changed. OCR is feature-flagged OFF and is not wired into V1/V2; constants.py is the only tracked Phase 5H registry file modified by this change. The tracked files were normalized to the repository's LF convention before hashing."
+    },
+    {
+      "version": "0.7.9+stage2",
+      "file": "snapshots/phase5h/phase5h-baseline-manifest.json",
+      "superseded_sha256": "139f0a7e37ad72359dbf6b39318ff2a3f9f09464b45e0f454403789d9b59f180",
+      "replacement_sha256": "b4173341d3db82fea3ec46c61dd92aa53c0f4716dc6ae91e18f9f33822894a84",
+      "reason": "Stage 2 adaptive native title-block and identifier generalisation; INDEX_RULE_VERSION 2.6.0, no schema change, OCR remains feature-flagged OFF and unfused. No Phase 5F/5G frozen artifact, comparison family, human-review path, preserved run, installed application or release changed."
+    },
+    {
+      "version": "0.7.9+stage3-remediation",
+      "file": "snapshots/phase5h/phase5h-baseline-manifest.json",
+      "superseded_sha256": "b4173341d3db82fea3ec46c61dd92aa53c0f4716dc6ae91e18f9f33822894a84",
+      "replacement_sha256": "948b26636b857fb2c1cd5509806ccf3134f7f2ea566e842d52bf95b672625d61",
+      "reason": "Stage 3 final-gate remediation: additive schema v15 run-scoped coverage, OCR plan generations, detection selected-rule scope and renderer-version cache identity. No Phase 5F/5G frozen artifact, comparison family, human-review path, preserved run, installed application or release changed. OCR remains feature-flagged OFF and unfused in normal analysis."
+    },
+    {
+      "version": "0.7.9+stage3-closure",
+      "file": "snapshots/phase5h/phase5h-baseline-manifest.json",
+      "superseded_sha256": "948b26636b857fb2c1cd5509806ccf3134f7f2ea566e842d52bf95b672625d61",
+      "replacement_sha256": "07e84ca6407f2741264a70f85d58d90f8b54b52956b2564521144dfabd432f83",
+      "reason": "Stage 3 F1-F10 closure: additive schema v16 pass-scoped coverage history, identity applicability/provenance and recorded blank-region inspection. No Phase 5F/5G frozen artifact, comparison family, human-review path, preserved run, installed application or release changed. OCR remains feature-flagged OFF and unfused in normal analysis."
+    },
+    {
+      "version": "0.7.9+stage3-narrow-closure",
+      "file": "snapshots/phase5h/phase5h-baseline-manifest.json",
+      "superseded_sha256": "07e84ca6407f2741264a70f85d58d90f8b54b52956b2564521144dfabd432f83",
+      "replacement_sha256": "33261cbe1fe008b00d300727a71f8964d54af4f9f62ed31c46d3bfa75741390e",
+      "reason": "Stage 3 narrow closure: additive schema v17 pass-scoped identity/provenance snapshots so a failed pass cannot inherit and a later pass cannot erase the identity evidence a previous pass interpreted. No Phase 5F/5G frozen artifact, comparison family, human-review path, preserved run, installed application or release changed. OCR remains feature-flagged OFF and unfused in normal analysis."
+    }
+  ]
 }

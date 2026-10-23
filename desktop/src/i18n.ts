@@ -259,14 +259,14 @@ const is: Record<string, string> = {
   "projects.kind.imported": "Innflutt greining",
 
   // -- Analysis -------------------------------------------------------------
-  "analysis.title": "Greining",
-  "analysis.run": "Hefja greiningu",
+  "analysis.title": "Heildaryfirferð teikninga",
+  "analysis.run": "Hefja staðbundna greiningu",
   "analysis.resume": "Halda greiningu áfram",
   "analysis.resume.v1Unsupported":
-    "Þetta verkefni er með eldri V1-keyrslu. Sjálfvirk endurupptaka í V2 er ekki studd; opnaðu niðurstöðurnar eða byrjaðu nýja heildaryfirferð.",
+    "Þetta verkefni er með eldri keyrslu. Sjálfvirk endurupptaka í núverandi heildaryfirferð er ekki studd; opnaðu niðurstöðurnar eða byrjaðu nýja heildaryfirferð.",
   "analysis.pause": "Setja í bið",
   "analysis.pause.v2Unsupported":
-    "V2-greining styður ekki bið í þessari útgáfu; notaðu Stöðva greiningu til að enda keyrsluna.",
+    "Heildaryfirferðin styður ekki bið í þessari útgáfu; notaðu Stöðva greiningu til að enda keyrsluna.",
   "analysis.pause.hint":
     "Stöðvar ný verk í bið, lýkur þeim sem eru í gangi og vistar stöðuna. Hægt er að halda áfram síðar.",
   "analysis.pausedNotice":
@@ -276,13 +276,13 @@ const is: Record<string, string> = {
   "analysis.level": "Greiningarstig",
   "analysis.level.grunn": "Grunngreining",
   "analysis.level.grunn.desc":
-    "Auðkenning PDF, útdráttur innbyggðs texta, vísanir og ákvörðunarbundin venslagreining.",
-  "analysis.level.mynd": "Myndgreining",
+    "Staðbundin auðkenning PDF, útdráttur innbyggðs texta, vísanir og ákvörðunarbundin venslagreining.",
+  "analysis.level.mynd": "Gervigreindaraðstoð",
   "analysis.level.mynd.desc":
-    "Myndræn túlkun með DeepSeek-ferli, lestur merkja og önnur gagnasöfnun.",
+    "Valfrjáls myndræn túlkun með utanaðkomandi gervigreindarþjónustu, lestur merkja og önnur gagnasöfnun. Krefst sérstakrar heimildar.",
   "analysis.level.itarleg": "Ítarleg samanburðargreining",
   "analysis.level.itarleg.desc":
-    "Vensl milli teikninga, tæknilegur samanburður og yfirferð mögulegra misræma.",
+    "Vensl milli teikninga, tæknilegur samanburður og yfirferð mögulegra misræma. Greiningin er staðbundin; gervigreindaraðstoð er valfrjáls viðbót.",
   "analysis.startBig": "Byrja",
   "analysis.noProject": "Veldu verkefni til að hefja greiningu.",
   "analysis.progress.title": "Framvinda greiningar",
@@ -950,44 +950,53 @@ const is: Record<string, string> = {
   "wizard.summary": "Samantekt verkefnis",
 
   // -- Full analysis (Phase 5B) ---------------------------------------------
-  "analysis.level.heild": "Heildargreining",
+  "analysis.level.heild": "Heildaryfirferð teikninga",
   "analysis.level.heild.desc":
-    "Öll þrep: lestur, venslagreining, ákvörðunarbundin greining og staðbundin V2 verkfræðigreining. DeepSeek er valfrjálst og krefst sérstakrar heimildar.",
-  "analysis.heild.start": "Hefja heildargreiningu",
-  "analysis.review.start": "Hefja heildaryfirferð",
+    "Innbyggða greiningarvélin les PDF-teikningar á staðnum, byggir upp teikningaskrá, vísanir og vensl og framkvæmir ákvörðunarbundnar verkfræðilegar athuganir. Gervigreindaraðstoð er valfrjáls viðbót sem getur bætt við myndrænni túlkun, aðeins með sérstakri innihaldsbundinni heimild fyrir þetta teikningasafn.",
+  "analysis.heild.start": "Hefja heildaryfirferð teikninga",
+  "analysis.review.start": "Hefja heildaryfirferð teikninga",
   "analysis.ai.skipped":
-    "Engin gild, innihaldsbundin heimild fyrir DeepSeek er skráð fyrir þetta teikningasafn. Yfirferðin keyrir staðbundið og AI-þrepi er sleppt; staðbundin greining heldur áfram og verkfræðileg þekja er sýnd sérstaklega.",
+    "Gervigreindaraðstoð er ekki virk fyrir þetta teikningasafn. Staðbundin yfirferð heldur áfram.",
+  "analysis.offline.title": "Staðbundin greining",
+  "analysis.offline.available": "Staðbundin greining er tiltæk án gervigreindar.",
+  "analysis.ai.optional": "Gervigreindaraðstoð — valfrjáls",
+  "analysis.ai.ready":
+    "Gervigreindaraðstoð er virk með gildri innihaldsbundinni heimild fyrir þetta teikningasafn.",
+  "analysis.ai.keyMissing":
+    "Enginn API-lykill er stilltur. Staðbundin greining er fullgild og keyrir án hans.",
+  "analysis.ai.keyConfiguredNoConsent":
+    "API-lykill er stilltur, en heimild fyrir gervigreindaraðstoð vantar fyrir þetta teikningasafn.",
   "analysis.v2live.auto":
-    "Heimild er skráð. Forritið velur sjálfkrafa hvaða lestur DeepSeek á að framkvæma og staðfestir hann; þú þarft ekki að velja greiningarham.",
-  "analysis.mode.title": "Greiningarhamur",
-  "analysis.mode.v2": "V2 verkfræðigreining (heild)",
+    "Heimild er skráð. Forritið velur sjálfkrafa hvaða gervigreindarlestur á að framkvæma og staðfestir hann; þú þarft ekki að velja greiningarham.",
+  "analysis.mode.title": "Stilling heildaryfirferðar",
+  "analysis.mode.v2": "Innbyggt verkfræðigreiningarlag (heild)",
   "analysis.mode.v2.desc":
-    "Notar innbyggða V2 verkfræðilegu greiningarlagið. Sjálfgefið er það staðbundið (engu sent). Veldu „lifandi“ hér fyrir neðan til að nota DeepSeek með sérstakri, innihaldsbundinni heimild fyrir þetta teikningasafn.",
+    "Notar innbyggða verkfræðilega greiningarlagið. Sjálfgefið er staðbundið (engu sent). Veldu gervigreindaraðstoð hér fyrir neðan til að nota utanaðkomandi myndgreiningu með sérstakri, innihaldsbundinni heimild fyrir þetta teikningasafn.",
   "analysis.mode.label": "Greiningarhamur",
   "analysis.level.grunn.short": "Grunngreining",
-  "analysis.v2live.title": "Lifandi V2-greining (DeepSeek)",
+  "analysis.v2live.title": "Gervigreindaraðstoð — valfrjáls",
   "analysis.v2live.explain":
-    "Lifandi V2-greining sendir valdar myndir úr teikningunum til DeepSeek: yfirlitsmynd af heilli síðu og/eða afmarkaða nákvæma skurði innan leyfðu síðnanna, ásamt beiðni og skema. Upprunalegu PDF-skjölin og gagnagrunnur verkefnisins verða áfram staðbundin. Heimildin bindst nákvæmum innihaldsauðkennum skránna; breytist safnið þarf nýja heimild. API-lykill einn og sér er ekki heimild.",
-  "analysis.v2live.authorize": "Veita heimild fyrir lifandi V2-greiningu",
-  "analysis.v2live.authorized": "Heimild skráð fyrir lifandi V2-greiningu",
+    "Gervigreindaraðstoð sendir valdar myndir úr teikningunum til DeepSeek: yfirlitsmynd af heilli síðu og/eða afmarkaða nákvæma skurði innan leyfðu síðnanna, ásamt beiðni og skema. Upprunalegu PDF-skjölin og gagnagrunnur verkefnisins verða áfram staðbundin. Heimildin bindst nákvæmum innihaldsauðkennum skránna; breytist safnið þarf nýja heimild. API-lykill einn og sér er ekki heimild.",
+  "analysis.v2live.authorize": "Heimila gervigreindargreiningu",
+  "analysis.v2live.authorized": "Heimild fyrir gervigreindaraðstoð skráð",
   "analysis.v2live.revoke": "Afturkalla heimild",
   "analysis.v2live.stale":
     "Skráðar teikningar hafa breyst frá því heimild var veitt. Staðfestu heimild að nýju fyrir uppfærða safnið.",
   "analysis.v2live.reconfirm": "Endurskrá heimild",
-  "analysis.v2live.run": "Keyra lifandi (sendir valdar myndir til DeepSeek)",
+  "analysis.v2live.run": "Keyra gervigreindaraðstoð (sendir valdar myndir til utanaðkomandi þjónustu)",
   "analysis.v2live.required":
-    "Skrá þarf heimild fyrir lifandi V2-greiningu áður en hún er keyrð.",
-  "analysis.cloud.title": "Heimild fyrir utanaðkomandi vinnslu",
+    "Skrá þarf heimild fyrir gervigreindaraðstoð áður en hún er keyrð.",
+  "analysis.cloud.title": "Gervigreindaraðstoð — heimild",
   "analysis.cloud.explain":
-    "Myndgreining sendir teikningar til DeepSeek. Það krefst sérstakrar heimildar fyrir þetta teikningasafn — API-lykill einn og sér nægir ekki. Heimildin er munað og gildir áfram fyrir óbreyttar teikningar, svo ekki þarf að staðfesta hana fyrir hverja greiningu.",
-  "analysis.cloud.authorize": "Veita heimild fyrir þessu verkefni",
-  "analysis.cloud.authorized": "Heimild skráð fyrir þessu teikningasafni",
+    "Gervigreindaraðstoð sendir teikningar til DeepSeek. Það krefst sérstakrar heimildar fyrir þetta teikningasafn — API-lykill einn og sér nægir ekki. Heimildin er munað og gildir áfram fyrir óbreyttar teikningar, svo ekki þarf að staðfesta hana fyrir hverja greiningu.",
+  "analysis.cloud.authorize": "Heimila gervigreindargreiningu",
+  "analysis.cloud.authorized": "Heimild fyrir gervigreindaraðstoð skráð",
   "analysis.cloud.revoke": "Afturkalla heimild",
   "analysis.cloud.expired":
     "Skráðar teikningar hafa breyst frá því heimild var veitt (nýjar eða breyttar skrár). Staðfestu heimild að nýju fyrir uppfærða safnið.",
   "analysis.cloud.reconfirm": "Endurskrá heimild",
   "analysis.cloud.required":
-    "Skrá þarf heimild áður en heildargreining með myndgreiningu er keyrð.",
+    "Skrá þarf heimild fyrir gervigreindaraðstoð áður en hún er keyrð.",
   "analysis.provider": "Þjónustuaðili",
   "analysis.stages": "Þrep greiningar",
   "analysis.stage.registration": "Skráning teikninga",

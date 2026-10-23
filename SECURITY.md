@@ -237,6 +237,61 @@ This is a hardening of the existing evidence discipline, not a replacement; no
 existing guard (quarantine, fail-closed comparison, append-only review) is
 weakened.
 
+### 11.1 Stage 3 local OCR boundary (experimental, default OFF)
+
+- Stage 3 OCR runs locally through RapidOCR/ONNX Runtime with the pinned local
+  models. It imports no provider/network stack, requires no API key and makes no
+  cloud request. A model cannot be downloaded at runtime.
+- A frozen production sidecar fails closed unless it carries the explicit
+  `QUALIFICATION_AUTHORIZED` marker. The bridge and Rust launcher remove ambient
+  `BIM_OCR_*` variables for installed builds.
+- OCR source bytes are resolved and SHA-256 verified through the registered
+  project-file resolver **before any durable OCR run/region is created**. The
+  verified bytes are then copied into a per-runtime immutable snapshot and the
+  snapshot hash is checked again; rendering/inference read only that snapshot, so
+  a concurrent in-place replacement cannot alter the bytes under inference. The
+  original file stat is rechecked at the page boundary. A changed, missing or
+  unregistered source is refused before inference; a mid-processing change
+  invalidates the current generation's observations. OCR text is never
+  attributed to a different source hash, and a changed source cannot leave
+  pending evidence tied to the old generation.
+- OCR coverage is pass-scoped (`analysis_run_passes`,
+  `analysis_run_pass_completeness`, schema v17) and OCR regions carry a
+  plan/model/render generation. A later pass cannot overwrite or inherit an
+  earlier pass's coverage or identity; each pass stores the compact
+  identity/provenance it interpreted. Superseded/failed regions remain
+  auditable but are excluded from current evidence.
+- Snapshot cleanup is app-owned and conservative. The runtime writes an
+  ownership marker (kind, layout, random root id, pid, host, analysis run id)
+  and removes only its own root on close. Startup reclamation is bounded and
+  requires a valid marker, a path directly under
+  `<data_dir>/ocr_source_snapshots/`, no symlink/junction/reparse point, and
+  either a dead same-host owner or an age beyond the configured staleness
+  threshold when the owner cannot be checked. Active PIDs, unowned paths and
+  unrelated files are never deleted. The snapshot directory is created
+  owner-only where the platform supports it (POSIX `0700`; Windows inherits the
+  per-user profile ACL). A snapshot is a cache of already-authorized local
+  bytes; it is not a new authorization boundary, and source SHA-256
+  verification is never weakened.
+- Observation retrieval requires an explicit region, generation or analysis-run
+  scope. An unscoped page-only query is refused, and normal queries exclude
+  failed/superseded regions; the audit path must pass `include_invalidated=True`
+  deliberately. This prevents invalidated OCR bytes from entering identities,
+  references, graph edges or findings.
+- Identities carry provenance. Filename-only recognition is not treated as
+  title-block confirmation, and non-drawing pages are explicitly
+  `not_applicable` rather than silently unresolved. Rotation/skew candidate selection and deskew are local
+  image transforms; they add no network or provider surface.
+- OCR evidence is stored only in the local SQLite `ocr_*` tables and the existing
+  identity/reference evidence contracts. It is not transmitted anywhere.
+- Enabling the OCR flags cannot trigger a provider request. Any live DeepSeek
+  call still requires the existing explicit, content-bound consent and
+  fingerprint verification. Historical consent is not consent for changed files.
+- OCR confidence is not a verified engineering fact; the deterministic verifier
+  and the existing review boundary remain authoritative.
+- Stage 3 packaging is not part of the installed release; Stage 6 must verify
+  bundled model integrity and offline clean-machine behaviour.
+
 ## 12. Reporting
 
 If you find a security or correctness defect, fix it and add a regression test;

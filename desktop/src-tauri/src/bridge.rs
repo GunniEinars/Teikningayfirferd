@@ -176,6 +176,10 @@ impl Bridge {
             cmd.env_remove("BIM_V2_DEV");
             cmd.env_remove("BIM_V2_OFFLINE_RESPONSES");
             cmd.env_remove("BIM_V2_SYNTHETIC_ROOTS");
+            // Experimental OCR is not a production capability. Never inherit an
+            // ambient opt-in from the installed desktop process.
+            cmd.env_remove("BIM_OCR_EXPERIMENTAL");
+            cmd.env_remove("BIM_OCR_FUSION");
         } else {
             cmd.env_remove(crate::v2_consent::ENV_V2_PRODUCTION);
         }

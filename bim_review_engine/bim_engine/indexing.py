@@ -7,22 +7,39 @@ per-page results are idempotent and rule-version aware.
 
 from __future__ import annotations
 
+import json
 import time
 import traceback
 from dataclasses import dataclass, field
+from typing import Callable
 
+from .analysis_coverage import build_coverage_summary, identity_status_from_evidence
 from .config import Config
+from .ocr_feature import ocr_fusion_enabled
 from .constants import (
     INDEX_FAILED,
     INDEX_INDEXED,
     INDEX_PENDING,
     INDEX_PROCESSING,
     INDEX_RULE_VERSION,
+    PAGE_EXTRACTED,
     STAGE_PAGE,
 )
-from .drawing_identity import build_identity
+from .drawing_identity import (
+    APPLICABLE,
+    INSUFFICIENT,
+    NOT_APPLICABLE,
+    build_identity,
+    classify_identity_applicability,
+)
 from .index_store import IndexStore, stable_hash
-from .profiles import find_identifiers, get_profile, detect_profile
+from .profiles import (
+    CollectionIdentityHints,
+    collection_hints_from_paths,
+    detect_profile,
+    find_identifier_candidates,
+    get_profile,
+)
 from .reconcile import graph_signature, reconcile
 from .references import extract_markers_and_references
 from .storage import Database, utcnow
@@ -60,6 +77,69 @@ class IndexOutcome:
     complete: bool = False
     digest: str | None = None
     counts: dict[str, int] = field(default_factory=dict)
+    # Stage 3 additive: truthful read coverage, independent of task completion.
+    analysis_coverage: dict | None = None
+    coverage_status: str | None = None
+    coverage_pass_id: str | None = None
+
+
+def _identity_coverage_snapshot(identity, pass_id: str | None) -> dict:
+    """Compact, pass-scoped identity/provenance snapshot.
+
+    The live ``drawing_identities`` row is replaced whenever a page is
+    re-indexed. Coverage history therefore needs its own immutable record of the
+    identity that *this pass* interpreted. The snapshot keeps only the fields
+    coverage and conflict projection need; the full evidence remains in
+    ``drawing_identities``.
+    """
+
+    evidence = dict(getattr(identity, "evidence", {}) or {})
+    admitted_titleblock: list[dict] = []
+    for hypothesis in evidence.get("identifier_hypotheses") or []:
+        if not isinstance(hypothesis, dict) or not hypothesis.get("admitted"):
+            continue
+        source = str(hypothesis.get("source") or "")
+        if not source.startswith("titleblock"):
+            continue
+        admitted_titleblock.append(
+            {
+                "admitted": True,
+                "normalized": hypothesis.get("normalized"),
+                "value": hypothesis.get("value"),
+                "source": source,
+                "evidence_origin": str(
+                    hypothesis.get("evidence_origin") or "native"
+                ),
+            }
+        )
+    source_sha256 = (
+        getattr(identity, "source_sha256", None) or evidence.get("source_sha256")
+    )
+    compact = {
+        "ambiguity": evidence.get("ambiguity"),
+        "titleblock_evidence_origin": evidence.get("titleblock_evidence_origin"),
+        "ocr_only_titleblock_identity": bool(
+            evidence.get("ocr_only_titleblock_identity")
+        ),
+        "source_sha256": source_sha256,
+        "coverage_pass_id": str(pass_id or ""),
+        "identifier_hypotheses": admitted_titleblock,
+    }
+    return {
+        "full_identifier": getattr(identity, "full_identifier", None),
+        "normalized_identifier": getattr(identity, "normalized_identifier", None),
+        "filename_identifier": getattr(identity, "filename_identifier", None),
+        "titleblock_identifier": getattr(identity, "titleblock_identifier", None),
+        "identifier_source": getattr(identity, "identifier_source", None),
+        "agreement": getattr(identity, "agreement", None),
+        "confidence": getattr(identity, "confidence", None),
+        "source_sha256": source_sha256,
+        "coverage_pass_id": str(pass_id or ""),
+        "created_at": utcnow(),
+        "evidence_json": json.dumps(
+            compact, ensure_ascii=False, sort_keys=True
+        ),
+    }
 
 
 class IndexingController:
@@ -67,15 +147,39 @@ class IndexingController:
         self.db = db
         self.config = config
         self.store = IndexStore(db)
+        self._ocr_runtime = None
+        self._ocr_runtime_failed = False
+        self._last_ocr_outcome = None
+        self._active_coverage_pass_id: str | None = None
 
     # ------------------------------------------------------------------
-    def _profile_for_runs(self, runs):
+    def _profile_for_runs(self, runs) -> tuple:
         if self.config.profile and self.config.profile != "auto":
-            return get_profile(self.config.profile)
+            return (get_profile(self.config.profile), "explicit_profile")
         name = detect_profile([r.text for r in runs])
-        return get_profile(name)
+        if name == "default":
+            return (get_profile(name), "general_adaptive")
+        return (get_profile(name), "label_evidence")
 
-    def index_page(self, run_id: str, page_uid: str) -> dict[str, int]:
+    def _collection_hints(self, run_id: str) -> CollectionIdentityHints:
+        rows = self.db.conn.execute(
+            "SELECT rel_path FROM run_files WHERE run_id = ? ORDER BY rel_path",
+            (run_id,),
+        ).fetchall()
+        return collection_hints_from_paths(
+            [row["rel_path"] for row in rows],
+            self.config.profile or "auto",
+        )
+
+    def index_page(
+        self,
+        run_id: str,
+        page_uid: str,
+        *,
+        collection_hints: CollectionIdentityHints | None = None,
+        cancel_check: Callable[[], bool] | None = None,
+        coverage_pass_id: str | None = None,
+    ) -> dict[str, int]:
         """Extract identity, groups, markers and references for one page and persist them.
 
         Raises on failure; the caller records the failure against the page.
@@ -83,24 +187,223 @@ class IndexingController:
         page = self.db.get_page(page_uid)
         if page is None:
             raise LookupError(f"page not found: {page_uid}")
+        self._last_ocr_outcome = None
+        pass_id = coverage_pass_id or getattr(self, "_active_coverage_pass_id", None)
         rows = self.db.get_spans(page_uid)
         spans = spans_from_rows(rows)
-        runs = group_text_runs(spans)
-        profile = self._profile_for_runs(runs)
+        native_runs = group_text_runs(spans)
+        runs = native_runs
         page_w = float(page["width_pt"] or 0.0)
         page_h = float(page["height_pt"] or 0.0)
         rel_path = self.store.page_rel_path(run_id, page_uid) or page_uid
+        if collection_hints is None:
+            cached = getattr(self, "_active_collection_hints", None)
+            if cached is not None and cached[0] == run_id:
+                collection_hints = cached[1]
+        if collection_hints is None:
+            collection_hints = self._collection_hints(run_id)
+        source_sha256 = page["sha256"] if "sha256" in page.keys() else None
+        page_index = page["page_index"] if "page_index" in page.keys() else None
+        # Decode the preserved vector geometry once for OCR signals and both
+        # dimension-evidence passes; do not re-decompress it per consumer.
+        geometry = self.db.get_page_geometry(page_uid)
+        geometry_version = self.db.get_page_geometry_version(page_uid)
 
-        identity = build_identity(page_uid, rel_path, runs, profile, page_w, page_h)
-        references, markers = extract_markers_and_references(
-            runs, profile, identity, page_w, page_h
+        # Stage 3 experimental fusion. This branch is the only place the native
+        # indexing path reaches OCR, and it is guarded by a separate flag that
+        # defaults OFF. Any OCR failure leaves the native runs intact and is
+        # recorded; it never turns an unread page into a successful read.
+        ocr_outcome = None
+        if ocr_fusion_enabled(self.config) and not self._ocr_runtime_failed:
+            created_runtime = False
+            try:
+                from .ocr_integration import integrate_page_ocr
+
+                runtime = self._ocr_runtime
+                if runtime is None:
+                    from .ocr_integration import build_ocr_runtime
+
+                    runtime = build_ocr_runtime(
+                        self.db, self.config, analysis_run_id=run_id
+                    )
+                    created_runtime = True
+                ocr_outcome = integrate_page_ocr(
+                    self.db,
+                    self.config,
+                    run_id,
+                    page_uid,
+                    native_spans=spans,
+                    native_runs=native_runs,
+                    runtime=runtime,
+                    collection_hints=collection_hints,
+                    cancel_check=cancel_check,
+                    vector_geometry=geometry,
+                    pass_id=pass_id,
+                )
+                if ocr_outcome is not None:
+                    runs = ocr_outcome.runs
+                self._last_ocr_outcome = ocr_outcome
+            except Exception as exc:  # OCR must never abort native indexing
+                self.db.add_error(
+                    run_id,
+                    STAGE_PAGE,
+                    f"ocr_{exc.__class__.__name__}",
+                    str(exc) or exc.__class__.__name__,
+                    page_uid=page_uid,
+                    traceback_text=traceback.format_exc(limit=5),
+                )
+                ocr_outcome = None
+                runs = native_runs
+            finally:
+                if created_runtime:
+                    runtime.close()
+
+        profile, profile_selection = self._profile_for_runs(runs)
+
+        identity = build_identity(
+            page_uid,
+            rel_path,
+            runs,
+            profile,
+            page_w,
+            page_h,
+            source_sha256=source_sha256,
+            page_index=page_index,
+            collection_hints=collection_hints,
+            profile_selection=profile_selection,
         )
+        ocr_feature_on = ocr_fusion_enabled(self.config)
+        ocr_required = bool(
+            ocr_outcome is not None
+            and ocr_outcome.plan is not None
+            and ocr_outcome.plan.required
+        )
+        if ocr_outcome is None and ocr_feature_on:
+            ocr_required = True
+        identity_applicability = classify_identity_applicability(
+            full_identifier=identity.full_identifier,
+            ambiguity=identity.ambiguity,
+            titleblock_fields=identity.titleblock.fields,
+            titleblock_methods=identity.titleblock.methods,
+            texts=[run.text for run in runs],
+            readable_char_count=sum(len(run.text) for run in runs),
+            ocr_required=ocr_required,
+            engineering_geometry_count=len(geometry or ()),
+        )
+        identity.evidence["identity_applicability"] = identity_applicability
+        if pass_id:
+            # Record which coverage pass wrote this identity. The pass-scoped
+            # coverage projection uses this marker to distinguish a current-pass
+            # revalidation from a historical row that a failed pass must not
+            # inherit. This reuses the existing evidence JSON.
+            identity.evidence["coverage_pass_id"] = str(pass_id)
+        identity_snapshot = _identity_coverage_snapshot(identity, pass_id)
+        if ocr_outcome is not None:
+            identity.evidence["text_evidence_origin"] = (
+                "fused" if ocr_outcome.observations else "native"
+            )
+            ocr_outcome.identity_applicability = identity_applicability
+            # Interpretation is a separate dimension from read coverage. The
+            # fused runs and the shared title-block parser decide whether an
+            # identity was resolved, explicitly ambiguous, explicitly
+            # non-applicable, or unresolved; the current pass's completeness row
+            # records that truth.
+            from .ocr_integration import record_page_interpretation
+
+            interpreted = record_page_interpretation(
+                self.db,
+                run_id,
+                page_uid,
+                full_identifier=identity.full_identifier,
+                ambiguity=identity.ambiguity,
+                identity_applicability=identity_applicability,
+                pass_id=pass_id,
+                identity_snapshot=identity_snapshot,
+                evidence=identity.evidence,
+            )
+            if interpreted is not None:
+                ocr_outcome.completeness = interpreted
+                ocr_outcome.identity_status = interpreted.identity_status
+            identity.evidence["ocr_fusion"] = ocr_outcome.summary()
+        elif pass_id is not None:
+            # OCR-disabled (or OCR-runtime-failed) passes must still record an
+            # explicit current-pass result. Otherwise an earlier pass's
+            # fully_analyzed row would be mistaken for this pass.
+            native_identity_status = identity_status_from_evidence(
+                full_identifier=identity.full_identifier,
+                ambiguity=identity.ambiguity,
+                identity_applicability=identity_applicability,
+                evidence=identity.evidence,
+            )
+            native_complete = (
+                str(page["extraction_status"] or "") == PAGE_EXTRACTED
+                and int(page["char_count"] or 0) >= int(self.config.min_native_text_chars)
+            )
+            if native_complete and not ocr_required:
+                native_page_status = "fully_analyzed"
+            elif native_complete:
+                native_page_status = "partially_analyzed"
+            else:
+                native_page_status = "unread"
+            native_reasons: list[str] = []
+            if (
+                native_page_status == "fully_analyzed"
+                and native_identity_status
+                in ("ambiguous", "unresolved", "insufficient")
+                and identity_applicability != NOT_APPLICABLE
+            ):
+                # Consistent with the OCR path: a page whose applicable
+                # identity is not resolved must not persist as fully analyzed.
+                native_page_status = "partially_analyzed"
+                native_reasons.append(
+                    f"drawing identity is {native_identity_status}; the page is "
+                    "not reported as fully analyzed"
+                )
+            if ocr_feature_on and ocr_outcome is None:
+                native_reasons.append(
+                    "OCR fusion is enabled but produced no coverage result for "
+                    "this page; the page is not reported as fully analyzed"
+                )
+            if not native_complete:
+                native_reasons.append("page has no readable native text")
+            if not ocr_required:
+                native_reasons.append("native evidence is complete; OCR not required")
+            self.store.record_page_coverage(
+                run_id=run_id,
+                pass_id=pass_id,
+                page_uid=page_uid,
+                source_sha256=str(source_sha256 or ""),
+                native_complete=native_complete,
+                ocr_required=ocr_required,
+                ocr_complete=False,
+                page_status=native_page_status,
+                reasons=tuple(native_reasons),
+                identity_status=native_identity_status,
+                identity_applicability=identity_applicability,
+                identity_snapshot=identity_snapshot,
+            )
+        references, markers = extract_markers_and_references(
+            runs,
+            profile,
+            identity,
+            page_w,
+            page_h,
+            collection_hints=collection_hints,
+        )
+        if ocr_outcome is not None and ocr_outcome.observations:
+            from .ocr_fusion import dedupe_references
+
+            references, reference_duplicates = dedupe_references(references)
+            ocr_outcome.reference_duplicates = reference_duplicates
+            identity.evidence["ocr_fusion"]["reference_duplicates"] = list(
+                reference_duplicates
+            )
 
         # Persist only evidence-bearing reconstructed groups.
         marker_addrs = {a.span.address for m in markers for a in m.anchors}
         group_runs = []
         for run in runs:
-            has_id = bool(find_identifiers(profile, run.text))
+            has_id = bool(find_identifier_candidates(profile, run.text))
             is_marker = any(m.address in marker_addrs for m in run.members)
             if has_id or is_marker:
                 group_runs.append(run)
@@ -108,16 +411,20 @@ class IndexingController:
         counts = self.store.write_page_index(
             run_id, page_uid, identity, group_runs, markers, references, profile.rule_version
         )
+        if ocr_outcome is not None:
+            counts["ocr_observations"] = len(ocr_outcome.observations)
+            counts["ocr_regions_total"] = ocr_outcome.completeness.regions_total
+            counts["ocr_regions_completed"] = ocr_outcome.completeness.regions_completed
+            counts["ocr_cache_hits"] = ocr_outcome.cache_hits
         # Element-bound dimension chains are native evidence. They are derived
         # only from the page's preserved text spans and vector primitives; a page
         # extracted before geometry persistence simply yields no chains. Every
         # mark/footprint/chain attempt is also preserved as candidate audit
         # evidence, including refusals and ambiguous nested footprints.
-        geometry_version = self.db.get_page_geometry_version(page_uid)
         detection = detect_tagged_dimension_evidence(
             page_uid=page_uid,
             spans=rows,
-            geometry=self.db.get_page_geometry(page_uid),
+            geometry=geometry,
             page_width=page_w,
             page_height=page_h,
             scale=getattr(identity, "scale", None),
@@ -136,7 +443,7 @@ class IndexingController:
         annotation_detection = detect_dimension_annotations(
             page_uid=page_uid,
             spans=rows,
-            geometry=self.db.get_page_geometry(page_uid),
+            geometry=geometry,
             page_width=page_w,
             page_height=page_h,
             scale=getattr(identity, "scale", None),
@@ -155,11 +462,77 @@ class IndexingController:
     def index_run(
         self, run_id: str, limit: int | None = None, force: bool = False,
         do_reconcile: bool = True,
+        cancel_check: Callable[[], bool] | None = None,
+    ) -> IndexOutcome:
+        """Run one index pass and always release any controller-owned runtime.
+
+        Snapshot cleanup must not depend on the happy path or on ``atexit``: a
+        database, rendering or page-loop exception can otherwise leave a
+        verified source snapshot behind until the next bounded startup sweep.
+        """
+
+        try:
+            return self._run_index(
+                run_id,
+                limit=limit,
+                force=force,
+                do_reconcile=do_reconcile,
+                cancel_check=cancel_check,
+            )
+        finally:
+            self._active_coverage_pass_id = None
+            runtime = self._ocr_runtime
+            self._ocr_runtime = None
+            if runtime is not None:
+                runtime.close()
+
+    def _run_index(
+        self, run_id: str, limit: int | None = None, force: bool = False,
+        do_reconcile: bool = True,
+        cancel_check: Callable[[], bool] | None = None,
     ) -> IndexOutcome:
         run = self.db.get_run(run_id)
         if run is None:
             raise IndexRunNotFoundError(run_id)
         started = time.perf_counter()
+        coverage_enabled = ocr_fusion_enabled(self.config)
+        self._ocr_runtime_failed = False
+        if coverage_enabled:
+            try:
+                if self._ocr_runtime is None:
+                    from .ocr_integration import build_ocr_runtime
+
+                    self._ocr_runtime = build_ocr_runtime(
+                        self.db, self.config, analysis_run_id=run_id
+                    )
+                elif getattr(self._ocr_runtime, "analysis_run_id", None) is None:
+                    self._ocr_runtime.analysis_run_id = run_id
+                recovered = self._ocr_runtime.store.recover_interrupted(
+                    analysis_run_id=run_id
+                )
+                if recovered.get("runs") or recovered.get("regions"):
+                    self.db.add_event(
+                        run_id,
+                        "ocr_recovery",
+                        f"recovered {recovered.get('runs', 0)} OCR run(s), "
+                        f"{recovered.get('regions', 0)} region(s); no work was marked complete",
+                    )
+            except Exception as exc:
+                # A missing/broken OCR runtime must not weaken native indexing.
+                self.db.add_error(
+                    run_id,
+                    STAGE_PAGE,
+                    f"ocr_runtime_{exc.__class__.__name__}",
+                    str(exc) or exc.__class__.__name__,
+                    traceback_text=traceback.format_exc(limit=5),
+                )
+                coverage_enabled = False
+                self._ocr_runtime = None
+                self._ocr_runtime_failed = True
+        collection_hints = self._collection_hints(run_id)
+        # Kept as controller state so a monkeypatched/overridden two-argument
+        # ``index_page`` (including test seams) keeps working unchanged.
+        self._active_collection_hints = (run_id, collection_hints)
         self.store.ensure_index_states(run_id, INDEX_RULE_VERSION)
         self.store.ensure_index_meta(run_id, INDEX_RULE_VERSION, self.config.profile or "auto")
         # Keep the run-level rule version/profile honest across re-index runs.
@@ -173,18 +546,77 @@ class IndexingController:
             self.db.add_event(run_id, "index_recovery", f"reverted {reverted} in-flight index page(s)")
 
         pending = self.store.pending_pages(run_id, INDEX_RULE_VERSION, force=force)
+        coverage_pass_id: str | None = None
+        if pending and not (limit is not None and limit <= 0):
+            # Every processing invocation that has work gets its own coverage
+            # pass. Coverage rows from an earlier pass remain in history and can
+            # never be presented as this pass's result.
+            coverage_pass_id = self.store.start_coverage_pass(
+                run_id,
+                feature_enabled=coverage_enabled,
+                policy_version=f"index:{INDEX_RULE_VERSION}",
+            )
+        self._active_coverage_pass_id = coverage_pass_id
         indexed_now = 0
+        cancelled_run = False
         for state in pending:
             if limit is not None and indexed_now >= limit:
+                break
+            if cancel_check is not None and cancel_check():
+                self.db.add_event(
+                    run_id, "index_cancelled", "cancelled at a safe page boundary"
+                )
+                cancelled_run = True
                 break
             puid = state["page_uid"]
             self.store.claim_page(run_id, puid)
             try:
-                self.index_page(run_id, puid)
+                if cancel_check is None:
+                    # Preserve the pre-Stage-3 two-argument call contract for
+                    # callers/tests that monkeypatch index_page.
+                    self.index_page(run_id, puid)
+                else:
+                    self.index_page(run_id, puid, cancel_check=cancel_check)
+                ocr_outcome = self._last_ocr_outcome
+                if ocr_outcome is not None and (ocr_outcome.cancelled or ocr_outcome.interrupted):
+                    # The page index rows are partial; keep the page pending so
+                    # the durable OCR regions are resumed, not silently skipped.
+                    self.store.mark_pending(
+                        run_id, puid, "OCR cancelled with unprocessed regions"
+                    )
+                    self.db.add_event(
+                        run_id,
+                        "index_interrupted",
+                        f"page {puid} interrupted at an OCR region boundary; "
+                        "page left pending",
+                    )
+                    cancelled_run = True
+                    break
                 self.store.mark_indexed(run_id, puid, INDEX_RULE_VERSION, {})
                 indexed_now += 1
             except Exception as exc:  # per-page failure is recoverable
-                self.store.mark_failed(run_id, puid, f"{exc.__class__.__name__}: {exc}")
+                error_text = f"{exc.__class__.__name__}: {exc}"
+                self.store.mark_failed(run_id, puid, error_text)
+                if coverage_pass_id is not None:
+                    # A failed page must not inherit its earlier pass's success
+                    # row. Record the failure explicitly in the current pass.
+                    page = self.db.get_page(puid)
+                    feature_on = ocr_fusion_enabled(self.config)
+                    native_complete = bool(
+                        page is not None
+                        and str(page["extraction_status"] or "") == PAGE_EXTRACTED
+                        and int(page["char_count"] or 0)
+                        >= int(self.config.min_native_text_chars)
+                    )
+                    self.store.record_page_failure(
+                        run_id=run_id,
+                        pass_id=coverage_pass_id,
+                        page_uid=puid,
+                        source_sha256=str(page["sha256"] or "") if page is not None else "",
+                        native_complete=native_complete,
+                        feature_enabled=feature_on,
+                        error=error_text,
+                    )
                 self.db.add_error(
                     run_id, STAGE_PAGE, f"index_{exc.__class__.__name__}",
                     str(exc) or exc.__class__.__name__,
@@ -196,7 +628,7 @@ class IndexingController:
         self._refresh_counts(run_id)
 
         digest = None
-        if do_reconcile:
+        if do_reconcile and not cancelled_run:
             rec = reconcile(self.db, self.store, run_id)
             digest = self._digest(run_id)
             self.store.set_index_meta(run_id, digest=digest)
@@ -207,6 +639,15 @@ class IndexingController:
         status = "completed" if remaining == 0 and counts.get(INDEX_FAILED, 0) == 0 else (
             "completed_with_failures" if remaining == 0 else "running"
         )
+        if coverage_pass_id is not None:
+            self.store.finish_coverage_pass(
+                coverage_pass_id,
+                status=(
+                    "interrupted"
+                    if cancelled_run or remaining
+                    else "completed"
+                ),
+            )
         self.store.set_index_meta(
             run_id,
             status=status,
@@ -230,6 +671,21 @@ class IndexingController:
             digest=digest,
             counts=counts,
         )
+        # Stage 3 additive: task completion and read coverage are separate
+        # contracts. The legacy ``complete`` field above keeps its original
+        # meaning; ``analysis_coverage`` tells the truth about what was read.
+        coverage = build_coverage_summary(
+            self.db,
+            run_id,
+            pass_id=coverage_pass_id,
+            task_complete=outcome.complete,
+            engineering_rules="not_run",
+            feature_enabled=coverage_enabled,
+        )
+        outcome.analysis_coverage = coverage.to_dict()
+        outcome.coverage_status = coverage.status
+        outcome.coverage_pass_id = coverage.pass_id
+        self._active_coverage_pass_id = None
         return outcome
 
     def reindex(self, run_id: str, limit: int | None = None, do_reconcile: bool = True) -> IndexOutcome:
@@ -276,7 +732,7 @@ class IndexingController:
             raise IndexRunNotFoundError(run_id)
         meta = self.store.get_index_meta(run_id)
         counts = self.store.count_index_states(run_id)
-        return {
+        result = {
             "run_id": run_id,
             "profile": meta["profile"] if meta else None,
             "rule_version": meta["rule_version"] if meta else INDEX_RULE_VERSION,
@@ -288,3 +744,12 @@ class IndexingController:
             "reference_types": self.store.reference_type_counts(run_id),
             "resolution_states": self.store.resolution_counts(run_id),
         }
+        coverage = build_coverage_summary(
+            self.db,
+            run_id,
+            task_complete=None,
+            engineering_rules="not_run",
+            feature_enabled=ocr_fusion_enabled(self.config),
+        )
+        result["analysis_coverage"] = coverage.to_dict()
+        return result

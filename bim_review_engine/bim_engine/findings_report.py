@@ -24,6 +24,7 @@ from .constants import (
 )
 from .findings_store import FindingsStore
 from .index_store import IndexStore
+from .rules import ALL_RULES
 from .storage import Database
 
 REPORT_TYPE = "bim_review_engine.finding_candidates"
@@ -266,14 +267,36 @@ def build_finding_candidates(db: Database, run_id: str, detection_id: str | None
         )
     )
 
+    try:
+        selected_rules = sorted(set(json.loads(det["selected_rules_json"] or "[]")))
+    except (TypeError, ValueError):
+        selected_rules = []
+    if not selected_rules:
+        selected_rules = sorted(rule["rule_id"] for rule in rule_summary)
+    all_rule_ids = sorted(rule.rule_id for rule in ALL_RULES)
+    pending_rules = sum(
+        1 for r in rule_summary if r["status"] in ("pending", "running")
+    )
+    missing_rules = len(set(selected_rules) - {r["rule_id"] for r in rule_summary})
+    engineering_complete = (
+        selected_rules == all_rule_ids
+        and bool(rule_summary)
+        and all(r["status"] == "completed" for r in rule_summary)
+        and missing_rules == 0
+    )
+
     coverage = {
         **layers,
         "rule_evaluation": {
             "detection_id": det["detection_id"],
             "rules_total": len(rule_summary),
+            "rules_selected": selected_rules,
+            "full_applicable_ruleset": selected_rules == all_rule_ids,
+            "engineering_evaluation_complete": engineering_complete,
             "rules_completed": sum(1 for r in rule_summary if r["status"] == "completed"),
             "rules_failed": sum(1 for r in rule_summary if r["status"] == "failed"),
-            "rules_pending": sum(1 for r in rule_summary if r["status"] in ("pending", "running")),
+            "rules_pending": pending_rules + missing_rules,
+            "rules_skipped": missing_rules,
             "evaluations_by_outcome": totals,
             "candidate_evaluations": totals.get(EVAL_CANDIDATE, 0),
             "clean_evaluations": totals.get(EVAL_CLEAN, 0),

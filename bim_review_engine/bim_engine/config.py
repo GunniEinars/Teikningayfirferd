@@ -26,6 +26,34 @@ class Config:
     min_native_text_chars: int = 20
     engine_version: str = ENGINE_VERSION
     profile: str = "auto"
+    # Stage 1 offline OCR foundation. OFF by default; no default V1/V2 code
+    # path reads it. Enabling it only permits the isolated OCR qualification
+    # tool to run unless the Stage 3 fusion flag below is also enabled.
+    ocr_experimental_enabled: bool = False
+    # Stage 3 experimental native/OCR fusion. Requires the master flag above.
+    # OFF by default; installed releases and normal V1/V2 runs are unchanged.
+    ocr_fusion_enabled: bool = False
+    # Bounded OCR resources. One engine instance is reused per indexing run.
+    ocr_num_threads: int = 4
+    ocr_inter_op_threads: int = 1
+    ocr_max_regions: int = 32
+    ocr_max_tiles: int = 64
+    ocr_region_dpi: int = 200
+    ocr_max_image_pixels: int = 16_000_000
+    # Total rendered pixels across one page's OCR plan. This bounds aggregate
+    # CPU/memory even when many individually valid regions are planned.
+    ocr_page_pixel_budget: int = 128_000_000
+    ocr_min_confidence: float = 0.0
+    # Optional explicit model directory for isolated tests/qualification.
+    ocr_model_dir: Path | None = None
+    # Verified source-snapshot retention. Snapshots live under the app-owned
+    # data directory and are removed when the runtime closes. Crash leftovers
+    # are reclaimed at the next OCR runtime start using an ownership marker and
+    # conservative liveness checks. These limits never apply to user drawings.
+    ocr_snapshot_max_bytes: int = 2 * 1024 * 1024 * 1024
+    ocr_snapshot_min_free_bytes: int = 256 * 1024 * 1024
+    ocr_snapshot_stale_seconds: int = 24 * 60 * 60
+    ocr_snapshot_cleanup_enabled: bool = True
 
     def __post_init__(self) -> None:
         self.data_dir = Path(self.data_dir).resolve()
@@ -35,6 +63,8 @@ class Config:
             self.db_path = Path(self.db_path).resolve()
         if self.source_root is not None:
             self.source_root = Path(self.source_root).resolve()
+        if self.ocr_model_dir is not None:
+            self.ocr_model_dir = Path(self.ocr_model_dir).resolve()
 
     @property
     def reports_dir(self) -> Path:

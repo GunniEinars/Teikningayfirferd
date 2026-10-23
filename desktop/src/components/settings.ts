@@ -4,7 +4,7 @@ import { api, consumeLastErrorDetail, errorMessage } from "../api";
 import { clear, h, icon } from "../dom";
 import { formatBytes, formatNumber } from "../format";
 import { t } from "../i18n";
-import { loadSettings, state, toast, saveSettings } from "../state";
+import { emit, loadSettings, state, toast, saveSettings } from "../state";
 import type { AiSettings, ConnectionResult, Diagnostics, OrphanCandidate, OrphanScan } from "../types";
 import { badge, openModal } from "./ui";
 
@@ -279,6 +279,7 @@ function aiSection(drawer: HTMLElement): HTMLElement {
             aiResult = null;
             keyInput.value = "";
             toast(t("settings.ai.saved"), "success");
+            emit("ai");
             render(drawer);
           } catch (e) {
             toast(errorMessage(e), "error");
@@ -341,6 +342,7 @@ function aiSection(drawer: HTMLElement): HTMLElement {
             ai = await api.deleteAiKey();
             aiResult = null;
             toast(t("settings.ai.removed"), "success");
+            emit("ai");
             render(drawer);
           } catch (e) {
             toast(errorMessage(e), "error");

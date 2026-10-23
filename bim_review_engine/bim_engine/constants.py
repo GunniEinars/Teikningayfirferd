@@ -47,7 +47,34 @@ ENGINE_VERSION = "0.4.0"
 # v13 (Phase 19): drawing-view/scale evidence + unit and dimension semantics.
 #      Purely additive: a new drawing_views table and nullable/defaulted
 #      annotation columns. Historical v12 evidence is preserved verbatim.
-SCHEMA_VERSION = 13
+# v14 (Stage 1 offline OCR foundation): additive `ocr_runs`, `ocr_regions`,
+#      `ocr_lines`, `ocr_hypotheses`, `ocr_cache` and `analysis_completeness`
+#      tables. OCR observations are raw evidence in dedicated tables; native
+#      `text_spans` and every historical row are untouched. The default V1/V2
+#      pipeline does not read or write these tables while the OCR feature flag
+#      is OFF.
+# v15 (Stage 3 remediation): additive run-scoped read-coverage table and
+#      generation columns. `analysis_run_completeness` is keyed by analysis run
+#      so a later run can never reinterpret an earlier run's coverage. OCR
+#      region rows carry a stable plan/model/render `generation_id`; superseded
+#      regions remain auditable but are excluded from current coverage. The
+#      detection run records its deduplicated selected rule set. Every prior
+#      table and row is preserved.
+# v16 (Stage 3 correctness/performance closure): additive coverage-pass
+#      history, an explicit identity-applicability dimension, and recorded
+#      blank-region inspection. A pass id distinguishes the current
+#      re-index/re-analysis pass from earlier passes of the same analysis run;
+#      the v15 run-scoped table remains the current-row pointer and every pass
+#      row is appended to an immutable history table. OCR regions record
+#      whether the local blank/text pre-check inspected them. Every prior table
+#      and row is preserved.
+# v17 (Stage 3 narrow closure): additive `identity_snapshot_json` on the
+#      run-scoped and pass-scoped coverage rows. The live `drawing_identities`
+#      row is replaced on re-index, so a pass-scoped snapshot preserves the
+#      identity and provenance that each pass actually interpreted. Historical
+#      v16 rows keep NULL and are handled by the documented compatibility path;
+#      no prior row is rewritten.
+SCHEMA_VERSION = 17
 
 # Semantic version of the Phase 2 indexing rule-set. Bump this whenever the
 # extraction/classification rules change: pages indexed under an older version
@@ -63,7 +90,10 @@ SCHEMA_VERSION = 13
 # scale declarations plus the printed-text placement tie-break. Existing pages
 # become pending so a Phase 19/20 index is not presented as Phase 21 evidence
 # under an unchanged rule version.
-INDEX_RULE_VERSION = "2.5.0"
+# Stage 2 native generalisation changes drawing-identity, title-block-region and
+# reference-candidate interpretation. Existing pages indexed under 2.5.0 become
+# pending so a Phase 21/Stage 1 index is never presented as Stage 2 evidence.
+INDEX_RULE_VERSION = "2.6.0"
 
 # Semantic version of the Phase 3 discrepancy rule-set. Findings are considered
 # stale when the rule-set version changes; the audit trail of what was evaluated

@@ -16,6 +16,7 @@ __pycache__/
 *.py[cod]
 .pytest_cache/
 .venv/
+.venv-ocr/
 venv/
 
 # Generated engine artifacts / project databases (source drawings are never touched)

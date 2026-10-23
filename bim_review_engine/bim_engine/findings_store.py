@@ -68,20 +68,29 @@ class FindingsStore:
     def create_detection(
         self, detection_id: str, run_id: str, rule_set_version: str, engine_version: str,
         schema_version: int, manifest_fingerprint: str | None, index_digest: str | None,
-        notes: str | None = None,
+        notes: str | None = None, selected_rule_ids: Sequence[str] | None = None,
     ) -> None:
         with self.db.transaction() as cur:
             cur.execute(
                 """
                 INSERT INTO detection_runs (detection_id, run_id, rule_set_version, status,
                     started_at, manifest_fingerprint, index_digest, engine_version,
-                    schema_version, notes)
-                VALUES (?, ?, ?, 'running', ?, ?, ?, ?, ?, ?)
+                    schema_version, notes, selected_rules_json)
+                VALUES (?, ?, ?, 'running', ?, ?, ?, ?, ?, ?, ?)
                 """,
                 (
                     detection_id, run_id, rule_set_version, utcnow(),
                     manifest_fingerprint, index_digest, engine_version, schema_version, notes,
+                    _json(list(selected_rule_ids)) if selected_rule_ids is not None else None,
                 ),
+            )
+
+    def set_selected_rules(self, detection_id: str, rule_ids: Sequence[str]) -> None:
+        """Persist the deduplicated rule scope for this detection pass."""
+        with self.db.transaction() as cur:
+            cur.execute(
+                "UPDATE detection_runs SET selected_rules_json = ? WHERE detection_id = ?",
+                (_json(list(rule_ids)), detection_id),
             )
 
     def get_detection(self, detection_id: str):

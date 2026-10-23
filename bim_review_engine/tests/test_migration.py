@@ -14,10 +14,13 @@ from bim_engine.storage import (
     _SCHEMA_V5_SQL,
     _SCHEMA_V6_SQL,
     _SCHEMA_V7_SQL,
+    _SCHEMA_V8_SQL,
+    _SCHEMA_V9_SQL,
     _SCHEMA_V10_SQL,
     _SCHEMA_V11_SQL,
     _SCHEMA_V12_SQL,
     _SCHEMA_V13_SQL,
+    _SCHEMA_V14_SQL,
 )
 
 V2_TABLES = [
@@ -35,6 +38,11 @@ V4_TABLES = [
 ]
 
 V5_TABLES = ["visual_regions"]
+
+V14_TABLES = [
+    "ocr_runs", "ocr_regions", "ocr_lines", "ocr_hypotheses",
+    "ocr_cache", "analysis_completeness",
+]
 
 
 def _make_v1_db(path):
@@ -488,7 +496,11 @@ def test_migration_from_v10_adds_v11_and_v12_additive_tables(make_config):
     cfg = make_config()
     puid = _make_v1_db(cfg.db_path)
     conn = sqlite3.connect(str(cfg.db_path))
-    conn.executescript(_SCHEMA_V10_SQL)
+    conn.executescript(
+        _SCHEMA_V2_SQL + _SCHEMA_V3_SQL + _SCHEMA_V4_SQL + _SCHEMA_V5_SQL
+        + _SCHEMA_V6_SQL + _SCHEMA_V7_SQL + _SCHEMA_V8_SQL + _SCHEMA_V9_SQL
+        + _SCHEMA_V10_SQL
+    )
     conn.execute(
         """
         INSERT INTO dimension_chains
@@ -536,7 +548,11 @@ def test_migration_from_v11_adds_v12_and_v13_annotation_evidence(make_config):
     cfg = make_config()
     puid = _make_v1_db(cfg.db_path)
     conn = sqlite3.connect(str(cfg.db_path))
-    conn.executescript(_SCHEMA_V11_SQL)
+    conn.executescript(
+        _SCHEMA_V2_SQL + _SCHEMA_V3_SQL + _SCHEMA_V4_SQL + _SCHEMA_V5_SQL
+        + _SCHEMA_V6_SQL + _SCHEMA_V7_SQL + _SCHEMA_V8_SQL + _SCHEMA_V9_SQL
+        + _SCHEMA_V10_SQL + _SCHEMA_V11_SQL
+    )
     conn.execute(
         """
         INSERT INTO dimension_candidates
@@ -554,7 +570,7 @@ def test_migration_from_v11_adds_v12_and_v13_annotation_evidence(make_config):
     db = Database(cfg.db_path)
     db.init_schema()
     try:
-        assert db.get_meta("schema_version") == "13"
+        assert db.get_meta("schema_version") == str(SCHEMA_VERSION)
         tables = {
             r[0] for r in db.conn.execute("SELECT name FROM sqlite_master WHERE type='table'")
         }
@@ -588,7 +604,11 @@ def test_migration_from_v12_preserves_historical_annotation_rows(make_config):
     cfg = make_config()
     puid = _make_v1_db(cfg.db_path)
     conn = sqlite3.connect(str(cfg.db_path))
-    conn.executescript(_SCHEMA_V12_SQL)
+    conn.executescript(
+        _SCHEMA_V2_SQL + _SCHEMA_V3_SQL + _SCHEMA_V4_SQL + _SCHEMA_V5_SQL
+        + _SCHEMA_V6_SQL + _SCHEMA_V7_SQL + _SCHEMA_V8_SQL + _SCHEMA_V9_SQL
+        + _SCHEMA_V10_SQL + _SCHEMA_V11_SQL + _SCHEMA_V12_SQL
+    )
     conn.execute(
         """
         INSERT INTO dimension_annotations
@@ -609,7 +629,7 @@ def test_migration_from_v12_preserves_historical_annotation_rows(make_config):
     db = Database(cfg.db_path)
     db.init_schema()
     try:
-        assert db.get_meta("schema_version") == "13"
+        assert db.get_meta("schema_version") == str(SCHEMA_VERSION)
         row = db.conn.execute(
             "SELECT printed_text, printed_value, status, extractor_version, "
             "view_assignment, view_scale_status, unit_status, annotation_kind, "
@@ -622,5 +642,149 @@ def test_migration_from_v12_preserves_historical_annotation_rows(make_config):
         )
         assert db.conn.execute("SELECT COUNT(*) FROM drawing_views").fetchone()[0] == 0
         assert db.integrity_check() == "ok"
+    finally:
+        db.close()
+
+
+def test_migration_from_v13_adds_v14_and_preserves_historical_rows(make_config):
+    """v14 is additive: OCR tables appear, historical extraction is untouched."""
+    cfg = make_config()
+    puid = _make_v1_db(cfg.db_path)
+    conn = sqlite3.connect(str(cfg.db_path))
+    conn.executescript(
+        _SCHEMA_V2_SQL + _SCHEMA_V3_SQL + _SCHEMA_V4_SQL + _SCHEMA_V5_SQL
+        + _SCHEMA_V6_SQL + _SCHEMA_V7_SQL + _SCHEMA_V8_SQL + _SCHEMA_V9_SQL
+        + _SCHEMA_V10_SQL + _SCHEMA_V11_SQL + _SCHEMA_V12_SQL
+        + _SCHEMA_V13_SQL
+    )
+    conn.execute("UPDATE meta SET value='13' WHERE key='schema_version'")
+    conn.execute("PRAGMA user_version = 13")
+    conn.commit()
+    conn.close()
+
+    db = Database(cfg.db_path)
+    db.init_schema()
+    try:
+        assert db.get_meta("schema_version") == str(SCHEMA_VERSION) == "17"
+        tables = {
+            r[0] for r in db.conn.execute("SELECT name FROM sqlite_master WHERE type='table'")
+        }
+        assert set(V14_TABLES).issubset(tables)
+        # Historical extraction survives verbatim.
+        spans = db.get_spans(puid)
+        assert len(spans) == 1
+        assert spans[0]["text"] == "GRUNNMYND"
+        # No OCR evidence is fabricated by the migration.
+        assert db.conn.execute("SELECT COUNT(*) FROM ocr_runs").fetchone()[0] == 0
+        assert db.conn.execute("SELECT COUNT(*) FROM ocr_lines").fetchone()[0] == 0
+        assert db.conn.execute("SELECT COUNT(*) FROM analysis_completeness").fetchone()[0] == 0
+        assert db.conn.execute("PRAGMA foreign_key_check").fetchall() == []
+        assert db.integrity_check() == "ok"
+        # Applying the v14 DDL again is idempotent.
+        db._apply_ddl(_SCHEMA_V14_SQL)
+    finally:
+        db.close()
+
+def test_migration_from_v14_adds_v15_and_preserves_legacy_coverage(make_config):
+    """v15 is additive; a historical page-scoped coverage row is preserved.
+
+    The legacy row is deliberately not attributed to any analysis run: v14 did
+    not record one, so run-scoped reporting must start empty rather than guess.
+    """
+
+    cfg = make_config()
+    puid = _make_v1_db(cfg.db_path)
+    conn = sqlite3.connect(str(cfg.db_path))
+    conn.executescript(
+        _SCHEMA_V2_SQL + _SCHEMA_V3_SQL + _SCHEMA_V4_SQL + _SCHEMA_V5_SQL
+        + _SCHEMA_V6_SQL + _SCHEMA_V7_SQL + _SCHEMA_V8_SQL + _SCHEMA_V9_SQL
+        + _SCHEMA_V10_SQL + _SCHEMA_V11_SQL + _SCHEMA_V12_SQL
+        + _SCHEMA_V13_SQL + _SCHEMA_V14_SQL
+    )
+    conn.execute("UPDATE meta SET value='14' WHERE key='schema_version'")
+    conn.execute("PRAGMA user_version = 14")
+    conn.execute(
+        "INSERT INTO analysis_completeness(page_uid, source_file_sha256, "
+        "native_complete, ocr_required, ocr_complete, regions_total, "
+        "regions_completed, regions_unread, page_status, "
+        "engineering_analysis_status, reasons_json, updated_at) "
+        "VALUES(?,?,?,?,?,?,?,?,?,?,?,?)",
+        (puid, "a" * 64, 1, 0, 0, 0, 0, 0, "fully_analyzed", "not_evaluated",
+         "[]", "2026-10-22T00:00:00Z"),
+    )
+    conn.commit()
+    conn.close()
+
+    db = Database(cfg.db_path)
+    db.init_schema()
+    try:
+        assert db.get_meta("schema_version") == str(SCHEMA_VERSION) == "17"
+        legacy = db.conn.execute(
+            "SELECT page_status, identity_status FROM analysis_completeness "
+            "WHERE page_uid = ?",
+            (puid,),
+        ).fetchone()
+        assert legacy["page_status"] == "fully_analyzed"
+        assert legacy["identity_status"] == "not_evaluated"
+        assert db.conn.execute(
+            "SELECT COUNT(*) FROM analysis_run_completeness"
+        ).fetchone()[0] == 0
+        legacy_v16 = db.conn.execute(
+            "SELECT identity_applicability, regions_inspected_no_text, "
+            "regions_no_text FROM analysis_completeness WHERE page_uid = ?",
+            (puid,),
+        ).fetchone()
+        assert legacy_v16["identity_applicability"] == "not_evaluated"
+        assert legacy_v16["regions_inspected_no_text"] == 0
+        assert legacy_v16["regions_no_text"] == 0
+        columns = {
+            row["name"]
+            for row in db.conn.execute("PRAGMA table_info(ocr_regions)")
+        }
+        assert {
+            "generation_id",
+            "deskew_degrees",
+            "inspection_status",
+            "inspection_json",
+        }.issubset(columns)
+        run_columns = {
+            row["name"]
+            for row in db.conn.execute(
+                "PRAGMA table_info(analysis_run_completeness)"
+            )
+        }
+        assert {"pass_id", "identity_applicability", "identity_snapshot_json"}.issubset(
+            run_columns
+        )
+        pass_columns = {
+            row["name"]
+            for row in db.conn.execute(
+                "PRAGMA table_info(analysis_run_pass_completeness)"
+            )
+        }
+        assert {
+            "page_status",
+            "identity_status",
+            "identity_applicability",
+            "identity_snapshot_json",
+        }.issubset(pass_columns)
+        legacy_columns = {
+            row["name"]
+            for row in db.conn.execute("PRAGMA table_info(analysis_completeness)")
+        }
+        assert "identity_status" in legacy_columns
+        assert "identity_snapshot_json" not in legacy_columns
+        assert db.conn.execute(
+            "SELECT COUNT(*) FROM analysis_run_pass_completeness "
+            "WHERE identity_snapshot_json IS NOT NULL"
+        ).fetchone()[0] == 0
+        tables = {
+            row["name"]
+            for row in db.conn.execute(
+                "SELECT name FROM sqlite_master WHERE type='table'"
+            )
+        }
+        assert {"analysis_run_passes", "analysis_run_pass_completeness"}.issubset(tables)
+        assert db.conn.execute("PRAGMA foreign_key_check").fetchall() == []
     finally:
         db.close()

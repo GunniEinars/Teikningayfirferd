@@ -1,6 +1,7 @@
 /** Verkefni — project management, creation wizard and analysis controls. */
 
 import { api, errorMessage } from "../api";
+import { assistancePresentation } from "../analysis_status";
 import { clear, h, icon, mount } from "../dom";
 import { t, vocab } from "../i18n";
 import { formatBytes, formatDateTime, formatNumber, shortenPath } from "../format";
@@ -19,7 +20,7 @@ import {
   stopAnalysis,
   toast,
 } from "../state";
-import type { ComparisonPairCoverage, ComparisonSummary, DraftField, FolderInspection, Project, ProjectDraft, V2LiveAuthorizationInfo } from "../types";
+import type { AiSettings, ComparisonPairCoverage, ComparisonSummary, DraftField, FolderInspection, Project, ProjectDraft, V2LiveAuthorizationInfo } from "../types";
 import { badge, confirmDialog, emptyState, openModal, runStatusBadge } from "../components/ui";
 
 // The ordinary workflow starts one full engineering review. The older native-only
@@ -40,6 +41,30 @@ let selectedV2Mode = false;
 let v2LiveMode = false;
 let v2LiveInfo: V2LiveAuthorizationInfo | null = null;
 let v2LiveLoadedFor: string | null = null;
+// Safe, non-secret AI configuration for the product-neutral analysis status.
+// `null` means "not loaded yet"; a failed load must not be retried every render.
+let aiInfo: AiSettings | null = null;
+let aiInfoLoading = false;
+let aiInfoFailed = false;
+
+function ensureAiInfo(): void {
+  if (aiInfo !== null || aiInfoLoading || aiInfoFailed) return;
+  aiInfoLoading = true;
+  void api
+    .getAiSettings()
+    .then((info) => {
+      aiInfo = info;
+      emit("project");
+    })
+    .catch(() => {
+      // Settings/key read failure is not an analysis error; keep the neutral
+      // "optional assistance" state and do not retry on every render.
+      aiInfoFailed = true;
+    })
+    .finally(() => {
+      aiInfoLoading = false;
+    });
+}
 let importing = false;
 // Guards against duplicate remove/delete submissions while one is in flight.
 let mutating = false;
@@ -52,6 +77,14 @@ export function mountVerkefni(container: HTMLElement): void {
   page.appendChild(head);
   page.appendChild(body);
   container.appendChild(page);
+
+  // A settings change can add/remove the optional provider key. Refresh the
+  // neutral analysis status without changing consent or analysis execution.
+  on("ai", () => {
+    aiInfo = null;
+    aiInfoFailed = false;
+    emit("project");
+  });
 
   const renderHead = () => {
     mount(
@@ -318,6 +351,7 @@ function projectDetailCard(project: Project): HTMLElement {
 function analysisCard(project: Project): HTMLElement {
   const job = state.job;
   const active = !!job?.active;
+  ensureAiInfo();
   // The consent state is computed by the Rust backend and sent with the project.
   // Consent is bound to the *content* identity of the registered collection, so
   // unchanged drawings stay authorized across repeated analyses and restarts (no
@@ -461,6 +495,15 @@ function analysisCard(project: Project): HTMLElement {
   const v2LiveConsent = v2LiveInfo?.state ?? "required";
   const v2LiveAuthorized = v2LiveConsent === "authorized";
   const v2LiveStale = v2LiveConsent === "stale";
+  const aiKeyConfigured =
+    aiInfo === null
+      ? null
+      : aiInfo.has_stored_key || aiInfo.has_env_key || aiInfo.source !== "none";
+  const assistance = assistancePresentation({
+    authorized: v2Mode ? v2LiveAuthorized : cloudReady,
+    consentState: v2Mode ? v2LiveConsent : consent,
+    aiKeyConfigured,
+  });
   // In the installed release the technical choice is automatic: a valid consent
   // means DeepSeek is used where the planner justifies it; otherwise the review
   // still runs natively and says that AI-capable tasks were not executed.
@@ -715,14 +758,21 @@ function analysisCard(project: Project): HTMLElement {
     state.v2DevAvailable ? modeOption() : null,
     selectedLevel === "heild" && !v2Mode ? cloudBlock() : null,
     v2Mode ? v2LiveBlock() : null,
-    v2Production && !v2LiveAuthorized
-      ? h(
-          "div",
-          { class: "callout warning" },
-          icon("info", 16),
-          h("span", { text: t("analysis.ai.skipped") }),
-        )
-      : null,
+    h(
+      "div",
+      { class: `callout ${assistance.tone} stack` },
+      h(
+        "div",
+        { class: "row" },
+        icon("info", 16),
+        h("b", { text: t(assistance.titleKey) }),
+      ),
+      h("span", { text: t(assistance.offlineKey) }),
+      h("span", { text: t(assistance.assistanceKey) }),
+      assistance.keyKey
+        ? h("span", { class: "hint", text: t(assistance.keyKey) })
+        : null,
+    ),
     h("div", { class: "callout info" }, icon("info", 16), h("span", { text: t("analysis.noFabricated") })),
     controls,
   );

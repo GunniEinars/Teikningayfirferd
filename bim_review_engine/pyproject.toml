@@ -7,6 +7,34 @@ dependencies = ["PyMuPDF>=1.24", "numpy>=1.26", "shapely==2.2.0"]
 
 [project.optional-dependencies]
 test = ["pytest>=7"]
+# Stage 1 offline OCR foundation. NOT installed by default and NOT part of the
+# current frozen sidecar. This list mirrors requirements-ocr.txt (the
+# qualification lock); install either the extra or the lock file into an
+# isolated environment. Runtime model downloads remain prohibited.
+ocr = [
+  "rapidocr==3.10.0",
+  "onnxruntime==1.31.0",
+  "opencv-python-headless==5.0.0.93",
+  "numpy==2.5.4",
+  "Pillow==13.0.0",
+  "PyYAML==6.0.3",
+  "omegaconf==2.4.0",
+  "pyclipper==1.4.0",
+  "Shapely==2.2.0",
+  "six==1.17.0",
+  "tqdm==4.70.1",
+  "requests==2.34.2",
+  "colorlog==6.12.0",
+  "protobuf==7.36.2",
+  "flatbuffers==25.12.19",
+  "packaging==26.3",
+  "networkx==3.7",
+  "tabulate==0.10.0",
+  "certifi==2026.10.19",
+  "charset-normalizer==3.5.2",
+  "idna==3.20",
+  "urllib3==2.8.0",
+]
 
 [tool.pytest.ini_options]
 pythonpath = ["."]

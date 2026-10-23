@@ -1,0 +1,56 @@
+{
+  "label": "A1",
+  "fixture": "dense",
+  "source_raster_dpi": 200,
+  "page_pt": [
+    2384.0,
+    1684.0
+  ],
+  "page_px": [
+    6622,
+    4678
+  ],
+  "render_dpi_requested": 200,
+  "effective_crop_dpi": [
+    143.9,
+    200.0
+  ],
+  "ocr_regions": 13,
+  "regions_with_nonzero_rotation": 0,
+  "regions_with_nonzero_deskew": 0,
+  "regions_inspected_no_text": 1,
+  "cold": {
+    "seconds": 238.23,
+    "inferences": 52,
+    "rotations_attempted": 52,
+    "deskew_attempts": 0,
+    "renders": 13,
+    "skipped_blank_regions": 1,
+    "render_dpi": [
+      143.852,
+      200.0
+    ],
+    "coverage": "partially_analyzed"
+  },
+  "warm": {
+    "seconds": 0.79,
+    "inferences": 0,
+    "cache_hits": 12,
+    "rotations_attempted": 0,
+    "deskew_attempts": 0,
+    "skipped_blank_regions": 1,
+    "coverage": "partially_analyzed"
+  },
+  "identity": {
+    "full_identifier": "S-201",
+    "titleblock_identifier": "S-201",
+    "identifier_source": "titleblock"
+  },
+  "peak_rss_mb": 1250.0,
+  "cpu": {
+    "intra_op_threads": 4,
+    "inter_op_threads": 1
+  },
+  "fixture_build_seconds": 1.29,
+  "db": "C:\\Users\\goe\\AppData\\Local\\Temp\\stage3-bench-A1-200-9frz0048\\data\\bim_review.sqlite3"
+}

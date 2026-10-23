@@ -41,6 +41,29 @@ from pathlib import Path
 
 BRIDGE_VERSION = "1.0.0"
 
+# Experimental OCR must never be activated by the inherited environment of an
+# installed/frozen desktop sidecar. Development and isolated qualification runs
+# are not frozen and keep the explicit opt-in. A future qualification package
+# must enable OCR through its own build-authorized configuration, not an
+# ambient environment variable.
+OCR_EXPERIMENTAL_ENVS = ("BIM_OCR_EXPERIMENTAL", "BIM_OCR_FUSION")
+
+
+def strip_experimental_ocr_env() -> tuple[str, ...]:
+    """Remove OCR opt-in variables from a frozen production process."""
+
+    if not getattr(sys, "frozen", False):
+        return ()
+    removed = []
+    for name in OCR_EXPERIMENTAL_ENVS:
+        if name in os.environ:
+            os.environ.pop(name, None)
+            removed.append(name)
+    return tuple(removed)
+
+
+strip_experimental_ocr_env()
+
 # Absolute cap on higher-resolution follow-up rounds executed after the main
 # visual pass. Each round only runs genuinely new (de-duplicated) region tasks,
 # so in practice the loop stops after the first exhausted round; this cap exists
@@ -1745,6 +1768,10 @@ def _run_index(cfg, db, run_id: str, args) -> dict:
         "status": getattr(outcome, "status", None),
         "indexed": getattr(outcome, "indexed", None),
         "references": getattr(outcome, "references", None),
+        # Read coverage is separate from task completion. This is diagnostic
+        # data; existing UI labels are not changed in Stage 3.
+        "analysis_coverage": getattr(outcome, "analysis_coverage", None),
+        "coverage_status": getattr(outcome, "coverage_status", None),
     }
 
 
@@ -1766,6 +1793,8 @@ def _run_detect(cfg, db, run_id: str, args) -> dict:
         "run_id": run_id,
         "detection_id": getattr(outcome, "detection_id", None),
         "rules_failed": getattr(outcome, "rules_failed", None),
+        "analysis_coverage": getattr(outcome, "analysis_coverage", None),
+        "coverage_status": getattr(outcome, "coverage_status", None),
     }
 
 

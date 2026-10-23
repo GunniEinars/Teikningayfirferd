@@ -136,6 +136,17 @@ export function installDemoMode(): void {
   api.listProjects = async () => withConsent();
   api.getSettings = async () => settings;
   api.saveSettings = async (s) => Object.assign(settings, s);
+  api.getAiSettings = async () => ({
+    provider: "deepseek",
+    model: "deepseek-v4.1-flash",
+    model_label: "DeepSeek V4.1 Flash",
+    source: "none",
+    source_label: "",
+    has_stored_key: false,
+    has_env_key: false,
+    connection_status: null,
+    last_verified_at: null,
+  });
   api.appInfo = async (): Promise<AppInfo> => ({
     app_data_dir: "C:\\Users\\demo\\AppData\\Roaming\\is.bimreview.teikningar",
     engine_data_root: "C:\\Users\\demo\\.teikningayfirferd\\engine",

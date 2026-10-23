@@ -25,6 +25,41 @@ Historical phase reports (`PHASE*.md`, `snapshots/**`) are **evidence**: preserv
 them. If an instruction is superseded, mark the current authoritative replacement
 rather than deleting history.
 
+**Unreleased staged work (2026-10-23).** Stage 1 adds an offline OCR foundation
+that is feature-flagged **OFF** and not packaged. Stage 2 adds adaptive
+**native** title-block/identifier generalisation and bumps
+`INDEX_RULE_VERSION` to 2.6.0. Stage 3 adds experimental **native/OCR fusion**
+behind a second default-OFF flag; it was verified only in isolated development
+and is not packaged, advertised or enabled in normal analysis. The 2026-10-23
+final gate was performed as a **SELF-REVIEW** and **FAILED** on coverage
+correctness (a mixed rotated sheet could be `fully_analyzed` with no identity;
+coverage was page-scoped; stale plan regions polluted completeness). The
+subsequent Stage 3 closure remediation (schema v16) adds pass-scoped coverage
+history, explicit identity applicability and provenance, recorded blank-region
+inspection, verified per-run source snapshots, generation-scoped observation
+queries and bounded blank/sparse pre-checks; see
+`PHASE34_STAGE3_FINAL_GATE_2026-10-23.md` (failed gate preserved) and
+`PHASE35_STAGE3_CLOSURE_2026-10-23.md` (F1–F10 evidence and limitations). The
+Stage 3 narrow closure (schema v17) adds pass-scoped identity/provenance
+snapshots so a failed/disabled re-index cannot inherit an earlier pass's
+identity, exposes admitted competing title-block identifiers as a
+conflict/ambiguity instead of a clean resolution, and makes the verified source
+snapshot lifecycle deterministic with marker-guarded crash cleanup, active-run
+preservation and bounded disk budgets; see
+`PHASE36_STAGE3_NARROW_CLOSURE_2026-10-23.md`. The final two-blocker closure
+adds fail-closed historical v16 pass attribution (a legacy pass can never borrow
+a later live identity without a completed, non-overlapping pass window and
+source-hash agreement) and makes an admitted competing title-block observation
+persist as `identity_status=ambiguous`/`partially_analyzed` consistently with
+aggregate coverage; see `PHASE37_STAGE3_TWO_BLOCKER_2026-10-23.md`. The closure
+remains **SELF-REVIEW** until an independent adversarial gate is
+performed. Do not begin Stage 4 automatically. Frozen production builds fail
+closed unless they carry the explicit OCR qualification marker; do not add that
+marker to a normal release. None of these stages changes installed MAIN 0.7.8 or
+accepted offline 0.7.9. Do not enable OCR in normal analysis, do not start
+Stage 4–7, and do not rebuild or replace 0.7.8/0.7.9 without a new authorized
+release. See `PHASE33_OCR_FUSION_STAGE3_2026-10-22.md`.
+
 ## Documentation is a release gate
 
 Every change that alters behaviour, commands, architecture, versions, or
@@ -38,7 +73,9 @@ Before claiming a change works, run the relevant suites:
 
 ```powershell
 cd bim_review_engine;  python -m pytest tests -q
-cd ..\desktop;         npm run typecheck; npm run test:layout
+# Optional isolated OCR/fusion proof (install requirements-ocr.txt in a venv):
+# .venv-ocr\Scripts\python -m pytest tests\test_ocr_stage3_real.py -q
+cd ..\desktop;         npm run typecheck; npm run test:layout; npm run test:analysis; npm run test:analysis-copy
 cd src-tauri;          $env:PATH="C:\msys64\mingw64\bin;$env:PATH"; cargo test
 powershell -NoProfile -ExecutionPolicy Bypass -File desktop\packaging\workspace_paths.tests.ps1
 powershell -NoProfile -ExecutionPolicy Bypass -File desktop\packaging\release_publish.tests.ps1

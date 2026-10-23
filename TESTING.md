@@ -623,6 +623,113 @@ genuine old-version database and asserts additive, non-destructive behaviour and
 row preservation. Validate migrations on **disposable copies**, never on the
 installed database or `DEMO21`.
 
+Schema v14/v15/v16/v17 is covered by `tests/test_migration.py`,
+`tests/test_ocr_storage.py` and the Stage 3 remediation/closure tests. Migration
+tests build historical databases, preserve rows verbatim, apply the additive
+OCR/cache/completeness tables (v14), the additive run-scoped
+coverage/generation/selected-rule columns and table (v15), the additive
+pass-history/identity-applicability/blank-inspection columns and tables (v16),
+and the additive pass-scoped identity-snapshot columns (v17) in
+one transaction, assert `PRAGMA foreign_key_check` is empty, and confirm that
+migration creates no OCR evidence rows. The v17 assertion explicitly checks
+`identity_snapshot_json` on `analysis_run_completeness` and
+`analysis_run_pass_completeness`, and that pre-existing pass rows keep NULL.
+`tests/test_stage3_two_blocker_2026_10_23.py` additionally migrates a genuine
+v16-shaped database with historical passes and asserts that the original pass,
+completeness and identity rows survive verbatim. No production database is
+migrated by the test suite.
+
+## 6.1 Stage 3 closure regressions (2026-10-23)
+
+`tests/test_stage3_closure_2026_10_23.py` covers F1–F10 with production
+functions and persisted SQLite state:
+
+- **F1** same-run OCR-enabled → OCR-disabled re-index, enabled → failed page
+  re-index, cached re-run and interruption; earlier pass rows remain immutable.
+- **F2** native and raster covers, notes/index headings, and a page without a
+  number that must remain `insufficient` rather than be assumed non-drawing.
+- **F3** a genuinely white page (zero inferences, `inspected_no_text` rows) and
+  a faint low-contrast mark that must not be treated as blank.
+- **F4** source replacement during the first, middle and final OCR region: raw
+  audit rows remain, zero invalid observations are returned as current evidence.
+- **F7/F10** filename-only provenance has no fake `native` title-block origin;
+  ordinary words do not create identifier ambiguity.
+- **F8** several generations/model versions/runs and a failed region cannot
+  contaminate a scoped observation query.
+
+F6 real-OCR assertions live in `tests/test_ocr_stage3_real.py` and require the
+OCR virtual environment (below). Benchmarks are in
+`snapshots/phase34-stage3-closure/` and `PHASE35_STAGE3_CLOSURE_2026-10-23.md`.
+
+```powershell
+# Base environment (fakes, persistence, migration, coverage):
+cd bim_review_engine; python -m pytest tests -q
+# OCR qualification environment (real RapidOCR, no network):
+& ..\.venv-ocr\Scripts\python.exe -m pytest tests\test_ocr_stage3_real.py -q
+& ..\.venv-ocr\Scripts\python.exe -m pytest tests\test_ocr_qualification.py -q
+```
+
+The qualification test derives the expected schema from
+`bim_engine.constants.SCHEMA_VERSION` rather than a hard-coded historical
+version. A skipped OCR test in the base environment is **not** a pass.
+
+## 6.2 Stage 3 narrow closure (2026-10-23)
+
+`tests/test_stage3_narrow_closure_2026_10_23.py` proves the two review findings
+with production controller and coverage functions plus persisted SQLite state:
+
+- **F1** a failed current pass reports zero `selected`/`resolved`/OCR-supported
+  identity counts while pass A keeps its own result; enabled→disabled re-index
+  uses current-pass evidence; a warm cache re-run revalidates the identity for
+  the new pass; a same-run retry after failure restores resolution.
+- **conflict** native and OCR title-block candidates that are both admitted are
+  exposed as `conflicting_pages`, `competing_titleblock_pages` and
+  `ambiguous_pages`; native selection is retained; the page is not
+  `fully_analyzed`; agreement, same-source ambiguity, filename-only and genuine
+  no-conflict cases remain clean. A body reference outside the title block does
+  not create a title-block conflict.
+
+`tests/test_stage3_snapshot_lifecycle_2026_10_23.py` proves normal completion,
+exception/context cleanup, cancellation through `index_run`, crash-orphan
+reclamation at the next startup, active-run preservation, byte/free-space
+budget refusal, idempotent cleanup, unowned/unexpected/linked-path preservation
+and source-hash tamper rejection. All fixtures are disposable temp directories.
+
+`tests/test_ocr_stage3_real.py` adds a real local OCR competing-title-block
+smoke and a real success→failed current-pass check. The competing raw OCR value
+is retained in evidence but is not promoted to a scored conflict when the
+title-block parser does not admit it; the admitted-conflict projection is
+proven by the deterministic fused fixture above.
+
+## 6.3 Stage 3 final two-blocker closure (2026-10-23)
+
+`tests/test_stage3_two_blocker_2026_10_23.py` proves the two defects found by
+the separate-session review. A1 fixtures are genuine v16 databases (schema
+v1..v16) migrated through the production additive v16→v17 path; B1 fixtures use
+the production controller and inspect the actual persisted SQLite rows.
+
+- **A1** two v16 passes with different identities: the older pass reports zero
+  selected/resolved and `stale_identity_pages=1`, while the pass that wrote the
+  live identity remains attributable. A demonstrated pass-window attribution is
+  preserved. Missing completion, missing identity timestamp and overlapping
+  pass windows fail closed as unproven. The v16→v17 migration preserves every
+  original row and leaves historical snapshots NULL.
+- **B1** native `A-101` versus admitted OCR `A-201` persists
+  `identity_status=ambiguous` and `page_status=partially_analyzed` in both
+  `analysis_run_pass_completeness` and the run-scoped latest-row pointer, and
+  aggregate coverage reports the same ambiguity. Native selection and both
+  admitted observations are retained; the competing value is not promoted.
+  Agreement, native-only, filename-only and OCR-only identities remain
+  resolved/fully analyzed; an unadmitted OCR body reference is not a
+  title-block conflict. A later competing pass cannot rewrite an earlier
+  pass's persisted identity, and a failed same-run re-index writes an explicit
+  empty snapshot.
+
+```powershell
+cd bim_review_engine
+python -m pytest tests\test_stage3_two_blocker_2026_10_23.py -q
+```
+
 ## 7. Installed Windows GUI acceptance (Installed DEV)
 
 Manual, because it exercises the real installed binary and NSIS install:
@@ -1216,3 +1323,438 @@ The comparison path is proven at three levels:
   shows the element class and `concrete_cover` (not just the raw note) for every
   cover comparison. V1 projects (no recorded V2 mode) continue to use the
   legacy comparison-stage derivation.
+
+## 20. Stage 1 offline OCR foundation (isolated, feature-flagged OFF)
+
+Stage 1 introduces OCR infrastructure but **does not run OCR in the default
+pipeline**. The standard suite exercises policy, storage and failure contracts
+with no OCR runtime; real-model tests skip when RapidOCR is absent. The isolated
+OCR environment runs all of them.
+
+### 20.1 Standard suite (no OCR runtime installed)
+
+```powershell
+cd bim_review_engine
+python -m pytest tests -q
+```
+
+The new files are:
+
+- `tests/test_ocr_policy.py` — native sufficiency (character count alone is not
+  proof), region-first planning, image-dominant/raster-only handling, tiled
+  fallback, rotated-text candidates, low contrast, bounded ambiguity hypotheses
+  for `0/O`, `1/I`, `5/S`, `2/Z`, `8/B`, `6/G`, and serialization.
+- `tests/test_ocr_engine.py` — pinned manifest/hash verification, missing and
+  corrupt model failure, wrong engine/hash failure, path traversal rejection,
+  pixel→PDF mapping, 0/90/180/270 round-trip, session reuse, pre-rotated box
+  mapping, empty-result warning, pixel budget, cleanup/reinitialization, feature
+  flag default OFF, and real offline OCR (skipped without RapidOCR).
+- `tests/test_ocr_storage.py` — v14 tables, cache-key stability and every
+  invalidation input, cache hit/miss, result-hash corruption, idempotent saves,
+  blank-result unread semantics, successful-read/engineering-not-evaluated
+  separation, restart cache reuse, interrupted-work recovery, no duplicate
+  observations, shared `SourceRef` projection, and hypothesis persistence.
+- `tests/test_ocr_qualification.py` — production-path refusal, synthetic ground
+  truth, reported failure on missing models, proof that default V1/V2 modules do
+  not import OCR, and the full real-model qualification flow.
+- `tests/test_migration.py` — v13→v14 additive migration and historical-row
+  preservation.
+
+Expected in the standard environment (current run): **52 passed, 4 skipped** for
+the four OCR test files; including the v14 migration test, **72 passed, 4
+skipped**. The four skips are the real-model tests. The established
+architecture-gate suites remain **44 passed** (extraction, indexing, profiles,
+references, reconcile, drawing_identity) and **36 passed** (DeepSeek integration,
+vision providers).
+
+### 20.2 Isolated OCR environment (full real-model proof)
+
+```powershell
+cd bim_review_engine
+python -m venv .venv-ocr
+.venv-ocr\Scripts\python -m pip install -r requirements-ocr.txt pytest
+.venv-ocr\Scripts\python -m pytest tests\test_ocr_policy.py tests\test_ocr_engine.py tests\test_ocr_storage.py tests\test_ocr_qualification.py -q
+```
+
+This runs the real RapidOCR/ONNX tests, including:
+
+- a fixed synthetic title-block crop with long drawing ID, revision, short IDs,
+  English labels and an Icelandic label;
+- a 90°-rotated crop mapped back into the PDF clip;
+- Python sockets and RapidOCR's downloader blocked during OCR (test-only guard),
+  proving no model download or cloud call;
+- the full synthetic qualification flow, including cache reuse and interrupted
+  recovery.
+
+Current isolated result: **56 passed** (the four real-model tests replace the
+skips).
+
+### 20.3 Synthetic qualification measurements
+
+```powershell
+.venv-ocr\Scripts\python -m bim_engine.ocr_qualification --workdir $env:TEMP\ocr-stage1 --json
+```
+
+The report includes model hashes, policy plan, OCR lines/confidence/bbox,
+provenance, cache hit/miss, read completeness, cold/warm/cache timings, peak RSS,
+thread limits, cleanup and interrupted-run recovery. Stage 1 measured on the
+development machine (synthetic crop, 1400×520 px):
+
+| Measurement | Result |
+|---|---:|
+| Cold engine initialization | 1,994.2 ms |
+| First OCR after cold init | 4,187.6 ms |
+| Warm OCR (same session) | 3,423.6 ms |
+| Cache lookup | 0.47 ms |
+| Observed process RSS | 194.8 MB |
+| ONNX intra-op / inter-op threads | 4 / 1 |
+| Bundled model weights | 30.3 MB |
+
+These numbers are environment-specific and **not** a production-performance or
+installer-size claim.
+
+### 20.4 Explicit non-claims
+
+- No OCR runs in the default `grunn`/`heild` or V2 path.
+- No OCR payload exists in the frozen sidecar or any installer.
+- Stage 1 itself adds no native/OCR fusion, fact promotion or coverage-gated
+  detection. Stage 3 adds experimental fusion behind two default-OFF flags (§23).
+- No live provider call was made.
+- The actual 44-drawing corpus was not used; the 44-drawing failure is not
+  claimed resolved.
+- Installed OCR support on a clean Windows machine is **not verified**.
+
+## 21. Product-neutral analysis UI copy (Stage 1)
+
+The UI copy/presentation update is verified without live provider calls or
+production project data.
+
+```powershell
+cd desktop
+npm run typecheck
+npm run test:analysis
+npm run test:analysis-copy
+npm run test:layout
+npm run test:localization
+npm run test:state
+```
+
+### 21.1 States covered
+
+| State | Expected presentation |
+|---|---|
+| No API key, no consent | `callout info`: optional AI is not active; offline analysis remains available; "Enginn API-lykill er stilltur…" hint. |
+| API key configured, no consent | `callout info`: optional AI is not active; key-configured/no-consent hint. |
+| Consent stale after content change | Warning + reconfirm control in the consent block (an actual blocker for AI use). |
+| Valid content-bound consent | Consent badge + "Gervigreindaraðstoð er virk…" status. |
+| Offline analysis selected/running | Offline availability remains stated; existing run/progress status is unchanged. |
+| Optional AI unavailable/skipped | Informational, not an error; the run continues locally. |
+| Existing completed analysis | Results view and resume path unchanged. |
+
+### 21.2 Copy and consent invariants
+
+- Ordinary analysis labels do not contain "DeepSeek", "V1" or "V2".
+- DeepSeek remains in Settings (`settings.ai.provider.deepseek`, API-key
+  management) and in the detailed live/cloud/wizard consent text.
+- Consent text still identifies the receiving provider and the image/crop data
+  categories; API key alone is never consent.
+- Consent commands and `provider: "deepseek"` dispatch are unchanged.
+- Start and resume controls still call `startFullReview(false)` /
+  `startFullReview(true)`.
+- No OCR is advertised; Stage 1 OCR remains feature-flagged OFF and uninstalled.
+
+### 21.3 Deferred
+
+Dynamic per-capability UI state derived from a versioned engine capability
+contract is deferred to the later UI integration stage. It is not simulated with
+marketing copy in Stage 1. OCR-specific status, title-block/identifier coverage
+and universal-completeness claims are not advertised.
+
+## 22. Stage 2 adaptive native generalisation
+
+Stage 2 tests are native-only and isolated: synthetic PDFs are generated in a
+temporary directory, no real drawing/project data is used and no provider is
+called. OCR remains feature-flagged OFF; the native suite never invokes it.
+
+### 22.1 Commands
+
+```powershell
+cd bim_review_engine
+python -m pytest tests\test_native_generalization.py -q
+python -m pytest tests -q
+```
+
+The full suite on the Stage 2 working tree: **1950 passed, 10 skipped**. The ten
+skips are the pre-existing real-model/qualification skips. The Stage 1 OCR tests
+remain part of this suite and still prove the default pipeline does not import or
+invoke OCR.
+
+### 22.2 Ground truth and fixtures
+
+`tests/_stage2_pdfgen.py` builds synthetic native PDFs for:
+
+1. SLN21/Tekla title block;
+2. English title block in the right margin;
+3. Icelandic alternative field order;
+4. unlabeled structured right-side title block;
+5. A3 portrait;
+6. A2 landscape;
+7. short `A-101`;
+8. short `S-201` / `S-202`;
+9. long `PRJ-2026-STR-DWG-1042`;
+10. rotated native text (0/90/180/270 mixed);
+11. missing project title but valid drawing number;
+12. competing title-block candidates;
+13. an unrelated detail reference;
+14. two visually similar but distinct identifiers (`A-101` / `A-102`);
+15. a clean drawing.
+
+`tests/test_native_generalization.py` declares the expected identifier,
+revision and scale before exercising the implementation. It measures exact-match
+precision/recall, revision accuracy, title-block discovery recall, ambiguity and
+a conservative time/memory envelope. It also asserts:
+
+- body-only text/dimensions/dates do not become a sheet identity;
+- a detail reference is retained as evidence but not promoted to identity;
+- short body references require a cue, callout or collection membership;
+- `get_profile("auto")` is general-purpose, while genuine Icelandic/Tekla labels
+  still select `tekla_is`;
+- all four reading directions group correctly and never merge across
+  orientations;
+- competing unlabeled long identifiers produce explicit ambiguity;
+- short identities/references survive the production indexing/reconciliation
+  path and resolve through collection hints;
+- a missing project title does not suppress a valid drawing identity;
+- the native path does not invoke OCR.
+
+### 22.3 Compatibility
+
+The established Tekla/SLN21 tests, provider-mock tests and Stage 1 OCR tests are
+part of the same full-suite run. `INDEX_RULE_VERSION` 2.6.0 invalidates older
+index rows by design. No schema migration, installed-data change or installer
+rebuild is part of Stage 2.
+
+### 22.4 Non-claims
+
+- The real 44-drawing collection was not available and is not claimed fixed.
+- Stage 2 itself adds no native/OCR fusion; Stage 3 adds it experimentally
+  behind two default-OFF flags (§23).
+- No cross-drawing graph/rule redesign is included.
+- No installed-GUI or installer acceptance was performed for Stage 2.
+
+## 23. Stage 3 native/OCR fusion (experimental, default OFF)
+
+Stage 3 tests are isolated from production data and providers. The deterministic
+orchestration tests use a fake OCR engine to prove plumbing, cache, failure,
+cancellation and coverage semantics. Real local OCR acceptance uses RapidOCR,
+ONNX Runtime and the pinned models with Python network access blocked.
+
+### 23.1 Deterministic suite (no OCR runtime)
+
+```powershell
+cd bim_review_engine
+python -m pytest tests\test_ocr_fusion.py tests\test_ocr_integration.py tests\test_ocr_policy.py tests\test_ocr_remediation.py -q
+python -m pytest tests -q
+```
+
+Final Stage 3 + narrow-closure result: **2,049 passed, 12 skipped** in the
+standard environment (949.51 s). The skips are the pre-existing
+real-model/qualification skips, the module-level real-OCR file, and one
+platform-specific symlink test; the Windows junction variant passes.
+
+What the new tests prove:
+
+- agreement produces one canonical run linked to native + OCR observations;
+- an OCR-only region reaches the existing Stage 2 label-field parser;
+- native/OCR disagreement retains both observations and never replaces native;
+- overlapping-tile duplicates and truncated tile fragments are suppressed;
+- quarter-turn OCR coordinates and reading direction survive projection;
+- ambiguous `0/O`/`1/I` variants are retained and collection-matched only where
+  supported;
+- OCR-only references enter the existing reference pipeline; duplicate references
+  are suppressed with native priority; a duplicate identifier does not create a
+  second identity;
+- raster-only OCR, unread raster truthfulness, mixed scanned title block,
+  scanned reference, cache reuse (0 new inferences on the second pass), OCR
+  failure, region cancellation, run-level cancellation and flag-OFF behavior;
+- a complete native ambiguous title block does **not** trigger OCR; a sparse
+  ambiguous native token requests targeted verification.
+
+### 23.2 Real local OCR acceptance
+
+```powershell
+cd bim_review_engine
+.venv-ocr\Scripts\python -m pytest tests\test_ocr_stage3_real.py -q
+```
+
+Result on the development machine after narrow closure: **23 passed in
+802.38 s**. Fixtures:
+raster A3/A1/A0, mixed scanned title block, rotated raster 90/180/270, skew 5°,
+mixed native/rotated scanned title block, rotated reference, independently
+computed bbox/evidence crop, native title block + scanned reference, in-collection
+reference resolution, long identifier, Icelandic labels, ambiguous `0/O`, blank
+raster, native-dense (no OCR), a real competing title-block value, and a real
+success→failed current-pass identity check.
+
+Ground truth is declared independently in `tests/_stage3_real_fixtures.py`
+before the production path is exercised. The 9 single-identity fixtures were all
+correct; the blank fixture produced no identity; the ambiguous fixture preserved
+both plausible variants without inventing a target. Absent references stayed
+unresolved; a second page in the run resolved uniquely.
+
+### 23.3 Measured performance (synthetic, one worker)
+
+| Case (real OCR, synthetic) | Cold | Warm (cache) | Identity | Coverage |
+|---|---:|---:|---|---|
+| Raster 90° | 54.6 s | 0.06 s / 0 inferences | `A-101` | partially analyzed |
+| Raster 180° | 51.1 s | 0.06 s / 0 inferences | `A-101` | partially analyzed |
+| Raster 270° | 51.3 s | 0.05 s / 0 inferences | `A-101` | partially analyzed |
+| Raster skew 5° | 37.0 s | 0.05 s / 0 inferences | `A-101` | partially analyzed |
+| Mixed native + rotated 90° | 10.7 s | 0.05 s / 0 inferences | `A-101` | fully analyzed |
+| Rotated reference | 57.3 s | 0.06 s / 0 inferences | none (truthful) | partially analyzed |
+
+Observed process peak RSS: **633.2 MB**. Candidate enumeration (5,000 native ×
+5,000 zero-overlap OCR runs) fell from **45.96 s** with the old global fallback
+to **0.048 s** with the bbox grid (968×). Full fusion over 3,000 × 3,000 runs is
+**2.2–4.0 s** (grouping/dedupe included). The benchmark tool is
+`tools/benchmark_stage3_remediation.py`. These are development-machine synthetic
+measurements, not production accuracy, installer-size or performance claims.
+
+These are development-machine synthetic measurements, not production accuracy,
+installer-size or performance claims.
+
+### 23.4 Compatibility and non-claims
+
+- `INDEX_RULE_VERSION` remains 2.6.0; schema is **v17** (additive
+  pass-scoped coverage history, identity applicability/provenance,
+  pass-scoped identity/provenance snapshots, blank-region inspection, OCR plan
+  generations, renderer-version cache identity and detection selected-rule
+  scope). No production project data was migrated.
+- Feature flag OFF leaves the native path unchanged. A feature-disabled
+  processing pass writes an explicit current-pass row and cannot inherit an
+  earlier OCR-enabled pass's coverage or identity; a raster page with no native
+  text is `unread`/`not_analyzed`, not silently full.
+- No provider call is made; OCR activation cannot trigger one.
+- Rotated/skewed raster-only acceptance is verified only on synthetic fixtures.
+  The real 44-drawing collection, V2 job-layer pause/resume wiring and Stage 6
+  packaging remain **not verified**.
+- The original final gate performed 2026-10-23 (classified SELF-REVIEW) is
+  preserved as **FAILED** evidence below. The remediation outcome is §23.7.
+
+### 23.5 Review remediation regression tests
+
+`tests/test_ocr_remediation.py` pins the 19 local-review findings:
+
+- frozen-build gating and bridge environment stripping;
+- qualification refusal before directory creation (production root, `..`,
+  symlink and Windows junction);
+- source re-hash/registration failure before OCR inference;
+- truncated-fragment and distinct-identifier duplicate handling;
+- native-over-OCR conflict authority and OCR-only identity confidence;
+- bounded tile planning and partial coverage when a plan is truncated;
+- in-page cancellation leaving the page pending;
+- warm-cache reuse with zero region renders;
+- grayscale adaptive contrast and one geometry decode per page;
+- one canonical hypothesis array and shared normalization.
+
+The original finding that `DetectionController.status()` could report
+`complete` for a subset (and that repeated rule IDs were not compared) is now
+covered by `tests/test_stage3_remediation_2026_10_23.py`: one selected rule,
+repeated copies of one rule ID, interrupted evaluation, a forced rule failure,
+a missing/skipped selected rule, the full applicable rule set with no reportable
+findings, and report agreement. Selected rule IDs are deduplicated and
+`full_applicable_ruleset` is explicit. The original failed-gate evidence is
+preserved in §23.6.
+
+Run the focused remediation set with:
+
+```powershell
+cd bim_review_engine
+python -m pytest tests\test_ocr_remediation.py -q
+```
+
+### 23.6 Final gate results (2026-10-23, SELF-REVIEW)
+
+The final gate re-ran the full suites and independently rebuilt an isolated OCR
+venv. Results: Python **1,992 passed, 12 skipped** (909 s); real OCR **11
+passed** (312 s, network blocked); Rust **157 passed, 1 ignored**; desktop
+typecheck and contracts **passed** (layout 99/99); packaging scripts **passed**
+with **two** host-dependent skips: the release-publication symlink scenario
+(`release_publish.tests.ps1`, Scenario P) and the qualification
+historical-artifact scenario (`qualification.tests.ps1`).
+
+New rotated/skewed raster acceptance (real RapidOCR) found:
+
+| Case | Identity | Coverage | Result |
+|---|---|---|---|
+| Raster 90 degrees | `NULL` | partially_analyzed | OCR text read but no identity |
+| Raster 180/270 degrees | `A-101` (0.65) | partially_analyzed | accepted, confidence capped |
+| Raster skew 5 degrees | `NULL` | partially_analyzed | truthful refusal; duplicates suppressed |
+| Mixed 90 degrees | `NULL` | **fully_analyzed** | **FALSE FULL COVERAGE** |
+
+The gate also reproduced: (a) a later run changing an earlier run's persisted
+coverage from `fully_analyzed` to `not_analyzed` (page-scoped
+`analysis_completeness`); (b) an obsolete failed/pending region from an earlier
+plan keeping a page permanently partial or marking the OCR run interrupted while
+the page is indexed; (c) OCR run/region provenance rows attributed to the
+original hash before a changed-source verification; and (d) the detection
+status/duplicate-rule coverage defect above.
+
+The gate verdict is **FAILED**; Stage 4 must not begin until these are fixed and
+the final gate is re-run. This section is historical evidence; it has not been
+rewritten.
+
+### 23.7 Final-gate remediation outcome (2026-10-23)
+
+The narrow remediation requested by the failed gate is implemented and verified:
+
+| Original gap | Verification |
+|---|---|
+| N1 rotated/skewed raster | real OCR 90/180/270 + 5° skew recovered `A-101`; mixed native/rotated title block recovered `A-101`; bbox matched an independent transform; unread identity became `partially_analyzed` |
+| N2 run-scoped coverage | a later failing run cannot alter an earlier run's coverage; feature-disabled run is `not_evaluated`; cache reuse keeps runs isolated |
+| N3 stale generations | old pending generation remains auditable but is excluded; current plan completes and indexes; current pending count is zero |
+| N4 source integrity | changed/missing source creates no OCR run or region; no inference occurs |
+| N5 rule completeness | selected IDs dedupe; subset/interrupted/failed/missing rules are partial; full appropriate rule set is complete; run/status/report agree |
+| N15 fusion fallback | bbox grid removes the global quadratic fallback; cross-block grouping uses a perpendicular-band index; boundary and rotated links retained; 968× candidate-enumeration improvement |
+| N7 cache/recovery | renderer version and model generation are cache inputs; recovery is scoped to one analysis run |
+
+Run the focused remediation suite with:
+
+```powershell
+cd bim_review_engine
+python -m pytest tests/test_stage3_remediation_2026_10_23.py -q
+.venv-ocr\Scripts\python tools/benchmark_stage3_remediation.py
+```
+
+Verification on this working tree: Python **2,049 passed, 12 skipped**; real OCR
+**23 passed**; OCR qualification **5 passed**; Rust **157 passed, 1 ignored**; desktop typecheck and contracts
+passed (layout 99/99); packaging contracts passed with **two** host-dependent
+skips (release-publication symlink scenario and qualification
+historical-artifact scenario). The classification remains **SELF-REVIEW**
+because no independent reviewer was available. Stage 4 is not started.
+
+### 23.8 Final two-blocker verification (2026-10-23)
+
+The A1/B1 closure was re-verified on the fixed tree:
+
+| Suite | Result |
+|---|---|
+| New two-blocker regressions | **14 passed** |
+| Focused Stage 3/migration/OCR group | **124 passed, 1 skipped** |
+| Related indexing/identity/reference/storage/OCR | **111 passed, 4 skipped** |
+| Full Python engine suite | **2,063 passed, 12 skipped** (829.60 s) |
+| OCR-enabled qualification | **5 passed** |
+| Real local RapidOCR, network blocked, isolated venv | **23 passed** (998.28 s, 0 skipped) |
+| Rust/Tauri | **157 passed, 1 ignored** |
+| Desktop | typecheck passed; layout **99/99**; analysis/copy contracts passed |
+| Packaging | all scenarios passed; **2 host-dependent skips** |
+
+The two packaging skips are the release-publication symlink scenario and the
+qualification historical-artifact scenario. The focused group's single skip is
+`test_ocr_remediation.py`'s symlink-creation scenario (not permitted on this
+host); the related group's four skips are the real-RapidOCR-absent checks, which
+are run successfully in the isolated OCR venv (23 passed). The baseline pre-edit
+checkpoint failed both new regressions, proving they exercise the defects rather
+than the fixed behavior. No A0/A1 OCR benchmark was rerun; inference and
+rendering were not changed. The classification remains **SELF-REVIEW**; Stage 4
+is not started.

@@ -58,6 +58,55 @@ PyInstaller spec collects the Shapely extension and GEOS DLLs and no longer
 excludes NumPy. Redistribution obligations are recorded in
 `THIRD_PARTY_NOTICES.md`; a release must include the applicable licence texts.
 
+### Optional Stage 1/Stage 3 OCR environment (not part of the default build)
+
+The offline OCR foundation and Stage 3 fusion are experimental and
+feature-flagged OFF. They are **not** installed by `requirements.txt`, are not
+imported by the normal pipeline and are not present in the current frozen
+sidecar. For isolated OCR/fusion tests and the synthetic qualification tool only:
+
+```powershell
+cd bim_review_engine
+python -m venv .venv-ocr
+.venv-ocr\Scripts\python -m pip install -r requirements-ocr.txt pytest
+.venv-ocr\Scripts\python -m pytest tests\test_ocr_policy.py tests\test_ocr_engine.py tests\test_ocr_storage.py tests\test_ocr_qualification.py tests\test_ocr_fusion.py tests\test_ocr_integration.py tests\test_ocr_remediation.py tests\test_stage3_remediation_2026_10_23.py tests\test_stage3_closure_2026_10_23.py -q
+# Real local OCR acceptance (real RapidOCR/ONNX models, network blocked):
+.venv-ocr\Scripts\python -m pytest tests\test_ocr_stage3_real.py -q
+.venv-ocr\Scripts\python -m bim_engine.ocr_qualification --workdir $env:TEMP\ocr-stage1 --json
+# Synthetic cold/warm, rotation/skew and fusion measurements:
+.venv-ocr\Scripts\python tools\benchmark_stage3_remediation.py
+```
+
+`pyproject.toml`'s `[project.optional-dependencies].ocr` mirrors
+`requirements-ocr.txt` (the qualification lock). Installing the extra or the
+lock file into an isolated environment is equivalent; neither is part of the
+default build.
+
+Stage 3 fusion requires **both** `BIM_OCR_EXPERIMENTAL=1` and
+`BIM_OCR_FUSION=1` (or the equivalent `Config` fields). Enabling OCR never
+triggers a provider request and never downloads a model.
+
+A frozen production sidecar fails closed unless it contains the explicit
+`bim_engine/ocr_models/QUALIFICATION_AUTHORIZED` marker. The desktop bridge
+strips both OCR variables from a frozen process, and the Rust sidecar launcher
+removes them for installed distributions. A qualification package that is
+intended to run OCR frozen must add the marker deliberately; ambient environment
+variables alone are insufficient. Stage 6 owns the frozen packaging and marker
+decision.
+
+`requirements-ocr.txt` pins RapidOCR 3.10.0, ONNX Runtime 1.31.0, OpenCV,
+Pillow, NumPy and the supporting Python packages. The three ONNX models are
+vendored in `bim_review_engine/bim_engine/ocr_models/models/` with a versioned
+manifest and SHA-256 verification. Do not add PaddleOCR or Tesseract.
+
+**Stage 2 native generalisation and Stage 3 fusion add no build dependency and
+no packaging change.** They use the existing PyMuPDF extraction path and Python
+engine modules; they do not add ONNX/OCR to the frozen sidecar, do not change
+the installer and do not authorize a 0.7.8/0.7.9 rebuild. Stage 6 is responsible
+for PyInstaller dependency collection, ONNX/OpenCV DLLs, bundled model integrity,
+installer size, offline clean-machine installation and runtime verification on a
+second Windows computer.
+
 The GNU linker and `windres` cannot read non-ASCII paths, and this repository's
 folder name contains Icelandic characters. The release script therefore builds
 in **ASCII-only** working directories:
@@ -252,6 +301,42 @@ version must be established by extraction or post-install inspection and is
 recorded as Phase evidence, not inferred from the wrapper. This is build
 evidence, not a substitute for a clean-machine install test. No installer is
 built or installed by `-ValidateOnly` or by the offline packaging tests.
+
+## Stage 1 OCR packaging plan (NOT BUILT)
+
+The Stage 1 OCR foundation is **not** in the frozen sidecar, the 0.7.9 installer
+or any accepted release. The following is the required future packaging change
+and must be validated by a new, separately reviewed release stage:
+
+1. **Dependencies.** Install `requirements-ocr.txt` in the freeze environment;
+   pin the exact versions. Do not add PaddleOCR or Tesseract.
+2. **PyInstaller spec** (`desktop/packaging/bim_bridge.spec`):
+   - remove the `PIL` exclusion;
+   - keep `pytesseract` excluded;
+   - add `rapidocr`, `onnxruntime`, `cv2` and their data/DLLs via
+     `collect_submodules`, `collect_dynamic_libs` and `collect_data_files`;
+   - bundle `bim_engine/ocr_models/` (three ONNX files, `manifest.json`,
+     `LICENSE-APACHE-2.0.txt`, `MODEL_LICENSES.md`) under the same relative path
+     so `OcrModelManifest` resolves it from the frozen sidecar;
+   - keep `upx=False` and sign the resulting binaries.
+3. **Offline first-run.** The sidecar must OCR a synthetic crop with the network
+   disabled and with `DownloadFile.run`/`requests` blocked. No model may be
+   downloaded. A missing or hash-mismatched model must show an explicit OCR
+   error, not silently degrade to empty text.
+4. **Size/performance.** Current estimate is roughly 180–210 MB uncompressed
+   engine growth and roughly 70–100 MB compressed installer growth (accepted
+   architecture estimate, not a measurement). The real size, cold start, warm
+   OCR, peak RSS and CPU thread behaviour must be measured on the frozen
+   sidecar and a clean Windows VM.
+5. **Schema.** The first release containing this code will migrate historical
+   data additively to **v16** (v14 OCR evidence/cache, v15 run-scoped coverage
+   and plan generations, then v16 pass-scoped coverage history and identity
+   applicability/provenance). Development validated the migration only on
+   disposable synthetic databases; it did not migrate installed data.
+6. **Acceptance.** Independent adversarial review, new version, annotated tag,
+   installer SHA-256 traceability, Defender scan, clean-machine offline
+   first-run and installed-GUI acceptance are required. The accepted 0.7.9
+   installer must not be rebuilt or replaced.
 
 ## Side-by-side DEV qualification installation
 

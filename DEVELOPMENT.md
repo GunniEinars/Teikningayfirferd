@@ -45,6 +45,16 @@ PHASE*.md            historical phase reports (preserved; do not delete)
 - **Skill identity is immutable.** A changed skill behavior means a new
   `skill_version`; never silently reinterpret an old version's results.
 - **Small, focused diffs.** No unrelated refactors/renames/formatting.
+- **Native identity is evidence-first.** Add title-block labels/identifier
+  grammars in `profiles.py`, spatial discovery in `titleblock.py`, and canonical
+  assembly in `drawing_identity.py`. Do not create a second parser; OCR evidence
+  in Stage 3 must project onto the same `SpanRef`/`TextRun` contract. Short
+  identifiers require a labelled field, filename correlation or collection
+  membership, and every rejected/ambiguous candidate must keep its reason.
+- **Profile changes are versioned.** `get_profile("auto")` is the
+  general-purpose path, never Tekla. A specific profile is a compatibility mode;
+  do not let generic labels reinterpret its existing value areas. Any change to
+  identity/reference interpretation requires an `INDEX_RULE_VERSION` review.
 - **Destructive filesystem code is closed.** Project removal, permanent deletion
   and orphan cleanup live only in `desktop/src-tauri/src/deletion.rs` and
   `orphans.rs`. The frontend names a registered project id (or an orphan
@@ -152,3 +162,110 @@ Rules for future work on this layer:
 5. Phase 2 tests that make a "native PDF" claim must use *real* synthetic PDFs
    (`tests/_pdf_fixture.py`) driven through `ProcessingController` →
    `IndexingController`, not hand-seeded rows.
+
+## Stage 1–3 offline OCR and fusion (isolated, feature-flagged OFF)
+
+The OCR layer is deliberately separate from the default engine, and Stage 3
+fusion is also opt-in:
+
+- Both flags default OFF: the Stage 1 master (`ocr_experimental_enabled` /
+  `BIM_OCR_EXPERIMENTAL`) and the Stage 3 fusion flag (`ocr_fusion_enabled` /
+  `BIM_OCR_FUSION`). Fusion does nothing unless both are enabled. A frozen
+  build additionally requires `bim_engine/ocr_models/QUALIFICATION_AUTHORIZED`;
+  the bridge and Rust launcher strip ambient OCR variables for installed builds.
+- `ocr_engine.py`, `ocr_policy.py`, `ocr_evidence.py`, `ocr_store.py`,
+  `ocr_qualification.py`, `ocr_fusion.py`, `ocr_integration.py` and
+  `analysis_coverage.py` are the canonical owners. Do not add a second OCR
+  pipeline, title-block parser, graph, scheduler, database or provider path.
+- The default V1/V2 modules must not import the OCR runtime. `indexing.py`
+  imports only the neutral feature flag; the integration module is imported
+  lazily inside the guarded branch. `tests/test_ocr_qualification.py` enforces
+  the source-level guard.
+- OCR observations remain raw evidence in the v14/v15 `ocr_*` tables.
+  `text_spans`
+  stays native-only. When fusion is enabled, OCR observations are projected onto
+  the same `SpanRef`/`TextRun` contract and may flow through the existing
+  identity/reference parsers with `evidence_origin` and confidence; they must
+  never be written directly to identity/edge/finding tables by the OCR layer.
+- Agreement keeps native coordinates; disagreement retains both observations;
+  duplicate/truncated OCR observations and duplicate native/OCR references are
+  suppressed; ambiguity is preserved. OCR confidence alone must not admit a
+  short identifier or create a verified engineering fact.
+- Read coverage is separate from task completion and is **pass-scoped** (schema
+  v16). `analysis_run_passes` names a processing pass,
+  `analysis_run_pass_completeness` is immutable history and
+  `analysis_run_completeness` is the latest-row pointer. Use
+  `analysis_coverage`/`coverage_status`/`pass_id`; do not reinterpret the legacy
+  `complete` field as engineering completeness. An OCR-disabled or failed
+  re-index of the same run writes an explicit current-pass row and cannot inherit
+  an earlier pass's `fully_analyzed`. A blank OCR result is unread; a mixed page
+  with native evidence and failed required OCR is partially analyzed. A required
+  identity that is neither resolved nor explicitly ambiguous cannot be
+  `fully_analyzed`, unless the page is explicitly classified as a non-drawing
+  page (`identity_applicability=not_applicable`). The legacy page-scoped
+  `analysis_completeness` table is historical and must not be used for a new
+  run's report.
+- Non-drawing classification is positive evidence, not the absence of a drawing
+  number: an explicit cover/index/notes/legend heading (English/Icelandic) with
+  no title-block structure is `not_applicable`; a text-only page with no title
+  block/geometry may also be a supporting document. Everything else without
+  enough evidence is `insufficient`. Never classify every numberless page as a
+  cover.
+- OCR work is cache-keyed and durable. The key includes the renderer version and
+  the model/runtime generation. Reuse completed evidence before rendering (do
+  not pay render cost on a warm cache hit), recover interrupted work for the
+  current analysis run only, and cancel only at safe page/region boundaries. Do
+  not invent a parallel scheduler.
+- Verify the source through `project_files.resolve_source` **before creating any
+  durable OCR run/region**, copy the verified bytes into a per-runtime immutable
+  snapshot, verify the snapshot hash, and recheck the original file stat at the
+  page boundary. A changed/missing/unregistered source fails closed and the new
+  OCR evidence is rejected. Never attribute OCR evidence to a stored hash
+  without checking the current bytes.
+- Observation queries must be scoped by `region_id`, `generation_id` or
+  `analysis_run_id`. Normal queries exclude failed/superseded regions; audit
+  callers must opt into `include_invalidated=True`. Do not add an unscoped
+  page-level "all lines" accessor.
+- Raster-only/image-dominant regions use a bounded 0/90/180/270 candidate set and
+  a bounded ±5° deskew fallback when the best quadrant read is weak. Preserve the
+  chosen applied rotation and the actual line orientation; do not force a
+  single orientation on a mixed native/rotated page.
+- Every OCR region carries a stable plan/model/render `generation_id`. Current
+  coverage counts only the active generation; superseded rows stay auditable.
+  A page may be marked indexed only when no current-generation required region
+  remains pending.
+- A bounded local pre-check runs before inference. Confidently blank regions are
+  recorded `inspected_no_text` and skip all rotations/deskew; sparse/line-work
+  regions get one upright pass and bounded fallbacks. Do not lower the
+  faint-ink threshold or discard line work to make a benchmark faster, and do
+  not assume whitespace means engineering analysis is complete.
+- Tile plans are capped and an aggregate page pixel budget applies. A truncated
+  plan must force partial coverage; never report `fully_analyzed` for unprocessed
+  area. Adaptive contrast uses 2-D grayscale, not an RGB round-trip.
+- Models are pinned under `bim_engine/ocr_models/` with a versioned manifest and
+  SHA-256 verification. Never add a runtime model download, PaddleOCR or a second
+  OCR engine. Any model change requires a new manifest/hash and a new cache
+  generation.
+- OCR tests that need the runtime use the isolated environment in
+  `requirements-ocr.txt`; the standard suite must keep working without those
+  dependencies (real-model tests skip). Real acceptance is
+  `tests/test_ocr_stage3_real.py`; the deterministic final-gate regressions are
+  `tests/test_stage3_remediation_2026_10_23.py`; measurements are produced by
+  `tools/benchmark_stage3_remediation.py`.
+- Never run OCR qualification or migration tests against
+  `%LOCALAPPDATA%\Teikningayfirferd` or any installed database. The qualification
+  tool refuses production/application data roots and creates a new temporary DB.
+- Stage 3 does not change title-block grammar, identifier profiles, references,
+  reconciliation, rules, prompt versions, analysis execution or consent
+  enforcement. It reuses the Stage 2 owners. Stage 4–7 work remains out of scope.
+- UI copy follows the product identity: Teikningayfirferð is the analysis
+  engine; external AI is optional assistance. Keep provider names out of
+  ordinary analysis headings/labels/buttons. Provider identity must remain in
+  Settings and in detailed consent text (provider + data categories).
+- Use `desktop/src/analysis_status.ts` for the optional-AI status state; do not
+  duplicate provider-consent logic in view code. Missing optional AI consent is
+  informational, not a warning. Run `npm run test:analysis` and
+  `npm run test:analysis-copy` after copy/status changes.
+- Do not advertise OCR, universal drawing interpretation or Stage 4–7
+  capabilities in the UI. Capability metadata remains versioned and future
+  dynamic capability rendering is deferred to the UI integration stage.

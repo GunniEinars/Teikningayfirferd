@@ -23,6 +23,7 @@ import { dirname, join } from "node:path";
 const here = dirname(fileURLToPath(import.meta.url));
 const stylesDir = join(here, "..", "src", "styles");
 const srcDir = join(here, "..", "src");
+const analysisStatusTs = readFileSync(join(srcDir, "analysis_status.ts"), "utf8");
 
 let failures = 0;
 let checks = 0;
@@ -336,13 +337,28 @@ ok(
 ok(
   "the installed release selects live AI automatically from the recorded consent",
   /const live = v2Production \? v2LiveAuthorized : v2LiveMode;/.test(verkefniTs) &&
-    /v2Production && !v2LiveAuthorized[\s\S]{0,120}analysis\.ai\.skipped/.test(verkefniTs),
+    /assistancePresentation\(/.test(verkefniTs) &&
+    /analysis\.ai\.skipped/.test(analysisStatusTs),
+);
+ok(
+  "optional AI status is informational and keeps offline analysis primary",
+  /callout \$\{assistance\.tone\}/.test(verkefniTs) &&
+    /assistance\.assistanceKey/.test(verkefniTs) &&
+    /assistance\.offlineKey/.test(verkefniTs) &&
+    /analysis\.offline\.available/.test(analysisStatusTs),
 );
 ok(
   "the installed release refuses to resume a recorded V1 run as V2",
   /const recordedV1 = Boolean\(/.test(verkefniTs) &&
     /const resumeBlocked = v2Production && recordedV1;/.test(verkefniTs) &&
     /if \(resume && resumeBlocked\)/.test(verkefniTs),
+);
+ok(
+  "analysis start and resume controls remain wired to the same execution path",
+  /const runAgain = \(\) => startFullReview\(false\);/.test(verkefniTs) &&
+    /const resumeAnalysis = \(\) => startFullReview\(true\);/.test(verkefniTs) &&
+    /on: \{ click: runAgain \}/.test(verkefniTs) &&
+    /on: \{ click: resumeAnalysis \}/.test(verkefniTs),
 );
 ok(
   "the installed release does not offer a no-op Pause for V2",

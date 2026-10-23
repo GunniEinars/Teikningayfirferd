@@ -1,0 +1,71 @@
+{
+  "manifest_version": "1.0.0",
+  "manifest_id": "ppocrv6-small-onnx-rapidocr-3.10.0",
+  "created_at": "2026-10-22",
+  "engine": {
+    "id": "rapidocr",
+    "version": "3.10.0",
+    "runtime": "onnxruntime",
+    "runtime_version": "1.31.0",
+    "execution_provider": "CPUExecutionProvider",
+    "deployment": "offline-bundled",
+    "gpu": false
+  },
+  "parameters": {
+    "det_model_type": "small",
+    "det_ocr_version": "PP-OCRv6",
+    "rec_model_type": "small",
+    "rec_ocr_version": "PP-OCRv6",
+    "cls_model_type": "mobile",
+    "cls_ocr_version": "PP-OCRv4",
+    "max_side_len": 2000
+  },
+  "models": {
+    "det": {
+      "model_id": "PP-OCRv6_small_det",
+      "file": "models/PP-OCRv6_det_small.onnx",
+      "sha256": "090F04ABCD9D9A7498BC4EBF677E4CB9BDCE1FE4197DDB7E529F1EF44E1FF94F",
+      "size_bytes": 9929594,
+      "task": "det",
+      "format": "onnx"
+    },
+    "rec": {
+      "model_id": "PP-OCRv6_small_rec",
+      "file": "models/PP-OCRv6_rec_small.onnx",
+      "sha256": "6F327246B50388F3C176AE304BD95767EA6DC0C9AE92153EF8CBE210B3C14884",
+      "size_bytes": 21234383,
+      "task": "rec",
+      "format": "onnx"
+    },
+    "cls": {
+      "model_id": "ch_ppocr_mobile_v2.0_cls",
+      "file": "models/ch_ppocr_mobile_v2.0_cls_mobile.onnx",
+      "sha256": "E47ACEDF663230F8863FF1AB0E64DD2D82B838FCEB5957146DAB185A89D6215C",
+      "size_bytes": 585532,
+      "task": "cls",
+      "format": "onnx"
+    }
+  },
+  "licenses": {
+    "engine_code": "Apache-2.0",
+    "models": "Apache-2.0",
+    "engine_license_file": "LICENSE-APACHE-2.0.txt",
+    "model_notice_file": "MODEL_LICENSES.md",
+    "commercial_redistribution_allowed": true
+  },
+  "provenance": {
+    "package": "rapidocr==3.10.0",
+    "package_source": "PyPI wheel",
+    "model_distribution": "RapidAI/RapidOCR ModelScope ONNX release v3.9.2",
+    "upstream_models": "PaddleOCR PP-OCRv6 small (det, rec) and ch_ppocr_mobile_v2.0_cls",
+    "upstream_license": "Apache-2.0",
+    "hash_reference": "TEIKNINGAYFIRFERD OCR AND UNIFIED ANALYSIS ARCHITECTURE GATE, 2026-10-22, section C.2",
+    "verified_on": "2026-10-22",
+    "verification_method": "SHA-256 recomputed from the pinned rapidocr 3.10.0 wheel and the installed package; matches the architecture-gate benchmark record byte-for-byte"
+  },
+  "redistribution": {
+    "offline_only": true,
+    "runtime_downloads_allowed": false,
+    "notes": "Model files are bundled with the application. Runtime model downloads are prohibited; a missing or mismatched model fails closed."
+  }
+}

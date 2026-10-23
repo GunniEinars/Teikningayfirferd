@@ -1228,6 +1228,280 @@ ALTER TABLE dimension_annotations ADD COLUMN annotation_kind TEXT NOT NULL DEFAU
 ALTER TABLE dimension_annotations ADD COLUMN property_status TEXT NOT NULL DEFAULT 'unknown';
 """
 
+# Schema v14 — offline OCR foundation (Stage 1).
+#
+# Purely additive. OCR observations live in their own tables and never overload
+# the native `text_spans` table. Native extraction, identities, references,
+# relationship edges, rules and findings are untouched. OCR output is raw
+# evidence: no row here creates a drawing identity, graph edge or finding.
+#
+# `analysis_completeness` is an isolated read-coverage model. It is populated
+# only by the experimental OCR path; it does not change the existing detection
+# `complete` flag or the default V1/V2 pipeline.
+_SCHEMA_V14_SQL = """
+CREATE TABLE IF NOT EXISTS ocr_runs (
+    run_id              TEXT PRIMARY KEY,
+    analysis_run_id     TEXT REFERENCES runs(run_id) ON DELETE SET NULL,
+    page_uid            TEXT NOT NULL REFERENCES pages(page_uid) ON DELETE CASCADE,
+    source_file_sha256  TEXT NOT NULL,
+    engine              TEXT NOT NULL,
+    engine_version      TEXT NOT NULL,
+    manifest_id         TEXT NOT NULL,
+    model_sha256        TEXT NOT NULL,
+    status              TEXT NOT NULL,
+    started_at          TEXT NOT NULL,
+    completed_at        TEXT,
+    error               TEXT,
+    region_count        INTEGER NOT NULL DEFAULT 0,
+    line_count          INTEGER NOT NULL DEFAULT 0
+);
+CREATE INDEX IF NOT EXISTS idx_ocr_runs_page
+    ON ocr_runs(page_uid, started_at);
+CREATE INDEX IF NOT EXISTS idx_ocr_runs_status
+    ON ocr_runs(status);
+
+CREATE TABLE IF NOT EXISTS ocr_regions (
+    region_id            TEXT PRIMARY KEY,
+    run_id               TEXT NOT NULL REFERENCES ocr_runs(run_id) ON DELETE CASCADE,
+    page_uid             TEXT NOT NULL REFERENCES pages(page_uid) ON DELETE CASCADE,
+    source_file_sha256   TEXT NOT NULL,
+    region_key           TEXT NOT NULL,
+    role                 TEXT NOT NULL,
+    clip_json            TEXT NOT NULL,
+    bbox_json            TEXT NOT NULL,
+    rotation             INTEGER NOT NULL DEFAULT 0,
+    dpi                  REAL NOT NULL,
+    preprocessing        TEXT NOT NULL,
+    preprocessing_version TEXT NOT NULL,
+    render_id            TEXT NOT NULL,
+    status               TEXT NOT NULL,
+    attempts             INTEGER NOT NULL DEFAULT 0,
+    error                TEXT,
+    result_hash          TEXT,
+    created_at           TEXT NOT NULL,
+    completed_at         TEXT,
+    UNIQUE(page_uid, region_key)
+);
+CREATE INDEX IF NOT EXISTS idx_ocr_regions_run
+    ON ocr_regions(run_id, status);
+CREATE INDEX IF NOT EXISTS idx_ocr_regions_page
+    ON ocr_regions(page_uid, status);
+
+CREATE TABLE IF NOT EXISTS ocr_lines (
+    line_id                INTEGER PRIMARY KEY AUTOINCREMENT,
+    region_id              TEXT NOT NULL REFERENCES ocr_regions(region_id) ON DELETE CASCADE,
+    page_uid               TEXT NOT NULL REFERENCES pages(page_uid) ON DELETE CASCADE,
+    source_file_sha256     TEXT NOT NULL,
+    line_key               TEXT NOT NULL,
+    line_index             INTEGER NOT NULL,
+    raw_text               TEXT NOT NULL,
+    normalized_text        TEXT NOT NULL DEFAULT '',
+    polygon_json           TEXT NOT NULL,
+    bbox_json              TEXT NOT NULL,
+    pixel_polygon_json     TEXT NOT NULL,
+    confidence             REAL NOT NULL,
+    orientation            INTEGER NOT NULL DEFAULT 0,
+    orientation_confidence REAL,
+    engine                 TEXT NOT NULL,
+    engine_version         TEXT NOT NULL,
+    model_id               TEXT NOT NULL,
+    model_sha256           TEXT NOT NULL,
+    manifest_id            TEXT NOT NULL,
+    preprocessing          TEXT NOT NULL,
+    preprocessing_version  TEXT NOT NULL,
+    render_id              TEXT NOT NULL,
+    status                 TEXT NOT NULL DEFAULT 'observed',
+    parent_observation_id  TEXT,
+    created_at             TEXT NOT NULL,
+    UNIQUE(region_id, line_key)
+);
+CREATE INDEX IF NOT EXISTS idx_ocr_lines_region
+    ON ocr_lines(region_id, line_index);
+CREATE INDEX IF NOT EXISTS idx_ocr_lines_page
+    ON ocr_lines(page_uid, status);
+
+CREATE TABLE IF NOT EXISTS ocr_hypotheses (
+    hypothesis_id     INTEGER PRIMARY KEY AUTOINCREMENT,
+    region_id         TEXT NOT NULL REFERENCES ocr_regions(region_id) ON DELETE CASCADE,
+    line_id           INTEGER REFERENCES ocr_lines(line_id) ON DELETE SET NULL,
+    kind              TEXT NOT NULL,
+    raw_text          TEXT NOT NULL,
+    normalized_value  TEXT,
+    alternatives_json TEXT NOT NULL DEFAULT '[]',
+    confidence        REAL,
+    status            TEXT NOT NULL,
+    reason            TEXT,
+    created_at        TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_ocr_hypotheses_region
+    ON ocr_hypotheses(region_id, kind, status);
+
+CREATE TABLE IF NOT EXISTS ocr_cache (
+    cache_key             TEXT PRIMARY KEY,
+    source_file_sha256    TEXT NOT NULL,
+    page_uid              TEXT NOT NULL REFERENCES pages(page_uid) ON DELETE CASCADE,
+    region_key            TEXT NOT NULL,
+    bbox_hash             TEXT NOT NULL,
+    rotation              INTEGER NOT NULL DEFAULT 0,
+    dpi                   REAL NOT NULL,
+    preprocessing         TEXT NOT NULL,
+    preprocessing_version TEXT NOT NULL,
+    engine                TEXT NOT NULL,
+    engine_version        TEXT NOT NULL,
+    manifest_id           TEXT NOT NULL,
+    model_sha256          TEXT NOT NULL,
+    params_hash           TEXT NOT NULL,
+    result_json           TEXT NOT NULL,
+    result_hash           TEXT NOT NULL,
+    created_at            TEXT NOT NULL,
+    last_used_at          TEXT NOT NULL,
+    hit_count             INTEGER NOT NULL DEFAULT 0
+);
+CREATE INDEX IF NOT EXISTS idx_ocr_cache_page
+    ON ocr_cache(page_uid, region_key);
+
+CREATE TABLE IF NOT EXISTS analysis_completeness (
+    page_uid                    TEXT PRIMARY KEY REFERENCES pages(page_uid) ON DELETE CASCADE,
+    source_file_sha256          TEXT NOT NULL,
+    native_complete             INTEGER NOT NULL,
+    ocr_required                INTEGER NOT NULL,
+    ocr_complete                INTEGER NOT NULL,
+    regions_total               INTEGER NOT NULL DEFAULT 0,
+    regions_completed           INTEGER NOT NULL DEFAULT 0,
+    regions_unread              INTEGER NOT NULL DEFAULT 0,
+    page_status                 TEXT NOT NULL,
+    engineering_analysis_status TEXT NOT NULL DEFAULT 'not_evaluated',
+    reasons_json                TEXT NOT NULL DEFAULT '[]',
+    updated_at                  TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_analysis_completeness_status
+    ON analysis_completeness(page_status);
+"""
+
+# Schema v15 — Stage 3 remediation: run-scoped coverage and OCR generations.
+#
+# Purely additive. The historical page-scoped `analysis_completeness` table is
+# kept unchanged (apart from one defaulted column) as a legacy Stage 1 snapshot;
+# Stage 3 coverage is written to `analysis_run_completeness` and is therefore
+# isolated per analysis run. OCR regions gain a stable plan/model/render
+# generation so superseded work stays auditable without polluting current
+# coverage. Detection runs record the deduplicated selected rule set so a
+# subset is never reported as a complete engineering evaluation.
+_SCHEMA_V15_SQL = """
+ALTER TABLE ocr_runs ADD COLUMN generation_id TEXT NOT NULL DEFAULT '';
+ALTER TABLE ocr_regions ADD COLUMN generation_id TEXT NOT NULL DEFAULT '';
+ALTER TABLE ocr_regions ADD COLUMN deskew_degrees REAL NOT NULL DEFAULT 0;
+CREATE INDEX IF NOT EXISTS idx_ocr_regions_generation
+    ON ocr_regions(page_uid, generation_id, status);
+ALTER TABLE analysis_completeness ADD COLUMN identity_status TEXT NOT NULL DEFAULT 'not_evaluated';
+ALTER TABLE detection_runs ADD COLUMN selected_rules_json TEXT;
+
+CREATE TABLE IF NOT EXISTS analysis_run_completeness (
+    analysis_run_id             TEXT NOT NULL REFERENCES runs(run_id) ON DELETE CASCADE,
+    page_uid                    TEXT NOT NULL REFERENCES pages(page_uid) ON DELETE CASCADE,
+    source_file_sha256          TEXT NOT NULL,
+    generation_id               TEXT NOT NULL DEFAULT '',
+    native_complete             INTEGER NOT NULL,
+    ocr_required                INTEGER NOT NULL,
+    ocr_complete                INTEGER NOT NULL,
+    regions_total               INTEGER NOT NULL DEFAULT 0,
+    regions_completed           INTEGER NOT NULL DEFAULT 0,
+    regions_unread              INTEGER NOT NULL DEFAULT 0,
+    page_status                 TEXT NOT NULL,
+    identity_status             TEXT NOT NULL DEFAULT 'not_evaluated',
+    engineering_analysis_status TEXT NOT NULL DEFAULT 'not_evaluated',
+    reasons_json                TEXT NOT NULL DEFAULT '[]',
+    updated_at                  TEXT NOT NULL,
+    PRIMARY KEY (analysis_run_id, page_uid)
+);
+CREATE INDEX IF NOT EXISTS idx_analysis_run_completeness_status
+    ON analysis_run_completeness(analysis_run_id, page_status);
+CREATE INDEX IF NOT EXISTS idx_analysis_run_completeness_page
+    ON analysis_run_completeness(page_uid);
+"""
+
+# Schema v16 — Stage 3 correctness/performance closure.
+#
+# Purely additive. Coverage is now written per analysis *pass*: the existing
+# run-scoped row remains the latest-row pointer, and every pass is appended to
+# ``analysis_run_pass_completeness`` so a same-run re-index can never inherit or
+# erase an earlier pass's result. ``identity_applicability`` separates "no
+# drawing identity was found" from "identity is not applicable to this
+# non-drawing page". OCR regions record whether the bounded local blank/text
+# pre-check inspected them, so a confidently blank region is auditable as
+# inspected rather than silently unread. No prior table or row is rewritten.
+_SCHEMA_V16_SQL = """
+ALTER TABLE analysis_run_completeness ADD COLUMN pass_id TEXT NOT NULL DEFAULT '';
+ALTER TABLE analysis_run_completeness ADD COLUMN identity_applicability TEXT NOT NULL DEFAULT 'not_evaluated';
+ALTER TABLE analysis_run_completeness ADD COLUMN regions_inspected_no_text INTEGER NOT NULL DEFAULT 0;
+ALTER TABLE analysis_run_completeness ADD COLUMN regions_no_text INTEGER NOT NULL DEFAULT 0;
+ALTER TABLE analysis_completeness ADD COLUMN identity_applicability TEXT NOT NULL DEFAULT 'not_evaluated';
+ALTER TABLE analysis_completeness ADD COLUMN regions_inspected_no_text INTEGER NOT NULL DEFAULT 0;
+ALTER TABLE analysis_completeness ADD COLUMN regions_no_text INTEGER NOT NULL DEFAULT 0;
+
+ALTER TABLE ocr_regions ADD COLUMN inspection_status TEXT NOT NULL DEFAULT 'not_inspected';
+ALTER TABLE ocr_regions ADD COLUMN inspection_json TEXT;
+
+CREATE TABLE IF NOT EXISTS analysis_run_passes (
+    analysis_run_id     TEXT NOT NULL REFERENCES runs(run_id) ON DELETE CASCADE,
+    pass_id             TEXT NOT NULL,
+    feature_enabled     INTEGER NOT NULL DEFAULT 0,
+    policy_version      TEXT NOT NULL DEFAULT '',
+    status              TEXT NOT NULL DEFAULT 'running',
+    started_at          TEXT NOT NULL,
+    completed_at        TEXT,
+    pages_evaluated     INTEGER NOT NULL DEFAULT 0,
+    PRIMARY KEY (analysis_run_id, pass_id)
+);
+CREATE INDEX IF NOT EXISTS idx_analysis_run_passes_started
+    ON analysis_run_passes(analysis_run_id, started_at);
+
+CREATE TABLE IF NOT EXISTS analysis_run_pass_completeness (
+    analysis_run_id             TEXT NOT NULL,
+    pass_id                     TEXT NOT NULL,
+    page_uid                    TEXT NOT NULL REFERENCES pages(page_uid) ON DELETE CASCADE,
+    source_file_sha256          TEXT NOT NULL,
+    generation_id               TEXT NOT NULL DEFAULT '',
+    native_complete             INTEGER NOT NULL,
+    ocr_required                INTEGER NOT NULL,
+    ocr_complete                INTEGER NOT NULL,
+    regions_total               INTEGER NOT NULL DEFAULT 0,
+    regions_completed           INTEGER NOT NULL DEFAULT 0,
+    regions_unread              INTEGER NOT NULL DEFAULT 0,
+    regions_inspected_no_text   INTEGER NOT NULL DEFAULT 0,
+    regions_no_text             INTEGER NOT NULL DEFAULT 0,
+    page_status                 TEXT NOT NULL,
+    identity_status             TEXT NOT NULL DEFAULT 'not_evaluated',
+    identity_applicability      TEXT NOT NULL DEFAULT 'not_evaluated',
+    engineering_analysis_status TEXT NOT NULL DEFAULT 'not_evaluated',
+    reasons_json                TEXT NOT NULL DEFAULT '[]',
+    updated_at                  TEXT NOT NULL,
+    PRIMARY KEY (analysis_run_id, pass_id, page_uid),
+    FOREIGN KEY (analysis_run_id, pass_id)
+        REFERENCES analysis_run_passes(analysis_run_id, pass_id) ON DELETE CASCADE
+);
+CREATE INDEX IF NOT EXISTS idx_analysis_run_pass_completeness_status
+    ON analysis_run_pass_completeness(analysis_run_id, pass_id, page_status);
+CREATE INDEX IF NOT EXISTS idx_analysis_run_pass_completeness_page
+    ON analysis_run_pass_completeness(page_uid);
+
+CREATE INDEX IF NOT EXISTS idx_ocr_regions_inspection
+    ON ocr_regions(page_uid, generation_id, inspection_status);
+"""
+
+# Schema v17 — Stage 3 narrow closure.
+#
+# Purely additive. The live ``drawing_identities`` row is replaced whenever a
+# page is re-indexed, so pass-scoped coverage history needs its own immutable
+# identity/provenance snapshot. The snapshot is written by the pass that
+# interpreted the page; a failed pass writes an explicit empty snapshot. Existing
+# v16 rows keep NULL and are never rewritten; the coverage projection treats them
+# through the documented compatibility path.
+_SCHEMA_V17_SQL = """
+ALTER TABLE analysis_run_completeness ADD COLUMN identity_snapshot_json TEXT;
+ALTER TABLE analysis_run_pass_completeness ADD COLUMN identity_snapshot_json TEXT;
+"""
+
 _SCHEMA_SQL = _SCHEMA_V1_SQL + _SCHEMA_V2_SQL + _SCHEMA_V3_SQL + _SCHEMA_V4_SQL
 
 
@@ -1354,6 +1628,10 @@ class Database:
                 + _SCHEMA_V8_SQL + _SCHEMA_V9_SQL + _SCHEMA_V10_SQL
                 + _SCHEMA_V11_SQL + _SCHEMA_V12_SQL
                 + _SCHEMA_V13_SQL
+                + _SCHEMA_V14_SQL
+                + _SCHEMA_V15_SQL
+                + _SCHEMA_V16_SQL
+                + _SCHEMA_V17_SQL
                 + self._version_stamp_sql()
             )
         else:
@@ -1484,6 +1762,26 @@ class Database:
             # rows keep their original values and receive documented defaults
             # for the new columns; no comparison or chain is touched.
             parts.append(_SCHEMA_V13_SQL)
+        if from_version < 14:
+            # v14 adds the isolated OCR evidence, cache and read-completeness
+            # tables only. No prior table, column or row is altered, dropped or
+            # reinterpreted. The default pipeline never writes these tables.
+            parts.append(_SCHEMA_V14_SQL)
+        if from_version < 15:
+            # v15 adds run-scoped completeness, OCR plan generations and the
+            # detection selected-rule set. Existing rows are preserved verbatim;
+            # the new columns have documented defaults. No historical coverage
+            # row is attributed to a run it was not written for.
+            parts.append(_SCHEMA_V15_SQL)
+        if from_version < 16:
+            # v16 adds pass-scoped coverage history, identity applicability
+            # and recorded blank-region inspection. Every existing row is
+            # preserved; new columns have documented defaults.
+            parts.append(_SCHEMA_V16_SQL)
+        if from_version < 17:
+            # v17 adds pass-scoped identity/provenance snapshots only. Existing
+            # coverage rows keep NULL; no row or coverage decision is rewritten.
+            parts.append(_SCHEMA_V17_SQL)
         self._apply_ddl("".join(parts) + self._version_stamp_sql())
 
     def integrity_check(self) -> str:

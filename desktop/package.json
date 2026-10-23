@@ -13,6 +13,8 @@
     "test:layout": "node scripts/layout_contract_test.mjs",
     "test:layout:browser": "node scripts/layout_browser_check.mjs",
     "test:localization": "node scripts/localization_contract_test.mjs",
+    "test:analysis": "node --experimental-strip-types scripts/analysis_status_test.mjs",
+    "test:analysis-copy": "node scripts/analysis_copy_contract_test.mjs",
     "test:state": "node --experimental-strip-types scripts/project_requests_test.mjs"
   },
   "dependencies": {

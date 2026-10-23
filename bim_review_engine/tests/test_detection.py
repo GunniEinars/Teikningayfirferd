@@ -318,3 +318,20 @@ def test_package_has_no_network_or_ai_imports():
                     offenders.append(f"{path.name}: {name}")
     assert offenders == [], f"forbidden imports found: {offenders}"
 
+
+
+def test_single_rule_run_reports_partial_engineering_coverage(make_config):
+    from bim_engine.rules import ALL_RULES
+
+    cfg = make_config()
+    with Database(cfg.db_path) as db:
+        db.init_schema()
+        run_id, _ = seed_run(db, _pages(), run_id="run-subset", source_root="C:/subset")
+        _index_all(cfg, db, run_id)
+        outcome = DetectionController(db, cfg).detect(
+            run_id, rule_ids=[ALL_RULES[0].rule_id]
+        )
+        assert outcome.complete is True
+        assert outcome.analysis_coverage is not None
+        assert outcome.analysis_coverage["engineering_rules"] == "partial"
+        assert outcome.coverage_status != "analyzed_with_no_reportable_findings"

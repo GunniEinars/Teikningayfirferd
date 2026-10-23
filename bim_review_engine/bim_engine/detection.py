@@ -12,12 +12,15 @@ idempotent and processing-order independent.
 from __future__ import annotations
 
 import collections
+import json
 import time
 import traceback
 import uuid
+from typing import Sequence
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
 
+from .analysis_coverage import build_coverage_summary
 from .config import Config
 from .constants import (
     DET_COMPLETED,
@@ -27,6 +30,7 @@ from .constants import (
     DET_RULE_FAILED,
     DET_RULE_PENDING,
     DET_RULE_RUNNING,
+    EVAL_NOT_APPLICABLE,
     RULE_SET_VERSION,
     SCHEMA_VERSION,
 )
@@ -61,12 +65,17 @@ class DetectionOutcome:
     rules_completed: int = 0
     rules_failed: int = 0
     rules_pending: int = 0
+    rules_skipped: int = 0
+    rules_not_applicable: int = 0
     findings_created: int = 0
     findings_total: int = 0
     evaluations: int = 0
     duration_s: float = 0.0
     complete: bool = False
     counts: dict = field(default_factory=dict)
+    # Stage 3 additive: engineering-rule completion is not read coverage.
+    analysis_coverage: dict | None = None
+    coverage_status: str | None = None
 
     def to_dict(self) -> dict:
         return {
@@ -79,12 +88,16 @@ class DetectionOutcome:
             "rules_completed": self.rules_completed,
             "rules_failed": self.rules_failed,
             "rules_pending": self.rules_pending,
+            "rules_skipped": self.rules_skipped,
+            "rules_not_applicable": self.rules_not_applicable,
             "findings_created": self.findings_created,
             "findings_total": self.findings_total,
             "evaluations": self.evaluations,
             "duration_s": self.duration_s,
             "complete": self.complete,
             "counts": self.counts,
+            "analysis_coverage": self.analysis_coverage,
+            "coverage_status": self.coverage_status,
         }
 
 
@@ -162,7 +175,6 @@ class DetectionController:
         if self.db.get_run(run_id) is None:
             raise DetectionRunNotFoundError(run_id)
 
-        selected = self._select_rules(rule_ids)
         started = time.perf_counter()
 
         if detection_id:
@@ -193,6 +205,14 @@ class DetectionController:
 
         assert det is not None
         detection_id = det["detection_id"]
+        selected_ids = self._selected_rule_ids(det, rule_ids)
+        selected = self._select_rules(selected_ids)
+        selected_ids = [r.rule_id for r in selected]
+        if det["selected_rules_json"] is None or rule_ids is not None:
+            # Record the exact deduplicated scope for status()/reports. A
+            # resumed pass keeps its original scope unless the caller explicitly
+            # supplies a new one.
+            self.store.set_selected_rules(detection_id, selected_ids)
         self.store.register_rules(ALL_RULES)
         self.store.ensure_states(detection_id, selected)
 
@@ -242,11 +262,22 @@ class DetectionController:
                     traceback_text=traceback.format_exc(limit=5),
                 )
 
-        states = collections.Counter(
-            s["status"] for s in self.store.rule_states(detection_id)
-        )
+        selected_set = set(selected_ids)
+        selected_states = [
+            state
+            for state in self.store.rule_states(detection_id)
+            if state["rule_id"] in selected_set
+        ]
+        states = collections.Counter(state["status"] for state in selected_states)
         remaining = states.get(DET_RULE_PENDING, 0) + states.get(DET_RULE_RUNNING, 0)
         failed = states.get(DET_RULE_FAILED, 0)
+        completed = states.get(DET_RULE_COMPLETED, 0)
+        missing_states = len(selected_set) - len(
+            {state["rule_id"] for state in selected_states}
+        )
+        # A selected rule with no state was never executed and is incomplete,
+        # not silently complete.
+        remaining += max(0, missing_states)
         if remaining:
             status = DET_RUNNING
         elif failed:
@@ -258,16 +289,29 @@ class DetectionController:
         counts = self.store.finding_counts(run_id)
         eval_counts = self.store.evaluation_counts(detection_id)
         total_evals = sum(sum(d.values()) for d in eval_counts.values())
+        not_applicable_rules = sum(
+            1
+            for rid in selected_set
+            if eval_counts.get(rid)
+            and set(eval_counts[rid]) == {EVAL_NOT_APPLICABLE}
+        )
+        skipped = sum(
+            1
+            for rid in selected_set
+            if rid not in {state["rule_id"] for state in selected_states}
+        )
         outcome = DetectionOutcome(
             detection_id=detection_id,
             run_id=run_id,
             status=status,
             rule_set_version=RULE_SET_VERSION,
-            rules_total=len(selected),
+            rules_total=len(selected_set),
             rules_run=rules_run,
-            rules_completed=states.get(DET_RULE_COMPLETED, 0),
+            rules_completed=completed,
             rules_failed=failed,
             rules_pending=remaining,
+            rules_skipped=skipped,
+            rules_not_applicable=not_applicable_rules,
             findings_created=findings_created,
             findings_total=counts["total"],
             evaluations=total_evals,
@@ -275,13 +319,54 @@ class DetectionController:
             complete=(remaining == 0 and failed == 0),
             counts=counts,
         )
+        all_rules = {rule.rule_id for rule in ALL_RULES}
+        all_rules_evaluated = selected_set == all_rules
+        engineering_complete = (
+            outcome.complete
+            and all_rules_evaluated
+            and completed == len(all_rules)
+            and failed == 0
+        )
+        coverage = build_coverage_summary(
+            self.db,
+            run_id,
+            task_complete=outcome.complete,
+            engineering_rules=("complete" if engineering_complete else "partial"),
+            findings_total=counts["total"],
+        )
+        outcome.analysis_coverage = coverage.to_dict()
+        outcome.coverage_status = coverage.status
         return outcome
+
+    @staticmethod
+    def _dedupe_rule_ids(rule_ids: Sequence[str]) -> list[str]:
+        seen: set[str] = set()
+        out: list[str] = []
+        for rid in rule_ids:
+            if rid in seen:
+                continue
+            seen.add(rid)
+            out.append(rid)
+        return out
+
+    def _selected_rule_ids(self, det, rule_ids: list[str] | None) -> list[str]:
+        if rule_ids:
+            return self._dedupe_rule_ids(rule_ids)
+        stored = det["selected_rules_json"] if det is not None else None
+        if stored:
+            try:
+                parsed = json.loads(stored)
+            except (TypeError, ValueError):
+                parsed = None
+            if isinstance(parsed, list) and parsed:
+                return self._dedupe_rule_ids([str(item) for item in parsed])
+        return [r.rule_id for r in ALL_RULES]
 
     def _select_rules(self, rule_ids: list[str] | None):
         if not rule_ids:
             return list(ALL_RULES)
         selected = []
-        for rid in rule_ids:
+        for rid in self._dedupe_rule_ids(rule_ids):
             rule = RULES_BY_ID.get(rid)
             if rule is None:
                 raise KeyError(f"unknown rule: {rid}")
@@ -309,9 +394,53 @@ class DetectionController:
             "rule_set_version": det["rule_set_version"] if det else RULE_SET_VERSION,
             "findings": self.store.finding_counts(run_id),
         }
+        selected_ids: list[str] = []
         if det:
-            result["rule_states"] = {s["rule_id"]: s["status"] for s in self.store.rule_states(det["detection_id"])}
+            selected_ids = self._selected_rule_ids(det, None)
+            states = [
+                state
+                for state in self.store.rule_states(det["detection_id"])
+                if state["rule_id"] in set(selected_ids)
+            ]
+            result["rule_states"] = {s["rule_id"]: s["status"] for s in states}
             result["evaluation_counts"] = self.store.evaluation_counts(det["detection_id"])
+            state_counts = collections.Counter(s["status"] for s in states)
+            failed = state_counts.get(DET_RULE_FAILED, 0)
+            incomplete = state_counts.get(DET_RULE_PENDING, 0) + state_counts.get(
+                DET_RULE_RUNNING, 0
+            )
+            missing = len(set(selected_ids)) - len({s["rule_id"] for s in states})
+            incomplete += max(0, missing)
+            all_rules = {rule.rule_id for rule in ALL_RULES}
+            all_rules_selected = set(selected_ids) == all_rules
+            all_selected_complete = (
+                bool(selected_ids)
+                and incomplete == 0
+                and failed == 0
+                and all(s["status"] == DET_RULE_COMPLETED for s in states)
+            )
+            all_rules_complete = all_rules_selected and all_selected_complete
+            result["rule_completeness"] = {
+                "selected_rules": sorted(set(selected_ids)),
+                "rules_total": len(set(selected_ids)),
+                "rules_completed": state_counts.get(DET_RULE_COMPLETED, 0),
+                "rules_failed": failed,
+                "rules_incomplete": incomplete,
+                "rules_skipped": max(0, missing),
+                "full_applicable_ruleset": all_rules_selected,
+                "evaluated_completely": all_rules_complete,
+            }
+        else:
+            all_rules_complete = False
+        coverage = build_coverage_summary(
+            self.db,
+            run_id,
+            task_complete=bool(det["status"] == DET_COMPLETED) if det else None,
+            engineering_rules="complete" if all_rules_complete else "partial",
+            findings_total=self.store.finding_counts(run_id)["total"],
+        )
+        result["analysis_coverage"] = coverage.to_dict()
+        result["coverage_status"] = coverage.status
         return result
 
 

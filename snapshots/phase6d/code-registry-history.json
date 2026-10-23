@@ -201,6 +201,46 @@
       "superseded_sha256": "3ee33e5c17ece47a7c32f9de6c21b1d388ecd27020c91bd7998d8547ae401732",
       "replacement_sha256": "ad59430ffa0db9c945537b79b9785973b840f5f7a327365150999d25cd490737",
       "reason": "Bumps INDEX_RULE_VERSION to 2.5.0 so a Phase 19/20 index is not silently presented as Phase 21 view-heading/annotation evidence. No Phase 5F/5G frozen artifact, comparison family, human-review path or existing comparison row changed."
+    },
+    {
+      "phase": "Stage 1 offline OCR foundation",
+      "version": "0.7.9+stage1",
+      "file": "bim_engine/constants.py",
+      "superseded_sha256": "ad59430ffa0db9c945537b79b9785973b840f5f7a327365150999d25cd490737",
+      "replacement_sha256": "48d8a65d33283a7add35047fd6a34c6236f8cf1f2c25d917749664407067b5ff",
+      "reason": "Stage 1 offline OCR foundation: additive schema v14 OCR evidence/cache/read-completeness tables and SCHEMA_VERSION=14. No Phase 5F/5G frozen artifact, comparison family, human-review path, preserved run, installed application or release changed. OCR is feature-flagged OFF and is not wired into V1/V2; constants.py is the only tracked Phase 5H registry file modified by this change. The tracked files were normalized to the repository's LF convention before hashing."
+    },
+    {
+      "phase": "Stage 2 adaptive native title-block and identifier generalisation",
+      "version": "0.7.9+stage2",
+      "file": "bim_engine/constants.py",
+      "superseded_sha256": "48d8a65d33283a7add35047fd6a34c6236f8cf1f2c25d917749664407067b5ff",
+      "replacement_sha256": "79cdf8e2ee3192cff2894c1d2467bc848acd7a5243dbafadb01f7a70ac478522",
+      "reason": "Stage 2 adaptive native title-block/identifier generalisation; INDEX_RULE_VERSION 2.6.0 so a Stage 1/Phase 21 index is not represented as Stage 2 evidence. No schema change, no frozen evaluation artifact, comparison family, human-review path, preserved run, installed application or release changed. OCR remains OFF and unfused."
+    },
+    {
+      "phase": "Stage 3 final-gate remediation",
+      "version": "0.7.9+stage3-remediation",
+      "file": "bim_engine/constants.py",
+      "superseded_sha256": "79cdf8e2ee3192cff2894c1d2467bc848acd7a5243dbafadb01f7a70ac478522",
+      "replacement_sha256": "9a84f202cae6ac91b6a88004f81abd47ac84b90aa05a7a551e1b898e14491b3d",
+      "reason": "Stage 3 final-gate remediation: additive schema v15 run-scoped coverage, OCR plan generations, detection selected-rule scope and renderer-version cache identity. No frozen Phase 5F/5G artifact, comparison family, human-review path, preserved run, installed application or release changed. OCR remains feature-flagged OFF and unfused in normal analysis."
+    },
+    {
+      "phase": "Stage 3 correctness/performance closure",
+      "version": "0.7.9+stage3-closure",
+      "file": "bim_engine/constants.py",
+      "superseded_sha256": "9a84f202cae6ac91b6a88004f81abd47ac84b90aa05a7a551e1b898e14491b3d",
+      "replacement_sha256": "20a504c35a876d045fe709730223dd06acedac44d75f92a0aaa41cb50c0b3361",
+      "reason": "Stage 3 F1-F10 closure: additive schema v16 pass-scoped coverage history, identity applicability/provenance and recorded blank-region inspection. No frozen Phase 5F/5G artifact, comparison family, human-review path, preserved run, installed application or release changed. OCR remains feature-flagged OFF and unfused in normal analysis."
+    },
+    {
+      "phase": "Stage 3 narrow closure",
+      "version": "0.7.9+stage3-narrow-closure",
+      "file": "bim_engine/constants.py",
+      "superseded_sha256": "20a504c35a876d045fe709730223dd06acedac44d75f92a0aaa41cb50c0b3361",
+      "replacement_sha256": "401b38cf9e2c835b5e547c1f041fa8b3c5da937e4cc14b13d8b1039d6f967e2e",
+      "reason": "Stage 3 narrow closure: additive schema v17 pass-scoped identity/provenance snapshots so a failed pass cannot inherit and a later pass cannot erase the identity evidence a previous pass interpreted. No frozen Phase 5F/5G artifact, comparison family, human-review path, preserved run, installed application or release changed. OCR remains feature-flagged OFF and unfused in normal analysis."
     }
   ],
   "manifest_transitions": [
@@ -277,6 +317,36 @@
       "phase": "Phase 21 cross-view validation and actionable target evidence (DEV)",
       "version": "0.5.3-dev",
       "manifest_sha256": "5bf86b4c4b13dd07875a6b4a8524b2efab7877892117ac5eb0fee1c3b26ad021"
+    },
+    {
+      "version": "0.7.9+stage1",
+      "snapshots/phase5h/phase5h-baseline-manifest.json": "139f0a7e37ad72359dbf6b39318ff2a3f9f09464b45e0f454403789d9b59f180",
+      "superseded": "5bf86b4c4b13dd07875a6b4a8524b2efab7877892117ac5eb0fee1c3b26ad021",
+      "reason": "Stage 1 offline OCR foundation: additive schema v14 OCR evidence/cache/read-completeness tables and SCHEMA_VERSION=14. No Phase 5F/5G frozen artifact, comparison family, human-review path, preserved run, installed application or release changed. OCR is feature-flagged OFF and is not wired into V1/V2; constants.py is the only tracked Phase 5H registry file modified by this change. The tracked files were normalized to the repository's LF convention before hashing. This record is updated to the new manifest hash."
+    },
+    {
+      "version": "0.7.9+stage2",
+      "snapshots/phase5h/phase5h-baseline-manifest.json": "b4173341d3db82fea3ec46c61dd92aa53c0f4716dc6ae91e18f9f33822894a84",
+      "superseded": "139f0a7e37ad72359dbf6b39318ff2a3f9f09464b45e0f454403789d9b59f180",
+      "reason": "Stage 2 adaptive native title-block/identifier generalisation; INDEX_RULE_VERSION 2.6.0, no schema change, OCR remains feature-flagged OFF and unfused. No frozen evaluation artifact, comparison family, human-review path, preserved run, installed application or release changed."
+    },
+    {
+      "version": "0.7.9+stage3-remediation",
+      "snapshots/phase5h/phase5h-baseline-manifest.json": "948b26636b857fb2c1cd5509806ccf3134f7f2ea566e842d52bf95b672625d61",
+      "superseded": "b4173341d3db82fea3ec46c61dd92aa53c0f4716dc6ae91e18f9f33822894a84",
+      "reason": "Stage 3 final-gate remediation: additive schema v15 run-scoped coverage, OCR plan generations, detection selected-rule scope and renderer-version cache identity. No frozen evaluation artifact, comparison family, human-review path, preserved run, installed application or release changed."
+    },
+    {
+      "version": "0.7.9+stage3-closure",
+      "snapshots/phase5h/phase5h-baseline-manifest.json": "07e84ca6407f2741264a70f85d58d90f8b54b52956b2564521144dfabd432f83",
+      "superseded": "948b26636b857fb2c1cd5509806ccf3134f7f2ea566e842d52bf95b672625d61",
+      "reason": "Stage 3 F1-F10 closure: additive schema v16 pass-scoped coverage history, identity applicability/provenance and recorded blank-region inspection. No frozen evaluation artifact, comparison family, human-review path, preserved run, installed application or release changed."
+    },
+    {
+      "version": "0.7.9+stage3-narrow-closure",
+      "snapshots/phase5h/phase5h-baseline-manifest.json": "33261cbe1fe008b00d300727a71f8964d54af4f9f62ed31c46d3bfa75741390e",
+      "superseded": "07e84ca6407f2741264a70f85d58d90f8b54b52956b2564521144dfabd432f83",
+      "reason": "Stage 3 narrow closure: additive schema v17 pass-scoped identity/provenance snapshots so a failed pass cannot inherit and a later pass cannot erase the identity evidence a previous pass interpreted. No frozen evaluation artifact, comparison family, human-review path, preserved run, installed application or release changed."
     }
   ],
   "archival_code_maps": {
@@ -389,6 +459,24 @@
       "snapshots/phase5h/phase5h-baseline-manifest.json": "637c4750b0b9728daf2d06ba17214273cfb9b782be79538a7a4f30ea4123b1a5",
       "superseded": "3c9fbbdd933ecac00323b8d962f984c0fb14b8bf16f8560d45c973028a484082",
       "reason": "Final-acceptance coverage-scope correction rebaseline of the mutable code registry (visual_controller.py only; the extractor, planner and drawing-model predicates are not tracked by the Phase 5H registry). A cover note no longer counts as resolving ordinary dimension annotations for the V1 fallback or the V2 dimensions_not_comparable question; no frozen Phase 5F/5G artifact, evaluation score, preserved run or installed release changed."
+    },
+    {
+      "version": "0.7.9+stage3-remediation",
+      "snapshots/phase5h/phase5h-baseline-manifest.json": "948b26636b857fb2c1cd5509806ccf3134f7f2ea566e842d52bf95b672625d61",
+      "superseded": "b4173341d3db82fea3ec46c61dd92aa53c0f4716dc6ae91e18f9f33822894a84",
+      "reason": "Stage 3 final-gate remediation: additive schema v15 run-scoped coverage, OCR plan generations, detection selected-rule scope and renderer-version cache identity. No frozen Phase 5F/5G artifact, evaluation score, preserved run or installed release changed."
+    },
+    {
+      "version": "0.7.9+stage3-closure",
+      "snapshots/phase5h/phase5h-baseline-manifest.json": "07e84ca6407f2741264a70f85d58d90f8b54b52956b2564521144dfabd432f83",
+      "superseded": "948b26636b857fb2c1cd5509806ccf3134f7f2ea566e842d52bf95b672625d61",
+      "reason": "Stage 3 F1-F10 closure: additive schema v16 pass-scoped coverage history, identity applicability/provenance and recorded blank-region inspection. No frozen Phase 5F/5G artifact, evaluation score, preserved run or installed release changed."
+    },
+    {
+      "version": "0.7.9+stage3-narrow-closure",
+      "snapshots/phase5h/phase5h-baseline-manifest.json": "33261cbe1fe008b00d300727a71f8964d54af4f9f62ed31c46d3bfa75741390e",
+      "superseded": "07e84ca6407f2741264a70f85d58d90f8b54b52956b2564521144dfabd432f83",
+      "reason": "Stage 3 narrow closure: additive schema v17 pass-scoped identity/provenance snapshots so a failed pass cannot inherit and a later pass cannot erase the identity evidence a previous pass interpreted. No frozen Phase 5F/5G artifact, evaluation score, preserved run or installed release changed."
     }
   ]
 }

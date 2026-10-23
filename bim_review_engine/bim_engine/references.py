@@ -8,6 +8,7 @@ Marker labels are only attached to a reference when the geometry supports it
 
 from __future__ import annotations
 
+import re
 from dataclasses import dataclass, field
 from typing import Sequence
 
@@ -22,11 +23,20 @@ from .constants import (
 )
 from .drawing_identity import DrawingIdentity
 from .profiles import (
+    CollectionIdentityHints,
     ExtractionProfile,
-    find_identifiers,
+    find_identifier_candidates,
     norm_identifier,
 )
 from .textgroups import SpanRef, TextRun, in_bbox
+
+# A short sheet number in body text is admitted only with an explicit drawing
+# reference cue (or collection membership / a callout marker). This keeps room
+# labels and detail callouts from becoming drawing references by shape alone.
+_REFERENCE_CUE_RE = re.compile(
+    r"\b(?:see|refer|reference|ref\.?|drawing|dwg|sheet|sj[áa]|teikning|vísa|visa)\b",
+    re.IGNORECASE,
+)
 
 
 @dataclass
@@ -65,6 +75,9 @@ class Reference:
     is_self_reference: bool
     marker_index: int | None
     anchors: list[Anchor] = field(default_factory=list)
+    # Additive Stage 3 provenance: native | fused | ocr.
+    evidence_origin: str = "native"
+    ocr_confidence: float | None = None
 
 
 def _union(bboxes: Sequence[tuple[float, float, float, float]]):
@@ -200,15 +213,25 @@ def extract_markers_and_references(
     identity: DrawingIdentity,
     page_width: float,
     page_height: float,
+    *,
+    collection_hints: CollectionIdentityHints | None = None,
+    known_identifiers: set[str] | frozenset[str] | None = None,
 ) -> tuple[list[Reference], list[Marker]]:
     tb_region = identity.titleblock.region
     notes_region = _notes_region(runs, profile, tb_region, page_width, page_height)
     references: list[Reference] = []
     markers: list[Marker] = []
     used_marker_addr: set[tuple[int, int, int]] = set()
+    known = {
+        norm_identifier(value)
+        for value in (known_identifiers or ())
+        if norm_identifier(value)
+    }
 
     for run in runs:
-        for start, end, value in find_identifiers(profile, run.text):
+        for candidate in find_identifier_candidates(profile, run.text):
+            start, end = candidate.start, candidate.end
+            value = candidate.value
             spans = run.spans_for_range(start, end)
             if not spans:
                 continue
@@ -218,7 +241,12 @@ def extract_markers_and_references(
 
             is_self = norm_identifier(value) == identity.normalized_identifier and identity.normalized_identifier != ""
             marker_index: int | None = None
-            method = "run_regex"
+            origin = str(getattr(run, "evidence_origin", "native") or "native")
+            method = (
+                "run_regex_ocr"
+                if origin == "ocr"
+                else ("run_regex_fused" if origin == "fused" else "run_regex")
+            )
 
             if in_bbox(cx, cy, tb_region):
                 ref_type = REF_TITLE_BLOCK
@@ -258,6 +286,22 @@ def extract_markers_and_references(
                 ref_type = REF_NOTE
                 confidence = 0.7
 
+            # Short identifiers need positive context. A title-block occurrence
+            # is contextual by construction; a callout marker is positive
+            # geometry; body/note text needs a collection match or a drawing
+            # reference cue. Shape alone is never enough.
+            if candidate.short and ref_type != REF_TITLE_BLOCK:
+                collection_support = bool(
+                    collection_hints and collection_hints.supports(value)
+                ) or (candidate.normalized in known)
+                cue = bool(_REFERENCE_CUE_RE.search(run.text))
+                if not (
+                    collection_support
+                    or cue
+                    or ref_type == REF_CALLOUT
+                ):
+                    continue
+
             anchors = [Anchor("target", s) for s in spans]
             references.append(
                 Reference(
@@ -274,6 +318,8 @@ def extract_markers_and_references(
                     is_self_reference=is_self,
                     marker_index=marker_index,
                     anchors=anchors,
+                    evidence_origin=getattr(run, "evidence_origin", "native"),
+                    ocr_confidence=getattr(run, "ocr_confidence", None),
                 )
             )
 

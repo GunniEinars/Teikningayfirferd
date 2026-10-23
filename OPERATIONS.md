@@ -309,3 +309,96 @@ file. There is no new command, flag, status field or data file to manage, and no
 change to coverage/status semantics. Do not enable it by default; it must remain
 inactive until the documented V2 integration/quality benchmarks pass and a
 separate authorization is given.
+
+## 21. Experimental OCR fusion diagnostics (Stage 3, default OFF)
+
+Stage 3 native/OCR fusion is **not active in normal operation**. It requires both
+`BIM_OCR_EXPERIMENTAL=1` and `BIM_OCR_FUSION=1` (or the equivalent `Config`
+fields). Do not enable it on installed production projects or any project under
+`%LOCALAPPDATA%\Teikningayfirferd`; use an isolated synthetic development
+database.
+
+When enabled for an isolated run:
+
+- `index status` / the index outcome expose `analysis_coverage` and
+  `coverage_status`. These are separate from the legacy task `complete` field.
+  `coverage_status` covers read + identity; `overall_status` additionally
+  requires the applicable engineering rule set to complete. A raster page with
+  no recognized text is `unread`; a mixed page with native evidence and failed
+  required OCR is `partially_analyzed`; a read page with no resolved (or
+  explicitly ambiguous) identity is `partially_analyzed`. An admitted competing
+  title-block observation persists `identity_status=ambiguous` and
+  `page_status=partially_analyzed` even though the native selection remains in
+  `drawing_identities`.
+- Coverage is **pass-scoped** (schema v17). `analysis_run_passes` names each
+  processing pass, `analysis_run_pass_completeness` is immutable history and
+  `analysis_run_completeness` is the latest-row pointer. Each pass row carries a
+  compact identity/provenance snapshot of what that pass interpreted. Use the
+  requested `analysis_run_id` and `pass_id` when diagnosing. An OCR-disabled or
+  failed re-index of the same run writes an explicit current-pass row; it never
+  reuses an earlier pass's `fully_analyzed` or identity. The legacy page-scoped
+  `analysis_completeness` table is historical Stage 1 data and is not used for a
+  current run.
+- `ocr_runs`, `ocr_regions`, `ocr_lines`, `ocr_hypotheses` and `ocr_cache` retain
+  raw OCR provenance and cache evidence. Each region has a plan/model/render
+  `generation_id`; current coverage counts only the active generation. Blank OCR
+  results are unread, not successful reads.
+- A confidently blank region is recorded `inspected_no_text` with its bounded
+  pre-check metrics in `ocr_regions.inspection_json`; it skips all rotations and
+  deskew. A region with visible content but no recognized text is `no_text` and
+  still counts as unread. Faint/line-work regions are not discarded on a
+  whitespace heuristic.
+- Observation queries require an explicit `region_id`, `generation_id` or
+  `analysis_run_id` scope. Normal queries exclude failed/superseded regions;
+  use `include_invalidated=True` only for a deliberate audit. A page-only query
+  is refused.
+- `identity_applicability` and the `identity_coverage` counts distinguish
+  `selected_pages` (an identifier was selected, with native authority retained)
+  from `resolved_pages` (clean confirmed resolution), plus
+  title-block-confirmed, native-supported, OCR-supported, filename-only,
+  conflicting, competing title-block, ambiguous, unresolved, stale historical,
+  not applicable and insufficient. Admitted competing title-block identifiers
+  are counted in `conflicting_pages`/`competing_titleblock_pages`; the page is
+  ambiguous and is not `fully_analyzed`. A failed current pass reports zero
+  resolved/OCR-supported identity counts; a historical pass keeps its own
+  snapshot. A cover/notes/index page is `not_applicable` and does not downgrade
+  the collection just because it has no drawing number. A legacy v16 pass with
+  no snapshot is credited only if its completed window contains the live
+  identity's creation time, no other pass window overlaps, and the source hash
+  agrees; otherwise it reports `stale_identity_pages`/`unresolved_pages` instead
+  of borrowing a later identity.
+- An `ocr_recovery` event means interrupted OCR work for **this analysis run** was
+  reverted; no work was marked complete. Work in another run is untouched.
+  Unprocessed current-generation regions stay pending and the OCR run is
+  interrupted. An in-page cancel leaves the page pending, not indexed. A page is
+  not marked indexed while a current-generation required region is pending.
+- A frozen production build has no OCR unless it carries the explicit
+  `ocr_models/QUALIFICATION_AUTHORIZED` marker; ambient `BIM_OCR_*` variables are
+  stripped by the bridge/Rust launcher.
+- OCR verifies the registered source through the project-file resolver and
+  re-hashes it before creating any OCR run/region, then copies the verified bytes
+  into a per-runtime immutable snapshot for rendering. The original file stat is
+  rechecked at the page boundary; an in-place change invalidates the current
+  generation's observations (raw rows remain for audit, scoped queries exclude
+  them). Warm cache hits are reused before re-rendering; the cache key includes
+  the renderer version and model/runtime generation.
+- Verified snapshots live under `<data_dir>\ocr_source_snapshots\run-<random>\`
+  with an ownership marker (pid/host/run id). The root is removed when the
+  runtime closes, including on an exception/cancel path. A process crash cannot
+  run that cleanup, so the next OCR runtime start performs a bounded,
+  marker-guarded sweep: same-host dead-owner roots are reclaimed; active PIDs,
+  unowned paths, links/junctions, unexpected names and unrelated files are
+  preserved. Cleanup never follows a link and never deletes user drawings.
+  Snapshot bytes (2 GiB per runtime default) and minimum free space (256 MiB
+  default) are bounded; exhaustion fails closed before an unverified read.
+  Retention is therefore "for the life of the runtime, plus safe reclamation of
+  crash leftovers"; immediate cleanup after an abnormal exit is not guaranteed.
+- Real local OCR acceptance covers 90/180/270 rotation, 5° skew, a degraded
+  fixture that validates deskew provenance when the engine selects it, a mixed
+  native/rotated title block and a rotated reference on synthetic fixtures. No
+  fixture was found where identity resolution *requires* deskew (a measured
+  limitation); the fake-engine regression proves the weak-read fallback branch.
+  The real 44-drawing collection and packaged clean-machine OCR remain
+  unqualified. Stage 6 owns packaging; Stage 7 owns real-corpus acceptance.
+- OCR activation never triggers a provider request. A live DeepSeek call still
+  requires the existing explicit, content-bound consent path.

@@ -94,7 +94,7 @@ the scroll position survive the round trip. See
 
 - One SQLite database per project, opened in **WAL** mode with a busy timeout,
   so concurrent workers wait rather than fail.
-- **Version-driven, additive migrations.** `_SCHEMA_V1_SQL … _SCHEMA_V10_SQL` in
+- **Version-driven, additive migrations.** `_SCHEMA_V1_SQL … _SCHEMA_V14_SQL` in
   `bim_engine/storage.py`; `Database.init_schema()` builds a fresh database at
   the current version or applies ordered, non-destructive migrations
   (`Database._migrate`). Every migration step and the version stamp commit in a
@@ -104,7 +104,7 @@ the scroll position survive the round trip. See
   read can never migrate or rewrite a database.
 - No migration ever drops, rewrites or reinterprets an existing row.
 
-Current schema version: **13** (`bim_engine/constants.py: SCHEMA_VERSION`).
+Current schema version: **14** (`bim_engine/constants.py: SCHEMA_VERSION`).
 
 Key tables: `source_files`, `pages`, `text_spans` (Phase 1);
 `drawing_identities`, `markers`, `"references"`, `reference_candidates`,
@@ -116,7 +116,11 @@ printed-dimension annotation evidence) and `drawing_views` (v13 grounded
 view/scale declarations; annotation rows carry the chosen view, applicable
 scales, scale authority, unit status and notation/property status); `visual_runs`,
 `visual_tasks`, `visual_observations`, `visual_comparisons`, `visual_findings`,
-`visual_skill_runs`, `visual_usage` (Phase 4–8).
+`visual_skill_runs`, `visual_usage` (Phase 4–8); and the isolated v14/v15
+`ocr_runs`, `ocr_regions`, `ocr_lines`, `ocr_hypotheses`, `ocr_cache`,
+`analysis_completeness` and `analysis_run_completeness` tables (Stage 1 offline
+OCR foundation plus Stage 3 remediation, feature-flagged OFF; no default
+pipeline writer).
 
 ## 4. Drawing relationship graph
 
@@ -616,11 +620,11 @@ until that package is reviewed.
 ## 16. V2 canonical evidence foundation (Phases 1–2, off by default)
 
 The approved first two implementation phases of `ARCHITECTURE_V2.md` add a **pure,
-read-only, versioned** foundation layer. It introduces **no table, no migration
-(`SCHEMA_VERSION` stays 9), no scheduler, no provider gate and no autonomous
-agent**, and it is not imported on the live execution path. It is disabled by
-default (`evidence_envelope.V2_EVIDENCE_FOUNDATION_ENABLED is False`) and changes
-no legacy behaviour.
+read-only, versioned** foundation layer. At that phase it introduced **no table,
+no migration (`SCHEMA_VERSION` stayed 9 at that phase), no scheduler, no provider
+gate and no autonomous agent**, and it is not imported on the live execution
+path. It is disabled by default (`evidence_envelope.V2_EVIDENCE_FOUNDATION_ENABLED
+is False`) and changes no legacy behaviour.
 
 | Module | Responsibility |
 |---|---|
@@ -882,3 +886,566 @@ model/non-corroborated provenance (V1 or V2), never by coordinate precision.
 Comparison filters are scoped to the selected project: they survive ordinary
 navigation and in-project refreshes, and reset only when `selectedProjectId`
 changes.
+
+## 19. Offline OCR foundation (Stage 1, experimental, default OFF)
+
+Stage 1 of the approved 2026-10-22 OCR architecture adds a **local, CPU-only OCR
+foundation** without changing the default analysis pipeline. The feature flag is
+OFF, the default V1/V2 modules do not import the OCR modules, and no production
+model is initialised at application startup.
+
+### 19.1 Components
+
+| Module | Responsibility |
+|---|---|
+| `bim_engine/ocr_engine.py` | Narrow typed adapter (`OcrImage`, `OcrRequest`, `OcrLine`, `OcrResult`), pinned model manifest verification, lazy RapidOCR/ONNX Runtime loading, bounded CPU threads and pixels, explicit errors, no network/model downloads. Returns observations only. |
+| `bim_engine/ocr_policy.py` | Pure OCR policy: native sufficiency, region-first planning, raster-only detection, tiled full-page fallback, rotated-text candidates, explicit uncertainty classes and bounded ambiguity hypotheses. No I/O, no pipeline side effects. |
+| `bim_engine/ocr_evidence.py` | Shared additive observation contract (`OcrObservation`) compatible with the canonical `SourceRef`, plus the isolated `AnalysisCompleteness` read-coverage model. OCR success is not engineering-fact completeness. |
+| `bim_engine/ocr_store.py` | Transactional persistence for runs, regions, lines, hypotheses, cache, read completeness and interrupted-work recovery. |
+| `bim_engine/ocr_feature.py` | Explicit opt-in flag (`BIM_OCR_EXPERIMENTAL` or `Config(ocr_experimental_enabled=True)`), default OFF. |
+| `bim_engine/ocr_qualification.py` | Isolated synthetic title-block flow: render an image, OCR it, persist observations, retrieve them, prove a cache hit, measure cold/warm/cache performance, and exercise interrupted-work recovery. Refuses production/application data roots. |
+| `bim_engine/ocr_models/` | Pinned PP-OCRv6 small detection/recognition + PP-OCRv4 mobile orientation classifier, versioned manifest and Apache-2.0 notices. |
+
+### 19.2 Pinned model bundle
+
+| Model | Bytes | SHA-256 |
+|---|---:|---|
+| `PP-OCRv6_det_small.onnx` | 9,929,594 | `090F04ABCD9D9A7498BC4EBF677E4CB9BDCE1FE4197DDB7E529F1EF44E1FF94F` |
+| `PP-OCRv6_rec_small.onnx` | 21,234,383 | `6F327246B50388F3C176AE304BD95767EA6DC0C9AE92153EF8CBE210B3C14884` |
+| `ch_ppocr_mobile_v2.0_cls_mobile.onnx` | 585,532 | `E47ACEDF663230F8863FF1AB0E64DD2D82B838FCEB5957146DAB185A89D6215C` |
+
+Engine: RapidOCR 3.10.0; runtime: ONNX Runtime 1.31.0, `CPUExecutionProvider`;
+source/models: Apache-2.0; commercial redistribution permitted. The adapter
+passes explicit local model paths, so RapidOCR cannot enter its download branch.
+A missing, size-mismatched, hash-mismatched or incompatible model fails closed.
+
+### 19.3 Evidence and storage invariants
+
+- OCR observations are raw evidence in dedicated `ocr_*` tables. `text_spans`
+  remains the native-only table and is never overloaded with OCR rows.
+- No OCR write creates a drawing identity, reference, relationship edge, rule
+  evaluation, finding or verified fact.
+- Read coverage is a separate projection. Stage 3 writes it per analysis
+  **pass**: `analysis_run_passes` records the pass, `analysis_run_pass_completeness`
+  is append-only pass history, and `analysis_run_completeness` remains the
+  latest-row pointer. Each pass row carries a compact
+  `identity_snapshot_json` of the identity and provenance that pass actually
+  interpreted. A same-run re-index with OCR disabled, or a failed page
+  re-index, writes an explicit current-pass result and cannot inherit an earlier
+  pass's `fully_analyzed` row or identity. The legacy page-scoped
+  `analysis_completeness` table is preserved as a Stage 1 snapshot and is not
+  used for run reporting. A completed OCR region with no recognized text is
+  `unread`; a blank result is never a verified clean drawing.
+  `engineering_analysis_status` remains `not_evaluated`.
+- Identity is a third dimension. `identity_applicability` distinguishes a
+  drawing-like page (`applicable`), a positively classified non-drawing page
+  (`not_applicable`: cover, notes, index, legend, supporting document) and a page
+  with too little evidence (`insufficient`). Non-drawing pages are never
+  downgraded merely for lacking a drawing number, and identity-specific regions
+  are not required for their read coverage.
+- Identity provenance is exposed separately: title-block-confirmed, native
+  supported, OCR supported, filename-only, conflicting, ambiguous, unresolved,
+  not applicable and insufficient. Filename-only recognition is useful evidence,
+  not title-block confirmation. Coverage distinguishes `selected_pages` (an
+  identifier was selected, with native authority retained) from `resolved_pages`
+  (clean confirmed resolution). Admitted competing title-block identifiers from
+  different evidence origins are counted in `conflicting_pages` and
+  `competing_titleblock_pages`; such a page is reported ambiguous and is not
+  `fully_analyzed`, even though the selected identifier remains available.
+- A bounded local blank/line-work pre-check runs on the rendered region before
+  inference. A confidently blank region is recorded `inspected_no_text` and
+  skips all rotation/deskew inference; sparse/line-work regions get one upright
+  pass and then bounded fallbacks. A region with visible content but no
+  recognized text is `no_text` and remains unread. Whitespace never establishes
+  engineering completeness.
+- OCR evidence is rendered from a per-runtime immutable source snapshot whose
+  SHA-256 is verified after copying. An in-place change to the original source is
+  still detected at the page boundary and invalidates the current generation's
+  observations; historical rows remain auditable but are excluded from normal
+  evidence queries. Snapshots live under the app-owned
+  `<data_dir>/ocr_source_snapshots/`, are removed on deterministic runtime close
+  (including exceptions), and crash leftovers are reclaimed by a bounded
+  marker-guarded sweep at OCR runtime start. The sweep preserves active PIDs,
+  unowned paths, links/junctions and unrelated files, and never follows links.
+  Per-runtime byte and minimum-free-space budgets fail closed before any
+  unverified read.
+- Observation retrieval requires an explicit `region_id`, `generation_id` or
+  `analysis_run_id` scope. Valid queries exclude failed/superseded regions by
+  default; `include_invalidated=True` is the deliberate audit path. There is no
+  unscoped "return every OCR line" query for engineering consumers.
+- Cache identity covers source hash, page, region, bbox, render, rotation, DPI,
+  preprocessing, engine/version, manifest and model hash, and parameters.
+  Re-running the same region reuses the cache; changing any component misses it.
+- Interrupted `running` rows recover to `pending` and the run is recorded as
+  `interrupted`, never as successfully completed. Re-saving the same result does
+  not duplicate observations.
+- Schema v14 is additive and transactional; v13 rows are preserved verbatim.
+- Schema v15 is additive and transactional: run-scoped completeness, OCR plan
+  generations, a renderer-version cache input and the detection selected-rule
+  scope. v14 rows are preserved verbatim; no historical coverage row is
+  attributed to a run it was not written for.
+- Schema v16 is additive and transactional: pass-scoped coverage history,
+  `identity_applicability` provenance, blank-region inspection columns and
+  pass/history tables. v15 rows keep their values and receive documented
+  defaults; no prior pass is rewritten or deleted.
+- Schema v17 is additive and transactional: `identity_snapshot_json` on the
+  run-scoped and pass-scoped coverage rows. It preserves the identity and
+  provenance a pass actually interpreted even after a later pass replaces the
+  live `drawing_identities` row. v16 rows keep NULL and use the documented
+  compatibility fallback; no historical coverage row or identity is rewritten.
+  The legacy fallback credits a live identity to a v16 pass only when the pass
+  completed and its recorded window contains the identity's creation time, no
+  other pass window overlaps that time, the pass recorded `resolved`, and the
+  source SHA-256 agrees. Missing, unparseable or overlapping timestamps are
+  reported as stale/unresolved rather than attributed by guesswork.
+
+### 19.4 Stage 1 measured evidence (synthetic crop, development machine)
+
+`python -m bim_engine.ocr_qualification --workdir <isolated-temp-dir> --json`
+produced:
+
+- cold engine initialisation: **1,994.2 ms**
+- first OCR (after cold init): **4,187.6 ms**
+- warm OCR, same session: **3,423.6 ms**
+- cache lookup: **0.47 ms**
+- observed process RSS after warm OCR: **194.8 MB**
+- configured ONNX threads: **4** intra-op / **1** inter-op
+- peak model weights: **30.3 MB**
+- all correctness, provenance, bbox, cache, duplicate, completeness, recovery and
+  cleanup checks passed.
+
+These are Stage 1 synthetic measurements, not production performance claims.
+The architecture gate measured 7–8 s per region and up to ~1 GB RSS on its
+benchmark crop; hardware, image size, thread settings and allocator retention
+vary. Cold start, warm time, memory and CPU must be re-measured on the frozen
+sidecar and a clean Windows installation.
+
+### 19.5 What Stage 1 deliberately does not do
+
+- No OCR in the default `grunn`/`heild` or V2 execution path.
+- No OCR in the installed application, frozen sidecar or installer.
+- No title-block/identifier/reference/reconciliation/rule behaviour change in
+  Stage 1 itself (Stage 2 changes native identity interpretation separately, see
+  §21).
+- Stage 1 itself adds no native/OCR fusion, duplicate suppression across native
+  and OCR, or promotion of OCR text to facts. Stage 3 implements these behind two
+  explicit experimental flags; see §22. The default pipeline is unchanged.
+- No provider prompt change and no live DeepSeek call.
+- No claim that the 44-drawing failure is resolved.
+- No production database migration or installed-data modification during Stage 1
+  development; migrations were exercised only on disposable synthetic DBs.
+
+### 19.6 Stage 2 and Stage 3 status
+
+Stage 2 is implemented as **native-first generalisation** (§21). It adds
+spatial/template-free title-block candidates, a multilingual label lexicon,
+collection-adaptive identifier grammar including short IDs, direction-aware
+native text grouping and evidence-based profile selection.
+
+Stage 3 is implemented as **experimental native/OCR fusion**, default OFF, in
+isolated development only (§22). It adds selective local OCR, a canonical
+native/OCR projection, duplicate/conflict handling and truthful read coverage.
+It is not packaged, not advertised, and does not change the installed release.
+
+## 20. Product-neutral analysis UI (Stage 1 copy update)
+
+Teikningayfirferð is the analysis product. The local engine is always the
+foundation; external AI (DeepSeek) is an optional assistant, not the product
+identity. This is a **copy/presentation-only** update authorized alongside
+Stage 1. It does not change analysis modes, V1/V2 routing, consent enforcement,
+provider requests, stored provider identifiers, schema or execution semantics.
+
+### 20.1 Presentation model
+
+- `desktop/src/analysis_status.ts` is a pure mapper from authoritative state
+  (authorized, consent state, whether a provider key is configured) to neutral
+  copy keys. It performs no I/O, never upgrades consent and always reports
+  offline availability.
+- The ordinary analysis page uses "Heildaryfirferð teikninga" as the primary
+  action and "Gervigreindaraðstoð — valfrjáls" for optional external assistance.
+- Missing optional AI/consent is informational (`callout info`), not a warning.
+  Warning styling remains for actual blockers such as stale content-bound
+  consent.
+- Offline availability is always stated: "Staðbundin greining er tiltæk án
+  gervigreindar."
+- When consent is missing: "Gervigreindaraðstoð er ekki virk fyrir þetta
+  teikningasafn. Staðbundin yfirferð heldur áfram." A key-configured/no-consent
+  hint is shown separately when the key state is known.
+- DeepSeek remains identifiable in Settings (`settings.ai.provider.deepseek`)
+  and in the detailed consent interaction, which still names the receiving
+  provider and the image/crop categories that may leave the workstation.
+- Internal identifiers (`v2_engineering`, `provider: "deepseek"`, API routes,
+  database fields, consent records and content hashes) are unchanged.
+
+### 20.2 Capability honesty
+
+The analysis copy describes only implemented local capabilities: native PDF
+reading, drawing index, references/relationships, deterministic engineering
+checks and local visual/geometry analysis. OCR is **not** advertised: Stage 1
+provides the foundation, Stage 3 provides experimental fusion behind two
+default-OFF flags in isolated development, and neither is packaged or installed.
+The actual 44-drawing corpus has not been used; no universal-completeness claim
+is made.
+
+Dynamic capability metadata rendering is deliberately deferred to the later UI
+integration stage. Doing it properly requires a versioned capability/status
+contract from the engine, which is outside this copy-only change.
+
+### 20.3 UI verification
+
+- `npm run test:analysis` exercises the assistance-state mapper with isolated
+  fixtures: no key/no consent, key configured/no consent, stale consent, valid
+  content-bound consent and unknown key state.
+- `npm run test:analysis-copy` pins the exact Icelandic wording, rejects
+  provider/V1/V2 branding in ordinary analysis labels, preserves provider
+  disclosure in consent and Settings, and verifies no OCR is advertised.
+- `npm run test:layout` verifies the existing start/resume controls, consent
+  commands and provider dispatch path are unchanged.
+- `npm run test:localization` and `npm run test:state` remain green.
+
+## 21. Stage 2 adaptive native generalisation (OCR still OFF)
+
+Stage 2 removes the narrow assumption that a valid drawing must use the familiar
+SLN21/Tekla title-block template and a long multi-part number. It is a
+**native-PDF-only** change: Stage 2 itself adds no native/OCR fusion (Stage 3
+adds it behind separate default-OFF flags; see §22), the relationship graph and
+engineering rules are untouched, and no provider request or consent behaviour
+changed.
+
+### 21.1 Modules and ownership
+
+| Module | Responsibility |
+|---|---|
+| `bim_engine/titleblock.py` | Shared spatial title-block discovery. Recognises label clues, discovers structured regions from page geometry, returns multiple ranked hypotheses, and exposes the direction-aware geometry used by field association. Right/bottom placement is a prior, never a hard requirement. |
+| `bim_engine/profiles.py` | Versioned profile registry, multilingual generic label lexicon, adaptive identifier grammar (`tekla`, `structured`, `short`), collection hints and evidence-based `detect_profile`. `get_profile("auto")` now resolves to the general-purpose profile, never Tekla by default. |
+| `bim_engine/textgroups.py` | Deterministic direction-aware reconstruction of text runs. Spans are grouped in their own reading frame (0/90/180/270) and are never merged across orientations. Preserves original spans, bboxes and direction metadata. |
+| `bim_engine/drawing_identity.py` | Canonical identity assembly. Preserves labelled and spatial observations, raw text, page/source identity, bbox, grammar, parsed parts, normalisation steps, evidence origin, score, ambiguity and rejection reason. Still writes the existing `drawing_identities` / `titleblock_fields` rows. |
+| `bim_engine/references.py` | Uses the same adaptive candidate grammar, with short body identifiers admitted only by a drawing-reference cue, callout geometry or collection membership. |
+| `bim_engine/indexing.py` | Computes collection hints once per run, selects a profile from positive label evidence, passes the same hints/evidence into identity and reference interpretation, and records `INDEX_RULE_VERSION` 2.6.0. |
+
+### 21.2 Identity interpretation pipeline
+
+```text
+native text spans (preserved)
+  ? direction-aware runs (0/90/180/270)
+  ? title-block label + spatial region hypotheses
+  ? identifier candidates (raw ? grammar ? parsed parts)
+  ? contextual admission (label field / filename / collection / geometry)
+  ? deterministic ranking + explicit ambiguity/rejection
+  ? canonical DrawingIdentity + additive evidence JSON
+```
+
+No candidate becomes a sheet identity merely because it looks like an
+identifier. Short identifiers require a labelled drawing-number field, an exact
+filename correlation or collection membership; an unlabeled short candidate is
+retained as an observation with its rejection reason. The canonical hypothesis
+array remains in `evidence_json` as `identifier_hypotheses` (including rejected
+and unadmitted hypotheses); the earlier duplicate
+`spatial_candidates`/`rejected_candidates` keys were removed. No schema table
+was added for Stage 2.
+
+### 21.3 Compatibility and invalidation
+
+- `tekla_is` remains available and, when explicitly selected or supported by
+  positive label evidence, keeps its own label vocabulary. Generic labels do not
+  split an existing Tekla value area.
+- `INDEX_RULE_VERSION` moved from `2.5.0` to `2.6.0`, so existing pages become
+  pending rather than being presented as Stage 2 evidence under an old version.
+- No schema change; v14 remains current. No production/installed database was
+  migrated or modified.
+- The shared run/candidate contract is deliberately usable by Stage 3 OCR
+  evidence: OCR text can be projected onto `SpanRef`/`TextRun` objects and passed
+  through the same title-block, identifier and reference interpretation.
+
+### 21.4 Limits
+
+- Native text only. Scanned/image-only sheets still require Stage 3 OCR.
+- The real 44-drawing collection was not available; no claim is made that its
+  exact failure is resolved.
+- Cross-drawing graph construction, engineering-rule coverage and provider
+  enhancements are Stage 4–5.
+- Packaging/installer acceptance for Stage 2 has not been performed; 0.7.9 is
+  unchanged and must not be rebuilt.
+
+## 22. Stage 3 experimental native/OCR fusion (default OFF)
+
+Stage 3 joins the Stage 1 OCR engine/store to the Stage 2 native parsers. It is
+not a second application, pipeline, graph or task scheduler. The default
+`grunn`/`heild` and V2 paths remain native-only; both an isolated development
+flag and the Stage 1 master flag are required.
+
+### 22.1 Activation
+
+| Flag | Default | Meaning |
+|---|---|---|
+| `ocr_experimental_enabled` / `BIM_OCR_EXPERIMENTAL` | OFF | Stage 1 master opt-in (qualification tool, OCR engine tests). |
+| `ocr_fusion_enabled` / `BIM_OCR_FUSION` | OFF | Stage 3 indexing fusion. Requires the master flag. |
+
+The installed application, frozen sidecar and accepted installer 0.7.9 do not
+set either flag. OCR requires no API key and makes no provider request.
+
+### 22.2 Flow
+
+```text
+native page signals + existing geometry
+  -> OCR policy (none / region / full page / bounded tiles)
+  -> render planned crops with the existing renderer
+  -> local RapidOCR/ONNX inference (one engine per indexing run)
+  -> ocr_* evidence persistence (isolated tables)
+  -> canonical native/OCR fusion
+  -> existing Stage 2 title-block/identity/reference parsers
+  -> existing relationship graph, deterministic rules and reporting
+```
+
+A raster-only page is automatically tiled and also gets one broad right/bottom
+title-block crop so a long line is not split at a tile boundary. A mixed page
+OCRs only image-dominant/missing-text regions. A well-read native page is not
+OCRed merely because OCR exists; native ambiguity (`0/O`, `1/I`) is preserved as
+identity evidence, not used as a reason to OCR a complete sheet.
+
+### 22.3 Modules
+
+| Module | Responsibility |
+|---|---|
+| `ocr_fusion.py` | Project OCR observations onto `SpanRef`/`TextRun`; agree/conflict/OCR-only classification; tile and truncated-fragment duplicate suppression; ambiguity variants; reference duplicate suppression. |
+| `ocr_integration.py` | Page signals, policy plan, bounded render/OCR, cache reuse, region/run persistence, optional raster title-block prior, completeness recomputation. |
+| `analysis_coverage.py` | Run-level coverage separate from task completion (extraction, OCR, indexing, references, rules, limitations). |
+| `indexing.py` | Feature-flagged integration point, run-level coverage, page/region cancel hook. |
+| `drawing_identity.py` / `references.py` | OCR provenance, conservative OCR confidence, complete-line tie-break and duplicate control; no second parser. |
+
+Schema v16 is additive: pass-scoped coverage history
+(`analysis_run_passes` + `analysis_run_pass_completeness`), identity
+applicability/provenance, recorded blank-region inspection, OCR plan
+generations, a renderer version in render-dependent cache identity, and the
+latest plan's `deskew_degrees`. Schema v17 adds a compact
+`identity_snapshot_json` to the run-scoped and pass-scoped coverage rows so each
+pass keeps the identity/provenance it interpreted after the live
+`drawing_identities` row is replaced. `text_spans` remains native-only;
+OCR observations stay in `ocr_*` tables. Fused runs reuse the existing
+`drawing_identities`, `titleblock_fields`, `text_groups`, `references` and graph
+contracts. OCR source bytes are resolved through the registered project-file
+resolver, copied to an immutable snapshot whose hash is verified, and the
+original is rechecked at the page boundary; a changed source fails closed. The
+snapshot root is app-owned, cleaned deterministically on runtime close, and
+crash leftovers are reclaimed by a bounded marker-guarded startup sweep that
+preserves active runs and never follows links.
+
+### 22.4 Evidence rules
+
+- Agreement: one canonical run with native coordinates, linked to both raw
+  observations.
+- OCR-only region: text is exposed to the shared parsers with OCR provenance and
+  confidence; contextual admission rules are unchanged.
+- Disagreement: both observations are retained; native text is never silently
+  replaced.
+- Duplicate control: duplicate OCR tiles/crops and truncated fragments are
+  suppressed; the same text at a genuinely different position is preserved.
+  Native/OCR duplicate references are suppressed with native priority.
+- Uncertainty: OCR confidence alone cannot promote a candidate to a verified
+  fact; ambiguity is retained for review.
+
+### 22.5 Coverage and completion
+
+`complete` on indexing/detection keeps its legacy task-execution meaning.
+`analysis_coverage` / `coverage_status` separately reports
+`fully_analyzed`, `partially_analyzed`, `not_analyzed`,
+`analyzed_with_findings` or `analyzed_with_no_reportable_findings` (the last two
+only after the deterministic rules complete). A raster page that produced no
+text is `unread`; a mixed page with readable native evidence and failed required
+OCR is `partially_analyzed`. OCR success is not engineering understanding;
+`engineering_analysis_status` stays `not_evaluated` until rules run.
+
+The original 2026-10-23 gate found this definition insufficient for drawing
+identification: a mixed 90-degree scanned title block could be OCRed, produce no
+identity, and still be reported `fully_analyzed` because all required regions
+were "read". The completeness projection was page-scoped (not run-scoped), so a
+historical run's coverage could be rewritten by a later run; see
+`PHASE34_STAGE3_FINAL_GATE_2026-10-23.md` (preserved as failed-gate evidence).
+
+The remediation implements the corrected contract (schema v15; closure v16;
+narrow closure v17):
+
+- read coverage is pass-scoped: `analysis_run_passes` names each processing
+  attempt, `analysis_run_pass_completeness` is append-only history, and
+  `analysis_run_completeness` remains the latest-row pointer. A same-run
+  re-index cannot inherit an earlier pass's success; OCR-disabled and failed
+  re-indexes write explicit current-pass rows. Each pass row also stores the
+  compact identity/provenance snapshot it interpreted, so a later successful
+  pass cannot erase the earlier pass's evidence;
+- OCR regions carry a stable `generation_id` derived from the analysis run,
+  page, source hash, plan signature and engine/model/renderer generation; superseded
+  generations stay auditable but are excluded from current evidence;
+- interpretation is a separate `identity_status` (`resolved`, `ambiguous`,
+  `unresolved`, `not_applicable`, `insufficient`) plus
+  `identity_applicability`; a required identity that is neither resolved nor
+  explicitly ambiguous downgrades the page, unless the page is positively
+  classified non-drawing. Admitted competing title-block identifiers make the
+  page ambiguous and block a clean `fully_analyzed` result even when native
+  authority selects one candidate;
+- `coverage_status` is read+identity coverage; `overall_status` additionally
+  requires the applicable engineering rule set to complete. The three
+  dimensions are exposed independently.
+
+### 22.6 Durability
+
+OCR work is keyed by source/page/region/engine/model/renderer/preprocessing.
+The renderer version and the engine/model generation are part of that identity;
+a warm cache performs no render and no inference. `ocr_cache_key` preserves
+existing non-deskew keys, so an unrelated software change does not invalidate a
+valid cache entry. `index_run` recovers interrupted work for the current
+analysis run only, not globally. Completed current-generation work is not
+invalidated by historical pending regions. Cancellation is honored at safe
+page/region boundaries; unprocessed regions stay pending and the OCR run is
+interrupted, never completed. A page is left pending unless the current plan has
+no unprocessed required region. The V2 job layer still does not pass a cancel
+callback into this hook (documented limitation).
+
+### 22.7 Measured isolated evidence
+
+Real local OCR in an isolated environment (network blocked): **23 passed** in
+802.38 s. The suite now includes raster 90/180/270, skew 5°, mixed native/rotated
+title block, rotated reference and an independently computed bbox/evidence-crop
+check. All five title-block fixtures recovered `A-101`; the reference-only page
+recovered `S-202` and produced no false identity. Base suite: **2,049 passed,
+12 skipped**. Full Rust: **157 passed, 1 ignored**. Desktop typecheck and
+contracts: **99/99 layout**, localization/analysis/copy/state passed. Packaging
+contracts passed with **two** host-dependent skips (the release-publication
+symlink scenario and the qualification historical-artifact scenario).
+
+Remediation benchmark (`tools/benchmark_stage3_remediation.py`, disposable
+synthetic fixtures): cold OCR 10.7–57.3 s per raster page, warm re-index
+0.04–0.07 s with 0 inferences and cache hits; observed process peak RSS 633 MB;
+fusion candidate enumeration for 5,000 native × 5,000 zero-overlap OCR runs fell
+from 45.96 s (global fallback) to 0.048 s (bbox grid), a 968× improvement. These
+are not production accuracy or performance claims.
+
+### 22.8 Limits
+
+- Rotated/skewed raster-only text is verified only on synthetic fixtures. The
+  real 44-drawing corpus and real customer scans remain unverified.
+- Blank raster tiles are conservatively `unread`, so raster-only coverage can be
+  `partially_analyzed` even when the title block was read.
+- The right/bottom title-block crop is a bounded prior, not a universal template.
+- Tile planning is capped (64 default) and an aggregate 128 Mpx page budget
+  forces partial coverage if exceeded; adaptive contrast returns grayscale.
+- Frozen production builds fail closed unless they carry the explicit
+  qualification marker; ambient `BIM_OCR_*` variables are stripped by the bridge
+  and Rust launcher.
+- V2 job-layer pause/resume wiring and Stage 6 packaging are not done.
+- The original final gate (2026-10-23, SELF-REVIEW) **FAILED** on the coverage,
+  generation, source-integrity and rule-scope issues. The remediation outcome
+  and closure evidence are recorded in §22.9 and
+  `PHASE34_STAGE3_FINAL_GATE_2026-10-23.md` (the original failed-gate section is
+  preserved). Stage 4 has not begun.
+
+### 22.9 Final-gate remediation outcome (2026-10-23)
+
+| Defect | Correction | Verification |
+|---|---|---|
+| N1 rotated/skewed raster identity | bounded 0/90/180/270 candidate set, label-order uprightness, bounded ±5° deskew fallback, correct polygon inverse transform | real OCR 90/180/270 and 5° skew recovered `A-101`; bbox/evidence crop check passed |
+| N2 run-scoped coverage | additive `analysis_run_completeness` keyed by run+page; legacy page-scoped table preserved but not used for reporting | later failing run cannot change earlier run; feature-disabled run reports `not_evaluated`; cache reuse isolated |
+| N3 stale generations | stable `generation_id`; generation-suffixed region keys; current-generation counts only; scoped recovery | old pending generation remains auditable and does not interrupt the current plan |
+| N4 source integrity | source resolution/hash before durable OCR run/region; TOCTOU stat recheck around render; evidence rejected on change | changed/missing source creates no OCR run or region |
+| N5 rule completeness | deduplicated selected rule IDs, full applicable-set comparison, executed/failed/incomplete/not-applicable counts | one rule, repeated rule ID, interrupted, failed and full-set tests; run/status/report agree |
+| N15 fusion fallback | bbox-cell index; no global same-orientation fallback; dedupe and cross-block grouping use spatial indexes | 968× candidate-enumeration improvement; boundary/rotated cases retain links |
+
+Classification of this remediation remains **SELF-REVIEW** unless an independent
+review is performed. Stage 4 requires a fresh adversarial gate; it is not
+started by this change.
+
+### 22.10 Stage 3 F1–F10 closure (2026-10-23)
+
+The subsequent closure supersedes the run-scoped-only model:
+
+- coverage is **pass-scoped** (schema v16): `analysis_run_passes` +
+  `analysis_run_pass_completeness` history, with
+  `analysis_run_completeness` as the latest-row pointer. A same-run re-index
+  with OCR disabled or a failed page writes an explicit current-pass row and
+  cannot inherit an earlier pass's success;
+- `identity_applicability` distinguishes drawing-like, non-drawing and
+  insufficient-evidence pages; a positively classified cover/notes/index page
+  is `not_applicable`, not an unresolved drawing;
+- identity provenance is exposed separately (title-block-confirmed,
+  native/OCR-supported, filename-only, conflicting, ambiguous, unresolved, not
+  applicable, insufficient);
+- a bounded local blank/line-work pre-check records `inspected_no_text` and
+  skips inference only for confident blankness; faint/line-work content still
+  reaches OCR;
+- OCR renders from an immutable verified source snapshot; the original is
+  stat-checked at the page boundary. Observation queries require an explicit
+  region/generation/run scope and exclude failed/superseded regions unless the
+  audit flag is deliberate.
+
+Evidence: `PHASE35_STAGE3_CLOSURE_2026-10-23.md` and
+`snapshots/phase34-stage3-closure/`.
+
+### 22.11 Stage 3 narrow closure (2026-10-23)
+
+The narrow closure addresses the two residual review findings without a new
+identity engine or pipeline:
+
+- **schema v17** adds `identity_snapshot_json` to the run-scoped and pass-scoped
+  coverage rows. The live `drawing_identities` row is replaced on re-index, so
+  the snapshot is what makes pass history independent. Coverage derives
+  `selected_pages`/`resolved_pages`, support provenance and conflict counters
+  from the current pass's snapshot (plus source-hash agreement), never from an
+  earlier pass's live row.
+- **conflicting title-block evidence**: admitted title-block hypotheses from
+  distinct evidence origins with distinct normalized identifiers are exposed as
+  `conflicting_pages` and `competing_titleblock_pages`; any admitted competing
+  identifiers make the identity ambiguous. The native selection remains in
+  `drawing_identities`, but the page is not a clean `fully_analyzed` identity and
+  the competing value does not become a graph/reference key.
+- **snapshot lifecycle**: `OcrRuntime` owns its root, closes deterministically
+  through `index_run`'s `finally` and context-manager support, and a bounded
+  startup sweep reclaims only marker-matching crash leftovers with conservative
+  liveness/staleness checks. Budgets fail closed; links and unowned paths are
+  never followed or deleted.
+
+Evidence: `PHASE36_STAGE3_NARROW_CLOSURE_2026-10-23.md`,
+`tests/test_stage3_narrow_closure_2026_10_23.py` and
+`tests/test_stage3_snapshot_lifecycle_2026_10_23.py`.
+
+The aggregate conflict projection described here was correct, but the persisted
+pass-scoped completeness row still recorded `identity_status=resolved` and
+`page_status=fully_analyzed` for the same page. Section 22.12 closes that
+discrepancy; the historical claim is preserved here and corrected there.
+
+### 22.12 Stage 3 final two-blocker closure (2026-10-23)
+
+A separate-session adversarial review found two reproducible defects in the
+narrow closure. Both are fixed inside the existing schema and controller:
+
+- **A1 — historical v16 attribution.** The compatibility fallback previously
+  accepted a live identity whose creation time was merely after the selected
+  pass started, so a later pass's live identity could be credited to an older
+  pass. The fallback now requires a completed pass window that contains the
+  identity creation time, no overlapping pass window, a `resolved` pass row and
+  source-hash agreement. A v17 marker or pass snapshot remains authoritative.
+  Unproven legacy attribution is reported through `stale_identity_pages` and
+  `unresolved_pages`; it is never turned into historical certainty. Historical
+  pass rows and identities are not rewritten.
+- **B1 — persisted ambiguity.** `identity_status_from_evidence` is the single
+  status decision used by native, fused and OCR indexing. It evaluates admitted
+  competing title-block hypotheses and explicit ambiguity before treating a
+  selected `full_identifier` as resolution. An admitted conflict persists
+  `identity_status=ambiguous` and downgrades `page_status` to
+  `partially_analyzed`, matching the aggregate coverage projection. The native
+  selection remains the live identity; the competing value is evidence only.
+  Unadmitted OCR noise is excluded because only admitted title-block hypotheses
+  are considered.
+- **Migration evidence.** v16→v17 remains additive; a regression builds a
+  genuine v16 database, migrates it through the production path, and asserts
+  that pass, completeness and identity rows are preserved verbatim and
+  `identity_snapshot_json` stays NULL until a new pass writes it.
+
+Verification on the fixed tree: full Python suite **2,063 passed, 12 skipped**
+(829.60 s); real local RapidOCR (network blocked) **23 passed** (998.28 s);
+OCR qualification **5 passed**; Rust **157 passed, 1 ignored**; desktop
+typecheck and contracts passed (layout 99/99); packaging contracts passed with
+two host-dependent skips. Baseline reproduction against the pre-edit checkpoint
+failed both new regressions before the fix.
+
+Evidence: `PHASE37_STAGE3_TWO_BLOCKER_2026-10-23.md`,
+`tests/test_stage3_two_blocker_2026_10_23.py` and
+`tests/test_stage3_narrow_closure_2026_10_23.py`.

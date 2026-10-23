@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import uuid
 from typing import Any, Sequence
 
 from .constants import (
@@ -153,12 +154,226 @@ class IndexStore:
                 ),
             )
 
+    def mark_pending(
+        self, run_id: str, page_uid: str, error: str | None = None
+    ) -> None:
+        """Return an interrupted page to the pending queue without marking it done."""
+
+        with self.db.transaction() as cur:
+            cur.execute(
+                "UPDATE index_states SET status = ?, error = ?, claimed_at = NULL "
+                "WHERE run_id = ? AND page_uid = ?",
+                (INDEX_PENDING, error[:1000] if error else None, run_id, page_uid),
+            )
+
     def mark_failed(self, run_id: str, page_uid: str, error: str) -> None:
         with self.db.transaction() as cur:
             cur.execute(
                 "UPDATE index_states SET status = ?, error = ? WHERE run_id = ? AND page_uid = ?",
                 (INDEX_FAILED, error[:1000], run_id, page_uid),
             )
+
+    # -- coverage passes --------------------------------------------------
+    def start_coverage_pass(
+        self, run_id: str, *, feature_enabled: bool, policy_version: str = ""
+    ) -> str:
+        pass_id = "covpass-" + uuid.uuid4().hex
+        with self.db.transaction() as cur:
+            cur.execute(
+                "INSERT INTO analysis_run_passes(analysis_run_id, pass_id, "
+                "feature_enabled, policy_version, status, started_at, "
+                "pages_evaluated) VALUES(?,?,?,?,?,?,0)",
+                (
+                    run_id,
+                    pass_id,
+                    1 if feature_enabled else 0,
+                    str(policy_version),
+                    "running",
+                    utcnow(),
+                ),
+            )
+        return pass_id
+
+    def finish_coverage_pass(self, pass_id: str, *, status: str = "completed") -> None:
+        with self.db.transaction() as cur:
+            cur.execute(
+                "UPDATE analysis_run_passes SET status = ?, completed_at = ?, "
+                "pages_evaluated = (SELECT COUNT(*) FROM "
+                "analysis_run_pass_completeness WHERE pass_id = ?) "
+                "WHERE pass_id = ?",
+                (str(status), utcnow(), str(pass_id), str(pass_id)),
+            )
+
+    def latest_coverage_pass(self, run_id: str):
+        return self.db.conn.execute(
+            "SELECT * FROM analysis_run_passes WHERE analysis_run_id = ? "
+            "ORDER BY started_at DESC, rowid DESC LIMIT 1",
+            (run_id,),
+        ).fetchone()
+
+    def record_page_coverage(
+        self,
+        *,
+        run_id: str,
+        pass_id: str,
+        page_uid: str,
+        source_sha256: str,
+        native_complete: bool,
+        ocr_required: bool,
+        ocr_complete: bool,
+        page_status: str,
+        reasons: Sequence[str],
+        identity_status: str = "not_evaluated",
+        identity_applicability: str = "not_evaluated",
+        generation_id: str = "",
+        regions_total: int = 0,
+        regions_completed: int = 0,
+        regions_unread: int = 0,
+        regions_inspected_no_text: int = 0,
+        regions_no_text: int = 0,
+        engineering_analysis_status: str = "not_evaluated",
+        identity_snapshot: dict | None = None,
+    ) -> None:
+        """Persist a non-OCR page's current-pass coverage without importing OCR.
+
+        The indexing controller must record an explicit current-pass result for
+        every page it touches, including OCR-disabled and failed pages. Otherwise
+        an earlier pass's success row could be mistaken for the current pass.
+        ``identity_snapshot`` preserves this pass's identity/provenance even if a
+        later pass replaces the live ``drawing_identities`` row. ``None`` leaves
+        an existing snapshot unchanged; an empty dict explicitly clears it.
+        """
+
+        reasons_json = json.dumps(list(reasons), ensure_ascii=False, sort_keys=True)
+        identity_json = (
+            json.dumps(identity_snapshot, ensure_ascii=False, sort_keys=True)
+            if identity_snapshot is not None
+            else None
+        )
+        now = utcnow()
+        values = (
+            run_id,
+            pass_id,
+            page_uid,
+            source_sha256,
+            str(generation_id),
+            1 if native_complete else 0,
+            1 if ocr_required else 0,
+            1 if ocr_complete else 0,
+            int(regions_total),
+            int(regions_completed),
+            int(regions_unread),
+            int(regions_inspected_no_text),
+            int(regions_no_text),
+            str(page_status),
+            str(identity_status),
+            str(identity_applicability),
+            str(engineering_analysis_status),
+            reasons_json,
+            now,
+        )
+        with self.db.transaction() as cur:
+            cur.execute(
+                "INSERT INTO analysis_run_pass_completeness("
+                "analysis_run_id, pass_id, page_uid, source_file_sha256, "
+                "generation_id, native_complete, ocr_required, ocr_complete, "
+                "regions_total, regions_completed, regions_unread, "
+                "regions_inspected_no_text, regions_no_text, page_status, "
+                "identity_status, identity_applicability, "
+                "engineering_analysis_status, reasons_json, "
+                "identity_snapshot_json, updated_at) "
+                "VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?) "
+                "ON CONFLICT(analysis_run_id, pass_id, page_uid) DO UPDATE SET "
+                "source_file_sha256=excluded.source_file_sha256, "
+                "generation_id=excluded.generation_id, "
+                "native_complete=excluded.native_complete, "
+                "ocr_required=excluded.ocr_required, "
+                "ocr_complete=excluded.ocr_complete, "
+                "regions_total=excluded.regions_total, "
+                "regions_completed=excluded.regions_completed, "
+                "regions_unread=excluded.regions_unread, "
+                "regions_inspected_no_text=excluded.regions_inspected_no_text, "
+                "regions_no_text=excluded.regions_no_text, "
+                "page_status=excluded.page_status, "
+                "identity_status=excluded.identity_status, "
+                "identity_applicability=excluded.identity_applicability, "
+                "engineering_analysis_status=excluded.engineering_analysis_status, "
+                "reasons_json=excluded.reasons_json, "
+                "identity_snapshot_json=COALESCE("
+                "excluded.identity_snapshot_json, identity_snapshot_json), "
+                "updated_at=excluded.updated_at",
+                (*values[:18], identity_json, values[18]),
+            )
+            cur.execute(
+                "INSERT INTO analysis_run_completeness("
+                "analysis_run_id, page_uid, source_file_sha256, generation_id, "
+                "pass_id, native_complete, ocr_required, ocr_complete, "
+                "regions_total, regions_completed, regions_unread, "
+                "regions_inspected_no_text, regions_no_text, page_status, "
+                "identity_status, identity_applicability, "
+                "engineering_analysis_status, reasons_json, "
+                "identity_snapshot_json, updated_at) "
+                "VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?) "
+                "ON CONFLICT(analysis_run_id, page_uid) DO UPDATE SET "
+                "source_file_sha256=excluded.source_file_sha256, "
+                "generation_id=excluded.generation_id, pass_id=excluded.pass_id, "
+                "native_complete=excluded.native_complete, "
+                "ocr_required=excluded.ocr_required, "
+                "ocr_complete=excluded.ocr_complete, "
+                "regions_total=excluded.regions_total, "
+                "regions_completed=excluded.regions_completed, "
+                "regions_unread=excluded.regions_unread, "
+                "regions_inspected_no_text=excluded.regions_inspected_no_text, "
+                "regions_no_text=excluded.regions_no_text, "
+                "page_status=excluded.page_status, "
+                "identity_status=excluded.identity_status, "
+                "identity_applicability=excluded.identity_applicability, "
+                "engineering_analysis_status=excluded.engineering_analysis_status, "
+                "reasons_json=excluded.reasons_json, "
+                "identity_snapshot_json=COALESCE("
+                "excluded.identity_snapshot_json, identity_snapshot_json), "
+                "updated_at=excluded.updated_at",
+                (
+                    run_id,
+                    page_uid,
+                    source_sha256,
+                    str(generation_id),
+                    pass_id,
+                    *values[5:18],
+                    identity_json,
+                    values[18],
+                ),
+            )
+
+    def record_page_failure(
+        self,
+        *,
+        run_id: str,
+        pass_id: str,
+        page_uid: str,
+        source_sha256: str,
+        native_complete: bool,
+        feature_enabled: bool,
+        error: str,
+    ) -> None:
+        page_status = "partially_analyzed" if native_complete else "unread"
+        self.record_page_coverage(
+            run_id=run_id,
+            pass_id=pass_id,
+            page_uid=page_uid,
+            source_sha256=source_sha256,
+            native_complete=native_complete,
+            ocr_required=bool(feature_enabled),
+            ocr_complete=False,
+            page_status=page_status,
+            reasons=(
+                f"page processing did not complete: {error}",
+                "absence of results for this page is not evidence of a clean drawing",
+            ),
+            identity_status="unresolved" if feature_enabled else "not_evaluated",
+            identity_applicability="not_evaluated",
+            identity_snapshot={},
+        )
 
     def count_index_states(self, run_id: str) -> dict[str, int]:
         rows = self.db.conn.execute(
@@ -277,6 +492,16 @@ class IndexStore:
                 if gkey in persisted_group_keys:
                     continue
                 persisted_group_keys.add(gkey)
+                origin = str(getattr(run, "evidence_origin", "native") or "native")
+                if origin == "ocr":
+                    method = "spatial_run_ocr"
+                    confidence = min(0.9, float(getattr(run, "ocr_confidence", None) or 0.5))
+                elif origin == "fused":
+                    method = "spatial_run_fused"
+                    confidence = 0.9
+                else:
+                    method = "spatial_run"
+                    confidence = 0.9
                 cur.execute(
                     """
                     INSERT INTO text_groups (run_id, page_uid, group_key, group_kind, text,
@@ -286,7 +511,7 @@ class IndexStore:
                     (
                         run_id, page_uid, gkey, "text_run", run.text,
                         run.x0, run.y0, run.x1, run.y1, len(run.members),
-                        "spatial_run", 0.9, rule_version,
+                        method, confidence, rule_version,
                     ),
                 )
                 group_count += 1

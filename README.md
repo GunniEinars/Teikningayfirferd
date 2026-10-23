@@ -3,11 +3,16 @@
 Teikningayfirferð is a Windows desktop application for **engineering drawing
 review**. It ingests a collection of structural engineering drawings (PDF),
 extracts their native text and geometry deterministically, builds a
-cross-drawing relationship graph, runs deterministic discrepancy rules, and —
-under explicit, content-bound cloud authorization — uses a vision model
-(DeepSeek) for the contextual/visual questions that deterministic extraction
-cannot answer. Every result is evidence-backed and requires **human review**
-before it becomes an engineering conclusion.
+cross-drawing relationship graph, and runs deterministic discrepancy rules.
+Every result is evidence-backed and requires **human review** before it becomes
+an engineering conclusion.
+
+**Product identity:** Teikningayfirferð is the analysis engine. External AI is
+an **optional assistant**, not the product identity. With explicit, content-bound
+consent, the same analysis system can add visual interpretation through a
+configured provider (DeepSeek is the currently supported provider). The local
+engine works without an API key or internet connection. Provider identity remains
+visible in Settings and in the detailed consent interaction.
 
 > This file is the authoritative entry point. If any other document disagrees
 > with the code, the code wins; please correct the document.
@@ -28,8 +33,11 @@ collection**, not 500 independent PDFs:
 
 | Capability | Status | Where |
 |---|---|---|
-| PDF discovery, hashing, text/geometry extraction (PyMuPDF, no OCR) | Implemented, tested | `bim_review_engine/bim_engine/{discovery,extraction,controller}.py` |
-| Drawing identity (filename + title block, agreement preserved) | Implemented, tested | `drawing_identity.py`, `indexing.py`, `index_store.py` |
+| PDF discovery, hashing, text/geometry extraction (PyMuPDF; no OCR in the default pipeline) | Implemented, tested | `bim_review_engine/bim_engine/{discovery,extraction,controller}.py` |
+| **Offline OCR foundation** (Stage 1; RapidOCR/ONNX, pinned PP-OCRv6 small models, region-first policy, v14 evidence/cache tables) | Experimental, feature-flagged **OFF**; isolated tests/qualification only; **not in the default V1/V2 pipeline, frozen sidecar or installer** | `ocr_engine.py`, `ocr_policy.py`, `ocr_evidence.py`, `ocr_store.py`, `ocr_feature.py`, `ocr_qualification.py`, `ocr_models/`, `PHASE31_OFFLINE_OCR_STAGE1_2026-10-22.md` |
+| Drawing identity (filename + title block, agreement and ambiguity preserved) | Implemented, tested | `drawing_identity.py`, `indexing.py`, `index_store.py` |
+| **Stage 2 adaptive native generalisation** (spatial title-block discovery, Icelandic/English lexicon, short/long identifier grammar, collection-aware admission, direction-aware 0/90/180/270 text grouping, evidence-based profile selection) | Implemented, tested; native-first; `INDEX_RULE_VERSION` 2.6.0 | `titleblock.py`, `profiles.py`, `drawing_identity.py`, `textgroups.py`, `references.py`, `tests/test_native_generalization.py`, `PHASE32_NATIVE_GENERALIZATION_STAGE2_2026-10-22.md` |
+| **Stage 3 experimental native/OCR fusion** (native-first region/tile OCR, OCR-only/agreement/conflict evidence, truncated-fragment and duplicate suppression, rotated/skewed raster selection, pass-scoped coverage and identity/provenance snapshots, verified source snapshots with crash-orphan cleanup, generation-scoped observations, bounded blank/line-work pre-checks, fail-closed historical pass attribution, persisted ambiguity/partial coverage) | Remediation and narrow closure implemented and verified in isolated development (real-OCR suite and OCR-venv qualification); **OFF by default**; not fused into normal analysis, not advertised, not packaged; installed 0.7.8 and accepted 0.7.9 unchanged; the original 2026-10-23 gate **FAILED** and its closure remains **SELF-REVIEW** (see `PHASE34_STAGE3_FINAL_GATE_2026-10-23.md`, `PHASE35_STAGE3_CLOSURE_2026-10-23.md`, `PHASE36_STAGE3_NARROW_CLOSURE_2026-10-23.md`, `PHASE37_STAGE3_TWO_BLOCKER_2026-10-23.md`) | `ocr_fusion.py`, `ocr_integration.py`, `ocr_engine.py`, `analysis_coverage.py`, `indexing.py`, `drawing_identity.py`, `references.py`, `tests/test_ocr_fusion.py`, `tests/test_ocr_integration.py`, `tests/test_stage3_remediation_2026_10_23.py`, `tests/test_stage3_closure_2026_10_23.py`, `tests/test_stage3_narrow_closure_2026_10_23.py`, `tests/test_stage3_two_blocker_2026_10_23.py`, `tests/test_stage3_snapshot_lifecycle_2026_10_23.py`, `tests/test_ocr_stage3_real.py`, `tools/benchmark_stage3_remediation.py`, `PHASE33_OCR_FUSION_STAGE3_2026-10-22.md` |
 | Reference / marker extraction and reference resolution | Implemented, tested | `references.py`, `reconcile.py` |
 | Deterministic discrepancy rules + findings + human review | Implemented, tested | `rules.py`, `detection.py`, `findings*.py`, `review_*.py` |
 | Provider-neutral visual analysis (planner/controller/executor) | Implemented, tested | `visual_*.py` |
@@ -90,6 +98,29 @@ See `BUILD.md` for the full list and setup. In short: Python 3.12 + PyMuPDF,
 Node.js + npm, Rust with the GNU toolchain and MinGW-w64, the Tauri CLI, and
 NSIS (only needed to build the installer).
 
+The Stage 1 OCR tests, Stage 3 fusion tests and the qualification tool need an
+**isolated** environment with the pinned OCR dependencies:
+
+```powershell
+cd bim_review_engine
+python -m venv .venv-ocr
+.venv-ocr\Scripts\python -m pip install -r requirements-ocr.txt pytest
+.venv-ocr\Scripts\python -m pytest tests\test_ocr_policy.py tests\test_ocr_engine.py tests\test_ocr_storage.py tests\test_ocr_qualification.py tests\test_ocr_fusion.py tests\test_ocr_integration.py tests\test_ocr_remediation.py tests\test_stage3_remediation_2026_10_23.py tests\test_stage3_closure_2026_10_23.py tests\test_ocr_stage3_real.py -q
+.venv-ocr\Scripts\python -m bim_engine.ocr_qualification --workdir $env:TEMP\ocr-stage1 --json
+.venv-ocr\Scripts\python tools\benchmark_stage3_remediation.py
+# Matched source/render DPI large-page case (one process per case):
+.venv-ocr\Scripts\python tools\benchmark_stage3_closure.py --label A1 --width-pt 2384 --height-pt 1684 --source-dpi 200 --fixture sparse --out snapshots\phase34-stage3-closure\bench-sparse-A1-200.json
+```
+
+Stage 3 closure benchmarks (sparse and line-work-heavy A1/A0 rasters at 120,
+150 and 200 source DPI) are recorded in `snapshots/phase34-stage3-closure/` and
+summarised in `PHASE35_STAGE3_CLOSURE_2026-10-23.md`.
+
+The Stage 3 fusion path is **OFF by default**. An isolated development run must
+set both `BIM_OCR_EXPERIMENTAL=1` (or `Config(ocr_experimental_enabled=True)`)
+and `BIM_OCR_FUSION=1` (or `Config(ocr_fusion_enabled=True)`). The standard
+engine requirements and frozen sidecar do **not** install OCR.
+
 ## Getting started
 
 ```powershell
@@ -97,11 +128,15 @@ NSIS (only needed to build the installer).
 cd bim_review_engine
 python -m pytest tests -q
 
-# 2. Frontend typecheck + layout contract
+# 2. Frontend typecheck + contracts
 cd ..\desktop
 npm install
 npm run typecheck
 npm run test:layout
+npm run test:analysis
+npm run test:analysis-copy
+npm run test:localization
+npm run test:state
 
 # 3. Rust shell tests (needs MinGW on PATH)
 cd src-tauri
@@ -115,6 +150,26 @@ cargo test
 - [`BUILD.md`](BUILD.md) — reproducible build instructions and release integrity.
 - [`DEVELOPMENT.md`](DEVELOPMENT.md) — developer workflow and conventions.
 - [`TESTING.md`](TESTING.md) — tests, fixtures, and acceptance criteria.
+- [`PHASE31_OFFLINE_OCR_STAGE1_2026-10-22.md`](PHASE31_OFFLINE_OCR_STAGE1_2026-10-22.md)
+  — Stage 1 offline OCR evidence and limitations.
+- [`PHASE32_NATIVE_GENERALIZATION_STAGE2_2026-10-22.md`](PHASE32_NATIVE_GENERALIZATION_STAGE2_2026-10-22.md)
+  — Stage 2 native title-block/identifier generalisation evidence and Stage 3 handover.
+- [`PHASE33_OCR_FUSION_STAGE3_2026-10-22.md`](PHASE33_OCR_FUSION_STAGE3_2026-10-22.md)
+  — Stage 3 experimental native/OCR fusion evidence, coverage semantics and
+  explicit limitations.
+- [`PHASE34_STAGE3_FINAL_GATE_2026-10-23.md`](PHASE34_STAGE3_FINAL_GATE_2026-10-23.md)
+  — Stage 3 final gate (SELF-REVIEW): 19-item closure status, rotated/skewed
+  raster results, coverage correctness blockers and narrow remediation list.
+- [`PHASE35_STAGE3_CLOSURE_2026-10-23.md`](PHASE35_STAGE3_CLOSURE_2026-10-23.md)
+  — Stage 3 F1–F10 closure matrix, real orientation/deskew evidence, A1/A0
+  benchmarks at matched DPI and remaining limitations.
+- [`PHASE36_STAGE3_NARROW_CLOSURE_2026-10-23.md`](PHASE36_STAGE3_NARROW_CLOSURE_2026-10-23.md)
+  — pass-scoped identity/provenance (schema v17), admitted title-block conflict
+  coverage, verified snapshot lifecycle/retention and narrow-closure evidence.
+- [`PHASE37_STAGE3_TWO_BLOCKER_2026-10-23.md`](PHASE37_STAGE3_TWO_BLOCKER_2026-10-23.md)
+  — final two-blocker closure: fail-closed historical v16 pass attribution and
+  persisted ambiguity/partial coverage, with migration and persisted-row
+  evidence.
 - [`DEMO.md`](DEMO.md) — repeatable management demonstration runbook.
 - [`RELEASING.md`](RELEASING.md) — versioning and release procedure.
 - [`GIT_WORKFLOW.md`](GIT_WORKFLOW.md) — source control, GitHub remote, commit/push
@@ -190,6 +245,61 @@ certify engineering correctness.
 - Orphaned-data cleanup only deletes **verified** orphans whose database the
   engine can read and whose directory name matches a project id; an incomplete or
   unreadable orphan is reported as *ambiguous* and is not deleted.
+- **Offline OCR is a Stage 1 foundation, not an installed capability.** The OCR
+  adapter, policy, evidence contract, cache and v14 tables are implemented and
+  tested in isolation with the pinned local models. The default `grunn`/`heild`
+  and V2 paths do not invoke OCR, and no OCR payload has been built into the
+  frozen sidecar or a qualification installer. See
+  `PHASE31_OFFLINE_OCR_STAGE1_2026-10-22.md`.
+- **Stage 2 generalises native identity and stays native-first.** It recognises
+  unlabeled structured title blocks, short identifiers such as `A-101`/`S-201`,
+  long identifiers such as `PRJ-2026-STR-DWG-1042`, rotated native text and
+  alternative Icelandic/English labels, with explicit evidence, ambiguity and
+  rejection reasons. Existing indexes are invalidated by `INDEX_RULE_VERSION`
+  2.6.0. See `PHASE32_NATIVE_GENERALIZATION_STAGE2_2026-10-22.md`.
+- **Stage 3 adds experimental native/OCR fusion, not an installed OCR product.**
+  When both experimental flags are set, a raster-only page is OCRed locally and
+  a mixed page OCRs only the missing/image-dominant regions. Fused runs enter the
+  same Stage 2 identity and reference parsers; agreement, OCR-only evidence,
+  disagreement, duplicate suppression, ambiguity and coverage are preserved.
+  OCR confidence is not a fact, and OCR success does not mean engineering
+  completeness. A frozen production build fails closed unless explicitly marked
+  as a qualification build; the bridge/Rust launcher strip ambient OCR flags.
+  The OCR source is verified before durable OCR provenance, copied to an
+  immutable verified snapshot for rendering, and the original is rechecked at
+  the page boundary; warm cache hits are reused before any render. Observation
+  queries require an explicit region/generation/run scope. Coverage is
+  pass-scoped (schema v17) and cannot inherit an earlier same-run pass's
+  success; each pass stores its own compact identity/provenance snapshot, so a
+  failed or disabled re-index reports zero current resolved/OCR-supported
+  identity while the historical pass retains its original result. Legacy v16
+  passes without a snapshot are credited only from a completed pass window that
+  contains the identity creation time and has no overlapping pass; otherwise the
+  historical identity is reported stale/unresolved rather than borrowed from a
+  later pass. Admitted competing title-block identifiers are exposed as a
+  conflict/ambiguity; the native selection is retained, but the page persists as
+  `partially_analyzed` with `identity_status=ambiguous`, matching aggregate
+  coverage. A bounded blank/line-work pre-check skips inference only for
+  confidently blank regions and never treats whitespace as engineering
+  completeness. The default path remains native-only; no provider call is made;
+  MAIN 0.7.8 and accepted 0.7.9 are unchanged. Verified source snapshots live
+  under the app-owned data directory (`ocr_source_snapshots/`), are removed when
+  the runtime closes, and crash leftovers are reclaimed at the next OCR runtime
+  start only when an ownership marker matches and the owning process is gone (or
+  the marker is stale on another host). Active runs, unowned paths, links and
+  unrelated files are preserved. Per-run snapshot bytes and minimum free space
+  are bounded; exhaustion fails closed before any unverified read.
+  Real local OCR passed the synthetic suite, including
+  90/180/270 rotation, 5° skew, a degraded fixture that validates deskew
+  provenance when the engine selects it, a mixed native/rotated scanned title
+  block and a rotated reference. No fixture was found where identity resolution
+  *requires* deskew (measured limitation). The real
+  44-drawing collection, V2 job-layer pause/resume wiring and Stage 6 packaging
+  remain unverified. The original 2026-10-23 gate is preserved as failed
+  evidence; the closure outcome and measured A1/A0 benchmarks are in
+  `PHASE35_STAGE3_CLOSURE_2026-10-23.md`, and the F1/conflict/snapshot narrow
+  closure is in `PHASE36_STAGE3_NARROW_CLOSURE_2026-10-23.md`; both remain
+  **SELF-REVIEW**.
 - No commercial USER distribution workflow is produced. A **private,
   self-contained offline test setup** can be built for a second computer with
   `-OfflineWebView2`; it keeps the normal release identity and bundles the

@@ -1,0 +1,34 @@
+# Stage 1 offline OCR dependency set - experimental, feature-flagged OFF.
+#
+# Install ONLY into an isolated environment when running the OCR tests or the
+# synthetic qualification tool. The default engine requirements
+# (`requirements.txt`) and the frozen sidecar are unchanged.
+#
+#   python -m venv .venv-ocr
+#   .venv-ocr\Scripts\python -m pip install -r requirements-ocr.txt
+#
+# RapidOCR 3.10.0 ships the pinned PP-OCRv6 small ONNX models in its wheel. The
+# engine also carries its own verified copy under `bim_engine/ocr_models/`;
+# runtime model downloads are prohibited and no network access is used.
+rapidocr==3.10.0
+onnxruntime==1.31.0
+opencv-python-headless==5.0.0.93
+numpy==2.5.4
+Pillow==13.0.0
+PyYAML==6.0.3
+omegaconf==2.4.0
+pyclipper==1.4.0
+Shapely==2.2.0
+six==1.17.0
+tqdm==4.70.1
+requests==2.34.2
+colorlog==6.12.0
+protobuf==7.36.2
+flatbuffers==25.12.19
+packaging==26.3
+networkx==3.7
+tabulate==0.10.0
+certifi==2026.10.19
+charset-normalizer==3.5.2
+idna==3.20
+urllib3==2.8.0

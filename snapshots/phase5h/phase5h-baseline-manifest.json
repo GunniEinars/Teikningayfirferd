@@ -27,7 +27,7 @@
     "snapshots/phase5f/phase5f-deterministic-results.json": "5675c7647e2ff0a0c320bef2ac74bd5721e5b93b3a9c824af86e4a2fe326ad9f"
   },
   "phase5h_changed_code_hashes": {
-    "bim_engine/constants.py": "ad59430ffa0db9c945537b79b9785973b840f5f7a327365150999d25cd490737",
+    "bim_engine/constants.py": "401b38cf9e2c835b5e547c1f041fa8b3c5da937e4cc14b13d8b1039d6f967e2e",
     "bim_engine/visual_schema.py": "6b6d41e73f7ba42ab3011b3ec2fec19808c5e66071c85e7330d01fbbccda99b1",
     "bim_engine/visual_discovery.py": "2fad8458b5ab4ac8f0c0a52a0509de99d2594a30901d0d2aa6e0e5340939682e",
     "bim_engine/visual_controller.py": "a5e35c93f86015796eb7606e754f20d7546ecb4d580cea56e95fe7520062b0a7",
@@ -318,5 +318,70 @@
       "bim_engine/constants.py": "ad59430ffa0db9c945537b79b9785973b840f5f7a327365150999d25cd490737"
     },
     "reason": "Phase 21 bumps INDEX_RULE_VERSION to 2.5.0 so a Phase 19/20 index is not silently presented as Phase 21 view-heading/annotation evidence. The view-heading join, competing-scale evidence, duplicate-parallel-line printed-text tie-break, bare-marker/revision admission gates and the read-only inspector are implemented in view_references.py, drawing_views.py, dimension_annotations.py and untracked frontend/bridge files. No Phase 5F/5G frozen artifact, comparison family, human-review path or the 330 existing comparisons was changed; the frozen 11/16 result remains byte-for-byte unchanged."
+  },
+  "code_registry_rebaselined_phase31_offline_ocr_stage1": {
+    "phase": "Stage 1 offline OCR foundation (2026-10-22)",
+    "files": [
+      "bim_engine/constants.py"
+    ],
+    "superseded_hashes": {
+      "bim_engine/constants.py": "ad59430ffa0db9c945537b79b9785973b840f5f7a327365150999d25cd490737"
+    },
+    "replacement_hashes": {
+      "bim_engine/constants.py": "48d8a65d33283a7add35047fd6a34c6236f8cf1f2c25d917749664407067b5ff"
+    },
+    "reason": "Stage 1 offline OCR foundation: additive schema v14 OCR evidence/cache/read-completeness tables and SCHEMA_VERSION=14. No Phase 5F/5G frozen artifact, comparison family, human-review path, preserved run, installed application or release changed. OCR is feature-flagged OFF and is not wired into V1/V2; constants.py is the only tracked Phase 5H registry file modified by this change. The tracked files were normalized to the repository's LF convention before hashing."
+  },
+  "code_registry_rebaselined_stage2_native_generalization": {
+    "phase": "Stage 2 adaptive native title-block and identifier generalisation (2026-10-22)",
+    "files": [
+      "bim_engine/constants.py"
+    ],
+    "superseded_hashes": {
+      "bim_engine/constants.py": "48d8a65d33283a7add35047fd6a34c6236f8cf1f2c25d917749664407067b5ff"
+    },
+    "replacement_hashes": {
+      "bim_engine/constants.py": "79cdf8e2ee3192cff2894c1d2467bc848acd7a5243dbafadb01f7a70ac478522"
+    },
+    "reason": "Stage 2 implements adaptive native title-block discovery, direction-aware text grouping, a collection-aware identifier grammar and evidence-based profile selection, and bumps INDEX_RULE_VERSION to 2.6.0 so an older index cannot be represented as Stage 2 evidence. No schema change, no Phase 5F/5G frozen evaluation artifact, comparison family, human-review path, preserved run, installed application or release changed. OCR remains feature-flagged OFF and is not fused into normal analysis. constants.py is the only tracked Phase 5H registry file modified by this change."
+  },
+  "code_registry_rebaselined_stage3_remediation": {
+    "phase": "Stage 3 final-gate remediation (2026-10-23)",
+    "files": [
+      "bim_engine/constants.py"
+    ],
+    "superseded_hashes": {
+      "bim_engine/constants.py": "79cdf8e2ee3192cff2894c1d2467bc848acd7a5243dbafadb01f7a70ac478522"
+    },
+    "replacement_hashes": {
+      "bim_engine/constants.py": "9a84f202cae6ac91b6a88004f81abd47ac84b90aa05a7a551e1b898e14491b3d"
+    },
+    "reason": "Stage 3 final-gate remediation: additive schema v15 run-scoped coverage, OCR plan generations, detection selected-rule scope and renderer-version cache identity. No Phase 5F/5G frozen artifact, comparison family, human-review path, preserved run, installed application or release changed. OCR remains feature-flagged OFF and unfused in normal analysis; constants.py is the only tracked Phase 5H registry file modified by this change."
+  },
+  "code_registry_rebaselined_stage3_closure": {
+    "phase": "Stage 3 correctness/performance closure (2026-10-23)",
+    "files": [
+      "bim_engine/constants.py"
+    ],
+    "superseded_hashes": {
+      "bim_engine/constants.py": "9a84f202cae6ac91b6a88004f81abd47ac84b90aa05a7a551e1b898e14491b3d"
+    },
+    "replacement_hashes": {
+      "bim_engine/constants.py": "20a504c35a876d045fe709730223dd06acedac44d75f92a0aaa41cb50c0b3361"
+    },
+    "reason": "Stage 3 F1-F10 closure: additive schema v16 pass-scoped coverage history, identity applicability/provenance and recorded blank-region inspection. No Phase 5F/5G frozen artifact, comparison family, human-review path, preserved run, installed application or release changed. OCR remains feature-flagged OFF and unfused in normal analysis; constants.py is the only tracked Phase 5H registry file modified by this change."
+  },
+  "code_registry_rebaselined_stage3_narrow_closure": {
+    "phase": "Stage 3 narrow closure (2026-10-23)",
+    "files": [
+      "bim_engine/constants.py"
+    ],
+    "superseded_hashes": {
+      "bim_engine/constants.py": "20a504c35a876d045fe709730223dd06acedac44d75f92a0aaa41cb50c0b3361"
+    },
+    "replacement_hashes": {
+      "bim_engine/constants.py": "401b38cf9e2c835b5e547c1f041fa8b3c5da937e4cc14b13d8b1039d6f967e2e"
+    },
+    "reason": "Stage 3 narrow closure: additive schema v17 pass-scoped identity/provenance snapshots (identity_snapshot_json on the run-scoped and pass-scoped coverage rows) so a failed pass cannot inherit and a later pass cannot erase the identity evidence a previous pass interpreted. No Phase 5F/5G frozen artifact, comparison family, human-review path, preserved run, installed application or release changed. OCR remains feature-flagged OFF and unfused in normal analysis; constants.py is the only tracked Phase 5H registry file modified by this change."
   }
 }

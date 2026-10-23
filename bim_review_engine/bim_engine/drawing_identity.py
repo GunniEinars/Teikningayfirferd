@@ -2,14 +2,25 @@
 
 Two independent sources are extracted and *both* preserved. If they disagree the
 competing values and their evidence are stored; nothing is silently preferred.
-Title-block labels are read from the profile, never hard-coded.
+Labels are read from a shared multilingual lexicon, and an unlabeled structured
+title block is eligible for spatial candidate extraction.
+
+Stage 2 semantics:
+
+* raw identifier observations and admitted identities are separate;
+* every candidate carries raw text, page identity, bbox, grammar, parsed parts,
+  normalisation steps, evidence origin, score and any rejection reason;
+* short identifiers require contextual evidence (title-block field, filename
+  correlation or collection membership) before they can become a sheet identity;
+* all title-block region hypotheses are retained, not just the selected one.
 """
 
 from __future__ import annotations
 
 import os
+import re
 from dataclasses import dataclass, field
-from typing import Sequence
+from typing import Mapping, Sequence
 
 from .constants import (
     IDENT_AGREE,
@@ -19,12 +30,23 @@ from .constants import (
     IDENT_TITLEBLOCK_ONLY,
 )
 from .profiles import (
+    CollectionIdentityHints,
     ExtractionProfile,
-    identifier_parts,
+    IdentifierCandidate,
+    filename_candidates,
+    find_identifier_candidates,
     norm_identifier,
-    validate_identifier,
+    normalize_for_matching,
+    titleblock_label_lookup,
 )
-from .textgroups import SpanRef, TextRun, titleblock_region
+from .textgroups import SpanRef, TextRun, oriented_bounds, orientation_key
+from .titleblock import (
+    RegionHypothesis,
+    discover_titleblock_hypotheses,
+    label_key,
+    region_contains,
+    select_region,
+)
 
 
 @dataclass
@@ -40,12 +62,27 @@ class FieldValue:
     method: str
     confidence: float
     anchors: list[tuple[str, SpanRef]] = field(default_factory=list)
+    raw_text: str | None = None
+    evidence: dict = field(default_factory=dict)
 
 
 @dataclass
 class TitleBlock:
     region: tuple[float, float, float, float]
     fields: dict[str, FieldValue] = field(default_factory=dict)
+    methods: dict[str, str] = field(default_factory=dict)
+    hypotheses: list[dict] = field(default_factory=list)
+    spatial_candidates: list[dict] = field(default_factory=list)
+    # The exact spatial hypothesis selected into fields["drawing_number"]. The
+    # identity must reuse this winner rather than re-ranking the pool.
+    selected_spatial: dict | None = None
+    rejected_candidates: list[dict] = field(default_factory=list)
+    ambiguity: str | None = None
+    # Every field observation, including duplicates for the same key. The
+    # selected ``fields`` mapping keeps the best one; this list lets identity
+    # assembly resolve competing observations against filename/collection
+    # evidence instead of silently discarding them.
+    field_observations: list[FieldValue] = field(default_factory=list)
 
 
 @dataclass
@@ -68,34 +105,555 @@ class DrawingIdentity:
     method: str
     evidence: dict
     titleblock: TitleBlock
+    # Stage 2 additive fields. Defaults keep older constructors/tests valid.
+    project: str | None = None
+    project_number: str | None = None
+    date: str | None = None
+    profile_name: str = "default"
+    profile_selection: str = "general"
+    ambiguity: str | None = None
+    identifier_hypotheses: list[dict] = field(default_factory=list)
+    rejected_candidates: list[dict] = field(default_factory=list)
+    source_sha256: str | None = None
+    page_index: int | None = None
+
+
+# ---------------------------------------------------------------------------
+# Filename source
+# ---------------------------------------------------------------------------
 
 
 def filename_identifier(rel_path: str, profile: ExtractionProfile) -> str | None:
-    """Extract a drawing identifier from the file name (stem)."""
-    stem = os.path.splitext(os.path.basename(rel_path))[0]
-    matches = profile.drawing_re.findall(stem)
-    if matches:
-        # findall returns the named group when present
-        for m in profile.drawing_re.finditer(stem):
-            value = m.group("id")
-            if validate_identifier(profile, value):
-                return value
-    # Fall back: a bare identical token that validate_identifier rejects is not
-    # a drawing identifier; return None rather than inventing one.
-    return None
+    """Extract the strongest drawing identifier from a file name (stem).
+
+    Profile-specific conventions remain available. The adaptive grammar also
+    recognises short (``A-101``) and long structured identifiers, but only when
+    the token dominates the stem; a random substring in a descriptive filename
+    is not promoted to an identity.
+    """
+    candidates = filename_candidates(rel_path, profile)
+    return candidates[0].value if candidates else None
 
 
-def _label_lookup(profile: ExtractionProfile) -> dict[str, str]:
-    lookup: dict[str, str] = {}
-    for key, variants in profile.titleblock_labels.items():
-        for v in variants:
-            lookup[norm_identifier(v)] = key
-    return lookup
+# ---------------------------------------------------------------------------
+# Title-block field association (direction-aware)
+# ---------------------------------------------------------------------------
+
+
+def _lookup(profile: ExtractionProfile) -> dict[str, str]:
+    return titleblock_label_lookup(profile)
 
 
 def _run_is_label(run: TextRun, lookup: dict[str, str]) -> str | None:
-    text = run.text.strip()
-    return lookup.get(norm_identifier(text))
+    return label_key(run.text.strip(), lookup)
+
+
+def _same_orientation(a: TextRun, b: TextRun) -> bool:
+    return orientation_key(a.direction_x, a.direction_y) == orientation_key(
+        b.direction_x, b.direction_y
+    )
+
+
+def _label_field(
+    label_run: TextRun,
+    key: str,
+    runs: Sequence[TextRun],
+    label_runs: Sequence[tuple[TextRun, str]],
+    lookup: dict[str, str],
+    profile: ExtractionProfile,
+) -> FieldValue | None:
+    """Associate value runs with one label in the label's reading frame."""
+    orientation = orientation_key(label_run.direction_x, label_run.direction_y)
+    lu0, lu1, ld0, ld1 = oriented_bounds(
+        (label_run.x0, label_run.y0, label_run.x1, label_run.y1), orientation
+    )
+    # The next label in the same column terminates the value slot.
+    next_d: float | None = None
+    for other, _other_key in label_runs:
+        if other is label_run or not _same_orientation(label_run, other):
+            continue
+        ou0, _ou1, od0, _od1 = oriented_bounds(
+            (other.x0, other.y0, other.x1, other.y1), orientation
+        )
+        if abs(ou0 - lu0) <= profile.label_value_dx and od0 > ld1:
+            if next_d is None or od0 < next_d:
+                next_d = od0
+    lower = (next_d - 1.0) if next_d is not None else (ld1 + profile.label_value_dy)
+    # The next label on the same visual row bounds the value along reading.
+    right_bound: float | None = None
+    for other, _other_key in label_runs:
+        if other is label_run or not _same_orientation(label_run, other):
+            continue
+        _ou0, _ou1, od0, od1 = oriented_bounds(
+            (other.x0, other.y0, other.x1, other.y1), orientation
+        )
+        other_dc = (od0 + od1) / 2.0
+        label_dc = (ld0 + ld1) / 2.0
+        if abs(other_dc - label_dc) <= profile.baseline_tol_pt + 2.0:
+            other_u0, _other_u1, _a, _b = oriented_bounds(
+                (other.x0, other.y0, other.x1, other.y1), orientation
+            )
+            if other_u0 > lu1:
+                if right_bound is None or other_u0 < right_bound:
+                    right_bound = other_u0
+    if right_bound is None:
+        right_bound = lu0 + profile.label_value_dx
+
+    candidates: list[TextRun] = []
+    # OCR line boxes include ascender/descender pixels and commonly overlap the
+    # label box by a couple of points. Native PDF boxes are tighter. Allow a
+    # small OCR-only tolerance; the value must still start below the label's
+    # reading-frame top and before the next label's slot.
+    row_overlap_tolerance = (
+        6.0
+        if str(getattr(label_run, "evidence_origin", "native")) in ("ocr", "fused")
+        else 2.0
+    )
+    for run in runs:
+        if run is label_run or not _same_orientation(label_run, run):
+            continue
+        if _run_is_label(run, lookup):
+            continue
+        ou0, _ou1, od0, _od1 = oriented_bounds(
+            (run.x0, run.y0, run.x1, run.y1), orientation
+        )
+        if od0 < ld1 - row_overlap_tolerance or od0 > lower:
+            continue
+        if ou0 < lu0 - 5.0 or ou0 >= right_bound:
+            continue
+        candidates.append(run)
+    if not candidates:
+        return None
+
+    def row_key(run: TextRun):
+        return oriented_bounds((run.x0, run.y0, run.x1, run.y1), orientation)
+
+    candidates.sort(key=lambda run: row_key(run)[0])
+    rows: list[list[TextRun]] = []
+    row_centres: list[float] = []
+    for run in candidates:
+        u0, _u1, d0, d1 = row_key(run)
+        dc = (d0 + d1) / 2.0
+        if rows and abs(dc - row_centres[-1]) <= profile.baseline_tol_pt + 2.0:
+            rows[-1].append(run)
+        else:
+            rows.append([run])
+            row_centres.append(dc)
+    lines: list[str] = []
+    for row in rows:
+        ordered = sorted(row, key=lambda run: row_key(run)[0])
+        line = " ".join(run.text.strip() for run in ordered).strip()
+        if line:
+            lines.append(line)
+    if not lines:
+        return None
+    x0 = min(run.x0 for run in candidates)
+    y0 = min(run.y0 for run in candidates)
+    x1 = max(run.x1 for run in candidates)
+    y1 = max(run.y1 for run in candidates)
+    anchors: list[tuple[str, SpanRef]] = [("label", s) for s in label_run.members]
+    for run in candidates:
+        anchors.extend(("value", s) for s in run.members)
+    origins = {getattr(run, "evidence_origin", "native") for run in (label_run, *candidates)}
+    if origins == {"ocr"}:
+        evidence_origin = "ocr"
+    elif "ocr" in origins:
+        evidence_origin = "fused"
+    else:
+        evidence_origin = "native"
+    ocr_confidences = [
+        run.ocr_confidence
+        for run in (label_run, *candidates)
+        if getattr(run, "ocr_confidence", None) is not None
+    ]
+    mean_ocr = (
+        sum(ocr_confidences) / len(ocr_confidences) if ocr_confidences else None
+    )
+    confidence = 0.9
+    if evidence_origin == "ocr":
+        confidence = min(0.80, 0.55 + (mean_ocr or 0.0) * 0.30)
+    elif evidence_origin == "fused":
+        confidence = 0.9
+    return FieldValue(
+        key=key,
+        value=" | ".join(lines),
+        lines=lines,
+        label_text=label_run.text.strip(),
+        x0=x0,
+        y0=y0,
+        x1=x1,
+        y1=y1,
+        method="titleblock_label_slot",
+        confidence=round(confidence, 3),
+        anchors=anchors,
+        raw_text=" | ".join(lines),
+        evidence={
+            "orientation": orientation,
+            "label_bounds": [round(v, 2) for v in (lu0, lu1, ld0, ld1)],
+            "value_run_count": len(candidates),
+            "evidence_origin": evidence_origin,
+            "ocr_confidence": mean_ocr,
+        },
+    )
+
+
+# ---------------------------------------------------------------------------
+# Candidate scoring / admission
+# ---------------------------------------------------------------------------
+
+
+def _standalone(run: TextRun, candidate: IdentifierCandidate) -> bool:
+    remainder = (
+        run.text[: candidate.start] + run.text[candidate.end :]
+    ).strip().strip(".,;:()[]{}")
+    return remainder == ""
+
+
+def _near_detail_glyph(
+    run: TextRun, runs: Sequence[TextRun], profile: ExtractionProfile
+) -> bool:
+    glyphs = tuple(g.upper() for g in profile.section_glyphs + profile.detail_glyphs)
+    if not glyphs:
+        return False
+    for other in runs:
+        if other is run:
+            continue
+        if abs(other.cx - run.cx) > 180.0 or abs(other.cy - run.cy) > 90.0:
+            continue
+        text = other.text.upper()
+        if any(glyph in text for glyph in glyphs):
+            return True
+    return False
+
+
+def _score_candidate(
+    run: TextRun,
+    candidate: IdentifierCandidate,
+    *,
+    region_kind: str,
+    filename_hint: str | None,
+    collection_hints: CollectionIdentityHints | None,
+    profile: ExtractionProfile,
+    runs: Sequence[TextRun],
+    page_width: float,
+    page_height: float,
+) -> tuple[float, bool, str | None, dict]:
+    """Score one candidate and decide whether it is admissible.
+
+    Returns ``(score, admitted, rejection_reason, evidence)``.
+    """
+    base = {"tekla": 0.62, "structured": 0.55, "short": 0.28}.get(
+        candidate.grammar, 0.30
+    )
+    standalone = _standalone(run, candidate)
+    score = base
+    if standalone:
+        score += 0.15
+    score += 0.30 if region_kind == "labeled" else 0.22
+    # Weak spatial prior: the sheet number generally sits in the lower-right
+    # part of the title block, but this never decides admission on its own.
+    score += 0.10 * (run.x1 / max(page_width, 1.0))
+    score += 0.06 * (run.y1 / max(page_height, 1.0))
+    collection_support = bool(collection_hints and collection_hints.supports(candidate.value))
+    filename_support = bool(
+        filename_hint
+        and norm_identifier(filename_hint) == candidate.normalized
+    )
+    if collection_support:
+        score += 0.30
+    if filename_support:
+        score += 0.45
+    if _near_detail_glyph(run, runs, profile):
+        score -= 0.25
+    if not standalone:
+        score -= 0.20
+    evidence_origin = str(getattr(run, "evidence_origin", "native") or "native")
+    if evidence_origin == "ocr":
+        # OCR confidence alone must not be stronger than the same native
+        # observation. Context and geometry still decide admission.
+        score -= 0.05
+    reason: str | None = None
+    if candidate.short:
+        if not (collection_support or filename_support or region_kind == "labeled"):
+            reason = (
+                "short identifier without a title-block field, filename "
+                "correlation or collection membership"
+            )
+    if reason is None and score < 0.55:
+        reason = "insufficient contextual evidence"
+    admitted = reason is None
+    evidence = {
+        "grammar": candidate.grammar,
+        "standalone": standalone,
+        "region_kind": region_kind,
+        "collection_support": collection_support,
+        "filename_support": filename_support,
+        "near_detail_glyph": _near_detail_glyph(run, runs, profile),
+        "evidence_origin": evidence_origin,
+        "ocr_confidence": getattr(run, "ocr_confidence", None),
+        "score": round(score, 3),
+    }
+    return (round(score, 3), admitted, reason, evidence)
+
+
+def _candidate_hypothesis(
+    run: TextRun,
+    candidate: IdentifierCandidate,
+    *,
+    source: str,
+    method: str,
+    score: float,
+    admitted: bool,
+    rejection_reason: str | None,
+    evidence: dict,
+    page_uid: str,
+    source_sha256: str | None,
+    page_index: int | None,
+    label_text: str | None = None,
+) -> dict:
+    return {
+        "raw_text": candidate.raw_value or candidate.value,
+        "value": candidate.value,
+        "normalized": candidate.normalized,
+        "page_uid": page_uid,
+        "page_index": page_index,
+        "source_sha256": source_sha256,
+        "bbox": [round(run.x0, 2), round(run.y0, 2), round(run.x1, 2), round(run.y1, 2)],
+        "source": source,
+        "method": method,
+        "label_text": label_text,
+        "grammar": candidate.grammar,
+        "parts": list(candidate.parts),
+        "revision_suffix": candidate.revision_suffix,
+        "normalization": ["case_folded", "whitespace_removed"],
+        "score": round(score, 3),
+        "admitted": admitted,
+        "rejection_reason": rejection_reason,
+        "evidence_origin": getattr(run, "evidence_origin", "native"),
+        "ocr_confidence": getattr(run, "ocr_confidence", None),
+        "evidence": evidence,
+        "anchors": [
+            {
+                "block_no": span.block_no,
+                "line_no": span.line_no,
+                "span_no": span.span_no,
+                "text": span.text,
+            }
+            for span in run.members
+        ],
+    }
+
+
+def _field_candidates(
+    field: FieldValue,
+    profile: ExtractionProfile,
+) -> list[tuple[IdentifierCandidate, SpanRef | None]]:
+    out: list[tuple[IdentifierCandidate, SpanRef | None]] = []
+    for line in field.lines:
+        for candidate in find_identifier_candidates(profile, line):
+            span = None
+            # Best-effort mapping to the exact member span that contains the
+            # candidate text; the field bbox remains the fallback evidence.
+            for role, member in field.anchors:
+                if role == "value" and candidate.value in member.text:
+                    span = member
+                    break
+            out.append((candidate, span))
+    return out
+
+
+_SPATIAL_REVISION_RE = re.compile(
+    r"^(?:REV(?:ISION)?\.?\s*)(?P<value>[A-Z0-9]{1,3})$", re.IGNORECASE
+)
+_SPATIAL_DATE_RE = re.compile(
+    r"\b(?:\d{4}-\d{2}-\d{2}|\d{2}[./]\d{2}[./]\d{4})\b"
+)
+
+
+def _spatial_pattern_fields(
+    runs: Sequence[TextRun],
+    region: RegionHypothesis,
+    profile: ExtractionProfile,
+) -> dict[str, FieldValue]:
+    """Unlabeled structural patterns that remain trustworthy without a label.
+
+    Only an explicit ``REV x`` token, a scale ratio and a date-shaped token are
+    admitted. Arbitrary text is never assigned a semantic field.
+    """
+    out: dict[str, FieldValue] = {}
+    for run in runs:
+        if not region_contains(region.region, run.cx, run.cy):
+            continue
+        text = run.text.strip()
+        if not text:
+            continue
+        match_text = normalize_for_matching(text)
+        span_anchors = [("value", span) for span in run.members]
+        if "issue" not in out:
+            match = _SPATIAL_REVISION_RE.match(match_text)
+            if match:
+                out["issue"] = FieldValue(
+                    key="issue",
+                    value=match.group("value"),
+                    lines=[match.group("value")],
+                    label_text=match.group(0)[: match.start("value")].strip() or None,
+                    x0=run.x0,
+                    y0=run.y0,
+                    x1=run.x1,
+                    y1=run.y1,
+                    method="titleblock_spatial_pattern",
+                    confidence=0.65,
+                    anchors=span_anchors,
+                    raw_text=text,
+                    evidence={"pattern": "explicit_revision_token"},
+                )
+        if "scale" not in out:
+            scale = profile.scale_re.search(match_text)
+            if scale:
+                out["scale"] = FieldValue(
+                    key="scale",
+                    value=scale.group(0),
+                    lines=[scale.group(0)],
+                    label_text=None,
+                    x0=run.x0,
+                    y0=run.y0,
+                    x1=run.x1,
+                    y1=run.y1,
+                    method="titleblock_spatial_pattern",
+                    confidence=0.6,
+                    anchors=span_anchors,
+                    raw_text=text,
+                    evidence={"pattern": "scale_ratio"},
+                )
+        if "date" not in out:
+            date = _SPATIAL_DATE_RE.search(match_text)
+            if date:
+                out["date"] = FieldValue(
+                    key="date",
+                    value=date.group(0),
+                    lines=[date.group(0)],
+                    label_text=None,
+                    x0=run.x0,
+                    y0=run.y0,
+                    x1=run.x1,
+                    y1=run.y1,
+                    method="titleblock_spatial_pattern",
+                    confidence=0.6,
+                    anchors=span_anchors,
+                    raw_text=text,
+                    evidence={"pattern": "date_shape"},
+                )
+    return out
+
+
+def _spatial_identity_field(
+    runs: Sequence[TextRun],
+    region: RegionHypothesis,
+    profile: ExtractionProfile,
+    *,
+    filename_hint: str | None,
+    collection_hints: CollectionIdentityHints | None,
+    page_width: float,
+    page_height: float,
+    page_uid: str,
+    source_sha256: str | None,
+    page_index: int | None,
+) -> tuple[FieldValue | None, list[dict], list[dict], str | None]:
+    hypotheses: list[dict] = []
+    rejected: list[dict] = []
+    admitted: list[dict] = []
+    lookup = titleblock_label_lookup(profile)
+    for run in runs:
+        if not region_contains(region.region, run.cx, run.cy):
+            continue
+        if label_key(run.text.strip(), lookup):
+            continue
+        for candidate in find_identifier_candidates(profile, run.text):
+            score, ok, reason, evidence = _score_candidate(
+                run,
+                candidate,
+                region_kind=region.kind,
+                filename_hint=filename_hint,
+                collection_hints=collection_hints,
+                profile=profile,
+                runs=runs,
+                page_width=page_width,
+                page_height=page_height,
+            )
+            hypothesis = _candidate_hypothesis(
+                run,
+                candidate,
+                source="titleblock_spatial",
+                method=f"titleblock_{region.kind}_candidate",
+                score=score,
+                admitted=ok,
+                rejection_reason=reason,
+                evidence=evidence,
+                page_uid=page_uid,
+                source_sha256=source_sha256,
+                page_index=page_index,
+            )
+            hypotheses.append(hypothesis)
+            if ok:
+                admitted.append(hypothesis)
+            else:
+                rejected.append(hypothesis)
+    if not admitted:
+        return (None, hypotheses, rejected, None)
+    # Prefer exact filename correlation, then score, then lower-right position.
+    admitted.sort(
+        key=lambda h: (
+            not h["evidence"].get("filename_support"),
+            -h["score"],
+            -h["bbox"][1],
+            h["normalized"],
+        )
+    )
+    best = admitted[0]
+    ambiguity = None
+    distinct = {h["normalized"] for h in admitted}
+    if len(distinct) > 1:
+        ambiguity = (
+            "multiple competing title-block identifiers: "
+            + ", ".join(sorted(distinct))
+        )
+    span_anchor: list[tuple[str, SpanRef]] = []
+    # Reconstruct the exact spans for the selected hypothesis.
+    for run in runs:
+        if not region_contains(region.region, run.cx, run.cy):
+            continue
+        if best["raw_text"] in run.text:
+            span_anchor.extend(("value", span) for span in run.members)
+    confidence = min(0.85, 0.45 + best["score"] * 0.35)
+    if best.get("evidence_origin") == "ocr":
+        confidence = min(0.78, confidence * 0.90)
+    field = FieldValue(
+        key="drawing_number",
+        value=best.get("value") or best["raw_text"],
+        lines=[best.get("value") or best["raw_text"]],
+        label_text=None,
+        x0=best["bbox"][0],
+        y0=best["bbox"][1],
+        x1=best["bbox"][2],
+        y1=best["bbox"][3],
+        method="titleblock_spatial_candidate",
+        confidence=round(confidence, 3),
+        anchors=span_anchor,
+        raw_text=best["raw_text"],
+        evidence={
+            "selected_hypothesis": best,
+            "candidate_count": len(admitted),
+            "ambiguity": ambiguity,
+            "region": region.to_dict(),
+            "evidence_origin": best.get("evidence_origin", "native"),
+        },
+    )
+    return (field, hypotheses, rejected, ambiguity)
+
+
+# ---------------------------------------------------------------------------
+# Title block extraction
+# ---------------------------------------------------------------------------
 
 
 def extract_titleblock(
@@ -103,106 +661,83 @@ def extract_titleblock(
     profile: ExtractionProfile,
     page_width: float,
     page_height: float,
+    *,
+    filename_hint: str | None = None,
+    collection_hints: CollectionIdentityHints | None = None,
+    page_uid: str = "",
+    source_sha256: str | None = None,
+    page_index: int | None = None,
 ) -> TitleBlock:
-    lookup = _label_lookup(profile)
-    label_runs: list[tuple[TextRun, str]] = []
-    for run in runs:
-        key = _run_is_label(run, lookup)
-        if key:
-            label_runs.append((run, key))
-    if not label_runs:
-        return TitleBlock(region=titleblock_region([], page_width, page_height, profile))
-
-    label_boxes = [(r.x0, r.y0, r.x1, r.y1) for r, _ in label_runs]
-    region = titleblock_region(label_boxes, page_width, page_height, profile)
+    lookup = _lookup(profile)
+    label_runs = [(run, key) for run in runs if (key := _run_is_label(run, lookup))]
+    regions = discover_titleblock_hypotheses(
+        runs, page_width, page_height, profile, lookup
+    )
+    selected = select_region(regions, page_width, page_height, profile)
 
     fields: dict[str, FieldValue] = {}
+    methods: dict[str, str] = {}
+    field_observations: list[FieldValue] = []
     for label_run, key in label_runs:
-        # Lower bound: the next label in the same column (values never cross it).
-        next_y = None
-        for other, _ok in label_runs:
-            if other is label_run:
-                continue
-            if abs(other.x0 - label_run.x0) <= profile.label_value_dx and other.y0 > label_run.y1:
-                if next_y is None or other.y0 < next_y:
-                    next_y = other.y0
-        lower = (next_y - 1.0) if next_y is not None else (label_run.y1 + profile.label_value_dy)
-        # Right bound: the next label on the same visual row.
-        right_bound = None
-        for other, _ok in label_runs:
-            if other is label_run:
-                continue
-            if abs(other.cy - label_run.cy) <= profile.baseline_tol_pt + 2.0 and other.x0 > label_run.x1:
-                if right_bound is None or other.x0 < right_bound:
-                    right_bound = other.x0
-        if right_bound is None:
-            right_bound = label_run.x0 + profile.label_value_dx
-
-        cands: list[TextRun] = []
-        for run in runs:
-            if run is label_run:
-                continue
-            if _run_is_label(run, lookup):
-                continue
-            # value must start below the label and at/after its left edge
-            if run.y0 < label_run.y1 - 2.0 or run.y0 > lower:
-                continue
-            if run.x0 < label_run.x0 - 5.0 or run.x0 >= right_bound:
-                continue
-            cands.append(run)
-        if not cands:
-            continue
-        cands.sort(key=lambda r: (round(r.y0, 1), r.x0))
-        # Group into visual lines.
-        lines: list[list[TextRun]] = []
-        for run in cands:
-            if lines and abs(run.cy - lines[-1][0].cy) <= profile.baseline_tol_pt + 2:
-                lines[-1].append(run)
-            else:
-                lines.append([run])
-        value_lines = [" ".join(r.text.strip() for r in sorted(line, key=lambda r: r.x0)).strip() for line in lines]
-        value_lines = [v for v in value_lines if v]
-        if not value_lines:
-            continue
-        x0 = min(r.x0 for r in cands)
-        y0 = min(r.y0 for r in cands)
-        x1 = max(r.x1 for r in cands)
-        y1 = max(r.y1 for r in cands)
-        anchors: list[tuple[str, SpanRef]] = [("label", s) for s in label_run.members]
-        for run in cands:
-            anchors.extend(("value", s) for s in run.members)
-        fields[key] = FieldValue(
-            key=key,
-            value=" | ".join(value_lines),
-            lines=value_lines,
-            label_text=label_run.text.strip(),
-            x0=x0,
-            y0=y0,
-            x1=x1,
-            y1=y1,
-            method="titleblock_label_slot",
-            confidence=0.9,
-            anchors=anchors,
+        field_value = _label_field(
+            label_run, key, runs, label_runs, lookup, profile
         )
-    return TitleBlock(region=region, fields=fields)
+        if field_value is None:
+            continue
+        field_observations.append(field_value)
+        # Prefer the first/highest-confidence observation for the selected
+        # mapping; every observation remains in ``field_observations``.
+        if key in fields and fields[key].confidence >= field_value.confidence:
+            continue
+        fields[key] = field_value
+        methods[key] = field_value.method
+
+    spatial_field, spatial_hypotheses, rejected, ambiguity = _spatial_identity_field(
+        runs,
+        selected,
+        profile,
+        filename_hint=filename_hint,
+        collection_hints=collection_hints,
+        page_width=page_width,
+        page_height=page_height,
+        page_uid=page_uid,
+        source_sha256=source_sha256,
+        page_index=page_index,
+    )
+    if "drawing_number" not in fields and spatial_field is not None:
+        fields["drawing_number"] = spatial_field
+        methods["drawing_number"] = spatial_field.method
+        field_observations.append(spatial_field)
+    if selected.kind != "labeled":
+        for key, pattern_field in _spatial_pattern_fields(
+            runs, selected, profile
+        ).items():
+            if key in fields:
+                continue
+            fields[key] = pattern_field
+            methods[key] = pattern_field.method
+            field_observations.append(pattern_field)
+
+    return TitleBlock(
+        region=selected.region,
+        fields=fields,
+        methods=methods,
+        hypotheses=[hypothesis.to_dict() for hypothesis in regions],
+        spatial_candidates=spatial_hypotheses,
+        selected_spatial=(
+            spatial_field.evidence.get("selected_hypothesis")
+            if spatial_field is not None
+            else None
+        ),
+        rejected_candidates=rejected,
+        ambiguity=ambiguity,
+        field_observations=field_observations,
+    )
 
 
-def _identifier_from_field(fv: FieldValue | None, profile: ExtractionProfile) -> str | None:
-    if fv is None:
-        return None
-    for line in fv.lines:
-        for _s, _e, value in _find_in_text(profile, line):
-            return value
-    # also try the joined value
-    for _s, _e, value in _find_in_text(profile, fv.value):
-        return value
-    return None
-
-
-def _find_in_text(profile: ExtractionProfile, text: str):
-    from .profiles import find_identifiers
-
-    return find_identifiers(profile, text)
+# ---------------------------------------------------------------------------
+# Identity assembly
+# ---------------------------------------------------------------------------
 
 
 def build_identity(
@@ -212,14 +747,182 @@ def build_identity(
     profile: ExtractionProfile,
     page_width: float,
     page_height: float,
+    *,
+    source_sha256: str | None = None,
+    page_index: int | None = None,
+    collection_hints: CollectionIdentityHints | None = None,
+    profile_selection: str = "general",
 ) -> DrawingIdentity:
-    fn_id = filename_identifier(rel_path, profile)
-    tb = extract_titleblock(runs, profile, page_width, page_height)
-    tb_id = _identifier_from_field(tb.fields.get("drawing_number"), profile)
+    fn_candidates = filename_candidates(rel_path, profile)
+    fn_id = fn_candidates[0].value if fn_candidates else None
+    tb = extract_titleblock(
+        runs,
+        profile,
+        page_width,
+        page_height,
+        filename_hint=fn_id,
+        collection_hints=collection_hints,
+        page_uid=page_uid,
+        source_sha256=source_sha256,
+        page_index=page_index,
+    )
+
+    identifier_hypotheses: list[dict] = []
+    for candidate in fn_candidates:
+        score = {"tekla": 0.85, "structured": 0.78, "short": 0.55}.get(
+            candidate.grammar, 0.55
+        )
+        identifier_hypotheses.append(
+            {
+                "raw_text": candidate.raw_value or candidate.value,
+                "value": candidate.value,
+                "normalized": candidate.normalized,
+                "page_uid": page_uid,
+                "page_index": page_index,
+                "source_sha256": source_sha256,
+                "bbox": None,
+                "source": "filename",
+                "method": "filename_candidate",
+                "label_text": None,
+                "grammar": candidate.grammar,
+                "parts": list(candidate.parts),
+                "revision_suffix": candidate.revision_suffix,
+                "normalization": ["case_folded", "whitespace_removed"],
+                "score": score,
+                "admitted": True,
+                "rejection_reason": None,
+                "evidence": {
+                    "stem": os.path.splitext(os.path.basename(rel_path))[0],
+                    "coverage": round(
+                        (candidate.end - candidate.start)
+                        / max(len(os.path.splitext(os.path.basename(rel_path))[0]), 1),
+                        3,
+                    ),
+                },
+                "anchors": [],
+            }
+        )
+
+    label_fields = [
+        observation
+        for observation in tb.field_observations
+        if observation.key == "drawing_number"
+        and observation.method == "titleblock_label_slot"
+    ]
+    label_candidates: list[dict] = []
+    seen_label_candidates: set[tuple[str, float, float]] = set()
+    for label_field in label_fields:
+        for candidate, member in _field_candidates(label_field, profile):
+            dedupe_key = (
+                candidate.normalized,
+                round(label_field.x0, 1),
+                round(label_field.y0, 1),
+            )
+            if dedupe_key in seen_label_candidates:
+                continue
+            seen_label_candidates.add(dedupe_key)
+            evidence = {
+                "field_key": "drawing_number",
+                "label_text": label_field.label_text,
+                "field_method": label_field.method,
+                "grammar": candidate.grammar,
+                "standalone": True,
+                "field_context": True,
+            }
+            hypothesis = _candidate_hypothesis(
+                TextRun(
+                    run_id=0,
+                    text=label_field.value,
+                    x0=label_field.x0,
+                    y0=label_field.y0,
+                    x1=label_field.x1,
+                    y1=label_field.y1,
+                    size=None,
+                    font=None,
+                    direction_x=1.0,
+                    direction_y=0.0,
+                    members=[member] if member is not None else [],
+                    char_map=[],
+                    evidence_origin=str(
+                        label_field.evidence.get("evidence_origin", "native")
+                    ),
+                    ocr_confidence=label_field.evidence.get("ocr_confidence"),
+                ),
+                candidate,
+                source="titleblock_label",
+                method="titleblock_label_candidate",
+                score=0.95 if not candidate.short else 0.92,
+                admitted=True,
+                rejection_reason=None,
+                evidence=evidence,
+                page_uid=page_uid,
+                source_sha256=source_sha256,
+                page_index=page_index,
+                label_text=label_field.label_text,
+            )
+            label_candidates.append(hypothesis)
+            identifier_hypotheses.append(hypothesis)
+
+    spatial_candidates = [
+        h for h in tb.spatial_candidates if h.get("admitted")
+    ]
+    identifier_hypotheses.extend(spatial_candidates)
+
+    # Resolve candidate pools. A labelled drawing-number field is authoritative
+    # for the title-block source; a spatial candidate is used only when no
+    # labelled field exists.
+    if label_candidates:
+        tb_candidates = label_candidates
+    elif tb.selected_spatial:
+        # Reuse the exact spatial winner already persisted in
+        # fields["drawing_number"]; do not re-rank the pool with a second key.
+        tb_candidates = [tb.selected_spatial]
+    else:
+        tb_candidates = spatial_candidates
+    tb_best: dict | None = None
+    if tb_candidates:
+        # An exact filename match resolves an otherwise ambiguous pool.
+        tb_candidates = sorted(
+            tb_candidates,
+            key=lambda h: (
+                not (
+                    fn_id
+                    and norm_identifier(fn_id) == h["normalized"]
+                ),
+                # Native-backed evidence outranks an OCR-only alternative when
+                # the two conflict. A filename match above still resolves the
+                # pool first.
+                {"native": 0, "fused": 0}.get(
+                    str(h.get("evidence_origin", "native")), 1
+                ),
+                -h["score"],
+                # On a score tie, a complete line is more trustworthy than a
+                # truncated fragment of the same field.
+                -len(h["normalized"]),
+                -(h.get("ocr_confidence") or 0.0),
+                h["raw_text"],
+            ),
+        )
+        tb_best = tb_candidates[0]
+    tb_id = (tb_best.get("value") or tb_best["raw_text"]) if tb_best else None
+
+    ambiguity = None
+    distinct_tb = {h["normalized"] for h in tb_candidates}
+    if len(distinct_tb) > 1:
+        ambiguity = (
+            "multiple competing title-block identifiers: "
+            + ", ".join(sorted(distinct_tb))
+        )
+    if tb.ambiguity and ambiguity is None:
+        ambiguity = tb.ambiguity
 
     if fn_id and tb_id:
-        agreement = IDENT_AGREE if norm_identifier(fn_id) == norm_identifier(tb_id) else IDENT_DISAGREE
-        primary = tb_id  # content is authoritative for meaning, but disagreement is preserved
+        agreement = (
+            IDENT_AGREE
+            if norm_identifier(fn_id) == norm_identifier(tb_id)
+            else IDENT_DISAGREE
+        )
+        primary = tb_id
         source = "titleblock" if agreement != IDENT_DISAGREE else "titleblock_filename_disagree"
     elif tb_id:
         agreement = IDENT_TITLEBLOCK_ONLY
@@ -240,21 +943,98 @@ def build_identity(
 
     type_lines = field_lines("drawing_type")
     drawing_type = type_lines[0] if type_lines else None
-    drawing_title = type_lines[1] if len(type_lines) > 1 else None
+    drawing_title = None
+    title_field = tb.fields.get("drawing_title")
+    if title_field and title_field.lines:
+        drawing_title = title_field.lines[0]
+    if drawing_title is None:
+        drawing_title = type_lines[1] if len(type_lines) > 1 else None
     drawing_category = type_lines[2] if len(type_lines) > 2 else None
 
     discipline_fv = tb.fields.get("discipline")
     scale_fv = tb.fields.get("scale")
-    issue_fv = tb.fields.get("issue")
+    issue_fv = tb.fields.get("issue") or tb.fields.get("revision")
+    project_fv = tb.fields.get("project")
+    project_no_fv = tb.fields.get("project_number")
+    date_fv = tb.fields.get("date")
 
-    confidence = 1.0 if agreement == IDENT_AGREE else (0.7 if agreement in (IDENT_FILENAME_ONLY, IDENT_TITLEBLOCK_ONLY) else 0.5)
+    tb_origin = (
+        str((tb_best or {}).get("evidence_origin", "native"))
+        if (tb_best or tb_id)
+        else "none"
+    )
+    if agreement == IDENT_AGREE:
+        confidence = 1.0
+    elif agreement == IDENT_DISAGREE:
+        confidence = 0.5
+    elif agreement == IDENT_TITLEBLOCK_ONLY:
+        if tb_origin == "ocr":
+            # OCR-only title-block evidence is reviewable evidence, not a
+            # native-equivalent fact.
+            confidence = 0.65
+        else:
+            confidence = 0.85 if label_candidates else 0.70
+    elif agreement == IDENT_FILENAME_ONLY:
+        confidence = 0.70
+    else:
+        confidence = 0.0
+    if ambiguity and primary:
+        confidence = round(confidence * 0.8, 3)
 
+    # A spatial observation that duplicates an admitted field/label observation
+    # is supporting evidence, not a rejection. Only genuinely unadmitted,
+    # non-duplicate observations are retained as rejections.
+    admitted_norms = {
+        h["normalized"]
+        for h in identifier_hypotheses
+        if h.get("admitted")
+    }
+    rejected = [
+        h
+        for h in tb.rejected_candidates
+        if h.get("normalized") not in admitted_norms
+    ]
+    for hypothesis in identifier_hypotheses:
+        if (
+            hypothesis.get("source") == "titleblock_spatial"
+            and not hypothesis.get("admitted")
+            and hypothesis["normalized"] not in admitted_norms
+        ):
+            rejected.append(hypothesis)
+
+    origins = {getattr(run, "evidence_origin", "native") for run in runs}
+    if origins == {"ocr"}:
+        text_evidence_origin = "ocr"
+    elif "ocr" in origins:
+        text_evidence_origin = "fused"
+    else:
+        text_evidence_origin = "native"
     evidence = {
+        "text_evidence_origin": text_evidence_origin,
         "filename_identifier": fn_id,
         "titleblock_identifier": tb_id,
         "agreement": agreement,
         "titleblock_region": list(tb.region),
+        "titleblock_methods": dict(tb.methods),
         "field_keys": sorted(tb.fields),
+        "titleblock_hypotheses": [
+            hypothesis.to_dict() if hasattr(hypothesis, "to_dict") else hypothesis
+            for hypothesis in tb.hypotheses
+        ],
+        # One canonical hypothesis array. Spatial/rejected subsets are available
+        # to Python callers on the identity object and are derivable here by
+        # ``source``/``admitted``; serialising them a second time only inflated
+        # evidence_json on dense pages.
+        "identifier_hypotheses": identifier_hypotheses,
+        "ambiguity": ambiguity,
+        "titleblock_evidence_origin": tb_origin,
+        "ocr_only_titleblock_identity": tb_origin == "ocr",
+        "profile": profile.name,
+        "profile_selection": profile_selection,
+        "page_index": page_index,
+        "source_sha256": source_sha256,
+        "page_uid": page_uid,
+        "normalization": ["case_folded", "whitespace_removed"],
     }
 
     return DrawingIdentity(
@@ -276,13 +1056,27 @@ def build_identity(
         method="filename+titleblock",
         evidence=evidence,
         titleblock=tb,
+        project=project_fv.value if project_fv else None,
+        project_number=project_no_fv.value if project_no_fv else None,
+        date=date_fv.value if date_fv else None,
+        profile_name=profile.name,
+        profile_selection=profile_selection,
+        ambiguity=ambiguity,
+        identifier_hypotheses=identifier_hypotheses,
+        rejected_candidates=rejected,
+        source_sha256=source_sha256,
+        page_index=page_index,
     )
 
 
 def identity_match_keys(identity: DrawingIdentity) -> list[str]:
     """All normalized identifiers that should resolve a reference to this sheet."""
     keys = []
-    for value in (identity.full_identifier, identity.filename_identifier, identity.titleblock_identifier):
+    for value in (
+        identity.full_identifier,
+        identity.filename_identifier,
+        identity.titleblock_identifier,
+    ):
         n = norm_identifier(value)
         if n and n not in keys:
             keys.append(n)
@@ -291,8 +1085,193 @@ def identity_match_keys(identity: DrawingIdentity) -> list[str]:
 
 def identity_parts(identity: DrawingIdentity) -> list[tuple[str, ...]]:
     parts = []
-    for value in (identity.full_identifier, identity.filename_identifier, identity.titleblock_identifier):
+    for value in (
+        identity.full_identifier,
+        identity.filename_identifier,
+        identity.titleblock_identifier,
+    ):
+        from .profiles import identifier_parts
+
         p = identifier_parts(value)
         if p and p not in parts:
             parts.append(p)
     return parts
+
+
+# ---------------------------------------------------------------------------
+# Page identity applicability
+# ---------------------------------------------------------------------------
+
+NOT_APPLICABLE = "not_applicable"
+APPLICABLE = "applicable"
+INSUFFICIENT = "insufficient"
+NOT_EVALUATED = "not_evaluated"
+
+# Positive evidence that a page is a cover/index/legend/notes/supporting page
+# rather than a drawing sheet. These are headings, not an inference from the
+# mere absence of a drawing number. Both English and Icelandic forms are used
+# because the collection profile is multilingual.
+_NON_DRAWING_HEADINGS: tuple[str, ...] = (
+    "cover sheet",
+    "cover page",
+    "title page",
+    "drawing index",
+    "drawing list",
+    "drawing register",
+    "table of contents",
+    "contents",
+    "index",
+    "general notes",
+    "notes",
+    "legend",
+    "symbols",
+    "revision history",
+    "revision list",
+    "document list",
+    "efnisyfirlit",
+    "yfirlit",
+    "forsida",
+    "forsíða",
+    "skyrangar",
+    "skýringar",
+    "taknlykill",
+    "táknlykill",
+    "teikningaskra",
+    "teikningaskrá",
+    "athugasemdir",
+    "almennar athugasemdir",
+    "breytingaskra",
+    "breytingaskrá",
+    "skjalaskra",
+    "skjalaskrá",
+)
+
+
+def _heading_tokens(text: str) -> set[str]:
+    value = re.sub(r"[^\w\s]", " ", text.casefold())
+    return {token for token in value.split() if token}
+
+
+def non_drawing_heading(texts: Sequence[str]) -> str | None:
+    """Return the positive non-drawing heading found, if any.
+
+    Only an explicit heading token/phrase qualifies. An ordinary word such as
+    ``NOTES`` on a drawing sheet with a labelled title block is not treated as
+    a cover page because the caller also requires the absence of title-block
+    field structure.
+    """
+
+    for text in texts:
+        normalized = " ".join(text.casefold().split())
+        if not normalized:
+            continue
+        tokens = _heading_tokens(normalized)
+        if not tokens:
+            continue
+        # Multi-word headings are matched as a contiguous phrase; single-word
+        # headings must be an exact token (not a substring of another word).
+        for heading in _NON_DRAWING_HEADINGS:
+            if " " in heading:
+                if heading in normalized:
+                    return heading
+            elif heading in tokens:
+                return heading
+    return None
+
+
+def classify_identity_applicability(
+    *,
+    full_identifier: str | None,
+    ambiguity: str | None,
+    titleblock_fields: Mapping[str, object] | None,
+    titleblock_methods: Mapping[str, str] | None,
+    texts: Sequence[str],
+    readable_char_count: int,
+    ocr_required: bool,
+    engineering_geometry_count: int = 0,
+) -> str:
+    """Classify whether a drawing identity is applicable to this page.
+
+    The four outcomes are deliberately distinct:
+
+    * ``applicable`` — drawing-like, including a page whose identity is still
+      ambiguous/unresolved;
+    * ``not_applicable`` — positively identified non-drawing page (cover,
+      notes, index, legend, supporting document);
+    * ``insufficient`` — not enough evidence to decide;
+    * ``not_evaluated`` — the caller did not run the classification.
+
+    A page is never classified as non-drawing merely because it has no drawing
+    number.
+    """
+
+    if full_identifier or ambiguity:
+        return APPLICABLE
+    fields = titleblock_fields or {}
+    methods = titleblock_methods or {}
+    structural_methods = {
+        str(value) for value in methods.values() if value not in ("fallback", "")
+    }
+    if fields or structural_methods:
+        return APPLICABLE
+    heading = non_drawing_heading(texts)
+    if heading is not None and readable_char_count >= 8:
+        return NOT_APPLICABLE
+    if (
+        not ocr_required
+        and readable_char_count >= 20
+        and engineering_geometry_count <= 0
+    ):
+        # A fully readable text-only page with no title-block structure and no
+        # engineering geometry is a supporting document, not an unread drawing.
+        return NOT_APPLICABLE
+    if readable_char_count < 20:
+        return INSUFFICIENT
+    return INSUFFICIENT
+
+
+def identity_provenance(
+    *,
+    full_identifier: str | None,
+    titleblock_identifier: str | None,
+    filename_identifier: str | None,
+    agreement: str,
+    ambiguity: str | None,
+    titleblock_evidence_origin: str,
+    ocr_only_titleblock_identity: bool,
+) -> dict[str, object]:
+    """Expose identity provenance without promoting filename-only evidence.
+
+    ``filename_only`` is useful but is not equivalent to a printed title-block
+    confirmation. The counts/booleans here keep that distinction explicit for
+    coverage diagnostics and downstream eligibility decisions.
+    """
+
+    if agreement == IDENT_FILENAME_ONLY:
+        source = "filename_only"
+    elif agreement == IDENT_DISAGREE:
+        source = "conflicting"
+    elif titleblock_identifier:
+        if ocr_only_titleblock_identity or titleblock_evidence_origin == "ocr":
+            source = "ocr_supported"
+        elif titleblock_evidence_origin in ("native", "fused"):
+            source = "title_block_confirmed"
+        else:
+            source = "title_block_unverified"
+    elif full_identifier:
+        source = "unclassified"
+    elif ambiguity:
+        source = "ambiguous"
+    else:
+        source = "unresolved"
+    return {
+        "identity_provenance": source,
+        "title_block_confirmed": source == "title_block_confirmed",
+        "native_supported": source == "title_block_confirmed"
+        and titleblock_evidence_origin == "native",
+        "ocr_supported": source == "ocr_supported",
+        "filename_only": source == "filename_only",
+        "conflicting": source == "conflicting",
+        "ambiguous": bool(ambiguity),
+        "unresolved": source == "unresolved",
+    }
