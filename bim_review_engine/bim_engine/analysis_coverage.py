@@ -387,6 +387,7 @@ def build_coverage_summary(
     engineering_rules: str = "not_run",
     findings_total: int | None = None,
     feature_enabled: bool | None = None,
+    additional_reportable_findings: int = 0,
 ) -> CoverageSummary:
     """Derive the real coverage summary for one run pass.
 
@@ -816,6 +817,8 @@ def build_coverage_summary(
         status = NOT_ANALYZED
 
     # Findings are only meaningful once engineering rules ran to completion.
+    if findings_total is not None and additional_reportable_findings:
+        findings_total = int(findings_total) + max(0, int(additional_reportable_findings))
     if engineering_rules == "complete" and status == FULLY_ANALYZED:
         if findings_total is None:
             status = FULLY_ANALYZED

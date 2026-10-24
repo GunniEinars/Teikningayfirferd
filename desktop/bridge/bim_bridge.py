@@ -1772,6 +1772,9 @@ def _run_index(cfg, db, run_id: str, args) -> dict:
         # data; existing UI labels are not changed in Stage 3.
         "analysis_coverage": getattr(outcome, "analysis_coverage", None),
         "coverage_status": getattr(outcome, "coverage_status", None),
+        "native_dimension_comparison": getattr(
+            outcome, "native_dimension_comparison", None
+        ),
     }
 
 

@@ -54,7 +54,7 @@ from .review_contract import build_review_contract
 from .storage import Database
 
 REPORT_TYPE = "bim_review_engine.engineering_review_report"
-REPORT_VERSION = "1.1.0"
+REPORT_VERSION = "1.2.0"
 
 #: Two deliberately different reporting experiences over the *same* persisted
 #: evidence. ``management`` is a concise executive overview; ``detailed`` keeps
@@ -394,6 +394,7 @@ def collect_report_data(db: Database, run_id: str, options: ReportOptions) -> di
         item = {
             "finding_id": f["finding_id"],
             "kind": f["kind"],
+            "origin": f.get("origin"),
             "group": bucket,
             "rule_id": f.get("rule_id"),
             "category": f.get("category"),
@@ -449,7 +450,7 @@ def collect_report_data(db: Database, run_id: str, options: ReportOptions) -> di
         "provider_usage": dict(v2.get("provider_usage") or {}),
         "measured_cost_usd": v2.get("measured_cost_usd"),
         "estimated_cost_usd": v2.get("estimated_cost_usd"),
-        "visual_findings": int(counts.get("visual") or 0),
+        "visual_findings": int(counts.get("provider_visual_findings") or 0),
         "model_observations": int(observations.get("count") or 0),
         # Incremental engineering value is only *measured* when a live model
         # actually ran; a configured-but-unused AI feature is never counted.
@@ -469,6 +470,7 @@ def collect_report_data(db: Database, run_id: str, options: ReportOptions) -> di
         # (partial + unresolved mandatory questions). A worked report of a run that
         # did not obtain required evidence/comparisons must say so.
         "analysis_mode": contract.get("analysis_mode", {}),
+        "native_dimension_comparison": contract.get("native_dimension_comparison"),
         "coverage": contract.get("coverage", {}),
         "uncertainty": contract.get("uncertainty", {}),
         "comparisons": contract.get("comparisons", {}),
@@ -561,6 +563,19 @@ def _limitations(data: dict) -> list[str]:
         "Staðsetning sönnunargagna er „nákvæm“ aðeins þegar hún kemur úr textalagi PDF; "
         "líkanmat er alltaf merkt „áætluð“.",
     ]
+    native_cmp = data.get("native_dimension_comparison") or {}
+    if native_cmp:
+        if native_cmp.get("status") == "completed":
+            out.append(
+                "V1 samanburður á skilgreindri gerð er vélrænn og byggir á "
+                "prentuðum texta og skráðum samböndum; hann staðfestir ekki "
+                "einstaka líkamlega einingu og munur er aðeins vísbending."
+            )
+        else:
+            out.append(
+                "V1 samanburður á skilgreindri gerð lauk ekki fyrir þessa "
+                "greiningu; þekja verkfræðilegrar yfirferðar er því ekki full."
+            )
     if not data["review_history"].get("audit_events_available"):
         out.append(
             "Gagnagrunnurinn er eldri en v8 og var opnaður án uppfærslu; söguskrá yfirferðar "
@@ -2638,12 +2653,22 @@ def _finding_block(w: _Writer, item: dict, data: dict, options: ReportOptions,
     sev = SEVERITY_IS.get(item.get("severity"), "Óþekkt alvarleiki")
     conf = CONFIDENCE_IS.get(item.get("confidence"), "Óþekkt gæðastig")
     status = REVIEW_STATUS_IS.get(item.get("review_status"), "Óþekkt yfirferðarstaða")
-    kind_is = "Vélræn niðurstaða - Phase 3" if item["kind"] == "phase3_finding" \
+    is_native_comparison = item.get("origin") == "native_dimension_comparison"
+    kind_is = (
+        "Vélræn samanburður - V1 skilgreind gerð"
+        if is_native_comparison
+        else "Vélræn niðurstaða - Phase 3"
+        if item["kind"] == "phase3_finding"
         else "Sjónræn niðurstaða - Phase 4"
+    )
     # The finding's classification comes from a deterministic rule for a Phase 3
     # finding and from the vision model for a Phase 4 finding. Name the actual
     # provenance so a deterministic finding is never called an AI proposal.
-    origin_is = "vélræn" if item["kind"] == "phase3_finding" else "gervigreind"
+    origin_is = (
+        "vélræn"
+        if item["kind"] == "phase3_finding" or is_native_comparison
+        else "gervigreind"
+    )
     header = f"#{item['finding_id']} · {kind_is} · {item.get('rule_id') or '—'}"
     w.ensure(30)
     w.page.draw_rect(w.fitz.Rect(MARGIN_L, w.y, PAGE_W - MARGIN_R, w.y + 20),

@@ -304,7 +304,7 @@ Acceptance on the real 116-PDF collection:
   native-corroborated elevation comparison that materialises through the V2
   evidence policy; and `refused_unrelated`/`unpaired`/`incompatible_pairs`
   coverage is disjoint and honest.
-- `bim_review_engine/tests/test_v2_native_specification_comparison.py` (20 tests)
+- `bim_review_engine/tests/test_v2_native_specification_comparison.py` (21 tests)
   proves the native concrete-cover family offline: declarations are admitted
   only inside the native `Steypuhulur:` note block, from its left edge across
   its value width, are bound to an element class with explicit mm and
@@ -762,6 +762,62 @@ The view-reference suite is the regression proof that admitted, unresolved,
 ambiguous and refused relationships are unchanged; Stage 4B-P1 touched only the
 R-C1 diagnostic text and the review-contract finding projection, not the
 view-reference graph, admission gate, rules or findings.
+
+
+## 6.5 Stage 4B-2 native type-level comparison in V1 (2026-10-24)
+
+`tests/test_stage4b2_native_dimension_comparison.py` (21 tests) drives independent
+synthetic PDFs through the real production extraction, indexing,
+`shared_element_mark` reconciliation, detection controller, durable comparison
+store, review contract and report-data projection. It does **not** inject
+comparison results into storage. The only direct comparator calls are the two
+narrow direction/property contract cases, because a single-axis PDF would be
+quarantined by the native extractor before it could prove a supported-vs-
+unsupported distinction.
+
+Covered ground truth:
+
+| Case | Expected result |
+|---|---|
+| Same explicit S2, 500/500 | 2 `comparable_equal` records, 0 findings |
+| Same explicit S2, 500/550 | 2 `comparable_different` records, 2 advisory `conflicting_dimension` findings |
+| Different marks S2/S3 | no shared edge, no pair, no finding |
+| Same element/property, different direction or property | no pair |
+| Type-level mark repeated on two instances per sheet | still 2 findings, not 4; `scope=type_level` |
+| Missing mark / unsupported binding | no admitted chain, no comparison |
+| Missing millimetre declaration | quarantined, no comparison |
+| Different / missing / ambiguous revision | explicit refusal, no finding, coverage partial |
+| Different / missing project | explicit refusal, no finding, coverage partial |
+| Unrelated pages (no shared-mark edge) | no comparison |
+| Invalidated current source (`page_uid`/index mismatch) | explicit source refusal |
+| Second V1 detection pass | comparisons deduplicated, findings refreshed, no duplicate |
+| Index digest changes after a comparison | stored comparison marked stale; old findings stale; no current check |
+| V2 after V1 | identical candidate fingerprints; one operator-facing comparison per logical pair |
+| R-C1 | still `deferred_visual`, no Phase 3 finding |
+| Feature flag off | historical V1 behaviour, no comparison rows/events/findings |
+
+The end-to-end mismatch case also verifies both source evidence anchors, both
+drawing identifiers, both values/units, revision and project context,
+`scope=type_level`, the review-contract `origin`, and the report's separated
+native/provider finding counts. The synthetic 2-page performance check runs both
+paths in one test (loose bounds only); measured development numbers are in
+`PHASE41_STAGE4B2_NATIVE_DIMENSION_COMPARISON_2026-10-24.md`.
+
+```powershell
+cd bim_review_engine
+python -m pytest tests\test_stage4b2_native_dimension_comparison.py -q
+python -m pytest tests\test_tagged_dimension_chains.py tests\test_rules_phase3.py `
+  tests\test_detection.py tests\test_phase4e4_contracts.py `
+  tests\test_phase5c_bridge_review.py tests\test_phase5c_review.py `
+  tests\test_review_inventory.py tests\test_phase4c1_comparison.py `
+  tests\test_v2_comparison_pipeline.py tests\test_v2_native_level_comparison.py `
+  tests\test_phase5d_report.py tests\test_reporting.py `
+  tests\test_report_export_honesty.py -q
+```
+
+**Non-claims.** The fixtures are synthetic and small. No real 44/116-drawing
+accuracy, instance-level correspondence, OCR, provider, installed-GUI or release
+claim is made. The feature is OFF by default and is not wired to the bridge.
 
 ## 7. Installed Windows GUI acceptance (Installed DEV)
 

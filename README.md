@@ -38,6 +38,7 @@ collection**, not 500 independent PDFs:
 | Drawing identity (filename + title block, agreement and ambiguity preserved) | Implemented, tested | `drawing_identity.py`, `indexing.py`, `index_store.py` |
 | **Stage 2 adaptive native generalisation** (spatial title-block discovery, Icelandic/English lexicon, short/long identifier grammar, collection-aware admission, direction-aware 0/90/180/270 text grouping, evidence-based profile selection) | Implemented, tested; native-first; `INDEX_RULE_VERSION` 2.6.0 | `titleblock.py`, `profiles.py`, `drawing_identity.py`, `textgroups.py`, `references.py`, `tests/test_native_generalization.py`, `PHASE32_NATIVE_GENERALIZATION_STAGE2_2026-10-22.md` |
 | **Stage 3 experimental native/OCR fusion** (native-first region/tile OCR, OCR-only/agreement/conflict evidence, truncated-fragment and duplicate suppression, rotated/skewed raster selection, pass-scoped coverage and identity/provenance snapshots, verified source snapshots with crash-orphan cleanup, generation-scoped observations, bounded blank/line-work pre-checks, fail-closed historical pass attribution, persisted ambiguity/partial coverage) | Remediation and narrow closure implemented and verified in isolated development (real-OCR suite and OCR-venv qualification); **OFF by default**; not fused into normal analysis, not advertised, not packaged; installed 0.7.8 and accepted 0.7.9 unchanged; the original 2026-10-23 gate **FAILED**; a separate-session technical review of the frozen baseline (`f8de9c6e…`) **PASSED**, and the project owner accepted that result for **read-only Stage 4A planning only** — not as human/organizational certification and not as release authorization (see `PHASE38_STAGE3_ACCEPTANCE_2026-10-23.md`, `PHASE34_STAGE3_FINAL_GATE_2026-10-23.md`, `PHASE35_STAGE3_CLOSURE_2026-10-23.md`, `PHASE36_STAGE3_NARROW_CLOSURE_2026-10-23.md`, `PHASE37_STAGE3_TWO_BLOCKER_2026-10-23.md`) | `ocr_fusion.py`, `ocr_integration.py`, `ocr_engine.py`, `analysis_coverage.py`, `indexing.py`, `drawing_identity.py`, `references.py`, `tests/test_ocr_fusion.py`, `tests/test_ocr_integration.py`, `tests/test_stage3_remediation_2026_10_23.py`, `tests/test_stage3_closure_2026_10_23.py`, `tests/test_stage3_narrow_closure_2026_10_23.py`, `tests/test_stage3_two_blocker_2026_10_23.py`, `tests/test_stage3_snapshot_lifecycle_2026_10_23.py`, `tests/test_ocr_stage3_real.py`, `tools/benchmark_stage3_remediation.py`, `PHASE33_OCR_FUSION_STAGE3_2026-10-22.md` |
+| **Stage 4B-2 experimental V1 type-level comparison** (reuses the existing deterministic `compare_dimension_pairs` over already-indexed native tagged column chains and persisted `shared_element_mark` edges; equal is a completed comparison, a genuine difference is a type-level advisory candidate; explicit revision/project/current-source gates; OFF by default and not wired to the bridge/installed analysis) | Implemented in source, tested (synthetic); not released | `native_dimension_comparison.py`, `detection.py`, `skill_dimension.py`, `review_contract.py`, `report_pdf.py`, `tests/test_stage4b2_native_dimension_comparison.py`, `PHASE41_STAGE4B2_NATIVE_DIMENSION_COMPARISON_2026-10-24.md` |
 | Reference / marker extraction and reference resolution | Implemented, tested | `references.py`, `reconcile.py` |
 | Deterministic discrepancy rules + findings + human review | Implemented, tested | `rules.py`, `detection.py`, `findings*.py`, `review_*.py` |
 | Provider-neutral visual analysis (planner/controller/executor) | Implemented, tested | `visual_*.py` |
@@ -182,6 +183,10 @@ cargo test
   — bounded Stage 4B-P1 implementation: per-finding evidence provenance,
   truthful R-C1 deferral text, compatibility/version decisions, tests and the
   source-grounded proposal for the next comparison slice.
+- [`PHASE41_STAGE4B2_NATIVE_DIMENSION_COMPARISON_2026-10-24.md`](PHASE41_STAGE4B2_NATIVE_DIMENSION_COMPARISON_2026-10-24.md)
+  — bounded Stage 4B-2 implementation: feasibility gates, the exact type-level
+  correspondence and revision/source contracts, V1 detection integration and
+  activation control, synthetic end-to-end evidence, performance and limitations.
 - [`DEMO.md`](DEMO.md) — repeatable management demonstration runbook.
 - [`RELEASING.md`](RELEASING.md) — versioning and release procedure.
 - [`GIT_WORKFLOW.md`](GIT_WORKFLOW.md) — source control, GitHub remote, commit/push
@@ -317,7 +322,17 @@ certify engineering correctness.
   certification. The subsequent bounded Stage 4B-P1 slice (per-finding evidence
   provenance and truthful R-C1 deferral wording) was separately authorized and
   implemented; it adds no R-C1 detection, property comparison or new evidence
-  store (`PHASE40_STAGE4B_P1_EVIDENCE_PROVENANCE_2026-10-24.md`). Stage 4B-P2 and
+  store (`PHASE40_STAGE4B_P1_EVIDENCE_PROVENANCE_2026-10-24.md`). The subsequent
+  **Stage 4B-2** slice (ordinary V1 reuse of the existing deterministic type-level
+  comparison) is implemented behind the default-OFF
+  `Config.native_dimension_comparison_enabled` flag and is **not** wired to the
+  bridge or installed analysis. It compares only explicitly marked column
+  cross-section subjects over persisted shared-mark edges, requires explicit equal
+  revisions and project numbers plus current-source evidence, persists equal
+  comparisons without a finding, and surfaces a genuine difference only as a
+  type-level advisory candidate that is not a physical-instance or design-defect
+  confirmation. It adds no parser, comparator, schema, OCR or provider path.
+  See `PHASE41_STAGE4B2_NATIVE_DIMENSION_COMPARISON_2026-10-24.md`. Stage 4B-P2 and
   later, OCR enablement, packaging and release remain unauthorized. No installed
   or production state was changed.
 - No commercial USER distribution workflow is produced. A **private,

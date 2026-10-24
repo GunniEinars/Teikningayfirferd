@@ -37,6 +37,11 @@ from .constants import (
 from .findings import RuleContext
 from .findings_store import FindingsStore
 from .index_store import IndexStore
+from .native_dimension_comparison import (
+    NATIVE_DIMENSION_COMPARISON_VERSION,
+    latest_native_dimension_comparison,
+    run_native_dimension_comparison,
+)
 from .rules import ALL_RULES, RULES_BY_ID
 from .storage import Database
 
@@ -76,6 +81,10 @@ class DetectionOutcome:
     # Stage 3 additive: engineering-rule completion is not read coverage.
     analysis_coverage: dict | None = None
     coverage_status: str | None = None
+    # Stage 4B-2: deterministic native type-level dimension comparison
+    # status/counts (no provider and no OCR). `None` when the explicit
+    # development flag is disabled.
+    native_dimension_comparison: dict | None = None
 
     def to_dict(self) -> dict:
         return {
@@ -224,6 +233,28 @@ class DetectionController:
             self._reset_rules_to_pending(detection_id, [r.rule_id for r in selected])
 
         ctx = self._build_context(run_id, detection_id)
+
+        comparison_report = None
+        comparison_ok = True
+        if bool(getattr(self.config, "native_dimension_comparison_enabled", False)):
+            try:
+                comparison_report = run_native_dimension_comparison(
+                    self.db,
+                    run_id,
+                    config=self.config,
+                    index_store=self.index_store,
+                )
+                comparison_ok = comparison_report.engineering_complete
+            except Exception as exc:  # fail closed, never claim a completed check
+                comparison_ok = False
+                self.db.add_error(
+                    run_id,
+                    "native_dimension_comparison",
+                    f"comparison_{exc.__class__.__name__}",
+                    str(exc) or exc.__class__.__name__,
+                    traceback_text=traceback.format_exc(limit=5),
+                )
+
         pending = self.store.pending_rules(detection_id, [r.rule_id for r in selected])
         pending_by_id = {p["rule_id"]: p for p in pending}
 
@@ -318,6 +349,9 @@ class DetectionController:
             duration_s=round(time.perf_counter() - started, 3),
             complete=(remaining == 0 and failed == 0),
             counts=counts,
+            native_dimension_comparison=(
+                comparison_report.to_dict() if comparison_report is not None else None
+            ),
         )
         all_rules = {rule.rule_id for rule in ALL_RULES}
         all_rules_evaluated = selected_set == all_rules
@@ -326,6 +360,7 @@ class DetectionController:
             and all_rules_evaluated
             and completed == len(all_rules)
             and failed == 0
+            and comparison_ok
         )
         coverage = build_coverage_summary(
             self.db,
@@ -333,6 +368,11 @@ class DetectionController:
             task_complete=outcome.complete,
             engineering_rules=("complete" if engineering_complete else "partial"),
             findings_total=counts["total"],
+            additional_reportable_findings=(
+                comparison_report.advisory_candidates
+                if comparison_report is not None
+                else 0
+            ),
         )
         outcome.analysis_coverage = coverage.to_dict()
         outcome.coverage_status = coverage.status
@@ -432,15 +472,43 @@ class DetectionController:
             }
         else:
             all_rules_complete = False
+        comparison_status = latest_native_dimension_comparison(self.db, run_id)
+        index_meta_row = self.index_store.get_index_meta(run_id)
+        current_index_digest = (
+            str(index_meta_row["digest"] or "") if index_meta_row is not None else ""
+        )
+        comparison_current = bool(
+            comparison_status
+            and comparison_status.get("version") == NATIVE_DIMENSION_COMPARISON_VERSION
+            and (
+                not current_index_digest
+                or comparison_status.get("index_digest") == current_index_digest
+            )
+        )
+        if bool(getattr(self.config, "native_dimension_comparison_enabled", False)):
+            if not comparison_current or comparison_status.get("status") not in (
+                "completed",
+                "disabled",
+            ):
+                all_rules_complete = False
+            elif int(comparison_status.get("pairs_refused") or 0) > 0:
+                all_rules_complete = False
         coverage = build_coverage_summary(
             self.db,
             run_id,
             task_complete=bool(det["status"] == DET_COMPLETED) if det else None,
             engineering_rules="complete" if all_rules_complete else "partial",
             findings_total=self.store.finding_counts(run_id)["total"],
+            additional_reportable_findings=(
+                int(comparison_status.get("advisory_candidates") or 0)
+                if comparison_current
+                and comparison_status.get("status") == "completed"
+                else 0
+            ),
         )
         result["analysis_coverage"] = coverage.to_dict()
         result["coverage_status"] = coverage.status
+        result["native_dimension_comparison"] = comparison_status
         return result
 
 

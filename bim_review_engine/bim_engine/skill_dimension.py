@@ -130,6 +130,7 @@ __all__ = [
     "DimensionAnalysis",
     "DimensionConsistencySkill",
     "extract_native_dimensions",
+    "native_tagged_dimension_observations",
     "normalize_dimension_quantity",
     "detect_default_unit",
     "compare_dimension_pairs",
@@ -1437,6 +1438,21 @@ def _tagged_chain_dimensions(
                 )
             )
     return tuple(out)
+
+
+def native_tagged_dimension_observations(
+    db: Any, run_id: str, page_uid: str, source_identifier: str | None = None
+) -> tuple[DimensionObservation, ...]:
+    """Public value adapter over the existing persisted tagged-chain evidence.
+
+    Stage 4B-2's V1 integration uses this instead of re-parsing a PDF. The
+    admission decision was already made at index time by
+    :mod:`bim_engine.tagged_dimensions`; this function only projects those rows
+    into the same ``DimensionObservation`` shape the existing
+    :func:`compare_dimension_pairs` already consumes.
+    """
+
+    return _tagged_chain_dimensions(db, run_id, page_uid, source_identifier)
 
 
 # ---------------------------------------------------------------------------

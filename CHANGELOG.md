@@ -4,6 +4,88 @@ Factual version history. Historical benchmark outcomes and limitations are
 preserved as recorded; they are not rewritten. Where a phase produced a report,
 the report file is named.
 
+## Stage 4B-2 - ordinary V1 reuse of the type-level comparison (unreleased; 2026-10-24)
+
+**AUTHORIZED SCOPE.** The project owner separately authorized Stage 4B-2:
+determine and, if the safety gates pass, let ordinary V1 analysis consume the
+existing deterministic, type-level cross-drawing dimension comparison. No new
+comparator, parser, geometry library, relationship graph, finding store, OCR or
+provider path is created. Record:
+`PHASE41_STAGE4B2_NATIVE_DIMENSION_COMPARISON_2026-10-24.md`.
+
+- **REUSED (no second comparator).** `native_dimension_comparison.py` calls the
+  existing `skill_dimension.native_tagged_dimension_observations()` value
+  adapter, `compare_dimension_pairs()` and `build_dimension_candidate()`, then
+  persists through the existing `VisualStore.record_comparison_once()` /
+  `upsert_visual_finding()`. No PDF is re-extracted and no V2 visual job or
+  provider is started.
+- **CORRESPONDENCE CONTRACT.** A subject is (explicit normalized element mark,
+  declared property, measurement direction); the value is never part of the key.
+  A pair is admitted only from a persisted `shared_element_mark` edge, with both
+  sides validated native tagged chains, `element_type=column`, an explicit
+  `COLUMN TYPE <mark>` identifier, the explicit-mark matching basis, a printed
+  millimetre unit basis, and width/horizontal or depth/vertical direction.
+- **REVISION/SOURCE CONTRACT (fail closed).** Both pages need a non-conflicting
+  identity, exactly one explicit equal normalized title-block issue/revision,
+  exactly one explicit equal `project_number`, and current source evidence
+  (`pages.sha256 == run_files.sha256`, content-derived `page_uid`, extracted
+  page). Missing, ambiguous or different revisions/projects are refused; no
+  revision is invented or silently equated.
+- **INTEGRATION / ACTIVATION.** Ordinary `DetectionController.detect` runs the
+  comparison only after `<index>` is `completed` and shared-mark edges exist.
+  `Config.native_dimension_comparison_enabled` defaults to `False` and is not
+  wired to the bridge/installed analysis; there is no hidden environment
+  override. A deferred/incomplete comparison makes engineering coverage partial.
+- **RESULTS.** Equal values persist as `comparable_equal` comparisons with no
+  finding. A grounded difference persists as `comparable_different` and produces
+  the existing advisory `conflicting_dimension` candidate (severity `inquiry`,
+  `scope=type_level`) carrying both drawing identities, both evidence anchors,
+  values/units, delta, method/compatibility and revision/project context. It
+  never claims a physical-instance mismatch or confirmed design defect. Refused
+  or unrelated pairs produce no finding.
+- **DEDUPE / PASS ISOLATION.** Comparisons use the existing durable comparison
+  key and findings the existing fingerprint key, so a re-run refreshes the same
+  rows. A later V2 comparison produces the same candidate fingerprint and
+  comparison key; the review projection shows one logical comparison. The V1
+  container id includes the index and admitted-input digests; unreconfirmed old
+  findings are reported stale.
+- **CONTRACT / VERSIONS.** `CONTRACT_VERSION` 1.8.0 -> **1.9.0** adds finding
+  `origin`, `native_dimension_comparison` status/counts and native comparison run
+  ids, and separates native from provider visual finding counts.
+  `REPORT_VERSION` 1.1.0 -> **1.2.0** labels these findings as mechanical V1
+  type-level comparisons (not AI) and reports the native limitation. No schema,
+  `INDEX_RULE_VERSION`, `RULE_SET_VERSION`, `COVERAGE_VERSION` or
+  `SKILL_DIMENSION_CONSISTENCY_VERSION` change. `NATIVE_DIMENSION_COMPARISON_VERSION`
+  is 1.0.0.
+- **TESTS.** New
+  `bim_review_engine/tests/test_stage4b2_native_dimension_comparison.py`
+  (21 tests) covers agreement, advisory difference, different marks, direction/
+  property mismatch, repeated type-level instances, missing mark/units,
+  revision/project mismatch/missing/ambiguity, unrelated pages, invalidated
+  source, revision-change invalidation, stale index/version, second-pass
+  idempotence, V2-after-V1 identity, R-C1 deferral, disabled flag, review/report
+  projection and a loose synthetic performance bound.
+- **VERIFIED (development).** Focused Stage 4B-2 **21 passed**; related
+  tag/rule/detection/contract/review/comparison/report group **163 passed**;
+  full Python engine **2095 passed, 12 skipped** (722.96 s). Desktop typecheck +
+  layout 99/99 + analysis + analysis-copy passed; Rust shell 157 passed, 1
+  ignored; packaging contract scripts passed with the host-dependent skips.
+- **PERFORMANCE (synthetic 2-page, 5 runs).** Detection median 4.5 ms (feature
+  off) vs 43.7 ms (on); comparison module median 31.9 ms; traced peak ~0.2 MB.
+  Not extrapolated to real 44/116-drawing collections.
+- **DOCS.** `ARCHITECTURE.md` section 23, `TESTING.md` section 6.5, `README.md`,
+  `AGENTS.md` and the PHASE41 record.
+- **UNCHANGED.** No production database/installed state, OCR activation,
+  provider/cloud call, V2 runtime, R-C1 logic, schema/migration, installer,
+  tag, release or push. Installed MAIN 0.7.8 and accepted offline 0.7.9 are
+  unchanged.
+- **NOT VERIFIED / LIMITATIONS.** No independent adversarial review, human
+  certification, real collection accuracy, instance-level correspondence, OCR,
+  provider, installed-GUI or release claim. The feature is OFF by default and
+  is not exposed in installed analysis. A difference remains advisory.
+- **COMMIT.** Bounded local implementation commit to be recorded after the
+  final verification (not pushed, not tagged).
+
 ## Stage 4B-P1 — per-finding evidence provenance and truthful R-C1 deferral (unreleased; 2026-10-24)
 
 **AUTHORIZED SCOPE.** On 2026-10-24 the project owner authorized **only**
@@ -2145,7 +2227,7 @@ preflight blockers are corrected:
   gains a provider-free `open_run` seam (same DEV gate + synthetic-root
   authorization) reused by preparation and preflight; the live `run` path is
   behaviourally unchanged.
-- **Tests.** `tests/test_gateb_preparation.py` (20 tests): persistent preparation and
+- **Tests.** `tests/test_gateb_preparation.py` (21 tests): persistent preparation and
   identity binding, protected-root/directory-link refusal, persisted database-hash
   integrity, duplicate/nonempty destination behaviour (including a manifest pointing
   outside the authorized root and a tampered database hash; byte-identical reuse),
@@ -2244,7 +2326,7 @@ default; no installed data, installer or build infrastructure was touched.
   a letter with a numeral; prefer a null element over a mixed span) so the live
   `GRID 1 - B` shape is discouraged at the contract level. Both the prompt version
   and the rendered-schema digest remain part of the request/content identities.
-- **TESTS** `tests/test_v2_relationship_reconciliation.py` (20 tests): the offline
+- **TESTS** `tests/test_v2_relationship_reconciliation.py` (21 tests): the offline
   reproduction of the live `GRID 1 - B` shape end-to-end (overview → escalation →
   crop → parser → validator → materializer → adapter → binding verifier →
   `dimension_consistency` → interpreted finding), a deterministic synthetic

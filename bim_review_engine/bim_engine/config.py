@@ -54,6 +54,13 @@ class Config:
     ocr_snapshot_min_free_bytes: int = 256 * 1024 * 1024
     ocr_snapshot_stale_seconds: int = 24 * 60 * 60
     ocr_snapshot_cleanup_enabled: bool = True
+    # Stage 4B-2 experimental V1 integration. When enabled, ordinary V1
+    # detection may reuse the existing deterministic type-level dimension
+    # comparison over already-indexed native tagged chains and persisted
+    # shared-element relationships. OFF by default and deliberately not wired
+    # to the bridge/installed analysis surface: no installed user starts a new
+    # comparison workload until a later authorized activation stage.
+    native_dimension_comparison_enabled: bool = False
 
     def __post_init__(self) -> None:
         self.data_dir = Path(self.data_dir).resolve()

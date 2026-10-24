@@ -62,8 +62,16 @@ Stage 4A audit is read-only. On 2026-10-24 the project owner separately authoriz
 R-C1 deferral wording (`PHASE40_STAGE4B_P1_EVIDENCE_PROVENANCE_2026-10-24.md`).
 That slice changes no R-C1 matching logic, no link admission, no finding
 generation, no evidence store and no schema; its R-C1 text change does not turn
-the rule into an evaluation. Do not begin Stage 4B-P2 or any later slice
-automatically. Frozen production builds fail closed unless they carry the
+the rule into an evaluation. On 2026-10-24 the project owner separately authorized
+**Stage 4B-2**: ordinary V1 detection may reuse the existing deterministic
+type-level dimension comparison over already-indexed native tagged chains and
+persisted `shared_element_mark` edges. It is implemented behind the default-OFF
+`Config.native_dimension_comparison_enabled` flag, is not wired to the bridge,
+adds no parser/comparator/schema/OCR/provider path, and produces only a
+type-level advisory candidate (`scope=type_level`) after explicit
+revision/project/current-source checks. See
+`PHASE41_STAGE4B2_NATIVE_DIMENSION_COMPARISON_2026-10-24.md`. Do not begin
+Stage 4B-P2 or any later slice automatically. Frozen production builds fail closed unless they carry the
 explicit OCR qualification marker; do not add that marker to a normal release.
 None of these stages changes installed MAIN 0.7.8 or accepted offline 0.7.9. Do
 not enable OCR in normal analysis, do not start Stage 4B-P2–7 without a new

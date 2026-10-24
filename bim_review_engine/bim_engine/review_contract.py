@@ -40,11 +40,18 @@ from .constants import (
     PAGE_FAILED,
 )
 from .findings_store import FindingsStore
+from .native_dimension_comparison import (
+    NATIVE_DIMENSION_COMPARISON_PHASE,
+    NATIVE_DIMENSION_COMPARISON_STATUS_COMPLETED,
+    NATIVE_DIMENSION_COMPARISON_VERSION,
+    latest_native_dimension_comparison,
+)
 from .storage import Database
 from .visual_store import page_file_index
 
 CONTRACT_TYPE = "bim_review_engine.drawing_review"
-CONTRACT_VERSION = "1.8.0"
+CONTRACT_VERSION = "1.9.0"
+V2_COMPARISON_PHASE = "v2_engineering_comparison"
 
 # Viewer / packaging contract. Static facts, not runtime data.
 VIEWER_CONTRACT = {
@@ -191,10 +198,12 @@ def _phase3_findings(
 def _all_visual_run_ids(
     db: Database, run_id: str, visual_run_id: str | None
 ) -> list[str]:
-    """Every visual run, including the deterministic comparison-only container.
+    """Every visual run, including deterministic comparison-only containers.
 
-    It must not be used for visual findings/coverage/latest selection: that run
-    carries comparison records but no provider observations or findings.
+    It is used for the comparison projection only. Provider visual coverage,
+    observations and staleness are selected from non-comparison phases; the V1
+    native comparison container is the one exception for *findings*, because it
+    carries deterministic advisory candidates that must remain reviewable.
     """
     if visual_run_id:
         return [visual_run_id]
@@ -209,25 +218,76 @@ def _all_visual_run_ids(
 
 
 def _visual_run_ids(db: Database, run_id: str, visual_run_id: str | None) -> list[str]:
+    """Runs whose findings belong in the review contract.
+
+    The V2 deterministic comparison container is excluded because its findings
+    live in the V2 materialization run. The V1 native comparison container is
+    included: it is the only container for its deterministic advisory findings,
+    and its candidates are labelled with an explicit ``origin`` below.
+    """
     if visual_run_id:
         return [visual_run_id]
     return [
         r["visual_run_id"]
         for r in db.conn.execute(
             "SELECT visual_run_id FROM visual_runs WHERE run_id = ? "
-            "AND COALESCE(phase, '') <> 'v2_engineering_comparison' "
+            "AND COALESCE(phase, '') NOT IN (?, ?) "
             "ORDER BY started_at, visual_run_id",
-            (run_id,),
+            (run_id, V2_COMPARISON_PHASE, NATIVE_DIMENSION_COMPARISON_PHASE),
         ).fetchall()
     ]
+
+
+def _native_comparison_run_ids(
+    db: Database, run_id: str, visual_run_id: str | None
+) -> list[str]:
+    """Deterministic V1 comparison containers (never provider visual passes)."""
+    if visual_run_id:
+        return []
+    return [
+        r["visual_run_id"]
+        for r in db.conn.execute(
+            "SELECT visual_run_id FROM visual_runs WHERE run_id = ? AND phase = ? "
+            "ORDER BY started_at, visual_run_id",
+            (run_id, NATIVE_DIMENSION_COMPARISON_PHASE),
+        ).fetchall()
+    ]
+
+
+def _visual_run_phases(
+    db: Database, run_id: str, vrids: list[str]
+) -> dict[str, str]:
+    if not vrids:
+        return {}
+    placeholders = ",".join("?" for _ in vrids)
+    rows = db.conn.execute(
+        f"SELECT visual_run_id, phase FROM visual_runs WHERE run_id = ? "
+        f"AND visual_run_id IN ({placeholders})",
+        (run_id, *vrids),
+    ).fetchall()
+    return {str(r["visual_run_id"]): str(r["phase"] or "") for r in rows}
 
 
 def _visual_findings(
     db: Database, run_id: str, vrids: list[str], index,
     latest_visual_run_id: str | None = None,
+    latest_comparison_visual_run_id: str | None = None,
+    phases: Mapping[str, str] | None = None,
 ) -> list[dict]:
     out: list[dict] = []
+    phases = dict(phases or {})
     for vrid in vrids:
+        phase = phases.get(vrid, "")
+        is_native_comparison = phase == NATIVE_DIMENSION_COMPARISON_PHASE
+        if is_native_comparison:
+            # ``None`` means the latest comparison event is deferred, failed or
+            # predates the current index: no stored native finding is confirmed.
+            stale = bool(
+                latest_comparison_visual_run_id is None
+                or vrid != latest_comparison_visual_run_id
+            )
+        else:
+            stale = bool(latest_visual_run_id and vrid != latest_visual_run_id)
         for f in db.conn.execute(
             "SELECT * FROM visual_findings WHERE visual_run_id = ? ORDER BY visual_finding_id",
             (vrid,),
@@ -247,10 +307,15 @@ def _visual_findings(
                 "reviewed_at": f["reviewed_at"],
                 "review_revision": int(f["review_revision"] or 0)
                 if "review_revision" in f.keys() else 0,
-                # A finding from an older visual pass than the latest pass is
-                # superseded; its review is shown as stale rather than erased.
-                "machine_stale": bool(
-                    latest_visual_run_id and vrid != latest_visual_run_id
+                # A finding from an older pass than the latest pass of the same
+                # provenance family is superseded; its review is shown as stale
+                # rather than erased. Provider findings and V1 deterministic
+                # comparison findings never invalidate one another.
+                "machine_stale": stale,
+                "origin": (
+                    "native_dimension_comparison"
+                    if is_native_comparison
+                    else "visual_discovery"
                 ),
                 "title_is": f["title_is"],
                 "summary_is": f["summary_is"],
@@ -992,8 +1057,70 @@ def build_review_contract(
     phase3 = _phase3_findings(db, run_id, index, _latest_detection_id(db, run_id))
     vrids = _visual_run_ids(db, run_id, visual_run_id)
     all_vrids = _all_visual_run_ids(db, run_id, visual_run_id)
-    visual = _visual_findings(db, run_id, vrids, index, vrids[-1] if vrids else None)
-    coverage, uncertainty, analysis = _coverage_and_uncertainty(db, run_id, vrids)
+    phases = _visual_run_phases(db, run_id, vrids)
+    native_comparison = latest_native_dimension_comparison(db, run_id)
+    current_index_row = db.conn.execute(
+        "SELECT digest FROM index_run_meta WHERE run_id = ?", (run_id,)
+    ).fetchone()
+    current_index_digest = (
+        str(current_index_row["digest"] or "") if current_index_row is not None else ""
+    )
+    native_stale_index = bool(
+        native_comparison
+        and current_index_digest
+        and native_comparison.get("index_digest") != current_index_digest
+    )
+    native_stale_version = bool(
+        native_comparison
+        and native_comparison.get("version") != NATIVE_DIMENSION_COMPARISON_VERSION
+    )
+    native_stale = native_stale_index or native_stale_version
+    native_projection = (
+        dict(native_comparison) if isinstance(native_comparison, Mapping) else None
+    )
+    if native_projection is not None:
+        native_projection["current_index_digest"] = current_index_digest or None
+        native_projection["stale_index"] = native_stale_index
+        native_projection["stale_version"] = native_stale_version
+    provider_vrids = [
+        v
+        for v in vrids
+        if phases.get(v)
+        not in (V2_COMPARISON_PHASE, NATIVE_DIMENSION_COMPARISON_PHASE)
+    ]
+    latest_visual_run_id = provider_vrids[-1] if provider_vrids else None
+    native_vrids = _native_comparison_run_ids(db, run_id, visual_run_id)
+    finding_vrids = vrids + native_vrids
+    if native_comparison is None:
+        latest_native_visual_run_id = native_vrids[-1] if native_vrids else None
+    elif native_stale:
+        # The stored pass predates the current index or integration version; it
+        # confirms nothing about the current evidence.
+        latest_native_visual_run_id = None
+    elif (
+        native_comparison.get("status")
+        == NATIVE_DIMENSION_COMPARISON_STATUS_COMPLETED
+    ):
+        latest_native_visual_run_id = (
+            str(native_comparison.get("visual_run_id") or "")
+            or (native_vrids[-1] if native_vrids else None)
+        )
+    else:
+        # A deferred/failed pass confirms nothing from an older comparison run.
+        latest_native_visual_run_id = None
+    finding_phases = _visual_run_phases(db, run_id, finding_vrids)
+    visual = _visual_findings(
+        db,
+        run_id,
+        finding_vrids,
+        index,
+        latest_visual_run_id,
+        latest_native_visual_run_id,
+        finding_phases,
+    )
+    coverage, uncertainty, analysis = _coverage_and_uncertainty(
+        db, run_id, provider_vrids
+    )
     inventory = _inventory(db, run_id)
     findings = phase3 + visual
     schema_version, audit_available = _review_schema_state(db)
@@ -1024,7 +1151,7 @@ def build_review_contract(
         analysis_mode["v2"]["comparison_run_id"] = comparison_run_id
         analysis_mode["v2"]["comparison_run_ids"] = comparison_run_ids
     comparisons = _comparisons(db, run_id, all_vrids, index=index)
-    observation_summary = _observation_summary(db, vrids)
+    observation_summary = _observation_summary(db, provider_vrids)
     durable_questions = _durable_questions(db, run_id)
     if analysis_mode.get("v2") and not analysis_mode["v2"]["engineering_complete"]:
         notes.append(
@@ -1087,6 +1214,51 @@ def build_review_contract(
             "cross-drawing comparison was admitted from them. This is not evidence "
             "that the drawings agree."
         )
+    if native_comparison is not None:
+        native_status = str(native_comparison.get("status") or "")
+        if native_stale:
+            notes.append(
+                "The stored native type-level comparison predates the current "
+                "index or integration version. Its findings are shown stale and "
+                "it is not treated as a current engineering check."
+            )
+        elif native_status == NATIVE_DIMENSION_COMPARISON_STATUS_COMPLETED:
+            if int(native_comparison.get("pairs_considered") or 0) == 0:
+                notes.append(
+                    "No explicitly marked type-level column subject with a "
+                    "persisted shared-mark relationship was present, so no native "
+                    "type-level comparison was admitted. This is not evidence that "
+                    "the drawings agree."
+                )
+            else:
+                notes.append(
+                    "Native type-level dimension comparisons were performed "
+                    "deterministically by ordinary V1 analysis over already-indexed "
+                    "native evidence (no provider, OCR or visual job). The subject is "
+                    "the explicitly printed element mark, property and measurement "
+                    "direction; a type is not a physical instance. Equality is a "
+                    "completed comparison, not a finding; a difference is an advisory "
+                    "candidate requiring human review and is not a confirmed design "
+                    "defect."
+                )
+            refused = sum(
+                int(v) for v in (native_comparison.get("refusal_counts") or {}).values()
+            )
+            if refused:
+                notes.append(
+                    f"{refused} native type-level candidate comparison(s) were "
+                    "refused because revision, project or current-source evidence "
+                    "was missing, ambiguous or different. A refusal is not "
+                    "agreement, produced no finding, and leaves engineering "
+                    "coverage partial."
+                )
+        else:
+            notes.append(
+                "Native type-level dimension comparison did not complete for this "
+                f"run (status {native_status or 'unknown'}). Engineering coverage "
+                "is partial; a skipped or deferred comparison is not a successful "
+                "engineering check."
+            )
     return {
         "contract": CONTRACT_TYPE,
         "contract_version": CONTRACT_VERSION,
@@ -1102,7 +1274,9 @@ def build_review_contract(
         },
         "visual_run_id": visual_run_id or v2_visual_run_id,
         "visual_run_ids": vrids,
-        "comparison_run_ids": [v for v in all_vrids if v not in vrids],
+        "comparison_run_ids": [
+            v for v in all_vrids if v not in vrids and v not in native_vrids
+        ],
         "v2_visual_run_id": v2_visual_run_id,
         "comparison_materialization_run_id": comparison_run_id,
         "comparison_materialization_run_ids": comparison_run_ids,
@@ -1110,6 +1284,8 @@ def build_review_contract(
         "comparison_materialization_deterministic_run_ids": (
             comparison_deterministic_ids
         ),
+        "native_dimension_comparison": native_projection,
+        "native_dimension_comparison_run_ids": native_vrids,
         "analysis": analysis,
         "viewer": VIEWER_CONTRACT,
         "review_history": {
@@ -1128,6 +1304,12 @@ def build_review_contract(
             "total": len(findings),
             "phase3": len(phase3),
             "visual": len(visual),
+            "native_dimension_comparison_findings": sum(
+                1 for f in visual if f.get("origin") == "native_dimension_comparison"
+            ),
+            "provider_visual_findings": sum(
+                1 for f in visual if f.get("origin") != "native_dimension_comparison"
+            ),
             "comparisons": comparisons["count"],
             "observations": observation_summary["count"],
             "declared_questions": durable_questions["total"],

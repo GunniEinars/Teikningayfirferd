@@ -522,7 +522,8 @@ is read-only unless an explicit, atomic migration/upgrade command is run.
    status and a real target PDF when one exists, and `target_locations` entries
    with `observed_evidence: false` are explicitly reference context rather than
    invented target-side observations. A missing/ambiguous target never borrows
-   the source PDF. Since Stage 4B-P1 (review contract **1.8.0**), each Phase 3
+   the source PDF. Since Stage 4B-P1 (review contract **1.8.0**; 1.9.0 adds the
+   Stage 4B-2 `origin`/native comparison projection), each Phase 3
    finding's `evidence` object also preserves that finding's own producer
    provenance — `origin`, `evidence_contract_version` and `evidence_semantics` —
    instead of relying only on the document-level values. The projection copies
@@ -1476,3 +1477,164 @@ failed both new regressions before the fix.
 Evidence: `PHASE37_STAGE3_TWO_BLOCKER_2026-10-23.md`,
 `tests/test_stage3_two_blocker_2026_10_23.py` and
 `tests/test_stage3_narrow_closure_2026_10_23.py`.
+
+
+## 23. Stage 4B-2: ordinary V1 reuse of the type-level comparison (2026-10-24)
+
+**Status.** Implemented in source, **feature-flagged OFF by default** and not
+wired to the bridge or installed analysis. It reuses the existing deterministic
+comparison; it is not a second comparator, parser, geometry library, relationship
+graph, finding store or OCR/provider path. Installed MAIN 0.7.8, accepted offline
+0.7.9 and all production data are unchanged.
+
+### 23.1 Why the integration is safe
+
+The V2 engineering pipeline already contained a genuine deterministic,
+type-level dimension comparison
+(`skill_dimension.compare_dimension_pairs` over `DimensionObservation` values,
+with `build_dimension_candidate` for an advisory candidate). Stage 4B-2 adds only
+a value adapter and an orchestration boundary:
+
+```
+persisted V1 dimension_chains
+  -> skill_dimension.native_tagged_dimension_observations()   (existing evidence)
+  -> compare_dimension_pairs()                                (existing comparator)
+  -> build_dimension_candidate()                              (existing candidate)
+  -> VisualStore.record_comparison_once / upsert_visual_finding
+```
+
+`native_dimension_comparison.py` is the boundary. It never re-extracts a PDF,
+never builds geometry, never starts a visual job and never calls a provider.
+
+### 23.2 Gate A — independent type-level correspondence
+
+A subject is exactly:
+
+```
+(normalized explicit element mark, declared property, measurement direction)
+```
+
+The compared value is **not** part of the key. Two observations are admitted only
+when all of the following hold:
+
+- both are persisted V1 native tagged chains (`DIM_BASIS_NATIVE_TAGGED_CHAIN`);
+- both are `validated` and carry `element_type=column`, an explicit
+  `COLUMN TYPE <mark>` identifier, `matching_basis` containing
+  `explicit_element_mark`, and a printed-millimetre unit basis;
+- the property is `cross_section_width` (horizontal) or
+  `cross_section_depth` (vertical);
+- the pages are connected by an existing persisted
+  `EDGE_SHARED_ELEMENT_MARK` edge whose evidence names the same mark and
+  property. Drawing-reference edges alone are not enough, and no pair is created
+  from equal values.
+
+The value adapter is read-only and run-scoped. It never invents an identity or
+upgrades a quarantined chain.
+
+### 23.3 Gate B — revision, project and current-source validity
+
+The native dimension observation does not carry `revision_context`, so V1
+establishes comparability from existing title-block and run evidence. For the
+pair to be admitted, **both** pages must have:
+
+- a non-conflicting drawing identity;
+- exactly one explicit normalized title-block issue/revision value, and the two
+  values must be equal;
+- exactly one explicit normalized `project_number`, and the two values must be
+  equal;
+- a current source page: `pages.sha256 == run_files.sha256`,
+  `page_uid == content-derived id(sha256, page_index)`, and
+  `extraction_status=extracted`.
+
+Missing, empty, multiple/conflicting or different revisions or projects are
+refused. The system never invents a revision, never equates missing information,
+and never borrows a historical pass's identity. Two different sheets whose
+revision codes differ are conservatively refused rather than assumed comparable.
+A refusal is persisted as a `not_comparable` comparison record, produces no
+finding, and makes engineering coverage partial.
+
+### 23.4 Gate C — integration point, activation and duplicate handling
+
+- **Integration point.** Ordinary `DetectionController.detect` runs the
+  comparison after `<index>` has completed (`index_run_meta.status=completed`)
+  and after V1 reconciliation has written the shared-mark edges. If the index is
+  incomplete, the comparison is deferred (not run over a partial graph) and
+  engineering coverage is partial.
+- **Activation.** `Config.native_dimension_comparison_enabled` is the only
+  control. It defaults to `False`; the bridge does not set it, so installed
+  analysis never starts this workload. There is no hidden environment override.
+  It must be enabled explicitly for development/tests.
+- **Idempotence.** Comparison rows reuse the existing durable comparison
+  identity; V1 findings reuse the existing fingerprint keyed by
+  `(run_id, fingerprint)`. A repeated detection pass refreshes the same rows and
+  reports `findings_refreshed`, never a duplicate issue. A later V2 comparison of
+  the same native pair produces the same candidate fingerprint and the same
+  durable comparison key; the operator-facing projections collapse it.
+- **Pass isolation.** The V1 comparison container id includes the index digest,
+  the revision/project/current-source context and a digest of the admitted
+  observations/edges. A changed input creates a new container; findings that were
+  not reconfirmed in the newest V1 container are reported stale by the review
+  contract. A stored pass whose index digest or integration version no longer
+  matches is projected with `stale_index`/`stale_version` and its findings are
+  stale. Historical rows are never rewritten.
+- **Bounded work.** Only subjects with an existing shared-mark edge enter the
+  comparator. There is no all-drawings/all-pairs fan-out.
+
+### 23.5 Results contract
+
+| Outcome | Persisted record | Finding | Coverage |
+|---|---|---|---|
+| Comparable and equal | `comparable_equal`, outcome `equal_comparable` | none | counts as a performed comparison, not agreement proof |
+| Comparable and different | `comparable_different`, outcome `different_comparable` | one existing `conflicting_dimension` advisory candidate per property (severity `inquiry`) | `analyzed_with_findings` |
+| Incompatible | `not_comparable` | none | partial when a candidate subject was refused |
+| Refused revision/project/source | `not_comparable`, reason `refused:<reason>` | none | partial |
+| Unrelated (no shared-mark edge) | no comparison row | none | not eligible, never "compared, no issue" |
+
+The advisory candidate carries both drawing identifiers, both source evidence
+anchors (page, `pdf_x`/`pdf_y`, raw value, normalized value, unit, unit basis,
+datum, validation status, evidence geometry), the shared type-level mark, the
+property and direction, the delta, the comparison method/compatibility state,
+revision/project context, and an explicit `scope=type_level`. Its title and
+uncertainty text state that it is a type-level comparison, not a physical
+instance, and not a confirmed design defect.
+
+### 23.6 Persistence and contract versions
+
+- **No schema change.** V1 comparison rows use the existing `visual_runs` /
+  `visual_comparisons` / `visual_findings` tables. The V1 container phase is
+  `v1_native_dimension_comparison`; it is a deterministic comparison container,
+  not a provider visual pass.
+- `NATIVE_DIMENSION_COMPARISON_VERSION=1.0.0` (behavioural integration version).
+- `CONTRACT_VERSION=1.9.0`: visual findings now carry `origin`
+  (`native_dimension_comparison` vs `visual_discovery`), the contract exposes
+  `native_dimension_comparison` status/counts and
+  `native_dimension_comparison_run_ids`, and counts separate native comparison
+  findings from provider visual findings.
+- `REPORT_VERSION=1.2.0`: the PDF labels a native comparison finding as a
+  mechanical V1 type-level comparison (not AI) and reports the native comparison
+  limitation; the AI/model finding count excludes it.
+- `COVERAGE_VERSION`, `INDEX_RULE_VERSION` and `RULE_SET_VERSION` are unchanged.
+  The report's `additional_reportable_findings` input makes the coverage status
+  reflect advisory comparison candidates without relabeling Phase 3 findings.
+
+### 23.7 Measured synthetic evidence and limits
+
+On an independent synthetic two-page collection (S2 column, 500 mm vs 550 mm):
+two admitted subjects (width/depth), two persisted `comparable_different`
+records, two advisory candidates, no Phase 3 finding, and no duplicate on a
+second pass. The 500/500 control produced two `comparable_equal` records and no
+finding. A mixed revision/project/missing-unit/source-invalid fixture produced
+explicit refusals and no finding. Full results are in
+`PHASE41_STAGE4B2_NATIVE_DIMENSION_COMPARISON_2026-10-24.md`.
+
+Incremental cost on that 2-page synthetic collection (5 runs, single process):
+detection median 4.5 ms without the feature vs 43.7 ms with it; the comparison
+module itself median 31.9 ms; traced peak ~0.2 MB. These numbers must not be
+extrapolated to the real 44- or 116-drawing collections.
+
+**Limits.** This is a type-level comparison of an explicitly marked column
+cross-section family only. It does not establish physical-instance identity, does
+not compare across missing/differing revisions or projects, does not run OCR, and
+adds no general engineering accuracy claim. A difference is an advisory candidate
+that still requires human review. The installed application does not enable the
+feature.
