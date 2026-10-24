@@ -53,11 +53,16 @@ from __future__ import annotations
 
 import json
 from dataclasses import asdict, dataclass, field
-from typing import Any, Mapping, Sequence
+from typing import Any, Callable, Mapping, Sequence
 
 from .constants import PROMPT_VERSION, VALID_INCOMPLETE, VISUAL_SCHEMA_VERSION
 from .index_store import stable_hash
-from .v2_durable import V2DurableRun
+from .v2_durable import (
+    ATTEMPT_NOT_DISPATCHED,
+    ATTEMPT_RESPONSE_RECEIVED,
+    ATTEMPT_TRANSMISSION_UNKNOWN,
+    V2DurableRun,
+)
 from .v2_provider_boundary import (
     V2_REGION_READ_PROMPT_VERSION,
     ProviderDispatchPlan,
@@ -65,7 +70,11 @@ from .v2_provider_boundary import (
 )
 from .vision import (
     PROVIDER_NULL,
+    VRESP_ERROR,
     VRESP_INCOMPLETE,
+    VRESP_RATE_LIMITED,
+    VRESP_REFUSED,
+    VRESP_TIMEOUT,
     ImageInput,
     VisualModelProvider,
     VisionRequest,
@@ -86,7 +95,7 @@ from .v2_response_schema import (
     schema_digest,
 )
 
-V2_PROVIDER_INTEGRATION_VERSION = "1.0.0"
+V2_PROVIDER_INTEGRATION_VERSION = "1.1.0"
 #: Dispatch is never enabled here: a separate, explicit authorization is required
 #: before any live call (AGENTS.md: no unauthorized cloud transmission).
 V2_PROVIDER_INTEGRATION_ENABLED = False
@@ -116,6 +125,9 @@ OUTCOME_ATTEMPTS_EXHAUSTED = "content_attempts_exhausted"
 #: An earlier attempt for this exact request may have been transmitted without a
 #: durably committed response. It is never re-dispatched automatically.
 OUTCOME_UNCERTAIN = "uncertain_external_request"
+#: A durable pause became effective at the final dispatch boundary. No provider
+#: request was transmitted; the prepared reservation was released.
+OUTCOME_PAUSED = "paused_before_dispatch"
 
 #: Corrective action (§4): a permanently unreadable region is re-read at most this
 #: many times under one content+contract identity before the engine stops paying
@@ -169,6 +181,13 @@ class ProviderResponseAssessment:
     #: retained (not discarded) but the response is NOT a complete analysis and
     #: must not be committed as a resolved result (Phase 6 review B F1/F5/F6).
     complete: bool = True
+    #: Persisted attempt classification (Stage 4C-1R). A known response is
+    #: ``response_received`` even when its body is malformed; only a transport
+    #: outcome that cannot prove non-transmission is ``transmission_unknown``.
+    attempt_class: str = ATTEMPT_RESPONSE_RECEIVED
+    #: The real transport evidence retained on a failed attempt.
+    transport_status: str | None = None
+    http_status: int | None = None
 
 
 @dataclass(frozen=True)
@@ -238,6 +257,8 @@ class ProviderIntegrationReport:
     #: Regions not re-dispatched because an earlier attempt for the *same request*
     #: may have reached the provider without a durable response (Stage 4C-1).
     uncertain: int = 0
+    #: Regions whose dispatch was refused by a durable pause at the final boundary.
+    paused: int = 0
 
     def to_dict(self) -> dict:
         return {
@@ -255,6 +276,7 @@ class ProviderIntegrationReport:
             "reused_content": self.reused_content,
             "attempts_exhausted": self.attempts_exhausted,
             "uncertain": self.uncertain,
+            "paused": self.paused,
         }
 
 
@@ -532,14 +554,27 @@ def validate_provider_response(
       and its observations are still schema-checked.
     """
     if not response.ok:
-        status = (
-            OUTCOME_REFUSED
-            if response.transport_status == "refused"
-            else OUTCOME_UNUSABLE
-        )
+        transport = str(response.transport_status or "")
+        http_status = response.http_status
+        if transport == VRESP_REFUSED:
+            status, attempt_class = OUTCOME_REFUSED, ATTEMPT_NOT_DISPATCHED
+        elif transport == VRESP_TIMEOUT:
+            status, attempt_class = OUTCOME_UNCERTAIN, ATTEMPT_TRANSMISSION_UNKNOWN
+        elif transport == VRESP_RATE_LIMITED:
+            status, attempt_class = OUTCOME_UNUSABLE, ATTEMPT_RESPONSE_RECEIVED
+        elif transport == VRESP_ERROR and (
+            http_status is None or http_status in (408, 504)
+        ):
+            # No server response, or an HTTP/gateway timeout: the request may
+            # already have been transmitted/processed. Fail closed as uncertain.
+            status, attempt_class = OUTCOME_UNCERTAIN, ATTEMPT_TRANSMISSION_UNKNOWN
+        else:
+            status, attempt_class = OUTCOME_UNUSABLE, ATTEMPT_RESPONSE_RECEIVED
         return ProviderResponseAssessment(
             status=status, observations=(), method=None,
-            errors=(response.error or response.transport_status,), usable=False,
+            errors=(response.error or transport,), usable=False,
+            attempt_class=attempt_class, transport_status=transport,
+            http_status=http_status,
         )
 
     text = response.text or ""
@@ -656,6 +691,10 @@ def _request_provenance(task: ProviderTask, response: Any = None) -> dict:
 def _attempt_payload(
     status: str, errors: Sequence[str], usage: dict, provenance: dict,
     content_key: str | None = None,
+    *,
+    attempt_class: str = ATTEMPT_RESPONSE_RECEIVED,
+    transport: Mapping[str, Any] | None = None,
+    provider_live: bool = False,
 ) -> dict:
     """A durable attempt payload for a paid call that produced no usable result."""
     return {
@@ -667,7 +706,23 @@ def _attempt_payload(
         "provenance": provenance,
         "resolved_question": False,
         "content_key": content_key,
+        "attempt_class": attempt_class,
+        "transport": dict(transport or {}),
+        "provider_live": bool(provider_live),
     }
+
+
+def _paused_outcome(task: ProviderTask, reason: str) -> DispatchOutcome:
+    """The explicit outcome of a durable pause that won at the dispatch boundary."""
+    return DispatchOutcome(
+        task=task,
+        status=OUTCOME_PAUSED,
+        observations=(),
+        method=None,
+        errors=(reason,),
+        resolved_question=False,
+        provider_called=False,
+    )
 
 
 def dispatch_task(
@@ -682,8 +737,16 @@ def dispatch_task(
     acquisition: Mapping[str, Any] | None = None,
     geometry: Any = None,
     content_key: str | None = None,
+    dispatch_gate: Callable[[], bool] | None = None,
 ) -> DispatchOutcome:
     """Dispatch one task through the existing provider abstraction.
+
+    ``dispatch_gate`` is the final pre-send pause/cancel check. It is evaluated
+    immediately before the durable intent is reserved and again immediately after
+    the reservation commits; if it becomes true at either point the reservation is
+    released (``not_dispatched``) and no provider call is made. Once the durable
+    intent is reserved, the request is genuinely in flight: a pause that arrives
+    after that boundary may let the in-flight call finish at its safe checkpoint.
 
     Idempotent: an identical request fingerprint whose result is already durably
     committed is *reused*, not dispatched again (no duplicate billing). By default
@@ -732,13 +795,19 @@ def dispatch_task(
 
     request = build_vision_request(task, images)
     provenance = _request_provenance(task)
+    # Final pre-send gate: a pause that is already effective must not even reserve
+    # an attempt.
+    if dispatch_gate is not None and dispatch_gate():
+        return _paused_outcome(task, "durable pause requested before dispatch")
     # Persist the external-request intent *before* the call. If this process is
     # killed during the call, recovery sees a durable ``running`` provider row and
     # records it as ``uncertain`` instead of silently re-dispatching (and possibly
     # double-billing) the same request. ``started`` is the only state that may
-    # dispatch.
+    # dispatch. The first gate and this intent are both covered by the run-scoped
+    # durable pause state read inside the same write transaction.
     attempt_state = durable.begin_provider_attempt(
-        task.request_fingerprint, content_key=content_key
+        task.request_fingerprint, content_key=content_key,
+        provider_live=bool(getattr(provider, "is_live", False)),
     )
     if attempt_state == "completed":
         cached = durable.provider_result(task.request_fingerprint) or {}
@@ -760,22 +829,39 @@ def dispatch_task(
             ),
             resolved_question=False, provider_called=False,
         )
+    if attempt_state == "paused":
+        return _paused_outcome(task, "durable pause is effective before dispatch")
     if attempt_state == "in_flight":
         raise ProviderIntegrationError(
             f"provider task {task.request_fingerprint!r} is already in flight"
         )
+    if dispatch_gate is not None and dispatch_gate():
+        # The pause raced the durable reservation and won the final boundary. The
+        # attempt was never sent, so release the reservation (decrementing the
+        # counted attempt) instead of leaving it running/uncertain.
+        durable.abandon_provider_attempt(
+            task.request_fingerprint,
+            reason="durable pause became effective at the final dispatch gate",
+        )
+        return _paused_outcome(task, "durable pause won the final dispatch gate")
     try:
         response = provider.analyze(request)
-    except Exception:
+    except Exception as exc:
         # The request may already have been transmitted before the failure, so fail
         # safe: durably count the attempt *before* re-raising. A hard ceiling must
         # never be under-counted (over-counting is safe; under-counting would let a
         # further invocation exceed the authorized maximum). The intent was already
         # counted by ``begin_provider_attempt``, so it is not incremented again.
+        # An exception cannot prove non-transmission, so this is ``uncertain``.
         durable.record_provider_attempt(
             task.request_fingerprint,
-            _attempt_payload("dispatch_error", ["provider.analyze raised"], {},
-                             provenance, content_key=content_key),
+            _attempt_payload(
+                "dispatch_error", [f"provider.analyze raised: {type(exc).__name__}"],
+                {}, provenance, content_key=content_key,
+                attempt_class=ATTEMPT_TRANSMISSION_UNKNOWN,
+                transport={"status": "exception", "error": type(exc).__name__},
+                provider_live=bool(getattr(provider, "is_live", False)),
+            ),
             increment_attempts=False,
         )
         raise
@@ -796,11 +882,17 @@ def dispatch_task(
             response, task=task, ctx=ctx, geometry=geometry
         )
     except Exception:
-        # A validation fault must not silently drop a paid attempt either.
+        # A validation fault happened *after* a real response was received: the
+        # transport is known, so this is a retryable failure, not uncertainty.
         durable.record_provider_attempt(
             task.request_fingerprint,
-            _attempt_payload("validation_error", ["validation raised"], usage,
-                             provenance, content_key=content_key),
+            _attempt_payload(
+                "validation_error", ["validation raised"], usage, provenance,
+                content_key=content_key,
+                attempt_class=ATTEMPT_RESPONSE_RECEIVED,
+                transport=_transport_evidence(response),
+                provider_live=bool(getattr(provider, "is_live", False)),
+            ),
             increment_attempts=False,
         )
         raise
@@ -819,6 +911,9 @@ def dispatch_task(
         "provenance": provenance,
         "acquisition": dict(acquisition) if acquisition else None,
         "resolved_question": resolved,
+        "attempt_class": assessment.attempt_class,
+        "transport": _transport_evidence(response),
+        "provider_live": bool(getattr(provider, "is_live", False)),
         # The content-level identity of the image actually read. Two requests for
         # the same image content under the same contract are equivalent work; a
         # later question about the same page reuses this result instead of paying
@@ -830,10 +925,12 @@ def dispatch_task(
         # A complete result is committed exactly once (idempotent, no re-billing).
         fingerprint = durable.commit_provider_result(task.request_fingerprint, payload)
     else:
-        # A malformed/unusable/truncated response is a *retryable failure*, never a
-        # completed result: recorded durably and retried, not billed-and-forgotten.
+        # A known malformed/unusable/truncated response is a *retryable failure*;
+        # a timeout/ambiguous transport outcome is ``uncertain`` and is not
+        # retried automatically. Either way the real transport evidence is kept.
         durable.record_provider_attempt(
-            task.request_fingerprint, payload, increment_attempts=False
+            task.request_fingerprint, payload, increment_attempts=False,
+            attempt_class=assessment.attempt_class,
         )
     return DispatchOutcome(
         task=task,
@@ -847,6 +944,18 @@ def dispatch_task(
         provider_called=True,
         acquisition=acquisition,
     )
+
+
+def _transport_evidence(response: Any) -> dict[str, Any]:
+    """The real transport evidence retained on a failed provider attempt."""
+    return {
+        "status": str(getattr(response, "transport_status", "") or ""),
+        "http_status": getattr(response, "http_status", None),
+        "attempts": getattr(response, "attempts", None),
+        "latency_ms": getattr(response, "latency_ms", None),
+        "error": getattr(response, "error", None),
+        "finish_reason": getattr(response, "finish_reason", None),
+    }
 
 
 def _geometry_for(ctx: Any, intent: ProviderDispatchPlan, page_uid: str | None) -> Any:
@@ -989,6 +1098,7 @@ def dispatch_provider_requests(
     reused_content = 0
     attempts_exhausted = 0
     uncertain = 0
+    paused_before_dispatch = 0
     live_requests = 0
     seen_fingerprints: set[str] = set()
     # Content-level reuse (corrective action §3): a different question about the
@@ -1155,6 +1265,7 @@ def dispatch_provider_requests(
             images=region_images, live_authorization=live_authorization,
             diagnostic_capture=diagnostic_capture, acquisition=acquisition,
             geometry=geometry, content_key=content_key or None,
+            dispatch_gate=(cancel_event.is_set if cancel_event is not None else None),
         )
         if content_key and outcome.observations:
             content_seen[content_key] = outcome
@@ -1177,6 +1288,10 @@ def dispatch_provider_requests(
             unusable += 1
         elif outcome.status == OUTCOME_UNCERTAIN:
             uncertain += 1
+        elif outcome.status == OUTCOME_PAUSED:
+            paused_before_dispatch += 1
+            # The durable pause is effective: do not consider any further region.
+            break
 
     return ProviderIntegrationReport(
         integration_version=V2_PROVIDER_INTEGRATION_VERSION,
@@ -1193,6 +1308,7 @@ def dispatch_provider_requests(
         reused_content=reused_content,
         attempts_exhausted=attempts_exhausted,
         uncertain=uncertain,
+        paused=paused_before_dispatch,
     )
 
 
@@ -1212,6 +1328,7 @@ __all__ = [
     "OUTCOME_BUDGET_EXHAUSTED",
     "OUTCOME_ATTEMPTS_EXHAUSTED",
     "OUTCOME_UNCERTAIN",
+    "OUTCOME_PAUSED",
     "ProviderIntegrationError",
     "ProviderTask",
     "ProviderResponseAssessment",

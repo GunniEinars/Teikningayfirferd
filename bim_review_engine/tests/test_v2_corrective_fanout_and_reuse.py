@@ -86,13 +86,18 @@ class _Durable:
         self.results[fp] = dict(payload)
         return "fp"
 
-    def record_provider_attempt(self, fp, payload, *, increment_attempts=True):
+    def record_provider_attempt(
+        self, fp, payload, *, increment_attempts=True, attempt_class=None
+    ):
         self.attempts[fp] = dict(payload)
+
+    def abandon_provider_attempt(self, fp, *, reason):
+        return False
 
     def provider_request_uncertain(self, fp):
         return False
 
-    def begin_provider_attempt(self, fp, *, content_key=None):
+    def begin_provider_attempt(self, fp, *, content_key=None, provider_live=None):
         return "started"
 
 

@@ -1206,7 +1206,7 @@ function analysisProgressCard(): HTMLElement {
     const throughput = vp.timing.throughput_tasks_per_min;
     const rows: (HTMLElement | null)[] = [
       stat(t("analysis.progress.planned"), formatNumber(o.total), t("analysis.progress.plannedDef")),
-      stat(t("analysis.progress.completed"), formatNumber(o.terminal), t("analysis.progress.coverageDef")),
+      stat(t("analysis.progress.completed"), formatNumber(o.completed), t("analysis.progress.coverageDef")),
       stat(t("analysis.progress.pending"), formatNumber(o.pending + o.running), t("analysis.progress.coverageDef")),
       stat(t("analysis.progress.failed"), formatNumber(o.failed), t("analysis.progress.coverageDef")),
       stat(t("analysis.progress.coverage"), `${o.percent}%`, t("analysis.progress.coverageDef")),

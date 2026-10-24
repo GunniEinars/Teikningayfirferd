@@ -2355,7 +2355,18 @@ def _run_v2_analysis(cfg, db, run_id: str, args) -> dict:
     accounting_model = getattr(dispatch_vision_config, "model", None) or (
         getattr(provider, "model", None) if provider is not None else None
     )
-    accounting = aggregate_run_accounting(reports, model=accounting_model)
+    # The durable ledger is authoritative for *cumulative* run totals. A
+    # reuse-only resume (0 new provider calls) must still report the requests and
+    # costs the run actually incurred; the current invocation is kept separately.
+    from bim_engine.v2_durable import V2DurableRun
+
+    durable_accounting = V2DurableRun(db, run_id).provider_accounting(
+        model=accounting_model
+    )
+    accounting = aggregate_run_accounting(
+        reports, model=accounting_model,
+        durable_accounting=durable_accounting,
+    )
 
     coverage = dict(final.question_coverage or {})
     all_open_questions = [
@@ -2381,6 +2392,11 @@ def _run_v2_analysis(cfg, db, run_id: str, args) -> dict:
             "partial_coverage": final.partial_coverage,
             "provider_live": accounting["provider_live"],
             "live_requests": accounting["live_requests"],
+            "provider_requests": accounting["provider_requests"],
+            "cumulative_live_requests": accounting.get("cumulative_live_requests"),
+            "cumulative_provider_requests": accounting.get(
+                "cumulative_provider_requests"
+            ),
             # Honest provenance: whether the readings came from a DEV offline
             # fixture. A synthetic-fixture finding must never be confused with a
             # real provider finding in a normal user project.
@@ -2395,6 +2411,10 @@ def _run_v2_analysis(cfg, db, run_id: str, args) -> dict:
             "provider_usage": accounting["provider_usage"],
             "measured_cost_usd": accounting["measured_cost_usd"],
             "estimated_cost_usd": accounting["estimated_cost_usd"],
+            "uncertain_cost_usd": accounting.get("uncertain_cost_usd"),
+            "cost_unknown_attempts": accounting.get("cost_unknown_attempts"),
+            "provider_accounting": accounting.get("durable"),
+            "invocation": accounting.get("invocation"),
             "timings_ms": dict(final.timings_ms),
             "passes": len(reports),
             "unresolved_mandatory": int(coverage.get("unresolved_mandatory", 0) or 0),
@@ -2414,9 +2434,18 @@ def _run_v2_analysis(cfg, db, run_id: str, args) -> dict:
     data["provider_live"] = accounting["provider_live"]
     data["live_requests"] = accounting["live_requests"]
     data["provider_requests"] = accounting["provider_requests"]
+    data["cumulative_live_requests"] = accounting.get("cumulative_live_requests")
+    data["cumulative_provider_requests"] = accounting.get(
+        "cumulative_provider_requests"
+    )
     data["provider_outcomes"] = accounting["provider_outcomes"]
     data["provider_usage"] = accounting["provider_usage"]
     data["measured_cost_usd"] = accounting["measured_cost_usd"]
+    data["uncertain_cost_usd"] = accounting.get("uncertain_cost_usd")
+    data["cost_unknown_attempts"] = accounting.get("cost_unknown_attempts")
+    data["provider_accounting"] = accounting.get("durable")
+    # The current invocation's own activity (not the cumulative run totals).
+    data["invocation"] = accounting.get("invocation")
     data["estimated_cost_usd"] = accounting["estimated_cost_usd"]
     data["step"] = "visual"
     data["run_id"] = run_id
@@ -2859,10 +2888,10 @@ def cmd_v2_dev_control(args: argparse.Namespace) -> int:
             "resume": v2_dev_resume,
             "release-uncertain": lambda db, run_id: v2_dev_release_uncertain(
                 db, run_id,
-                reason=str(
-                    getattr(args, "reason", None)
-                    or "operator explicitly released uncertain external requests"
+                request_fingerprint=str(
+                    getattr(args, "request_fingerprint", None) or ""
                 ),
+                reason=str(getattr(args, "reason", None) or ""),
             ),
         }
         try:
@@ -3369,6 +3398,13 @@ def build_parser() -> argparse.ArgumentParser:
     p_v2ctl.add_argument(
         "--reason", default=None,
         help="Required rationale for an explicit release of uncertain external requests.",
+    )
+    p_v2ctl.add_argument(
+        "--request-fingerprint", dest="request_fingerprint", default=None,
+        help=(
+            "Exact uncertain provider request to release (required for "
+            "--action release-uncertain)."
+        ),
     )
     p_v2ctl.set_defaults(func=cmd_v2_dev_control)
 

@@ -141,7 +141,9 @@ from .v2_localized_inspection import (
 from .visual_rendering import open_page_frame
 from .visual_schema import ValidationContext
 
-V2_DEV_RUNTIME_VERSION = "1.0.0"
+#: ``1.1.0`` (Stage 4C-1R): truthful cumulative accounting, plan/workload
+#: projections and the request-scoped uncertain-release contract.
+V2_DEV_RUNTIME_VERSION = "1.1.0"
 #: The runtime activates only when a caller opts in explicitly *and* the process
 #: sets one of the two runtime flags below. The production flag is set by the
 #: installed release shell itself (never by the ordinary user); the development
@@ -2489,7 +2491,10 @@ _USAGE_SUM_KEYS = (
 
 
 def aggregate_run_accounting(
-    reports: Sequence[Any], *, model: str | None = None
+    reports: Sequence[Any],
+    *,
+    model: str | None = None,
+    durable_accounting: Mapping[str, Any] | None = None,
 ) -> dict[str, Any]:
     """Whole-run provider accounting over *every* executed pass.
 
@@ -2512,69 +2517,153 @@ def aggregate_run_accounting(
     * ``estimated_cost_usd`` — a *recomputed*, conservative peak all-cache-miss
       upper bound over the summed tokens (reported, never enforced as a cap).
 
-    When no pass ran against a live provider, usage stays empty and costs stay
-    ``None``, exactly as the single-pass path did, so mock/offline behaviour is
-    unchanged. This is accounting only: retry, deduplication and cancellation
-    behaviour are untouched.
+    When ``durable_accounting`` is supplied (the normal bridge path), the durable
+    ledger is authoritative for the **cumulative run totals**. A reuse-only resume
+    then reports the run's real requests/costs instead of resetting them to zero,
+    while the current invocation's own activity remains available under
+    ``invocation``. The two are never conflated.
     """
     passes = [r for r in reports if r is not None]
-    provider_live = any(bool(getattr(r, "provider_live", False)) for r in passes)
-    live_requests = sum(int(getattr(r, "live_requests", 0) or 0) for r in passes)
-    provider_requests = sum(int(getattr(r, "provider_requests", 0) or 0) for r in passes)
+    invocation_live = any(bool(getattr(r, "provider_live", False)) for r in passes)
+    invocation_live_requests = sum(
+        int(getattr(r, "live_requests", 0) or 0) for r in passes
+    )
+    invocation_provider_requests = sum(
+        int(getattr(r, "provider_requests", 0) or 0) for r in passes
+    )
     outcomes: dict[str, int] = {}
     for r in passes:
         for status, count in (getattr(r, "provider_outcomes", {}) or {}).items():
             outcomes[str(status)] = outcomes.get(str(status), 0) + int(count or 0)
-    if not provider_live:
+
+    invocation_usage: dict[str, Any] = {}
+    invocation_measured: float | None = None
+    invocation_estimated: float | None = None
+    if invocation_live:
+        totals: dict[str, int] = {key: 0 for key in _USAGE_SUM_KEYS}
+        measured_cost = 0.0
+        measured_cost_seen = False
+        for r in passes:
+            usage = getattr(r, "provider_usage", {}) or {}
+            for key in _USAGE_SUM_KEYS:
+                totals[key] += int(usage.get(key) or 0)
+            pass_cost = usage.get("measured_cost_usd")
+            if pass_cost is not None:
+                measured_cost += float(pass_cost)
+                measured_cost_seen = True
+        invocation_usage = {
+            "measured_outcomes": totals["measured_outcomes"],
+            "input_tokens": totals["input_tokens"],
+            "output_tokens": totals["output_tokens"],
+            "total_tokens": totals["total_tokens"],
+            "images": totals["images"],
+            "external_requests": invocation_live_requests,
+            "reused_content": totals["reused_content"],
+            "reused_durable": totals["reused_durable"],
+            "reused_canonical": totals["reused_canonical"],
+        }
+        if measured_cost_seen:
+            invocation_measured = round(measured_cost, 9)
+            invocation_usage["measured_cost_usd"] = invocation_measured
+        cost, basis = _conservative_cost(
+            totals["input_tokens"], totals["output_tokens"], model,
+            measured=bool(totals["measured_outcomes"]),
+        )
+        if basis is not None:
+            invocation_usage["cost_basis"] = basis
+        invocation_estimated = cost
+
+    if durable_accounting is not None:
+        cumulative_requests = int(
+            durable_accounting.get("external_requests") or 0
+        )
+        cumulative_live = int(
+            durable_accounting.get("live_external_requests")
+            if durable_accounting.get("live_external_requests") is not None
+            else cumulative_requests
+        )
+        usage = {
+            "measured_outcomes": int(
+                durable_accounting.get("measured_outcomes") or 0
+            ),
+            "input_tokens": int(durable_accounting.get("input_tokens") or 0),
+            "output_tokens": int(durable_accounting.get("output_tokens") or 0),
+            "total_tokens": int(durable_accounting.get("total_tokens") or 0),
+            "images": int(durable_accounting.get("images") or 0),
+            "external_requests": cumulative_live,
+            "mock_external_requests": int(
+                durable_accounting.get("mock_external_requests") or 0
+            ),
+            "confirmed_responses": int(
+                durable_accounting.get("confirmed_responses") or 0
+            ),
+            "failed_attempts": int(durable_accounting.get("failed_attempts") or 0),
+            "uncertain_attempts": int(
+                durable_accounting.get("uncertain_attempts") or 0
+            ),
+            "reused_content": invocation_usage.get("reused_content", 0),
+            "reused_durable": invocation_usage.get("reused_durable", 0),
+            "reused_canonical": invocation_usage.get("reused_canonical", 0),
+        }
+        if durable_accounting.get("cost_basis") is not None:
+            usage["cost_basis"] = dict(durable_accounting["cost_basis"])
         return {
             "passes": len(passes),
-            "provider_live": False,
-            "live_requests": 0,
-            "provider_requests": provider_requests,
+            "provider_live": bool(invocation_live or cumulative_live > 0),
+            # ``live_requests`` keeps its established *current-invocation*
+            # meaning. The cumulative run totals are explicit and separate.
+            "live_requests": invocation_live_requests,
+            "provider_requests": cumulative_requests,
+            "cumulative_live_requests": cumulative_live,
+            "cumulative_provider_requests": cumulative_requests,
             "provider_outcomes": dict(sorted(outcomes.items())),
-            "provider_usage": {},
-            "measured_cost_usd": None,
-            "estimated_cost_usd": None,
+            "provider_usage": usage,
+            "measured_cost_usd": durable_accounting.get("measured_cost_usd"),
+            "estimated_cost_usd": durable_accounting.get("estimated_cost_usd"),
+            "uncertain_cost_usd": durable_accounting.get("uncertain_cost_usd"),
+            "cost_unknown_attempts": int(
+                durable_accounting.get("cost_unknown_attempts") or 0
+            ),
+            "durable": dict(durable_accounting),
+            "invocation": {
+                "passes": len(passes),
+                "provider_live": invocation_live,
+                "live_requests": invocation_live_requests,
+                "provider_requests": invocation_provider_requests,
+                "provider_outcomes": dict(sorted(outcomes.items())),
+                "provider_usage": invocation_usage,
+                "reused_durable": sum(
+                    int((getattr(r, "provider_usage", {}) or {}).get(
+                        "reused_durable"
+                    ) or 0)
+                    for r in passes
+                ),
+                "reused_content": sum(
+                    int((getattr(r, "provider_usage", {}) or {}).get(
+                        "reused_content"
+                    ) or 0)
+                    for r in passes
+                ),
+                "reused_canonical": sum(
+                    int((getattr(r, "provider_usage", {}) or {}).get(
+                        "reused_canonical"
+                    ) or 0)
+                    for r in passes
+                ),
+                "measured_cost_usd": invocation_measured,
+                "estimated_cost_usd": invocation_estimated,
+            },
         }
-    totals: dict[str, int] = {key: 0 for key in _USAGE_SUM_KEYS}
-    measured_cost = 0.0
-    measured_cost_seen = False
-    for r in passes:
-        usage = getattr(r, "provider_usage", {}) or {}
-        for key in _USAGE_SUM_KEYS:
-            totals[key] += int(usage.get(key) or 0)
-        pass_cost = usage.get("measured_cost_usd")
-        if pass_cost is not None:
-            measured_cost += float(pass_cost)
-            measured_cost_seen = True
-    usage_aggregate: dict[str, Any] = {
-        "measured_outcomes": totals["measured_outcomes"],
-        "input_tokens": totals["input_tokens"],
-        "output_tokens": totals["output_tokens"],
-        "total_tokens": totals["total_tokens"],
-        "images": totals["images"],
-        "external_requests": live_requests,
-        "reused_content": totals["reused_content"],
-        "reused_durable": totals["reused_durable"],
-        "reused_canonical": totals["reused_canonical"],
-    }
-    if measured_cost_seen:
-        usage_aggregate["measured_cost_usd"] = round(measured_cost, 9)
-    cost, basis = _conservative_cost(
-        totals["input_tokens"], totals["output_tokens"], model,
-        measured=bool(totals["measured_outcomes"]),
-    )
-    if basis is not None:
-        usage_aggregate["cost_basis"] = basis
+
     return {
         "passes": len(passes),
-        "provider_live": True,
-        "live_requests": live_requests,
-        "provider_requests": provider_requests,
+        "provider_live": invocation_live,
+        "live_requests": invocation_live_requests,
+        "provider_requests": invocation_provider_requests,
         "provider_outcomes": dict(sorted(outcomes.items())),
-        "provider_usage": usage_aggregate,
-        "measured_cost_usd": usage_aggregate.get("measured_cost_usd"),
-        "estimated_cost_usd": cost,
+        "provider_usage": invocation_usage,
+        "measured_cost_usd": invocation_measured,
+        "estimated_cost_usd": invocation_estimated,
     }
 
 
@@ -2671,16 +2760,31 @@ def v2_dev_cancel(db: Database, run_id: str, *, env=None) -> dict[str, Any]:
 
 
 def v2_dev_release_uncertain(
-    db: Database, run_id: str, *, reason: str, env=None
+    db: Database,
+    run_id: str,
+    *,
+    request_fingerprint: str,
+    reason: str,
+    authorized_by: str = "local-operator",
+    env=None,
 ) -> dict[str, Any]:
-    """Explicitly release uncertain external requests for a retry (operator decision)."""
+    """Explicitly release **one** uncertain request for a retry (operator decision).
+
+    The request fingerprint is mandatory: a decision about one possible
+    transmission can never silently release unrelated uncertain work. The state
+    transition and its audit event are atomic inside the durable ledger.
+    """
     _require_lifecycle_db(db, env)
     durable = V2DurableRun(db, run_id)
-    released = durable.release_uncertain(reason=reason)
+    result = durable.release_uncertain(
+        request_fingerprint=request_fingerprint,
+        reason=reason,
+        authorized_by=authorized_by,
+    )
     return {
         "run_id": run_id,
         "action": "release-uncertain",
-        "released": released,
+        **result,
         "status": durable.checkpoint().status,
     }
 
@@ -2769,24 +2873,34 @@ def v2_progress_view(db: Database, run_id: str) -> dict[str, Any] | None:
 
 
 def _shell_progress(progress: Mapping[str, Any], checkpoint: V2DurableCheckpoint) -> dict:
-    """Translate the engine's durable progress into the shell's VisualProgress."""
+    """Translate the engine's durable progress into the shell's VisualProgress.
+
+    ``terminal`` is the *genuinely completed* count. Cancelled, skipped, failed,
+    blocked and uncertain work are never labelled "Lokið"; the separate task-state
+    counts remain available for a truthful breakdown.
+    """
     provider = progress["provider"]
-    terminal = int(progress["completed"]) + int(progress["cancelled"])
+    completed = int(progress["completed"])
+    terminal_total = completed + int(progress["cancelled"])
+    last_provider_success = progress.get("last_successful_provider_response_at")
     return {
         "overall": {
             "total": int(progress["total"]),
-            "completed": int(progress["completed"]),
+            "completed": completed,
             "failed": int(progress["failed"]),
             "skipped": int(progress["skipped"]),
             "running": int(progress["running"]),
             "pending": int(progress["pending"]),
             "uncertain": int(progress["uncertain"]),
             "outstanding": int(progress["outstanding"]),
-            "terminal": terminal,
+            # Only genuinely completed work. ``terminal_total`` is the separately
+            # named count of completed + terminally cancelled work.
+            "terminal": completed,
+            "terminal_total": terminal_total,
             "percent": int(progress["percent"]),
-            "initial_planned": int(progress["total"]),
-            "followup_tasks_added": 0,
-            "workload_grew": False,
+            "initial_planned": int(progress.get("initial_planned", progress["total"])),
+            "followup_tasks_added": int(progress.get("followup_tasks_added", 0)),
+            "workload_grew": bool(progress.get("workload_grew", False)),
         },
         "workers": {"max_concurrency": None, "active": int(progress["running"])},
         "provider": {
@@ -2795,14 +2909,15 @@ def _shell_progress(progress: Mapping[str, Any], checkpoint: V2DurableCheckpoint
             "failed": int(provider["failed"]),
             "uncertain": int(provider["uncertain"]),
             "rate_limited": 0,
-            "retried_tasks": 0,
+            "retried_tasks": int(provider.get("retried_tasks", 0)),
         },
         # No timing/ETA is persisted per task, so none is inferred.
         "timing": {"elapsed_s": None, "throughput_tasks_per_min": None, "eta_s": None},
         "current_stage": str(checkpoint.status),
+        # Only a confirmed provider response, never arbitrary durable activity.
         "last_successful_response": (
-            {"task_id": None, "at": str(progress["last_activity_at"])}
-            if progress.get("last_activity_at")
+            {"task_id": None, "at": str(last_provider_success)}
+            if last_provider_success
             else None
         ),
         "resumable": bool(progress["resumable"]),

@@ -62,10 +62,17 @@ import json
 from dataclasses import dataclass
 from typing import Any, Mapping, Sequence
 
+from .constants import PROVIDER_NULL, PROVIDER_SCRIPTED
 from .index_store import stable_hash
 from .storage import Database, utcnow
 
-V2_DURABLE_VERSION = "1.0.0"
+#: ``1.1.0`` (Stage 4C-1R): the durable attempt contract distinguishes a
+#: definitively-not-dispatched failure from a possibly-transmitted (``uncertain``)
+#: one, and uncertain release is request-scoped. A pre-remediation reader (1.0.0)
+#: must not interpret these states, and this reader refuses a 1.0.0 run.
+V2_DURABLE_VERSION = "1.1.0"
+#: The additive JSON attempt-history/provenance format persisted on provider rows.
+V2_PROVIDER_ATTEMPT_FORMAT_VERSION = "1.0.0"
 #: The durable runtime activates only when a caller opts in explicitly.
 V2_DURABLE_ENABLED = False
 
@@ -87,6 +94,33 @@ V2_TASK_STATES = (
 #: A task in one of these states is terminal: it may not be re-opened or
 #: committed.
 V2_TERMINAL_STATES = (STATE_COMPLETED, STATE_CANCELLED)
+
+# ---------------------------------------------------------------------------
+# Persisted provider-attempt classification (Stage 4C-1R)
+# ---------------------------------------------------------------------------
+#
+# A provider row's JSON payload carries an append-only ``attempt_history`` and a
+# current ``attempt_class``. The class answers one question: *is a retry provably
+# free of a possible second billing?* It is persisted with the attempt, because a
+# later reader must never have to guess from a transient exception type.
+#: The request was never transmitted (a pre-send pause, a local refusal, or an
+#: abandoned reservation). Safe to retry.
+ATTEMPT_NOT_DISPATCHED = "not_dispatched"
+#: A response was received (even if malformed/unusable/truncated). The transport
+#: is known, so this is a retryable failure, not transport uncertainty.
+ATTEMPT_RESPONSE_RECEIVED = "response_received"
+#: The request may have been transmitted (timeout, ambiguous connection failure,
+#: crash/exception after the dispatch intent). Never retried automatically.
+ATTEMPT_TRANSMISSION_UNKNOWN = "transmission_unknown"
+#: The intent was persisted but the provider call has not returned yet.
+ATTEMPT_IN_FLIGHT = "in_flight"
+#: An operator explicitly released a prior ``uncertain`` attempt for one retry.
+ATTEMPT_RELEASED = "released_for_retry"
+#: Classes for which ``begin_provider_attempt`` may start a new attempt. A
+#: missing/unrecognised class (a pre-remediation row) is deliberately *not* here.
+SAFE_RETRY_ATTEMPT_CLASSES = (
+    ATTEMPT_NOT_DISPATCHED, ATTEMPT_RESPONSE_RECEIVED, ATTEMPT_RELEASED,
+)
 
 #: Run-level statuses.
 RUN_PLANNED = "planned"
@@ -203,6 +237,73 @@ def ensure_v2_durable_schema(db: Database) -> None:
                 f"ALTER TABLE v2_requirement_results ADD COLUMN {column} TEXT"
             )
     db.conn.commit()
+
+
+def _load_attempt_payload(raw: Any) -> dict[str, Any]:
+    """Parse a provider row's additive JSON payload (never fail on legacy bytes)."""
+    try:
+        value = json.loads(raw or "{}")
+    except (TypeError, ValueError):
+        return {}
+    return dict(value) if isinstance(value, Mapping) else {}
+
+
+def _append_attempt_history(
+    payload: Mapping[str, Any], entry: Mapping[str, Any]
+) -> dict[str, Any]:
+    """Return ``payload`` with one append-only attempt-history entry.
+
+    The history is bounded so a pathological retry loop cannot grow a row without
+    limit. It is additive JSON: no schema/migration is required, and a legacy row
+    (which has no history) remains readable.
+    """
+    merged = dict(payload)
+    history = merged.get("attempt_history")
+    history = list(history) if isinstance(history, list) else []
+    history.append(dict(entry))
+    merged["attempt_history"] = history[-100:]
+    merged["attempt_format_version"] = V2_PROVIDER_ATTEMPT_FORMAT_VERSION
+    return merged
+
+
+def _insert_release_audit(
+    cur: Any,
+    *,
+    run_id: str,
+    request_fingerprint: str,
+    requirement_id: str,
+    attempts: int,
+    reason: str,
+    authorized_by: str,
+    released_at: str,
+) -> None:
+    """Write the release decision into the existing ``run_events`` audit trail.
+
+    Deliberately called *inside* the caller's write transaction so the state
+    transition and its audit record commit atomically: there is no successful
+    release without its corresponding operator-decision event.
+    """
+    cur.execute(
+        "INSERT INTO run_events(run_id, ts, kind, detail) VALUES (?, ?, ?, ?)",
+        (
+            run_id,
+            released_at,
+            "v2_uncertain_released",
+            json.dumps(
+                {
+                    "decision": "release_uncertain_for_retry",
+                    "authorized_by": authorized_by,
+                    "request_fingerprint": request_fingerprint,
+                    "requirement_id": requirement_id,
+                    "attempts_at_release": int(attempts),
+                    "reason": reason,
+                    "released_at": released_at,
+                },
+                sort_keys=True,
+                ensure_ascii=False,
+            ),
+        ),
+    )
 
 
 @dataclass(frozen=True)
@@ -596,7 +697,8 @@ class V2DurableRun:
         """The commit body, executed inside the caller's write transaction."""
         fingerprint = self._result_fingerprint(requirement_id, result)
         existing = cur.execute(
-            "SELECT status, result_fingerprint, skill_id FROM v2_requirement_results "
+            "SELECT status, result_fingerprint, skill_id, result_json "
+            "FROM v2_requirement_results "
             "WHERE run_id = ? AND plan_digest = ? AND requirement_id = ?",
             (self.run_id, self._plan_digest(), requirement_id),
         ).fetchone()
@@ -618,11 +720,30 @@ class V2DurableRun:
         # dispatch, so a successful commit releases exactly one attempt:
         # ``SUM(attempts) + COUNT(completed)`` then counts every call exactly once
         # (prior failed/uncertain attempts are preserved, never reset).
+        is_provider = str(existing["skill_id"] or "") == "provider_visual_read"
         attempts_expr = (
             "CASE WHEN attempts > 0 THEN attempts - 1 ELSE 0 END"
-            if str(existing["skill_id"] or "") == "provider_visual_read"
+            if is_provider
             else "attempts"
         )
+        stored = dict(result)
+        if is_provider:
+            # Preserve every prior uncertain/failed attempt (and the explicit
+            # release decision) across a successful retry. The committed result is
+            # one more append-only history entry, so cumulative accounting can see
+            # both the earlier unknown attempt and the final measured response.
+            prior = _load_attempt_payload(existing["result_json"])
+            stored = _append_attempt_history(
+                {**prior, **stored},
+                {
+                    "outcome": "committed",
+                    "attempt_class": ATTEMPT_RESPONSE_RECEIVED,
+                    "status": str(result.get("status") or ""),
+                    "usage": dict(result.get("usage") or {}),
+                    "at": now,
+                },
+            )
+            stored["attempt_class"] = ATTEMPT_RESPONSE_RECEIVED
         cur.execute(
             f"UPDATE v2_requirement_results SET status = ?, result_fingerprint = ?, "
             f"result_json = ?, error = NULL, attempts = {attempts_expr}, "
@@ -630,7 +751,7 @@ class V2DurableRun:
             f"WHERE run_id = ? AND plan_digest = ? AND requirement_id = ? "
             f"AND status NOT IN (?, ?)",
             (STATE_COMPLETED, fingerprint,
-             json.dumps(dict(result), sort_keys=True, ensure_ascii=False, default=str),
+             json.dumps(stored, sort_keys=True, ensure_ascii=False, default=str),
              now, now, self.run_id, self._plan_digest(), requirement_id,
              STATE_COMPLETED, STATE_CANCELLED),
         )
@@ -811,31 +932,108 @@ class V2DurableRun:
             )
             return True
 
-    def release_uncertain(self, *, reason: str) -> int:
-        """Explicitly release ``uncertain`` provider requests for a retry.
+    def release_uncertain(
+        self,
+        *,
+        request_fingerprint: str,
+        reason: str,
+        authorized_by: str = "local-operator",
+    ) -> dict[str, Any]:
+        """Explicitly release **one** ``uncertain`` request for an operator retry.
 
-        This is the *only* way an uncertain external request becomes retryable:
-        an operator has decided, with knowledge that the earlier attempt may have
-        been billed, to allow another dispatch. It is never automatic and it can
-        never mark the work completed — the rows become ``failed`` (retryable).
+        This is the *only* way an uncertain external request becomes retryable.
+        It is deliberately request-scoped: an operator decision about one possible
+        transmission can never silently release unrelated uncertain work.
+
+        Atomicity: the state transition (``uncertain`` -> ``failed`` with a
+        ``released_for_retry`` attempt class) and the ``run_events`` audit record
+        are written in **one** ``BEGIN IMMEDIATE`` transaction. A failed audit
+        write therefore rolls the release back; there is no successful release
+        without its corresponding operator-decision event.
+
+        Release itself never sends a request. The retry still passes through the
+        normal dispatch path, which re-validates the run/source binding, the live
+        authorization and the remaining request ceiling.
         """
+        decision_reason = str(reason or "").strip()
+        if not decision_reason:
+            raise V2DurableError(
+                "refusing to release an uncertain request without a non-empty "
+                "operator reason"
+            )
+        fingerprint = str(request_fingerprint or "").strip()
+        if not fingerprint:
+            raise V2DurableError(
+                "refusing to release uncertain work without an explicit request "
+                "fingerprint"
+            )
+        rid = _provider_requirement_id(fingerprint)
+        decision_by = str(authorized_by or "").strip() or "local-operator"
+        now = utcnow()
         with self.db.transaction() as cur:
             self._guard_run_writable(cur)
+            row = cur.execute(
+                "SELECT status, attempts, result_json FROM v2_requirement_results "
+                "WHERE run_id = ? AND plan_digest = ? AND requirement_id = ?",
+                (self.run_id, self._plan_digest(), rid),
+            ).fetchone()
+            if row is None:
+                raise V2DurableError(
+                    f"unknown external request {fingerprint!r} for run "
+                    f"{self.run_id!r}; nothing was released"
+                )
+            status = str(row["status"])
+            if status != STATE_UNCERTAIN:
+                raise V2DurableError(
+                    f"external request {fingerprint!r} is {status!r}, not "
+                    "'uncertain'; refusing to release it"
+                )
+            attempts = int(row["attempts"] or 0)
+            prior = _load_attempt_payload(row["result_json"])
+            stored = _append_attempt_history(
+                prior,
+                {
+                    "outcome": "released",
+                    "attempt_class": ATTEMPT_RELEASED,
+                    "reason": decision_reason,
+                    "authorized_by": decision_by,
+                    "at": now,
+                },
+            )
+            stored["attempt_class"] = ATTEMPT_RELEASED
             cur.execute(
-                "UPDATE v2_requirement_results SET status = ?, error = ?, updated_at = ? "
-                "WHERE run_id = ? AND plan_digest = ? AND status = ?",
-                (STATE_FAILED, str(reason)[:1000], utcnow(), self.run_id,
-                 self._plan_digest(), STATE_UNCERTAIN),
+                "UPDATE v2_requirement_results SET status = ?, error = ?, "
+                "result_json = ?, updated_at = ? "
+                "WHERE run_id = ? AND plan_digest = ? AND requirement_id = ? "
+                "AND status = ?",
+                (
+                    STATE_FAILED, decision_reason[:1000],
+                    json.dumps(stored, sort_keys=True, ensure_ascii=False, default=str),
+                    now, self.run_id, self._plan_digest(), rid, STATE_UNCERTAIN,
+                ),
             )
-            released = cur.rowcount
-        if released:
-            self.db.add_event(
-                self.run_id,
-                "v2_uncertain_released",
-                f"{released} uncertain external request(s) explicitly released for "
-                f"retry: {str(reason)[:300]}",
+            if cur.rowcount != 1:
+                raise V2DurableError(
+                    f"external request {fingerprint!r} changed state during release; "
+                    "nothing was released"
+                )
+            _insert_release_audit(
+                cur,
+                run_id=self.run_id,
+                request_fingerprint=fingerprint,
+                requirement_id=rid,
+                attempts=attempts,
+                reason=decision_reason,
+                authorized_by=decision_by,
+                released_at=now,
             )
-        return released
+        return {
+            "released": 1,
+            "request_fingerprint": fingerprint,
+            "requirement_id": rid,
+            "attempts_at_release": attempts,
+            "authorized_by": decision_by,
+        }
 
     def stop(self) -> None:
         """Cooperative stop: request a halt without stranding or destroying work.
@@ -892,15 +1090,38 @@ class V2DurableRun:
         (``RUN_CANCELLED``) so it can never be resumed either.
         """
         with self.db.transaction() as cur:
+            row = cur.execute(
+                "SELECT status FROM v2_orchestration_runs WHERE run_id = ?",
+                (self.run_id,),
+            ).fetchone()
+            if row is None:
+                raise V2DurableError(f"no durable run for {self.run_id!r}")
+            current = str(row["status"])
+            if current == RUN_CANCELLED:
+                # Idempotent: the run is already terminally abandoned, and its
+                # committed results/history must not be rewritten.
+                return 0
+            if current in RUN_ENGINEERING_TERMINAL:
+                raise V2DurableError(
+                    f"run {self.run_id!r} is {current!r}; a finished engineering "
+                    "result cannot be retroactively cancelled"
+                )
+            now = utcnow()
             cur.execute(
                 "UPDATE v2_orchestration_runs SET stopped = 1, status = ?, updated_at = ? "
-                "WHERE run_id = ?",
-                (RUN_CANCELLED, utcnow(), self.run_id),
+                "WHERE run_id = ? AND status NOT IN (?, ?, ?, ?)",
+                (RUN_CANCELLED, now, self.run_id, RUN_COMPLETED, RUN_INSUFFICIENT,
+                 RUN_ERROR, RUN_CANCELLED),
             )
+            if cur.rowcount != 1:
+                raise V2DurableError(
+                    f"run {self.run_id!r} changed terminal state during cancel; "
+                    "nothing was cancelled"
+                )
             cur.execute(
                 "UPDATE v2_requirement_results SET status = ?, updated_at = ? "
                 "WHERE run_id = ? AND plan_digest = ? AND status IN (?, ?, ?, ?, ?, ?)",
-                (STATE_CANCELLED, utcnow(), self.run_id, self._plan_digest(),
+                (STATE_CANCELLED, now, self.run_id, self._plan_digest(),
                  STATE_PENDING, STATE_RUNNING, STATE_FAILED, STATE_BLOCKED,
                  STATE_DEFERRED, STATE_UNCERTAIN),
             )
@@ -1138,13 +1359,21 @@ class V2DurableRun:
         cancelled = int(counts[STATE_CANCELLED])
         outstanding = max(0, total - completed - cancelled)
         checkpoint = self.checkpoint()
-        # 100% is reserved for a *settled completed* run with no outstanding task.
-        # An all-tasks-completed but still `insufficient`/`paused` run (or a running
-        # one that has not settled yet) is capped at 99, because required
-        # engineering work may remain even when every scheduled task finished.
+        provider_rows = self.provider_row_count()
+        provider_followups = max(0, provider_rows)
+        initial_planned = max(0, total - provider_followups)
+        # 100% is reserved for a *settled completed* run with no outstanding and no
+        # cancelled task. An all-tasks-completed but still `insufficient`/`paused`
+        # run (or a running one that has not settled yet) is capped at 99, because
+        # required engineering work may remain even when every scheduled task
+        # finished. Cancelled work is never completion.
         percent = (
             0 if total == 0 else
-            100 if (outstanding == 0 and checkpoint.status == RUN_COMPLETED) else
+            100 if (
+                outstanding == 0
+                and cancelled == 0
+                and checkpoint.status == RUN_COMPLETED
+            ) else
             min(99, (completed * 100) // total)
         )
         provider = self.provider_task_counts()
@@ -1160,6 +1389,9 @@ class V2DurableRun:
             "uncertain": int(counts[STATE_UNCERTAIN]),
             "outstanding": outstanding,
             "percent": percent,
+            "initial_planned": initial_planned,
+            "followup_tasks_added": provider_followups,
+            "workload_grew": provider_followups > 0,
             "status": checkpoint.status,
             "paused": checkpoint.status in (RUN_PAUSED, RUN_PAUSING),
             "pausing": checkpoint.status == RUN_PAUSING,
@@ -1168,6 +1400,11 @@ class V2DurableRun:
                 RUN_PAUSED, RUN_STOPPED, RUN_RUNNING, RUN_PLANNED,
             ),
             "last_activity_at": self.last_activity(),
+            # Deliberately derived only from a completed provider response, never
+            # from arbitrary durable activity (deterministic task updates).
+            "last_successful_provider_response_at": (
+                self.last_successful_provider_response_at()
+            ),
             "provider": {
                 "known_requests": self.provider_request_count(),
                 "completed": int(provider[STATE_COMPLETED]),
@@ -1177,6 +1414,7 @@ class V2DurableRun:
                 ),
                 "uncertain": int(provider[STATE_UNCERTAIN]),
                 "running": int(provider[STATE_RUNNING]),
+                "retried_tasks": self.provider_retry_count(),
             },
         }
 
@@ -1223,6 +1461,193 @@ class V2DurableRun:
         if row is None:
             return 0
         return int(row["attempts"]) + int(row["completed"])
+
+    def provider_row_count(self) -> int:
+        """How many durable provider-request rows exist for this run/plan."""
+        row = self.db.conn.execute(
+            "SELECT COUNT(*) n FROM v2_requirement_results "
+            "WHERE run_id = ? AND plan_digest = ? AND skill_id = ?",
+            (self.run_id, self._plan_digest(), "provider_visual_read"),
+        ).fetchone()
+        return 0 if row is None else int(row["n"])
+
+    def provider_retry_count(self) -> int:
+        """Extra external attempts beyond the first attempt for each request.
+
+        Derived from the durable counters, never a constant: a request that was
+        failed/uncertain and later retried contributes one retry per extra call.
+        """
+        calls = self.provider_request_count()
+        task_rows = self.provider_row_count()
+        return max(0, calls - task_rows)
+
+    def last_successful_provider_response_at(self) -> str | None:
+        """When the last *confirmed* provider response was durably committed.
+
+        Only a completed ``provider_visual_read`` row counts. Deterministic task
+        updates (or a failed/uncertain attempt) are never presented as a successful
+        provider response.
+        """
+        row = self.db.conn.execute(
+            "SELECT MAX(completed_at) AS at FROM v2_requirement_results "
+            "WHERE run_id = ? AND plan_digest = ? AND skill_id = ? "
+            "AND status = ? AND completed_at IS NOT NULL",
+            (
+                self.run_id, self._plan_digest(), "provider_visual_read",
+                STATE_COMPLETED,
+            ),
+        ).fetchone()
+        return None if row is None or row["at"] is None else str(row["at"])
+
+    def provider_accounting(self, *, model: str | None = None) -> dict[str, Any]:
+        """Cumulative provider accounting reconstructed from durable evidence.
+
+        The returned totals span **every** attempt this run has made, so a
+        reuse-only resume cannot reset the run's request/cost totals to zero.
+        The distinction the caller must preserve:
+
+        * ``confirmed_responses`` / ``external_requests`` — every durable call,
+          including failed and possibly-transmitted (uncertain) attempts;
+        * ``measured_cost_usd`` — provider-reported cost only for calls whose
+          response is known (completed or a known failed response);
+        * ``uncertain_cost_usd`` — tentative known cost attached to an uncertain
+          attempt, reported separately and never labelled confirmed spend;
+        * ``cost_unknown_attempts`` — calls for which no cost evidence exists.
+          ``measured_cost_usd`` is ``None`` (never a fabricated zero) when nothing
+          was measured.
+
+        Existing 1.0.0 rows have no attempt history; their single persisted
+        ``usage`` mapping is used once as a conservative fallback.
+        """
+        rows = list(
+            self.db.conn.execute(
+                "SELECT status, attempts, result_json, completed_at "
+                "FROM v2_requirement_results WHERE run_id = ? AND plan_digest = ? "
+                "AND skill_id = ? ORDER BY requirement_id",
+                (self.run_id, self._plan_digest(), "provider_visual_read"),
+            )
+        )
+        confirmed = failed_attempts = uncertain_attempts = running_attempts = 0
+        external_requests = 0
+        live_external_requests = 0
+        live_confirmed = 0
+        usage_totals = {
+            "input_tokens": 0, "output_tokens": 0, "total_tokens": 0, "images": 0,
+        }
+        measured_cost = 0.0
+        measured_seen = False
+        uncertain_cost = 0.0
+        uncertain_cost_seen = False
+        priced_calls = 0
+        rows_with_usage = 0
+        for row in rows:
+            status = str(row["status"])
+            attempts = int(row["attempts"] or 0)
+            calls = attempts + (1 if status == STATE_COMPLETED else 0)
+            external_requests += calls
+            if status == STATE_COMPLETED:
+                confirmed += 1
+            elif status == STATE_UNCERTAIN:
+                uncertain_attempts += attempts
+            elif status == STATE_RUNNING:
+                running_attempts += attempts
+            else:
+                failed_attempts += attempts
+
+            payload = _load_attempt_payload(row["result_json"])
+            provenance = payload.get("provenance")
+            provenance = provenance if isinstance(provenance, Mapping) else {}
+            provider_kind = str(
+                provenance.get("provider")
+                or provenance.get("responder_provider")
+                or ""
+            )
+            # The durable ledger stores both mock (offline fixture) and genuinely
+            # external requests. Only the latter may be reported as live requests
+            # or as real spend. A persisted ``provider_live`` flag is authoritative;
+            # the provider-kind heuristic is the fallback for a pre-remediation row.
+            if "provider_live" in payload:
+                is_live_row = bool(payload.get("provider_live"))
+            else:
+                # Conservative fallback for a row written before the explicit flag:
+                # only a *known* mock/impossible provider is non-live; unknown
+                # provenance is treated as possibly external (never under-report).
+                is_live_row = provider_kind not in (
+                    PROVIDER_SCRIPTED, PROVIDER_NULL,
+                )
+            if is_live_row:
+                live_external_requests += calls
+                if status == STATE_COMPLETED:
+                    live_confirmed += 1
+            history = payload.get("attempt_history")
+            history = history if isinstance(history, list) else []
+            entries = [
+                entry for entry in history
+                if isinstance(entry, Mapping) and isinstance(entry.get("usage"), Mapping)
+                and entry.get("usage")
+            ]
+            if entries:
+                usages = [dict(entry["usage"]) for entry in entries]
+            else:
+                usage = payload.get("usage")
+                usages = [dict(usage)] if isinstance(usage, Mapping) and usage else []
+            if usages and is_live_row:
+                rows_with_usage += 1
+            for usage in (usages if is_live_row else []):
+                for key in usage_totals:
+                    try:
+                        usage_totals[key] += int(usage.get(key) or 0)
+                    except (TypeError, ValueError):
+                        continue
+                cost = usage.get("cost_estimate")
+                if cost is None:
+                    continue
+                priced_calls += 1
+                try:
+                    amount = float(cost)
+                except (TypeError, ValueError):
+                    continue
+                if status == STATE_UNCERTAIN:
+                    uncertain_cost += amount
+                    uncertain_cost_seen = True
+                else:
+                    measured_cost += amount
+                    measured_seen = True
+        unknown = max(0, live_external_requests - priced_calls)
+        result: dict[str, Any] = {
+            "external_requests": external_requests,
+            "live_external_requests": live_external_requests,
+            "mock_external_requests": max(0, external_requests - live_external_requests),
+            "confirmed_responses": confirmed,
+            "live_confirmed_responses": live_confirmed,
+            "failed_attempts": failed_attempts,
+            "uncertain_attempts": uncertain_attempts,
+            "running_attempts": running_attempts,
+            "provider_rows": len(rows),
+            "rows_with_usage": rows_with_usage,
+            "input_tokens": usage_totals["input_tokens"],
+            "output_tokens": usage_totals["output_tokens"],
+            "total_tokens": usage_totals["total_tokens"],
+            "images": usage_totals["images"],
+            "measured_outcomes": priced_calls,
+            "measured_cost_usd": (
+                round(measured_cost, 9) if measured_seen else None
+            ),
+            "uncertain_cost_usd": (
+                round(uncertain_cost, 9) if uncertain_cost_seen else None
+            ),
+            "cost_unknown_attempts": unknown,
+            "attempt_format_version": V2_PROVIDER_ATTEMPT_FORMAT_VERSION,
+        }
+        cost, basis = _conservative_provider_cost(
+            usage_totals["input_tokens"], usage_totals["output_tokens"], model,
+            measured=bool(priced_calls),
+        )
+        if cost is not None:
+            result["estimated_cost_usd"] = cost
+        if basis is not None:
+            result["cost_basis"] = basis
+        return result
 
     def content_fingerprint(self) -> str:
         """A deterministic fingerprint of the *committed* work (coverage-stable).
@@ -1299,7 +1724,15 @@ class V2DurableRun:
         ).fetchone()
         if row is None or str(row["status"]) != STATE_COMPLETED:
             return None
-        return json.loads(row["result_json"] or "{}")
+        payload = _load_attempt_payload(row["result_json"])
+        # Attempt bookkeeping is internal to the durable ledger; the reusable result
+        # keeps its historical public shape (observations/method/usage/...).
+        for key in (
+            "attempt_history", "attempt_format_version", "attempt_class", "transport",
+            "provider_live",
+        ):
+            payload.pop(key, None)
+        return payload
 
     def provider_result_by_content(self, content_key: str) -> Mapping[str, Any] | None:
         """A previously committed provider result for the same image *content*.
@@ -1389,6 +1822,7 @@ class V2DurableRun:
         *,
         wave: int = 0,
         content_key: str | None = None,
+        provider_live: bool | None = None,
     ) -> str:
         """Persist the external-request intent **before** any provider call.
 
@@ -1402,23 +1836,109 @@ class V2DurableRun:
 
         * ``"started"`` — the caller may dispatch; the attempt is counted;
         * ``"completed"`` — this exact request is already committed (no dispatch);
-        * ``"uncertain"`` — a prior attempt is uncertain; do NOT dispatch;
+        * ``"paused"`` — a durable pause is effective; do NOT dispatch;
+        * ``"uncertain"`` — a prior attempt may have been transmitted; do NOT
+          dispatch (this includes an unclassified pre-remediation ``failed`` row,
+          which is converted to ``uncertain`` rather than silently retried);
         * ``"in_flight"`` — another attempt is already in flight; do NOT dispatch.
         """
         rid = _provider_requirement_id(request_fingerprint)
         now = utcnow()
-        metadata = json.dumps(
-            {"status": STATE_RUNNING, "content_key": content_key},
-            sort_keys=True, ensure_ascii=False,
-        )
         with self.db.transaction() as cur:
             self._guard_run_writable(cur)
             digest = self._plan_digest()
+            run = cur.execute(
+                "SELECT status, paused FROM v2_orchestration_runs WHERE run_id = ?",
+                (self.run_id,),
+            ).fetchone()
             row = cur.execute(
-                "SELECT status FROM v2_requirement_results "
+                "SELECT status, attempts, result_json FROM v2_requirement_results "
                 "WHERE run_id = ? AND plan_digest = ? AND requirement_id = ?",
                 (self.run_id, digest, rid),
             ).fetchone()
+            status = "" if row is None else str(row["status"])
+            if status == STATE_COMPLETED:
+                return "completed"
+            if status == STATE_CANCELLED:
+                raise V2DurableError(
+                    f"refusing to dispatch cancelled provider request {rid!r}"
+                )
+            # The final durable dispatch gate. It is read inside the same
+            # ``BEGIN IMMEDIATE`` transaction that records the intent, so a pause
+            # committed by another connection before this point can never be
+            # followed by a provider send.
+            run_status = "" if run is None else str(run["status"])
+            if (
+                run is not None
+                and (int(run["paused"] or 0) or run_status in (RUN_PAUSING, RUN_PAUSED))
+            ):
+                return "paused"
+            if status == STATE_UNCERTAIN:
+                return "uncertain"
+            if status == STATE_RUNNING:
+                return "in_flight"
+
+            prior = _load_attempt_payload(row["result_json"]) if row is not None else {}
+            prior_attempts = int(row["attempts"] or 0) if row is not None else 0
+            if status == STATE_FAILED:
+                cls = str(prior.get("attempt_class") or "")
+                if cls not in SAFE_RETRY_ATTEMPT_CLASSES:
+                    # A pre-remediation failed row carries no proven
+                    # non-transmission evidence: treat it as possibly billed.
+                    stored = _append_attempt_history(
+                        {
+                            **prior,
+                            "status": STATE_UNCERTAIN,
+                            "error": (
+                                "historical failed attempt has no proven "
+                                "non-transmission evidence; not retried automatically"
+                            ),
+                        },
+                        {
+                            "outcome": "reclassified_legacy_unknown",
+                            "attempt_class": ATTEMPT_TRANSMISSION_UNKNOWN,
+                            "at": now,
+                        },
+                    )
+                    stored["attempt_class"] = ATTEMPT_TRANSMISSION_UNKNOWN
+                    cur.execute(
+                        "UPDATE v2_requirement_results SET status = ?, error = ?, "
+                        "result_json = ?, updated_at = ? "
+                        "WHERE run_id = ? AND plan_digest = ? AND requirement_id = ? "
+                        "AND status = ?",
+                        (
+                            STATE_UNCERTAIN,
+                            "historical failed attempt may have been transmitted; "
+                            "not retried automatically",
+                            json.dumps(stored, sort_keys=True, ensure_ascii=False,
+                                       default=str),
+                            now, self.run_id, digest, rid, STATE_FAILED,
+                        ),
+                    )
+                    return "uncertain"
+
+            next_attempt = prior_attempts + 1
+            metadata = _append_attempt_history(
+                {
+                    **prior,
+                    "status": STATE_RUNNING,
+                    "content_key": content_key,
+                    **(
+                        {"provider_live": bool(provider_live)}
+                        if provider_live is not None
+                        else {}
+                    ),
+                },
+                {
+                    "outcome": "in_flight",
+                    "attempt": next_attempt,
+                    "attempt_class": ATTEMPT_IN_FLIGHT,
+                    "at": now,
+                },
+            )
+            payload_json = json.dumps(
+                metadata, sort_keys=True, ensure_ascii=False, default=str
+            )
             if row is None:
                 cur.execute(
                     "INSERT INTO v2_requirement_results (run_id, requirement_id, "
@@ -1427,26 +1947,16 @@ class V2DurableRun:
                     "VALUES (?, ?, ?, ?, ?, ?, ?, ?, 1, ?, ?, ?)",
                     (self.run_id, rid, digest, int(wave), int(wave),
                      "provider_visual_read", self.lifecycle_version, STATE_RUNNING,
-                     metadata, now, now),
+                     payload_json, now, now),
                 )
-                return "started"
-            status = str(row["status"])
-            if status == STATE_COMPLETED:
-                return "completed"
-            if status == STATE_CANCELLED:
-                raise V2DurableError(
-                    f"refusing to dispatch cancelled provider request {rid!r}"
+            else:
+                cur.execute(
+                    "UPDATE v2_requirement_results SET status = ?, "
+                    "attempts = attempts + 1, result_json = ?, error = NULL, "
+                    "updated_at = ? WHERE run_id = ? AND plan_digest = ? "
+                    "AND requirement_id = ?",
+                    (STATE_RUNNING, payload_json, now, self.run_id, digest, rid),
                 )
-            if status == STATE_UNCERTAIN:
-                return "uncertain"
-            if status == STATE_RUNNING:
-                return "in_flight"
-            cur.execute(
-                "UPDATE v2_requirement_results SET status = ?, attempts = attempts + 1, "
-                "result_json = ?, error = NULL, updated_at = ? "
-                "WHERE run_id = ? AND plan_digest = ? AND requirement_id = ?",
-                (STATE_RUNNING, metadata, now, self.run_id, digest, rid),
-            )
             return "started"
 
     def record_provider_attempt(
@@ -1456,27 +1966,68 @@ class V2DurableRun:
         *,
         wave: int = 0,
         increment_attempts: bool = True,
+        attempt_class: str | None = None,
     ) -> None:
-        """Record a *non-usable* provider attempt as a retryable failure.
+        """Record a non-usable provider attempt with its transmission evidence.
 
-        A malformed/unusable response must never be committed as a completed
-        result — that would both hide the failure and make a retry impossible.
-        The attempt is durable and visible (status ``failed``) so it can be
-        retried; :meth:`provider_result` returns ``None`` for it.
+        A *known response* (malformed/unusable/truncated, an HTTP error body, a
+        refused local provider) is a retryable ``failed`` attempt. A timeout, an
+        ambiguous connection failure or an exception after the dispatch intent is
+        a possibly-transmitted attempt: it is recorded as ``uncertain`` and is
+        never retried automatically.
 
         ``increment_attempts`` is ``False`` when the caller already persisted the
         intent with :meth:`begin_provider_attempt` (the attempt is counted there).
         """
         rid = _provider_requirement_id(request_fingerprint)
         now = utcnow()
+        cls = str(
+            attempt_class
+            or result.get("attempt_class")
+            or ATTEMPT_RESPONSE_RECEIVED
+        )
+        if cls not in (
+            ATTEMPT_NOT_DISPATCHED, ATTEMPT_RESPONSE_RECEIVED,
+            ATTEMPT_TRANSMISSION_UNKNOWN,
+        ):
+            raise V2DurableError(f"unknown provider attempt class {cls!r}")
+        state = STATE_UNCERTAIN if cls == ATTEMPT_TRANSMISSION_UNKNOWN else STATE_FAILED
         with self.db.transaction() as cur:
             self._guard_run_writable(cur)
+            digest = self._plan_digest()
+            row = cur.execute(
+                "SELECT status, attempts, result_json FROM v2_requirement_results "
+                "WHERE run_id = ? AND plan_digest = ? AND requirement_id = ?",
+                (self.run_id, digest, rid),
+            ).fetchone()
+            if row is not None and str(row["status"]) in V2_TERMINAL_STATES:
+                return
+            prior = _load_attempt_payload(row["result_json"]) if row is not None else {}
+            attempts_before = int(row["attempts"] or 0) if row is not None else 0
+            stored = _append_attempt_history(
+                {**prior, **dict(result)},
+                {
+                    "outcome": "uncertain" if state == STATE_UNCERTAIN else "failed",
+                    "attempt": attempts_before,
+                    "attempt_class": cls,
+                    "status": str(result.get("status") or ""),
+                    "transport": dict(result.get("transport") or {}),
+                    "usage": dict(result.get("usage") or {}),
+                    "errors": list(result.get("errors") or ()),
+                    "error": str(result.get("error") or ""),
+                    "at": now,
+                },
+            )
+            stored["attempt_class"] = cls
+            payload_json = json.dumps(
+                stored, sort_keys=True, ensure_ascii=False, default=str
+            )
             cur.execute(
                 "INSERT OR IGNORE INTO v2_requirement_results (run_id, requirement_id, "
                 "plan_digest, wave, priority, skill_id, skill_version, status, attempts, "
                 "created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 0, ?, ?)",
-                (self.run_id, rid, self._plan_digest(), int(wave), int(wave),
-                 "provider_visual_read", self.lifecycle_version, STATE_FAILED, now, now),
+                (self.run_id, rid, digest, int(wave), int(wave),
+                 "provider_visual_read", self.lifecycle_version, state, now, now),
             )
             attempts = "attempts + 1" if increment_attempts else "attempts"
             cur.execute(
@@ -1484,12 +2035,93 @@ class V2DurableRun:
                 f"result_json = ?, error = ?, updated_at = ? "
                 f"WHERE run_id = ? AND requirement_id = ? AND plan_digest = ? "
                 f"AND status NOT IN (?, ?)",
-                (STATE_FAILED,
-                 json.dumps(dict(result), sort_keys=True, ensure_ascii=False, default=str),
+                (state, payload_json,
                  str(result.get("status") or "unusable provider response")[:1000],
-                 now, self.run_id, rid, self._plan_digest(),
+                 now, self.run_id, rid, digest,
                  STATE_COMPLETED, STATE_CANCELLED),
             )
+
+    def abandon_provider_attempt(
+        self, request_fingerprint: str, *, reason: str
+    ) -> bool:
+        """Release a persisted intent that was *never sent* (a pre-send pause).
+
+        This is deliberately restricted to a live ``running`` reservation: the
+        attempt was counted by :meth:`begin_provider_attempt` but no provider call
+        was made, so the attempt count is decremented and the row becomes a
+        retryable ``failed``/``not_dispatched`` attempt. There is no uncertainty
+        because the caller has positive evidence that transmission did not occur.
+        """
+        rid = _provider_requirement_id(request_fingerprint)
+        now = utcnow()
+        with self.db.transaction() as cur:
+            self._guard_run_writable(cur)
+            row = cur.execute(
+                "SELECT status, attempts, result_json FROM v2_requirement_results "
+                "WHERE run_id = ? AND plan_digest = ? AND requirement_id = ?",
+                (self.run_id, self._plan_digest(), rid),
+            ).fetchone()
+            if row is None or str(row["status"]) != STATE_RUNNING:
+                return False
+            prior = _load_attempt_payload(row["result_json"])
+            stored = _append_attempt_history(
+                {
+                    **prior,
+                    "status": ATTEMPT_NOT_DISPATCHED,
+                    "error": str(reason)[:1000],
+                },
+                {
+                    "outcome": "abandoned_before_send",
+                    "attempt_class": ATTEMPT_NOT_DISPATCHED,
+                    "at": now,
+                },
+            )
+            stored["attempt_class"] = ATTEMPT_NOT_DISPATCHED
+            cur.execute(
+                "UPDATE v2_requirement_results SET status = ?, "
+                "attempts = CASE WHEN attempts > 0 THEN attempts - 1 ELSE 0 END, "
+                "result_json = ?, error = ?, updated_at = ? "
+                "WHERE run_id = ? AND plan_digest = ? AND requirement_id = ? "
+                "AND status = ?",
+                (
+                    STATE_FAILED,
+                    json.dumps(stored, sort_keys=True, ensure_ascii=False, default=str),
+                    str(reason)[:1000], now, self.run_id, self._plan_digest(), rid,
+                    STATE_RUNNING,
+                ),
+            )
+            return cur.rowcount == 1
+
+
+def _conservative_provider_cost(
+    input_tokens: int, output_tokens: int, model: str | None, *, measured: bool
+) -> tuple[float | None, dict[str, Any] | None]:
+    """A peak, all-cache-miss upper bound over the durably measured tokens.
+
+    Mirrors the runtime's conservative estimate without importing the runtime
+    (which imports this module). With no measured call both values are ``None``.
+    """
+    if not measured:
+        return None, None
+    try:
+        from .deepseek import pricing_for
+    except Exception:  # pragma: no cover - pricing is local and deterministic
+        return None, None
+    pricing = pricing_for(model)
+    if pricing is None:
+        return None, None
+    rates = pricing.conservative_prices_per_1k()
+    cost = round(
+        input_tokens / 1000.0 * rates["pricing_input_per_1k"]
+        + output_tokens / 1000.0 * rates["pricing_output_per_1k"],
+        9,
+    )
+    return cost, {
+        "pricing_input_per_1k": rates["pricing_input_per_1k"],
+        "pricing_output_per_1k": rates["pricing_output_per_1k"],
+        "currency": rates["currency"],
+        "note": "peak, all-cache-miss upper bound; reported, not enforced",
+    }
 
 
 def _provider_requirement_id(request_fingerprint: str) -> str:

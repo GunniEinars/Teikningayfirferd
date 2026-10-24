@@ -363,7 +363,8 @@ def test_uncertain_request_is_not_replayed_automatically(tmp_path):
     # Only an explicit operator release makes it retryable, and the retry is a new
     # counted attempt (still never marked completed by the uncertainty itself).
     released = v2_dev_release_uncertain(
-        project.db, project.run_id, reason="stage 4c-1 synthetic acceptance", env=ENV
+        project.db, project.run_id, request_fingerprint=fingerprint,
+        reason="stage 4c-1 synthetic acceptance", env=ENV,
     )
     assert released["released"] == 1
     retry_provider = _provider()

@@ -258,6 +258,8 @@ export interface VisualProgress {
     /** External requests that may have been sent without a durable response. */
     uncertain?: number;
     terminal: number;
+    /** Completed + terminally cancelled, when the engine exposes it separately. */
+    terminal_total?: number;
     percent: number;
     initial_planned: number;
     followup_tasks_added: number;

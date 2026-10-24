@@ -27,6 +27,7 @@ from bim_engine.v2_provider_integration import (
     OUTCOME_REUSED_CANONICAL,
     OUTCOME_REUSED_DURABLE,
     OUTCOME_TRUNCATED_SALVAGED,
+    OUTCOME_UNCERTAIN,
     OUTCOME_UNUSABLE,
     V2_PROVIDER_INTEGRATION_ENABLED,
     ProviderIntegrationError,
@@ -264,22 +265,28 @@ def test_responses_are_validated_before_entering_the_evidence_model(tmp_path):
     assert out2.observations
 
 
-def test_unusable_response_is_explicit(tmp_path):
+def test_ambiguous_transport_error_is_uncertain(tmp_path):
+    """Stage 4C-1R: a connection-level error without a server response is uncertain.
+
+    It cannot prove that the request was never transmitted, so it must not become
+    a silently retryable failure.
+    """
     durable, task, ctx, images = _single_task(tmp_path)
-    # A provider that returns an error transport.
+
     class _ErrProvider(ScriptedVisionProvider):
         def analyze(self, request):
             return VisionResponse(
                 ok=False, transport_status="error", provider=self.kind,
-                model=self.model, error="boom",
+                model=self.model, error="boom", http_status=None,
             )
 
     out = dispatch_task(
         task, provider=_ErrProvider(authorized=True), durable=durable, ctx=ctx,
         images=images,
     )
-    assert out.status == OUTCOME_UNUSABLE
+    assert out.status == OUTCOME_UNCERTAIN
     assert out.observations == ()
+    assert durable.provider_task_counts()["uncertain"] == 1
 
 
 def test_truncated_without_complete_object_is_unusable(tmp_path):
