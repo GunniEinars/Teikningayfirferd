@@ -2266,6 +2266,14 @@ def _candidate_to_dict(conflict: Any, ctx: _ExecContext) -> Mapping[str, Any]:
     # requirement's exact identity and never mix the two.
     comparison["skill_id"] = ctx.requirement.skill_id
     comparison["skill_version"] = ctx.requirement.skill_version
+    # Producer provenance: the deterministic V2 dimension skill is not a provider
+    # call merely because it passed through the V2 pipeline.
+    comparison["pipeline"] = "v2_deterministic"
+    element_identifier = str(comparison.get("element_identifier") or "")
+    if element_identifier.upper().startswith("COLUMN TYPE "):
+        comparison["scope"] = "type_level"
+    else:
+        comparison.setdefault("scope", "cross_drawing")
     data = {
         "kind": "candidate",
         "category": candidate.category,

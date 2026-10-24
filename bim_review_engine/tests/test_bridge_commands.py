@@ -83,3 +83,33 @@ def test_project_metadata_is_source_grounded(tmp_path, bridge_available):
     assert fields["project"]["value"] == "DEMO21"
     assert fields["project"]["sources"], "suggested value must cite a source"
     assert out["data"]["ai_used"] is False
+
+
+def test_detect_step_transports_native_comparison_status(tmp_path, bridge_available):
+    """The bridge must source comparison status from the detection result.
+
+    Installed analysis deliberately does not enable the development feature, so
+    the contract field is present and truthfully ``null``. The enabled-path
+    serialisation is covered by the engine's ``DetectionOutcome.to_dict`` test.
+    """
+    src = tmp_path / "src"
+    src.mkdir()
+    _make_sheet(src / "sheet.pdf")
+    data_dir = tmp_path / "data"
+
+    scanned = _run_bridge("scan", "--data-dir", str(data_dir), "--source", str(src))
+    assert scanned["ok"] is True
+    run_id = scanned["data"]["run_id"]
+
+    index_out = _run_bridge(
+        "pipeline", "--data-dir", str(data_dir), "--run-id", run_id, "--step", "index"
+    )
+    assert index_out["ok"] is True
+    assert "native_dimension_comparison" not in index_out["data"]
+
+    detected = _run_bridge(
+        "pipeline", "--data-dir", str(data_dir), "--run-id", run_id, "--step", "detect"
+    )
+    assert detected["ok"] is True
+    assert "native_dimension_comparison" in detected["data"]
+    assert detected["data"]["native_dimension_comparison"] is None

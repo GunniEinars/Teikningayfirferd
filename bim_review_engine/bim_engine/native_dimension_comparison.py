@@ -34,6 +34,7 @@ error.
 
 from __future__ import annotations
 
+import re
 import time
 from dataclasses import dataclass, replace
 from types import SimpleNamespace
@@ -42,6 +43,7 @@ from typing import Any, Mapping
 from .constants import (
     COMPARISON_TYPE_ELEVATION,
     COMPARISON_TYPE_NUMERIC,
+    INDEX_RULE_VERSION,
     CSTATE_COMPARABLE_DIFFERENT,
     CSTATE_COMPARABLE_EQUAL,
     CSTATE_NOT_COMPARABLE,
@@ -83,7 +85,7 @@ from .visual_store import VisualStore
 
 #: Behavioural version of this V1 integration. A change to the admitted
 #: correspondence, revision rule or persisted payload requires a new version.
-NATIVE_DIMENSION_COMPARISON_VERSION = "1.0.0"
+NATIVE_DIMENSION_COMPARISON_VERSION = "1.1.0"
 
 # Container/event vocabulary lives with the integration module so the frozen
 # historical Phase 5H `constants.py` artifact is not rewritten by this slice.
@@ -93,6 +95,9 @@ NATIVE_DIMENSION_COMPARISON_EVENT_KIND = "native_dimension_comparison"
 NATIVE_DIMENSION_COMPARISON_STATUS_DISABLED = "disabled"
 NATIVE_DIMENSION_COMPARISON_STATUS_DEFERRED_INDEX_INCOMPLETE = (
     "deferred_index_incomplete"
+)
+NATIVE_DIMENSION_COMPARISON_STATUS_DEFERRED_INDEX_INCOMPATIBLE = (
+    "deferred_index_incompatible"
 )
 NATIVE_DIMENSION_COMPARISON_STATUS_COMPLETED = "completed"
 NATIVE_DIMENSION_COMPARISON_STATUS_FAILED = "failed"
@@ -111,10 +116,26 @@ REFUSAL_SOURCE = "source_content_mismatch"
 REFUSAL_REVISION_MISSING = "revision_missing"
 REFUSAL_REVISION_AMBIGUOUS = "revision_ambiguous"
 REFUSAL_REVISION_MISMATCH = "revision_mismatch"
+REFUSAL_REVISION_PLACEHOLDER = "revision_placeholder"
+REFUSAL_REVISION_UNPARSEABLE = "revision_unparseable"
 REFUSAL_PROJECT_MISSING = "project_missing"
 REFUSAL_PROJECT_AMBIGUOUS = "project_ambiguous"
 REFUSAL_PROJECT_MISMATCH = "project_mismatch"
+REFUSAL_PROJECT_PLACEHOLDER = "project_placeholder"
+REFUSAL_PROJECT_UNPARSEABLE = "project_unparseable"
 REFUSAL_OBSERVATION_MISSING = "observation_missing"
+
+# Placeholder vocabulary is deliberately conservative: these tokens carry no
+# engineering revision/project meaning and can never establish compatibility.
+_PLACEHOLDER_COMPACT = frozenset(
+    {
+        "NA", "N/A", "N.A.", "NIL", "NULL", "NONE", "NOTAPPLICABLE",
+        "TBD", "TBC", "TBA", "UNKNOWN", "EKKI", "EKKITIL", "?",
+        "??", "???",
+    }
+)
+_REVISION_TOKEN_RE = re.compile(r"^[A-Z0-9][A-Z0-9._/\-]{0,15}$")
+_PROJECT_TOKEN_RE = re.compile(r"^[A-Z0-9][A-Z0-9._/\-]{0,31}$")
 
 
 @dataclass(frozen=True)
@@ -130,6 +151,9 @@ class NativeComparisonReport:
     pairs_considered: int = 0
     pairs_admitted: int = 0
     pairs_refused: int = 0
+    pairs_suppressed_by_subject_anchor: int = 0
+    subject_pages_covered: int = 0
+    pair_selection: str = "all_pairs"
     equal_comparisons: int = 0
     different_comparisons: int = 0
     incompatible_comparisons: int = 0
@@ -173,6 +197,11 @@ class NativeComparisonReport:
             "pairs_considered": self.pairs_considered,
             "pairs_admitted": self.pairs_admitted,
             "pairs_refused": self.pairs_refused,
+            "pairs_suppressed_by_subject_anchor": (
+                self.pairs_suppressed_by_subject_anchor
+            ),
+            "subject_pages_covered": self.subject_pages_covered,
+            "pair_selection": self.pair_selection,
             "equal_comparisons": self.equal_comparisons,
             "different_comparisons": self.different_comparisons,
             "incompatible_comparisons": self.incompatible_comparisons,
@@ -197,8 +226,10 @@ class _PageContext:
     source_identifier: str | None
     revision: str | None
     revision_ambiguous: bool
+    revision_problem: str | None
     project: str | None
     project_ambiguous: bool
+    project_problem: str | None
     source_ok: bool
     identity_ok: bool
 
@@ -209,12 +240,28 @@ class _PageContext:
             return REFUSAL_SOURCE
         if self.revision_ambiguous or other.revision_ambiguous:
             return REFUSAL_REVISION_AMBIGUOUS
+        if self.revision_problem or other.revision_problem:
+            return (
+                REFUSAL_REVISION_PLACEHOLDER
+                if "placeholder" in {
+                    self.revision_problem, other.revision_problem,
+                }
+                else REFUSAL_REVISION_UNPARSEABLE
+            )
         if self.revision is None or other.revision is None:
             return REFUSAL_REVISION_MISSING
         if self.revision != other.revision:
             return REFUSAL_REVISION_MISMATCH
         if self.project_ambiguous or other.project_ambiguous:
             return REFUSAL_PROJECT_AMBIGUOUS
+        if self.project_problem or other.project_problem:
+            return (
+                REFUSAL_PROJECT_PLACEHOLDER
+                if "placeholder" in {
+                    self.project_problem, other.project_problem,
+                }
+                else REFUSAL_PROJECT_UNPARSEABLE
+            )
         if self.project is None or other.project is None:
             return REFUSAL_PROJECT_MISSING
         if self.project != other.project:
@@ -222,18 +269,64 @@ class _PageContext:
         return None
 
 
-def _normalized_revision(value: Any) -> str | None:
-    if value is None:
-        return None
-    text = str(value).strip().upper()
-    return text or None
+def _compact_token(value: Any) -> str:
+    return re.sub(r"\s+", "", str(value or "").strip()).upper()
 
 
-def _normalized_project(value: Any) -> str | None:
-    if value is None:
-        return None
-    text = norm_identifier(str(value))
-    return text or None
+def _revision_evidence(
+    value: Any, *, method: str | None = None, label_text: str | None = None
+) -> tuple[str | None, str | None]:
+    """Classify one revision/issue value.
+
+    Returns ``(normalized_value, problem)`` where ``problem`` is ``placeholder``
+    or ``unparseable``. A bare numeric zero is only accepted when the field's own
+    label is an explicit ``REV``/``REVISION`` token; otherwise the available
+    evidence cannot distinguish a legitimate initial revision from a placeholder,
+    so the pair fails closed. This preserves genuinely supported ``REV 0`` fields.
+    """
+    text = str(value or "").strip()
+    if not text:
+        return None, None
+    compact = _compact_token(text)
+    if compact in _PLACEHOLDER_COMPACT:
+        return None, "placeholder"
+    if not re.search(r"[A-Z0-9]", compact):
+        return None, "placeholder"
+    upper = text.upper()
+    if compact == "0":
+        label = str(label_text or "").upper()
+        if "REV" in label or method == "titleblock_spatial_pattern":
+            return upper, None
+        return None, "placeholder"
+    if not _REVISION_TOKEN_RE.fullmatch(upper):
+        return None, "unparseable"
+    return upper, None
+
+
+def _project_evidence(
+    value: Any, *, method: str | None = None, label_text: str | None = None
+) -> tuple[str | None, str | None]:
+    """Classify one project-number value (fail closed on placeholders)."""
+    text = str(value or "").strip()
+    if not text:
+        return None, None
+    compact = _compact_token(text)
+    if compact in _PLACEHOLDER_COMPACT:
+        return None, "placeholder"
+    if not re.search(r"[A-Z0-9]", compact):
+        return None, "placeholder"
+    normalized = norm_identifier(text)
+    if not normalized:
+        return None, "placeholder"
+    if re.fullmatch(r"0+", normalized):
+        # A project identified only by zero is not a usable project number.
+        return None, "placeholder"
+    if not re.search(r"[0-9]", normalized):
+        return None, "unparseable"
+    if not _PROJECT_TOKEN_RE.fullmatch(normalized):
+        return None, "unparseable"
+    return normalized, None
+
 
 
 def _pair_key(a: str, b: str) -> frozenset[str]:
@@ -255,10 +348,11 @@ def _contexts(db: Database, run_id: str) -> dict[str, _PageContext]:
         """,
         (run_id,),
     ).fetchall()
-    fields_by_page: dict[str, dict[str, list[str]]] = {}
+    fields_by_page: dict[str, dict[str, list[dict[str, Any]]]] = {}
     for row in db.conn.execute(
-        "SELECT page_uid, field_key, field_value FROM titleblock_fields "
-        "WHERE run_id = ? ORDER BY page_uid, field_key, rowid",
+        "SELECT page_uid, field_key, field_value, method, label_text "
+        "FROM titleblock_fields WHERE run_id = ? "
+        "ORDER BY page_uid, field_key, rowid",
         (run_id,),
     ):
         key = str(row["field_key"] or "")
@@ -266,7 +360,11 @@ def _contexts(db: Database, run_id: str) -> dict[str, _PageContext]:
         if not value:
             continue
         fields_by_page.setdefault(str(row["page_uid"]), {}).setdefault(key, []).append(
-            value
+            {
+                "value": value,
+                "method": str(row["method"] or ""),
+                "label_text": str(row["label_text"] or ""),
+            }
         )
 
     out: dict[str, _PageContext] = {}
@@ -276,27 +374,51 @@ def _contexts(db: Database, run_id: str) -> dict[str, _PageContext]:
         identity = dict(identity_row) if identity_row is not None else None
         fields = fields_by_page.get(puid, {})
 
-        revision_values = {
-            value
-            for key in ("issue", "revision")
-            for value in (_normalized_revision(v) for v in fields.get(key, ()))
-            if value
-        }
-        identity_revision = _normalized_revision(
+        revision_values: set[str] = set()
+        revision_problem: str | None = None
+        for key in ("issue", "revision"):
+            for item in fields.get(key, ()):
+                normalized, problem = _revision_evidence(
+                    item.get("value"),
+                    method=item.get("method"),
+                    label_text=item.get("label_text"),
+                )
+                if normalized:
+                    revision_values.add(normalized)
+                elif problem and revision_problem is None:
+                    revision_problem = problem
+        identity_revision_value = (
             identity.get("revision_issue") if identity else None
         )
-        if identity_revision:
-            revision_values.add(identity_revision)
+        # ``drawing_identities.revision_issue`` is derived from the same title-block
+        # fields. Re-validating it without the field's label would lose the
+        # explicit ``REV`` evidence (notably a legitimate revision ``0``), so it is
+        # only a fallback when the page has no issue/revision field at all.
+        if identity_revision_value and not fields.get("issue") and not fields.get(
+            "revision"
+        ):
+            identity_revision, identity_problem = _revision_evidence(
+                identity_revision_value
+            )
+            if identity_revision:
+                revision_values.add(identity_revision)
+            elif identity_problem and revision_problem is None:
+                revision_problem = identity_problem
         revision_ambiguous = len(revision_values) > 1
         revision = next(iter(revision_values)) if len(revision_values) == 1 else None
 
-        project_values = {
-            value
-            for value in (
-                _normalized_project(v) for v in fields.get("project_number", ())
+        project_values: set[str] = set()
+        project_problem: str | None = None
+        for item in fields.get("project_number", ()):
+            normalized, problem = _project_evidence(
+                item.get("value"),
+                method=item.get("method"),
+                label_text=item.get("label_text"),
             )
-            if value
-        }
+            if normalized:
+                project_values.add(normalized)
+            elif problem and project_problem is None:
+                project_problem = problem
         project_ambiguous = len(project_values) > 1
         project = next(iter(project_values)) if len(project_values) == 1 else None
 
@@ -329,8 +451,10 @@ def _contexts(db: Database, run_id: str) -> dict[str, _PageContext]:
             ),
             revision=revision,
             revision_ambiguous=revision_ambiguous,
+            revision_problem=revision_problem,
             project=project,
             project_ambiguous=project_ambiguous,
+            project_problem=project_problem,
             source_ok=source_ok,
             identity_ok=identity_ok,
         )
@@ -477,6 +601,8 @@ def _comparison_record(
     relationship: Mapping[str, Any] | None = None,
     source_context: _PageContext | None = None,
     target_context: _PageContext | None = None,
+    subject_observations: Any | None = None,
+    pair_selection: str = "all_pairs",
 ) -> Mapping[str, Any]:
     """Mirror the existing durable comparison shape for cross-run dedupe.
 
@@ -516,6 +642,9 @@ def _comparison_record(
         "kind": "pair_comparison",
         "comparison_family": "dimension_consistency",
         "comparison_pipeline": "v1_native",
+        "pipeline": "v1_native",
+        "evidence_class": "verified",
+        "provenance_class": "deterministic_native",
         "scope": "type_level",
         "correspondence_basis": "explicit_element_mark+shared_element_mark_edge",
         "comparison_method": "skill_dimension.compare_dimension_pairs",
@@ -583,6 +712,12 @@ def _comparison_record(
             else "verified_native"
         ),
         "relationship": dict(relationship or {}),
+        # Every distinct supporting observation for the subject, even when the
+        # bounded subject-anchor selection does not perform every pairwise
+        # comparison. This preserves the evidence without multiplying duplicate
+        # operator-facing questions.
+        "subject_observations": [dict(item) for item in (subject_observations or [])],
+        "pair_selection": pair_selection,
         "source_revision": source_context.revision if source_context else None,
         "target_revision": target_context.revision if target_context else None,
         "source_project": source_context.project if source_context else None,
@@ -715,6 +850,10 @@ def _enrich_candidate(candidate: Any, record: Mapping[str, Any]) -> Any:
             ),
             "comparison_method": "skill_dimension.compare_dimension_pairs",
             "comparison_engine_version": NATIVE_DIMENSION_COMPARISON_VERSION,
+            "evidence_class": "verified",
+            "provenance_class": "deterministic_native",
+            "subject_observations": record.get("subject_observations"),
+            "pair_selection": record.get("pair_selection", "subject_anchor"),
             "source_revision": record.get("source_revision"),
             "target_revision": record.get("target_revision"),
             "source_project": record.get("source_project"),
@@ -851,6 +990,26 @@ def run_native_dimension_comparison(
         _record_event(db, run_id, report)
         return report
 
+    # A completed status alone does not make an index current evidence. The index
+    # rule version controls the persisted derivation; an incompatible old index
+    # (for example a legacy ``0.0.0`` marker) must be re-indexed before its rows
+    # can qualify as current comparison evidence. A genuinely current index stays
+    # reusable with no cache change.
+    index_rule_version = str(meta.get("rule_version") or "").strip()
+    if index_rule_version != INDEX_RULE_VERSION:
+        report = _empty_report(
+            run_id,
+            NATIVE_DIMENSION_COMPARISON_STATUS_DEFERRED_INDEX_INCOMPATIBLE,
+            reason=(
+                "index_rule_version_incompatible:"
+                f"{index_rule_version or 'missing'}!={INDEX_RULE_VERSION}"
+            ),
+            started=started,
+        )
+        report = replace(report, index_digest=index_digest)
+        _record_event(db, run_id, report)
+        return report
+
     vrid: str | None = None
     try:
         contexts = _contexts(db, run_id)
@@ -914,9 +1073,38 @@ def run_native_dimension_comparison(
             (o.page_uid, observation_subjects[oid]): o
             for oid, o in observations.items()
         }
+        observations_by_subject: dict[tuple, list[dict[str, Any]]] = {}
+        for oid, observation in observations.items():
+            observations_by_subject.setdefault(
+                observation_subjects[oid], []
+            ).append(
+                {
+                    "page_uid": observation.page_uid,
+                    "source_identifier": observation.source_identifier,
+                    "value": observation.value,
+                    "raw_value": observation.raw_value,
+                    "unit": observation.unit,
+                    "unit_basis": observation.unit_basis,
+                    "direction": observation.direction,
+                    "element_identifier": observation.element_identifier,
+                    "property_name": observation.property_name,
+                    "basis": observation.basis,
+                    "validation_status": observation.validation_status,
+                    "pdf_x": observation.pdf_x,
+                    "pdf_y": observation.pdf_y,
+                }
+            )
+        for values in observations_by_subject.values():
+            values.sort(
+                key=lambda item: (
+                    str(item.get("page_uid") or ""),
+                    float(item.get("value") or 0.0),
+                )
+            )
 
         admitted_pairs: set[frozenset[str]] = set()
         admitted_keys: set[tuple[tuple, frozenset[str]]] = set()
+        admitted_by_subject: dict[tuple, set[frozenset[str]]] = {}
         refusal_reason: dict[tuple[tuple, frozenset[str]], str] = {}
         refusal_examples: list[dict[str, Any]] = []
         refusal_counts: dict[str, int] = {}
@@ -940,6 +1128,7 @@ def run_native_dimension_comparison(
                 if reason is None:
                     admitted_pairs.add(pair)
                     admitted_keys.add(key)
+                    admitted_by_subject.setdefault(subject, set()).add(pair)
                 else:
                     refusal_reason[key] = reason
                     refusal_counts[reason] = refusal_counts.get(reason, 0) + 1
@@ -962,6 +1151,35 @@ def run_native_dimension_comparison(
                                 ),
                             }
                         )
+
+        # Shared-mark reconciliation creates a complete pair graph per mark, so a
+        # mark present on P pages yields P(P-1)/2 candidate pairs. Pairwise
+        # comparison is redundant for the scalar engineering question "do all
+        # pages agree?": if every page agrees with one deterministic anchor page,
+        # all values agree; any page that differs from the anchor is reported.
+        # The bound is therefore O(P) comparisons per subject while every distinct
+        # observation remains in the finding payload. Refusals are still evaluated
+        # for all candidate pairs above and are never hidden by this selection.
+        bounded_pairs: set[frozenset[str]] = set()
+        bounded_keys: set[tuple[tuple, frozenset[str]]] = set()
+        pairs_suppressed = 0
+        covered_pages: set[str] = set()
+        for subject, pairs in admitted_by_subject.items():
+            pages = sorted({page for pair in pairs for page in pair})
+            if not pages:
+                continue
+            anchor = pages[0]
+            covered_pages.update(pages)
+            for pair in pairs:
+                if anchor in pair:
+                    bounded_pairs.add(pair)
+                    bounded_keys.add((subject, pair))
+                else:
+                    pairs_suppressed += 1
+        pair_selection = "subject_anchor" if pairs_suppressed else "all_pairs"
+        if pairs_suppressed:
+            admitted_pairs = bounded_pairs
+            admitted_keys = bounded_keys
 
         # Only subjects with an admitted shared-mark candidate can ever be
         # compared. Restricting the comparator input keeps the work bounded by
@@ -1003,6 +1221,8 @@ def run_native_dimension_comparison(
                 relationship=edge_by_subject_pair.get((subject, pair)),
                 source_context=contexts.get(conflict.source.page_uid),
                 target_context=contexts.get(conflict.target.page_uid),
+                subject_observations=observations_by_subject.get(subject),
+                pair_selection=pair_selection,
             )
             records.append(record)
             conflicts.append((conflict, record))
@@ -1028,6 +1248,8 @@ def run_native_dimension_comparison(
                     relationship=edge_by_subject_pair.get((subject, pair)),
                     source_context=contexts.get(a.page_uid),
                     target_context=contexts.get(b.page_uid),
+                    subject_observations=observations_by_subject.get(subject),
+                    pair_selection=pair_selection,
                 )
             )
             equal_pairs.append((a, b))
@@ -1052,6 +1274,8 @@ def run_native_dimension_comparison(
                     relationship=edge_by_subject_pair.get((subject, pair)),
                     source_context=contexts.get(a.page_uid),
                     target_context=contexts.get(b.page_uid),
+                    subject_observations=observations_by_subject.get(subject),
+                    pair_selection=pair_selection,
                 )
             )
             incompatible_pairs.append((a, b))
@@ -1078,6 +1302,8 @@ def run_native_dimension_comparison(
                     relationship=edge_by_subject_pair.get((subject, pair)),
                     source_context=contexts.get(pages[0]),
                     target_context=contexts.get(pages[1]),
+                    subject_observations=observations_by_subject.get(subject),
+                    pair_selection=pair_selection,
                 )
             )
 
@@ -1161,6 +1387,9 @@ def run_native_dimension_comparison(
             pairs_considered=pairs_considered,
             pairs_admitted=len(admitted_keys),
             pairs_refused=len(refusal_reason),
+            pairs_suppressed_by_subject_anchor=pairs_suppressed,
+            subject_pages_covered=len(covered_pages),
+            pair_selection=pair_selection,
             equal_comparisons=len(equal_pairs),
             different_comparisons=len(conflicts),
             incompatible_comparisons=len(incompatible_pairs),
@@ -1200,6 +1429,7 @@ __all__ = [
     "NATIVE_DIMENSION_COMPARISON_EVENT_KIND",
     "NATIVE_DIMENSION_COMPARISON_STATUS_DISABLED",
     "NATIVE_DIMENSION_COMPARISON_STATUS_DEFERRED_INDEX_INCOMPLETE",
+    "NATIVE_DIMENSION_COMPARISON_STATUS_DEFERRED_INDEX_INCOMPATIBLE",
     "NATIVE_DIMENSION_COMPARISON_STATUS_COMPLETED",
     "NATIVE_DIMENSION_COMPARISON_STATUS_FAILED",
     "NativeComparisonReport",

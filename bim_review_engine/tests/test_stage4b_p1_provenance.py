@@ -271,4 +271,4 @@ def test_distinct_findings_do_not_share_or_mix_provenance(tmp_path, monkeypatch)
 def test_review_contract_version_is_additive_minor_bump():
     # Stage 4B-P1 introduced 1.8.0; Stage 4B-2 adds the native comparison origin
     # and projection as another additive minor bump.
-    assert REVIEW_CONTRACT_VERSION == "1.9.0"
+    assert REVIEW_CONTRACT_VERSION == "1.10.0"

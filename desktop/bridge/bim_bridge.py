@@ -1772,9 +1772,6 @@ def _run_index(cfg, db, run_id: str, args) -> dict:
         # data; existing UI labels are not changed in Stage 3.
         "analysis_coverage": getattr(outcome, "analysis_coverage", None),
         "coverage_status": getattr(outcome, "coverage_status", None),
-        "native_dimension_comparison": getattr(
-            outcome, "native_dimension_comparison", None
-        ),
     }
 
 
@@ -1798,6 +1795,11 @@ def _run_detect(cfg, db, run_id: str, args) -> dict:
         "rules_failed": getattr(outcome, "rules_failed", None),
         "analysis_coverage": getattr(outcome, "analysis_coverage", None),
         "coverage_status": getattr(outcome, "coverage_status", None),
+        # Stage 4B-2R: the only authoritative source of the comparison status is
+        # the detection result. ``None`` when the development flag is OFF.
+        "native_dimension_comparison": getattr(
+            outcome, "native_dimension_comparison", None
+        ),
     }
 
 

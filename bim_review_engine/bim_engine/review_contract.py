@@ -35,9 +35,17 @@ from .drawing_evidence import (
     build_visual_finding_evidence,
 )
 from .constants import (
+    DET_COMPLETED,
     PAGE_ALTERNATIVE_REQUIRED,
     PAGE_EXTRACTED,
     PAGE_FAILED,
+)
+from .finding_provenance import (
+    PRODUCER_V1_NATIVE,
+    PRODUCER_V2_DETERMINISTIC,
+    origin_for_producer,
+    producer_key,
+    provenance_summary,
 )
 from .findings_store import FindingsStore
 from .native_dimension_comparison import (
@@ -50,7 +58,7 @@ from .storage import Database
 from .visual_store import page_file_index
 
 CONTRACT_TYPE = "bim_review_engine.drawing_review"
-CONTRACT_VERSION = "1.9.0"
+CONTRACT_VERSION = "1.10.0"
 V2_COMPARISON_PHASE = "v2_engineering_comparison"
 
 # Viewer / packaging contract. Static facts, not runtime data.
@@ -279,20 +287,59 @@ def _visual_findings(
     for vrid in vrids:
         phase = phases.get(vrid, "")
         is_native_comparison = phase == NATIVE_DIMENSION_COMPARISON_PHASE
-        if is_native_comparison:
-            # ``None`` means the latest comparison event is deferred, failed or
-            # predates the current index: no stored native finding is confirmed.
-            stale = bool(
-                latest_comparison_visual_run_id is None
-                or vrid != latest_comparison_visual_run_id
-            )
-        else:
-            stale = bool(latest_visual_run_id and vrid != latest_visual_run_id)
         for f in db.conn.execute(
             "SELECT * FROM visual_findings WHERE visual_run_id = ? ORDER BY visual_finding_id",
             (vrid,),
         ).fetchall():
             vfid = int(f["visual_finding_id"])
+            try:
+                comparison = json.loads(f["comparison_json"] or "{}")
+            except (TypeError, ValueError):
+                comparison = {}
+            if not isinstance(comparison, Mapping):
+                comparison = {}
+            producer = str(comparison.get("projection_producer") or "")
+            if not producer:
+                # Legacy rows carry no explicit projection marker. Their container
+                # phase is the only remaining provenance signal.
+                producer = (
+                    PRODUCER_V1_NATIVE
+                    if is_native_comparison
+                    else producer_key(
+                        comparison,
+                        provider=f["provider"],
+                        skill_id=f["skill_id"],
+                    )
+                )
+            origin = origin_for_producer(
+                producer,
+                fallback=(
+                    "native_dimension_comparison"
+                    if is_native_comparison
+                    else "visual_discovery"
+                ),
+            )
+            # A finding from an older pass than the latest pass of the *same
+            # provenance family* is superseded; its review is shown as stale
+            # rather than erased. A row refreshed by another producer keeps its
+            # own family's staleness rule, not the container's.
+            if producer == PRODUCER_V1_NATIVE:
+                if is_native_comparison:
+                    stale = bool(
+                        latest_comparison_visual_run_id is None
+                        or vrid != latest_comparison_visual_run_id
+                    )
+                else:
+                    stale = latest_comparison_visual_run_id is None
+            elif producer == PRODUCER_V2_DETERMINISTIC:
+                if is_native_comparison:
+                    stale = latest_visual_run_id is None
+                else:
+                    stale = bool(
+                        latest_visual_run_id and vrid != latest_visual_run_id
+                    )
+            else:
+                stale = bool(latest_visual_run_id and vrid != latest_visual_run_id)
             ev = build_visual_finding_evidence(db, vfid, index=index)
             out.append({
                 "finding_id": vfid,
@@ -307,16 +354,10 @@ def _visual_findings(
                 "reviewed_at": f["reviewed_at"],
                 "review_revision": int(f["review_revision"] or 0)
                 if "review_revision" in f.keys() else 0,
-                # A finding from an older pass than the latest pass of the same
-                # provenance family is superseded; its review is shown as stale
-                # rather than erased. Provider findings and V1 deterministic
-                # comparison findings never invalidate one another.
                 "machine_stale": stale,
-                "origin": (
-                    "native_dimension_comparison"
-                    if is_native_comparison
-                    else "visual_discovery"
-                ),
+                "origin": origin,
+                "producer": producer,
+                "provenance": provenance_summary(comparison),
                 "title_is": f["title_is"],
                 "summary_is": f["summary_is"],
                 "detail_is": f["detail_is"],
@@ -595,13 +636,20 @@ def _comparisons(
     by_outcome: dict[str, int] = {}
     by_state: dict[str, int] = {}
     by_kind: dict[str, int] = {}
-    seen_keys: set[str] = set()
+    # One logical evidence pair is one operator-facing comparison, regardless of
+    # how many producers/runs stored a row for it. Keep every producer's full
+    # durable record as an additive provenance variant and choose the canonical
+    # row by evidence quality plus a stable tie-break, never by write order.
+    groups: dict[str, list[tuple]] = {}
+    group_order: list[str] = []
     for row in rows:
         deterministic = {}
         try:
             raw = _row_get(row, "deterministic_json")
             deterministic = json.loads(raw) if raw else {}
         except Exception:
+            deterministic = {}
+        if not isinstance(deterministic, dict):
             deterministic = {}
         source_region = {}
         target_region = {}
@@ -622,13 +670,72 @@ def _comparisons(
         except Exception:
             pass
         comparison_key = str(deterministic.get("comparison_key") or "")
-        if comparison_key:
-            if comparison_key in seen_keys:
-                # Defence in depth for historical rows written before the
-                # cross-container dedupe fix: one logical evidence pair is one
-                # comparison, regardless of which visual run holds the row.
-                continue
-            seen_keys.add(comparison_key)
+        if not comparison_key:
+            comparison_key = f"comparison-id:{int(row['comparison_id'])}"
+        entry = (row, deterministic, source_region, target_region, completeness)
+        if comparison_key not in groups:
+            groups[comparison_key] = []
+            group_order.append(comparison_key)
+        groups[comparison_key].append(entry)
+
+    def _comparison_rank(entry: tuple) -> tuple:
+        row, deterministic, _source_region, _target_region, _completeness = entry
+        authority = str(deterministic.get("evidence_authority") or "")
+        authority_rank = {
+            "verified_native": 3,
+            "ai_supported_candidate": 2,
+            "no_source_evidence": 1,
+        }.get(authority, 0)
+        evidence_class = str(deterministic.get("evidence_class") or "").lower()
+        class_rank = {
+            "verified": 3, "extracted": 2, "interpreted": 1, "unvalidated": 0,
+        }.get(evidence_class, 0)
+        completeness = 0
+        for side in ("source", "target"):
+            anchor = deterministic.get(side)
+            if isinstance(anchor, Mapping):
+                completeness += sum(
+                    1 for key in (
+                        "page_uid", "value", "raw_value", "unit", "basis",
+                        "validation_status", "pdf_x", "pdf_y",
+                    )
+                    if anchor.get(key) not in (None, "")
+                )
+        return (
+            authority_rank,
+            class_rank,
+            completeness,
+            1 if deterministic.get("scope") else 0,
+            str(_row_get(row, "comparison_kind") or ""),
+            int(row["comparison_id"]),
+        )
+
+    for comparison_key in group_order:
+        group = groups[comparison_key]
+        group.sort(key=_comparison_rank, reverse=True)
+        row, deterministic, source_region, target_region, completeness = group[0]
+        provenance_variants = [
+            {
+                "comparison_kind": str(_row_get(entry[0], "comparison_kind") or ""),
+                "visual_run_id": _row_get(entry[0], "visual_run_id"),
+                "outcome": str(entry[0]["outcome"] or ""),
+                "comparison_state": _normalized_comparison_state(
+                    _row_get(entry[0], "comparison_state"),
+                    _row_get(entry[0], "deterministic_outcome"),
+                ),
+                "deterministic": entry[1],
+            }
+            for entry in sorted(
+                group,
+                key=lambda e: (
+                    str(_row_get(e[0], "comparison_kind") or ""),
+                    int(e[0]["comparison_id"]),
+                ),
+            )
+        ]
+        provenance_kinds = sorted(
+            {str(v["comparison_kind"]) for v in provenance_variants if v["comparison_kind"]}
+        )
         outcome = str(row["outcome"] or "")
         state = _normalized_comparison_state(
             _row_get(row, "comparison_state"),
@@ -752,6 +859,8 @@ def _comparisons(
                 "target_side": target_side,
                 "both_sides_examined": bool(_row_get(row, "both_sides_examined", False)),
                 "attempted": bool(completeness.get("attempted", True)),
+                "provenance_kinds": provenance_kinds,
+                "provenance_variants": provenance_variants,
             }
         )
     pair_records: dict[frozenset[str], list[dict]] = {}
@@ -1046,6 +1155,62 @@ def _analysis_mode_projection(db: Database, run_id: str) -> dict:
     }
 
 
+def _detection_coverage_projection(
+    db: Database,
+    run_id: str,
+    *,
+    native_comparison: Mapping[str, Any] | None,
+    native_stale: bool,
+    phase3_findings: int,
+) -> dict:
+    """Read-only projection of the genuine detection coverage.
+
+    This reuses :func:`analysis_coverage.build_coverage_summary` rather than
+    inventing a second coverage model. A refused/deferred native comparison is an
+    explicit engineering gap and makes the projected rules ``partial``; a failed
+    detection pass or missing native check can never be reported as complete.
+    """
+    try:
+        from .analysis_coverage import build_coverage_summary
+    except Exception:  # pragma: no cover - defensive
+        return {"available": False, "reason": "coverage module unavailable"}
+    det = db.conn.execute(
+        "SELECT status FROM detection_runs WHERE run_id = ? "
+        "ORDER BY COALESCE(completed_at, started_at, '') DESC, rowid DESC LIMIT 1",
+        (run_id,),
+    ).fetchone()
+    task_complete = bool(det is not None and str(det["status"]) == DET_COMPLETED)
+    status = str((native_comparison or {}).get("status") or "")
+    if native_comparison is not None:
+        rules_complete = bool(
+            not native_stale
+            and status == "completed"
+            and int(native_comparison.get("pairs_refused") or 0) == 0
+        )
+        additional = (
+            int(native_comparison.get("advisory_candidates") or 0)
+            if not native_stale and status == "completed"
+            else 0
+        )
+    else:
+        # The feature was disabled for this run: no native comparison gap exists.
+        rules_complete = True
+        additional = 0
+    engineering_complete = bool(task_complete and rules_complete)
+    summary = build_coverage_summary(
+        db,
+        run_id,
+        task_complete=task_complete,
+        engineering_rules="complete" if engineering_complete else "partial",
+        findings_total=int(phase3_findings),
+        additional_reportable_findings=additional,
+    )
+    payload = summary.to_dict()
+    payload["native_comparison_considered"] = native_comparison is not None
+    payload["native_comparison_complete"] = rules_complete
+    return payload
+
+
 def build_review_contract(
     db: Database, run_id: str, visual_run_id: str | None = None
 ) -> dict:
@@ -1151,6 +1316,45 @@ def build_review_contract(
         analysis_mode["v2"]["comparison_run_id"] = comparison_run_id
         analysis_mode["v2"]["comparison_run_ids"] = comparison_run_ids
     comparisons = _comparisons(db, run_id, all_vrids, index=index)
+    detection_coverage = _detection_coverage_projection(
+        db,
+        run_id,
+        native_comparison=native_comparison,
+        native_stale=native_stale,
+        phase3_findings=len(phase3),
+    )
+    if native_comparison is not None:
+        coverage = dict(coverage)
+        coverage["native_dimension_comparison"] = {
+            "status": native_comparison.get("status"),
+            "version": native_comparison.get("version"),
+            "engineering_complete": bool(
+                not native_stale
+                and native_comparison.get("status") == "completed"
+                and int(native_comparison.get("pairs_refused") or 0) == 0
+            ),
+            "stale_index": native_stale_index,
+            "stale_version": native_stale_version,
+            "pairs_considered": int(
+                native_comparison.get("pairs_considered") or 0
+            ),
+            "pairs_admitted": int(native_comparison.get("pairs_admitted") or 0),
+            "pairs_refused": int(native_comparison.get("pairs_refused") or 0),
+            "pairs_suppressed_by_subject_anchor": int(
+                native_comparison.get("pairs_suppressed_by_subject_anchor") or 0
+            ),
+            "subject_pages_covered": int(
+                native_comparison.get("subject_pages_covered") or 0
+            ),
+            "pair_selection": native_comparison.get("pair_selection"),
+            "refusal_counts": dict(
+                native_comparison.get("refusal_counts") or {}
+            ),
+            "advisory_candidates": int(
+                native_comparison.get("advisory_candidates") or 0
+            ),
+            "reason": native_comparison.get("reason"),
+        }
     observation_summary = _observation_summary(db, provider_vrids)
     durable_questions = _durable_questions(db, run_id)
     if analysis_mode.get("v2") and not analysis_mode["v2"]["engineering_complete"]:
@@ -1307,8 +1511,28 @@ def build_review_contract(
             "native_dimension_comparison_findings": sum(
                 1 for f in visual if f.get("origin") == "native_dimension_comparison"
             ),
+            "v2_deterministic_comparison_findings": sum(
+                1
+                for f in visual
+                if f.get("origin") == "v2_deterministic_comparison"
+            ),
+            "deterministic_dimension_findings": sum(
+                1
+                for f in visual
+                if f.get("origin")
+                in {
+                    "native_dimension_comparison",
+                    "v2_deterministic_comparison",
+                }
+            ),
             "provider_visual_findings": sum(
-                1 for f in visual if f.get("origin") != "native_dimension_comparison"
+                1
+                for f in visual
+                if f.get("origin")
+                not in {
+                    "native_dimension_comparison",
+                    "v2_deterministic_comparison",
+                }
             ),
             "comparisons": comparisons["count"],
             "observations": observation_summary["count"],
@@ -1317,6 +1541,7 @@ def build_review_contract(
             "by_severity": _counts(findings, "severity"),
         },
         "coverage": coverage,
+        "analysis_coverage": detection_coverage,
         "uncertainty": uncertainty,
         "inventory": inventory,
         "analysis_mode": analysis_mode,

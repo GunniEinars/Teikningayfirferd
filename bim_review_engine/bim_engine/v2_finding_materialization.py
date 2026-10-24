@@ -44,7 +44,7 @@ from .visual_store import VisualStore
 
 #: The adapter version (a behavioural change bumps this; it participates in no
 #: durable identity yet, so no committed row is orphaned by an upgrade).
-V2_FINDING_MATERIALIZATION_VERSION = "1.0.0"
+V2_FINDING_MATERIALIZATION_VERSION = "1.1.0"
 
 
 @dataclass(frozen=True)
@@ -148,6 +148,28 @@ def materialize_candidate_findings(
         comparison["evidence_class"] = str(
             getattr(candidate, "evidence_class", "") or comparison.get("evidence_class") or ""
         )
+        deterministic_native = False
+        # Explicit deterministic provenance: a deterministic V2 dimension
+        # candidate is not a provider/visual finding even though the V2 runtime
+        # supplied a provider object to this materializer. Other synthesis
+        # candidates keep their own origin.
+        if (
+            str(comparison.get("origin") or "") == "skill:dimension_consistency"
+            or str(payload.get("skill_id") or "") == "dimension_consistency"
+        ):
+            comparison.setdefault("pipeline", "v2_deterministic")
+            # ``evidence_authority`` is the dimension skill's own admission
+            # statement. Derive the class from it instead of trusting a generic
+            # candidate default: a verified native comparison must not be
+            # projected as unvalidated/AI merely because it passed through V2.
+            authority_class = {
+                "verified_native": "verified",
+                "ai_supported_candidate": "interpreted",
+                "no_source_evidence": "unvalidated",
+            }.get(str(comparison.get("evidence_authority") or ""))
+            if authority_class:
+                comparison["evidence_class"] = authority_class
+            deterministic_native = comparison["evidence_class"] == "verified"
         if not run_created:
             _ensure_visual_run(
                 store, vrid, run_id, provider=provider, model=model,
@@ -155,6 +177,22 @@ def materialize_candidate_findings(
                 response_schema_version=response_schema_version, is_live=is_live,
             )
             run_created = True
+        title_is = _text(payload, "title_is") or "Mögulegt ósamræmi í málsetningu"
+        uncertainty_is = _text(payload, "uncertainty_is")
+        if deterministic_native:
+            # The generic dimension-skill title says "Sjónrænt" (visual), which is
+            # false for a native-verified type-level comparison. Keep the
+            # operator-facing wording mechanical and scope-explicit.
+            title_is = (
+                "Mögulegt ósamræmi í málsetningu milli teikninga (gerðarstig)"
+            )
+            if not uncertainty_is or "skilgreindri gerð" not in uncertainty_is:
+                uncertainty_is = (
+                    (uncertainty_is or "")
+                    + " Samanburðurinn er á skilgreindri gerð, ekki einstakri "
+                    "einingu; hann staðfestir ekki hönnunarvillu og er aðeins "
+                    "vísbending sem þarf verkfræðilega yfirferð."
+                ).strip()
         vid, is_new = store.upsert_visual_finding(
             vrid,
             run_id,
@@ -162,11 +200,11 @@ def materialize_candidate_findings(
             category=str(payload.get("category") or "conflicting_dimension"),
             confidence=_text(payload, "confidence") or CONF_POSSIBLE,
             severity=_text(payload, "severity") or SEV_INQUIRY,
-            title_is=_text(payload, "title_is") or "Möguleg ósamræmi í málsetningu",
+            title_is=title_is,
             summary_is=_text(payload, "summary_is") or "",
             detail_is=_text(payload, "detail_is"),
             reviewer_action_is=_text(payload, "reviewer_action_is"),
-            uncertainty_is=_text(payload, "uncertainty_is"),
+            uncertainty_is=uncertainty_is,
             source_identifier=_text(payload, "source_identifier"),
             source_page_uid=source_page_uid,
             target_identifiers=list(payload.get("target_identifiers") or []),

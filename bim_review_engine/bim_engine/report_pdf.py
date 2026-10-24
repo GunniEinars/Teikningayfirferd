@@ -54,7 +54,7 @@ from .review_contract import build_review_contract
 from .storage import Database
 
 REPORT_TYPE = "bim_review_engine.engineering_review_report"
-REPORT_VERSION = "1.2.0"
+REPORT_VERSION = "1.3.0"
 
 #: Two deliberately different reporting experiences over the *same* persisted
 #: evidence. ``management`` is a concise executive overview; ``detailed`` keeps
@@ -472,6 +472,7 @@ def collect_report_data(db: Database, run_id: str, options: ReportOptions) -> di
         "analysis_mode": contract.get("analysis_mode", {}),
         "native_dimension_comparison": contract.get("native_dimension_comparison"),
         "coverage": contract.get("coverage", {}),
+        "analysis_coverage": contract.get("analysis_coverage", {}),
         "uncertainty": contract.get("uncertainty", {}),
         "comparisons": contract.get("comparisons", {}),
         "observations": contract.get("observations", {}),
@@ -571,11 +572,42 @@ def _limitations(data: dict) -> list[str]:
                 "prentuðum texta og skráðum samböndum; hann staðfestir ekki "
                 "einstaka líkamlega einingu og munur er aðeins vísbending."
             )
+            refused = sum(
+                int(v)
+                for v in (native_cmp.get("refusal_counts") or {}).values()
+            )
+            if refused:
+                out.append(
+                    f"{refused} möguleg samanburðarpör á skilgreindri gerð voru "
+                    "hafnað (vantar, óskýrt eða misræmi í útgáfu, verkefni eða "
+                    "gildandi uppruna). Hafnun er ekki samþykki og skilur "
+                    "verkfræðilega þekju óklára."
+                )
+            suppressed = int(
+                native_cmp.get("pairs_suppressed_by_subject_anchor") or 0
+            )
+            if suppressed:
+                out.append(
+                    "Samanburður á skilgreindri gerð notar eitt ákvarðað "
+                    "viðmiðunarblað fyrir hvert viðfang til að koma í veg fyrir "
+                    f"endurteknar spurningar; {suppressed} óbeinum pörum var "
+                    "sleppt en öll greinanleg gildi viðfangsins eru varðveitt."
+                )
         else:
+            status = native_cmp.get("status") or "óþekkt"
+            reason = native_cmp.get("reason")
             out.append(
                 "V1 samanburður á skilgreindri gerð lauk ekki fyrir þessa "
-                "greiningu; þekja verkfræðilegrar yfirferðar er því ekki full."
+                f"greiningu (staða: {status}"
+                + (f", ástæða: {reason}" if reason else "")
+                + "); þekja verkfræðilegrar yfirferðar er því ekki full."
             )
+    analysis_cov = data.get("analysis_coverage") or {}
+    if analysis_cov.get("overall_status") in ("partially_analyzed", "not_analyzed"):
+        out.append(
+            "Heildarþekja greiningarinnar er ekki full eftir þessa lotu; "
+            "fjarvera niðurstaðna er ekki sönnun um hreina teikningu."
+        )
     if not data["review_history"].get("audit_events_available"):
         out.append(
             "Gagnagrunnurinn er eldri en v8 og var opnaður án uppfærslu; söguskrá yfirferðar "
@@ -1721,6 +1753,26 @@ def render_report(data: dict, options: ReportOptions, fonts: Fonts,
                     "Óskilgreind niðurstaða", str(group_counts["other"]),
                     "Sjá einstaka samanburði",
                 ])
+        native_cmp = data.get("native_dimension_comparison") or {}
+        if native_cmp:
+            rows.extend([
+                ["V1 gerðarstigur — pör metin",
+                 str(native_cmp.get("pairs_admitted", 0)),
+                 "Samanburði lokið eða vísað"],
+                ["V1 gerðarstigur — pör hafnuð",
+                 str(native_cmp.get("pairs_refused", 0)),
+                 "Skilyrði uppfyllt ekki — ekki samþykki"],
+                ["V1 gerðarstigur — viðfangsheild",
+                 str(native_cmp.get("subject_pages_covered", 0)),
+                 "Blaðsíður með sameiginlegt skilgreint viðfang"],
+                ["V1 gerðarstigur — þekja",
+                 ("Full" if native_cmp.get("status") == "completed"
+                  and not native_cmp.get("stale_index")
+                  and not native_cmp.get("stale_version")
+                  and int(native_cmp.get("pairs_refused") or 0) == 0
+                  else "Hluta"),
+                 ("Staða: " + str(native_cmp.get("status") or "óþekkt"))],
+            ])
         if pc:
             rows.extend([
                 ["Tengd teikningapör", str(pc.get("candidate_pairs_total", 0)),
@@ -2400,12 +2452,25 @@ def _management_body(w: _Writer, data: dict, options: ReportOptions,
     completed = str(run_detail.get("status") or run.get("status") or "").lower() in (
         "completed", "complete",
     )
+    analysis_cov = data.get("analysis_coverage") or {}
+    coverage_status = str(analysis_cov.get("overall_status") or "")
+    coverage_labels = {
+        "fully_analyzed": "Full verkfræðileg þekja",
+        "analyzed_with_findings": "Full verkfræðileg þekja; niðurstöður til yfirferðar",
+        "analyzed_with_no_reportable_findings": "Full verkfræðileg þekja; engar tillögur",
+        "partially_analyzed": "Hlutaþekja; verkfræðilegri yfirferð er ekki lokið",
+        "not_analyzed": "Ógreint; engin verkfræðileg þekja",
+        "not_evaluated": "Þekja ekki metin",
+    }
     coverage = (
         "Full verkfræðileg þekja"
         if v2.get("engineering_complete")
         else f"Hlutaþekja - {int(v2.get('unresolved_mandatory') or 0)} óleyst atriði"
         if v2
-        else "Staðbundin greining; verkfræðileg þekja ekki mæld"
+        else coverage_labels.get(
+            coverage_status,
+            "Staðbundin greining; verkfræðileg þekja ekki mæld",
+        )
     )
     w.new_page()
     w.heading("Yfirlit greiningar", space_before=0)
@@ -2653,10 +2718,16 @@ def _finding_block(w: _Writer, item: dict, data: dict, options: ReportOptions,
     sev = SEVERITY_IS.get(item.get("severity"), "Óþekkt alvarleiki")
     conf = CONFIDENCE_IS.get(item.get("confidence"), "Óþekkt gæðastig")
     status = REVIEW_STATUS_IS.get(item.get("review_status"), "Óþekkt yfirferðarstaða")
-    is_native_comparison = item.get("origin") == "native_dimension_comparison"
+    origin = item.get("origin")
+    is_native_comparison = origin in {
+        "native_dimension_comparison",
+        "v2_deterministic_comparison",
+    }
     kind_is = (
         "Vélræn samanburður - V1 skilgreind gerð"
-        if is_native_comparison
+        if origin == "native_dimension_comparison"
+        else "Vélræn samanburður - V2 skilgreind gerð"
+        if origin == "v2_deterministic_comparison"
         else "Vélræn niðurstaða - Phase 3"
         if item["kind"] == "phase3_finding"
         else "Sjónræn niðurstaða - Phase 4"

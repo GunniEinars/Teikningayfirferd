@@ -107,6 +107,9 @@ class DetectionOutcome:
             "counts": self.counts,
             "analysis_coverage": self.analysis_coverage,
             "coverage_status": self.coverage_status,
+            # Additive optional field. ``None`` when the development-only
+            # comparison was not enabled; otherwise the actual detection result.
+            "native_dimension_comparison": self.native_dimension_comparison,
         }
 
 

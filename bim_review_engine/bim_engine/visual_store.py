@@ -8,7 +8,7 @@ an earlier pass, the Phase 3 findings, or human review statuses.
 from __future__ import annotations
 
 import json
-from typing import Any, Iterable, Sequence
+from typing import Any, Iterable, Mapping, Sequence
 
 from .constants import (
     REVIEW_UNREVIEWED,
@@ -19,6 +19,7 @@ from .constants import (
     VTASK_RUNNING,
     VTASK_SKIPPED,
 )
+from .finding_provenance import merge_producer_finding, producer_key
 from .storage import Database, utcnow
 
 
@@ -838,13 +839,49 @@ class VisualStore:
         duplicate_of_finding_id: int | None, duplicate_group_key: str | None,
         skill_id: str | None = None, skill_version: str | None = None,
     ) -> tuple[int, bool]:
+        """Insert or refresh one logical finding without losing producer evidence.
+
+        The fingerprint identifies the engineering claim, not the producing
+        pathway.  When a different producer refreshes the same claim, its evidence
+        is merged into ``comparison_json.provenance_variants`` and the projected
+        machine fields are chosen deterministically by evidence quality, not by
+        write order.  A human review is preserved while the claim digest is
+        unchanged; a materially changed machine claim invalidates the current
+        review state and appends an explicit audit event.
+        """
         now = utcnow()
-        existing = self.db.conn.execute(
-            "SELECT visual_finding_id FROM visual_findings WHERE run_id = ? AND fingerprint = ?",
-            (run_id, fingerprint),
-        ).fetchone()
+        incoming = dict(comparison or {})
+        incoming_producer = producer_key(
+            incoming, provider=provider, skill_id=skill_id
+        )
         with self.db.transaction() as cur:
+            existing = cur.execute(
+                "SELECT * FROM visual_findings WHERE run_id = ? AND fingerprint = ?",
+                (run_id, fingerprint),
+            ).fetchone()
             if existing is None:
+                # Even the first producer's write is normalised into the same
+                # provenance envelope, so a single-producer finding already has a
+                # stable projection marker, claim digest and variant record.
+                merged, canonical, _new_digest, _previous = merge_producer_finding(
+                    existing_comparison=None,
+                    existing_row=None,
+                    incoming_comparison=incoming,
+                    producer=incoming_producer,
+                    provider=provider,
+                    model=model,
+                    prompt_version=prompt_version,
+                    response_schema_version=response_schema_version,
+                    skill_id=skill_id,
+                    skill_version=skill_version,
+                    category=category,
+                    severity=severity,
+                    confidence=confidence,
+                    title_is=title_is,
+                    summary_is=summary_is,
+                    detail_is=detail_is,
+                    uncertainty_is=uncertainty_is,
+                )
                 cur.execute(
                     """
                     INSERT INTO visual_findings (visual_run_id, run_id, fingerprint, category,
@@ -857,18 +894,109 @@ class VisualStore:
                     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                     """,
                     (
-                        visual_run_id, run_id, fingerprint, category, confidence, severity,
-                        title_is, summary_is, detail_is, reviewer_action_is, uncertainty_is,
+                        visual_run_id, run_id, fingerprint,
+                        canonical["category"] or category,
+                        canonical["confidence"] or confidence,
+                        canonical["severity"] or severity,
+                        canonical["title_is"] or title_is,
+                        canonical["summary_is"] or summary_is,
+                        canonical["detail_is"] or detail_is,
+                        reviewer_action_is,
+                        canonical["uncertainty_is"] or uncertainty_is,
                         source_identifier, source_page_uid, _json(target_identifiers),
-                        _json(target_page_uids), _json(comparison), observation_id, provider,
-                        model, prompt_version, response_schema_version, REVIEW_UNREVIEWED,
+                        _json(target_page_uids), _json(merged), observation_id,
+                        canonical["provider"] or provider,
+                        canonical["model"] if canonical["model"] is not None else model,
+                        canonical["prompt_version"] or prompt_version,
+                        canonical["response_schema_version"] or response_schema_version,
+                        REVIEW_UNREVIEWED,
                         duplicate_of_finding_id, duplicate_group_key, now, now,
-                        skill_id, skill_version,
+                        canonical["skill_id"] or skill_id,
+                        canonical["skill_version"] or skill_version,
                     ),
                 )
                 return int(cur.lastrowid), True
             vid = int(existing["visual_finding_id"])
-            # Refresh machine fields; NEVER touch review_* columns.
+            existing_row = {key: existing[key] for key in existing.keys()}
+            try:
+                existing_comparison = json.loads(
+                    existing_row.get("comparison_json") or "{}"
+                )
+            except (TypeError, ValueError):
+                existing_comparison = {}
+            if not isinstance(existing_comparison, Mapping):
+                existing_comparison = {}
+            existing_producer = producer_key(
+                existing_comparison,
+                provider=existing_row.get("provider"),
+                skill_id=existing_row.get("skill_id"),
+            )
+            merged, canonical, new_digest, previous_digest = merge_producer_finding(
+                existing_comparison=existing_comparison,
+                existing_row=existing_row,
+                incoming_comparison=incoming,
+                producer=incoming_producer,
+                provider=provider,
+                model=model,
+                prompt_version=prompt_version,
+                response_schema_version=response_schema_version,
+                skill_id=skill_id,
+                skill_version=skill_version,
+                category=category,
+                severity=severity,
+                confidence=confidence,
+                title_is=title_is,
+                summary_is=summary_is,
+                detail_is=detail_is,
+                uncertainty_is=uncertainty_is,
+            )
+            # Preserve the container that first established the logical finding
+            # across a producer switch; a same-producer replay moves it to the
+            # latest container for that producer (the existing freshness rule).
+            target_vrid = (
+                visual_run_id
+                if incoming_producer == existing_producer
+                else str(existing_row.get("visual_run_id") or visual_run_id)
+            )
+            review_status = str(
+                existing_row.get("review_status") or REVIEW_UNREVIEWED
+            )
+            review_note = existing_row.get("review_note")
+            reviewed_by = existing_row.get("reviewed_by")
+            reviewed_at = existing_row.get("reviewed_at")
+            review_revision = int(existing_row.get("review_revision") or 0)
+            invalidated = bool(
+                review_status != REVIEW_UNREVIEWED
+                and previous_digest
+                and new_digest
+                and previous_digest != new_digest
+            )
+            if invalidated:
+                # The claim a human decided on changed. Preserve the historical
+                # decision in the append-only review_events log and require a new
+                # human confirmation for the current claim.
+                review_revision += 1
+                cur.execute(
+                    """
+                    INSERT INTO review_events (run_id, finding_kind, finding_id,
+                        visual_run_id, finding_fingerprint, previous_status, new_status,
+                        previous_note, note, reviewed_by, reviewed_at, expected_revision,
+                        resulting_revision, origin, created_at)
+                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                    """,
+                    (
+                        run_id, "visual_finding", vid,
+                        existing_row.get("visual_run_id"), fingerprint,
+                        review_status, REVIEW_UNREVIEWED, review_note,
+                        "machine claim changed; previous review requires re-confirmation",
+                        "machine:provenance", now, review_revision - 1,
+                        review_revision, "machine_claim_changed", now,
+                    ),
+                )
+                review_status = REVIEW_UNREVIEWED
+                review_note = None
+                reviewed_by = None
+                reviewed_at = None
             cur.execute(
                 """
                 UPDATE visual_findings SET visual_run_id = ?, category = ?, confidence = ?,
@@ -878,16 +1006,32 @@ class VisualStore:
                     comparison_json = ?, observation_id = ?, provider = ?, model = ?,
                     prompt_version = ?, response_schema_version = ?,
                     duplicate_of_finding_id = ?, duplicate_group_key = ?, updated_at = ?,
-                    skill_id = ?, skill_version = ?
+                    skill_id = ?, skill_version = ?, review_status = ?, review_note = ?,
+                    reviewed_by = ?, reviewed_at = ?, review_revision = ?
                 WHERE visual_finding_id = ?
                 """,
                 (
-                    visual_run_id, category, confidence, severity, title_is, summary_is,
-                    detail_is, reviewer_action_is, uncertainty_is, source_identifier,
-                    source_page_uid, _json(target_identifiers), _json(target_page_uids),
-                    _json(comparison), observation_id, provider, model, prompt_version,
-                    response_schema_version, duplicate_of_finding_id, duplicate_group_key,
-                    now, skill_id, skill_version, vid,
+                    target_vrid,
+                    canonical["category"] or category,
+                    canonical["confidence"] or confidence,
+                    canonical["severity"] or severity,
+                    canonical["title_is"] or title_is,
+                    canonical["summary_is"] or summary_is,
+                    canonical["detail_is"] or detail_is,
+                    reviewer_action_is,
+                    canonical["uncertainty_is"] or uncertainty_is,
+                    source_identifier, source_page_uid,
+                    _json(target_identifiers), _json(target_page_uids),
+                    _json(merged), observation_id,
+                    canonical["provider"] or provider,
+                    canonical["model"] if canonical["model"] is not None else model,
+                    canonical["prompt_version"] or prompt_version,
+                    canonical["response_schema_version"] or response_schema_version,
+                    duplicate_of_finding_id, duplicate_group_key, now,
+                    canonical["skill_id"] or skill_id,
+                    canonical["skill_version"] or skill_version,
+                    review_status, review_note, reviewed_by, reviewed_at,
+                    review_revision, vid,
                 ),
             )
             return vid, False
