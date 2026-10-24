@@ -332,12 +332,14 @@ disposable synthetic fixtures and temporary SQLite databases.
 
 ### Local commits
 
-| Purpose | Commit |
-|---|---|
-| Bounded Stage 4C-1R2 implementation and tests | _filled by the provenance commit_ |
-| Documentation successor | _filled by the provenance commit_ |
+| Purpose | Commit | Tree |
+|---|---|---|
+| Bounded Stage 4C-1R2 implementation and tests | `a1ce13949121cee29829f8f7a1c8c86fe5535d89` | `f7538c87aa89aeb8474831410b41ed4beb98580e` |
+| Documentation successor | `9cb139bf76360a19ce76b3454ae0283903f2e7bc` | `fe6a6f82b3f38d28cac06245e35246db5a55f089` |
 
-These are **local** commits only.
+These are **local** commits only. This provenance update is itself a local
+documentation commit and does not change source behavior. No push, merge, tag,
+package, installer or release was produced.
 
 ### Readiness
 
