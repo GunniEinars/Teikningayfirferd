@@ -69,8 +69,8 @@ python -m bim_engine --data-dir <dir> visual-dry-run
 - Resume with `visual-resume` (or the GUI). Resume continues the **durable**
   queue; completed tasks are not repeated.
 - Control-file paths reject unsafe run ids and may not escape the data dir.
-- **V2 engineering runs (Stage 4C-1/4C-1R).** The same per-run control file is
-  honoured by the V2 pass. A live pass persists `pausing` immediately (request
+- **V2 engineering runs (Stage 4C-1/4C-1R/4C-1R2).** The same per-run control file
+  is honoured by the V2 pass. A live pass persists `pausing` immediately (request
   accepted; in-flight work still settling) and `paused` only after in-flight work
   reaches its safe checkpoint. No new deterministic task, render or provider
   request starts after the effective durable pause boundary. The final provider
@@ -78,13 +78,25 @@ python -m bim_engine --data-dir <dir> visual-dry-run
   immediately after it; a request that won the race but was never sent is released
   as `not_dispatched`, not counted and not marked uncertain. A request whose intent
   was already durably reserved is in flight and may finish at its safe checkpoint.
-  The UI shows the persisted state (poll `visual-status`), never an optimistic
-  button. Completed deterministic and provider results are preserved; a later
-  Resume reuses them. A finished or cancelled V2 run refuses Pause/Stop. The
+  A durably **stopped** (or terminally finished) run also refuses a new provider
+  attempt at that gate (`not_running`); only an explicit Resume moves it back to
+  `running`. The UI shows the persisted state (poll `visual-status`), never an
+  optimistic button. Completed deterministic and provider results are preserved; a
+  later Resume reuses them. A finished or cancelled V2 run refuses Pause/Stop. The
   installed V2 Pause control remains hidden pending independent acceptance; the
   development shell exercises the same engine and control file. See
-  `PHASE43_STAGE4C1_DURABLE_LIFECYCLE_2026-10-24.md` and
-  `PHASE44_STAGE4C1R_REMEDIATION_2026-10-24.md`.
+  `PHASE43_STAGE4C1_DURABLE_LIFECYCLE_2026-10-24.md`,
+  `PHASE44_STAGE4C1R_REMEDIATION_2026-10-24.md` and
+  `PHASE45_STAGE4C1R2_ACCOUNTING_2026-10-24.md`.
+- **Reading V2 accounting.** Treat the cumulative attempt categories and the
+  current request status as two different views. A completed request may still have
+  earlier `failed`/`uncertain` attempts in its history. `measured_cost_usd` is
+  confirmed-response cost only; `uncertain_cost_usd`/`tentative_uncertain_cost_usd`
+  is tentative and is **not** proof of billing. A local refusal (`not_dispatched`)
+  is never an external request and consumes neither the request ceiling nor the
+  per-content retry budget. `history_limited=true` means a legacy/incomplete
+  history was reported with `unclassified_attempts` rather than a fabricated
+  category.
 
 ## 6. Crash recovery
 
@@ -104,7 +116,11 @@ python -m bim_engine --data-dir <dir> visual-dry-run
   --request-fingerprint <fp> --reason "<operator decision>"`. The state transition
   and its `v2_uncertain_released` audit event commit atomically; an unrelated
   uncertain request is never released, and the prior uncertainty remains in the
-  attempt history.
+  attempt history. Release is an authorization to retry, not evidence that the
+  original request was billed: its possible cost stays tentative and its historical
+  `uncertain` category stays visible after any later success. Repeated
+  pause/resume or pre-send abandonment never consumes the per-content retry budget
+  without an external send.
 - A V2 run left `running` by a crash is presented as resumable; the operator's
   Resume performs the validated recovery. There is no automatic startup sweep, and
   recovery assumes the shell's single-owner/job-object model (do not resume a run

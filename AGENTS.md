@@ -101,9 +101,19 @@ confirmed safety/correctness defects; the project owner authorized **only Stage
 uncertainty, request-scoped atomic release audit, terminal cancel guards,
 cumulative accounting, truthful completed/workload/retry projections and durable
 lifecycle 1.1.0; no schema migration, no new scheduler, installed V2 Pause still
-hidden). Stage 4C-1R is unreleased, not pushed and not independently reviewed. Do
-not begin Stage 4C-2 or any later slice automatically. Do
-not enable OCR in normal analysis, do not start Stage 4B-P2–7 without a new
+hidden). Stage 4C-1R is unreleased, not pushed and not independently reviewed. The
+independent Stage 4C-1R acceptance review returned **PARTIAL** with four reproduced
+attempt-accounting defects (D-1..D-4) and one stopped-run dispatch observation
+(O-1). The project owner authorized **only Stage 4C-1R2**, documented in
+`PHASE45_STAGE4C1R2_ACCOUNTING_2026-10-24.md`: a definitively unsent local refusal
+is not external/billable and consumes no request ceiling or per-content retry
+budget; tentative cost remains tentative through release; cumulative
+failed/uncertain categories are derived from append-only attempt history; a
+stopped/terminal run refuses a new provider attempt until explicit resume; the
+additive attempt-history format is 1.1.0 (lifecycle remains 1.1.0 and a 1.0.0
+lifecycle run is still refused). Stage 4C-1R2 is unreleased, not pushed and not
+independently reviewed. Do not begin Stage 4C-2 or any later slice automatically.
+Do not enable OCR in normal analysis, do not start Stage 4B-P2–7 without a new
 authorization, and do not rebuild or replace 0.7.8/0.7.9 without a new authorized
 release. Frozen production builds fail closed unless they carry the explicit OCR
 qualification marker; do not add that marker to a normal release. See

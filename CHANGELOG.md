@@ -4,6 +4,56 @@ Factual version history. Historical benchmark outcomes and limitations are
 preserved as recorded; they are not rewritten. Where a phase produced a report,
 the report file is named.
 
+## Stage 4C-1R2 - final provider attempt accounting and retry-budget remediation (unreleased; 2026-10-24)
+
+**AUTHORIZED SCOPE.** The independent adversarial acceptance review of Stage 4C-1R
+returned **PARTIAL**, reproducing four accounting defects (D-1..D-4) and observing a
+stopped-run dispatch boundary (O-1). The project owner authorized **only** this
+bounded accounting remediation. No Stage 4C-2 concurrency/performance work, new
+scheduler, schema migration, provider path, OCR activation, installed-GUI Pause
+activation, release or push is included. Record:
+`PHASE45_STAGE4C1R2_ACCOUNTING_2026-10-24.md`.
+
+- **UNSENT REFUSAL (D-1).** A definitively local, pre-transmission
+  `VisionResponse.refused(...)` is recorded with its diagnostic reason but is not an
+  external request: `provider_called` is false, no external/live request is counted,
+  no measured or tentative cost is claimed, and it consumes neither the request
+  ceiling nor the per-content retry budget. A remote refusal received over the
+  network remains a real external known failure.
+- **TENTATIVE COST (D-2).** `release-uncertain` is an authorization to retry, not
+  billing evidence. The original attempt stays historically `uncertain`; its possible
+  cost stays in `uncertain_cost_usd`/`tentative_uncertain_cost_usd` and is never
+  moved into `measured_cost_usd` by the release.
+- **CUMULATIVE HISTORY (D-3).** Cumulative failed/uncertain categories and
+  confirmed-response attempts are derived from the append-only attempt history, not
+  the final logical-request row. A later success or release no longer erases an
+  earlier failed or uncertain attempt. The envelope now distinguishes cumulative
+  external/possibly-external attempts, confirmed-response attempts, historical
+  failed/uncertain attempts, current unresolved uncertain requests, current request
+  status, measured versus tentative cost, unknown potentially billable attempts, and
+  current-invocation new/reused work.
+- **RETRY BUDGET (D-4).** `provider_failed_attempts_by_content` no longer uses
+  `max(1, attempts)`; it counts historical known failures and possible/uncertain
+  transmissions (including released ones), and excludes abandoned unsent
+  reservations and local refusals. Repeated pause/resume cannot exhaust the budget
+  without sending work. Genuine external request ceilings are unchanged.
+- **STOPPED-RUN ADMISSION (O-1).** `begin_provider_attempt` refuses a durable
+  `stopped`/terminally finished run with `not_running` (no reservation, no send);
+  only an explicit resume that moves the run back to `running` admits a new attempt.
+  This is the existing-state admission boundary, not a new scheduler or lock.
+- **VERSIONS.** Lifecycle remains `1.1.0` (a 1.0.0 run is still refused). The
+  additive attempt-history format is **1.1.0**; a 1.0.0 history remains readable, and
+  a row without usable evidence is reported as `history_limited` with
+  `unclassified_attempts` instead of a fabricated category. New accounting-envelope
+  contract version: `1.1.0`.
+- **TESTS.** 23 focused regressions in `tests/test_v2_stage4c1r2_accounting.py`
+  (local/remote refusal, tentative cost, cumulative categories, retry budget,
+  pause/resume, stopped-run admission, legacy evidence), a separate-process SQLite
+  reopen (`tools/v2_stage4c1r2_accounting_reopen.py`), a real bridge reuse-only
+  resume envelope, and the full Python/desktop/Rust regression boundary.
+
+---
+
 ## Stage 4C-1R - bounded V2 lifecycle, dispatch and accounting safety remediation (unreleased; 2026-10-24)
 
 **AUTHORIZED SCOPE.** The independent adversarial acceptance review of Stage 4C-1

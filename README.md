@@ -40,7 +40,8 @@ collection**, not 500 independent PDFs:
 | **Stage 3 experimental native/OCR fusion** (native-first region/tile OCR, OCR-only/agreement/conflict evidence, truncated-fragment and duplicate suppression, rotated/skewed raster selection, pass-scoped coverage and identity/provenance snapshots, verified source snapshots with crash-orphan cleanup, generation-scoped observations, bounded blank/line-work pre-checks, fail-closed historical pass attribution, persisted ambiguity/partial coverage) | Remediation and narrow closure implemented and verified in isolated development (real-OCR suite and OCR-venv qualification); **OFF by default**; not fused into normal analysis, not advertised, not packaged; installed 0.7.8 and accepted 0.7.9 unchanged; the original 2026-10-23 gate **FAILED**; a separate-session technical review of the frozen baseline (`f8de9c6e…`) **PASSED**, and the project owner accepted that result for **read-only Stage 4A planning only** — not as human/organizational certification and not as release authorization (see `PHASE38_STAGE3_ACCEPTANCE_2026-10-23.md`, `PHASE34_STAGE3_FINAL_GATE_2026-10-23.md`, `PHASE35_STAGE3_CLOSURE_2026-10-23.md`, `PHASE36_STAGE3_NARROW_CLOSURE_2026-10-23.md`, `PHASE37_STAGE3_TWO_BLOCKER_2026-10-23.md`) | `ocr_fusion.py`, `ocr_integration.py`, `ocr_engine.py`, `analysis_coverage.py`, `indexing.py`, `drawing_identity.py`, `references.py`, `tests/test_ocr_fusion.py`, `tests/test_ocr_integration.py`, `tests/test_stage3_remediation_2026_10_23.py`, `tests/test_stage3_closure_2026_10_23.py`, `tests/test_stage3_narrow_closure_2026_10_23.py`, `tests/test_stage3_two_blocker_2026_10_23.py`, `tests/test_stage3_snapshot_lifecycle_2026_10_23.py`, `tests/test_ocr_stage3_real.py`, `tools/benchmark_stage3_remediation.py`, `PHASE33_OCR_FUSION_STAGE3_2026-10-22.md` |
 | **Stage 4B-2/2R experimental V1 type-level comparison** (reuses the existing deterministic `compare_dimension_pairs` over already-indexed native tagged column chains and persisted `shared_element_mark` edges; equal is a completed comparison, a genuine difference is a type-level advisory candidate; conservative revision/project/current-source/index-version gates; cross-producer provenance variants and review-claim integrity; bounded subject-anchor comparison with preserved observations; truthful bridge/coverage/PDF status; OFF by default and not wired to the bridge/installed analysis) | Implemented in source, tested (synthetic); remediation implemented, not released | `native_dimension_comparison.py`, `finding_provenance.py`, `visual_store.py`, `detection.py`, `skill_dimension.py`, `review_contract.py`, `report_pdf.py`, `tests/test_stage4b2_native_dimension_comparison.py`, `tests/test_stage4b2r_remediation.py`, `PHASE41_STAGE4B2_NATIVE_DIMENSION_COMPARISON_2026-10-24.md`, `PHASE42_STAGE4B2R_CROSS_PRODUCER_REMEDIATION_2026-10-24.md` |
 | **Stage 4C-1 durable V2 operational reliability** (cooperative pause through the existing per-run control file, explicit resume with committed deterministic/provider-result reuse, crash recovery that marks possibly-billed in-flight requests `uncertain` instead of replaying them, truthful ledger-derived progress, V2-aware recovery mode; no schema change, no new scheduler, no installed-UI Pause activation) | Implemented in source, tested (synthetic, including a real process-boundary crash); unreleased, not pushed, not independently reviewed; an independent acceptance review found safety/correctness defects | `v2_durable.py`, `v2_dev_runtime.py`, `v2_provider_integration.py`, `orchestrator.py`, `bim_bridge.py`, `jobs.rs`, `tests/test_v2_stage4c1_lifecycle.py`, `tools/v2_stage4c1_crash.py`, `PHASE43_STAGE4C1_DURABLE_LIFECYCLE_2026-10-24.md` |
-| **Stage 4C-1R bounded remediation** (final dispatch pause gate, timeout/ambiguity `uncertain` contract, request-scoped atomic release audit, terminal cancel guard, cumulative vs invocation accounting, truthful completed/workload/retry projections, durable lifecycle version 1.1.0; no schema change, no new scheduler, installed V2 Pause still hidden) | Implemented in source, tested (synthetic + real bridge/process restart); unreleased, not pushed, not independently reviewed | `v2_durable.py`, `v2_dev_runtime.py`, `v2_provider_integration.py`, `bim_bridge.py`, `verkefni.ts`, `tests/test_v2_stage4c1r_remediation.py`, `tools/v2_stage4c1r_release_crash.py`, `PHASE44_STAGE4C1R_REMEDIATION_2026-10-24.md` |
+| **Stage 4C-1R bounded remediation** (final dispatch pause gate, timeout/ambiguity `uncertain` contract, request-scoped atomic release audit, terminal cancel guard, cumulative vs invocation accounting, truthful completed/workload/retry projections, durable lifecycle version 1.1.0; no schema change, no new scheduler, installed V2 Pause still hidden) | Implemented in source, tested (synthetic + real bridge/process restart); unreleased, not pushed, not independently reviewed; an independent acceptance review found four accounting defects | `v2_durable.py`, `v2_dev_runtime.py`, `v2_provider_integration.py`, `bim_bridge.py`, `verkefni.ts`, `tests/test_v2_stage4c1r_remediation.py`, `tools/v2_stage4c1r_release_crash.py`, `PHASE44_STAGE4C1R_REMEDIATION_2026-10-24.md` |
+| **Stage 4C-1R2 attempt accounting remediation** (definitively unsent local refusal is not external/billable and consumes no ceiling or retry budget; tentative cost survives release; cumulative failed/uncertain categories come from append-only attempt history; stopped/terminal runs refuse new attempts until explicit resume; attempt format 1.1.0; no schema change, no new scheduler, installed V2 Pause still hidden) | Implemented in source, tested (23 focused synthetic tests, fresh-process SQLite reopen, real bridge subprocess, full Python/desktop/Rust regressions); unreleased, not pushed, not independently reviewed | `v2_durable.py`, `v2_dev_runtime.py`, `v2_provider_integration.py`, `bim_bridge.py`, `tests/test_v2_stage4c1r2_accounting.py`, `tools/v2_stage4c1r2_accounting_reopen.py`, `PHASE45_STAGE4C1R2_ACCOUNTING_2026-10-24.md` |
 | Reference / marker extraction and reference resolution | Implemented, tested | `references.py`, `reconcile.py` |
 | Deterministic discrepancy rules + findings + human review | Implemented, tested | `rules.py`, `detection.py`, `findings*.py`, `review_*.py` |
 | Provider-neutral visual analysis (planner/controller/executor) | Implemented, tested | `visual_*.py` |
@@ -200,9 +201,13 @@ cargo test
   progress, the 20-case synthetic matrix, real process-boundary evidence and
   measured synthetic overhead.
 - [`PHASE44_STAGE4C1R_REMEDIATION_2026-10-24.md`](PHASE44_STAGE4C1R_REMEDIATION_2026-10-24.md)
-  - bounded Stage 4C-1R remediation: dispatch linearization, timeout
+  — bounded Stage 4C-1R remediation: dispatch linearization, timeout
   uncertainty, request-scoped release audit, terminal guards, cumulative
   accounting, truthful progress and lifecycle 1.1.0 compatibility.
+- [`PHASE45_STAGE4C1R2_ACCOUNTING_2026-10-24.md`](PHASE45_STAGE4C1R2_ACCOUNTING_2026-10-24.md)
+  — Stage 4C-1R2 accounting remediation: unsent refusal exclusion, tentative
+  cost preservation through release, cumulative attempt-history categories,
+  retry-budget correctness, and the stopped-run dispatch admission guard.
 - [`DEMO.md`](DEMO.md) — repeatable management demonstration runbook.
 - [`RELEASING.md`](RELEASING.md) — versioning and release procedure.
 - [`GIT_WORKFLOW.md`](GIT_WORKFLOW.md) — source control, GitHub remote, commit/push
@@ -359,21 +364,27 @@ certify engineering correctness.
   later, OCR enablement, packaging and release remain unauthorized. No installed
   or production state was changed.
 - **Stage 4C-1 V2 pause/resume/recovery is implemented but not installed-UI
-  activated; Stage 4C-1R corrects the independently confirmed safety defects.**
+  activated; Stage 4C-1R2 corrects the remaining attempt-accounting defects.**
   The engine honours the existing per-run pause request at safe checkpoints and at
   the final provider dispatch gate, resumes a paused/stopped run from its durable
   ledger without repeating committed work, and represents a timeout, ambiguous
   transport failure or otherwise possibly-transmitted request as `uncertain`
-  (never automatically replayed). `visual-status` reports genuinely completed work,
-  workload growth and retry counts truthfully from the durable ledger, and the run
-  envelope reports cumulative requests/costs separately from the current
-  invocation. Uncertain requests have no UI retry action; only the explicit,
-  request-scoped `v2-dev-control --action release-uncertain --request-fingerprint
-  <fp> --reason <decision>` makes one retryable, with an atomic audit record. This
-  stage did not touch installed 0.7.8/0.7.9, production data, SLN21, OCR, native
-  comparison or any live provider. See
-  `PHASE43_STAGE4C1_DURABLE_LIFECYCLE_2026-10-24.md` and
-  `PHASE44_STAGE4C1R_REMEDIATION_2026-10-24.md`.
+  (never automatically replayed). A durably stopped/terminal run refuses a new
+  provider attempt until an explicit resume. `visual-status` reports genuinely
+  completed work, workload growth and retry counts truthfully from the durable
+  ledger, and the run envelope reports cumulative requests/costs separately from
+  the current invocation. Cumulative failed/uncertain categories come from the
+  append-only attempt history, so a later success or an operator release does not
+  erase them; a definitively unsent local refusal is not external/billable and
+  consumes no request ceiling or per-content retry budget; tentative cost remains
+  tentative through release. Uncertain requests have no UI retry action; only the
+  explicit, request-scoped `v2-dev-control --action release-uncertain
+  --request-fingerprint <fp> --reason <decision>` makes one retryable, with an
+  atomic audit record. This stage did not touch installed 0.7.8/0.7.9, production
+  data, SLN21, OCR, native comparison or any live provider. See
+  `PHASE43_STAGE4C1_DURABLE_LIFECYCLE_2026-10-24.md`,
+  `PHASE44_STAGE4C1R_REMEDIATION_2026-10-24.md` and
+  `PHASE45_STAGE4C1R2_ACCOUNTING_2026-10-24.md`.
 - No commercial USER distribution workflow is produced. A **private,
   self-contained offline test setup** can be built for a second computer with
   `-OfflineWebView2`; it keeps the normal release identity and bundles the

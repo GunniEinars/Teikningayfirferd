@@ -292,3 +292,33 @@ release was produced.
 
 **Final classification:** `STAGE 4C-1R REMEDIATION PASSED — READY FOR INDEPENDENT
 REVIEW`
+
+---
+
+## 14. Additive correction — 2026-10-24 (Stage 4C-1R2)
+
+This historical report is preserved unchanged above. The independent adversarial
+acceptance review of Stage 4C-1R returned **PARTIAL** with four reproduced
+attempt-accounting defects (D-1..D-4) and one stopped-run dispatch observation
+(O-1). The project owner authorized only the bounded **Stage 4C-1R2** remediation,
+recorded in `PHASE45_STAGE4C1R2_ACCOUNTING_2026-10-24.md`.
+
+The statements in §4 and §6 above that a local refusal is a retryable `failed`
+attempt counted by `SUM(attempts) + COUNT(completed)`, and that accounting is
+fully reconstructed by the final row state, are superseded for the corrected
+accounting contract. In particular:
+
+- a definitively unsent local refusal (`not_dispatched`) is **not** an external
+  request and consumes no request ceiling or per-content retry budget;
+- releasing an uncertain request does not convert its tentative cost into
+  measured cost;
+- cumulative failed/uncertain categories are derived from the append-only attempt
+  history, so a later success cannot erase them;
+- an abandoned pre-send reservation does not consume the content retry budget;
+- a durably stopped/terminal run refuses a new provider attempt until explicit
+  resume.
+
+The V2 architecture, pause/dispatch linearization, timeout-uncertainty contract,
+request-scoped release, terminal guards and cumulative-vs-invocation envelope are
+retained and corrected, not rebuilt. Lifecycle remains `1.1.0`; the additive
+attempt-history format is `1.1.0`.

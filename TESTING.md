@@ -1093,6 +1093,51 @@ boundary, on disposable synthetic databases (no live provider):
 
 Run: `python -m pytest tests\test_v2_stage4c1r_remediation.py -q`.
 
+### 10.3 Stage 4C-1R2 attempt accounting and retry-budget regressions
+
+`tests/test_v2_stage4c1r2_accounting.py` (23 tests) reproduces and fixes the four
+independently reported Stage 4C-1R accounting defects on disposable synthetic
+SQLite databases and scripted fake providers (no live provider, no production
+data):
+
+- **D-1 local refusal.** `VisionResponse.refused(...)` is a definitively unsent
+  local refusal: `provider_called` is false, `external_requests` stays 0,
+  `not_dispatched_attempts` is 1, no measured/tentative cost is reported,
+  `provider_request_count()` stays 0, and the diagnostic reason remains in the
+  attempt history. A live-shaped local refusal consumes no live request ceiling.
+  A provider-side refusal received over the network (HTTP 403) remains a real
+  external known failure.
+- **D-2 release.** Releasing an uncertain request with a tentative `$0.01` cost
+  keeps `measured_cost_usd` absent, keeps the tentative cost in
+  `uncertain_cost_usd`, leaves `historical_uncertain_attempts` at 1, and clears only
+  the *current* unresolved uncertain request count. A later retry adds its own cost
+  evidence.
+- **D-3 cumulative history.** A known malformed response followed by success keeps
+  two external attempts and one historical failed attempt; a timeout released and
+  followed by success keeps two external attempts, one historical uncertain attempt
+  and one released decision. Confirmed-response attempts and completed logical
+  requests are separately named.
+- **D-4 retry budget.** Four `begin` → `abandon` cycles send nothing and leave
+  `provider_failed_attempts_by_content == 0`. A known failure and a possible
+  transmission then count; release does not erase them. The budget is checked at
+  and near `MAX_CONTENT_ATTEMPTS`.
+- Additional matrix coverage: HTTP 408/504, exception after intent, release then a
+  second timeout, two uncertain requests with only one released, release without
+  runtime authorization, pause/resume cycles that dispatch nothing, reuse-only
+  cumulative cost/categories, a stopped run refusing a new attempt (`not_running`)
+  until explicit resume, completed-run cancellation refusal, and a legacy row with
+  no usable history reported as `history_limited`/`unclassified_attempts`.
+- **Fresh process.** `tools/v2_stage4c1r2_accounting_reopen.py` reopens the same
+  persistent SQLite file in a separate OS process and the production
+  `provider_accounting()` projection reproduces the durable attempts, costs and
+  categories.
+- **Bridge/runtime envelope.** A real desktop bridge subprocess performs a first
+  run and a reuse-only resume; the final JSON exposes the cumulative attempt
+  categories, current request status, measured/tentative cost, invocation new-request
+  count and reused-result count consistently with `provider_accounting`.
+
+Run: `python -m pytest tests\test_v2_stage4c1r2_accounting.py -q`.
+
 ## 11. Phase 9 live-qualification corrective-action tests (offline)
 
 Regressions for the defects the authorized live DeepSeek qualification measured

@@ -68,21 +68,28 @@ transmission. Historical authorization is **not** consent for changed files.
   overview and/or bounded localized crops of the approved pages, plus the region
   prompt and the output schema. Consent never carries a secret or a drawing
   payload, and the consent document travels in the child *environment*, not argv.
-- **V2 pause/resume (Stage 4C-1/4C-1R) does not weaken consent or budget.** A pause
-  neither revokes nor extends the recorded consent, and it starts no new request.
-  The final dispatch gate re-checks the durable pause inside the intent transaction
-  and immediately before the send; a never-sent reservation is released as
-  `not_dispatched`. A resume re-validates the durable run, lifecycle version and
-  exact source snapshot before any render/transmission; changed source bytes are
+- **V2 pause/resume (Stage 4C-1/4C-1R/4C-1R2) does not weaken consent or budget.**
+  A pause neither revokes nor extends the recorded consent, and it starts no new
+  request. The final dispatch gate re-checks the durable pause inside the intent
+  transaction and immediately before the send; a never-sent reservation is released
+  as `not_dispatched`. A durably stopped or terminally finished run refuses a new
+  attempt at the same gate. A resume re-validates the durable run, lifecycle version
+  and exact source snapshot before any render/transmission; changed source bytes are
   refused. A timeout, an ambiguous connection failure or an exception after the
   dispatch intent is `uncertain` (the request may have been transmitted): it is
   never replayed automatically and is never counted as completed. Only an explicit,
   request-scoped operator `release-uncertain` decision (exact fingerprint +
   non-empty reason) makes it retryable; the transition and its audit event are
   atomic, and the retry still passes the live-authorization/request-ceiling checks.
-  Request accounting retains prior failed/uncertain attempts (it is not reset by a
-  later success); cumulative cost is reported separately from the current
-  invocation and an uncertain attempt is never labelled confirmed spend.
+  Request accounting derives cumulative categories from the append-only attempt
+  history: earlier failed/uncertain attempts are not erased by a later success, and
+  release does not convert tentative cost into confirmed spend. A definitively
+  unsent local refusal (no confirmed transport) is recorded diagnostically but
+  consumes no external request, cost, request-ceiling or per-content retry
+  allowance. Cumulative cost is reported separately from the current invocation,
+  and an uncertain attempt is never labelled confirmed spend. A legacy/incomplete
+  history is reported as `history_limited`/`unclassified_attempts`, never
+  fabricated into a known-billed category.
 - **Live V2 real-project trial data-root binding** (Phase 16). A live V2 consent
   also binds the exact **engine data directory** it may operate in (the project's
   own data root). This is the one narrow relaxation that lets the normal *DEV*

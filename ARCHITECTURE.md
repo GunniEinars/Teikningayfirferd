@@ -783,27 +783,56 @@ store exists.
 - **Dispatch linearization (Stage 4C-1R).** The durable dispatch boundary is the
   `begin_provider_attempt` write transaction, which also reads the run's pause flag
   and status. A pre-send gate is checked before and after that reservation. The
-  ordering is: pause requested → reservation refused (`paused`) or admitted →
-  provider send → in-flight completion at a safe checkpoint → `paused` persisted.
-  A reservation abandoned at the post-reservation gate is released as
-  `not_dispatched` (the attempt count is decremented); it is not uncertain. The
-  process is single-owner; cross-instance coordination is not claimed.
+  ordering is: pause requested → reservation refused (`paused`/`not_running`) or
+  admitted → provider send → in-flight completion at a safe checkpoint → `paused`
+  persisted. A reservation abandoned at the post-reservation gate is released as
+  `not_dispatched` (the attempt count is decremented); it is not uncertain. A
+  durably stopped or terminally finished run refuses a *new* attempt at the same
+  admission gate (`not_running`); only an explicit resume moves it back to
+  `running`. The process is single-owner; cross-instance coordination is not claimed.
 - **Attempt outcome contract.** A persisted `attempt_class` distinguishes
-  `not_dispatched` (safe to retry), `response_received` (a known response, even if
-  malformed/unusable → retryable failure), and `transmission_unknown` (timeout,
-  connection failure without a server response, exception after dispatch intent,
-  or crash → `uncertain`, never automatic). A pre-remediation `failed` row with no
-  class is conservatively reclassified `uncertain` rather than silently retried.
+  `not_dispatched` (definitively unsent; safe to retry), `response_received` (a
+  known response, even if malformed/unusable → retryable failure), and
+  `transmission_unknown` (timeout, connection failure without a server response,
+  exception after dispatch intent, or crash → `uncertain`, never automatic). A
+  pre-remediation `failed` row with no class is conservatively reclassified
+  `uncertain` rather than silently retried.
+- **Attempt accounting contract (Stage 4C-1R2).** A request fingerprint may have
+  many historical attempts but only one current row status. Cumulative accounting
+  is derived from the append-only attempt history, not from the final row state:
+  `external_requests`/`cumulative_external_attempts` counts actual or possibly
+  external physical attempts; `confirmed_response_attempts` counts known responses
+  (including known failures); `failed_attempts`/`historical_failed_attempts` and
+  `uncertain_attempts`/`historical_uncertain_attempts` preserve earlier outcomes
+  across release and later success; `not_dispatched_attempts` and
+  `released_uncertain_attempts` are separate. `unresolved_uncertain_requests`,
+  `current_failed_requests`, `current_completed_requests` and
+  `current_request_status` describe the *current* logical-request state. The
+  categories are not a false equation: a current completed request can coexist with
+  historical failed/uncertain attempts.
+- **Cost classification.** `measured_cost_usd` covers only known-response attempts;
+  `uncertain_cost_usd`/`tentative_uncertain_cost_usd` is tentative cost attached to
+  possibly-transmitted attempts and is never confirmed spend. Release does not
+  move tentative cost into measured cost. `cost_unknown_attempts`/
+  `unknown_potentially_billable_attempts` counts live external attempts with no
+  cost evidence. A local pre-transmission refusal is recorded diagnostically but
+  has no external request, cost, request-ceiling or retry-budget effect.
 - **Request-scoped release.** `release-uncertain` requires the exact request
   fingerprint and a non-empty operator reason. The `uncertain` → retryable
   transition and its `v2_uncertain_released` audit event commit in one
   transaction; the append-only attempt history (including the uncertainty) is
   preserved across a later successful retry. Release alone never sends.
 - **Accounting.** Cumulative run totals come from durable rows/attempt history
-  (all calls, confirmed responses, failed and uncertain attempts, measured cost
-  where available, explicit unknown state otherwise). The current invocation's
-  activity is reported separately. A reuse-only resume cannot reset totals to zero,
-  and an uncertain attempt is never labelled confirmed spend.
+  (all actual or possible external attempts, confirmed responses, failed and
+  uncertain attempts, measured cost where available, explicit unknown state
+  otherwise). The current invocation's new requests and reused results are reported
+  separately. A reuse-only resume cannot reset totals to zero, and an uncertain
+  attempt is never labelled confirmed spend.
+- **Retry budget.** `provider_failed_attempts_by_content` counts historical
+  known-response failures and possible/uncertain transmissions, including a
+  released uncertain attempt; it does not count an abandoned pre-send reservation or
+  a local refusal. Repeated pause/resume therefore cannot exhaust a content budget
+  without external work.
 - **Progress truthfulness.** "Completed"/"Lokið" is the genuinely completed count;
   cancelled, failed, skipped, blocked and uncertain work is never labelled
   completed (`terminal_total` separately names completed + terminally cancelled).
@@ -811,8 +840,11 @@ store exists.
   retry counts are derived from durable attempts; the last successful provider
   response is not inferred from arbitrary deterministic activity.
 - **Version compatibility.** `V2_DURABLE_VERSION` 1.1.0 refuses a 1.0.0 reader or
-  run explicitly; historical rows are preserved, never rewritten. An upgraded
-  reader never auto-retries an unclassified historical failed attempt.
+  run explicitly; historical rows are preserved, never rewritten. The additive
+  attempt-history format is 1.1.0; a 1.0.0 history remains readable. An upgraded
+  reader never auto-retries an unclassified historical failed attempt, and a row
+  without usable attempt evidence is reported as `history_limited` with
+  `unclassified_attempts` rather than a fabricated category.
 - **Recovery routing.** The shell passes the started analysis mode to
   `visual-recover`; a V2 run is recovered only through the V2 ledger (deterministic
   running → pending, provider running → uncertain, run → stopped), while V1 keeps
