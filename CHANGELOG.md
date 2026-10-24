@@ -118,6 +118,7 @@ feature remains default-OFF and absent from installed normal analysis. Record:
   O(P²) at graph-enumeration level; larger-collection scaling requires a separate
   authorized decision.
 - **COMMIT.** `e7d7d79` — bounded local implementation commit (not pushed, not
+  tagged); documentation successor commit follows.
 - **OWNER ACCEPTANCE (recorded separately, 2026-10-24).** The project owner accepted
   the separate-session independent technical review result for Stage 4B-2R
   (`e7d7d790067e4de19ce63f602066ca46227f5fe1`, documentation successor
@@ -127,7 +128,6 @@ feature remains default-OFF and absent from installed normal analysis. Record:
   release certificate or human/organizational certification, and it does not
   authorize a release, installed-GUI activation, real-corpus qualification or live
   provider deployment. Historical review evidence is preserved.
-  tagged); documentation successor commit follows.
 
 ## Stage 4B-2 - ordinary V1 reuse of the type-level comparison (unreleased; 2026-10-24)
 
