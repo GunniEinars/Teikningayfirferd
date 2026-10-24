@@ -265,8 +265,8 @@ in a separate process. Neither relies on in-memory mocks.
 
 | Metric | Value |
 |---|---|
-| Pause settle (request → persisted `paused`, deterministic phase) | **≈ 25.3 ms** |
-| Resume overhead (pause → final completion) | **≈ 23.1 ms** |
+| Pause settle (request → persisted `paused`, deterministic phase) | **≈ 24–52 ms** (observed across synthetic runs) |
+| Resume overhead (pause → final completion) | **≈ 23–38 ms** (observed across synthetic runs) |
 | Duplicated deterministic work after resume | **0** (5/5 committed results reused) |
 | Content fingerprint across resume | identical |
 
