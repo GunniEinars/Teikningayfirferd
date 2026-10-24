@@ -42,7 +42,9 @@ credential, secret, provider endpoint or paused user run was accessed.
 |---|---|
 | `7f6d66d` | bounded Stage 4C-1 implementation and tests |
 | `f7de442` | Stage 4C-1 documentation successor |
-| `e4b8fbf` | encoding-preservation fix for the changelog/phase report/runtime docstrings (no logic change) |
+| `e4b8fbf` | encoding-preservation correction (changelog/phase report/runtime docstrings; no logic change) |
+| `6ed0573` | local commit-provenance record |
+| `d1f2060` | changelog owner-acceptance placement correction (no code change) |
 
 The cumulative diff from `ca7903f` is the source of truth for review. The
 CHANGELOG diff is additive; the encoding fix restores historical bytes rather than
