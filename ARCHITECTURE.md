@@ -506,7 +506,7 @@ is read-only unless an explicit, atomic migration/upgrade command is run.
    comparison state.
 9. **Review:** a human accepts/rejects each finding; the decision is appended to
    `review_events`. The read-only review contract (`review_contract.py`,
-   `CONTRACT_VERSION` **1.6.0**) additionally carries a complete **document
+   `CONTRACT_VERSION` **1.8.0**) additionally carries a complete **document
    inventory** — every registered source file with its status, native drawing
    identifier, per-page states, processed-vs-incomplete counts and a
    `needs_alternative` flag for a sheet with no native text — and the run's
@@ -522,7 +522,29 @@ is read-only unless an explicit, atomic migration/upgrade command is run.
    status and a real target PDF when one exists, and `target_locations` entries
    with `observed_evidence: false` are explicitly reference context rather than
    invented target-side observations. A missing/ambiguous target never borrows
-   the source PDF.
+   the source PDF. Since Stage 4B-P1 (review contract **1.8.0**), each Phase 3
+   finding's `evidence` object also preserves that finding's own producer
+   provenance — `origin`, `evidence_contract_version` and `evidence_semantics` —
+   instead of relying only on the document-level values. The projection copies
+   only non-empty string origin/version values and a mapping semantics object;
+   missing, null or malformed optional values are reported as `null` and are
+   never replaced with the current document-level metadata. Visual findings keep
+   their existing evidence shape; their separate trust level and producer are
+   unchanged.
+
+### 12.1 Deferred deterministic rules (R-C1)
+
+R-C1 (`rules.py`, `ViewMarkerIdentity`) remains **deferred**: it evaluates with
+`deferred_visual`, emits no candidate finding, and does not alter link admission
+or reference resolution. `drawing_views` does persist printed target headings,
+but an admitted view link requires the source callout and target heading identity
+to match already. No independently grounded correspondence currently supports
+comparing a source label with a *different* target heading, so a mismatch cannot
+be derived without circular reasoning. The Stage 4B-P1 wording correction states
+that limitation truthfully; it does not add a comparison contract, a new
+identity schema or a relationship-resolution algorithm. Historical persisted
+evaluation rows are not rewritten, and no rule version was bumped because rule
+semantics, applicability and results are unchanged.
 
 ## 13. Project lifecycle: removal, deletion and orphan cleanup (Phase 10)
 
@@ -1336,7 +1358,10 @@ are not production accuracy or performance claims.
   generation, source-integrity and rule-scope issues. The remediation outcome
   and closure evidence are recorded in §22.9 and
   `PHASE34_STAGE3_FINAL_GATE_2026-10-23.md` (the original failed-gate section is
-  preserved). Stage 4 has not begun.
+  preserved). At the time of that closure Stage 4 had not begun. The later
+  bounded Stage 4A read-only audit and Stage 4B-P1 evidence-provenance/deferral
+  slice are separate, owner-authorized changes; Stage 4B-P2 and later remain
+  unauthorized.
 
 ### 22.9 Final-gate remediation outcome (2026-10-23)
 
@@ -1350,8 +1375,10 @@ are not production accuracy or performance claims.
 | N15 fusion fallback | bbox-cell index; no global same-orientation fallback; dedupe and cross-block grouping use spatial indexes | 968× candidate-enumeration improvement; boundary/rotated cases retain links |
 
 Classification of this remediation remains **SELF-REVIEW** unless an independent
-review is performed. Stage 4 requires a fresh adversarial gate; it is not
-started by this change.
+review is performed. At the time of this remediation Stage 4 had not started and
+requires a fresh adversarial gate; the later Stage 4A/4B-P1 authorization is a
+separate bounded change recorded in `PHASE38_STAGE3_ACCEPTANCE_2026-10-23.md` and
+`PHASE40_STAGE4B_P1_EVIDENCE_PROVENANCE_2026-10-24.md`.
 
 ### 22.10 Stage 3 F1–F10 closure (2026-10-23)
 

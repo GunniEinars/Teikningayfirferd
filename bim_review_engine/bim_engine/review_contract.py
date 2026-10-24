@@ -44,7 +44,7 @@ from .storage import Database
 from .visual_store import page_file_index
 
 CONTRACT_TYPE = "bim_review_engine.drawing_review"
-CONTRACT_VERSION = "1.7.0"
+CONTRACT_VERSION = "1.8.0"
 
 # Viewer / packaging contract. Static facts, not runtime data.
 VIEWER_CONTRACT = {
@@ -113,6 +113,33 @@ def _latest_detection_id(db: Database, run_id: str) -> str | None:
     return row["detection_id"] if row is not None else None
 
 
+def _finding_provenance(evidence: Mapping[str, Any]) -> dict[str, Any]:
+    """Project the evidence producer's *finding-level* provenance.
+
+    The top-level review contract already reports the active evidence-contract
+    version and semantics, but those are document metadata. A finding must carry
+    the provenance that was actually produced for that finding, so a future
+    producer change (or a legacy/partial producer) cannot be silently presented
+    under the current document-level values.
+
+    Only a non-empty string origin/version and a mapping semantics object are
+    preserved. Missing, null or malformed optional values are reported as
+    ``None``: nothing is invented, and no top-level contract value is substituted.
+    """
+    origin = evidence.get("origin")
+    version = evidence.get("evidence_contract_version")
+    semantics = evidence.get("evidence_semantics")
+    return {
+        "origin": origin if isinstance(origin, str) and origin.strip() else None,
+        "evidence_contract_version": (
+            version if isinstance(version, str) and version.strip() else None
+        ),
+        "evidence_semantics": (
+            dict(semantics) if isinstance(semantics, Mapping) else None
+        ),
+    }
+
+
 def _phase3_findings(
     db: Database, run_id: str, index, latest_detection_id: str | None = None
 ) -> list[dict]:
@@ -120,6 +147,7 @@ def _phase3_findings(
     for f in FindingsStore(db).list_findings(run_id):
         fid = int(f["finding_id"])
         ev = build_finding_evidence(db, run_id, fid, index=index)
+        provenance = _finding_provenance(ev)
         last_seen = f["last_seen_detection_id"]
         # A finding not re-detected by the latest pass is superseded/stale: its
         # machine identity still exists, but its evidence was not confirmed by
@@ -147,11 +175,15 @@ def _phase3_findings(
             "detail_is": f["detail_is"],
             "uncertainty_is": f["uncertainty_is"],
             "fingerprint": f["finding_fingerprint"],
-            "evidence": {"source": ev["source"], "target": ev["target"],
-                         "source_locations": ev["source_locations"],
-                         "target_locations": ev["target_locations"],
-                         "target_references": ev.get("target_references", []),
-                         "linked_drawings": ev["linked_drawings"]},
+            "evidence": {
+                **provenance,
+                "source": ev["source"],
+                "target": ev["target"],
+                "source_locations": ev["source_locations"],
+                "target_locations": ev["target_locations"],
+                "target_references": ev.get("target_references", []),
+                "linked_drawings": ev["linked_drawings"],
+            },
         })
     return out
 

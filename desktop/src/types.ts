@@ -1,4 +1,4 @@
-/** TypeScript shapes for the engine's read-only data contracts (v1.2.0). */
+/** TypeScript shapes for the engine's read-only data contracts. */
 
 export interface Project {
   id: string;
@@ -851,6 +851,14 @@ export interface LinkedDrawing {
 }
 
 export interface Evidence {
+  /**
+   * Finding-level provenance from the engine evidence producer. These are
+   * distinct from the review contract's top-level evidence metadata and are
+   * `null` when the producer did not report them (legacy/partial payload).
+   */
+  origin?: string | null;
+  evidence_contract_version?: string | null;
+  evidence_semantics?: Record<string, unknown> | null;
   source: EvidenceSide | null;
   target: EvidenceSide | null;
   source_locations: EvidenceSide[];

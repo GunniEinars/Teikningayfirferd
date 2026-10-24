@@ -448,7 +448,11 @@ def fixture_cases() -> list[Case]:
                 _page(f"{DET}.pdf", DET, dtype="Snið", category="Snið"),
             ],
             expect_abstain=True,
-            note="Section-identity comparison is deferred (R-C1/R-G1); requires the visual path.",
+            note=(
+                "Section-identity comparison is deferred (R-C1/R-G1); it requires an "
+                "independently grounded view/section correspondence contract, not "
+                "merely another visual read."
+            ),
         ),
     ]
 

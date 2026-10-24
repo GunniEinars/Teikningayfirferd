@@ -730,6 +730,39 @@ cd bim_review_engine
 python -m pytest tests\test_stage3_two_blocker_2026_10_23.py -q
 ```
 
+## 6.4 Stage 4B-P1 evidence provenance and R-C1 deferral (2026-10-24)
+
+`tests/test_stage4b_p1_provenance.py` drives the real evidence producer,
+indexing/detection path and review-contract projection. It asserts that every
+Phase 3 finding's `evidence` object carries its own `origin`,
+`evidence_contract_version` and `evidence_semantics`; that `source`, `target`,
+`source_locations`, `target_locations`, `target_references` and
+`linked_drawings` are byte-for-value unchanged; that the values survive
+`json.dumps`/`json.loads` and the real `bim_bridge.py review-contract`
+subprocess boundary; and that two findings cannot share or mix provenance.
+
+Optional metadata is covered with real projection calls for: absent fields,
+partial fields, `null`, empty/whitespace strings and unexpected types (int,
+mapping, list). Missing or malformed values become explicit `null`; the document
+level `evidence_contract_version`/`evidence_semantics` is never substituted.
+`tests/test_rules_phase3.py` also verifies that R-C1 stays `deferred_visual`,
+generates no finding, reports the real missing-correspondence limitation, does
+not claim views/sections are unrecorded, and leaves a pre-existing historical
+evaluation row untouched.
+
+```powershell
+cd bim_review_engine
+python -m pytest tests\test_stage4b_p1_provenance.py tests\test_rules_phase3.py -q
+python -m pytest tests\test_phase4e4_contracts.py tests\test_phase5c_bridge_review.py `
+  tests\test_phase5c_review.py tests\test_review_inventory.py `
+  tests\test_view_references.py tests\test_drawing_views.py -q
+```
+
+The view-reference suite is the regression proof that admitted, unresolved,
+ambiguous and refused relationships are unchanged; Stage 4B-P1 touched only the
+R-C1 diagnostic text and the review-contract finding projection, not the
+view-reference graph, admission gate, rules or findings.
+
 ## 7. Installed Windows GUI acceptance (Installed DEV)
 
 Manual, because it exercises the real installed binary and NSIS install:
@@ -1731,7 +1764,8 @@ Verification on this working tree: Python **2,049 passed, 12 skipped**; real OCR
 passed (layout 99/99); packaging contracts passed with **two** host-dependent
 skips (release-publication symlink scenario and qualification
 historical-artifact scenario). The classification remains **SELF-REVIEW**
-because no independent reviewer was available. Stage 4 is not started.
+because no independent reviewer was available. At that time Stage 4 had not
+started; the later Stage 4A/4B-P1 authorization is recorded separately.
 
 ### 23.8 Final two-blocker verification (2026-10-23)
 
@@ -1756,5 +1790,5 @@ host); the related group's four skips are the real-RapidOCR-absent checks, which
 are run successfully in the isolated OCR venv (23 passed). The baseline pre-edit
 checkpoint failed both new regressions, proving they exercise the defects rather
 than the fixed behavior. No A0/A1 OCR benchmark was rerun; inference and
-rendering were not changed. The classification remains **SELF-REVIEW**; Stage 4
-is not started.
+rendering were not changed. The classification remains **SELF-REVIEW**; at that
+time Stage 4 had not started.

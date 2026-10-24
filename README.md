@@ -174,6 +174,14 @@ cargo test
   — recorded project-owner acceptance of the frozen-commit technical review and
   the limited read-only Stage 4A authorization; includes the preserved review
   evidence SHA-256 and explicit exclusions.
+- [`PHASE39_STAGE4A_READONLY_AUDIT_2026-10-23.md`](PHASE39_STAGE4A_READONLY_AUDIT_2026-10-23.md)
+  — read-only Stage 4A source audit and candidate slice ranking. Its R-C1 I1
+  mismatch fixture premise is corrected, not rewritten, by the Stage 4B-P1
+  successor record.
+- [`PHASE40_STAGE4B_P1_EVIDENCE_PROVENANCE_2026-10-24.md`](PHASE40_STAGE4B_P1_EVIDENCE_PROVENANCE_2026-10-24.md)
+  — bounded Stage 4B-P1 implementation: per-finding evidence provenance,
+  truthful R-C1 deferral text, compatibility/version decisions, tests and the
+  source-grounded proposal for the next comparison slice.
 - [`DEMO.md`](DEMO.md) — repeatable management demonstration runbook.
 - [`RELEASING.md`](RELEASING.md) — versioning and release procedure.
 - [`GIT_WORKFLOW.md`](GIT_WORKFLOW.md) — source control, GitHub remote, commit/push
@@ -306,8 +314,12 @@ certify engineering correctness.
   AI technical review of the frozen commit `f8de9c6e…` recorded **PASSED**; the
   project owner accepted that result for **read-only Stage 4A planning only**
   (`PHASE38_STAGE3_ACCEPTANCE_2026-10-23.md`). This is not human or organizational
-  certification. Stage 4 implementation, OCR enablement, packaging and release
-  remain unauthorized.
+  certification. The subsequent bounded Stage 4B-P1 slice (per-finding evidence
+  provenance and truthful R-C1 deferral wording) was separately authorized and
+  implemented; it adds no R-C1 detection, property comparison or new evidence
+  store (`PHASE40_STAGE4B_P1_EVIDENCE_PROVENANCE_2026-10-24.md`). Stage 4B-P2 and
+  later, OCR enablement, packaging and release remain unauthorized. No installed
+  or production state was changed.
 - No commercial USER distribution workflow is produced. A **private,
   self-contained offline test setup** can be built for a second computer with
   `-OfflineWebView2`; it keeps the normal release identity and bundles the

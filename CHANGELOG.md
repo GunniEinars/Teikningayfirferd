@@ -4,6 +4,67 @@ Factual version history. Historical benchmark outcomes and limitations are
 preserved as recorded; they are not rewritten. Where a phase produced a report,
 the report file is named.
 
+## Stage 4B-P1 — per-finding evidence provenance and truthful R-C1 deferral (unreleased; 2026-10-24)
+
+**AUTHORIZED SCOPE.** On 2026-10-24 the project owner authorized **only**
+Stage 4B-P1: preserve per-finding evidence provenance and correct the R-C1
+deferral explanation. No other Stage 4B feature is included. Record:
+`PHASE40_STAGE4B_P1_EVIDENCE_PROVENANCE_2026-10-24.md`.
+
+- **CHANGED (review contract, `review_contract.py`, `CONTRACT_VERSION` 1.7.0 →
+  1.8.0)** each Phase 3 finding's `evidence` object now carries the provenance
+  that its own `drawing_evidence.build_finding_evidence()` result produced:
+  `origin`, `evidence_contract_version` and `evidence_semantics`. Values are not
+  copied from the document-level contract. Only a non-empty string origin/version
+  and a mapping semantics object are preserved; missing, `null`, empty or
+  malformed optional values become explicit `null`. All existing `source`,
+  `target`, `source_locations`, `target_locations`, `target_references` and
+  `linked_drawings` fields are unchanged. Visual findings keep their existing
+  shape. The evidence locator contract itself remains **1.2.0**; no schema,
+  evidence store, index or provider changed.
+- **FIXED (rules, `rules.py`)** R-C1's deferral text no longer claims individual
+  views/sections are unrecorded. It now states that printed headings are
+  persisted, that target-view admission already requires source callout/target
+  heading identity equality, and that no independently grounded correspondence
+  permits comparing a different target heading. R-C1 still returns
+  `deferred_visual`, emits no finding, and its matching logic, link admission,
+  findings, thresholds and graph are unchanged. No `rule_version` bump was made
+  for diagnostic wording; historical `rule_evaluations` rows are not rewritten.
+  The qualification fixture note was corrected to the same fact.
+- **CHANGED (desktop types, `desktop/src/types.ts`)** `Evidence` declares the
+  three new optional finding-level fields (`string | null`,
+  `Record<string, unknown> | null`); the Rust shell remains a pass-through.
+- **CORRECTED (PHASE39 successor note).** `PHASE39_STAGE4A_READONLY_AUDIT_2026-10-23.md`
+  is preserved byte-for-byte (SHA-256
+  `6071B4281EB52C524ED271B5AA4E14AEEEFBA9B738F6B6010C90D72B297C60AC`). Its I1
+  premise — an admitted view link with a *different* callout/target heading —
+  is not constructible under current admission semantics, so I1 is superseded by
+  the successor record. No R-C1 detection capability is claimed. R-C1 remains
+  deferred until an independently grounded correspondence/contradiction contract
+  is approved.
+- **TESTS** new `bim_review_engine/tests/test_stage4b_p1_provenance.py` covers
+  full metadata, legacy/partial/null/unexpected types, multiple locators,
+  distinct-provenance isolation, JSON round trip and the real bridge subprocess.
+  `tests/test_rules_phase3.py` covers the corrected R-C1 reason, no finding, and
+  preservation of a historical evaluation row; `test_view_references.py` is the
+  unchanged admitted/unresolved/ambiguous/refused regression proof.
+- **VERIFIED (development)** focused **29 passed**; related contract/evidence/
+  view group **103 passed, 1 skipped**; full Python engine suite **2074 passed,
+  12 skipped** (677.74 s); desktop typecheck passed, layout **99/99**,
+  analysis and analysis-copy contracts passed; Rust/Tauri **157 passed,
+  1 ignored**.
+- **DOCS** `ARCHITECTURE.md` (contract 1.8.0, finding vs top-level provenance,
+  §12.1 R-C1 semantics, historical Stage 3 status wording), `TESTING.md` §6.4,
+  `README.md`, `AGENTS.md` and the PHASE40 record.
+- **UNCHANGED.** No R-C1 matching, link admission/refusal, finding generation,
+  property comparison, R-G1, schema/migration, `INDEX_RULE_VERSION`, OCR flag,
+  evidence store, provider/cloud behavior, installed MAIN 0.7.8, accepted offline
+  0.7.9, frozen Stage 3 commit/tag or production data was changed.
+- **NOT VERIFIED / LIMITATIONS.** No independent adversarial review or human
+  certification; no live provider, real-OCR benchmark, GUI launch, installer or
+  release claim. The next engineering comparison slice is **design only** in
+  PHASE40 §10 and is not implemented.
+
 ## Stage 3 project-owner acceptance and Stage 4A read-only authorization (documentation only; 2026-10-24)
 
 **PROVEN.** The frozen Stage 1–3 baseline remains commit

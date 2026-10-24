@@ -347,8 +347,8 @@ class ViewMarkerIdentity(Rule):
     title_is = "Samanburður merkis og séð/sniðs á markteikningu"
     description_is = (
         "Ber saman snið-/deilimerki á frumteikningu við auðkenni viðkomandi séðs/"
-        "sniðs á markteikningunni. Kreist þess að hægt sé að auðkenna einstök "
-        "snið/séð á markteikningunni."
+        "sniðs á markteikningunni. Frestað þar til til er sjálfstæð, heimiluð "
+        "samsvörun milli merkis og marks sem gerir kleift að bera saman ólík auðkenni."
     )
     default_severity = SEV_INQUIRY
     requires = ("markers", "references")
@@ -359,9 +359,12 @@ class ViewMarkerIdentity(Rule):
         result.add_eval(
             "run", ctx.run_id, EVAL_DEFERRED_VISUAL, examined=len(callouts), applicable=0,
             reason=(
-                "Phase 2 skráir auðkenni blaða en ekki auðkenni einstakra séða/sniða á "
-                "blaði, svo ekki er hægt að bera númer merkis beint saman við snið á "
-                "markteikningu. Vísast til sjónrænnar greiningar (Phase 4)."
+                "Prentuð auðkenni markteikninga og einstakra séða/sniða eru skráð. "
+                "Inntaka marktengingar krefst þess að auðkenni merkis á frumteikningu "
+                "og auðkenni marksins séu þegar þau sömu; engin sjálfstæð samsvörun er "
+                "til sem gerir kleift að bera saman ólík auðkenni. R-C1 er því frestað "
+                "þar til slík samsvörun og andstæðuskilgreining er samþykkt; engin "
+                "niðurstaða er dregin."
             ),
             details={"callout_references": len(callouts)},
         )

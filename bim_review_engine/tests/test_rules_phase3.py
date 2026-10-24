@@ -16,6 +16,7 @@ from bim_engine.constants import (
     SEV_WARNING,
 )
 from bim_engine.detection import DetectionController
+from bim_engine.findings import RuleEvaluation
 from bim_engine.findings_store import FindingsStore
 from bim_engine.indexing import IndexingController
 from bim_engine.storage import Database
@@ -352,3 +353,60 @@ def test_rc1_and_rg1_are_deferred_without_findings(make_config):
         ev = FindingsStore(db).evaluation_counts(out.detection_id)
         assert ev["R-C1"].get(EVAL_DEFERRED_VISUAL, 0) >= 1
         assert ev["R-G1"].get(EVAL_DEFERRED_VISUAL, 0) >= 1
+
+
+def test_rc1_deferral_reason_names_the_real_missing_contract(make_config):
+    cfg = make_config()
+    with Database(cfg.db_path) as db:
+        db.init_schema()
+        run_id, _ = _prepare(cfg, db, [
+            _page("src.pdf", A41, callout_spans(ZZ1, "1")),
+            _page("z1.pdf", ZZ1),
+        ])
+        out = _detect(cfg, db, run_id, ["R-C1"])
+        rows = db.conn.execute(
+            "SELECT outcome, reason FROM rule_evaluations "
+            "WHERE detection_id = ? AND rule_id = 'R-C1'",
+            (out.detection_id,),
+        ).fetchall()
+        assert rows
+        assert {r["outcome"] for r in rows} == {EVAL_DEFERRED_VISUAL}
+        reason = " ".join((r["reason"] or "") for r in rows)
+        # The deferral now states what is actually missing: an independently
+        # grounded correspondence that permits comparing different labels.
+        assert "Prentuð auðkenni" in reason
+        assert "þegar þau sömu" in reason
+        assert "sjálfstæð samsvörun" in reason
+        assert "andstæðuskilgreining" in reason
+        # It must not repeat the obsolete claim that views/sections are unrecorded.
+        assert "skráir" not in reason
+        assert "Phase 2" not in reason
+        assert "Vísast til sjónrænnar" not in reason
+        assert _findings(db, run_id, "R-C1") == []
+
+
+def test_rc1_wording_change_does_not_rewrite_historical_evaluations(make_config):
+    cfg = make_config()
+    with Database(cfg.db_path) as db:
+        db.init_schema()
+        run_id, _ = _prepare(cfg, db, [
+            _page("src.pdf", A41, callout_spans(ZZ1, "1")),
+            _page("z1.pdf", ZZ1),
+        ])
+        store = FindingsStore(db)
+        store.create_detection("hist-rc1", run_id, "3.0.0", "test", 3, None, None)
+        store.record_evaluations(
+            "hist-rc1", run_id, "R-C1", "3.0.0",
+            [RuleEvaluation(
+                "run", run_id, EVAL_DEFERRED_VISUAL,
+                records_examined=1, records_applicable=0,
+                reason="historical reason (preserved)",
+            )],
+        )
+        _detect(cfg, db, run_id, ["R-C1"])
+        row = db.conn.execute(
+            "SELECT reason FROM rule_evaluations "
+            "WHERE detection_id = 'hist-rc1' AND rule_id = 'R-C1'",
+        ).fetchone()
+        assert row is not None
+        assert row["reason"] == "historical reason (preserved)"

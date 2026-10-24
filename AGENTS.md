@@ -57,12 +57,18 @@ separate-session AI technical review of the frozen commit `f8de9c6e…` recorded
 **only** for read-only Stage 4A planning and recorded the decision in
 `PHASE38_STAGE3_ACCEPTANCE_2026-10-23.md`. That acceptance is not human or
 organizational certification and does not satisfy a release gate by itself. The
-Stage 4A audit is read-only; do not begin Stage 4B or later automatically. Frozen
-production builds fail closed unless they carry the explicit OCR qualification
-marker; do not add that marker to a normal release. None of these stages changes
-installed MAIN 0.7.8 or accepted offline 0.7.9. Do not enable OCR in normal
-analysis, do not start Stage 4B–7, and do not rebuild or replace 0.7.8/0.7.9
-without a new authorized release. See `PHASE33_OCR_FUSION_STAGE3_2026-10-22.md`.
+Stage 4A audit is read-only. On 2026-10-24 the project owner separately authorized
+**only** Stage 4B-P1: per-finding evidence provenance preservation and truthful
+R-C1 deferral wording (`PHASE40_STAGE4B_P1_EVIDENCE_PROVENANCE_2026-10-24.md`).
+That slice changes no R-C1 matching logic, no link admission, no finding
+generation, no evidence store and no schema; its R-C1 text change does not turn
+the rule into an evaluation. Do not begin Stage 4B-P2 or any later slice
+automatically. Frozen production builds fail closed unless they carry the
+explicit OCR qualification marker; do not add that marker to a normal release.
+None of these stages changes installed MAIN 0.7.8 or accepted offline 0.7.9. Do
+not enable OCR in normal analysis, do not start Stage 4B-P2–7 without a new
+authorization, and do not rebuild or replace 0.7.8/0.7.9 without a new authorized
+release. See `PHASE33_OCR_FUSION_STAGE3_2026-10-22.md`.
 
 ## Documentation is a release gate
 
