@@ -298,10 +298,13 @@ reviewed.
 
 | Purpose | Commit | Tree |
 |---|---|---|
-| Bounded F1 implementation and tests | `a0bd53a31155c125408840a6533f275d7763b114` | `3f0d161e0d189bf3cf8388d98c0cf4462059a19c` |
-| Documentation successor (this report and the Markdown updates) | reported in the handover | — |
+| Bounded F1 implementation and tests (17-test matrix) | `a0bd53a31155c125408840a6533f275d7763b114` | `3f0d161e0d189bf3cf8388d98c0cf4462059a19c` |
+| Documentation successor: evidence report and Markdown updates | `1d533f84367708476723f4639ecd5b6fbd89427e` | `0be1f84a1fdbc3b72e508849a919f135c02b1c9d` |
+| Documentation clarification: marker wording and historical ceiling | `f6dfc361ddc37198f8c51f563dbd39c08e58e88b` | `301f0b7ab060d0b8b7910fb383828a09d21a48f2` |
+| Truncated-boundary test (101-entry case) and count updates | `a0ef1da27ff38f6a8d98a581a8fe50560472bd63` | `13a5dd36e1fff29b24774a03a8662ed0ad0fc615` |
 
-These are **local** commits only. No push, merge, tag, package, installer or release
+These are **local** commits only. A final local provenance commit records the
+completed chain in the handover. No push, merge, tag, package, installer or release
 was produced. No production or installed state was touched.
 
 ---
