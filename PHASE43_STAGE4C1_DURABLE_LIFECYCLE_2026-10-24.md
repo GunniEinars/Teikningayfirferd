@@ -1,8 +1,8 @@
-# PHASE 43 â€” STAGE 4C-1: durable V2 pause, resume, recovery and truthful progress
+# PHASE 43 — STAGE 4C-1: durable V2 pause, resume, recovery and truthful progress
 
 **Date:** 2026-10-24
-**Status:** IMPLEMENTED â€” LOCAL, UNRELEASED
-**Classification:** `STAGE 4C-1 IMPLEMENTATION PASSED â€” READY FOR INDEPENDENT REVIEW`
+**Status:** IMPLEMENTED — LOCAL, UNRELEASED
+**Classification:** `STAGE 4C-1 IMPLEMENTATION PASSED — READY FOR INDEPENDENT REVIEW`
 **Authorization:** Project-owner bounded authorization for Stage 4C-1 (V2 operational
 reliability only; no performance optimization, no additional provider concurrency).
 
@@ -19,7 +19,7 @@ and is **not** a personal signature, external approval, or release certificate.
 
 | Item | Value |
 |---|---|
-| Repository root | `C:\Users\goe\Build\Formatting\YfirferÃ° teikninga nÃºmera sniÃ°a` (verified with `git rev-parse --show-toplevel`) |
+| Repository root | `C:\Users\goe\Build\Formatting\Yfirferð teikninga númera sniða` (verified with `git rev-parse --show-toplevel`) |
 | Branch | `review/stage3-source-freeze-2026-10-23` |
 | HEAD at start / accepted docs successor | `ca7903f200210b0d76f020475ed0dc70e306afa6` |
 | Accepted 4B-2R implementation | `e7d7d790067e4de19ce63f602066ca46227f5fe1` (verified ancestor of HEAD) |
@@ -31,14 +31,14 @@ and is **not** a personal signature, external approval, or release certificate.
 
 Preserved untouched: accepted 4B-2R source and reports, the existing recovery
 archives under `dist/`, and the installed/accepted artifacts. Installer hashes
-recorded in the checkpoint: 0.7.8 `C019278Eâ€¦F9F9`, 0.7.9 `CB98E2ECâ€¦403C`.
+recorded in the checkpoint: 0.7.8 `C019278E…F9F9`, 0.7.9 `CB98E2EC…403C`.
 
 No production project database, installed data root, SLN21/customer collection,
 credential, secret, provider endpoint or paused user run was accessed.
 
 ---
 
-## 2. Mandatory feasibility gate â€” findings against current source
+## 2. Mandatory feasibility gate — findings against current source
 
 The Stage 4A observations were re-verified against `ca7903f2`; later commits had
 already added durable V2 lifecycle code that the Stage 4A baseline lacked.
@@ -46,12 +46,12 @@ already added durable V2 lifecycle code that the Stage 4A baseline lacked.
 | Gate | Question | Finding |
 |---|---|---|
 | A | Durable, uniquely identifiable jobs/tasks? | **YES.** `v2_orchestration_runs` + `v2_requirement_results`, keyed by `(run_id, requirement_id, plan_digest)`; `V2DurableRun` is the single ledger. |
-| B | Stop scheduling new work while an in-flight task finishes safely? | **PARTIAL â†’ COMPLETED.** A run-level `paused` flag and a per-run control file existed, but the V2 pass never read either. Stage 4C-1 wires the existing `AnalysisControl` file and a `threading.Event`-shaped adapter into the existing orchestrator/renderer/dispatch checkpoints. No new scheduler or watcher. |
-| C | Reuse completed tasks after process restart? | **PARTIAL â†’ COMPLETED.** Provider results were already reused by request fingerprint. Deterministic specialist results were only *re-committed* idempotently, not reused. Stage 4C-1 persists the full deterministic result + plan fingerprint and reuses it without re-execution. |
-| D | Address the correct V2 job without V1/collection confusion? | **YES.** Desktop â†’ bridge â†’ engine all use the project `run_id` and data dir; recovery/status now verify the persisted analysis mode. |
+| B | Stop scheduling new work while an in-flight task finishes safely? | **PARTIAL → COMPLETED.** A run-level `paused` flag and a per-run control file existed, but the V2 pass never read either. Stage 4C-1 wires the existing `AnalysisControl` file and a `threading.Event`-shaped adapter into the existing orchestrator/renderer/dispatch checkpoints. No new scheduler or watcher. |
+| C | Reuse completed tasks after process restart? | **PARTIAL → COMPLETED.** Provider results were already reused by request fingerprint. Deterministic specialist results were only *re-committed* idempotently, not reused. Stage 4C-1 persists the full deterministic result + plan fingerprint and reuses it without re-execution. |
+| D | Address the correct V2 job without V1/collection confusion? | **YES.** Desktop → bridge → engine all use the project `run_id` and data dir; recovery/status now verify the persisted analysis mode. |
 | E | Transactionally consistent checkpoints? | **YES.** Each claim/commit and the run-state transition are single SQLite transactions. |
-| F | Distinguish completed / pending / uncertain in-flight external requests? | **NO â†’ COMPLETED.** A crash during a provider call previously left no durable trace, so a resume could re-send a possibly billed request. Stage 4C-1 persists the request intent *before* dispatch; recovery marks a surviving `running` provider row `uncertain` and dispatch never replays it automatically. |
-| G | Can the UI represent actual execution state? | **NO â†’ COMPLETED (smallest safe correction).** V2 had a durable status command but the shell polled only `visual-status`. That command is now mode-aware and projects the durable V2 ledger into the existing `VisualProgress` shape; no UI redesign and no second poller. |
+| F | Distinguish completed / pending / uncertain in-flight external requests? | **NO → COMPLETED.** A crash during a provider call previously left no durable trace, so a resume could re-send a possibly billed request. Stage 4C-1 persists the request intent *before* dispatch; recovery marks a surviving `running` provider row `uncertain` and dispatch never replays it automatically. |
+| G | Can the UI represent actual execution state? | **NO → COMPLETED (smallest safe correction).** V2 had a durable status command but the shell polled only `visual-status`. That command is now mode-aware and projects the durable V2 ledger into the existing `VisualProgress` shape; no UI redesign and no second poller. |
 | H | Consent and budget preserved across pause/resume? | **YES.** Pause/resume never changes the recorded consent, source binding or request ceiling; a resume re-validates the source snapshot before any dispatch. |
 
 **Gate verdict: PASSED.** No schema redesign, destructive migration, second job
@@ -113,7 +113,7 @@ were extended.
 - The run settles `insufficient` while an uncertain request exists; progress is
   capped below 100% and the shell shows an "uncertain request" warning.
 - The only retry path is the explicit operator decision
-  `v2-dev-control --action release-uncertain --reason â€¦`, which converts the rows
+  `v2-dev-control --action release-uncertain --reason …`, which converts the rows
   to retryable `failed` and records a `v2_uncertain_released` audit event. No UI
   button is added in this slice.
 - Provider-side exactly-once billing is **not** claimed; the uncertainty is made
@@ -171,7 +171,7 @@ poller, progress card and stage list consume it; small additions show `pausing`,
 
 | File | Change |
 |---|---|
-| `bim_review_engine/bim_engine/v2_durable.py` | `pausing`/`paused` semantics, terminal-refusal guards, crash recovery split (deterministic â†’ pending, provider â†’ uncertain), pre-dispatch attempt intent, attempt accounting, explicit uncertain release, progress projection, read-only schema option, persisted full result/contradictions for reuse. |
+| `bim_review_engine/bim_engine/v2_durable.py` | `pausing`/`paused` semantics, terminal-refusal guards, crash recovery split (deterministic → pending, provider → uncertain), pre-dispatch attempt intent, attempt accounting, explicit uncertain release, progress projection, read-only schema option, persisted full result/contradictions for reuse. |
 | `bim_review_engine/bim_engine/orchestrator.py` | `execute_specialists`/`run_from_plan` accept committed-result reuse keyed by the caller's plan identity; contradictions are preserved per requirement; reuse telemetry is not part of the content identity. |
 | `bim_review_engine/bim_engine/v2_provider_integration.py` | `OUTCOME_UNCERTAIN`; pre-dispatch intent; no auto-replay; no double-counted attempts; report field. |
 | `bim_review_engine/bim_engine/v2_dev_runtime.py` | Cooperative pause adapter, explicit resume gate, safe checkpoints, deterministic reuse, truthful paused report fields, read-only `v2_progress_view`, lifecycle helpers usable by the installed runtime, `release-uncertain`, rounds resume. |
@@ -251,8 +251,8 @@ in a separate process. Neither relies on in-memory mocks.
 
 | Metric | Value |
 |---|---|
-| Pause settle (request â†’ persisted `paused`, deterministic phase) | **â‰ˆ 25.3 ms** |
-| Resume overhead (pause â†’ final completion) | **â‰ˆ 23.1 ms** |
+| Pause settle (request → persisted `paused`, deterministic phase) | **≈ 25.3 ms** |
+| Resume overhead (pause → final completion) | **≈ 23.1 ms** |
 | Duplicated deterministic work after resume | **0** (5/5 committed results reused) |
 | Content fingerprint across resume | identical |
 
@@ -334,5 +334,5 @@ Review should focus on:
 - progress truthfulness for uncertain/partial runs;
 - the installed-V2 activation decision (deliberately not taken here).
 
-**Final classification:** `STAGE 4C-1 IMPLEMENTATION PASSED â€” READY FOR INDEPENDENT REVIEW`
+**Final classification:** `STAGE 4C-1 IMPLEMENTATION PASSED — READY FOR INDEPENDENT REVIEW`
 

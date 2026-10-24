@@ -53,8 +53,8 @@ parallel job engine, release or installed-GUI activation is included. Record:
   process-boundary crash and a separate-process paused-restart read. Full Python
   suite **2141 passed, 12 skipped**; Rust **156 + 3 passed**; desktop typecheck,
   layout (99/99), analysis, analysis-copy and localization passed; packaging guards
-  passed. Synthetic measurements: pause settle â‰ˆ25.3 ms, resume â‰ˆ23.1 ms,
-  duplicated deterministic work 0, content fingerprint stable.
+  passed. Synthetic measurements: pause settle approx. 25.3 ms, resume approx.
+  23.1 ms, duplicated deterministic work 0, content fingerprint stable.
 - **UNCHANGED.** No production database/installed state, OCR activation, live
   provider call, schema/migration, package, installer, tag, release, push or merge.
   Installed MAIN 0.7.8 and accepted offline 0.7.9 are unchanged.
@@ -93,7 +93,7 @@ feature remains default-OFF and absent from installed normal analysis. Record:
   coverage/refusal counts and an additive `analysis_coverage` projection; the PDF
   distinguishes admitted, refused and subject-anchor-suppressed work and reports
   the genuine overall coverage status.
-- **D5 FAN-OUT.** Shared-mark graph enumeration remains O(PÂ²); per-subject
+- **D5 FAN-OUT.** Shared-mark graph enumeration remains O(P²); per-subject
   comparison/finding work is bounded to O(P) with a deterministic anchor page,
   while every distinct observation remains in the candidate payload. Measured
   synthetic: 2/3/5/8 pages -> 2/6/20/56 candidate pairs and 2/4/8/14 findings.
@@ -115,10 +115,9 @@ feature remains default-OFF and absent from installed normal analysis. Record:
   Installed MAIN 0.7.8 and accepted offline 0.7.9 are unchanged.
 - **LIMITATIONS.** Synthetic fixtures only; no real collection accuracy, installed
   GUI, OCR/provider or release claim. The feature is OFF by default. D5 remains
-  O(PÂ²) at graph-enumeration level; larger-collection scaling requires a separate
+  O(P²) at graph-enumeration level; larger-collection scaling requires a separate
   authorized decision.
-- **COMMIT.** `e7d7d79` â€” bounded local implementation commit (not pushed, not
-  tagged); documentation successor commit follows.
+- **COMMIT.** `e7d7d79` — bounded local implementation commit (not pushed, not
 - **OWNER ACCEPTANCE (recorded separately, 2026-10-24).** The project owner accepted
   the separate-session independent technical review result for Stage 4B-2R
   (`e7d7d790067e4de19ce63f602066ca46227f5fe1`, documentation successor
@@ -128,6 +127,7 @@ feature remains default-OFF and absent from installed normal analysis. Record:
   release certificate or human/organizational certification, and it does not
   authorize a release, installed-GUI activation, real-corpus qualification or live
   provider deployment. Historical review evidence is preserved.
+  tagged); documentation successor commit follows.
 
 ## Stage 4B-2 - ordinary V1 reuse of the type-level comparison (unreleased; 2026-10-24)
 
@@ -208,17 +208,17 @@ provider path is created. Record:
   certification, real collection accuracy, instance-level correspondence, OCR,
   provider, installed-GUI or release claim. The feature is OFF by default and
   is not exposed in installed analysis. A difference remains advisory.
-- **COMMIT.** `e4a122dfb9af4b8d79777ac9bdbee969d0913cd9` â€” bounded local
+- **COMMIT.** `e4a122dfb9af4b8d79777ac9bdbee969d0913cd9` — bounded local
   implementation commit (not pushed, not tagged).
 
-## Stage 4B-P1 â€” per-finding evidence provenance and truthful R-C1 deferral (unreleased; 2026-10-24)
+## Stage 4B-P1 — per-finding evidence provenance and truthful R-C1 deferral (unreleased; 2026-10-24)
 
 **AUTHORIZED SCOPE.** On 2026-10-24 the project owner authorized **only**
 Stage 4B-P1: preserve per-finding evidence provenance and correct the R-C1
 deferral explanation. No other Stage 4B feature is included. Record:
 `PHASE40_STAGE4B_P1_EVIDENCE_PROVENANCE_2026-10-24.md`.
 
-- **CHANGED (review contract, `review_contract.py`, `CONTRACT_VERSION` 1.7.0 â†’
+- **CHANGED (review contract, `review_contract.py`, `CONTRACT_VERSION` 1.7.0 →
   1.8.0)** each Phase 3 finding's `evidence` object now carries the provenance
   that its own `drawing_evidence.build_finding_evidence()` result produced:
   `origin`, `evidence_contract_version` and `evidence_semantics`. Values are not
@@ -244,7 +244,7 @@ deferral explanation. No other Stage 4B feature is included. Record:
 - **CORRECTED (PHASE39 successor note).** `PHASE39_STAGE4A_READONLY_AUDIT_2026-10-23.md`
   is preserved byte-for-byte (SHA-256
   `6071B4281EB52C524ED271B5AA4E14AEEEFBA9B738F6B6010C90D72B297C60AC`). Its I1
-  premise â€” an admitted view link with a *different* callout/target heading â€”
+  premise — an admitted view link with a *different* callout/target heading —
   is not constructible under current admission semantics, so I1 is superseded by
   the successor record. No R-C1 detection capability is claimed. R-C1 remains
   deferred until an independently grounded correspondence/contradiction contract
@@ -261,7 +261,7 @@ deferral explanation. No other Stage 4B feature is included. Record:
   analysis and analysis-copy contracts passed; Rust/Tauri **157 passed,
   1 ignored**.
 - **DOCS** `ARCHITECTURE.md` (contract 1.8.0, finding vs top-level provenance,
-  Â§12.1 R-C1 semantics, historical Stage 3 status wording), `TESTING.md` Â§6.4,
+  §12.1 R-C1 semantics, historical Stage 3 status wording), `TESTING.md` §6.4,
   `README.md`, `AGENTS.md` and the PHASE40 record.
 - **UNCHANGED.** No R-C1 matching, link admission/refusal, finding generation,
   property comparison, R-G1, schema/migration, `INDEX_RULE_VERSION`, OCR flag,
@@ -270,13 +270,13 @@ deferral explanation. No other Stage 4B feature is included. Record:
 - **NOT VERIFIED / LIMITATIONS.** No independent adversarial review or human
   certification; no live provider, real-OCR benchmark, GUI launch, installer or
   release claim. The next engineering comparison slice is **design only** in
-  PHASE40 Â§10 and is not implemented.
+  PHASE40 §10 and is not implemented.
 - **COMMIT.** Bounded local implementation commit
   `44e83476e4eee9d333ac648db61f9787d65afe42` (not pushed, not tagged).
 
 ## Stage 3 project-owner acceptance and Stage 4A read-only authorization (documentation only; 2026-10-24)
 
-**PROVEN.** The frozen Stage 1â€“3 baseline remains commit
+**PROVEN.** The frozen Stage 1–3 baseline remains commit
 `f8de9c6e8142f9afac47c22cf15897606cfe8615`, tree
 `2fed873e9dd6fa1c4530935051fb10cc65f5d2e8`, tagged
 `stage3-review-candidate-2026-10-23`. The preserved separate-session AI technical
@@ -299,7 +299,7 @@ calls, production-data changes, packaging, installation, or release. The install
 MAIN 0.7.8 and accepted offline 0.7.9 remain unchanged.
 
 **DOCUMENTED.** Corrected `ARCHITECTURE.md` schema references that still described
-schema v14 as current (`_SCHEMA_V1_SQL â€¦ _SCHEMA_V14_SQL`, "Current schema version:
+schema v14 as current (`_SCHEMA_V1_SQL … _SCHEMA_V14_SQL`, "Current schema version:
 14", the table-range wording, and the historical Stage 2 note). `SCHEMA_VERSION`
 is 17 (`bim_review_engine/constants.py:77`). Added a narrowly scoped
 `.gitattributes` rule so the LF-only evidence file keeps its pinned SHA-256 across
@@ -315,7 +315,7 @@ generalization/performance; real deskew necessity; the specific mixed real-OCR
 conflict fixture; V2 job-layer OCR pause/resume; Stage 6 packaging; installed OCR
 behaviour; any release claim.
 
-## Stage 3 final two-blocker closure â€” historical attribution and persisted ambiguity (unreleased, SELF-REVIEW)
+## Stage 3 final two-blocker closure — historical attribution and persisted ambiguity (unreleased, SELF-REVIEW)
 
 **No installed application, accepted installer 0.7.9, MAIN 0.7.8, production
 database, provider protocol, consent behaviour, default OCR path, relationship
@@ -341,7 +341,7 @@ start Stage 4. Schema remains **v17**.
   promoted. Unadmitted OCR noise remains non-conflicting; agreement,
   native-only, filename-only and OCR-only identities remain resolved.
 - **ADDED** `tests/test_stage3_two_blocker_2026_10_23.py` with genuine
-  v16â†’v17 migration fixtures and persisted-row assertions. `test_migration.py`
+  v16→v17 migration fixtures and persisted-row assertions. `test_migration.py`
   now asserts the v17 `identity_snapshot_json` columns explicitly.
 - **DOCUMENTED** the persisted/aggregate status contract, the legacy v16
   fail-closed attribution rule, the two packaging skips and the historical
@@ -357,7 +357,7 @@ start Stage 4. Schema remains **v17**.
   results are recorded in
   `PHASE37_STAGE3_TWO_BLOCKER_2026-10-23.md`.
 
-## Stage 3 narrow closure â€” pass-scoped identity, conflicts and snapshots (unreleased, SELF-REVIEW)
+## Stage 3 narrow closure — pass-scoped identity, conflicts and snapshots (unreleased, SELF-REVIEW)
 
 **No installed application, accepted installer 0.7.9, MAIN 0.7.8, production
 database, provider protocol, consent behaviour, default OCR path, relationship
@@ -392,7 +392,7 @@ findings only; it does not start Stage 4.
 - **ADDED** focused regressions
   (`tests/test_stage3_narrow_closure_2026_10_23.py`,
   `tests/test_stage3_snapshot_lifecycle_2026_10_23.py`), real OCR competing-value
-  and successâ†’failed-current-pass checks, and a `PHASE36` report. Registry
+  and success→failed-current-pass checks, and a `PHASE36` report. Registry
   transitions were appended for `constants.py` (schema v17) and for the Phase 5H
   manifest hash; historical entries remain unchanged.
 - **DOCUMENTED** schema v17, pass-scoped identity snapshots, conflicting-title
@@ -403,15 +403,15 @@ findings only; it does not start Stage 4.
   **5 passed**; Rust **157 passed, 1 ignored**; desktop typecheck/layout 99/99 and
   analysis contracts passed; packaging safety contracts passed (one pre-existing
   symlink scenario skipped on this host). **Correction (Phase 37):** the
-  accurate count is two host-dependent skips â€” the release-publication symlink
+  accurate count is two host-dependent skips — the release-publication symlink
   scenario and the qualification historical-artifact scenario.
 
-## Stage 3 correctness/performance closure â€” F1â€“F10 (unreleased, SELF-REVIEW)
+## Stage 3 correctness/performance closure — F1–F10 (unreleased, SELF-REVIEW)
 
 **No installed application, accepted installer 0.7.9, MAIN 0.7.8, production
 database, provider protocol, consent behaviour, default OCR path, relationship
 graph or frozen sidecar was changed.** This section records the targeted
-remediation of the fresh-session adversarial review findings F1â€“F10. The failed
+remediation of the fresh-session adversarial review findings F1–F10. The failed
 gate and the earlier remediation remain preserved as history.
 
 - **ADDED (schema v16, additive)** pass-scoped coverage history:
@@ -425,7 +425,7 @@ gate and the earlier remediation remain preserved as history.
   ambiguous, unresolved, not applicable, insufficient) and recorded blank-region
   inspection (`ocr_regions.inspection_status`, `inspection_json`).
 - **FIXED (F1)** same-run re-index no longer inherits an earlier pass's
-  `fully_analyzed`: OCR-enabled â†’ OCR-disabled and enabled â†’ failed-page
+  `fully_analyzed`: OCR-enabled → OCR-disabled and enabled → failed-page
   re-index are covered, as are cached reruns and interruption.
 - **FIXED (F2)** non-drawing pages are classified from positive evidence
   (cover/index/notes/legend headings, or a readable text-only page without
@@ -450,7 +450,7 @@ gate and the earlier remediation remain preserved as history.
   selected quadrant correction, source-region/generation references and clip
   transforms, and validate persisted deskew provenance when the real engine
   selects it. Measured limitation: no fixture was found where identity
-  resolution *requires* deskew (the degraded 5Â° fixture also reads upright);
+  resolution *requires* deskew (the degraded 5° fixture also reads upright);
   the fake-engine regression proves the weak-read fallback branch executes.
 - **FIXED (F7)** filename-only identity is reported as filename-only and no
   longer claims a `native` title-block origin; coverage exposes the full
@@ -461,8 +461,8 @@ gate and the earlier remediation remain preserved as history.
   mirrors the qualification lock.
 - **MEASURED (F9, synthetic, 4 intra-op/1 inter-op threads)** A1/A0 at 200 source
   DPI, matched 200 render DPI and effective crop DPI 143.9/200 and 101.7/200:
-  line-work-heavy A1 290.75 s â†’ 238.23 s (68 â†’ 52 inferences), A0 524.41 s â†’
-  370.32 s (121 â†’ 76 inferences); blank-heavy A1 54.9 s (9 inferences, 8/13
+  line-work-heavy A1 290.75 s → 238.23 s (68 → 52 inferences), A0 524.41 s →
+  370.32 s (121 → 76 inferences); blank-heavy A1 54.9 s (9 inferences, 8/13
   regions skipped), A0 98.46 s (11 inferences, 17/21 skipped), both resolving
   `S-201`. Warm A1 0.79 s, warm A0 2.9 s with zero inferences. Full raw results
   are in `snapshots/phase34-stage3-closure/`. These are synthetic fixtures, not
@@ -471,7 +471,7 @@ gate and the earlier remediation remain preserved as history.
   44-drawing corpus, V2 job-layer pause/resume wiring, Stage 6 packaging, installed
   offline OCR or any 0.7.8/0.7.9 rebuild. Stage 4 is not started.
 
-## Stage 3 final-gate remediation â€” run-scoped coverage, rotations and rule scope (unreleased, SELF-REVIEW)
+## Stage 3 final-gate remediation — run-scoped coverage, rotations and rule scope (unreleased, SELF-REVIEW)
 
 **No installed application, accepted installer 0.7.9, MAIN 0.7.8, production
 database, provider protocol, consent behaviour, default OCR path, relationship
@@ -491,9 +491,9 @@ records the narrow correction and its new evidence.
   coverage. Superseded region rows are preserved for audit.
 - **FIXED (N1)** rotated/skewed raster identification: bounded 0/90/180/270
   candidates for image-dominant crops, a drawing-number label-order uprightness
-  signal, a bounded Â±5Â° deskew fallback when the best quadrant read is weak, and
+  signal, a bounded ±5° deskew fallback when the best quadrant read is weak, and
   correct inverse polygon/deskew transforms. Real OCR recovered `A-101` at
-  90/180/270 and 5Â° skew; a mixed native/rotated title block recovered `A-101`;
+  90/180/270 and 5° skew; a mixed native/rotated title block recovered `A-101`;
   bboxes matched an independent ground-truth transform.
 - **FIXED (N2)** each analysis run reports only its own coverage. A later failing
   run cannot overwrite or reinterpret an earlier run; feature-disabled runs
@@ -519,18 +519,18 @@ records the narrow correction and its new evidence.
   Native runs are indexed in every bbox cell and queried with a bounded margin;
   OCR dedupe uses a spatial text index, and the cross-block grouping pass uses
   an orientation/perpendicular-band index instead of scanning every group. Candidate enumeration for
-  5,000 Ã— 5,000 zero-overlap runs fell from 45.96 s to 0.048 s (968Ã—); boundary
+  5,000 × 5,000 zero-overlap runs fell from 45.96 s to 0.048 s (968×); boundary
   and rotated agreement links are retained.
 - **VERIFIED** Python **2,014 passed, 12 skipped** (839.16 s); real OCR **18
   passed** (1,548.38 s, network blocked); Rust **157 passed, 1 ignored**; desktop
   typecheck and contracts passed (layout 99/99); packaging contracts passed (one
-  symlink scenario skipped). Real OCR cold 10.7â€“57.3 s per rotated/skewed raster
-  page, warm 0.04â€“0.07 s with zero inferences, process peak RSS 633 MB.
+  symlink scenario skipped). Real OCR cold 10.7–57.3 s per rotated/skewed raster
+  page, warm 0.04–0.07 s with zero inferences, process peak RSS 633 MB.
 - **NOT CLAIMED** independent review, production certification, the real
   44-drawing corpus, V2 job-layer pause/resume wiring, Stage 6 packaging or Stage
   7 real-corpus acceptance. Stage 4 is not started.
 
-## Stage 3 â€” Experimental native/OCR fusion (unreleased, default OFF)
+## Stage 3 — Experimental native/OCR fusion (unreleased, default OFF)
 
 **No installed application, accepted installer 0.7.9, MAIN 0.7.8, production
 database, provider protocol, consent behaviour, default OCR path or frozen
@@ -590,7 +590,7 @@ sidecar was changed.** Stage 3 extends the Stage 1+2 working tree only.
   real 44-drawing collection; V2 job-layer pause/resume wiring; Stage 6
   packaging/clean-machine OCR; Stage 4 graph/rules; Stage 5 provider
   enhancements. See `PHASE33_OCR_FUSION_STAGE3_2026-10-22.md`.
-- **FINAL GATE 2026-10-23 â€” FAILED (SELF-REVIEW).** Reproduced the full Python
+- **FINAL GATE 2026-10-23 — FAILED (SELF-REVIEW).** Reproduced the full Python
   (1,992 passed, 12 skipped), real OCR (11 passed, network blocked), Rust (157
   passed, 1 ignored), desktop and packaging suites. New rotated/skewed raster
   tests found a 90-degree raster-only identity failure and a mixed 90-degree
@@ -604,7 +604,7 @@ sidecar was changed.** Stage 3 extends the Stage 1+2 working tree only.
   *Remediation outcome appended in the section above; this failed-gate record is
   preserved as history.*
 
-## Stage 2 â€” Adaptive native title-block and identifier generalisation (unreleased)
+## Stage 2 — Adaptive native title-block and identifier generalisation (unreleased)
 
 **No installed application, accepted installer 0.7.9, production database,
 provider protocol, consent behaviour, OCR default path, relationship graph or
@@ -654,7 +654,7 @@ top of the Stage 1 working tree.
   Stage 2 packaging/installer/GUI acceptance. See
   `PHASE32_NATIVE_GENERALIZATION_STAGE2_2026-10-22.md`.
 
-## Stage 1 â€” Offline OCR foundation (unreleased, feature-flagged OFF)
+## Stage 1 — Offline OCR foundation (unreleased, feature-flagged OFF)
 
 **No installed application, accepted installer, production database, provider
 protocol, V1/V2 analysis behaviour or finding/report semantic changed.** The
@@ -669,11 +669,11 @@ any installer.
 - **ADDED** `bim_engine/ocr_engine.py`: narrow RapidOCR 3.10.0 / ONNX Runtime
   1.31.0 adapter for PP-OCRv6 small detection/recognition and the PP-OCRv4
   mobile classifier. Lazy loading, explicit CPU threads, pixel/line budgets,
-  imageâ†’PDF transforms, rotated-region mapping, session reuse and cleanup.
+  image→PDF transforms, rotated-region mapping, session reuse and cleanup.
 - **ADDED** pinned model bundle with manifest and SHA-256 verification:
-  `PP-OCRv6_det_small.onnx` (`090F04ABâ€¦F94F`), `PP-OCRv6_rec_small.onnx`
-  (`6F327246â€¦4884`) and `ch_ppocr_mobile_v2.0_cls_mobile.onnx`
-  (`E47ACEDFâ€¦215C`). Missing, corrupt, hash-mismatched or incompatible models
+  `PP-OCRv6_det_small.onnx` (`090F04AB…F94F`), `PP-OCRv6_rec_small.onnx`
+  (`6F327246…4884`) and `ch_ppocr_mobile_v2.0_cls_mobile.onnx`
+  (`E47ACEDF…215C`). Missing, corrupt, hash-mismatched or incompatible models
   fail closed; runtime downloads are impossible because every model path is
   explicit and local.
 - **ADDED** `bim_engine/ocr_policy.py`: pure native-sufficiency/region-first
@@ -693,10 +693,10 @@ any installer.
   `Config(ocr_experimental_enabled=True)`). The default `grunn`/`heild` and V2
   modules do not import the OCR modules; verified by test.
 - **UPDATED (UI copy/presentation only)** the ordinary analysis page is now
-  product-neutral: "HeildaryfirferÃ° teikninga" is the primary action; optional
-  external assistance is "GervigreindaraÃ°stoÃ° â€” valfrjÃ¡ls"; the authorization
+  product-neutral: "Heildaryfirferð teikninga" is the primary action; optional
+  external assistance is "Gervigreindaraðstoð — valfrjáls"; the authorization
   action is "Heimila gervigreindargreiningu"; offline availability is stated as
-  "StaÃ°bundin greining er tiltÃ¦k Ã¡n gervigreindar." Missing optional AI consent
+  "Staðbundin greining er tiltæk án gervigreindar." Missing optional AI consent
   is an informational state, not a warning. DeepSeek remains identifiable in
   Settings and in the detailed consent text (provider and data categories are
   still disclosed). No analysis mode, routing, consent enforcement, provider
@@ -715,8 +715,8 @@ any installer.
   OCR 4,187.6 ms; warm OCR 3,423.6 ms; cache lookup 0.47 ms; observed RSS
   194.8 MB; 4 intra-op threads; 30.3 MB models. Not production performance or
   installer-size claims.
-- **DOCUMENTED** `ARCHITECTURE.md` Â§19â€“20, `BUILD.md` (isolated dependencies and
-  future packaging plan), `TESTING.md` Â§20â€“21, `README.md`,
+- **DOCUMENTED** `ARCHITECTURE.md` §19–20, `BUILD.md` (isolated dependencies and
+  future packaging plan), `TESTING.md` §20–21, `README.md`,
   `THIRD_PARTY_NOTICES.md`, `DEVELOPMENT.md` and
   `PHASE31_OFFLINE_OCR_STAGE1_2026-10-22.md`.
 - **NOT DONE / NOT CLAIMED** OCR in the default pipeline, native/OCR fusion,
@@ -724,7 +724,7 @@ any installer.
   frozen OCR sidecar, installer rebuild/replacement, installed OCR support,
   container/Cloud migration or resolution of the actual 44-drawing failure.
 
-## 0.7.8 â€” Architecture remediation (Phase 30)
+## 0.7.8 — Architecture remediation (Phase 30)
 
 Corrective release on top of accepted MAIN 0.7.6. **No comparison admission,
 evidence authority, numeric calculation, tolerance, persisted engineering
@@ -736,7 +736,7 @@ analysis path is preserved.
   (`project_requests.ts`). A response is applied only while the selected project,
   selection generation and request sequence still match. This covers contract,
   run/visual/job status, review history, review save and start-analysis, including
-  Aâ†’Bâ†’A and same-project newer-refresh ordering. Regression test:
+  A→B→A and same-project newer-refresh ordering. Regression test:
   `desktop/scripts/project_requests_test.mjs`.
 - **FIXED (F-03, release provenance)** `build_release.ps1` refuses a
   `-Channel release` build from a dirty tree before any version stamp. After the
@@ -758,11 +758,11 @@ analysis path is preserved.
   extraction coverage, alternative-read pages, per-file status and identifier
   gaps instead of only a qualitative caveat.
 - **FIXED (F-15, redaction)** compact-JSON/query-shaped API keys and inline
-  `sk-â€¦` credentials are redacted in diagnostics.
+  `sk-…` credentials are redacted in diagnostics.
 - **ADAPTED (F-17, pdf.js)** pdf.js 6 has no eval option; explicit
   `disableAutoFetch`/`disableStream` hardening is set for untrusted PDFs.
 - **MEASURED, DEFERRED (F-05)** serial 116-PDF extraction 19.5 s; thread
-  prototype 19.7â€“24.0 s at 2/4/8 workers; indexing 25.4 s dominates. Serial
+  prototype 19.7–24.0 s at 2/4/8 workers; indexing 25.4 s dominates. Serial
   implementation preserved; no speedup claimed.
 - **DEFERRED with evidence (F-10/F-11/F-12/F-14/F-16/F-18)** no measured scale
   trigger or no correctness impact; F-19 accepted per the audit recommendation.
@@ -773,7 +773,7 @@ analysis path is preserved.
 - **STATUS** release, installation and offline-installer evidence are recorded in
   the Phase 30 report and the final handover.
 
-## 0.7.9 â€” Self-contained offline user installer (Phase 30 packaging)
+## 0.7.9 — Self-contained offline user installer (Phase 30 packaging)
 
 Same source commit as 0.7.8 (`f503980dcf01e0aad09134b1e9d240a315f7bcf5`) and the
 same application/engine behaviour. 0.7.9 is the immutable packaging identity for
@@ -781,15 +781,15 @@ the embedded-runtime variant, so the two release artifacts remain distinct and
 traceable.
 
 - Windows x64 NSIS setup with the complete frozen Python engine (PyMuPDF,
-  Shapely/GEOS, NumPy and bundled dependencies), frontend, VerkÃ­s branding,
+  Shapely/GEOS, NumPy and bundled dependencies), frontend, Verkís branding,
   Icelandic presentation and both PDF report kinds.
 - WebView2 `offlineInstaller`, silent; bundled Microsoft Evergreen Standalone
-  Installer 1.3.287.9 (214,156,024 bytes, SHA-256 `0625FB5Câ€¦FF3E8`, Authenticode
+  Installer 1.3.287.9 (214,156,024 bytes, SHA-256 `0625FB5C…FF3E8`, Authenticode
   Valid, signer Microsoft Corporation). No runtime download is required.
 - Installer: `dist\phase6c\release\Teikningayfirferd-Setup-0.7.9-x64.exe`,
   261,635,376 bytes, SHA-256
   `CB98E2EC7CD9F6A3C9AA9B8A100BBFBD74A8EF6C1A5C1C2F016B1B49669F403C`.
-- Staged engine SHA-256 `0B8EC50Aâ€¦F4556`; application executable `DCC4FF19â€¦F13B`.
+- Staged engine SHA-256 `0B8EC50A…F4556`; application executable `DCC4FF19…F13B`.
   The staged engine was run outside the repository (`doctor`: frozen, all native
   dependencies importable). No project data, credentials or customer PDFs are
   included.
@@ -798,7 +798,7 @@ traceable.
   no clean Windows VM/Sandbox is available here. The second computer provides the
   final external acceptance.
 
-## 0.7.7 â€” Self-contained offline Windows installer (Phase 29)
+## 0.7.7 — Self-contained offline Windows installer (Phase 29)
 
 Packaging-only change on top of accepted MAIN 0.7.6. **No comparison
 admission, evidence authority, numeric calculation, persisted result state,
@@ -861,20 +861,20 @@ provider key.
   be bypassed. See `PHASE29_STANDALONE_OFFLINE_INSTALLER_2026-10-19.md`.
 - **CORRECTION** the Phase 27 entry below says MAIN 0.7.6 was "not installed or
   tagged". That statement is superseded: 0.7.6 is installed on the development
-  computer, tagged `v0.7.6` â†’ `ab474c1`, and its installed executable and engine
+  computer, tagged `v0.7.6` → `ab474c1`, and its installed executable and engine
   hashes match the 0.7.6 manifest. The historical entry is preserved.
 
-## Unreleased â€” PDF reference-status localization (Phase 27)
+## Unreleased — PDF reference-status localization (Phase 27)
 
 Report-presentation correction on top of installed MAIN 0.7.4. No comparison
 admission, evidence authority, numeric calculation, persisted result state,
 schema, consent model, provider adapter or DeepSeek behaviour changed.
 
 - **FIXED (raw enums in the detailed PDF)** drawing-set reference groups now
-  render `StaÃ°a marks`, `SÃ¶nnunargÃ¶gn` and `RÃ½nistaÃ°a` through the shared
-  Icelandic presentation contract. `not_supplied` renders as **Ekki Ã­ pakkanum**,
-  `confirmed_package_observation` as **StaÃ°fest pakkaathugun**, and
-  `open_review_question` as **Opin rÃ½nispurning**. The same mapping is used by
+  render `Staða marks`, `Sönnunargögn` and `Rýnistaða` through the shared
+  Icelandic presentation contract. `not_supplied` renders as **Ekki í pakkanum**,
+  `confirmed_package_observation` as **Staðfest pakkaathugun**, and
+  `open_review_question` as **Opin rýnispurning**. The same mapping is used by
   the desktop UI.
 - **ADDED (shared vocabulary)** `drawing_set_availability`,
   `drawing_set_evidence_states` and `drawing_set_review_statuses` were added to
@@ -882,11 +882,11 @@ schema, consent model, provider adapter or DeepSeek behaviour changed.
   `presentation_is.py`. Unknown values get a truthful Icelandic fallback rather
   than an unexplained raw token.
 - **CHANGED (technical traceability)** each detailed-report reference group
-  carries explicitly labelled **TÃ¦knileg skrÃ¡ning** rows containing the persisted
+  carries explicitly labelled **Tæknileg skráning** rows containing the persisted
   raw `category`, `target_availability`, `evidence_state` and `review_status`.
   These are the only places those tokens may appear.
 - **FIXED (typography)** the PDF writer preserves the base-14 font's typographic
-  glyphs through `TextWriter`, so **SamanburÃ°i lokiÃ° â€” gildi samsvara** now uses
+  glyphs through `TextWriter`, so **Samanburði lokið — gildi samsvara** now uses
   the same em dash as the GUI instead of a substituted hyphen. Curly quotes and
   other controlled typography in headings and prose are preserved.
 - **HARDENED (latent fallbacks)** finding severity, confidence, review status,
@@ -898,7 +898,7 @@ schema, consent model, provider adapter or DeepSeek behaviour changed.
   tokens in user-facing fields, asserts the exact technical values in the
   rendered fixture report, preserves source identifiers verbatim, and verifies
   mixed typography including
-  the em dash, middle dot, arrow, `â‰¤`, `â‰¥`, curly quotes and ellipsis. The
+  the em dash, middle dot, arrow, `≤`, `≥`, curly quotes and ellipsis. The
   frontend localization contract covers the new vocabulary.
 - **STATUS** DEV qualification passed on final commit
   `ab474c18d51f9e45d4266ed9a3354b5f960e9732`. A 0.7.5 candidate was built from
@@ -912,16 +912,16 @@ schema, consent model, provider adapter or DeepSeek behaviour changed.
   Installed MAIN 0.7.4 and its production data are preserved. See
   `PHASE27_PDF_REFERENCE_LOCALIZATION_2026-10-19.md`.
 
-## Unreleased â€” Professional finish, authentic VerkÃ­s branding and Icelandic presentation (Phase 25)
+## Unreleased — Professional finish, authentic Verkís branding and Icelandic presentation (Phase 25)
 
 Product-finish hardening on top of the accepted Phase 24 navigation fix. No
 comparison admission, evidence authority, numeric calculation, persisted result
 state, schema or provider protocol changed. See
 `PHASE25_PROFESSIONAL_FINISH_AND_BRANDING_2026-10-19.md`.
 
-- **FIXED (report branding)** the VerkÃ­s header/footer no longer draws the
+- **FIXED (report branding)** the Verkís header/footer no longer draws the
   earlier vector reconstruction. Both `management` and `detailed` reports place
-  the exact operator-supplied `verkis-logo.png` (188Ã—54, SHA-256
+  the exact operator-supplied `verkis-logo.png` (188×54, SHA-256
   `f2969ea6f5a042fbd0a636850890eb8d87e0eef48ce9dd80170e3d3cdbd38e19`) at its
   true aspect ratio. The asset is packaged into the frozen engine; a missing or
   hash-mismatched asset fails the export instead of substituting a lookalike.
@@ -933,10 +933,10 @@ state, schema or provider protocol changed. See
   (`presentation.ts`) and the PDF engine (`presentation_is.py`). Internal
   identifiers and stored evidence are unchanged; unmapped English prose is
   replaced by a truthful Icelandic fallback and remains available only in an
-  explicitly labelled **TÃ¦knileg skrÃ¡ning** view.
-- **CHANGED (equality wording)** `Lokinn jafnvirÃ°is-samanburÃ°ur` is replaced by
-  **SamanburÃ°i lokiÃ° â€” gildi samsvara**. The human-review area is headed
-  **Takmarkanir og yfirferÃ° verkfrÃ¦Ã°ings** and states that the result confirms
+  explicitly labelled **Tæknileg skráning** view.
+- **CHANGED (equality wording)** `Lokinn jafnvirðis-samanburður` is replaced by
+  **Samanburði lokið — gildi samsvara**. The human-review area is headed
+  **Takmarkanir og yfirferð verkfræðings** and states that the result confirms
   correspondence of the specified measurements, not the validity of the design
   as a whole. Equal, different, not comparable, unsupported model claim,
   unresolved, incomplete and unknown outcomes have distinct labels and badge
@@ -953,10 +953,10 @@ state, schema or provider protocol changed. See
   covers the engine's real `COMPARISON_STATES` (`conflicting_source_observations`,
   `model_verdict_conflicts_with_evidence`, `incomplete_or_failed`), real outcome,
   comparison-type, property, basis, reference, marker-kind, scale, identity,
-  orientation, category and inventory vocabularies. Marker `(gerÃ°: section/detail/
-  elevation/view)` is no longer collapsed to â€œÃ³Ã¾ekktâ€. The management subject
+  orientation, category and inventory vocabularies. Marker `(gerð: section/detail/
+  elevation/view)` is no longer collapsed to “óþekkt”. The management subject
   table keeps refused comparisons separate from unresolved/incomplete ones. The
-  detailed report now retains a labelled **TÃ¦knileg skrÃ¡ning** row with the raw
+  detailed report now retains a labelled **Tæknileg skráning** row with the raw
   property/type/state/outcome/authority and any unmapped raw reason. Equal wording
   is measurement-aware, and mixed English containing an Icelandic token is no
   longer treated as localized.
@@ -973,18 +973,18 @@ state, schema or provider protocol changed. See
   `drawing_number` properties are mapped. The candidate passed a final
   independent adversarial review with no blocker/high/medium finding.
 - **FIXED (PDF typography)** the base-14 fallback now maps the Icelandic low
-  opening quote `â€ž` (and low single quote `â€š`) to a readable ASCII quote instead
+  opening quote `„` (and low single quote `‚`) to a readable ASCII quote instead
   of a dash-like glyph.
 - **VERIFIED (reports)** the accepted 116-PDF project exported through the bridge
   as a 6-page management report and a 275-page detailed report; the authentic
   logo appeared on 6/6 and 275/275 pages, and a text scan found no
-  `deterministic comparison`, `Native`, `Datum`, `NormaliseraÃ°`,
+  `deterministic comparison`, `Native`, `Datum`, `Normaliserað`,
   `Native texti` or `equal_comparable` leakage. The `COLUMN TYPE S2` occurrences
   are original drawing text. See the Phase 25 report for crops and hashes.
 
-## Unreleased â€” Review navigation restoration (Phase 24)
+## Unreleased — Review navigation restoration (Phase 24)
 
-Fixes the operator-reported Results â†’ Drawing Review â†’ `Til baka Ã­ niÃ°urstÃ¶Ã°ur`
+Fixes the operator-reported Results → Drawing Review → `Til baka í niðurstöður`
 defect. No analysis, comparison admission, report content, schema or provider
 behaviour changed. See
 `PHASE24_RELEASE_AUDIT_AND_NAVIGATION_FIX_2026-10-19.md`.
@@ -1019,8 +1019,8 @@ behaviour changed. See
 
 - **VERIFIED (installed DEV)** qualification `qual-phase24-20261019-255796d`
   installed side-by-side and exercised through the installed WebView2 GUI:
-  three deep offsets restored exactly (3,453â†’3,453; 4,757â†’4,757;
-  6,138â†’6,138), same-project refresh 4,450â†’4,450, off-screen anchor 100â†’100,
+  three deep offsets restored exactly (3,453→3,453; 4,757→4,757;
+  6,138→6,138), same-project refresh 4,450→4,450, off-screen anchor 100→100,
   filter and selected row preserved, source/target PDFs rendered, package review
   and comparison detail opened read-only, restart reopened the 116-drawing
   project. DEV project DB and MAIN data hashes unchanged; no provider dispatch.
@@ -1031,21 +1031,21 @@ behaviour changed. See
   The candidate is not installed, tagged, published or accepted; installation
   awaits explicit operator approval.
 
-## 0.7.2 â€” MAIN integration, two report experiences and production reference review (Phase 23)
+## 0.7.2 — MAIN integration, two report experiences and production reference review (Phase 23)
 
-Integrates the accepted Phase 18â€“22 DEV line into MAIN and closes the
+Integrates the accepted Phase 18–22 DEV line into MAIN and closes the
 demonstration release gates. No new engineering comparison family and no change
 to comparison admission.
 
 - **ADDED (UI)** comparison detail now shows Icelandic outcome, basis, datum, unit-basis and property labels while preserving the raw stored identifiers and source evidence. Canonical stored property/outcome identifiers and the recorded reason remain visible alongside the Icelandic labels. The 0.7.0 and 0.7.1 pre-acceptance builds were superseded by 0.7.2 before final acceptance; neither is a released version.
 - **ADDED (MAIN reports)** two explicitly different experiences over the same
-  persisted evidence: `management` (`TeikningayfirferÃ° â€” Yfirlit greiningar`,
+  persisted evidence: `management` (`Teikningayfirferð — Yfirlit greiningar`,
   concise, grouped subjects/inquiries/package summary, bounded source crops) and
-  `detailed` (`TeikningayfirferÃ° â€” Ãtarleg greinargerÃ°`, full inventory,
+  `detailed` (`Teikningayfirferð — Ítarleg greinargerð`, full inventory,
   all review groups/occurrences, pairwise values/units/basis/source locations,
   AI provenance and open questions). The report kind is carried through the
   bridge, Rust command and Results UI. Page numbering is `Bls. X af Y`; the
-  VerkÃ­s header/footer, logo position and date are unchanged.
+  Verkís header/footer, logo position and date are unchanged.
 - **ADDED (report integration)** the Phase 22 drawing-set review is derived
   read-only inside report generation from the same run. Management reports show
   package totals, categories and a bounded set of source crops; detailed reports
@@ -1057,8 +1057,8 @@ to comparison admission.
   or provider write) and is available in the installed MAIN release; the
   dimension-annotation inspector remains DEV-only.
 - **CHANGED (DeepSeek sizing)** the live V2 session no longer overrides every
-  task with a fixed 4096 output-token ceiling. `None` now means â€œuse the
-  task-specific budgetsâ€ (`page_overview` 12288, localized reads â‰¥ 4096, with
+  task with a fixed 4096 output-token ceiling. `None` now means “use the
+  task-specific budgets” (`page_overview` 12288, localized reads ≥ 4096, with
   reasoning headroom). Truncated responses remain incomplete and are never
   accepted as complete. No provider identifier or endpoint changed
   (`deepseek-flash`, `https://api.deepseek.com`).
@@ -1079,14 +1079,14 @@ to comparison admission.
   detailed PDF 260 pages, 160 source crops; every page has `Bls. X af Y`, no
   blank/corrupt pages, all pages readable, Icelandic characters render, and
   contents derive from the new run. Exact hashes are in the Phase 23 handover.
-- **ACCEPTED (installed 0.7.2)** installer SHA-256 `021b4cd9â€¦014748`; installed exe `83da4a32â€¦a2ab86`; installed engine `c5517deeâ€¦c2777e`. Both report kinds exported through the installed GUI, with and without an API key, opened and page-number-validated. Full acceptance record: `PHASE23_MAIN_RELEASE_HANDOVER_2026-10-19.md`.
+- **ACCEPTED (installed 0.7.2)** installer SHA-256 `021b4cd9…014748`; installed exe `83da4a32…a2ab86`; installed engine `c5517dee…c2777e`. Both report kinds exported through the installed GUI, with and without an API key, opened and page-number-validated. Full acceptance record: `PHASE23_MAIN_RELEASE_HANDOVER_2026-10-19.md`.
 - **SAFETY / UNCHANGED** schema v13; no destructive cleanup; no historical
   project removed or reinterpreted; MAIN 0.6.16 and all prior runs preserved;
   local analysis works without an API key. **No live DeepSeek call was made**;
   the new project has no provider consent. Live-provider acceptance remains
   **NOT VERIFIED** and must not be inferred from offline/mock tests.
 
-## Unreleased â€” Drawing-set reference coverage review (Phase 22, DEV)
+## Unreleased — Drawing-set reference coverage review (Phase 22, DEV)
 
 Turns the persisted printed-reference/view-link evidence into a grouped,
 reviewer-facing package-completeness review. No schema change, no new
@@ -1139,7 +1139,7 @@ comparison, no provider dispatch and no new Findings class. See
   `A2261F4F8E89E34AC6C198BA55073801B2D4D0DE695E7E81E6617A9654F9377A`) was
   installed side-by-side and verified; MAIN 0.6.16 was untouched.
 
-## Unreleased â€” Cross-view validation and actionable target evidence (Phase 21, DEV)
+## Unreleased — Cross-view validation and actionable target evidence (Phase 21, DEV)
 
 Validates the Phase 20 view links against original PDFs and makes the accepted
 evidence explicit without manufacturing a comparison. No schema change, no new
@@ -1151,7 +1151,7 @@ comparison and no provider dispatch. See
   review; 20 deterministically held-out admitted links also passed. This is a
   developer/software-review sample, not a corpus-wide precision estimate.
 - **CORRECTED (view heading)** a nearby dimension label is no longer joined into
-  a view heading. `550 UndirstaÃ°a U5` becomes `UndirstaÃ°a U5`; the sibling join
+  a view heading. `550 Undirstaða U5` becomes `Undirstaða U5`; the sibling join
   now requires a short marker token within 32 pt.
 - **ADDED (scale-conflict evidence)** ambiguous dimension annotations retain the
   competing printed declarations (denominator, heading, anchor bbox, distance)
@@ -1195,7 +1195,7 @@ comparison and no provider dispatch. See
 - **UNCHANGED** schema v13, `RELATIONSHIP_EDGE_TYPES`, the 330 accepted
   comparisons, MAIN 0.6.16 and all historical project data.
 
-## Unreleased â€” View-to-view printed reference evidence (Phase 20, DEV)
+## Unreleased — View-to-view printed reference evidence (Phase 20, DEV)
 
 Adds a discipline-neutral, source-grounded relationship from a printed callout on
 one drawing view to exactly one printed view label on a resolved target drawing.
@@ -1209,7 +1209,7 @@ physical component. See `PHASE20_VIEW_REFERENCES_REPORT_2026-10-18.md`.
   source/target identity by run, drawing identifier, revision, page and view;
   records the source-view assignment basis and alternatives; resolves a target
   view only by the *complete* printed heading label (hyphenated/dotted labels are
-  not split, generic words such as `SNIÃ` are not identities, and a
+  not split, generic words such as `SNIÐ` are not identities, and a
   cross-reference-list mention is not a view label); preserves ambiguous/refused
   links with reasons; and records reciprocal view/page references without
   upgrading them to instance identity.
@@ -1219,7 +1219,7 @@ physical component. See `PHASE20_VIEW_REFERENCES_REPORT_2026-10-18.md`.
   page-level comparison scheduler cannot consume it. `IndexStore.count_derived`
   reports `view_reference_edges` and `page_relationship_edges` separately.
 - **ADDED (`structural_notes.collect_view_size_notes`)** explicit printed
-  structural size notes (for example `Steypt veggsÃºla 300x300mm`) are associated
+  structural size notes (for example `Steypt veggsúla 300x300mm`) are associated
   with a view only when the note is the view heading itself or the uniquely
   nearest same-band heading with a bounded horizontal gap. The result is
   type-level context, never a property comparison.
@@ -1249,7 +1249,7 @@ physical component. See `PHASE20_VIEW_REFERENCES_REPORT_2026-10-18.md`.
   The graph signature/digest necessarily changes because admitted view edges are
   persisted.
 
-## Unreleased â€” View-local scale authority and discipline-neutral annotation evidence (DEV)
+## Unreleased — View-local scale authority and discipline-neutral annotation evidence (DEV)
 
 Makes printed dimension evidence depend on the drawing view that actually
 contains it. The previous layer treated every standalone `1:N` token on a sheet
@@ -1276,12 +1276,12 @@ family and all 330 comparison rows are unchanged.
 - **ADDED (unit and notation semantics)** `printed_unit` is null unless the value
   or an applicable page declaration states a unit. Bare scaled linear dimensions
   are `inferred_construction_mm_convention`, never presented as explicit.
-  `ÃžvermÃ¡l stangar Ã­ mm` and similar component notes are not page-level unit
+  `Þvermál stangar í mm` and similar component notes are not page-level unit
   declarations. `annotation_kind` separates line-supported linear dimensions from
   unclassified numeric annotations; diameter/radius/level/slope/spacing/component
   notation is form-only and never promoted to a structural property.
 - **CHANGED (`structural_notes.py`)** the cast-element size-note semantics
-  (`Steypt sÃºla` / `Steypt veggsÃºla`, discipline `structural`, specialization
+  (`Steypt súla` / `Steypt veggsúla`, discipline `structural`, specialization
   `cast_element_size_note`) moved out of the common geometry module. The common
   layer preserves the result as a type-level property candidate with the printed
   unit explicit in the note.
@@ -1324,7 +1324,7 @@ family and all 330 comparison rows are unchanged.
   labels. These are not whole-corpus metrics and not professional accuracy. See
   `PHASE19_VIEW_LOCAL_EVIDENCE_REPORT_2026-10-18.md`.
 
-## Unreleased â€” General printed-dimension annotation intelligence (DEV)
+## Unreleased — General printed-dimension annotation intelligence (DEV)
 
 Adds a second, deliberately weaker native evidence layer that recognizes real
 printed dimension annotations independently of the strict `S2` mark/leader/
@@ -1332,8 +1332,8 @@ dual-axis family. The existing `S2` family, its candidate audit and all 330
 accepted comparison rows are unchanged.
 
 - **ADDED (`bim_engine/dimension_annotations.py`, extractor 1.0.0)** stage-separated
-  reconstruction: printed value A â†’ line/termination/declared-scale annotation B
-  â†’ geometric footprint association C â†’ printed-note local detail D. A and B do
+  reconstruction: printed value A → line/termination/declared-scale annotation B
+  → geometric footprint association C → printed-note local detail D. A and B do
   not require a mark, leader, closed footprint, second axis or second drawing.
   The printed value is always the value source; the PDF-point span is never
   converted into a new millimetre value. A Stage-C footprint that matches an
@@ -1366,7 +1366,7 @@ accepted comparison rows are unchanged.
   179 refused, 3 partial, 273 observed (stage A only); 432 geometric associations
   (418 Stage C + 14 Stage D note-bound), 19 ambiguous; 4 printed notes. Standalone
   annotation recomputation on 116 pages measured 9.7 s; the final disposable
-  v11â†’v12 direct re-index measured 32.3 s and the normal scheduler `index_run`
+  v11→v12 direct re-index measured 32.3 s and the normal scheduler `index_run`
   measured 39.0 s (an earlier association variant measured 15.7 s; all are
   recorded). The 8 chains and 148 candidates keep the same keys
   and semantic content (per-page stores re-create their row timestamps); the 330
@@ -1374,7 +1374,7 @@ accepted comparison rows are unchanged.
   completed 116/116 pages and marked every page 2.3.0. See
   `PHASE18_DIMENSION_ANNOTATION_REPORT_2026-10-18.md`.
 
-## Unreleased â€” PyMuPDF/Shapely spatial dimension engine (DEV)
+## Unreleased — PyMuPDF/Shapely spatial dimension engine (DEV)
 
 Generalizes the geometry association under the accepted `S2` feature without
 weakening its admission gates. The working `S2` comparison family is preserved;
@@ -1387,7 +1387,7 @@ the real 116-PDF set still produces no additional admissible engineering subject
   spatial questions only; it never admits an association.
 - **CHANGED (extraction, `get_cdrawings`)** the compact native geometry subset now
   uses PyMuPDF's faster `get_cdrawings()` representation (identical path/item
-  content, measured 2.4Ã— faster across the 116 pages) and preserves dashed
+  content, measured 2.4× faster across the 116 pages) and preserves dashed
   strokes, short extension ticks, non-zero solid axis-aligned dimension/extension
   lines and small curves. Zero-width `hair` strokes are never footprint edges.
   `get_drawings()` remains the fallback.
@@ -1399,17 +1399,17 @@ the real 116-PDF set still produces no additional admissible engineering subject
   A footprint edge is never a leader. Nested or multiple candidate footprints are
   refused as `ambiguous_footprint`; the nearest footprint is never taken as
   identity. The element class must now be confirmed by the printed note
-  `Steyptar sÃºlur S1 til S11 â€¦`; without it the chain is quarantined rather than
+  `Steyptar súlur S1 til S11 …`; without it the chain is quarantined rather than
   assuming the S-mark convention.
 - **ADDED (schema v11)** additive `dimension_candidates` records every
   mark/footprint/leader/chain attempt and its stage, including refusals and
   ambiguity. No prior table, column or row is altered, dropped or rewritten.
-  `INDEX_RULE_VERSION` â†’ `2.2.0`; skill `dimension_consistency` â†’ `1.6.0`;
-  `NATIVE_DIMENSION_EXTRACTOR_VERSION` â†’ `1.6.0`; planner â†’ `1.8.0`.
+  `INDEX_RULE_VERSION` → `2.2.0`; skill `dimension_consistency` → `1.6.0`;
+  `NATIVE_DIMENSION_EXTRACTOR_VERSION` → `1.6.0`; planner → `1.8.0`.
 - **REAL-SOURCE RESULT (SLN21, 116 PDFs)** the disposable full run reproduces the
   existing **324** non-S2 comparisons with an identical semantic multiset and
   adds the accepted **6** S2 comparisons (330 total; 4 occurrences; 2 subjects).
-  The spatial detector admits only those four `S2 = 500 Ã— 500 mm` occurrences. It
+  The spatial detector admits only those four `S2 = 500 × 500 mm` occurrences. It
   records **148** candidates: 4 admitted, 5 ambiguous nested/multiple footprints
   (including the real A41 `S3` composite), 41 footprints without a supported
   dual-axis chain, 38 footprints without a separate leader, and 60 marks without
@@ -1429,7 +1429,7 @@ the real 116-PDF set still produces no additional admissible engineering subject
   deterministic; and legacy v1 geometry is accepted explicitly as a subset.
   Regression tests cover each case.
 - **PERFORMANCE** on seven dense real sheets the indexed rectangle search took
-  **83.3 ms** versus **2,508.9 ms** for the previous O(nÂ²) dashed search (30.1Ã—);
+  **83.3 ms** versus **2,508.9 ms** for the previous O(n²) dashed search (30.1×);
   all old physical rectangles were preserved within 2 pt. `get_cdrawings()` took
   **16.4 s** versus **40.0 s** for `get_drawings()` across all 116 pages. The
   full disposable run: extraction 57.7 s, indexing 29.6 s, planning 121.2 s,
@@ -1440,7 +1440,7 @@ the real 116-PDF set still produces no additional admissible engineering subject
   `THIRD_PARTY_NOTICES.md`.
 - **AI** no provider request was dispatched and no live authorization was used.
 - **DEV GUI** the installed DEV qualification `sln21-spatial-20261018b`
-  (installer SHA-256 `B993B76Bâ€¦130A6`) was launched against a fresh disposable
+  (installer SHA-256 `B993B76B…130A6`) was launched against a fresh disposable
   root. The status bar reports PyMuPDF 1.27.2.3 and Shapely 2.2.0/GEOS-3.14.1;
   the 3-sheet A41/A43/B41 project shows 6/6 S2 width/depth comparisons with
   footprint, dimension-line, scale, unit, matching-basis and type-level
@@ -1451,7 +1451,7 @@ the real 116-PDF set still produces no additional admissible engineering subject
   No production/historical project was migrated or modified. Full report:
   `PHASE17_SPATIAL_ENGINE_REPORT_2026-10-18.md`.
 
-## Unreleased â€” Element-bound column cross-section comparisons (DEV)
+## Unreleased — Element-bound column cross-section comparisons (DEV)
 
 Adds one narrow, source-grounded native comparison family instead of more
 generic observations: a printed dimension chain is bound to an explicit column
@@ -1469,13 +1469,13 @@ same mark.
   ticks, the sheet scale and a printed `mm` declaration all agree. The unit is never
   assumed; a geometrically valid chain without the millimetre declaration is stored
   `quarantined`.
-- **ADDED (skill `dimension_consistency` 1.4.0 â†’ 1.5.0; planner 1.6.0 â†’ 1.7.0)**
+- **ADDED (skill `dimension_consistency` 1.4.0 → 1.5.0; planner 1.6.0 → 1.7.0)**
   cross-drawing comparison via a new `shared_element_mark` relationship. It is
   type-level: the same explicit mark and property must exist on both sheets. The
   routing decision carries a subject allow-list, so the new edge cannot inflate
   unrelated general-note comparisons (for example concrete cover).
 - **REAL-SOURCE RESULT (SLN21, 116 PDFs, accepted fingerprint
-  `647d4c80â€¦`)** four `S2 = 500 Ã— 500 mm` occurrences are bound on A41 (twice),
+  `647d4c80…`)** four `S2 = 500 × 500 mm` occurrences are bound on A41 (twice),
   A43 and B41. No other sheet produced a chain (zero false positives). The
   local-only run reproduces the previous **324** admitted comparisons exactly and
   adds **6** pairwise records representing **2 unique element/property
@@ -1499,10 +1499,10 @@ same mark.
   quarantined. `CONTRACT_VERSION` is `1.7.0` and `V2_COMPARISON_VERSION` is
   `1.1.0`; the proposed requalification manifests were regenerated for planner
   `1.7.0`.
-- **DOCUMENTATION** `ARCHITECTURE.md` Â§3, Â§4 and Â§9 and `TESTING.md` describe the
+- **DOCUMENTATION** `ARCHITECTURE.md` §3, §4 and §9 and `TESTING.md` describe the
   new evidence and its refusal boundaries.
 
-## Unreleased â€” Integrated V2 engineering review in the installed release
+## Unreleased — Integrated V2 engineering review in the installed release
 
 The installed release now runs the integrated V2 engineering layer automatically
 for a full review. The ordinary user starts one review; the application selects
@@ -1541,16 +1541,16 @@ switch is required or shown in the installed workflow.
   `tests/test_v2_production_runtime.py`; Rust **141 passed / 1 ignored** (+3
   credential integration tests); frontend typecheck clean and layout **72/72**;
   all four packaging PowerShell suites passed.
-- **DOCUMENTATION** `README.md`, `ARCHITECTURE.md` Â§17â€“Â§18, `OPERATIONS.md` Â§15 and
-  `TESTING.md` Â§18 describe the production runtime and its boundaries.
+- **DOCUMENTATION** `README.md`, `ARCHITECTURE.md` §17–§18, `OPERATIONS.md` §15 and
+  `TESTING.md` §18 describe the production runtime and its boundaries.
 
-## Unreleased â€” Finding source/target evidence identity repair
+## Unreleased — Finding source/target evidence identity repair
 
 Trust-critical correction of the finding evidence projection. No analysis was
 re-run, no provider was contacted, no accepted database row was rewritten and no
 original drawing was modified.
 
-- **FIXED (evidence contract, `drawing_evidence.py`, version 1.1.0 â†’ 1.2.0)**
+- **FIXED (evidence contract, `drawing_evidence.py`, version 1.1.0 → 1.2.0)**
   `source_locations[].drawing_identifier` is now the canonical identity of the
   page that actually contains the marker/reference (resolved from
   `drawing_identities`), not `finding_evidence.target_identifier`. A marker label
@@ -1575,7 +1575,7 @@ original drawing was modified.
   reference locations on the source sheet, loads a resolved target PDF only as
   reference context, and shows an explicit missing/ambiguous/self-reference
   notice instead of a misleading substitute. The PDF report separates
-  `Heimild` / `ViÃ°miÃ°` from `TilvÃ­sun`, states that reference PDFs are context,
+  `Heimild` / `Viðmið` from `Tilvísun`, states that reference PDFs are context,
   and never emits evidence crops for a context side.
 - **ADDED (companion inventory)** `findings_report.build_findings_inventory`
   projects every finding from `finding_drawings` + observed source evidence, with
@@ -1586,7 +1586,7 @@ original drawing was modified.
   resolved/unresolved/ambiguous/self-reference target semantics, and no
   source-PDF substitution.
 
-## Unreleased â€” Native element-class specification comparison (concrete cover)
+## Unreleased — Native element-class specification comparison (concrete cover)
 
 Adds a second real native comparison family beyond tagged elevation labels:
 explicit, labelled concrete-cover declarations printed on the structural
@@ -1595,34 +1595,34 @@ and the installed 0.6.12 release is untouched.
 
 - **ADDED (native extractor, `skill_dimension.py` /
   `_specification_note_observations`)** exact whitelisted element-class cover
-  declarations (`UndirstÃ¶Ã°ur`, `BotnplÃ¶tur aÃ° neÃ°an/ofan`, `Berandi plÃ¶tur
-  inni`, `Veggir aÃ° innan/utanverÃ°u`, `SÃºlur`, `SÃºlur og bitar`) are read only
+  declarations (`Undirstöður`, `Botnplötur að neðan/ofan`, `Berandi plötur
+  inni`, `Veggir að innan/utanverðu`, `Súlur`, `Súlur og bitar`) are read only
   inside the native `Steypuhulur:` (concrete cover) note block: from the heading
   left edge across its value width, immediately below the heading. Spans to the
   left of that column and the far-right metadata/revision column are outside the
   block and remain honest non-cover readings. The heading is the property
   declaration; the printed label is the element-class identity. The value must
-  carry an explicit `mm` and lie in the defensible 10â€“100 mm cover range, using
+  carry an explicit `mm` and lie in the defensible 10–100 mm cover range, using
   the new `native_text_specification_note` basis. The block may print the
   label/value colon or omit it; both forms are admitted, including the real
-  colon-less `Berandi plÃ¶tur inni 30 mm` lines. `Slitplata aÃ° ofan` and
-  `Ãsteypulag Ã¡ stÃ¡lplÃ¶tur` are layer thicknesses on the same sheets, not
+  colon-less `Berandi plötur inni 30 mm` lines. `Slitplata að ofan` and
+  `Ásteypulag á stálplötur` are layer thicknesses on the same sheets, not
   cover, and were removed from the whitelist. A repeated identical declaration
   is deduplicated; a malformed, out-of-range or contradictory same-page
   declaration is preserved as quarantined with its real reason and is never
   compared. Every span in the note block is consumed, so a split
-  `UndirstÃ¶Ã°ur:` / `40 mm` line can never be re-read as a bare measurement or a
-  fabricated grid span. `SKILL_DIMENSION_CONSISTENCY_VERSION` â†’ **1.4.0**,
-  `NATIVE_DIMENSION_EXTRACTOR_VERSION` â†’ **1.4.0**,
-  `V2_DIMENSION_COMPARISON_SKILL_VERSION` â†’ **1.4.0**,
-  `DRAWING_MODEL_VERSION` â†’ **1.3.0**, `V2_ENGINEERING_POLICY_VERSION` â†’ **1.1.0**,
-  `SPECIALIST_PLANNER_VERSION` â†’ **1.6.0**.
+  `Undirstöður:` / `40 mm` line can never be re-read as a bare measurement or a
+  fabricated grid span. `SKILL_DIMENSION_CONSISTENCY_VERSION` → **1.4.0**,
+  `NATIVE_DIMENSION_EXTRACTOR_VERSION` → **1.4.0**,
+  `V2_DIMENSION_COMPARISON_SKILL_VERSION` → **1.4.0**,
+  `DRAWING_MODEL_VERSION` → **1.3.0**, `V2_ENGINEERING_POLICY_VERSION` → **1.1.0**,
+  `SPECIALIST_PLANNER_VERSION` → **1.6.0**.
 - **FIXED (native axis identity, `skill_dimension.py`)** an unclassified
   section/detail marker numeral with a leader dash or beside a full
   drawing-number reference is no longer treated as a structural grid axis, and a
   candidate axis pair must be collinear within 2 % of the sheet instead of 5 %.
   On the real 116-sheet set this removed every fabricated `GRID` observation,
-  including rebar designations (for example a `Kâ€¦câ€¦` bar label) that had been
+  including rebar designations (for example a `K…c…` bar label) that had been
   bound to section-marker numerals. The ISO frame ruler and marker glyphs remain
   excluded; a genuine collinear axis pair still binds (positive control).
 - **ADDED (comparison / durability / review)** the new observations flow through
@@ -1641,16 +1641,16 @@ and the installed 0.6.12 release is untouched.
   change.
 - **REAL-SOURCE ACCEPTANCE (offline, read-only)** on a disposable copy of the
   protected 116-drawing run: **324** comparison records over **60** related
-  pairs â€” the existing **59** tagged-level equalities (including six `TS.10`)
+  pairs — the existing **59** tagged-level equalities (including six `TS.10`)
   plus **265** concrete-cover equalities over 50 pairs. All 324 are equal
   comparisons, not findings; there were no supported real differences, 0 refused
   and 0 unexamined planned pairs, and 241 candidate pairs remained
   `pairs_not_eligible` because they shared no comparison subject. **426** native
   cover observations were located (all validated) on 82 pages, every one under
-  the native `Steypuhulur:` heading: `Berandi plÃ¶tur inni` 64 (including the 24
-  colon-less real lines), `BotnplÃ¶tur aÃ° neÃ°an/ofan` 42 each, `SÃºlur` 32,
-  `UndirstÃ¶Ã°ur` 32, `Veggir aÃ° innan/utanverÃ°u` 82 each, `SÃºlur og bitar` 50.
-  `Berandi plÃ¶tur inni` contributes 9 equalities; `SÃºlur og bitar` has no
+  the native `Steypuhulur:` heading: `Berandi plötur inni` 64 (including the 24
+  colon-less real lines), `Botnplötur að neðan/ofan` 42 each, `Súlur` 32,
+  `Undirstöður` 32, `Veggir að innan/utanverðu` 82 each, `Súlur og bitar` 50.
+  `Berandi plötur inni` contributes 9 equalities; `Súlur og bitar` has no
   eligible related counterpart in this set, so its same-subject readings on
   unrelated sheets are refused by the relationship gate (not compared, not
   called unpaired). The source database SHA-256 was identical before and after,
@@ -1692,7 +1692,7 @@ and the installed 0.6.12 release is untouched.
 - **TESTS** engine **1704 passed / 6 skipped** (including the 22
   specification tests); frontend `npm run typecheck` clean and layout contract
   **69/69**; Rust **144 passed / 1 ignored**; all four packaging PowerShell
-  suites passed. Documentation: `README.md`, `ARCHITECTURE.md` Â§9,
+  suites passed. Documentation: `README.md`, `ARCHITECTURE.md` §9,
   `ARCHITECTURE_V2.md` Phase 9, `ENGINEERING_SKILLS.md` and `TESTING.md`.
 
 ## Unreleased - Comparison run provenance and project-scoped comparison filters
@@ -1718,7 +1718,7 @@ was relaxed.
 - **FIXED (Results wording, `desktop/src/views/nidurstodur.ts` +
   `desktop/src/i18n.ts`)** textual authority and coordinate precision are now
   separate: the authority badge is `Native texti` or `AI-studningur`; the
-  precision badge is `ÃÃ¦tluÃ° staÃ°setning` or `PunktstaÃ°setning` and is derived
+  precision badge is `Áætluð staðsetning` or `Punktstaðsetning` and is derived
   only from the canonical evidence-side location status/rect/point. The
   contract's `approximate` reading flag (including V1 non-corroborated/model
   provenance) continues to drive the AI-support warning, so legacy model rows
@@ -1743,7 +1743,7 @@ was relaxed.
   comparison-container identity; `desktop/scripts/layout_contract_test.mjs` pins
   project-scoped filters and the authority/precision wording. Python suite
   1682 passed / 6 skipped; layout contract 69/69.
-- **DOCS** `ARCHITECTURE.md` Â§18 and `TESTING.md` updated.
+- **DOCS** `ARCHITECTURE.md` §18 and `TESTING.md` updated.
 
 ## Unreleased - V2 comparison results visible and usable in Results, Project and PDF
 
@@ -1773,7 +1773,7 @@ was read-only (hashed before/after).
   comparison body so scroll/focus state is preserved.
 - **ADDED (evidence navigation)** comparison items now carry the existing
   canonical `EvidenceSide` objects (`source_side`/`target_side`) built by
-  `drawing_evidence.py`; "SkoÃ°a samanburÃ°" opens the existing evidence-aware PDF
+  `drawing_evidence.py`; "Skoða samanburð" opens the existing evidence-aware PDF
   panes at the recorded point. A V2 native anchor is point-only and therefore
   labelled `approximate` with its basis in provenance; a model-localized anchor
   stays approximate and is never presented as native verified text. No coordinate
@@ -1796,7 +1796,7 @@ was read-only (hashed before/after).
   related sheets), 301/10/291 pair coverage, 342 durable questions, and a
   byte-identical protected source database. Tests cover the new contract fields
   and the PDF unit/coordinate evidence.
-- **DOCS** `ARCHITECTURE.md` Â§18 and `TESTING.md` "V2 real cross-drawing
+- **DOCS** `ARCHITECTURE.md` §18 and `TESTING.md` "V2 real cross-drawing
   comparison acceptance" updated.
 
 ## Unreleased - Real V2 cross-drawing comparison persistence and review exposure
@@ -1924,7 +1924,7 @@ preserved SLN21/DEMO21 runs.** The installed 0.6.12 release is untouched.
   level and review-status controls at four viewport sizes and asserts stable
   scroll, retained focus and the updated exclusion notice.
 
-## Unreleased â€” two-pass live accounting, localized-escalation controls, and report-review corrections
+## Unreleased — two-pass live accounting, localized-escalation controls, and report-review corrections
 
 Closes the accounting and localized-escalation gaps diagnosed after the second real
 five-drawing DEV run (`run-20261016-230504-e2e84f59`, project `SLN21`), and corrects
@@ -1959,14 +1959,14 @@ untouched.
     cover). It is now wrapped inside the accent band, bounded to the content width;
     the authoritative fully wrapped scope stays in the body.
   - **FIXED (UI, `desktop/src/i18n.ts`, `DEMO.md`)** the GUI still called the
-    `unreviewed` bucket "tillÃ¶gur gervigreindar" (AI-only) although that bucket also
+    `unreviewed` bucket "tillögur gervigreindar" (AI-only) although that bucket also
     holds deterministic Phase 3 findings; the checkbox and scope wording are now
-    provenance-neutral ("gervigreind eÃ°a vÃ©lrÃ¦n"). This is a pre-existing wording
+    provenance-neutral ("gervigreind eða vélræn"). This is a pre-existing wording
     inconsistency, not introduced by `ac4cbb0`, but it contradicted the same
     provenance-honesty fix.
-- **VERIFIED OFFLINE â€” grounded localized escalation.** The second run made five
+- **VERIFIED OFFLINE — grounded localized escalation.** The second run made five
   whole-page reads and no new localized crop: reproduced offline, this is the
-  engine's **correct refusal** â€” no `low_trust_observation`/`dimensions_not_comparable`
+  engine's **correct refusal** — no `low_trust_observation`/`dimensions_not_comparable`
   region had a single trustworthy crop location, so no descriptor was produced and
   the committed whole-page read was durably reused (overview and crop request
   identities are distinct, so this is not a deduplication defect). No production
@@ -1977,47 +1977,47 @@ untouched.
   ambiguity invents no crop, an unauthorized whole-page read is refused, overview
   and crop identities differ, and a grounded crop is dispatched once then reused).
 - **TESTS** new `bim_review_engine/tests/test_v2_live_usage_accounting.py` (11;
-  includes the end-to-end run-summary â†” review-contract â†” durable-ledger agreement
-  through the normal bridge route and the Aâ€“E offline cases);
+  includes the end-to-end run-summary ↔ review-contract ↔ durable-ledger agreement
+  through the normal bridge route and the A–E offline cases);
   `tests/test_v2_localized_escalation_grounding.py` (6); two new report guards in
   `tests/test_report_export_honesty.py` (now 6). Full engine suite green;
   `desktop` typecheck and layout contract green.
 
-## Unreleased â€” report export honesty (false "no report created" + misleading scope label)
+## Unreleased — report export honesty (false "no report created" + misleading scope label)
 
 Fixes two user-visible reporting defects observed on the second real five-drawing
 DEV run (project `SLN21` / `prj-18df250aa93c1d58`, run
 `run-20261016-230504-e2e84f59`; the run and its database are preserved
-unchanged). **Report/UI only â€” no engineering behaviour, no schema, no pipeline
+unchanged). **Report/UI only — no engineering behaviour, no schema, no pipeline
 and no provider call changed.**
 
 - **FIXED (bridge, `desktop/bridge/bim_bridge.py`)** `review-report` now returns
   `saved: true` on a successful export. Previously the success payload omitted the
   `saved` field that the shell/frontend contract (`ReportResult.saved`) and the
   cancel path (`{"saved": false}`) rely on, so the GUI read `undefined` as *not
-  saved* and showed "SkÃ½rslugerÃ° var hÃ¦tt; engin skrÃ¡ var bÃºin til" even though the
+  saved* and showed "Skýrslugerð var hætt; engin skrá var búin til" even though the
   PDF had been written.
 - **FIXED (UI, `desktop/src/views/nidurstodur.ts`)** the export result is judged by
   the engine's own returned output path; a missing legacy `saved` field, or a
   rejected promise, can no longer turn a genuine export into a false failure. Only
   an explicit cancel (`saved: false`) or an absent output path is treated as not
   saved.
-- **FIXED (engine, `report_pdf.py`)** the report's stated scope (`Umfang: â€¦` on the
+- **FIXED (engine, `report_pdf.py`)** the report's stated scope (`Umfang: …` on the
   cover and in the body) is now derived from the groups **actually included**
   (`ReportOptions.resolved_groups()`), not from the preset name alone. A preset
   refined by an include toggle no longer states a narrower scope than the findings
-  it contains (e.g. "staÃ°festar niÃ°urstÃ¶Ã°ur" while unreviewed candidates are
+  it contains (e.g. "staðfestar niðurstöður" while unreviewed candidates are
   present). An unrefined preset keeps its established label.
 - **FIXED (engine, `report_pdf.py`)** a deterministic Phase 3 rule finding is no
   longer described with AI wording: the unreviewed bucket, the summary/scope rows
   and the per-finding classification labels now name the finding's actual
-  provenance (`vÃ©lrÃ¦n` for a deterministic rule, `gervigreind` for a Phase 4
+  provenance (`vélræn` for a deterministic rule, `gervigreind` for a Phase 4
   visual candidate), preserving the distinction between deterministic findings,
   AI-supported candidates, human-confirmed results and unresolved questions.
 - **TESTS** new `bim_review_engine/tests/test_report_export_honesty.py` (4);
   full engine suite green.
 
-## Unreleased â€” real-drawing V2 coverage fixes (native dimension honesty, grounded dimension escalation, sheet-size-aware projection)
+## Unreleased — real-drawing V2 coverage fixes (native dimension honesty, grounded dimension escalation, sheet-size-aware projection)
 
 Fixes the three concrete blockers exposed by the first real five-drawing trial
 (project `prj-18df1b1ef39605f8`, run `run-20261016-200316-e52ab346`; preserved
@@ -2032,8 +2032,8 @@ itself.** The changes are:
   and fabricating element identities (`GRID 3-2`, `GRID 1-4`) that were not real
   measured spans. Genuine in-drawing axes (clear of the outer 4 % frame band and
   not a marker glyph) still bind exactly as before; the synthetic fixtures'
-  layout (axes at â‰ˆ5â€“11 % from the edge) is unchanged. A marker glyph is excluded
-  only when the span *is* the marker (â‰¥ half-overlapped by the marker box), so a
+  layout (axes at ≈5–11 % from the edge) is unchanged. A marker glyph is excluded
+  only when the span *is* the marker (≥ half-overlapped by the marker box), so a
   genuine axis merely beside a bubble is kept. New
   `NATIVE_DIMENSION_EXTRACTOR_VERSION = "1.1.0"`.
 - **FIXED (engine, `specialist_planning.py` + `v2_dev_runtime.py`)**: an
@@ -2069,14 +2069,14 @@ itself.** The changes are:
   native-text projection budget is now **sheet-size aware**
   (`native_span_budget`): a fixed 500-span cap silently truncated two dense A1
   sheets. The budget scales with the sheet's own area relative to an A3 reference,
-  is never reduced below the configured bound, and is capped at 8Ã—, so it stays
+  is never reduced below the configured bound, and is capped at 8×, so it stays
   bounded. `NATIVE_EVIDENCE_ADAPTER_VERSION` is now `1.1.0`.
 - **TESTS** new `bim_review_engine/tests/test_v2_real_drawing_coverage_fixes.py`
   (5) pins the frame-band/marker axis exclusion (with a control), the sheet-size
   budget, and the grounded dimension escalation. Full engine suite: 1623 passed,
   6 skipped.
 
-## Unreleased â€” DEV real-project V2 trial path (offline implementation + tests; no provider call)
+## Unreleased — DEV real-project V2 trial path (offline implementation + tests; no provider call)
 
 Adds the **one** remaining change needed for a small, explicitly authorized
 real-document trial in the normal DEV desktop workflow: a content-bound live
@@ -2095,7 +2095,7 @@ unchanged.** See
   requires a real authorization object, so the offline fixture/mock path stays
   synthetic-only, and it refuses the installed release and portable production roots
   in all cases. The DEV qualification root is the only non-synthetic root a trial
-  may use â€” a bound root anywhere else is refused.
+  may use — a bound root anywhere else is refused.
 - **CHANGED (engine)** `v2_dev_runtime._authorize_run_targets` selects the check by
   the *presence of a live authorization*: with one, the bound DEV root is admitted;
   without one, both run targets must be synthetic.
@@ -2125,11 +2125,11 @@ unchanged.** See
   consent tests plus the shell binding test. Frontend: the report-scope
   explicitness contract.
 
-## Unreleased â€” live V2 DeepSeek provider mode in the normal desktop workflow (offline implementation + tests; no provider call)
+## Unreleased — live V2 DeepSeek provider mode in the normal desktop workflow (offline implementation + tests; no provider call)
 
 Adds the **one** missing connection between the accepted GUI V2 workflow and the
 existing Gate B live DeepSeek provider integration: an explicit, content-bound
-operator consent that lets the *same* `start_analysis` â†’ Rust job â†’ bridge â†’ V2
+operator consent that lets the *same* `start_analysis` → Rust job → bridge → V2
 orchestrator route use the live provider for a selected project. **No live
 provider call was made; no installer was built/launched; no real client data was
 accessed; V2 remains DEV-only; the six-request experimental ceiling is not carried
@@ -2184,9 +2184,9 @@ into ordinary project analysis.** See
   cumulative; replay re-dispatches nothing; V1 and no-DEV-gate routes are
   unchanged; the credential never appears in stdout/stderr. A **mocked live
   dispatch is not a live-provider verification.**
-- **DOCS** `ARCHITECTURE.md` Â§17, `TESTING.md`, `SECURITY.md`.
+- **DOCS** `ARCHITECTURE.md` §17, `TESTING.md`, `SECURITY.md`.
 
-## Unreleased â€” GUI V2 acceptance blockers: genuine relationship evidence + honest completion (offline; no provider call)
+## Unreleased — GUI V2 acceptance blockers: genuine relationship evidence + honest completion (offline; no provider call)
 
 Fixes the two blockers the first installed DEV GUI acceptance exposed: (1) the
 normal `index` stage rebuilt the relationship graph and dropped a native/raster
@@ -2197,7 +2197,7 @@ off by default; no installed/SLN21/DEMO21 or real client data was touched.**
 See [`PHASE14_GUI_ACCEPTANCE_BLOCKER_FIX_REPORT.md`](PHASE14_GUI_ACCEPTANCE_BLOCKER_FIX_REPORT.md).
 
 - **ADDED (fixture)** `tests/_v2_gui_acceptance_fixture.py`: a synthetic
-  native/raster pair joined by a **genuine printed reference** â€” the native sheet
+  native/raster pair joined by a **genuine printed reference** — the native sheet
   prints a real callout to the raster sheet's drawing number, and the raster file
   is named with that number so the engine resolves it. The relationship is
   discovered by the production resolver (`reconcile`) and survives a re-`index`;
@@ -2215,7 +2215,7 @@ See [`PHASE14_GUI_ACCEPTANCE_BLOCKER_FIX_REPORT.md`](PHASE14_GUI_ACCEPTANCE_BLOC
   projection into the report model and adds an explicit Icelandic
   incomplete-review caveat when a V2 run is not `engineering_complete`.
 - **TESTS** `tests/test_v2_gui_acceptance.py` (8) drives the real bridge child
-  process through the `index` â†’ `detect` â†’ V2 `visual` sequence: the genuine
+  process through the `index` → `detect` → V2 `visual` sequence: the genuine
   relationship survives re-indexing and `candidate_pairs()` is non-empty; GRID
   A-B `9400/9700` yields exactly one `interpreted` finding; the GRID B-C
   `5000/5000` control is admitted/compared and yields no finding; replay inserts
@@ -2223,9 +2223,9 @@ See [`PHASE14_GUI_ACCEPTANCE_BLOCKER_FIX_REPORT.md`](PHASE14_GUI_ACCEPTANCE_BLOC
   original failure) is reported incomplete and observable through the contract
   and the report; and independent native drawings are **not** flagged incomplete.
 
-## Unreleased â€” DEV-only structured offline provider-response fixture for the normal V2 route (no provider call)
+## Unreleased — DEV-only structured offline provider-response fixture for the normal V2 route (no provider call)
 
-Lets the **normal** V2 desktop analysis route (`start_analysis` â†’ `jobs.rs` â†’
+Lets the **normal** V2 desktop analysis route (`start_analysis` → `jobs.rs` →
 `bim_bridge.py pipeline --step visual --analysis-mode v2_engineering`) consume
 explicitly supplied synthetic provider responses, so a synthetic GUI run can
 produce and persist the interpreted `GRID A-B` finding end-to-end. **No installer
@@ -2253,7 +2253,7 @@ See [`PHASE13_OFFLINE_V2_FIXTURE_REPORT.md`](PHASE13_OFFLINE_V2_FIXTURE_REPORT.m
   exposed to the application.
 - **ADDED (honest provenance)** the run records `provider_fixture`; the review
   contract exposes it durably (a later fixture-less replay cannot wash it away) and
-  adds a synthetic-fixture note; the results view shows a DEV/gervigÃ¶gn callout.
+  adds a synthetic-fixture note; the results view shows a DEV/gervigögn callout.
 - **ADDED (tooling)** `tools/v2_offline_fixture.py` writes the fixture for a
   synthetic project (A-B discrepancy or B-C control), offline.
 - **TESTS** `tests/test_v2_offline_fixture.py` (16) drives the real bridge child
@@ -2262,10 +2262,10 @@ See [`PHASE13_OFFLINE_V2_FIXTURE_REPORT.md`](PHASE13_OFFLINE_V2_FIXTURE_REPORT.m
   double-fixture inputs fail closed; `V1` forwards nothing. Rust unit tests cover
   the visual/V2-only flag forwarding and the process-scoped helper.
 
-## Unreleased â€” Opt-in V2 engineering analysis mode in the normal desktop workflow (off by default; no provider call)
+## Unreleased — Opt-in V2 engineering analysis mode in the normal desktop workflow (off by default; no provider call)
 
-Connects the corrected V2 engineering layer to the **normal** `start_analysis` â†’
-`jobs.rs` â†’ bridge `pipeline` â†’ engine workflow as an explicit, DEV-only, opt-in
+Connects the corrected V2 engineering layer to the **normal** `start_analysis` →
+`jobs.rs` → bridge `pipeline` → engine workflow as an explicit, DEV-only, opt-in
 *analysis mode*, and persists its findings into the existing contract. **No live
 provider call was made; V2 remains off by default and is not enabled in the
 installed 0.6.12 application; no client/installed/SLN21/DEMO21 data was touched.**
@@ -2274,14 +2274,14 @@ See [`PHASE12_V2_DESKTOP_INTEGRATION_REPORT.md`](PHASE12_V2_DESKTOP_INTEGRATION_
 - **ADDED (durable analysis mode)** `bim_engine/v2_analysis_mode.py`: the mode is
   recorded append-only (`run_events` kind `analysis_mode_selected`) with the exact
   V2 pipeline version set. A run with no record is V1; `select_analysis_mode`
-  fails closed â€” a run may never silently change mode and a resume of a V1 run may
+  fails closed — a run may never silently change mode and a resume of a V1 run may
   not become V2.
 - **ADDED (findings integration)** `bim_engine/v2_finding_materialization.py`
   routes the V2 synthesis candidates into the **existing** `visual_findings`
   table (idempotent by candidate fingerprint), so the review contract, results
   view and report display them with their comparison payload and evidence
-  authority â€” no second evidence model, no promotion of a candidate.
-- **ADDED (workflow wiring)** `StartAnalysisReq.analysis_mode` â†’ `JobOptions` â†’
+  authority — no second evidence model, no promotion of a candidate.
+- **ADDED (workflow wiring)** `StartAnalysisReq.analysis_mode` → `JobOptions` →
   bridge `pipeline --step visual --analysis-mode`; `jobs.rs` forwards the mode on
   the visual step only, lifts a partial V2 envelope to `visual_incomplete`, and
   the UI shows a DEV-gated experimental V2 mode option (hidden unless
@@ -2292,8 +2292,8 @@ See [`PHASE12_V2_DESKTOP_INTEGRATION_REPORT.md`](PHASE12_V2_DESKTOP_INTEGRATION_
   DEV flag (checked in the shell *and* the engine) and an authorized synthetic
   root; the shell injects no credential for it; a live provider is never built.
 - **ADDED (contract + UI)** the review contract (`CONTRACT_VERSION` **1.3.0**)
-  carries the run's `analysis_mode` projection (mode, pipeline versions and â€” for
-  V2 â€” `engineering_complete`/`partial_coverage`/unresolved counts/open
+  carries the run's `analysis_mode` projection (mode, pipeline versions and — for
+  V2 — `engineering_complete`/`partial_coverage`/unresolved counts/open
   questions). The results view shows a partial-coverage warning for a V2 run.
 - **TESTS** `tests/test_v2_desktop_integration.py` (8): the bridge contract is
   driven as a real child process against a synthetic project, pinning the V1
@@ -2301,7 +2301,7 @@ See [`PHASE12_V2_DESKTOP_INTEGRATION_REPORT.md`](PHASE12_V2_DESKTOP_INTEGRATION_
   *interpreted* finding persisted into `visual_findings`, the GRID B-C matching
   control (admitted, no finding), replay without duplicate findings or dispatch,
   and no live dispatch without a responder. Rust: `normalize_analysis_mode` and
-  the mode forwarding/partial-envelope classification. Layout contract 32 â†’ **39**
+  the mode forwarding/partial-envelope classification. Layout contract 32 → **39**
   checks. Full engine suite **1549 passed, 6 skipped**; Rust **128 passed**;
   typecheck clean; packaging suites pass.
 - **LIMITATION (recorded).** No live-provider verification and no GUI launch were
@@ -2310,39 +2310,39 @@ See [`PHASE12_V2_DESKTOP_INTEGRATION_REPORT.md`](PHASE12_V2_DESKTOP_INTEGRATION_
 - **Review corrections (adversarial review).** Fixed: (1) the V2 bridge ran the
   overview pass twice when the localized escalation was not requested
   (`escalations = (False, True) if localized else (False,)`); (2) the default V1
-  run forwarded `--analysis-mode v1` on every `heild` start â€” the shell now maps
+  run forwarded `--analysis-mode v1` on every `heild` start — the shell now maps
   the default to `None` (`forwarding_analysis_mode`), keeping the shipped V1
   invocation flag-free; (3) the DEV V2 UI toggle could launch a `heild` V2 run
-  while a deterministic level was displayed â€” the mode is now bound to the
+  while a deterministic level was displayed — the mode is now bound to the
   `heild` level and cleared when another level is chosen; (4) the finding
   materializer's duplicated `_ensure_visual_run` set a divergent `skills_enabled`
-  â€” it now delegates to the evidence materializer (one authoritative metadata
+  — it now delegates to the evidence materializer (one authoritative metadata
   set). Also: removed a redundant `run_events` scan in the analysis-mode
   projection/selection, removed unused test imports, and added regression tests
-  (bridge single-pass, materialized-run metadata consistency, shellâ†’job-arguments
-  chain bound to the call site, Rust/Python alias parity). Layout contract 37 â†’
+  (bridge single-pass, materialized-run metadata consistency, shell→job-arguments
+  chain bound to the call site, Rust/Python alias parity). Layout contract 37 →
   **39** checks.
 
-## Unreleased â€” Gate B authorization package, corrected (preparation only; no provider call; V2 off)
+## Unreleased — Gate B authorization package, corrected (preparation only; no provider call; V2 off)
 
 Offline preparation of the content-bound authorization package for the Gate B live
 synthetic DeepSeek requalification of the GRID A-B relationship correction. **No
 live provider call was made; V2 remains off by default; no fixture, model, prompt or
 schema was changed; no client/installed/SLN21/DEMO21 data was touched.** See
 [`GATE_B_AUTHORIZATION_PACKAGE.md`](GATE_B_AUTHORIZATION_PACKAGE.md).
-Verdict: **GATE B AUTHORIZATION PACKAGE READY â€” NO CALLS DISPATCHED**. The two
+Verdict: **GATE B AUTHORIZATION PACKAGE READY — NO CALLS DISPATCHED**. The two
 preflight blockers are corrected:
 
 - **Request ceiling corrected to the real plan.** The draft four-call ceiling
   covered only the GRID A-B positive path; the declared GRID B-C matching control
   needs a third content identity, so the engine-consistent bound is **six**
-  (3 identities Ã— `MAX_CONTENT_ATTEMPTS` 2), matching the sibling
+  (3 identities × `MAX_CONTENT_ATTEMPTS` 2), matching the sibling
   `phase9-binding` manifest for the same fixture. The draft manifest now declares
   `max_provider_calls: 6` as a **ceiling, not a target**, and separates proposed
   maximum calls / actually dispatched / reused / failed / token usage / cost
   estimate / enforced limits. Authorization state remains `NONE`.
 - **Persistent synthetic preparation added.** `bim_review_engine/tools/v2_gateb_prepare.py`
-  builds the accepted synthetic pair through the production extract â†’ index path
+  builds the accepted synthetic pair through the production extract → index path
   and **preserves** the project in an authorized synthetic root (fail-closed:
   default-deny roots, protected-root and directory-link refusal, nonempty-destination
   refusal unless the same hash-verified identity with `--reuse`; `--reuse` re-authorizes
@@ -2366,7 +2366,7 @@ preflight blockers are corrected:
 The corrected persistent project is prepared locally at
 `%TEMP%\kilo\gate-b-synthetic\gate-b` (disposable synthetic state; **not committed**).
 
-## Unreleased â€” 116-document readiness: offline rehearsal + document inventory (no provider call; V2 off)
+## Unreleased — 116-document readiness: offline rehearsal + document inventory (no provider call; V2 off)
 
 Offline engineering work toward a safe, finite 116-document review. No live
 provider call was made; no installer was built; V2 remains off by default; no
@@ -2388,7 +2388,7 @@ installed data or historical project was touched. See
   projects `run_files`/`run_pages`/`drawing_identities` into a read-only inventory
   (per-file status, native identifier, per-page states, processed/incomplete/
   failed/alternative-required counts, and a `needs_alternative` flag for a
-  no-native-text sheet). `CONTRACT_VERSION` **1.1.0 â†’ 1.2.0**. The desktop results
+  no-native-text sheet). `CONTRACT_VERSION` **1.1.0 → 1.2.0**. The desktop results
   view renders it (`nidurstodur.ts`), so a reviewer can see every registered
   drawing and its state. No Rust change (the whole contract is piped through
   `read_review_contract` unchanged).
@@ -2401,7 +2401,7 @@ installed data or historical project was touched. See
   distinctness (116 unique SHA-256) is asserted; the inventory distinguishes a
   no-native-text sheet and a deterministic identity pick is used.
 
-## Unreleased â€” Source-grounded engineering relationship reconciliation (offline; V2 remains off; no provider call)
+## Unreleased — Source-grounded engineering relationship reconciliation (offline; V2 remains off; no provider call)
 
 Corrects the one remaining engineering limitation recorded by the last completed
 live DeepSeek V4.1 Flash qualification (revision `0143be9`; diagnostic artifact
@@ -2410,7 +2410,7 @@ default; no installed data, installer or build infrastructure was touched.
 
 - **PROVEN (the live failure).** In the localized GRID A-B crop the model read the
   raster value `9700` correctly and located both bounding axis labels `A` and `B`
-  with accurate coordinates â€” but declared the measured element as `GRID 1 - B`,
+  with accurate coordinates — but declared the measured element as `GRID 1 - B`,
   mixing the unrelated section-marker numeral `1` visible in the same crop with
   axis `A`. The mixed declaration is not a recognised grid span, so the E-1 adapter
   refused it (`element_not_a_grid_span`) and the planted native `9400` vs raster
@@ -2421,7 +2421,7 @@ default; no installed data, installer or build infrastructure was touched.
   `not_a_grid_span`) and `reconstruct_span_binding` derives the measured span from
   the located grid-axis labels of the same acquisition **alone**. A declaration is
   `inconsistent` only when it names **two valid axis tokens** (a single letter
-  `A`..`H` or numeral `1`..`9`) that are mixed or repeated â€” a beam/detail
+  `A`..`H` or numeral `1`..`9`) that are mixed or repeated — a beam/detail
   identifier (`B-12`, `AB-CD`) is `not_a_grid_span` and is never re-read as a grid
   span. Reconstruction requires the value to be printed **clear of** (not inside)
   one grid band and within a bounded perpendicular offset of it, bracketed by the
@@ -2431,7 +2431,7 @@ default; no installed data, installer or build infrastructure was touched.
   (`declared_verified` | `reconstructed`).
 - **FIXED (observability honesty)** `skill_dimension._to_structured` no longer
   labels a model-localized (including reconstructed) reading with the strongest
-  `evidence_verified` level â€” it is `evidence_localized` â€” so the embedded
+  `evidence_verified` level — it is `evidence_localized` — so the embedded
   structured observation matches the finding-level `interpreted` authority.
 - **FIXED (adapter)** `bim_engine/skill_dimension.py` (`DIMENSION_ADAPTER_VERSION`
   **1.2.0`): a recognised declaration is verified as before; an absent or
@@ -2439,7 +2439,7 @@ default; no installed data, installer or build infrastructure was touched.
   geometry; a recognised-but-*wrong* declaration still fails closed
   (`binding_not_supported`), a non-grid label is never reconstructed, and a
   `target_identifier` is never read as the measured element. A reconstructed
-  binding stays an AI-supported candidate (`basis=model_localized_crop`) â€” never a
+  binding stays an AI-supported candidate (`basis=model_localized_crop`) — never a
   verified fact.
 - **FIXED (observability)** `bim_engine/v2_pipeline_diagnostics.py`
   (`PIPELINE_DIAGNOSTICS_VERSION` **2.2.0`): the binding record carries the `basis`
@@ -2452,9 +2452,9 @@ default; no installed data, installer or build infrastructure was touched.
   `GRID 1 - B` shape is discouraged at the contract level. Both the prompt version
   and the rendered-schema digest remain part of the request/content identities.
 - **TESTS** `tests/test_v2_relationship_reconciliation.py` (21 tests): the offline
-  reproduction of the live `GRID 1 - B` shape end-to-end (overview â†’ escalation â†’
-  crop â†’ parser â†’ validator â†’ materializer â†’ adapter â†’ binding verifier â†’
-  `dimension_consistency` â†’ interpreted finding), a deterministic synthetic
+  reproduction of the live `GRID 1 - B` shape end-to-end (overview → escalation →
+  crop → parser → validator → materializer → adapter → binding verifier →
+  `dimension_consistency` → interpreted finding), a deterministic synthetic
   negative-control harness that reports true positives, false positives, false
   negatives and unresolved relationships **separately** (FP=0, FN=0), the
   declared-vs-reconstructed distinction, the `target_identifier` and non-grid
@@ -2463,9 +2463,9 @@ default; no installed data, installer or build infrastructure was touched.
   (PROPOSED, built by `tools/v2_relationship_manifest.py`; authorizes nothing). The
   earlier Phase 9 / corrective / binding / schema-escalation manifests were
   regenerated for the bumped versions; their allowances remain CLOSED.
-- **DOCS** `ARCHITECTURE_V2.md` (Â§M.11), `TESTING.md`.
+- **DOCS** `ARCHITECTURE_V2.md` (§M.11), `TESTING.md`.
 
-## Unreleased â€” Same-machine installation safety: DEV executable/process identity and runtime guard order (offline; no installer built or installed)
+## Unreleased — Same-machine installation safety: DEV executable/process identity and runtime guard order (offline; no installer built or installed)
 
 Packaging-identity and startup-ordering hardening only: no engine behaviour,
 model integration, analysis skill or data change; no installer was built,
@@ -2476,7 +2476,7 @@ unchanged.
 - **WHY (NSIS process-name collision).** The isolated DEV installer and
   uninstaller matched a running application by executable name only
   (`nsis_tauri_utils::FindProcessCurrentUser` / `KillProcessCurrentUser
-  "${MAINBINARYNAME}.exe"`, from the Tauri NSIS template) â€” independently of the
+  "${MAINBINARYNAME}.exe"`, from the Tauri NSIS template) — independently of the
   distinct uninstall registry key. Because the DEV build reused the release
   executable name `Teikningayfirferd.exe`, installing or uninstalling DEV would
   detect the running release application and prompt to close it (interactive) or
@@ -2503,14 +2503,14 @@ unchanged.
   very start of `run()`, before the Tauri builder and before any WebView2/WebView runtime or
   filesystem initialization, rather than inside the Tauri `setup` hook (which
   runs only after `tauri::Builder::build`/`run` has created the webview runtime).
-  The check reads the identifier from the compile-time generated context â€” the
-  same value `app.config()` returns â€” so the decision is identical, only earlier.
+  The check reads the identifier from the compile-time generated context — the
+  same value `app.config()` returns — so the decision is identical, only earlier.
   The fail-closed behaviour and the distinct release/DEV identifiers are
   preserved.
 - **TESTS** new offline scenarios in `desktop/packaging/qualification.tests.ps1`:
   the DEV and release executable/process identities are distinct
   (case-insensitively); a running release process is not matched by the DEV key
-  and vice versa (name equality modelled â€” no process is launched or terminated);
+  and vice versa (name equality modelled — no process is launched or terminated);
   a missing, colliding, case-colliding or path-bearing DEV `mainBinaryName` fails
   closed; the release executable identity is unchanged; the generated NSIS files
   confirm the check keys on `MAINBINARYNAME.exe`; and a static source check that
@@ -2519,7 +2519,7 @@ unchanged.
 - **DOCS** `BUILD.md` ("Side-by-side DEV qualification installation", manifest
   fields), `ARCHITECTURE.md`, `SECURITY.md`, `TESTING.md`.
 
-## Unreleased â€” Isolated DEV side-by-side qualification installation (offline; no installer built or installed)
+## Unreleased — Isolated DEV side-by-side qualification installation (offline; no installer built or installed)
 
 Installation isolation, runtime data isolation and a schema-compatibility guard
 only: no engine behaviour, model integration, analysis skill or engineering
@@ -2535,8 +2535,8 @@ the ordinary release build are unchanged.
   identity are three distinct concerns and are now protected independently.
 - **ADDED (identity)** a stable, isolated DEV qualification installation identity
   via `desktop/src-tauri/tauri.qualification.conf.json` (selected only by the
-  qualification channel): product `TeikningayfirferÃ° DEV`, identifier
-  `is.bimreview.teikningar.dev`, start-menu folder `TeikningayfirferÃ° DEV`, NSIS
+  qualification channel): product `Teikningayfirferð DEV`, identifier
+  `is.bimreview.teikningar.dev`, start-menu folder `Teikningayfirferð DEV`, NSIS
   `allowDowngrades = false`, and Cargo features `["installed",
   "dev-qualification"]`. The release identity and the release installer config
   are untouched. `build_release.ps1` now selects the merged config from the
@@ -2544,13 +2544,13 @@ the ordinary release build are unchanged.
   `Assert-InstallationIsolation` offline before building.
 - **ADDED (data isolation)** a third runtime distribution, `installed-dev`, in
   `desktop/src-tauri/src/paths.rs` (feature-gated by `build.rs`), whose mutable
-  data root is `%LOCALAPPDATA%\Teikningayfirferd-DEV` â€” distinct from the
+  data root is `%LOCALAPPDATA%\Teikningayfirferd-DEV` — distinct from the
   release root, the release/DEV install directories and every WebView2 profile.
   No distribution registers or mutates another's root in place; a
   `BIM_APP_ROOT`/`BIM_ENGINE_DATA_ROOT` override that resolves into another
-  distribution's root is refused before it is created â€” including a junction/
+  distribution's root is refused before it is created — including a junction/
   symlink alias, a Windows case difference, a trailing dot/space or a `..`
-  component â€” and an unresolvable override fails closed. Root selection and
+  component — and an unresolvable override fails closed. Root selection and
   override validation are parameterized over an injectable base-directory
   environment so they are fully unit-tested hermetically (no test touches the
   real `%LOCALAPPDATA%`/`%USERPROFILE%`). The sole cross-distribution access
@@ -2573,7 +2573,7 @@ the ordinary release build are unchanged.
 - **TESTS** new installation-identity isolation and negative-control scenarios in
   `desktop/packaging/qualification.tests.ps1` (colliding identifier, colliding
   product name, missing `dev-qualification` feature, `allowDowngrades=true`,
-  colliding start-menu folder; plus a `paths.rs` â†” config identifier cross-check);
+  colliding start-menu folder; plus a `paths.rs` ↔ config identifier cross-check);
   new Rust unit tests for the DEV root, protected-root override refusal
   (including junction/case/trailing-dot/`..` aliases), protected legacy-import
   refusal, per-variant identifier/distribution match, the DEV engine-root arm,
@@ -2586,7 +2586,7 @@ the ordinary release build are unchanged.
 - **PRESERVED** `dist\qualification\qual-2026-10-15-4b46e69\` and the historical
   `0.6.13` release-style artifact, unchanged and un-tagged.
 
-## Unreleased â€” Development qualification build channel (offline; no installer built)
+## Unreleased — Development qualification build channel (offline; no installer built)
 
 Packaging/build-channel correction only: no engine behaviour, model integration,
 analysis skill, schema or data change; no installer was built, installed or
@@ -2606,7 +2606,7 @@ published.
   validated (no separators, traversal, whitespace, non-ASCII or reserved device
   names) before any filesystem write. Release behaviour is unchanged and
   backward compatible.
-- **ADDED** `-ValidateOnly` / `-PlanPath` â€” resolves the source guard, toolchain
+- **ADDED** `-ValidateOnly` / `-PlanPath` — resolves the source guard, toolchain
   and identity/duplicate checks and emits the plan without stamping a version or
   building.
 - **ADDED** `desktop/packaging/qualification.ps1` (channel layout, id validation,
@@ -2626,51 +2626,51 @@ published.
   `desktop/packaging/toolchain.tests.ps1` (new), and journal-security scenarios
   in `desktop/packaging/release_publish.tests.ps1`. All offline; no build.
 - **PRESERVED** the `0.6.13` installer and manifest, unchanged and un-tagged; its
-  retention/release-status decision is pending operator approval (`BUILD.md` â†’
+  retention/release-status decision is pending operator approval (`BUILD.md` →
   "Retained non-release artifact: 0.6.13"). No production release tag is created.
 - **DOCS** `BUILD.md` ("Build channels", manifest fields, retained artifact),
-  `RELEASING.md`, `GIT_WORKFLOW.md` Â§9, `TESTING.md` Â§1/Â§1.1/Â§1.2.
+  `RELEASING.md`, `GIT_WORKFLOW.md` §9, `TESTING.md` §1/§1.1/§1.2.
 
-## Unreleased â€” Repository/build workspace consolidation (offline, no build)
+## Unreleased — Repository/build workspace consolidation (offline, no build)
 
 Repository hygiene and build-path safety only: no engine behaviour, schema, data
 or release-artifact changes, and no installer was built.
 
-- **ADDED** `desktop/packaging/workspace_paths.ps1` â€” canonical build-workspace
+- **ADDED** `desktop/packaging/workspace_paths.ps1` — canonical build-workspace
   resolution and safety guards. `Assert-AuthoritativeRepoRoot` refuses a
   non-repository, a tree whose git toplevel differs from the build root, each
-  stale accented sibling (`â€¦snÃ­Ã°a`, `â€¦sÃ­na`, `â€¦sÃ­Ã°a`), and â€” by *real, on-disk*
+  stale accented sibling (`…sníða`, `…sína`, `…síða`), and — by *real, on-disk*
   path (junctions and 8.3/short-name aliases resolved, stored Unicode preserved so
-  a look-alike cannot be folded away) â€” any source tree that is not the
+  a look-alike cannot be folded away) — any source tree that is not the
   authoritative root, including a legitimate clone. A normal build therefore runs
   only from the authoritative root; the root is resolved without a hard-coded
   workstation path (`$env:BIM_AUTHORITATIVE_SOURCE`, else
   `%USERPROFILE%\Build\Formatting\<leaf>`), and a declared root or the deliberate
   `-AllowNonCanonicalSource` switch is an authorized alternate selection that is
   reported (warning) and recorded as `source_override`. The pinned leaf is
-  assembled from Unicode code points so a mistyped `i`/`Ã­` cannot pass. `Resolve-BuildWorkspace` refuses an
+  assembled from Unicode code points so a mistyped `i`/`í` cannot pass. `Resolve-BuildWorkspace` refuses an
   empty, drive-relative, relative, UNC/device, filesystem-root or non-existent
   `USERPROFILE` and asserts ASCII-only build paths. `Assert-PathUnderRoot` fails
   closed before any recursive delete.
-- **CHANGED** `build_release.ps1` â€” runs the source-root guard before touching
+- **CHANGED** `build_release.ps1` — runs the source-root guard before touching
   any file (with the deliberate `-AllowNonCanonicalSource` switch for authorized
   alternate builds), derives the ASCII build workspace through the guard, wraps
   every recursive cleanup with the containment guard, and records `source_root`,
   `source_commit`, `source_dirty` and `source_override` in both release manifests.
-- **ADDED** `desktop/packaging/workspace_paths.tests.ps1` â€” offline,
+- **ADDED** `desktop/packaging/workspace_paths.tests.ps1` — offline,
   non-destructive guard tests that also verify the pinned stale names against
   the sibling directories that really exist and prove that a non-authoritative
   (but valid) repository, including a same-named clone, is refused. It caught a
-  real defect: the `â€¦snÃ­Ã°a` leaf had been mistyped, which would have let that
+  real defect: the `…sníða` leaf had been mistyped, which would have let that
   sibling build.
-- **DOCS** `BUILD.md` ("Canonical workspace layout"), `GIT_WORKFLOW.md` Â§1/Â§7,
-  `RELEASING.md` manifest fields, `TESTING.md` Â§1.1, `AGENTS.md`.
-- **NOT DONE (requires user approval)** â€” no directory was deleted, moved or
+- **DOCS** `BUILD.md` ("Canonical workspace layout"), `GIT_WORKFLOW.md` §1/§7,
+  `RELEASING.md` manifest fields, `TESTING.md` §1.1, `AGENTS.md`.
+- **NOT DONE (requires user approval)** — no directory was deleted, moved or
   renamed. The stale siblings, the `bim-*` build outputs and the historical
   backup are preserved pending an explicit decision (the cleanup approval
   inventory is delivered to the operator for approval, not applied here).
 
-## Unreleased â€” Schema alignment + evidence-aware escalation (offline; V2 off by default, no live calls)
+## Unreleased — Schema alignment + evidence-aware escalation (offline; V2 off by default, no live calls)
 
 Corrects the two defects demonstrated by the context-aware live DeepSeek
 requalification at revision `d2e3793`. The run read the engineering content
@@ -2679,14 +2679,14 @@ correctly (4/4 dimensions, 6/6 grid labels, accurate coordinates) but the
 `9400`-vs-`9700` discrepancy was missed. No external provider call was made in this
 change.
 
-- **ROOT CAUSE (1) â€” schema mismatch (proven by reading the recorded live shape).**
+- **ROOT CAUSE (1) — schema mismatch (proven by reading the recorded live shape).**
   The V2 region-read prompt advertised the frozen shared schema
   (`visual_schema.DISCOVERY_SCHEMA_DOC`), which documents `target_identifier` and not
   `element_identifier`; the prose contract, the parser and the E-1 adapter expected
   `element_identifier`. The model followed the advertised schema and put the grid
   span in `target_identifier`, so the adapter saw no element
   (`element_not_a_grid_span`).
-- **ROOT CAUSE (2) â€” escalation suppressed by a narrow validation-status gate.**
+- **ROOT CAUSE (2) — escalation suppressed by a narrow validation-status gate.**
   `unverified_target_reference` is not in `VALID_UNTRUSTED`, so
   `drawing_model.derive_questions` routed the overview `GRID A-B` reading to the
   *advisory* origin `model_requested_followup`; `v2_dev_runtime._escalation_descriptors`
@@ -2730,7 +2730,7 @@ change.
   is not suppressed merely because its identifier is unverified. The predicate
   (`drawing_model.engineering_reading_requires_localized_inspection`) fires only for
   measurement-like readings with a located coordinate and **never** consults the
-  model's `requires_further_inspection` flag â€” a flag alone cannot create a mandatory
+  model's `requires_further_inspection` flag — a flag alone cannot create a mandatory
   inspection. One crop per `(page, subject)` region remains the hard bound.
 - **CHANGED (planner provenance).** `SPECIALIST_PLANNER_VERSION = "1.3.0"`:
   `_weak_reading_is_engineering_relevant` reuses the shared located-measurement
@@ -2746,17 +2746,17 @@ change.
   eligible subjects remain visible separately).
 - **TESTS.** `tests/test_v2_live_schema_escalation.py`: a failing-first reproduction of
   the recorded live shape (`target_identifier` + `unverified_target_reference`) that
-  proves the corrected end-to-end path (real parser â†’ coordinate contract â†’ validator
-  â†’ canonical materializer â†’ E-1 adapter â†’ binding verifier â†’ planner â†’
-  `dimension_consistency` â†’ findings), non-vacuous matching/binding-negative controls,
+  proves the corrected end-to-end path (real parser → coordinate contract → validator
+  → canonical materializer → E-1 adapter → binding verifier → planner →
+  `dimension_consistency` → findings), non-vacuous matching/binding-negative controls,
   a provider-disabled replay, inspection-identity accounting, prompt/schema agreement,
   and the new manifest.
-- **ADDED (proposed manifest).** `tools/v2_schema_escalation_manifest.py` â†’
+- **ADDED (proposed manifest).** `tools/v2_schema_escalation_manifest.py` →
   `snapshots/phase9-schema-escalation/deepseek-requalification-manifest.json`:
   fully content-bound, measured from the corrected dry run, **PROPOSED** and
   unauthorized. It does not reuse any previous allowance.
 
-## Unreleased â€” Visual-to-element binding correction (offline; V2 off by default, no live calls)
+## Unreleased — Visual-to-element binding correction (offline; V2 off by default, no live calls)
 
 Corrects the defect demonstrated by the targeted live qualification at revision
 `e663f5c`: the localized dimension **values** were read correctly (2/2) but **no
@@ -2767,7 +2767,7 @@ No external provider call was made.
   drew isolated numbers with no grid lines, dimension lines, extension lines or
   nearby grid bubbles, so a localized crop contained only the value and DeepSeek
   correctly refused to invent an element; (2) the E-1 adapter accepted a *declared*
-  `element_identifier` without checking it against source geometry â€” a value could
+  `element_identifier` without checking it against source geometry — a value could
   be bound to `GRID A-B` merely because the task/model said so.
 - **ADDED (realistic geometry fixture).** `tests/_v2_realistic_fixture.py`: a
   byte-deterministic plan fragment with drawn grid lines, labelled grid bubbles,
@@ -2778,7 +2778,7 @@ No external provider call was made.
   is declared in the module and never fed to the model, request or adapter.
 - **ADDED (binding verification).** `bim_engine/v2_element_binding.py`
   (`ELEMENT_BINDING_VERSION = "1.0.0"`): a model-proposed element is admitted only
-  when **verified against the located grid-axis labels of the same acquisition** â€”
+  when **verified against the located grid-axis labels of the same acquisition** —
   both bounding labels located, on one grid band, and the value's source coordinate
   bracketed between them. An isolated number, a mis-bound element, labels on
   different rows, or an unbracketed value is refused with a reason (fail closed).
@@ -2805,9 +2805,9 @@ No external provider call was made.
   The Phase 9 run's eight mandatory model-requested follow-ups are correctly advisory.
 - **ADDED (observability).** `bim_engine/v2_pipeline_diagnostics.py`
   (`PIPELINE_DIAGNOSTICS_VERSION = "1.0.0"`), exposed on `V2DevReport`: a
-  deterministic per-stage projection (observation received â†’ coordinate validated â†’
-  source localized â†’ value parsed â†’ unit established â†’ element binding
-  established/rejected â†’ comparison-ready admitted â†’ finding generated â†’ human
+  deterministic per-stage projection (observation received → coordinate validated →
+  source localized → value parsed → unit established → element binding
+  established/rejected → comparison-ready admitted → finding generated → human
   verification required) with reason codes and no confidential payloads.
 - **TESTS.** `tests/test_v2_visual_element_binding.py` (real end-to-end positive;
   non-vacuous matching control proven admitted+compared; isolated-number, mis-bound,
@@ -2816,13 +2816,13 @@ No external provider call was made.
   suite is migrated to the realistic fixture.
 - **MANIFEST.** New PROPOSED, content-bound
   `snapshots/phase9-binding/deepseek-requalification-manifest.json`
-  (`tools/v2_binding_manifest.py`); ceiling 6 = 3 content identities Ã—
+  (`tools/v2_binding_manifest.py`); ceiling 6 = 3 content identities ×
   `MAX_CONTENT_ATTEMPTS`. It authorizes nothing and amends no prior manifest.
 - **INDEPENDENT ADVERSARIAL REVIEW (3 reviewers, read-only) + corrections.**
   Confirmed and fixed: (geometry) the binding rule is crop-independent and the
   fixture span fits comfortably in one crop (documented bound: a span wider than
   `2 x DIMENSION_CONTEXT_PT` stays unresolved); (binding) a non-finite (NaN/inf)
-  label or value coordinate could silently skip the band/bracket checks â€” now
+  label or value coordinate could silently skip the band/bracket checks — now
   rejected (`v2_element_binding._finite`, `skill_dimension._float_or_none`); added a
   vertical-span test; (diagnostics) the per-stage counters are now derived
   independently from the admission reason, so a coordinate-less reading is not
@@ -2834,7 +2834,7 @@ No external provider call was made.
 - **REGRESSION.** Python `1469 passed, 6 skipped`; desktop typecheck + 27/27 layout;
   Rust `104 passed, 1 ignored` (+ credential/redaction test binaries).
 
-## Unreleased â€” E-1 localized-dimension bridge (offline; V2 off by default, no live calls)
+## Unreleased — E-1 localized-dimension bridge (offline; V2 off by default, no live calls)
 
 Completes the one confirmed functional gap left by the Phase 9 corrective action:
 the V2 `dimension_consistency` specialist now consumes correctly admitted,
@@ -2875,24 +2875,24 @@ call was made.
   (`element_identifier`), its `property` and printed `unit`, and to omit the element
   rather than guess. **Proven offline only; not yet followed by real DeepSeek.**
 - **TESTS.** `tests/test_v2_corrective_e1_dimension_bridge.py` (adapter admission +
-  fail-closed refusals; nativeâ†”localized comparison; matching/unrelated/extra
+  fail-closed refusals; native↔localized comparison; matching/unrelated/extra
   negative controls; same-acquisition non-independence; evidence authority
   both-sides; end-to-end two-pass runtime through the real
   parser/validator/materializer/skill; idempotent replay with no re-dispatch).
 - **INDEPENDENT REVIEW (3 reviewers, read-only) + corrections.** Confirmed and
   fixed: **(adapter review, major)** the adapter omitted the shared rule-set guard
   that a bare single-digit token with no printed unit is never a dimension, so a
-  nearby grid marker ("1") could have become a comparison-ready dimension â€” now
+  nearby grid marker ("1") could have become a comparison-ready dimension — now
   refused, as are a printed/declared unit disagreement and (adapting the same
   principle) a large-magnitude value whose unit family is now probed with a small
   value rather than a round-trip of the value; **(planner review, major)** the
   dimension prerequisite's disjunction matched whichever envelope hashed first, so
   a *native-only* conflict on a page that also carried an unrelated model
-  observation could be relabelled `interpreted` â€” `resolve_requirements` now
+  observation could be relabelled `interpreted` — `resolve_requirements` now
   prefers the declared kind order (native before model), so a native result stays
   `verified`; **(adapter review)** the source-content-fingerprint binding was
-  fail-open when the caller passed no source â€” now a missing binding refuses; the
-  adapter's ordering key was not total â€” now total; a structurally quarantined
+  fail-open when the caller passed no source — now a missing binding refuses; the
+  adapter's ordering key was not total — now total; a structurally quarantined
   evidence level is now refused (aligns with the canonical envelope authority);
   prompt wording now explicitly permits the extra dimension-binding fields
   alongside the schema. The end-to-end negative controls and the replay guard are
@@ -2917,21 +2917,21 @@ call was made.
   should bump the skill version.
 - **VERDICT: READY FOR TARGETED LIVE DEEPSEEK REQUALIFICATION.**
 
-## Unreleased â€” Phase 9 live-qualification corrective action (offline; V2 off by default, no live calls)
+## Unreleased — Phase 9 live-qualification corrective action (offline; V2 off by default, no live calls)
 
 Corrects the specific engineering/orchestration defects the authorized live
 DeepSeek V4.1 Flash qualification demonstrated (23 attempts, 3/3 native
 discrepancies, **0 admitted localized observations**, 7 redundant whole-page
-retransmissions, follow-ups 20â†’41; PARTIALLY PASSED). Report:
+retransmissions, follow-ups 20→41; PARTIALLY PASSED). Report:
 `PHASE9_CORRECTIVE_ACTION_REPORT.md`. No external provider call was made.
 
-- **ROOT CAUSE (proven).** Localized crops were ~121Ã—121 px and the response
+- **ROOT CAUSE (proven).** Localized crops were ~121×121 px and the response
   contract never stated the image dimensions or coordinate origin/units (and
   called a bounded crop "the entire page"). The model answered in its own
   image-independent frame (observed ~512/1000 grids); the shipped validator
   correctly rejected every reading. A contract defect, not a validator/render bug.
 - **FIXED.** `bim_engine/v2_localized_contract.py` (`LOCALIZED_CONTRACT_VERSION
-  = "1.0.0"`): the prompt states the exact image WÃ—H, origin/units, and an explicit
+  = "1.0.0"`): the prompt states the exact image W×H, origin/units, and an explicit
   declared **normalized `[0,1]`** coordinate space + bounding box, mapped
   deterministically to image pixels *before* the frozen validator runs. Fail-closed:
   no guessed rescale; an out-of-bounds raw pixel is never reinterpreted.
@@ -2969,14 +2969,14 @@ retransmissions, follow-ups 20â†’41; PARTIALLY PASSED). Report:
   truncation/salvage path applies the contract; `LOCALIZED_CONTRACT_VERSION` is in
   the request/content identity; the content attempt ceiling sums real attempts (was
   per-row); the relevance filter no longer treats `1A`/`2x` as measurements. See
-  ARCHITECTURE_V2 Â§M.8.
+  ARCHITECTURE_V2 §M.8.
 - **REMAINING GAP (honest).** The V2 `dimension_consistency` skill compares **native**
   dimensions only; a production bridge from a trusted localized observation to a
   `DimensionObservation` is **not** wired, so the model-dependent discrepancy is not
   reachable through the skill. Recorded as the manifest `prerequisites`. **Resolved
   by the E-1 localized-dimension bridge entry above.**
 - **VERDICT: CORRECTIVE ACTION REQUIRES MORE WORK** (localized-dimension bridge
-  pending) â€” **superseded by the E-1 localized-dimension bridge entry above.**
+  pending) — **superseded by the E-1 localized-dimension bridge entry above.**
 
 ## Unreleased - Phase 9 Gate-0 remediation (offline; V2 off by default, no live calls)
 
@@ -3056,7 +3056,7 @@ proposed (unauthorized) live manifest: `snapshots/phase9/deepseek-qualification-
 ## Unreleased - Phase 9 completion: synthetic ground-truth harness & per-question coverage (offline; V2 off by default)
 
 Completes the two Phase 9 gaps the localized-intelligence report recorded as
-outstanding (Â§G ground-truth harness, Â§H per-question coverage). Report:
+outstanding (§G ground-truth harness, §H per-question coverage). Report:
 `PHASE9_COMPLETION_REPORT.md`. No live provider call; V2 remains off by default;
 no installed data, installer, DEMO21 / SLN21 or Phase 10 change.
 
@@ -3068,7 +3068,7 @@ no installed data, installer, DEMO21 / SLN21 or Phase 10 change.
   localized crop to its own source region (containment), and never lets a weak,
   quarantined, whole-page-overview or source-mismatched reading resolve a question.
 - **IMPLEMENTED (fail-closed source binding).** `bim_engine/drawing_model.py`:
-  `observation_source_bound(...)` â€” an observation whose acquisition was taken from
+  `observation_source_bound(...)` — an observation whose acquisition was taken from
   a *different* source revision than the page's current source SHA-256 is no longer
   trusted to close a question or satisfy a requirement (a reading of an old revision
   is not evidence about the current one). `derive_questions` now also de-duplicates
@@ -3136,7 +3136,7 @@ SLN21 and DEMO21 untouched.
   corrections verified them and closed seven further items (the durable identity now
   also fails closed on a **skill-version** change; the alternative's evidence-level
   bar is **per kind**, so the native-dimension bar is unchanged). See
-  `PHASE8_CANONICAL_EVIDENCE_REPORT.md` Â§J.
+  `PHASE8_CANONICAL_EVIDENCE_REPORT.md` §J.
 - **FINAL REVIEW (independent, focused, read-only; revision 22129c5).**
   Confirmed the acceptance invariants on the production paths: engineering_complete()
   stays false while any mandatory question is open (closing a readability gap does not
@@ -3145,16 +3145,16 @@ SLN21 and DEMO21 untouched.
   correctly (the durable reuse branch reprojects the paid result with zero new calls).
   Two non-blocking items recorded for the next phase: a latent, fail-closed
   observation-identity collision that INSERT OR IGNORE could conceal once a
-  localized-crop regime re-reads the same token (Â§P.2#1), and a bounded
-  duplicate-dispatch nuance on a crash inside the materialization window (Â§P.2#2).
+  localized-crop regime re-reads the same token (§P.2#1), and a bounded
+  duplicate-dispatch nuance on a crash inside the materialization window (§P.2#2).
   Engine 1281/6, Rust 107/1, desktop typecheck clean, layout 27/27. See
-  PHASE8_CANONICAL_EVIDENCE_REPORT.md Â§P.
+  PHASE8_CANONICAL_EVIDENCE_REPORT.md §P.
 
 ## Unreleased - Second V2 live DeepSeek synthetic pilot (one authorized request)
 
 Ran the second, separately authorized live DeepSeek synthetic pilot on the
 corrected region-read contract (`898e2bd`), with a one-request ceiling
-(`max_retries=0`). **No source code changed** â€” the pilot validated existing code.
+(`max_retries=0`). **No source code changed** — the pilot validated existing code.
 Result: the corrected evidence contract is **PROVEN** (the first pilot's
 `unusable_response` did not recur), but the run is **PARTIALLY PASSED** because the
 committed model observations were **not** materialised into the canonical evidence
@@ -3169,9 +3169,9 @@ model, so coverage did not complete. Report: `V2_LIVE_PILOT_REPORT_2.md`.
   `text_seen` **and** `evidence_text`; **5** admitted as
   `validated_coordinate_approximate` (note, view id, sheet number, drawing type,
   scale) and **7** short labels from the whole-page overview correctly **quarantined**
-  (`overview_only_small_text`) â€” the honest evidence ladder, unchanged.
+  (`overview_only_small_text`) — the honest evidence ladder, unchanged.
 - **PROVEN.** The scanned (raster-only) sheet's visual ground truth was read
-  correctly (sheet number `90071-VS-902-30200-â€¦`, dimension `9500`), but the short
+  correctly (sheet number `90071-VS-902-30200-…`, dimension `9500`), but the short
   dimension is a quarantined candidate, not a verified fact. The deterministic native
   conflict `GRID A-B` (7200 vs 7500) was found with **no** provider dependency; the
   equivalent band `GRID B-C` did not fire.
@@ -3186,32 +3186,32 @@ model, so coverage did not complete. Report: `V2_LIVE_PILOT_REPORT_2.md`.
   diagnostic capture lives inside the disposable synthetic root and is not committed.
 - New documentation: `V2_LIVE_PILOT_REPORT_2.md`,
   `PDF_EXPORT_UPGRADE_ASSESSMENT.md` (Part B review; **blocked** pending the missing
-  VerkÃ­s reference images â€” no PDF formatting change was made).
+  Verkís reference images — no PDF formatting change was made).
 
-## Unreleased - VerkÃ­s PDF export template (opt-in)
+## Unreleased - Verkís PDF export template (opt-in)
 
-Added a selectable **VerkÃ­s** presentation template to the PDF export, driven by the
+Added a selectable **Verkís** presentation template to the PDF export, driven by the
 supplied header/footer reference images. It changes only header/footer/cover chrome;
 the engineering content is identical for every template, and the neutral **default**
-template produces identical text/geometry (raw PDF bytes are not stable run-to-run â€”
+template produces identical text/geometry (raw PDF bytes are not stable run-to-run —
 pre-existing). Report: `PDF_EXPORT_UPGRADE_REPORT.md`; the pre-implementation
 `PDF_EXPORT_UPGRADE_ASSESSMENT.md` is preserved as historical evidence, marked
 superseded.
 
 - `bim_engine/report_pdf.py`: `ReportOptions.template` (`default`/`verkis`) with
-  `normalize_template()` fail-safe (unknown â†’ `default`); a branded header (vector
-  VerkÃ­s logo, centred title/subtitle, right-aligned metadata, navy rule) and footer
+  `normalize_template()` fail-safe (unknown → `default`); a branded header (vector
+  Verkís logo, centred title/subtitle, right-aligned metadata, navy rule) and footer
   (identity + page number) on every page; a template-aware cover. `template` is
   exposed in `ReportOptions`/`ReportResult`. The default path is preserved exactly
   (the original header/footer body now lives on unchanged as `_finish_default`).
   Right-aligned metadata/footer text is width-clamped with an ellipsis; a
   caller-supplied `logo_path`/`company_name` overrides the reconstruction.
-- The logo is drawn as **vector primitives** â€” no proprietary asset is committed and
+- The logo is drawn as **vector primitives** — no proprietary asset is committed and
   no screenshot is stretched.
 - `desktop/bridge/bim_bridge.py`: `--template {default,verkis}`.
   `desktop/src-tauri/src/commands.rs`: `ReportRequest.template` (forwards only a
   supported value). `desktop/src/types.ts`, `desktop/src/views/nidurstodur.ts`,
-  `desktop/src/i18n.ts`: small "SniÃ° skÃ½rslu" selector (neutral / VerkÃ­s).
+  `desktop/src/i18n.ts`: small "Snið skýrslu" selector (neutral / Verkís).
 - New regressions `tests/test_pdf_template.py` (7): fail-safe selection, branding +
   pagination, **content parity** between templates, chrome-never-overlaps-content,
   multipage pagination, bridge `--template`, long-metadata truncation.
@@ -3235,7 +3235,7 @@ the model's**: the V2 dispatch request
 (`bim_engine/v2_provider_integration.build_provider_task`) sent an ad-hoc one-line
 user prompt that carried **no output schema and no evidence-field contract**, so the
 model could not know that `observations[].text_seen` / `evidence_text` are required
-â€” which is exactly the gate (`visual_schema._validate_observation`) that rejected
+— which is exactly the gate (`visual_schema._validate_observation`) that rejected
 all 7 of its readings. A second, latent adapter defect: the V2 dispatch supplied a
 bare `ValidationContext` (no render, no render regime, no native text), so even a
 schema-perfect reading could not be coordinate-mapped and a genuine localized label
@@ -3257,7 +3257,7 @@ No live request was made; V2 stays off by default; no installed data is touched.
   source and an identifier contradicted by the page's native text is quarantined
   (an identifier on a page with no native text is recorded `unverified`, never a
   trusted target). The render regime stays the
-  honest **`page_overview`** (a necessary region is the whole page â€” there is no
+  honest **`page_overview`** (a necessary region is the whole page — there is no
   crop geometry), so a *short* numeric label read from a whole-page image is
   quarantined (`overview_only_small_text`) rather than trusted; labelling a full
   page a localized high-resolution `region_discovery` would have made any short
@@ -3290,16 +3290,16 @@ Runs the one authorized live DeepSeek synthetic pilot against the prepared
 synthetic collection and corrects a defect the live-only path exposed. Two
 external `deepseek-flash` attempts (ceiling 3, `max_retries=0`) were dispatched
 against the single necessary (scanned-sheet) region; both were durably recorded and
-validated as `unusable_response` â€” the model returned observation objects that
+validated as `unusable_response` — the model returned observation objects that
 carried neither `text_seen` nor `evidence_text`, so the schema admitted none. The
 first run then crashed *building its report* because
 `bim_engine/v2_dev_runtime.py::_run_pass` assumed every provider exposes a
-`telemetry` property â€” only the instrumented mock does.
+`telemetry` property — only the instrumented mock does.
 
 Outcome: the planted native conflict `GRID A-B` (7200 vs 7500) was detected with
 **zero** provider dependency and no false positive; the scanned sheet remains a
 correctly-preserved open question (`execution_status=insufficient`,
-`engineering_complete=false`, `partial_coverage=true`). ~3971 tokens / â‰ˆ$0.00088
+`engineering_complete=false`, `partial_coverage=true`). ~3971 tokens / ≈$0.00088
 total. Verdict: LIVE SYNTHETIC PILOT **PARTIALLY PASSED** (safe bounded execution,
 exactly-once durable evidence and honest coverage demonstrated; model-assistance
 recall unproven).
@@ -3337,7 +3337,7 @@ default and no installed data is touched.
   is content-bound (`BIM_V2_LIVE_PILOT_CONTENT` == the run's
   `pilot_content_fingerprint`) and bounded (`BIM_V2_LIVE_PILOT_MAX_REQUESTS`); an
   environment variable alone never admits one. `BIM_V2_LIVE_PILOT`,
-  `BIM_V2_LIVE_PILOT_ID`, `â€¦_CONTENT`, `â€¦_MAX_REQUESTS` are new and distinct from
+  `BIM_V2_LIVE_PILOT_ID`, `…_CONTENT`, `…_MAX_REQUESTS` are new and distinct from
   `BIM_V2_DEV`.
 - `bim_engine/v2_provider_integration.py`: `_ensure_mock_provider` now refuses a
   live provider *unless* a valid `live_authorization` permits it (default refusal
@@ -3348,7 +3348,7 @@ default and no installed data is touched.
   the source collection digest + per-page source SHA-256), `live_authorization`
   and `dispatch_vision_config` parameters, and `provider_live`/`live_requests` on
   `V2DevReport`.
-- `bim_engine/v2_durable.py`: added `provider_request_count()` â€” a cumulative
+- `bim_engine/v2_durable.py`: added `provider_request_count()` — a cumulative
   external-request count (`SUM(attempts) + COUNT(completed)` over provider rows)
   so the authorized ceiling is experiment-wide, not per invocation.
 - New synthetic pilot fixture `tests/_v2_pilot_fixture.py` (3 generated sheets:
@@ -3362,7 +3362,7 @@ default and no installed data is touched.
 - Independent adversarial review (2 reviewers) found and corrected: a non-cumulative
   request ceiling on retryable failures (HIGH), a manifest tool that bypassed the
   synthetic-root allowlist (MEDIUM), and minor claim/format issues.
-- Report: `V2_LIVE_PILOT_PREP_REPORT.md`. `ARCHITECTURE_V2.md` Â§M records the
+- Report: `V2_LIVE_PILOT_PREP_REPORT.md`. `ARCHITECTURE_V2.md` §M records the
   implemented preparation.
 - Preparation source revision: `f4dc3f78a96bd536c1bc6c9a2d2c4f85b2f774a1`
   (master, pushed 2026-10-14). No live request made.
@@ -3416,7 +3416,7 @@ the bridge `v2-dev-*` commands before any database access:
   unrenderable-necessary-region visibility test and a bridge
   unauthorized-directory test. Engine suite 1200 passed / 6 skipped.
 
-#### Final branch review â€” second correction round (independent adversarial re-review)
+#### Final branch review — second correction round (independent adversarial re-review)
 
 - **Allowlist targets the database actually written to.** `_run_pass` now
   authorizes the run's database directory *and* the configured data dir, closing a
@@ -3455,7 +3455,7 @@ published; the paused run and all production state untouched.
   `desktop/src/demo-data.json` of the same shape (no real identifiers, hashes,
   geometry or review text).
 - Replaced real client/project references (client, designer, consultants,
-  project/verknÃºmer, project ids, folder name, source-content fingerprint) with
+  project/verknúmer, project ids, folder name, source-content fingerprint) with
   neutral synthetic equivalents across documentation, source, tests and
   snapshots, and neutralised recorded fingerprints of confidential local state
   (the project database, `projects.json`, the DPAPI credential blob). The
@@ -3470,7 +3470,7 @@ published; the paused run and all production state untouched.
   evaluation snapshots (the removed real-project artifacts are no longer in the
   repository).
 - Rewrote the local Git history to a single sanitized root commit. The original
-  history is preserved only in a local-only backup; see `GIT_WORKFLOW.md` Â§10.
+  history is preserved only in a local-only backup; see `GIT_WORKFLOW.md` §10.
 
 ## Unreleased - Source control & GitHub integration workflow (repository/documentation only)
 
@@ -3478,18 +3478,18 @@ Establishes permanent version control for the project. No application or engine
 behaviour changed; V2 remains off by default; no provider call; no installed-data
 migration; no installer built or published; the paused `DEMO21` run untouched.
 
-- Added `GIT_WORKFLOW.md` â€” authoritative local root (and the `sniÃ°a`/`snÃ­Ã°a`
+- Added `GIT_WORKFLOW.md` — authoritative local root (and the `sniða`/`sníða`
   sibling-path hazard), GitHub remote, branch strategy, commit/push conventions,
   confidentiality exclusions, installer-to-commit traceability and safe recovery.
 - Updated `AGENTS.md`, `DEVELOPMENT.md`, `RELEASING.md`, `BUILD.md`, `README.md`
   to require the workflow (root confirmation; commit/test/review before push;
-  source-commit â†’ annotated-tag â†’ installer-SHA-256 traceability).
+  source-commit → annotated-tag → installer-SHA-256 traceability).
 - Refined `.gitignore` to exclude agent/session artifacts (`.kilo/evidence/`,
   `.kilo/phase*-*/`, `.kilo/plans/`, `.kilo/worktrees/`, `.kilo/*.log`), generated
   installers/archives (`dist/`, `*.zip`) and local logs, while keeping source,
   tests, synthetic fixtures, agent configuration and documentation versioned.
 - **GitHub push not performed:** the existing committed history contains
-  real client/employer project data (see `GIT_WORKFLOW.md` Â§5 and the audit
+  real client/employer project data (see `GIT_WORKFLOW.md` §5 and the audit
   report); repository upload is blocked pending an authorization decision and
   history remediation.
 
@@ -3541,7 +3541,7 @@ Corrections (with regressions):
   resolved result (retained + tagged `incomplete_output` + retried), reports a
   parsed-but-empty body as `unusable` (with an error), records the
   question/region/page binding and responder identity, and validates the
-  regionâ†”page binding.
+  region↔page binding.
 - `v2_durable` guards terminal states (a committed row cannot be demoted; a
   cancelled task cannot be committed), fails `plan()` closed on a changed plan
   digest or evidence snapshot, scopes every read/write to `(run_id, requirement_id,
@@ -3664,7 +3664,7 @@ quarantined tokens specifically); per-page localization of breaker-preserved
 questions (only the collection scope is forced partial); and the breaker's
 per-round "progress" still counting *any* resolution (even a single token
 question), so a plan that resolves one question while expanding is not itself
-classified as non-progressing â€” this is the established policy
+classified as non-progressing — this is the established policy
 (`tests/test_v2_orchestrator.py::test_circuit_breaker_treats_new_evidence_as_progress`)
 and is defence-in-depth only; the primary amplification controls are region
 de-duplication, `already_investigated`, and the model-flag zero-read rule.
@@ -3862,21 +3862,21 @@ default. Added (engine only):
 
 ## Unreleased - Architecture v2 Phase 2: native evidence integration & semantic corroboration (additive, off by default)
 
-## Unreleased â€” Architecture v2 Phase 2: native evidence integration & semantic corroboration (additive, off by default)
+## Unreleased — Architecture v2 Phase 2: native evidence integration & semantic corroboration (additive, off by default)
 
 The approved second implementation phase of the V2 architecture, under the
-sequencing revision in `ARCHITECTURE_V2.md` Â§M. **No legacy behaviour changed; no
+sequencing revision in `ARCHITECTURE_V2.md` §M. **No legacy behaviour changed; no
 schema change (`SCHEMA_VERSION` stays 9); no migration; no installer built; no
 provider call; the paused `DEMO21` run untouched.** Added (engine only):
 
-- `bim_engine/native_evidence.py` â€” native-PDF â†’ canonical-evidence adapters that
-  reuse the production parsers: a live-`PageExtraction` â†’ canonical text/frame
+- `bim_engine/native_evidence.py` — native-PDF → canonical-evidence adapters that
+  reuse the production parsers: a live-`PageExtraction` → canonical text/frame
   adapter sharing `drawing_model.native_span_anchor_key` (so the extracted and
   persisted paths derive identical identities); `ExtractionCompleteness`
   (explicit incomplete-extraction and projection-truncation uncertainty);
   `NativeSourceRegion` (evidence-bearing source bboxes with provenance); and the
   composed `NativeEvidenceBundle`. Read-only; no fabrication.
-- `bim_engine/semantic_corroboration.py` â€” replayable **semantic** corroboration
+- `bim_engine/semantic_corroboration.py` — replayable **semantic** corroboration
   closing the Phase 1 limitation that a `CorroborationProof` proved only presence
   and binding. A frozen capability matrix (`PROOF_CAPABILITIES`,
   `REQUIRED_ASPECTS`) defines exactly which claims each proof type verifies; every
@@ -3886,13 +3886,13 @@ provider call; the paused `DEMO21` run untouched.** Added (engine only):
   `semantic_promotion_allowed` fails closed: a model/ambiguous/unresolved/mislocated
   claim, or an unprovable evidence kind, never verifies; an injected verification is
   only trusted when bound to the exact claim (`claim_digest`).
-- `bim_engine/drawing_model.py` â€” additive: shared `native_span_anchor_key`, public
+- `bim_engine/drawing_model.py` — additive: shared `native_span_anchor_key`, public
   `drawing_envelopes` accessor, and a repair of pre-existing docstring mojibake (no
   executable string changed).
 - Tests: `tests/_pdf_fixture.py` (real synthetic drawing PDFs),
   `tests/test_v2_native_pdf_evidence.py`, `tests/test_v2_semantic_corroboration.py`,
   `tests/test_v2_native_reuse_demo.py` (38 offline tests using actual PDFs through
-  the production extract â†’ index path). The reuse demonstration proves a real
+  the production extract → index path). The reuse demonstration proves a real
   (not structural) avoidance of a model request with a raising provider. No
   recall/precision/runtime/cost claim is made from these tests.
 - Independent adversarial review of the new layer was performed; its four blocking
@@ -3907,15 +3907,15 @@ provider call; the paused `DEMO21` run untouched.** Added (engine only):
   claim coordinates and numeric fields fail closed instead of raising. Full engine
   suite: **934 passed, 6 skipped**.
 
-## Unreleased â€” Architecture v2 Phase 1: canonical evidence foundation (additive, off by default)
+## Unreleased — Architecture v2 Phase 1: canonical evidence foundation (additive, off by default)
 
 The approved first implementation phase of the V2 architecture, delivered under
-the sequencing revision recorded in `ARCHITECTURE_V2.md` Â§M. **No legacy
+the sequencing revision recorded in `ARCHITECTURE_V2.md` §M. **No legacy
 behaviour changed; no schema change (SCHEMA_VERSION stays 9); no migration; no
 installer built; no provider call; the paused `DEMO21` run untouched.** Added
 (engine only):
 
-- `bim_engine/evidence_envelope.py` â€” the provenance-complete evidence envelope:
+- `bim_engine/evidence_envelope.py` — the provenance-complete evidence envelope:
   stable **identity keys** (`run, source_sha256, page_uid, evidence_kind,
   normalized value, relationship edge`) and **generation keys** (producer
   provider/model/prompt/skill/schema versions), immutable source refs, replayable
@@ -3923,13 +3923,13 @@ installer built; no provider call; the paused `DEMO21` run untouched.** Added
   "who may confirm what" matrix (no model sets `verified_fact`; the orchestrator
   never raises an evidence level). Also owns the new V2 evidence vocabulary so the
   frozen Phase-5H `constants.py` stays byte-identical.
-- `bim_engine/drawing_model.py` â€” the canonical, pure, read-only, versioned
-  `DrawingModel` / `CollectionModel` projection over existing Phase 1â€“4 evidence
+- `bim_engine/drawing_model.py` — the canonical, pure, read-only, versioned
+  `DrawingModel` / `CollectionModel` projection over existing Phase 1–4 evidence
   (spans, identities, markers, references, the relationship graph, regions,
   observations), with a deterministic `fingerprint()`, a derived unresolved-
   question ledger, and an explicit `EVIDENCE_CONTRACT` extension point for vector
   geometry / annotations (declared, **not** fabricated).
-- `bim_engine/orchestration.py` â€” the orchestrator/worker/Skill execution
+- `bim_engine/orchestration.py` — the orchestrator/worker/Skill execution
   **contracts** (`AnalysisRequirement`, `EvidenceAvailability`, `SharedEvidenceUse`,
   `FollowUpDecision`, `CoverageStatus`, `SpecialistResult`, `TaskDependency`,
   `OrchestrationPlan`) and pure decision functions (evidence availability,
@@ -3958,38 +3958,38 @@ installer built; no provider call; the paused `DEMO21` run untouched.** Added
   duplicate perception. A `target_absent` reference is now classified
   `missing_evidence` (a true gap) rather than `insufficient_evidence`.
 
-Docs updated: `ARCHITECTURE_V2.md` (Â§M sequencing revision), `ARCHITECTURE.md`
-(Â§16), `ENGINEERING_SKILLS.md` (Â§14), `DEVELOPMENT.md`, `TESTING.md`,
+Docs updated: `ARCHITECTURE_V2.md` (§M sequencing revision), `ARCHITECTURE.md`
+(§16), `ENGINEERING_SKILLS.md` (§14), `DEVELOPMENT.md`, `TESTING.md`,
 `OPERATIONS.md`, `SECURITY.md`, `README.md`.
 
-## Unreleased â€” Architecture v2 proposal (documentation only; no code change)
+## Unreleased — Architecture v2 proposal (documentation only; no code change)
 
 A decision-ready architecture package for a next-generation engineering review
 system. **No production code changed; no installer built; no provider call; the
 paused `DEMO21` run untouched.** Added:
 
-- `ARCHITECTURE_V2.md` â€” the recommended architecture (hybrid intelligent
+- `ARCHITECTURE_V2.md` — the recommended architecture (hybrid intelligent
   engineering orchestrator: canonical shared evidence model, explicit
   deterministic orchestrator, deterministic-first Engineering Skills, evidence-
   driven follow-up policy), three compared alternatives, contracts, roadmap and
   ADR.
-- `architecture_v2/SPECIALIST_{A..E}_*.md` â€” five independent specialist
+- `architecture_v2/SPECIALIST_{A..E}_*.md` — five independent specialist
   investigation reports (orchestration; drawing intelligence; visual AI and
   evidence reuse; performance/workload; verification/reliability/security).
 - Documentation pointers in `README.md` (documentation map) and
-  `ARCHITECTURE.md` (Â§15).
+  `ARCHITECTURE.md` (§15).
 
 Implementation is deliberately deferred pending review (see `ARCHITECTURE_V2.md`
-Â§M and Â§N).
+§M and §N).
 
-## Unreleased â€” DEMO21 follow-up amplification remediation (source only; not released)
+## Unreleased — DEMO21 follow-up amplification remediation (source only; not released)
 
 **Pending independent adversarial review; no release built and the installed
 0.6.12 binary is unchanged.** See
 `REMEDIATION_FOLLOWUP_AMPLIFICATION_2026-10-13.md`.
 
 - Visual follow-up planning (`bim_engine/visual_planning.py`): eligibility policy
-  v2 â€” a paid `region_discovery` crop is scheduled only for a concretely
+  v2 — a paid `region_discovery` crop is scheduled only for a concretely
   unresolved target (failed task; validator low-trust read; first-pass
   model-requested region; comparison gap; incomplete page), never merely because
   the model set `requires_further_inspection` on a read the deterministic
@@ -4014,7 +4014,7 @@ Rationale: one follow-up round on the 116-sheet DEMO21 run added 5,184
 incurred measured), and 92% of flagged reads were already validator-accepted.
 Reconciliation on a disposable copy keeps 1,637 of 4,261 pending tasks and cancels
 2,624 (~$7.6 of estimated remaining spend avoided).
-## 0.6.12 â€” Phase 10 (safe project removal, permanent deletion & orphaned-data cleanup)
+## 0.6.12 — Phase 10 (safe project removal, permanent deletion & orphaned-data cleanup)
 
 Source change. Installed DEV **0.6.12** is the accepted release built from this
 phase. It contains the Phase 10 implementation and the corrections from three
@@ -4025,13 +4025,13 @@ data that earlier releases left behind.
 
 Four internal builds preceded 0.6.12 and are superseded:
 
-- **0.6.8** â€” first build. GUI verification found the orphan scan handed the
+- **0.6.8** — first build. GUI verification found the orphan scan handed the
   engine a canonical `\\?\`-verbatim path, which its read-only SQLite open
   rejects, so every orphan was mis-classified *ambiguous*.
-- **0.6.9** â€” fixed the verbatim path (regression test
+- **0.6.9** — fixed the verbatim path (regression test
   `orphans::tests::plain_path_strips_the_verbatim_prefix`), but a subsequent
   adversarial review found further defects.
-- **0.6.10** â€” fixed those defects:
+- **0.6.10** — fixed those defects:
   - `registry.rs`: registry writes could leave the registry absent; now a single
     atomic `fs::rename` replace (`registry::tests::save_replaces_atomically_and_never_removes_the_registry`).
   - `settings.ts`: orphan cleanup counted a `deleted: false` response as success;
@@ -4041,7 +4041,7 @@ Four internal builds preceded 0.6.12 and are superseded:
   - `commands.rs`: `import_project` refuses to register a directory already
     another project's engine data directory.
 
-- **0.6.11** â€” corrected a focused review of the 0.6.10 corrections:
+- **0.6.11** — corrected a focused review of the 0.6.10 corrections:
   - `deletion.rs`: permanent delete required the directory name to equal the
     project id, so **imported projects could never be permanently deleted**. The
     plan now proves ownership by canonical confinement (a direct child of the
@@ -4056,7 +4056,7 @@ Four internal builds preceded 0.6.12 and are superseded:
     a large scan cannot freeze the UI.
   - `i18n.ts`: removed obsolete translations and wired the orphan name/usage
     labels into the row.
-- **0.6.12** â€” corrected the focused review of 0.6.11 (one data-loss defect and
+- **0.6.12** — corrected the focused review of 0.6.11 (one data-loss defect and
   two related gaps):
   - `deletion.rs`: the shared-directory guard tested only **equality**, so a
     registered project whose directory was *nested inside* the target would have
@@ -4070,31 +4070,31 @@ Four internal builds preceded 0.6.12 and are superseded:
 Their artifacts remain in `dist/` but none is accepted.
 
 ### Added
-- **Remove from application** (`remove_project`) â€” non-destructive: drops only
+- **Remove from application** (`remove_project`) — non-destructive: drops only
   the registry entry. The engine database, stored analysis, evidence, caches and
   reports are preserved, and so are the original source PDFs. It does not free
   disk space. Refused while an analysis is active or durably paused in the
   session.
-- **Permanently delete project and analysis data** (`delete_project_data`) â€”
+- **Permanently delete project and analysis data** (`delete_project_data`) —
   removes the application-owned engine data directory for that project and then
   the registration. Original source PDFs and other projects are preserved. A
   typed-name confirmation is required in the UI.
 - **Orphaned project data cleanup** (`scan_orphaned_projects` /
-  `delete_orphaned_project_data`) â€” finds engine data directories under the
+  `delete_orphaned_project_data`) — finds engine data directories under the
   canonical engine data root that no registration points at (the residue of
   earlier unregister-only removals) and lets the user delete selected ones.
   Ownership is confirmed by the engine itself (a `runs` probe), never by a
   directory name.
-- `desktop/src-tauri/src/deletion.rs` â€” the closed, auditable destructive core:
+- `desktop/src-tauri/src/deletion.rs` — the closed, auditable destructive core:
   a pure, unit-tested safety classifier plus a crash-recoverable
   `pending-deletions.json` journal reconciled at startup.
-- `desktop/src-tauri/src/orphans.rs` â€” read-only orphan discovery and the
+- `desktop/src-tauri/src/orphans.rs` — read-only orphan discovery and the
   re-verified orphan deletion.
 - Rust tests: safety classifier (empty/relative/wrong-name/parent/root/source
   overlap/shared/reparse), deletion + preservation, crash reconciliation,
   non-destructive remove, orphan name/registration refusal, and job-exclusivity
   admission.
-- `bim_review_engine/tests/test_phase10_documentation.py` â€” Phase 10 label,
+- `bim_review_engine/tests/test_phase10_documentation.py` — Phase 10 label,
   path and changelog integrity.
 
 ### Changed
@@ -4106,15 +4106,15 @@ Their artifacts remain in `dist/` but none is accepted.
 - `registry.rs`: `upsert`/`remove` are serialized by an internal lock, and a
   compound `lock()` + `remove_locked()` path lets orphan/deletion operations
   re-check registration atomically with the filesystem removal.
-- Icelandic UI: the ambiguous "EyÃ°a verkefni" action is replaced by
-  **FjarlÃ¦gja Ãºr forriti** and **EyÃ°a verkefni og greiningargÃ¶gnum**, and
-  Settings gains **Hreinsa gÃ¶mul verkefnagÃ¶gn**.
+- Icelandic UI: the ambiguous "Eyða verkefni" action is replaced by
+  **Fjarlægja úr forriti** and **Eyða verkefni og greiningargögnum**, and
+  Settings gains **Hreinsa gömul verkefnagögn**.
 
 ### Preserved
 - Frozen Phase 5F/5G/phase9 artifacts unchanged; the Python engine source is
   unchanged (the freeze is rebuilt but yields the same engine).
 - `DEMO21` (`prj-1111111111111111`) and all currently registered projects are
-  untouched; the original `Drawings (images and pdf)\GreiningarsÃ½nishorn` source
+  untouched; the original `Drawings (images and pdf)\Greiningarsýnishorn` source
   folder is untouched.
 
 ### Documentation
@@ -4127,25 +4127,25 @@ Their artifacts remain in `dist/` but none is accepted.
   under explicit user control.
 - No USER installer is produced (DEV only).
 
-## Unreleased â€” Phase 9 (cross-drawing intelligence & skill routing)
+## Unreleased — Phase 9 (cross-drawing intelligence & skill routing)
 
 Source change. An Installed DEV **0.6.6** installer was built and hash-verified
 (not installed); **0.6.7** is the accepted Installed DEV release built from the
 final-acceptance review corrections (see the 0.6.7 entry below).
 
 ### Added
-- `bim_engine/cross_drawing.py` â€” deterministic, read-only projection of the
+- `bim_engine/cross_drawing.py` — deterministic, read-only projection of the
   existing relationship graph, identities, markers and references into a typed
   `CrossDrawingGraph` with provenance, resolution state, missing/ambiguous
   references, evidence-based view kinds, and a narrowed `candidate_pairs()` set.
-- `bim_engine/skill_router.py` â€” deterministic-first `SkillRouter` producing an
+- `bim_engine/skill_router.py` — deterministic-first `SkillRouter` producing an
   auditable `RoutingPlan` (why each skill is selected/skipped, prerequisites,
   stable dedupe keys) for page and relationship scope.
 - `tests/test_phase9_cross_drawing.py`, `tests/test_phase9_skill_router.py`,
-  `tests/test_phase9_qualification.py` â€” independent synthetic cases and
+  `tests/test_phase9_qualification.py` — independent synthetic cases and
   router/controller integration tests.
 - `tools/phase9_qualification.py` and
-  `snapshots/phase9/phase9-qualification.json` â€” reproducible offline
+  `snapshots/phase9/phase9-qualification.json` — reproducible offline
   qualification (TP=1, FP=0, FN=0; candidate pairs 5 vs 10 exhaustive; 0 model
   requests).
 - Authoritative documentation set: `README.md`, `ARCHITECTURE.md`, `BUILD.md`,
@@ -4182,7 +4182,7 @@ final-acceptance review corrections (see the 0.6.7 entry below).
   `0F15DD2CBEB4C58857CB4394301F9D24A616B3817727E2A7EAFA28185CB923F1`.
   Verified by hash only; the installer was not executed.
 
-## 0.6.7 â€” Phase 9 final acceptance (accepted Installed DEV)
+## 0.6.7 — Phase 9 final acceptance (accepted Installed DEV)
 
 Installed DEV release built from the Phase 9 final-acceptance review
 corrections. Installed non-admin and launched from the Start menu; no production
@@ -4225,44 +4225,44 @@ or historical data changed.
   no valid content-bound authorization exists for new content, so no provider
   request was made.~~ **Superseded:** a re-inspection found a valid
   content-bound authorization for the unchanged `SYNTH-ACCEPT-061` fixture
-  (`14a3d7f0â€¦860f`), and under explicit operator authorization a controlled live
+  (`14a3d7f0…860f`), and under explicit operator authorization a controlled live
   run was performed. No production code changed.
 - Measured (`vis-20261013-150415-4a9c20ea`, live DeepSeek, skills enabled):
-  **59** provider requests Â· **283,952** tokens Â· **$0.099290** Â· 182.5 s engine
-  elapsed Â· 8-worker concurrency; deterministic dimension **TP=1/FP=0/FN=0**;
+  **59** provider requests · **283,952** tokens · **$0.099290** · 182.5 s engine
+  elapsed · 8-worker concurrency; deterministic dimension **TP=1/FP=0/FN=0**;
   GT-2 surfaced, GT-3/GT-1/GT-7 correct; 6/6 cross-drawing comparisons
   `consistent`. One provider `region_discovery` call was truncated at the
-  output-token ceiling (section page `partial` coverage) â€” handled honestly, no
+  output-token ceiling (section page `partial` coverage) — handled honestly, no
   defect.
 - `DEMO21` and `projects.json` byte-identical before/after; no prior run reset or
   resumed. Artifact `snapshots/phase9/phase9-live-qualification.json`; evidence
-  `.kilo/phase9-live-acceptance/`. See `PHASE9_FINAL_ACCEPTANCE_REPORT.md` Â§J.
+  `.kilo/phase9-live-acceptance/`. See `PHASE9_FINAL_ACCEPTANCE_REPORT.md` §J.
 
-### Documentation â€” Phase 9 closeout & demo readiness (2026-10-13)
+### Documentation — Phase 9 closeout & demo readiness (2026-10-13)
 
 No production code changed. A read-only management-demo readiness pass on the
 **installed 0.6.7** build:
 
-- Reconciled the review status: the independent adversarial review (F1â€“F7 + Cap)
+- Reconciled the review status: the independent adversarial review (F1–F7 + Cap)
   is complete and covers the final source (no production file changed after the
   0.6.7 build), so no uncovered change remains. A stale "review outstanding"
-  sentence in `PHASE9_FINAL_ACCEPTANCE_REPORT.md` Â§I was withdrawn; the
-  superseded review statements in `PHASE9_REPORT.md` Â§F/Â§J/verdict were annotated
+  sentence in `PHASE9_FINAL_ACCEPTANCE_REPORT.md` §I was withdrawn; the
+  superseded review statements in `PHASE9_REPORT.md` §F/§J/verdict were annotated
   and preserved as history.
-- Verified the installed GUI end-to-end (Start-menu launch â†’ results â†’ GT-2
-  `conflicting_dimension` evidence â†’ native **Save As** PDF export). Exported
+- Verified the installed GUI end-to-end (Start-menu launch → results → GT-2
+  `conflicting_dimension` evidence → native **Save As** PDF export). Exported
   report text contains the finding, 7200/7500, the 300 mm delta, both drawing
   numbers and the uncertainty statement. Documented in
-  `PHASE9_FINAL_ACCEPTANCE_REPORT.md` Â§K and `TESTING.md` Â§7.1; evidence in
+  `PHASE9_FINAL_ACCEPTANCE_REPORT.md` §K and `TESTING.md` §7.1; evidence in
   `.kilo/phase9-demo-readiness/`.
-- Added [`DEMO.md`](DEMO.md) â€” a repeatable, no-live-call management
-  demonstration runbook â€” and registered it as an authoritative document
+- Added [`DEMO.md`](DEMO.md) — a repeatable, no-live-call management
+  demonstration runbook — and registered it as an authoritative document
   (`README.md` map, `AGENTS.md` table, `tests/test_phase9_documentation.py`).
 - Recorded the provider-truncation limitation (one `region_discovery` call hit
   the output-token ceiling; section page coverage `partial`) in
-  `PHASE9_FINAL_ACCEPTANCE_REPORT.md` Â§I.
+  `PHASE9_FINAL_ACCEPTANCE_REPORT.md` §I.
 
-## 0.6.5 â€” Phase 8 Engineering Skills (accepted Installed DEV)
+## 0.6.5 — Phase 8 Engineering Skills (accepted Installed DEV)
 
 - Versioned Engineering Skills foundation: `skills.py` (contract, registry,
   routing), `skill_dimension.py` (Dimension Consistency),
@@ -4273,23 +4273,23 @@ No production code changed. A read-only management-demo readiness pass on the
 - Measured: the GT-2 dimension discrepancy is surfaced as a candidate with
   evidence localisation; the deterministic skill pass uses **0** additional model
   tokens; the accepted live skill-enabled run measured a small bounded model
-  fallback (2 tasks Â· 3,910 tokens Â· $0.001300). GT-1/GT-3/GT-7 remain correct.
+  fallback (2 tasks · 3,910 tokens · $0.001300). GT-1/GT-3/GT-7 remain correct.
 - `PHASE8_ENGINEERING_SKILLS_REPORT.md`,
   `PHASE8_LIVE_SKILL_QUALIFICATION_REPORT.md`, `PHASE8_CLOSEOUT_REPORT.md`.
 - Installer `Teikningayfirferd-Setup-0.6.5-x64.exe`, SHA-256
   `A4D1069E578A307E4E3F4CA60BBF8BEB26FC2D5CC6EA313C0A8C7DF4BA844E53`.
 
-## 0.6.4 â€” Phase 8 interim (superseded by 0.6.5)
+## 0.6.4 — Phase 8 interim (superseded by 0.6.5)
 
 - First Phase 8 build; superseded by the review-fix round that produced 0.6.5.
 
-## 0.6.2 â€” Phase 7 concurrency safety correction
+## 0.6.2 — Phase 7 concurrency safety correction
 
 - Live-progress "active workers" gauge reports genuinely executing tasks
   (bounded by `max_concurrency`), not the in-flight claim count.
 - `PHASE7_SAFETY_CORRECTION_REPORT.md`.
 
-## 0.6.0 â€” Phase 7 bounded concurrency
+## 0.6.0 — Phase 7 bounded concurrency
 
 - Bounded worker pool with atomic exactly-once claiming, per-thread SQLite
   connections, a shared 429 brake, priority-band dispatch.
@@ -4297,14 +4297,14 @@ No production code changed. A read-only management-demo readiness pass on the
   progress; Windows job-object orphan cleanup.
 - `PHASE7_CONCURRENCY_RELEASE_REPORT.md`; benchmarks in `snapshots/phase7/`.
 
-## 0.5.x â€” Phases 5â€“6 (qualification, GUI, packaging)
+## 0.5.x — Phases 5–6 (qualification, GUI, packaging)
 
-- Phase 5Dâ€“5J: vision qualification, holdout evaluation, corrections, frozen
+- Phase 5D–5J: vision qualification, holdout evaluation, corrections, frozen
   artifacts (`snapshots/phase5*`).
-- Phase 6Aâ€“6D: desktop GUI, packaging, Installed DEV NSIS release, schema
+- Phase 6A–6D: desktop GUI, packaging, Installed DEV NSIS release, schema
   migrations, JSON-recovery hardening. See the `PHASE6*_REPORT.md` files.
 
-## Earlier â€” Phases 1â€“4
+## Earlier — Phases 1–4
 
 - Phase 1: PDF discovery, hashing, text/geometry extraction.
 - Phase 2: drawing identity, references/markers, cross-drawing relationship graph.

@@ -1,26 +1,26 @@
-"""V2 Phase 7 â€” controlled development-runtime integration (DEV-only, off by default).
+"""V2 Phase 7 — controlled development-runtime integration (DEV-only, off by default).
 
 This is the **smallest correct path** that lets a complete V2 analysis run
-end-to-end through the *existing* application infrastructure â€” the same
+end-to-end through the *existing* application infrastructure — the same
 :class:`~bim_engine.storage.Database`, the same extraction/indexing pipeline, the
-same durable lifecycle and the same provider abstraction â€” without creating a
+same durable lifecycle and the same provider abstraction — without creating a
 second scheduler, a second task database, a second provider stack or a second
 application.
 
 What it deliberately reuses (adds nothing parallel):
 
-* **Project / document ingestion** â€” it consumes the canonical evidence the
+* **Project / document ingestion** — it consumes the canonical evidence the
   shipped ``ProcessingController`` / ``IndexingController`` already produced for a
   run; it never extracts or indexes anything itself.
-* **Task identity and persistence** â€” every requirement and every committed
+* **Task identity and persistence** — every requirement and every committed
   provider result goes through :class:`~bim_engine.v2_durable.V2DurableRun`
   (the additive ``v2_*`` tables, created only on an explicit opt-in), scoped by
   ``(run_id, requirement_id, plan_digest)``.
-* **Concurrency** â€” it hands the bounded worker count to the established
+* **Concurrency** — it hands the bounded worker count to the established
   orchestrator, which runs dependency waves through its own bounded pool.
-* **Pause / Stop / Resume** â€” cooperative cancellation (``cancel_event``) plus the
+* **Pause / Stop / Resume** — cooperative cancellation (``cancel_event``) plus the
   durable ``pause``/``stop``/``cancel``/``resume``/``recover`` lifecycle.
-* **Evidence provenance** â€” the plan digest, evidence snapshot id and provider
+* **Evidence provenance** — the plan digest, evidence snapshot id and provider
   request fingerprints are pinned and persisted.
 
 Honest boundary (stated, not hidden):
@@ -173,10 +173,10 @@ _PORTABLE_FOLDER_NAME = ".teikningayfirferd"
 #:
 #: The V2 necessary region is a *whole page* (a readability gap has no crop
 #: geometry: the follow-up's only source is ``page:<uid>``). A whole-page render is
-#: an orientation image, so it is labelled ``page_overview`` â€” the honest regime.
+#: an orientation image, so it is labelled ``page_overview`` — the honest regime.
 #: Labelling it a localized high-resolution ``region_discovery`` (as the shipped V1
-#: pipeline does only for an actual *crop*) would overstate the resolution and â€” per
-#: ``visual_schema.verify_short_label_evidence`` â€” would make *any* short numeric
+#: pipeline does only for an actual *crop*) would overstate the resolution and — per
+#: ``visual_schema.verify_short_label_evidence`` — would make *any* short numeric
 #: label trusted without requiring any source binding, i.e. it would let a model
 #: fabricate a trusted dimension. Under ``page_overview`` a short label read from a
 #: whole page is quarantined (`overview_only_small_text`) rather than trusted, which
@@ -431,7 +431,7 @@ def _authorize_synthetic(resolved: Path, env: Mapping[str, str] | None = None) -
     synthetic roots (``BIM_V2_SYNTHETIC_ROOTS``) and must not be, or contain, a
     known installed/portable production data root. This is the control that keeps
     V2 (including a future live synthetic pilot and the DEV offline fixture)
-    operating only on disposable synthetic resources â€” never on installed
+    operating only on disposable synthetic resources — never on installed
     production or SLN21 data.
     """
     for production in _production_data_roots(env):
@@ -463,7 +463,7 @@ def _protected_production_roots(env: Mapping[str, str] | None = None) -> tuple[P
     the installed release (``Teikningayfirferd``) and the portable/development
     (``.teikningayfirferd``) roots remain inaccessible to the real-project trial,
     while the isolated DEV application root (``Teikningayfirferd-DEV``) is the one
-    root a trial may operate in â€” and only through :func:`authorize_live_data_dir`
+    root a trial may operate in — and only through :func:`authorize_live_data_dir`
     under a valid, content-bound live authorization.
     """
     sources: list[Mapping[str, str]] = [os.environ]
@@ -486,7 +486,7 @@ def _protected_production_roots(env: Mapping[str, str] | None = None) -> tuple[P
 def _dev_trial_roots(env: Mapping[str, str] | None = None) -> tuple[Path, ...]:
     """The DEV qualification application data root(s) a live trial may operate in.
 
-    ``%LOCALAPPDATA%\\Teikningayfirferd-DEV`` Ã¢â‚¬â€ the isolated DEV application root.
+    ``%LOCALAPPDATA%\\Teikningayfirferd-DEV`` â€” the isolated DEV application root.
     This is the **only** non-synthetic root a development real-project trial may
     use. Empty when ``LOCALAPPDATA`` is unavailable, in which case the trial fails
     closed.
@@ -594,7 +594,7 @@ def authorize_synthetic_data_dir(
 
     Fails closed. See :func:`_authorize_synthetic`. This is the control that
     keeps V2 (including a future live synthetic pilot) operating only on
-    disposable synthetic projects â€” never on installed production or SLN21 data.
+    disposable synthetic projects — never on installed production or SLN21 data.
     """
     return _authorize_synthetic(Path(data_dir).expanduser().resolve(), env)
 
@@ -615,7 +615,7 @@ def authorize_live_data_dir(
     accepted when either:
 
     * it is inside an explicitly authorized synthetic root
-      (``BIM_V2_SYNTHETIC_ROOTS``), unchanged â€” so offline/dev parity holds; or
+      (``BIM_V2_SYNTHETIC_ROOTS``), unchanged — so offline/dev parity holds; or
     * the supplied ``live_authorization`` names it as the data root it is bound to
       (``permits_data_dir``), i.e. the operator explicitly authorized *this
       project's* engine data directory.
@@ -626,7 +626,7 @@ def authorize_live_data_dir(
     application data root (``%LOCALAPPDATA%\\Teikningayfirferd-DEV``); it is also
     refused when the directory is, or contains, a protected **release/portable**
     production root. So the only non-synthetic root a trial can use is the DEV
-    application root â€” never the installed release, the portable/development root,
+    application root — never the installed release, the portable/development root,
     or an arbitrary operator-chosen directory. Fails closed otherwise.
     """
     require_runtime(env)
@@ -716,7 +716,7 @@ def _authorize_run_targets(
 
     Without a live authorization both directories must be synthetic. With a live,
     content-bound authorization, the project data directory it names may be the
-    (non-synthetic) DEV trial root instead â€” see :func:`authorize_live_data_dir`.
+    (non-synthetic) DEV trial root instead — see :func:`authorize_live_data_dir`.
     The branch is chosen by the *presence of an authorization*, so the offline
     fixture/mock path stays synthetic-only.
     """
@@ -880,15 +880,15 @@ def v2_pipeline_versions() -> dict[str, str]:
 def pilot_content_fingerprint(snapshot: Any) -> str:
     """A content fingerprint of the exact *source* content a run would transmit.
 
-    It binds a live-pilot authorization to the *drawing bytes* â€” every page's
-    source-file SHA-256 under the current projection schema version â€” independent
+    It binds a live-pilot authorization to the *drawing bytes* — every page's
+    source-file SHA-256 under the current projection schema version — independent
     of the run id **and of any derived evidence**. Materializing validated model
     observations enriches the canonical model but transmits nothing new, so it must
     not invalidate the operator's content consent (Phase 8: the previous form mixed
     in the derived ``collection_digest``, so a materialized observation made the
     run un-resumable under its own authorization). A changed source file (or a new
     projection schema) changes the fingerprint, so a stale authorization can never
-    be reused for changed content â€” historical authorization is not consent for
+    be reused for changed content — historical authorization is not consent for
     changed files.
     """
     return stable_hash("v2-pilot-content", source_snapshot_id(snapshot))
@@ -1366,7 +1366,7 @@ def _render_regions(
     (so the model's pixel coordinates can be mapped back to source through the
     provider-normalized transform), the render regime, and the page's native
     extracted text (untrusted corroboration only). Without the render, a valid
-    reading with coordinates could not be mapped and would be rejected â€” the
+    reading with coordinates could not be mapped and would be rejected — the
     adapter defect the first live pilot exposed alongside the missing schema.
 
     A page whose source cannot be rendered is returned in ``failed_pages`` (with
@@ -1513,7 +1513,7 @@ def _dimension_region_descriptor(drawing: Any) -> tuple[float, float] | None:
     dimension annotations with a known source coordinate form one tight cluster:
     only a *specific, bounded* region is a trustworthy crop. The choice is
     deterministic (points are sorted, then single-linkage clustered) so the crop
-    geometry â€” part of the provider request identity â€” is reproducible.
+    geometry — part of the provider request identity — is reproducible.
     """
     points = sorted(
         (float(d.pdf_x), float(d.pdf_y))
@@ -1571,7 +1571,7 @@ def _render_inspections(
 
     ``dpi`` is the whole-page render resolution; ``crop_dpi`` (default
     :data:`~bim_engine.v2_localized_inspection.LOCALIZED_CROP_DPI`) is the
-    legibility-driven localized-crop resolution (corrective action Â§2).
+    legibility-driven localized-crop resolution (corrective action §2).
     """
     from .visual_controller import VisualController
 
@@ -2498,18 +2498,18 @@ def aggregate_run_accounting(
     not the run. Summing the honest per-pass accounting keeps the run summary,
     the review contract and every downstream consumer in agreement:
 
-    * ``live_requests`` / ``external_requests`` â€” genuinely new external requests
+    * ``live_requests`` / ``external_requests`` — genuinely new external requests
       summed over all executed passes; a durable/content/canonical reuse never
       contributes (the reuse shortcut is not a new billable request);
-    * ``reused_durable``/``reused_content``/``reused_canonical`` â€” durable reuse
+    * ``reused_durable``/``reused_content``/``reused_canonical`` — durable reuse
       counted separately, never as new external work;
     * measured ``input_tokens``/``output_tokens``/``total_tokens``/``images``
       summed over passes. A reused response replays the *original* read's usage
       mapping, but the per-pass measurement already excludes it
       (``provider_called``), so summing never bills the first pass twice;
-    * ``measured_cost_usd`` â€” the provider-reported cost of the measured reads
+    * ``measured_cost_usd`` — the provider-reported cost of the measured reads
       (the provider's own cache-hit/miss and request-time accounting);
-    * ``estimated_cost_usd`` â€” a *recomputed*, conservative peak all-cache-miss
+    * ``estimated_cost_usd`` — a *recomputed*, conservative peak all-cache-miss
       upper bound over the summed tokens (reported, never enforced as a cap).
 
     When no pass ran against a live provider, usage stays empty and costs stay
