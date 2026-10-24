@@ -278,5 +278,17 @@ user run, release artifact or cloud provider was accessed or changed. No push,
 merge, tag, package, installer or release was performed. All tests used disposable
 synthetic fixtures and temporary SQLite databases.
 
+## 13. Local commits
+
+| Purpose | Commit | Tree |
+|---|---|---|
+| Implementation + regressions | `10ec2d241734b83eea285bf561b9175680b8d2d0` | `7016ee25a243e86352e1e5faf2e1b66f7202e9e2` |
+| Documentation successor | `6ee4708ef1502f5995ea1ecb1911839c7f55ef68` | (this provenance commit follows) |
+
+These are **local** commits only. No push, merge, tag, package, installer or
+release was produced.
+
+---
+
 **Final classification:** `STAGE 4C-1R REMEDIATION PASSED — READY FOR INDEPENDENT
 REVIEW`
