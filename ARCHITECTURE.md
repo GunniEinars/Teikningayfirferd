@@ -94,7 +94,7 @@ the scroll position survive the round trip. See
 
 - One SQLite database per project, opened in **WAL** mode with a busy timeout,
   so concurrent workers wait rather than fail.
-- **Version-driven, additive migrations.** `_SCHEMA_V1_SQL … _SCHEMA_V14_SQL` in
+- **Version-driven, additive migrations.** `_SCHEMA_V1_SQL … _SCHEMA_V17_SQL` in
   `bim_engine/storage.py`; `Database.init_schema()` builds a fresh database at
   the current version or applies ordered, non-destructive migrations
   (`Database._migrate`). Every migration step and the version stamp commit in a
@@ -104,7 +104,7 @@ the scroll position survive the round trip. See
   read can never migrate or rewrite a database.
 - No migration ever drops, rewrites or reinterprets an existing row.
 
-Current schema version: **14** (`bim_engine/constants.py: SCHEMA_VERSION`).
+Current schema version: **17** (`bim_engine/constants.py: SCHEMA_VERSION`).
 
 Key tables: `source_files`, `pages`, `text_spans` (Phase 1);
 `drawing_identities`, `markers`, `"references"`, `reference_candidates`,
@@ -116,7 +116,7 @@ printed-dimension annotation evidence) and `drawing_views` (v13 grounded
 view/scale declarations; annotation rows carry the chosen view, applicable
 scales, scale authority, unit status and notation/property status); `visual_runs`,
 `visual_tasks`, `visual_observations`, `visual_comparisons`, `visual_findings`,
-`visual_skill_runs`, `visual_usage` (Phase 4–8); and the isolated v14/v15
+`visual_skill_runs`, `visual_usage` (Phase 4–8); and the isolated v14–v17
 `ocr_runs`, `ocr_regions`, `ocr_lines`, `ocr_hypotheses`, `ocr_cache`,
 `analysis_completeness` and `analysis_run_completeness` tables (Stage 1 offline
 OCR foundation plus Stage 3 remediation, feature-flagged OFF; no default
@@ -1151,8 +1151,8 @@ was added for Stage 2.
   split an existing Tekla value area.
 - `INDEX_RULE_VERSION` moved from `2.5.0` to `2.6.0`, so existing pages become
   pending rather than being presented as Stage 2 evidence under an old version.
-- No schema change; v14 remains current. No production/installed database was
-  migrated or modified.
+- No schema change in Stage 2; v14 was current at that time. No
+  production/installed database was migrated or modified.
 - The shared run/candidate contract is deliberately usable by Stage 3 OCR
   evidence: OCR text can be projected onto `SpanRef`/`TextRun` objects and passed
   through the same title-block, identifier and reference interpretation.

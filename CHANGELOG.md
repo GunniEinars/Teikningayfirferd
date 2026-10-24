@@ -4,6 +4,47 @@ Factual version history. Historical benchmark outcomes and limitations are
 preserved as recorded; they are not rewritten. Where a phase produced a report,
 the report file is named.
 
+## Stage 3 project-owner acceptance and Stage 4A read-only authorization (documentation only; 2026-10-24)
+
+**PROVEN.** The frozen Stage 1–3 baseline remains commit
+`f8de9c6e8142f9afac47c22cf15897606cfe8615`, tree
+`2fed873e9dd6fa1c4530935051fb10cc65f5d2e8`, tagged
+`stage3-review-candidate-2026-10-23`. The preserved separate-session AI technical
+review report is `STAGE3_FROZEN_COMMIT_REVIEW_EVIDENCE_2026-10-23.md` with SHA-256
+`990CBCEC5D5C0787727A2A1C99B15B784B50F203CFA157AA40C15F6D78FF54FD`; the hash was
+recomputed and matches.
+
+**RECORDED.** The project owner, acting as **Project Owner / Authorized Operator**,
+accepted the recorded verdict **`STAGE 3 FROZEN-COMMIT TECHNICAL REVIEW PASSED`**
+as sufficient **only** for **read-only Stage 4A planning**, and authorized Stage 4A
+by explicit written instruction dated 2026-10-24T00:05Z. Decision A1 and Decision
+B1 are recorded in `PHASE38_STAGE3_ACCEPTANCE_2026-10-23.md`; the authorization
+instrument is `STAGE3_ACCEPTANCE_AND_STAGE4A_AUTHORIZATION_2026-10-23.md`. A legal
+name and handwritten signature were not supplied and are not invented.
+
+**CLASSIFICATION / LIMITS.** The review was a separate-session AI technical review,
+not a human review or organizational certification. The acceptance does not
+authorize Stage 4 implementation, Stage 4B or later, OCR enablement, provider
+calls, production-data changes, packaging, installation, or release. The installed
+MAIN 0.7.8 and accepted offline 0.7.9 remain unchanged.
+
+**DOCUMENTED.** Corrected `ARCHITECTURE.md` schema references that still described
+schema v14 as current (`_SCHEMA_V1_SQL … _SCHEMA_V14_SQL`, "Current schema version:
+14", the table-range wording, and the historical Stage 2 note). `SCHEMA_VERSION`
+is 17 (`bim_review_engine/constants.py:77`). Added a narrowly scoped
+`.gitattributes` rule so the LF-only evidence file keeps its pinned SHA-256 across
+checkouts. Updated `README.md` and `AGENTS.md` status text to the recorded decision.
+
+**UNCHANGED.** No production code, test, schema, migration, configuration, OCR
+flag, dependency, database, installed application, frozen sidecar or release
+artifact was changed. Schema remains **v17**; `INDEX_RULE_VERSION` remains
+**2.6.0**; both OCR flags remain default **OFF**.
+
+**NOT VERIFIED.** Human certification; real 44-drawing corpus; dense A0
+generalization/performance; real deskew necessity; the specific mixed real-OCR
+conflict fixture; V2 job-layer OCR pause/resume; Stage 6 packaging; installed OCR
+behaviour; any release claim.
+
 ## Stage 3 final two-blocker closure — historical attribution and persisted ambiguity (unreleased, SELF-REVIEW)
 
 **No installed application, accepted installer 0.7.9, MAIN 0.7.8, production

@@ -51,14 +51,18 @@ adds fail-closed historical v16 pass attribution (a legacy pass can never borrow
 a later live identity without a completed, non-overlapping pass window and
 source-hash agreement) and makes an admitted competing title-block observation
 persist as `identity_status=ambiguous`/`partially_analyzed` consistently with
-aggregate coverage; see `PHASE37_STAGE3_TWO_BLOCKER_2026-10-23.md`. The closure
-remains **SELF-REVIEW** until an independent adversarial gate is
-performed. Do not begin Stage 4 automatically. Frozen production builds fail
-closed unless they carry the explicit OCR qualification marker; do not add that
-marker to a normal release. None of these stages changes installed MAIN 0.7.8 or
-accepted offline 0.7.9. Do not enable OCR in normal analysis, do not start
-Stage 4–7, and do not rebuild or replace 0.7.8/0.7.9 without a new authorized
-release. See `PHASE33_OCR_FUSION_STAGE3_2026-10-22.md`.
+aggregate coverage; see `PHASE37_STAGE3_TWO_BLOCKER_2026-10-23.md`. A
+separate-session AI technical review of the frozen commit `f8de9c6e…` recorded
+**PASSED**; on 2026-10-24 the project owner accepted that result as sufficient
+**only** for read-only Stage 4A planning and recorded the decision in
+`PHASE38_STAGE3_ACCEPTANCE_2026-10-23.md`. That acceptance is not human or
+organizational certification and does not satisfy a release gate by itself. The
+Stage 4A audit is read-only; do not begin Stage 4B or later automatically. Frozen
+production builds fail closed unless they carry the explicit OCR qualification
+marker; do not add that marker to a normal release. None of these stages changes
+installed MAIN 0.7.8 or accepted offline 0.7.9. Do not enable OCR in normal
+analysis, do not start Stage 4B–7, and do not rebuild or replace 0.7.8/0.7.9
+without a new authorized release. See `PHASE33_OCR_FUSION_STAGE3_2026-10-22.md`.
 
 ## Documentation is a release gate
 

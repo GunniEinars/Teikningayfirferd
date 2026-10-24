@@ -37,7 +37,7 @@ collection**, not 500 independent PDFs:
 | **Offline OCR foundation** (Stage 1; RapidOCR/ONNX, pinned PP-OCRv6 small models, region-first policy, v14 evidence/cache tables) | Experimental, feature-flagged **OFF**; isolated tests/qualification only; **not in the default V1/V2 pipeline, frozen sidecar or installer** | `ocr_engine.py`, `ocr_policy.py`, `ocr_evidence.py`, `ocr_store.py`, `ocr_feature.py`, `ocr_qualification.py`, `ocr_models/`, `PHASE31_OFFLINE_OCR_STAGE1_2026-10-22.md` |
 | Drawing identity (filename + title block, agreement and ambiguity preserved) | Implemented, tested | `drawing_identity.py`, `indexing.py`, `index_store.py` |
 | **Stage 2 adaptive native generalisation** (spatial title-block discovery, Icelandic/English lexicon, short/long identifier grammar, collection-aware admission, direction-aware 0/90/180/270 text grouping, evidence-based profile selection) | Implemented, tested; native-first; `INDEX_RULE_VERSION` 2.6.0 | `titleblock.py`, `profiles.py`, `drawing_identity.py`, `textgroups.py`, `references.py`, `tests/test_native_generalization.py`, `PHASE32_NATIVE_GENERALIZATION_STAGE2_2026-10-22.md` |
-| **Stage 3 experimental native/OCR fusion** (native-first region/tile OCR, OCR-only/agreement/conflict evidence, truncated-fragment and duplicate suppression, rotated/skewed raster selection, pass-scoped coverage and identity/provenance snapshots, verified source snapshots with crash-orphan cleanup, generation-scoped observations, bounded blank/line-work pre-checks, fail-closed historical pass attribution, persisted ambiguity/partial coverage) | Remediation and narrow closure implemented and verified in isolated development (real-OCR suite and OCR-venv qualification); **OFF by default**; not fused into normal analysis, not advertised, not packaged; installed 0.7.8 and accepted 0.7.9 unchanged; the original 2026-10-23 gate **FAILED** and its closure remains **SELF-REVIEW** (see `PHASE34_STAGE3_FINAL_GATE_2026-10-23.md`, `PHASE35_STAGE3_CLOSURE_2026-10-23.md`, `PHASE36_STAGE3_NARROW_CLOSURE_2026-10-23.md`, `PHASE37_STAGE3_TWO_BLOCKER_2026-10-23.md`) | `ocr_fusion.py`, `ocr_integration.py`, `ocr_engine.py`, `analysis_coverage.py`, `indexing.py`, `drawing_identity.py`, `references.py`, `tests/test_ocr_fusion.py`, `tests/test_ocr_integration.py`, `tests/test_stage3_remediation_2026_10_23.py`, `tests/test_stage3_closure_2026_10_23.py`, `tests/test_stage3_narrow_closure_2026_10_23.py`, `tests/test_stage3_two_blocker_2026_10_23.py`, `tests/test_stage3_snapshot_lifecycle_2026_10_23.py`, `tests/test_ocr_stage3_real.py`, `tools/benchmark_stage3_remediation.py`, `PHASE33_OCR_FUSION_STAGE3_2026-10-22.md` |
+| **Stage 3 experimental native/OCR fusion** (native-first region/tile OCR, OCR-only/agreement/conflict evidence, truncated-fragment and duplicate suppression, rotated/skewed raster selection, pass-scoped coverage and identity/provenance snapshots, verified source snapshots with crash-orphan cleanup, generation-scoped observations, bounded blank/line-work pre-checks, fail-closed historical pass attribution, persisted ambiguity/partial coverage) | Remediation and narrow closure implemented and verified in isolated development (real-OCR suite and OCR-venv qualification); **OFF by default**; not fused into normal analysis, not advertised, not packaged; installed 0.7.8 and accepted 0.7.9 unchanged; the original 2026-10-23 gate **FAILED**; a separate-session technical review of the frozen baseline (`f8de9c6e…`) **PASSED**, and the project owner accepted that result for **read-only Stage 4A planning only** — not as human/organizational certification and not as release authorization (see `PHASE38_STAGE3_ACCEPTANCE_2026-10-23.md`, `PHASE34_STAGE3_FINAL_GATE_2026-10-23.md`, `PHASE35_STAGE3_CLOSURE_2026-10-23.md`, `PHASE36_STAGE3_NARROW_CLOSURE_2026-10-23.md`, `PHASE37_STAGE3_TWO_BLOCKER_2026-10-23.md`) | `ocr_fusion.py`, `ocr_integration.py`, `ocr_engine.py`, `analysis_coverage.py`, `indexing.py`, `drawing_identity.py`, `references.py`, `tests/test_ocr_fusion.py`, `tests/test_ocr_integration.py`, `tests/test_stage3_remediation_2026_10_23.py`, `tests/test_stage3_closure_2026_10_23.py`, `tests/test_stage3_narrow_closure_2026_10_23.py`, `tests/test_stage3_two_blocker_2026_10_23.py`, `tests/test_stage3_snapshot_lifecycle_2026_10_23.py`, `tests/test_ocr_stage3_real.py`, `tools/benchmark_stage3_remediation.py`, `PHASE33_OCR_FUSION_STAGE3_2026-10-22.md` |
 | Reference / marker extraction and reference resolution | Implemented, tested | `references.py`, `reconcile.py` |
 | Deterministic discrepancy rules + findings + human review | Implemented, tested | `rules.py`, `detection.py`, `findings*.py`, `review_*.py` |
 | Provider-neutral visual analysis (planner/controller/executor) | Implemented, tested | `visual_*.py` |
@@ -170,6 +170,10 @@ cargo test
   — final two-blocker closure: fail-closed historical v16 pass attribution and
   persisted ambiguity/partial coverage, with migration and persisted-row
   evidence.
+- [`PHASE38_STAGE3_ACCEPTANCE_2026-10-23.md`](PHASE38_STAGE3_ACCEPTANCE_2026-10-23.md)
+  — recorded project-owner acceptance of the frozen-commit technical review and
+  the limited read-only Stage 4A authorization; includes the preserved review
+  evidence SHA-256 and explicit exclusions.
 - [`DEMO.md`](DEMO.md) — repeatable management demonstration runbook.
 - [`RELEASING.md`](RELEASING.md) — versioning and release procedure.
 - [`GIT_WORKFLOW.md`](GIT_WORKFLOW.md) — source control, GitHub remote, commit/push
@@ -298,8 +302,12 @@ certify engineering correctness.
   remain unverified. The original 2026-10-23 gate is preserved as failed
   evidence; the closure outcome and measured A1/A0 benchmarks are in
   `PHASE35_STAGE3_CLOSURE_2026-10-23.md`, and the F1/conflict/snapshot narrow
-  closure is in `PHASE36_STAGE3_NARROW_CLOSURE_2026-10-23.md`; both remain
-  **SELF-REVIEW**.
+  closure is in `PHASE36_STAGE3_NARROW_CLOSURE_2026-10-23.md`. A separate-session
+  AI technical review of the frozen commit `f8de9c6e…` recorded **PASSED**; the
+  project owner accepted that result for **read-only Stage 4A planning only**
+  (`PHASE38_STAGE3_ACCEPTANCE_2026-10-23.md`). This is not human or organizational
+  certification. Stage 4 implementation, OCR enablement, packaging and release
+  remain unauthorized.
 - No commercial USER distribution workflow is produced. A **private,
   self-contained offline test setup** can be built for a second computer with
   `-OfflineWebView2`; it keeps the normal release identity and bundles the

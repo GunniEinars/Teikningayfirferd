@@ -1,0 +1,4 @@
+# The preserved Stage 3 review evidence is byte-pinned by SHA-256 and uses LF.
+# Disable line-ending conversion so the checked-out bytes match the recorded hash
+# on every platform (this checkout uses core.autocrlf=true).
+STAGE3_FROZEN_COMMIT_REVIEW_EVIDENCE_2026-10-23.md -text
