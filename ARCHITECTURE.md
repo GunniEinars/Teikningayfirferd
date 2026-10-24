@@ -779,8 +779,40 @@ store exists.
 - **Crash uncertainty.** The provider-request intent is committed before the
   external call. Recovery converts a surviving in-flight provider row to
   `uncertain`; it is never replayed automatically, never counted as completed, and
-  keeps the run `insufficient`. An explicit `release-uncertain` control is the only
-  retry path. Provider-side exactly-once billing is not claimed.
+  keeps the run `insufficient`. Provider-side exactly-once billing is not claimed.
+- **Dispatch linearization (Stage 4C-1R).** The durable dispatch boundary is the
+  `begin_provider_attempt` write transaction, which also reads the run's pause flag
+  and status. A pre-send gate is checked before and after that reservation. The
+  ordering is: pause requested → reservation refused (`paused`) or admitted →
+  provider send → in-flight completion at a safe checkpoint → `paused` persisted.
+  A reservation abandoned at the post-reservation gate is released as
+  `not_dispatched` (the attempt count is decremented); it is not uncertain. The
+  process is single-owner; cross-instance coordination is not claimed.
+- **Attempt outcome contract.** A persisted `attempt_class` distinguishes
+  `not_dispatched` (safe to retry), `response_received` (a known response, even if
+  malformed/unusable → retryable failure), and `transmission_unknown` (timeout,
+  connection failure without a server response, exception after dispatch intent,
+  or crash → `uncertain`, never automatic). A pre-remediation `failed` row with no
+  class is conservatively reclassified `uncertain` rather than silently retried.
+- **Request-scoped release.** `release-uncertain` requires the exact request
+  fingerprint and a non-empty operator reason. The `uncertain` → retryable
+  transition and its `v2_uncertain_released` audit event commit in one
+  transaction; the append-only attempt history (including the uncertainty) is
+  preserved across a later successful retry. Release alone never sends.
+- **Accounting.** Cumulative run totals come from durable rows/attempt history
+  (all calls, confirmed responses, failed and uncertain attempts, measured cost
+  where available, explicit unknown state otherwise). The current invocation's
+  activity is reported separately. A reuse-only resume cannot reset totals to zero,
+  and an uncertain attempt is never labelled confirmed spend.
+- **Progress truthfulness.** "Completed"/"Lokið" is the genuinely completed count;
+  cancelled, failed, skipped, blocked and uncertain work is never labelled
+  completed (`terminal_total` separately names completed + terminally cancelled).
+  Initial plan size and follow-up provider tasks are derived from persisted rows;
+  retry counts are derived from durable attempts; the last successful provider
+  response is not inferred from arbitrary deterministic activity.
+- **Version compatibility.** `V2_DURABLE_VERSION` 1.1.0 refuses a 1.0.0 reader or
+  run explicitly; historical rows are preserved, never rewritten. An upgraded
+  reader never auto-retries an unclassified historical failed attempt.
 - **Recovery routing.** The shell passes the started analysis mode to
   `visual-recover`; a V2 run is recovered only through the V2 ledger (deterministic
   running → pending, provider running → uncertain, run → stopped), while V1 keeps

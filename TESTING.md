@@ -1058,6 +1058,41 @@ includes the measured synthetic pause/resume overhead; the numbers are fixture
 timings, not a production performance claim. The existing Phase 7 restart test and
 the full suite remain the regression boundary for V1 and accepted V2 behavior.
 
+### 10.2 Stage 4C-1R remediation regressions
+
+`tests/test_v2_stage4c1r_remediation.py` (23 tests) reproduces the independently
+confirmed Stage 4C-1 defects against the production durable ledger and provider
+boundary, on disposable synthetic databases (no live provider):
+
+- `VRESP_TIMEOUT` and connection errors with no proven non-transmission become
+  `uncertain`; they are not stored as retryable `failed` and are not re-sent on
+  resume or by a second dispatch of the same request fingerprint;
+- an exception after the dispatch intent becomes `uncertain`; a known malformed
+  response stays a retryable failure with its real transport evidence;
+- the final dispatch gate is deterministic: a pause that wins after the intent
+  was prepared releases the reservation as `not_dispatched`, calls the provider
+  zero times, and is retryable after an explicit resume; a second SQLite connection
+  racing the gate is also proven to send nothing;
+- release is request-scoped (one uncertain request is released, another remains
+  uncertain), requires the exact fingerprint and a non-empty reason, records an
+  atomic audit event, rolls back on audit failure, survives a real process death
+  between the state update and the audit/commit, preserves the uncertainty in an
+  append-only attempt history, and does not bypass live authorization;
+- `cancel()` refuses a completed run, is idempotent on a cancelled run, and leaves
+  committed results intact;
+- cumulative request/cost accounting survives a reuse-only resume (a six-call run
+  remains six calls and its measured cost, with the current invocation separated),
+  and unavailable cost is exposed as unknown, never a fabricated zero;
+- "Lokið" counts genuinely completed tasks only; cancelled work is separate;
+  workload growth and retry counts are derived from persisted provider rows; the
+  last successful provider response is not inferred from arbitrary activity;
+- lifecycle 1.1.0 refuses a 1.0.0 reader/run, and an unclassified historical
+  failed row is conservatively converted to `uncertain` instead of retried;
+- a real bridge subprocess performs a reuse-only resume and its final envelope
+  agrees with the durable cumulative counters.
+
+Run: `python -m pytest tests\test_v2_stage4c1r_remediation.py -q`.
+
 ## 11. Phase 9 live-qualification corrective-action tests (offline)
 
 Regressions for the defects the authorized live DeepSeek qualification measured

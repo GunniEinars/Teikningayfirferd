@@ -350,3 +350,23 @@ Review should focus on:
 
 **Final classification:** `STAGE 4C-1 IMPLEMENTATION PASSED — READY FOR INDEPENDENT REVIEW`
 
+
+
+---
+
+## 10. Additive correction — 2026-10-24 (Stage 4C-1R)
+
+This historical report is preserved unchanged above. The independent adversarial
+acceptance review of Stage 4C-1 **FAILED** on confirmed safety/correctness defects
+(provider timeout silently retried, pause/dispatch race, non-atomic run-wide
+uncertain release, terminal cancel overwriting a completed run, cumulative
+accounting reset after a reuse-only resume, and untruthful completed/workload/
+retry projections). The project owner authorized only the bounded **Stage 4C-1R**
+remediation, recorded in `PHASE44_STAGE4C1R_REMEDIATION_2026-10-24.md`.
+
+The Stage 4C-1 implementation above is therefore **not** the current safety
+contract. In particular, the statements in §3.3 that a retry is "the only retry
+path" and in §3.4 that `terminal` is a general terminal count are superseded by
+the request-scoped release and completed-only projection in Stage 4C-1R. The
+architecture, durable ledger and pause/resume design were retained and corrected,
+not rebuilt.

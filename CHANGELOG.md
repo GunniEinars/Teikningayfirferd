@@ -4,6 +4,59 @@ Factual version history. Historical benchmark outcomes and limitations are
 preserved as recorded; they are not rewritten. Where a phase produced a report,
 the report file is named.
 
+## Stage 4C-1R - bounded V2 lifecycle, dispatch and accounting safety remediation (unreleased; 2026-10-24)
+
+**AUTHORIZED SCOPE.** The independent adversarial acceptance review of Stage 4C-1
+**FAILED** on confirmed safety/correctness defects. The project owner accepted that
+finding and authorized **only** this bounded remediation: provider timeout
+uncertainty, the final pause/dispatch boundary, request-scoped atomic uncertain
+release, terminal lifecycle guards, cumulative accounting, truthful
+progress/workload/retry projections and lifecycle-version compatibility. No new
+scheduler, schema migration, provider path, OCR activation, installed-GUI Pause
+activation, release or push is included. Record:
+`PHASE44_STAGE4C1R_REMEDIATION_2026-10-24.md`.
+
+- **TIMEOUT / UNCERTAINTY (C1).** A `VRESP_TIMEOUT`, a connection failure with no
+  proven non-transmission, or an exception after the dispatch intent is durably
+  `uncertain`, not a retryable `failed`. Resume and a repeated identical request do
+  not re-send it. A known malformed/unusable response remains a retryable failure
+  with its real transport evidence. Historical unclassified failed rows are
+  conservatively reclassified `uncertain` rather than silently retried.
+- **PAUSE/DISPATCH BOUNDARY (A1).** The final gate re-reads the durable pause inside
+  the `begin_provider_attempt` transaction and again immediately after it. A pause
+  that wins the race releases the never-sent reservation as `not_dispatched`
+  (attempt count decremented) and calls the provider zero times; a durably reserved
+  request is in flight and may finish at its safe checkpoint. `pausing` means the
+  request is accepted and in-flight work is settling; `paused` means it has settled.
+- **REQUEST-SCOPED RELEASE (C2).** `release-uncertain` now requires the exact
+  request fingerprint and a non-empty reason; it releases only that request. The
+  `uncertain` → retryable transition and its `v2_uncertain_released` audit event
+  commit atomically, and an append-only attempt history preserves the uncertainty
+  across a later successful retry. Release alone never sends; the retry still
+  revalidates live authorization, source binding and the request ceiling.
+- **TERMINAL GUARDS (A2/E1).** `cancel()` refuses a completed/insufficient/error
+  run, is idempotent on an already cancelled run, and never rewrites committed
+  results. Pause/Stop continue to refuse terminal runs.
+- **ACCOUNTING (B1).** Cumulative requests/costs are reconstructed from durable
+  attempts (all calls, confirmed responses, failed and uncertain attempts, measured
+  cost where available, explicit unknown otherwise) and are reported separately
+  from the current invocation. A reuse-only resume no longer reports zero total
+  requests or fabricated null/zero cost.
+- **TRUTHFUL PROGRESS (D1-D3).** "Completed"/"Lokið" counts genuinely completed
+  tasks only; cancelled work is separate (`terminal_total`). Initial plan size and
+  follow-up provider tasks come from persisted rows; retry counts come from durable
+  attempts; the last successful provider response is not inferred from arbitrary
+  deterministic activity. Paused/failed/uncertain runs never reach 100%.
+- **VERSIONS.** `V2_DURABLE_VERSION`, `V2_DEV_RUNTIME_VERSION` and
+  `V2_PROVIDER_INTEGRATION_VERSION` are `1.1.0`. A pre-remediation reader/run is
+  refused explicitly; historical data is preserved.
+- **TESTS.** 23 focused regressions in
+  `tests/test_v2_stage4c1r_remediation.py`, including real SQLite state, a
+  second-connection pause race, audit-write rollback, a real bridge subprocess
+  reuse-only resume and a 1.0.0 compatibility refusal.
+
+---
+
 ## Stage 4C-1 - durable V2 pause, resume, recovery and truthful progress (unreleased; 2026-10-24)
 
 **AUTHORIZED SCOPE.** The project owner authorized bounded V2 operational

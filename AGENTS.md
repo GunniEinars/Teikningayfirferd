@@ -94,7 +94,15 @@ Stage 4B comparison behavior intact, and does not activate V2 Pause in the insta
 UI (the engine honours it; the installed control remains hidden pending independent
 acceptance/release). An interrupted external request is represented as `uncertain`
 and is never replayed automatically; only the explicit `release-uncertain` control
-makes it retryable. Do not begin Stage 4C-2 or any later slice automatically. Do
+makes it retryable. The independent acceptance review of that slice **FAILED** on
+confirmed safety/correctness defects; the project owner authorized **only Stage
+4C-1R**, the bounded remediation documented in
+`PHASE44_STAGE4C1R_REMEDIATION_2026-10-24.md` (dispatch linearization, timeout
+uncertainty, request-scoped atomic release audit, terminal cancel guards,
+cumulative accounting, truthful completed/workload/retry projections and durable
+lifecycle 1.1.0; no schema migration, no new scheduler, installed V2 Pause still
+hidden). Stage 4C-1R is unreleased, not pushed and not independently reviewed. Do
+not begin Stage 4C-2 or any later slice automatically. Do
 not enable OCR in normal analysis, do not start Stage 4B-P2–7 without a new
 authorization, and do not rebuild or replace 0.7.8/0.7.9 without a new authorized
 release. Frozen production builds fail closed unless they carry the explicit OCR
