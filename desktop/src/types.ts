@@ -255,6 +255,8 @@ export interface VisualProgress {
     pending: number;
     /** running + pending: work that is not yet terminal. */
     outstanding?: number;
+    /** External requests that may have been sent without a durable response. */
+    uncertain?: number;
     terminal: number;
     percent: number;
     initial_planned: number;
@@ -273,6 +275,8 @@ export interface VisualProgress {
     transport_failed?: number;
     rate_limited: number;
     retried_tasks: number;
+    /** External requests that may have been sent without a durable response. */
+    uncertain?: number;
   };
   timing: {
     elapsed_s: number | null;
@@ -283,6 +287,8 @@ export interface VisualProgress {
   last_successful_response: { task_id: number | null; at: string } | null;
   resumable: boolean;
   paused: boolean;
+  /** A pause request is accepted; in-flight work is settling at a safe checkpoint. */
+  pausing?: boolean;
 }
 
 export interface VisualStatus {

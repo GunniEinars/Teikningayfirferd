@@ -102,9 +102,11 @@ def test_crash_between_writes_is_recovered_without_re_execution(tmp_path):
     assert recovered["requeued"] == 1
 
     # A full DEV runtime pass completes the run; the crashed-committed requirement
-    # is never re-executed (its stored result is byte-identical).
+    # is never re-executed (its stored result is byte-identical). Recovery leaves
+    # the run explicitly resumable (`stopped`), so continuing is an explicit resume.
     report = run_v2_dev_analysis(
-        db, project.config, project.run_id, provider=_provider(), env=ENV
+        db, project.config, project.run_id, provider=_provider(), env=ENV,
+        resume=True,
     )
     durable_after = V2DurableRun(db, project.run_id)
     committed_after = dict(durable_after.results())

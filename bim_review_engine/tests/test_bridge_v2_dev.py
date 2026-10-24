@@ -115,23 +115,71 @@ def test_v2_dev_status_and_control_round_trip(tmp_path):
     assert status["ok"] is True
     assert status["data"]["available"] is True
 
+    # A finished engineering result is never relabelled as paused/stopped.
     paused = _run_bridge(
         "v2-dev-control", "--data-dir", str(project.config.data_dir),
         "--run-id", project.run_id, "--action", "pause", dev=True,
     )
-    assert paused["ok"] is True and paused["data"]["status"] == "paused"
+    assert paused["ok"] is False
+    assert paused.get("error_kind") == "v2_dev_refused"
 
+    # An explicit resume re-opens the durable run; a live run may then be paused.
     resumed = _run_bridge(
         "v2-dev-control", "--data-dir", str(project.config.data_dir),
         "--run-id", project.run_id, "--action", "resume", dev=True,
     )
     assert resumed["ok"] is True and resumed["data"]["action"] == "resume"
+    paused = _run_bridge(
+        "v2-dev-control", "--data-dir", str(project.config.data_dir),
+        "--run-id", project.run_id, "--action", "pause", dev=True,
+    )
+    assert paused["ok"] is True and paused["data"]["status"] == "pausing"
+    stopped = _run_bridge(
+        "v2-dev-control", "--data-dir", str(project.config.data_dir),
+        "--run-id", project.run_id, "--action", "stop", dev=True,
+    )
+    assert stopped["ok"] is True and stopped["data"]["status"] == "stopped"
 
     recovered = _run_bridge(
         "v2-dev-recover", "--data-dir", str(project.config.data_dir),
         "--run-id", project.run_id, dev=True,
     )
     assert recovered["ok"] is True
+    assert "uncertain" in recovered["data"]
+
+
+def test_visual_status_and_recover_are_mode_aware(tmp_path):
+    project = project_unreadable_page(tmp_path)
+    first = _run_bridge(
+        "v2-dev-run", "--data-dir", str(project.config.data_dir),
+        "--run-id", project.run_id, "--no-provider", dev=True,
+    )
+    assert first["ok"] is True
+
+    status = _run_bridge(
+        "visual-status", "--data-dir", str(project.config.data_dir),
+        "--run-id", project.run_id, dev=True,
+    )
+    assert status["ok"] is True
+    data = status["data"]
+    assert data["analysis_mode"] == "v2_engineering"
+    assert data["visual_run_id"] == f"v2:{project.run_id}"
+    assert data["task_states"]["completed"] > 0
+    assert data["progress"]["overall"]["percent"] < 100
+
+    recovered = _run_bridge(
+        "visual-recover", "--data-dir", str(project.config.data_dir),
+        "--run-id", project.run_id, "--analysis-mode", "v2_engineering", dev=True,
+    )
+    assert recovered["ok"] is True
+    assert "uncertain" in recovered["data"]
+
+    refused = _run_bridge(
+        "visual-recover", "--data-dir", str(project.config.data_dir),
+        "--run-id", project.run_id, "--analysis-mode", "v1", dev=True,
+    )
+    assert refused["ok"] is False
+    assert refused.get("error_kind") == "analysis_mode_refused"
 
 
 def test_v2_dev_run_refuses_an_unauthorized_data_directory(tmp_path):

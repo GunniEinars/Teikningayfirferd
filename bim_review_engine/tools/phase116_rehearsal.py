@@ -479,7 +479,7 @@ def run_rehearsal(base: Path) -> dict:
     bounded_rounds = run_v2_dev_rounds(
         db, cfg, run_id, provider=InstrumentedMockProvider(
             responses={}, responder=_empty_responder),
-        max_rounds=5, env=env,
+        max_rounds=5, env=env, resume=True,
     )
 
     # A genuine mid-flight cancel, on a fresh isolated probe project so a region

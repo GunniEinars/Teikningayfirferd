@@ -54,7 +54,7 @@ import json
 import threading
 import time
 from concurrent.futures import ThreadPoolExecutor
-from dataclasses import dataclass, replace
+from dataclasses import dataclass, field, replace
 from typing import Any, Mapping, Sequence
 
 from .constants import (
@@ -499,11 +499,14 @@ def execute_specialists(
     availability: Sequence[EvidenceAvailability] | None = None,
     max_workers: int = 1,
     cancel_event: threading.Event | None = None,
+    reuse: Mapping[str, tuple[SpecialistResult, Sequence[Mapping[str, Any]]]] | None = None,
 ) -> tuple[
     tuple[SpecialistResult, ...],
     tuple[Mapping[str, Any], ...],
     tuple[Wave, ...],
     dict[str, SpecialistResult],
+    tuple[str, ...],
+    dict[str, tuple[Mapping[str, Any], ...]],
 ]:
     """Execute the plan's specialists in deterministic dependency waves.
 
@@ -512,7 +515,15 @@ def execute_specialists(
     prerequisites completed (a non-completed prerequisite releases the dependent
     ``blocked``, fail closed). Results are aggregated by requirement key and
     sorted, so the aggregation is identical regardless of completion order.
-    Returns ``(results, contradictions, waves, result_by_key)``.
+
+    ``reuse`` (Stage 4C-1) maps a requirement's dedupe key to an already committed
+    :class:`SpecialistResult` plus its contradictions. A *completed* reused result
+    is not executed again — a resume therefore does not repeat deterministic work
+    that was already durably committed under the same plan/evidence identity. The
+    caller is responsible for only passing results whose plan fingerprint matches
+    the live plan; this function never infers that identity.
+
+    Returns ``(results, contradictions, waves, result_by_key, reused_keys)``.
     """
     collection = collection or build_collection_model(db, plan.run_id)
     graph = graph or build_cross_drawing_graph(db, plan.run_id)
@@ -530,14 +541,18 @@ def execute_specialists(
     avail_by_req = {a.requirement_id: a for a in avail_seq}
     deps_by_key = {d.task_dedupe_key: d for d in plan.dependencies}
     waves = dependency_waves(plan.requirements, plan.dependencies)
+    reuse = reuse or {}
 
     status_by_key: dict[str, str] = {}
     result_by_key: dict[str, SpecialistResult] = {}
+    reused_keys: list[str] = []
+    contradictions_by_key: dict[str, tuple[Mapping[str, Any], ...]] = {}
     contradictions: list[Mapping[str, Any]] = []
     bound = max(1, int(max_workers))
 
     for wave in waves:
         pending: list[str] = []
+        outcomes: dict[str, tuple[SpecialistResult, tuple[Mapping[str, Any], ...]]] = {}
         for key in wave.requirement_keys:
             req = by_key[key]
             availability_row = avail_by_req[req.requirement_id]
@@ -580,10 +595,14 @@ def execute_specialists(
                     detail={"missing_kinds": list(availability_row.missing_kinds)},
                 )
                 continue
+            reused = reuse.get(key)
+            if reused is not None and _result_reusable(reused[0], req):
+                outcomes[key] = (reused[0], tuple(reused[1]))
+                reused_keys.append(key)
+                continue
             pending.append(key)
 
         prior = tuple(contradictions)
-        outcomes: dict[str, tuple[SpecialistResult, tuple[Mapping[str, Any], ...]]] = {}
         if bound == 1 or len(pending) <= 1:
             for key in pending:
                 _k, result, contras = _run_one(
@@ -608,17 +627,36 @@ def execute_specialists(
                 for future in futures:
                     _k, result, contras = future.result()
                     outcomes[_k] = (result, contras)
-        for key in pending:
-            result, contras = outcomes[key]
+        # Aggregate in deterministic wave/key order (never completion order), so a
+        # mix of reused and freshly executed requirements is order-independent.
+        for key in wave.requirement_keys:
+            outcome = outcomes.get(key)
+            if outcome is None:
+                continue
+            result, contras = outcome
             status_by_key[key] = result.status
             result_by_key[key] = result
-        # Contradictions are accumulated in deterministic key order (not completion
-        # order), so a dependent wave sees a stable, order-independent input.
-        for key in pending:
-            contradictions.extend(outcomes[key][1])
+            contradictions_by_key[key] = tuple(contras)
+            contradictions.extend(contras)
 
     results = tuple(result_by_key[k] for k in sorted(result_by_key))
-    return results, tuple(contradictions), waves, result_by_key
+    return (
+        results, tuple(contradictions), waves, result_by_key,
+        tuple(sorted(reused_keys)), contradictions_by_key,
+    )
+
+
+def _result_reusable(result: SpecialistResult, req: AnalysisRequirement) -> bool:
+    """Whether a committed result may replace re-executing this requirement.
+
+    Only genuine success is reusable: ``completed`` or a ``skipped`` result for a
+    requirement with no analysis executor (a satisfied evidence gap). A failure,
+    cancellation or insufficient result is re-executed so a changed execution
+    environment can still make progress.
+    """
+    if result.status == STATUS_COMPLETED:
+        return True
+    return result.status == STATUS_SKIPPED and not req.skill_id
 
 
 # ---------------------------------------------------------------------------
@@ -1449,6 +1487,16 @@ class OrchestratorExecution:
     #: and it is not part of ``content_fingerprint`` (it is a read-only audit of the
     #: same content). ``engineering_complete`` consults it.
     question_coverage: QuestionCoverageLedger | None = None
+    #: Stage 4C-1: requirement keys whose committed result was reused instead of
+    #: re-executed on a resume. Telemetry only — never part of the content identity
+    #: (reuse cannot change the analysis result).
+    reused_results: tuple[str, ...] = ()
+    #: Stage 4C-1: the contradictions each requirement produced, keyed by its
+    #: dedupe key. Persisted with the committed per-requirement result so a resume
+    #: that reuses that result reproduces the same synthesis content.
+    contradictions_by_key: Mapping[str, tuple[Mapping[str, Any], ...]] = field(
+        default_factory=dict
+    )
 
     def content_dict(self) -> dict:
         """The mode/timing-independent content (identical at 1, 2 and 4 workers)."""
@@ -1526,6 +1574,7 @@ class OrchestratorExecution:
             "wave_count": self.wave_count,
             "duration_ms": self.duration_ms,
             "provider_requests": self.provider_requests,
+            "reused_results": len(self.reused_results),
         }
 
 
@@ -1729,6 +1778,7 @@ def run_from_plan(
     prior_region_keys: Sequence[str] = (),
     prior_evidence_keys: Sequence[str] | None = None,
     localized_escalation: bool = False,
+    reuse: Mapping[str, tuple[SpecialistResult, Sequence[Mapping[str, Any]]]] | None = None,
 ) -> OrchestratorExecution:
     """Run the full Phase 4 workflow for an already-built plan.
 
@@ -1756,9 +1806,10 @@ def run_from_plan(
         collection, connected_pairs=graph.resolved_page_pairs(),
         default_unit=detect_default_unit(db, plan.run_id),
     )
-    results, contradictions, waves, result_by_key = execute_specialists(
+    results, contradictions, waves, result_by_key, reused_keys, contradictions_by_key = execute_specialists(
         db, plan, collection=collection, graph=graph, analysis=analysis,
         availability=availability, max_workers=max_workers, cancel_event=cancel_event,
+        reuse=reuse,
     )
     # The execution outcome feeds coverage: a requirement whose analysis did not
     # complete (error/blocked/cancelled/skipped) is NOT resolved, so a scope can
@@ -1902,6 +1953,8 @@ def run_from_plan(
         plan_round=current_round,
         suspended=breaker.triggered,
         question_coverage=question_ledger,
+        reused_results=reused_keys,
+        contradictions_by_key=contradictions_by_key,
     )
 
 

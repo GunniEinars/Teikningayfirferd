@@ -2305,7 +2305,7 @@ def _run_v2_analysis(cfg, db, run_id: str, args) -> dict:
     orchestrator_workers = max(
         1, min(int(getattr(args, "max_concurrency", None) or 1), 32)
     )
-    for escalate in escalations:
+    for escalate_index, escalate in enumerate(escalations):
         pass_authorization = live_authorization
         if ceiling_durable is not None:
             from dataclasses import replace as _dc_replace
@@ -2327,8 +2327,16 @@ def _run_v2_analysis(cfg, db, run_id: str, args) -> dict:
                 allow_whole_page=(
                     consent.scope.overview if live_authorization is not None else True
                 ),
+                # The user's explicit Resume is validated by the engine against the
+                # durable run/source identity; a plain start never silently resumes.
+                resume=bool(resume and escalate_index == 0),
             )
         )
+        # A cooperative pause stops the whole job at the pass boundary: the
+        # overview's committed work is preserved and the escalation pass is
+        # deferred to the resume (no further provider request).
+        if reports[-1].paused:
+            break
     final = reports[-1]
 
     if live_authorization is not None:
@@ -2413,10 +2421,14 @@ def _run_v2_analysis(cfg, db, run_id: str, args) -> dict:
     data["step"] = "visual"
     data["run_id"] = run_id
     data["analysis_mode"] = ANALYSIS_MODE_V2_ENGINEERING
-    # The V2 pass has no cooperative-pause semantics in the DEV path; it either
-    # completes (possibly partial) or raises. A partial result is reported
-    # honestly through `engineering_complete`/`partial_coverage`, never as paused.
-    data["paused"] = False
+    # A cooperative Pause is a clean, resumable stop: the shell must not treat it
+    # as a completed pass or a failure. The persisted durable status is
+    # authoritative; this envelope only reports what this invocation observed.
+    data["paused"] = bool(final.paused)
+    data["run_status"] = final.run_status
+    data["outstanding_tasks"] = int(final.outstanding_tasks)
+    data["provider_uncertain"] = int(final.provider_uncertain)
+    data["reused_results"] = int(final.reused_results)
     data["v2_passes"] = len(reports)
     # The complete list lives in the durable V2 question ledger; this payload is
     # an explicit, labelled preview.
@@ -2495,6 +2507,23 @@ def cmd_visual_status(args: argparse.Namespace) -> int:
         return _fail(f"gagnagrunnur fannst ekki: {data_dir}", 3)
     _, db = _open_ro(data_dir)
     try:
+        # A V2 engineering run has no V1 visual-run row; its authoritative progress
+        # is the durable V2 task ledger. The shell already polls this command, so
+        # V2 progress is projected into the same shape without a second poller or a
+        # UI redesign. The projection is read-only (it never creates a table).
+        try:
+            from bim_engine.v2_analysis_mode import effective_analysis_mode
+
+            mode = effective_analysis_mode(db, args.run_id)
+        except Exception:  # noqa: BLE001 - a legacy/corrupt record is not V2
+            mode = "v1"
+        if mode == "v2_engineering":
+            from bim_engine.v2_dev_runtime import v2_progress_view
+
+            projection = v2_progress_view(db, args.run_id)
+            if projection is not None:
+                return _ok(projection)
+
         from bim_engine.config import Config
         from bim_engine.visual_controller import VisualController, VisualRunNotFoundError
 
@@ -2510,12 +2539,14 @@ def cmd_visual_status(args: argparse.Namespace) -> int:
 
 
 def cmd_visual_recover(args: argparse.Namespace) -> int:
-    """Mark interrupted visual tasks recoverable after a stop (no model call).
+    """Mark interrupted work recoverable after a stop/crash (no model call).
 
-    Tasks left ``running`` by a killed process carry no durable response. This
-    reverts them to a recoverable state and re-derives the honest run status
-    without contacting any provider, so an abandoned task is never left marked
-    as actively running indefinitely.
+    For a V1 visual run, tasks left ``running`` by a killed process are reverted to
+    a recoverable state. For a V2 engineering run, the durable ledger is recovered
+    instead: deterministic rows are re-queued and provider rows that may have been
+    transmitted without a response become explicitly ``uncertain`` (never replayed
+    automatically). The mode is verified against the persisted run mode, so a V1
+    run can never be recovered through the V2 path (or vice versa).
     """
     data_dir = _data_dir(args.data_dir)
     if not _db_path(data_dir).exists():
@@ -2524,6 +2555,29 @@ def cmd_visual_recover(args: argparse.Namespace) -> int:
     if db is None:
         return _fail(f"gagnagrunnur fannst ekki: {data_dir}", 3)
     try:
+        requested = getattr(args, "analysis_mode", None)
+        try:
+            from bim_engine.v2_analysis_mode import effective_analysis_mode
+
+            mode = effective_analysis_mode(db, args.run_id)
+        except Exception:  # noqa: BLE001
+            mode = "v1"
+        if requested and requested != mode:
+            return _fail(
+                f"run {args.run_id!r} is {mode!r}, not {requested!r}; refusing to "
+                "recover it through a different analysis mode",
+                2,
+                "analysis_mode_refused",
+            )
+        if mode == "v2_engineering":
+            from bim_engine.v2_dev_runtime import V2DevError, v2_dev_recover
+            from bim_engine.v2_durable import V2DurableError
+
+            try:
+                return _ok(v2_dev_recover(db, args.run_id))
+            except (V2DevError, V2DurableError) as exc:
+                return _fail(str(exc), 2, "v2_dev_refused")
+
         from bim_engine.visual_controller import VisualController, VisualRunNotFoundError
 
         controller = VisualController(db, cfg, provider=None)
@@ -2606,6 +2660,32 @@ def _v2_runtime_enabled() -> bool:
     return _v2_dev_enabled() or _v2_production_enabled()
 
 
+def _require_v2_lifecycle_data_dir(data_dir: Path) -> int | None:
+    """Fail closed unless this process may operate on the run's data directory.
+
+    Lifecycle/status/recovery commands are available in the installed production
+    shell as well as in development: production must be enabled and the directory
+    must be inside the canonical release root; development keeps the DEV gate and
+    the synthetic-root allowlist.
+    """
+    _ensure_engine_on_path()
+    from bim_engine.v2_dev_runtime import (
+        V2DevError,
+        authorize_production_data_dir,
+        authorize_synthetic_data_dir,
+        production_enabled,
+    )
+
+    try:
+        if production_enabled():
+            authorize_production_data_dir(data_dir)
+        else:
+            authorize_synthetic_data_dir(data_dir)
+    except V2DevError as exc:
+        return _fail(str(exc), 2, "v2_dev_unauthorized_data_dir")
+    return None
+
+
 def _require_v2_synthetic_data_dir(data_dir: Path) -> int | None:
     """Fail closed unless ``data_dir`` is an authorized synthetic root.
 
@@ -2639,11 +2719,25 @@ def cmd_v2_dev_run(args: argparse.Namespace) -> int:
         return _fail(f"gagnagrunnur fannst ekki: {data_dir}", 3)
     try:
         _ensure_engine_on_path()
+        from bim_engine.v2_analysis_mode import (
+            ANALYSIS_MODE_V2_ENGINEERING,
+            select_analysis_mode,
+        )
         from bim_engine.v2_dev_runtime import (
             InstrumentedMockProvider,
             run_v2_dev_analysis,
             run_v2_dev_rounds,
         )
+
+        # Record the run's analysis mode before any V2 work, exactly as the normal
+        # V2 visual step does. Status/recovery are mode-aware and must never guess
+        # from the presence of a table; a V1-recorded run cannot be switched to V2.
+        try:
+            select_analysis_mode(
+                db, args.run_id, ANALYSIS_MODE_V2_ENGINEERING, is_resume=False
+            )
+        except Exception as exc:  # noqa: BLE001 - truthful refusal, no work started
+            return _fail(str(exc), 2, "analysis_mode_refused")
 
         responses: dict = {}
         responses_raw = getattr(args, "responses", None)
@@ -2682,14 +2776,14 @@ def cmd_v2_dev_run(args: argparse.Namespace) -> int:
 
 
 def cmd_v2_dev_status(args: argparse.Namespace) -> int:
-    """Durable DEV lifecycle status (no engine work, no provider call)."""
-    if not _v2_dev_enabled():
+    """Durable lifecycle status (no engine work, no provider call)."""
+    if not _v2_runtime_enabled():
         return _fail(
-            f"V2 development runtime is disabled (set {ENV_V2_DEV}=1)",
+            f"V2 runtime is disabled (set {ENV_V2_DEV}=1 in development)",
             2, "v2_dev_disabled",
         )
     data_dir = _data_dir(args.data_dir)
-    denied = _require_v2_synthetic_data_dir(data_dir)
+    denied = _require_v2_lifecycle_data_dir(data_dir)
     if denied is not None:
         return denied
     cfg, db = _open(data_dir, create=False)
@@ -2706,13 +2800,13 @@ def cmd_v2_dev_status(args: argparse.Namespace) -> int:
 
 def cmd_v2_dev_recover(args: argparse.Namespace) -> int:
     """Crash recovery: re-queue in-flight V2 work (never touch committed work)."""
-    if not _v2_dev_enabled():
+    if not _v2_runtime_enabled():
         return _fail(
-            f"V2 development runtime is disabled (set {ENV_V2_DEV}=1)",
+            f"V2 runtime is disabled (set {ENV_V2_DEV}=1 in development)",
             2, "v2_dev_disabled",
         )
     data_dir = _data_dir(args.data_dir)
-    denied = _require_v2_synthetic_data_dir(data_dir)
+    denied = _require_v2_lifecycle_data_dir(data_dir)
     if denied is not None:
         return denied
     cfg, db = _open(data_dir, create=False)
@@ -2720,22 +2814,26 @@ def cmd_v2_dev_recover(args: argparse.Namespace) -> int:
         return _fail(f"gagnagrunnur fannst ekki: {data_dir}", 3)
     try:
         _ensure_engine_on_path()
-        from bim_engine.v2_dev_runtime import v2_dev_recover
+        from bim_engine.v2_dev_runtime import V2DevError, v2_dev_recover
+        from bim_engine.v2_durable import V2DurableError
 
-        return _ok(v2_dev_recover(db, args.run_id))
+        try:
+            return _ok(v2_dev_recover(db, args.run_id))
+        except (V2DevError, V2DurableError) as exc:
+            return _fail(str(exc), 2, "v2_dev_refused")
     finally:
         db.close()
 
 
 def cmd_v2_dev_control(args: argparse.Namespace) -> int:
-    """Pause / stop / cancel / resume a DEV run through the durable lifecycle."""
-    if not _v2_dev_enabled():
+    """Pause / stop / cancel / resume / release-uncertain through the durable lifecycle."""
+    if not _v2_runtime_enabled():
         return _fail(
-            f"V2 development runtime is disabled (set {ENV_V2_DEV}=1)",
+            f"V2 runtime is disabled (set {ENV_V2_DEV}=1 in development)",
             2, "v2_dev_disabled",
         )
     data_dir = _data_dir(args.data_dir)
-    denied = _require_v2_synthetic_data_dir(data_dir)
+    denied = _require_v2_lifecycle_data_dir(data_dir)
     if denied is not None:
         return denied
     cfg, db = _open(data_dir, create=False)
@@ -2747,9 +2845,11 @@ def cmd_v2_dev_control(args: argparse.Namespace) -> int:
             V2DevError,
             v2_dev_cancel,
             v2_dev_pause,
+            v2_dev_release_uncertain,
             v2_dev_resume,
             v2_dev_stop,
         )
+        from bim_engine.v2_durable import V2DurableError
 
         action = args.action
         handlers = {
@@ -2757,10 +2857,17 @@ def cmd_v2_dev_control(args: argparse.Namespace) -> int:
             "stop": v2_dev_stop,
             "cancel": v2_dev_cancel,
             "resume": v2_dev_resume,
+            "release-uncertain": lambda db, run_id: v2_dev_release_uncertain(
+                db, run_id,
+                reason=str(
+                    getattr(args, "reason", None)
+                    or "operator explicitly released uncertain external requests"
+                ),
+            ),
         }
         try:
             return _ok(handlers[action](db, args.run_id))
-        except V2DevError as exc:
+        except (V2DevError, V2DurableError) as exc:
             return _fail(str(exc), 5, "v2_dev_refused")
     finally:
         db.close()
@@ -3185,6 +3292,12 @@ def build_parser() -> argparse.ArgumentParser:
     p_vrec.add_argument("--data-dir", dest="data_dir", required=True)
     p_vrec.add_argument("--run-id", dest="run_id", required=True)
     p_vrec.add_argument("--visual-run-id", dest="visual_run_id", default=None)
+    # When the shell knows the run's recorded analysis mode, it asserts it here so a
+    # V1 run can never be recovered through the V2 path (or vice versa).
+    p_vrec.add_argument(
+        "--analysis-mode", dest="analysis_mode", default=None,
+        choices=["v1", "v2_engineering"],
+    )
     p_vrec.set_defaults(func=cmd_visual_recover)
 
     p_vctl = sub.add_parser(
@@ -3250,7 +3363,12 @@ def build_parser() -> argparse.ArgumentParser:
     p_v2ctl.add_argument("--data-dir", dest="data_dir", required=True)
     p_v2ctl.add_argument("--run-id", dest="run_id", required=True)
     p_v2ctl.add_argument(
-        "--action", required=True, choices=["pause", "stop", "cancel", "resume"]
+        "--action", required=True,
+        choices=["pause", "stop", "cancel", "resume", "release-uncertain"],
+    )
+    p_v2ctl.add_argument(
+        "--reason", default=None,
+        help="Required rationale for an explicit release of uncertain external requests.",
     )
     p_v2ctl.set_defaults(func=cmd_v2_dev_control)
 

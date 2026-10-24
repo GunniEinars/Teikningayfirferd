@@ -113,6 +113,9 @@ OUTCOME_BUDGET_EXHAUSTED = "pilot_budget_exhausted"
 #: times. A permanently unreadable region is not re-transmitted without new
 #: evidence or a different strategy; it stays a visible, unresolved question.
 OUTCOME_ATTEMPTS_EXHAUSTED = "content_attempts_exhausted"
+#: An earlier attempt for this exact request may have been transmitted without a
+#: durably committed response. It is never re-dispatched automatically.
+OUTCOME_UNCERTAIN = "uncertain_external_request"
 
 #: Corrective action (§4): a permanently unreadable region is re-read at most this
 #: many times under one content+contract identity before the engine stops paying
@@ -232,6 +235,9 @@ class ProviderIntegrationReport:
     #: Regions not re-dispatched because the same content already exhausted the
     #: bounded attempt budget (a permanently unreadable region).
     attempts_exhausted: int = 0
+    #: Regions not re-dispatched because an earlier attempt for the *same request*
+    #: may have reached the provider without a durable response (Stage 4C-1).
+    uncertain: int = 0
 
     def to_dict(self) -> dict:
         return {
@@ -248,6 +254,7 @@ class ProviderIntegrationReport:
             "live_requests": self.live_requests,
             "reused_content": self.reused_content,
             "attempts_exhausted": self.attempts_exhausted,
+            "uncertain": self.uncertain,
         }
 
 
@@ -725,17 +732,51 @@ def dispatch_task(
 
     request = build_vision_request(task, images)
     provenance = _request_provenance(task)
+    # Persist the external-request intent *before* the call. If this process is
+    # killed during the call, recovery sees a durable ``running`` provider row and
+    # records it as ``uncertain`` instead of silently re-dispatching (and possibly
+    # double-billing) the same request. ``started`` is the only state that may
+    # dispatch.
+    attempt_state = durable.begin_provider_attempt(
+        task.request_fingerprint, content_key=content_key
+    )
+    if attempt_state == "completed":
+        cached = durable.provider_result(task.request_fingerprint) or {}
+        return DispatchOutcome(
+            task=task, status=OUTCOME_REUSED_DURABLE,
+            observations=tuple(cached.get("observations") or ()),
+            method=cached.get("method"), errors=tuple(cached.get("errors") or ()),
+            usage=cached.get("usage") or {},
+            result_fingerprint=cached.get("result_fingerprint"),
+            resolved_question=bool(cached.get("resolved_question")),
+            provider_called=False, acquisition=cached.get("acquisition") or acquisition,
+        )
+    if attempt_state == "uncertain":
+        return DispatchOutcome(
+            task=task, status=OUTCOME_UNCERTAIN, observations=(), method=None,
+            errors=(
+                "an earlier attempt for this exact request may have been transmitted "
+                "without a durable response; it is not retried automatically",
+            ),
+            resolved_question=False, provider_called=False,
+        )
+    if attempt_state == "in_flight":
+        raise ProviderIntegrationError(
+            f"provider task {task.request_fingerprint!r} is already in flight"
+        )
     try:
         response = provider.analyze(request)
     except Exception:
         # The request may already have been transmitted before the failure, so fail
         # safe: durably count the attempt *before* re-raising. A hard ceiling must
         # never be under-counted (over-counting is safe; under-counting would let a
-        # further invocation exceed the authorized maximum).
+        # further invocation exceed the authorized maximum). The intent was already
+        # counted by ``begin_provider_attempt``, so it is not incremented again.
         durable.record_provider_attempt(
             task.request_fingerprint,
             _attempt_payload("dispatch_error", ["provider.analyze raised"], {},
                              provenance, content_key=content_key),
+            increment_attempts=False,
         )
         raise
     if diagnostic_capture is not None:
@@ -760,6 +801,7 @@ def dispatch_task(
             task.request_fingerprint,
             _attempt_payload("validation_error", ["validation raised"], usage,
                              provenance, content_key=content_key),
+            increment_attempts=False,
         )
         raise
 
@@ -790,7 +832,9 @@ def dispatch_task(
     else:
         # A malformed/unusable/truncated response is a *retryable failure*, never a
         # completed result: recorded durably and retried, not billed-and-forgotten.
-        durable.record_provider_attempt(task.request_fingerprint, payload)
+        durable.record_provider_attempt(
+            task.request_fingerprint, payload, increment_attempts=False
+        )
     return DispatchOutcome(
         task=task,
         status=assessment.status,
@@ -944,6 +988,7 @@ def dispatch_provider_requests(
     dispatched = reused_canonical = reused_durable = malformed = unusable = salvaged = 0
     reused_content = 0
     attempts_exhausted = 0
+    uncertain = 0
     live_requests = 0
     seen_fingerprints: set[str] = set()
     # Content-level reuse (corrective action §3): a different question about the
@@ -1021,6 +1066,23 @@ def dispatch_provider_requests(
                 reused_content += 1
                 outcomes.append(prior)
                 continue
+        # A prior attempt for this *exact* request may have been transmitted without
+        # a durable response (crash/stop during the call). Never replay it
+        # automatically: it is surfaced as an explicit uncertain outcome and the
+        # region stays necessary/unresolved until an operator releases it.
+        if durable.provider_request_uncertain(intent.request_fingerprint):
+            uncertain += 1
+            outcomes.append(
+                DispatchOutcome(
+                    task=task, status=OUTCOME_UNCERTAIN, observations=(),
+                    method=None, errors=(
+                        "an earlier attempt for this exact request may have been "
+                        "transmitted without a durable response; not retried "
+                        "automatically",
+                    ), resolved_question=False, provider_called=False,
+                )
+            )
+            continue
         if content_key and (
             durable.provider_failed_attempts_by_content(content_key) >= MAX_CONTENT_ATTEMPTS
         ):
@@ -1113,6 +1175,8 @@ def dispatch_provider_requests(
             malformed += 1
         elif outcome.status in (OUTCOME_UNUSABLE, OUTCOME_REFUSED):
             unusable += 1
+        elif outcome.status == OUTCOME_UNCERTAIN:
+            uncertain += 1
 
     return ProviderIntegrationReport(
         integration_version=V2_PROVIDER_INTEGRATION_VERSION,
@@ -1128,6 +1192,7 @@ def dispatch_provider_requests(
         live_requests=live_requests,
         reused_content=reused_content,
         attempts_exhausted=attempts_exhausted,
+        uncertain=uncertain,
     )
 
 
@@ -1145,6 +1210,8 @@ __all__ = [
     "OUTCOME_REFUSED",
     "OUTCOME_DUPLICATE",
     "OUTCOME_BUDGET_EXHAUSTED",
+    "OUTCOME_ATTEMPTS_EXHAUSTED",
+    "OUTCOME_UNCERTAIN",
     "ProviderIntegrationError",
     "ProviderTask",
     "ProviderResponseAssessment",

@@ -1,26 +1,26 @@
-"""V2 Phase 7 — controlled development-runtime integration (DEV-only, off by default).
+"""V2 Phase 7 â€” controlled development-runtime integration (DEV-only, off by default).
 
 This is the **smallest correct path** that lets a complete V2 analysis run
-end-to-end through the *existing* application infrastructure — the same
+end-to-end through the *existing* application infrastructure â€” the same
 :class:`~bim_engine.storage.Database`, the same extraction/indexing pipeline, the
-same durable lifecycle and the same provider abstraction — without creating a
+same durable lifecycle and the same provider abstraction â€” without creating a
 second scheduler, a second task database, a second provider stack or a second
 application.
 
 What it deliberately reuses (adds nothing parallel):
 
-* **Project / document ingestion** — it consumes the canonical evidence the
+* **Project / document ingestion** â€” it consumes the canonical evidence the
   shipped ``ProcessingController`` / ``IndexingController`` already produced for a
   run; it never extracts or indexes anything itself.
-* **Task identity and persistence** — every requirement and every committed
+* **Task identity and persistence** â€” every requirement and every committed
   provider result goes through :class:`~bim_engine.v2_durable.V2DurableRun`
   (the additive ``v2_*`` tables, created only on an explicit opt-in), scoped by
   ``(run_id, requirement_id, plan_digest)``.
-* **Concurrency** — it hands the bounded worker count to the established
+* **Concurrency** â€” it hands the bounded worker count to the established
   orchestrator, which runs dependency waves through its own bounded pool.
-* **Pause / Stop / Resume** — cooperative cancellation (``cancel_event``) plus the
+* **Pause / Stop / Resume** â€” cooperative cancellation (``cancel_event``) plus the
   durable ``pause``/``stop``/``cancel``/``resume``/``recover`` lifecycle.
-* **Evidence provenance** — the plan digest, evidence snapshot id and provider
+* **Evidence provenance** â€” the plan digest, evidence snapshot id and provider
   request fingerprints are pinned and persisted.
 
 Honest boundary (stated, not hidden):
@@ -73,6 +73,7 @@ from .orchestrator import (
     dependency_waves,
     run_from_plan,
 )
+from .orchestration import SpecialistResult
 from .skills import default_registry
 from .specialist_planning import (
     SPECIALIST_PLANNER_VERSION,
@@ -87,7 +88,23 @@ from .specialist_planning import (
 from .storage import Database
 from .v2_durable import (
     RUN_CANCELLED,
+    RUN_COMPLETED,
+    RUN_ERROR,
+    RUN_INSUFFICIENT,
+    RUN_PAUSED,
+    RUN_PAUSING,
+    RUN_PLANNED,
+    RUN_RUNNING,
+    RUN_STOPPED,
+    STATE_BLOCKED,
+    STATE_CANCELLED,
+    STATE_COMPLETED,
+    STATE_DEFERRED,
+    STATE_FAILED,
     STATE_PENDING,
+    STATE_RUNNING,
+    STATE_UNCERTAIN,
+    V2DurableCheckpoint,
     V2DurableError,
     V2DurableRun,
 )
@@ -156,10 +173,10 @@ _PORTABLE_FOLDER_NAME = ".teikningayfirferd"
 #:
 #: The V2 necessary region is a *whole page* (a readability gap has no crop
 #: geometry: the follow-up's only source is ``page:<uid>``). A whole-page render is
-#: an orientation image, so it is labelled ``page_overview`` — the honest regime.
+#: an orientation image, so it is labelled ``page_overview`` â€” the honest regime.
 #: Labelling it a localized high-resolution ``region_discovery`` (as the shipped V1
-#: pipeline does only for an actual *crop*) would overstate the resolution and — per
-#: ``visual_schema.verify_short_label_evidence`` — would make *any* short numeric
+#: pipeline does only for an actual *crop*) would overstate the resolution and â€” per
+#: ``visual_schema.verify_short_label_evidence`` â€” would make *any* short numeric
 #: label trusted without requiring any source binding, i.e. it would let a model
 #: fabricate a trusted dimension. Under ``page_overview`` a short label read from a
 #: whole page is quarantined (`overview_only_small_text`) rather than trusted, which
@@ -216,6 +233,131 @@ def require_runtime(env: Mapping[str, str] | None = None) -> None:
             "release shell enables it for its own engine, and development tests set "
             f"{ENV_V2_DEV}=1"
         )
+
+
+# ---------------------------------------------------------------------------
+# Cooperative control / durable lifecycle helpers (Stage 4C-1)
+# ---------------------------------------------------------------------------
+
+
+def _analysis_control(config: Any, run_id: str):
+    """The existing per-run cooperative control file (never a second channel)."""
+    from .visual_controller import AnalysisControl
+
+    data_dir = getattr(config, "data_dir", None)
+    if data_dir is None:
+        return None
+    try:
+        return AnalysisControl.for_run(data_dir, run_id)
+    except ValueError as exc:
+        raise V2DevError(str(exc)) from exc
+
+
+class _CooperativeControl:
+    """A ``threading.Event``-shaped adapter over cancellation *and* pause.
+
+    The orchestrator, renderer and provider boundary already accept a
+    ``cancel_event`` and call only ``is_set()`` between work items. This adapter
+    lets the same safe checkpoints honour a cooperative pause without a second
+    scheduler, a watcher thread or a provider-specific control path. It records
+    whether the stop was caused by a pause (``pause_seen``) so the caller can
+    persist ``paused`` rather than ``cancelled``.
+    """
+
+    def __init__(self, cancel_event: Any, pause_check) -> None:
+        self._cancel = cancel_event
+        self._pause_check = pause_check
+        self.pause_seen = False
+
+    def is_set(self) -> bool:
+        if self._cancel is not None and self._cancel.is_set():
+            return True
+        if self._pause_check():
+            self.pause_seen = True
+            return True
+        return False
+
+
+def _pause_requested(control: Any, durable: V2DurableRun | None) -> bool:
+    """Whether an operator pause is durably requested (file or ledger flag)."""
+    try:
+        if control is not None and control.requested_action() == "pause":
+            return True
+    except (OSError, ValueError):  # pragma: no cover - defensive
+        pass
+    if durable is None:
+        return False
+    try:
+        return bool(durable.checkpoint().paused)
+    except V2DurableError:
+        return False
+
+
+def _require_lifecycle_db(db: Database, env: Mapping[str, str] | None = None) -> Path:
+    """Authorize lifecycle/status work on a run's data directory (fail closed).
+
+    The installed release enables the production runtime and admits only the
+    canonical release data root; a development process keeps the DEV gate and the
+    synthetic-root allowlist. This is the same runtime/data-root contract used by
+    the analysis pass, not a new authorization path.
+    """
+    if production_enabled(env):
+        return authorize_production_data_dir(Path(db.db_path).resolve().parent, env)
+    return _require_authorized_db(db, env)
+
+
+def _specialist_result_from_payload(raw: Mapping[str, Any]) -> SpecialistResult | None:
+    """Rebuild a committed :class:`SpecialistResult` (or ``None`` if malformed)."""
+    if not isinstance(raw, Mapping):
+        return None
+    try:
+        return SpecialistResult(
+            skill_id=str(raw.get("skill_id") or ""),
+            skill_version=str(raw.get("skill_version") or ""),
+            status=str(raw.get("status") or ""),
+            candidates=tuple(
+                dict(c) for c in (raw.get("candidates") or ()) if isinstance(c, Mapping)
+            ),
+            questions=tuple(
+                dict(q) for q in (raw.get("questions") or ()) if isinstance(q, Mapping)
+            ),
+            evidence_refs=tuple(str(r) for r in (raw.get("evidence_refs") or ())),
+            error=(str(raw["error"]) if raw.get("error") is not None else None),
+            observations=tuple(
+                dict(o) for o in (raw.get("observations") or ()) if isinstance(o, Mapping)
+            ),
+            detail=dict(raw.get("detail") or {}),
+        )
+    except (TypeError, ValueError):
+        return None
+
+
+def _committed_reuse(
+    durable: V2DurableRun, plan: Any
+) -> dict[str, tuple[SpecialistResult, tuple[Mapping[str, Any], ...]]]:
+    """Reusable committed results for *this exact* plan/evidence identity.
+
+    Reuse is deliberately keyed by the full plan fingerprint (which includes the
+    canonical evidence state), not the source-scoped durable plan digest. After
+    model evidence is materialized the plan fingerprint changes, so a
+    pre-materialization deterministic result is never reused for the reassessment.
+    A stale/absent ``plan_fingerprint`` (an older commit) is never reused.
+    """
+    fingerprint = plan.fingerprint()
+    reuse: dict[str, tuple[SpecialistResult, tuple[Mapping[str, Any], ...]]] = {}
+    for key, payload in durable.results().items():
+        if str(payload.get("plan_fingerprint") or "") != fingerprint:
+            continue
+        result = _specialist_result_from_payload(payload.get("result") or {})
+        if result is None:
+            continue
+        contradictions = tuple(
+            dict(c) for c in (payload.get("contradictions") or ())
+            if isinstance(c, Mapping)
+        )
+        reuse[key] = (result, contradictions)
+    return reuse
+
 
 
 # ---------------------------------------------------------------------------
@@ -289,7 +431,7 @@ def _authorize_synthetic(resolved: Path, env: Mapping[str, str] | None = None) -
     synthetic roots (``BIM_V2_SYNTHETIC_ROOTS``) and must not be, or contain, a
     known installed/portable production data root. This is the control that keeps
     V2 (including a future live synthetic pilot and the DEV offline fixture)
-    operating only on disposable synthetic resources — never on installed
+    operating only on disposable synthetic resources â€” never on installed
     production or SLN21 data.
     """
     for production in _production_data_roots(env):
@@ -321,7 +463,7 @@ def _protected_production_roots(env: Mapping[str, str] | None = None) -> tuple[P
     the installed release (``Teikningayfirferd``) and the portable/development
     (``.teikningayfirferd``) roots remain inaccessible to the real-project trial,
     while the isolated DEV application root (``Teikningayfirferd-DEV``) is the one
-    root a trial may operate in — and only through :func:`authorize_live_data_dir`
+    root a trial may operate in â€” and only through :func:`authorize_live_data_dir`
     under a valid, content-bound live authorization.
     """
     sources: list[Mapping[str, str]] = [os.environ]
@@ -344,7 +486,7 @@ def _protected_production_roots(env: Mapping[str, str] | None = None) -> tuple[P
 def _dev_trial_roots(env: Mapping[str, str] | None = None) -> tuple[Path, ...]:
     """The DEV qualification application data root(s) a live trial may operate in.
 
-    ``%LOCALAPPDATA%\\Teikningayfirferd-DEV`` â€” the isolated DEV application root.
+    ``%LOCALAPPDATA%\\Teikningayfirferd-DEV`` Ã¢â‚¬â€ the isolated DEV application root.
     This is the **only** non-synthetic root a development real-project trial may
     use. Empty when ``LOCALAPPDATA`` is unavailable, in which case the trial fails
     closed.
@@ -452,7 +594,7 @@ def authorize_synthetic_data_dir(
 
     Fails closed. See :func:`_authorize_synthetic`. This is the control that
     keeps V2 (including a future live synthetic pilot) operating only on
-    disposable synthetic projects — never on installed production or SLN21 data.
+    disposable synthetic projects â€” never on installed production or SLN21 data.
     """
     return _authorize_synthetic(Path(data_dir).expanduser().resolve(), env)
 
@@ -473,7 +615,7 @@ def authorize_live_data_dir(
     accepted when either:
 
     * it is inside an explicitly authorized synthetic root
-      (``BIM_V2_SYNTHETIC_ROOTS``), unchanged — so offline/dev parity holds; or
+      (``BIM_V2_SYNTHETIC_ROOTS``), unchanged â€” so offline/dev parity holds; or
     * the supplied ``live_authorization`` names it as the data root it is bound to
       (``permits_data_dir``), i.e. the operator explicitly authorized *this
       project's* engine data directory.
@@ -484,7 +626,7 @@ def authorize_live_data_dir(
     application data root (``%LOCALAPPDATA%\\Teikningayfirferd-DEV``); it is also
     refused when the directory is, or contains, a protected **release/portable**
     production root. So the only non-synthetic root a trial can use is the DEV
-    application root — never the installed release, the portable/development root,
+    application root â€” never the installed release, the portable/development root,
     or an arbitrary operator-chosen directory. Fails closed otherwise.
     """
     require_runtime(env)
@@ -574,7 +716,7 @@ def _authorize_run_targets(
 
     Without a live authorization both directories must be synthetic. With a live,
     content-bound authorization, the project data directory it names may be the
-    (non-synthetic) DEV trial root instead — see :func:`authorize_live_data_dir`.
+    (non-synthetic) DEV trial root instead â€” see :func:`authorize_live_data_dir`.
     The branch is chosen by the *presence of an authorization*, so the offline
     fixture/mock path stays synthetic-only.
     """
@@ -738,15 +880,15 @@ def v2_pipeline_versions() -> dict[str, str]:
 def pilot_content_fingerprint(snapshot: Any) -> str:
     """A content fingerprint of the exact *source* content a run would transmit.
 
-    It binds a live-pilot authorization to the *drawing bytes* — every page's
-    source-file SHA-256 under the current projection schema version — independent
+    It binds a live-pilot authorization to the *drawing bytes* â€” every page's
+    source-file SHA-256 under the current projection schema version â€” independent
     of the run id **and of any derived evidence**. Materializing validated model
     observations enriches the canonical model but transmits nothing new, so it must
     not invalidate the operator's content consent (Phase 8: the previous form mixed
     in the derived ``collection_digest``, so a materialized observation made the
     run un-resumable under its own authorization). A changed source file (or a new
     projection schema) changes the fingerprint, so a stale authorization can never
-    be reused for changed content — historical authorization is not consent for
+    be reused for changed content â€” historical authorization is not consent for
     changed files.
     """
     return stable_hash("v2-pilot-content", source_snapshot_id(snapshot))
@@ -989,6 +1131,17 @@ class V2DevReport:
     comparisons: Mapping[str, Any] = field(default_factory=dict)
     #: Complete durable question-ledger counts (not the bounded event preview).
     questions_total: int = 0
+    #: Stage 4C-1 operational truth. ``paused`` is a cooperative operator state,
+    #: never an engineering outcome; ``run_status`` is the persisted durable status
+    #: after this pass settled. ``outstanding_tasks`` counts every non-terminal
+    #: durable task (including uncertain external requests).
+    paused: bool = False
+    run_status: str = ""
+    outstanding_tasks: int = 0
+    provider_uncertain: int = 0
+    #: Requirements whose committed deterministic result was reused instead of
+    #: re-executed (Stage 4C-1 resume). Telemetry only; never changes content.
+    reused_results: int = 0
 
     @property
     def partial_coverage(self) -> bool:
@@ -1043,6 +1196,12 @@ class V2DevReport:
             "persisted_findings": dict(self.persisted_findings),
             "comparisons": dict(self.comparisons),
             "questions_total": int(self.questions_total),
+            "paused": bool(self.paused),
+            "status": str(self.run_status or self.execution_status),
+            "run_status": str(self.run_status or self.execution_status),
+            "outstanding_tasks": int(self.outstanding_tasks),
+            "provider_uncertain": int(self.provider_uncertain),
+            "reused_results": int(self.reused_results),
         }
 
 
@@ -1129,6 +1288,8 @@ def _mirror_results(
             f"({len(results)} != {len(keys)}); refusing to mirror"
         )
     committed = 0
+    plan_fingerprint = plan.fingerprint()
+    contradictions_by_key = getattr(execution, "contradictions_by_key", {}) or {}
     for key, result in zip(keys, results):
         claim = durable.claim(key)
         if claim is None:
@@ -1146,6 +1307,15 @@ def _mirror_results(
                     "evidence_refs": list(getattr(result, "evidence_refs", ()) or ()),
                     "candidate_count": len(getattr(result, "candidates", ()) or ()),
                     "detail": dict(getattr(result, "detail", {}) or {}),
+                    # Stage 4C-1: the full deterministic result and the exact plan/
+                    # evidence identity it was produced under. A resume may reuse
+                    # it (without re-execution) only when the live plan fingerprint
+                    # still matches, so enriched evidence is always re-derived.
+                    "plan_fingerprint": plan_fingerprint,
+                    "result": result.to_dict(),
+                    "contradictions": [
+                        dict(c) for c in (contradictions_by_key.get(key) or ())
+                    ],
                 },
             )
             committed += 1
@@ -1196,7 +1366,7 @@ def _render_regions(
     (so the model's pixel coordinates can be mapped back to source through the
     provider-normalized transform), the render regime, and the page's native
     extracted text (untrusted corroboration only). Without the render, a valid
-    reading with coordinates could not be mapped and would be rejected — the
+    reading with coordinates could not be mapped and would be rejected â€” the
     adapter defect the first live pilot exposed alongside the missing schema.
 
     A page whose source cannot be rendered is returned in ``failed_pages`` (with
@@ -1343,7 +1513,7 @@ def _dimension_region_descriptor(drawing: Any) -> tuple[float, float] | None:
     dimension annotations with a known source coordinate form one tight cluster:
     only a *specific, bounded* region is a trustworthy crop. The choice is
     deterministic (points are sorted, then single-linkage clustered) so the crop
-    geometry — part of the provider request identity — is reproducible.
+    geometry â€” part of the provider request identity â€” is reproducible.
     """
     points = sorted(
         (float(d.pdf_x), float(d.pdf_y))
@@ -1401,7 +1571,7 @@ def _render_inspections(
 
     ``dpi`` is the whole-page render resolution; ``crop_dpi`` (default
     :data:`~bim_engine.v2_localized_inspection.LOCALIZED_CROP_DPI`) is the
-    legibility-driven localized-crop resolution (corrective action §2).
+    legibility-driven localized-crop resolution (corrective action Â§2).
     """
     from .visual_controller import VisualController
 
@@ -1617,6 +1787,7 @@ def run_v2_dev_analysis(
     localized_escalation: bool = False,
     persist_findings: bool = False,
     allow_whole_page: bool = True,
+    resume: bool = False,
 ) -> V2DevReport:
     """Run one complete V2 analysis pass on an already-ingested run.
 
@@ -1652,7 +1823,16 @@ def run_v2_dev_analysis(
             localized_escalation=localized_escalation,
             persist_findings=persist_findings,
             allow_whole_page=allow_whole_page,
+            resume=resume,
         )
+    except V2DurableError as exc:
+        # A source/plan incompatibility or a paused/interrupted identity is an
+        # explicit, actionable refusal — not a generic engine crash.
+        raise V2DevError(str(exc)) from exc
+    except V2DevError:
+        # A truthful refusal (paused/stopped identity, unsafe control path) must
+        # never relabel the durable run as failed.
+        raise
     except Exception as exc:
         _mark_run_failed_quietly(db, run_id, exc)
         raise
@@ -1674,11 +1854,12 @@ def run_v2_dev_rounds(
     config: Any,
     run_id: str,
     *,
-    provider: InstrumentedMockProvider | None = None,
-    max_rounds: int = 3,
+    provider: Any = None,
+    max_rounds: int = 5,
     max_workers: int = 1,
     cancel_event: threading.Event | None = None,
     env: Mapping[str, str] | None = None,
+    resume: bool = False,
 ) -> list[V2DevReport]:
     """Run bounded, evidence-driven rounds and prove no follow-up amplification.
 
@@ -1691,13 +1872,15 @@ def run_v2_dev_rounds(
 
     Cooperative cancellation is honoured between rounds: once ``cancel_event`` is
     set, no further round is started (a Stop is not ignored by a multi-round run).
+    ``resume=True`` explicitly continues a paused/stopped durable run at the first
+    round; without it, a stopped/paused run is refused (never silently reopened).
     """
     require_dev(env)
     reports: list[V2DevReport] = []
     investigated: list[str] = []
     prior_rounds: list[Any] = []
     durable = V2DurableRun(db, run_id)
-    for _ in range(max(1, int(max_rounds))):
+    for round_index in range(max(1, int(max_rounds))):
         if cancel_event is not None and cancel_event.is_set():
             break
         # A run cancelled by an earlier pass is terminal: no further round may
@@ -1711,7 +1894,14 @@ def run_v2_dev_rounds(
                 cancel_event=cancel_event, env=env, render=True,
                 prior_region_keys=investigated,
                 prior_evidence_keys=None, prior_rounds=prior_rounds,
+                # A multi-round continuation is an explicit continuation of the
+                # same job; the caller opts in once. It is not a silent plain start.
+                resume=bool(resume and round_index == 0),
             )
+        except V2DevError:
+            # A truthful refusal (paused/stopped identity, incompatible checkpoint)
+            # must not relabel the durable run as failed.
+            raise
         except Exception as exc:
             _mark_run_failed_quietly(db, run_id, exc)
             raise
@@ -1749,6 +1939,7 @@ def _run_pass(
     localized_escalation: bool = False,
     persist_findings: bool = False,
     allow_whole_page: bool = True,
+    resume: bool = False,
 ):
     """One full pass; returns ``(report, execution)`` for callers that need both."""
     require_runtime(env)
@@ -1762,6 +1953,28 @@ def _run_pass(
             "to run with an ambiguous dispatch path"
         )
     timings: dict[str, float] = {}
+
+    # -- durable lifecycle gate (Stage 4C-1) --------------------------------
+    # The control file is the same per-run cooperative channel the V1 visual pass
+    # uses. A paused/stopped/interrupted run is never silently resumed by a plain
+    # start: the operator must choose Resume explicitly.
+    control = _analysis_control(config, run_id)
+    durable = V2DurableRun(db, run_id)
+    existing = durable._run_row()
+    checkpoint: V2DurableCheckpoint | None = None
+    if existing is not None:
+        checkpoint = durable.checkpoint()
+        if checkpoint.status == RUN_CANCELLED:
+            raise V2DevError(
+                f"run {run_id!r} was terminally cancelled; it cannot be resumed"
+            )
+        interrupted = checkpoint.status in (RUN_PAUSED, RUN_PAUSING, RUN_STOPPED)
+        if not resume and (interrupted or checkpoint.status == RUN_RUNNING):
+            reason = "paused/stopped" if interrupted else "already running or interrupted"
+            raise V2DevError(
+                f"run {run_id!r} is {reason}; choose Resume explicitly to continue the "
+                "existing durable job instead of starting another pass"
+            )
 
     t0 = time.perf_counter()
     # Pin the canonical model evidence explicitly when a prior pass already
@@ -1799,21 +2012,40 @@ def _run_pass(
             )
         localized_escalation = declared_regime
 
-    durable = V2DurableRun(db, run_id)
     t0 = time.perf_counter()
     _plan_durable(durable, plan, snapshot)
-    durable.begin_execution()
+    # Re-read the checkpoint after planning: the plan identity is now validated
+    # against the live source (a changed source/plan fails closed inside
+    # ``_plan_durable``). Resume is explicit; a plain pass reopens a finished run
+    # for another evidence-driven pass.
+    if resume:
+        current = durable.checkpoint()
+        durable.resume(current)
+    else:
+        durable.begin_execution()
     timings["durable_plan"] = (time.perf_counter() - t0) * 1000.0
+
+    # A pause request observed before (or during) the deterministic phase stops
+    # new work after the current in-flight task reaches its safe checkpoint. The
+    # persisted state becomes `pausing` immediately, so the UI can reflect the
+    # engine's truth while the pass settles.
+    pause_check = lambda: _pause_requested(control, durable)
+    coop = _CooperativeControl(cancel_event, pause_check)
+    if pause_check():
+        durable.mark_pausing()
+    reuse = _committed_reuse(durable, plan)
 
     t0 = time.perf_counter()
     execution = run_from_plan(
         db, plan, collection=collection, graph=graph, snapshot=snapshot,
-        max_workers=max_workers, cancel_event=cancel_event,
+        max_workers=max_workers, cancel_event=coop,
         prior_rounds=prior_rounds, prior_region_keys=prior_region_keys,
         prior_evidence_keys=prior_evidence_keys,
         localized_escalation=localized_escalation,
+        reuse=reuse,
     )
     timings["orchestrate"] = (time.perf_counter() - t0) * 1000.0
+    timings["reused_results"] = float(len(execution.reused_results))
 
     t0 = time.perf_counter()
     _mirror_results(durable, plan, execution)
@@ -1825,11 +2057,14 @@ def _run_pass(
     unrenderable: tuple[str, ...] = ()
     provider_report: ProviderIntegrationReport | None = None
     rendered_regions = 0
-    # Cooperative cancellation is honoured before any perception work: a stopped
-    # pass must not render or dispatch, even though the deterministic
-    # orchestration above has already been derived.
+    # Cooperative cancellation/pause is honoured before any perception work: a
+    # stopped or paused pass must not render or dispatch. A pause observed during
+    # the deterministic phase is persisted as `pausing` (settled later).
+    paused = coop.pause_seen or pause_check()
     cancelled = cancel_event is not None and cancel_event.is_set()
-    if provider is not None and necessary and render and not cancelled:
+    if paused and not cancelled:
+        durable.mark_pausing()
+    if provider is not None and necessary and render and not cancelled and not paused:
         page_by_region = _page_by_region(execution)
         # Phase 9 (A2): the provider request identity is bound to the *source
         # content* (the drawing bytes), never to the mutable derived evidence
@@ -1896,7 +2131,7 @@ def _run_pass(
             t0 = time.perf_counter()
             images, contexts, failed_regions = _render_inspections(
                 db, config, run_id, renderable, descriptors,
-                page_by_region=page_by_region, cancel_event=cancel_event,
+                page_by_region=page_by_region, cancel_event=coop,
             )
             timings["render"] = (time.perf_counter() - t0) * 1000.0
             for region in renderable:
@@ -1917,7 +2152,7 @@ def _run_pass(
                 required_pages = sorted({page_by_region[r] for r in to_render})
                 t0 = time.perf_counter()
                 images_by_page, contexts_by_page, failed_pages = _render_regions(
-                    db, config, run_id, required_pages, cancel_event=cancel_event
+                    db, config, run_id, required_pages, cancel_event=coop
                 )
                 timings["render"] = (time.perf_counter() - t0) * 1000.0
                 for region in to_render:
@@ -1943,7 +2178,7 @@ def _run_pass(
         view = _dispatch_view(execution, dispatchable)
         # A cancel that arrived *during* rendering must also stop the paid
         # dispatch: no region is read once the operator has stopped the pass.
-        if cancel_event is not None and cancel_event.is_set():
+        if coop.is_set():
             provider_report = None
         else:
             t0 = time.perf_counter()
@@ -1951,12 +2186,20 @@ def _run_pass(
                 view, vision_config, provider=provider, durable=durable,
                 contexts=contexts, images=images,
                 page_by_region={r: page_by_region[r] for r in dispatchable},
-                cancel_event=cancel_event, live_authorization=live_authorization,
+                cancel_event=coop, live_authorization=live_authorization,
                 diagnostic_capture=diagnostic_capture,
                 source_digest=provider_source_digest,
                 region_digests=region_digests or None,
             )
             timings["provider_dispatch"] = (time.perf_counter() - t0) * 1000.0
+
+    # A pause that arrived during rendering or dispatch is now durable: settle it
+    # before any further deterministic work. Already-committed provider results
+    # are still routed into canonical evidence below (paid work is preserved), but
+    # the reassessment pass is deferred to the resume.
+    paused = paused or coop.pause_seen or pause_check()
+    if paused and not cancelled:
+        durable.mark_pausing()
 
     # -- canonical materialization + reassessment ----------------------------
     # Validated, *committed* model observations are routed into the canonical
@@ -1973,11 +2216,11 @@ def _run_pass(
             ),
             is_live=bool(provider_report.live),
         )
-        if materialization.materialized:
+        if materialization.materialized and not paused:
             t0 = time.perf_counter()
             collection, graph, plan, snapshot, execution = _consume_materialized_evidence(
                 db, run_id, durable, materialization.visual_run_id,
-                max_workers=max_workers, cancel_event=cancel_event,
+                max_workers=max_workers, cancel_event=coop,
                 prior_rounds=prior_rounds,
                 # The reassessment must be *identical* to the next independent pass
                 # over the same canonical evidence (so a restart reproduces the same
@@ -2047,15 +2290,37 @@ def _run_pass(
     provider_usage, estimated_cost_usd = _provider_usage_and_cost(
         provider_report, usage_model
     )
+    provider_counts = durable.provider_task_counts()
+    uncertain_count = int(provider_counts.get(STATE_UNCERTAIN, 0))
+    # Settle the operational state *before* writing the report/terminal status:
+    # a pause is persisted only after the deterministic and provider work has
+    # reached its safe checkpoint. A late request (work already complete) is
+    # consumed without relabelling a finished engineering result as paused.
+    settled_paused = bool(paused and not cancelled)
+    if settled_paused:
+        durable.mark_paused()
+        if control is not None:
+            control.clear()
+    elif control is not None and control.requested_action() == "pause":
+        control.clear()
+    engineering_complete = bool(
+        execution.engineering_complete()
+        and not settled_paused
+        and uncertain_count == 0
+    )
+    terminal = durable.finish_execution(
+        execution_status=("paused" if settled_paused else execution.status),
+        engineering_complete=engineering_complete,
+    )
     report = V2DevReport(
         run_id=run_id,
         dev_version=V2_DEV_RUNTIME_VERSION,
         lifecycle_version=durable.lifecycle_version,
         snapshot_id=execution.snapshot_id,
         plan_digest=execution.plan_digest,
-        execution_status=execution.status,
-        engineering_complete=bool(execution.engineering_complete()),
-        suspended=bool(execution.suspended),
+        execution_status=("paused" if settled_paused else execution.status),
+        engineering_complete=engineering_complete,
+        suspended=bool(execution.suspended) and not settled_paused,
         coverage=tuple(c.to_dict() for c in execution.coverage),
         open_questions=tuple(
             {
@@ -2103,17 +2368,18 @@ def _run_pass(
         comparisons=comparison_persist,
         questions_total=len(durable.questions()),
         materialization=materialization.to_dict() if materialization else {},
-        reassessed=bool(materialization and materialization.materialized),
+        reassessed=bool(materialization and materialization.materialized and not paused),
         remaining_necessary_follow_ups=len(remaining_necessary),
         question_coverage=(
             execution.question_coverage.to_dict()
             if getattr(execution, "question_coverage", None)
             else {}
         ),
-    )
-    durable.finish_execution(
-        execution_status=execution.status,
-        engineering_complete=bool(execution.engineering_complete()),
+        paused=settled_paused,
+        run_status=terminal,
+        outstanding_tasks=int(durable.progress()["outstanding"]),
+        provider_uncertain=uncertain_count,
+        reused_results=len(execution.reused_results),
     )
     return report, execution
 
@@ -2232,18 +2498,18 @@ def aggregate_run_accounting(
     not the run. Summing the honest per-pass accounting keeps the run summary,
     the review contract and every downstream consumer in agreement:
 
-    * ``live_requests`` / ``external_requests`` — genuinely new external requests
+    * ``live_requests`` / ``external_requests`` â€” genuinely new external requests
       summed over all executed passes; a durable/content/canonical reuse never
       contributes (the reuse shortcut is not a new billable request);
-    * ``reused_durable``/``reused_content``/``reused_canonical`` — durable reuse
+    * ``reused_durable``/``reused_content``/``reused_canonical`` â€” durable reuse
       counted separately, never as new external work;
     * measured ``input_tokens``/``output_tokens``/``total_tokens``/``images``
       summed over passes. A reused response replays the *original* read's usage
       mapping, but the per-pass measurement already excludes it
       (``provider_called``), so summing never bills the first pass twice;
-    * ``measured_cost_usd`` — the provider-reported cost of the measured reads
+    * ``measured_cost_usd`` â€” the provider-reported cost of the measured reads
       (the provider's own cache-hit/miss and request-time accounting);
-    * ``estimated_cost_usd`` — a *recomputed*, conservative peak all-cache-miss
+    * ``estimated_cost_usd`` â€” a *recomputed*, conservative peak all-cache-miss
       upper bound over the summed tokens (reported, never enforced as a cap).
 
     When no pass ran against a live provider, usage stays empty and costs stay
@@ -2326,10 +2592,23 @@ def _provider_outcome_counts(report: ProviderIntegrationReport | None) -> dict[s
 # ---------------------------------------------------------------------------
 
 
+def _v2_tables_present(db: Database) -> bool:
+    try:
+        row = db.conn.execute(
+            "SELECT 1 FROM sqlite_master WHERE type = 'table' "
+            "AND name = 'v2_orchestration_runs'"
+        ).fetchone()
+        return row is not None
+    except Exception:  # pragma: no cover - defensive on a legacy read-only DB
+        return False
+
+
 def v2_dev_status(db: Database, run_id: str, *, env=None) -> dict[str, Any]:
-    """The durable lifecycle status of a DEV run (no engine work, no provider)."""
-    _require_authorized_db(db, env)
-    durable = V2DurableRun(db, run_id)
+    """The durable lifecycle status of a run (no engine work, no provider)."""
+    _require_lifecycle_db(db, env)
+    if not _v2_tables_present(db):
+        return {"available": False, "run_id": run_id}
+    durable = V2DurableRun(db, run_id, ensure_schema=False)
     try:
         return {"available": True, **durable.status()}
     except V2DurableError:
@@ -2337,31 +2616,50 @@ def v2_dev_status(db: Database, run_id: str, *, env=None) -> dict[str, Any]:
 
 
 def v2_dev_recover(db: Database, run_id: str, *, env=None) -> dict[str, Any]:
-    """Crash recovery: re-queue in-flight work; never touch committed results."""
-    _require_authorized_db(db, env)
+    """Crash recovery: re-queue deterministic work, mark uncertain provider work.
+
+    Committed results are never touched, and an external request that may have
+    been transmitted without a durable response is *not* automatically retried.
+    """
+    _require_lifecycle_db(db, env)
     durable = V2DurableRun(db, run_id)
     requeued = durable.recover()
-    return {"run_id": run_id, "requeued": requeued, "counts": durable.task_counts()}
+    return {
+        "run_id": run_id,
+        "action": "recover",
+        "requeued": requeued,
+        "uncertain": durable.provider_uncertain_count(),
+        "status": durable.checkpoint().status,
+        "counts": durable.task_counts(),
+    }
 
 
 def v2_dev_pause(db: Database, run_id: str, *, env=None) -> dict[str, Any]:
-    _require_authorized_db(db, env)
+    _require_lifecycle_db(db, env)
     durable = V2DurableRun(db, run_id)
     durable.pause()
-    return {"run_id": run_id, "action": "pause", "status": durable.checkpoint().status}
+    return {
+        "run_id": run_id,
+        "action": "pause",
+        "status": durable.checkpoint().status,
+    }
 
 
 def v2_dev_stop(db: Database, run_id: str, *, env=None) -> dict[str, Any]:
     """Cooperative, non-destructive stop (in-flight work is re-queued)."""
-    _require_authorized_db(db, env)
+    _require_lifecycle_db(db, env)
     durable = V2DurableRun(db, run_id)
     durable.stop()
-    return {"run_id": run_id, "action": "stop", "status": durable.checkpoint().status}
+    return {
+        "run_id": run_id,
+        "action": "stop",
+        "status": durable.checkpoint().status,
+    }
 
 
 def v2_dev_cancel(db: Database, run_id: str, *, env=None) -> dict[str, Any]:
     """Terminal abandon: every unfinished task is cancelled and cannot be resumed."""
-    _require_authorized_db(db, env)
+    _require_lifecycle_db(db, env)
     durable = V2DurableRun(db, run_id)
     cancelled = durable.cancel()
     return {
@@ -2372,9 +2670,24 @@ def v2_dev_cancel(db: Database, run_id: str, *, env=None) -> dict[str, Any]:
     }
 
 
+def v2_dev_release_uncertain(
+    db: Database, run_id: str, *, reason: str, env=None
+) -> dict[str, Any]:
+    """Explicitly release uncertain external requests for a retry (operator decision)."""
+    _require_lifecycle_db(db, env)
+    durable = V2DurableRun(db, run_id)
+    released = durable.release_uncertain(reason=reason)
+    return {
+        "run_id": run_id,
+        "action": "release-uncertain",
+        "released": released,
+        "status": durable.checkpoint().status,
+    }
+
+
 def v2_dev_resume(db: Database, run_id: str, *, env=None) -> dict[str, Any]:
     """Resume a paused/stopped run from its durable checkpoint, failing closed."""
-    _require_authorized_db(db, env)
+    _require_lifecycle_db(db, env)
     durable = V2DurableRun(db, run_id)
     checkpoint = durable.checkpoint()
     if checkpoint.status == RUN_CANCELLED:
@@ -2383,6 +2696,119 @@ def v2_dev_resume(db: Database, run_id: str, *, env=None) -> dict[str, Any]:
         )
     result = durable.resume(checkpoint)
     return {"run_id": run_id, "action": "resume", **result}
+
+
+def v2_progress_view(db: Database, run_id: str) -> dict[str, Any] | None:
+    """A read-only V2 projection in the shell's existing ``visual-status`` shape.
+
+    Returns ``None`` when the run has no durable V2 facts (a plain V1 run). It
+    never creates a table, migrates, or writes: the desktop polls this through the
+    same read-only ``visual-status`` command it already uses, so V2 progress comes
+    from the persisted task rows rather than an optimistic client counter.
+    """
+    if not _v2_tables_present(db):
+        return None
+    durable = V2DurableRun(db, run_id, ensure_schema=False)
+    try:
+        checkpoint = durable.checkpoint()
+        progress = durable.progress()
+        counts = durable.task_counts()
+        provider_counts = durable.provider_task_counts()
+    except V2DurableError:
+        return None
+    # Map the durable state onto the shell's existing visual vocabulary. A
+    # completed execution with outstanding work is `completed_with_failures`, never
+    # a clean completion.
+    status = checkpoint.status
+    if status == RUN_COMPLETED and progress["outstanding"] > 0:
+        status = "completed_with_failures"
+    if status in (RUN_PAUSING,):
+        shell_status = "pausing"
+    elif status == RUN_RUNNING:
+        shell_status = "running"
+    elif status == RUN_PLANNED:
+        shell_status = "running"
+    elif status == RUN_PAUSED:
+        shell_status = "paused"
+    elif status == RUN_STOPPED:
+        shell_status = "stopped"
+    elif status == RUN_CANCELLED:
+        shell_status = "cancelled"
+    elif status == RUN_COMPLETED:
+        shell_status = "completed"
+    elif status == RUN_INSUFFICIENT:
+        shell_status = "insufficient"
+    elif status == RUN_ERROR:
+        shell_status = "failed"
+    else:
+        shell_status = "completed_with_failures"
+    from .v2_provider_integration import OUTCOME_UNCERTAIN
+
+    return {
+        "run_id": run_id,
+        "visual_run_id": f"v2:{run_id}",
+        "analysis_mode": "v2_engineering",
+        "status": shell_status,
+        "durable_status": checkpoint.status,
+        "task_states": {
+            "completed": int(counts.get(STATE_COMPLETED, 0)),
+            "failed": int(counts.get(STATE_FAILED, 0)),
+            "skipped": int(counts.get(STATE_DEFERRED, 0)),
+            "blocked": int(counts.get(STATE_BLOCKED, 0)),
+            "running": int(counts.get(STATE_RUNNING, 0)),
+            "pending": int(counts.get(STATE_PENDING, 0)),
+            "cancelled": int(counts.get(STATE_CANCELLED, 0)),
+            "uncertain": int(counts.get(STATE_UNCERTAIN, 0)),
+        },
+        "coverage": {},
+        "interrupted_task_count": int(counts.get(STATE_UNCERTAIN, 0)),
+        "progress": _shell_progress(progress, checkpoint),
+        "provider_counts": provider_counts,
+        "uncertain_outcome": OUTCOME_UNCERTAIN,
+    }
+
+
+def _shell_progress(progress: Mapping[str, Any], checkpoint: V2DurableCheckpoint) -> dict:
+    """Translate the engine's durable progress into the shell's VisualProgress."""
+    provider = progress["provider"]
+    terminal = int(progress["completed"]) + int(progress["cancelled"])
+    return {
+        "overall": {
+            "total": int(progress["total"]),
+            "completed": int(progress["completed"]),
+            "failed": int(progress["failed"]),
+            "skipped": int(progress["skipped"]),
+            "running": int(progress["running"]),
+            "pending": int(progress["pending"]),
+            "uncertain": int(progress["uncertain"]),
+            "outstanding": int(progress["outstanding"]),
+            "terminal": terminal,
+            "percent": int(progress["percent"]),
+            "initial_planned": int(progress["total"]),
+            "followup_tasks_added": 0,
+            "workload_grew": False,
+        },
+        "workers": {"max_concurrency": None, "active": int(progress["running"])},
+        "provider": {
+            "requests": int(provider["known_requests"]),
+            "completed": int(provider["completed"]),
+            "failed": int(provider["failed"]),
+            "uncertain": int(provider["uncertain"]),
+            "rate_limited": 0,
+            "retried_tasks": 0,
+        },
+        # No timing/ETA is persisted per task, so none is inferred.
+        "timing": {"elapsed_s": None, "throughput_tasks_per_min": None, "eta_s": None},
+        "current_stage": str(checkpoint.status),
+        "last_successful_response": (
+            {"task_id": None, "at": str(progress["last_activity_at"])}
+            if progress.get("last_activity_at")
+            else None
+        ),
+        "resumable": bool(progress["resumable"]),
+        "paused": bool(progress["paused"]),
+        "pausing": bool(progress["pausing"]),
+    }
 
 
 __all__ = [
@@ -2414,5 +2840,7 @@ __all__ = [
     "v2_dev_pause",
     "v2_dev_stop",
     "v2_dev_cancel",
+    "v2_dev_release_uncertain",
     "v2_dev_resume",
+    "v2_progress_view",
 ]

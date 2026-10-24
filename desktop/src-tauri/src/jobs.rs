@@ -340,13 +340,18 @@ impl JobManager {
             // `visual-recover` would needlessly downgrade that honest state.
             let stopped_or_failed = matches!(result, Ok(JobOutcome::Cancelled) | Err(_));
             if is_heild && stopped_or_failed {
-                let _ = bridge.call(&[
-                    "visual-recover",
-                    "--data-dir",
+                // The engine selects the recovery path from the *recorded* analysis
+                // mode; the shell asserts the mode it started so a V1 run can never
+                // be recovered through the V2 ledger (or vice versa). A V2
+                // interrupted external request becomes explicitly `uncertain`
+                // rather than being silently re-dispatched.
+                let args = recovery_args(
                     &data_dir,
-                    "--run-id",
                     &run_id,
-                ]);
+                    options.analysis_mode.as_deref(),
+                );
+                let refs: Vec<&str> = args.iter().map(String::as_str).collect();
+                let _ = bridge.call(&refs);
             }
             // Even when every step's child process exited 0, the visual stage may
             // have failed, been blocked, left work pending, or covered only some
@@ -474,6 +479,30 @@ impl JobManager {
             "clear",
         ]);
     }
+}
+
+/// Arguments for the post-stop/crash recovery call.
+///
+/// The engine owns the mode decision from its persisted record; the shell asserts
+/// the mode it started so a V1 run can never be recovered through the V2 durable
+/// ledger (or a V2 run through the V1 visual recovery).
+pub(crate) fn recovery_args(
+    data_dir: &str,
+    run_id: &str,
+    analysis_mode: Option<&str>,
+) -> Vec<String> {
+    let mut args: Vec<String> = vec![
+        "visual-recover".into(),
+        "--data-dir".into(),
+        data_dir.into(),
+        "--run-id".into(),
+        run_id.into(),
+    ];
+    if analysis_mode == Some("v2_engineering") {
+        args.push("--analysis-mode".into());
+        args.push("v2_engineering".into());
+    }
+    args
 }
 
 pub(crate) fn pipeline_args(
@@ -797,7 +826,12 @@ fn classify_visual_incomplete(status: &serde_json::Value) -> bool {
     let run_status = status.get("status").and_then(|v| v.as_str()).unwrap_or("");
     let mut incomplete = run_status != "completed";
     if let Some(counts) = status.get("task_states").and_then(|v| v.as_object()) {
-        for key in ["pending", "failed", "skipped", "running"] {
+        // `uncertain` is an external request that may have been transmitted without
+        // a durable response; it is never proof of completion.
+        for key in [
+            "pending", "failed", "skipped", "running", "uncertain", "blocked",
+            "deferred",
+        ] {
             if counts.get(key).and_then(|v| v.as_i64()).unwrap_or(0) > 0 {
                 incomplete = true;
             }
@@ -1396,5 +1430,40 @@ mod tests {
         assert!(manager.stop("prj-p"));
         assert!(!manager.is_paused("prj-p"));
         assert!(manager.begin_exclusive("prj-p").is_ok());
+    }
+
+    #[test]
+    fn v2_recovery_asserts_the_recorded_analysis_mode() {
+        let v1 = recovery_args("D:/data", "run-1", None);
+        assert_eq!(v1[0], "visual-recover");
+        assert!(
+            !v1.iter().any(|a| a == "--analysis-mode"),
+            "a V1 run must not be recovered through the V2 ledger: {v1:?}"
+        );
+
+        let v2 = recovery_args("D:/data", "run-1", Some("v2_engineering"));
+        let idx = v2
+            .iter()
+            .position(|a| a == "--analysis-mode")
+            .expect("V2 recovery must assert its mode");
+        assert_eq!(v2.get(idx + 1).map(String::as_str), Some("v2_engineering"));
+    }
+
+    #[test]
+    fn uncertain_external_requests_are_never_classified_as_complete() {
+        let status = serde_json::json!({
+            "visual_run_id": "v2:run-1",
+            "status": "completed_with_failures",
+            "task_states": {"completed": 8, "uncertain": 1},
+            "coverage": {},
+        });
+        assert!(classify_visual_incomplete(&status));
+        let paused = serde_json::json!({
+            "visual_run_id": "v2:run-1",
+            "status": "paused",
+            "task_states": {"completed": 3, "pending": 5, "uncertain": 0},
+            "coverage": {},
+        });
+        assert!(classify_visual_incomplete(&paused));
     }
 }

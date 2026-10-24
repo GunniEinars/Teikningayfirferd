@@ -266,12 +266,16 @@ const is: Record<string, string> = {
     "Þetta verkefni er með eldri keyrslu. Sjálfvirk endurupptaka í núverandi heildaryfirferð er ekki studd; opnaðu niðurstöðurnar eða byrjaðu nýja heildaryfirferð.",
   "analysis.pause": "Setja í bið",
   "analysis.pause.v2Unsupported":
-    "Heildaryfirferðin styður ekki bið í þessari útgáfu; notaðu Stöðva greiningu til að enda keyrsluna.",
+    "Bið í heildaryfirferð er útfærð en er ekki virkjuð í þessari uppsettu útgáfu fyrr en óháð yfirferð hefur staðfest hana; notaðu Stöðva greiningu til að enda keyrsluna.",
   "analysis.pause.hint":
     "Stöðvar ný verk í bið, lýkur þeim sem eru í gangi og vistar stöðuna. Hægt er að halda áfram síðar.",
   "analysis.pausedNotice":
     "Greining er í bið: loknu verki er varðveitt og hægt er að halda áfram.",
+  "analysis.pausingNotice":
+    "Beðið um bið: engin ný verk eru sett í gang; verk í vinnslu klárast áður en greiningin stöðvast.",
   "analysis.stage.paused": "Í bið — hægt að halda áfram",
+  "analysis.stage.pausing": "Bið yfirvofandi — verk í vinnslu klárast",
+  "analysis.stage.stopped": "Stöðvað — hægt að halda áfram",
   "analysis.stop": "Stöðva greiningu",
   "analysis.level": "Greiningarstig",
   "analysis.level.grunn": "Grunngreining",
@@ -318,7 +322,12 @@ const is: Record<string, string> = {
   "analysis.progress.etaDef": "Grunnáætlun byggð á mældum afköstum; ekki trygging.",
   "analysis.progress.retries": "Endurteknar tilraunir",
   "analysis.progress.retriesDef": "Verk sem hafa verið keyrð oftar en einu sinni.",
+  "analysis.progress.uncertain": "Óviss beiðni",
+  "analysis.progress.uncertainDef":
+    "Utanaðkomandi beiðni sem gæti hafa verið send en svar var ekki vistað. Hún er ekki endurtekin sjálfkrafa og telst ekki lokið verki.",
   "analysis.progress.workloadGrew": "Heildarálag jókst: upphafleg áætlun {initial} verk, {added} aukaverk bættust við — samtals {total} verk.",
+  "analysis.uncertainNotice":
+    "Ein eða fleiri utanaðkomandi beiðnir eru óvissar: þær gætu hafa verið sendar án þess að svar hafi verið vistað. Þær eru ekki endurteknar sjálfkrafa og niðurstaðan er því ekki tæmandi.",
   "analysis.state.lokid": "Greiningu lokið",
   "analysis.state.lokidAdHluta": "Greiningu lokið að hluta",
   "analysis.state.stodvad": "Stöðvað",

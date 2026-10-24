@@ -704,7 +704,8 @@ function analysisCard(project: Project): HTMLElement {
                 {
                   class: "btn",
                   title: t("analysis.pause.hint"),
-                  disabled: !!job?.paused,
+                  disabled:
+                    !!job?.paused || !!state.visualStatus?.progress?.pausing,
                   on: { click: () => void pauseAnalysis() },
                 },
                 icon("pause", 16),
@@ -909,6 +910,19 @@ function computeStages(): Array<{ label: string; state: StageState; detail: stri
       // engineering review is not complete.
       visualState = "partial";
       visualDetail = t("analysis.stage.paused");
+    } else if (vStatus === "pausing") {
+      // The engine accepted a pause request and is settling in-flight work at its
+      // next safe checkpoint. It is not yet paused and not complete.
+      visualState = active ? "running" : "partial";
+      visualDetail = t("analysis.stage.pausing");
+    } else if (vStatus === "stopped") {
+      // A cooperative stop leaves the durable work resumable; it is not complete.
+      visualState = "partial";
+      visualDetail = t("analysis.stage.stopped");
+    } else if (vStatus === "insufficient") {
+      // The work ran but mandatory engineering questions remain unresolved.
+      visualState = "partial";
+      visualDetail = t("analysis.coveragePartial");
     } else if (vStatus === "blocked") {
       visualState = "skipped";
       visualDetail = t("analysis.cloud.required");
@@ -1136,7 +1150,9 @@ function analysisProgressCard(): HTMLElement {
   // from a client-side counter.
   const vp = state.visualStatus?.progress;
   const hasVisualProgress = !!vp && vp.overall.total > 0;
-  const paused = !!job?.paused || !!vp?.paused;
+  const pausing = !!vp?.pausing;
+  const paused = !pausing && (!!job?.paused || !!vp?.paused);
+  const uncertain = Number(vp?.overall.uncertain ?? vp?.provider.uncertain ?? 0);
   // The headline is the FULL analysis progress, never PDF indexing alone. When
   // a `heild` visual run exists its task workload is authoritative, so a fully
   // read/indexed PDF set can never be shown as a completed analysis.
@@ -1201,6 +1217,7 @@ function analysisProgressCard(): HTMLElement {
       elapsed != null ? stat(t("analysis.progress.elapsed"), fmtDuration(elapsed), t("analysis.progress.elapsedDef")) : null,
       eta != null && eta > 0 ? stat(t("analysis.progress.eta"), `≈ ${fmtDuration(eta)}`, t("analysis.progress.etaDef")) : null,
       vp.provider.retried_tasks > 0 ? stat(t("analysis.progress.retries"), formatNumber(vp.provider.retried_tasks), t("analysis.progress.retriesDef")) : null,
+      uncertain > 0 ? stat(t("analysis.progress.uncertain"), formatNumber(uncertain), t("analysis.progress.uncertainDef")) : null,
     ];
     body.appendChild(
       h(
@@ -1234,10 +1251,15 @@ function analysisProgressCard(): HTMLElement {
   if (visualSkipped) {
     body.appendChild(h("div", { class: "callout warning" }, icon("alert", 16), h("span", { text: t("analysis.cloud.required") })));
   }
-  if (paused) {
+  if (pausing) {
+    body.appendChild(h("div", { class: "callout info" }, icon("info", 16), h("span", { text: t("analysis.pausingNotice") })));
+  } else if (paused) {
     body.appendChild(h("div", { class: "callout info" }, icon("info", 16), h("span", { text: t("analysis.pausedNotice") })));
   } else if (stages[2].state === "partial") {
     body.appendChild(h("div", { class: "callout warning" }, icon("alert", 16), h("span", { text: t("analysis.coveragePartial") })));
+  }
+  if (uncertain > 0) {
+    body.appendChild(h("div", { class: "callout warning" }, icon("alert", 16), h("span", { text: t("analysis.uncertainNotice") })));
   }
   if (!active && comparisonState === "skipped") {
     body.appendChild(h("div", { class: "callout info" }, icon("info", 16), h("span", { text: t("analysis.comparison.noRelationships") })));

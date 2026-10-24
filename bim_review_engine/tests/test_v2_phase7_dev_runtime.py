@@ -36,6 +36,7 @@ from bim_engine.v2_dev_runtime import (
     v2_dev_status,
     v2_dev_stop,
 )
+from bim_engine.v2_durable import V2DurableError, V2DurableRun
 
 from tests._v2_phase5_fixtures import (
     project_many_unreadable,
@@ -173,23 +174,43 @@ def test_lifecycle_pause_stop_cancel_recover(tmp_path):
     status = v2_dev_status(project.db, project.run_id, env=ENV)
     assert status["available"] is True
 
-    paused = v2_dev_pause(project.db, project.run_id, env=ENV)
-    assert paused["status"] == "paused"
-    stopped = v2_dev_stop(project.db, project.run_id, env=ENV)
+    # Stage 4C-1: Pause/Stop are operational states, never engineering outcomes.
+    # A finished (here: `insufficient`) result is not relabelled as paused/stopped.
+    for action in (v2_dev_pause, v2_dev_stop):
+        with pytest.raises(V2DurableError):
+            action(project.db, project.run_id, env=ENV)
+
+    # Exercise the cooperative lifecycle on a durable run that still has work.
+    from types import SimpleNamespace
+
+    run_id = "run-lifecycle-4c1"
+    durable = V2DurableRun(project.db, run_id)
+    durable.plan(
+        plan_digest="plan-4c1",
+        snapshot_id="snap-4c1",
+        orchestrator_version="1.0.0",
+        requirements=[
+            (0, SimpleNamespace(
+                requirement_id="req-1", skill_id="synthetic", skill_version="1",
+            )),
+        ],
+    )
+    durable.begin_execution()
+    paused = v2_dev_pause(project.db, run_id, env=ENV)
+    assert paused["status"] == "pausing"
+    stopped = v2_dev_stop(project.db, run_id, env=ENV)
     assert stopped["status"] == "stopped"
-    resumed = v2_dev_resume(project.db, project.run_id, env=ENV)
+    resumed = v2_dev_resume(project.db, run_id, env=ENV)
     assert resumed["action"] == "resume"
-    # Committed work is preserved across pause/stop/resume.
-    assert resumed["completed"]
+    assert resumed["completed"] == ()
+    recovered = v2_dev_recover(project.db, run_id, env=ENV)
+    assert recovered["requeued"] == 0
 
-    recovered = v2_dev_recover(project.db, project.run_id, env=ENV)
-    assert recovered["requeued"] >= 0
-
-    cancelled = v2_dev_cancel(project.db, project.run_id, env=ENV)
+    cancelled = v2_dev_cancel(project.db, run_id, env=ENV)
     assert cancelled["status"] == "cancelled"
     # A terminally cancelled run cannot be resurrected.
     with pytest.raises(V2DevError):
-        v2_dev_resume(project.db, project.run_id, env=ENV)
+        v2_dev_resume(project.db, run_id, env=ENV)
 
 
 def test_instrumented_mock_is_a_non_live_visual_provider(tmp_path):

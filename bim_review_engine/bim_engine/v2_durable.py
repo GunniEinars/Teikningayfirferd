@@ -34,11 +34,18 @@ The lifecycle guarantees implemented and tested here:
   is reset to ``pending`` by :meth:`recover` and re-executed; ``completed`` rows
   are never reverted.
 * **Explicit states.** ``pending`` / ``running`` / ``completed`` / ``failed`` /
-  ``blocked`` / ``deferred`` / ``cancelled``.
-* **Correct pause / stop / resume.** ``stop`` is non-destructive (it resets
-  in-flight work so nothing is stranded and ``resume`` continues); ``cancel`` is
-  the terminal abandon; resume re-derives unfinished work and re-runs only what is
-  still pending.
+  ``blocked`` / ``deferred`` / ``cancelled``, plus ``uncertain`` for an external
+  request that may have been dispatched and billed without a durably committed
+  response (Stage 4C-1).
+* **Correct pause / stop / resume.** ``pause`` records a cooperative operator
+  request (``pausing`` while a pass is live, then ``paused`` when it settles);
+  ``stop`` is non-destructive (it resets in-flight work so nothing is stranded and
+  ``resume`` continues); ``cancel`` is the terminal abandon; resume re-derives
+  unfinished work and re-runs only what is still pending.
+* **No automatic replay of an uncertain paid request.** A ``running`` provider
+  intent that survives a crash is recovered as ``uncertain``; it is never
+  re-dispatched automatically. Only an explicit :meth:`V2DurableRun.release_uncertain`
+  (an operator decision) turns it back into retryable work.
 * **Deterministic coverage reconstruction.** Coverage/status are recomputed from
   the committed rows in stable ``requirement_id`` order, never trusted from a
   caller.
@@ -70,9 +77,12 @@ STATE_FAILED = "failed"
 STATE_BLOCKED = "blocked"
 STATE_DEFERRED = "deferred"
 STATE_CANCELLED = "cancelled"
+#: An *external* request may have been transmitted (and billed) but no durable
+#: response was committed. It is deliberately not retryable automatically.
+STATE_UNCERTAIN = "uncertain"
 V2_TASK_STATES = (
     STATE_PENDING, STATE_RUNNING, STATE_COMPLETED, STATE_FAILED,
-    STATE_BLOCKED, STATE_DEFERRED, STATE_CANCELLED,
+    STATE_BLOCKED, STATE_DEFERRED, STATE_CANCELLED, STATE_UNCERTAIN,
 )
 #: A task in one of these states is terminal: it may not be re-opened or
 #: committed.
@@ -81,6 +91,9 @@ V2_TERMINAL_STATES = (STATE_COMPLETED, STATE_CANCELLED)
 #: Run-level statuses.
 RUN_PLANNED = "planned"
 RUN_RUNNING = "running"
+#: A cooperative pause request has been accepted and the live pass is settling
+#: in-flight work at its next safe checkpoint. It never means "finished".
+RUN_PAUSING = "pausing"
 RUN_PAUSED = "paused"
 RUN_STOPPED = "stopped"
 #: A terminal abandon (distinct from a resumable ``RUN_STOPPED``): a cancelled
@@ -91,6 +104,10 @@ RUN_INSUFFICIENT = "insufficient"
 #: A pass raised or could not produce a truthful result. Distinct from
 #: ``insufficient`` (the work ran but engineering coverage is incomplete).
 RUN_ERROR = "error"
+
+#: Statuses that represent a finished engineering outcome. A pause request must
+#: never overwrite one of these (it would misrepresent a finished run as paused).
+RUN_ENGINEERING_TERMINAL = (RUN_COMPLETED, RUN_INSUFFICIENT, RUN_ERROR, RUN_CANCELLED)
 
 _SCHEMA = """
 CREATE TABLE IF NOT EXISTS v2_orchestration_runs (
@@ -254,11 +271,16 @@ class V2DurableRun:
         run_id: str,
         *,
         lifecycle_version: str = V2_DURABLE_VERSION,
+        ensure_schema: bool = True,
     ):
         self.db = db
         self.run_id = run_id
         self.lifecycle_version = lifecycle_version
-        ensure_v2_durable_schema(db)
+        # Read-only status/progress paths must never create tables (they may hold
+        # a read-only connection). Every write path keeps the default (additive,
+        # idempotent) schema creation.
+        if ensure_schema:
+            ensure_v2_durable_schema(db)
 
     # -- planning --------------------------------------------------------
     def plan(
@@ -381,8 +403,12 @@ class V2DurableRun:
         are preserved as their own terminal states.
         """
         status = str(execution_status or "")
-        if status == STATE_CANCELLED:
-            terminal = RUN_CANCELLED
+        if status == "paused":
+            terminal = RUN_PAUSED
+        elif status == STATE_CANCELLED:
+            # A cooperative Stop is resumable (V1 parity). The terminal abandon is
+            # the explicit ``cancel()``, which writes RUN_CANCELLED itself.
+            terminal = RUN_STOPPED
         elif status == "error":
             terminal = RUN_ERROR
         elif status in (STATE_COMPLETED, RUN_INSUFFICIENT) and engineering_complete:
@@ -404,10 +430,15 @@ class V2DurableRun:
                 # A pause requested while the pass was running is an operator
                 # decision, not an engineering result; it must not be overwritten.
                 terminal = RUN_PAUSED
+            elif self._uncertain_count() > 0 and terminal == RUN_COMPLETED:
+                # An external request may have been transmitted without a durable
+                # response: the run can never be reported as a completed review.
+                terminal = RUN_INSUFFICIENT
             cur.execute(
-                "UPDATE v2_orchestration_runs SET status = ?, updated_at = ? "
+                "UPDATE v2_orchestration_runs SET status = ?, "
+                "stopped = CASE WHEN ? = ? THEN 1 ELSE stopped END, updated_at = ? "
                 "WHERE run_id = ?",
-                (terminal, utcnow(), self.run_id),
+                (terminal, terminal, RUN_STOPPED, utcnow(), self.run_id),
             )
         return terminal
 
@@ -565,7 +596,7 @@ class V2DurableRun:
         """The commit body, executed inside the caller's write transaction."""
         fingerprint = self._result_fingerprint(requirement_id, result)
         existing = cur.execute(
-            "SELECT status, result_fingerprint FROM v2_requirement_results "
+            "SELECT status, result_fingerprint, skill_id FROM v2_requirement_results "
             "WHERE run_id = ? AND plan_digest = ? AND requirement_id = ?",
             (self.run_id, self._plan_digest(), requirement_id),
         ).fetchone()
@@ -582,11 +613,22 @@ class V2DurableRun:
                 f"refusing to commit cancelled requirement {requirement_id!r}"
             )
         now = utcnow()
+        # A provider row's ``attempts`` counts every external attempt that did not
+        # produce the committed result. The intent was already counted before
+        # dispatch, so a successful commit releases exactly one attempt:
+        # ``SUM(attempts) + COUNT(completed)`` then counts every call exactly once
+        # (prior failed/uncertain attempts are preserved, never reset).
+        attempts_expr = (
+            "CASE WHEN attempts > 0 THEN attempts - 1 ELSE 0 END"
+            if str(existing["skill_id"] or "") == "provider_visual_read"
+            else "attempts"
+        )
         cur.execute(
-            "UPDATE v2_requirement_results SET status = ?, result_fingerprint = ?, "
-            "result_json = ?, error = NULL, completed_at = ?, updated_at = ? "
-            "WHERE run_id = ? AND plan_digest = ? AND requirement_id = ? "
-            "AND status NOT IN (?, ?)",
+            f"UPDATE v2_requirement_results SET status = ?, result_fingerprint = ?, "
+            f"result_json = ?, error = NULL, attempts = {attempts_expr}, "
+            f"completed_at = ?, updated_at = ? "
+            f"WHERE run_id = ? AND plan_digest = ? AND requirement_id = ? "
+            f"AND status NOT IN (?, ?)",
             (STATE_COMPLETED, fingerprint,
              json.dumps(dict(result), sort_keys=True, ensure_ascii=False, default=str),
              now, now, self.run_id, self._plan_digest(), requirement_id,
@@ -653,24 +695,147 @@ class V2DurableRun:
 
     # -- recovery / resume -----------------------------------------------
     def recover(self) -> int:
-        """Crash-safe recovery: reset ``running`` rows to ``pending``.
+        """Crash-safe recovery after unexpected termination.
 
-        A ``running`` row can only survive a crash (a normal run always commits,
-        fails or stops it). ``completed``/``cancelled`` rows are never touched, so
-        recovery cannot duplicate or resurrect terminal work. Returns the number
-        of tasks re-queued.
+        A ``running`` *deterministic* row can only survive a crash (a normal pass
+        always commits, fails, stops or defers it), so it is re-queued ``pending``
+        and may be executed again (deterministic work is idempotent).
+
+        A ``running`` **provider** row is different: an external request may have
+        been transmitted and billed even though no response was persisted. It is
+        recovered as ``uncertain`` — never silently re-dispatched, and never
+        counted as completed (Stage 4C-1). The run itself becomes ``stopped``
+        (resumable) so a crash is distinguishable from an operator Pause.
+
+        ``completed``/``cancelled`` rows are never touched, so recovery cannot
+        duplicate or resurrect terminal work. Returns the number of deterministic
+        tasks re-queued (use :meth:`provider_uncertain_count` for the uncertain
+        external requests).
+        """
+        with self.db.transaction() as cur:
+            self._guard_run_writable(cur)
+            digest = self._plan_digest()
+            cur.execute(
+                "UPDATE v2_requirement_results SET status = ?, updated_at = ? "
+                "WHERE run_id = ? AND plan_digest = ? AND status = ? "
+                "AND COALESCE(skill_id, '') != ?",
+                (STATE_PENDING, utcnow(), self.run_id, digest, STATE_RUNNING,
+                 "provider_visual_read"),
+            )
+            requeued = cur.rowcount
+            cur.execute(
+                "UPDATE v2_requirement_results SET status = ?, error = ?, updated_at = ? "
+                "WHERE run_id = ? AND plan_digest = ? AND status = ? "
+                "AND skill_id = ?",
+                (
+                    STATE_UNCERTAIN,
+                    "external request may have been dispatched and billed without a "
+                    "durably committed response; not retried automatically",
+                    utcnow(), self.run_id, digest, STATE_RUNNING,
+                    "provider_visual_read",
+                ),
+            )
+            cur.execute(
+                "UPDATE v2_orchestration_runs SET status = ?, stopped = 1, paused = 0, "
+                "updated_at = ? WHERE run_id = ? AND status IN (?, ?, ?)",
+                (RUN_STOPPED, utcnow(), self.run_id, RUN_RUNNING, RUN_PAUSING,
+                 RUN_PLANNED),
+            )
+        return requeued
+
+    def pause(self) -> None:
+        """Accept an operator pause request for this run (idempotent).
+
+        While a pass is live the persisted status becomes ``pausing``: the request
+        is durable, but in-flight work is still settling. The live pass writes
+        ``paused`` at its next safe checkpoint (:meth:`mark_paused`). A finished
+        engineering result is never relabelled as paused.
+        """
+        with self.db.transaction() as cur:
+            self._guard_run_writable(cur)
+            row = cur.execute(
+                "SELECT status FROM v2_orchestration_runs WHERE run_id = ?",
+                (self.run_id,),
+            ).fetchone()
+            if row is None:
+                raise V2DurableError(f"no durable run for {self.run_id!r}")
+            current = str(row["status"])
+            if current in RUN_ENGINEERING_TERMINAL:
+                raise V2DurableError(
+                    f"run {self.run_id!r} is {current!r}; a finished or cancelled "
+                    "run cannot be paused"
+                )
+            status = RUN_PAUSING if current == RUN_RUNNING else RUN_PAUSED
+            cur.execute(
+                "UPDATE v2_orchestration_runs SET paused = 1, stopped = 0, "
+                "status = ?, updated_at = ? WHERE run_id = ?",
+                (status, utcnow(), self.run_id),
+            )
+
+    def mark_pausing(self) -> bool:
+        """Persist ``pausing`` when the live pass observes a pause request.
+
+        Returns ``True`` when the run was in a pausable state. A terminal
+        engineering result is left untouched (a late request must not mislabel a
+        finished run as paused).
+        """
+        with self.db.transaction() as cur:
+            self._guard_run_writable(cur)
+            row = cur.execute(
+                "SELECT status FROM v2_orchestration_runs WHERE run_id = ?",
+                (self.run_id,),
+            ).fetchone()
+            if row is None or str(row["status"]) in RUN_ENGINEERING_TERMINAL:
+                return False
+            cur.execute(
+                "UPDATE v2_orchestration_runs SET paused = 1, stopped = 0, "
+                "status = ?, updated_at = ? WHERE run_id = ?",
+                (RUN_PAUSING, utcnow(), self.run_id),
+            )
+            return True
+
+    def mark_paused(self) -> bool:
+        """Persist the settled ``paused`` state after in-flight work is safe."""
+        with self.db.transaction() as cur:
+            self._guard_run_writable(cur)
+            row = cur.execute(
+                "SELECT status FROM v2_orchestration_runs WHERE run_id = ?",
+                (self.run_id,),
+            ).fetchone()
+            if row is None or str(row["status"]) in RUN_ENGINEERING_TERMINAL:
+                return False
+            cur.execute(
+                "UPDATE v2_orchestration_runs SET paused = 1, stopped = 0, "
+                "status = ?, updated_at = ? WHERE run_id = ?",
+                (RUN_PAUSED, utcnow(), self.run_id),
+            )
+            return True
+
+    def release_uncertain(self, *, reason: str) -> int:
+        """Explicitly release ``uncertain`` provider requests for a retry.
+
+        This is the *only* way an uncertain external request becomes retryable:
+        an operator has decided, with knowledge that the earlier attempt may have
+        been billed, to allow another dispatch. It is never automatic and it can
+        never mark the work completed — the rows become ``failed`` (retryable).
         """
         with self.db.transaction() as cur:
             self._guard_run_writable(cur)
             cur.execute(
-                "UPDATE v2_requirement_results SET status = ?, updated_at = ? "
+                "UPDATE v2_requirement_results SET status = ?, error = ?, updated_at = ? "
                 "WHERE run_id = ? AND plan_digest = ? AND status = ?",
-                (STATE_PENDING, utcnow(), self.run_id, self._plan_digest(), STATE_RUNNING),
+                (STATE_FAILED, str(reason)[:1000], utcnow(), self.run_id,
+                 self._plan_digest(), STATE_UNCERTAIN),
             )
-            return cur.rowcount
-
-    def pause(self) -> None:
-        self._set_run_flag(paused=1, status=RUN_PAUSED)
+            released = cur.rowcount
+        if released:
+            self.db.add_event(
+                self.run_id,
+                "v2_uncertain_released",
+                f"{released} uncertain external request(s) explicitly released for "
+                f"retry: {str(reason)[:300]}",
+            )
+        return released
 
     def stop(self) -> None:
         """Cooperative stop: request a halt without stranding or destroying work.
@@ -681,6 +846,17 @@ class V2DurableRun:
         """
         with self.db.transaction() as cur:
             self._guard_run_writable(cur)
+            row = cur.execute(
+                "SELECT status FROM v2_orchestration_runs WHERE run_id = ?",
+                (self.run_id,),
+            ).fetchone()
+            if row is None:
+                raise V2DurableError(f"no durable run for {self.run_id!r}")
+            if str(row["status"]) in RUN_ENGINEERING_TERMINAL:
+                raise V2DurableError(
+                    f"run {self.run_id!r} is {row['status']!r}; a finished or "
+                    "cancelled run cannot be stopped"
+                )
             cur.execute(
                 "UPDATE v2_orchestration_runs SET stopped = 1, paused = 0, "
                 "status = ?, updated_at = ? WHERE run_id = ?",
@@ -688,18 +864,32 @@ class V2DurableRun:
             )
             cur.execute(
                 "UPDATE v2_requirement_results SET status = ?, updated_at = ? "
-                "WHERE run_id = ? AND plan_digest = ? AND status = ?",
-                (STATE_PENDING, utcnow(), self.run_id, self._plan_digest(), STATE_RUNNING),
+                "WHERE run_id = ? AND plan_digest = ? AND status = ? "
+                "AND COALESCE(skill_id, '') != ?",
+                (STATE_PENDING, utcnow(), self.run_id, self._plan_digest(),
+                 STATE_RUNNING, "provider_visual_read"),
+            )
+            cur.execute(
+                "UPDATE v2_requirement_results SET status = ?, error = ?, updated_at = ? "
+                "WHERE run_id = ? AND plan_digest = ? AND status = ? "
+                "AND skill_id = ?",
+                (
+                    STATE_UNCERTAIN,
+                    "a stop interrupted an external request that may have been "
+                    "transmitted without a durable response; not retried automatically",
+                    utcnow(), self.run_id, self._plan_digest(), STATE_RUNNING,
+                    "provider_visual_read",
+                ),
             )
 
     def cancel(self) -> int:
         """Terminal abandon: mark *all* unfinished work ``cancelled``.
 
         Committed work is preserved. Every non-terminal task (pending, running,
-        failed, blocked or deferred) is cancelled, and a cancelled task can never
-        be committed afterwards (fail closed), so a cancelled run cannot be
-        silently completed. The run itself is marked terminal (``RUN_CANCELLED``)
-        so it can never be resumed either.
+        failed, blocked, deferred or uncertain) is cancelled, and a cancelled task
+        can never be committed afterwards (fail closed), so a cancelled run cannot
+        be silently completed. The run itself is marked terminal
+        (``RUN_CANCELLED``) so it can never be resumed either.
         """
         with self.db.transaction() as cur:
             cur.execute(
@@ -709,10 +899,10 @@ class V2DurableRun:
             )
             cur.execute(
                 "UPDATE v2_requirement_results SET status = ?, updated_at = ? "
-                "WHERE run_id = ? AND plan_digest = ? AND status IN (?, ?, ?, ?, ?)",
+                "WHERE run_id = ? AND plan_digest = ? AND status IN (?, ?, ?, ?, ?, ?)",
                 (STATE_CANCELLED, utcnow(), self.run_id, self._plan_digest(),
                  STATE_PENDING, STATE_RUNNING, STATE_FAILED, STATE_BLOCKED,
-                 STATE_DEFERRED),
+                 STATE_DEFERRED, STATE_UNCERTAIN),
             )
             return cur.rowcount
 
@@ -765,22 +955,25 @@ class V2DurableRun:
             )
             cur.execute(
                 "UPDATE v2_requirement_results SET status = ?, updated_at = ? "
-                "WHERE run_id = ? AND plan_digest = ? AND status = ?",
+                "WHERE run_id = ? AND plan_digest = ? AND status = ? "
+                "AND COALESCE(skill_id, '') != ?",
                 (STATE_PENDING, utcnow(), self.run_id, checkpoint.plan_digest,
-                 STATE_RUNNING),
+                 STATE_RUNNING, "provider_visual_read"),
             )
             requeued = cur.rowcount
-        return {"requeued": requeued, "completed": self.completed_ids()}
-
-    def _set_run_flag(self, *, paused: int, status: str) -> None:
-        with self.db.transaction() as cur:
-            self._guard_run_writable(cur)
             cur.execute(
-                "UPDATE v2_orchestration_runs SET paused = ?, "
-                "stopped = CASE WHEN ? = 1 THEN 0 ELSE stopped END, "
-                "status = ?, updated_at = ? WHERE run_id = ?",
-                (paused, paused, status, utcnow(), self.run_id),
+                "UPDATE v2_requirement_results SET status = ?, error = ?, updated_at = ? "
+                "WHERE run_id = ? AND plan_digest = ? AND status = ? "
+                "AND skill_id = ?",
+                (
+                    STATE_UNCERTAIN,
+                    "external request may have been dispatched and billed without a "
+                    "durably committed response; not retried automatically",
+                    utcnow(), self.run_id, checkpoint.plan_digest, STATE_RUNNING,
+                    "provider_visual_read",
+                ),
             )
+        return {"requeued": requeued, "completed": self.completed_ids()}
 
     # -- inspection ------------------------------------------------------
     def _plan_digest(self) -> str:
@@ -883,6 +1076,110 @@ class V2DurableRun:
             out[str(row["requirement_id"])] = json.loads(row["result_json"] or "{}")
         return out
 
+    def provider_task_counts(self) -> dict[str, int]:
+        """Durable counts of external provider rows (completed/failed/running/...)."""
+        counts = {
+            STATE_PENDING: 0, STATE_RUNNING: 0, STATE_COMPLETED: 0, STATE_FAILED: 0,
+            STATE_BLOCKED: 0, STATE_DEFERRED: 0, STATE_CANCELLED: 0, STATE_UNCERTAIN: 0,
+        }
+        for row in self.db.conn.execute(
+            "SELECT status, COUNT(*) n FROM v2_requirement_results "
+            "WHERE run_id = ? AND plan_digest = ? AND skill_id = ? "
+            "GROUP BY status",
+            (self.run_id, self._plan_digest(), "provider_visual_read"),
+        ):
+            counts[str(row["status"])] = int(row["n"])
+        return counts
+
+    def _uncertain_count(self) -> int:
+        row = self.db.conn.execute(
+            "SELECT COUNT(*) n FROM v2_requirement_results "
+            "WHERE run_id = ? AND plan_digest = ? AND status = ?",
+            (self.run_id, self._plan_digest(), STATE_UNCERTAIN),
+        ).fetchone()
+        return 0 if row is None else int(row["n"])
+
+    def provider_uncertain_count(self) -> int:
+        """Uncertain external requests (may have been transmitted without a result)."""
+        return self.provider_task_counts().get(STATE_UNCERTAIN, 0)
+
+    def provider_request_uncertain(self, request_fingerprint: str) -> bool:
+        """True when this exact external request is in the ``uncertain`` state."""
+        row = self.db.conn.execute(
+            "SELECT status FROM v2_requirement_results "
+            "WHERE run_id = ? AND plan_digest = ? AND requirement_id = ?",
+            (self.run_id, self._plan_digest(),
+             _provider_requirement_id(request_fingerprint)),
+        ).fetchone()
+        return row is not None and str(row["status"]) == STATE_UNCERTAIN
+
+    def last_activity(self) -> str | None:
+        """The latest persisted task/run update (never a client-side timestamp)."""
+        row = self.db.conn.execute(
+            "SELECT MAX(updated_at) AS at FROM ("
+            "SELECT updated_at FROM v2_requirement_results "
+            "WHERE run_id = ? AND plan_digest = ? "
+            "UNION ALL SELECT updated_at FROM v2_orchestration_runs WHERE run_id = ?)",
+            (self.run_id, self._plan_digest(), self.run_id),
+        ).fetchone()
+        return None if row is None or row["at"] is None else str(row["at"])
+
+    def progress(self) -> dict[str, Any]:
+        """A truthful progress projection from persisted durable rows.
+
+        Only committed work counts as completed. Every other state stays
+        outstanding, and 100% is reported only when no non-terminal work remains
+        (and there is real work). No timing/ETA is invented: the durable ledger
+        does not record enough per-task timing to estimate one honestly.
+        """
+        counts = self.task_counts()
+        total = sum(counts.values())
+        completed = int(counts[STATE_COMPLETED])
+        cancelled = int(counts[STATE_CANCELLED])
+        outstanding = max(0, total - completed - cancelled)
+        checkpoint = self.checkpoint()
+        # 100% is reserved for a *settled completed* run with no outstanding task.
+        # An all-tasks-completed but still `insufficient`/`paused` run (or a running
+        # one that has not settled yet) is capped at 99, because required
+        # engineering work may remain even when every scheduled task finished.
+        percent = (
+            0 if total == 0 else
+            100 if (outstanding == 0 and checkpoint.status == RUN_COMPLETED) else
+            min(99, (completed * 100) // total)
+        )
+        provider = self.provider_task_counts()
+        return {
+            "total": total,
+            "completed": completed,
+            "failed": int(counts[STATE_FAILED]),
+            "blocked": int(counts[STATE_BLOCKED]),
+            "skipped": int(counts[STATE_DEFERRED]),
+            "running": int(counts[STATE_RUNNING]),
+            "pending": int(counts[STATE_PENDING]),
+            "cancelled": cancelled,
+            "uncertain": int(counts[STATE_UNCERTAIN]),
+            "outstanding": outstanding,
+            "percent": percent,
+            "status": checkpoint.status,
+            "paused": checkpoint.status in (RUN_PAUSED, RUN_PAUSING),
+            "pausing": checkpoint.status == RUN_PAUSING,
+            "stopped": checkpoint.status == RUN_STOPPED,
+            "resumable": checkpoint.status in (
+                RUN_PAUSED, RUN_STOPPED, RUN_RUNNING, RUN_PLANNED,
+            ),
+            "last_activity_at": self.last_activity(),
+            "provider": {
+                "known_requests": self.provider_request_count(),
+                "completed": int(provider[STATE_COMPLETED]),
+                "failed": (
+                    int(provider[STATE_FAILED]) + int(provider[STATE_BLOCKED])
+                    + int(provider[STATE_DEFERRED])
+                ),
+                "uncertain": int(provider[STATE_UNCERTAIN]),
+                "running": int(provider[STATE_RUNNING]),
+            },
+        }
+
     def provider_request_count(self) -> int:
         """The cumulative number of external provider requests this run has made.
 
@@ -980,6 +1277,8 @@ class V2DurableRun:
         return {
             **self.checkpoint().to_dict(),
             "counts": self.task_counts(),
+            "provider_counts": self.provider_task_counts(),
+            "progress": self.progress(),
             "coverage": list(self.coverage()),
             "content_fingerprint": self.content_fingerprint(),
         }
@@ -1084,8 +1383,79 @@ class V2DurableRun:
             )
             return self._commit_in_tx(cur, rid, result)
 
+    def begin_provider_attempt(
+        self,
+        request_fingerprint: str,
+        *,
+        wave: int = 0,
+        content_key: str | None = None,
+    ) -> str:
+        """Persist the external-request intent **before** any provider call.
+
+        This is the crash-uncertainty boundary (Stage 4C-1): a process killed
+        after ``begin_provider_attempt`` but before the response is committed
+        leaves a durable ``running`` provider row. Recovery turns exactly that row
+        into ``uncertain`` instead of silently re-dispatching a request that may
+        already have been transmitted and billed.
+
+        Returns one of:
+
+        * ``"started"`` — the caller may dispatch; the attempt is counted;
+        * ``"completed"`` — this exact request is already committed (no dispatch);
+        * ``"uncertain"`` — a prior attempt is uncertain; do NOT dispatch;
+        * ``"in_flight"`` — another attempt is already in flight; do NOT dispatch.
+        """
+        rid = _provider_requirement_id(request_fingerprint)
+        now = utcnow()
+        metadata = json.dumps(
+            {"status": STATE_RUNNING, "content_key": content_key},
+            sort_keys=True, ensure_ascii=False,
+        )
+        with self.db.transaction() as cur:
+            self._guard_run_writable(cur)
+            digest = self._plan_digest()
+            row = cur.execute(
+                "SELECT status FROM v2_requirement_results "
+                "WHERE run_id = ? AND plan_digest = ? AND requirement_id = ?",
+                (self.run_id, digest, rid),
+            ).fetchone()
+            if row is None:
+                cur.execute(
+                    "INSERT INTO v2_requirement_results (run_id, requirement_id, "
+                    "plan_digest, wave, priority, skill_id, skill_version, status, "
+                    "attempts, result_json, created_at, updated_at) "
+                    "VALUES (?, ?, ?, ?, ?, ?, ?, ?, 1, ?, ?, ?)",
+                    (self.run_id, rid, digest, int(wave), int(wave),
+                     "provider_visual_read", self.lifecycle_version, STATE_RUNNING,
+                     metadata, now, now),
+                )
+                return "started"
+            status = str(row["status"])
+            if status == STATE_COMPLETED:
+                return "completed"
+            if status == STATE_CANCELLED:
+                raise V2DurableError(
+                    f"refusing to dispatch cancelled provider request {rid!r}"
+                )
+            if status == STATE_UNCERTAIN:
+                return "uncertain"
+            if status == STATE_RUNNING:
+                return "in_flight"
+            cur.execute(
+                "UPDATE v2_requirement_results SET status = ?, attempts = attempts + 1, "
+                "result_json = ?, error = NULL, updated_at = ? "
+                "WHERE run_id = ? AND plan_digest = ? AND requirement_id = ?",
+                (STATE_RUNNING, metadata, now, self.run_id, digest, rid),
+            )
+            return "started"
+
     def record_provider_attempt(
-        self, request_fingerprint: str, result: Mapping[str, Any], *, wave: int = 0
+        self,
+        request_fingerprint: str,
+        result: Mapping[str, Any],
+        *,
+        wave: int = 0,
+        increment_attempts: bool = True,
     ) -> None:
         """Record a *non-usable* provider attempt as a retryable failure.
 
@@ -1093,6 +1463,9 @@ class V2DurableRun:
         result — that would both hide the failure and make a retry impossible.
         The attempt is durable and visible (status ``failed``) so it can be
         retried; :meth:`provider_result` returns ``None`` for it.
+
+        ``increment_attempts`` is ``False`` when the caller already persisted the
+        intent with :meth:`begin_provider_attempt` (the attempt is counted there).
         """
         rid = _provider_requirement_id(request_fingerprint)
         now = utcnow()
@@ -1105,11 +1478,12 @@ class V2DurableRun:
                 (self.run_id, rid, self._plan_digest(), int(wave), int(wave),
                  "provider_visual_read", self.lifecycle_version, STATE_FAILED, now, now),
             )
+            attempts = "attempts + 1" if increment_attempts else "attempts"
             cur.execute(
-                "UPDATE v2_requirement_results SET status = ?, attempts = attempts + 1, "
-                "result_json = ?, error = ?, updated_at = ? "
-                "WHERE run_id = ? AND requirement_id = ? AND plan_digest = ? "
-                "AND status NOT IN (?, ?)",
+                f"UPDATE v2_requirement_results SET status = ?, attempts = {attempts}, "
+                f"result_json = ?, error = ?, updated_at = ? "
+                f"WHERE run_id = ? AND requirement_id = ? AND plan_digest = ? "
+                f"AND status NOT IN (?, ?)",
                 (STATE_FAILED,
                  json.dumps(dict(result), sort_keys=True, ensure_ascii=False, default=str),
                  str(result.get("status") or "unusable provider response")[:1000],
