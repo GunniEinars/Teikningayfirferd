@@ -53,8 +53,8 @@ parallel job engine, release or installed-GUI activation is included. Record:
   process-boundary crash and a separate-process paused-restart read. Full Python
   suite **2141 passed, 12 skipped**; Rust **156 + 3 passed**; desktop typecheck,
   layout (99/99), analysis, analysis-copy and localization passed; packaging guards
-  passed. Synthetic measurements: pause settle approx. 25.3 ms, resume approx.
-  23.1 ms, duplicated deterministic work 0, content fingerprint stable.
+  passed. Synthetic measurements: pause settle approx. 24-52 ms and resume approx.
+  23-38 ms across synthetic runs, duplicated deterministic work 0, content fingerprint stable.
 - **UNCHANGED.** No production database/installed state, OCR activation, live
   provider call, schema/migration, package, installer, tag, release, push or merge.
   Installed MAIN 0.7.8 and accepted offline 0.7.9 are unchanged.

@@ -46,6 +46,7 @@ from tests._v2_phase5_fixtures import (
     project_many_unreadable,
     project_unreadable_page,
 )
+from tests._v2_phase6_fixtures import project_multi_conflict
 
 ENV = {
     ENV_V2_DEV: "1",
@@ -271,28 +272,30 @@ def test_changed_source_collection_is_refused_on_resume(tmp_path):
 def test_findings_and_review_decisions_survive_resume(tmp_path):
     from bim_engine.review_mutation import apply_review
 
-    project = project_many_unreadable(tmp_path)
-    _run(project, provider=_provider(), persist_findings=True)
+    # A fixture whose deterministic synthesis materializes real visual findings,
+    # so the review-decision path is genuinely exercised (not a zero-row no-op).
+    project = project_multi_conflict(tmp_path)
+    _run(project, persist_findings=True)
     findings = project.db.conn.execute(
         "SELECT visual_finding_id, review_status, review_revision FROM visual_findings "
         "WHERE run_id = ? ORDER BY visual_finding_id",
         (project.run_id,),
     ).fetchall()
-    if findings:
-        apply_review(
-            project.db,
-            run_id=project.run_id,
-            finding_kind="visual_finding",
-            finding_id=int(findings[0]["visual_finding_id"]),
-            new_status="accepted",
-            note="synthetic stage 4c-1 review decision",
-            reviewed_by="stage4c1-test",
-        )
-        findings = project.db.conn.execute(
-            "SELECT visual_finding_id, review_status, review_revision "
-            "FROM visual_findings WHERE run_id = ? ORDER BY visual_finding_id",
-            (project.run_id,),
-        ).fetchall()
+    assert findings, "the fixture must materialize at least one durable finding"
+    apply_review(
+        project.db,
+        run_id=project.run_id,
+        finding_kind="visual_finding",
+        finding_id=int(findings[0]["visual_finding_id"]),
+        new_status="accepted",
+        note="synthetic stage 4c-1 review decision",
+        reviewed_by="stage4c1-test",
+    )
+    findings = project.db.conn.execute(
+        "SELECT visual_finding_id, review_status, review_revision "
+        "FROM visual_findings WHERE run_id = ? ORDER BY visual_finding_id",
+        (project.run_id,),
+    ).fetchall()
     events_before = project.db.conn.execute(
         "SELECT COUNT(*) n FROM review_events"
     ).fetchone()["n"]
