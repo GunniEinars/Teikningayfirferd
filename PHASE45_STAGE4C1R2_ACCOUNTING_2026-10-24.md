@@ -348,3 +348,35 @@ ready for an **independent adversarial acceptance review**. This is a builder's
 report and does not independently certify the work.
 
 **Final classification:** `STAGE 4C-1R2 REMEDIATION PASSED — READY FOR INDEPENDENT REVIEW`
+
+---
+
+## Additive correction — 2026-10-24 (Stage 4C-1R2-F1)
+
+This section is appended after the independent Stage 4C-1R2 acceptance review. It
+does **not** rewrite the review result or the report above.
+
+The independent review returned **PARTIAL**. D-1, D-2, D-4, O-1 and
+normal/truncated D-3 accounting were independently verified. One defect remained:
+
+- **F1.** A legacy `provider_visual_read` row with `status=failed`, `attempts=5`
+  and no usable attempt history was conservatively reclassified to `uncertain` by
+  `begin_provider_attempt` without any send. The synthetic
+  `reclassified_legacy_unknown` marker made `provider_accounting()` take the
+  history-present path; because the history was not "truncated", counter
+  reconciliation was skipped. External and unclassified attempts fell from five to
+  one, `history_limited` became false, the per-content budget fell from five to two,
+  and the experiment-wide ceiling stayed five. After an authorized release and a
+  separately recorded successful attempt, external accounting reported two while
+  the durable counters demonstrated six possible/actual external attempts.
+
+The project owner authorized only the bounded F1 correction documented in
+`PHASE46_STAGE4C1R2F1_LEGACY_ACCOUNTING_2026-10-24.md`. It treats the synthetic
+marker as incomplete historical evidence, reconciles the durable counter for the
+unrepresented gap, keeps `history_limited` true, preserves the retry budget and the
+request ceiling, prevents double counting on a complete history, preserves proven
+local refusals as non-external, and keeps unknown legacy attempts out of measured
+and tentative cost. The persisted attempt format remains `1.1.0`; only the derived
+accounting contract moves to `1.1.1`. No schema, provider path, consent, scheduler,
+installed UI, OCR, release or push is involved. The F1 slice is unreleased, not
+pushed and not independently reviewed.

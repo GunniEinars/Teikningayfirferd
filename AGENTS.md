@@ -112,7 +112,21 @@ failed/uncertain categories are derived from append-only attempt history; a
 stopped/terminal run refuses a new provider attempt until explicit resume; the
 additive attempt-history format is 1.1.0 (lifecycle remains 1.1.0 and a 1.0.0
 lifecycle run is still refused). Stage 4C-1R2 is unreleased, not pushed and not
-independently reviewed. Do not begin Stage 4C-2 or any later slice automatically.
+independently reviewed. The independent Stage 4C-1R2 acceptance review returned
+**PARTIAL**: D-1, D-2, D-4, O-1 and normal/truncated D-3 accounting were verified;
+one defect (F1) remained — a synthetic legacy-reclassification marker made the
+accounting projection ignore the durable attempt counter, reducing the external
+and unclassified totals, clearing `history_limited` and shrinking the per-content
+retry budget without any external activity. The project owner authorized **only
+Stage 4C-1R2-F1**, documented in
+`PHASE46_STAGE4C1R2F1_LEGACY_ACCOUNTING_2026-10-24.md`: reconcile a synthetic
+marker against the durable counter (no count loss, truthful `history_limited`,
+conservative retry budget, no double counting, preserved local-refusal and
+cost-uncertainty semantics) and bump only the derived accounting contract to
+`1.1.1`; the persisted attempt format remains `1.1.0`, lifecycle remains `1.1.0`,
+and a 1.0.0 lifecycle run is still refused. Stage 4C-1R2-F1 is unreleased, not
+pushed and not independently reviewed. Do not begin Stage 4C-2 or any later slice
+automatically.
 Do not enable OCR in normal analysis, do not start Stage 4B-P2–7 without a new
 authorization, and do not rebuild or replace 0.7.8/0.7.9 without a new authorized
 release. Frozen production builds fail closed unless they carry the explicit OCR

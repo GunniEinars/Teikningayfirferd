@@ -1138,6 +1138,48 @@ data):
 
 Run: `python -m pytest tests\test_v2_stage4c1r2_accounting.py -q`.
 
+### 10.4 Stage 4C-1R2-F1 legacy provider attempt accounting regressions
+
+`tests/test_v2_stage4c1r2f1_legacy_accounting.py` (17 tests) reproduces the one
+remaining defect from the independent Stage 4C-1R2 PARTIAL review: a synthetic
+`reclassified_legacy_unknown` marker caused the accounting projection to ignore a
+pre-history legacy row's durable attempt counter. All tests use the production
+durable ledger, retry-budget projection, runtime envelope and disposable synthetic
+SQLite databases; no live provider or production data is used.
+
+- **Core no-count-loss.** A legacy `failed` row with `attempts=5` and no history
+  reports five external/unclassified attempts, `history_limited=true`, a retry
+  budget of five and a request ceiling of five. A `begin_provider_attempt`
+  reclassification without dispatch keeps all four totals unchanged, marks
+  `history_legacy_rows=1`, keeps `history_incomplete_rows=0`, reports one current
+  `uncertain` request, and keeps measured/tentative cost absent with five cost-unknown
+  attempts. The same preservation is checked for counters 1, 2 and 5.
+- **Release and later attempts.** An operator release keeps five external and five
+  unclassified attempts plus one released decision. A separately recorded later
+  committed response (production ledger, no provider send) yields six external
+  attempts, one confirmed response, five unclassified, measured cost only for the
+  later response and a budget of five (the success is not a failure). A later known
+  failed response yields six external attempts, one known failure, five
+  unclassified and a budget of six.
+- **Completeness distinctions.** A complete two-failure history matching the counter
+  is counted exactly twice, not four times. A 100-entry truncated history with
+  `attempts=105` reports 105 external attempts and five conservative unclassified
+  attempts. A non-truncated history of two entries with `attempts=5` is reported as
+  `history_incomplete_rows` and reconciles the three missing attempts.
+- **Local refusal and abandonment.** A production `not_dispatched` record is not
+  external and consumes no budget; an ambiguous legacy counter with a proven refusal
+  still reports zero external attempts. An abandoned pre-send reservation sends
+  nothing and consumes no budget. Legacy unknown attempts never produce measured or
+  tentative cost.
+- **Fresh process, runtime and bridge.** The corrected six-attempt totals,
+  `history_legacy_rows`, `history_limited`, measured cost and cost-unknown count are
+  reproduced by `tools/v2_stage4c1r2_accounting_reopen.py` in a separate OS process.
+  The runtime `aggregate_run_accounting` envelope carries the corrected projection,
+  and the real desktop bridge subprocess exposes the `history_legacy_rows` field in
+  both the raw `provider_accounting` object and the final JSON.
+
+Run: `python -m pytest tests\test_v2_stage4c1r2f1_legacy_accounting.py -q`.
+
 ## 11. Phase 9 live-qualification corrective-action tests (offline)
 
 Regressions for the defects the authorized live DeepSeek qualification measured

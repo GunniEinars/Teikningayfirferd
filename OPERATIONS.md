@@ -96,7 +96,13 @@ python -m bim_engine --data-dir <dir> visual-dry-run
   is never an external request and consumes neither the request ceiling nor the
   per-content retry budget. `history_limited=true` means a legacy/incomplete
   history was reported with `unclassified_attempts` rather than a fabricated
-  category.
+  category. `history_legacy_rows` counts rows whose only historical evidence is a
+  synthetic `reclassified_legacy_unknown` marker; their older attempts remain in
+  `unclassified_attempts` and the durable counter is reconciled, so a no-dispatch
+  reclassification cannot make the totals or the retry budget smaller. A complete
+  history matching the counter is not counted twice; a bounded (100-entry)
+  truncated history is reconciled conservatively from the same counter. The
+  accounting-envelope contract version is 1.1.1 for this correction.
 
 ## 6. Crash recovery
 

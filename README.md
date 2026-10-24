@@ -42,6 +42,7 @@ collection**, not 500 independent PDFs:
 | **Stage 4C-1 durable V2 operational reliability** (cooperative pause through the existing per-run control file, explicit resume with committed deterministic/provider-result reuse, crash recovery that marks possibly-billed in-flight requests `uncertain` instead of replaying them, truthful ledger-derived progress, V2-aware recovery mode; no schema change, no new scheduler, no installed-UI Pause activation) | Implemented in source, tested (synthetic, including a real process-boundary crash); unreleased, not pushed, not independently reviewed; an independent acceptance review found safety/correctness defects | `v2_durable.py`, `v2_dev_runtime.py`, `v2_provider_integration.py`, `orchestrator.py`, `bim_bridge.py`, `jobs.rs`, `tests/test_v2_stage4c1_lifecycle.py`, `tools/v2_stage4c1_crash.py`, `PHASE43_STAGE4C1_DURABLE_LIFECYCLE_2026-10-24.md` |
 | **Stage 4C-1R bounded remediation** (final dispatch pause gate, timeout/ambiguity `uncertain` contract, request-scoped atomic release audit, terminal cancel guard, cumulative vs invocation accounting, truthful completed/workload/retry projections, durable lifecycle version 1.1.0; no schema change, no new scheduler, installed V2 Pause still hidden) | Implemented in source, tested (synthetic + real bridge/process restart); unreleased, not pushed, not independently reviewed; an independent acceptance review found four accounting defects | `v2_durable.py`, `v2_dev_runtime.py`, `v2_provider_integration.py`, `bim_bridge.py`, `verkefni.ts`, `tests/test_v2_stage4c1r_remediation.py`, `tools/v2_stage4c1r_release_crash.py`, `PHASE44_STAGE4C1R_REMEDIATION_2026-10-24.md` |
 | **Stage 4C-1R2 attempt accounting remediation** (definitively unsent local refusal is not external/billable and consumes no ceiling or retry budget; tentative cost survives release; cumulative failed/uncertain categories come from append-only attempt history; stopped/terminal runs refuse new attempts until explicit resume; attempt format 1.1.0; no schema change, no new scheduler, installed V2 Pause still hidden) | Implemented in source, tested (23 focused synthetic tests, fresh-process SQLite reopen, real bridge subprocess, full Python/desktop/Rust regressions); unreleased, not pushed, not independently reviewed | `v2_durable.py`, `v2_dev_runtime.py`, `v2_provider_integration.py`, `bim_bridge.py`, `tests/test_v2_stage4c1r2_accounting.py`, `tools/v2_stage4c1r2_accounting_reopen.py`, `PHASE45_STAGE4C1R2_ACCOUNTING_2026-10-24.md` |
+| **Stage 4C-1R2-F1 legacy attempt accounting correction** (a synthetic `reclassified_legacy_unknown` marker is not complete history; the durable counter is reconciled so a no-dispatch reclassification cannot reduce external/unclassified attempts, `history_limited`, or the per-content retry budget; complete history is not double-counted; no fabricated measured cost; accounting contract 1.1.1; persisted format/lifecycle unchanged) | Implemented in source, tested (17 focused synthetic tests, fresh-process SQLite reopen, runtime envelope, real bridge subprocess); unreleased, not pushed, not independently reviewed | `v2_durable.py`, `v2_dev_runtime.py`, `bim_bridge.py`, `tests/test_v2_stage4c1r2f1_legacy_accounting.py`, `PHASE46_STAGE4C1R2F1_LEGACY_ACCOUNTING_2026-10-24.md` |
 | Reference / marker extraction and reference resolution | Implemented, tested | `references.py`, `reconcile.py` |
 | Deterministic discrepancy rules + findings + human review | Implemented, tested | `rules.py`, `detection.py`, `findings*.py`, `review_*.py` |
 | Provider-neutral visual analysis (planner/controller/executor) | Implemented, tested | `visual_*.py` |
@@ -208,6 +209,10 @@ cargo test
   — Stage 4C-1R2 accounting remediation: unsent refusal exclusion, tentative
   cost preservation through release, cumulative attempt-history categories,
   retry-budget correctness, and the stopped-run dispatch admission guard.
+- [`PHASE46_STAGE4C1R2F1_LEGACY_ACCOUNTING_2026-10-24.md`](PHASE46_STAGE4C1R2F1_LEGACY_ACCOUNTING_2026-10-24.md)
+  — final bounded F1 correction: legacy counter reconciliation against synthetic
+  reclassification markers, truthful history limitation, retry-budget conservation,
+  no double counting and preserved cost uncertainty.
 - [`DEMO.md`](DEMO.md) — repeatable management demonstration runbook.
 - [`RELEASING.md`](RELEASING.md) — versioning and release procedure.
 - [`GIT_WORKFLOW.md`](GIT_WORKFLOW.md) — source control, GitHub remote, commit/push
@@ -364,7 +369,8 @@ certify engineering correctness.
   later, OCR enablement, packaging and release remain unauthorized. No installed
   or production state was changed.
 - **Stage 4C-1 V2 pause/resume/recovery is implemented but not installed-UI
-  activated; Stage 4C-1R2 corrects the remaining attempt-accounting defects.**
+  activated; Stage 4C-1R2 and its F1 correction fix the remaining
+  attempt-accounting defects.**
   The engine honours the existing per-run pause request at safe checkpoints and at
   the final provider dispatch gate, resumes a paused/stopped run from its durable
   ledger without repeating committed work, and represents a timeout, ambiguous
@@ -377,14 +383,20 @@ certify engineering correctness.
   append-only attempt history, so a later success or an operator release does not
   erase them; a definitively unsent local refusal is not external/billable and
   consumes no request ceiling or per-content retry budget; tentative cost remains
-  tentative through release. Uncertain requests have no UI retry action; only the
-  explicit, request-scoped `v2-dev-control --action release-uncertain
-  --request-fingerprint <fp> --reason <decision>` makes one retryable, with an
-  atomic audit record. This stage did not touch installed 0.7.8/0.7.9, production
-  data, SLN21, OCR, native comparison or any live provider. See
+  tentative through release. A synthetic legacy reclassification marker is not
+  complete history: the durable counter is reconciled so the external/unclassified
+  totals, `history_limited` and the retry budget cannot shrink without external
+  activity, while a complete matching history is never double-counted and no
+  historical uncertainty becomes measured spend. Uncertain requests have no UI retry
+  action; only the explicit, request-scoped
+  `v2-dev-control --action release-uncertain --request-fingerprint <fp>
+  --reason <decision>` makes one retryable, with an atomic audit record. This stage
+  did not touch installed 0.7.8/0.7.9, production data, SLN21, OCR, native
+  comparison or any live provider. See
   `PHASE43_STAGE4C1_DURABLE_LIFECYCLE_2026-10-24.md`,
-  `PHASE44_STAGE4C1R_REMEDIATION_2026-10-24.md` and
-  `PHASE45_STAGE4C1R2_ACCOUNTING_2026-10-24.md`.
+  `PHASE44_STAGE4C1R_REMEDIATION_2026-10-24.md`,
+  `PHASE45_STAGE4C1R2_ACCOUNTING_2026-10-24.md` and
+  `PHASE46_STAGE4C1R2F1_LEGACY_ACCOUNTING_2026-10-24.md`.
 - No commercial USER distribution workflow is produced. A **private,
   self-contained offline test setup** can be built for a second computer with
   `-OfflineWebView2`; it keeps the normal release identity and bundles the

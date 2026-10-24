@@ -828,11 +828,25 @@ store exists.
   otherwise). The current invocation's new requests and reused results are reported
   separately. A reuse-only resume cannot reset totals to zero, and an uncertain
   attempt is never labelled confirmed spend.
+- **Legacy counter reconciliation (Stage 4C-1R2-F1).** A synthetic
+  `reclassified_legacy_unknown` history entry is a marker, not historical
+  evidence: it names one conservatively reclassified attempt but does not contain
+  the row's older attempts. A row carrying such a marker stays `history_limited`
+  (`history_legacy_rows`) and its durable `attempts` counter is reconciled against
+  the history, so a no-dispatch reclassification can never reduce the cumulative
+  external/unclassified total, the per-content retry budget or the request ceiling.
+  The unrepresented gap is reported as `unclassified_attempts`; it is never
+  fabricated into a confirmed response or measured cost. A complete history that
+  matches the counter is not reconciled again (no double count). Truncated history
+  at the 100-entry bound is reconciled the same way; a non-truncated contradictory
+  counter is reported as `history_incomplete_rows`, with proven `not_dispatched`
+  events excluded from the external total.
 - **Retry budget.** `provider_failed_attempts_by_content` counts historical
   known-response failures and possible/uncertain transmissions, including a
   released uncertain attempt; it does not count an abandoned pre-send reservation or
   a local refusal. Repeated pause/resume therefore cannot exhaust a content budget
-  without external work.
+  without external work. A synthetic legacy marker is counted once and the durable
+  counter is reconciled for the unrepresented earlier attempts.
 - **Progress truthfulness.** "Completed"/"Lokið" is the genuinely completed count;
   cancelled, failed, skipped, blocked and uncertain work is never labelled
   completed (`terminal_total` separately names completed + terminally cancelled).
@@ -844,7 +858,8 @@ store exists.
   attempt-history format is 1.1.0; a 1.0.0 history remains readable. An upgraded
   reader never auto-retries an unclassified historical failed attempt, and a row
   without usable attempt evidence is reported as `history_limited` with
-  `unclassified_attempts` rather than a fabricated category.
+  `unclassified_attempts` rather than a fabricated category. The derived
+  accounting-envelope contract is 1.1.1 for the legacy-marker correction.
 - **Recovery routing.** The shell passes the started analysis mode to
   `visual-recover`; a V2 run is recovered only through the V2 ledger (deterministic
   running → pending, provider running → uncertain, run → stopped), while V1 keeps

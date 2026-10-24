@@ -89,7 +89,13 @@ transmission. Historical authorization is **not** consent for changed files.
   allowance. Cumulative cost is reported separately from the current invocation,
   and an uncertain attempt is never labelled confirmed spend. A legacy/incomplete
   history is reported as `history_limited`/`unclassified_attempts`, never
-  fabricated into a known-billed category.
+  fabricated into a known-billed category. A synthetic
+  `reclassified_legacy_unknown` marker is not proof that the older attempts were
+  recorded: the durable attempt counter is reconciled, so a no-dispatch
+  reclassification cannot reduce the conservative external-attempt total, the
+  per-content retry allowance or the request ceiling, and it never turns an unknown
+  legacy attempt into measured spend. Proven `not_dispatched` events stay
+  non-external even when an ambiguous legacy counter exists.
 - **Live V2 real-project trial data-root binding** (Phase 16). A live V2 consent
   also binds the exact **engine data directory** it may operate in (the project's
   own data root). This is the one narrow relaxation that lets the normal *DEV*

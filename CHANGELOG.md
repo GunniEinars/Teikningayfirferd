@@ -4,6 +4,52 @@ Factual version history. Historical benchmark outcomes and limitations are
 preserved as recorded; they are not rewritten. Where a phase produced a report,
 the report file is named.
 
+## Stage 4C-1R2-F1 - legacy provider attempt accounting correction (unreleased; 2026-10-24)
+
+**AUTHORIZED SCOPE.** The independent adversarial acceptance review of Stage 4C-1R2
+returned **PARTIAL**: D-1, D-2, D-4, O-1 and normal/truncated D-3 accounting were
+verified; one defect (F1) remained. The project owner authorized **only** the
+bounded F1 correction. No Stage 4C-2 work, lifecycle/dispatch/retry/graph/comparison
+redesign, provider consent change, schema migration, provider path, OCR activation,
+installed-GUI Pause activation, release, installer, push or merge is included.
+Record: `PHASE46_STAGE4C1R2F1_LEGACY_ACCOUNTING_2026-10-24.md`.
+
+- **F1 - legacy counter reconciliation.** A synthetic
+  `reclassified_legacy_unknown` history entry is not proof that a legacy row's older
+  attempts were recorded. The accounting projection now reconciles the durable
+  `attempts` counter for the unrepresented gap instead of letting the marker replace
+  it. `attempts=5` with no history, reclassified to `uncertain` without dispatch,
+  stays five external/unclassified attempts (not one). A later separately recorded
+  committed response makes it six; a later known failed response makes it six.
+- **HISTORY LIMITATION.** Such a row reports `history_limited=true` and the new
+  additive `history_legacy_rows` diagnostic. The gap stays in
+  `unclassified_attempts`; it is never fabricated into a confirmed response,
+  measured cost or charge. `history_incomplete_rows` remains for missing/
+  contradictory history and `history_truncated_rows` for the 100-entry bound.
+- **RETRY BUDGET CONSERVATION.** `provider_failed_attempts_by_content` counts a
+  synthetic marker once and reconciles the same durable gap, so a no-dispatch
+  reclassification cannot reduce the per-content retry allowance. The configured
+  `MAX_CONTENT_ATTEMPTS` and the durable experiment-wide request ceiling are
+  unchanged and not bypassed.
+- **NO DOUBLE COUNT / LOCAL REFUSAL.** A complete history matching the counter is
+  counted exactly once. A proven `not_dispatched` refusal or an abandoned pre-send
+  reservation remains non-external and consumes no budget, even when an ambiguous
+  legacy counter exists. Truncated history keeps its existing conservative
+  reconciliation.
+- **COST.** The reconciled gap carries no usage evidence: measured and tentative
+  costs remain distinct and unknown legacy attempts stay in `cost_unknown_attempts`.
+- **VERSIONS.** The persisted attempt-history format remains `1.1.0`; the lifecycle
+  remains `1.1.0` and a 1.0.0 lifecycle run is still refused. Only the derived
+  accounting-envelope contract changes to **`1.1.1`**. No schema/table/column,
+  migration, index rule, OCR/native flag or installed feature changed.
+- **TESTS.** 17 focused regressions in
+  `tests/test_v2_stage4c1r2f1_legacy_accounting.py` (counts 1/2/5, release, later
+  success/failure, complete/truncated/contradictory history, local refusal,
+  abandonment, cost uncertainty, fresh process, runtime envelope, real bridge), plus
+  the Stage 4C-1R2/4C-1R/4C-1 lifecycle suites and one full Python run.
+
+---
+
 ## Stage 4C-1R2 - final provider attempt accounting and retry-budget remediation (unreleased; 2026-10-24)
 
 **AUTHORIZED SCOPE.** The independent adversarial acceptance review of Stage 4C-1R
