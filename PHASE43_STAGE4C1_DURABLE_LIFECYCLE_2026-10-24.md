@@ -36,6 +36,18 @@ recorded in the checkpoint: 0.7.8 `C019278E…F9F9`, 0.7.9 `CB98E2EC…403C`.
 No production project database, installed data root, SLN21/customer collection,
 credential, secret, provider endpoint or paused user run was accessed.
 
+**Local commit provenance (not pushed, not tagged, not released):**
+
+| Commit | Purpose |
+|---|---|
+| `7f6d66d` | bounded Stage 4C-1 implementation and tests |
+| `f7de442` | Stage 4C-1 documentation successor |
+| `e4b8fbf` | encoding-preservation fix for the changelog/phase report/runtime docstrings (no logic change) |
+
+The cumulative diff from `ca7903f` is the source of truth for review. The
+CHANGELOG diff is additive; the encoding fix restores historical bytes rather than
+rewriting them.
+
 ---
 
 ## 2. Mandatory feasibility gate — findings against current source
