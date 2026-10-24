@@ -59,7 +59,7 @@ production path.
 from __future__ import annotations
 
 import json
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import Any, Mapping, Sequence
 
 from .constants import PROVIDER_NULL, PROVIDER_SCRIPTED
@@ -72,7 +72,16 @@ from .storage import Database, utcnow
 #: must not interpret these states, and this reader refuses a 1.0.0 run.
 V2_DURABLE_VERSION = "1.1.0"
 #: The additive JSON attempt-history/provenance format persisted on provider rows.
-V2_PROVIDER_ATTEMPT_FORMAT_VERSION = "1.0.0"
+#: ``1.1.0`` (Stage 4C-1R2): a definitively unsent attempt is recorded but does
+#: not consume the external request/retry counters, and the accounting projection
+#: derives cumulative categories from the append-only history rather than from the
+#: final logical-request row. A ``1.0.0`` history is still readable; a row without
+#: usable attempt evidence is reported with a documented limited classification.
+V2_PROVIDER_ATTEMPT_FORMAT_VERSION = "1.1.0"
+#: The derived accounting-envelope contract. It is not persisted per row; it names
+#: the projection semantics so a consumer can distinguish cumulative historical
+#: accounting from the current logical-request status.
+V2_PROVIDER_ACCOUNTING_VERSION = "1.1.0"
 #: The durable runtime activates only when a caller opts in explicitly.
 V2_DURABLE_ENABLED = False
 
@@ -264,6 +273,172 @@ def _append_attempt_history(
     merged["attempt_history"] = history[-100:]
     merged["attempt_format_version"] = V2_PROVIDER_ATTEMPT_FORMAT_VERSION
     return merged
+
+
+@dataclass
+class _AttemptHistorySummary:
+    """Cumulative attempt categories derived from one row's append-only history.
+
+    The physical attempt is the unit. An ``in_flight`` reservation is paired with
+    the next terminal outcome; an unmatched reservation is a currently unresolved
+    possible transmission (a live in-flight call or a crash that has not yet been
+    reclassified). A ``not_dispatched`` outcome is recorded but is *not* an
+    external attempt and never consumes a request/retry allowance.
+    """
+
+    external_attempts: int = 0
+    confirmed_response_attempts: int = 0
+    failed_attempts: int = 0
+    uncertain_attempts: int = 0
+    not_dispatched_attempts: int = 0
+    released_attempts: int = 0
+    unclassified_attempts: int = 0
+    unresolved_possible_attempts: int = 0
+    physical_entries: int = 0
+    history_truncated: bool = False
+    has_usage: bool = False
+    priced_external_attempts: int = 0
+    measured_outcomes: int = 0
+    measured_cost: float = 0.0
+    measured_cost_seen: bool = False
+    uncertain_cost: float = 0.0
+    uncertain_cost_seen: bool = False
+    usage_totals: dict[str, int] = field(
+        default_factory=lambda: {
+            "input_tokens": 0, "output_tokens": 0, "total_tokens": 0, "images": 0,
+        }
+    )
+
+
+def _add_history_usage(
+    summary: _AttemptHistorySummary,
+    usage: Any,
+    *,
+    measured: bool,
+    live: bool,
+) -> None:
+    """Accumulate one attempt's usage/cost evidence into ``summary``.
+
+    Only a live row can contribute real spend. A measured (known-response) attempt
+    contributes measured tokens/cost; a possibly-transmitted (uncertain) attempt
+    contributes only *tentative* cost, never confirmed spend. A not-dispatched
+    attempt contributes nothing.
+    """
+    if not live or not isinstance(usage, Mapping) or not usage:
+        return
+    summary.has_usage = True
+    for key in summary.usage_totals:
+        try:
+            summary.usage_totals[key] += int(usage.get(key) or 0)
+        except (TypeError, ValueError):
+            continue
+    cost = usage.get("cost_estimate")
+    if cost is None:
+        return
+    try:
+        amount = float(cost)
+    except (TypeError, ValueError):
+        return
+    summary.priced_external_attempts += 1
+    if measured:
+        summary.measured_cost += amount
+        summary.measured_cost_seen = True
+        summary.measured_outcomes += 1
+    else:
+        summary.uncertain_cost += amount
+        summary.uncertain_cost_seen = True
+
+
+def _summarize_attempt_history(
+    payload: Mapping[str, Any], *, live: bool
+) -> _AttemptHistorySummary:
+    """Classify one provider row's physical attempts from its durable history.
+
+    Returns an empty summary (``physical_entries == 0``) when the row has no
+    usable attempt evidence; the caller then applies the documented legacy
+    fallback. The classification never uses the final row state as a substitute
+    for what happened during earlier attempts.
+    """
+    summary = _AttemptHistorySummary()
+    history = payload.get("attempt_history")
+    if not isinstance(history, list) or not history:
+        return summary
+    summary.history_truncated = len(history) >= 100
+    pending = 0
+    for entry in history:
+        if not isinstance(entry, Mapping):
+            continue
+        outcome = str(entry.get("outcome") or "")
+        attempt_class = str(entry.get("attempt_class") or "")
+        usage = entry.get("usage")
+        if outcome == "in_flight" or (
+            not outcome and attempt_class == ATTEMPT_IN_FLIGHT
+        ):
+            # A reservation, not yet a terminal outcome. It becomes external /
+            # possibly external only when paired with a terminal entry (or left
+            # unmatched because it is still in flight).
+            pending += 1
+            summary.physical_entries += 1
+            continue
+        if outcome == "committed":
+            pending = max(0, pending - 1)
+            summary.physical_entries += 1
+            summary.external_attempts += 1
+            summary.confirmed_response_attempts += 1
+            _add_history_usage(summary, usage, measured=True, live=live)
+        elif outcome in ("failed", "not_dispatched"):
+            pending = max(0, pending - 1)
+            summary.physical_entries += 1
+            if attempt_class == ATTEMPT_NOT_DISPATCHED:
+                # A local pre-transmission refusal: recorded, never billed.
+                summary.not_dispatched_attempts += 1
+            elif attempt_class == ATTEMPT_TRANSMISSION_UNKNOWN:
+                summary.external_attempts += 1
+                summary.uncertain_attempts += 1
+                _add_history_usage(summary, usage, measured=False, live=live)
+            else:
+                # A known response (malformed/unusable/HTTP error): the transport
+                # is confirmed even though the content was unusable.
+                summary.external_attempts += 1
+                summary.confirmed_response_attempts += 1
+                summary.failed_attempts += 1
+                _add_history_usage(summary, usage, measured=True, live=live)
+        elif outcome == "uncertain":
+            pending = max(0, pending - 1)
+            summary.physical_entries += 1
+            summary.external_attempts += 1
+            summary.uncertain_attempts += 1
+            _add_history_usage(summary, usage, measured=False, live=live)
+        elif outcome == "abandoned_before_send":
+            pending = max(0, pending - 1)
+            summary.physical_entries += 1
+            summary.not_dispatched_attempts += 1
+        elif outcome == "released":
+            # An operator authorization for a future retry. It is not an attempt
+            # and cannot change the outcome of the original transmission.
+            summary.released_attempts += 1
+        elif outcome == "reclassified_legacy_unknown":
+            # A legacy row conservatively reclassified as possibly transmitted.
+            # That earlier physical attempt is not present in the history, so it is
+            # counted once here as a historically uncertain/limited attempt. A
+            # larger legacy attempt counter is reconciled by the caller's
+            # documented limited-classification fallback.
+            summary.physical_entries += 1
+            summary.external_attempts += 1
+            summary.uncertain_attempts += 1
+            summary.unclassified_attempts += 1
+        else:
+            # An unrecognised terminal marker is treated conservatively as a
+            # possible external attempt rather than silently dropped.
+            pending = max(0, pending - 1)
+            summary.physical_entries += 1
+            summary.external_attempts += 1
+            summary.unclassified_attempts += 1
+    # A surviving reservation (a live in-flight call or a crash not yet
+    # reclassified by recovery) is a possible external transmission.
+    summary.unresolved_possible_attempts = pending
+    summary.external_attempts += pending
+    return summary
 
 
 def _insert_release_audit(
@@ -1502,22 +1677,43 @@ class V2DurableRun:
     def provider_accounting(self, *, model: str | None = None) -> dict[str, Any]:
         """Cumulative provider accounting reconstructed from durable evidence.
 
-        The returned totals span **every** attempt this run has made, so a
-        reuse-only resume cannot reset the run's request/cost totals to zero.
-        The distinction the caller must preserve:
+        Two different views of reality are preserved and never conflated:
 
-        * ``confirmed_responses`` / ``external_requests`` — every durable call,
-          including failed and possibly-transmitted (uncertain) attempts;
-        * ``measured_cost_usd`` — provider-reported cost only for calls whose
-          response is known (completed or a known failed response);
-        * ``uncertain_cost_usd`` — tentative known cost attached to an uncertain
-          attempt, reported separately and never labelled confirmed spend;
-        * ``cost_unknown_attempts`` — calls for which no cost evidence exists.
-          ``measured_cost_usd`` is ``None`` (never a fabricated zero) when nothing
-          was measured.
+        * **historical cumulative attempts** — every attempt that actually
+          happened (or may have happened) across the append-only attempt history;
+        * **current logical-request status** — the one row state per request
+          fingerprint (pending/running/failed/uncertain/completed/...).
 
-        Existing 1.0.0 rows have no attempt history; their single persisted
-        ``usage`` mapping is used once as a conservative fallback.
+        A release or a later success must not rewrite what happened during an
+        earlier attempt. The categories are therefore derived from the history
+        (not from the final row state):
+
+        * ``external_requests`` — all *actual or possibly external* physical
+          attempts. A definitively unsent reservation/refusal is excluded.
+        * ``confirmed_response_attempts`` — attempts whose transport produced a
+          known response, including a malformed/unusable response.
+        * ``failed_attempts`` — known-response attempts that were unusable.
+        * ``uncertain_attempts`` / ``historical_uncertain_attempts`` — attempts
+          that may have been transmitted without a confirmed response. Release
+          and a later success do not erase them.
+        * ``not_dispatched_attempts`` — reservations or local refusals that were
+          definitively never transmitted.
+        * ``released_uncertain_attempts`` — operator release decisions; not
+          additional attempts and not billing evidence.
+        * ``unresolved_uncertain_requests`` — *current* rows still uncertain (an
+          attempt-level history count and a request-level current count are
+          deliberately separate).
+        * ``measured_cost_usd`` — provider-reported cost only for known-response
+          attempts; ``uncertain_cost_usd`` / ``tentative_uncertain_cost_usd`` is
+          tentative cost attached to possibly-transmitted attempts and is never
+          labelled confirmed spend.
+
+        A row written before the attempt-history contract (or with an incomplete
+        history) is reported with an explicit limited classification:
+        ``history_incomplete_rows`` / ``history_truncated_rows`` /
+        ``history_limited`` and ``unclassified_attempts``. A legacy attempt is
+        counted conservatively as possibly external (it may have been billed), but
+        is not fabricated into a known failed or confirmed category.
         """
         rows = list(
             self.db.conn.execute(
@@ -1527,10 +1723,19 @@ class V2DurableRun:
                 (self.run_id, self._plan_digest(), "provider_visual_read"),
             )
         )
-        confirmed = failed_attempts = uncertain_attempts = running_attempts = 0
+        current_status: dict[str, int] = {}
         external_requests = 0
         live_external_requests = 0
-        live_confirmed = 0
+        confirmed_requests = 0
+        live_confirmed_requests = 0
+        confirmed_attempts = 0
+        failed_attempts = 0
+        uncertain_attempts = 0
+        not_dispatched_attempts = 0
+        released_attempts = 0
+        unclassified_attempts = 0
+        unresolved_possible_attempts = 0
+        running_attempts = 0
         usage_totals = {
             "input_tokens": 0, "output_tokens": 0, "total_tokens": 0, "images": 0,
         }
@@ -1538,21 +1743,18 @@ class V2DurableRun:
         measured_seen = False
         uncertain_cost = 0.0
         uncertain_cost_seen = False
-        priced_calls = 0
+        priced_live_attempts = 0
+        measured_outcomes = 0
         rows_with_usage = 0
+        history_incomplete_rows = 0
+        history_truncated_rows = 0
+
         for row in rows:
             status = str(row["status"])
             attempts = int(row["attempts"] or 0)
-            calls = attempts + (1 if status == STATE_COMPLETED else 0)
-            external_requests += calls
+            current_status[status] = current_status.get(status, 0) + 1
             if status == STATE_COMPLETED:
-                confirmed += 1
-            elif status == STATE_UNCERTAIN:
-                uncertain_attempts += attempts
-            elif status == STATE_RUNNING:
-                running_attempts += attempts
-            else:
-                failed_attempts += attempts
+                confirmed_requests += 1
 
             payload = _load_attempt_payload(row["result_json"])
             provenance = payload.get("provenance")
@@ -1569,79 +1771,213 @@ class V2DurableRun:
             if "provider_live" in payload:
                 is_live_row = bool(payload.get("provider_live"))
             else:
-                # Conservative fallback for a row written before the explicit flag:
-                # only a *known* mock/impossible provider is non-live; unknown
-                # provenance is treated as possibly external (never under-report).
+                # Conservative fallback: only a *known* mock/impossible provider is
+                # non-live; unknown provenance is possibly external.
                 is_live_row = provider_kind not in (
                     PROVIDER_SCRIPTED, PROVIDER_NULL,
                 )
-            if is_live_row:
-                live_external_requests += calls
-                if status == STATE_COMPLETED:
-                    live_confirmed += 1
-            history = payload.get("attempt_history")
-            history = history if isinstance(history, list) else []
-            entries = [
-                entry for entry in history
-                if isinstance(entry, Mapping) and isinstance(entry.get("usage"), Mapping)
-                and entry.get("usage")
-            ]
-            if entries:
-                usages = [dict(entry["usage"]) for entry in entries]
+            if is_live_row and status == STATE_COMPLETED:
+                live_confirmed_requests += 1
+
+            summary = _summarize_attempt_history(payload, live=is_live_row)
+            if summary.physical_entries > 0:
+                row_external = summary.external_attempts
+                row_confirmed = summary.confirmed_response_attempts
+                row_failed = summary.failed_attempts
+                row_uncertain = summary.uncertain_attempts
+                row_not_dispatched = summary.not_dispatched_attempts
+                row_released = summary.released_attempts
+                row_unclassified = summary.unclassified_attempts
+                row_unresolved = summary.unresolved_possible_attempts
+                if summary.history_truncated:
+                    # The bounded history may have dropped early attempts. Report a
+                    # documented lower-bound classification instead of implying
+                    # completeness: the gap is conservatively possibly external but
+                    # explicitly unclassified.
+                    history_truncated_rows += 1
+                    expected_external = attempts + (
+                        1 if status == STATE_COMPLETED else 0
+                    )
+                    gap = max(0, expected_external - row_external)
+                    if gap:
+                        row_external += gap
+                        row_unclassified += gap
+                if is_live_row:
+                    measured_cost += summary.measured_cost
+                    measured_seen = measured_seen or summary.measured_cost_seen
+                    uncertain_cost += summary.uncertain_cost
+                    uncertain_cost_seen = (
+                        uncertain_cost_seen or summary.uncertain_cost_seen
+                    )
+                    priced_live_attempts += summary.priced_external_attempts
+                    measured_outcomes += summary.measured_outcomes
+                    for key in usage_totals:
+                        usage_totals[key] += summary.usage_totals[key]
+                    if summary.has_usage:
+                        rows_with_usage += 1
             else:
-                usage = payload.get("usage")
-                usages = [dict(usage)] if isinstance(usage, Mapping) and usage else []
-            if usages and is_live_row:
-                rows_with_usage += 1
-            for usage in (usages if is_live_row else []):
-                for key in usage_totals:
+                # No usable physical attempt history: a legacy row. Its content is
+                # explicitly limited; the durable attempt counter is a conservative
+                # upper bound on possibly-external attempts.
+                history_incomplete_rows += 1
+                legacy_usage = payload.get("usage")
+                legacy_usage = (
+                    dict(legacy_usage)
+                    if is_live_row and isinstance(legacy_usage, Mapping) and legacy_usage
+                    else {}
+                )
+                if status == STATE_COMPLETED:
+                    row_external = attempts + 1
+                    row_confirmed = 1
+                    row_failed = 0
+                    row_uncertain = 0
+                    row_not_dispatched = 0
+                    row_released = 0
+                    row_unclassified = attempts
+                    row_unresolved = 0
+                    # A completed row's usage belongs to the committed response.
+                    measured = legacy_usage
+                    tentative = {}
+                elif status == STATE_UNCERTAIN:
+                    row_external = max(1, attempts)
+                    row_confirmed = 0
+                    row_failed = 0
+                    row_uncertain = 1
+                    row_not_dispatched = 0
+                    row_released = 0
+                    row_unclassified = max(0, row_external - 1)
+                    row_unresolved = 0
+                    measured = {}
+                    tentative = legacy_usage
+                elif status == STATE_RUNNING:
+                    row_external = max(1, attempts)
+                    row_confirmed = 0
+                    row_failed = 0
+                    row_uncertain = 0
+                    row_not_dispatched = 0
+                    row_released = 0
+                    row_unclassified = max(0, row_external - attempts)
+                    row_unresolved = row_external
+                    measured = {}
+                    tentative = {}
+                elif status == STATE_FAILED:
+                    row_external = max(1, attempts)
+                    row_confirmed = 0
+                    row_failed = 0
+                    row_uncertain = 0
+                    row_not_dispatched = 0
+                    row_released = 0
+                    row_unclassified = row_external
+                    row_unresolved = 0
+                    measured = {}
+                    tentative = {}
+                else:
+                    row_external = attempts
+                    row_confirmed = 0
+                    row_failed = 0
+                    row_uncertain = 0
+                    row_not_dispatched = 0
+                    row_released = 0
+                    row_unclassified = row_external
+                    row_unresolved = 0
+                    measured = {}
+                    tentative = {}
+                if legacy_usage:
+                    rows_with_usage += 1
+                    for key in usage_totals:
+                        try:
+                            usage_totals[key] += int(legacy_usage.get(key) or 0)
+                        except (TypeError, ValueError):
+                            continue
+                for usage, measured_kind in (
+                    (measured, True), (tentative, False)
+                ):
+                    if not usage:
+                        continue
+                    cost = usage.get("cost_estimate")
+                    if cost is None:
+                        continue
                     try:
-                        usage_totals[key] += int(usage.get(key) or 0)
+                        amount = float(cost)
                     except (TypeError, ValueError):
                         continue
-                cost = usage.get("cost_estimate")
-                if cost is None:
-                    continue
-                priced_calls += 1
-                try:
-                    amount = float(cost)
-                except (TypeError, ValueError):
-                    continue
-                if status == STATE_UNCERTAIN:
-                    uncertain_cost += amount
-                    uncertain_cost_seen = True
-                else:
-                    measured_cost += amount
-                    measured_seen = True
-        unknown = max(0, live_external_requests - priced_calls)
+                    priced_live_attempts += 1
+                    if measured_kind:
+                        measured_cost += amount
+                        measured_seen = True
+                        measured_outcomes += 1
+                    else:
+                        uncertain_cost += amount
+                        uncertain_cost_seen = True
+
+            external_requests += row_external
+            if is_live_row:
+                live_external_requests += row_external
+            confirmed_attempts += row_confirmed
+            failed_attempts += row_failed
+            uncertain_attempts += row_uncertain
+            not_dispatched_attempts += row_not_dispatched
+            released_attempts += row_released
+            unclassified_attempts += row_unclassified
+            unresolved_possible_attempts += row_unresolved
+            if status == STATE_RUNNING:
+                running_attempts += row_unresolved
+
+        unknown = max(0, live_external_requests - priced_live_attempts)
+        history_limited = bool(history_incomplete_rows or history_truncated_rows)
         result: dict[str, Any] = {
+            # Cumulative historical attempt accounting (physical attempts).
             "external_requests": external_requests,
+            "cumulative_external_attempts": external_requests,
+            "possibly_external_attempts": external_requests,
             "live_external_requests": live_external_requests,
             "mock_external_requests": max(0, external_requests - live_external_requests),
-            "confirmed_responses": confirmed,
-            "live_confirmed_responses": live_confirmed,
+            "confirmed_response_attempts": confirmed_attempts,
             "failed_attempts": failed_attempts,
+            "historical_failed_attempts": failed_attempts,
             "uncertain_attempts": uncertain_attempts,
+            "historical_uncertain_attempts": uncertain_attempts,
+            "not_dispatched_attempts": not_dispatched_attempts,
+            "released_uncertain_attempts": released_attempts,
+            "unclassified_attempts": unclassified_attempts,
+            "unresolved_possible_attempts": unresolved_possible_attempts,
             "running_attempts": running_attempts,
+            # Current logical-request state (one row per request fingerprint).
+            "confirmed_responses": confirmed_requests,
+            "current_completed_requests": confirmed_requests,
+            "live_confirmed_responses": live_confirmed_requests,
+            "unresolved_uncertain_requests": int(current_status.get(STATE_UNCERTAIN, 0)),
+            "current_failed_requests": int(current_status.get(STATE_FAILED, 0)),
+            "current_running_requests": int(current_status.get(STATE_RUNNING, 0)),
+            "current_request_status": dict(sorted(current_status.items())),
+            # Evidence coverage and cost classification.
             "provider_rows": len(rows),
             "rows_with_usage": rows_with_usage,
             "input_tokens": usage_totals["input_tokens"],
             "output_tokens": usage_totals["output_tokens"],
             "total_tokens": usage_totals["total_tokens"],
             "images": usage_totals["images"],
-            "measured_outcomes": priced_calls,
+            "measured_outcomes": measured_outcomes,
             "measured_cost_usd": (
                 round(measured_cost, 9) if measured_seen else None
             ),
             "uncertain_cost_usd": (
                 round(uncertain_cost, 9) if uncertain_cost_seen else None
             ),
+            "tentative_uncertain_cost_usd": (
+                round(uncertain_cost, 9) if uncertain_cost_seen else None
+            ),
             "cost_unknown_attempts": unknown,
+            "unknown_potentially_billable_attempts": unknown,
+            "history_incomplete_rows": history_incomplete_rows,
+            "history_truncated_rows": history_truncated_rows,
+            "history_limited": history_limited,
             "attempt_format_version": V2_PROVIDER_ATTEMPT_FORMAT_VERSION,
+            "accounting_version": V2_PROVIDER_ACCOUNTING_VERSION,
         }
         cost, basis = _conservative_provider_cost(
             usage_totals["input_tokens"], usage_totals["output_tokens"], model,
-            measured=bool(priced_calls),
+            measured=bool(measured_outcomes),
         )
         if cost is not None:
             result["estimated_cost_usd"] = cost
@@ -1764,34 +2100,67 @@ class V2DurableRun:
         return None
 
     def provider_failed_attempts_by_content(self, content_key: str) -> int:
-        """How many *failed* provider attempts share this image content identity.
+        """How many *budget-relevant failed* attempts share this image content.
 
-        Used to stop re-paying for a permanently unreadable region under the same
-        content + contract identity (corrective action §4). Completed results are
-        counted separately (they are reused, not retried). Returns ``0`` for an
-        empty key.
+        The per-content retry budget is based on possible external transmission,
+        not on reservations. It therefore counts, from the append-only attempt
+        history:
+
+        * known-response failures (the transport happened but the content was
+          unusable);
+        * possibly-transmitted (uncertain) attempts, including one explicitly
+          released for retry — releasing does not erase what happened;
+        * conservatively unclassified attempts.
+
+        It does **not** count an abandoned/pre-send reservation or a local
+        pre-transmission refusal. Repeated pause/resume can therefore never
+        exhaust the budget without sending work. A completed result is not itself
+        a failure, but an earlier failed/uncertain attempt on the same content
+        remains historically counted. A legacy row without usable history is
+        counted from its durable attempt counter as a documented limited
+        classification (never as a fabricated known failure).
         """
         key = str(content_key or "")
         if not key:
             return 0
-        # The ``attempts`` column is the durable, correctly-incremented per-row
-        # counter (``record_provider_attempt`` bumps it on every call). Summing it
-        # over the failed rows that share this content key gives the true number of
-        # attempts, so the ceiling is a real per-content bound (not a per-row one).
         rows = self.db.conn.execute(
-            "SELECT attempts, result_json FROM v2_requirement_results "
+            "SELECT status, attempts, result_json FROM v2_requirement_results "
             "WHERE run_id = ? AND plan_digest = ? AND skill_id = 'provider_visual_read' "
-            "AND status != ? AND result_json IS NOT NULL",
-            (self.run_id, self._plan_digest(), STATE_COMPLETED),
+            "AND result_json IS NOT NULL",
+            (self.run_id, self._plan_digest()),
         ).fetchall()
         count = 0
         for row in rows:
-            try:
-                payload = json.loads(row["result_json"] or "{}")
-            except (TypeError, ValueError):
+            payload = _load_attempt_payload(row["result_json"])
+            if str(payload.get("content_key") or "") != key:
                 continue
-            if str(payload.get("content_key") or "") == key:
-                count += max(1, int(row["attempts"] or 1))
+            status = str(row["status"])
+            attempts = int(row["attempts"] or 0)
+            summary = _summarize_attempt_history(payload, live=False)
+            if summary.physical_entries > 0:
+                count += (
+                    summary.failed_attempts
+                    + summary.uncertain_attempts
+                    + summary.unclassified_attempts
+                )
+                if summary.history_truncated:
+                    # The bounded history may have dropped early failures; use the
+                    # durable counter as a conservative lower bound on failed
+                    # budget-relevant attempts.
+                    history_failures = (
+                        summary.failed_attempts
+                        + summary.uncertain_attempts
+                        + summary.unclassified_attempts
+                    )
+                    expected = attempts if status == STATE_COMPLETED else max(
+                        1, attempts
+                    )
+                    count += max(0, expected - history_failures)
+            elif status == STATE_COMPLETED:
+                # Earlier attempts are not represented in history.
+                count += attempts
+            elif attempts > 0 or status in (STATE_FAILED, STATE_UNCERTAIN, STATE_RUNNING):
+                count += max(1, attempts)
         return count
 
     def commit_provider_result(
@@ -1837,6 +2206,9 @@ class V2DurableRun:
         * ``"started"`` — the caller may dispatch; the attempt is counted;
         * ``"completed"`` — this exact request is already committed (no dispatch);
         * ``"paused"`` — a durable pause is effective; do NOT dispatch;
+        * ``"not_running"`` — the run is durably stopped or already terminally
+          finished; a new external attempt must not start without an explicit
+          resume that moves the run back to ``running``; do NOT dispatch;
         * ``"uncertain"`` — a prior attempt may have been transmitted; do NOT
           dispatch (this includes an unclassified pre-remediation ``failed`` row,
           which is converted to ``uncertain`` rather than silently retried);
@@ -1873,6 +2245,14 @@ class V2DurableRun:
                 and (int(run["paused"] or 0) or run_status in (RUN_PAUSING, RUN_PAUSED))
             ):
                 return "paused"
+            # A durable Stop (or a finished run) must not admit a *new* external
+            # attempt. Only an explicit resume moves the run back to ``running`` and
+            # then passes this admission gate. This is the same existing-state
+            # boundary as the pause check, not a second scheduler or lock.
+            if run is not None and run_status in (
+                RUN_STOPPED, RUN_COMPLETED, RUN_INSUFFICIENT, RUN_ERROR,
+            ):
+                return "not_running"
             if status == STATE_UNCERTAIN:
                 return "uncertain"
             if status == STATE_RUNNING:
@@ -1970,11 +2350,12 @@ class V2DurableRun:
     ) -> None:
         """Record a non-usable provider attempt with its transmission evidence.
 
-        A *known response* (malformed/unusable/truncated, an HTTP error body, a
-        refused local provider) is a retryable ``failed`` attempt. A timeout, an
-        ambiguous connection failure or an exception after the dispatch intent is
-        a possibly-transmitted attempt: it is recorded as ``uncertain`` and is
-        never retried automatically.
+        A *known response* (malformed/unusable/truncated, an HTTP error body) is a
+        retryable ``failed`` attempt. A timeout, an ambiguous connection failure or
+        an exception after the dispatch intent is a possibly-transmitted attempt:
+        it is recorded as ``uncertain`` and is never retried automatically. A local
+        pre-transmission refusal (``not_dispatched``) is recorded for its
+        diagnostic value but never consumes an external request/retry allowance.
 
         ``increment_attempts`` is ``False`` when the caller already persisted the
         intent with :meth:`begin_provider_attempt` (the attempt is counted there).
@@ -1992,6 +2373,12 @@ class V2DurableRun:
         ):
             raise V2DurableError(f"unknown provider attempt class {cls!r}")
         state = STATE_UNCERTAIN if cls == ATTEMPT_TRANSMISSION_UNKNOWN else STATE_FAILED
+        if state == STATE_UNCERTAIN:
+            history_outcome = "uncertain"
+        elif cls == ATTEMPT_NOT_DISPATCHED:
+            history_outcome = "not_dispatched"
+        else:
+            history_outcome = "failed"
         with self.db.transaction() as cur:
             self._guard_run_writable(cur)
             digest = self._plan_digest()
@@ -2007,7 +2394,7 @@ class V2DurableRun:
             stored = _append_attempt_history(
                 {**prior, **dict(result)},
                 {
-                    "outcome": "uncertain" if state == STATE_UNCERTAIN else "failed",
+                    "outcome": history_outcome,
                     "attempt": attempts_before,
                     "attempt_class": cls,
                     "status": str(result.get("status") or ""),
@@ -2030,6 +2417,15 @@ class V2DurableRun:
                  "provider_visual_read", self.lifecycle_version, state, now, now),
             )
             attempts = "attempts + 1" if increment_attempts else "attempts"
+            if cls == ATTEMPT_NOT_DISPATCHED:
+                # A definitively unsent local refusal is not an external attempt.
+                # When the caller had already reserved one intent, release that
+                # reservation; a direct record (no reservation) adds no counter.
+                attempts = (
+                    "CASE WHEN attempts > 0 THEN attempts - 1 ELSE 0 END"
+                    if not increment_attempts
+                    else "attempts"
+                )
             cur.execute(
                 f"UPDATE v2_requirement_results SET status = ?, attempts = {attempts}, "
                 f"result_json = ?, error = ?, updated_at = ? "

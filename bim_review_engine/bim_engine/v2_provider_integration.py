@@ -122,8 +122,12 @@ OUTCOME_BUDGET_EXHAUSTED = "pilot_budget_exhausted"
 #: times. A permanently unreadable region is not re-transmitted without new
 #: evidence or a different strategy; it stays a visible, unresolved question.
 OUTCOME_ATTEMPTS_EXHAUSTED = "content_attempts_exhausted"
+#: The request was prepared but the durable run is stopped or terminally
+#: finished. A new external attempt is refused before the provider is called; only
+#: an explicit resume that moves the run back to ``running`` may dispatch.
+OUTCOME_NOT_RUNNING = "not_running_before_dispatch"
 #: An earlier attempt for this exact request may have been transmitted without a
-#: durably committed response. It is never re-dispatched automatically.
+#: durably committed response. It is never retried automatically.
 OUTCOME_UNCERTAIN = "uncertain_external_request"
 #: A durable pause became effective at the final dispatch boundary. No provider
 #: request was transmitted; the prepared reservation was released.
@@ -259,6 +263,9 @@ class ProviderIntegrationReport:
     uncertain: int = 0
     #: Regions whose dispatch was refused by a durable pause at the final boundary.
     paused: int = 0
+    #: Regions whose dispatch was refused because the durable run was stopped or
+    #: terminally finished (never an external send; requires an explicit resume).
+    not_running: int = 0
 
     def to_dict(self) -> dict:
         return {
@@ -277,6 +284,7 @@ class ProviderIntegrationReport:
             "attempts_exhausted": self.attempts_exhausted,
             "uncertain": self.uncertain,
             "paused": self.paused,
+            "not_running": self.not_running,
         }
 
 
@@ -831,6 +839,15 @@ def dispatch_task(
         )
     if attempt_state == "paused":
         return _paused_outcome(task, "durable pause is effective before dispatch")
+    if attempt_state == "not_running":
+        return DispatchOutcome(
+            task=task, status=OUTCOME_NOT_RUNNING, observations=(), method=None,
+            errors=(
+                "the durable run is stopped or terminally finished; a new external "
+                "request requires an explicit resume",
+            ),
+            resolved_question=False, provider_called=False,
+        )
     if attempt_state == "in_flight":
         raise ProviderIntegrationError(
             f"provider task {task.request_fingerprint!r} is already in flight"
@@ -941,7 +958,11 @@ def dispatch_task(
         usage=usage,
         result_fingerprint=fingerprint,
         resolved_question=resolved,
-        provider_called=True,
+        # A local, pre-transmission refusal invoked the provider object but never
+        # transmitted external content. It must not be reported or billed as an
+        # external provider call. A timeout/uncertain outcome remains a possible
+        # external transmission (provider_called=True) so the ceiling is safe.
+        provider_called=(assessment.attempt_class != ATTEMPT_NOT_DISPATCHED),
         acquisition=acquisition,
     )
 
@@ -1099,6 +1120,7 @@ def dispatch_provider_requests(
     attempts_exhausted = 0
     uncertain = 0
     paused_before_dispatch = 0
+    not_running = 0
     live_requests = 0
     seen_fingerprints: set[str] = set()
     # Content-level reuse (corrective action §3): a different question about the
@@ -1292,6 +1314,11 @@ def dispatch_provider_requests(
             paused_before_dispatch += 1
             # The durable pause is effective: do not consider any further region.
             break
+        elif outcome.status == OUTCOME_NOT_RUNNING:
+            not_running += 1
+            # The run is stopped or terminally finished: no further region may be
+            # dispatched without an explicit resume.
+            break
 
     return ProviderIntegrationReport(
         integration_version=V2_PROVIDER_INTEGRATION_VERSION,
@@ -1309,6 +1336,7 @@ def dispatch_provider_requests(
         attempts_exhausted=attempts_exhausted,
         uncertain=uncertain,
         paused=paused_before_dispatch,
+        not_running=not_running,
     )
 
 
@@ -1329,6 +1357,7 @@ __all__ = [
     "OUTCOME_ATTEMPTS_EXHAUSTED",
     "OUTCOME_UNCERTAIN",
     "OUTCOME_PAUSED",
+    "OUTCOME_NOT_RUNNING",
     "ProviderIntegrationError",
     "ProviderTask",
     "ProviderResponseAssessment",

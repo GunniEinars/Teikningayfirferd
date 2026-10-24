@@ -2412,7 +2412,38 @@ def _run_v2_analysis(cfg, db, run_id: str, args) -> dict:
             "measured_cost_usd": accounting["measured_cost_usd"],
             "estimated_cost_usd": accounting["estimated_cost_usd"],
             "uncertain_cost_usd": accounting.get("uncertain_cost_usd"),
+            "tentative_uncertain_cost_usd": accounting.get(
+                "tentative_uncertain_cost_usd"
+            ),
             "cost_unknown_attempts": accounting.get("cost_unknown_attempts"),
+            "unknown_potentially_billable_attempts": accounting.get(
+                "unknown_potentially_billable_attempts"
+            ),
+            "confirmed_response_attempts": accounting.get(
+                "confirmed_response_attempts"
+            ),
+            "historical_failed_attempts": accounting.get(
+                "historical_failed_attempts"
+            ),
+            "historical_uncertain_attempts": accounting.get(
+                "historical_uncertain_attempts"
+            ),
+            "not_dispatched_attempts": accounting.get("not_dispatched_attempts"),
+            "released_uncertain_attempts": accounting.get(
+                "released_uncertain_attempts"
+            ),
+            "currently_unresolved_uncertain_requests": accounting.get(
+                "currently_unresolved_uncertain_requests"
+            ),
+            "current_request_status": accounting.get("current_request_status"),
+            "history_limited": accounting.get("history_limited"),
+            "accounting_version": accounting.get("accounting_version"),
+            "new_external_requests_invocation": accounting.get(
+                "new_external_requests_invocation"
+            ),
+            "reused_results_invocation": accounting.get(
+                "reused_results_invocation"
+            ),
             "provider_accounting": accounting.get("durable"),
             "invocation": accounting.get("invocation"),
             "timings_ms": dict(final.timings_ms),
@@ -2442,7 +2473,38 @@ def _run_v2_analysis(cfg, db, run_id: str, args) -> dict:
     data["provider_usage"] = accounting["provider_usage"]
     data["measured_cost_usd"] = accounting["measured_cost_usd"]
     data["uncertain_cost_usd"] = accounting.get("uncertain_cost_usd")
+    data["tentative_uncertain_cost_usd"] = accounting.get(
+        "tentative_uncertain_cost_usd"
+    )
     data["cost_unknown_attempts"] = accounting.get("cost_unknown_attempts")
+    data["unknown_potentially_billable_attempts"] = accounting.get(
+        "unknown_potentially_billable_attempts"
+    )
+    data["confirmed_response_attempts"] = accounting.get(
+        "confirmed_response_attempts"
+    )
+    data["historical_failed_attempts"] = accounting.get(
+        "historical_failed_attempts"
+    )
+    data["historical_uncertain_attempts"] = accounting.get(
+        "historical_uncertain_attempts"
+    )
+    data["not_dispatched_attempts"] = accounting.get("not_dispatched_attempts")
+    data["released_uncertain_attempts"] = accounting.get(
+        "released_uncertain_attempts"
+    )
+    data["currently_unresolved_uncertain_requests"] = accounting.get(
+        "currently_unresolved_uncertain_requests"
+    )
+    data["current_request_status"] = accounting.get("current_request_status")
+    data["history_limited"] = accounting.get("history_limited")
+    data["accounting_version"] = accounting.get("accounting_version")
+    data["new_external_requests_invocation"] = accounting.get(
+        "new_external_requests_invocation"
+    )
+    data["reused_results_invocation"] = accounting.get(
+        "reused_results_invocation"
+    )
     data["provider_accounting"] = accounting.get("durable")
     # The current invocation's own activity (not the cumulative run totals).
     data["invocation"] = accounting.get("invocation")

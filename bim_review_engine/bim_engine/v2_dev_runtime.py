@@ -2597,9 +2597,53 @@ def aggregate_run_accounting(
             "confirmed_responses": int(
                 durable_accounting.get("confirmed_responses") or 0
             ),
+            "confirmed_response_attempts": int(
+                durable_accounting.get("confirmed_response_attempts") or 0
+            ),
             "failed_attempts": int(durable_accounting.get("failed_attempts") or 0),
+            "historical_failed_attempts": int(
+                durable_accounting.get("historical_failed_attempts") or 0
+            ),
             "uncertain_attempts": int(
                 durable_accounting.get("uncertain_attempts") or 0
+            ),
+            "historical_uncertain_attempts": int(
+                durable_accounting.get("historical_uncertain_attempts") or 0
+            ),
+            "not_dispatched_attempts": int(
+                durable_accounting.get("not_dispatched_attempts") or 0
+            ),
+            "released_uncertain_attempts": int(
+                durable_accounting.get("released_uncertain_attempts") or 0
+            ),
+            "unclassified_attempts": int(
+                durable_accounting.get("unclassified_attempts") or 0
+            ),
+            "unresolved_possible_attempts": int(
+                durable_accounting.get("unresolved_possible_attempts") or 0
+            ),
+            "unresolved_uncertain_requests": int(
+                durable_accounting.get("unresolved_uncertain_requests") or 0
+            ),
+            "current_failed_requests": int(
+                durable_accounting.get("current_failed_requests") or 0
+            ),
+            "current_completed_requests": int(
+                durable_accounting.get("current_completed_requests") or 0
+            ),
+            "current_request_status": dict(
+                durable_accounting.get("current_request_status") or {}
+            ),
+            "history_incomplete_rows": int(
+                durable_accounting.get("history_incomplete_rows") or 0
+            ),
+            "history_truncated_rows": int(
+                durable_accounting.get("history_truncated_rows") or 0
+            ),
+            "history_limited": bool(durable_accounting.get("history_limited")),
+            "cumulative_external_attempts": int(
+                durable_accounting.get("cumulative_external_attempts")
+                or cumulative_requests
             ),
             "reused_content": invocation_usage.get("reused_content", 0),
             "reused_durable": invocation_usage.get("reused_durable", 0),
@@ -2618,11 +2662,73 @@ def aggregate_run_accounting(
             "cumulative_provider_requests": cumulative_requests,
             "provider_outcomes": dict(sorted(outcomes.items())),
             "provider_usage": usage,
+            "confirmed_response_attempts": int(
+                durable_accounting.get("confirmed_response_attempts") or 0
+            ),
+            "historical_failed_attempts": int(
+                durable_accounting.get("historical_failed_attempts") or 0
+            ),
+            "historical_uncertain_attempts": int(
+                durable_accounting.get("historical_uncertain_attempts") or 0
+            ),
+            "not_dispatched_attempts": int(
+                durable_accounting.get("not_dispatched_attempts") or 0
+            ),
+            "released_uncertain_attempts": int(
+                durable_accounting.get("released_uncertain_attempts") or 0
+            ),
+            "unclassified_attempts": int(
+                durable_accounting.get("unclassified_attempts") or 0
+            ),
+            "unresolved_possible_attempts": int(
+                durable_accounting.get("unresolved_possible_attempts") or 0
+            ),
+            "currently_unresolved_uncertain_requests": int(
+                durable_accounting.get("unresolved_uncertain_requests") or 0
+            ),
+            "current_failed_requests": int(
+                durable_accounting.get("current_failed_requests") or 0
+            ),
+            "current_completed_requests": int(
+                durable_accounting.get("current_completed_requests") or 0
+            ),
+            "current_request_status": dict(
+                durable_accounting.get("current_request_status") or {}
+            ),
+            "history_limited": bool(durable_accounting.get("history_limited")),
+            "accounting_version": durable_accounting.get("accounting_version"),
             "measured_cost_usd": durable_accounting.get("measured_cost_usd"),
             "estimated_cost_usd": durable_accounting.get("estimated_cost_usd"),
             "uncertain_cost_usd": durable_accounting.get("uncertain_cost_usd"),
+            "tentative_uncertain_cost_usd": durable_accounting.get(
+                "tentative_uncertain_cost_usd"
+            ),
             "cost_unknown_attempts": int(
                 durable_accounting.get("cost_unknown_attempts") or 0
+            ),
+            "unknown_potentially_billable_attempts": int(
+                durable_accounting.get("unknown_potentially_billable_attempts") or 0
+            ),
+            # The current invocation's own activity, kept separate from the
+            # cumulative run totals.
+            "new_external_requests_invocation": invocation_live_requests,
+            "reused_provider_results_invocation": sum(
+                int((getattr(r, "provider_usage", {}) or {}).get(key) or 0)
+                for r in passes
+                for key in ("reused_durable", "reused_content", "reused_canonical")
+            ),
+            "reused_deterministic_results_invocation": sum(
+                int(getattr(r, "reused_results", 0) or 0) for r in passes
+            ),
+            "reused_results_invocation": (
+                sum(
+                    int((getattr(r, "provider_usage", {}) or {}).get(key) or 0)
+                    for r in passes
+                    for key in (
+                        "reused_durable", "reused_content", "reused_canonical"
+                    )
+                )
+                + sum(int(getattr(r, "reused_results", 0) or 0) for r in passes)
             ),
             "durable": dict(durable_accounting),
             "invocation": {
