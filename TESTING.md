@@ -1029,6 +1029,35 @@ Run: `cd bim_review_engine; python -m pytest tests -q`. No test in this layer
 makes a network or model call, and all databases are temporary (pytest
 `tmp_path`). No recall/precision/cost claim is made from these tests.
 
+### 10.1 Stage 4C-1 durable lifecycle acceptance
+
+`tests/test_v2_stage4c1_lifecycle.py` (17 tests) proves the operational
+reliability contract on isolated synthetic PDFs with the instrumented mock
+provider (no live call):
+
+- persisted task counts and truthful progress projection;
+- pause before work and during an active provider dispatch, with exactly no
+  further dispatch after the boundary;
+- explicit Resume of the same durable run, including a plain-start refusal that
+  leaves the paused run unmutated;
+- committed deterministic-result reuse (content fingerprint unchanged, duplicated
+  work 0) and repeated pause/resume;
+- **real process boundary**: `tools/v2_stage4c1_crash.py` hard-exits after writing
+  an in-flight provider intent; the test reopens the persistent SQLite file and
+  proves recovery marks it `uncertain`, Resume does not re-send it, and only an
+  explicit `release-uncertain` makes it retryable;
+- a separate process reads a paused checkpoint, then recovery preserves the pause;
+- wrong run identity, incompatible lifecycle version and changed source collection
+  are refused;
+- findings and review decisions survive resume; failed attempts are not erased by
+  a later successful retry; 100% requires a settled completed run;
+- a declared live provider without content-bound authorization is refused.
+
+Run: `python -m pytest tests\test_v2_stage4c1_lifecycle.py -q -s`. The `-s` output
+includes the measured synthetic pause/resume overhead; the numbers are fixture
+timings, not a production performance claim. The existing Phase 7 restart test and
+the full suite remain the regression boundary for V1 and accepted V2 behavior.
+
 ## 11. Phase 9 live-qualification corrective-action tests (offline)
 
 Regressions for the defects the authorized live DeepSeek qualification measured

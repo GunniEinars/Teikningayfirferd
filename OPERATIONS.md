@@ -69,6 +69,15 @@ python -m bim_engine --data-dir <dir> visual-dry-run
 - Resume with `visual-resume` (or the GUI). Resume continues the **durable**
   queue; completed tasks are not repeated.
 - Control-file paths reject unsafe run ids and may not escape the data dir.
+- **V2 engineering runs (Stage 4C-1).** The same per-run control file is honoured
+  by the V2 pass. A live pass persists `pausing` immediately and `paused` only
+  after in-flight work reaches its safe checkpoint; no new deterministic task,
+  render or provider request starts after that boundary. The UI shows the persisted
+  state (poll `visual-status`), never an optimistic button. Completed deterministic
+  and provider results are preserved; a later Resume reuses them. A finished or
+  cancelled V2 run refuses Pause/Stop. The installed V2 Pause control remains hidden
+  pending independent acceptance; the development shell exercises the same engine
+  and control file. See `PHASE43_STAGE4C1_DURABLE_LIFECYCLE_2026-10-24.md`.
 
 ## 6. Crash recovery
 
@@ -77,6 +86,19 @@ python -m bim_engine --data-dir <dir> visual-dry-run
 - Recovery **never downgrades a paused run**.
 - Rust-side Windows **job objects** (`job_object.rs`) kill orphaned engine child
   processes when the shell exits, so a crash cannot leave a worker stranded.
+- **V2 runs.** The shell calls `visual-recover` with the analysis mode it started
+  (`--analysis-mode v2_engineering`); the engine verifies the persisted mode and
+  recovers only that ledger. Deterministic `running` rows become `pending`;
+  provider `running` rows become `uncertain` because the request may already have
+  been transmitted and billed. An uncertain request is **never replayed
+  automatically** and never counted as completed; the run stays `insufficient`.
+  A cooperative pause stays `paused` through recovery. The only retry path is the
+  explicit `v2-dev-control --action release-uncertain --reason …` decision, which
+  records a `v2_uncertain_released` audit event.
+- A V2 run left `running` by a crash is presented as resumable; the operator's
+  Resume performs the validated recovery. There is no automatic startup sweep, and
+  recovery assumes the shell's single-owner/job-object model (do not resume a run
+  that is active in another application instance).
 
 ## 7. Common failure scenarios
 
@@ -263,6 +285,17 @@ Procedure:
    source drawings/evidence, and export the PDF report. If a finding is still
    unreviewed, choose a report scope that includes unreviewed candidates — the
    results view states how many the current scope omits.
+
+**Stage 4C-1 activation note.** The V2 engine now honours a cooperative pause at
+safe checkpoints and exposes truthful durable progress through `visual-status`.
+The installed release deliberately keeps the V2 Pause button hidden until an
+independent acceptance/release decision; Stop remains available and leads to the
+V2-aware recovery described in §6. A development shell with `BIM_V2_DEV=1` shows
+the same Pause control and exercises the identical engine/control path. An
+`uncertain` provider request (possible transmitted-but-unpersisted call) is visible
+in progress but is not retryable from the UI; it requires the explicit
+`release-uncertain` decision. Do not edit or delete the durable ledger to force a
+retry.
 
 Boundaries: changing a registered drawing (or the project scope) makes the consent
 stale and requires a fresh grant; production never touches the DEV/portable roots;

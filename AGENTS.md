@@ -79,12 +79,27 @@ presentation, conservative shared-mark subject-anchor bounding, and an
 index-rule-version compatibility gate. It adds no schema, comparator, provider or
 OCR path and remains default-OFF. See
 `PHASE42_STAGE4B2R_CROSS_PRODUCER_REMEDIATION_2026-10-24.md`. Do not begin
-Stage 4B-P2 or any later slice automatically. Frozen production builds fail closed unless they carry the
-explicit OCR qualification marker; do not add that marker to a normal release.
-None of these stages changes installed MAIN 0.7.8 or accepted offline 0.7.9. Do
+Stage 4B-P2 or any later slice automatically.
+
+On 2026-10-24 the project owner accepted the separate-session independent review of
+Stage 4B-2R (`e7d7d790067e4de19ce63f602066ca46227f5fe1`; documentation successor
+`ca7903f200210b0d76f020475ed0dc70e306afa6`) for the authorized 4B-2R scope and
+authorized **only** Stage 4C-1: bounded V2 operational reliability (durable pause,
+resume/recovery, no unnecessary repeated work or duplicate findings, truthful
+progress, safe interruption/cleanup). **Stage 4C-1 is implemented in source and
+documented in `PHASE43_STAGE4C1_DURABLE_LIFECYCLE_2026-10-24.md`; it is
+unreleased, not pushed and not independently reviewed.** It adds no schema change,
+uses the existing V2 durable ledger/orchestrator/provider boundary, keeps V1 and the
+Stage 4B comparison behavior intact, and does not activate V2 Pause in the installed
+UI (the engine honours it; the installed control remains hidden pending independent
+acceptance/release). An interrupted external request is represented as `uncertain`
+and is never replayed automatically; only the explicit `release-uncertain` control
+makes it retryable. Do not begin Stage 4C-2 or any later slice automatically. Do
 not enable OCR in normal analysis, do not start Stage 4B-P2–7 without a new
 authorization, and do not rebuild or replace 0.7.8/0.7.9 without a new authorized
-release. See `PHASE33_OCR_FUSION_STAGE3_2026-10-22.md`.
+release. Frozen production builds fail closed unless they carry the explicit OCR
+qualification marker; do not add that marker to a normal release. See
+`PHASE33_OCR_FUSION_STAGE3_2026-10-22.md`.
 
 ## Documentation is a release gate
 

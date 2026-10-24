@@ -760,6 +760,45 @@ carries the unresolved-question count; `report_pdf.py` copies that projection an
 adds an explicit incomplete-review caveat. A partial V2 result is never presented
 as a completed engineering review.
 
+**Durable execution lifecycle (Stage 4C-1).** The V2 pass is interruptible and
+recoverable through the existing `V2DurableRun` ledger; no second scheduler or task
+store exists.
+
+- **Pause** uses the same per-run `AnalysisControl` file as V1. The pass observes
+  it at task/wave/render/dispatch checkpoints through a `threading.Event`-shaped
+  adapter, persists `pausing` immediately and `paused` only after in-flight work
+  reaches a safe checkpoint, and dispatches nothing new after the boundary. A
+  finished/cancelled run is never relabelled; a plain Start on a paused/stopped run
+  is refused and requires an explicit Resume.
+- **Resume** validates the durable run/source/version identity, re-queues only
+  interrupted work, and reuses committed provider results by request fingerprint
+  and committed deterministic results by the full plan/evidence fingerprint.
+  Materialized model evidence changes that fingerprint, so the reassessment is
+  re-derived rather than reused. Findings and human review rows are never rewritten
+  by a resume.
+- **Crash uncertainty.** The provider-request intent is committed before the
+  external call. Recovery converts a surviving in-flight provider row to
+  `uncertain`; it is never replayed automatically, never counted as completed, and
+  keeps the run `insufficient`. An explicit `release-uncertain` control is the only
+  retry path. Provider-side exactly-once billing is not claimed.
+- **Recovery routing.** The shell passes the started analysis mode to
+  `visual-recover`; a V2 run is recovered only through the V2 ledger (deterministic
+  running → pending, provider running → uncertain, run → stopped), while V1 keeps
+  its existing recovery. Windows job objects still terminate only the engine child
+  owned by the shell.
+- **Progress** is projected read-only from the ledger by the existing
+  `visual-status` poller (total/completed/failed/skipped/running/pending/uncertain/
+  outstanding, provider counts, pause/resume state, last persisted activity).
+  Completion (100%) requires a settled `completed` run with no outstanding task;
+  no ETA is fabricated.
+- **Consent and cost** are untouched: a pause neither revokes nor extends consent,
+  a resume re-validates the source bytes, and request accounting preserves prior
+  failed/uncertain attempts.
+
+Installed-UI Pause activation is deliberately not part of this slice; the engine,
+bridge, recovery and progress projections are implemented and tested in the
+development/synthetic boundary.
+
 **Required relationships and comparisons.** A relationship between a native
 drawing and its raster counterpart is discovered *only* from genuine printed
 evidence (`references.extract_markers_and_references` → `reconcile`), never from an

@@ -68,6 +68,15 @@ transmission. Historical authorization is **not** consent for changed files.
   overview and/or bounded localized crops of the approved pages, plus the region
   prompt and the output schema. Consent never carries a secret or a drawing
   payload, and the consent document travels in the child *environment*, not argv.
+- **V2 pause/resume (Stage 4C-1) does not weaken consent or budget.** A pause
+  neither revokes nor extends the recorded consent, and it starts no new request.
+  A resume re-validates the durable run, lifecycle version and exact source
+  snapshot before any render/transmission; changed source bytes are refused. A
+  provider request whose intent was persisted before dispatch but whose response
+  was never committed is recovered as `uncertain`: it is never replayed
+  automatically and is never counted as completed. Only an explicit operator
+  `release-uncertain` decision makes it retryable. Request accounting retains prior
+  failed/uncertain attempts (it is not reset by a later success).
 - **Live V2 real-project trial data-root binding** (Phase 16). A live V2 consent
   also binds the exact **engine data directory** it may operate in (the project's
   own data root). This is the one narrow relaxation that lets the normal *DEV*
