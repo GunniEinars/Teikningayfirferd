@@ -451,6 +451,11 @@ provider file changed.
 - Independent adversarial acceptance, human certification, installed GUI,
   provider/OCR, real drawing collections, release/installer.
 
+**IMPLEMENTATION COMMIT**
+
+`e4a122dfb9af4b8d79777ac9bdbee969d0913cd9` — bounded local commit, **not pushed
+and not tagged**.
+
 **CLASSIFICATION**
 
 `STAGE 4B-2 IMPLEMENTATION PASSED - READY FOR INDEPENDENT REVIEW`

@@ -83,8 +83,8 @@ provider path is created. Record:
   certification, real collection accuracy, instance-level correspondence, OCR,
   provider, installed-GUI or release claim. The feature is OFF by default and
   is not exposed in installed analysis. A difference remains advisory.
-- **COMMIT.** Bounded local implementation commit to be recorded after the
-  final verification (not pushed, not tagged).
+- **COMMIT.** `e4a122dfb9af4b8d79777ac9bdbee969d0913cd9` — bounded local
+  implementation commit (not pushed, not tagged).
 
 ## Stage 4B-P1 — per-finding evidence provenance and truthful R-C1 deferral (unreleased; 2026-10-24)
 
