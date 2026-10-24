@@ -316,7 +316,10 @@ was produced. No production or installed state was touched.
    `attempts` counter. The non-marker contradictory-history path subtracts only
    *proven* `not_dispatched` events; an ambiguous legacy surplus is reported
    conservatively as possibly external and `history_limited` rather than claimed as
-   an exact billable count. Historical rows are never rewritten.
+   an exact billable count. Historical rows are never rewritten. For such a
+   historical pre-fix row, `provider_request_count()` may still count the old
+   counter as an experiment-wide reservation; the corrected projection excludes the
+   proven refusal from external accounting but does not silently lower the ceiling.
 4. The bounded 100-entry history can drop early attempts. Truncation keeps its
    existing conservative reconciliation and remains visibly limited.
 5. No installed-GUI or real-collection validation was performed. Runtime claims are
