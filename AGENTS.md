@@ -70,7 +70,15 @@ persisted `shared_element_mark` edges. It is implemented behind the default-OFF
 adds no parser/comparator/schema/OCR/provider path, and produces only a
 type-level advisory candidate (`scope=type_level`) after explicit
 revision/project/current-source checks. See
-`PHASE41_STAGE4B2_NATIVE_DIMENSION_COMPARISON_2026-10-24.md`. Do not begin
+`PHASE41_STAGE4B2_NATIVE_DIMENSION_COMPARISON_2026-10-24.md`. A separate
+adversarial acceptance review found D1–D6; the owner authorized **only** the
+bounded **Stage 4B-2R** remediation within the same architecture: cross-producer
+provenance variants and review-claim integrity, conservative placeholder
+validation, correct bridge detection-status transport, truthful coverage/PDF
+presentation, conservative shared-mark subject-anchor bounding, and an
+index-rule-version compatibility gate. It adds no schema, comparator, provider or
+OCR path and remains default-OFF. See
+`PHASE42_STAGE4B2R_CROSS_PRODUCER_REMEDIATION_2026-10-24.md`. Do not begin
 Stage 4B-P2 or any later slice automatically. Frozen production builds fail closed unless they carry the
 explicit OCR qualification marker; do not add that marker to a normal release.
 None of these stages changes installed MAIN 0.7.8 or accepted offline 0.7.9. Do

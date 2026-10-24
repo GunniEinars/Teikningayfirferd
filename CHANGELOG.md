@@ -4,6 +4,62 @@ Factual version history. Historical benchmark outcomes and limitations are
 preserved as recorded; they are not rewritten. Where a phase produced a report,
 the report file is named.
 
+## Stage 4B-2R - cross-producer evidence integrity and conservative admission (unreleased; 2026-10-24)
+
+**AUTHORIZED SCOPE.** The project owner authorized a targeted remediation of the
+adversarial Stage 4B-2 findings D1-D6 within the existing architecture. No new
+comparator, parser, graph, store, schema, provider or OCR path is added; the
+feature remains default-OFF and absent from installed normal analysis. Record:
+`PHASE42_STAGE4B2R_CROSS_PRODUCER_REMEDIATION_2026-10-24.md`.
+
+- **D1 CROSS-PRODUCER INTEGRITY.** `finding_provenance.py` preserves each
+  producer's full comparison payload (V1 native, V2 deterministic, provider
+  visual) under `comparison_json.provenance_variants`; canonical machine fields
+  are projected by evidence authority/class/completeness with a stable
+  tie-break, never write order. V1 native provenance stays native, V2
+  deterministic stays deterministic (never a provider/AI count), scope/
+  `evidence_class`/anchors/values/validation metadata are retained, and one
+  logical comparison per `comparison_key` exposes both durable producer records.
+  A human review survives a producer switch with the same claim digest and is
+  invalidated with a `machine_claim_changed` audit event when the engineering
+  claim materially changes. Refresh is transactional.
+- **D2 CONSERVATIVE CONTEXT.** Mixed-case/punctuation placeholders, unlabelled
+  zero and unparseable revision/project values are refused with explicit reasons.
+  Explicit `REV 0` remains supported; project-only-zero is a placeholder.
+- **D3 BRIDGE TRANSPORT.** `DetectionOutcome.to_dict()` and the bridge `detect`
+  step now carry the real `native_dimension_comparison` result; the `index` step
+  no longer reports a field that does not exist there.
+- **D4 COVERAGE/PDF.** The review contract exposes true native comparison
+  coverage/refusal counts and an additive `analysis_coverage` projection; the PDF
+  distinguishes admitted, refused and subject-anchor-suppressed work and reports
+  the genuine overall coverage status.
+- **D5 FAN-OUT.** Shared-mark graph enumeration remains O(P²); per-subject
+  comparison/finding work is bounded to O(P) with a deterministic anchor page,
+  while every distinct observation remains in the candidate payload. Measured
+  synthetic: 2/3/5/8 pages -> 2/6/20/56 candidate pairs and 2/4/8/14 findings.
+- **D6 INDEX VERSION.** A completed index whose
+  `index_run_meta.rule_version` differs from `INDEX_RULE_VERSION` is deferred as
+  `deferred_index_incompatible` and produces no comparisons/findings. Current
+  caches remain reusable; source hashes/page ids and extractor generation are
+  checked independently.
+- **VERSIONS.** `NATIVE_DIMENSION_COMPARISON_VERSION` 1.0.0 -> **1.1.0**;
+  `CONTRACT_VERSION` 1.9.0 -> **1.10.0**; `REPORT_VERSION` 1.2.0 -> **1.3.0**;
+  `V2_FINDING_MATERIALIZATION_VERSION` 1.0.0 -> **1.1.0**. No schema,
+  `INDEX_RULE_VERSION`, `RULE_SET_VERSION`, `COVERAGE_VERSION` or
+  `SKILL_DIMENSION_CONSISTENCY_VERSION` change.
+- **TESTS.** New `tests/test_stage4b2r_remediation.py` (27 tests) plus a real
+  bridge subprocess contract test. Focused related set **248 passed, 1 skipped**
+  before the final remediation additions; final results are recorded in PHASE42.
+- **UNCHANGED.** No production database/installed state, OCR activation, provider
+  call, V2 runtime behaviour, schema/migration, installer, tag, release or push.
+  Installed MAIN 0.7.8 and accepted offline 0.7.9 are unchanged.
+- **LIMITATIONS.** Synthetic fixtures only; no real collection accuracy, installed
+  GUI, OCR/provider or release claim. The feature is OFF by default. D5 remains
+  O(P²) at graph-enumeration level; larger-collection scaling requires a separate
+  authorized decision.
+- **COMMIT.** `e7d7d79` — bounded local implementation commit (not pushed, not
+  tagged); documentation successor commit follows.
+
 ## Stage 4B-2 - ordinary V1 reuse of the type-level comparison (unreleased; 2026-10-24)
 
 **AUTHORIZED SCOPE.** The project owner separately authorized Stage 4B-2:

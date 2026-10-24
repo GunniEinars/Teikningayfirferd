@@ -1553,23 +1553,54 @@ revision codes differ are conservatively refused rather than assumed comparable.
 A refusal is persisted as a `not_comparable` comparison record, produces no
 finding, and makes engineering coverage partial.
 
+**Stage 4B-2R conservative validation (schema v17 / contract 1.10.0).** Equal
+placeholder values never establish compatibility. Punctuation-only values and
+known placeholders (`N/A`, `NA`, `NIL`, `NONE`, `TBD`, `?`, `-`, …) are refused
+with `revision_placeholder`/`project_placeholder`; unparseable values are refused
+with `revision_unparseable`/`project_unparseable`. A project value consisting only
+of zeros is a placeholder. Revision `0` is **not** globally rejected: it is
+accepted when the field carries an independent explicit `REV`/`REVISION` token
+(the production label/spatial evidence), and refused when the only available
+evidence is an unlabelled/ambiguous `0`. The rule is deliberately fail-closed
+where the evidence cannot distinguish a genuine initial revision from a
+placeholder. `drawing_identities.revision_issue` is only a fallback when the page
+has no issue/revision title-block field, so it cannot erase the field's explicit
+`REV` evidence.
+
 ### 23.4 Gate C — integration point, activation and duplicate handling
 
 - **Integration point.** Ordinary `DetectionController.detect` runs the
   comparison after `<index>` has completed (`index_run_meta.status=completed`)
   and after V1 reconciliation has written the shared-mark edges. If the index is
   incomplete, the comparison is deferred (not run over a partial graph) and
-  engineering coverage is partial.
+  engineering coverage is partial. Stage 4B-2R also requires
+  `index_run_meta.rule_version == INDEX_RULE_VERSION`; a completed legacy index
+  such as `0.0.0` is deferred as `deferred_index_incompatible` and cannot qualify
+  as current comparison evidence. A current-version index remains reusable
+  without migration. Tagged-chain extractor generation is independently checked
+  by the existing value adapter.
 - **Activation.** `Config.native_dimension_comparison_enabled` is the only
   control. It defaults to `False`; the bridge does not set it, so installed
   analysis never starts this workload. There is no hidden environment override.
   It must be enabled explicitly for development/tests.
-- **Idempotence.** Comparison rows reuse the existing durable comparison
-  identity; V1 findings reuse the existing fingerprint keyed by
-  `(run_id, fingerprint)`. A repeated detection pass refreshes the same rows and
-  reports `findings_refreshed`, never a duplicate issue. A later V2 comparison of
-  the same native pair produces the same candidate fingerprint and the same
-  durable comparison key; the operator-facing projections collapse it.
+- **Idempotence and cross-producer integrity.** Comparison rows reuse the
+  existing durable comparison identity; V1 findings reuse the existing fingerprint
+  keyed by `(run_id, fingerprint)`. A repeated detection pass refreshes the same
+  rows and reports `findings_refreshed`, never a duplicate issue. A later V2
+  comparison of the same native pair produces the same candidate fingerprint and
+  the same durable comparison key. Stage 4B-2R preserves every producer's
+  evidence under `comparison_json.provenance_variants`; the row's projected
+  machine fields are chosen by deterministic evidence quality, not write order.
+  A producer switch with the same engineering claim keeps a human review; a
+  materially changed claim (different compared values, subject or target
+  identifiers) resets the current review state and appends a
+  `machine_claim_changed` audit event. The review contract exposes both
+  producers' full durable comparison records and one canonical item per
+  `comparison_key`.
+- **Bridge status transport.** `DetectionOutcome.to_dict()` and the bridge
+  `detect` step carry the real `native_dimension_comparison` result (or `null`
+  when the development flag is OFF). The `index` step no longer invents that
+  field.
 - **Pass isolation.** The V1 comparison container id includes the index digest,
   the revision/project/current-source context and a digest of the admitted
   observations/edges. A changed input creates a new container; findings that were
@@ -1577,8 +1608,15 @@ finding, and makes engineering coverage partial.
   contract. A stored pass whose index digest or integration version no longer
   matches is projected with `stale_index`/`stale_version` and its findings are
   stale. Historical rows are never rewritten.
-- **Bounded work.** Only subjects with an existing shared-mark edge enter the
-  comparator. There is no all-drawings/all-pairs fan-out.
+- **Bounded work (corrected).** Only subjects with an existing shared-mark edge
+  enter the comparator. Reconciliation still builds the complete pair graph per
+  mark: one mark on P pages creates `P(P-1)/2` page-pair edges, which is O(P²)
+  and is an existing `cross_drawing`/`tagged_dimensions` behaviour, not a Stage
+  4B property. Stage 4B-2R bounds the comparison/finding work per subject with a
+  deterministic anchor page (O(P) comparisons); the graph enumeration itself
+  remains O(P²). Every distinct observation for the subject is preserved in the
+  finding payload. Refused pairs are still evaluated for all candidate pairs and
+  reported. See §23.8 for measured limits.
 
 ### 23.5 Results contract
 
@@ -1604,15 +1642,23 @@ instance, and not a confirmed design defect.
   `visual_comparisons` / `visual_findings` tables. The V1 container phase is
   `v1_native_dimension_comparison`; it is a deterministic comparison container,
   not a provider visual pass.
-- `NATIVE_DIMENSION_COMPARISON_VERSION=1.0.0` (behavioural integration version).
-- `CONTRACT_VERSION=1.9.0`: visual findings now carry `origin`
-  (`native_dimension_comparison` vs `visual_discovery`), the contract exposes
-  `native_dimension_comparison` status/counts and
-  `native_dimension_comparison_run_ids`, and counts separate native comparison
-  findings from provider visual findings.
-- `REPORT_VERSION=1.2.0`: the PDF labels a native comparison finding as a
-  mechanical V1 type-level comparison (not AI) and reports the native comparison
-  limitation; the AI/model finding count excludes it.
+- `NATIVE_DIMENSION_COMPARISON_VERSION=1.1.0` (Stage 4B-2R validation, index-version,
+  provenance and subject-anchor semantics). This changes the deterministic
+  comparison container identity; older unreconfirmed findings are stale, not
+  rewritten.
+- `CONTRACT_VERSION=1.10.0`: visual findings carry `origin`
+  (`native_dimension_comparison`, `v2_deterministic_comparison` vs
+  `visual_discovery`), a per-finding `producer`/`provenance` projection, the
+  contract exposes `native_dimension_comparison` status/counts/refusals and
+  `native_dimension_comparison_run_ids`, one logical comparison item per
+  `comparison_key` with `provenance_kinds`/`provenance_variants`, and an additive
+  `analysis_coverage` projection that preserves detection coverage.
+- `REPORT_VERSION=1.3.0`: the PDF labels native and V2-deterministic comparison
+  findings as mechanical (not AI), distinguishes admitted/refused/subject-anchor
+  work, reports the genuine coverage status, and the AI/model finding count
+  excludes deterministic comparisons.
+- `V2_FINDING_MATERIALIZATION_VERSION=1.1.0` records the deterministic V2
+  producer marker added to materialized candidates.
 - `COVERAGE_VERSION`, `INDEX_RULE_VERSION` and `RULE_SET_VERSION` are unchanged.
   The report's `additional_reportable_findings` input makes the coverage status
   reflect advisory comparison candidates without relabeling Phase 3 findings.
@@ -1638,3 +1684,43 @@ not compare across missing/differing revisions or projects, does not run OCR, an
 adds no general engineering accuracy claim. A difference is an advisory candidate
 that still requires human review. The installed application does not enable the
 feature.
+
+### 23.8 Stage 4B-2R remediation semantics (2026-10-24)
+
+The independent Stage 4B-2 review confirmed six findings. This correction keeps
+the existing comparator and persistence tables and adds no schema change:
+
+- **D1 cross-producer integrity.** `visual_findings` remains one logical row per
+  `(run_id, fingerprint)`. `comparison_json.provenance_variants` preserves the
+  V1-native, V2-deterministic and any provider/visual producer's full comparison
+  payload plus provider/model/prompt/skill attribution. The canonical row
+  projection is ranked by evidence authority, evidence class, anchor
+  completeness and scope presence, with a stable serialisation tie-break. A later
+  writer cannot remove `scope=type_level`, `evidence_class`, anchors, original
+  values or validation metadata, and order cannot change the projected meaning.
+  A V2 deterministic candidate materialized in a provider container is
+  `v2_deterministic_comparison`, never a provider finding.
+- **D2 conservative context.** Missing/placeholder/unparseable/ambiguous
+  revision or project values never prove compatibility. Explicit `REV 0` remains
+  supported; a bare ambiguous `0` fails closed. Refusal reasons are explicit and
+  persisted.
+- **D3 truthful transport.** Comparison status is carried by the detection
+  result and the bridge `detect` step, not the index step.
+- **D4 truthful coverage.** The review contract adds
+  `coverage.native_dimension_comparison` and `analysis_coverage`; the PDF
+  distinguishes admitted, refused and subject-anchor-suppressed work. A refusal
+  never becomes a finding and never counts as a completed check.
+- **D5 fan-out.** The shared-mark graph remains O(P²), but comparisons/findings
+  per subject are bounded to O(P) using one deterministic anchor page. All
+  distinct readings remain in the candidate payload. Measured synthetic
+  collections: 2 pages → 2 comparisons/2 findings; 3 → 6 candidate pairs,
+  4 admitted, 2 suppressed; 5 → 20 candidate pairs, 8 admitted, 12 suppressed;
+  8 → 56 candidate pairs, 14 admitted, 42 suppressed. These are synthetic
+  measurements, not real-project throughput estimates.
+- **D6 stale index.** `index_run_meta.rule_version` must equal
+  `INDEX_RULE_VERSION`. A completed `0.0.0` index is deferred and produces no
+  comparisons or findings. Current caches remain reusable; changed source bytes,
+  content-derived page ids and tagged-chain extractor versions are independently
+  checked.
+
+The feature remains default-OFF and is not wired to installed normal analysis.

@@ -459,3 +459,34 @@ and not tagged**.
 **CLASSIFICATION**
 
 `STAGE 4B-2 IMPLEMENTATION PASSED - READY FOR INDEPENDENT REVIEW`
+
+---
+
+## 20. Additive correction - Stage 4B-2R (2026-10-24)
+
+This historical record is preserved. A separate adversarial acceptance review of
+`e4a122df…` found D1-D6. The project owner authorized only the bounded Stage
+4B-2R remediation; the record is
+`PHASE42_STAGE4B2R_CROSS_PRODUCER_REMEDIATION_2026-10-24.md`.
+
+Corrections to statements above:
+
+- Section 6's "no all-drawings/all-pairs fan-out" was incomplete. Shared-mark
+  reconciliation creates `P(P-1)/2` page-pair edges for a mark on P pages
+  (O(P²)). Stage 4B-2R bounds the comparison/finding work per subject to O(P)
+  with a deterministic anchor page and retains all distinct observations; graph
+  enumeration itself remains O(P²).
+- Section 10/13's "one durable comparison / same fingerprint" remains true, but
+  the previous store let the latest producer overwrite the other producer's
+  machine interpretation. Stage 4B-2R preserves producer variants and projects
+  canonical fields deterministically. V2 deterministic findings are no longer
+  counted as provider/visual findings.
+- Section 5's revision/project gate now also refuses placeholders and
+  unparseable values, and requires a current `index_run_meta.rule_version`.
+- The documented bridge status field was actually absent from the `detect` step;
+  Stage 4B-2R transports it from `DetectionOutcome` and removes the nonexistent
+  read from `index`.
+- `NATIVE_DIMENSION_COMPARISON_VERSION` is now 1.1.0, `CONTRACT_VERSION` 1.10.0,
+  `REPORT_VERSION` 1.3.0 and `V2_FINDING_MATERIALIZATION_VERSION` 1.1.0.
+- Section 18's known provenance behavior is superseded by the D1 remediation;
+  the remaining limitations are listed in PHASE42.

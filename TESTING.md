@@ -1848,3 +1848,36 @@ checkpoint failed both new regressions, proving they exercise the defects rather
 than the fixed behavior. No A0/A1 OCR benchmark was rerun; inference and
 rendering were not changed. The classification remains **SELF-REVIEW**; at that
 time Stage 4 had not started.
+
+## 6.6 Stage 4B-2R cross-producer, validation and coverage remediation (2026-10-24)
+
+`tests/test_stage4b2r_remediation.py` (27 tests) reuses the same production
+synthetic-PDF, index/reconcile/detect, durable store, review contract and PDF
+paths. It adds independent regressions for:
+
+| Area | Cases |
+|---|---|
+| D1 cross-producer | V1→V2 comparison persistence; V1→V2 materialization; V2 materialization→V1; repeated V1; repeated V2; accepted finding followed by materially changed machine evidence; rejected finding followed by a new producer; failed refresh rollback; stale source after review; distinct subjects do not collide |
+| D2 context | missing, mixed-case/punctuation placeholders, unlabelled `0` placeholder, explicit `REV 0`, mixed-case valid revision, ambiguous competing project values |
+| D3 bridge | real `scan`→`index`→`detect` subprocess contract (field present and truthfully `null` when the development flag is OFF; index does not invent it) plus `DetectionOutcome.to_dict` serialisation |
+| D4 coverage | persisted refusal→review contract→PDF; inapplicable pairs do not downgrade completed coverage |
+| D5 fan-out | 5-page shared mark: 10 edges, 20 candidate pairs, 8 bounded comparisons, 12 suppressed, all 5 readings preserved |
+| D6 index | `rule_version=0.0.0` deferred with no findings; current index reusable; mismatched extractor generation not admitted |
+
+The D1 tests query the real `visual_findings.comparison_json`, the append-only
+`review_events`, the review contract counts/origins and report data; they do not
+assert a copied test model. The enabled D3 path is proven at the outcome
+serialisation boundary because installed/bridge analysis deliberately cannot
+enable the flag. D5 measurements are synthetic and must not be extrapolated.
+
+```powershell
+cd bim_review_engine
+python -m pytest tests\test_stage4b2r_remediation.py -q
+python -m pytest tests\test_stage4b2_native_dimension_comparison.py `
+  tests\test_stage4b_p1_provenance.py tests\test_bridge_commands.py `
+  tests\test_v2_comparison_pipeline.py tests\test_phase4e4_contracts.py -q
+```
+
+**Non-claims.** No installed GUI, provider, OCR, real-project accuracy,
+performance extrapolation or release qualification is claimed. The feature
+remains OFF by default.
