@@ -64,6 +64,8 @@ deferral explanation. No other Stage 4B feature is included. Record:
   certification; no live provider, real-OCR benchmark, GUI launch, installer or
   release claim. The next engineering comparison slice is **design only** in
   PHASE40 §10 and is not implemented.
+- **COMMIT.** Bounded local implementation commit
+  `44e83476e4eee9d333ac648db61f9787d65afe42` (not pushed, not tagged).
 
 ## Stage 3 project-owner acceptance and Stage 4A read-only authorization (documentation only; 2026-10-24)
 
