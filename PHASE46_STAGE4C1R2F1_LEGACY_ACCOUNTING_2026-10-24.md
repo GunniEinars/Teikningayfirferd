@@ -162,7 +162,8 @@ path changes.
   five unclassified attempts. The marker's double membership in the uncertainty and
   unclassified axes is counted once in the retry budget.
 - A truncated 100-entry history with `attempts=105` reports 105 external attempts
-  (100 individually evidenced + five conservative unclassified), not 205.
+  (100 individually evidenced + five conservative unclassified), not 205. A 101-entry
+  synthetic history with `attempts=106` follows the same reconciliation.
 - A non-truncated two-entry history with `attempts=5` reports five external
   attempts and three unclassified attempts (`history_incomplete_rows=1`), not
   seven.
@@ -251,7 +252,7 @@ model/prompt version or installed feature changed.
 | `bim_review_engine/bim_engine/v2_dev_runtime.py` | Runtime envelope carries `history_legacy_rows` in `provider_usage` and at the top level. |
 | `desktop/bridge/bim_bridge.py` | Final JSON and recorded analysis extra carry `history_legacy_rows`. |
 | `bim_review_engine/tests/test_v2_stage4c1r2_accounting.py` | Accounting-version assertions updated to 1.1.1. |
-| `bim_review_engine/tests/test_v2_stage4c1r2f1_legacy_accounting.py` | New 17-test F1 regression matrix. |
+| `bim_review_engine/tests/test_v2_stage4c1r2f1_legacy_accounting.py` | New 18-test F1 regression matrix. |
 | Documentation | `ARCHITECTURE.md`, `OPERATIONS.md`, `SECURITY.md`, `TESTING.md`, `README.md`, `AGENTS.md`, `CHANGELOG.md`, additive correction to `PHASE45`, this report. |
 
 No `v2_provider_integration.py` change was required: the defect was purely in the
@@ -264,11 +265,11 @@ and graph/comparison paths are untouched.
 
 | Suite | Result |
 |---|---|
-| New F1 matrix (`tests/test_v2_stage4c1r2f1_legacy_accounting.py`) | **17 passed** |
+| New F1 matrix (`tests/test_v2_stage4c1r2f1_legacy_accounting.py`) | **18 passed** |
 | Stage 4C-1R2 accounting suite | **23 passed** (within the 179-test targeted run) |
 | Targeted V2/durable/provider/accounting/bridge set (11 files) | **179 passed** |
 | Ceiling/findings/fan-out set (7 files) | **73 passed** |
-| Full Python suite (`python -m pytest tests -q`) | **2204 passed, 12 skipped** (final run, 1032.52 s; an earlier run also passed 2204/12 in 875.97 s) |
+| Full Python suite (`python -m pytest tests -q`) | **2205 passed, 12 skipped** (final run, 860.10 s; an earlier run before the added 101-entry boundary case passed 2204/12 in 875.97 s) |
 | Desktop typecheck (`tsc --noEmit`) | **passed** |
 | Desktop layout contract | **99/99 passed** |
 | Desktop analysis status / copy contract | **passed** (5 states; 11 exact strings, 20 labels, consent preserved) |

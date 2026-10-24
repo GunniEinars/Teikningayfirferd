@@ -42,7 +42,7 @@ Record: `PHASE46_STAGE4C1R2F1_LEGACY_ACCOUNTING_2026-10-24.md`.
   remains `1.1.0` and a 1.0.0 lifecycle run is still refused. Only the derived
   accounting-envelope contract changes to **`1.1.1`**. No schema/table/column,
   migration, index rule, OCR/native flag or installed feature changed.
-- **TESTS.** 17 focused regressions in
+- **TESTS.** 18 focused regressions in
   `tests/test_v2_stage4c1r2f1_legacy_accounting.py` (counts 1/2/5, release, later
   success/failure, complete/truncated/contradictory history, local refusal,
   abandonment, cost uncertainty, fresh process, runtime envelope, real bridge), plus

@@ -348,28 +348,32 @@ def _truncated_history(count: int):
     ]
 
 
-def test_f1_truncated_history_at_and_above_the_boundary_is_reconciled(tmp_path):
+@pytest.mark.parametrize("history_len", [100, 101])
+def test_f1_truncated_history_at_and_above_the_boundary_is_reconciled(
+    tmp_path, history_len
+):
     project = project_unreadable_page(tmp_path)
     durable = _durable(project)
+    attempts = history_len + 5
     _seed_legacy_row(
         project,
         durable,
-        "fp-f1-truncated-boundary",
-        attempts=105,
-        history=_truncated_history(100),
+        f"fp-f1-truncated-{history_len}",
+        attempts=attempts,
+        history=_truncated_history(history_len),
     )
 
     accounting = _accounting(durable)
-    assert accounting["external_requests"] == 105
-    assert accounting["confirmed_response_attempts"] == 100
-    assert accounting["failed_attempts"] == 100
+    assert accounting["external_requests"] == attempts
+    assert accounting["confirmed_response_attempts"] == history_len
+    assert accounting["failed_attempts"] == history_len
     assert accounting["unclassified_attempts"] == 5, (
         "the five attempts dropped by the bounded history stay conservatively "
         "classified, never fabricated into known responses"
     )
     assert accounting["history_truncated_rows"] == 1
     assert accounting["history_limited"] is True
-    assert durable.provider_failed_attempts_by_content("CK-f1") == 105
+    assert durable.provider_failed_attempts_by_content("CK-f1") == attempts
 
 
 def test_f1_counter_larger_than_retained_history_is_incomplete_not_double(tmp_path):

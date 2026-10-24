@@ -1140,7 +1140,7 @@ Run: `python -m pytest tests\test_v2_stage4c1r2_accounting.py -q`.
 
 ### 10.4 Stage 4C-1R2-F1 legacy provider attempt accounting regressions
 
-`tests/test_v2_stage4c1r2f1_legacy_accounting.py` (17 tests) reproduces the one
+`tests/test_v2_stage4c1r2f1_legacy_accounting.py` (18 tests) reproduces the one
 remaining defect from the independent Stage 4C-1R2 PARTIAL review: a synthetic
 `reclassified_legacy_unknown` marker caused the accounting projection to ignore a
 pre-history legacy row's durable attempt counter. All tests use the production
@@ -1162,10 +1162,11 @@ SQLite databases; no live provider or production data is used.
   failed response yields six external attempts, one known failure, five
   unclassified and a budget of six.
 - **Completeness distinctions.** A complete two-failure history matching the counter
-  is counted exactly twice, not four times. A 100-entry truncated history with
-  `attempts=105` reports 105 external attempts and five conservative unclassified
-  attempts. A non-truncated history of two entries with `attempts=5` is reported as
-  `history_incomplete_rows` and reconciles the three missing attempts.
+  is counted exactly twice, not four times. Truncated histories of 100 and 101
+  entries with five extra durable attempts (105 and 106) report those totals with
+  five conservative unclassified attempts. A non-truncated history of two entries
+  with `attempts=5` is reported as `history_incomplete_rows` and reconciles the three
+  missing attempts.
 - **Local refusal and abandonment.** A production `not_dispatched` record is not
   external and consumes no budget; an ambiguous legacy counter with a proven refusal
   still reports zero external attempts. An abandoned pre-send reservation sends
