@@ -2437,6 +2437,7 @@ def _run_v2_analysis(cfg, db, run_id: str, args) -> dict:
             ),
             "current_request_status": accounting.get("current_request_status"),
             "history_limited": accounting.get("history_limited"),
+            "history_legacy_rows": accounting.get("history_legacy_rows"),
             "accounting_version": accounting.get("accounting_version"),
             "new_external_requests_invocation": accounting.get(
                 "new_external_requests_invocation"
@@ -2498,6 +2499,7 @@ def _run_v2_analysis(cfg, db, run_id: str, args) -> dict:
     )
     data["current_request_status"] = accounting.get("current_request_status")
     data["history_limited"] = accounting.get("history_limited")
+    data["history_legacy_rows"] = accounting.get("history_legacy_rows")
     data["accounting_version"] = accounting.get("accounting_version")
     data["new_external_requests_invocation"] = accounting.get(
         "new_external_requests_invocation"

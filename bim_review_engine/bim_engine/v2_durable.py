@@ -80,8 +80,12 @@ V2_DURABLE_VERSION = "1.1.0"
 V2_PROVIDER_ATTEMPT_FORMAT_VERSION = "1.1.0"
 #: The derived accounting-envelope contract. It is not persisted per row; it names
 #: the projection semantics so a consumer can distinguish cumulative historical
-#: accounting from the current logical-request status.
-V2_PROVIDER_ACCOUNTING_VERSION = "1.1.0"
+#: accounting from the current logical-request status. ``1.1.1`` (Stage
+#: 4C-1R2-F1) corrects only the derived projection: a synthetic
+#: ``reclassified_legacy_unknown`` marker is *incomplete* historical evidence, so
+#: the durable attempt counter is reconciled instead of replacing it. The persisted
+#: attempt-history format is unchanged (still ``1.1.0``).
+V2_PROVIDER_ACCOUNTING_VERSION = "1.1.1"
 #: The durable runtime activates only when a caller opts in explicitly.
 V2_DURABLE_ENABLED = False
 
@@ -295,6 +299,10 @@ class _AttemptHistorySummary:
     unclassified_attempts: int = 0
     unresolved_possible_attempts: int = 0
     physical_entries: int = 0
+    #: Synthetic ``reclassified_legacy_unknown`` entries. They stand in for an
+    #: unknown number of earlier attempts that are *not* individually recorded, so
+    #: a history containing them is never complete historical evidence.
+    legacy_marker_entries: int = 0
     history_truncated: bool = False
     has_usage: bool = False
     priced_external_attempts: int = 0
@@ -420,13 +428,14 @@ def _summarize_attempt_history(
         elif outcome == "reclassified_legacy_unknown":
             # A legacy row conservatively reclassified as possibly transmitted.
             # That earlier physical attempt is not present in the history, so it is
-            # counted once here as a historically uncertain/limited attempt. A
-            # larger legacy attempt counter is reconciled by the caller's
-            # documented limited-classification fallback.
+            # counted once here as a historically uncertain/limited attempt. The
+            # marker is *not* proof that the row's older attempts were recorded;
+            # the caller reconciles the durable counter for the unrepresented gap.
             summary.physical_entries += 1
             summary.external_attempts += 1
             summary.uncertain_attempts += 1
             summary.unclassified_attempts += 1
+            summary.legacy_marker_entries += 1
         else:
             # An unrecognised terminal marker is treated conservatively as a
             # possible external attempt rather than silently dropped.
@@ -1711,9 +1720,20 @@ class V2DurableRun:
         A row written before the attempt-history contract (or with an incomplete
         history) is reported with an explicit limited classification:
         ``history_incomplete_rows`` / ``history_truncated_rows`` /
-        ``history_limited`` and ``unclassified_attempts``. A legacy attempt is
-        counted conservatively as possibly external (it may have been billed), but
-        is not fabricated into a known failed or confirmed category.
+        ``history_legacy_rows`` / ``history_limited`` and
+        ``unclassified_attempts``. A legacy attempt is counted conservatively as
+        possibly external (it may have been billed), but is not fabricated into a
+        known failed or confirmed category.
+
+        A ``reclassified_legacy_unknown`` history entry is a *synthetic* marker,
+        not historical evidence: it records that one earlier attempt was
+        conservatively reclassified, but it does not contain the row's other
+        historical attempts. Such a row remains ``history_limited`` and is
+        reconciled against the durable attempt counter, so a no-dispatch
+        reclassification can never reduce the cumulative external/unclassified
+        total, the per-content retry budget, or the request ceiling. A complete
+        history that matches the counter is never reconciled again (no double
+        count).
         """
         rows = list(
             self.db.conn.execute(
@@ -1748,6 +1768,7 @@ class V2DurableRun:
         rows_with_usage = 0
         history_incomplete_rows = 0
         history_truncated_rows = 0
+        history_legacy_rows = 0
 
         for row in rows:
             status = str(row["status"])
@@ -1789,19 +1810,45 @@ class V2DurableRun:
                 row_released = summary.released_attempts
                 row_unclassified = summary.unclassified_attempts
                 row_unresolved = summary.unresolved_possible_attempts
+                # The durable counter is the ledger's cumulative external-intent
+                # total (``attempts`` excludes a committed success, which the
+                # ``completed`` row contributes separately).
+                durable_external = attempts + (
+                    1 if status == STATE_COMPLETED else 0
+                )
+                if summary.legacy_marker_entries:
+                    # A synthetic legacy marker is not complete historical
+                    # evidence: it records *one* possible earlier transmission but
+                    # does not contain the row's other historical attempts. Keep
+                    # the ledger total rather than letting the marker replace it.
+                    history_legacy_rows += 1
                 if summary.history_truncated:
-                    # The bounded history may have dropped early attempts. Report a
-                    # documented lower-bound classification instead of implying
-                    # completeness: the gap is conservatively possibly external but
-                    # explicitly unclassified.
                     history_truncated_rows += 1
-                    expected_external = attempts + (
-                        1 if status == STATE_COMPLETED else 0
-                    )
-                    gap = max(0, expected_external - row_external)
+                if summary.history_truncated or summary.legacy_marker_entries:
+                    # The bounded/legacy history may have dropped or never
+                    # contained early attempts. The durable counter is the
+                    # conservative upper bound; the gap stays explicitly
+                    # unclassified (never a fabricated response or charge).
+                    gap = max(0, durable_external - row_external)
                     if gap:
                         row_external += gap
                         row_unclassified += gap
+                else:
+                    # A non-truncated history that accounts for fewer attempts
+                    # than the durable counter is an incomplete/contradictory
+                    # legacy row. Proven not-dispatched events explain part of the
+                    # counter and must not become external; the rest is a
+                    # conservatively unclassified possible transmission.
+                    unexplained = max(
+                        0,
+                        durable_external
+                        - row_external
+                        - row_not_dispatched,
+                    )
+                    if unexplained:
+                        history_incomplete_rows += 1
+                        row_external += unexplained
+                        row_unclassified += unexplained
                 if is_live_row:
                     measured_cost += summary.measured_cost
                     measured_seen = measured_seen or summary.measured_cost_seen
@@ -1924,7 +1971,11 @@ class V2DurableRun:
                 running_attempts += row_unresolved
 
         unknown = max(0, live_external_requests - priced_live_attempts)
-        history_limited = bool(history_incomplete_rows or history_truncated_rows)
+        history_limited = bool(
+            history_incomplete_rows
+            or history_truncated_rows
+            or history_legacy_rows
+        )
         result: dict[str, Any] = {
             # Cumulative historical attempt accounting (physical attempts).
             "external_requests": external_requests,
@@ -1971,6 +2022,7 @@ class V2DurableRun:
             "unknown_potentially_billable_attempts": unknown,
             "history_incomplete_rows": history_incomplete_rows,
             "history_truncated_rows": history_truncated_rows,
+            "history_legacy_rows": history_legacy_rows,
             "history_limited": history_limited,
             "attempt_format_version": V2_PROVIDER_ATTEMPT_FORMAT_VERSION,
             "accounting_version": V2_PROVIDER_ACCOUNTING_VERSION,
@@ -2119,6 +2171,13 @@ class V2DurableRun:
         remains historically counted. A legacy row without usable history is
         counted from its durable attempt counter as a documented limited
         classification (never as a fabricated known failure).
+
+        A synthetic ``reclassified_legacy_unknown`` marker is *not* complete
+        historical evidence. The marker entry is counted once (it appears in both
+        the uncertain and unclassified axes) and the durable counter is reconciled
+        for the unrepresented earlier attempts, so a no-dispatch reclassification
+        can never reduce the retry budget. A complete, matching history is not
+        reconciled again.
         """
         key = str(content_key or "")
         if not key:
@@ -2138,24 +2197,33 @@ class V2DurableRun:
             attempts = int(row["attempts"] or 0)
             summary = _summarize_attempt_history(payload, live=False)
             if summary.physical_entries > 0:
-                count += (
+                # The marker contributes to both the uncertain and unclassified
+                # axes but represents one physical attempt; count it once.
+                history_budget = max(
+                    0,
                     summary.failed_attempts
                     + summary.uncertain_attempts
                     + summary.unclassified_attempts
+                    - summary.legacy_marker_entries,
                 )
-                if summary.history_truncated:
-                    # The bounded history may have dropped early failures; use the
-                    # durable counter as a conservative lower bound on failed
-                    # budget-relevant attempts.
-                    history_failures = (
-                        summary.failed_attempts
-                        + summary.uncertain_attempts
-                        + summary.unclassified_attempts
+                count += history_budget
+                durable_external = attempts + (
+                    1 if status == STATE_COMPLETED else 0
+                )
+                if summary.history_truncated or summary.legacy_marker_entries:
+                    # The bounded/synthetic history may not contain every earlier
+                    # attempt; the durable counter is the conservative bound.
+                    count += max(0, durable_external - summary.external_attempts)
+                else:
+                    # An incomplete/contradictory non-truncated history: proven
+                    # local refusals explain part of the counter and never consume
+                    # the retry budget. The unexplained remainder is conservative.
+                    count += max(
+                        0,
+                        durable_external
+                        - summary.external_attempts
+                        - summary.not_dispatched_attempts,
                     )
-                    expected = attempts if status == STATE_COMPLETED else max(
-                        1, attempts
-                    )
-                    count += max(0, expected - history_failures)
             elif status == STATE_COMPLETED:
                 # Earlier attempts are not represented in history.
                 count += attempts

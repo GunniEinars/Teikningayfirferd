@@ -2640,6 +2640,9 @@ def aggregate_run_accounting(
             "history_truncated_rows": int(
                 durable_accounting.get("history_truncated_rows") or 0
             ),
+            "history_legacy_rows": int(
+                durable_accounting.get("history_legacy_rows") or 0
+            ),
             "history_limited": bool(durable_accounting.get("history_limited")),
             "cumulative_external_attempts": int(
                 durable_accounting.get("cumulative_external_attempts")
@@ -2696,6 +2699,9 @@ def aggregate_run_accounting(
                 durable_accounting.get("current_request_status") or {}
             ),
             "history_limited": bool(durable_accounting.get("history_limited")),
+            "history_legacy_rows": int(
+                durable_accounting.get("history_legacy_rows") or 0
+            ),
             "accounting_version": durable_accounting.get("accounting_version"),
             "measured_cost_usd": durable_accounting.get("measured_cost_usd"),
             "estimated_cost_usd": durable_accounting.get("estimated_cost_usd"),

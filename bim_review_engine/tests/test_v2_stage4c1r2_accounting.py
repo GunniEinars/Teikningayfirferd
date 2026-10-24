@@ -745,9 +745,9 @@ def test_bridge_and_runtime_envelope_expose_attempt_categories(tmp_path):
         assert first["ok"] is True, first
         data = first["data"]
         accounting = data["provider_accounting"]
-        assert accounting["accounting_version"] == "1.1.0"
+        assert accounting["accounting_version"] == "1.1.1"
         assert accounting["attempt_format_version"] == "1.1.0"
-        assert data["accounting_version"] == "1.1.0"
+        assert data["accounting_version"] == "1.1.1"
         assert data["confirmed_response_attempts"] >= 1
         assert data["historical_failed_attempts"] >= 0
         assert data["historical_uncertain_attempts"] >= 0
