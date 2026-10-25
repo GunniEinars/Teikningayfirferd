@@ -163,13 +163,15 @@ def test_twelve_page_fixture_routing_evidence_and_coverage(tmp_path):
 
 
 def test_region_disposition_is_reconciled_without_claiming_unread_work(tmp_path):
-    """28 required regions = 9 text reads + 19 inspected-no-text outcomes.
+    """28 required regions = 9 text reads + 19 content-bearing no-text regions.
 
     The 12-page fixture's deterministic OCR engine only emits the lines a page
-    is configured to contain. The 19 ``no_text`` regions are therefore an
-    *expected fixture limit* (the region was inspected; the fixture engine
-    returned no line), not proof that a real drawing region is empty and not a
-    silently dropped/pending region. No region is left pending or running.
+    is configured to contain. The 19 ``no_text`` regions have inspection status
+    ``content_no_text``: the region was inspected and visibly contains content,
+    but OCR recognized no text. They are not ``inspected_no_text`` (a confidently
+    blank region), not a successful text read, and not silently dropped/pending.
+    No region is left pending or running, and no blank-inspection outcome is
+    invented for this fixture.
     """
 
     fixture = run_fixture(tmp_path)
@@ -188,6 +190,21 @@ def test_region_disposition_is_reconciled_without_claiming_unread_work(tmp_path)
         assert counts.get("pending", 0) == 0
         assert counts.get("running", 0) == 0
         assert sum(counts.values()) == 28
+
+        inspection_rows = db.conn.execute(
+            "SELECT r.inspection_status, COUNT(*) AS n FROM ocr_regions r "
+            "JOIN ocr_runs u ON u.run_id = r.run_id "
+            "WHERE u.analysis_run_id = ? GROUP BY r.inspection_status",
+            (run_id,),
+        ).fetchall()
+        inspection = {
+            str(row["inspection_status"]): int(row["n"]) for row in inspection_rows
+        }
+        assert inspection.get("text_present", 0) == 9
+        assert inspection.get("content_no_text", 0) == 19
+        assert inspection.get("inspected_no_text", 0) == 0
+        assert inspection.get("not_inspected", 0) == 0
+        assert inspection.get("ocr_failed", 0) == 0
 
         coverage = fixture["outcome"].analysis_coverage
         assert coverage["ocr_regions_total"] == 28

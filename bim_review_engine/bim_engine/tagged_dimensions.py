@@ -58,6 +58,7 @@ __all__ = [
     "store_tagged_dimension_chains",
     "store_dimension_candidates",
     "add_shared_element_edges",
+    "is_supported_dimension_number_text",
     "normalize_element_mark",
 ]
 
@@ -65,6 +66,8 @@ _TAG_RE = re.compile(r"^S\d{1,2}(?:[.-]\d)?$", re.IGNORECASE)
 _NUMBER_RE = re.compile(r"^\d{2,5}$")
 _MM_DECLARATION_RE = re.compile(r"^\d{3,5}\s?mm$", re.IGNORECASE)
 _SCALE_RE = re.compile(r"1\s*:\s*(\d+)")
+_MIN_DIMENSION_MM = 50.0
+_MAX_DIMENSION_MM = 20000.0
 _COLUMN_NOTE_RE = re.compile(
     r"STEYPTAR\s+S[ÚU]LUR\s+S(\d{1,2})\s*(?:TIL|T[IÍ]L|[-–])\s*S(\d{1,2})",
     re.IGNORECASE,
@@ -75,6 +78,14 @@ PROPERTY_DEPTH = "cross_section_depth"
 ELEMENT_TYPE_COLUMN = "column"
 UNIT_MM = "mm"
 UNIT_BASIS_PRINTED_MM = "printed_mm_declaration"
+
+#: Origins that may establish engineering *context*. A fused span is a native
+#: reading whose duplicate OCR observation was suppressed, so the native text
+#: remains authoritative. An OCR-only span is never context authority here.
+_NATIVE_CONTEXT_ORIGINS = frozenset({"native", "fused"})
+_CONTEXT_NATIVE = "native"
+_CONTEXT_OCR = "ocr"
+_CONTEXT_MISSING = "missing"
 
 
 def normalize_element_mark(text: str) -> str:
@@ -88,6 +99,26 @@ def normalize_element_mark(text: str) -> str:
     if re.fullmatch(r"S\d{1,2}[.-]\d", mark):
         return mark.replace("-", ".")
     return mark
+
+
+def is_supported_dimension_number_text(text: str) -> bool:
+    """Whether ``text`` is a dimension value the chain detector can parse.
+
+    This is the single supported numeric format: a bare 2–5 digit millimetre
+    value in the accepted engineering range. It deliberately rejects element
+    marks (``S2``), unit declarations (``5000 mm``), class notes and arbitrary
+    digit-containing strings. Callers that propose OCR candidates must use this
+    parser instead of a surface "contains a digit" test.
+    """
+
+    candidate = str(text or "").strip()
+    if not _NUMBER_RE.fullmatch(candidate):
+        return False
+    try:
+        value = float(candidate)
+    except ValueError:
+        return False
+    return _MIN_DIMENSION_MM <= value <= _MAX_DIMENSION_MM
 
 
 @dataclass(frozen=True)
@@ -259,10 +290,9 @@ def _chain_segments(
     numbers = [
         s
         for s in spans
-        if _NUMBER_RE.fullmatch(s.text)
+        if is_supported_dimension_number_text(s.text)
         and _size_ok(s)
         and _inside_window(s, window)
-        and 50.0 <= float(s.text) <= 20000.0
     ]
     out: list[_ChainSegment] = []
     for orientation in ("H", "V"):
@@ -482,7 +512,16 @@ class SpatialDetection:
 
 
 def _column_note(spans: Sequence[_Span]) -> dict[str, Any] | None:
+    """The first *native-backed* printed column note, if any.
+
+    An OCR-only class note is never context authority for a chain. It remains
+    visible in the OCR observation store, but it cannot establish the element
+    class that admits an engineering comparison.
+    """
+
     for span in spans:
+        if span.evidence_origin not in _NATIVE_CONTEXT_ORIGINS:
+            continue
         text = " ".join((span.text or "").split())
         match = _COLUMN_NOTE_RE.search(text)
         if match:
@@ -490,9 +529,21 @@ def _column_note(spans: Sequence[_Span]) -> dict[str, Any] | None:
                 "text": text,
                 "bbox": [span.x0, span.y0, span.x1, span.y1],
                 "basis": "printed_column_note",
+                "evidence_origin": span.evidence_origin,
                 "mark_range": [int(match.group(1)), int(match.group(2))],
             }
     return None
+
+
+def _has_ocr_column_note(spans: Sequence[_Span]) -> bool:
+    """Whether an OCR-only column note exists (recorded, never admitted)."""
+
+    for span in spans:
+        if span.evidence_origin in _NATIVE_CONTEXT_ORIGINS:
+            continue
+        if _COLUMN_NOTE_RE.search(" ".join((span.text or "").split())):
+            return True
+    return False
 
 
 
@@ -523,11 +574,16 @@ class TaggedDimensionChain:
     geometry_provenance: Mapping[str, Any] | None = None
     alternatives: tuple[Mapping[str, Any], ...] = ()
     candidate_stage: str = "admitted"
-    # Offline Core 1R: "native" or "ocr". An OCR-origin chain means only the
-    # printed *number* was recovered by local OCR; every geometric gate is
-    # native and independent. The complete OCR provenance is preserved.
+    # Offline Core 1R: "native" or "ocr". An OCR-origin chain means at least one
+    # comparison-relevant component came from local OCR. For the admitted Level C
+    # route that component is the printed number only; every geometric gate and
+    # every context field (mark, class, unit, scale) is native and independent.
+    # ``component_provenance`` names the true origin of *each* component so a
+    # hybrid chain can never be presented as entirely native.
     evidence_origin: str = "native"
     ocr_provenance: Mapping[str, Any] | None = None
+    component_provenance: Mapping[str, Any] | None = None
+    comparison_context_origin: str = "native"
 
     def to_row(self, run_id: str) -> dict[str, Any]:
         chain_payload = dict(self.chain)
@@ -539,6 +595,10 @@ class TaggedDimensionChain:
         chain_payload["alternatives"] = [dict(item) for item in self.alternatives]
         chain_payload["candidate_stage"] = self.candidate_stage
         chain_payload["evidence_origin"] = self.evidence_origin
+        chain_payload["comparison_context_origin"] = self.comparison_context_origin
+        chain_payload["component_provenance"] = (
+            dict(self.component_provenance) if self.component_provenance else None
+        )
         chain_payload["ocr_provenance"] = (
             dict(self.ocr_provenance) if self.ocr_provenance else None
         )
@@ -645,21 +705,25 @@ def detect_tagged_dimension_evidence(
     page_height: float,
     scale: str | None,
     geometry_version: str | None = None,
+    scale_evidence_origin: str | None = None,
 ) -> SpatialDetection:
     """Detect tagged element dimensions and preserve every refusal stage.
 
     The admission gates remain strict:
 
-    1. an explicit body mark;
+    1. an explicit **native-backed** body mark;
     2. a closed footprint made of real non-hairline strokes;
     3. a separate leader stroke from the mark into exactly that footprint
        (nested or multiple footprints are refused as ambiguous);
     4. a printed dimension segment on both axes whose extension ticks and drawn
        size agree at the printed sheet scale;
-    5. a printed millimetre declaration establishing the unit;
-    6. a printed note establishing the S-mark element class.
+    5. a native printed millimetre declaration establishing the unit;
+    6. a native printed note establishing the S-mark element class;
+    7. a native-verified declared scale for an OCR-involved chain.
 
-    No nearest-neighbour result is admitted on proximity alone.
+    No nearest-neighbour result is admitted on proximity alone. Element marks,
+    unit declarations and class notes recovered by OCR are retained as OCR
+    evidence, but they are never promoted to native context authority here.
     """
     scale_match = _SCALE_RE.search(scale or "")
     if not scale_match:
@@ -674,6 +738,7 @@ def detect_tagged_dimension_evidence(
         s
         for s in normalised
         if _TAG_RE.fullmatch(s.text)
+        and s.evidence_origin in _NATIVE_CONTEXT_ORIGINS
         and s.size < 10.0
         and s.x1 < page_width * 0.80
         and s.y1 < page_height * 0.87
@@ -681,13 +746,34 @@ def detect_tagged_dimension_evidence(
     if not tags:
         return SpatialDetection((), ())
 
-    mm_declaration = any(
-        _MM_DECLARATION_RE.fullmatch(s.text)
+    mm_spans = [
+        s
         for s in normalised
-        if s.x0 > page_width * 0.75 and s.y0 > page_height * 0.82
+        if _MM_DECLARATION_RE.fullmatch(s.text)
+        and s.x0 > page_width * 0.75
+        and s.y0 > page_height * 0.82
+    ]
+    native_mm = [
+        s for s in mm_spans if s.evidence_origin in _NATIVE_CONTEXT_ORIGINS
+    ]
+    mm_declaration = bool(native_mm)
+    unit_declaration_origin = (
+        _CONTEXT_NATIVE
+        if native_mm
+        else _CONTEXT_OCR
+        if mm_spans
+        else _CONTEXT_MISSING
     )
     unit_basis = UNIT_BASIS_PRINTED_MM if mm_declaration else "unverified_unit"
     element_class = _column_note(normalised)
+    ocr_class_note = _has_ocr_column_note(normalised)
+    scale_origin = str(scale_evidence_origin or "native").strip().lower()
+    if scale_origin in _NATIVE_CONTEXT_ORIGINS:
+        scale_context_origin = _CONTEXT_NATIVE
+    elif scale_origin == _CONTEXT_OCR:
+        scale_context_origin = _CONTEXT_OCR
+    else:
+        scale_context_origin = "unverified"
     geometry_completeness = (
         "legacy_v1_subset"
         if geometry_version in LEGACY_TAGGED_GEOMETRY_VERSIONS
@@ -912,6 +998,41 @@ def detect_tagged_dimension_evidence(
                     "the column interpretation is an unverified convention"
                 )
             )
+        number_context_origin = (
+            _CONTEXT_NATIVE
+            if (
+                tag.evidence_origin in _NATIVE_CONTEXT_ORIGINS
+                and class_verified
+                and element_class is not None
+                and element_class.get("evidence_origin") in _NATIVE_CONTEXT_ORIGINS
+                and unit_declaration_origin == _CONTEXT_NATIVE
+                and scale_context_origin == _CONTEXT_NATIVE
+            )
+            else _CONTEXT_OCR
+            if (
+                tag.evidence_origin == _CONTEXT_OCR
+                or unit_declaration_origin == _CONTEXT_OCR
+                or scale_context_origin == _CONTEXT_OCR
+            )
+            else "unverified"
+        )
+        number_has_ocr = (
+            h_chain.evidence_origin == "ocr" or v_chain.evidence_origin == "ocr"
+        )
+        if scale_context_origin == _CONTEXT_OCR:
+            status = VALID_QUARANTINED
+            notes.append(
+                "the declared scale was recovered by local OCR and is not "
+                "independently native-verified context; the chain is preserved "
+                "as limited evidence and is not admitted to comparison"
+            )
+        elif number_has_ocr and scale_context_origin != _CONTEXT_NATIVE:
+            status = VALID_QUARANTINED
+            notes.append(
+                "the printed number was recovered by local OCR but the declared "
+                "scale is not native-verified; an OCR number may not establish a "
+                "comparison subject from unverified scale context"
+            )
         if status == VALID_OK:
             notes.append(
                 "explicit element mark + closed "
@@ -963,6 +1084,17 @@ def detect_tagged_dimension_evidence(
              "dimension_line": round(alt.dimension_line, 3)}
             for alt in (h_alternatives + v_alternatives)
         ]
+        element_class_component_origin = (
+            _CONTEXT_NATIVE
+            if (
+                class_verified
+                and element_class is not None
+                and element_class.get("evidence_origin") in _NATIVE_CONTEXT_ORIGINS
+            )
+            else _CONTEXT_OCR
+            if ocr_class_note
+            else "unverified"
+        )
         provenance = {
             "footprint_style": rect.style,
             "geometry_completeness": geometry_completeness,
@@ -973,6 +1105,15 @@ def detect_tagged_dimension_evidence(
             "leader_near": [round(v, 3) for v in leader["near"]],
             "leader_far": [round(v, 3) for v in leader["far"]],
             "element_class_evidence": dict(element_class) if element_class else None,
+            "component_provenance": {
+                "element_mark": tag.evidence_origin,
+                "element_class_note": element_class_component_origin,
+                "unit_declaration": unit_declaration_origin,
+                "scale": scale_context_origin,
+                "footprint_geometry": "native",
+                "leader": "native",
+                "dimension_terminations": "native",
+            },
         }
         for property_name, direction, chain in (
             (PROPERTY_WIDTH, "horizontal", h_chain),
@@ -984,6 +1125,28 @@ def detect_tagged_dimension_evidence(
             chain_dict["extension_ticks"] = [
                 [round(tick.cx, 3), round(tick.cy, 3)] for tick in chain.ticks
             ]
+            chain_has_ocr_dimension = chain.evidence_origin == "ocr"
+            overall_origin = (
+                "ocr"
+                if (
+                    chain_has_ocr_dimension
+                    or scale_context_origin == _CONTEXT_OCR
+                    or element_class_component_origin == _CONTEXT_OCR
+                    or unit_declaration_origin == _CONTEXT_OCR
+                )
+                else "native"
+            )
+            component_provenance = {
+                "dimension_value": chain.evidence_origin,
+                "element_mark": tag.evidence_origin,
+                "element_class_note": element_class_component_origin,
+                "unit_declaration": unit_declaration_origin,
+                "scale": scale_context_origin,
+                "footprint_geometry": "native",
+                "leader": "native",
+                "dimension_terminations": "native",
+                "comparison_context": number_context_origin,
+            }
             origin_note = (
                 " The printed number was recovered by local OCR; the leader, "
                 "footprint, extension ticks and scale agreement are independent "
@@ -1023,7 +1186,9 @@ def detect_tagged_dimension_evidence(
                     candidate_stage=(
                         "admitted" if status == VALID_OK else "quarantined"
                     ),
-                    evidence_origin=chain.evidence_origin,
+                    evidence_origin=overall_origin,
+                    comparison_context_origin=number_context_origin,
+                    component_provenance=component_provenance,
                     ocr_provenance=chain.ocr_provenance,
                     **common,
                     property_name=property_name,
@@ -1149,6 +1314,7 @@ def detect_tagged_dimension_chains(
     page_width: float,
     page_height: float,
     scale: str | None,
+    scale_evidence_origin: str | None = None,
 ) -> tuple[TaggedDimensionChain, ...]:
     """Backward-compatible admission-only view of the spatial detector."""
     return detect_tagged_dimension_evidence(
@@ -1158,6 +1324,7 @@ def detect_tagged_dimension_chains(
         page_width=page_width,
         page_height=page_height,
         scale=scale,
+        scale_evidence_origin=scale_evidence_origin,
     ).chains
 
 

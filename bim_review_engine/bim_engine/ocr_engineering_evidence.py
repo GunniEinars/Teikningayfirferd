@@ -35,6 +35,11 @@ Offline Core 1R adds the three explicit engineering-evidence levels:
   bound chain that supplies the comparison subject. Only this level may be
   admitted to the existing deterministic V1 type-level comparison. A high OCR
   confidence alone can never establish Level C or comparison eligibility.
+
+A corroborated OCR annotation without that admitted chain is Level B, not Level
+C. It has useful geometry evidence, but it has no comparison subject and makes
+no stronger claim. Persisted labels, tests and documentation must keep the two
+states distinct.
 """
 
 from __future__ import annotations
@@ -54,8 +59,12 @@ from .dimension_annotations import (
 from .constants import VALID_OK
 from .ocr_evidence import OcrObservation
 from .ocr_fusion import AGREEMENT, CONFLICT, OCR_ONLY, FusionResult, observation_to_span
+from .tagged_dimensions import is_supported_dimension_number_text
 
-OCR_ENGINEERING_EVIDENCE_VERSION = "1.1.0"
+# Offline Core 1R-C: admission now distinguishes a corroborated annotation from
+# a comparison-admitted Level C observation, and rejects OCR candidate strings
+# that are not dimension numbers. The persisted contract therefore changes.
+OCR_ENGINEERING_EVIDENCE_VERSION = "1.2.0"
 
 ADMISSION_OCR_ONLY = "ocr_only"
 ADMISSION_CONFLICT_ALTERNATIVE = "conflict_alternative"
@@ -76,6 +85,14 @@ _REFUSED_LOW_CONFIDENCE = "refused_low_confidence"
 _REFUSED_NON_NUMERIC = "refused_non_numeric"
 _REFUSED_UNCLASSIFIED = "refused_unclassified"
 _REFUSED_LIMIT = "refused_span_limit"
+
+#: OCR roles that may contain an engineering dimension value. Title-block,
+#: reference and notes text remains inspectable OCR evidence but cannot supply a
+#: dimension value (a note such as "5000 mm" or an identifier such as "S2" is
+#: not a dimension declaration).
+_DIMENSION_VALUE_ROLES = frozenset(
+    {"dimensions", "callouts", "body", "unknown", ""}
+)
 
 
 def _has_numeric_content(text: str) -> bool:
@@ -286,7 +303,8 @@ def _admission_for(
             "the printed value was recovered by local OCR and independently "
             "corroborated by native vector geometry and scale agreement; no "
             "admitted element-bound chain supplies a comparison subject, so it "
-            "remains an advisory human-review candidate and is not compared"
+            "remains advisory (Level B) and is not compared. Level C is reserved "
+            "for an observation actually admitted to the existing comparison"
         )
         if fusion_status != OCR_ONLY:
             reason += (
@@ -296,7 +314,7 @@ def _admission_for(
         return (
             ADMISSION_GEOMETRY_CORROBORATED,
             reason,
-            ENGINEERING_LEVEL_C,
+            ENGINEERING_LEVEL_B,
             False,
         )
     if annotation.status in (STATUS_AMBIGUOUS, STATUS_PARTIAL, STATUS_REFUSED):
@@ -362,6 +380,28 @@ def _link_by_ocr_observation(
             continue
         if str(getattr(chain, "evidence_origin", "native") or "native") != "ocr":
             continue
+        # The chain may be OCR-involved only through its printed dimension
+        # value(s). Every comparison-relevant context component must be
+        # explicitly native; a legacy row without that record fails closed.
+        if (
+            str(
+                getattr(chain, "comparison_context_origin", "") or ""
+            ).strip()
+            != "native"
+        ):
+            continue
+        component = dict(getattr(chain, "component_provenance", None) or {})
+        required_native = (
+            "element_mark",
+            "element_class_note",
+            "unit_declaration",
+            "scale",
+            "footprint_geometry",
+            "leader",
+            "dimension_terminations",
+        )
+        if any(str(component.get(key) or "") != "native" for key in required_native):
+            continue
         provenance = dict(getattr(chain, "ocr_provenance", None) or {})
         if str(provenance.get("observation_id") or "") != observation_id:
             continue
@@ -382,6 +422,12 @@ def _link_by_ocr_observation(
             "property_name": getattr(chain, "property_name", None),
             "validation_status": getattr(chain, "validation_status", None),
             "unit_basis": getattr(chain, "unit_basis", None),
+            "comparison_context_origin": getattr(
+                chain, "comparison_context_origin", None
+            ),
+            "component_provenance": dict(
+                getattr(chain, "component_provenance", None) or {}
+            ),
             "binding": "ocr_observation_id",
             "new_comparison": False,
             "reason": (
@@ -451,6 +497,10 @@ def enrich_annotation_provenance(
                 "chain_key": linkage.get("chain_key"),
                 "unit_basis": linkage.get("unit_basis"),
                 "binding": linkage.get("binding"),
+                "comparison_context_origin": linkage.get(
+                    "comparison_context_origin"
+                ),
+                "component_provenance": linkage.get("component_provenance"),
             }
             if comparison_admitted
             else None
@@ -516,11 +566,18 @@ def enrich_annotation_provenance(
 def comparison_candidate_spans(
     span_rows: Iterable[Mapping[str, Any]],
 ) -> list[dict[str, Any]]:
-    """OCR-only numeric spans that may be tested by the tagged-chain detector.
+    """OCR-only dimension values that may be tested by the tagged-chain detector.
 
     A native/OCR conflict is deliberately excluded: the native text is
     authoritative there and the OCR alternative is advisory annotation evidence
     only. The chain detector still applies every independent geometric gate.
+
+    Only the exact numeric format the chain parser supports is a candidate. A
+    surface "contains a digit" test is not sufficient: ``S2`` is an element
+    mark, ``5000 mm`` is a unit declaration, and a class note containing digits
+    is context text. None of them may be promoted into a dimension-number slot
+    and thereby establish a comparison subject. The OCR role must also be one
+    that can carry a dimension value; title-block/reference/note text cannot.
     """
 
     out: list[dict[str, Any]] = []
@@ -529,7 +586,10 @@ def comparison_candidate_spans(
             continue
         if str(span.get("evidence_origin") or "") != "ocr":
             continue
-        if not _has_numeric_content(str(span.get("text") or "")):
+        role = str(span.get("ocr_role") or "").strip().lower()
+        if role not in _DIMENSION_VALUE_ROLES:
+            continue
+        if not is_supported_dimension_number_text(str(span.get("text") or "")):
             continue
         out.append(dict(span))
     return out

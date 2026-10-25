@@ -215,13 +215,21 @@ def test_real_ocr_assisted_dimension_pair_reaches_v1_engineering_comparison(tmp_
         assert comparison["ocr_assisted"] is True
         assert comparison["property_name"] == "cross_section_width"
 
-        # Warm run: a fresh runtime with an engine that refuses to run must still
-        # complete from the durable OCR cache.
-        class _RefusingEngine:
-            engine_id = "refusing"
-            engine_version = "0"
+        # Warm run: a fresh runtime with the *same* engine/manifest identity that
+        # refuses to run must still complete from the durable OCR cache. A
+        # different identity would be a cache miss and would not prove reuse.
+        cold_engine = engine
+        warm_call_count = 0
+
+        class _SameIdentityRefusingEngine:
+            def __init__(self, manifest) -> None:
+                self.manifest = manifest
+                self.engine_id = str(manifest.engine_id)
+                self.engine_version = str(manifest.engine_version)
 
             def recognize(self, request):
+                nonlocal warm_call_count
+                warm_call_count += 1
                 raise AssertionError("warm run performed a duplicate OCR inference")
 
             def close(self):
@@ -231,7 +239,7 @@ def test_real_ocr_assisted_dimension_pair_reaches_v1_engineering_comparison(tmp_
             db=db,
             config=cfg,
             store=OcrStore(db),
-            engine=_RefusingEngine(),
+            engine=_SameIdentityRefusingEngine(cold_engine.manifest),
             analysis_run_id=run_id,
         )
         controller._ocr_runtime = warm_runtime
@@ -239,15 +247,52 @@ def test_real_ocr_assisted_dimension_pair_reaches_v1_engineering_comparison(tmp_
         with block_python_network():
             warm = controller.reindex(run_id)
         warm_seconds = time.perf_counter() - warm_started
+        assert warm_call_count == 0, "the warm run must perform zero inference"
         assert warm.analysis_coverage["pages_evaluated"] == 2
         assert warm_seconds < cold_seconds, (cold_seconds, warm_seconds)
 
-        count = db.conn.execute(
-            "SELECT COUNT(*) AS n FROM visual_findings WHERE run_id = ?",
-            (run_id,),
-        ).fetchone()["n"]
-        assert count >= 1
+        # The warm pass must recover the OCR-derived chain, not merely leave the
+        # old finding rows in place.
+        warm_chain = db.conn.execute(
+            "SELECT value, chain_json FROM dimension_chains "
+            "WHERE run_id = ? AND page_uid = ? "
+            "AND property_name = 'cross_section_width'",
+            (run_id, b_page),
+        ).fetchone()
+        assert warm_chain is not None, "the warm cached pass lost the OCR chain"
+        assert warm_chain["value"] == 550.0
+        warm_payload = json.loads(warm_chain["chain_json"] or "{}")
+        assert warm_payload["evidence_origin"] == "ocr"
+        assert warm_payload["comparison_context_origin"] == "native"
+        warm_annotation = db.conn.execute(
+            "SELECT comparison_eligible, evidence_json FROM dimension_annotations "
+            "WHERE run_id = ? AND page_uid = ? AND printed_value = 550.0",
+            (run_id, b_page),
+        ).fetchone()
+        assert warm_annotation is not None
+        assert warm_annotation["comparison_eligible"] == 1
+        warm_evidence = json.loads(warm_annotation["evidence_json"] or "{}")
+        assert warm_evidence["comparison_admission"].startswith("admitted_to_")
+        assert warm_evidence["ocr_provenance"]["observation_id"]
+
+        # A fresh detection pass must consume the warm chain and keep the same
+        # advisory finding current (not a stale row from the cold run).
+        warm_detection = DetectionController(db, cfg).detect(run_id)
+        warm_report = warm_detection.native_dimension_comparison
+        assert warm_report["status"] == "completed", warm_report
+        assert warm_report["ocr_assisted_comparisons"] >= 1, warm_report
+        assert warm_report["ocr_assisted_findings"] == 1, warm_report
+        from bim_engine.review_contract import build_review_contract
+
+        contract = build_review_contract(db, run_id)
+        ocr_findings = [
+            item
+            for item in contract["findings"]
+            if (item.get("provenance") or {}).get("producer") == "v1_ocr_assisted"
+        ]
+        assert len(ocr_findings) == 1
+        assert ocr_findings[0]["machine_stale"] is False
         print(
             f"offline-core1r real: cold={cold_seconds:.3f}s warm={warm_seconds:.3f}s "
-            f"ocr_calls={len(calls)}"
+            f"ocr_calls={len(calls)} warm_inference={warm_call_count}"
         )

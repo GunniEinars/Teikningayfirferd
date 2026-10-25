@@ -28,15 +28,17 @@ from typing import Any, Mapping
 from .index_store import stable_hash
 
 PRODUCER_V1_NATIVE = "v1_native"
+PRODUCER_V1_OCR_ASSISTED = "v1_ocr_assisted"
 PRODUCER_V2_DETERMINISTIC = "v2_deterministic"
 PRODUCER_VISUAL_DISCOVERY = "visual_discovery"
 PRODUCER_UNKNOWN = "unknown"
 
 DETERMINISTIC_PRODUCERS = frozenset(
-    {PRODUCER_V1_NATIVE, PRODUCER_V2_DETERMINISTIC}
+    {PRODUCER_V1_NATIVE, PRODUCER_V1_OCR_ASSISTED, PRODUCER_V2_DETERMINISTIC}
 )
 
 _ORIGIN_NATIVE = "native_dimension_comparison"
+_ORIGIN_V1_OCR_ASSISTED = "v1_ocr_assisted_comparison"
 _ORIGIN_V2_DETERMINISTIC = "v2_deterministic_comparison"
 _ORIGIN_VISUAL = "visual_discovery"
 
@@ -74,6 +76,11 @@ def producer_key(
     pipeline = _text(
         comparison.get("pipeline") or comparison.get("comparison_pipeline")
     ).strip()
+    if pipeline == PRODUCER_V1_OCR_ASSISTED:
+        # OCR-assisted V1 is deterministic, but it is a distinct producer with
+        # its own evidence authority. It must never be projected as V2 or as a
+        # purely native V1 comparison.
+        return PRODUCER_V1_OCR_ASSISTED
     if pipeline == PRODUCER_V1_NATIVE or comparison.get(
         "native_dimension_comparison_version"
     ):
@@ -106,6 +113,8 @@ def producer_key(
 def origin_for_producer(producer: str, *, fallback: str | None = None) -> str:
     if producer == PRODUCER_V1_NATIVE:
         return _ORIGIN_NATIVE
+    if producer == PRODUCER_V1_OCR_ASSISTED:
+        return _ORIGIN_V1_OCR_ASSISTED
     if producer == PRODUCER_V2_DETERMINISTIC:
         return _ORIGIN_V2_DETERMINISTIC
     if producer == PRODUCER_VISUAL_DISCOVERY:
@@ -114,7 +123,11 @@ def origin_for_producer(producer: str, *, fallback: str | None = None) -> str:
 
 
 def is_deterministic_origin(origin: str | None) -> bool:
-    return origin in {_ORIGIN_NATIVE, _ORIGIN_V2_DETERMINISTIC}
+    return origin in {
+        _ORIGIN_NATIVE,
+        _ORIGIN_V1_OCR_ASSISTED,
+        _ORIGIN_V2_DETERMINISTIC,
+    }
 
 
 def _anchor_claim(anchor: Any) -> dict[str, Any] | None:
@@ -245,6 +258,13 @@ def _variant_rank(variant: Mapping[str, Any]) -> tuple:
         completeness,
         1 if _text(comparison.get("scope")) else 0,
         display_scope,
+        # The producer that actually observed an OCR-corroborated value owns the
+        # canonical projection. A legacy/misclassified V2 variant of the same
+        # claim must not outrank it merely because both are deterministic.
+        1
+        if producer == PRODUCER_V1_OCR_ASSISTED
+        and bool(comparison.get("ocr_assisted"))
+        else 0,
         # When two producers carry equivalent verified evidence, the direct
         # persisted native acquisition is not a second, independently acquired
         # observation: it is the same evidence before the V2 re-projection. Prefer
@@ -372,7 +392,14 @@ def _canonical_comparison(
         best_comparison.get("evidence_class")
     ).strip().lower()
     best_authority = _text(best_comparison.get("evidence_authority"))
-    if _text(best.get("producer")) in DETERMINISTIC_PRODUCERS:
+    best_ocr_assisted = bool(best_comparison.get("ocr_assisted"))
+    if _text(best.get("producer")) == PRODUCER_V1_OCR_ASSISTED or (
+        _text(best.get("producer")) in DETERMINISTIC_PRODUCERS
+        and best_ocr_assisted
+        and best_authority == "ocr_corroborated_candidate"
+    ):
+        comparison["provenance_class"] = "deterministic_ocr_corroborated"
+    elif _text(best.get("producer")) in DETERMINISTIC_PRODUCERS:
         comparison["provenance_class"] = (
             "deterministic_ai_supported"
             if best_evidence_class in {"interpreted", "unvalidated"}
@@ -529,6 +556,7 @@ def provenance_summary(comparison: Mapping[str, Any]) -> dict[str, Any]:
 
 __all__ = [
     "PRODUCER_V1_NATIVE",
+    "PRODUCER_V1_OCR_ASSISTED",
     "PRODUCER_V2_DETERMINISTIC",
     "PRODUCER_VISUAL_DISCOVERY",
     "PRODUCER_UNKNOWN",

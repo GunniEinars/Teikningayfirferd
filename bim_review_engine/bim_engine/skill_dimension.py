@@ -1359,6 +1359,10 @@ def _tagged_chain_dimensions(
                 "candidate_stage": chain.get("candidate_stage"),
                 "alternatives": chain.get("alternatives") or [],
                 "evidence_origin": evidence_origin,
+                "comparison_context_origin": chain.get(
+                    "comparison_context_origin"
+                ),
+                "component_provenance": chain.get("component_provenance"),
                 "ocr_provenance": chain.get("ocr_provenance"),
             }
         )
@@ -1404,6 +1408,13 @@ def _tagged_chain_dimensions(
                 "alternatives": first["alternatives"],
                 "geometry_provenance": first["geometry_provenance"],
                 "evidence_origins": sorted(origins),
+                "comparison_context_origins": sorted(
+                    {
+                        str(o.get("comparison_context_origin") or "unknown")
+                        for o in occurrences
+                    }
+                ),
+                "component_provenance": first["component_provenance"],
                 "ocr_provenance": (
                     ocr_occurrence["ocr_provenance"] if ocr_occurrence else None
                 ),
@@ -1428,6 +1439,23 @@ def _tagged_chain_dimensions(
                 o["validation_status"] == VALID_QUARANTINED for o in occurrences
             ):
                 status = VALID_QUARANTINED
+            # Fail closed for an OCR-involved chain unless the *whole* comparison
+            # context was independently native. A legacy OCR chain without an
+            # explicit context record cannot prove that its mark/class/unit/scale
+            # were native, so it is preserved but not compared.
+            context_origins = {
+                str(o.get("comparison_context_origin") or "")
+                for o in occurrences
+                if str(o.get("evidence_origin")) == "ocr"
+            }
+            if origin == "ocr" and context_origins != {"native"}:
+                status = VALID_QUARANTINED
+                if not note:
+                    note = (
+                        "the OCR-assisted chain does not carry an explicit "
+                        "native-only comparison-context record; it is preserved "
+                        "but not admitted to comparison"
+                    )
             if same_page_disagreement:
                 status = VALID_QUARANTINED
                 values = ", ".join(f"{v:g}" for v in sorted(by_value))

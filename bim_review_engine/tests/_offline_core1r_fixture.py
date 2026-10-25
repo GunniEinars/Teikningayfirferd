@@ -81,12 +81,20 @@ def raster_number_bbox(size: int) -> tuple[float, float, float, float]:
     )
 
 
+def raster_mark_bbox() -> tuple[float, float, float, float]:
+    """PDF-space bbox of the explicit S2 mark in the synthetic chain."""
+
+    return (356.0, 330.0, 374.0, 346.0)
+
+
 def build_tagged_column_pdf(
     path: Path,
     *,
     number: str,
     size: int = 500,
     raster_width: bool = False,
+    raster_mark: bool = False,
+    include_mark: bool = True,
     include_geometry: bool = True,
     include_mm: bool = True,
     include_note: bool = True,
@@ -98,6 +106,12 @@ def build_tagged_column_pdf(
     path.parent.mkdir(parents=True, exist_ok=True)
     doc = fitz.open()
     page = doc.new_page(width=WIDTH, height=HEIGHT)
+    if raster_mark:
+        # The mark is present only as raster pixels. The image is inserted first
+        # so every native vector stroke and text layer is drawn on top of it.
+        mark_rect = fitz.Rect(300.0, 295.0, 420.0, 385.0)
+        mark_png = _number_image(path.with_suffix(".mark.png"), "S2")
+        page.insert_image(mark_rect, filename=str(mark_png))
     _insert(page, 60.0, 180.0, "Allar viddir i mm nema annad se tekid fram.", 9.0)
     if include_note:
         _insert(
@@ -130,7 +144,8 @@ def build_tagged_column_pdf(
     y1 = 300.0
     y2 = y1 + 2.0 * half
 
-    _insert(page, x1 - 40.0, 340.0, "S2", 7.6)
+    if include_mark:
+        _insert(page, x1 - 40.0, 340.0, "S2", 7.6)
     if include_geometry:
         for a, b in (
             ((x1, y1), (x2, y1)),
@@ -300,6 +315,7 @@ __all__ = [
     "annotation_rows",
     "build_tagged_column_pdf",
     "chain_rows",
+    "raster_mark_bbox",
     "raster_number_bbox",
     "run_ocr_pdf_run",
 ]

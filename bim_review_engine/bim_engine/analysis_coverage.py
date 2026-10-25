@@ -875,6 +875,18 @@ def build_coverage_summary(
             "each remains an advisory candidate, not a confirmed native text reading "
             "or a confirmed defect"
         )
+    if regions_no_text:
+        limitations.append(
+            f"{regions_no_text} required OCR region(s) contained visible content "
+            "but OCR recognized no text; they remain unread (inspection status "
+            "content_no_text), not confidently blank"
+        )
+    if regions_inspected_no_text:
+        limitations.append(
+            f"{regions_inspected_no_text} required OCR region(s) were confidently "
+            "blank and inspected without inference (inspection status "
+            "inspected_no_text); that is an accounted-for inspection, not a text read"
+        )
 
     engineering_status = ENGINEERING_NOT_EVALUATED
     if engineering_rules == "complete":

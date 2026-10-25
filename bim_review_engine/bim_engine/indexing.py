@@ -24,6 +24,7 @@ from .constants import (
     INDEX_RULE_VERSION,
     PAGE_EXTRACTED,
     STAGE_PAGE,
+    VALID_OK,
 )
 from .drawing_identity import (
     APPLICABLE,
@@ -142,6 +143,50 @@ def _identity_coverage_snapshot(identity, pass_id: str | None) -> dict:
     }
 
 
+def _field_evidence_origin(field) -> str:
+    """Best-effort true origin of one title-block field.
+
+    The field's own evidence is preferred, then its anchors. ``fused`` means the
+    native reading is present and an OCR duplicate agreed; it is native-backed.
+    ``missing``/``unknown`` never assert native authority.
+    """
+
+    if field is None:
+        return "missing"
+    evidence = getattr(field, "evidence", None)
+    explicit = (
+        str(evidence.get("evidence_origin") or "").strip().lower()
+        if isinstance(evidence, dict)
+        else ""
+    )
+    if explicit == "ocr":
+        return "ocr"
+    anchors = getattr(field, "anchors", ()) or ()
+    origins = {
+        str(getattr(span, "evidence_origin", "native") or "native").lower()
+        for _role, span in anchors
+    }
+    if origins:
+        if origins == {"ocr"}:
+            return "ocr"
+        if "ocr" in origins:
+            return "fused"
+        if origins <= {"native", "fused"}:
+            return "native"
+    if explicit in {"native", "fused"}:
+        return explicit
+    return "unknown"
+
+
+def _scale_evidence_origin(identity) -> str:
+    """Origin of the declared sheet scale used by the chain detector."""
+
+    if getattr(identity, "scale", None) in (None, ""):
+        return "missing"
+    fields = getattr(getattr(identity, "titleblock", None), "fields", None) or {}
+    return _field_evidence_origin(fields.get("scale"))
+
+
 class IndexingController:
     def __init__(self, db: Database, config: Config):
         self.db = db
@@ -150,6 +195,7 @@ class IndexingController:
         self._ocr_runtime = None
         self._ocr_runtime_failed = False
         self._last_ocr_outcome = None
+        self._last_ocr_failure = None
         self._active_coverage_pass_id: str | None = None
 
     # ------------------------------------------------------------------
@@ -188,6 +234,7 @@ class IndexingController:
         if page is None:
             raise LookupError(f"page not found: {page_uid}")
         self._last_ocr_outcome = None
+        self._last_ocr_failure = None
         pass_id = coverage_pass_id or getattr(self, "_active_coverage_pass_id", None)
         rows = self.db.get_spans(page_uid)
         spans = spans_from_rows(rows)
@@ -214,6 +261,7 @@ class IndexingController:
         # defaults OFF. Any OCR failure leaves the native runs intact and is
         # recorded; it never turns an unread page into a successful read.
         ocr_outcome = None
+        ocr_failure = None
         if ocr_fusion_enabled(self.config) and not self._ocr_runtime_failed:
             created_runtime = False
             try:
@@ -244,14 +292,24 @@ class IndexingController:
                     runs = ocr_outcome.runs
                 self._last_ocr_outcome = ocr_outcome
             except Exception as exc:  # OCR must never abort native indexing
+                # The native page remains usable, but an unrecoverable OCR
+                # operation is *not* a successful OCR-assisted analysis. Record
+                # an explicit failed disposition and keep the page out of the
+                # fully-analyzed class. No retry loop is introduced here.
+                ocr_failure = {
+                    "error_type": exc.__class__.__name__,
+                    "message": str(exc) or exc.__class__.__name__,
+                    "stage": "integrate_page_ocr",
+                }
                 self.db.add_error(
                     run_id,
                     STAGE_PAGE,
                     f"ocr_{exc.__class__.__name__}",
-                    str(exc) or exc.__class__.__name__,
+                    ocr_failure["message"],
                     page_uid=page_uid,
                     traceback_text=traceback.format_exc(limit=5),
                 )
+                self._last_ocr_failure = dict(ocr_failure)
                 ocr_outcome = None
                 runs = native_runs
             finally:
@@ -297,6 +355,22 @@ class IndexingController:
             # revalidation from a historical row that a failed pass must not
             # inherit. This reuses the existing evidence JSON.
             identity.evidence["coverage_pass_id"] = str(pass_id)
+        if ocr_failure is not None:
+            identity.evidence["ocr_execution_status"] = "failed"
+            identity.evidence["ocr_failure"] = dict(ocr_failure)
+        elif ocr_outcome is not None:
+            # A region/engine failure is carried inside the OCR outcome (the
+            # integration fails closed and keeps native evidence). It must not be
+            # presented as a clean OCR completion.
+            if ocr_outcome.errors:
+                identity.evidence["ocr_execution_status"] = "limited"
+                identity.evidence["ocr_failure"] = {
+                    "stage": "region_inference",
+                    "errors": list(ocr_outcome.errors)[:8],
+                    "errors_truncated": len(ocr_outcome.errors) > 8,
+                }
+            else:
+                identity.evidence["ocr_execution_status"] = "completed"
         identity_snapshot = _identity_coverage_snapshot(identity, pass_id)
         if ocr_outcome is not None:
             identity.evidence["text_evidence_origin"] = (
@@ -363,6 +437,15 @@ class IndexingController:
                 native_reasons.append(
                     "OCR fusion is enabled but produced no coverage result for "
                     "this page; the page is not reported as fully analyzed"
+                )
+            if ocr_failure is not None:
+                native_page_status = (
+                    "partially_analyzed" if native_complete else "unread"
+                )
+                native_reasons.append(
+                    "OCR processing failed "
+                    f"({ocr_failure['error_type']}); the page retains native "
+                    "evidence only and is not reported as OCR-analyzed"
                 )
             if not native_complete:
                 native_reasons.append("page has no readable native text")
@@ -455,6 +538,7 @@ class IndexingController:
         chain_span_rows = rows
         if ocr_chain_span_rows:
             chain_span_rows = [*rows, *ocr_chain_span_rows]
+        scale_evidence_origin = _scale_evidence_origin(identity)
         detection = detect_tagged_dimension_evidence(
             page_uid=page_uid,
             spans=chain_span_rows,
@@ -463,6 +547,7 @@ class IndexingController:
             page_height=page_h,
             scale=getattr(identity, "scale", None),
             geometry_version=geometry_version,
+            scale_evidence_origin=scale_evidence_origin,
         )
         if ocr_chain_span_rows:
             counts["ocr_chain_spans"] = len(ocr_chain_span_rows)
@@ -470,6 +555,13 @@ class IndexingController:
                 1
                 for chain in detection.chains
                 if str(getattr(chain, "evidence_origin", "native")) == "ocr"
+                and str(getattr(chain, "validation_status", "")) == VALID_OK
+            )
+            counts["ocr_chain_context_limited"] = sum(
+                1
+                for chain in detection.chains
+                if str(getattr(chain, "evidence_origin", "native")) == "ocr"
+                and str(getattr(chain, "validation_status", "")) != VALID_OK
             )
         counts["dimension_chains"] = store_tagged_dimension_chains(
             self.db, run_id, page_uid, detection.chains

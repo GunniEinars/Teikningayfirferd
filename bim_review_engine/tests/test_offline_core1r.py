@@ -22,6 +22,7 @@ from bim_engine.constants import CSTATE_COMPARABLE_DIFFERENT, CSTATE_COMPARABLE_
 from bim_engine.ocr_engineering_evidence import (
     COMPARISON_ADMITTED,
     ENGINEERING_LEVEL_A,
+    ENGINEERING_LEVEL_B,
     ENGINEERING_LEVEL_C,
     admitted_dimension_spans,
     comparison_candidate_spans,
@@ -36,12 +37,16 @@ from bim_engine.report_pdf import (
 )
 from bim_engine.review_contract import build_review_contract
 from bim_engine.skill_dimension import native_tagged_dimension_observations
-from bim_engine.tagged_dimensions import detect_tagged_dimension_evidence
+from bim_engine.tagged_dimensions import (
+    detect_tagged_dimension_evidence,
+    is_supported_dimension_number_text,
+)
 from tests._offline_core1r_fixture import (
     FakeOcrEngine,
     annotation_rows,
     build_tagged_column_pdf,
     chain_rows,
+    raster_mark_bbox,
     raster_number_bbox,
     run_ocr_pdf_run,
 )
@@ -514,6 +519,467 @@ def test_review_contract_and_pdf_report_state_ocr_provenance(tmp_path):
     finally:
         db.close()
 
+
+
+def test_comparison_candidates_require_a_supported_dimension_value():
+    """Only a bare supported dimension number may enter the chain detector."""
+
+    def span(text: str, role: str = "body") -> dict:
+        return {
+            "text": text,
+            "evidence_origin": "ocr",
+            "ocr_fusion_status": OCR_ONLY,
+            "ocr_role": role,
+        }
+
+    candidates = comparison_candidate_spans(
+        [
+            span("550"),
+            span("S2"),
+            span("5000 mm"),
+            span("STEYPTAR SÚLUR S1 TIL S11"),
+            span("1:50"),
+            span("550", role="title_block"),
+            span("550", role="notes"),
+        ]
+    )
+    assert [item["text"] for item in candidates] == ["550"]
+    assert is_supported_dimension_number_text("550")
+    assert not is_supported_dimension_number_text("S2")
+    assert not is_supported_dimension_number_text("5000 mm")
+    assert not is_supported_dimension_number_text("STEYPTAR SÚLUR S1 TIL S11")
+
+
+def _page_with_options(tmp_path, name: str, **options):
+    pdf = build_tagged_column_pdf(
+        Path(__file__).parent / name,
+        number="21031-TC-902-20000-1-00-A41",
+        size=500,
+        **options,
+    )
+    doc = fitz.open(str(pdf))
+    page = extract_page(doc, 0)
+    doc.close()
+    pdf.unlink(missing_ok=True)
+    pdf.with_suffix(".png").unlink(missing_ok=True)
+    pdf.with_suffix(".mark.png").unlink(missing_ok=True)
+    return page
+
+
+def test_ocr_element_mark_cannot_establish_a_native_chain(tmp_path):
+    """D-1: an OCR-only S2 must not become the comparison subject."""
+
+    page = _page_with_options(
+        tmp_path, "_tmp_core1rc_mark.pdf", include_mark=False
+    )
+    ocr_mark = {
+        "text": "S2",
+        "x0": raster_mark_bbox()[0],
+        "y0": raster_mark_bbox()[1],
+        "x1": raster_mark_bbox()[2],
+        "y1": raster_mark_bbox()[3],
+        "size": 8.0,
+        "direction_x": 1.0,
+        "direction_y": 0.0,
+        "evidence_origin": "ocr",
+        "confidence": 0.99,
+    }
+    detection = detect_tagged_dimension_evidence(
+        page_uid="p",
+        spans=[*page.spans, ocr_mark],
+        geometry=page.vector_geometry,
+        page_width=page.width_pt,
+        page_height=page.height_pt,
+        scale="1:50",
+    )
+    assert detection.chains == ()
+    # The same geometry with the native mark still admits the chain: the refusal
+    # is about OCR context authority, not a broken fixture.
+    native_page = _page_with_options(tmp_path, "_tmp_core1rc_native.pdf")
+    native_detection = detect_tagged_dimension_evidence(
+        page_uid="p",
+        spans=native_page.spans,
+        geometry=native_page.vector_geometry,
+        page_width=native_page.width_pt,
+        page_height=native_page.height_pt,
+        scale="1:50",
+    )
+    assert {chain.property_name for chain in native_detection.chains} == {
+        "cross_section_width",
+        "cross_section_depth",
+    }
+    assert all(chain.evidence_origin == "native" for chain in native_detection.chains)
+
+
+def test_ocr_unit_class_and_scale_do_not_admit_comparison(tmp_path):
+    """D-1: OCR context fields cannot promote a chain into comparison."""
+
+    context_page = _page_with_options(
+        tmp_path,
+        "_tmp_core1rc_context.pdf",
+        include_mm=False,
+        include_note=False,
+    )
+
+    def ocr_span(text: str, bbox, origin="ocr") -> dict:
+        return {
+            "text": text,
+            "x0": bbox[0],
+            "y0": bbox[1],
+            "x1": bbox[2],
+            "y1": bbox[3],
+            "size": 8.0,
+            "direction_x": 1.0,
+            "direction_y": 0.0,
+            "evidence_origin": origin,
+            "confidence": 0.99,
+        }
+
+    # OCR-only unit declaration and class note: the native chain still exists
+    # geometrically, but it must be quarantined because native context is absent.
+    detection = detect_tagged_dimension_evidence(
+        page_uid="p",
+        spans=[
+            *context_page.spans,
+            ocr_span("5000 mm", (950.0, 780.0, 990.0, 790.0)),
+            ocr_span(
+                "Steyptar súlur S1 til S11 eru sýndar á teikningum.",
+                (60.0, 194.0, 300.0, 202.0),
+            ),
+        ],
+        geometry=context_page.vector_geometry,
+        page_width=context_page.width_pt,
+        page_height=context_page.height_pt,
+        scale="1:50",
+    )
+    assert detection.chains
+    assert all(chain.validation_status != "validated" for chain in detection.chains)
+    # The native class note/unit were removed, so no chain is comparison-ready.
+    assert all(
+        chain.element_class_basis in (None, "unverified_s_mark_convention")
+        for chain in detection.chains
+    )
+
+    # An OCR-only declared scale quarantines an otherwise native chain too.
+    native_page = _page_with_options(tmp_path, "_tmp_core1rc_scale.pdf")
+    scale_detection = detect_tagged_dimension_evidence(
+        page_uid="p",
+        spans=native_page.spans,
+        geometry=native_page.vector_geometry,
+        page_width=native_page.width_pt,
+        page_height=native_page.height_pt,
+        scale="1:50",
+        scale_evidence_origin="ocr",
+    )
+    assert scale_detection.chains
+    assert all(chain.validation_status != "validated" for chain in scale_detection.chains)
+    assert all(chain.comparison_context_origin == "ocr" for chain in scale_detection.chains)
+    assert all(
+        chain.component_provenance["scale"] == "ocr"
+        for chain in scale_detection.chains
+    )
+    # The OCR scale is retained as provenance, but the chain is labelled OCR and
+    # excluded from the native-only adapter.
+    assert all(chain.evidence_origin == "ocr" for chain in scale_detection.chains)
+
+
+def test_corroborated_annotation_without_a_chain_is_level_b():
+    """D-3: Level C is reserved for an actually admitted comparison."""
+
+    from types import SimpleNamespace
+
+    from bim_engine.ocr_engineering_evidence import _admission_for
+
+    annotation = SimpleNamespace(
+        dimension_line=1.0,
+        boundaries=(0.0, 1.0),
+        termination={"kind": "tick"},
+        scale_agreement=True,
+        status="supported",
+        linkage={},
+        printed_unit="mm",
+        unit_status="explicit_drawing_declaration",
+        view_key=None,
+        note_binding=None,
+        association=None,
+        printed_value=500.0,
+        orientation="H",
+    )
+    admission, reason, level, admitted = _admission_for(
+        annotation, fusion_status=OCR_ONLY
+    )
+    assert admission == "geometry_corroborated"
+    assert level == ENGINEERING_LEVEL_B
+    assert admitted is False
+    assert "Level C is reserved" in reason
+
+    linkage = {
+        "linkage": "existing_admitted_chain",
+        "validation_status": "validated",
+        "element_mark": "S2",
+        "property_name": "cross_section_width",
+        "unit_basis": "printed_mm_declaration",
+    }
+    admission, _reason, level, admitted = _admission_for(
+        annotation, fusion_status=OCR_ONLY, linkage=linkage
+    )
+    assert admission == "geometry_corroborated"
+    assert level == ENGINEERING_LEVEL_C
+    assert admitted is True
+
+
+def test_hybrid_ocr_identity_keeps_observations_but_no_native_chain(tmp_path):
+    """D-1 integration: native width removed, OCR supplies S2 and width 550."""
+
+    pdfs = {
+        "a.pdf": lambda p: build_tagged_column_pdf(
+            p, number="21031-TC-902-20000-1-00-A41", size=500
+        ),
+        "b.pdf": lambda p: build_tagged_column_pdf(
+            p,
+            number="21031-TC-902-20000-1-00-A42",
+            size=550,
+            raster_width=True,
+            raster_mark=True,
+            include_mark=False,
+        ),
+    }
+
+    def engine_for(rel_path, _builder):
+        if rel_path == "a.pdf":
+            return _engine_for("21031-TC-902-20000-1-00-A41", 500)
+        return FakeOcrEngine(
+            number="21031-TC-902-20000-1-00-A42",
+            absolute_lines=(
+                ("S2", raster_mark_bbox(), 0.95),
+                ("550", raster_number_bbox(550), 0.95),
+            ),
+        )
+
+    db, _cfg, run_id, mapping, _dispatcher, _outcome, detection = run_ocr_pdf_run(
+        tmp_path, pdfs, engine_for=engine_for
+    )
+    try:
+        b_page = mapping["b.pdf"]
+        # No tag survives into the chain detector, so no chain/subject can be
+        # fabricated from the OCR-supplied S2.
+        assert chain_rows(db, run_id, b_page) == []
+        # The OCR observations themselves remain inspectable.
+        texts = {
+            str(row["raw_text"])
+            for row in db.conn.execute(
+                "SELECT raw_text FROM ocr_lines WHERE page_uid = ?", (b_page,)
+            )
+        }
+        assert "S2" in texts
+        assert any(text.strip() == "550" for text in texts)
+        # The OCR width is still advisory evidence, never comparison-eligible.
+        annotations = annotation_rows(db, run_id, b_page)
+        width = next(
+            (a for a in annotations if a["printed_value"] == 550.0), None
+        )
+        assert width is not None
+        assert width["comparison_eligible"] == 0
+        assert width["evidence"]["engineering_level"] in {"A", "B"}
+        # Neither V1 nor V2 may consume the unresolved identity as a subject.
+        report = detection.native_dimension_comparison
+        assert report["status"] == "completed"
+        assert report["ocr_observations"] == 0
+        assert report["ocr_assisted_comparisons"] == 0
+        assert report["ocr_assisted_findings"] == 0
+        assert _finding_rows(db, run_id) == []
+        native = native_tagged_dimension_observations(
+            db, run_id, b_page, source_identifier=None
+        )
+        assert native == ()
+    finally:
+        db.close()
+
+
+def test_forced_ocr_engine_failure_is_explicit_and_not_false_success(tmp_path):
+    """D-4: a cache miss + engine error must not look like OCR success."""
+
+    from bim_engine.constants import REVIEW_KIND_VISUAL
+    from bim_engine.detection import DetectionController
+    from bim_engine.indexing import IndexingController
+    from bim_engine.ocr_integration import OcrRuntime
+    from bim_engine.ocr_store import OcrStore
+    from bim_engine.review_mutation import apply_review
+
+    db, cfg, run_id, mapping, _dispatcher, _outcome, _detection = _pair(
+        tmp_path, a_size=500, b_size=550
+    )
+    try:
+        b_page = mapping["b.pdf"]
+        first_finding = next(
+            f for f in _finding_rows(db, run_id) if f["comparison"].get("ocr_assisted")
+        )
+        apply_review(
+            db,
+            run_id=run_id,
+            finding_kind=REVIEW_KIND_VISUAL,
+            finding_id=first_finding["visual_finding_id"],
+            new_status="accepted",
+            note="accepted before forced OCR failure",
+            reviewed_by="operator",
+        )
+        # Force a cache miss so the refusing engine is actually invoked.
+        db.conn.execute("DELETE FROM ocr_cache")
+        db.conn.commit()
+
+        class _FailingSameIdentityEngine:
+            engine_id = "fake-dispatch"
+            engine_version = "1.0"
+
+            def __init__(self) -> None:
+                self.calls = 0
+
+            def recognize(self, request):
+                self.calls += 1
+                from bim_engine.ocr_engine import OcrEngineError
+
+                raise OcrEngineError("inference_failed", "synthetic warm failure")
+
+            def close(self) -> None:
+                pass
+
+        failing = _FailingSameIdentityEngine()
+        controller = IndexingController(db, cfg)
+        controller._ocr_runtime = OcrRuntime(
+            db=db, config=cfg, store=OcrStore(db), engine=failing
+        )
+        warm = controller.reindex(run_id)
+        assert failing.calls > 0, "the forced cache miss must reach inference"
+
+        failed_regions = db.conn.execute(
+            "SELECT inspection_status, status, COUNT(*) AS n FROM ocr_regions "
+            "WHERE page_uid = ? GROUP BY inspection_status, status",
+            (b_page,),
+        ).fetchall()
+        statuses = {
+            (str(row["inspection_status"]), str(row["status"])): int(row["n"])
+            for row in failed_regions
+        }
+        assert any(
+            inspection == "ocr_failed" and status == "failed"
+            for inspection, status in statuses
+        ), statuses
+        identity = db.conn.execute(
+            "SELECT evidence_json FROM drawing_identities WHERE run_id = ? "
+            "AND page_uid = ?",
+            (run_id, b_page),
+        ).fetchone()
+        evidence = json.loads(identity["evidence_json"] or "{}")
+        assert evidence["ocr_execution_status"] == "limited"
+        assert evidence["ocr_failure"]["stage"] == "region_inference"
+        assert any(
+            "synthetic warm failure" in str(item)
+            for item in evidence["ocr_failure"]["errors"]
+        )
+
+        # The failed pass must not claim OCR-assisted completeness.
+        coverage_rows = db.conn.execute(
+            "SELECT page_status, reasons_json FROM analysis_run_pass_completeness "
+            "WHERE analysis_run_id = ? AND page_uid = ? ORDER BY updated_at DESC",
+            (run_id, b_page),
+        ).fetchall()
+        assert coverage_rows
+        assert coverage_rows[0]["page_status"] != "fully_analyzed"
+        assert "OCR failed" in coverage_rows[0]["reasons_json"]
+
+        # The OCR width chain is gone; a native depth chain may remain.
+        chains = chain_rows(db, run_id, b_page)
+        assert all(row["property_name"] != "cross_section_width" for row in chains)
+
+        # A new detection pass must not report the old OCR finding as a current
+        # successful comparison. The human decision is preserved but stale.
+        detection = DetectionController(db, cfg).detect(run_id)
+        assert detection.native_dimension_comparison["ocr_assisted_findings"] == 0
+        assert detection.native_dimension_comparison["ocr_assisted_comparisons"] == 0
+        contract = build_review_contract(db, run_id)
+        reviewed = next(
+            f
+            for f in contract["findings"]
+            if f["finding_id"] == first_finding["visual_finding_id"]
+        )
+        assert reviewed["review_status"] == "accepted"
+        assert reviewed["machine_stale"] is True
+        assert reviewed["producer"] == "v1_ocr_assisted"
+    finally:
+        db.close()
+
+
+def test_ocr_assisted_finding_producer_review_and_pdf_label(tmp_path):
+    """D-2: OCR-assisted V1 is not V2 and is not incorrectly stale."""
+
+    from bim_engine.constants import REVIEW_KIND_VISUAL
+    from bim_engine.detection import DetectionController
+    from bim_engine.review_mutation import apply_review
+
+    db, cfg, run_id, _mapping, _dispatcher, _outcome, _detection = _pair(
+        tmp_path, a_size=500, b_size=550
+    )
+    try:
+        contract = build_review_contract(db, run_id)
+        ocr_finding = next(
+            f
+            for f in contract["findings"]
+            if (f.get("provenance") or {}).get("producer") == "v1_ocr_assisted"
+        )
+        assert ocr_finding["producer"] == "v1_ocr_assisted"
+        assert ocr_finding["origin"] == "v1_ocr_assisted_comparison"
+        assert ocr_finding["provenance"]["provenance_class"] == (
+            "deterministic_ocr_corroborated"
+        )
+        assert ocr_finding["machine_stale"] is False
+
+        native_finding = next(
+            f
+            for f in contract["findings"]
+            if (f.get("provenance") or {}).get("producer") == "v1_native"
+        )
+        assert native_finding["origin"] == "native_dimension_comparison"
+        assert native_finding["provenance"]["provenance_class"] == (
+            "deterministic_native"
+        )
+        assert native_finding["machine_stale"] is False
+
+        # Human acceptance survives a detection rerun with the same fingerprint.
+        changed = apply_review(
+            db,
+            run_id=run_id,
+            finding_kind=REVIEW_KIND_VISUAL,
+            finding_id=ocr_finding["finding_id"],
+            new_status="accepted",
+            note="reviewed OCR-assisted advisory",
+            reviewed_by="operator",
+        )
+        assert changed.new_status == "accepted"
+        DetectionController(db, cfg).detect(run_id)
+        contract_again = build_review_contract(db, run_id)
+        reviewed = next(
+            f
+            for f in contract_again["findings"]
+            if f["finding_id"] == ocr_finding["finding_id"]
+        )
+        assert reviewed["fingerprint"] == ocr_finding["fingerprint"]
+        assert reviewed["review_status"] == "accepted"
+        assert reviewed["machine_stale"] is False
+        assert reviewed["producer"] == "v1_ocr_assisted"
+        assert reviewed["origin"] == "v1_ocr_assisted_comparison"
+
+        # The PDF report names the actual producer rather than V2/native.
+        pdf_path = tmp_path / "report-ocr.pdf"
+        build_review_report_pdf(
+            db, run_id, options=ReportOptions(), output_path=pdf_path
+        )
+        doc = fitz.open(str(pdf_path))
+        text = "\n".join(page.get_text() for page in doc)
+        doc.close()
+        assert "OCR-studningur" in text
+        assert "Vélræn samanburður - V2 skilgreind gerð" not in text
+    finally:
+        db.close()
 
 
 def test_ocr_assisted_analysis_constructs_no_model_provider(tmp_path, monkeypatch):

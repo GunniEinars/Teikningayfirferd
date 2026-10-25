@@ -41,7 +41,9 @@ from .constants import (
     PAGE_FAILED,
 )
 from .finding_provenance import (
+    PRODUCER_UNKNOWN,
     PRODUCER_V1_NATIVE,
+    PRODUCER_V1_OCR_ASSISTED,
     PRODUCER_V2_DETERMINISTIC,
     origin_for_producer,
     producer_key,
@@ -300,16 +302,20 @@ def _visual_findings(
                 comparison = {}
             producer = str(comparison.get("projection_producer") or "")
             if not producer:
-                # Legacy rows carry no explicit projection marker. Their container
-                # phase is the only remaining provenance signal.
+                # Legacy rows carry no explicit projection marker. Prefer the
+                # persisted pipeline marker (which distinguishes OCR-assisted V1)
+                # and use the container phase only when nothing else is known.
+                inferred = producer_key(
+                    comparison,
+                    provider=f["provider"],
+                    skill_id=f["skill_id"],
+                )
                 producer = (
-                    PRODUCER_V1_NATIVE
+                    inferred
+                    if inferred != PRODUCER_UNKNOWN
+                    else PRODUCER_V1_NATIVE
                     if is_native_comparison
-                    else producer_key(
-                        comparison,
-                        provider=f["provider"],
-                        skill_id=f["skill_id"],
-                    )
+                    else inferred
                 )
             origin = origin_for_producer(
                 producer,
@@ -323,7 +329,10 @@ def _visual_findings(
             # provenance family* is superseded; its review is shown as stale
             # rather than erased. A row refreshed by another producer keeps its
             # own family's staleness rule, not the container's.
-            if producer == PRODUCER_V1_NATIVE:
+            if producer in (PRODUCER_V1_NATIVE, PRODUCER_V1_OCR_ASSISTED):
+                # Both are V1 comparison producers and belong to the same
+                # comparison-pass family. An OCR-assisted finding is not stale
+                # merely because its producer was previously unrecognised.
                 if is_native_comparison:
                     stale = bool(
                         latest_comparison_visual_run_id is None

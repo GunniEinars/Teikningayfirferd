@@ -2747,10 +2747,13 @@ def _finding_block(w: _Writer, item: dict, data: dict, options: ReportOptions,
     origin = item.get("origin")
     is_native_comparison = origin in {
         "native_dimension_comparison",
+        "v1_ocr_assisted_comparison",
         "v2_deterministic_comparison",
     }
     kind_is = (
-        "Vélræn samanburður - V1 skilgreind gerð"
+        "Vélræn samanburður - V1 skilgreind gerð (OCR-studningur)"
+        if origin == "v1_ocr_assisted_comparison"
+        else "Vélræn samanburður - V1 skilgreind gerð"
         if origin == "native_dimension_comparison"
         else "Vélræn samanburður - V2 skilgreind gerð"
         if origin == "v2_deterministic_comparison"
