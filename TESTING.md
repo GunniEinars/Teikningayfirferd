@@ -2036,40 +2036,54 @@ remains OFF by default.
 
 ## 24. Stage 4C-2 performance baseline and bounded concurrent worker pilot (2026-10-25)
 
-`tests/test_stage4c2_worker_pilot.py` (9 tests) exercises the production durable
+`tests/test_stage4c2_worker_pilot.py` (12 tests) exercises the production durable
 ledger, orchestrator, renderer, provider boundary and cloned SQLite databases:
 
 | Area | Cases |
 |---|---|
-| Configuration | default 1; explicit 2/4; production/dev-gate refusal; stress-flag and hard-cap enforcement |
+| Configuration | default 1 (omitted/`None`); explicit 2/4; production/dev-gate refusal; stress-flag and hard-cap enforcement |
+| Invalid configuration | explicit `0`, negative, boolean, float, string and malformed counts refused (never coerced); no environment-only activation; installed shell forwards no worker argument |
 | Equivalence | identical content fingerprint, findings, provider outcomes and durable counts at 1/2/4 workers on the same cloned run |
 | Exclusive work | provider calls == distinct fingerprints == provider rows (4/12/24) with zero retries |
-| Atomic budgets | 4 simultaneous workers, request ceiling 2 ? exactly 2 admissions; per-content budget 2 ? exactly 2 admissions |
-| Consent boundary | fake declared-live provider, 4 workers, `max_requests=2` ? exactly 2 calls and 2 external requests |
-| Pause/resume | 4 active workers, pause mid-flight, only in-flight calls complete, resume reuses committed work with no repeated fingerprint |
-| Crash | real separate OS process with 4 concurrent reservations ? fresh-process recovery marks exactly 4 `uncertain`, preserves completed work, never auto-retries |
+| Atomic budgets | 4 simultaneous workers, request ceiling 2 → exactly 2 admissions; per-content budget 2 → exactly 2 admissions |
+| Consent boundary | fake declared-live provider, 4 workers, `max_requests=2` → exactly 2 calls and 2 external requests |
+| Pause/resume | pause before dispatch starts no call; 4 active workers, pause mid-flight, only in-flight calls complete, resume reuses committed work with no repeated fingerprint |
+| Crash | real separate OS process with 4 concurrent reservations → fresh-process recovery marks exactly 4 `uncertain`, preserves completed work, never auto-retries |
 | Isolation | wrong run id cannot claim; changed source fails closed before dispatch |
+
+`tests/test_bridge_v2_dev.py` (8 tests) also runs the real bridge subprocess and
+pins the CLI boundary: omitted `--worker-pilot` reports `worker_pilot == 1`,
+explicit `0`/`-1` returns a `v2_dev_refused` JSON error, and a malformed
+`--worker-pilot not-a-count` is refused by argparse with exit code 2.
 
 Commands:
 
 ```powershell
 cd bim_review_engine
 python -m pytest tests\test_stage4c2_worker_pilot.py -q
+python -m pytest tests\test_bridge_v2_dev.py -q
 python -m pytest tests\test_v2_corrective_fanout_and_reuse.py -q
-# reproducible synthetic baseline/candidate profile (artificial latency)
+# authoritative synthetic baseline/candidate profile (accepted source interleaved;
+# artificial latency). See snapshots/stage4c2/PROVENANCE.md for the recorded run.
 python tools\benchmark_stage4c2.py --sizes 8,24,48 --worker-counts 1,2,4 `
-  --repeat 5 --latency-ms 120 --out ..\snapshots\stage4c2\baseline.json
-# accepted sequential baseline (extracted 695de810 source)
+  --repeat 5 --latency-ms 120 `
+  --baseline-engine-root <extracted-695de810>\bim_review_engine `
+  --baseline-label accepted-695de810 --out ..\snapshots\stage4c2\baseline.json
+# standalone accepted baseline, if a separate file is wanted (NEW file; the
+# existing exploratory sequential-baseline.json is NOT the accepted baseline)
 python tools\benchmark_stage4c2.py `
   --engine-root <extracted-695de810>\bim_review_engine --baseline `
   --sizes 8,24,48 --repeat 5 --latency-ms 120 `
-  --out ..\snapshots\stage4c2\sequential-baseline.json
+  --out ..\snapshots\stage4c2\accepted-standalone.json
 ```
 
 Expected invariants: the content fingerprint/findings/provider outcomes/durable
 counts are identical at 1/2/4 workers; provider calls equal distinct request
 fingerprints and provider rows; retry rows are zero; the run status is unchanged.
 The 120 ms latency is synthetic and must not be read as real provider throughput.
+The synthetic harness does not supply a live request ceiling, so it does not
+exercise the live admission scan (documented in `OPERATIONS.md` §16).
 The full suite, bridge CLI, desktop typecheck and any affected Rust checks are
 recorded in the final verification table of
-`PHASE47_STAGE4C2_WORKER_PILOT_2026-10-25.md`.
+`PHASE47_STAGE4C2_WORKER_PILOT_2026-10-25.md`; the Stage 4C-2A targeted results
+are in `PHASE48_STAGE4C2A_CORRECTION_2026-10-25.md`.

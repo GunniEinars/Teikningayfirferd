@@ -136,21 +136,32 @@ release, or authorization to resume historical customer runs) and authorized
 **only Stage 4C-2**: measure the existing V2 performance and, if safe and
 beneficial, implement a first bounded concurrent V2 worker pilot. It is
 implemented in source and documented in
-`PHASE47_STAGE4C2_WORKER_PILOT_2026-10-25.md`; it is **unreleased**, not pushed
-and not independently reviewed. Stage 4C-2 adds an explicit development-only
+`PHASE47_STAGE4C2_WORKER_PILOT_2026-10-25.md`; it is **unreleased** and not pushed.
+Its independent Stage 4C-2 adversarial acceptance review returned **PARTIAL**: the
+core concurrency, provider-ceiling, evidence, Pause/Resume, crash-recovery, SQLite
+and synthetic-performance gates passed, while benchmark provenance, explicit
+zero-count coercion and the live ceiling-scan limitation remained. The owner
+authorized **only Stage 4C-2A** (documented in
+`PHASE48_STAGE4C2A_CORRECTION_2026-10-25.md`): reconcile benchmark figures and
+provenance (`snapshots/stage4c2/PROVENANCE.md`), reject explicit invalid worker
+counts instead of coercing them, and document the live request-ceiling scan cost.
+Stage 4C-2 adds an explicit development-only
 `worker_pilot` provider-dispatch count (default **1**; authorized 2/4; higher
 counts only with the synthetic stress flag). Activation requires `BIM_V2_DEV=1`
 plus an authorized synthetic root; there is no environment-variable or
 installed-GUI activation and the installed shell never forwards the argument.
-It adds atomic request/content budget admission inside the existing ledger
-transaction, one short-lived SQLite connection per worker, ordered outcome
-reassembly and a per-worker pause/cancel gate. Same-content work is deduplicated;
+An explicit `0`, negative or non-integer count is refused. It adds atomic
+request/content budget admission inside the existing ledger transaction, one
+short-lived SQLite connection per worker, ordered outcome reassembly and a
+per-worker pause/cancel gate. Same-content work is deduplicated;
 engineering content is identical at 1/2/4 workers in the synthetic benchmarks.
 No schema migration, scheduler replacement, provider-path change, OCR activation,
-installed V2 Pause activation, release or push is included. Rendering is now the
-largest stage; independent page rendering is the evidence-based next candidate
-but is not authorized or started. Do not begin Stage 4C-3 or any later slice
-automatically.
+installed V2 Pause activation, release or push is included. The live
+request-ceiling admission scan is a documented performance limitation before
+future live-provider activation; the global ceilings remain authoritative and
+were not weakened. Rendering is now the largest stage; independent page rendering
+is the evidence-based next candidate but is not authorized or started. Do not
+begin Stage 4C-3 or any later slice automatically.
 Do not enable OCR in normal analysis, do not start Stage 4B-P2–7 without a new
 authorization, and do not rebuild or replace 0.7.8/0.7.9 without a new authorized
 release. Frozen production builds fail closed unless they carry the explicit OCR

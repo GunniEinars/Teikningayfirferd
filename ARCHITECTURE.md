@@ -1874,6 +1874,22 @@ worker count (`worker_pilot`) for already-planned, independent provider intents.
   failed/uncertain history. Concurrent workers therefore cannot both spend the
   last unit of budget. Abandoned/pre-send reservations and definitively unsent
   local refusals consume no budget.
+- **Live admission-scan cost (documented limitation).** With a live request
+  ceiling, every admission scans all `provider_visual_read` rows of
+  `v2_requirement_results` inside that same transaction. The synthetic mock
+  benchmark does not supply a live ceiling and therefore does not measure it.
+  The independent Stage 4C-2 review measured ≈0.4 ms per admission on a clean
+  disposable database and ≈93.9 ms on one with ≈20,003 historical provider rows
+  (≈2.25 s extra for 24 requests). This can affect live throughput and SQLite
+  contention on long-lived databases. It is not replaced with an unsafe cached
+  count and atomic enforcement is unchanged; a future authorized performance
+  slice may add a reconciled durable summary or indexed identity after
+  correctness verification.
+- **Explicit worker configuration.** The count is validated as an integer at the
+  shared engine boundary and at both bridge entry points. Omission is 1; an
+  explicit `0`, a negative count, a boolean, a float or a malformed/non-integer
+  value is refused rather than coerced. The count is never read from the
+  environment, and the installed shell contains no forwarding argument.
 - **Connections and queues.** Each worker opens its own short-lived SQLite
   connection to the same file (`Database.open_worker`), uses it and closes it on
   that thread. Transactions stay short and are never held across a provider call.

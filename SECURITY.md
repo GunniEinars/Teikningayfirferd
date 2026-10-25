@@ -347,17 +347,23 @@ authorization to upload employer/client-owned material. Source control follows
 
 - **Stage 4C-2 worker concurrency does not weaken consent, ceiling or ownership.**
   The new provider-dispatch worker count is default-1, development-only and never
-  forwarded by the installed shell. When explicitly enabled, every worker still
+  forwarded by the installed shell. Omission means 1; an explicit `0`, negative,
+  boolean, float or malformed/non-integer value is refused by the shared engine
+  validator and both bridge boundaries, never coerced. The count is not read from
+  any environment variable. When explicitly enabled, every worker still
   passes the same content-bound live authorization check at the provider boundary,
   and each intent is reserved inside one `BEGIN IMMEDIATE` transaction before the
   call. The live request ceiling and the per-content attempt ceiling are evaluated
   in that same transaction, so concurrent workers cannot both observe spare budget
   and then spend it. A row without a live-provider flag is treated as possibly
   live for the request ceiling; in-flight reservations consume the content
-  attempt budget. A reservation committed before Pause may finish; no new
-  reservation is admitted after the durable pause boundary. A crash leaves the
-  row `uncertain` and it is never replayed automatically. No SQLite transaction is
-  held across a network call, each worker uses its own thread-affine connection,
-  and there is still exactly one owning application process per run. The
-  synthetic benchmark's artificial latency is not evidence of real provider
-  throughput or provider-side concurrency limits.
+  attempt budget. The live-ceiling admission scan is not exercised by the
+  synthetic benchmark and costs ≈93.9 ms per admission on a database with
+  ≈20,003 historical provider rows (reviewer measurement); the ceiling remains
+  authoritative and is not replaced by a cached count. A reservation committed
+  before Pause may finish; no new reservation is admitted after the durable pause
+  boundary. A crash leaves the row `uncertain` and it is never replayed
+  automatically. No SQLite transaction is held across a network call, each worker
+  uses its own thread-affine connection, and there is still exactly one owning
+  application process per run. The synthetic benchmark's artificial latency is not
+  evidence of real provider throughput or provider-side concurrency limits.

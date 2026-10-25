@@ -495,7 +495,24 @@ setting.
   V2 pass 1.40×/1.36×/1.36× faster at 4 workers for 8/24/48 files, identical
   engineering content. Rendering is now the largest stage and remains sequential.
   These are not real DeepSeek throughput claims.
+- **Live request-ceiling admission scan (documented limitation, not optimized).**
+  When a live request ceiling is supplied, each admission scans
+  `v2_requirement_results` for `provider_visual_read` rows **inside the same
+  `BEGIN IMMEDIATE` admission transaction**. The synthetic worker benchmark uses
+  a scripted non-live provider and does not exercise this live-only scan. The
+  independent Stage 4C-2 review measured ≈0.4 ms per admission on a clean
+  disposable database and ≈93.9 ms per admission on one with ≈20,003 historical
+  provider rows (≈2.25 s extra for 24 requests at that rate). On a long-lived
+  database this can affect throughput and SQLite contention. It is not a
+  correctness blocker for the synthetic pilot, and no live-scale throughput or
+  billing claim is justified by synthetic benchmarks. The global request and
+  content ceilings remain authoritative; do not replace the scan with an unsafe
+  cached count or weaken atomic budget enforcement. A future authorized
+  performance slice may add a correctly reconciled durable summary or indexed
+  identity after correctness verification; no schema or accounting change is
+  made by Stage 4C-2A.
 
-See `PHASE47_STAGE4C2_WORKER_PILOT_2026-10-25.md`. Do not activate the pilot for
-a historical/customer run, and do not start a later optimization without owner
+See `PHASE47_STAGE4C2_WORKER_PILOT_2026-10-25.md` and
+`PHASE48_STAGE4C2A_CORRECTION_2026-10-25.md`. Do not activate the pilot for a
+historical/customer run, and do not start a later optimization without owner
 authorization.

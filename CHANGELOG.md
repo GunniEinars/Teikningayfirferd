@@ -4,6 +4,57 @@ Factual version history. Historical benchmark outcomes and limitations are
 preserved as recorded; they are not rewritten. Where a phase produced a report,
 the report file is named.
 
+## Stage 4C-2A - final worker-pilot validation and benchmark documentation correction (unreleased; 2026-10-25)
+
+**AUTHORIZED SCOPE.** The independent Stage 4C-2 adversarial acceptance review returned
+**`STAGE 4C-2 INDEPENDENT TECHNICAL REVIEW PARTIAL — SPECIFIC ISSUE REMAINS`**: the core
+concurrency, provider ceilings, evidence equivalence, Pause/Resume, crash recovery, SQLite
+behavior and synthetic performance gates passed, but benchmark provenance was inconsistent,
+an explicit worker count of `0` was coerced to `1`, and the live request-ceiling scan cost
+was undocumented. The project owner authorized only those three corrections. No scheduler,
+provider-path, schema, OCR, rendering, installed-GUI, release, push or merge work is
+included. Record: `PHASE48_STAGE4C2A_CORRECTION_2026-10-25.md`; snapshot provenance:
+`snapshots/stage4c2/PROVENANCE.md`.
+
+- **BENCHMARK CORRECTION.** The Stage 4C-2 controlled baseline summary now uses the
+  authoritative 48-file accepted-baseline aggregate in
+  `snapshots/stage4c2/baseline.json` (`2026-10-25T01:40:33Z`; extracted `695de810`
+  interleaved with the candidate): V2 pass 7.399 s; provider 3,007.5 ms / 40.6%; rendering
+  2,839.9 ms / 38.4%; reassessment 882.1 ms / 11.9%; orchestration 301.0 ms / 4.1%;
+  durable mirror 136.3 ms / 1.8%; complete ingestion 3.58 s (extraction alone 2.77 s);
+  127.6 ms / 1.7% uninstrumented residual. The earlier candidate-engine exploratory
+  `sequential-baseline.json` (`01:29:59Z`, no accepted source identity) is explicitly
+  labelled **not** the accepted baseline; earlier 2,949 ms / 1,591 ms / 430 ms / ≈2.10 s
+  figures are no longer presented as the controlled baseline. Historical snapshots are
+  preserved unchanged. Reviewer-reported independent reproduction (7.0807 s → 5.1095 s at
+  four workers; 1.386x V2-pass, ≈1.233x end-to-end) is recorded separately.
+- **WORKER-COUNT VALIDATION.** `validate_worker_pilot` and both bridge boundaries no longer
+  use falsy coercion. Omitted/`None` = 1; explicit 1 accepted; 2/4 keep the existing
+  DEV + synthetic-root rules; `0`, negative, boolean, float, string/malformed and
+  over-limit-without-stress counts are refused with clear errors; environment variables
+  alone never select a count; the installed shell still forwards no argument. Sequential
+  worker=1 behavior is unchanged.
+- **LIVE CEILING SCAN LIMITATION.** Documented in `PHASE47` §8, `OPERATIONS.md` §16 and
+  `ARCHITECTURE.md` §24: the live request-ceiling admission scan runs inside the atomic
+  transaction, is not exercised by the synthetic mock benchmark, and measured ≈0.4 ms per
+  admission on a clean disposable database vs ≈93.9 ms with ≈20,003 historical provider
+  rows (≈2.25 s extra for 24 requests). The global request/content ceilings remain
+  authoritative; no cached count, weaker atomic enforcement, schema change or new
+  accounting mechanism was added.
+- **TESTS.** `tests/test_stage4c2_worker_pilot.py` **12 passed** (including explicit
+  0/negative/non-integer refusal, no environment-only activation, and the no-shell-forward
+  guard); `tests/test_bridge_v2_dev.py` **9 passed** (explicit 0/-1 refusal through the real
+  bridge, pipeline `--v2-worker-pilot 0` refusal, malformed argument exit code 2, omitted
+  default 1). Focused durable-lifecycle, accounting, content-reuse and provider-ceiling
+  regressions were also run; details and any skips are in
+  `PHASE48_STAGE4C2A_CORRECTION_2026-10-25.md`.
+- **VERSIONS.** No version, schema or persisted-format change. `V2_WORKER_PILOT_VERSION`
+  remains `1.0.0` (unreleased configuration contract, no persisted compatibility surface).
+- **CLASSIFICATION.** `STAGE 4C-2A CORRECTION PASSED — READY FOR FOCUSED VERIFICATION`.
+  This is an implementer result, not an independent review.
+
+---
+
 ## Stage 4C-2 - performance baseline and bounded concurrent V2 worker pilot (unreleased; 2026-10-25)
 
 **AUTHORIZED SCOPE.** The project owner accepted the independent technical verdict
@@ -17,14 +68,24 @@ No scheduler replacement, schema migration, OCR activation, provider-path change
 installed-GUI activation, push, merge, packaging or release is included. Record:
 `PHASE47_STAGE4C2_WORKER_PILOT_2026-10-25.md`.
 
-- **BASELINE.** A reproducible synthetic harness
+- **BASELINE (controlled authoritative run).** A reproducible synthetic harness
   (`tools/benchmark_stage4c2.py`) measured 8/24/48 deterministic PDF collections through
   the production discovery/extraction/index path and the V2 pass, with a scripted provider
-  and an explicitly **artificial** 120 ms latency. At 48 files the accepted sequential
-  pass was dominated by provider waiting (2,949 ms, 54.9%), rendering (1,591 ms, 29.6%),
-  reassessment (430 ms), orchestration (149 ms) and durable I/O (≈134 ms); ingestion/
-  extraction/indexing added ≈2.10 s. These are synthetic measurements, not real provider
-  throughput.
+  and an explicitly **artificial** 120 ms latency. The controlled 48-file accepted-baseline
+  pass (extracted `695de810`, interleaved with the candidate in the same session;
+  `snapshots/stage4c2/baseline.json`, `2026-10-25T01:40:33Z`) was 7.399 s and was
+  dominated by provider waiting (3,007.5 ms, 40.6%), rendering (2,839.9 ms, 38.4%),
+  reassessment (882.1 ms, 11.9%), deterministic orchestration (301.0 ms, 4.1%), durable
+  mirror (136.3 ms, 1.8%), plan (99.9 ms, 1.3%) and durable plan (5.1 ms, 0.1%), with
+  127.6 ms (1.7%) uninstrumented residual. Complete ingestion/discovery/extraction/
+  indexing was 3.58 s (extraction alone 2.77 s) outside the V2 pass. An earlier
+  candidate-engine exploratory snapshot
+  (`snapshots/stage4c2/sequential-baseline.json`, `01:29:59Z`) is **not** the accepted
+  baseline; its figures (including ≈2.10 s extraction) are not mixed into these values.
+  See `snapshots/stage4c2/PROVENANCE.md`. These are synthetic measurements, not real
+  provider throughput. The independent reviewer separately reproduced the comparison
+  (7.0807 s → 5.1095 s at four workers; 1.386x V2-pass / ≈1.233x end-to-end) and that
+  result remains separately identifiable.
 - **FEASIBILITY.** The existing durable ledger, planned intents, atomic-reservation
   boundary, pause/resume checkpoints, single provider boundary and per-run owner already
   support bounded concurrency. No new scheduler, task database, agent framework, provider
@@ -70,7 +131,8 @@ installed-GUI activation, push, merge, packaging or release is included. Record:
   **1.2.0**; new `V2_WORKER_PILOT_VERSION` **1.0.0**. Durable lifecycle remains 1.1.0;
   persisted attempt-history format remains 1.1.0; schema, request fingerprints, prompts,
   evidence/finding fingerprints and the V1 pipeline are unchanged.
-- **TESTS.** `tests/test_stage4c2_worker_pilot.py` (9 focused synthetic tests), a
+- **TESTS.** `tests/test_stage4c2_worker_pilot.py` (9 focused synthetic tests in the
+  original slice; **12** after the Stage 4C-2A validation additions), a
   real-process crash helper (`tools/v2_stage4c2_worker_crash.py`), the existing
   content-reuse/Stage 4C-1 families, and one full Python suite. Desktop/Rust source was
   not changed.
