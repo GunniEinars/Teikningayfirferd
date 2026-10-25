@@ -1307,12 +1307,53 @@ No schema change, no migration, no new table, no second comparison/finding
 pipeline, no provider path, no cloud OCR, no model download. `INDEX_RULE_VERSION`
 stays 2.6.0 because native-only indexing output is unchanged; the OCR integration
 has `OCR_ENGINEERING_EVIDENCE_VERSION` (1.2.0 after the 1R-C correction), the V1
-comparison integration has `NATIVE_DIMENSION_COMPARISON_VERSION` (1.2.0), and the
-existing `OCR_INTEGRATION_VERSION` (1.1.0) is unchanged. The 1R-C correction adds
-no schema change; it changes only Python-side admission/projection semantics and
-the report label. The Phase 5H/5I registries were
+comparison integration has `NATIVE_DIMENSION_COMPARISON_VERSION` (1.3.0 after
+1R-D), and the existing `OCR_INTEGRATION_VERSION` (1.1.0) is unchanged. The 1R-C
+correction adds no schema change; it changes only Python-side admission/projection
+semantics and the report label. The Phase 5H/5I registries were
 re-baselined only for the new basis constant, with the frozen evaluation
 artifacts untouched.
+
+### 19.9A Offline Core 1R-D — semantic invalidation of persisted engineering evidence
+
+**Status: implemented in source, tested, unreleased, not independently
+reviewed.** An unchanged PDF source hash and an unchanged `INDEX_RULE_VERSION`
+are not proof that a *derived* engineering interpretation is current. 1R-D adds
+a separate admission version to every persisted tagged chain:
+
+```
+CHAIN_EVIDENCE_ADMISSION_VERSION = 1.0.0   (chain_json)
+  dimension_chains.evidence_admission_version + complete component_provenance
+  OCR annotation evidence: ocr_engineering_version + ocr_provenance
+```
+
+The version is deliberately separate from `TAGGED_DIMENSION_EXTRACTOR_VERSION`:
+the geometry extractor is unchanged, while the rules that decide which component
+may establish element identity/comparison context changed in 1R-C. A chain
+without the current admission version or complete per-component provenance is
+legacy: it is preserved but never becomes a current observation. Missing
+provenance is never inferred as native, and a native claim containing an OCR
+component is refused. V1 and V2 `include_ocr=False` both exclude it.
+
+`IndexStore.evidence_revalidation_pages` is the narrow invalidation boundary. It
+returns only pages that actually carry a stale chain or stale OCR annotation, and
+`index_run` returns those pages to the existing pending queue. Native-only pages
+without such evidence are not re-extracted. `INDEX_RULE_VERSION` stays 2.6.0 and
+there is no schema/migration change. Raw OCR observations and the verified OCR
+cache are excluded from this check and remain reusable; a warm re-index performs
+zero new inference.
+
+While any page is stale, `run_native_dimension_comparison` returns
+`deferred_evidence_incompatible` instead of a completed comparison. The review
+contract marks the stored native comparison and its findings stale, excludes them
+from current counts/PDF confirmed buckets, and preserves the historical review
+row. After revalidation, detection creates a fresh comparison container; an
+unsupported legacy finding is not re-created and its accepted review remains as
+stale history. Interrupted revalidation leaves the page pending, not a partially
+rewritten current chain. Versions advanced by this slice:
+`NATIVE_DIMENSION_COMPARISON_VERSION` 1.3.0, `NATIVE_DIMENSION_EXTRACTOR_VERSION`
+1.7.0 and `DIMENSION_ADAPTER_VERSION` 1.3.0; V2 plan/manifest identities therefore
+refuse older durable plans.
 
 ## 20. Product-neutral analysis UI (Stage 1 copy update)
 

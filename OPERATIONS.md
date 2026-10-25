@@ -507,6 +507,15 @@ When enabled for an isolated run:
   Unprocessed current-generation regions stay pending and the OCR run is
   interrupted. An in-page cancel leaves the page pending, not indexed. A page is
   not marked indexed while a current-generation required region is pending.
+- An `evidence_revalidation` event means pages carrying chain/OCR-annotation
+  evidence from an older evidence-admission interpretation were returned to the
+  pending queue. Only those pages are re-indexed; unrelated native-only pages are
+  not. Raw OCR/cache observations are reused (no new inference). While any such
+  evidence remains, the native comparison reports
+  `deferred_evidence_incompatible`, old comparisons/findings are shown stale and
+  are excluded from current counts/PDF confirmed results, and accepted reviews
+  remain preserved. Resume after interruption is idempotent. See
+  `PHASE52_OFFLINE_CORE1RD_2026-10-25.md`.
 - A frozen production build has no OCR unless it carries the explicit
   `ocr_models/QUALIFICATION_AUTHORIZED` marker; ambient `BIM_OCR_*` variables are
   stripped by the bridge/Rust launcher.

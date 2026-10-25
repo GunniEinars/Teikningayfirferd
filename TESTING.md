@@ -1990,6 +1990,53 @@ Focused 1R-C suite: **20 passed in 7.91 s**. Full Python suite after the added
 controls: **2252 passed, 13 skipped in 1013.07 s**. Real pinned-model file:
 **2 passed in 22.90 s**.
 
+### 23.4D Offline Core 1R-D legacy-evidence reuse proofs (2026-10-25)
+
+```powershell
+cd bim_review_engine
+python -m pytest tests\test_offline_core1rd.py -q
+```
+
+`tests/test_offline_core1rd.py` (6 tests) starts from a **persisted legacy
+record**, not an empty database, and reopens the SQLite file as a fresh process
+would:
+
+- a chain whose OCR-supplied `S2` identity was persisted as native, without
+  `evidence_admission_version`/`component_provenance`, plus a derived visual
+  finding and an accepted review;
+- the old chain is refused by V1 and V2 `include_ocr=False`, comparison returns
+  `deferred_evidence_incompatible`, the finding is stale/not in
+  `confirmed_current`, the PDF puts it in the stale bucket, and the accepted
+  review/note survive;
+- `index_run(limit=0)` simulates interruption after invalidation; the page stays
+  pending and no partial chain is current. Resume completes, performs **zero**
+  additional OCR inferences, produces no unsupported finding/duplicate and keeps
+  the historical review stale;
+- removing `ocr_engineering_version` from a real OCR annotation makes that page
+  require revalidation; a warm re-index restores the current marker with zero
+  inference;
+- a valid current OCR-assisted pair stays current (admission version,
+  provenance, finding producer `v1_ocr_assisted`) and a native-only pair is not
+  re-processed (`indexed_now=0`, no OCR call);
+- with OCR disabled, re-indexing cannot promote the legacy OCR chain to native;
+  the legacy finding stays stale;
+- a version/provenance unit control refuses a missing/older admission version,
+  a partial provenance record and a native claim with an OCR component.
+
+A read-only baseline `b50d9ab` direct-detector probe with the native `S2`
+removed and an OCR `S2` at the mark bbox produced two chains labelled
+`evidence_origin=native` (width/depth 500). The same probe on the current tree
+produced **zero chains and zero candidates**.
+
+Synthetic cold/warm measurement (2 pages, 1 OCR call cold): cold run **0.621 s**;
+after removing the OCR annotation version marker, warm revalidation of the one
+affected page took **0.062 s**, **1 indexed page, 0 OCR engine calls**. This is a
+bounded two-page measurement, not a 500-drawing performance claim.
+
+Focused 1R-D suite: **6 passed in 5.3 s**. Real pinned-model file: **2 passed in
+22.29 s**. Full Python suite: **2258 passed, 13 skipped in 909.05 s** (final rerun;
+the generated V2 manifests are included).
+
 ### 23.4 Compatibility and non-claims
 
 - `INDEX_RULE_VERSION` remains 2.6.0; schema is **v17** (additive
@@ -1997,6 +2044,14 @@ controls: **2252 passed, 13 skipped in 1013.07 s**. Real pinned-model file:
   pass-scoped identity/provenance snapshots, blank-region inspection, OCR plan
   generations, renderer-version cache identity and detection selected-rule
   scope). No production project data was migrated.
+- Offline Core 1R-D adds no schema. It advances
+  `NATIVE_DIMENSION_COMPARISON_VERSION` to 1.3.0,
+  `NATIVE_DIMENSION_EXTRACTOR_VERSION` to 1.7.0 and
+  `DIMENSION_ADAPTER_VERSION` to 1.3.0, and adds
+  `CHAIN_EVIDENCE_ADMISSION_VERSION` 1.0.0 in `chain_json`; OCR annotation
+  evidence carries `ocr_engineering_version` 1.2.0. Old V2 plans/manifests and
+  old comparison versions fail closed; the generated Phase 9 requalification
+  manifests were re-baselined.
 - Feature flag OFF leaves the native path unchanged. A feature-disabled
   processing pass writes an explicit current-pass row and cannot inherit an
   earlier OCR-enabled pass's coverage or identity; a raster page with no native

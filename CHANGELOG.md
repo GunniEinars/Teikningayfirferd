@@ -4,6 +4,54 @@ Factual version history. Historical benchmark outcomes and limitations are
 preserved as recorded; they are not rewritten. Where a phase produced a report,
 the report file is named.
 
+## Offline Core 1R-D - legacy engineering-evidence reuse correction (unreleased; 2026-10-25)
+
+Record: `PHASE52_OFFLINE_CORE1RD_2026-10-25.md`. Implementer's classification:
+`OFFLINE CORE 1R-D IMPLEMENTATION PASSED — READY FOR TARGETED INDEPENDENT RECHECK`
+(not an independent review, release authorization or installer).
+
+- **DEFECT.** Before 1R-C a persisted tagged chain could label an OCR-supplied
+  element identity as entirely native. After 1R-C the current detector refuses
+  it, but an unchanged PDF source hash and `INDEX_RULE_VERSION` could still let
+  the old row be reused as current evidence. `validation_status=validated` and
+  a missing `component_provenance` were not proof of current native evidence.
+- **FIX.** Every current chain persists `CHAIN_EVIDENCE_ADMISSION_VERSION`
+  plus complete per-component provenance. A missing/older admission version,
+  missing/incomplete provenance, or a native claim containing an OCR component
+  is legacy/incompatible: preserved for history but not a current observation.
+  V1 and V2 `include_ocr=False` both exclude it. OCR annotation evidence also
+  records `ocr_engineering_version`.
+- **NARROW REVALIDATION.** `IndexStore.evidence_revalidation_pages` returns only
+  pages with stale chain or OCR-annotation evidence; `index_run` re-queues
+  exactly those pages. `INDEX_RULE_VERSION` stays 2.6.0 and no schema/migration
+  was added. Native-only pages without such evidence are untouched. Raw OCR
+  observations/cache remain reusable: warm revalidation performed zero
+  inference in the synthetic proof.
+- **FAIL CLOSED.** While stale evidence exists, native comparison returns
+  `deferred_evidence_incompatible`; stored comparisons/findings are stale and
+  excluded from `counts.confirmed_current`/`current_by_review_status` and the PDF
+  confirmed bucket. Accepted human reviews and notes remain preserved as stale
+  history. An interrupted revalidation stays pending and resumes idempotently.
+- **VERSIONS.** `NATIVE_DIMENSION_COMPARISON_VERSION` 1.2.0 → **1.3.0**,
+  `NATIVE_DIMENSION_EXTRACTOR_VERSION` 1.6.0 → **1.7.0**,
+  `DIMENSION_ADAPTER_VERSION` 1.2.0 → **1.3.0**, new
+  `CHAIN_EVIDENCE_ADMISSION_VERSION` **1.0.0**. `OCR_ENGINEERING_EVIDENCE_VERSION`
+  1.2.0, `INDEX_RULE_VERSION` 2.6.0, schema v17 and the OCR integration version
+  are unchanged. The generated V2 corrective/relationship/schema-escalation/
+  binding requalification manifests were re-baselined for the version bumps.
+- **BEFORE/AFTER.** A read-only `b50d9ab` direct-detector probe with the native
+  `S2` removed and OCR `S2` at the mark bbox produced two chains labelled
+  native; the current tree produced zero chains/candidates. The legacy-database
+  test starts from the persisted unsafe record and proves refusal, stale review
+  preservation, warm revalidation and no duplicate finding.
+- **TESTS.** `tests/test_offline_core1rd.py` **6 passed in 5.3 s**; full Python
+  suite **2258 passed, 13 skipped** (final rerun; regenerated V2 manifests
+  included); real pinned-model OCR **2 passed in 22.29 s**; synthetic two-page
+  cold/warm 0.621 s / 0.062 s with 0 repeated OCR calls.
+- **BOUNDARY.** No installed application, production database, bridge,
+  installer, package, provider call or release change. Stage 4C/Offline Core 2
+  were not started.
+
 ## Offline Core 1R-C - OCR evidence-provenance and finding-attribution correction (unreleased; 2026-10-25)
 
 Record: `PHASE51_OFFLINE_CORE1RC_2026-10-25.md`. Implementer's classification:

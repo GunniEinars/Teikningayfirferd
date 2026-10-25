@@ -46,6 +46,7 @@ collection**, not 500 independent PDFs:
 | **Stage 4C-2 performance baseline and bounded concurrent V2 worker pilot** (explicit development-only provider-dispatch count, default **1**; authorized 2/4; atomic request/content budget admission in the existing ledger transaction; per-worker SQLite connection and pause gate; same-content dedupe; ordered outcome reassembly; no scheduler/schema/provider-path change; installed shell never activates it) | Implemented in source, tested (synthetic); independent adversarial review returned **PARTIAL**; **Stage 4C-2A** corrects benchmark provenance, refuses explicit invalid worker counts (0/negative/non-integer) and documents the live ceiling-scan limitation; unreleased, not pushed; synthetic 1.40×/1.36×/1.36× V2-pass median speedup at 4 workers for 8/24/48 files with identical engineering content | `v2_provider_integration.py`, `v2_durable.py`, `v2_dev_runtime.py`, `storage.py`, `performance.py`, `bim_bridge.py`, `tests/test_stage4c2_worker_pilot.py`, `tools/benchmark_stage4c2.py`, `tools/v2_stage4c2_worker_crash.py`, `snapshots/stage4c2/`, `PHASE47_STAGE4C2_WORKER_PILOT_2026-10-25.md`, `PHASE48_STAGE4C2A_CORRECTION_2026-10-25.md` |
 | **Offline Core 1R — OCR-to-engineering V1 consumption** (an OCR-only printed number may join the existing tagged-dimension chain only when native element mark/footprint/leader/extension ticks/scale/printed-mm/class note all corroborate it; only that Level C chain enters the existing deterministic V1 type-level comparison as an advisory `ocr_corroborated_candidate`; Levels A/B stay advisory; V2 stays native-equivalent; `--offline-ocr` qualification switch; no schema change) | Implemented in source and tested (synthetic matching/contradictory/insufficient controls + real pinned-model pair); unreleased, not pushed, not independently reviewed; classify `OFFLINE CORE 1R PASSED — READY FOR INDEPENDENT VERIFICATION` as an implementer's self-assessment only | `ocr_engineering_evidence.py`, `tagged_dimensions.py`, `native_dimension_comparison.py`, `skill_dimension.py`, `indexing.py`, `detection.py`, `analysis_coverage.py`, `tests/test_offline_core1r.py`, `tests/_offline_core1r_fixture.py`, `PHASE50_OFFLINE_CORE1R_2026-10-25.md` |
 | **Offline Core 1R-C — confirmed provenance/attribution correction** (only a supported dimension number is an OCR chain candidate; OCR mark/unit/class/scale cannot supply native context; per-component provenance and native-only comparison context; hybrid chains quarantined and excluded by V2 `include_ocr=False`; corroborated-without-chain is Level B; OCR-assisted findings use producer `v1_ocr_assisted`/origin `v1_ocr_assisted_comparison`/class `deterministic_ocr_corroborated`; same-engine zero-inference cache proof; explicit `ocr_failed`/limited state; OCR status terminology reconciled; no schema/bridge/installer change) | Implemented in source and tested (focused synthetic, real pinned-model same-engine warm cache with zero inference, full Python 2252 passed/13 skipped, desktop typecheck and contracts); unreleased, not pushed, not independently reviewed; classify `OFFLINE CORE 1R-C IMPLEMENTATION PASSED — READY FOR TARGETED INDEPENDENT RECHECK` as an implementer's self-assessment only | `ocr_engineering_evidence.py`, `tagged_dimensions.py`, `skill_dimension.py`, `finding_provenance.py`, `review_contract.py`, `report_pdf.py`, `indexing.py`, `analysis_coverage.py`, `tests/test_offline_core1r.py`, `tests/test_offline_core1_real.py`, `tests/test_offline_core1_fixture.py`, `tests/_offline_core1r_fixture.py`, `PHASE51_OFFLINE_CORE1RC_2026-10-25.md` |
+| **Offline Core 1R-D — legacy engineering-evidence reuse correction** (persisted chain admission version plus complete component provenance; legacy/missing provenance never inferred native; V1/V2 exclude it; only pages with stale chain/OCR-annotation evidence are re-queued; `INDEX_RULE_VERSION` unchanged; raw OCR/cache reuse preserved; comparison `deferred_evidence_incompatible`; stored comparisons/findings stale and excluded from current counts/PDF confirmed; accepted reviews preserved; interrupted revalidation resumes idempotently; V1 comparison 1.3.0, native extractor 1.7.0, adapter 1.3.0; no schema/bridge/installer change) | Implemented in source and tested (legacy persisted-record reproduction, fresh reopen, V2 native-only exclusion, warm-cache zero inference, OCR-disabled, interrupted/resumed, native-only non-reprocessing, full Python/desktop regressions); unreleased, not pushed, not independently reviewed; classify `OFFLINE CORE 1R-D IMPLEMENTATION PASSED — READY FOR TARGETED INDEPENDENT RECHECK` as an implementer's self-assessment only | `tagged_dimensions.py`, `skill_dimension.py`, `index_store.py`, `indexing.py`, `native_dimension_comparison.py`, `review_contract.py`, `report_pdf.py`, `detection.py`, `ocr_engineering_evidence.py`, `tests/test_offline_core1rd.py`, `PHASE52_OFFLINE_CORE1RD_2026-10-25.md` |
 | Reference / marker extraction and reference resolution | Implemented, tested | `references.py`, `reconcile.py` |
 | Deterministic discrepancy rules + findings + human review | Implemented, tested | `rules.py`, `detection.py`, `findings*.py`, `review_*.py` |
 | Provider-neutral visual analysis (planner/controller/executor) | Implemented, tested | `visual_*.py` |
@@ -251,6 +252,11 @@ cargo test
     chains in the existing V1 type-level comparison, matching/contradictory/
     insufficient controls, real pinned-model proof, coverage reconciliation,
     routing evidence and the remaining V2/installed limitations.
+- [`PHASE52_OFFLINE_CORE1RD_2026-10-25.md`](PHASE52_OFFLINE_CORE1RD_2026-10-25.md)
+  - Offline Core 1R-D: semantic invalidation of persisted legacy chains,
+    narrow page revalidation, OCR/cache reuse, V1/V2 fail-closed behavior,
+    preserved review history, interrupted-resume proof and the remaining
+    installed/release boundaries.
 - [`snapshots/stage4c2/PROVENANCE.md`](snapshots/stage4c2/PROVENANCE.md)
   - which snapshot is the authoritative accepted baseline, the earlier exploratory
     snapshot label, exact medians and the separate reviewer reproduction.
@@ -474,6 +480,21 @@ certify engineering correctness.
   `inspected_no_text`, `not_inspected` and `ocr_failed`. The normal desktop
   full-review OCR path and installer packaging remain unestablished. See
   `PHASE51_OFFLINE_CORE1RC_2026-10-25.md`.
+- **Offline Core 1R-D closes the legacy engineering-evidence reuse gap
+  (unreleased, not pushed, not independently reviewed).** An unchanged PDF hash
+  and index-rule version no longer make a previously persisted chain current.
+  Every current chain carries `evidence_admission_version` plus complete
+  per-component provenance; missing provenance is never treated as native, and a
+  native claim containing an OCR component is refused. Pages with stale chains
+  or OCR annotations are the only pages re-queued; native-only pages without that
+  evidence are untouched. `INDEX_RULE_VERSION` stays 2.6.0 and raw OCR/cache
+  observations remain reusable (warm revalidation: zero inference). While stale
+  evidence remains, comparison is explicitly `deferred_evidence_incompatible`;
+  stored comparisons/findings are marked stale, excluded from current counts and
+  the PDF confirmed bucket, and accepted human reviews are preserved as stale
+  history. Interrupted revalidation stays pending and resumes idempotently. The
+  desktop/installer and production database remain untouched. See
+  `PHASE52_OFFLINE_CORE1RD_2026-10-25.md`.
 - **Stage 4C-1 V2 pause/resume/recovery is implemented but not installed-UI
   activated; Stage 4C-1R2 and its F1 correction fix the remaining
   attempt-accounting defects.**

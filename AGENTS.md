@@ -224,6 +224,25 @@ bridge, installer and production database remain untouched/unestablished. See
 `PHASE51_OFFLINE_CORE1RC_2026-10-25.md`. Do not begin Offline Core 2–5
 automatically.
 
+**Offline Core 1R-D (2026-10-25) is implemented in source and unreleased, not
+pushed and not independently reviewed.** It closes the targeted recheck's
+remaining reuse gap: an unchanged source PDF/index version no longer makes a
+persisted derived chain current. Every current chain persists
+`CHAIN_EVIDENCE_ADMISSION_VERSION` plus complete `component_provenance`; a
+missing record is never inferred native, and V1/V2 `include_ocr=False` exclude
+legacy or contradictory rows. `IndexStore.evidence_revalidation_pages` re-queues
+only pages with stale chain/OCR-annotation evidence; `INDEX_RULE_VERSION` stays
+2.6.0, raw OCR/cache observations remain reusable, and a warm revalidation
+performs zero inference. While stale evidence exists, comparison is
+`deferred_evidence_incompatible`; stored comparisons/findings are stale,
+excluded from current counts/PDF confirmed buckets, and accepted reviews are
+preserved. Interrupted revalidation stays pending and resumes idempotently.
+Versions advanced: `NATIVE_DIMENSION_COMPARISON_VERSION` 1.3.0,
+`NATIVE_DIMENSION_EXTRACTOR_VERSION` 1.7.0, `DIMENSION_ADAPTER_VERSION` 1.3.0;
+no schema/migration, bridge, installer or production-data change. See
+`PHASE52_OFFLINE_CORE1RD_2026-10-25.md`. Do not begin Offline Core 2–5
+automatically.
+
 ## Documentation is a release gate
 
 Every change that alters behaviour, commands, architecture, versions, or
