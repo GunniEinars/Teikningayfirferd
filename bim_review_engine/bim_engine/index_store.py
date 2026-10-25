@@ -24,6 +24,12 @@ from .references import Marker, Reference
 from .storage import Database, utcnow
 from .textgroups import TextRun
 
+#: Semantic version of the per-comparison evidence-dependency snapshot stored
+#: additively in the existing ``deterministic_json`` payload. It participates in
+#: the comparison's dedupe identity, so a comparison re-produced against
+#: revalidated evidence is a genuine refresh, never a silent reuse.
+EVIDENCE_DEPENDENCY_VERSION = "1.0.0"
+
 
 def stable_hash(*parts: Any) -> str:
     h = hashlib.sha256()
@@ -112,15 +118,23 @@ class IndexStore:
             return cur.rowcount
 
     # -- semantic evidence revalidation -----------------------------------
-    def evidence_revalidation_pages(self, run_id: str) -> list[str]:
-        """Pages whose persisted engineering evidence is not current.
+    def evidence_revalidation_state(self, run_id: str) -> dict[str, dict[str, Any]]:
+        """Per-page derived engineering-evidence state (read-only).
 
-        This is the narrow invalidation boundary for a changed *derived
-        interpretation* (not a changed source PDF). A page is returned when it
-        carries a tagged dimension chain from an older
-        ``evidence_admission_version``/extractor, a chain without complete
-        per-component provenance, or an OCR-assisted annotation whose persisted
-        OCR engineering-evidence version is not current.
+        This is the single projection used both to queue revalidation and to
+        decide whether a persisted V2 comparison/finding still rests on current
+        evidence. A page is ``stale`` when it carries a tagged dimension chain
+        from an older ``evidence_admission_version``/extractor, a chain without
+        complete or consistent per-component provenance, or an OCR-assisted
+        annotation whose persisted OCR engineering-evidence version is not
+        current.
+
+        The state also records a per-page *generation* timestamp derived only
+        from existing durable rows (chain/annotation creation and the coverage
+        pass that last revalidated the page). Comparing that generation with the
+        timestamp recorded when a comparison was first produced is what prevents
+        an old V2 result from becoming current again merely because its page was
+        re-indexed.
 
         Native-only material with no chain/OCR-annotation evidence is not
         touched. Raw OCR observations and the OCR cache are deliberately not
@@ -134,30 +148,61 @@ class IndexStore:
             ocr_annotation_evidence_is_current,
         )
         from .tagged_dimensions import (
-            CHAIN_EVIDENCE_ADMISSION_VERSION,
+            chain_context_is_native,
             chain_evidence_compatibility,
         )
 
-        stale: set[str] = set()
-        current_marker = (
-            f'"evidence_admission_version": "{CHAIN_EVIDENCE_ADMISSION_VERSION}"'
-        )
+        def _empty(page_uid: str) -> dict[str, Any]:
+            return {
+                "page_uid": page_uid,
+                "has_chains": False,
+                "chain_stale": False,
+                "chain_comparison_current": False,
+                "chain_generation": None,
+                "has_annotations": False,
+                "ocr_annotations_total": 0,
+                "ocr_annotations_current": 0,
+                "ocr_annotations_stale": 0,
+                "annotation_stale": False,
+                "annotation_generation": None,
+                "pass_generation": None,
+                "stale": False,
+                "generation": None,
+            }
+
+        state: dict[str, dict[str, Any]] = {}
+
+        def _entry(page_uid: str) -> dict[str, Any]:
+            return state.setdefault(page_uid, _empty(page_uid))
+
+        def _later(current: str | None, candidate: Any) -> str | None:
+            text = str(candidate or "")
+            if not text:
+                return current
+            if current is None or text > current:
+                return text
+            return current
+
+        # Every persisted chain is validated, not only the rows that visibly
+        # lack a marker. A row can carry the current version string yet declare
+        # corrupt/contradictory component provenance; that must still fail closed.
         try:
             rows = self.db.conn.execute(
-                "SELECT page_uid, extractor_version, chain_json "
-                "FROM dimension_chains WHERE run_id = ? AND ("
-                "extractor_version != ? OR chain_json IS NULL OR chain_json = '' "
-                "OR instr(chain_json, ?) = 0 "
-                "OR instr(chain_json, '\"component_provenance\"') = 0"
-                ")",
-                (run_id, TAGGED_DIMENSION_EXTRACTOR_VERSION, current_marker),
+                "SELECT page_uid, extractor_version, chain_json, created_at "
+                "FROM dimension_chains WHERE run_id = ?",
+                (run_id,),
             ).fetchall()
         except sqlite3.OperationalError:  # pre-v10 database
             rows = ()
         for row in rows:
             page_uid = str(row["page_uid"])
+            entry = _entry(page_uid)
+            entry["has_chains"] = True
+            entry["chain_generation"] = _later(
+                entry["chain_generation"], row["created_at"]
+            )
             if str(row["extractor_version"]) != TAGGED_DIMENSION_EXTRACTOR_VERSION:
-                stale.add(page_uid)
+                entry["chain_stale"] = True
                 continue
             try:
                 payload = json.loads(row["chain_json"] or "null")
@@ -165,24 +210,197 @@ class IndexStore:
                 payload = None
             compatible, _reason = chain_evidence_compatibility(payload)
             if not compatible:
-                stale.add(page_uid)
+                entry["chain_stale"] = True
+                continue
+            origin = ""
+            if isinstance(payload, dict):
+                origin = str(payload.get("evidence_origin") or "").strip().lower()
+            if origin == "ocr" and not chain_context_is_native(payload):
+                # Current admission, but not a comparison-usable chain. It is not
+                # a revalidation target; it simply cannot support a current V2
+                # comparison until the context is genuinely native.
+                continue
+            entry["chain_comparison_current"] = True
 
         try:
             annotation_rows = self.db.conn.execute(
-                "SELECT page_uid, evidence_json FROM dimension_annotations "
+                "SELECT page_uid, evidence_json, created_at FROM dimension_annotations "
                 "WHERE run_id = ? AND instr(evidence_json, '\"evidence_origin\"') > 0",
                 (run_id,),
             ).fetchall()
         except sqlite3.OperationalError:  # pre-v12 database
             annotation_rows = ()
         for row in annotation_rows:
+            page_uid = str(row["page_uid"])
+            entry = _entry(page_uid)
+            entry["has_annotations"] = True
+            entry["annotation_generation"] = _later(
+                entry["annotation_generation"], row["created_at"]
+            )
             try:
                 evidence = json.loads(row["evidence_json"] or "{}")
             except (TypeError, ValueError):
                 evidence = None
-            if not ocr_annotation_evidence_is_current(evidence):
-                stale.add(str(row["page_uid"]))
-        return sorted(stale)
+            if not isinstance(evidence, dict):
+                evidence = {}
+            if str(evidence.get("evidence_origin") or "") != "ocr":
+                continue
+            entry["ocr_annotations_total"] += 1
+            if ocr_annotation_evidence_is_current(evidence):
+                entry["ocr_annotations_current"] += 1
+            else:
+                entry["ocr_annotations_stale"] += 1
+                entry["annotation_stale"] = True
+
+        try:
+            pass_rows = self.db.conn.execute(
+                "SELECT page_uid, MAX(updated_at) AS generation "
+                "FROM analysis_run_pass_completeness WHERE analysis_run_id = ? "
+                "GROUP BY page_uid",
+                (run_id,),
+            ).fetchall()
+        except sqlite3.OperationalError:  # pre-v15 database
+            pass_rows = ()
+        for row in pass_rows:
+            entry = _entry(str(row["page_uid"]))
+            entry["pass_generation"] = _later(
+                entry["pass_generation"], row["generation"]
+            )
+
+        for entry in state.values():
+            entry["stale"] = bool(entry["chain_stale"] or entry["annotation_stale"])
+            generation = None
+            for key in ("chain_generation", "annotation_generation", "pass_generation"):
+                generation = _later(generation, entry[key])
+            entry["generation"] = generation
+        return state
+
+    def evidence_revalidation_pages(self, run_id: str) -> list[str]:
+        """Pages whose persisted engineering evidence must be revalidated."""
+
+        state = self.evidence_revalidation_state(run_id)
+        return sorted(page for page, entry in state.items() if entry["stale"])
+
+    def dependency_generation(
+        self, entry: dict[str, Any] | None, *, chain_dependent: bool
+    ) -> str | None:
+        """The relevant per-page evidence generation for one comparison.
+
+        A chain-backed V2 comparison depends on the chain/coverage-pass rows; a
+        native-text/level comparison depends on the annotation/coverage-pass
+        rows. Any re-index/revalidation writes a newer generation, which makes
+        the old comparison non-current until it is produced again.
+        """
+
+        if not entry:
+            return None
+        keys = (
+            ("chain_generation", "pass_generation")
+            if chain_dependent
+            else ("annotation_generation", "pass_generation")
+        )
+        latest = None
+        for key in keys:
+            value = str(entry.get(key) or "")
+            if value and (latest is None or value > latest):
+                latest = value
+        return latest
+
+    def evidence_dependency_snapshot(
+        self,
+        run_id: str,
+        page_uids: Sequence[str],
+        *,
+        chain_dependent: bool,
+        state: dict[str, dict[str, Any]] | None = None,
+    ) -> dict[str, Any]:
+        """Record the evidence generation a new V2 comparison actually consumed.
+
+        This is additive metadata inside the existing comparison payload; it is
+        not a second evidence store and it creates no new table. It lets the
+        read-side projection distinguish "never changed" from "the page was
+        revalidated after this result was produced".
+        """
+
+        if state is None:
+            state = self.evidence_revalidation_state(run_id)
+        pages: dict[str, dict[str, Any]] = {}
+        for page_uid in sorted({str(page) for page in page_uids if page}):
+            entry = state.get(page_uid)
+            pages[page_uid] = {
+                "present": entry is not None,
+                "generation": self.dependency_generation(
+                    entry, chain_dependent=chain_dependent
+                ),
+                "chain_stale": bool(entry and entry.get("chain_stale")),
+                "annotation_stale": bool(entry and entry.get("annotation_stale")),
+                "has_chains": bool(entry and entry.get("has_chains")),
+                "chain_comparison_current": bool(
+                    entry and entry.get("chain_comparison_current")
+                ),
+            }
+        return {
+            "version": EVIDENCE_DEPENDENCY_VERSION,
+            "chain_dependent": bool(chain_dependent),
+            "pages": pages,
+        }
+
+    def evidence_dependency_is_current(
+        self,
+        snapshot: Any,
+        state: dict[str, dict[str, Any]] | None = None,
+        *,
+        run_id: str | None = None,
+    ) -> tuple[bool, str]:
+        """Whether a recorded dependency snapshot still matches current evidence.
+
+        Fails closed: an absent/malformed snapshot, an unknown page, missing
+        evidence that the comparison consumed, or a generation change all make
+        the historical result non-current.
+        """
+
+        if not isinstance(snapshot, dict):
+            return False, "dependency_snapshot_missing"
+        if str(snapshot.get("version") or "") != EVIDENCE_DEPENDENCY_VERSION:
+            return False, "dependency_version_incompatible"
+        pages = snapshot.get("pages")
+        if not isinstance(pages, dict) or not pages:
+            return False, "dependency_pages_missing"
+        chain_dependent = bool(snapshot.get("chain_dependent"))
+        if state is None:
+            if run_id is None:
+                return False, "dependency_state_unavailable"
+            state = self.evidence_revalidation_state(run_id)
+        for page_uid, recorded in pages.items():
+            page = str(page_uid)
+            entry = state.get(page)
+            if entry is None:
+                return False, f"dependency_page_missing:{page}"
+            if chain_dependent:
+                if bool(entry.get("chain_stale")):
+                    return False, f"chain_evidence_incompatible:{page}"
+                if bool(recorded.get("has_chains")) and not bool(
+                    entry.get("chain_comparison_current")
+                ):
+                    return False, f"chain_evidence_not_comparable:{page}"
+            current_generation = self.dependency_generation(
+                entry, chain_dependent=chain_dependent
+            )
+            recorded_generation = recorded.get("generation")
+            recorded_generation = (
+                str(recorded_generation) if recorded_generation else None
+            )
+            if recorded_generation and not current_generation:
+                return False, f"evidence_missing_since_comparison:{page}"
+            if current_generation and not recorded_generation:
+                return False, f"evidence_generation_unrecorded:{page}"
+            if (
+                recorded_generation
+                and current_generation
+                and recorded_generation != current_generation
+            ):
+                return False, f"evidence_changed_since_comparison:{page}"
+        return True, "current"
 
     def queue_evidence_revalidation(self, run_id: str) -> list[str]:
         """Return stale-evidence pages to the pending queue (idempotent).

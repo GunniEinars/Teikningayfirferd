@@ -682,6 +682,7 @@ const is: Record<string, string> = {
   "results.coverage.identityUnresolved": "Auðkenning óleyst",
   "results.coverage.engineering": "Verkfræðileg mæligögn (önnur en OCR)",
   "results.coverage.ocrAnnotations": "Mæligögn úr staðbundnu OCR",
+  "results.coverage.ocrStale": "Úrelt OCR-gögn (ekki talin með í gildri þekju)",
   "results.coverage.ocrCorroborated": "OCR-gögn studd af rúmfræði og mælikvarða",
   "results.coverage.ocrComparisonAdmitted": "OCR-gögn í deterministic V1 samanburði",
   "results.coverage.limitations": "Takmarkanir greiningar ({n})",

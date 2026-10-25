@@ -36,6 +36,8 @@ from .drawing_evidence import (
 )
 from .constants import (
     DET_COMPLETED,
+    DIM_BASIS_NATIVE_TAGGED_CHAIN,
+    DIM_BASIS_OCR_CORROBORATED_CHAIN,
     PAGE_ALTERNATIVE_REQUIRED,
     PAGE_EXTRACTED,
     PAGE_FAILED,
@@ -58,10 +60,11 @@ from .native_dimension_comparison import (
     latest_native_dimension_comparison,
 )
 from .storage import Database
+from .v2_comparison import V2_COMPARISON_KIND
 from .visual_store import page_file_index
 
 CONTRACT_TYPE = "bim_review_engine.drawing_review"
-CONTRACT_VERSION = "1.11.0"
+CONTRACT_VERSION = "1.12.0"
 V2_COMPARISON_PHASE = "v2_engineering_comparison"
 
 # Viewer / packaging contract. Static facts, not runtime data.
@@ -279,14 +282,180 @@ def _visual_run_phases(
     return {str(r["visual_run_id"]): str(r["phase"] or "") for r in rows}
 
 
+def _parse_contract_timestamp(value: Any) -> datetime | None:
+    """Parse a persisted UTC timestamp, failing closed on ambiguous input."""
+
+    text = str(value or "").strip()
+    if not text:
+        return None
+    try:
+        parsed = datetime.fromisoformat(text.replace("Z", "+00:00"))
+    except ValueError:
+        return None
+    if parsed.tzinfo is None:
+        parsed = parsed.replace(tzinfo=timezone.utc)
+    return parsed.astimezone(timezone.utc)
+
+
+def _payload_page_uids(
+    payload: Mapping[str, Any] | None,
+    *,
+    source_page_uid: Any = None,
+    target_page_uids: Any = None,
+) -> tuple[str, ...]:
+    """Every page a persisted comparison/finding depends on."""
+
+    pages: set[str] = set()
+    if source_page_uid:
+        pages.add(str(source_page_uid))
+    if isinstance(target_page_uids, (list, tuple)):
+        for page in target_page_uids:
+            if page:
+                pages.add(str(page))
+    if isinstance(payload, Mapping):
+        for key in ("source_page_uid", "target_page_uid"):
+            value = payload.get(key)
+            if value:
+                pages.add(str(value))
+        for side in ("source", "target"):
+            anchor = payload.get(side)
+            if isinstance(anchor, Mapping):
+                value = anchor.get("page_uid")
+                if value:
+                    pages.add(str(value))
+    return tuple(sorted(pages))
+
+
+def _payload_chain_dependent(payload: Mapping[str, Any] | None) -> bool:
+    """Whether a V2 comparison rests on a tagged-chain reading.
+
+    A payload with no anchor-basis metadata is conservatively treated as
+    chain-dependent, so an unproven dependency can never be presented as
+    current.
+    """
+
+    if not isinstance(payload, Mapping):
+        return True
+    bases: list[str] = []
+    for side in ("source", "target"):
+        anchor = payload.get(side)
+        if isinstance(anchor, Mapping):
+            basis = str(anchor.get("basis") or "").strip()
+            if basis:
+                bases.append(basis)
+    if not bases:
+        return True
+    return any(
+        basis in {
+            DIM_BASIS_NATIVE_TAGGED_CHAIN,
+            DIM_BASIS_OCR_CORROBORATED_CHAIN,
+        }
+        for basis in bases
+    )
+
+
+def _normalized_dependency_text(value: Any) -> str:
+    return "".join(str(value or "").casefold().split())
+
+
+def _dependency_signature(
+    *,
+    pages: tuple[str, ...],
+    element_identifier: Any,
+    property_name: Any,
+    direction: Any,
+) -> tuple | None:
+    """A conservative logical identity linking a V2 finding to its comparison."""
+
+    element = _normalized_dependency_text(element_identifier)
+    prop = _normalized_dependency_text(property_name)
+    axis = _normalized_dependency_text(direction)
+    if not pages or not (element or prop or axis):
+        return None
+    return (pages, element, prop, axis)
+
+
+def _v2_pages_compatible(
+    *,
+    dependent_pages: tuple[str, ...],
+    chain_dependent: bool,
+    evidence_state: Mapping[str, Mapping[str, Any]],
+) -> tuple[bool, str]:
+    """Whether every page a V2 result consumes carries usable current evidence."""
+
+    if not dependent_pages:
+        return False, "source_dependency_unknown"
+    for page_uid in dependent_pages:
+        entry = evidence_state.get(page_uid)
+        if entry is None:
+            return False, f"source_dependency_page_missing:{page_uid}"
+        if chain_dependent:
+            if entry.get("chain_stale"):
+                return False, f"source_evidence_incompatible:{page_uid}"
+            if entry.get("has_chains") and not entry.get(
+                "chain_comparison_current"
+            ):
+                return False, f"source_evidence_not_comparable:{page_uid}"
+        elif entry.get("annotation_stale") and not entry.get("chain_stale"):
+            # A non-chain result does not consume OCR annotation admission, so a
+            # stale OCR annotation alone is not its dependency. The generation
+            # check below still catches a real re-index.
+            pass
+    return True, "current"
+
+
+def _v2_dependency_current(
+    db: Database,
+    *,
+    dependent_pages: tuple[str, ...],
+    chain_dependent: bool,
+    produced_at: Any,
+    evidence_state: Mapping[str, Mapping[str, Any]],
+    dependency_snapshot: Any = None,
+) -> tuple[bool, str]:
+    """Whether a V2 comparison still rests on current derived engineering evidence."""
+
+    compatible, reason = _v2_pages_compatible(
+        dependent_pages=dependent_pages,
+        chain_dependent=chain_dependent,
+        evidence_state=evidence_state,
+    )
+    if not compatible:
+        return False, reason
+    store = IndexStore(db)
+    if dependency_snapshot is not None:
+        return store.evidence_dependency_is_current(
+            dependency_snapshot, dict(evidence_state)
+        )
+    # Compatibility path for a comparison produced before dependency snapshots
+    # existed. It can still be current when no re-index/revalidation happened
+    # after it; a generation newer than the result is proof that it did.
+    produced = _parse_contract_timestamp(produced_at)
+    for page_uid in dependent_pages:
+        entry = evidence_state.get(page_uid) or {}
+        generation = store.dependency_generation(
+            entry, chain_dependent=chain_dependent
+        )
+        generation_at = _parse_contract_timestamp(generation)
+        if generation_at is not None and (
+            produced is None or generation_at > produced
+        ):
+            return False, f"source_evidence_revalidated_since_result:{page_uid}"
+    return True, "current"
+
+
 def _visual_findings(
     db: Database, run_id: str, vrids: list[str], index,
     latest_visual_run_id: str | None = None,
     latest_comparison_visual_run_id: str | None = None,
     phases: Mapping[str, str] | None = None,
+    evidence_state: Mapping[str, Mapping[str, Any]] | None = None,
+    current_v2_signatures: set[tuple] | None = None,
 ) -> list[dict]:
     out: list[dict] = []
     phases = dict(phases or {})
+    evidence_state = dict(evidence_state or {})
+    v2_signatures = set(current_v2_signatures or ())
     for vrid in vrids:
         phase = phases.get(vrid, "")
         is_native_comparison = phase == NATIVE_DIMENSION_COMPARISON_PHASE
@@ -350,6 +519,43 @@ def _visual_findings(
                     )
             else:
                 stale = bool(latest_visual_run_id and vrid != latest_visual_run_id)
+            stale_reason = "superseded_by_newer_pass" if stale else None
+            if producer == PRODUCER_V2_DETERMINISTIC:
+                try:
+                    target_pages = json.loads(f["target_page_uids_json"] or "[]")
+                except (TypeError, ValueError):
+                    target_pages = []
+                if not isinstance(target_pages, list):
+                    target_pages = []
+                dependent_pages = _payload_page_uids(
+                    comparison,
+                    source_page_uid=f["source_page_uid"],
+                    target_page_uids=target_pages,
+                )
+                chain_dependent = _payload_chain_dependent(comparison)
+                dependency_current, dependency_reason = _v2_pages_compatible(
+                    dependent_pages=dependent_pages,
+                    chain_dependent=chain_dependent,
+                    evidence_state=evidence_state,
+                )
+                signature = _dependency_signature(
+                    pages=dependent_pages,
+                    element_identifier=comparison.get("element_identifier"),
+                    property_name=comparison.get("property_name"),
+                    direction=comparison.get("direction"),
+                )
+                comparison_current = bool(
+                    signature is not None and signature in v2_signatures
+                )
+                if not dependency_current:
+                    stale = True
+                    stale_reason = dependency_reason
+                elif signature is None:
+                    stale = True
+                    stale_reason = "comparison_dependency_unknown"
+                elif not comparison_current:
+                    stale = True
+                    stale_reason = "comparison_not_refreshed_after_evidence"
             ev = build_visual_finding_evidence(db, vfid, index=index)
             out.append({
                 "finding_id": vfid,
@@ -365,6 +571,7 @@ def _visual_findings(
                 "review_revision": int(f["review_revision"] or 0)
                 if "review_revision" in f.keys() else 0,
                 "machine_stale": stale,
+                "machine_stale_reason": stale_reason,
                 "origin": origin,
                 "producer": producer,
                 "provenance": provenance_summary(comparison),
@@ -603,6 +810,7 @@ def _normalized_comparison_state(
 def _comparisons(
     db: Database, run_id: str, vrids: list[str], *, index: dict[str, dict] | None = None,
     stale_native_visual_run_ids: set[str] | None = None,
+    evidence_state: Mapping[str, Mapping[str, Any]] | None = None,
 ) -> dict:
     """Read-only projection of the durable comparison records.
 
@@ -620,6 +828,7 @@ def _comparisons(
 
         index = page_file_index(db, run_id)
     stale_native_ids = set(stale_native_visual_run_ids or ())
+    evidence_state = dict(evidence_state or {})
     drawing_ids: dict[str, str] = {}
     try:
         for row in db.conn.execute(
@@ -804,15 +1013,39 @@ def _comparisons(
         by_outcome[outcome] = by_outcome.get(outcome, 0) + 1
         by_state[state] = by_state.get(state, 0) + 1
         by_kind[kind] = by_kind.get(kind, 0) + 1
+        machine_stale = str(_row_get(row, "visual_run_id") or "") in stale_native_ids
+        stale_reason = "superseded_native_comparison" if machine_stale else None
+        if kind == V2_COMPARISON_KIND:
+            dependent_pages = _payload_page_uids(
+                deterministic,
+                source_page_uid=source_page_uid,
+                target_page_uids=[target_page_uid] if target_page_uid else [],
+            )
+            chain_dependent = _payload_chain_dependent(deterministic)
+            snapshot = (
+                deterministic.get("evidence_dependencies")
+                if isinstance(deterministic.get("evidence_dependencies"), Mapping)
+                else None
+            )
+            dependency_current, dependency_reason = _v2_dependency_current(
+                db,
+                dependent_pages=dependent_pages,
+                chain_dependent=chain_dependent,
+                produced_at=_row_get(row, "created_at"),
+                evidence_state=evidence_state,
+                dependency_snapshot=snapshot,
+            )
+            if not dependency_current:
+                machine_stale = True
+                stale_reason = dependency_reason
         items.append(
             {
                 "comparison_id": int(row["comparison_id"]),
                 "comparison_key": comparison_key or None,
                 "comparison_kind": kind,
                 "visual_run_id": str(_row_get(row, "visual_run_id") or ""),
-                "machine_stale": (
-                    str(_row_get(row, "visual_run_id") or "") in stale_native_ids
-                ),
+                "machine_stale": machine_stale,
+                "machine_stale_reason": stale_reason,
                 "comparison_type": _row_get(row, "comparison_type"),
                 "skill_id": _row_get(row, "skill_id"),
                 "skill_version": _row_get(row, "skill_version"),
@@ -1255,7 +1488,10 @@ def build_review_contract(
     all_vrids = _all_visual_run_ids(db, run_id, visual_run_id)
     phases = _visual_run_phases(db, run_id, vrids)
     native_comparison = latest_native_dimension_comparison(db, run_id)
-    evidence_revalidation_pages = IndexStore(db).evidence_revalidation_pages(run_id)
+    evidence_state = IndexStore(db).evidence_revalidation_state(run_id)
+    evidence_revalidation_pages = sorted(
+        page for page, entry in evidence_state.items() if entry["stale"]
+    )
     evidence_incompatible = bool(evidence_revalidation_pages)
     current_index_row = db.conn.execute(
         "SELECT digest FROM index_run_meta WHERE run_id = ?", (run_id,)
@@ -1316,20 +1552,10 @@ def build_review_contract(
         # A deferred/failed pass confirms nothing from an older comparison run.
         latest_native_visual_run_id = None
     finding_phases = _visual_run_phases(db, run_id, finding_vrids)
-    visual = _visual_findings(
-        db,
-        run_id,
-        finding_vrids,
-        index,
-        latest_visual_run_id,
-        latest_native_visual_run_id,
-        finding_phases,
-    )
     coverage, uncertainty, analysis = _coverage_and_uncertainty(
         db, run_id, provider_vrids
     )
     inventory = _inventory(db, run_id)
-    findings = phase3 + visual
     schema_version, audit_available = _review_schema_state(db)
     notes = [
         "Phase 3 deterministic findings and Phase 4 visual findings are kept "
@@ -1366,7 +1592,68 @@ def build_review_contract(
             set(native_vrids)
             - ({latest_native_visual_run_id} if latest_native_visual_run_id else set())
         ),
+        evidence_state=evidence_state,
     )
+    current_v2_signatures: set[tuple] = set()
+    for item in comparisons["items"]:
+        if (
+            item.get("comparison_kind") != V2_COMPARISON_KIND
+            or item.get("machine_stale")
+        ):
+            continue
+        pages = tuple(
+            sorted(
+                {
+                    str(page)
+                    for page in (
+                        item.get("source_page_uid"),
+                        item.get("target_page_uid"),
+                    )
+                    if page
+                }
+            )
+        )
+        signature = _dependency_signature(
+            pages=pages,
+            element_identifier=item.get("element_identifier"),
+            property_name=item.get("property_name"),
+            direction=item.get("direction"),
+        )
+        if signature is not None:
+            current_v2_signatures.add(signature)
+    visual = _visual_findings(
+        db,
+        run_id,
+        finding_vrids,
+        index,
+        latest_visual_run_id,
+        latest_native_visual_run_id,
+        finding_phases,
+        evidence_state=evidence_state,
+        current_v2_signatures=current_v2_signatures,
+    )
+    findings = phase3 + visual
+    if analysis_mode.get("v2") is not None:
+        v2_comparisons_stale = any(
+            item.get("machine_stale")
+            for item in comparisons["items"]
+            if item.get("comparison_kind") == V2_COMPARISON_KIND
+        )
+        v2_findings_stale = any(
+            f.get("producer") == PRODUCER_V2_DETERMINISTIC and f.get("machine_stale")
+            for f in visual
+        )
+        if (
+            evidence_incompatible
+            or v2_comparisons_stale
+            or v2_findings_stale
+        ):
+            # The recorded V2 pass may have completed historically, but its
+            # current projected results are not a completed engineering result.
+            analysis_mode["v2"]["engineering_complete"] = False
+            analysis_mode["v2"]["partial_coverage"] = True
+            analysis_mode["v2"]["stale_evidence"] = evidence_incompatible
+            analysis_mode["v2"]["stale_results"] = True
     detection_coverage = _detection_coverage_projection(
         db,
         run_id,

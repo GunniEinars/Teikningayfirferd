@@ -53,7 +53,7 @@ APPLICABILITY_APPLICABLE = "applicable"
 APPLICABILITY_NOT_APPLICABLE = "not_applicable"
 APPLICABILITY_INSUFFICIENT = "insufficient"
 
-COVERAGE_VERSION = "1.5.0"
+COVERAGE_VERSION = "1.6.0"
 
 NOT_EVALUATED = "not_evaluated"
 NOT_ANALYZED = "not_analyzed"
@@ -801,16 +801,39 @@ def build_coverage_summary(
         "annotations_ocr": 0,
         "pages_with_annotations": 0,
     }
+    # OCR engineering evidence is counted in two explicit populations:
+    #
+    # * ``annotations_total`` — every persisted OCR annotation ever derived for
+    #   this run (historical observation count);
+    # * ``annotations_current`` / ``annotations_stale`` — whether the persisted
+    #   row still carries the current OCR engineering-admission contract. Only a
+    #   current row may be counted as geometry-corroborated or comparison-admitted.
+    #
+    # A stale row is preserved as history and is never deleted (its raw OCR cache
+    # stays reusable), but it cannot make engineering coverage look complete.
     ocr_engineering_evidence = {
         "annotations_total": 0,
+        "annotations_current": 0,
+        "annotations_stale": 0,
         "geometry_corroborated": 0,
+        "geometry_corroborated_stale": 0,
         "comparison_admitted": 0,
+        "comparison_admitted_stale": 0,
         "observed_advisory": 0,
         "ambiguous_advisory": 0,
         "other_advisory": 0,
+        "advisory_stale": 0,
         "pages": 0,
+        "pages_current": 0,
+        "pages_stale": 0,
+        "deferred_comparison_candidates": 0,
     }
     if _table_exists(db, "dimension_annotations"):
+        # Imported lazily so the default native pipeline still imports this
+        # module without pulling in the OCR runtime (the helper itself only
+        # interprets already-persisted evidence).
+        from .ocr_engineering_evidence import ocr_annotation_evidence_is_current
+
         annotation_rows = _rows(
             db,
             "SELECT page_uid, status, evidence_json FROM dimension_annotations "
@@ -819,6 +842,8 @@ def build_coverage_summary(
         )
         annotation_pages: set[str] = set()
         ocr_pages: set[str] = set()
+        current_pages: set[str] = set()
+        stale_pages: set[str] = set()
         for row in annotation_rows:
             engineering_evidence["annotations_total"] += 1
             page_uid = str(_row_value(row, "page_uid") or "")
@@ -840,13 +865,34 @@ def build_coverage_summary(
             ocr_engineering_evidence["annotations_total"] += 1
             if page_uid:
                 ocr_pages.add(page_uid)
+            current = ocr_annotation_evidence_is_current(evidence)
+            if current:
+                ocr_engineering_evidence["annotations_current"] += 1
+                if page_uid:
+                    current_pages.add(page_uid)
+            else:
+                ocr_engineering_evidence["annotations_stale"] += 1
+                if page_uid:
+                    stale_pages.add(page_uid)
+                ocr_engineering_evidence["advisory_stale"] += 1
             admission = str(evidence.get("engineering_admission") or "")
             status = str(_row_value(row, "status") or "")
             if admission == "geometry_corroborated":
-                ocr_engineering_evidence["geometry_corroborated"] += 1
-                if bool(evidence.get("ocr_comparison_eligible")):
-                    ocr_engineering_evidence["comparison_admitted"] += 1
-            elif status == "observed":
+                if current:
+                    ocr_engineering_evidence["geometry_corroborated"] += 1
+                    if bool(evidence.get("ocr_comparison_eligible")):
+                        ocr_engineering_evidence["comparison_admitted"] += 1
+                else:
+                    # Preserve the stronger historical classification, but label
+                    # it stale; it is never counted as currently admitted.
+                    ocr_engineering_evidence["geometry_corroborated_stale"] += 1
+                    if bool(evidence.get("ocr_comparison_eligible")):
+                        ocr_engineering_evidence["comparison_admitted_stale"] += 1
+                        ocr_engineering_evidence["deferred_comparison_candidates"] += 1
+                continue
+            if not current:
+                continue
+            if status == "observed":
                 ocr_engineering_evidence["observed_advisory"] += 1
             elif status == "ambiguous":
                 ocr_engineering_evidence["ambiguous_advisory"] += 1
@@ -854,6 +900,8 @@ def build_coverage_summary(
                 ocr_engineering_evidence["other_advisory"] += 1
         engineering_evidence["pages_with_annotations"] = len(annotation_pages)
         ocr_engineering_evidence["pages"] = len(ocr_pages)
+        ocr_engineering_evidence["pages_current"] = len(current_pages)
+        ocr_engineering_evidence["pages_stale"] = len(stale_pages - current_pages)
 
     if ocr_engineering_evidence["annotations_total"]:
         limitations.append(
@@ -875,6 +923,22 @@ def build_coverage_summary(
             "each remains an advisory candidate, not a confirmed native text reading "
             "or a confirmed defect"
         )
+    if ocr_engineering_evidence["annotations_stale"]:
+        limitations.append(
+            f"{ocr_engineering_evidence['annotations_stale']} OCR-derived "
+            "annotation(s) carry an older engineering-admission contract and are "
+            "excluded from current engineering coverage; their derived comparison is "
+            "deferred until the page is revalidated. Raw OCR observations remain "
+            "reusable and are not re-inferred merely because this interpretation "
+            "changed"
+        )
+    if ocr_engineering_evidence["comparison_admitted_stale"]:
+        limitations.append(
+            f"{ocr_engineering_evidence['comparison_admitted_stale']} stale OCR "
+            "value(s) were historically comparison-eligible but are NOT currently "
+            "admitted to a valid engineering comparison; they are awaiting "
+            "revalidation, not a current result"
+        )
     if regions_no_text:
         limitations.append(
             f"{regions_no_text} required OCR region(s) contained visible content "
@@ -888,10 +952,20 @@ def build_coverage_summary(
             "inspected_no_text); that is an accounted-for inspection, not a text read"
         )
 
+    # Stale OCR engineering evidence is an explicit engineering gap: the run
+    # cannot be described as engineering-complete merely because the *task*
+    # finished and the source PDF hash is unchanged.
+    effective_engineering_rules = engineering_rules
+    if (
+        effective_engineering_rules == "complete"
+        and ocr_engineering_evidence["annotations_stale"]
+    ):
+        effective_engineering_rules = "partial"
+
     engineering_status = ENGINEERING_NOT_EVALUATED
-    if engineering_rules == "complete":
+    if effective_engineering_rules == "complete":
         engineering_status = "complete"
-    elif engineering_rules == "partial":
+    elif effective_engineering_rules == "partial":
         engineering_status = "partial"
 
     pages_evaluated = len(completeness_rows)
@@ -926,7 +1000,7 @@ def build_coverage_summary(
     # Findings are only meaningful once engineering rules ran to completion.
     if findings_total is not None and additional_reportable_findings:
         findings_total = int(findings_total) + max(0, int(additional_reportable_findings))
-    if engineering_rules == "complete" and status == FULLY_ANALYZED:
+    if effective_engineering_rules == "complete" and status == FULLY_ANALYZED:
         if findings_total is None:
             status = FULLY_ANALYZED
         elif findings_total > 0:
@@ -941,7 +1015,7 @@ def build_coverage_summary(
     if status in (FULLY_ANALYZED, ANALYZED_WITH_FINDINGS, ANALYZED_NO_REPORTABLE_FINDINGS):
         if identity_unresolved_pages or identity_ambiguous_pages or identity_insufficient_pages:
             overall_status = PARTIALLY_ANALYZED
-        if engineering_rules != "complete":
+        if effective_engineering_rules != "complete":
             overall_status = PARTIALLY_ANALYZED
     elif status in (PARTIALLY_ANALYZED, NOT_ANALYZED):
         overall_status = status
@@ -973,7 +1047,7 @@ def build_coverage_summary(
             "pages_with_references": reference_pages,
             "resolution_states": dict(sorted(resolution.items())),
         },
-        engineering_rules=engineering_rules,
+        engineering_rules=effective_engineering_rules,
         engineering_analysis_status=engineering_status,
         findings_total=findings_total,
         identity_coverage={

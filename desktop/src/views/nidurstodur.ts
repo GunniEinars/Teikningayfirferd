@@ -282,6 +282,12 @@ function coverageSection(coverage: AnalysisCoverage | undefined): HTMLElement | 
     [t("results.coverage.engineering"), formatNumber(Number(engineering.annotations_total ?? 0))],
     [t("results.coverage.ocrAnnotations"), formatNumber(Number(ocrEngineering.annotations_total ?? 0))],
   ];
+  if (Number(ocrEngineering.annotations_stale ?? 0) > 0) {
+    rows.push([
+      t("results.coverage.ocrStale"),
+      formatNumber(Number(ocrEngineering.annotations_stale ?? 0)),
+    ]);
+  }
   if (Number(ocrEngineering.geometry_corroborated ?? 0) > 0) {
     rows.push([
       t("results.coverage.ocrCorroborated"),

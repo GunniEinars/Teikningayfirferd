@@ -34,9 +34,11 @@ from .constants import (
     DCMP_DIFFERENT,
     DCMP_EQUAL,
     DCMP_NOT_COMPARABLE,
+    DIM_BASIS_NATIVE_TAGGED_CHAIN,
+    DIM_BASIS_OCR_CORROBORATED_CHAIN,
     SCHEMA_VERSION,
 )
-from .index_store import stable_hash
+from .index_store import IndexStore, stable_hash
 from .v2_evidence_materialization import existing_materialized_visual_run_id
 from .visual_store import VisualStore
 
@@ -194,6 +196,49 @@ def _comparison_value(rec: Mapping[str, Any], side: str) -> str | None:
     return None if raw is None else str(raw)
 
 
+def _record_page_uids(rec: Mapping[str, Any]) -> list[str]:
+    """Every page a comparison record actually consumed."""
+
+    pages: set[str] = set()
+    for key in ("source_page_uid", "target_page_uid"):
+        value = str(rec.get(key) or "")
+        if value:
+            pages.add(value)
+    for side in ("source", "target"):
+        anchor = rec.get(side)
+        if isinstance(anchor, Mapping):
+            value = str(anchor.get("page_uid") or "")
+            if value:
+                pages.add(value)
+    return sorted(pages)
+
+
+def _record_chain_dependent(rec: Mapping[str, Any]) -> bool:
+    """Whether this comparison rests on a tagged-chain reading.
+
+    A record with no basis metadata is treated as chain-dependent: that is the
+    conservative default for a persistent V2 dimension comparison, so an
+    unproven dependency can never be presented as current.
+    """
+
+    bases = []
+    for side in ("source", "target"):
+        anchor = rec.get(side)
+        if isinstance(anchor, Mapping):
+            basis = str(anchor.get("basis") or "").strip()
+            if basis:
+                bases.append(basis)
+    if not bases:
+        return True
+    return any(
+        basis in {
+            DIM_BASIS_NATIVE_TAGGED_CHAIN,
+            DIM_BASIS_OCR_CORROBORATED_CHAIN,
+        }
+        for basis in bases
+    )
+
+
 def persist_dimension_comparisons(
     db: Any,
     run_id: str,
@@ -217,6 +262,12 @@ def persist_dimension_comparisons(
             "summary": comparison_summary(()),
         }
     store = store or VisualStore(db)
+    index_store = IndexStore(db)
+    # One authoritative derived-evidence snapshot for this write pass. It is
+    # captured once and embedded per comparison (additively, in the existing
+    # deterministic JSON) so a re-indexed page cannot silently reactivate an old
+    # V2 result merely because the source PDF hash is unchanged.
+    dependency_state = index_store.evidence_revalidation_state(run_id)
     vrid = visual_run_id or ensure_comparison_visual_run(db, run_id, store=store)
     if visual_run_id and store.get_visual_run(visual_run_id) is None:
         # A materialization report can name a run that was never actually created
@@ -238,9 +289,16 @@ def persist_dimension_comparisons(
                 "verkfræðilegri villu og krefst mannlegrar yfirferðar."
             ),
         )
+        chain_dependent = _record_chain_dependent(rec)
         deterministic = {
             **dict(rec),
             "comparison_version": V2_COMPARISON_VERSION,
+            "evidence_dependencies": index_store.evidence_dependency_snapshot(
+                run_id,
+                _record_page_uids(rec),
+                chain_dependent=chain_dependent,
+                state=dependency_state,
+            ),
         }
         _, was_inserted, actual_vrid = store.record_comparison_once(
             vrid,
