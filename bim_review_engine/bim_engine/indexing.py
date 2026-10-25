@@ -366,7 +366,7 @@ class IndexingController:
                 )
             if not native_complete:
                 native_reasons.append("page has no readable native text")
-            if not ocr_required:
+            elif not ocr_required:
                 native_reasons.append("native evidence is complete; OCR not required")
             self.store.record_page_coverage(
                 run_id=run_id,
@@ -398,6 +398,28 @@ class IndexingController:
             identity.evidence["ocr_fusion"]["reference_duplicates"] = list(
                 reference_duplicates
             )
+
+        # Offline Core 1: admit OCR-only (and explicitly conflicting) numeric
+        # observations into the *existing* printed-dimension-annotation detector.
+        # Agreement observations are not duplicated: native text is authoritative
+        # and already present in ``rows``. Admitted OCR evidence is never treated
+        # as a confirmed physical dimension; the annotation evidence records
+        # whether native vector geometry and scale independently corroborate it.
+        dimension_span_rows = rows
+        ocr_span_rows: list[dict] = []
+        if ocr_outcome is not None and ocr_outcome.observations:
+            from .ocr_engineering_evidence import admitted_dimension_spans
+
+            ocr_span_rows, ocr_engineering_summary = admitted_dimension_spans(
+                ocr_outcome.observations,
+                fusion=ocr_outcome.fusion,
+                page_uid=page_uid,
+                min_confidence=self.config.ocr_engineering_min_confidence,
+                max_spans=self.config.ocr_engineering_max_spans,
+            )
+            if ocr_span_rows:
+                dimension_span_rows = [*rows, *ocr_span_rows]
+            identity.evidence["ocr_engineering"] = ocr_engineering_summary
 
         # Persist only evidence-bearing reconstructed groups.
         marker_addrs = {a.span.address for m in markers for a in m.anchors}
@@ -440,9 +462,11 @@ class IndexingController:
         # They never require an explicit mark, a leader, a closed footprint or a
         # second axis, and they never write a comparison. A Stage-C footprint
         # association is linked to an already admitted chain as provenance only.
+        # Offline Core 1 additionally supplies conservative OCR-only/conflict
+        # spans here; native spans remain authoritative and are never replaced.
         annotation_detection = detect_dimension_annotations(
             page_uid=page_uid,
-            spans=rows,
+            spans=dimension_span_rows,
             geometry=geometry,
             page_width=page_w,
             page_height=page_h,
@@ -450,6 +474,21 @@ class IndexingController:
             geometry_version=geometry_version,
             admitted_chains=detection.chains,
         )
+        if ocr_span_rows:
+            from .ocr_engineering_evidence import (
+                count_ocr_annotations,
+                enrich_annotation_provenance,
+            )
+
+            annotation_detection, ocr_annotation_matches = enrich_annotation_provenance(
+                annotation_detection, ocr_span_rows
+            )
+            counts["ocr_dimension_spans"] = len(ocr_span_rows)
+            counts["ocr_dimension_annotations"] = ocr_annotation_matches
+            counts.update(count_ocr_annotations(annotation_detection.annotations))
+        elif ocr_outcome is not None and ocr_outcome.observations:
+            counts["ocr_dimension_spans"] = 0
+            counts["ocr_dimension_annotations"] = 0
         counts["dimension_annotations"] = store_dimension_annotations(
             self.db, run_id, page_uid, annotation_detection.annotations
         )

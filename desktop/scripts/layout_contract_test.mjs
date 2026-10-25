@@ -275,6 +275,28 @@ ok(
   /needs_alternative:\s*boolean/.test(typesTs),
 );
 
+console.log("truthful analysis-coverage contract");
+ok(
+  "results view renders the engine's analysis-coverage projection",
+  /coverageSection\(contract\.analysis_coverage\)/.test(nidurstodurTs),
+);
+ok(
+  "ReviewContract carries the analysis coverage projection",
+  /analysis_coverage\?:\s*AnalysisCoverage/.test(typesTs),
+);
+ok(
+  "coverage card shows OCR evidence and remaining limitations",
+  /results\.coverage\.ocrAnnotations/.test(nidurstodurTs) &&
+    /results\.coverage\.limitations/.test(nidurstodurTs),
+);
+ok(
+  "coverage summary does not count alternative_required as covered",
+  !/pages\.extracted\s*\+\s*Number\(pages\.alternative_required\)/.test(nidurstodurTs) &&
+    readFileSync(join(srcDir, "i18n.ts"), "utf8").includes(
+      '"results.coverage.status.partially_analyzed"',
+    ),
+);
+
 console.log("opt-in V2 analysis-mode connection contract");
 ok(
   "results view renders the analysis-mode/partial-coverage note",

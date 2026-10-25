@@ -988,6 +988,32 @@ export interface RunInventory {
   files: RunInventoryFile[];
 }
 
+export interface AnalysisCoverage {
+  coverage_version?: string;
+  status?: string;
+  overall_status?: string;
+  task_complete?: boolean | null;
+  pages_total?: number;
+  pages_evaluated?: number;
+  pass_status?: string | null;
+  extraction?: Record<string, number>;
+  ocr_required_pages?: number;
+  ocr_completed_pages?: number;
+  ocr_regions_total?: number;
+  ocr_regions_completed?: number;
+  ocr_regions_unread?: number;
+  ocr_regions_inspected_no_text?: number;
+  ocr_regions_no_text?: number;
+  engineering_rules?: string;
+  engineering_analysis_status?: string;
+  findings_total?: number | null;
+  identity_coverage?: Record<string, number>;
+  engineering_evidence?: Record<string, number>;
+  ocr_engineering_evidence?: Record<string, number>;
+  limitations?: string[];
+  [key: string]: unknown;
+}
+
 export interface ReviewContract {
   contract: string;
   contract_version: string;
@@ -1034,6 +1060,8 @@ export interface ReviewContract {
     by_severity: Record<string, number>;
   };
   coverage: { available: boolean; passes?: CoveragePass[]; note?: string };
+  /** Truthful read/identity/engineering coverage projection. */
+  analysis_coverage?: AnalysisCoverage;
   uncertainty: { available: boolean; passes?: unknown[] };
   inventory?: RunInventory;
   /** The run's explicit analysis mode and (for V2) its honest coverage. */

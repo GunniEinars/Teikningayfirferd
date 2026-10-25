@@ -85,11 +85,22 @@ from .project_files import ProjectFileError, relink_source, resolve_source
 
 def _make_config(args: argparse.Namespace) -> Config:
     data_dir = Path(args.data_dir) if getattr(args, "data_dir", None) else default_data_dir()
+    offline_ocr = bool(getattr(args, "offline_ocr", False))
     return Config(
         data_dir=data_dir,
         source_root=getattr(args, "source", None),
         min_native_text_chars=getattr(args, "min_native_text_chars", 20) or 20,
         profile=getattr(args, "profile", None) or "auto",
+        # The explicit source-analysis OCR activation switch. Offline Core 1
+        # requires both the Stage 1 master flag and the Stage 3 fusion flag; this
+        # single CLI switch is the documented qualification-mode opt-in for the
+        # normal source pipeline. It never activates OCR in a frozen/installed
+        # build (ocr_feature still enforces the qualification marker).
+        ocr_experimental_enabled=offline_ocr,
+        ocr_fusion_enabled=offline_ocr,
+        ocr_engineering_min_confidence=float(
+            getattr(args, "ocr_engineering_min_confidence", 0.80) or 0.80
+        ),
     )
 
 
@@ -1482,6 +1493,28 @@ def build_parser() -> argparse.ArgumentParser:
         "--profile",
         default="auto",
         help="Extraction profile for Phase 2 indexing (default: auto).",
+    )
+    parser.add_argument(
+        "--offline-ocr",
+        dest="offline_ocr",
+        action="store_true",
+        help=(
+            "Qualification mode: enable the existing local OCR/fusion path in the "
+            "normal source analysis pipeline. Native evidence is read first and "
+            "OCR is selected only where the evidence requires it. This switch has "
+            "no effect in a frozen/installed build without an explicit "
+            "qualification marker."
+        ),
+    )
+    parser.add_argument(
+        "--ocr-engineering-min-confidence",
+        dest="ocr_engineering_min_confidence",
+        type=float,
+        default=0.80,
+        help=(
+            "Minimum OCR confidence for admitting an OCR observation into the "
+            "dimension-annotation evidence layer (default: 0.80)."
+        ),
     )
     parser.add_argument(
         "--no-env-file",

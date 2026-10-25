@@ -502,6 +502,19 @@ def compute_completeness(
         if native_complete:
             page_status = PAGE_FULLY_ANALYZED
             reasons.append("native evidence is complete; OCR not required")
+            if (
+                identity_required
+                and identity_status == IDENTITY_UNRESOLVED
+                and identity_applicability != APPLICABILITY_NOT_APPLICABLE
+            ):
+                # The same truthfulness rule applies whether or not OCR ran. A
+                # native-complete page whose applicable drawing identity is not
+                # resolved must not be reported as fully analyzed.
+                page_status = PAGE_PARTIALLY_ANALYZED
+                reasons.append(
+                    "native evidence was read but the drawing identity was not "
+                    "resolved or explicitly retained as ambiguous"
+                )
         else:
             page_status = PAGE_UNREAD
     elif total == 0:

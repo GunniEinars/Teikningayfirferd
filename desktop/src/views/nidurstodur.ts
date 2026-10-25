@@ -15,6 +15,7 @@ import {
   toast,
 } from "../state";
 import type {
+  AnalysisCoverage,
   ComparisonRecord,
   DimensionAnnotationRecord,
   DimensionAnnotationResponse,
@@ -242,16 +243,106 @@ function statCard(label: string, value: string, accent = false, sub?: string): H
   );
 }
 
+function coverageStatusLabel(status: string): string {
+  const key = `results.coverage.status.${status}`;
+  const label = t(key);
+  return label === key ? t("results.coverage.status.not_evaluated") : label;
+}
+
+/**
+ * Truthful analysis-coverage card.
+ *
+ * This renders the engine's `analysis_coverage` projection. It deliberately does
+ * not infer "covered" from task completion, extracted pages or
+ * `alternative_required`: those mean the reading stage returned, not that the
+ * drawing was understood. OCR evidence and remaining limitations are shown so a
+ * reviewer can see what the conclusions rest on.
+ */
+function coverageSection(coverage: AnalysisCoverage | undefined): HTMLElement | null {
+  if (!coverage) return null;
+  const status = String(coverage.overall_status ?? coverage.status ?? "not_evaluated");
+  const identity = coverage.identity_coverage ?? {};
+  const engineering = coverage.engineering_evidence ?? {};
+  const ocrEngineering = coverage.ocr_engineering_evidence ?? {};
+  const limitations = Array.isArray(coverage.limitations) ? coverage.limitations : [];
+  const rows: [string, string][] = [
+    [
+      t("results.coverage.pages"),
+      `${formatNumber(Number(coverage.pages_evaluated ?? 0))} / ${formatNumber(Number(coverage.pages_total ?? 0))}`,
+    ],
+    [t("results.coverage.ocrRequired"), formatNumber(Number(coverage.ocr_required_pages ?? 0))],
+    [t("results.coverage.ocrCompleted"), formatNumber(Number(coverage.ocr_completed_pages ?? 0))],
+    [
+      t("results.coverage.ocrRegions"),
+      `${formatNumber(Number(coverage.ocr_regions_completed ?? 0))} / ${formatNumber(Number(coverage.ocr_regions_total ?? 0))}`,
+    ],
+    [t("results.coverage.identityResolved"), formatNumber(Number(identity.resolved_pages ?? 0))],
+    [t("results.coverage.identityAmbiguous"), formatNumber(Number(identity.ambiguous_pages ?? 0))],
+    [t("results.coverage.identityUnresolved"), formatNumber(Number(identity.unresolved_pages ?? 0))],
+    [t("results.coverage.engineering"), formatNumber(Number(engineering.annotations_total ?? 0))],
+    [t("results.coverage.ocrAnnotations"), formatNumber(Number(ocrEngineering.annotations_total ?? 0))],
+  ];
+  if (Number(ocrEngineering.geometry_corroborated ?? 0) > 0) {
+    rows.push([
+      t("results.coverage.ocrCorroborated"),
+      formatNumber(Number(ocrEngineering.geometry_corroborated ?? 0)),
+    ]);
+  }
+
+  const completeStatus = status === "fully_analyzed" || status === "analyzed_with_findings" || status === "analyzed_with_no_reportable_findings";
+  const limitationList =
+    limitations.length > 0
+      ? h(
+          "details",
+          { class: "stack" },
+          h("summary", { text: t("results.coverage.limitations", { n: formatNumber(limitations.length) }) }),
+          ...limitations.slice(0, 20).map((text) => h("div", { class: "hint", text: String(text) })),
+        )
+      : null;
+
+  return h(
+    "div",
+    { class: "card" },
+    h(
+      "div",
+      { class: "card-head" },
+      h("h2", { text: t("results.coverage.title") }),
+      h("div", { class: "spacer" }),
+      h("span", { class: "hint", text: t("results.coverage.version", { v: String(coverage.coverage_version ?? "—") }) }),
+    ),
+    h(
+      "div",
+      { class: "card-body stack" },
+      h(
+        "div",
+        { class: completeStatus ? "callout info" : "callout warning" },
+        icon(completeStatus ? "info" : "alert", 16),
+        h("span", { text: coverageStatusLabel(status) }),
+      ),
+      ...rows.map(([label, value]) => h("div", { class: "hint", text: `${label}: ${value}` })),
+      limitationList,
+    ),
+  );
+}
+
 function summarySection(contract: NonNullable<typeof state.contract>): HTMLElement {
   const stats = findingStats(contract.findings);
   const run = state.runStatus;
   const pages = (run?.page_states ?? {}) as Record<string, number>;
   const totalPages = Number(run?.total_pages ?? contract.run.total_pages ?? 0);
-  const extracted = Number(pages.extracted ?? 0) + Number(pages.alternative_required ?? 0);
+  const coverage = contract.analysis_coverage;
+  // Reading coverage is authoritative from the engine's analysis_coverage
+  // projection, not from "extracted + alternative_required". An
+  // alternative_required page was not read and must never be counted as covered.
   const coverageText =
-    run && totalPages > 0
-      ? t("results.covered", { done: formatNumber(extracted), total: formatNumber(totalPages) })
-      : t("results.coverageUnavailable");
+    coverage && Number(coverage.pages_total ?? 0) > 0
+      ? t("results.coverage.summary", {
+          done: formatNumber(Number(coverage.pages_evaluated ?? 0)),
+          total: formatNumber(Number(coverage.pages_total ?? 0)),
+        })
+      : run && totalPages > 0
+        ? t("results.covered", { done: formatNumber(Number(pages.extracted ?? 0)), total: formatNumber(totalPages) })
+        : t("results.coverageUnavailable");
 
   const grid = h(
     "div",
@@ -327,6 +418,7 @@ function summarySection(contract: NonNullable<typeof state.contract>): HTMLEleme
     notes,
     modeNote,
     fixtureNote,
+    coverageSection(contract.analysis_coverage),
     incomplete,
   );
 }

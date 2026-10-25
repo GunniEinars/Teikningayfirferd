@@ -27,13 +27,20 @@ from bim_engine.storage import Database
 from tests._pdf_save import save_deterministic
 
 
-def _raster(path: Path, *, width: int = 1200, height: int = 800) -> Path:
+def _raster(
+    path: Path, *, width: int = 1200, height: int = 800, label: str | None = None
+) -> Path:
     image = Image.new("RGB", (width, height), "white")
     draw = ImageDraw.Draw(image)
     draw.rectangle([20, 20, width - 20, height - 20], outline="black", width=3)
     for index in range(8):
         y = 80 + index * 70
         draw.line([60, y, width - 60, y], fill="black", width=2)
+    if label:
+        draw.rectangle(
+            [width - 180, height - 60, width - 40, height - 30], outline="black", width=2
+        )
+        draw.text((width - 170, height - 55), label, fill="black")
     image.save(path)
     return path
 
@@ -46,6 +53,7 @@ def build_pdf(
     native_lines: tuple[tuple[str, float, float, float], ...] = (),
     image_rect: tuple[float, float, float, float] | None = None,
     image_pixels: tuple[int, int] = (1200, 800),
+    image_label: str | None = None,
 ) -> Path:
     path.parent.mkdir(parents=True, exist_ok=True)
     doc = fitz.open()
@@ -54,7 +62,12 @@ def build_pdf(
         page.insert_text((x, y), text, fontsize=size, fontname="helv")
     if image_rect is not None:
         png = path.with_suffix(".png")
-        _raster(png, width=image_pixels[0], height=image_pixels[1])
+        _raster(
+            png,
+            width=image_pixels[0],
+            height=image_pixels[1],
+            label=image_label,
+        )
         page.insert_image(fitz.Rect(image_rect), filename=str(png))
     save_deterministic(doc, path)
     doc.close()
@@ -66,6 +79,7 @@ def build_raster_only(
     *,
     width: float = 842.0,
     height: float = 1191.0,
+    label: str | None = None,
 ) -> Path:
     return build_pdf(
         path,
@@ -73,6 +87,7 @@ def build_raster_only(
         height=height,
         image_rect=(0.0, 0.0, width, height),
         image_pixels=(1000, 1400),
+        image_label=label,
     )
 
 
@@ -247,6 +262,9 @@ class FakeOcrEngine:
         fail: bool = False,
         fill_body: bool = False,
         positions: dict[str, tuple[float, float, float, float]] | None = None,
+        absolute_lines: tuple[
+            tuple[str, tuple[float, float, float, float], float], ...
+        ] = (),
     ) -> None:
         self.number = number
         self.body_text = body_text
@@ -254,6 +272,11 @@ class FakeOcrEngine:
         self.fail = fail
         self.fill_body = fill_body
         self.positions = positions or {}
+        # Absolute PDF-space lines returned only when the requested region
+        # intersects the line's box. Used by Offline Core 1 to place a numeric
+        # annotation inside a real raster body region without guessing tile
+        # repetition.
+        self.absolute_lines = tuple(absolute_lines)
         self.calls: list = []
         self.closed = False
 
@@ -289,11 +312,30 @@ class FakeOcrEngine:
         else:
             data = []
         clip = request.image.clip
+        clip_box = (
+            float(clip[0]),
+            float(clip[1]),
+            float(clip[2]),
+            float(clip[3]),
+        )
+        absolute_positions: dict[str, tuple[float, float, float, float]] = {}
+        for text, bbox, confidence in self.absolute_lines:
+            if not (
+                float(bbox[2]) > clip_box[0]
+                and float(bbox[0]) < clip_box[2]
+                and float(bbox[3]) > clip_box[1]
+                and float(bbox[1]) < clip_box[3]
+            ):
+                continue
+            data = list(data) + [(text, None, confidence)]
+            absolute_positions[text] = bbox
         width_pt = float(clip[2]) - float(clip[0])
         height_pt = float(clip[3]) - float(clip[1])
         lines: list[OcrLine] = []
         for index, (text, relative, confidence) in enumerate(data):
-            if text in self.positions:
+            if text in absolute_positions:
+                bbox = absolute_positions[text]
+            elif text in self.positions:
                 bbox = self.positions[text]
             else:
                 bbox = (

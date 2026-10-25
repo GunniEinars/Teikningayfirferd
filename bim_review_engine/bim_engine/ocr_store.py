@@ -1248,15 +1248,19 @@ class OcrStore:
             else identity_applicability
         )
         if (
-            current.ocr_required
-            and identity_status == IDENTITY_UNRESOLVED
+            identity_status == IDENTITY_UNRESOLVED
             and applicability != "not_applicable"
         ):
+            # Read coverage and identity interpretation are independent of
+            # whether OCR was required. A native-complete page with an unresolved
+            # applicable identity is partial on both the OCR-enabled and
+            # OCR-disabled paths; the earlier ``ocr_required`` guard made the
+            # same page report differently depending on the feature flag.
             if page_status == PAGE_FULLY_ANALYZED:
                 page_status = PAGE_PARTIALLY_ANALYZED
             reasons.append(
-                "OCR regions were read but the drawing identity was not "
-                "resolved or explicitly retained as ambiguous"
+                "the page was read but the drawing identity was not resolved or "
+                "explicitly retained as ambiguous"
             )
         elif identity_status == IDENTITY_AMBIGUOUS:
             # An admitted competing title-block observation is not resolved

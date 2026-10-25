@@ -5,6 +5,7 @@ from __future__ import annotations
 import importlib
 import inspect
 import os
+import re
 from pathlib import Path
 
 import pytest
@@ -56,7 +57,14 @@ def test_qualification_failure_is_reported_not_treated_as_success(tmp_path):
 
 
 def test_default_pipeline_modules_do_not_import_ocr():
-    """The feature-flagged OCR path must not be wired into V1/V2 in Stage 1."""
+    """The feature-flagged OCR path must not be wired into V1/V2 by import.
+
+    Offline Core 1 adds a feature-gated bridge module
+    (``ocr_engineering_evidence``) that is imported only inside the
+    ``ocr_fusion_enabled`` branch. The boundary therefore checks real module
+    imports of the OCR engine/policy/store/runtime rather than an arbitrary
+    substring: the bridge's name must not be mistaken for the OCR engine.
+    """
 
     for module_name in (
         "bim_engine.controller",
@@ -67,10 +75,28 @@ def test_default_pipeline_modules_do_not_import_ocr():
         "bim_engine.detection",
     ):
         module = importlib.import_module(module_name)
-        source = inspect.getsource(module)
-        assert "ocr_engine" not in source, module_name
-        assert "ocr_policy" not in source, module_name
-        assert "ocr_store" not in source, module_name
+        # The default pipeline must not bind an OCR engine/policy/store/runtime
+        # at module scope. Offline Core 1's bridge import is feature-gated inside
+        # ``index_page`` and does not appear in the module namespace.
+        for forbidden in (
+            "ocr_engine",
+            "ocr_policy",
+            "ocr_store",
+            "ocr_integration",
+            "ocr_engineering_evidence",
+        ):
+            assert forbidden not in module.__dict__, (module_name, forbidden)
+
+    # The evidence bridge is pure projection/policy. It must not pull in the OCR
+    # runtime, engine, store or provider stack.
+    bridge = importlib.import_module("bim_engine.ocr_engineering_evidence")
+    bridge_source = inspect.getsource(bridge)
+    for forbidden in ("ocr_engine", "ocr_integration", "ocr_store", "ocr_policy"):
+        assert re.search(
+            rf"^\s*(?:from \.{forbidden} import|import {forbidden}\b)",
+            bridge_source,
+            re.MULTILINE,
+        ) is None, forbidden
 
 
 def test_real_qualification_passes_with_cache_and_no_network(tmp_path):

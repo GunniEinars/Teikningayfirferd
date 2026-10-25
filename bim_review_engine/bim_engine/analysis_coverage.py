@@ -53,7 +53,7 @@ APPLICABILITY_APPLICABLE = "applicable"
 APPLICABILITY_NOT_APPLICABLE = "not_applicable"
 APPLICABILITY_INSUFFICIENT = "insufficient"
 
-COVERAGE_VERSION = "1.3.0"
+COVERAGE_VERSION = "1.4.0"
 
 NOT_EVALUATED = "not_evaluated"
 NOT_ANALYZED = "not_analyzed"
@@ -96,10 +96,20 @@ class CoverageSummary:
     pages_evaluated: int = 0
     ocr_regions_inspected_no_text: int = 0
     ocr_regions_no_text: int = 0
+    # Offline Core 1: what engineering evidence was actually available, and how
+    # much of it came from local OCR. Native and OCR annotations are counted
+    # separately; an OCR-derived value is only "corroborated" when independent
+    # native vector geometry and scale agreement supported it.
+    engineering_evidence: dict[str, int] = None  # type: ignore[assignment]
+    ocr_engineering_evidence: dict[str, int] = None  # type: ignore[assignment]
 
     def __post_init__(self) -> None:
         if self.identity_coverage is None:
             object.__setattr__(self, "identity_coverage", {})
+        if self.engineering_evidence is None:
+            object.__setattr__(self, "engineering_evidence", {})
+        if self.ocr_engineering_evidence is None:
+            object.__setattr__(self, "ocr_engineering_evidence", {})
 
     @property
     def fully_read(self) -> bool:
@@ -135,6 +145,8 @@ class CoverageSummary:
             "engineering_analysis_status": self.engineering_analysis_status,
             "findings_total": self.findings_total,
             "identity_coverage": dict(self.identity_coverage),
+            "engineering_evidence": dict(self.engineering_evidence),
+            "ocr_engineering_evidence": dict(self.ocr_engineering_evidence),
             "overall_status": self.overall_status,
             "limitations": list(self.limitations),
         }
@@ -781,6 +793,78 @@ def build_coverage_summary(
             f"{unresolved_references} reference(s) are unresolved or ambiguous"
         )
 
+    # Offline Core 1 engineering-evidence accounting. This reports what evidence
+    # existed and its origin; it does not reinterpret an annotation or compare it.
+    engineering_evidence = {
+        "annotations_total": 0,
+        "annotations_native": 0,
+        "annotations_ocr": 0,
+        "pages_with_annotations": 0,
+    }
+    ocr_engineering_evidence = {
+        "annotations_total": 0,
+        "geometry_corroborated": 0,
+        "observed_advisory": 0,
+        "ambiguous_advisory": 0,
+        "other_advisory": 0,
+        "pages": 0,
+    }
+    if _table_exists(db, "dimension_annotations"):
+        annotation_rows = _rows(
+            db,
+            "SELECT page_uid, status, evidence_json FROM dimension_annotations "
+            "WHERE run_id = ?",
+            (run_id,),
+        )
+        annotation_pages: set[str] = set()
+        ocr_pages: set[str] = set()
+        for row in annotation_rows:
+            engineering_evidence["annotations_total"] += 1
+            page_uid = str(_row_value(row, "page_uid") or "")
+            if page_uid:
+                annotation_pages.add(page_uid)
+            raw = _row_value(row, "evidence_json")
+            evidence: dict[str, Any] = {}
+            if raw:
+                try:
+                    parsed = json.loads(str(raw))
+                except (TypeError, ValueError):
+                    parsed = None
+                if isinstance(parsed, dict):
+                    evidence = parsed
+            if str(evidence.get("evidence_origin") or "") != "ocr":
+                engineering_evidence["annotations_native"] += 1
+                continue
+            engineering_evidence["annotations_ocr"] += 1
+            ocr_engineering_evidence["annotations_total"] += 1
+            if page_uid:
+                ocr_pages.add(page_uid)
+            admission = str(evidence.get("engineering_admission") or "")
+            status = str(_row_value(row, "status") or "")
+            if admission == "geometry_corroborated":
+                ocr_engineering_evidence["geometry_corroborated"] += 1
+            elif status == "observed":
+                ocr_engineering_evidence["observed_advisory"] += 1
+            elif status == "ambiguous":
+                ocr_engineering_evidence["ambiguous_advisory"] += 1
+            else:
+                ocr_engineering_evidence["other_advisory"] += 1
+        engineering_evidence["pages_with_annotations"] = len(annotation_pages)
+        ocr_engineering_evidence["pages"] = len(ocr_pages)
+
+    if ocr_engineering_evidence["annotations_total"]:
+        limitations.append(
+            f"{ocr_engineering_evidence['annotations_total']} printed dimension "
+            "annotation(s) were recovered by local OCR; an OCR value is advisory "
+            "unless independent native vector geometry and scale corroborate it"
+        )
+    if ocr_engineering_evidence["geometry_corroborated"]:
+        limitations.append(
+            f"{ocr_engineering_evidence['geometry_corroborated']} OCR-derived "
+            "annotation(s) have independent native geometry and scale agreement; "
+            "they remain candidates for human review, not confirmed defects"
+        )
+
     engineering_status = ENGINEERING_NOT_EVALUATED
     if engineering_rules == "complete":
         engineering_status = "complete"
@@ -887,6 +971,8 @@ def build_coverage_summary(
         pages_evaluated=pages_evaluated,
         ocr_regions_inspected_no_text=regions_inspected_no_text,
         ocr_regions_no_text=regions_no_text,
+        engineering_evidence=dict(engineering_evidence),
+        ocr_engineering_evidence=dict(ocr_engineering_evidence),
     )
 
 __all__ = [

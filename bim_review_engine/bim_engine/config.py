@@ -44,6 +44,12 @@ class Config:
     # CPU/memory even when many individually valid regions are planned.
     ocr_page_pixel_budget: int = 128_000_000
     ocr_min_confidence: float = 0.0
+    # Offline Core 1: conservative admission of OCR observations into the
+    # existing dimension-annotation evidence layer. This does not admit an OCR
+    # value as a confirmed dimension; a value still needs independent native
+    # vector geometry and scale agreement to become geometry-corroborated.
+    ocr_engineering_min_confidence: float = 0.80
+    ocr_engineering_max_spans: int = 64
     # Optional explicit model directory for isolated tests/qualification.
     ocr_model_dir: Path | None = None
     # Verified source-snapshot retention. Snapshots live under the app-owned

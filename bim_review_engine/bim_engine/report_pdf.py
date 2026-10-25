@@ -2491,6 +2491,28 @@ def _management_body(w: _Writer, data: dict, options: ReportOptions,
         ],
         [0.34, 0.66],
     )
+    if analysis_cov:
+        identity_cov = analysis_cov.get("identity_coverage") or {}
+        ocr_eng = analysis_cov.get("ocr_engineering_evidence") or {}
+        ocr_required = int(analysis_cov.get("ocr_required_pages") or 0)
+        ocr_completed = int(analysis_cov.get("ocr_completed_pages") or 0)
+        w.text(
+            f"Lesþekja: {int(analysis_cov.get('pages_evaluated') or 0)} af "
+            f"{int(analysis_cov.get('pages_total') or 0)} blaðsíðum metnar. "
+            f"Auðkenning: {int(identity_cov.get('resolved_pages') or 0)} leyst, "
+            f"{int(identity_cov.get('ambiguous_pages') or 0)} tvíræð, "
+            f"{int(identity_cov.get('unresolved_pages') or 0)} óleyst. "
+            f"Staðbundin OCR: {ocr_required} síður þurftu OCR og "
+            f"{ocr_completed} luku OCR með nothæfum texta. "
+            f"Mæligögn úr OCR: {int(ocr_eng.get('annotations_total') or 0)}; "
+            f"þar af {int(ocr_eng.get('geometry_corroborated') or 0)} studd af "
+            "staðbundinni rúmfræði og mælikvarða. OCR-gildi eru ráðgefandi þar "
+            "til sjálfstæð rúmfræði staðfestir þau; þau eru ekki staðfestir gallar."
+        )
+        cov_limitations = analysis_cov.get("limitations") or []
+        if cov_limitations:
+            shown = "; ".join(str(item) for item in cov_limitations[:6])
+            w.text(f"Takmarkanir greiningar: {shown}.")
 
     w.heading("Niðurstöður verkfræðilegs samanburðar")
     by_state = comparisons.get("by_state") or {}

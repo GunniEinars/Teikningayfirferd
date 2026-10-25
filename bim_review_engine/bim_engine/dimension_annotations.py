@@ -80,6 +80,15 @@ __all__ = [
 #: candidates; competing page declarations preserved as evidence.
 DIMENSION_ANNOTATION_VERSION = "2.1.0"
 
+# The native printed-text band is calibrated for vector text (typically 4-10 pt).
+# A scanned drawing renders the same printed value at a different physical text
+# size, and the pinned local OCR detector is reliable only above roughly that
+# band. OCR spans are therefore admitted up to this conservative upper bound; the
+# extra width applies *only* to explicitly OCR-originated spans, never to native
+# text. Such annotations still require independent geometry/scale corroboration to
+# leave the advisory class, and they are never made comparison-eligible here.
+OCR_ANNOTATION_MAX_SIZE_PT = 20.0
+
 _NUMBER_RE = re.compile(r"^\d{2,5}$")
 _SCALE_RE = re.compile(r"1\s*:\s*(\d+)")
 UNIT_MM = "mm"
@@ -109,6 +118,8 @@ class _TextSpan:
     size: float
     direction_x: float
     direction_y: float
+    evidence_origin: str = "native"
+    confidence: float | None = None
 
     @property
     def cx(self) -> float:
@@ -145,6 +156,7 @@ def _text_span(obj: Any) -> _TextSpan | None:
     if text is None:
         return None
     try:
+        confidence = _value(obj, "confidence")
         return _TextSpan(
             text=str(text).strip(),
             x0=float(_value(obj, "x0")),
@@ -154,6 +166,8 @@ def _text_span(obj: Any) -> _TextSpan | None:
             size=float(_value(obj, "size") or 0.0),
             direction_x=float(_value(obj, "direction_x") or 0.0),
             direction_y=float(_value(obj, "direction_y") or 0.0),
+            evidence_origin=str(_value(obj, "evidence_origin") or "native"),
+            confidence=float(confidence) if confidence is not None else None,
         )
     except (TypeError, ValueError):
         return None
@@ -1042,7 +1056,13 @@ def detect_dimension_annotations(
     for span in normalised:
         if not _NUMBER_RE.fullmatch(span.text):
             continue
-        if not (4.0 <= span.size < 10.0):
+        size_ok = 4.0 <= span.size < 10.0
+        if not size_ok and span.evidence_origin == "ocr":
+            # Scanned/dimension text can be physically larger on the page. This
+            # wider band is limited to OCR-originated spans and never relaxes the
+            # native vector-text band.
+            size_ok = 4.0 <= span.size <= OCR_ANNOTATION_MAX_SIZE_PT
+        if not size_ok:
             continue
         if span.orientation is None or _in_titleblock(span, page_width, page_height):
             continue
