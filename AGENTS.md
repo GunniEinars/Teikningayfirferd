@@ -168,6 +168,21 @@ release. Frozen production builds fail closed unless they carry the explicit OCR
 qualification marker; do not add that marker to a normal release. See
 `PHASE33_OCR_FUSION_STAGE3_2026-10-22.md`.
 
+**Offline Core 1 (2026-10-25) is implemented in source and unreleased.** The
+normal source CLI gains an explicit `--offline-ocr` qualification switch that
+enables the existing native-first OCR policy/fusion path. OCR-only or explicitly
+conflicting numeric observations are admitted into the existing
+`dimension_annotations` evidence layer with observation/region/confidence/
+engine/model/render/page/source provenance; they are advisory unless independent
+native vector geometry and scale corroborate them and are never
+comparison-eligible from OCR text alone. Coverage reports native vs OCR
+engineering evidence and explicit limitations; the Results UI and PDF report
+surface them. The desktop bridge is deliberately not wired, so installed 0.7.9
+cannot activate OCR; frozen builds still require the qualification marker. No
+schema/migration, no scheduler/comparator/provider/OCR-model change, no installed
+or production-data change. See `PHASE49_OFFLINE_CORE1_2026-10-25.md`. Do not
+begin Offline Core 2–5 automatically.
+
 ## Documentation is a release gate
 
 Every change that alters behaviour, commands, architecture, versions, or
@@ -183,6 +198,7 @@ Before claiming a change works, run the relevant suites:
 cd bim_review_engine;  python -m pytest tests -q
 # Optional isolated OCR/fusion proof (install requirements-ocr.txt in a venv):
 # .venv-ocr\Scripts\python -m pytest tests\test_ocr_stage3_real.py -q
+# .venv-ocr\Scripts\python -m pytest tests\test_offline_core1.py tests\test_offline_core1_fixture.py tests\test_offline_core1_real.py -q
 cd ..\desktop;         npm run typecheck; npm run test:layout; npm run test:analysis; npm run test:analysis-copy
 cd src-tauri;          $env:PATH="C:\msys64\mingw64\bin;$env:PATH"; cargo test
 powershell -NoProfile -ExecutionPolicy Bypass -File desktop\packaging\workspace_paths.tests.ps1

@@ -384,6 +384,28 @@ fields). Do not enable it on installed production projects or any project under
 `%LOCALAPPDATA%\Teikningayfirferd`; use an isolated synthetic development
 database.
 
+### 21.1 Offline Core 1 source qualification mode
+
+The normal source CLI now has one explicit qualification switch:
+
+```powershell
+python -m bim_engine --data-dir <isolated-dir> --offline-ocr index --run-id <id>
+python -m bim_engine --data-dir <isolated-dir> --offline-ocr detect --run-id <id>
+```
+
+`--offline-ocr` sets both existing flags. It does not activate OCR in a frozen or
+installed sidecar: `ocr_feature.ocr_feature_enabled` still requires the explicit
+`ocr_models/QUALIFICATION_AUTHORIZED` marker, and the desktop bridge does not
+forward the switch. Native extraction/title-block/reference evidence is always
+produced first; the existing planner decides whether OCR is required. OCR-only
+or explicitly conflicting numeric observations are admitted into the existing
+`dimension_annotations` table with provenance. They are **advisory** unless
+independent native vector geometry and scale corroborate them, and they are never
+comparison-eligible from OCR text alone. Coverage reports
+`engineering_evidence` and `ocr_engineering_evidence`; the Results UI and PDF
+report show OCR pages, OCR evidence and the remaining limitations. Native-only
+index output and `INDEX_RULE_VERSION` are unchanged.
+
 When enabled for an isolated run:
 
 - `index status` / the index outcome expose `analysis_coverage` and

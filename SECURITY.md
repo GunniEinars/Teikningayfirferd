@@ -317,8 +317,18 @@ weakened.
   fingerprint verification. Historical consent is not consent for changed files.
 - OCR confidence is not a verified engineering fact; the deterministic verifier
   and the existing review boundary remain authoritative.
+- Offline Core 1 admits OCR numeric observations into the existing dimension
+  evidence layer only when the observation is OCR-only or an explicitly retained
+  native/OCR conflict, is above the configured confidence floor, and is numeric.
+  Agreement observations are not duplicated. The annotation evidence records the
+  observation id, region, confidence, engine/model/render provenance, page/source
+  hash and admission class. An OCR value is advisory unless independent native
+  vector geometry and scale agreement corroborate it; it is never made
+  comparison-eligible or reported as a confirmed defect from OCR text alone. The
+  wider OCR text-size band applies only to explicitly OCR-originated spans.
 - Stage 3 packaging is not part of the installed release; Stage 6 must verify
   bundled model integrity and offline clean-machine behaviour.
+
 
 ## 12. Reporting
 

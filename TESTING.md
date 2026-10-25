@@ -1864,6 +1864,38 @@ measurements, not production accuracy, installer-size or performance claims.
 These are development-machine synthetic measurements, not production accuracy,
 installer-size or performance claims.
 
+### 23.4A Offline Core 1 normal-path integration (2026-10-25)
+
+```powershell
+cd bim_review_engine
+.venv-ocr\Scripts\python -m pytest tests\test_offline_core1.py tests\test_offline_core1_fixture.py -q
+.venv-ocr\Scripts\python -m pytest tests\test_offline_core1_real.py -q
+```
+
+`test_offline_core1.py` proves the conservative admission policy, provenance,
+coverage downgrade parity and the native-sufficient no-OCR rule.
+`test_offline_core1_fixture.py` runs a documented 12-page synthetic collection
+through the real `IndexingController.index_run` entry point with a deterministic
+per-page OCR engine. `test_offline_core1_real.py` performs real pinned-model
+inference through the same entry point and requires an OCR-derived numeric
+annotation with engine/model/render provenance.
+
+Measured on this development machine (2026-10-25):
+
+| Evidence | Result |
+|---|---|
+| Offline Core 1 focused suite (3 files, real model included) | 12 passed in 45.92 s |
+| 12-page fixture cold | 3.5 s, 115 fake-engine OCR calls |
+| 12-page fixture warm re-index | 0.42 s, 0 new inference calls |
+| 12-page coverage | 12/12 pages evaluated; 8 required OCR; 3 advisory OCR annotations; aggregate `partially_analyzed` |
+| Real pinned-model numeric annotation | passed in 17.9 s (200 dpi synthetic raster) |
+| Native-sufficient pages | zero OCR calls |
+| Low-confidence numeric OCR | refused and counted; no annotation |
+
+The fixture is not a rotated/skew corpus, not a V2 comparison benchmark and not a
+116/200/500-drawing qualification. It records the OCR-only limitations rather
+than claiming full engineering comprehension.
+
 ### 23.4 Compatibility and non-claims
 
 - `INDEX_RULE_VERSION` remains 2.6.0; schema is **v17** (additive

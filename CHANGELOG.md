@@ -4,6 +4,55 @@ Factual version history. Historical benchmark outcomes and limitations are
 preserved as recorded; they are not rewritten. Where a phase produced a report,
 the report file is named.
 
+## Offline Core 1 - local OCR evidence in the normal engineering path (unreleased; 2026-10-25)
+
+**AUTHORIZED SCOPE.** Project-owner implementation authorization for Offline Core 1:
+connect the existing local OCR/fusion system to the normal source analysis and
+printed-dimension evidence layer, with truthful coverage, Results UI and PDF
+reporting. No schema migration, scheduler/provider/comparator change, OCR model
+change, installed application, production data, packaging, release, push or merge
+is included. Record: `PHASE49_OFFLINE_CORE1_2026-10-25.md`.
+
+- **NORMAL-PATH ACTIVATION.** Added the explicit source CLI switch
+  `--offline-ocr` (and `--ocr-engineering-min-confidence`, default 0.80). It sets
+  the existing Stage 1 + Stage 3 flags. Frozen/installed builds still fail closed
+  without the `ocr_models/QUALIFICATION_AUTHORIZED` marker; the desktop bridge is
+  deliberately not wired. Native extraction always runs first; the existing
+  evidence-driven OCR planner decides whether OCR is required.
+- **OCR → DIMENSION EVIDENCE BRIDGE.** New
+  `bim_engine/ocr_engineering_evidence.py` projects OCR-only and explicitly
+  conflicting numeric observations onto the existing printed-dimension detector's
+  span contract. Native/OCR agreements are not re-admitted; low-confidence,
+  non-numeric and unclassified observations are refused and counted. An OCR
+  observation is never admitted as a confirmed dimension.
+- **PROVENANCE AND ADMISSION.** Persisted annotation evidence now includes
+  `evidence_origin`, observation id, region, confidence, engine/version,
+  model/manifest hash, render id, preprocessing, page/source hash and an
+  admission class (`advisory_ocr_text` or `geometry_corroborated`). OCR-derived
+  annotations are never made comparison-eligible from OCR text alone and never
+  become confirmed defects.
+- **TEXT-SIZE POLICY.** Native printed-text detection keeps its 4–10 pt band. Only
+  explicitly OCR-originated spans may use a documented wider band (up to 20 pt),
+  because scanned drawings render the same value at a different physical size.
+- **COVERAGE TRUTHFULNESS.** `COVERAGE_VERSION` 1.4.0 adds
+  `engineering_evidence` and `ocr_engineering_evidence`, plus explicit OCR-value
+  limitations. A native-complete page with an unresolved applicable identity is
+  now `partially_analyzed` whether or not OCR is required (closing the G5
+  asymmetry). Contradictory “native evidence is complete; OCR not required”
+  wording is no longer emitted for pages without readable native text.
+- **RESULTS UI / REPORT.** The Results view renders a truthful coverage card from
+  `analysis_coverage` (pages evaluated, OCR required/completed/regions, identity
+  states, native vs OCR engineering evidence, limitations) and no longer counts
+  `alternative_required` as covered. The PDF management report states the same
+  reading/identity/OCR evidence and limitations.
+- **TEST EVIDENCE.** New deterministic, 12-page integrated and real-model tests
+  (`test_offline_core1.py`, `test_offline_core1_fixture.py`,
+  `test_offline_core1_real.py`). 12 passed in 45.92 s; 12-page fixture 3.5 s cold
+  / 0.42 s warm with zero new inference on re-index; real pinned-model numeric
+  annotation recovered in 17.9 s. Native-only index output and
+  `INDEX_RULE_VERSION` 2.6.0 are unchanged. No 116/200/500-drawing qualification,
+  rotated/skew corpus proof or V2 comparison expansion is claimed.
+
 ## Stage 4C-2A - final worker-pilot validation and benchmark documentation correction (unreleased; 2026-10-25)
 
 **AUTHORIZED SCOPE.** The independent Stage 4C-2 adversarial acceptance review returned

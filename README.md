@@ -112,6 +112,7 @@ cd bim_review_engine
 python -m venv .venv-ocr
 .venv-ocr\Scripts\python -m pip install -r requirements-ocr.txt pytest
 .venv-ocr\Scripts\python -m pytest tests\test_ocr_policy.py tests\test_ocr_engine.py tests\test_ocr_storage.py tests\test_ocr_qualification.py tests\test_ocr_fusion.py tests\test_ocr_integration.py tests\test_ocr_remediation.py tests\test_stage3_remediation_2026_10_23.py tests\test_stage3_closure_2026_10_23.py tests\test_ocr_stage3_real.py -q
+.venv-ocr\Scripts\python -m pytest tests\test_offline_core1.py tests\test_offline_core1_fixture.py tests\test_offline_core1_real.py -q
 .venv-ocr\Scripts\python -m bim_engine.ocr_qualification --workdir $env:TEMP\ocr-stage1 --json
 .venv-ocr\Scripts\python tools\benchmark_stage3_remediation.py
 # Matched source/render DPI large-page case (one process per case):
@@ -126,6 +127,18 @@ The Stage 3 fusion path is **OFF by default**. An isolated development run must
 set both `BIM_OCR_EXPERIMENTAL=1` (or `Config(ocr_experimental_enabled=True)`)
 and `BIM_OCR_FUSION=1` (or `Config(ocr_fusion_enabled=True)`). The standard
 engine requirements and frozen sidecar do **not** install OCR.
+
+Offline Core 1 adds one explicit source CLI qualification switch that sets both
+flags for the normal analysis path:
+
+```powershell
+python -m bim_engine --data-dir <isolated-dir> --offline-ocr index --run-id <id>
+python -m bim_engine --data-dir <isolated-dir> --offline-ocr detect --run-id <id>
+```
+
+The desktop bridge does not forward this switch; an installed/frozen build still
+fails closed without the explicit OCR qualification marker. See
+`OPERATIONS.md` §21.1 and `PHASE49_OFFLINE_CORE1_2026-10-25.md`.
 
 ## Getting started
 
@@ -224,6 +237,12 @@ cargo test
 - [`PHASE48_STAGE4C2A_CORRECTION_2026-10-25.md`](PHASE48_STAGE4C2A_CORRECTION_2026-10-25.md)
   - Stage 4C-2A narrow correction: reconciled benchmark provenance, explicit
     worker-count validation and the documented live request-ceiling scan cost.
+- [`PHASE49_OFFLINE_CORE1_2026-10-25.md`](PHASE49_OFFLINE_CORE1_2026-10-25.md)
+  - Offline Core 1: `--offline-ocr` normal-path qualification activation, the
+    conservative OCR → printed-dimension evidence bridge, coverage/UI/report
+    truthfulness, the 12-page integrated fixture and real-model proof, and the
+    explicit remaining gates (rotated/skew corpus, V2 comparison expansion,
+    116/200/500-drawing qualification, installed packaging).
 - [`snapshots/stage4c2/PROVENANCE.md`](snapshots/stage4c2/PROVENANCE.md)
   - which snapshot is the authoritative accepted baseline, the earlier exploratory
     snapshot label, exact medians and the separate reviewer reproduction.
@@ -395,6 +414,27 @@ certify engineering correctness.
   `PHASE42_STAGE4B2R_CROSS_PRODUCER_REMEDIATION_2026-10-24.md`. Stage 4B-P2 and
   later, OCR enablement, packaging and release remain unauthorized. No installed
   or production state was changed.
+- **Offline Core 1 connects local OCR evidence to the existing engineering path
+  (source-only qualification mode).** `bim_engine ... --offline-ocr` enables the
+  existing native-first OCR policy, local pinned models and fusion in the normal
+  index path. OCR-only or explicitly conflicting numeric observations are admitted
+  into the existing printed-dimension evidence layer with full provenance
+  (observation id, region, confidence, engine/model, render id, page/source hash)
+  and are persisted in the existing `dimension_annotations` table. They remain
+  advisory unless independent native vector geometry, terminations and scale
+  agreement corroborate them; they never become comparison-eligible or confirmed
+  defects from OCR text alone. The native 4–10 pt printed-text band is unchanged;
+  OCR spans may use a documented wider band because scanned text has a different
+  physical size. Coverage now reports native vs OCR engineering evidence and
+  explicit OCR limitations, and the Results UI/PDF report expose them. The 12-page
+  synthetic integrated fixture measured 3.5 s cold / 0.4 s warm with zero new
+  inference on re-index; a real pinned-model test recovered a numeric annotation
+  through the same path in ~17 s on this machine. This is not 116/200/500-drawing
+  qualification, not a rotated/skew corpus proof, not V2 comparison expansion and
+  not an installed OCR capability: the desktop bridge is deliberately not wired,
+  frozen builds still fail closed without the qualification marker, and installed
+  0.7.9 remains untouched. See
+  `PHASE49_OFFLINE_CORE1_2026-10-25.md`.
 - **Stage 4C-1 V2 pause/resume/recovery is implemented but not installed-UI
   activated; Stage 4C-1R2 and its F1 correction fix the remaining
   attempt-accounting defects.**

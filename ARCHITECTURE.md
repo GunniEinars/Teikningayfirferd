@@ -1188,6 +1188,61 @@ isolated development only (§22). It adds selective local OCR, a canonical
 native/OCR projection, duplicate/conflict handling and truthful read coverage.
 It is not packaged, not advertised, and does not change the installed release.
 
+### 19.7 Offline Core 1 — OCR evidence into the normal engineering path
+
+**Status: implemented in source, unreleased, not independently reviewed.**
+The normal source-analysis entry point gains one explicit qualification switch,
+`bim_engine ... --offline-ocr` (or the equivalent
+`Config(ocr_experimental_enabled=True, ocr_fusion_enabled=True)` in an isolated
+test). A frozen/installed sidecar still fails closed because
+`ocr_feature.ocr_feature_enabled` requires the explicit qualification marker.
+The desktop bridge is deliberately not wired, so the installed 0.7.9 shell cannot
+activate OCR.
+
+The routing decision is unchanged: native extraction runs first; the existing
+`ocr_policy` planner decides whether OCR is required from native sufficiency,
+image coverage, sparse/line-work and title-block signals. OCR is region-first and
+cache-aware. The new integration is downstream of fusion:
+
+```
+index_page
+  → integrate_page_ocr (existing policy/runtime/cache/fusion)
+  → ocr_engineering_evidence.admitted_dimension_spans
+       · native/OCR agreement: not re-admitted (native is authoritative)
+       · OCR-only numeric observation: admitted by confidence
+       · native/OCR conflict numeric observation: admitted as an alternative
+       · low-confidence / non-numeric / unclassified: refused and counted
+  → detect_dimension_annotations(spans = native rows + admitted OCR spans)
+  → enrich_annotation_provenance (evidence_json: origin, observation id,
+       region, confidence, engine/model, render id, page/source hash,
+       admission class; comparison_eligible is never set from OCR text)
+  → store_dimension_annotations (existing table, additive evidence only)
+```
+
+The existing printed-dimension detector remains the only annotation extractor.
+OCR spans may use a wider physical text-size band (up to 20 pt) because a scanned
+drawing renders the same printed value at a different size; the native band
+(4–10 pt) is unchanged. An OCR value is `advisory_ocr_text` unless independent
+native vector geometry, terminations and scale agreement corroborate it; even
+then it is `geometry_corroborated` and remains a human-review candidate, never a
+confirmed defect. Tagged element-bound chains remain native-only in this slice.
+
+Coverage (`analysis_coverage.COVERAGE_VERSION` 1.4.0) now reports:
+`engineering_evidence` (all annotations, native vs OCR) and
+`ocr_engineering_evidence` (OCR total, geometry-corroborated, observed/ambiguous
+advisory), and adds explicit limitations for OCR-derived values. The
+native-complete + unresolved-applicable-identity downgrade now applies whether or
+not OCR is required, so the same page cannot report `fully_analyzed` under one
+flag state and `partially_analyzed` under the other. Contradictory “native
+evidence is complete; OCR not required” wording is no longer emitted for a page
+without readable native text.
+
+No schema change, no migration, no new table, no second comparison/finding
+pipeline, no provider path, no cloud OCR, no model download. `INDEX_RULE_VERSION`
+stays 2.6.0 because native-only indexing output is unchanged; the OCR integration
+has its own `OCR_ENGINEERING_EVIDENCE_VERSION` (1.0.0) and the existing
+`OCR_INTEGRATION_VERSION` (1.1.0).
+
 ## 20. Product-neutral analysis UI (Stage 1 copy update)
 
 Teikningayfirferð is the analysis product. The local engine is always the
