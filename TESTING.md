@@ -1896,6 +1896,49 @@ The fixture is not a rotated/skew corpus, not a V2 comparison benchmark and not 
 116/200/500-drawing qualification. It records the OCR-only limitations rather
 than claiming full engineering comprehension.
 
+### 23.4B Offline Core 1R OCR-to-engineering integration (2026-10-25)
+
+```powershell
+cd bim_review_engine
+python -m pytest tests\test_offline_core1r.py tests\test_offline_core1_fixture.py -q
+.venv-ocr\Scripts\python -m pytest tests\test_offline_core1_real.py -q
+```
+
+`tests/_offline_core1r_fixture.py` builds a real PDF whose width number exists
+**only** as raster text while the element mark, closed footprint, leader,
+extension ticks, scale, printed-mm declaration and column-class note remain
+native. `tests/test_offline_core1r.py` asserts:
+
+- the matching pair produces two equal comparisons (one OCR-assisted) and **no
+  finding**;
+- the contradictory pair produces exactly one OCR-assisted advisory finding
+  (plus the separate native depth finding) with
+  `pipeline=v1_ocr_assisted`, `evidence_class=ocr_geometry_corroborated`,
+  `evidence_authority=ocr_corroborated_candidate` and full OCR provenance;
+- a 0.99-confidence OCR number with no footprint/leader/ticks produces no chain,
+  no comparison and no finding, and its annotation stays Level A/B advisory;
+- a native/OCR conflict alternative is not promoted to a chain candidate;
+- a rotated or diagonal OCR span cannot form an orthogonal chain;
+- the V2/native adapter excludes the OCR chain by default;
+- detection re-runs are idempotent and preserve an `accepted` human review;
+- the review contract and PDF report carry the OCR provenance;
+- no model provider factory is called.
+
+`tests/test_offline_core1_fixture.py` additionally reconciles the 12-page OCR
+region disposition: **28 required regions = 9 text reads + 19 inspected-no-text
+outcomes, 0 pending/running**. The 19 no-text regions are the deterministic
+fixture engine's configured-output limit, not silently dropped work.
+
+`tests/test_offline_core1_real.py` adds a real pinned-model pair through the
+normal extract/index/detect path: cold **~1.5–2.1 s** (after model init), warm
+re-index **~0.10–0.15 s** with **0** new inferences (a refusing engine proves cache
+reuse), one real OCR-assisted advisory finding, network blocked and no provider
+constructed.
+
+Full suite on this working tree: **2242 passed, 13 skipped in 1146.45 s**.
+Real OCR file: **2 passed in 21.5–22.3 s**. The skipped tests are the pre-existing
+real-model/qualification skips in the base environment.
+
 ### 23.4 Compatibility and non-claims
 
 - `INDEX_RULE_VERSION` remains 2.6.0; schema is **v17** (additive

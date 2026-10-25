@@ -322,10 +322,22 @@ weakened.
   native/OCR conflict, is above the configured confidence floor, and is numeric.
   Agreement observations are not duplicated. The annotation evidence records the
   observation id, region, confidence, engine/model/render provenance, page/source
-  hash and admission class. An OCR value is advisory unless independent native
-  vector geometry and scale agreement corroborate it; it is never made
-  comparison-eligible or reported as a confirmed defect from OCR text alone. The
-  wider OCR text-size band applies only to explicitly OCR-originated spans.
+  hash and admission class. The wider OCR text-size band applies only to
+  explicitly OCR-originated spans.
+- Offline Core 1R adds a separate, stricter comparison boundary. Only an
+  **OCR-only** numeric span may be tested by the existing tagged-dimension
+  detector, and only when the native explicit element mark, closed footprint,
+  separate leader, dual-axis extension ticks, declared scale, printed-mm
+  declaration and element-class note corroborate it. That Level C chain may enter
+  the existing deterministic V1 type-level comparison with a distinct
+  `ocr_corroborated_tagged_dimension_chain` basis and an advisory
+  `ocr_corroborated_candidate` authority. OCR confidence is not an admission
+  signal; Level A/B values remain advisory and are never compared; a native/OCR
+  conflict alternative is not promoted, so native text remains authoritative.
+  The comparison is still a human-review candidate, never a confirmed defect.
+  V2 stays native-equivalent and does not consume OCR in this slice. The
+  qualification switch is source-only; the desktop bridge does not forward it,
+  and frozen builds still fail closed without the qualification marker.
 - Stage 3 packaging is not part of the installed release; Stage 6 must verify
   bundled model integrity and offline clean-machine behaviour.
 

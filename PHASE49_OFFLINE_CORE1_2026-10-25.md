@@ -217,3 +217,18 @@ reports truthful coverage, and exposes it in the Results UI and PDF report. The
 implementation explicitly does **not** claim universal input accountability,
 500-drawing scale, rotated/skew corpus accuracy, V2 comparison expansion or
 installed-release readiness.
+
+---
+
+## 8. Successor record (preserves this verdict)
+
+The specific gap above — OCR values were persisted but no deterministic consumer
+used them — is addressed by **Offline Core 1R** in
+[`PHASE50_OFFLINE_CORE1R_2026-10-25.md`](PHASE50_OFFLINE_CORE1R_2026-10-25.md).
+That successor adds a Level A/B/C admission contract, admits only
+geometry-corroborated and element-bound OCR chains to the existing V1
+type-level comparison, and demonstrates a matching control (no finding) and a
+contradictory control (one traceable advisory finding) with real pinned-model
+OCR. This section does not rewrite the historical PARTIAL verdict or the
+evidence that produced it; the earlier report remains authoritative for the
+state it recorded.

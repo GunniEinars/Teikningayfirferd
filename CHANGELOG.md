@@ -4,6 +4,56 @@ Factual version history. Historical benchmark outcomes and limitations are
 preserved as recorded; they are not rewritten. Where a phase produced a report,
 the report file is named.
 
+## Offline Core 1R - OCR values reach an existing deterministic V1 consumer (unreleased; 2026-10-25)
+
+Record: `PHASE50_OFFLINE_CORE1R_2026-10-25.md`. Implementer's classification:
+`OFFLINE CORE 1R PASSED — READY FOR INDEPENDENT VERIFICATION` (not an independent
+review or release authorization). No schema/migration, scheduler, comparator
+replacement, OCR model, installed application, production data, packaging,
+release, push or merge is included.
+
+- **LEVEL A/B/C ADMISSION.** OCR text alone (A) and OCR text with partial context
+  (B) remain advisory and are never compared. An **OCR-only** numeric span may
+  enter the existing tagged-dimension detector only when the native explicit
+  element mark, closed footprint, separate leader, dual-axis extension ticks,
+  declared scale, printed-mm declaration and element-class note all corroborate
+  it (C). OCR confidence is never an admission signal; a native/OCR conflict
+  alternative is never promoted.
+- **EXISTING V1 CONSUMER.** Only a Level C chain enters the existing
+  `run_native_dimension_comparison` / `compare_dimension_pairs` type-level path,
+  with new basis `DIM_BASIS_OCR_CORROBORATED_CHAIN`, `pipeline=v1_ocr_assisted`,
+  `evidence_class=ocr_geometry_corroborated` and advisory authority
+  `ocr_corroborated_candidate`. `comparison_eligible` is now `1` only for such a
+  chain-bound OCR annotation; it remains an advisory human-review candidate.
+- **DEMONSTRATED RESULTS.** Matching pair: 2 equal comparisons (1 OCR-assisted),
+  0 findings. Contradictory pair: 2 different comparisons, exactly 1
+  OCR-assisted advisory width finding (plus a separate native depth finding), no
+  duplicate stream. A 0.99-confidence number without geometry produces no chain,
+  comparison or finding.
+- **V1/V2 PRESERVED.** V2 `extract_native_dimensions` keeps `include_ocr=False`,
+  so V2 native findings are unchanged and V2 does not inherit OCR chains in this
+  slice. Native chain extraction, skill versions and human review decisions are
+  preserved; reruns are idempotent.
+- **PROVENANCE, COVERAGE, UI/REPORT.** OCR observation/region/confidence/engine/
+  model/render/source provenance is preserved on the chain and annotation.
+  `COVERAGE_VERSION` 1.5.0 adds `comparison_admitted`; Results and PDF state the
+  OCR-assisted authority and limitations.
+- **VERSIONS.** `OCR_ENGINEERING_EVIDENCE_VERSION` 1.1.0;
+  `NATIVE_DIMENSION_COMPARISON_VERSION` 1.2.0; `INDEX_RULE_VERSION` and
+  `TAGGED_DIMENSION_EXTRACTOR_VERSION` unchanged; schema v17 unchanged. The
+  Phase 5H/5I registries were re-baselined only for the new constant with a
+  logged reason; frozen evaluation artifacts untouched.
+- **TESTS.** Full Python suite **2242 passed, 13 skipped in 1146.45 s**; new
+  deterministic controls 10/10; real pinned-model pair **2 passed in 21.5–22.3 s**
+  (cold ~1.5–2.1 s, warm ~0.10–0.15 s, 1 inference, cache-proven warm with a refusing
+  engine); desktop typecheck/layout (103/103)/analysis/analysis-copy and all
+  packaging PowerShell suites passed.
+- **BOUNDARY.** Source `--offline-ocr` enables the comparison; the desktop bridge
+  is still not wired, frozen builds still require the qualification marker, and
+  installed 0.7.9 was not touched. Rotated/skew engineering-dimension admission,
+  V2 OCR consumption, 116/200/500-drawing qualification and installed GUI proof
+  remain future gates.
+
 ## Offline Core 1 - local OCR evidence in the normal engineering path (unreleased; 2026-10-25)
 
 **AUTHORIZED SCOPE.** Project-owner implementation authorization for Offline Core 1:

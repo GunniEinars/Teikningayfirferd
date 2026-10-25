@@ -393,18 +393,43 @@ python -m bim_engine --data-dir <isolated-dir> --offline-ocr index --run-id <id>
 python -m bim_engine --data-dir <isolated-dir> --offline-ocr detect --run-id <id>
 ```
 
-`--offline-ocr` sets both existing flags. It does not activate OCR in a frozen or
-installed sidecar: `ocr_feature.ocr_feature_enabled` still requires the explicit
+`--offline-ocr` sets the existing OCR flags and the Offline Core 1R comparison
+flag. It does not activate OCR in a frozen or installed sidecar:
+`ocr_feature.ocr_feature_enabled` still requires the explicit
 `ocr_models/QUALIFICATION_AUTHORIZED` marker, and the desktop bridge does not
 forward the switch. Native extraction/title-block/reference evidence is always
 produced first; the existing planner decides whether OCR is required. OCR-only
 or explicitly conflicting numeric observations are admitted into the existing
-`dimension_annotations` table with provenance. They are **advisory** unless
-independent native vector geometry and scale corroborate them, and they are never
-comparison-eligible from OCR text alone. Coverage reports
-`engineering_evidence` and `ocr_engineering_evidence`; the Results UI and PDF
-report show OCR pages, OCR evidence and the remaining limitations. Native-only
-index output and `INDEX_RULE_VERSION` are unchanged.
+`dimension_annotations` table with provenance.
+
+Offline Core 1R admission:
+
+- **Level A** (OCR text only) and **Level B** (OCR text with a grounded
+  view/line/note context but no full geometry + scale agreement) remain advisory
+  and are never compared.
+- An **OCR-only** numeric span is also tested by the existing tagged-dimension
+  detector. It becomes **Level C** only if the native explicit element mark,
+  closed footprint, separate leader, dual-axis extension ticks, declared scale,
+  printed-mm declaration and element-class note all corroborate it. Only that
+  chain is admitted to the existing deterministic V1 type-level comparison, as
+  an advisory `ocr_corroborated_candidate`; a matching pair produces no finding
+  and a contradictory pair produces one traceable advisory finding.
+- A native/OCR conflict alternative is never promoted; native text remains
+  authoritative. OCR confidence is never an admission signal.
+
+Coverage reports `engineering_evidence` and `ocr_engineering_evidence` (including
+`comparison_admitted`); the Results UI and PDF report show OCR pages, OCR evidence,
+the comparison authority and the remaining limitations. Native-only index output,
+V2 native findings and `INDEX_RULE_VERSION` are unchanged. No schema or migration
+was added.
+
+For an isolated run, the deterministic comparison runs as part of `detect` when
+`--offline-ocr` is set. `native_dimension_comparison` reports
+`ocr_observations`, `ocr_assisted_comparisons` and `ocr_assisted_findings`.
+Cancellation is honoured at safe page/region boundaries; an in-flight ONNX
+inference call cannot be interrupted and there is no hard per-call timeout. A
+cancelled run leaves unprocessed regions pending and is reported interrupted,
+never completed. Do not run this against `%LOCALAPPDATA%\Teikningayfirferd`.
 
 When enabled for an isolated run:
 

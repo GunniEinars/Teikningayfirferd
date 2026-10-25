@@ -44,6 +44,7 @@ collection**, not 500 independent PDFs:
 | **Stage 4C-1R2 attempt accounting remediation** (definitively unsent local refusal is not external/billable and consumes no ceiling or retry budget; tentative cost survives release; cumulative failed/uncertain categories come from append-only attempt history; stopped/terminal runs refuse new attempts until explicit resume; attempt format 1.1.0; no schema change, no new scheduler, installed V2 Pause still hidden) | Implemented in source, tested (23 focused synthetic tests, fresh-process SQLite reopen, real bridge subprocess, full Python/desktop/Rust regressions); unreleased, not pushed, not independently reviewed | `v2_durable.py`, `v2_dev_runtime.py`, `v2_provider_integration.py`, `bim_bridge.py`, `tests/test_v2_stage4c1r2_accounting.py`, `tools/v2_stage4c1r2_accounting_reopen.py`, `PHASE45_STAGE4C1R2_ACCOUNTING_2026-10-24.md` |
 | **Stage 4C-1R2-F1 legacy attempt accounting correction** (a synthetic `reclassified_legacy_unknown` marker is not complete history; the durable counter is reconciled so a no-dispatch reclassification cannot reduce external/unclassified attempts, `history_limited`, or the per-content retry budget; complete history is not double-counted; no fabricated measured cost; accounting contract 1.1.1; persisted format/lifecycle unchanged) | Implemented in source, tested (19 focused synthetic tests, fresh-process SQLite reopen, runtime envelope, real bridge subprocess); unreleased, not pushed, not independently reviewed | `v2_durable.py`, `v2_dev_runtime.py`, `bim_bridge.py`, `tests/test_v2_stage4c1r2f1_legacy_accounting.py`, `PHASE46_STAGE4C1R2F1_LEGACY_ACCOUNTING_2026-10-24.md` |
 | **Stage 4C-2 performance baseline and bounded concurrent V2 worker pilot** (explicit development-only provider-dispatch count, default **1**; authorized 2/4; atomic request/content budget admission in the existing ledger transaction; per-worker SQLite connection and pause gate; same-content dedupe; ordered outcome reassembly; no scheduler/schema/provider-path change; installed shell never activates it) | Implemented in source, tested (synthetic); independent adversarial review returned **PARTIAL**; **Stage 4C-2A** corrects benchmark provenance, refuses explicit invalid worker counts (0/negative/non-integer) and documents the live ceiling-scan limitation; unreleased, not pushed; synthetic 1.40×/1.36×/1.36× V2-pass median speedup at 4 workers for 8/24/48 files with identical engineering content | `v2_provider_integration.py`, `v2_durable.py`, `v2_dev_runtime.py`, `storage.py`, `performance.py`, `bim_bridge.py`, `tests/test_stage4c2_worker_pilot.py`, `tools/benchmark_stage4c2.py`, `tools/v2_stage4c2_worker_crash.py`, `snapshots/stage4c2/`, `PHASE47_STAGE4C2_WORKER_PILOT_2026-10-25.md`, `PHASE48_STAGE4C2A_CORRECTION_2026-10-25.md` |
+| **Offline Core 1R — OCR-to-engineering V1 consumption** (an OCR-only printed number may join the existing tagged-dimension chain only when native element mark/footprint/leader/extension ticks/scale/printed-mm/class note all corroborate it; only that Level C chain enters the existing deterministic V1 type-level comparison as an advisory `ocr_corroborated_candidate`; Levels A/B stay advisory; V2 stays native-equivalent; `--offline-ocr` qualification switch; no schema change) | Implemented in source and tested (synthetic matching/contradictory/insufficient controls + real pinned-model pair); unreleased, not pushed, not independently reviewed; classify `OFFLINE CORE 1R PASSED — READY FOR INDEPENDENT VERIFICATION` as an implementer's self-assessment only | `ocr_engineering_evidence.py`, `tagged_dimensions.py`, `native_dimension_comparison.py`, `skill_dimension.py`, `indexing.py`, `detection.py`, `analysis_coverage.py`, `tests/test_offline_core1r.py`, `tests/_offline_core1r_fixture.py`, `PHASE50_OFFLINE_CORE1R_2026-10-25.md` |
 | Reference / marker extraction and reference resolution | Implemented, tested | `references.py`, `reconcile.py` |
 | Deterministic discrepancy rules + findings + human review | Implemented, tested | `rules.py`, `detection.py`, `findings*.py`, `review_*.py` |
 | Provider-neutral visual analysis (planner/controller/executor) | Implemented, tested | `visual_*.py` |
@@ -112,7 +113,7 @@ cd bim_review_engine
 python -m venv .venv-ocr
 .venv-ocr\Scripts\python -m pip install -r requirements-ocr.txt pytest
 .venv-ocr\Scripts\python -m pytest tests\test_ocr_policy.py tests\test_ocr_engine.py tests\test_ocr_storage.py tests\test_ocr_qualification.py tests\test_ocr_fusion.py tests\test_ocr_integration.py tests\test_ocr_remediation.py tests\test_stage3_remediation_2026_10_23.py tests\test_stage3_closure_2026_10_23.py tests\test_ocr_stage3_real.py -q
-.venv-ocr\Scripts\python -m pytest tests\test_offline_core1.py tests\test_offline_core1_fixture.py tests\test_offline_core1_real.py -q
+.venv-ocr\Scripts\python -m pytest tests\test_offline_core1.py tests\test_offline_core1_fixture.py tests\test_offline_core1r.py tests\test_offline_core1_real.py -q
 .venv-ocr\Scripts\python -m bim_engine.ocr_qualification --workdir $env:TEMP\ocr-stage1 --json
 .venv-ocr\Scripts\python tools\benchmark_stage3_remediation.py
 # Matched source/render DPI large-page case (one process per case):
@@ -128,8 +129,8 @@ set both `BIM_OCR_EXPERIMENTAL=1` (or `Config(ocr_experimental_enabled=True)`)
 and `BIM_OCR_FUSION=1` (or `Config(ocr_fusion_enabled=True)`). The standard
 engine requirements and frozen sidecar do **not** install OCR.
 
-Offline Core 1 adds one explicit source CLI qualification switch that sets both
-flags for the normal analysis path:
+Offline Core 1/1R adds one explicit source CLI qualification switch that sets the
+existing OCR flags and the V1 OCR-comparison flag for the normal analysis path:
 
 ```powershell
 python -m bim_engine --data-dir <isolated-dir> --offline-ocr index --run-id <id>
@@ -138,7 +139,8 @@ python -m bim_engine --data-dir <isolated-dir> --offline-ocr detect --run-id <id
 
 The desktop bridge does not forward this switch; an installed/frozen build still
 fails closed without the explicit OCR qualification marker. See
-`OPERATIONS.md` §21.1 and `PHASE49_OFFLINE_CORE1_2026-10-25.md`.
+`OPERATIONS.md` §21.1, `PHASE49_OFFLINE_CORE1_2026-10-25.md` and
+`PHASE50_OFFLINE_CORE1R_2026-10-25.md`.
 
 ## Getting started
 
@@ -243,6 +245,11 @@ cargo test
     truthfulness, the 12-page integrated fixture and real-model proof, and the
     explicit remaining gates (rotated/skew corpus, V2 comparison expansion,
     116/200/500-drawing qualification, installed packaging).
+- [`PHASE50_OFFLINE_CORE1R_2026-10-25.md`](PHASE50_OFFLINE_CORE1R_2026-10-25.md)
+  - Offline Core 1R: Level A/B/C OCR engineering admission, OCR-corroborated
+    chains in the existing V1 type-level comparison, matching/contradictory/
+    insufficient controls, real pinned-model proof, coverage reconciliation,
+    routing evidence and the remaining V2/installed limitations.
 - [`snapshots/stage4c2/PROVENANCE.md`](snapshots/stage4c2/PROVENANCE.md)
   - which snapshot is the authoritative accepted baseline, the earlier exploratory
     snapshot label, exact medians and the separate reviewer reproduction.
@@ -420,10 +427,10 @@ certify engineering correctness.
   index path. OCR-only or explicitly conflicting numeric observations are admitted
   into the existing printed-dimension evidence layer with full provenance
   (observation id, region, confidence, engine/model, render id, page/source hash)
-  and are persisted in the existing `dimension_annotations` table. They remain
-  advisory unless independent native vector geometry, terminations and scale
-  agreement corroborate them; they never become comparison-eligible or confirmed
-  defects from OCR text alone. The native 4–10 pt printed-text band is unchanged;
+  and are persisted in the existing `dimension_annotations` table. In Offline
+  Core 1 they remained advisory and comparison-ineligible; Offline Core 1R adds
+  the bounded Level C path below. They never become confirmed defects from OCR
+  text alone. The native 4–10 pt printed-text band is unchanged;
   OCR spans may use a documented wider band because scanned text has a different
   physical size. Coverage now reports native vs OCR engineering evidence and
   explicit OCR limitations, and the Results UI/PDF report expose them. The 12-page
@@ -435,6 +442,19 @@ certify engineering correctness.
   frozen builds still fail closed without the qualification marker, and installed
   0.7.9 remains untouched. See
   `PHASE49_OFFLINE_CORE1_2026-10-25.md`.
+- **Offline Core 1R makes OCR-assisted values usable by the existing V1
+  deterministic comparison, under strict native corroboration.** An OCR-only
+  printed number can form a tagged dimension chain only if the native explicit
+  element mark, closed footprint, separate leader, dual-axis extension ticks,
+  declared scale, printed-mm declaration and element-class note all agree. Only
+  that Level C chain is admitted to the existing type-level comparison, as an
+  advisory `ocr_corroborated_candidate`; a matching pair produces no finding and
+  a contradictory pair produces one traceable advisory finding. Level A/B OCR
+  text stays advisory and is never compared, and OCR confidence never establishes
+  Level C. V2 remains native-equivalent and does not consume OCR in this slice.
+  No schema, migration, scheduler, comparator or provider path was added; the
+  desktop bridge is still not wired and installed 0.7.9 is unchanged. See
+  `PHASE50_OFFLINE_CORE1R_2026-10-25.md`.
 - **Stage 4C-1 V2 pause/resume/recovery is implemented but not installed-UI
   activated; Stage 4C-1R2 and its F1 correction fix the remaining
   attempt-accounting defects.**

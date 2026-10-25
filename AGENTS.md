@@ -183,6 +183,26 @@ schema/migration, no scheduler/comparator/provider/OCR-model change, no installe
 or production-data change. See `PHASE49_OFFLINE_CORE1_2026-10-25.md`. Do not
 begin Offline Core 2–5 automatically.
 
+**Offline Core 1R (2026-10-25) is implemented in source and unreleased, not
+pushed and not independently reviewed.** It closes the Offline Core 1 integration
+gap without a new engine, schema, comparator or finding pipeline: an OCR-only
+numeric span may enter the existing tagged-dimension detector, but only when the
+native explicit element mark, closed footprint, separate leader, dual-axis
+extension ticks, declared scale, printed-mm declaration and element-class note
+all corroborate it. Only such a Level C chain may enter the existing
+deterministic **V1 type-level** comparison, with a distinct
+`DIM_BASIS_OCR_CORROBORATED_CHAIN` basis, `pipeline=v1_ocr_assisted`,
+`evidence_class=ocr_geometry_corroborated` and an advisory
+`ocr_corroborated_candidate` authority. Level A/B OCR annotations remain
+advisory and are never compared; OCR confidence never establishes Level C. V2
+stays native-equivalent and does not consume OCR in this slice. The source
+`--offline-ocr` switch enables the comparison flag; the desktop bridge is still
+not wired and frozen builds still fail closed without the qualification marker.
+No schema/INDEX_RULE_VERSION change; the only Phase 5H registry change is the
+new constant, re-baselined through the existing logged Phase 5H/5I mechanism.
+See `PHASE50_OFFLINE_CORE1R_2026-10-25.md`. Do not begin Offline Core 2–5
+automatically.
+
 ## Documentation is a release gate
 
 Every change that alters behaviour, commands, architecture, versions, or

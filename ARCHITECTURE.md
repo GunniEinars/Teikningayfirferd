@@ -1222,26 +1222,69 @@ index_page
 The existing printed-dimension detector remains the only annotation extractor.
 OCR spans may use a wider physical text-size band (up to 20 pt) because a scanned
 drawing renders the same printed value at a different size; the native band
-(4–10 pt) is unchanged. An OCR value is `advisory_ocr_text` unless independent
-native vector geometry, terminations and scale agreement corroborate it; even
-then it is `geometry_corroborated` and remains a human-review candidate, never a
-confirmed defect. Tagged element-bound chains remain native-only in this slice.
+(4–10 pt) is unchanged.
 
-Coverage (`analysis_coverage.COVERAGE_VERSION` 1.4.0) now reports:
+### 19.8 Offline Core 1R — the OCR value reaches an existing V1 consumer
+
+**Status: implemented in source, tested (synthetic and one real pinned-model
+pair), unreleased, not independently reviewed.** Offline Core 1R adds a second,
+strictly gated path beside the annotation layer:
+
+```
+OCR_ONLY numeric span (never a native/OCR conflict alternative)
+  → existing detect_tagged_dimension_evidence
+       native explicit element mark
+       native closed footprint + separate leader
+       native dual-axis dimension lines + extension ticks
+       drawn-size / declared-scale agreement
+       printed-mm declaration + native element-class note
+  → dimension_chains(evidence_origin="ocr", full OCR provenance)
+  → existing run_native_dimension_comparison (V1 type level)
+       compare_dimension_pairs over persisted shared_element_mark edges
+  → existing visual_comparisons + visual_findings identity
+```
+
+The three evidence levels are explicit:
+
+- **A** — OCR text only, no grounded geometry/context; advisory, never compared.
+- **B** — OCR text with a grounded view/line/note context but no full independent
+  geometry + scale agreement; advisory, never compared.
+- **C** — OCR text plus independent native geometry, terminations, scale
+  agreement and an admitted element-bound chain. Only Level C is admitted to the
+  existing V1 type-level comparison, as an advisory
+  `ocr_corroborated_candidate`. Its basis is
+  `ocr_corroborated_tagged_dimension_chain`; pipeline `v1_ocr_assisted`; evidence
+  class `ocr_geometry_corroborated`.
+
+OCR confidence is not an admission signal. A high-confidence value without
+geometry produces no chain, no comparison and no finding. `comparison_eligible`
+becomes `1` only on a Level C annotation whose exact OCR observation id is bound
+to the admitted chain; that is evidence admission, not a confirmed dimension or
+defect. The native value remains authoritative in a native/OCR conflict.
+
+V2 remains native-equivalent: `extract_native_dimensions` / the drawing model
+defaults to `include_ocr=False`, so V2 findings are unchanged and V2 does not
+inherit OCR chains in this slice. The V1 comparison is opt-in through
+`Config.ocr_engineering_comparison_enabled` (set by `--offline-ocr`) and is
+separate from the Stage 4B-2 `native_dimension_comparison_enabled` flag.
+
+Coverage (`analysis_coverage.COVERAGE_VERSION` 1.5.0) reports
 `engineering_evidence` (all annotations, native vs OCR) and
-`ocr_engineering_evidence` (OCR total, geometry-corroborated, observed/ambiguous
-advisory), and adds explicit limitations for OCR-derived values. The
-native-complete + unresolved-applicable-identity downgrade now applies whether or
-not OCR is required, so the same page cannot report `fully_analyzed` under one
-flag state and `partially_analyzed` under the other. Contradictory “native
-evidence is complete; OCR not required” wording is no longer emitted for a page
-without readable native text.
+`ocr_engineering_evidence` (OCR total, geometry-corroborated,
+comparison-admitted, observed/ambiguous advisory), and adds explicit limitations
+for OCR-derived values. The native-complete + unresolved-applicable-identity
+downgrade applies whether or not OCR is required. Contradictory “native
+evidence is complete; OCR not required” wording is not emitted for a page without
+readable native text.
 
 No schema change, no migration, no new table, no second comparison/finding
 pipeline, no provider path, no cloud OCR, no model download. `INDEX_RULE_VERSION`
 stays 2.6.0 because native-only indexing output is unchanged; the OCR integration
-has its own `OCR_ENGINEERING_EVIDENCE_VERSION` (1.0.0) and the existing
-`OCR_INTEGRATION_VERSION` (1.1.0).
+has `OCR_ENGINEERING_EVIDENCE_VERSION` (1.1.0), the V1 comparison integration has
+`NATIVE_DIMENSION_COMPARISON_VERSION` (1.2.0), and the existing
+`OCR_INTEGRATION_VERSION` (1.1.0) is unchanged. The Phase 5H/5I registries were
+re-baselined only for the new basis constant, with the frozen evaluation
+artifacts untouched.
 
 ## 20. Product-neutral analysis UI (Stage 1 copy update)
 
