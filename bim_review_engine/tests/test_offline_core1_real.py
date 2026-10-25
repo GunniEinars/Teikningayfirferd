@@ -27,6 +27,7 @@ from bim_engine.indexing import IndexingController  # noqa: E402
 from bim_engine.ocr_integration import OcrRuntime  # noqa: E402
 from bim_engine.ocr_store import OcrStore  # noqa: E402
 from bim_engine.storage import Database  # noqa: E402
+from _ocr_network import block_python_network  # noqa: E402
 from tests._pdf_save import save_deterministic  # noqa: E402
 from tests._stage3_fixtures import seed_pdf_run  # noqa: E402
 
@@ -70,7 +71,8 @@ def test_real_ocr_numeric_annotation_reaches_dimension_evidence(tmp_path):
         controller._ocr_runtime = build_ocr_runtime(
             db, cfg, analysis_run_id=run_id
         )
-        outcome = controller.index_run(run_id)
+        with block_python_network():
+            outcome = controller.index_run(run_id)
 
         evidence_rows = db.conn.execute(
             "SELECT printed_text, printed_value, status, comparison_eligible, "
