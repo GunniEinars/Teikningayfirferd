@@ -567,6 +567,10 @@ def _v2_pages_compatible(
             # chain still exists: require demonstrable current chain evidence.
             if not entry.get("has_chains"):
                 return False, f"source_evidence_unproven:{page_uid}"
+            if not str(entry.get("chain_generation") or ""):
+                # A chain row without a generation cannot prove which evidence
+                # the result consumed; a coverage-pass timestamp is unrelated.
+                return False, f"source_evidence_unproven:{page_uid}"
             if not entry.get("chain_comparison_current"):
                 return False, f"source_evidence_not_comparable:{page_uid}"
         elif entry.get("annotation_stale") and not entry.get("chain_stale"):

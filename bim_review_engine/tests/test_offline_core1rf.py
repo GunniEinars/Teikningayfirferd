@@ -628,3 +628,38 @@ def test_f2_changed_source_generation_stales_legacy_comparison(tmp_path):
         assert contract["counts"]["confirmed_current"] == 0
     finally:
         db.close()
+
+
+def test_f2_missing_chain_generation_is_not_concealed_by_pass_timestamp(tmp_path):
+    db, cfg, run_id, mapping = _four_page_fixture(tmp_path)
+    a_page, b_page = mapping["a.pdf"], mapping["b.pdf"]
+    try:
+        _v2_run(db, run_id)
+        row = _pair_finding(db, run_id, a_page, b_page)
+        finding_id = int(row["visual_finding_id"])
+        _accept(db, run_id, finding_id)
+        assert _remove_dependency_snapshots(db, run_id) >= 1
+
+        # The chain exists and is comparable, but its own generation is absent.
+        # The preserved coverage-pass generation must not stand in for it.
+        db.conn.execute(
+            "UPDATE dimension_chains SET created_at = '' "
+            "WHERE run_id = ? AND page_uid = ?",
+            (run_id, b_page),
+        )
+        db.conn.commit()
+        contract = build_review_contract(db, run_id)
+        detail = _projection(contract, finding_id)
+        assert detail["machine_stale"] is True
+        assert detail["machine_stale_reason"] == f"source_evidence_unproven:{b_page}"
+        assert detail["review_status"] == "accepted"
+        comparisons = _comparison_items_for_page(contract, a_page)
+        assert comparisons and all(item["machine_stale"] for item in comparisons)
+        assert all(
+            item["machine_stale_reason"] == f"source_evidence_unproven:{b_page}"
+            for item in comparisons
+        )
+        assert contract["counts"]["confirmed_current"] == 0
+        assert contract["analysis_coverage"]["v2_results_stale"] is True
+    finally:
+        db.close()

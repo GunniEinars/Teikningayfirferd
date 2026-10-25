@@ -386,6 +386,10 @@ class IndexStore:
                     return False, f"chain_evidence_incompatible:{page}"
                 if not bool(entry.get("has_chains")):
                     return False, f"source_evidence_unproven:{page}"
+                if not str(entry.get("chain_generation") or ""):
+                    # A chain row exists but its evidence generation is absent.
+                    # A coverage-pass timestamp must not conceal that.
+                    return False, f"source_evidence_unproven:{page}"
                 if not bool(entry.get("chain_comparison_current")):
                     return False, f"chain_evidence_not_comparable:{page}"
                 if bool(recorded.get("chain_stale")):
