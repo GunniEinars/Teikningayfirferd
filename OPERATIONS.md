@@ -468,3 +468,34 @@ When enabled for an isolated run:
   unqualified. Stage 6 owns packaging; Stage 7 owns real-corpus acceptance.
 - OCR activation never triggers a provider request. A live DeepSeek call still
   requires the existing explicit, content-bound consent path.
+
+## 16. Stage 4C-2 bounded concurrent V2 dispatch (development-only, default OFF)
+
+The V2 pass now supports an explicit, development-only provider-dispatch worker
+count. It is **not** enabled in installed normal analysis and is **not** a user
+setting.
+
+- Default and installed behavior: `worker_pilot = 1` (sequential). The desktop
+  shell never forwards the new argument.
+- Authorized pilot counts: **2** and **4** via
+  `pipeline --v2-worker-pilot N` or `v2-dev-run --worker-pilot N`.
+- A higher count requires the explicit synthetic-only `--v2-worker-stress` (hard
+  cap 8). Counts above 1 also require `BIM_V2_DEV=1` and an authorized synthetic
+  data root; the production runtime refuses them.
+- Each worker claims one already-planned intent through the same durable
+  reservation transaction. Same-content followers reuse one leader's result.
+  The live request ceiling and the per-content attempt ceiling are enforced
+  atomically inside that transaction, so two workers cannot both spend the last
+  unit of budget.
+- Pause/Stop/Resume/crash semantics are unchanged: a reservation committed before
+  Pause may finish; no new reservation starts after the durable boundary; a crash
+  marks possibly-transmitted calls `uncertain` and never replays them
+  automatically. Per-worker gates use the worker's own SQLite connection.
+- Measured synthetic result (artificial 120 ms provider latency, median of 5):
+  V2 pass 1.40×/1.36×/1.36× faster at 4 workers for 8/24/48 files, identical
+  engineering content. Rendering is now the largest stage and remains sequential.
+  These are not real DeepSeek throughput claims.
+
+See `PHASE47_STAGE4C2_WORKER_PILOT_2026-10-25.md`. Do not activate the pilot for
+a historical/customer run, and do not start a later optimization without owner
+authorization.

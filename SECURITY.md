@@ -344,3 +344,20 @@ authorization to upload employer/client-owned material. Source control follows
   an explicit remediation decision (see `GIT_WORKFLOW.md` §5 and §10).
 - Installers are distributed via GitHub Releases, not committed; publication
   requires explicit authorization while the repository is private.
+
+- **Stage 4C-2 worker concurrency does not weaken consent, ceiling or ownership.**
+  The new provider-dispatch worker count is default-1, development-only and never
+  forwarded by the installed shell. When explicitly enabled, every worker still
+  passes the same content-bound live authorization check at the provider boundary,
+  and each intent is reserved inside one `BEGIN IMMEDIATE` transaction before the
+  call. The live request ceiling and the per-content attempt ceiling are evaluated
+  in that same transaction, so concurrent workers cannot both observe spare budget
+  and then spend it. A row without a live-provider flag is treated as possibly
+  live for the request ceiling; in-flight reservations consume the content
+  attempt budget. A reservation committed before Pause may finish; no new
+  reservation is admitted after the durable pause boundary. A crash leaves the
+  row `uncertain` and it is never replayed automatically. No SQLite transaction is
+  held across a network call, each worker uses its own thread-affine connection,
+  and there is still exactly one owning application process per run. The
+  synthetic benchmark's artificial latency is not evidence of real provider
+  throughput or provider-side concurrency limits.

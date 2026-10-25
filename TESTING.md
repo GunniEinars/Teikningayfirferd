@@ -2033,3 +2033,43 @@ python -m pytest tests\test_stage4b2_native_dimension_comparison.py `
 **Non-claims.** No installed GUI, provider, OCR, real-project accuracy,
 performance extrapolation or release qualification is claimed. The feature
 remains OFF by default.
+
+## 24. Stage 4C-2 performance baseline and bounded concurrent worker pilot (2026-10-25)
+
+`tests/test_stage4c2_worker_pilot.py` (9 tests) exercises the production durable
+ledger, orchestrator, renderer, provider boundary and cloned SQLite databases:
+
+| Area | Cases |
+|---|---|
+| Configuration | default 1; explicit 2/4; production/dev-gate refusal; stress-flag and hard-cap enforcement |
+| Equivalence | identical content fingerprint, findings, provider outcomes and durable counts at 1/2/4 workers on the same cloned run |
+| Exclusive work | provider calls == distinct fingerprints == provider rows (4/12/24) with zero retries |
+| Atomic budgets | 4 simultaneous workers, request ceiling 2 ? exactly 2 admissions; per-content budget 2 ? exactly 2 admissions |
+| Consent boundary | fake declared-live provider, 4 workers, `max_requests=2` ? exactly 2 calls and 2 external requests |
+| Pause/resume | 4 active workers, pause mid-flight, only in-flight calls complete, resume reuses committed work with no repeated fingerprint |
+| Crash | real separate OS process with 4 concurrent reservations ? fresh-process recovery marks exactly 4 `uncertain`, preserves completed work, never auto-retries |
+| Isolation | wrong run id cannot claim; changed source fails closed before dispatch |
+
+Commands:
+
+```powershell
+cd bim_review_engine
+python -m pytest tests\test_stage4c2_worker_pilot.py -q
+python -m pytest tests\test_v2_corrective_fanout_and_reuse.py -q
+# reproducible synthetic baseline/candidate profile (artificial latency)
+python tools\benchmark_stage4c2.py --sizes 8,24,48 --worker-counts 1,2,4 `
+  --repeat 5 --latency-ms 120 --out ..\snapshots\stage4c2\baseline.json
+# accepted sequential baseline (extracted 695de810 source)
+python tools\benchmark_stage4c2.py `
+  --engine-root <extracted-695de810>\bim_review_engine --baseline `
+  --sizes 8,24,48 --repeat 5 --latency-ms 120 `
+  --out ..\snapshots\stage4c2\sequential-baseline.json
+```
+
+Expected invariants: the content fingerprint/findings/provider outcomes/durable
+counts are identical at 1/2/4 workers; provider calls equal distinct request
+fingerprints and provider rows; retry rows are zero; the run status is unchanged.
+The 120 ms latency is synthetic and must not be read as real provider throughput.
+The full suite, bridge CLI, desktop typecheck and any affected Rust checks are
+recorded in the final verification table of
+`PHASE47_STAGE4C2_WORKER_PILOT_2026-10-25.md`.

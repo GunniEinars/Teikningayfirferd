@@ -4,6 +4,81 @@ Factual version history. Historical benchmark outcomes and limitations are
 preserved as recorded; they are not rewritten. Where a phase produced a report,
 the report file is named.
 
+## Stage 4C-2 - performance baseline and bounded concurrent V2 worker pilot (unreleased; 2026-10-25)
+
+**AUTHORIZED SCOPE.** The project owner accepted the independent technical verdict
+`STAGE 4C-1 FINAL INDEPENDENT TECHNICAL REVIEW PASSED` for reviewed HEAD
+`695de81093fa520661a2f66b57e0a8741c508ee9` / tree
+`3181e761d0174d99d3934a5368a90da970fee4c1` as technical acceptance of the bounded
+Stage 4C-1 source-development scope (not human certification, an installed release, or
+authorization to resume historical runs). Stage 4C-2 was authorized as measure-first,
+bounded profiling and, only if safe and beneficial, a first concurrent V2 worker pilot.
+No scheduler replacement, schema migration, OCR activation, provider-path change,
+installed-GUI activation, push, merge, packaging or release is included. Record:
+`PHASE47_STAGE4C2_WORKER_PILOT_2026-10-25.md`.
+
+- **BASELINE.** A reproducible synthetic harness
+  (`tools/benchmark_stage4c2.py`) measured 8/24/48 deterministic PDF collections through
+  the production discovery/extraction/index path and the V2 pass, with a scripted provider
+  and an explicitly **artificial** 120 ms latency. At 48 files the accepted sequential
+  pass was dominated by provider waiting (2,949 ms, 54.9%), rendering (1,591 ms, 29.6%),
+  reassessment (430 ms), orchestration (149 ms) and durable I/O (≈134 ms); ingestion/
+  extraction/indexing added ≈2.10 s. These are synthetic measurements, not real provider
+  throughput.
+- **FEASIBILITY.** The existing durable ledger, planned intents, atomic-reservation
+  boundary, pause/resume checkpoints, single provider boundary and per-run owner already
+  support bounded concurrency. No new scheduler, task database, agent framework, provider
+  pipeline or ownership system was added.
+- **ATOMIC BUDGET ADMISSION (prerequisite).** `begin_provider_attempt` optionally
+  enforces the live request ceiling and the per-content attempt ceiling **inside the same
+  reservation transaction**. It counts cumulative physical live attempts (a row with no
+  `provider_live` flag is conservatively possibly-live) and prior failed/uncertain
+  attempts **plus in-flight reservations**. Threaded tests with four simultaneous workers
+  and a ceiling/budget of 2 prove exactly two admissions and two refusals; a 4-worker fake
+  live pass with `max_requests=2` made exactly two calls and reported exactly two external
+  requests. Abandoned/pre-send reservations and definitively unsent refusals still consume
+  no budget.
+- **PILOT.** An explicit development-only provider-dispatch worker count
+  (`worker_pilot`, default **1**) reuses the same planned intents and the same
+  `dispatch_task` validation path. Counts 2 and 4 are authorized; higher counts require
+  the explicit synthetic-only stress flag (hard cap 8). Activation requires
+  `BIM_V2_DEV=1` and an authorized synthetic root. There is no environment-variable
+  activation, no installed-GUI control and the installed shell never forwards the new
+  argument. Each worker opens its own short-lived SQLite connection to the same file;
+  no transaction is held across a call; outcomes are reassembled in plan order.
+  Same-content followers reuse one leader's observations (no duplicate billing).
+- **PAUSE/RESUME/CRASH.** Per-worker gates use the worker's own ledger; a reservation
+  before Pause may finish, no new reservation is admitted after it. A pause test with
+  four active workers settled `paused`, dispatched only the four in-flight calls, and
+  resumed the unstarted regions with zero repeated fingerprints. A real separate-process
+  crash with four concurrent reservations recovered exactly those four as `uncertain`,
+  preserved a completed result, refused new attempts while stopped and never replayed
+  them after explicit resume.
+- **BENCHMARKS (median of 5; synthetic 120 ms latency).** V2 pass, accepted baseline vs
+  candidate: 8 files 1.107 s → 0.789 s at 4 workers (1.40×); 24 files 3.497 s → 2.574 s
+  (1.36×); 48 files 7.399 s → 5.451 s (1.36×). End-to-end (including ingestion) 1.24×,
+  1.21× and 1.22× (the controlled run interleaves the accepted baseline and the candidate
+  in the same session; absolute times are host-load dependent). A separate 6-repetition 48-file run measured 5.602 s → 3.753 s (1.49×).
+  One earlier preliminary 48/4 run showed a non-reproducing multi-second WAL stall; it is
+  disclosed in the report and medians are the decision statistic. Engineering content
+  (fingerprints, findings, provider outcomes, durable counts) was identical at 1/2/4
+  workers; provider calls/distinct fingerprints/rows were 4/12/24 with zero retries.
+- **RESOURCES.** Peak working set was unchanged by worker count (≈159/288/482 MB);
+  CPU rose 4–11% at 4 workers; SQLite at 48 files used 571 transactions with 122 ms total
+  begin-wait at 4 workers (max 28 ms) and **zero** failed transactions.
+- **VERSIONS.** `V2_DEV_RUNTIME_VERSION` **1.2.0**; provider-integration contract
+  **1.2.0**; new `V2_WORKER_PILOT_VERSION` **1.0.0**. Durable lifecycle remains 1.1.0;
+  persisted attempt-history format remains 1.1.0; schema, request fingerprints, prompts,
+  evidence/finding fingerprints and the V1 pipeline are unchanged.
+- **TESTS.** `tests/test_stage4c2_worker_pilot.py` (9 focused synthetic tests), a
+  real-process crash helper (`tools/v2_stage4c2_worker_crash.py`), the existing
+  content-reuse/Stage 4C-1 families, and one full Python suite. Desktop/Rust source was
+  not changed.
+- **RECOMMENDED NEXT OPTIMIZATION.** Independent page rendering or render/provider
+  pipelining, because rendering is now the largest stage. Not authorized or started here.
+
+---
+
 ## Stage 4C-1R2-F1 - legacy provider attempt accounting correction (unreleased; 2026-10-24)
 
 **AUTHORIZED SCOPE.** The independent adversarial acceptance review of Stage 4C-1R2

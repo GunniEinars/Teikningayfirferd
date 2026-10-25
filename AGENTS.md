@@ -125,7 +125,31 @@ conservative retry budget, no double counting, preserved local-refusal and
 cost-uncertainty semantics) and bump only the derived accounting contract to
 `1.1.1`; the persisted attempt format remains `1.1.0`, lifecycle remains `1.1.0`,
 and a 1.0.0 lifecycle run is still refused. Stage 4C-1R2-F1 is unreleased, not
-pushed and not independently reviewed. Do not begin Stage 4C-2 or any later slice
+pushed and not independently reviewed.
+
+On 2026-10-25 the project owner accepted the independent verdict
+**`STAGE 4C-1 FINAL INDEPENDENT TECHNICAL REVIEW PASSED`** for HEAD
+`695de81093fa520661a2f66b57e0a8741c508ee9` / tree
+`3181e761d0174d99d3934a5368a90da970fee4c1` as technical acceptance of the bounded
+Stage 4C-1 source-development scope only (not human certification, an installed
+release, or authorization to resume historical customer runs) and authorized
+**only Stage 4C-2**: measure the existing V2 performance and, if safe and
+beneficial, implement a first bounded concurrent V2 worker pilot. It is
+implemented in source and documented in
+`PHASE47_STAGE4C2_WORKER_PILOT_2026-10-25.md`; it is **unreleased**, not pushed
+and not independently reviewed. Stage 4C-2 adds an explicit development-only
+`worker_pilot` provider-dispatch count (default **1**; authorized 2/4; higher
+counts only with the synthetic stress flag). Activation requires `BIM_V2_DEV=1`
+plus an authorized synthetic root; there is no environment-variable or
+installed-GUI activation and the installed shell never forwards the argument.
+It adds atomic request/content budget admission inside the existing ledger
+transaction, one short-lived SQLite connection per worker, ordered outcome
+reassembly and a per-worker pause/cancel gate. Same-content work is deduplicated;
+engineering content is identical at 1/2/4 workers in the synthetic benchmarks.
+No schema migration, scheduler replacement, provider-path change, OCR activation,
+installed V2 Pause activation, release or push is included. Rendering is now the
+largest stage; independent page rendering is the evidence-based next candidate
+but is not authorized or started. Do not begin Stage 4C-3 or any later slice
 automatically.
 Do not enable OCR in normal analysis, do not start Stage 4B-P2–7 without a new
 authorization, and do not rebuild or replace 0.7.8/0.7.9 without a new authorized

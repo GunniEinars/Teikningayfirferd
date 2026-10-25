@@ -42,7 +42,8 @@ collection**, not 500 independent PDFs:
 | **Stage 4C-1 durable V2 operational reliability** (cooperative pause through the existing per-run control file, explicit resume with committed deterministic/provider-result reuse, crash recovery that marks possibly-billed in-flight requests `uncertain` instead of replaying them, truthful ledger-derived progress, V2-aware recovery mode; no schema change, no new scheduler, no installed-UI Pause activation) | Implemented in source, tested (synthetic, including a real process-boundary crash); unreleased, not pushed, not independently reviewed; an independent acceptance review found safety/correctness defects | `v2_durable.py`, `v2_dev_runtime.py`, `v2_provider_integration.py`, `orchestrator.py`, `bim_bridge.py`, `jobs.rs`, `tests/test_v2_stage4c1_lifecycle.py`, `tools/v2_stage4c1_crash.py`, `PHASE43_STAGE4C1_DURABLE_LIFECYCLE_2026-10-24.md` |
 | **Stage 4C-1R bounded remediation** (final dispatch pause gate, timeout/ambiguity `uncertain` contract, request-scoped atomic release audit, terminal cancel guard, cumulative vs invocation accounting, truthful completed/workload/retry projections, durable lifecycle version 1.1.0; no schema change, no new scheduler, installed V2 Pause still hidden) | Implemented in source, tested (synthetic + real bridge/process restart); unreleased, not pushed, not independently reviewed; an independent acceptance review found four accounting defects | `v2_durable.py`, `v2_dev_runtime.py`, `v2_provider_integration.py`, `bim_bridge.py`, `verkefni.ts`, `tests/test_v2_stage4c1r_remediation.py`, `tools/v2_stage4c1r_release_crash.py`, `PHASE44_STAGE4C1R_REMEDIATION_2026-10-24.md` |
 | **Stage 4C-1R2 attempt accounting remediation** (definitively unsent local refusal is not external/billable and consumes no ceiling or retry budget; tentative cost survives release; cumulative failed/uncertain categories come from append-only attempt history; stopped/terminal runs refuse new attempts until explicit resume; attempt format 1.1.0; no schema change, no new scheduler, installed V2 Pause still hidden) | Implemented in source, tested (23 focused synthetic tests, fresh-process SQLite reopen, real bridge subprocess, full Python/desktop/Rust regressions); unreleased, not pushed, not independently reviewed | `v2_durable.py`, `v2_dev_runtime.py`, `v2_provider_integration.py`, `bim_bridge.py`, `tests/test_v2_stage4c1r2_accounting.py`, `tools/v2_stage4c1r2_accounting_reopen.py`, `PHASE45_STAGE4C1R2_ACCOUNTING_2026-10-24.md` |
-| **Stage 4C-1R2-F1 legacy attempt accounting correction** (a synthetic `reclassified_legacy_unknown` marker is not complete history; the durable counter is reconciled so a no-dispatch reclassification cannot reduce external/unclassified attempts, `history_limited`, or the per-content retry budget; complete history is not double-counted; no fabricated measured cost; accounting contract 1.1.1; persisted format/lifecycle unchanged) | Implemented in source, tested (18 focused synthetic tests, fresh-process SQLite reopen, runtime envelope, real bridge subprocess); unreleased, not pushed, not independently reviewed | `v2_durable.py`, `v2_dev_runtime.py`, `bim_bridge.py`, `tests/test_v2_stage4c1r2f1_legacy_accounting.py`, `PHASE46_STAGE4C1R2F1_LEGACY_ACCOUNTING_2026-10-24.md` |
+| **Stage 4C-1R2-F1 legacy attempt accounting correction** (a synthetic `reclassified_legacy_unknown` marker is not complete history; the durable counter is reconciled so a no-dispatch reclassification cannot reduce external/unclassified attempts, `history_limited`, or the per-content retry budget; complete history is not double-counted; no fabricated measured cost; accounting contract 1.1.1; persisted format/lifecycle unchanged) | Implemented in source, tested (19 focused synthetic tests, fresh-process SQLite reopen, runtime envelope, real bridge subprocess); unreleased, not pushed, not independently reviewed | `v2_durable.py`, `v2_dev_runtime.py`, `bim_bridge.py`, `tests/test_v2_stage4c1r2f1_legacy_accounting.py`, `PHASE46_STAGE4C1R2F1_LEGACY_ACCOUNTING_2026-10-24.md` |
+| **Stage 4C-2 performance baseline and bounded concurrent V2 worker pilot** (explicit development-only provider-dispatch count, default **1**; authorized 2/4; atomic request/content budget admission in the existing ledger transaction; per-worker SQLite connection and pause gate; same-content dedupe; ordered outcome reassembly; no scheduler/schema/provider-path change; installed shell never activates it) | Implemented in source, tested (9 focused synthetic tests, full suite, synthetic benchmarks); unreleased, not pushed, not independently reviewed; synthetic 1.40×/1.36×/1.36× V2-pass median speedup at 4 workers for 8/24/48 files with identical engineering content | `v2_provider_integration.py`, `v2_durable.py`, `v2_dev_runtime.py`, `storage.py`, `performance.py`, `bim_bridge.py`, `tests/test_stage4c2_worker_pilot.py`, `tools/benchmark_stage4c2.py`, `tools/v2_stage4c2_worker_crash.py`, `snapshots/stage4c2/`, `PHASE47_STAGE4C2_WORKER_PILOT_2026-10-25.md` |
 | Reference / marker extraction and reference resolution | Implemented, tested | `references.py`, `reconcile.py` |
 | Deterministic discrepancy rules + findings + human review | Implemented, tested | `rules.py`, `detection.py`, `findings*.py`, `review_*.py` |
 | Provider-neutral visual analysis (planner/controller/executor) | Implemented, tested | `visual_*.py` |
@@ -213,6 +214,12 @@ cargo test
   — final bounded F1 correction: legacy counter reconciliation against synthetic
   reclassification markers, truthful history limitation, retry-budget conservation,
   no double counting and preserved cost uncertainty.
+- [`PHASE47_STAGE4C2_WORKER_PILOT_2026-10-25.md`](PHASE47_STAGE4C2_WORKER_PILOT_2026-10-25.md)
+  - Stage 4C-2 performance baseline and bounded concurrent V2 worker pilot:
+    owner acceptance of the 4C-1 final review, measured bottlenecks, the
+    default-OFF development activation, atomic budget admission, task/evidence
+    equivalence, pause/crash evidence, synthetic benchmarks, limitations and the
+    recommended next optimization.
 - [`DEMO.md`](DEMO.md) — repeatable management demonstration runbook.
 - [`RELEASING.md`](RELEASING.md) — versioning and release procedure.
 - [`GIT_WORKFLOW.md`](GIT_WORKFLOW.md) — source control, GitHub remote, commit/push
@@ -277,6 +284,14 @@ certify engineering correctness.
   supported real difference; the values are native text, never model readings.
 - A stopped historical run (DEMO21) is kept on its original recorded plan and
   skill versions; new Phase 9 routing does not retroactively change it.
+- **The Stage 4C-2 concurrent V2 worker pilot is development-only and OFF in
+  installed analysis.** Its default is one worker; the desktop shell never
+  forwards the activation argument. Synthetic benchmarks injected an artificial
+  120 ms provider latency and are not real DeepSeek throughput. Four workers are
+  not four times faster; provider validation, reservations and SQLite
+  serialisation bound the gain. Rendering remains sequential and is now the
+  largest stage. Multiple independent application instances owning the same run
+  are still unsupported.
 - **Permanent deletion is bounded.** It removes only an application-owned engine
   data directory that is a **direct child of the engine data root** and is
   exclusively registered to that project — so an imported project is deletable

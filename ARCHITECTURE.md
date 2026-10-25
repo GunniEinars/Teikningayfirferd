@@ -1842,3 +1842,56 @@ the existing comparator and persistence tables and adds no schema change:
   checked.
 
 The feature remains default-OFF and is not wired to installed normal analysis.
+
+## 24. Stage 4C-2 bounded concurrent V2 provider dispatch (default OFF, 2026-10-25)
+
+The V2 engineering pass already executes dependency-ordered deterministic
+specialists in a bounded `ThreadPoolExecutor` (`max_workers`) inside the single
+owning run. Stage 4C-2 adds a **separate, explicitly configured** provider-dispatch
+worker count (`worker_pilot`) for already-planned, independent provider intents.
+
+- **Default.** `worker_pilot = 1` (sequential). Authorized pilot counts are 2 and
+  4. Any other count requires `worker_pilot_stress=True` (synthetic-only, hard cap
+  8). There is no environment-variable activation and no installed-GUI control;
+  the installed shell never passes the argument. A count above 1 requires
+  `BIM_V2_DEV=1` plus an authorized synthetic data root. The pre-existing
+  deterministic-wave `max_workers` behavior is unchanged.
+- **One pipeline, not a second one.** The concurrent path calls the same
+  `plan_provider_dispatch`, the same `dispatch_task` validation, the same durable
+  ledger and the same provider adapter as the sequential path. There is no new
+  queue, scheduler, database, agent framework or provider stack.
+- **Exclusive claiming.** `V2DurableRun.begin_provider_attempt` reserves a request
+  inside one `BEGIN IMMEDIATE` transaction before the provider call. A second
+  reservation for the same fingerprint returns `completed`, `in_flight`,
+  `uncertain` or `not_running`, never `started`. Same-content intents are grouped
+  deterministically: one leader is transmitted and followers reuse its
+  observations. A leader with no usable observation does not block a genuine
+  follower attempt.
+- **Atomic ceilings.** The optional live request ceiling and per-content attempt
+  ceiling are evaluated in the **same** reservation transaction. The request
+  counter treats a row without a `provider_live` flag as possibly live
+  (conservative); the content counter includes in-flight reservations as well as
+  failed/uncertain history. Concurrent workers therefore cannot both spend the
+  last unit of budget. Abandoned/pre-send reservations and definitively unsent
+  local refusals consume no budget.
+- **Connections and queues.** Each worker opens its own short-lived SQLite
+  connection to the same file (`Database.open_worker`), uses it and closes it on
+  that thread. Transactions stay short and are never held across a provider call.
+  The executor is bounded by the explicit worker count; only already-planned
+  intents are submitted.
+- **Determinism.** Outcomes are reassembled in plan order. Worker completion order
+  cannot change execution results, canonical evidence, finding fingerprints,
+  review state or accounting. A worker count change is a timing change only.
+- **Pause/resume/crash.** Each worker evaluates a per-worker gate (cancellation
+  Event + control file + the worker's own durable ledger) immediately before and
+  after the reservation. A reservation committed before Pause may finish; no new
+  reservation is admitted after the durable pause boundary. A crash leaves
+  `running` provider rows that recovery marks `uncertain`; they are never replayed
+  automatically. The existing single-owner/job-object model is unchanged.
+
+Measured on synthetic 8/24/48-file collections with a scripted provider and an
+**artificial** 120 ms latency, the V2 pass median improved 1.40×/1.36×/1.36× at 4
+workers versus the accepted sequential baseline, with identical content
+fingerprints, findings, provider outcomes and durable counts. Rendering is now the
+largest stage and did not scale; independent page rendering is the next candidate,
+not part of this slice. See `PHASE47_STAGE4C2_WORKER_PILOT_2026-10-25.md`.
