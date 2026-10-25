@@ -683,12 +683,17 @@ def _comparisons(
         authority = str(deterministic.get("evidence_authority") or "")
         authority_rank = {
             "verified_native": 3,
+            "ocr_corroborated_candidate": 2,
             "ai_supported_candidate": 2,
             "no_source_evidence": 1,
         }.get(authority, 0)
         evidence_class = str(deterministic.get("evidence_class") or "").lower()
         class_rank = {
-            "verified": 3, "extracted": 2, "interpreted": 1, "unvalidated": 0,
+            "verified": 3,
+            "ocr_geometry_corroborated": 2,
+            "extracted": 2,
+            "interpreted": 1,
+            "unvalidated": 0,
         }.get(evidence_class, 0)
         completeness = 0
         for side in ("source", "target"):
@@ -818,6 +823,13 @@ def _comparisons(
                 "subject_key": completeness.get("subject_key"),
                 "delta": deterministic.get("delta"),
                 "evidence_authority": deterministic.get("evidence_authority"),
+                "evidence_class": deterministic.get("evidence_class"),
+                "provenance_class": deterministic.get("provenance_class"),
+                "comparison_pipeline": deterministic.get("pipeline"),
+                "ocr_assisted": bool(deterministic.get("ocr_assisted")),
+                "ocr_corroborated_sides": list(
+                    deterministic.get("ocr_corroborated_sides") or ()
+                ),
                 "source_page_uid": source_page_uid,
                 "target_page_uid": target_page_uid,
                 "source_identifier": source_identifier,

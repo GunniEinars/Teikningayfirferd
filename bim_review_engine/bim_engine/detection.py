@@ -239,7 +239,11 @@ class DetectionController:
 
         comparison_report = None
         comparison_ok = True
-        if bool(getattr(self.config, "native_dimension_comparison_enabled", False)):
+        comparison_requested = bool(
+            getattr(self.config, "native_dimension_comparison_enabled", False)
+            or getattr(self.config, "ocr_engineering_comparison_enabled", False)
+        )
+        if comparison_requested:
             try:
                 comparison_report = run_native_dimension_comparison(
                     self.db,
@@ -488,7 +492,10 @@ class DetectionController:
                 or comparison_status.get("index_digest") == current_index_digest
             )
         )
-        if bool(getattr(self.config, "native_dimension_comparison_enabled", False)):
+        if bool(
+            getattr(self.config, "native_dimension_comparison_enabled", False)
+            or getattr(self.config, "ocr_engineering_comparison_enabled", False)
+        ):
             if not comparison_current or comparison_status.get("status") not in (
                 "completed",
                 "disabled",

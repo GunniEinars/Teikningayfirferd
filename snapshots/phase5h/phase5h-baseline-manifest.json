@@ -27,7 +27,7 @@
     "snapshots/phase5f/phase5f-deterministic-results.json": "5675c7647e2ff0a0c320bef2ac74bd5721e5b93b3a9c824af86e4a2fe326ad9f"
   },
   "phase5h_changed_code_hashes": {
-    "bim_engine/constants.py": "401b38cf9e2c835b5e547c1f041fa8b3c5da937e4cc14b13d8b1039d6f967e2e",
+    "bim_engine/constants.py": "fab739201b483d461c2553bd42187ced53a0cdcfc4eecc2fa9a3f6a4ee9ff766",
     "bim_engine/visual_schema.py": "6b6d41e73f7ba42ab3011b3ec2fec19808c5e66071c85e7330d01fbbccda99b1",
     "bim_engine/visual_discovery.py": "2fad8458b5ab4ac8f0c0a52a0509de99d2594a30901d0d2aa6e0e5340939682e",
     "bim_engine/visual_controller.py": "a5e35c93f86015796eb7606e754f20d7546ecb4d580cea56e95fe7520062b0a7",
@@ -383,5 +383,18 @@
       "bim_engine/constants.py": "401b38cf9e2c835b5e547c1f041fa8b3c5da937e4cc14b13d8b1039d6f967e2e"
     },
     "reason": "Stage 3 narrow closure: additive schema v17 pass-scoped identity/provenance snapshots (identity_snapshot_json on the run-scoped and pass-scoped coverage rows) so a failed pass cannot inherit and a later pass cannot erase the identity evidence a previous pass interpreted. No Phase 5F/5G frozen artifact, comparison family, human-review path, preserved run, installed application or release changed. OCR remains feature-flagged OFF and unfused in normal analysis; constants.py is the only tracked Phase 5H registry file modified by this change."
+  },
+  "code_registry_rebaselined_offline_core1r": {
+    "phase": "Offline Core 1R (2026-10-25)",
+    "files": [
+      "bim_engine/constants.py"
+    ],
+    "superseded_hashes": {
+      "bim_engine/constants.py": "401b38cf9e2c835b5e547c1f041fa8b3c5da937e4cc14b13d8b1039d6f967e2e"
+    },
+    "replacement_hashes": {
+      "bim_engine/constants.py": "fab739201b483d461c2553bd42187ced53a0cdcfc4eecc2fa9a3f6a4ee9ff766"
+    },
+    "reason": "Offline Core 1R adds one additive evidence-basis constant (DIM_BASIS_OCR_CORROBORATED_CHAIN) so an OCR-assisted tagged chain can never be mistaken for a fully native text reading. No Phase 5F/5G frozen artifact, comparison family, human-review path, preserved run, installed application or release changed. Native chains, V2 drawing model output and the frozen 11/16 evaluation are unchanged; OCR comparison admission is default-OFF and enabled only by the explicit source qualification switch."
   }
 }

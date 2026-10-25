@@ -98,6 +98,10 @@ def _make_config(args: argparse.Namespace) -> Config:
         # build (ocr_feature still enforces the qualification marker).
         ocr_experimental_enabled=offline_ocr,
         ocr_fusion_enabled=offline_ocr,
+        # Offline Core 1R: qualification mode also runs the existing
+        # deterministic V1 type-level comparison, consuming only OCR-assisted
+        # chains that native geometry, scale and element identity corroborate.
+        ocr_engineering_comparison_enabled=offline_ocr,
         ocr_engineering_min_confidence=float(
             getattr(args, "ocr_engineering_min_confidence", 0.80) or 0.80
         ),

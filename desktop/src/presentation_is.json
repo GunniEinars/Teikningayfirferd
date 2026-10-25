@@ -63,6 +63,7 @@
   },
   "comparison_authorities": {
     "verified_native": "Staðfest staðbundin textagreining",
+    "ocr_corroborated_candidate": "Staðbundin OCR studd af rúmfræði og mælikvarða — krefst yfirferðar",
     "ai_supported_candidate": "Stuðningur gervigreindar — krefst yfirferðar",
     "no_source_evidence": "Engin heimild skráð",
     "deterministic_rule": "Vélræn regla",

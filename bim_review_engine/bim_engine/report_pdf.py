@@ -2506,8 +2506,12 @@ def _management_body(w: _Writer, data: dict, options: ReportOptions,
             f"{ocr_completed} luku OCR með nothæfum texta. "
             f"Mæligögn úr OCR: {int(ocr_eng.get('annotations_total') or 0)}; "
             f"þar af {int(ocr_eng.get('geometry_corroborated') or 0)} studd af "
-            "staðbundinni rúmfræði og mælikvarða. OCR-gildi eru ráðgefandi þar "
-            "til sjálfstæð rúmfræði staðfestir þau; þau eru ekki staðfestir gallar."
+            "staðbundinni rúmfræði og mælikvarða. "
+            f"{int(ocr_eng.get('comparison_admitted') or 0)} þeirra voru einnig "
+            "studd skýrri einingu og skráðri gerðartengingu og gengu í "
+            "deterministic V1 samanburð sem ráðgefandi vísbending. OCR-gildi eru "
+            "ráðgefandi þar til sjálfstæð rúmfræði staðfestir þau; þau eru ekki "
+            "staðfestir gallar."
         )
         cov_limitations = analysis_cov.get("limitations") or []
         if cov_limitations:

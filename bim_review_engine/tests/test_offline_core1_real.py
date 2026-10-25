@@ -106,3 +106,148 @@ def test_real_ocr_numeric_annotation_reaches_dimension_evidence(tmp_path):
             "advisory_ocr_text",
             "geometry_corroborated",
         )
+
+def test_real_ocr_assisted_dimension_pair_reaches_v1_engineering_comparison(tmp_path):
+    """Real local OCR supplies the only printed width; native geometry corroborates.
+
+    This is the Offline Core 1R Level C path with the pinned real engine. The
+    image text is the only source of the width number; the footprint, leader,
+    extension ticks, scale, element mark and printed-mm declaration are native.
+    The contradictory pair must yield exactly one OCR-assisted advisory finding.
+    """
+
+    import time
+
+    from bim_engine.controller import ProcessingController
+    from bim_engine.detection import DetectionController
+    from bim_engine.ocr_integration import OcrRuntime, build_ocr_runtime
+    from bim_engine.ocr_store import OcrStore
+    from tests._offline_core1r_fixture import build_tagged_column_pdf
+
+    source = tmp_path / "src"
+    source.mkdir(parents=True, exist_ok=True)
+    build_tagged_column_pdf(
+        source / "a.pdf", number="21031-TC-902-20000-1-00-A41", size=500
+    )
+    build_tagged_column_pdf(
+        source / "b.pdf",
+        number="21031-TC-902-20000-1-00-A42",
+        size=550,
+        raster_width=True,
+    )
+    cfg = Config(
+        data_dir=tmp_path / "data",
+        source_root=source,
+        ocr_experimental_enabled=True,
+        ocr_fusion_enabled=True,
+        ocr_engineering_comparison_enabled=True,
+        ocr_num_threads=4,
+        ocr_inter_op_threads=1,
+        ocr_max_image_pixels=16_000_000,
+        ocr_region_dpi=200,
+        ocr_engineering_min_confidence=0.50,
+    )
+    cfg.ensure_dirs()
+    with Database(cfg.db_path) as db:
+        db.init_schema()
+        run_id = ProcessingController(db, cfg).start_run(source).run_id
+        controller = IndexingController(db, cfg)
+        runtime = build_ocr_runtime(db, cfg, analysis_run_id=run_id)
+        engine = runtime.engine
+        calls = []
+        original_recognize = engine.recognize
+
+        def counting_recognize(request):
+            calls.append(request.region_id)
+            return original_recognize(request)
+
+        engine.recognize = counting_recognize
+        controller._ocr_runtime = runtime
+        cold_started = time.perf_counter()
+        with block_python_network():
+            outcome = controller.index_run(run_id)
+        cold_seconds = time.perf_counter() - cold_started
+        assert calls, "the real engine must be invoked for the raster width"
+        assert cold_seconds > 0.0
+
+        detection = DetectionController(db, cfg).detect(run_id)
+        report = detection.native_dimension_comparison
+        assert report["status"] == "completed", report
+        assert report["ocr_observations"] >= 1, report
+        assert report["ocr_assisted_comparisons"] >= 1, report
+        assert report["ocr_assisted_findings"] == 1, report
+
+        b_page = db.conn.execute(
+            "SELECT page_uid FROM run_pages rp JOIN run_files rf "
+            "ON rf.run_file_id = rp.run_file_id WHERE rp.run_id = ? AND rf.rel_path = ?",
+            (run_id, "b.pdf"),
+        ).fetchone()["page_uid"]
+        chain = db.conn.execute(
+            "SELECT value, chain_json, footprint_json FROM dimension_chains "
+            "WHERE run_id = ? AND page_uid = ? "
+            "AND property_name = 'cross_section_width'",
+            (run_id, b_page),
+        ).fetchone()
+        assert chain is not None
+        payload = json.loads(chain["chain_json"] or "{}")
+        assert payload["evidence_origin"] == "ocr"
+        assert chain["value"] == 550.0
+        # The OCR bbox mapped back into the same PDF coordinate frame: the
+        # independently computed dimension boundaries must bracket the native
+        # footprint within the existing 2 pt admission tolerance.
+        footprint = json.loads(chain["footprint_json"] or "[]")
+        boundaries = payload["boundaries"]
+        assert abs(float(boundaries[0]) - float(footprint[0])) <= 2.0
+        assert abs(float(boundaries[1]) - float(footprint[2])) <= 2.0
+        provenance = payload["ocr_provenance"]
+        assert provenance["ocr_engine"] == "rapidocr"
+        assert provenance["ocr_model_sha256"]
+        assert provenance["ocr_source_file_sha256"]
+        assert float(provenance["ocr_confidence"]) > 0.0
+
+        finding = db.conn.execute(
+            "SELECT comparison_json FROM visual_findings WHERE run_id = ? "
+            "AND comparison_json LIKE '%ocr_corroborated_candidate%'",
+            (run_id,),
+        ).fetchone()
+        assert finding is not None
+        comparison = json.loads(finding["comparison_json"] or "{}")
+        assert comparison["ocr_assisted"] is True
+        assert comparison["property_name"] == "cross_section_width"
+
+        # Warm run: a fresh runtime with an engine that refuses to run must still
+        # complete from the durable OCR cache.
+        class _RefusingEngine:
+            engine_id = "refusing"
+            engine_version = "0"
+
+            def recognize(self, request):
+                raise AssertionError("warm run performed a duplicate OCR inference")
+
+            def close(self):
+                pass
+
+        warm_runtime = OcrRuntime(
+            db=db,
+            config=cfg,
+            store=OcrStore(db),
+            engine=_RefusingEngine(),
+            analysis_run_id=run_id,
+        )
+        controller._ocr_runtime = warm_runtime
+        warm_started = time.perf_counter()
+        with block_python_network():
+            warm = controller.reindex(run_id)
+        warm_seconds = time.perf_counter() - warm_started
+        assert warm.analysis_coverage["pages_evaluated"] == 2
+        assert warm_seconds < cold_seconds, (cold_seconds, warm_seconds)
+
+        count = db.conn.execute(
+            "SELECT COUNT(*) AS n FROM visual_findings WHERE run_id = ?",
+            (run_id,),
+        ).fetchone()["n"]
+        assert count >= 1
+        print(
+            f"offline-core1r real: cold={cold_seconds:.3f}s warm={warm_seconds:.3f}s "
+            f"ocr_calls={len(calls)}"
+        )

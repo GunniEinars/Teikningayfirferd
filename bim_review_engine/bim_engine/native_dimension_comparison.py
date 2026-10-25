@@ -52,6 +52,7 @@ from .constants import (
     DCMP_NOT_COMPARABLE,
     DIM_BASIS_MODEL_LOCALIZED,
     DIM_BASIS_NATIVE_TAGGED_CHAIN,
+    DIM_BASIS_OCR_CORROBORATED_CHAIN,
     DIM_DIRECTION_HORIZONTAL,
     DIM_DIRECTION_VERTICAL,
     EDGE_SHARED_ELEMENT_MARK,
@@ -85,7 +86,10 @@ from .visual_store import VisualStore
 
 #: Behavioural version of this V1 integration. A change to the admitted
 #: correspondence, revision rule or persisted payload requires a new version.
-NATIVE_DIMENSION_COMPARISON_VERSION = "1.1.0"
+#: 1.2.0 adds the Offline Core 1R OCR-assisted observation source. It is
+#: opt-in (``ocr_engineering_comparison_enabled``) and admits only chains that
+#: native geometry, scale and an explicit element mark already corroborate.
+NATIVE_DIMENSION_COMPARISON_VERSION = "1.2.0"
 
 # Container/event vocabulary lives with the integration module so the frozen
 # historical Phase 5H `constants.py` artifact is not rewritten by this slice.
@@ -165,6 +169,15 @@ class NativeComparisonReport:
     duplicate_findings_avoided: int = 0
     refusal_counts: Mapping[str, int] | None = None
     refusal_examples: tuple[dict[str, Any], ...] = ()
+    # Offline Core 1R additive accounting. `ocr_observations` counts the
+    # geometry-corroborated OCR-assisted chains that entered this pass;
+    # `ocr_assisted_comparisons` counts durable pair records that involved one;
+    # `ocr_assisted_findings` counts operator-facing advisory candidates that
+    # involved one. None of these is a confirmed native text reading.
+    ocr_comparison_enabled: bool = False
+    ocr_observations: int = 0
+    ocr_assisted_comparisons: int = 0
+    ocr_assisted_findings: int = 0
     duration_ms: float = 0.0
     reason: str | None = None
 
@@ -213,6 +226,10 @@ class NativeComparisonReport:
             "duplicate_findings_avoided": self.duplicate_findings_avoided,
             "refusal_counts": dict(self.refusal_counts or {}),
             "refusal_examples": list(self.refusal_examples),
+            "ocr_comparison_enabled": bool(self.ocr_comparison_enabled),
+            "ocr_observations": int(self.ocr_observations),
+            "ocr_assisted_comparisons": int(self.ocr_assisted_comparisons),
+            "ocr_assisted_findings": int(self.ocr_assisted_findings),
             "duration_ms": round(float(self.duration_ms), 3),
             "reason": self.reason,
         }
@@ -462,15 +479,36 @@ def _contexts(db: Database, run_id: str) -> dict[str, _PageContext]:
 
 
 def _admitted_observations(
-    db: Database, run_id: str, contexts: Mapping[str, _PageContext]
+    db: Database,
+    run_id: str,
+    contexts: Mapping[str, _PageContext],
+    *,
+    include_ocr: bool,
 ) -> dict[str, DimensionObservation]:
     out: dict[str, DimensionObservation] = {}
+    admitted_bases = {DIM_BASIS_NATIVE_TAGGED_CHAIN}
+    if include_ocr:
+        admitted_bases.add(DIM_BASIS_OCR_CORROBORATED_CHAIN)
     for puid, ctx in contexts.items():
         for observation in native_tagged_dimension_observations(
-            db, run_id, puid, ctx.source_identifier
+            db, run_id, puid, ctx.source_identifier, include_ocr=include_ocr
         ):
-            if observation.basis != DIM_BASIS_NATIVE_TAGGED_CHAIN:
+            if observation.basis not in admitted_bases:
                 continue
+            if observation.basis == DIM_BASIS_OCR_CORROBORATED_CHAIN:
+                # Fail closed: an OCR-assisted observation must still carry the
+                # complete native geometric provenance and the exact element
+                # correspondence. OCR confidence is never sufficient evidence.
+                geometry = dict(observation.evidence_geometry or {})
+                provenance = geometry.get("ocr_provenance")
+                if (
+                    geometry.get("evidence_origins") != ["ocr"]
+                    or not isinstance(provenance, Mapping)
+                    or not provenance.get("observation_id")
+                    or not provenance.get("ocr_source_file_sha256")
+                    or not provenance.get("ocr_render_id")
+                ):
+                    continue
             if observation.validation_status != VALID_OK:
                 continue
             if observation.element_type != ELEMENT_TYPE_COLUMN:
@@ -617,6 +655,13 @@ def _comparison_record(
     tgt = _comparison_anchor(target)
     src_page = source.page_uid if source else (source_page_uid or "")
     tgt_page = target.page_uid if target else (target_page_uid or "")
+    ocr_sides = sorted(
+        side
+        for side, obs in (("source", source), ("target", target))
+        if obs is not None and obs.basis == DIM_BASIS_OCR_CORROBORATED_CHAIN
+    )
+    ocr_involved = bool(ocr_sides)
+    pipeline = "v1_ocr_assisted" if ocr_involved else "v1_native"
     key = stable_hash(
         "v2-comparison",
         SKILL_DIMENSION_CONSISTENCY_VERSION,
@@ -641,10 +686,14 @@ def _comparison_record(
     return {
         "kind": "pair_comparison",
         "comparison_family": "dimension_consistency",
-        "comparison_pipeline": "v1_native",
-        "pipeline": "v1_native",
-        "evidence_class": "verified",
-        "provenance_class": "deterministic_native",
+        "comparison_pipeline": pipeline,
+        "pipeline": pipeline,
+        "evidence_class": "ocr_geometry_corroborated" if ocr_involved else "verified",
+        "provenance_class": (
+            "deterministic_ocr_corroborated" if ocr_involved else "deterministic_native"
+        ),
+        "ocr_assisted": ocr_involved,
+        "ocr_corroborated_sides": ocr_sides,
         "scope": "type_level",
         "correspondence_basis": "explicit_element_mark+shared_element_mark_edge",
         "comparison_method": "skill_dimension.compare_dimension_pairs",
@@ -709,6 +758,8 @@ def _comparison_record(
                 (source is not None and source.basis == DIM_BASIS_MODEL_LOCALIZED)
                 or (target is not None and target.basis == DIM_BASIS_MODEL_LOCALIZED)
             )
+            else "ocr_corroborated_candidate"
+            if ocr_involved
             else "verified_native"
         ),
         "relationship": dict(relationship or {}),
@@ -823,9 +874,13 @@ def _persist_record(
         comparison_state=state,
         completeness={
             "attempted": True,
-            "comparison_pipeline": "v1_native",
+            "comparison_pipeline": record.get("pipeline") or "v1_native",
             "scope": "type_level",
             "correspondence_basis": "explicit_element_mark+shared_element_mark_edge",
+            "ocr_assisted": bool(record.get("ocr_assisted")),
+            "ocr_corroborated_sides": list(
+                record.get("ocr_corroborated_sides") or ()
+            ),
             "subject_key": record.get("subject_key"),
             "comparison_group": record.get("comparison_group"),
             "relationship": record.get("relationship"),
@@ -839,10 +894,11 @@ def _persist_record(
 
 
 def _enrich_candidate(candidate: Any, record: Mapping[str, Any]) -> Any:
+    ocr_assisted = bool(record.get("ocr_assisted"))
     comparison = dict(candidate.comparison or {})
     comparison.update(
         {
-            "pipeline": "v1_native",
+            "pipeline": record.get("pipeline") or "v1_native",
             "scope": "type_level",
             "element_type": ELEMENT_TYPE_COLUMN,
             "correspondence_basis": (
@@ -850,8 +906,14 @@ def _enrich_candidate(candidate: Any, record: Mapping[str, Any]) -> Any:
             ),
             "comparison_method": "skill_dimension.compare_dimension_pairs",
             "comparison_engine_version": NATIVE_DIMENSION_COMPARISON_VERSION,
-            "evidence_class": "verified",
-            "provenance_class": "deterministic_native",
+            "evidence_class": record.get("evidence_class") or "verified",
+            "provenance_class": (
+                record.get("provenance_class") or "deterministic_native"
+            ),
+            "ocr_assisted": ocr_assisted,
+            "ocr_corroborated_sides": list(
+                record.get("ocr_corroborated_sides") or ()
+            ),
             "subject_observations": record.get("subject_observations"),
             "pair_selection": record.get("pair_selection", "subject_anchor"),
             "source_revision": record.get("source_revision"),
@@ -873,14 +935,34 @@ def _enrich_candidate(candidate: Any, record: Mapping[str, Any]) -> Any:
     )
     uncertainty = (
         f"{candidate.uncertainty_is} "
-        "Samanburðurinn er á skilgreindri gerð, ekki einstakri einingu; "
+        + (
+            "Annar samanburðarhliðanna er tala sem staðbundið OCR las; hún "
+            "var studd óháðri frumtextarúmfræði, endum málsetningarlína, "
+            "mælikvarða og skýrri einingu, en OCR-lesningin sjálf er vélræn og "
+            "krefst yfirferðar. "
+            if ocr_assisted
+            else ""
+        )
+        + "Samanburðurinn er á skilgreindri gerð, ekki einstakri einingu; "
         "hann staðfestir ekki hönnunarvillu og er aðeins vísbending sem þarf "
         "verkfræðilega yfirferð."
     ).strip()
+    property_label = {
+        "cross_section_width": "breidd",
+        "cross_section_depth": "dýpt",
+        "cross_section_area": "flatarmál",
+    }.get(str(record.get("property_name") or ""), "")
+    title_prefix = (
+        f"Mögulegt ósamræmi í málsetningu ({property_label})"
+        if property_label
+        else "Mögulegt ósamræmi í málsetningu"
+    )
     return replace(
         candidate,
         title_is=(
-            "Mögulegt ósamræmi í málsetningu milli teikninga (gerðarstig)"
+            f"{title_prefix} milli teikninga (gerðarstig, OCR-studningur)"
+            if ocr_assisted
+            else f"{title_prefix} milli teikninga (gerðarstig)"
         ),
         comparison=comparison,
         uncertainty_is=uncertainty,
@@ -948,6 +1030,7 @@ def run_native_dimension_comparison(
     config: Any | None = None,
     index_store: IndexStore | None = None,
     graph: Any | None = None,
+    include_ocr: bool | None = None,
 ) -> NativeComparisonReport:
     """Run the deterministic V1 type-level comparison for one indexed run.
 
@@ -955,15 +1038,27 @@ def run_native_dimension_comparison(
     durable comparison identity and findings by their existing fingerprint, so a
     resumed detection pass or a later V2 comparison does not create a duplicate
     operator-facing issue.
+
+    ``ocr_engineering_comparison_enabled`` (Offline Core 1R qualification mode)
+    may enable this pass without the Stage 4B-2 native flag and admits only
+    geometry-corroborated OCR-assisted chains in addition to native chains.
     """
 
     started = time.perf_counter()
-    if config is None or not bool(
-        getattr(config, "native_dimension_comparison_enabled", False)
-    ):
+    native_enabled = bool(
+        config is not None
+        and getattr(config, "native_dimension_comparison_enabled", False)
+    )
+    ocr_enabled = bool(
+        config is not None
+        and getattr(config, "ocr_engineering_comparison_enabled", False)
+    )
+    if config is None or not (native_enabled or ocr_enabled):
         return _empty_report(
             run_id, NATIVE_DIMENSION_COMPARISON_STATUS_DISABLED, started=started
         )
+    if include_ocr is None:
+        include_ocr = ocr_enabled
 
     store_index = index_store or IndexStore(db)
     meta_row = store_index.get_index_meta(run_id)
@@ -1013,7 +1108,14 @@ def run_native_dimension_comparison(
     vrid: str | None = None
     try:
         contexts = _contexts(db, run_id)
-        observations = _admitted_observations(db, run_id, contexts)
+        observations = _admitted_observations(
+            db, run_id, contexts, include_ocr=bool(include_ocr)
+        )
+        ocr_observations = sum(
+            1
+            for observation in observations.values()
+            if observation.basis == DIM_BASIS_OCR_CORROBORATED_CHAIN
+        )
         if graph is None:
             graph = build_cross_drawing_graph(db, run_id)
         subjects, edge_by_subject_pair = _edge_subjects(graph)
@@ -1378,12 +1480,24 @@ def run_native_dimension_comparison(
             # failure must not be converted into a claimed completed container.
             pass
 
+        ocr_assisted_comparisons = sum(
+            1 for record in records if bool(record.get("ocr_assisted"))
+        )
+        ocr_assisted_findings = sum(
+            1
+            for _conflict, record in conflicts
+            if bool(record.get("ocr_assisted"))
+        )
         report = NativeComparisonReport(
             status=NATIVE_DIMENSION_COMPARISON_STATUS_COMPLETED,
             run_id=run_id,
             index_digest=index_digest,
             comparison_input_digest=input_digest,
             visual_run_id=vrid,
+            ocr_comparison_enabled=bool(include_ocr),
+            ocr_observations=ocr_observations,
+            ocr_assisted_comparisons=ocr_assisted_comparisons,
+            ocr_assisted_findings=ocr_assisted_findings,
             pairs_considered=pairs_considered,
             pairs_admitted=len(admitted_keys),
             pairs_refused=len(refusal_reason),

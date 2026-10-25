@@ -50,6 +50,12 @@ class Config:
     # vector geometry and scale agreement to become geometry-corroborated.
     ocr_engineering_min_confidence: float = 0.80
     ocr_engineering_max_spans: int = 64
+    # Offline Core 1R: run the existing deterministic V1 type-level comparison
+    # when OCR qualification mode is active, and admit only *geometry-
+    # corroborated* OCR-assisted tagged chains into it. OFF by default; the
+    # explicit ``--offline-ocr`` source switch enables it. It does not enable
+    # OCR in a frozen/installed build (``ocr_feature`` still fails closed).
+    ocr_engineering_comparison_enabled: bool = False
     # Optional explicit model directory for isolated tests/qualification.
     ocr_model_dir: Path | None = None
     # Verified source-snapshot retention. Snapshots live under the app-owned

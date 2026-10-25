@@ -100,6 +100,9 @@ class _Span:
     size: float
     direction_x: float
     direction_y: float
+    evidence_origin: str = "native"
+    confidence: float | None = None
+    ocr_provenance: Mapping[str, Any] | None = None
 
     @property
     def cx(self) -> float:
@@ -119,11 +122,45 @@ def _value(obj: Any, name: str, default: Any = None) -> Any:
         return getattr(obj, name, default)
 
 
+_OCR_PROVENANCE_KEYS = (
+    "observation_id",
+    "region_id",
+    "region_key",
+    "ocr_engine",
+    "ocr_engine_version",
+    "ocr_model_id",
+    "ocr_model_sha256",
+    "ocr_manifest_id",
+    "ocr_preprocessing",
+    "ocr_preprocessing_version",
+    "ocr_render_id",
+    "ocr_orientation",
+    "ocr_confidence",
+    "ocr_raw_text",
+    "ocr_normalized_text",
+    "ocr_page_index",
+    "ocr_page_uid",
+    "ocr_source_file_sha256",
+)
+
+
+def _ocr_provenance(obj: Any) -> dict[str, Any] | None:
+    if str(_value(obj, "evidence_origin") or "native") != "ocr":
+        return None
+    provenance: dict[str, Any] = {}
+    for key in _OCR_PROVENANCE_KEYS:
+        value = _value(obj, key)
+        if value is not None:
+            provenance[key] = value
+    return provenance or None
+
+
 def _span(obj: Any) -> _Span | None:
     text = _value(obj, "text")
     if text is None:
         return None
     try:
+        confidence = _value(obj, "confidence")
         return _Span(
             text=str(text).strip(),
             x0=float(_value(obj, "x0")),
@@ -133,6 +170,9 @@ def _span(obj: Any) -> _Span | None:
             size=float(_value(obj, "size") or 0.0),
             direction_x=float(_value(obj, "direction_x") or 0.0),
             direction_y=float(_value(obj, "direction_y") or 0.0),
+            evidence_origin=str(_value(obj, "evidence_origin") or "native"),
+            confidence=float(confidence) if confidence is not None else None,
+            ocr_provenance=_ocr_provenance(obj),
         )
     except (TypeError, ValueError):
         return None
@@ -169,6 +209,9 @@ class _ChainSegment:
     dimension_line: float
     bbox: tuple[float, float, float, float]
     ticks: tuple[Segment, Segment]
+    evidence_origin: str = "native"
+    confidence: float | None = None
+    ocr_provenance: Mapping[str, Any] | None = None
 
     def to_dict(self) -> dict[str, Any]:
         return {
@@ -179,6 +222,9 @@ class _ChainSegment:
             "dimension_line": round(self.dimension_line, 3),
             "text_line": round(self.line, 3),
             "ticks": [tick.to_dict() for tick in self.ticks],
+            "evidence_origin": self.evidence_origin,
+            "confidence": self.confidence,
+            "ocr_provenance": dict(self.ocr_provenance) if self.ocr_provenance else None,
         }
 
 
@@ -200,11 +246,21 @@ def _chain_segments(
     present at *both* of its calculated segment boundaries. The nearest stroke is
     never used as a dimension line.
     """
+    def _size_ok(s: _Span) -> bool:
+        # Native vector text uses the established 4-10 pt band. Local OCR of a
+        # scanned dimension number can be physically larger on the page; the
+        # wider band applies only to OCR-origin spans and never relaxes the
+        # native band. It is a text-size gate, not a trust signal: every
+        # geometric gate below still applies to an OCR-origin value.
+        if s.evidence_origin == "ocr":
+            return 4.0 <= s.size <= 20.0
+        return s.size < 10.0
+
     numbers = [
         s
         for s in spans
         if _NUMBER_RE.fullmatch(s.text)
-        and s.size < 10.0
+        and _size_ok(s)
         and _inside_window(s, window)
         and 50.0 <= float(s.text) <= 20000.0
     ]
@@ -275,6 +331,9 @@ def _chain_segments(
                         dimension_line=dimension_line,
                         bbox=(span.x0, span.y0, span.x1, span.y1),
                         ticks=(tick1, tick2),
+                        evidence_origin=span.evidence_origin,
+                        confidence=span.confidence,
+                        ocr_provenance=span.ocr_provenance,
                     )
                 )
     deduped: dict[tuple, _ChainSegment] = {}
@@ -464,6 +523,11 @@ class TaggedDimensionChain:
     geometry_provenance: Mapping[str, Any] | None = None
     alternatives: tuple[Mapping[str, Any], ...] = ()
     candidate_stage: str = "admitted"
+    # Offline Core 1R: "native" or "ocr". An OCR-origin chain means only the
+    # printed *number* was recovered by local OCR; every geometric gate is
+    # native and independent. The complete OCR provenance is preserved.
+    evidence_origin: str = "native"
+    ocr_provenance: Mapping[str, Any] | None = None
 
     def to_row(self, run_id: str) -> dict[str, Any]:
         chain_payload = dict(self.chain)
@@ -474,6 +538,10 @@ class TaggedDimensionChain:
         chain_payload["element_class_basis"] = self.element_class_basis
         chain_payload["alternatives"] = [dict(item) for item in self.alternatives]
         chain_payload["candidate_stage"] = self.candidate_stage
+        chain_payload["evidence_origin"] = self.evidence_origin
+        chain_payload["ocr_provenance"] = (
+            dict(self.ocr_provenance) if self.ocr_provenance else None
+        )
         return {
             "chain_key": self.chain_key,
             "run_id": run_id,
@@ -916,6 +984,14 @@ def detect_tagged_dimension_evidence(
             chain_dict["extension_ticks"] = [
                 [round(tick.cx, 3), round(tick.cy, 3)] for tick in chain.ticks
             ]
+            origin_note = (
+                " The printed number was recovered by local OCR; the leader, "
+                "footprint, extension ticks and scale agreement are independent "
+                "native vector evidence, and the reading remains an advisory "
+                "human-review candidate."
+                if chain.evidence_origin == "ocr"
+                else ""
+            )
             evidence_text = (
                 f"{tag.text} {property_name.replace('_', ' ')} {chain.value:g} {UNIT_MM} "
                 f"from printed value {chain.text} "
@@ -926,7 +1002,7 @@ def detect_tagged_dimension_evidence(
                 f"({footprint[2]:.1f}, {footprint[3]:.1f}) at scale {scale}; "
                 f"leader ({leader['segment'].x0:.1f}, {leader['segment'].y0:.1f})-"
                 f"({leader['segment'].x1:.1f}, {leader['segment'].y1:.1f}) connects "
-                f"the mark to the footprint; {note}."
+                f"the mark to the footprint; {note}.{origin_note}"
             )
             key = _stable_chain_key(
                 page_uid,
@@ -947,6 +1023,8 @@ def detect_tagged_dimension_evidence(
                     candidate_stage=(
                         "admitted" if status == VALID_OK else "quarantined"
                     ),
+                    evidence_origin=chain.evidence_origin,
+                    ocr_provenance=chain.ocr_provenance,
                     **common,
                     property_name=property_name,
                     direction=direction,
@@ -1144,7 +1222,7 @@ def add_shared_element_edges(
     try:
         rows = db.conn.execute(
             """
-            SELECT page_uid, element_mark, property_name
+            SELECT page_uid, element_mark, property_name, chain_json
             FROM dimension_chains
             WHERE run_id = ? AND validation_status = ? AND extractor_version = ?
             ORDER BY element_mark, page_uid, property_name
@@ -1154,10 +1232,20 @@ def add_shared_element_edges(
     except sqlite3.OperationalError:  # pre-v10 database
         return 0
     by_mark: dict[str, dict[str, set[str]]] = {}
+    origins_by_mark_page_property: dict[tuple[str, str, str], str] = {}
     for row in rows:
-        by_mark.setdefault(str(row["element_mark"]), {}).setdefault(
-            str(row["page_uid"]), set()
-        ).add(str(row["property_name"]))
+        mark = str(row["element_mark"])
+        page = str(row["page_uid"])
+        property_name = str(row["property_name"])
+        by_mark.setdefault(mark, {}).setdefault(page, set()).add(property_name)
+        origin = "native"
+        try:
+            chain_payload = json.loads(row["chain_json"] or "{}")
+        except (TypeError, ValueError):
+            chain_payload = {}
+        if isinstance(chain_payload, Mapping):
+            origin = str(chain_payload.get("evidence_origin") or "native")
+        origins_by_mark_page_property[(mark, page, property_name)] = origin
     added = 0
     for mark in sorted(by_mark):
         pages = sorted(p for p in by_mark[mark] if p in page_node)
@@ -1167,6 +1255,13 @@ def add_shared_element_edges(
                 properties = sorted(by_mark[mark][a] & by_mark[mark][b])
                 if not properties:
                     continue
+                origins = sorted(
+                    {
+                        origins_by_mark_page_property.get((mark, page, prop), "native")
+                        for page in (a, b)
+                        for prop in properties
+                    }
+                )
                 added += int(
                     store.add_edge(
                         run_id,
@@ -1181,6 +1276,7 @@ def add_shared_element_edges(
                             "element_type": ELEMENT_TYPE_COLUMN,
                             "subject_identifier": f"COLUMN TYPE {mark}",
                             "properties": properties,
+                            "evidence_origins": origins,
                             "basis": "explicit_mark_and_native_dimension_geometry",
                         },
                         # Salt the stable edge identity with the mark so a pair

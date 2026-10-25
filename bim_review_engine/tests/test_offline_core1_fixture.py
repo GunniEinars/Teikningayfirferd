@@ -162,6 +162,46 @@ def test_twelve_page_fixture_routing_evidence_and_coverage(tmp_path):
         db.close()
 
 
+def test_region_disposition_is_reconciled_without_claiming_unread_work(tmp_path):
+    """28 required regions = 9 text reads + 19 inspected-no-text outcomes.
+
+    The 12-page fixture's deterministic OCR engine only emits the lines a page
+    is configured to contain. The 19 ``no_text`` regions are therefore an
+    *expected fixture limit* (the region was inspected; the fixture engine
+    returned no line), not proof that a real drawing region is empty and not a
+    silently dropped/pending region. No region is left pending or running.
+    """
+
+    fixture = run_fixture(tmp_path)
+    db = fixture["db"]
+    run_id = fixture["run_id"]
+    try:
+        rows = db.conn.execute(
+            "SELECT r.status, COUNT(*) AS n FROM ocr_regions r "
+            "JOIN ocr_runs u ON u.run_id = r.run_id "
+            "WHERE u.analysis_run_id = ? GROUP BY r.status",
+            (run_id,),
+        ).fetchall()
+        counts = {str(r["status"]): int(r["n"]) for r in rows}
+        assert counts.get("completed", 0) == 9
+        assert counts.get("no_text", 0) == 19
+        assert counts.get("pending", 0) == 0
+        assert counts.get("running", 0) == 0
+        assert sum(counts.values()) == 28
+
+        coverage = fixture["outcome"].analysis_coverage
+        assert coverage["ocr_regions_total"] == 28
+        assert coverage["ocr_regions_completed"] == 9
+        assert coverage["ocr_regions_no_text"] == 19
+        assert coverage["ocr_regions_inspected_no_text"] == 0
+        # The existing truth label counts no-text inspection as not-read; it is
+        # not reclassified as a successful text read.
+        assert coverage["ocr_regions_unread"] == 19
+        assert coverage["ocr_completed_pages"] == 3
+    finally:
+        db.close()
+
+
 def test_fixture_native_findings_are_not_duplicated_by_ocr(tmp_path):
     fixture = run_fixture(tmp_path)
     db = fixture["db"]

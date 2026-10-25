@@ -53,7 +53,7 @@ APPLICABILITY_APPLICABLE = "applicable"
 APPLICABILITY_NOT_APPLICABLE = "not_applicable"
 APPLICABILITY_INSUFFICIENT = "insufficient"
 
-COVERAGE_VERSION = "1.4.0"
+COVERAGE_VERSION = "1.5.0"
 
 NOT_EVALUATED = "not_evaluated"
 NOT_ANALYZED = "not_analyzed"
@@ -804,6 +804,7 @@ def build_coverage_summary(
     ocr_engineering_evidence = {
         "annotations_total": 0,
         "geometry_corroborated": 0,
+        "comparison_admitted": 0,
         "observed_advisory": 0,
         "ambiguous_advisory": 0,
         "other_advisory": 0,
@@ -843,6 +844,8 @@ def build_coverage_summary(
             status = str(_row_value(row, "status") or "")
             if admission == "geometry_corroborated":
                 ocr_engineering_evidence["geometry_corroborated"] += 1
+                if bool(evidence.get("ocr_comparison_eligible")):
+                    ocr_engineering_evidence["comparison_admitted"] += 1
             elif status == "observed":
                 ocr_engineering_evidence["observed_advisory"] += 1
             elif status == "ambiguous":
@@ -863,6 +866,14 @@ def build_coverage_summary(
             f"{ocr_engineering_evidence['geometry_corroborated']} OCR-derived "
             "annotation(s) have independent native geometry and scale agreement; "
             "they remain candidates for human review, not confirmed defects"
+        )
+    if ocr_engineering_evidence["comparison_admitted"]:
+        limitations.append(
+            f"{ocr_engineering_evidence['comparison_admitted']} OCR-derived "
+            "value(s) were also corroborated by an existing admitted element-bound "
+            "chain and entered the existing deterministic V1 type-level comparison; "
+            "each remains an advisory candidate, not a confirmed native text reading "
+            "or a confirmed defect"
         )
 
     engineering_status = ENGINEERING_NOT_EVALUATED

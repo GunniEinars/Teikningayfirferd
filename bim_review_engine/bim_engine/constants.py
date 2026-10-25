@@ -874,6 +874,13 @@ DIM_BASIS_NATIVE_SPECIFICATION = "native_text_specification_note"
 # A printed dimension chain bound to an explicit element mark and a closed
 # footprint through dimension-line/extension-tick and leader geometry.
 DIM_BASIS_NATIVE_TAGGED_CHAIN = "native_tagged_dimension_chain"
+# Offline Core 1R: the *printed number* in an otherwise native tagged chain was
+# recovered by local OCR. Every geometric gate (explicit mark, closed footprint,
+# separate leader, dual-axis extension ticks, drawn-size/scale agreement,
+# printed mm unit and element-class note) remains native and independent of the
+# OCR confidence. This is a distinct basis so no consumer can mistake it for a
+# fully native text reading.
+DIM_BASIS_OCR_CORROBORATED_CHAIN = "ocr_corroborated_tagged_dimension_chain"
 DIM_BASIS_MODEL_LOCALIZED = "model_localized_crop"
 
 # Version of the deterministic tagged-dimension-chain extractor. A behavioural

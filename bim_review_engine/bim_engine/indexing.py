@@ -407,8 +407,12 @@ class IndexingController:
         # whether native vector geometry and scale independently corroborate it.
         dimension_span_rows = rows
         ocr_span_rows: list[dict] = []
+        ocr_chain_span_rows: list[dict] = []
         if ocr_outcome is not None and ocr_outcome.observations:
-            from .ocr_engineering_evidence import admitted_dimension_spans
+            from .ocr_engineering_evidence import (
+                admitted_dimension_spans,
+                comparison_candidate_spans,
+            )
 
             ocr_span_rows, ocr_engineering_summary = admitted_dimension_spans(
                 ocr_outcome.observations,
@@ -419,6 +423,11 @@ class IndexingController:
             )
             if ocr_span_rows:
                 dimension_span_rows = [*rows, *ocr_span_rows]
+                # Offline Core 1R: only an unambiguous OCR-only numeric reading
+                # may be tested by the existing tagged-chain detector. A native/
+                # OCR conflict is not promoted: native text stays authoritative.
+                # The chain detector applies every independent geometric gate.
+                ocr_chain_span_rows = comparison_candidate_spans(ocr_span_rows)
             identity.evidence["ocr_engineering"] = ocr_engineering_summary
 
         # Persist only evidence-bearing reconstructed groups.
@@ -443,15 +452,25 @@ class IndexingController:
         # extracted before geometry persistence simply yields no chains. Every
         # mark/footprint/chain attempt is also preserved as candidate audit
         # evidence, including refusals and ambiguous nested footprints.
+        chain_span_rows = rows
+        if ocr_chain_span_rows:
+            chain_span_rows = [*rows, *ocr_chain_span_rows]
         detection = detect_tagged_dimension_evidence(
             page_uid=page_uid,
-            spans=rows,
+            spans=chain_span_rows,
             geometry=geometry,
             page_width=page_w,
             page_height=page_h,
             scale=getattr(identity, "scale", None),
             geometry_version=geometry_version,
         )
+        if ocr_chain_span_rows:
+            counts["ocr_chain_spans"] = len(ocr_chain_span_rows)
+            counts["ocr_chain_admitted"] = sum(
+                1
+                for chain in detection.chains
+                if str(getattr(chain, "evidence_origin", "native")) == "ocr"
+            )
         counts["dimension_chains"] = store_tagged_dimension_chains(
             self.db, run_id, page_uid, detection.chains
         )
@@ -481,7 +500,9 @@ class IndexingController:
             )
 
             annotation_detection, ocr_annotation_matches = enrich_annotation_provenance(
-                annotation_detection, ocr_span_rows
+                annotation_detection,
+                ocr_span_rows,
+                admitted_chains=detection.chains,
             )
             counts["ocr_dimension_spans"] = len(ocr_span_rows)
             counts["ocr_dimension_annotations"] = ocr_annotation_matches

@@ -288,6 +288,12 @@ function coverageSection(coverage: AnalysisCoverage | undefined): HTMLElement | 
       formatNumber(Number(ocrEngineering.geometry_corroborated ?? 0)),
     ]);
   }
+  if (Number(ocrEngineering.comparison_admitted ?? 0) > 0) {
+    rows.push([
+      t("results.coverage.ocrComparisonAdmitted"),
+      formatNumber(Number(ocrEngineering.comparison_admitted ?? 0)),
+    ]);
+  }
 
   const completeStatus = status === "fully_analyzed" || status === "analyzed_with_findings" || status === "analyzed_with_no_reportable_findings";
   const limitationList =

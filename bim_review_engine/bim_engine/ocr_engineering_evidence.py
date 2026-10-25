@@ -20,6 +20,21 @@ An admitted OCR number is still not a verified physical dimension. The existing
 detector decides whether independent vector geometry and scale agreement
 corroborate it. This module records that distinction and never marks an OCR
 value as comparison-eligible on its own.
+
+Offline Core 1R adds the three explicit engineering-evidence levels:
+
+* **Level A** — OCR text only. A number was recognized, but no independent
+  geometric or engineering context supports it. It remains a located advisory
+  observation and is never compared.
+* **Level B** — OCR text with reliable context (a grounded view, a supported
+  dimension line/termination, or a note/footprint association), but without the
+  full independent geometry + scale agreement needed for a stronger comparison.
+  It remains advisory and is not admitted to a dimensional comparison.
+* **Level C** — OCR text plus independently corroborated native vector geometry,
+  dimension terminations, scale agreement *and* an existing admitted element-
+  bound chain that supplies the comparison subject. Only this level may be
+  admitted to the existing deterministic V1 type-level comparison. A high OCR
+  confidence alone can never establish Level C or comparison eligibility.
 """
 
 from __future__ import annotations
@@ -36,15 +51,25 @@ from .dimension_annotations import (
     STATUS_REFUSED,
     STATUS_SUPPORTED,
 )
+from .constants import VALID_OK
 from .ocr_evidence import OcrObservation
 from .ocr_fusion import AGREEMENT, CONFLICT, OCR_ONLY, FusionResult, observation_to_span
 
-OCR_ENGINEERING_EVIDENCE_VERSION = "1.0.0"
+OCR_ENGINEERING_EVIDENCE_VERSION = "1.1.0"
 
 ADMISSION_OCR_ONLY = "ocr_only"
 ADMISSION_CONFLICT_ALTERNATIVE = "conflict_alternative"
 ADMISSION_GEOMETRY_CORROBORATED = "geometry_corroborated"
 ADMISSION_ADVISORY = "advisory_ocr_text"
+
+#: Engineering-evidence levels (see the module docstring).
+ENGINEERING_LEVEL_A = "A"
+ENGINEERING_LEVEL_B = "B"
+ENGINEERING_LEVEL_C = "C"
+
+#: Stable comparison-admission states persisted on the annotation evidence.
+COMPARISON_ADMITTED = "admitted_to_existing_v1_type_level_comparison"
+COMPARISON_NOT_ADMITTED = "not_admitted"
 
 _REFUSED_AGREEMENT = "refused_native_agreement"
 _REFUSED_LOW_CONFIDENCE = "refused_low_confidence"
@@ -185,13 +210,21 @@ def _span_key(text: str, bbox: Sequence[float]) -> tuple[str, float, float, floa
     )
 
 
-def _admission_for(annotation: DimensionAnnotation) -> tuple[str, str]:
-    """Return ``(admission, reason)`` for an OCR-derived annotation.
+def _admission_for(
+    annotation: DimensionAnnotation,
+    *,
+    fusion_status: str | None,
+    linkage: Mapping[str, Any] | None = None,
+) -> tuple[str, str, str, bool]:
+    """Return ``(admission, reason, level, comparison_admitted)``.
 
     Only independent native vector geometry plus a grounded scale declaration
     moves an OCR-derived printed value out of the purely advisory class. Even
-    then it remains a candidate for human review; it is never a confirmed
-    design defect and it is never made comparison-eligible here.
+    then it remains a candidate for human review; it is never a confirmed design
+    defect. Comparison admission additionally requires an existing admitted
+    element-bound chain (the deterministic comparison subject) and an unambiguous
+    OCR-only fusion status. A native/OCR conflict alternative is never admitted
+    to a comparison because the native text remains authoritative there.
     """
 
     corroborated = bool(
@@ -201,12 +234,70 @@ def _admission_for(annotation: DimensionAnnotation) -> tuple[str, str]:
         and annotation.scale_agreement
         and annotation.status == STATUS_SUPPORTED
     )
-    if corroborated:
+    binding = dict(linkage if linkage is not None else (annotation.linkage or {}))
+    # An admitted chain is itself the authority for the comparison subject and
+    # for the printed-mm unit basis. When the OCR observation is bound to that
+    # chain by its exact observation id, the annotation's own line-association
+    # status is not a second admission gate: the chain already resolved the
+    # dimensions independently. The annotation status is still preserved.
+    chain_ok = bool(
+        binding.get("linkage") == "existing_admitted_chain"
+        and binding.get("validation_status") == VALID_OK
+        and binding.get("element_mark")
+        and binding.get("property_name")
+        and (
+            binding.get("unit_basis") == "printed_mm_declaration"
+            or (
+                annotation.printed_unit == "mm"
+                and annotation.unit_status
+                in ("explicit_drawing_declaration", "explicit_note_notation")
+            )
+        )
+    )
+    if chain_ok and fusion_status == OCR_ONLY:
+        if corroborated:
+            reason = (
+                "the printed value was recovered by local OCR and independently "
+                "corroborated by native vector geometry, dimension terminations, "
+                "scale agreement and an existing admitted element-bound chain; it "
+                "was admitted to the existing deterministic V1 type-level "
+                "comparison as an advisory human-review candidate, not a confirmed "
+                "defect"
+            )
+        else:
+            reason = (
+                "the printed value was recovered by local OCR; this standalone "
+                "annotation's own line association remains "
+                f"{annotation.status}, but the exact OCR observation is bound to "
+                "an existing admitted element-bound chain whose independent "
+                "native footprint, dimension terminations, scale and printed-mm "
+                "unit were validated. It was admitted to the existing deterministic "
+                "V1 type-level comparison as an advisory human-review candidate, "
+                "not a confirmed defect"
+            )
         return (
             ADMISSION_GEOMETRY_CORROBORATED,
+            reason,
+            ENGINEERING_LEVEL_C,
+            True,
+        )
+    if corroborated:
+        reason = (
             "the printed value was recovered by local OCR and independently "
-            "corroborated by native vector geometry and scale agreement; it "
-            "remains a candidate for human review, not a confirmed defect",
+            "corroborated by native vector geometry and scale agreement; no "
+            "admitted element-bound chain supplies a comparison subject, so it "
+            "remains an advisory human-review candidate and is not compared"
+        )
+        if fusion_status != OCR_ONLY:
+            reason += (
+                " (the OCR reading is a conflict alternative; native text "
+                "remains authoritative)"
+            )
+        return (
+            ADMISSION_GEOMETRY_CORROBORATED,
+            reason,
+            ENGINEERING_LEVEL_C,
+            False,
         )
     if annotation.status in (STATUS_AMBIGUOUS, STATUS_PARTIAL, STATUS_REFUSED):
         return (
@@ -214,29 +305,110 @@ def _admission_for(annotation: DimensionAnnotation) -> tuple[str, str]:
             "the printed value was recovered by local OCR and the existing "
             "deterministic detector could not fully corroborate it; it is "
             "retained as ambiguous advisory evidence",
+            ENGINEERING_LEVEL_B,
+            False,
         )
     if annotation.status == STATUS_OBSERVED:
+        has_context = bool(
+            annotation.view_key
+            or annotation.note_binding is not None
+            or annotation.association is not None
+        )
+        if has_context:
+            return (
+                ADMISSION_ADVISORY,
+                "the printed value was recovered by local OCR and is associated "
+                "with grounded view/context evidence, but no independent "
+                "geometry-and-scale corroboration was established; it remains "
+                "advisory and is not admitted to a dimensional comparison",
+                ENGINEERING_LEVEL_B,
+                False,
+            )
         return (
             ADMISSION_ADVISORY,
             "the printed value was recovered by local OCR with no corroborating "
             "dimension-line geometry; it is a located advisory observation only",
+            ENGINEERING_LEVEL_A,
+            False,
         )
     return (
         ADMISSION_ADVISORY,
         "the printed value was recovered by local OCR and is advisory; no "
         "confirmed engineering conclusion is derived from OCR text alone",
+        ENGINEERING_LEVEL_A,
+        False,
     )
+
+
+def _link_by_ocr_observation(
+    annotation: DimensionAnnotation,
+    span: Mapping[str, Any],
+    admitted_chains: Iterable[Any] | None,
+) -> dict[str, Any] | None:
+    """Bind one OCR annotation to the admitted chain built from its reading.
+
+    The binding is the exact OCR observation id, plus the chain's own direction,
+    value and printed-mm unit. It does not rely on the annotation's own
+    line-association guess, which can legitimately be ambiguous on a small
+    footprint while the dual-axis chain admission is unique.
+    """
+
+    observation_id = str(span.get("observation_id") or "")
+    if not observation_id:
+        return None
+    expected = "horizontal" if annotation.orientation == "H" else "vertical"
+    for chain in admitted_chains or ():
+        if getattr(chain, "validation_status", None) != VALID_OK:
+            continue
+        if str(getattr(chain, "evidence_origin", "native") or "native") != "ocr":
+            continue
+        provenance = dict(getattr(chain, "ocr_provenance", None) or {})
+        if str(provenance.get("observation_id") or "") != observation_id:
+            continue
+        if str(getattr(chain, "direction", "") or "") != expected:
+            continue
+        try:
+            if abs(float(getattr(chain, "value")) - float(annotation.printed_value)) > 0.5:
+                continue
+        except (TypeError, ValueError):
+            continue
+        if str(getattr(chain, "unit", "") or "") != "mm":
+            continue
+        return {
+            "linkage": "existing_admitted_chain",
+            "chain_key": getattr(chain, "chain_key", None),
+            "element_mark": getattr(chain, "element_mark", None),
+            "element_type": getattr(chain, "element_type", None),
+            "property_name": getattr(chain, "property_name", None),
+            "validation_status": getattr(chain, "validation_status", None),
+            "unit_basis": getattr(chain, "unit_basis", None),
+            "binding": "ocr_observation_id",
+            "new_comparison": False,
+            "reason": (
+                "the exact OCR observation was bound by observation id to an "
+                "existing admitted element chain; the chain's native footprint, "
+                "dimension terminations, scale and printed-mm unit were validated "
+                "independently, so no second comparison is emitted"
+            ),
+        }
+    return None
 
 
 def enrich_annotation_provenance(
     detection: DimensionAnnotationDetection,
     admitted_spans: Iterable[Mapping[str, Any]],
+    *,
+    admitted_chains: Iterable[Any] | None = None,
 ) -> tuple[DimensionAnnotationDetection, int]:
     """Attach OCR provenance/admission to annotations produced from OCR spans.
 
     Matching is exact on normalized text and rounded PDF bbox. An annotation
     whose text/bbox does not match an admitted OCR span is left untouched, so a
     native annotation is never relabelled as OCR.
+
+    ``admitted_chains`` lets an OCR annotation be linked to the exact chain built
+    from the same OCR observation. The chain remains the single comparison
+    authority; the annotation never creates a second comparison.
     """
 
     index: dict[tuple[str, float, float, float, float], Mapping[str, Any]] = {}
@@ -263,7 +435,26 @@ def enrich_annotation_provenance(
             enriched.append(annotation)
             continue
         matched += 1
-        admission, admission_reason = _admission_for(annotation)
+        fusion_status = str(span.get("ocr_fusion_status") or "") or None
+        chain_linkage = _link_by_ocr_observation(annotation, span, admitted_chains)
+        admission, admission_reason, level, comparison_admitted = _admission_for(
+            annotation,
+            fusion_status=fusion_status,
+            linkage=chain_linkage,
+        )
+        linkage = dict(chain_linkage or annotation.linkage or {})
+        comparison_subject = (
+            {
+                "element_mark": linkage.get("element_mark"),
+                "element_type": linkage.get("element_type"),
+                "property_name": linkage.get("property_name"),
+                "chain_key": linkage.get("chain_key"),
+                "unit_basis": linkage.get("unit_basis"),
+                "binding": linkage.get("binding"),
+            }
+            if comparison_admitted
+            else None
+        )
         provenance = {
             "evidence_origin": "ocr",
             "span_source": "local_ocr",
@@ -294,8 +485,17 @@ def enrich_annotation_provenance(
             "ocr_provenance": provenance,
             "engineering_admission": admission,
             "engineering_admission_reason": admission_reason,
-            # OCR text alone never establishes comparison eligibility.
-            "ocr_comparison_eligible": False,
+            "engineering_level": level,
+            # OCR text alone never establishes comparison eligibility. Only a
+            # geometry-corroborated, element-bound, OCR-only observation is
+            # admitted, and even then it is an advisory candidate.
+            "ocr_comparison_eligible": comparison_admitted,
+            "comparison_admission": (
+                COMPARISON_ADMITTED
+                if comparison_admitted
+                else COMPARISON_NOT_ADMITTED
+            ),
+            "comparison_subject": comparison_subject,
         }
         reason = f"{annotation.reason}; {admission_reason}"
         enriched.append(
@@ -303,13 +503,36 @@ def enrich_annotation_provenance(
                 annotation,
                 evidence=evidence,
                 reason=reason,
-                comparison_eligible=False,
+                comparison_eligible=comparison_admitted,
+                linkage=(chain_linkage or annotation.linkage),
             )
         )
     return (
         replace(detection, annotations=tuple(enriched)),
         matched,
     )
+
+
+def comparison_candidate_spans(
+    span_rows: Iterable[Mapping[str, Any]],
+) -> list[dict[str, Any]]:
+    """OCR-only numeric spans that may be tested by the tagged-chain detector.
+
+    A native/OCR conflict is deliberately excluded: the native text is
+    authoritative there and the OCR alternative is advisory annotation evidence
+    only. The chain detector still applies every independent geometric gate.
+    """
+
+    out: list[dict[str, Any]] = []
+    for span in span_rows:
+        if str(span.get("ocr_fusion_status") or "") != OCR_ONLY:
+            continue
+        if str(span.get("evidence_origin") or "") != "ocr":
+            continue
+        if not _has_numeric_content(str(span.get("text") or "")):
+            continue
+        out.append(dict(span))
+    return out
 
 
 def count_ocr_annotations(
@@ -323,14 +546,14 @@ def count_ocr_annotations(
         "ocr_observed": 0,
         "ocr_ambiguous": 0,
         "ocr_advisory": 0,
+        "ocr_comparison_admitted": 0,
     }
     for annotation in annotations:
-        if str(dict(annotation.evidence).get("evidence_origin") or "") != "ocr":
+        evidence = dict(annotation.evidence)
+        if str(evidence.get("evidence_origin") or "") != "ocr":
             continue
         counts["ocr_annotations"] += 1
-        admission = str(
-            dict(annotation.evidence).get("engineering_admission") or ""
-        )
+        admission = str(evidence.get("engineering_admission") or "")
         if admission == ADMISSION_GEOMETRY_CORROBORATED:
             counts["ocr_supported"] += 1
         elif annotation.status == STATUS_OBSERVED:
@@ -339,6 +562,8 @@ def count_ocr_annotations(
             counts["ocr_ambiguous"] += 1
         else:
             counts["ocr_advisory"] += 1
+        if bool(evidence.get("ocr_comparison_eligible")):
+            counts["ocr_comparison_admitted"] += 1
     return counts
 
 
@@ -347,8 +572,14 @@ __all__ = [
     "ADMISSION_CONFLICT_ALTERNATIVE",
     "ADMISSION_GEOMETRY_CORROBORATED",
     "ADMISSION_OCR_ONLY",
+    "COMPARISON_ADMITTED",
+    "COMPARISON_NOT_ADMITTED",
+    "ENGINEERING_LEVEL_A",
+    "ENGINEERING_LEVEL_B",
+    "ENGINEERING_LEVEL_C",
     "OCR_ENGINEERING_EVIDENCE_VERSION",
     "admitted_dimension_spans",
+    "comparison_candidate_spans",
     "count_ocr_annotations",
     "enrich_annotation_provenance",
 ]

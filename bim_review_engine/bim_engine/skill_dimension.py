@@ -47,6 +47,7 @@ from .constants import (
     DIM_BASIS_NATIVE_MEASUREMENT,
     DIM_BASIS_NATIVE_SPECIFICATION,
     DIM_BASIS_NATIVE_TAGGED_CHAIN,
+    DIM_BASIS_OCR_CORROBORATED_CHAIN,
     TAGGED_DIMENSION_EXTRACTOR_VERSION,
     DIM_DIRECTION_HORIZONTAL,
     DIM_DIRECTION_LEVEL,
@@ -1252,14 +1253,25 @@ def extract_native_dimensions(
 
 
 def _tagged_chain_dimensions(
-    db: Any, run_id: str, page_uid: str, source_identifier: str | None = None
+    db: Any,
+    run_id: str,
+    page_uid: str,
+    source_identifier: str | None = None,
+    *,
+    include_ocr: bool = False,
 ) -> tuple[DimensionObservation, ...]:
     """Comparison-ready readings from persisted, geometrically bound chains.
 
-    This is a value adapter over native evidence, not a second extractor: the
-    detection and admission decision were made and persisted at index time by
-    :mod:`bim_engine.tagged_dimensions`. A row marked quarantined is preserved as
-    an observation but never becomes comparable.
+    This is a value adapter over persisted deterministic evidence, not a second
+    extractor: the detection and admission decision were made and persisted at
+    index time by :mod:`bim_engine.tagged_dimensions`. A row marked quarantined is
+    preserved as an observation but never becomes comparable.
+
+    ``include_ocr`` defaults to ``False`` so the ordinary V2/native drawing model
+    remains exactly native-equivalent. The Offline Core 1R V1 comparison adapter
+    explicitly opts in; an OCR-origin chain is then projected with the distinct
+    ``DIM_BASIS_OCR_CORROBORATED_CHAIN`` basis and is never labelled as a fully
+    native text reading.
     """
     import json
 
@@ -1286,6 +1298,9 @@ def _tagged_chain_dimensions(
             if str(row["extractor_version"]) != TAGGED_DIMENSION_EXTRACTOR_VERSION:
                 continue
         except (KeyError, TypeError, ValueError, json.JSONDecodeError):
+            continue
+        evidence_origin = str(chain.get("evidence_origin") or "native")
+        if evidence_origin == "ocr" and not include_ocr:
             continue
         try:
             boundaries = [float(v) for v in chain["boundaries"]]
@@ -1343,6 +1358,8 @@ def _tagged_chain_dimensions(
                 "geometry_provenance": chain.get("geometry_provenance"),
                 "candidate_stage": chain.get("candidate_stage"),
                 "alternatives": chain.get("alternatives") or [],
+                "evidence_origin": evidence_origin,
+                "ocr_provenance": chain.get("ocr_provenance"),
             }
         )
 
@@ -1364,6 +1381,14 @@ def _tagged_chain_dimensions(
         for value in sorted(by_value):
             occurrences = by_value[value]
             first = occurrences[0]
+            origins = {str(o["evidence_origin"]) for o in occurrences}
+            # Native text is authoritative. If the same subject/value is visible
+            # both natively and through OCR, the observation keeps the native
+            # basis so it cannot be double-counted as a second reading.
+            origin = "ocr" if origins == {"ocr"} else "native"
+            ocr_occurrence = next(
+                (o for o in occurrences if o["evidence_origin"] == "ocr"), None
+            )
             evidence_geometry = {
                 "element_mark": first["mark"],
                 "element_type": first["element_type"],
@@ -1378,6 +1403,10 @@ def _tagged_chain_dimensions(
                 "candidate_stage": first["candidate_stage"],
                 "alternatives": first["alternatives"],
                 "geometry_provenance": first["geometry_provenance"],
+                "evidence_origins": sorted(origins),
+                "ocr_provenance": (
+                    ocr_occurrence["ocr_provenance"] if ocr_occurrence else None
+                ),
                 "occurrence_count": len(occurrences),
                 "occurrences": [
                     {
@@ -1385,6 +1414,7 @@ def _tagged_chain_dimensions(
                         "chain": o["chain"],
                         "leader": o["leader"],
                         "tag_bbox": o["tag_bbox"],
+                        "evidence_origin": o["evidence_origin"],
                     }
                     for o in occurrences
                 ],
@@ -1424,7 +1454,11 @@ def _tagged_chain_dimensions(
                     pdf_x=float(first["px"]),
                     pdf_y=float(first["py"]),
                     evidence_text=evidence_text,
-                    basis=DIM_BASIS_NATIVE_TAGGED_CHAIN,
+                    basis=(
+                        DIM_BASIS_OCR_CORROBORATED_CHAIN
+                        if origin == "ocr"
+                        else DIM_BASIS_NATIVE_TAGGED_CHAIN
+                    ),
                     validation_status=status,
                     unit_basis=first["unit_basis"],
                     validation_note=note,
@@ -1441,7 +1475,12 @@ def _tagged_chain_dimensions(
 
 
 def native_tagged_dimension_observations(
-    db: Any, run_id: str, page_uid: str, source_identifier: str | None = None
+    db: Any,
+    run_id: str,
+    page_uid: str,
+    source_identifier: str | None = None,
+    *,
+    include_ocr: bool = False,
 ) -> tuple[DimensionObservation, ...]:
     """Public value adapter over the existing persisted tagged-chain evidence.
 
@@ -1450,9 +1489,15 @@ def native_tagged_dimension_observations(
     :mod:`bim_engine.tagged_dimensions`; this function only projects those rows
     into the same ``DimensionObservation`` shape the existing
     :func:`compare_dimension_pairs` already consumes.
+
+    ``include_ocr=True`` is the Offline Core 1R V1 opt-in. It projects only
+    chains whose printed number was recovered by local OCR *and* that passed
+    every independent native geometric gate; those keep the distinct OCR basis.
     """
 
-    return _tagged_chain_dimensions(db, run_id, page_uid, source_identifier)
+    return _tagged_chain_dimensions(
+        db, run_id, page_uid, source_identifier, include_ocr=include_ocr
+    )
 
 
 # ---------------------------------------------------------------------------
@@ -1942,6 +1987,10 @@ def _to_structured(o: DimensionObservation) -> StructuredObservation:
     # native-corroborated evidence level. (Finding-level authority is derived
     # independently; this keeps the embedded structured label honest too.)
     model_localized = o.basis == DIM_BASIS_MODEL_LOCALIZED
+    # An OCR-assisted chain is *localized* evidence (a rendered crop + exact PDF
+    # coordinates) whose metrics were corroborated by native geometry. It is not
+    # a native-text reading, so it must never claim source-text corroboration.
+    ocr_corroborated = o.basis == DIM_BASIS_OCR_CORROBORATED_CHAIN
     is_level = o.family == "level"
     return StructuredObservation(
         comparison_type=(
@@ -1957,9 +2006,11 @@ def _to_structured(o: DimensionObservation) -> StructuredObservation:
         pdf_x=o.pdf_x,
         pdf_y=o.pdf_y,
         image_evidence=o.basis,
-        native_text_corroborated=not model_localized,
+        native_text_corroborated=not (model_localized or ocr_corroborated),
         evidence_level=(
-            OBS_EVIDENCE_LOCALIZED if model_localized else OBS_EVIDENCE_VERIFIED
+            OBS_EVIDENCE_LOCALIZED
+            if (model_localized or ocr_corroborated)
+            else OBS_EVIDENCE_VERIFIED
         ),
         interpretation_confidence="high",
         verification_status=VALID_OK,
@@ -2330,15 +2381,27 @@ def build_dimension_candidate(
     model_involved = (
         s.basis == DIM_BASIS_MODEL_LOCALIZED or t.basis == DIM_BASIS_MODEL_LOCALIZED
     )
+    # Offline Core 1R: the number was recovered by local OCR, while the leader,
+    # footprint, dimension terminations and scale agreement are independent
+    # native vector evidence. The finding is still an advisory candidate.
+    ocr_involved = (
+        s.basis == DIM_BASIS_OCR_CORROBORATED_CHAIN
+        or t.basis == DIM_BASIS_OCR_CORROBORATED_CHAIN
+    )
     # A scalar element-class specification is not a measured span; its conflict
     # text must not tell the reviewer to look for an axis/size dimension line.
     specification = (
         s.basis == DIM_BASIS_NATIVE_SPECIFICATION
         or t.basis == DIM_BASIS_NATIVE_SPECIFICATION
     )
+    property_label = {
+        "cross_section_width": "breidd",
+        "cross_section_depth": "dýpt",
+        "cross_section_area": "flatarmál",
+    }.get(conflict.property_name, conflict.property_name)
     summary = (
-        f"Mögulegt ósamræmi í málsetningu: {element} er {s.raw_value} á {drawing} "
-        f"en {t.raw_value} á {other}."
+        f"Mögulegt ósamræmi í málsetningu ({property_label}): {element} er "
+        f"{s.raw_value} á {drawing} en {t.raw_value} á {other}."
     )
     evidence_line = (
         "Heimild: annar hvor gildisins er lesinn sjónrænt úr staðbundnu útskoti "
@@ -2346,8 +2409,15 @@ def build_dimension_candidate(
         "Staðfesta þarf lesninguna sjónrænt."
         if model_involved
         else (
-            "Heimild: deterministic samanburður á frumtexta teikninganna "
-            "(enga túlkun þarf til að lesa tölurnar)."
+            "Heimild: annar hvor talnanna var lesinn með staðbundnu OCR og "
+            "studdur óháðri frumtextarúmfræði, endum málsetningarlína og "
+            "mælikvarða; þetta er samt aðeins vísbending sem krefst yfirferðar, "
+            "ekki staðfest frumtextalesning."
+            if ocr_involved
+            else (
+                "Heimild: deterministic samanburður á frumtexta teikninganna "
+                "(enga túlkun þarf til að lesa tölurnar)."
+            )
         )
     )
     if specification:
@@ -2366,7 +2436,12 @@ def build_dimension_candidate(
             + (
                 " Athugaðu sérstaklega hina sjónrænu lesninguna (staðbundið útskot)."
                 if model_involved
-                else ""
+                else (
+                    " Athugaðu sérstaklega OCR-lesnu töluna á móti prentaðri tölu "
+                    "og rúmfræði hennar."
+                    if ocr_involved
+                    else ""
+                )
             )
         )
     else:
@@ -2385,7 +2460,12 @@ def build_dimension_candidate(
             + (
                 " Athugaðu sérstaklega hina sjónrænu lesninguna (staðbundið útskot)."
                 if model_involved
-                else ""
+                else (
+                    " Athugaðu sérstaklega OCR-lesnu töluna á móti prentaðri tölu "
+                    "og rúmfræði hennar."
+                    if ocr_involved
+                    else ""
+                )
             )
         )
     uncertainty_is = (
@@ -2394,7 +2474,14 @@ def build_dimension_candidate(
             "útskoti (AI-studdir möguleiki, ekki staðfest staðreynd) og hún krefst "
             "sjónrænnar staðfestingar áður en hún telst staðfest. "
             if model_involved
-            else "Tölugildin eru lesin úr prentuðum texta og samanburðurinn er vélrænn. "
+            else (
+                "Önnur hlið samanburðarins er tala sem staðbundið OCR las úr "
+                "hnitbundinni mynd og óháð frumtextarúmfræði, endar málsetningarlína "
+                "og mælikvarði studdu; OCR-lesning er samt vélræn og krefst "
+                "yfirferðar. "
+                if ocr_involved
+                else "Tölugildin eru lesin úr prentuðum texta og samanburðurinn er vélrænn. "
+            )
         )
         + "Efnislegur munur er ekki staðfesting á villu og segir ekki til um hvort gildið "
         "er rétt; staðfesta þarf hvort um sama byggingarhluta er að ræða."
@@ -2417,9 +2504,19 @@ def build_dimension_candidate(
         # model-localized reading is at most an AI-supported candidate and is never
         # upgraded to a verified native fact.
         "evidence_authority": (
-            "ai_supported_candidate" if model_involved else "verified_native"
+            "ai_supported_candidate"
+            if model_involved
+            else (
+                "ocr_corroborated_candidate" if ocr_involved else "verified_native"
+            )
         ),
         "localized_dimension_adapter_version": DIMENSION_ADAPTER_VERSION,
+        "ocr_assisted": ocr_involved,
+        "ocr_corroborated_sides": sorted(
+            basis_role
+            for basis_role, obs in (("source", s), ("target", t))
+            if obs.basis == DIM_BASIS_OCR_CORROBORATED_CHAIN
+        ),
         "model_localized_sides": sorted(
             basis_role
             for basis_role, obs in (("source", s), ("target", t))
