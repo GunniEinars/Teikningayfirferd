@@ -272,5 +272,6 @@ def test_review_contract_version_is_additive_minor_bump():
     # Stage 4B-P1 introduced 1.8.0; Stage 4B-2 adds the native comparison origin
     # and projection as another additive minor bump; Offline Core 1R-D adds the
     # explicit stale-evidence projection; Offline Core 1R-E adds page-scoped V2
-    # evidence dependency/freshness semantics.
-    assert REVIEW_CONTRACT_VERSION == "1.12.0"
+    # evidence dependency/freshness semantics; Offline Core 1R-F adds the
+    # value-specific claim identity and explicit legacy chain-proof requirement.
+    assert REVIEW_CONTRACT_VERSION == "1.13.0"

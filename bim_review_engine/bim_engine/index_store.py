@@ -377,11 +377,22 @@ class IndexStore:
             if entry is None:
                 return False, f"dependency_page_missing:{page}"
             if chain_dependent:
+                # A chain-dependent comparison consumed a dimension chain on
+                # every dependent page. Its presence and comparison usability
+                # must be demonstrable in the *current* evidence and in what the
+                # comparison recorded; a coverage-pass generation alone proves
+                # neither.
                 if bool(entry.get("chain_stale")):
                     return False, f"chain_evidence_incompatible:{page}"
-                if bool(recorded.get("has_chains")) and not bool(
-                    entry.get("chain_comparison_current")
-                ):
+                if not bool(entry.get("has_chains")):
+                    return False, f"source_evidence_unproven:{page}"
+                if not bool(entry.get("chain_comparison_current")):
+                    return False, f"chain_evidence_not_comparable:{page}"
+                if bool(recorded.get("chain_stale")):
+                    return False, f"chain_evidence_incompatible:{page}"
+                if not bool(recorded.get("has_chains")):
+                    return False, f"source_evidence_unproven:{page}"
+                if not bool(recorded.get("chain_comparison_current")):
                     return False, f"chain_evidence_not_comparable:{page}"
             current_generation = self.dependency_generation(
                 entry, chain_dependent=chain_dependent

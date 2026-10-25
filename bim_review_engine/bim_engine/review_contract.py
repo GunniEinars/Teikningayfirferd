@@ -23,6 +23,7 @@ the UI and the packaging pipeline share one source of truth.
 from __future__ import annotations
 
 import json
+import math
 import sqlite3
 from datetime import datetime, timezone
 from typing import Any, Mapping
@@ -64,7 +65,7 @@ from .v2_comparison import V2_COMPARISON_KIND
 from .visual_store import page_file_index
 
 CONTRACT_TYPE = "bim_review_engine.drawing_review"
-CONTRACT_VERSION = "1.12.0"
+CONTRACT_VERSION = "1.13.0"
 V2_COMPARISON_PHASE = "v2_engineering_comparison"
 
 # Viewer / packaging contract. Static facts, not runtime data.
@@ -358,21 +359,190 @@ def _normalized_dependency_text(value: Any) -> str:
     return "".join(str(value or "").casefold().split())
 
 
-def _dependency_signature(
+#: Canonical outcome categories shared by findings and comparison records.
+#: The persisted spellings differ between V1-era and V2-era rows; both map to
+#: the same engineering outcome, and an unknown outcome fails closed.
+_CLAIM_OUTCOME_CATEGORIES = {
+    "equal_comparable": "equal",
+    "comparable_equal": "equal",
+    "different_comparable": "different",
+    "comparable_different": "different",
+    "not_comparable": "not_comparable",
+    "insufficient_evidence": "insufficient",
+    "source_conflict": "source_conflict",
+    "evaluation_error": "error",
+}
+
+
+def _normalized_claim_number(value: Any) -> float | None:
+    """A finite measurement at the comparison engine's canonical precision."""
+
+    if isinstance(value, bool) or value is None:
+        return None
+    try:
+        numeric = float(value)
+    except (TypeError, ValueError):
+        return None
+    if not math.isfinite(numeric):
+        return None
+    return round(numeric, 3)
+
+
+def _normalized_claim_outcome(value: Any) -> str | None:
+    text = _normalized_dependency_text(value)
+    return _CLAIM_OUTCOME_CATEGORIES.get(text)
+
+
+def _claim_side(
+    page_uid: Any,
     *,
-    pages: tuple[str, ...],
+    normalized: Any,
+    raw: Any,
+    unit: Any,
+    datum: Any,
+) -> tuple | None:
+    """One side of a canonical claim: page, actual value, unit and datum.
+
+    ``raw`` is accepted for signature parity but deliberately not used when a
+    normalised number is present, so ``500`` and ``7.2 m`` (both 7200 mm) are not
+    treated as different claims. A side whose value cannot be established is
+    ``None`` and makes the whole claim unmatchable (fail closed).
+    """
+
+    del raw  # documented above: the normalised number is the canonical value
+    page = str(page_uid or "").strip()
+    number = _normalized_claim_number(normalized)
+    if not page or number is None:
+        return None
+    return (
+        page,
+        number,
+        _normalized_dependency_text(unit),
+        _normalized_dependency_text(datum),
+    )
+
+
+def _claim_signature(
+    *,
+    sides: list[tuple | None],
     element_identifier: Any,
     property_name: Any,
     direction: Any,
+    outcome: Any,
 ) -> tuple | None:
-    """A conservative logical identity linking a V2 finding to its comparison."""
+    """A value-specific identity for one actual engineering claim.
+
+    A newer comparison of the same element/property is **not** proof that an
+    older numeric conclusion still holds. The signature therefore includes the
+    real normalised readings, their canonical units, the datum, and the outcome,
+    with orientation made deterministic by sorting the two sides by page uid.
+    If any required component is missing the signature is ``None`` and the
+    historical finding stays non-current rather than matching unrelated evidence.
+    """
 
     element = _normalized_dependency_text(element_identifier)
     prop = _normalized_dependency_text(property_name)
     axis = _normalized_dependency_text(direction)
-    if not pages or not (element or prop or axis):
+    outcome_key = _normalized_claim_outcome(outcome)
+    if not element or not prop or not axis or outcome_key is None:
         return None
-    return (pages, element, prop, axis)
+    if len(sides) != 2 or any(side is None for side in sides):
+        return None
+    if sides[0][0] == sides[1][0]:
+        return None
+    ordered = tuple(sorted(sides, key=lambda side: side[0]))
+    return (
+        tuple(sorted({side[0] for side in ordered})),
+        element,
+        prop,
+        axis,
+        outcome_key,
+        ordered,
+    )
+
+
+def _finding_claim_signature(
+    comparison: Mapping[str, Any] | None,
+    *,
+    source_page_uid: Any,
+    target_page_uids: Any,
+) -> tuple | None:
+    """Canonical claim identity for a persisted V2 finding payload."""
+
+    if not isinstance(comparison, Mapping):
+        return None
+    source = comparison.get("source")
+    target = comparison.get("target")
+    source = source if isinstance(source, Mapping) else {}
+    target = target if isinstance(target, Mapping) else {}
+    targets = (
+        [str(page) for page in target_page_uids if page]
+        if isinstance(target_page_uids, (list, tuple))
+        else []
+    )
+    nested = comparison.get("comparison")
+    nested = nested if isinstance(nested, Mapping) else {}
+    source_normalized = _anchor_normalized(source)
+    if source_normalized is None:
+        source_normalized = nested.get("normalized_source")
+    target_normalized = _anchor_normalized(target)
+    if target_normalized is None:
+        target_normalized = nested.get("normalized_target")
+    return _claim_signature(
+        sides=[
+            _claim_side(
+                source.get("page_uid") or source_page_uid,
+                normalized=source_normalized,
+                raw=_anchor_raw(source),
+                unit=_anchor_unit(source),
+                datum=source.get("datum"),
+            ),
+            _claim_side(
+                target.get("page_uid") or (targets[0] if targets else None),
+                normalized=target_normalized,
+                raw=_anchor_raw(target),
+                unit=_anchor_unit(target),
+                datum=target.get("datum"),
+            ),
+        ],
+        element_identifier=comparison.get("element_identifier"),
+        property_name=comparison.get("property_name"),
+        direction=comparison.get("direction"),
+        outcome=(
+            nested.get("outcome")
+            or comparison.get("comparison_state")
+            or comparison.get("outcome")
+        ),
+    )
+
+
+def _comparison_claim_signature(item: Mapping[str, Any]) -> tuple | None:
+    """Canonical claim identity for a projected V2 comparison record."""
+
+    datum = item.get("datum")
+    datum = datum if isinstance(datum, Mapping) else {}
+    return _claim_signature(
+        sides=[
+            _claim_side(
+                item.get("source_page_uid"),
+                normalized=item.get("source_value_normalized"),
+                raw=item.get("source_value_raw"),
+                unit=item.get("source_unit"),
+                datum=datum.get("source"),
+            ),
+            _claim_side(
+                item.get("target_page_uid"),
+                normalized=item.get("target_value_normalized"),
+                raw=item.get("target_value_raw"),
+                unit=item.get("target_unit"),
+                datum=datum.get("target"),
+            ),
+        ],
+        element_identifier=item.get("element_identifier"),
+        property_name=item.get("property_name"),
+        direction=item.get("direction"),
+        outcome=item.get("outcome") or item.get("comparison_state"),
+    )
 
 
 def _v2_pages_compatible(
@@ -392,9 +562,12 @@ def _v2_pages_compatible(
         if chain_dependent:
             if entry.get("chain_stale"):
                 return False, f"source_evidence_incompatible:{page_uid}"
-            if entry.get("has_chains") and not entry.get(
-                "chain_comparison_current"
-            ):
+            # A chain-dependent comparison consumed a dimension chain on this
+            # page. An unrelated coverage-pass timestamp is not proof that the
+            # chain still exists: require demonstrable current chain evidence.
+            if not entry.get("has_chains"):
+                return False, f"source_evidence_unproven:{page_uid}"
+            if not entry.get("chain_comparison_current"):
                 return False, f"source_evidence_not_comparable:{page_uid}"
         elif entry.get("annotation_stale") and not entry.get("chain_stale"):
             # A non-chain result does not consume OCR annotation admission, so a
@@ -538,11 +711,10 @@ def _visual_findings(
                     chain_dependent=chain_dependent,
                     evidence_state=evidence_state,
                 )
-                signature = _dependency_signature(
-                    pages=dependent_pages,
-                    element_identifier=comparison.get("element_identifier"),
-                    property_name=comparison.get("property_name"),
-                    direction=comparison.get("direction"),
+                signature = _finding_claim_signature(
+                    comparison,
+                    source_page_uid=f["source_page_uid"],
+                    target_page_uids=target_pages,
                 )
                 comparison_current = bool(
                     signature is not None and signature in v2_signatures
@@ -555,7 +727,7 @@ def _visual_findings(
                     stale_reason = "comparison_dependency_unknown"
                 elif not comparison_current:
                     stale = True
-                    stale_reason = "comparison_not_refreshed_after_evidence"
+                    stale_reason = "comparison_claim_not_current"
             ev = build_visual_finding_evidence(db, vfid, index=index)
             out.append({
                 "finding_id": vfid,
@@ -1098,6 +1270,8 @@ def _comparisons(
                 "source_value_normalized": _anchor_normalized(source_anchor),
                 "target_value_normalized": _anchor_normalized(target_anchor),
                 "unit": _anchor_unit(source_anchor) or _anchor_unit(target_anchor),
+                "source_unit": _anchor_unit(source_anchor),
+                "target_unit": _anchor_unit(target_anchor),
                 "unit_basis": {
                     "source": source_anchor.get("unit_basis"),
                     "target": target_anchor.get("unit_basis"),
@@ -1424,6 +1598,7 @@ def _detection_coverage_projection(
     native_stale: bool,
     phase3_findings: int,
     evidence_incompatible: bool = False,
+    results_stale: bool = False,
 ) -> dict:
     """Read-only projection of the genuine detection coverage.
 
@@ -1431,6 +1606,10 @@ def _detection_coverage_projection(
     inventing a second coverage model. A refused/deferred native comparison is an
     explicit engineering gap and makes the projected rules ``partial``; a failed
     detection pass or missing native check can never be reported as complete.
+
+    ``results_stale`` extends the same rule to the V2 projection: a stored
+    comparison or finding that cannot be confirmed against current, matching
+    evidence is an engineering gap, not a completed result.
     """
     try:
         from .analysis_coverage import build_coverage_summary
@@ -1447,6 +1626,7 @@ def _detection_coverage_projection(
         rules_complete = bool(
             not native_stale
             and not evidence_incompatible
+            and not results_stale
             and status == "completed"
             and int(native_comparison.get("pairs_refused") or 0) == 0
         )
@@ -1457,8 +1637,9 @@ def _detection_coverage_projection(
         )
     else:
         # The feature was disabled for this run: no native comparison gap exists,
-        # but stale derived evidence still prevents a completed engineering claim.
-        rules_complete = not evidence_incompatible
+        # but stale derived evidence or an unconfirmable V2 result still prevents
+        # a completed engineering claim.
+        rules_complete = not evidence_incompatible and not results_stale
         additional = 0
     engineering_complete = bool(task_complete and rules_complete)
     summary = build_coverage_summary(
@@ -1472,6 +1653,7 @@ def _detection_coverage_projection(
     payload = summary.to_dict()
     payload["native_comparison_considered"] = native_comparison is not None
     payload["native_comparison_complete"] = rules_complete
+    payload["v2_results_stale"] = bool(results_stale)
     return payload
 
 
@@ -1601,24 +1783,7 @@ def build_review_contract(
             or item.get("machine_stale")
         ):
             continue
-        pages = tuple(
-            sorted(
-                {
-                    str(page)
-                    for page in (
-                        item.get("source_page_uid"),
-                        item.get("target_page_uid"),
-                    )
-                    if page
-                }
-            )
-        )
-        signature = _dependency_signature(
-            pages=pages,
-            element_identifier=item.get("element_identifier"),
-            property_name=item.get("property_name"),
-            direction=item.get("direction"),
-        )
+        signature = _comparison_claim_signature(item)
         if signature is not None:
             current_v2_signatures.add(signature)
     visual = _visual_findings(
@@ -1633,21 +1798,18 @@ def build_review_contract(
         current_v2_signatures=current_v2_signatures,
     )
     findings = phase3 + visual
+    v2_comparisons_stale = any(
+        item.get("machine_stale")
+        for item in comparisons["items"]
+        if item.get("comparison_kind") == V2_COMPARISON_KIND
+    )
+    v2_findings_stale = any(
+        f.get("producer") == PRODUCER_V2_DETERMINISTIC and f.get("machine_stale")
+        for f in visual
+    )
+    v2_results_stale = bool(v2_comparisons_stale or v2_findings_stale)
     if analysis_mode.get("v2") is not None:
-        v2_comparisons_stale = any(
-            item.get("machine_stale")
-            for item in comparisons["items"]
-            if item.get("comparison_kind") == V2_COMPARISON_KIND
-        )
-        v2_findings_stale = any(
-            f.get("producer") == PRODUCER_V2_DETERMINISTIC and f.get("machine_stale")
-            for f in visual
-        )
-        if (
-            evidence_incompatible
-            or v2_comparisons_stale
-            or v2_findings_stale
-        ):
+        if evidence_incompatible or v2_results_stale:
             # The recorded V2 pass may have completed historically, but its
             # current projected results are not a completed engineering result.
             analysis_mode["v2"]["engineering_complete"] = False
@@ -1661,6 +1823,7 @@ def build_review_contract(
         native_stale=native_stale,
         phase3_findings=len(phase3),
         evidence_incompatible=evidence_incompatible,
+        results_stale=v2_results_stale,
     )
     if native_comparison is not None:
         coverage = dict(coverage)
