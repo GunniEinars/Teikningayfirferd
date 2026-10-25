@@ -377,8 +377,15 @@ bim_review_engine/tests/test_offline_core1_real.py
 bim_review_engine/tests/test_offline_core1r.py
 ```
 
-Documentation commit (this report and the related Markdown) is the successor
-commit; see `git log` for the exact SHA.
+Commit sequence on this working branch:
+
+- `98847679e7bbb8bd229a25931e1b9b8ddd9f52c2` — implementation and primary tests;
+- `1c0945726aea4273e0c1d4f415d7339f0d788f3f` — documentation record;
+- `393f1512aa3fd36afa0a287d39822a9ecd403a6d` — isolated OCR
+  unit/class/scale context controls and count updates.
+
+A final documentation addendum commit records this list; see `git log` for the
+exact current HEAD.
 
 Versions:
 
