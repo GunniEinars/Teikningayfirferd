@@ -1888,7 +1888,7 @@ Measured on this development machine (2026-10-25):
 | 12-page fixture cold | 3.5 s, 115 fake-engine OCR calls |
 | 12-page fixture warm re-index | 0.42 s, 0 new inference calls |
 | 12-page coverage | 12/12 pages evaluated; 8 required OCR; 3 advisory OCR annotations; aggregate `partially_analyzed` |
-| Real pinned-model numeric annotation | passed in 17.9 s (200 dpi synthetic raster) |
+| Real pinned-model numeric annotation | passed in 17.9 s (200 dpi synthetic raster, Python network blocked) |
 | Native-sufficient pages | zero OCR calls |
 | Low-confidence numeric OCR | refused and counted; no annotation |
 

@@ -142,9 +142,10 @@ production performance claims.
 with the repository model manifest through `IndexingController.index_run` on a
 synthetic raster page. It recovered `1200`, admitted it through the bridge, and
 persisted an OCR-origin annotation with engine/model/render/page/source
-provenance. Measured **17.9 s** in the recorded single-test run (model load + one
-rendered page, 200 dpi); the combined 12-test run took 45.92 s including model
-load and both fixture runs.
+provenance. The run executes with Python network access blocked by the existing
+`_ocr_network` guard. Measured **17.9 s** in the recorded single-test run (model
+load + one rendered page, 200 dpi); the combined 12-test run took 45.92 s
+including model load and both fixture runs.
 
 ### 4.4 Coverage and UI/report
 

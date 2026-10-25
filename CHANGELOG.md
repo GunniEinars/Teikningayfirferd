@@ -49,7 +49,8 @@ is included. Record: `PHASE49_OFFLINE_CORE1_2026-10-25.md`.
   (`test_offline_core1.py`, `test_offline_core1_fixture.py`,
   `test_offline_core1_real.py`). 12 passed in 45.92 s; 12-page fixture 3.5 s cold
   / 0.42 s warm with zero new inference on re-index; real pinned-model numeric
-  annotation recovered in 17.9 s. Native-only index output and
+  annotation recovered in 17.9 s with Python network access blocked. Native-only
+  index output and
   `INDEX_RULE_VERSION` 2.6.0 are unchanged. No 116/200/500-drawing qualification,
   rotated/skew corpus proof or V2 comparison expansion is claimed.
 
