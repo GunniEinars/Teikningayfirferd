@@ -164,6 +164,8 @@ evidence for every page of a chain-dependent comparison:
 
 - `chain_stale` false;
 - `has_chains == true`;
+- the chain's own evidence generation is present (a chain row without a
+  generation is not proven by an unrelated coverage-pass timestamp);
 - `chain_comparison_current == true`;
 - the recorded snapshot, when present, also says the comparison consumed a chain
   (`has_chains == true`, `chain_comparison_current == true`, `chain_stale`
@@ -202,6 +204,7 @@ Focused test:
 | Valid snapshot + chains | current | — | 1 | confirmed | complete rules |
 | Snapshot removed, chains present | current | — | 1 | confirmed | complete rules |
 | Snapshot removed, A chains deleted, pass generation preserved | stale, review accepted | `source_evidence_unproven:<A>` | 0 | stale | partial; `v2_results_stale=true` |
+| Snapshot removed, chain rows present but their own generation absent | stale, review accepted | `source_evidence_unproven:<B>` | 0 | stale | partial; `v2_results_stale=true` |
 | A re-indexed, chains restored, no fresh comparison | still stale | `source_evidence_revalidated_since_result:<A>` | 0 | stale | partial |
 | Fresh V2 comparison/materialization | current, same row, review accepted | — | 1 | confirmed | recovered |
 
@@ -220,8 +223,10 @@ and no duplicate row. The unrelated C/D pair stayed current throughout.
 
 Snapshot validation also fails closed when the snapshot itself records no
 consumed chain for a chain-dependent result, even if a generation string happens
-to match. The non-chain scoping test confirms that a native/non-chain result with
-no chain rows remains current.
+to match. A chain row whose own generation is empty is also `unproven`: an
+unrelated coverage-pass generation cannot stand in for the chain's evidence
+generation. The non-chain scoping test confirms that a native/non-chain result
+with no chain rows remains current.
 
 ## 5. Cross-system consistency
 
@@ -284,15 +289,16 @@ Local commits (not pushed, not merged, not tagged):
 |---|---|
 | `bce6768` | `Offline Core 1R-F: match V2 claims by value and require chain proof` |
 | `707d1bc` | `Docs: record Offline Core 1R-F correction and verification` |
+| `eb0367c` | `Offline Core 1R-F: require a chain evidence generation` |
 
 ## 8. Verification results (actual)
 
 | Suite | Result |
 |---|---|
-| New 1R-F focused tests | **8 passed in 3.18 s** (2.76 s on re-run) |
-| Focused V1/V2/OCR/coverage/report set (16 files) | **183 passed in 143.47 s** |
-| Complete Python suite | **2268 passed, 13 skipped in 785.54 s** |
-| Baseline proof (new F1-A/F1-B/F2 tests against `6314588`) | **3 failed, 1 passed** — the F1 and F2 defects reproduce on the baseline |
+| New 1R-F focused tests | **9 passed in 8.73 s** |
+| Focused V1/V2/OCR/coverage/report set (16 files) | **184 passed in 72.47 s** |
+| Complete Python suite | **2269 passed, 13 skipped in 1007.96 s** |
+| Baseline proof (new F1-A/F1-B/F2 tests against `6314588`) | **4 failed, 1 passed** — the F1 and F2 defects reproduce on the baseline |
 | Desktop `npm run typecheck` | PASS |
 | Desktop `npm run test:layout` | **103/103 checks passed** |
 | Desktop `npm run test:analysis` | PASS |

@@ -30,11 +30,13 @@ an independent review, release authorization or installer).
   The fallback then used a preserved coverage-pass generation, so an unrelated
   timestamp concealed the missing chain.
 - **F2 FIX.** Chain-dependent current-state and snapshot validation now require
-  `has_chains=true` and `chain_comparison_current=true` on every dependent page
-  (and in the recorded snapshot). Failure is
-  `source_evidence_unproven:<page>`; a recorded snapshot with no consumed chain
-  also fails closed. Non-chain-dependent V2 results are not suppressed. A
-  changed generation still yields
+  `has_chains=true`, a present chain evidence generation and
+  `chain_comparison_current=true` on every dependent page (and in the recorded
+  snapshot). Failure is `source_evidence_unproven:<page>`; a recorded snapshot
+  with no consumed chain also fails closed. A chain row whose own generation is
+  empty is likewise unproven, so an unrelated coverage-pass timestamp cannot
+  conceal it. Non-chain-dependent V2 results are not suppressed. A changed
+  generation still yields
   `source_evidence_revalidated_since_result:<page>`.
 - **COVERAGE.** The existing detection coverage now receives
   `v2_results_stale`; an unconfirmable V2 comparison/finding makes
@@ -45,15 +47,17 @@ an independent review, release authorization or installer).
   validation stricter). `COVERAGE_VERSION` 1.6.0, `INDEX_RULE_VERSION` 2.6.0,
   schema v17, V1 comparison 1.3.0, native extractor 1.7.0, adapter 1.3.0 and OCR
   engineering evidence 1.2.0 are unchanged. No schema or migration.
-- **TESTS.** New `tests/test_offline_core1rf.py` **8 passed in 3.18 s**: F1-A
+- **TESTS.** New `tests/test_offline_core1rf.py` **9 passed in 8.73 s**: F1-A
   resolved discrepancy, F1-B changed discrepancy (exactly one current claim),
   F1-C identical claim (same id/review, no duplicate), F1-D unrelated-pair
   isolation, F2 legacy missing-chain fail-closed → reindex → fresh-comparison
-  recovery, F2 snapshot-recorded missing chain, F2 non-chain scoping and F2
-  changed-generation staleness. The F1-A/F1-B/F2 tests fail against baseline
-  `6314588` (**3 failed, 1 passed**). Complete Python suite **2268 passed, 13
-  skipped in 785.54 s**; desktop typecheck and **103/103** layout/analysis
-  contracts passed. No live provider or OCR-model call.
+  recovery, F2 snapshot-recorded missing chain, F2 missing chain generation,
+  F2 non-chain scoping and F2 changed-generation staleness. The F1-A, F1-B, F2
+  missing-chain and F2 missing-generation tests fail against baseline `6314588`
+  (**4 failed, 1 passed**). Focused V1/V2/OCR/coverage/report set **184 passed in
+  72.47 s**; complete Python suite **2269 passed, 13 skipped in 1007.96 s**;
+  desktop typecheck and **103/103** layout/analysis contracts passed. No live
+  provider or OCR-model call.
 - **BOUNDARY.** No installed application, production database, bridge,
   installer, package, provider call, OCR inference, model download or release
   change. Offline Core 2 was not started.

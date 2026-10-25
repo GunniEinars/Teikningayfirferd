@@ -275,10 +275,12 @@ claim is a new unreviewed finding, while the old row keeps its identity and
 accepted review as stale history; identical evidence keeps the finding current
 with the same id/review and creates no duplicate. Legacy chain-dependent
 comparisons without a dependency snapshot must now prove current chain evidence
-(`has_chains=true` and `chain_comparison_current=true`) on every dependent page;
+(`has_chains=true`, a present chain evidence generation and
+`chain_comparison_current=true`) on every dependent page;
 `source_evidence_unproven:<page>` replaces the old coverage-pass-timestamp
-fallback. A snapshot that records no consumed chain also fails closed, while
-non-chain-dependent V2 results are unaffected. `CONTRACT_VERSION` is **1.13.0**;
+fallback. A chain row with no generation of its own, and a snapshot that records
+no consumed chain, also fail closed, while non-chain-dependent V2 results are
+unaffected. `CONTRACT_VERSION` is **1.13.0**;
 `EVIDENCE_DEPENDENCY_VERSION` stays 1.0.0 (shape unchanged, validation stricter),
 `COVERAGE_VERSION` 1.6.0 and `INDEX_RULE_VERSION` 2.6.0 are unchanged. No
 schema/migration, comparator, provider, OCR engine, scheduler, bridge/installer

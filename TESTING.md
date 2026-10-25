@@ -2119,17 +2119,19 @@ independent native chain pairs (S2: A/B, S3: C/D).
   current.
 - A snapshot that records `has_chains=false` for a chain-dependent result fails
   closed even when a generation string matches.
+- A chain row whose own generation is empty is `source_evidence_unproven`; a
+  preserved coverage-pass generation cannot conceal it.
 - Non-chain-dependent pages without chain rows remain current (`chain_dependent`
   scoping is explicit), in both the current-state and snapshot validators.
 - A same-value newer source generation makes a legacy comparison stale
   (`source_evidence_revalidated_since_result`).
 
-Focused 1R-F suite: **8 passed in 3.18 s** (2.76 s on re-run). The F1-A, F1-B and
-F2 missing-chain tests fail against baseline `6314588` (**3 failed, 1 passed**).
-Focused V1/V2/OCR/coverage/report set: **183 passed in 143.47 s**. Complete Python
-suite: **2268 passed, 13 skipped in 785.54 s**. Desktop `typecheck` passed;
-layout contract **103/103**; analysis status and analysis-copy contracts passed.
-No live provider, DeepSeek or OCR-model call was made.
+Focused 1R-F suite: **9 passed in 8.73 s**. The F1-A, F1-B, F2 missing-chain and
+F2 missing-generation tests fail against baseline `6314588` (**4 failed, 1
+passed**). Focused V1/V2/OCR/coverage/report set: **184 passed in 72.47 s**.
+Complete Python suite: **2269 passed, 13 skipped in 1007.96 s**. Desktop
+`typecheck` passed; layout contract **103/103**; analysis status and analysis-copy
+contracts passed. No live provider, DeepSeek or OCR-model call was made.
 
 ### 23.4 Compatibility and non-claims
 

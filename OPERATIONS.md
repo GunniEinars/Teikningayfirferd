@@ -455,9 +455,10 @@ Offline Core 1R-F adds two operator-visible failure reasons:
   old row and its accepted review are retained in the stale bucket.
 - `source_evidence_unproven:<page>` — a chain-dependent comparison (including a
   legacy row without an `evidence_dependencies` snapshot) cannot demonstrate a
-  current, comparison-usable dimension chain on that page. A coverage-pass
-  timestamp is not chain proof. Re-index the page, then run `detect` to produce a
-  fresh comparison; the historical row remains stale until then. Analysis
+  current, comparison-usable dimension chain with its own evidence generation on
+  that page. A coverage-pass timestamp is not chain proof and cannot substitute
+  for a missing chain generation. Re-index the page, then run `detect` to produce
+  a fresh comparison; the historical row remains stale until then. Analysis
   coverage reports `v2_results_stale=true` and does not claim a completed
   engineering result in this state.
 

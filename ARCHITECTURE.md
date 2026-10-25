@@ -1450,13 +1450,14 @@ duplicate.
 `IndexStore.evidence_dependency_is_current()` and
 `review_contract._v2_pages_compatible()` now require, for every page of a
 `chain_dependent` comparison (current state **and** recorded snapshot):
-`chain_stale=false`, `has_chains=true`, `chain_comparison_current=true`. A
-snapshot that records no consumed chain for a chain-dependent result also fails
-closed. Missing proof is `source_evidence_unproven:<page>`; an existing but
-non-comparable chain is `source_evidence_not_comparable:<page>`; a changed
-generation remains `source_evidence_revalidated_since_result:<page>`. Non-chain
-results (native level, axis span, specification, model-localized advisory) are
-not suppressed.
+`chain_stale=false`, `has_chains=true`, a present chain evidence generation and
+`chain_comparison_current=true`. A snapshot that records no consumed chain for a
+chain-dependent result, or a chain row with no generation of its own, also fails
+closed; a coverage-pass timestamp cannot stand in for either. Missing proof is
+`source_evidence_unproven:<page>`; an existing but non-comparable chain is
+`source_evidence_not_comparable:<page>`; a changed generation remains
+`source_evidence_revalidated_since_result:<page>`. Non-chain results (native
+level, axis span, specification, model-localized advisory) are not suppressed.
 
 The existing detection coverage projection now receives `v2_results_stale`, so an
 unconfirmable V2 comparison/finding makes `native_comparison_complete=false` and
