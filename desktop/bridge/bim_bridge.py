@@ -2330,6 +2330,13 @@ def _run_v2_analysis(cfg, db, run_id: str, args) -> dict:
                 # The user's explicit Resume is validated by the engine against the
                 # durable run/source identity; a plain start never silently resumes.
                 resume=bool(resume and escalate_index == 0),
+                # Stage 4C-2: explicit, development-only bounded provider
+                # dispatch. The installed shell never supplies these arguments,
+                # so the new concurrency defaults to 1 (sequential) there.
+                worker_pilot=int(getattr(args, "v2_worker_pilot", 1) or 1),
+                worker_pilot_stress=bool(
+                    getattr(args, "v2_worker_stress", False)
+                ),
             )
         )
         # A cooperative pause stops the whole job at the pass boundary: the
@@ -2846,11 +2853,14 @@ def cmd_v2_dev_run(args: argparse.Namespace) -> int:
         if not getattr(args, "no_provider", False):
             provider = InstrumentedMockProvider(responses=responses)
         max_workers = max(1, int(getattr(args, "max_workers", None) or 1))
+        worker_pilot = max(1, int(getattr(args, "worker_pilot", None) or 1))
+        worker_stress = bool(getattr(args, "worker_stress", False))
         rounds = int(getattr(args, "rounds", None) or 1)
         if rounds > 1:
             reports = run_v2_dev_rounds(
                 db, cfg, args.run_id, provider=provider, max_rounds=rounds,
-                max_workers=max_workers,
+                max_workers=max_workers, worker_pilot=worker_pilot,
+                worker_pilot_stress=worker_stress,
             )
             return _ok(
                 {
@@ -2862,6 +2872,8 @@ def cmd_v2_dev_run(args: argparse.Namespace) -> int:
         report = run_v2_dev_analysis(
             db, cfg, args.run_id, provider=provider, max_workers=max_workers,
             render=not getattr(args, "no_render", False),
+            worker_pilot=worker_pilot,
+            worker_pilot_stress=worker_stress,
         )
         return _ok(report.to_dict())
     finally:
@@ -3324,6 +3336,27 @@ def build_parser() -> argparse.ArgumentParser:
         ),
     )
     p_pl.add_argument(
+        "--v2-worker-pilot",
+        dest="v2_worker_pilot",
+        type=int,
+        default=1,
+        help=(
+            "Stage 4C-2 DEV-only bounded concurrent V2 provider-dispatch worker "
+            "count. Default 1 (sequential). Authorized pilot counts are 2 and 4; "
+            "they require BIM_V2_DEV=1 and an authorized synthetic data root. The "
+            "installed desktop shell never forwards this argument."
+        ),
+    )
+    p_pl.add_argument(
+        "--v2-worker-stress",
+        dest="v2_worker_stress",
+        action="store_true",
+        help=(
+            "Permit an explicit synthetic-only stress worker count above 4 "
+            "(capped at 8). DEV-only; never forwarded by the installed shell."
+        ),
+    )
+    p_pl.add_argument(
         "--offline-responder",
         dest="offline_responder",
         default=None,
@@ -3429,6 +3462,14 @@ def build_parser() -> argparse.ArgumentParser:
     p_v2run.add_argument("--responses", default=None)
     p_v2run.add_argument("--rounds", type=int, default=1)
     p_v2run.add_argument("--max-workers", dest="max_workers", type=int, default=1)
+    p_v2run.add_argument(
+        "--worker-pilot", dest="worker_pilot", type=int, default=1,
+        help="DEV-only bounded concurrent provider-dispatch worker count (1/2/4).",
+    )
+    p_v2run.add_argument(
+        "--worker-stress", dest="worker_stress", action="store_true",
+        help="Allow an explicit synthetic-only stress count above 4 (max 8).",
+    )
     p_v2run.add_argument("--no-provider", dest="no_provider", action="store_true")
     p_v2run.add_argument("--no-render", dest="no_render", action="store_true")
     p_v2run.set_defaults(func=cmd_v2_dev_run)

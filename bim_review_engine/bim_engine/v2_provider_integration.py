@@ -52,11 +52,13 @@ from arbitrary provided code".
 from __future__ import annotations
 
 import json
+from concurrent.futures import ThreadPoolExecutor, as_completed
 from dataclasses import asdict, dataclass, field
 from typing import Any, Callable, Mapping, Sequence
 
 from .constants import PROMPT_VERSION, VALID_INCOMPLETE, VISUAL_SCHEMA_VERSION
 from .index_store import stable_hash
+from .storage import Database
 from .v2_durable import (
     ATTEMPT_NOT_DISPATCHED,
     ATTEMPT_RESPONSE_RECEIVED,
@@ -95,7 +97,10 @@ from .v2_response_schema import (
     schema_digest,
 )
 
-V2_PROVIDER_INTEGRATION_VERSION = "1.1.0"
+#: ``1.2.0`` (Stage 4C-2): optional bounded concurrent dispatch over the same
+#: planned intents, with atomic request/content ceilings.  The sequential default
+#: and every request identity are unchanged.
+V2_PROVIDER_INTEGRATION_VERSION = "1.2.0"
 #: Dispatch is never enabled here: a separate, explicit authorization is required
 #: before any live call (AGENTS.md: no unauthorized cloud transmission).
 V2_PROVIDER_INTEGRATION_ENABLED = False
@@ -266,6 +271,9 @@ class ProviderIntegrationReport:
     #: Regions whose dispatch was refused because the durable run was stopped or
     #: terminally finished (never an external send; requires an explicit resume).
     not_running: int = 0
+    #: Bounded in-process worker count used for this dispatch (1 = sequential).
+    #: This is execution telemetry only; it never changes the request identity.
+    workers: int = 1
 
     def to_dict(self) -> dict:
         return {
@@ -285,6 +293,7 @@ class ProviderIntegrationReport:
             "uncertain": self.uncertain,
             "paused": self.paused,
             "not_running": self.not_running,
+            "workers": self.workers,
         }
 
 
@@ -746,6 +755,9 @@ def dispatch_task(
     geometry: Any = None,
     content_key: str | None = None,
     dispatch_gate: Callable[[], bool] | None = None,
+    request_ceiling: int | None = None,
+    request_ceiling_baseline: int | None = None,
+    content_attempt_ceiling: int | None = None,
 ) -> DispatchOutcome:
     """Dispatch one task through the existing provider abstraction.
 
@@ -813,9 +825,16 @@ def dispatch_task(
     # double-billing) the same request. ``started`` is the only state that may
     # dispatch. The first gate and this intent are both covered by the run-scoped
     # durable pause state read inside the same write transaction.
+    admission: dict[str, Any] = {}
+    if request_ceiling is not None:
+        admission["request_ceiling"] = request_ceiling
+        admission["request_ceiling_baseline"] = request_ceiling_baseline
+    if content_attempt_ceiling is not None:
+        admission["content_attempt_ceiling"] = content_attempt_ceiling
     attempt_state = durable.begin_provider_attempt(
         task.request_fingerprint, content_key=content_key,
         provider_live=bool(getattr(provider, "is_live", False)),
+        **admission,
     )
     if attempt_state == "completed":
         cached = durable.provider_result(task.request_fingerprint) or {}
@@ -851,6 +870,23 @@ def dispatch_task(
     if attempt_state == "in_flight":
         raise ProviderIntegrationError(
             f"provider task {task.request_fingerprint!r} is already in flight"
+        )
+    if attempt_state == "ceiling_exhausted":
+        return DispatchOutcome(
+            task=task, status=OUTCOME_BUDGET_EXHAUSTED, observations=(),
+            method=None, errors=(
+                "the authorized live-request ceiling was reached at the atomic "
+                "reservation boundary; region left necessary and unresolved",
+            ), resolved_question=False, provider_called=False,
+        )
+    if attempt_state == "content_exhausted":
+        return DispatchOutcome(
+            task=task, status=OUTCOME_ATTEMPTS_EXHAUSTED, observations=(),
+            method=None, errors=(
+                f"this content already reached {MAX_CONTENT_ATTEMPTS} attempts "
+                "under the current contract (including an in-flight reservation); "
+                "not retried without new evidence or a different strategy",
+            ), resolved_question=False, provider_called=False,
         )
     if dispatch_gate is not None and dispatch_gate():
         # The pause raced the durable reservation and won the final boundary. The
@@ -1057,6 +1093,8 @@ def dispatch_provider_requests(
     region_digest: str | None = None,
     region_digests: Mapping[str, str] | None = None,
     task_kind: str = "follow_up_inspection",
+    max_workers: int = 1,
+    worker_gate_factory: Callable[[V2DurableRun], Callable[[], bool]] | None = None,
 ) -> ProviderIntegrationReport:
     """Dispatch the run's *necessary* provider intents through the provider.
 
@@ -1084,6 +1122,29 @@ def dispatch_provider_requests(
     durable reuse, and the finite plan all still bound the work; only the
     artificial money/request ceiling is removed.
     """
+    if int(max_workers or 1) > 1:
+        # The bounded pilot path is a *concurrent executor over the same
+        # planned intents*, not a second provider stack: it reuses
+        # ``dispatch_task``, the existing validation and the same durable
+        # ledger, with one short-lived worker connection per dispatch.
+        return _dispatch_provider_requests_concurrent(
+            execution,
+            vision_config,
+            provider=provider,
+            durable=durable,
+            contexts=contexts,
+            images=images,
+            page_by_region=page_by_region,
+            cancel_event=cancel_event,
+            live_authorization=live_authorization,
+            diagnostic_capture=diagnostic_capture,
+            source_digest=source_digest,
+            region_digest=region_digest,
+            region_digests=region_digests,
+            task_kind=task_kind,
+            max_workers=int(max_workers),
+            worker_gate_factory=worker_gate_factory,
+        )
     _ensure_mock_provider(provider, live_authorization=live_authorization)
     is_live = bool(getattr(provider, "is_live", False))
     if live_authorization is None:
@@ -1338,6 +1399,433 @@ def dispatch_provider_requests(
         paused=paused_before_dispatch,
         not_running=not_running,
     )
+
+
+@dataclass(frozen=True)
+class _PreparedDispatch:
+    """One already-planned provider intent, ready for an execution worker."""
+
+    index: int
+    task: ProviderTask
+    ctx: ValidationContext
+    images: tuple[ImageInput, ...]
+    page_uid: str
+    geometry: Any
+    content_key: str | None
+    acquisition: Mapping[str, Any] | None
+
+
+def _dispatch_prepared(
+    prepared: _PreparedDispatch,
+    *,
+    durable: V2DurableRun,
+    provider: VisualModelProvider,
+    live_authorization: Any,
+    diagnostic_capture: Any,
+    dispatch_gate: Callable[[], bool] | None,
+    request_ceiling: int | None,
+    request_ceiling_baseline: int | None,
+) -> DispatchOutcome:
+    """Dispatch exactly one prepared intent through the existing boundary."""
+    return dispatch_task(
+        prepared.task,
+        provider=provider,
+        durable=durable,
+        ctx=prepared.ctx,
+        images=prepared.images,
+        live_authorization=live_authorization,
+        diagnostic_capture=diagnostic_capture,
+        acquisition=prepared.acquisition,
+        geometry=prepared.geometry,
+        content_key=prepared.content_key,
+        dispatch_gate=dispatch_gate,
+        request_ceiling=request_ceiling,
+        request_ceiling_baseline=request_ceiling_baseline,
+        content_attempt_ceiling=MAX_CONTENT_ATTEMPTS,
+    )
+
+
+def _dispatch_provider_requests_concurrent(
+    execution: Any,
+    vision_config: Any,
+    *,
+    provider: VisualModelProvider,
+    durable: V2DurableRun,
+    contexts: Mapping[str, ValidationContext],
+    images: Mapping[str, Sequence[ImageInput]] | None = None,
+    page_by_region: Mapping[str, str] | None = None,
+    cancel_event: Any = None,
+    live_authorization=None,
+    diagnostic_capture=None,
+    source_digest: str | None = None,
+    region_digest: str | None = None,
+    region_digests: Mapping[str, str] | None = None,
+    task_kind: str = "follow_up_inspection",
+    max_workers: int = 1,
+    worker_gate_factory: Callable[[V2DurableRun], Callable[[], bool]] | None = None,
+) -> ProviderIntegrationReport:
+    """Bounded concurrent execution of already-planned provider intents.
+
+    This is the Stage 4C-2 pilot path.  It does **not** plan work, create a task
+    queue, choose questions, or introduce another provider stack: the existing
+    :func:`plan_provider_dispatch` produces the same ordered intents, the existing
+    :func:`dispatch_task` validates every response, and the existing
+    :class:`~bim_engine.v2_durable.V2DurableRun` is the single source of truth.
+
+    Safety properties:
+
+    * each worker gets its **own short-lived SQLite connection** to the same file
+      (a connection is thread-affine); transactions remain short and are never
+      held across a provider call;
+    * an intent is reserved durably (``begin_provider_attempt``) inside a
+      ``BEGIN IMMEDIATE`` transaction before any provider call, so two workers
+      cannot execute the same request;
+    * the live request ceiling and the per-content attempt ceiling are evaluated
+      *inside that same reservation transaction*, so concurrent workers cannot
+      both spend the last unit of budget;
+    * intents that read the same image content under the same contract are
+      grouped deterministically: exactly one leader may be transmitted and the
+      followers reuse its observations (the sequential content-dedupe contract);
+    * outcomes are reassembled in plan order, so completion order never changes
+      the engineering result, finding fingerprints or accounting projection;
+    * a pause/cancel gate is evaluated immediately before and immediately after
+      the durable reservation.  A reservation committed before a pause may be
+      treated as in flight; no *new* reservation is admitted after it.
+
+    A worker gate factory is mandatory for the concurrent path: the caller owns
+    the per-run pause contract and must supply a gate that uses the **worker's own**
+    connection (never another thread's).
+    """
+    if int(max_workers) <= 1:
+        raise ProviderIntegrationError(
+            "the concurrent dispatch path requires max_workers > 1"
+        )
+    if worker_gate_factory is None:
+        raise ProviderIntegrationError(
+            "the concurrent dispatch path requires a worker gate factory; "
+            "refusing to dispatch without a per-worker pause/cancel boundary"
+        )
+    _ensure_mock_provider(provider, live_authorization=live_authorization)
+    is_live = bool(getattr(provider, "is_live", False))
+    if live_authorization is None:
+        max_live_requests: int | None = 0
+    else:
+        declared = getattr(live_authorization, "max_requests", None)
+        max_live_requests = None if declared is None else int(declared)
+    # The authorized ceiling is experiment-wide.  Record the cumulative live
+    # attempt baseline once, then let each reservation transaction compare its
+    # own committed view against it.  No worker holds a lock across the call.
+    if is_live and max_live_requests is not None:
+        ceiling_baseline: int | None = (
+            durable.live_external_attempts_experiment_wide()
+        )
+        request_ceiling: int | None = max_live_requests
+    else:
+        ceiling_baseline = None
+        request_ceiling = None
+
+    boundary = plan_provider_dispatch(
+        execution, vision_config, task_kind=task_kind,
+        source_digest=source_digest, region_digest=region_digest,
+        region_digests=region_digests,
+    )
+    open_question_ids = {
+        str(q.get("question_id"))
+        for q in getattr(execution, "questions", ())
+        if q.get("status") == "open"
+    }
+    open_regions = {
+        str(getattr(p, "region_key", ""))
+        for p in (getattr(execution, "follow_up", ()) or ())
+        if str(getattr(p, "question_id", "")) in open_question_ids
+    }
+    images = images or {}
+    page_by_region = page_by_region or {}
+
+    outcomes_by_index: dict[int, DispatchOutcome] = {}
+    prepared: dict[int, _PreparedDispatch] = {}
+    followers: dict[int, tuple[int, _PreparedDispatch]] = {}
+    content_seen: dict[str, DispatchOutcome] = {}
+    content_leader: dict[str, int] = {}
+    seen_fingerprints: set[str] = set()
+
+    for index, intent in enumerate(boundary.plans):
+        if cancel_event is not None and cancel_event.is_set():
+            break
+        page_uid = page_by_region.get(intent.region_key)
+        ctx_for_geometry = contexts.get(intent.region_key) or contexts.get(page_uid)
+        geometry = _geometry_for(ctx_for_geometry, intent, page_uid)
+        task = build_provider_task(intent, page_uid=page_uid, geometry=geometry)
+        content_key = _content_key(geometry, task_kind, task)
+        if intent.region_key not in open_regions:
+            outcomes_by_index[index] = DispatchOutcome(
+                task=task, status=OUTCOME_REUSED_CANONICAL, observations=(),
+                method=None, errors=(), resolved_question=True,
+            )
+            continue
+        if intent.request_fingerprint in seen_fingerprints:
+            outcomes_by_index[index] = DispatchOutcome(
+                task=task, status=OUTCOME_DUPLICATE, observations=(),
+                method=None, errors=(), resolved_question=False,
+            )
+            continue
+        seen_fingerprints.add(intent.request_fingerprint)
+        if page_uid is None:
+            raise ProviderIntegrationError(
+                f"region {intent.region_key!r} has no page binding; refusing to dispatch"
+            )
+        if content_key and content_key in content_seen:
+            prior = content_seen[content_key]
+            outcomes_by_index[index] = DispatchOutcome(
+                task=task, status=OUTCOME_REUSED_CONTENT,
+                observations=prior.observations, method=prior.method,
+                errors=prior.errors, usage=prior.usage,
+                result_fingerprint=prior.result_fingerprint,
+                resolved_question=bool(prior.observations),
+                provider_called=False, acquisition=prior.acquisition,
+            )
+            continue
+        if content_key:
+            cached_content = durable.provider_result_by_content(content_key)
+            if cached_content is not None:
+                prior = DispatchOutcome(
+                    task=task, status=OUTCOME_REUSED_CONTENT,
+                    observations=tuple(cached_content.get("observations") or ()),
+                    method=cached_content.get("method"),
+                    errors=tuple(cached_content.get("errors") or ()),
+                    usage=cached_content.get("usage") or {},
+                    result_fingerprint=cached_content.get("result_fingerprint"),
+                    resolved_question=bool(cached_content.get("resolved_question")),
+                    provider_called=False,
+                    acquisition=cached_content.get("acquisition") or None,
+                )
+                content_seen[content_key] = prior
+                outcomes_by_index[index] = prior
+                continue
+        if durable.provider_request_uncertain(intent.request_fingerprint):
+            outcomes_by_index[index] = DispatchOutcome(
+                task=task, status=OUTCOME_UNCERTAIN, observations=(),
+                method=None, errors=(
+                    "an earlier attempt for this exact request may have been "
+                    "transmitted without a durable response; not retried "
+                    "automatically",
+                ), resolved_question=False, provider_called=False,
+            )
+            continue
+        cached_exact = durable.provider_result(intent.request_fingerprint)
+        if cached_exact is not None:
+            # A committed exact request is reused without occupying a worker or
+            # re-rendering.  This mirrors ``dispatch_task``'s first check and is
+            # what makes a resume/restart reuse committed work even when the
+            # region image is no longer in memory.
+            prior = DispatchOutcome(
+                task=task, status=OUTCOME_REUSED_DURABLE,
+                observations=tuple(cached_exact.get("observations") or ()),
+                method=cached_exact.get("method"),
+                errors=tuple(cached_exact.get("errors") or ()),
+                usage=cached_exact.get("usage") or {},
+                result_fingerprint=cached_exact.get("result_fingerprint"),
+                resolved_question=bool(cached_exact.get("resolved_question")),
+                provider_called=False,
+                acquisition=cached_exact.get("acquisition") or None,
+            )
+            outcomes_by_index[index] = prior
+            if content_key and prior.observations:
+                content_seen[content_key] = prior
+            continue
+        if content_key and (
+            durable.provider_failed_attempts_by_content(content_key)
+            >= MAX_CONTENT_ATTEMPTS
+        ):
+            outcomes_by_index[index] = DispatchOutcome(
+                task=task, status=OUTCOME_ATTEMPTS_EXHAUSTED, observations=(),
+                method=None, errors=(
+                    f"this content already failed {MAX_CONTENT_ATTEMPTS} times "
+                    "under the current contract; not retried without new evidence "
+                    "or a different strategy",
+                ), resolved_question=False, provider_called=False,
+            )
+            continue
+        region_images = tuple(images.get(intent.region_key, ()))
+        for image in region_images:
+            if image.page_uid not in (page_uid, intent.region_key):
+                raise ProviderIntegrationError(
+                    f"region {intent.region_key!r} is bound to page {page_uid!r} but its "
+                    f"image claims page {image.page_uid!r}; refusing to dispatch"
+                )
+        ctx = (
+            contexts.get(intent.region_key)
+            or contexts.get(page_uid)
+            or ValidationContext(page_uid=page_uid)
+        )
+        render = getattr(ctx, "render", None)
+        acquisition = None
+        if render is not None:
+            acquisition = {
+                "image_sha256": str(getattr(render, "image_sha256", "") or ""),
+                "render_kind": str(getattr(render, "render_kind", "") or ""),
+                "clip": list(getattr(render, "clip", ()) or ()),
+            }
+        item = _PreparedDispatch(
+            index=index,
+            task=task,
+            ctx=ctx,
+            images=region_images,
+            page_uid=page_uid,
+            geometry=geometry,
+            content_key=content_key or None,
+            acquisition=acquisition,
+        )
+        if content_key:
+            leader = content_leader.get(content_key)
+            if leader is not None:
+                followers[index] = (leader, item)
+                continue
+            content_leader[content_key] = index
+        prepared[index] = item
+
+    if prepared:
+        bound = max(1, min(int(max_workers), len(prepared)))
+        with ThreadPoolExecutor(
+            max_workers=bound, thread_name_prefix="v2-provider"
+        ) as pool:
+            futures = {
+                pool.submit(
+                    _dispatch_prepared_worker,
+                    item,
+                    durable=durable,
+                    provider=provider,
+                    live_authorization=live_authorization,
+                    diagnostic_capture=diagnostic_capture,
+                    worker_gate_factory=worker_gate_factory,
+                    request_ceiling=request_ceiling,
+                    request_ceiling_baseline=ceiling_baseline,
+                ): index
+                for index, item in prepared.items()
+            }
+            for future in as_completed(futures):
+                index = futures[future]
+                outcome = future.result()
+                outcomes_by_index[index] = outcome
+                key = prepared[index].content_key
+                if key and outcome.observations:
+                    content_seen[key] = outcome
+    else:
+        bound = 1
+
+    # Followers reuse a leader's observations, or (if the leader produced none)
+    # are dispatched sequentially in deterministic plan order.  This preserves the
+    # sequential content-dedupe contract without an unbounded fan-out.
+    for index in sorted(followers):
+        leader_index, item = followers[index]
+        prior = outcomes_by_index.get(leader_index)
+        if not (prior is not None and prior.observations) and item.content_key:
+            # A leader that produced no usable observation does not establish
+            # content reuse; an earlier follower of the same content may have
+            # done so instead (the sequential contract updates its content cache
+            # after every usable read).
+            prior = content_seen.get(item.content_key) or prior
+        if prior is not None and prior.observations:
+            outcomes_by_index[index] = DispatchOutcome(
+                task=item.task,
+                status=OUTCOME_REUSED_CONTENT,
+                observations=prior.observations,
+                method=prior.method,
+                errors=prior.errors,
+                usage=prior.usage,
+                result_fingerprint=prior.result_fingerprint,
+                resolved_question=bool(prior.observations),
+                provider_called=False,
+                acquisition=prior.acquisition,
+            )
+            continue
+        outcome = _dispatch_prepared(
+            item,
+            durable=durable,
+            provider=provider,
+            live_authorization=live_authorization,
+            diagnostic_capture=diagnostic_capture,
+            dispatch_gate=(
+                cancel_event.is_set if cancel_event is not None else None
+            ),
+            request_ceiling=request_ceiling,
+            request_ceiling_baseline=ceiling_baseline,
+        )
+        outcomes_by_index[index] = outcome
+        if item.content_key and outcome.observations:
+            content_seen[item.content_key] = outcome
+
+    outcomes = tuple(outcomes_by_index[i] for i in sorted(outcomes_by_index))
+    by_status: dict[str, int] = {}
+    for outcome in outcomes:
+        by_status[outcome.status] = by_status.get(outcome.status, 0) + 1
+    dispatched = (
+        by_status.get(OUTCOME_DISPATCHED, 0)
+        + by_status.get(OUTCOME_TRUNCATED_SALVAGED, 0)
+    )
+    return ProviderIntegrationReport(
+        integration_version=V2_PROVIDER_INTEGRATION_VERSION,
+        outcomes=outcomes,
+        dispatched=dispatched,
+        reused_canonical=by_status.get(OUTCOME_REUSED_CANONICAL, 0),
+        reused_durable=by_status.get(OUTCOME_REUSED_DURABLE, 0),
+        malformed=by_status.get(OUTCOME_MALFORMED, 0),
+        unusable=(
+            by_status.get(OUTCOME_UNUSABLE, 0)
+            + by_status.get(OUTCOME_REFUSED, 0)
+        ),
+        truncated_salvaged=by_status.get(OUTCOME_TRUNCATED_SALVAGED, 0),
+        provider_requests=dispatched,
+        live=is_live,
+        live_requests=sum(
+            1 for o in outcomes if o.provider_called and is_live
+        ),
+        reused_content=by_status.get(OUTCOME_REUSED_CONTENT, 0),
+        attempts_exhausted=by_status.get(OUTCOME_ATTEMPTS_EXHAUSTED, 0),
+        uncertain=by_status.get(OUTCOME_UNCERTAIN, 0),
+        paused=by_status.get(OUTCOME_PAUSED, 0),
+        not_running=by_status.get(OUTCOME_NOT_RUNNING, 0),
+        workers=bound,
+    )
+
+
+def _dispatch_prepared_worker(
+    prepared: _PreparedDispatch,
+    *,
+    durable: V2DurableRun,
+    provider: VisualModelProvider,
+    live_authorization: Any,
+    diagnostic_capture: Any,
+    worker_gate_factory: Callable[[V2DurableRun], Callable[[], bool]],
+    request_ceiling: int | None,
+    request_ceiling_baseline: int | None,
+) -> DispatchOutcome:
+    """Run one dispatch on a worker thread with its own connection.
+
+    The connection is created, used and closed on the *same* thread: SQLite
+    connections are thread-affine, and no transaction is ever held across the
+    provider call.  A failure closes the connection before propagating.
+    """
+    worker_db = Database.open_worker(durable.db.db_path)
+    try:
+        worker = V2DurableRun(
+            worker_db,
+            durable.run_id,
+            lifecycle_version=durable.lifecycle_version,
+            ensure_schema=False,
+        )
+        return _dispatch_prepared(
+            prepared,
+            durable=worker,
+            provider=provider,
+            live_authorization=live_authorization,
+            diagnostic_capture=diagnostic_capture,
+            dispatch_gate=worker_gate_factory(worker),
+            request_ceiling=request_ceiling,
+            request_ceiling_baseline=request_ceiling_baseline,
+        )
+    finally:
+        worker_db.close()
 
 
 __all__ = [

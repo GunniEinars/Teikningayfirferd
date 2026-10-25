@@ -40,6 +40,7 @@ from __future__ import annotations
 
 import json
 import os
+import threading
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Mapping
@@ -76,6 +77,11 @@ class PilotDiagnosticCapture:
 
     directory: Path
     records: list[RawResponseRecord] = field(default_factory=list)
+    #: Serialises appends when several dispatch workers capture concurrently.
+    #: The document itself is written once, after the pass, on the caller thread.
+    _lock: threading.Lock = field(
+        default_factory=threading.Lock, repr=False, compare=False
+    )
 
     def __post_init__(self) -> None:
         self.directory = Path(self.directory)
@@ -89,7 +95,8 @@ class PilotDiagnosticCapture:
     ) -> RawResponseRecord:
         """Retain the redacted request/response pair (never a credential)."""
         rec = build_record(request, response)
-        self.records.append(rec)
+        with self._lock:
+            self.records.append(rec)
         return rec
 
     def to_document(self) -> dict[str, Any]:

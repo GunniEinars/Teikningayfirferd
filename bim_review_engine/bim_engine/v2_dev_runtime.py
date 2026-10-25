@@ -143,7 +143,16 @@ from .visual_schema import ValidationContext
 
 #: ``1.1.0`` (Stage 4C-1R): truthful cumulative accounting, plan/workload
 #: projections and the request-scoped uncertain-release contract.
-V2_DEV_RUNTIME_VERSION = "1.1.0"
+#: ``1.2.0`` (Stage 4C-2): optional, explicitly configured bounded concurrent
+#: provider dispatch (``worker_pilot > 1``); the default remains sequential.
+V2_DEV_RUNTIME_VERSION = "1.2.0"
+#: The Stage 4C-2 worker-pilot contract version (configuration + invariants).
+V2_WORKER_PILOT_VERSION = "1.0.0"
+#: The authorized pilot worker counts.  A higher count requires the explicit
+#: synthetic-only stress configuration and remains development-only.
+WORKER_PILOT_COUNTS: tuple[int, ...] = (1, 2, 4)
+#: Hard upper bound for a stress configuration (never an installed default).
+WORKER_PILOT_STRESS_MAX = 8
 #: The runtime activates only when a caller opts in explicitly *and* the process
 #: sets one of the two runtime flags below. The production flag is set by the
 #: installed release shell itself (never by the ordinary user); the development
@@ -237,6 +246,54 @@ def require_runtime(env: Mapping[str, str] | None = None) -> None:
         )
 
 
+def validate_worker_pilot(
+    worker_pilot: int,
+    *,
+    allow_stress: bool = False,
+    config: Any = None,
+    env: Mapping[str, str] | None = None,
+) -> int:
+    """Resolve the Stage 4C-2 bounded worker count (fail closed).
+
+    * ``1`` is always valid and is the default; it keeps the sequential path.
+    * ``2`` and ``4`` are the authorized pilot counts.  They require the explicit
+      development gate (``BIM_V2_DEV=1``) *and* an authorized synthetic data
+      root, so the installed production runtime can never activate them.
+    * Any other count requires ``allow_stress=True`` (an explicit synthetic-only
+      stress configuration), is still development-only, and is capped at
+      :data:`WORKER_PILOT_STRESS_MAX`.
+
+    There is deliberately no environment variable that activates the pilot: the
+    count is an explicit caller/CLI argument.
+    """
+    count = int(worker_pilot or 1)
+    if count < 1:
+        raise V2DevError(f"worker pilot count must be >= 1, got {worker_pilot!r}")
+    if count == 1:
+        return 1
+    require_dev(env)
+    if count not in WORKER_PILOT_COUNTS:
+        if not allow_stress:
+            raise V2DevError(
+                f"worker pilot count {count} is not an authorized pilot count "
+                f"{WORKER_PILOT_COUNTS}; a higher count needs the explicit "
+                "synthetic-only stress configuration"
+            )
+        if count > WORKER_PILOT_STRESS_MAX:
+            raise V2DevError(
+                f"worker pilot stress count {count} exceeds the hard bound "
+                f"{WORKER_PILOT_STRESS_MAX}"
+            )
+    data_dir = getattr(config, "data_dir", None)
+    if data_dir is None:
+        raise V2DevError(
+            "the worker pilot requires an authorized synthetic data directory; "
+            "no data_dir is configured"
+        )
+    authorize_synthetic_data_dir(data_dir, env)
+    return count
+
+
 # ---------------------------------------------------------------------------
 # Cooperative control / durable lifecycle helpers (Stage 4C-1)
 # ---------------------------------------------------------------------------
@@ -269,15 +326,46 @@ class _CooperativeControl:
     def __init__(self, cancel_event: Any, pause_check) -> None:
         self._cancel = cancel_event
         self._pause_check = pause_check
+        self._lock = threading.Lock()
         self.pause_seen = False
 
     def is_set(self) -> bool:
         if self._cancel is not None and self._cancel.is_set():
             return True
         if self._pause_check():
-            self.pause_seen = True
+            self._mark_pause_seen()
             return True
         return False
+
+    def cancel_requested(self) -> bool:
+        """A plain, thread-safe check of the underlying cancellation event.
+
+        Unlike :meth:`is_set` this never reads a SQLite connection, so a worker
+        thread may call it safely.
+        """
+        return bool(self._cancel is not None and self._cancel.is_set())
+
+    def worker_gate(self, worker_durable: V2DurableRun):
+        """A per-worker dispatch gate that uses only its own connection.
+
+        The main-thread ``is_set`` reads the main durable ledger.  A worker must
+        never use another thread's ``sqlite3.Connection``, so the pause check is
+        repeated against the worker's own ledger.  The cancellation Event and the
+        control file are process-safe/thread-safe already.
+        """
+        def gate() -> bool:
+            if self.cancel_requested():
+                return True
+            if self._pause_check(worker_durable):
+                self._mark_pause_seen()
+                return True
+            return False
+
+        return gate
+
+    def _mark_pause_seen(self) -> None:
+        with self._lock:
+            self.pause_seen = True
 
 
 def _pause_requested(control: Any, durable: V2DurableRun | None) -> bool:
@@ -1144,6 +1232,11 @@ class V2DevReport:
     #: Requirements whose committed deterministic result was reused instead of
     #: re-executed (Stage 4C-1 resume). Telemetry only; never changes content.
     reused_results: int = 0
+    #: Stage 4C-2 execution telemetry: the explicitly configured provider-dispatch
+    #: worker count (1 = sequential) and its contract version.  This never changes
+    #: the plan, request identity, evidence or finding fingerprint.
+    worker_pilot: int = 1
+    worker_pilot_version: str = ""
 
     @property
     def partial_coverage(self) -> bool:
@@ -1204,6 +1297,8 @@ class V2DevReport:
             "outstanding_tasks": int(self.outstanding_tasks),
             "provider_uncertain": int(self.provider_uncertain),
             "reused_results": int(self.reused_results),
+            "worker_pilot": int(self.worker_pilot),
+            "worker_pilot_version": str(self.worker_pilot_version),
         }
 
 
@@ -1790,6 +1885,8 @@ def run_v2_dev_analysis(
     persist_findings: bool = False,
     allow_whole_page: bool = True,
     resume: bool = False,
+    worker_pilot: int = 1,
+    worker_pilot_stress: bool = False,
 ) -> V2DevReport:
     """Run one complete V2 analysis pass on an already-ingested run.
 
@@ -1813,6 +1910,15 @@ def run_v2_dev_analysis(
     **only** way a live provider can be admitted; when supplied it is verified
     against the run's exact ``pilot_content_fingerprint`` before any region is
     rendered or transmitted, so a mismatched or stale authorization fails closed.
+
+    ``worker_pilot`` (Stage 4C-2) is an explicit, development-only bounded
+    concurrent *provider dispatch* count.  The default ``1`` is the sequential
+    path.  ``2`` and ``4`` are the authorized pilot counts and require
+    ``BIM_V2_DEV=1`` plus an authorized synthetic data root; a higher count
+    additionally requires ``worker_pilot_stress=True``.  It changes execution
+    concurrency only: the plan, requests, evidence, findings and accounting
+    remain identical.  The installed/normal analysis path never passes a value
+    above ``1``.
     """
     try:
         report, _ = _run_pass(
@@ -1826,6 +1932,8 @@ def run_v2_dev_analysis(
             persist_findings=persist_findings,
             allow_whole_page=allow_whole_page,
             resume=resume,
+            worker_pilot=worker_pilot,
+            worker_pilot_stress=worker_pilot_stress,
         )
     except V2DurableError as exc:
         # A source/plan incompatibility or a paused/interrupted identity is an
@@ -1862,6 +1970,8 @@ def run_v2_dev_rounds(
     cancel_event: threading.Event | None = None,
     env: Mapping[str, str] | None = None,
     resume: bool = False,
+    worker_pilot: int = 1,
+    worker_pilot_stress: bool = False,
 ) -> list[V2DevReport]:
     """Run bounded, evidence-driven rounds and prove no follow-up amplification.
 
@@ -1899,6 +2009,8 @@ def run_v2_dev_rounds(
                 # A multi-round continuation is an explicit continuation of the
                 # same job; the caller opts in once. It is not a silent plain start.
                 resume=bool(resume and round_index == 0),
+                worker_pilot=worker_pilot,
+                worker_pilot_stress=worker_pilot_stress,
             )
         except V2DevError:
             # A truthful refusal (paused/stopped identity, incompatible checkpoint)
@@ -1942,6 +2054,8 @@ def _run_pass(
     persist_findings: bool = False,
     allow_whole_page: bool = True,
     resume: bool = False,
+    worker_pilot: int = 1,
+    worker_pilot_stress: bool = False,
 ):
     """One full pass; returns ``(report, execution)`` for callers that need both."""
     require_runtime(env)
@@ -1949,6 +2063,12 @@ def _run_pass(
     # one, production admits the canonical release root and development admits only
     # an authorized synthetic root.
     _authorize_run_targets(config, db, env, live_authorization=live_authorization)
+    worker_pilot = validate_worker_pilot(
+        worker_pilot,
+        allow_stress=worker_pilot_stress,
+        config=config,
+        env=env,
+    )
     if live_authorization is not None and provider is None:
         raise V2DevError(
             "a live-pilot authorization was supplied without a provider; refusing "
@@ -2031,7 +2151,9 @@ def _run_pass(
     # new work after the current in-flight task reaches its safe checkpoint. The
     # persisted state becomes `pausing` immediately, so the UI can reflect the
     # engine's truth while the pass settles.
-    pause_check = lambda: _pause_requested(control, durable)
+    def pause_check(durable_override=None):
+        return _pause_requested(control, durable_override or durable)
+
     coop = _CooperativeControl(cancel_event, pause_check)
     if pause_check():
         durable.mark_pausing()
@@ -2192,6 +2314,10 @@ def _run_pass(
                 diagnostic_capture=diagnostic_capture,
                 source_digest=provider_source_digest,
                 region_digests=region_digests or None,
+                max_workers=worker_pilot,
+                worker_gate_factory=(
+                    coop.worker_gate if worker_pilot > 1 else None
+                ),
             )
             timings["provider_dispatch"] = (time.perf_counter() - t0) * 1000.0
 
@@ -2382,6 +2508,8 @@ def _run_pass(
         outstanding_tasks=int(durable.progress()["outstanding"]),
         provider_uncertain=uncertain_count,
         reused_results=len(execution.reused_results),
+        worker_pilot=worker_pilot,
+        worker_pilot_version=V2_WORKER_PILOT_VERSION,
     )
     return report, execution
 
@@ -3040,10 +3168,15 @@ def _shell_progress(progress: Mapping[str, Any], checkpoint: V2DurableCheckpoint
 
 __all__ = [
     "V2_DEV_RUNTIME_VERSION",
+    "V2_WORKER_PILOT_VERSION",
+    "WORKER_PILOT_COUNTS",
+    "WORKER_PILOT_STRESS_MAX",
     "V2_DEV_RUNTIME_ENABLED",
     "ENV_V2_DEV",
+    "ENV_V2_PRODUCTION",
     "ENV_V2_SYNTHETIC_ROOTS",
     "V2DevError",
+    "validate_worker_pilot",
     "dev_enabled",
     "require_dev",
     "authorized_synthetic_roots",

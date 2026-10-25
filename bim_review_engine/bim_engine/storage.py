@@ -16,11 +16,14 @@ Design notes
 from __future__ import annotations
 
 import sqlite3
+import time
 import zlib
 from contextlib import contextmanager
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Iterable, Iterator
+
+from . import performance
 
 from .constants import (
     LEGACY_TAGGED_GEOMETRY_VERSIONS,
@@ -1561,6 +1564,27 @@ class Database:
         # A single-connection run is unaffected (no contention is possible).
         self.conn.execute("PRAGMA busy_timeout = %d" % _BUSY_TIMEOUT_MS)
 
+    @classmethod
+    def open_worker(cls, db_path: str | Path) -> "Database":
+        """Open a second connection to the **same** SQLite file for one worker.
+
+        This is not a second database: it is the same file, the same schema and
+        the same short ``BEGIN IMMEDIATE`` write transactions.  It exists because
+        a ``sqlite3.Connection`` is thread-affine, so a bounded worker thread
+        needs its own connection.  The file is already in WAL mode (the main
+        connection set it before any worker started), so this deliberately does
+        not issue ``PRAGMA journal_mode`` again: several workers issuing it
+        concurrently would serialize on a schema lock for no benefit.
+        """
+        db = cls.__new__(cls)
+        db.db_path = Path(db_path)
+        db.conn = sqlite3.connect(str(db.db_path), isolation_level=None)
+        db.conn.row_factory = sqlite3.Row
+        db.conn.execute("PRAGMA foreign_keys = ON")
+        db.conn.execute("PRAGMA busy_timeout = %d" % _BUSY_TIMEOUT_MS)
+        db.conn.execute("PRAGMA synchronous = NORMAL")
+        return db
+
     # -- lifecycle ---------------------------------------------------------
     def close(self) -> None:
         try:
@@ -1599,16 +1623,37 @@ class Database:
 
     @contextmanager
     def transaction(self, immediate: bool = True) -> Iterator[sqlite3.Cursor]:
+        profiled = performance.enabled()
+        begin_started = time.perf_counter() if profiled else 0.0
         cur = self.conn.cursor()
-        cur.execute("BEGIN IMMEDIATE" if immediate else "BEGIN")
+        try:
+            cur.execute("BEGIN IMMEDIATE" if immediate else "BEGIN")
+        except Exception:
+            if profiled:
+                performance.record_transaction(
+                    begin_wait_ms=(time.perf_counter() - begin_started) * 1000.0,
+                    hold_ms=0.0,
+                    failed=True,
+                )
+            cur.close()
+            raise
+        locked_at = time.perf_counter() if profiled else 0.0
+        failed = False
         try:
             yield cur
             self.conn.commit()
         except Exception:
+            failed = True
             self.conn.rollback()
             raise
         finally:
             cur.close()
+            if profiled:
+                performance.record_transaction(
+                    begin_wait_ms=(locked_at - begin_started) * 1000.0,
+                    hold_ms=(time.perf_counter() - locked_at) * 1000.0,
+                    failed=failed,
+                )
 
     def init_schema(self) -> None:
         # Version-driven: a fresh database is built once at the current version;

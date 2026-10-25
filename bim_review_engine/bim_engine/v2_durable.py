@@ -2151,6 +2151,118 @@ class V2DurableRun:
                 return payload
         return None
 
+    @staticmethod
+    def _provider_attempts_by_content_rows(
+        rows: Sequence[Any], content_key: str, *, include_in_flight: bool = False
+    ) -> int:
+        """Count budget-relevant attempts for one content identity.
+
+        The public :meth:`provider_failed_attempts_by_content` uses this with
+        ``include_in_flight=False`` (its historical semantics).  The atomic
+        admission inside :meth:`begin_provider_attempt` uses
+        ``include_in_flight=True`` so a reservation that is already in flight
+        consumes the bounded attempt budget before a concurrent worker can spend
+        the same allowance.
+        """
+        key = str(content_key or "")
+        if not key:
+            return 0
+        count = 0
+        for row in rows:
+            payload = _load_attempt_payload(row["result_json"])
+            if str(payload.get("content_key") or "") != key:
+                continue
+            status = str(row["status"])
+            attempts = int(row["attempts"] or 0)
+            if include_in_flight and status == STATE_RUNNING:
+                # A durable reservation is an attempt: the provider may be
+                # transmitting right now.  It is not a *failure*, but it must
+                # consume the bounded attempt allowance until it settles or is
+                # abandoned.
+                count += max(1, attempts)
+                continue
+            summary = _summarize_attempt_history(payload, live=False)
+            if summary.physical_entries > 0:
+                # The marker contributes to both the uncertain and unclassified
+                # axes but represents one physical attempt; count it once.
+                history_budget = max(
+                    0,
+                    summary.failed_attempts
+                    + summary.uncertain_attempts
+                    + summary.unclassified_attempts
+                    - summary.legacy_marker_entries,
+                )
+                count += history_budget
+                durable_external = attempts + (
+                    1 if status == STATE_COMPLETED else 0
+                )
+                if summary.history_truncated or summary.legacy_marker_entries:
+                    # The bounded/synthetic history may not contain every earlier
+                    # attempt; the durable counter is the conservative bound.
+                    count += max(0, durable_external - summary.external_attempts)
+                else:
+                    # An incomplete/contradictory non-truncated history: proven
+                    # local refusals explain part of the counter and never consume
+                    # the retry budget. The unexplained remainder is conservative.
+                    count += max(
+                        0,
+                        durable_external
+                        - summary.external_attempts
+                        - summary.not_dispatched_attempts,
+                    )
+            elif status == STATE_COMPLETED:
+                # Earlier attempts are not represented in history.
+                count += attempts
+            elif attempts > 0 or status in (STATE_FAILED, STATE_UNCERTAIN, STATE_RUNNING):
+                count += max(1, attempts)
+        return count
+
+    @staticmethod
+    def _live_external_attempts_rows(rows: Sequence[Any]) -> int:
+        """Count physical external attempts that were (or may have been) live.
+
+        This mirrors the accounting projection's conservative live classification:
+        a persisted ``provider_live`` flag is authoritative; a row without one is
+        treated as possibly live unless its provenance names a known non-live
+        provider.  ``attempts`` counts reservations/failed attempts and a
+        completed row contributes its one successful call.  Used only by the
+        optional live request ceiling.
+        """
+        total = 0
+        for row in rows:
+            payload = _load_attempt_payload(row["result_json"])
+            provenance = payload.get("provenance")
+            provenance = provenance if isinstance(provenance, Mapping) else {}
+            provider_kind = str(
+                provenance.get("provider")
+                or provenance.get("responder_provider")
+                or ""
+            )
+            if "provider_live" in payload:
+                is_live_row = bool(payload.get("provider_live"))
+            else:
+                is_live_row = provider_kind not in (PROVIDER_NULL, PROVIDER_SCRIPTED)
+            if not is_live_row:
+                continue
+            status = str(row["status"])
+            attempts = int(row["attempts"] or 0)
+            total += attempts + (1 if status == STATE_COMPLETED else 0)
+        return total
+
+    def live_external_attempts_experiment_wide(self) -> int:
+        """Cumulative physical live attempts across the pilot database.
+
+        Read-only and run-independent (the authorized ceiling is experiment-wide,
+        never reset by a new ``run_id``).  A row with no durable payload is
+        conservatively treated as possibly live.
+        """
+        rows = self.db.conn.execute(
+            "SELECT status, attempts, result_json FROM v2_requirement_results "
+            "WHERE skill_id = ?",
+            ("provider_visual_read",),
+        ).fetchall()
+        return self._live_external_attempts_rows(rows)
+
     def provider_failed_attempts_by_content(self, content_key: str) -> int:
         """How many *budget-relevant failed* attempts share this image content.
 
@@ -2188,48 +2300,7 @@ class V2DurableRun:
             "AND result_json IS NOT NULL",
             (self.run_id, self._plan_digest()),
         ).fetchall()
-        count = 0
-        for row in rows:
-            payload = _load_attempt_payload(row["result_json"])
-            if str(payload.get("content_key") or "") != key:
-                continue
-            status = str(row["status"])
-            attempts = int(row["attempts"] or 0)
-            summary = _summarize_attempt_history(payload, live=False)
-            if summary.physical_entries > 0:
-                # The marker contributes to both the uncertain and unclassified
-                # axes but represents one physical attempt; count it once.
-                history_budget = max(
-                    0,
-                    summary.failed_attempts
-                    + summary.uncertain_attempts
-                    + summary.unclassified_attempts
-                    - summary.legacy_marker_entries,
-                )
-                count += history_budget
-                durable_external = attempts + (
-                    1 if status == STATE_COMPLETED else 0
-                )
-                if summary.history_truncated or summary.legacy_marker_entries:
-                    # The bounded/synthetic history may not contain every earlier
-                    # attempt; the durable counter is the conservative bound.
-                    count += max(0, durable_external - summary.external_attempts)
-                else:
-                    # An incomplete/contradictory non-truncated history: proven
-                    # local refusals explain part of the counter and never consume
-                    # the retry budget. The unexplained remainder is conservative.
-                    count += max(
-                        0,
-                        durable_external
-                        - summary.external_attempts
-                        - summary.not_dispatched_attempts,
-                    )
-            elif status == STATE_COMPLETED:
-                # Earlier attempts are not represented in history.
-                count += attempts
-            elif attempts > 0 or status in (STATE_FAILED, STATE_UNCERTAIN, STATE_RUNNING):
-                count += max(1, attempts)
-        return count
+        return self._provider_attempts_by_content_rows(rows, key)
 
     def commit_provider_result(
         self, request_fingerprint: str, result: Mapping[str, Any], *, wave: int = 0
@@ -2260,6 +2331,9 @@ class V2DurableRun:
         wave: int = 0,
         content_key: str | None = None,
         provider_live: bool | None = None,
+        request_ceiling: int | None = None,
+        request_ceiling_baseline: int | None = None,
+        content_attempt_ceiling: int | None = None,
     ) -> str:
         """Persist the external-request intent **before** any provider call.
 
@@ -2280,7 +2354,16 @@ class V2DurableRun:
         * ``"uncertain"`` — a prior attempt may have been transmitted; do NOT
           dispatch (this includes an unclassified pre-remediation ``failed`` row,
           which is converted to ``uncertain`` rather than silently retried);
-        * ``"in_flight"`` — another attempt is already in flight; do NOT dispatch.
+        * ``"in_flight"`` — another attempt is already in flight; do NOT dispatch;
+        * ``"ceiling_exhausted"`` — the optional live-request ceiling would be
+          exceeded; do NOT dispatch (atomic with the reservation);
+        * ``"content_exhausted"`` — the optional per-content attempt ceiling
+          would be exceeded; do NOT dispatch (atomic with the reservation).
+
+        The two optional ceilings are evaluated **inside this same
+        ``BEGIN IMMEDIATE`` transaction**, so concurrent workers cannot both
+        observe spare budget and then both spend it.  They are opt-in: a caller
+        that does not pass them keeps the previous behaviour exactly.
         """
         rid = _provider_requirement_id(request_fingerprint)
         now = utcnow()
@@ -2364,6 +2447,39 @@ class V2DurableRun:
                         ),
                     )
                     return "uncertain"
+
+            # Atomic budget admission (Stage 4C-2).  These checks and the
+            # reservation below are one write transaction, so no two workers can
+            # both pass a stale "budget remains" read and then exceed it.  They
+            # run *after* the legacy-failed reclassification (which dispatches
+            # nothing) so an exhausted ceiling can never suppress the truthful
+            # uncertain state of an older unknown attempt.
+            if content_key and content_attempt_ceiling is not None:
+                content_rows = cur.execute(
+                    "SELECT status, attempts, result_json FROM v2_requirement_results "
+                    "WHERE run_id = ? AND plan_digest = ? AND skill_id = ? "
+                    "AND result_json IS NOT NULL",
+                    (self.run_id, digest, "provider_visual_read"),
+                ).fetchall()
+                if (
+                    self._provider_attempts_by_content_rows(
+                        content_rows, content_key, include_in_flight=True
+                    )
+                    >= int(content_attempt_ceiling)
+                ):
+                    return "content_exhausted"
+            if request_ceiling is not None:
+                ceiling_rows = cur.execute(
+                    "SELECT status, attempts, result_json FROM v2_requirement_results "
+                    "WHERE skill_id = ?",
+                    ("provider_visual_read",),
+                ).fetchall()
+                current = self._live_external_attempts_rows(ceiling_rows)
+                baseline = 0 if request_ceiling_baseline is None else int(
+                    request_ceiling_baseline
+                )
+                if current - baseline >= int(request_ceiling):
+                    return "ceiling_exhausted"
 
             next_attempt = prior_attempts + 1
             metadata = _append_attempt_history(
