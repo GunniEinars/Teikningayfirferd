@@ -45,8 +45,9 @@ included. Record: `PHASE48_STAGE4C2A_CORRECTION_2026-10-25.md`; snapshot provena
   0/negative/non-integer refusal, no environment-only activation, and the no-shell-forward
   guard); `tests/test_bridge_v2_dev.py` **9 passed** (explicit 0/-1 refusal through the real
   bridge, pipeline `--v2-worker-pilot 0` refusal, malformed argument exit code 2, omitted
-  default 1). Focused durable-lifecycle, accounting, content-reuse and provider-ceiling
-  regressions were also run; details and any skips are in
+  default 1); live-consent/production-runtime/real-project-trial contract routes **48
+  passed** (offline, no network). Focused durable-lifecycle, accounting, content-reuse and
+  provider-ceiling regressions were also run; details and any skips are in
   `PHASE48_STAGE4C2A_CORRECTION_2026-10-25.md`.
 - **VERSIONS.** No version, schema or persisted-format change. `V2_WORKER_PILOT_VERSION`
   remains `1.0.0` (unreleased configuration contract, no persisted compatibility surface).

@@ -398,6 +398,9 @@ tree:
   the real bridge subprocess, malformed `--worker-pilot not-a-count` refused by argparse
   with exit code 2, the pipeline `--v2-worker-pilot 0` refusal before work, and the
   omitted-argument default of `worker_pilot == 1`.
+- `tests/test_v2_live_desktop.py`, `tests/test_v2_production_runtime.py`,
+  `tests/test_v2_real_project_trial.py`: **48 passed** (offline contract routes; no
+  network, no production data).
 - Focused durable-lifecycle/accounting/content-reuse/provider-ceiling regressions were run
   separately in this session; results are recorded in
   `PHASE48_STAGE4C2A_CORRECTION_2026-10-25.md`. The full 2,214-test suite and the synthetic
@@ -463,6 +466,7 @@ tree:
 | Live request ceiling under 4 workers | exactly 2 calls for `max_requests=2` |
 | **4C-2A** worker-count validation | **12 passed** (`tests/test_stage4c2_worker_pilot.py`) |
 | **4C-2A** bridge boundary | **9 passed** (`tests/test_bridge_v2_dev.py`) |
+| **4C-2A** consent/runtime contract routes | **48 passed** (offline; no network) |
 | **4C-2A** benchmark provenance | verified against `baseline.json`; earlier snapshot separately labelled in `snapshots/stage4c2/PROVENANCE.md` |
 | **4C-2A** live ceiling scan limitation | documented here, `OPERATIONS.md` and `ARCHITECTURE.md` |
 

@@ -184,6 +184,7 @@ rendering implementation.
 | `tests/test_stage4c2_worker_pilot.py` | **12 passed** |
 | `tests/test_bridge_v2_dev.py` | **9 passed** |
 | Combined focused batch (12 files: Stage 4C-2, bridge, content reuse, Stage 4C-1/4C-1R/4C-1R2/4C-1R2-F1, provider, orchestrator, Phase 7 DEV/lifecycle restart) | **188 passed, 0 failed, 0 skipped** (86.29 s) |
+| Live-consent / production-runtime / real-project trial contract tests (`test_v2_live_desktop.py`, `test_v2_production_runtime.py`, `test_v2_real_project_trial.py`) | **48 passed, 0 failed, 0 skipped** (55.36 s; offline/contract only, no network) |
 | Re-run of the two directly changed test files after formatting tidy | **21 passed** (40.56 s) |
 | Desktop `npm run typecheck` | passed |
 | Bridge CLI help | `pipeline --v2-worker-pilot/--v2-worker-stress` and `v2-dev-run --worker-pilot/--worker-stress` present |
@@ -197,7 +198,9 @@ rendering implementation.
 The regression tests prove: omitted → 1; explicit `0`/negative → error; explicit 1
 accepted; 2/4 follow the existing authorization rules; outside authorization rejected;
 malformed input has a clear error; environment alone does not activate; the installed
-shell forwards nothing; sequential worker=1 behavior is unchanged.
+shell forwards nothing; sequential worker=1 behavior is unchanged. The consent/runtime
+batch also re-exercised the content-bound live route, atomic accounting and
+`max_requests` ceilings offline; it made no provider call.
 
 ## 7. Version decisions
 
