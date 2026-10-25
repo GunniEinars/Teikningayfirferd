@@ -532,6 +532,10 @@ def enrich_annotation_provenance(
             **dict(annotation.evidence),
             "evidence_origin": "ocr",
             "span_source": "local_ocr",
+            # Semantic version of the OCR engineering interpretation persisted on
+            # this row. Raw OCR observations/cache entries are versioned
+            # separately; this marker governs only the derived admission.
+            "ocr_engineering_version": OCR_ENGINEERING_EVIDENCE_VERSION,
             "ocr_provenance": provenance,
             "engineering_admission": admission,
             "engineering_admission_reason": admission_reason,
@@ -595,6 +599,27 @@ def comparison_candidate_spans(
     return out
 
 
+def ocr_annotation_evidence_is_current(evidence: Mapping[str, Any] | None) -> bool:
+    """Whether persisted annotation evidence carries the current OCR contract.
+
+    A native annotation (no OCR origin) is not governed by this check. An
+    OCR-origin annotation must record the exact OCR engineering-evidence version
+    that produced its admission/level labels; a legacy row without that marker is
+    preserved but is not current OCR-assisted engineering evidence.
+    """
+
+    if not isinstance(evidence, Mapping):
+        return False
+    if str(evidence.get("evidence_origin") or "") != "ocr":
+        return True
+    if str(evidence.get("ocr_engineering_version") or "") != (
+        OCR_ENGINEERING_EVIDENCE_VERSION
+    ):
+        return False
+    provenance = evidence.get("ocr_provenance")
+    return isinstance(provenance, Mapping) and bool(provenance)
+
+
 def count_ocr_annotations(
     annotations: Sequence[DimensionAnnotation],
 ) -> dict[str, int]:
@@ -642,4 +667,5 @@ __all__ = [
     "comparison_candidate_spans",
     "count_ocr_annotations",
     "enrich_annotation_provenance",
+    "ocr_annotation_evidence_is_current",
 ]

@@ -141,8 +141,9 @@ def test_adapter_version_is_declared():
     # located grid labels of the same acquisition, not merely declared). 1.2.0 adds
     # source-grounded span reconstruction for an absent/inconsistent declaration
     # (the live GRID 1 - B shape); a recognised-but-inconsistent declaration still
-    # fails closed and a target_identifier is never read as an element.
-    assert DIMENSION_ADAPTER_VERSION == "1.2.0"
+    # fails closed and a target_identifier is never read as an element. 1.3.0
+    # requires current chain evidence-admission provenance (Offline Core 1R-D).
+    assert DIMENSION_ADAPTER_VERSION == "1.3.0"
 
 
 def test_direction_is_derived_from_the_grid_span_convention():

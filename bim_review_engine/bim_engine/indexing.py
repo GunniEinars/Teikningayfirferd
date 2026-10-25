@@ -50,6 +50,7 @@ from .dimension_annotations import (
     store_drawing_views,
 )
 from .tagged_dimensions import (
+    CHAIN_EVIDENCE_ADMISSION_VERSION,
     detect_tagged_dimension_evidence,
     store_dimension_candidates,
     store_tagged_dimension_chains,
@@ -696,6 +697,22 @@ class IndexingController:
         reverted = self.store.reset_processing(run_id)
         if reverted:
             self.db.add_event(run_id, "index_recovery", f"reverted {reverted} in-flight index page(s)")
+
+        # Offline Core 1R-D: a changed *derived* engineering interpretation must
+        # invalidate previously persisted chains/OCR annotations even when the
+        # source PDF hash and index rule version are unchanged. Only pages that
+        # actually carry such evidence are queued; native-only pages without
+        # chain/OCR-annotation evidence keep their completed index and are not
+        # re-extracted. Raw OCR observations/cache remain reusable.
+        revalidated = self.store.queue_evidence_revalidation(run_id)
+        if revalidated:
+            self.db.add_event(
+                run_id,
+                "evidence_revalidation",
+                f"queued {len(revalidated)} page(s) whose persisted engineering "
+                f"evidence predates admission version "
+                f"{CHAIN_EVIDENCE_ADMISSION_VERSION}",
+            )
 
         pending = self.store.pending_pages(run_id, INDEX_RULE_VERSION, force=force)
         coverage_pass_id: str | None = None

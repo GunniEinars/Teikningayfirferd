@@ -49,6 +49,7 @@ from .spatial_geometry import (
 )
 
 __all__ = [
+    "CHAIN_EVIDENCE_ADMISSION_VERSION",
     "TAGGED_DIMENSION_EXTRACTOR_VERSION",
     "DimensionCandidate",
     "SpatialDetection",
@@ -58,6 +59,9 @@ __all__ = [
     "store_tagged_dimension_chains",
     "store_dimension_candidates",
     "add_shared_element_edges",
+    "chain_component_provenance",
+    "chain_context_is_native",
+    "chain_evidence_compatibility",
     "is_supported_dimension_number_text",
     "normalize_element_mark",
 ]
@@ -86,6 +90,130 @@ _NATIVE_CONTEXT_ORIGINS = frozenset({"native", "fused"})
 _CONTEXT_NATIVE = "native"
 _CONTEXT_OCR = "ocr"
 _CONTEXT_MISSING = "missing"
+
+#: Semantic version of the *persisted evidence-admission interpretation* of a
+#: tagged dimension chain. It is deliberately separate from
+#: :data:`TAGGED_DIMENSION_EXTRACTOR_VERSION`: the extractor's geometry parsing is
+#: unchanged, while the rules that decide which component may establish element
+#: identity and comparison context changed in Offline Core 1R-C.
+#:
+#: 1.0.0: every current chain persists an explicit ``component_provenance``
+#:        record for the dimension value, element mark, class note, unit, scale,
+#:        geometry, leader, terminations and comparison context. An OCR-involved
+#:        chain must record an explicitly native-only comparison context. A chain
+#:        produced before this version (including the unsafe pre-1R-C rows) is
+#:        not current evidence and must be re-derived, never reinterpreted.
+CHAIN_EVIDENCE_ADMISSION_VERSION = "1.0.0"
+
+#: Every component key a current chain must record. Missing provenance is never
+#: inferred as native.
+_CHAIN_COMPONENT_KEYS = (
+    "dimension_value",
+    "element_mark",
+    "element_class_note",
+    "unit_declaration",
+    "scale",
+    "footprint_geometry",
+    "leader",
+    "dimension_terminations",
+    "comparison_context",
+)
+_CHAIN_COMPONENT_ORIGINS = frozenset(
+    {"native", "fused", "ocr", "missing", "unverified"}
+)
+_COMPARISON_CONTEXT_KEYS = (
+    "element_mark",
+    "element_class_note",
+    "unit_declaration",
+    "scale",
+    "footprint_geometry",
+    "leader",
+    "dimension_terminations",
+    "comparison_context",
+)
+
+
+def chain_component_provenance(
+    chain_payload: Mapping[str, Any] | None,
+) -> dict[str, str] | None:
+    """Return a complete component-provenance record, or ``None``.
+
+    A missing or partial record fails closed: it is never treated as "all
+    native". Values outside the known origin vocabulary also fail closed.
+    """
+
+    if not isinstance(chain_payload, Mapping):
+        return None
+    raw = chain_payload.get("component_provenance")
+    if not isinstance(raw, Mapping) or not raw:
+        return None
+    out: dict[str, str] = {}
+    for key in _CHAIN_COMPONENT_KEYS:
+        value = str(raw.get(key) or "").strip().lower()
+        if value not in _CHAIN_COMPONENT_ORIGINS:
+            return None
+        out[key] = value
+    return out
+
+
+def chain_evidence_compatibility(
+    chain_payload: Mapping[str, Any] | None,
+) -> tuple[bool, str]:
+    """Whether a persisted chain was produced by the current admission rules.
+
+    Returns ``(compatible, reason)``. A chain without the current
+    ``evidence_admission_version`` or without complete per-component provenance
+    is legacy/incompatible, even when its ``validation_status`` says
+    ``validated``. A self-contradictory row (native overall origin but an OCR
+    component) is also refused.
+    """
+
+    if not isinstance(chain_payload, Mapping):
+        return False, "missing_chain_payload"
+    version = str(chain_payload.get("evidence_admission_version") or "")
+    if version != CHAIN_EVIDENCE_ADMISSION_VERSION:
+        return False, (
+            "evidence_admission_version_incompatible:"
+            f"{version or 'missing'}!={CHAIN_EVIDENCE_ADMISSION_VERSION}"
+        )
+    provenance = chain_component_provenance(chain_payload)
+    if provenance is None:
+        return False, "missing_or_incomplete_component_provenance"
+    origin = str(chain_payload.get("evidence_origin") or "").strip().lower()
+    if origin not in ("native", "ocr"):
+        return False, f"unknown_evidence_origin:{origin or 'missing'}"
+    context = str(chain_payload.get("comparison_context_origin") or "").strip().lower()
+    if context not in ("native", "ocr", "unverified"):
+        return False, f"unknown_comparison_context_origin:{context or 'missing'}"
+    if origin == "native" and any(
+        value == "ocr" for value in provenance.values()
+    ):
+        return False, "native_chain_declares_an_ocr_component"
+    return True, "current"
+
+
+def chain_context_is_native(chain_payload: Mapping[str, Any] | None) -> bool:
+    """Whether every comparison-context component is explicitly native.
+
+    The dimension value itself is not part of this check: an OCR-assisted chain
+    may carry an OCR number while every context field remains native. A missing
+    or unverified context field is not native and therefore fails closed.
+    """
+
+    if not isinstance(chain_payload, Mapping):
+        return False
+    if (
+        str(chain_payload.get("comparison_context_origin") or "").strip().lower()
+        not in _NATIVE_CONTEXT_ORIGINS
+    ):
+        return False
+    provenance = chain_component_provenance(chain_payload)
+    if provenance is None:
+        return False
+    return all(
+        provenance.get(key) in _NATIVE_CONTEXT_ORIGINS
+        for key in _COMPARISON_CONTEXT_KEYS
+    )
 
 
 def normalize_element_mark(text: str) -> str:
@@ -595,6 +723,9 @@ class TaggedDimensionChain:
         chain_payload["alternatives"] = [dict(item) for item in self.alternatives]
         chain_payload["candidate_stage"] = self.candidate_stage
         chain_payload["evidence_origin"] = self.evidence_origin
+        chain_payload["evidence_admission_version"] = (
+            CHAIN_EVIDENCE_ADMISSION_VERSION
+        )
         chain_payload["comparison_context_origin"] = self.comparison_context_origin
         chain_payload["component_provenance"] = (
             dict(self.component_provenance) if self.component_provenance else None
@@ -1404,14 +1535,19 @@ def add_shared_element_edges(
         mark = str(row["element_mark"])
         page = str(row["page_uid"])
         property_name = str(row["property_name"])
-        by_mark.setdefault(mark, {}).setdefault(page, set()).add(property_name)
-        origin = "native"
         try:
             chain_payload = json.loads(row["chain_json"] or "{}")
         except (TypeError, ValueError):
-            chain_payload = {}
-        if isinstance(chain_payload, Mapping):
-            origin = str(chain_payload.get("evidence_origin") or "native")
+            chain_payload = None
+        compatible, _reason = chain_evidence_compatibility(chain_payload)
+        if not compatible:
+            # Legacy/incomplete provenance is preserved in dimension_chains but
+            # never becomes a current shared-mark relationship.
+            continue
+        origin = str(chain_payload.get("evidence_origin") or "")
+        if origin == "ocr" and not chain_context_is_native(chain_payload):
+            continue
+        by_mark.setdefault(mark, {}).setdefault(page, set()).add(property_name)
         origins_by_mark_page_property[(mark, page, property_name)] = origin
     added = 0
     for mark in sorted(by_mark):

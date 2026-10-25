@@ -1769,6 +1769,7 @@ def render_report(data: dict, options: ReportOptions, fonts: Fonts,
                  ("Full" if native_cmp.get("status") == "completed"
                   and not native_cmp.get("stale_index")
                   and not native_cmp.get("stale_version")
+                  and not native_cmp.get("stale_evidence")
                   and int(native_cmp.get("pairs_refused") or 0) == 0
                   else "Hluta"),
                  ("Staða: " + str(native_cmp.get("status") or "óþekkt"))],

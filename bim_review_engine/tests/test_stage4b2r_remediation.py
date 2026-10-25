@@ -553,8 +553,14 @@ def test_mismatched_extractor_generation_is_not_admitted(tmp_path):
     )
     db.conn.commit()
     report = _detect(db, cfg, run_id).native_dimension_comparison
+    # Offline Core 1R-D: an old extractor generation is semantic evidence
+    # incompatibility. The comparison defers for revalidation instead of
+    # reporting a "completed" pass with every observation silently missing.
+    assert report["status"] == "deferred_evidence_incompatible"
+    assert "engineering_evidence_version_incompatible" in report["reason"]
     assert report["pairs_admitted"] == 0
-    assert report["refusal_counts"] == {"observation_missing": 2}
+    assert report["pairs_considered"] == 0
+    assert _visual_rows(db, run_id, "visual_comparisons") == []
     assert _visual_rows(db, run_id, "visual_findings") == []
     db.conn.close()
 

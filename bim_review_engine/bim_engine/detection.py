@@ -239,6 +239,10 @@ class DetectionController:
 
         comparison_report = None
         comparison_ok = True
+        evidence_revalidation_pages = self.index_store.evidence_revalidation_pages(
+            run_id
+        )
+        evidence_compatible = not evidence_revalidation_pages
         comparison_requested = bool(
             getattr(self.config, "native_dimension_comparison_enabled", False)
             or getattr(self.config, "ocr_engineering_comparison_enabled", False)
@@ -368,6 +372,7 @@ class DetectionController:
             and completed == len(all_rules)
             and failed == 0
             and comparison_ok
+            and evidence_compatible
         )
         coverage = build_coverage_summary(
             self.db,
@@ -480,6 +485,10 @@ class DetectionController:
         else:
             all_rules_complete = False
         comparison_status = latest_native_dimension_comparison(self.db, run_id)
+        evidence_revalidation_pages = self.index_store.evidence_revalidation_pages(
+            run_id
+        )
+        evidence_incompatible = bool(evidence_revalidation_pages)
         index_meta_row = self.index_store.get_index_meta(run_id)
         current_index_digest = (
             str(index_meta_row["digest"] or "") if index_meta_row is not None else ""
@@ -487,6 +496,7 @@ class DetectionController:
         comparison_current = bool(
             comparison_status
             and comparison_status.get("version") == NATIVE_DIMENSION_COMPARISON_VERSION
+            and not evidence_incompatible
             and (
                 not current_index_digest
                 or comparison_status.get("index_digest") == current_index_digest
@@ -519,6 +529,10 @@ class DetectionController:
         result["analysis_coverage"] = coverage.to_dict()
         result["coverage_status"] = coverage.status
         result["native_dimension_comparison"] = comparison_status
+        result["evidence_revalidation"] = {
+            "incompatible_pages": len(evidence_revalidation_pages),
+            "evidence_incompatible": evidence_incompatible,
+        }
         return result
 
 

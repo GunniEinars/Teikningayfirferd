@@ -89,7 +89,10 @@ from .visual_store import VisualStore
 #: 1.2.0 adds the Offline Core 1R OCR-assisted observation source. It is
 #: opt-in (``ocr_engineering_comparison_enabled``) and admits only chains that
 #: native geometry, scale and an explicit element mark already corroborate.
-NATIVE_DIMENSION_COMPARISON_VERSION = "1.2.0"
+#: 1.3.0 adds the semantic evidence-compatibility gate: a run carrying chains or
+#: OCR annotations from an older evidence-admission interpretation is deferred
+#: for revalidation instead of being compared from legacy rows.
+NATIVE_DIMENSION_COMPARISON_VERSION = "1.3.0"
 
 # Container/event vocabulary lives with the integration module so the frozen
 # historical Phase 5H `constants.py` artifact is not rewritten by this slice.
@@ -102,6 +105,9 @@ NATIVE_DIMENSION_COMPARISON_STATUS_DEFERRED_INDEX_INCOMPLETE = (
 )
 NATIVE_DIMENSION_COMPARISON_STATUS_DEFERRED_INDEX_INCOMPATIBLE = (
     "deferred_index_incompatible"
+)
+NATIVE_DIMENSION_COMPARISON_STATUS_DEFERRED_EVIDENCE_INCOMPATIBLE = (
+    "deferred_evidence_incompatible"
 )
 NATIVE_DIMENSION_COMPARISON_STATUS_COMPLETED = "completed"
 NATIVE_DIMENSION_COMPARISON_STATUS_FAILED = "failed"
@@ -1107,6 +1113,24 @@ def run_native_dimension_comparison(
 
     vrid: str | None = None
     try:
+        # A current index rule version and an unchanged source PDF hash do not
+        # make derived engineering evidence current. Any chain/OCR annotation
+        # produced under an older admission interpretation must be re-derived
+        # (or explicitly left stale) before this run may claim a comparison.
+        stale_evidence_pages = store_index.evidence_revalidation_pages(run_id)
+        if stale_evidence_pages:
+            report = _empty_report(
+                run_id,
+                NATIVE_DIMENSION_COMPARISON_STATUS_DEFERRED_EVIDENCE_INCOMPATIBLE,
+                reason=(
+                    "engineering_evidence_version_incompatible:"
+                    f"{len(stale_evidence_pages)}_page(s)_require_revalidation"
+                ),
+                started=started,
+            )
+            report = replace(report, index_digest=index_digest)
+            _record_event(db, run_id, report)
+            return report
         contexts = _contexts(db, run_id)
         observations = _admitted_observations(
             db, run_id, contexts, include_ocr=bool(include_ocr)
@@ -1544,6 +1568,7 @@ __all__ = [
     "NATIVE_DIMENSION_COMPARISON_STATUS_DISABLED",
     "NATIVE_DIMENSION_COMPARISON_STATUS_DEFERRED_INDEX_INCOMPLETE",
     "NATIVE_DIMENSION_COMPARISON_STATUS_DEFERRED_INDEX_INCOMPATIBLE",
+    "NATIVE_DIMENSION_COMPARISON_STATUS_DEFERRED_EVIDENCE_INCOMPATIBLE",
     "NATIVE_DIMENSION_COMPARISON_STATUS_COMPLETED",
     "NATIVE_DIMENSION_COMPARISON_STATUS_FAILED",
     "NativeComparisonReport",

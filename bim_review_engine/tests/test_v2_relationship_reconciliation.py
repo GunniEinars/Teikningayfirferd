@@ -516,7 +516,7 @@ def test_relationship_manifest_is_current_proposed_and_unauthorized():
     assert wl["max_external_requests"] >= wl["content_identities"]
     assert manifest["relationship_reconciliation"]["control_measurements"]["fp"] == 0
     assert manifest["provider"]["versions"]["element_binding_version"] == "1.1.0"
-    assert manifest["provider"]["versions"]["dimension_adapter_version"] == "1.2.0"
+    assert manifest["provider"]["versions"]["dimension_adapter_version"] == "1.3.0"
 
 
 if __name__ == "__main__":  # pragma: no cover

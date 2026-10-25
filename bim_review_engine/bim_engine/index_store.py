@@ -111,6 +111,103 @@ class IndexStore:
             )
             return cur.rowcount
 
+    # -- semantic evidence revalidation -----------------------------------
+    def evidence_revalidation_pages(self, run_id: str) -> list[str]:
+        """Pages whose persisted engineering evidence is not current.
+
+        This is the narrow invalidation boundary for a changed *derived
+        interpretation* (not a changed source PDF). A page is returned when it
+        carries a tagged dimension chain from an older
+        ``evidence_admission_version``/extractor, a chain without complete
+        per-component provenance, or an OCR-assisted annotation whose persisted
+        OCR engineering-evidence version is not current.
+
+        Native-only material with no chain/OCR-annotation evidence is not
+        touched. Raw OCR observations and the OCR cache are deliberately not
+        part of this check: they remain reusable.
+        """
+
+        import sqlite3
+
+        from .constants import TAGGED_DIMENSION_EXTRACTOR_VERSION
+        from .ocr_engineering_evidence import (
+            ocr_annotation_evidence_is_current,
+        )
+        from .tagged_dimensions import (
+            CHAIN_EVIDENCE_ADMISSION_VERSION,
+            chain_evidence_compatibility,
+        )
+
+        stale: set[str] = set()
+        current_marker = (
+            f'"evidence_admission_version": "{CHAIN_EVIDENCE_ADMISSION_VERSION}"'
+        )
+        try:
+            rows = self.db.conn.execute(
+                "SELECT page_uid, extractor_version, chain_json "
+                "FROM dimension_chains WHERE run_id = ? AND ("
+                "extractor_version != ? OR chain_json IS NULL OR chain_json = '' "
+                "OR instr(chain_json, ?) = 0 "
+                "OR instr(chain_json, '\"component_provenance\"') = 0"
+                ")",
+                (run_id, TAGGED_DIMENSION_EXTRACTOR_VERSION, current_marker),
+            ).fetchall()
+        except sqlite3.OperationalError:  # pre-v10 database
+            rows = ()
+        for row in rows:
+            page_uid = str(row["page_uid"])
+            if str(row["extractor_version"]) != TAGGED_DIMENSION_EXTRACTOR_VERSION:
+                stale.add(page_uid)
+                continue
+            try:
+                payload = json.loads(row["chain_json"] or "null")
+            except (TypeError, ValueError):
+                payload = None
+            compatible, _reason = chain_evidence_compatibility(payload)
+            if not compatible:
+                stale.add(page_uid)
+
+        try:
+            annotation_rows = self.db.conn.execute(
+                "SELECT page_uid, evidence_json FROM dimension_annotations "
+                "WHERE run_id = ? AND instr(evidence_json, '\"evidence_origin\"') > 0",
+                (run_id,),
+            ).fetchall()
+        except sqlite3.OperationalError:  # pre-v12 database
+            annotation_rows = ()
+        for row in annotation_rows:
+            try:
+                evidence = json.loads(row["evidence_json"] or "{}")
+            except (TypeError, ValueError):
+                evidence = None
+            if not ocr_annotation_evidence_is_current(evidence):
+                stale.add(str(row["page_uid"]))
+        return sorted(stale)
+
+    def queue_evidence_revalidation(self, run_id: str) -> list[str]:
+        """Return stale-evidence pages to the pending queue (idempotent).
+
+        The pages are re-indexed under the current evidence-admission rules. The
+        verified OCR cache is untouched, so a warm page reuses completed OCR
+        results and performs no new inference merely because the downstream
+        engineering interpretation changed.
+        """
+
+        pages = self.evidence_revalidation_pages(run_id)
+        if not pages:
+            return []
+        for start in range(0, len(pages), 400):
+            chunk = pages[start : start + 400]
+            placeholders = ",".join("?" for _ in chunk)
+            with self.db.transaction() as cur:
+                cur.execute(
+                    "UPDATE index_states SET status = ?, claimed_at = NULL, "
+                    "error = NULL WHERE run_id = ? AND status != ? "
+                    f"AND page_uid IN ({placeholders})",
+                    (INDEX_PENDING, run_id, INDEX_PROCESSING, *chunk),
+                )
+        return pages
+
     def page_rel_path(self, run_id: str, page_uid: str) -> str | None:
         row = self.db.conn.execute(
             """

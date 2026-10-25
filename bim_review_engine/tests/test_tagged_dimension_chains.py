@@ -38,6 +38,8 @@ from bim_engine.extraction import extract_page
 from bim_engine.orchestrator import build_evidence_snapshot, run_from_plan
 from bim_engine.specialist_planning import plan_specialist_work
 from bim_engine.tagged_dimensions import (
+    CHAIN_EVIDENCE_ADMISSION_VERSION,
+    TAGGED_DIMENSION_EXTRACTOR_VERSION,
     detect_tagged_dimension_chains,
     normalize_element_mark,
 )
@@ -50,6 +52,29 @@ MM_PER_PT_1_50 = 25.4 / 72.0 * 50.0
 SLN21 = Path(
     r"C:\Users\goe\TeikningayfirferdAcceptance\SLN21-Full-116-20261017\pdfs"
 )
+
+_CURRENT_COMPONENT_PROVENANCE = {
+    "dimension_value": "native",
+    "element_mark": "native",
+    "element_class_note": "native",
+    "unit_declaration": "native",
+    "scale": "native",
+    "footprint_geometry": "native",
+    "leader": "native",
+    "dimension_terminations": "native",
+    "comparison_context": "native",
+}
+
+
+def _current_chain_payload(**extra) -> str:
+    payload = {
+        "evidence_origin": "native",
+        "evidence_admission_version": CHAIN_EVIDENCE_ADMISSION_VERSION,
+        "comparison_context_origin": "native",
+        "component_provenance": dict(_CURRENT_COMPONENT_PROVENANCE),
+        **extra,
+    }
+    return json.dumps(payload)
 
 
 def _tagged_column_pdf(path: Path, *, number: str, size: int = 500) -> Path:
@@ -461,10 +486,17 @@ def test_two_marks_on_the_same_page_pair_keep_two_relationship_edges(tmp_path):
                  evidence_text, validation_status, validation_note,
                  extractor_version, created_at)
             VALUES (?, ?, ?, 'S3', 'column', 'cross_section_width', 'horizontal',
-                    300, 'mm', 'printed_mm_declaration', '1:50', '[]', '{}',
-                        '[]', '[]', 'S3 width chain', 'validated', '', '2.0.0', ?)
+                    300, 'mm', 'printed_mm_declaration', '1:50', '[]', ?,
+                        '[]', '[]', 'S3 width chain', 'validated', '', ?, ?)
             """,
-            (f"test-s3-{page_uid}", run_id, page_uid, now),
+            (
+                f"test-s3-{page_uid}",
+                run_id,
+                page_uid,
+                _current_chain_payload(),
+                TAGGED_DIMENSION_EXTRACTOR_VERSION,
+                now,
+            ),
         )
     db.conn.commit()
     result = reconcile(db, IndexStore(db), run_id)
@@ -508,12 +540,10 @@ def test_same_page_disagreement_is_preserved_but_quarantined():
     """Two different S2 widths on one sheet must never be silently compared."""
     base = {
         "footprint_json": json.dumps([400.0, 300.0, 428.35, 328.35]),
-        "chain_json": json.dumps(
-            {
-                "boundaries": [357.48, 400.0, 428.35, 470.87],
-                "dimension_line": 366.0,
-                "orientation": "H",
-            }
+        "chain_json": _current_chain_payload(
+            boundaries=[357.48, 400.0, 428.35, 470.87],
+            dimension_line=366.0,
+            orientation="H",
         ),
         "leader_json": json.dumps([380.0, 340.0, 400.0, 300.0]),
         "tag_bbox_json": json.dumps([360.0, 332.0, 376.0, 344.0]),
@@ -527,7 +557,7 @@ def test_same_page_disagreement_is_preserved_but_quarantined():
         "evidence_text": "S2 width chain",
         "validation_status": "validated",
         "validation_note": "",
-        "extractor_version": "2.0.0",
+        "extractor_version": TAGGED_DIMENSION_EXTRACTOR_VERSION,
     }
     rows = [
         {**base, "value": 500.0},

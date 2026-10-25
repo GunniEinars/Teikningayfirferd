@@ -72,6 +72,11 @@ from .constants import (
 from .index_store import stable_hash
 from .profiles import norm_identifier
 from .skills import SkillContext
+from .tagged_dimensions import (
+    chain_component_provenance,
+    chain_context_is_native,
+    chain_evidence_compatibility,
+)
 from .v2_element_binding import (
     BASIS_RECONSTRUCTED,
     DECL_ABSENT,
@@ -116,8 +121,11 @@ from .visual_comparison import (
 #: spatial extractor (solid/dashed footprints, arbitrary printed chains, printed
 #: column-class evidence and candidate audit). Any durable V2 plan produced under
 #: an older version must fail closed rather than resume and reuse old requirement
-#: results.
-NATIVE_DIMENSION_EXTRACTOR_VERSION = "1.6.0"
+#: results. ``1.7.0`` requires the current persisted chain
+#: ``evidence_admission_version`` and a complete per-component provenance record;
+#: legacy chains (including pre-1R-C rows mislabelled native) are preserved but
+#: are not current observations.
+NATIVE_DIMENSION_EXTRACTOR_VERSION = "1.7.0"
 
 #: V2 relationship-skill identity. It participates in V2 requirement ids and
 #: stored comparison provenance; because 1.6.0 changes the native evidence and
@@ -1299,9 +1307,19 @@ def _tagged_chain_dimensions(
                 continue
         except (KeyError, TypeError, ValueError, json.JSONDecodeError):
             continue
-        evidence_origin = str(chain.get("evidence_origin") or "native")
+        compatible, _reason = chain_evidence_compatibility(chain)
+        if not compatible:
+            # A chain from an older evidence-admission interpretation is kept
+            # in the database for history, but it is not a current observation.
+            # In particular a legacy row labelled native without explicit
+            # component provenance is never inferred to be fully native.
+            continue
+        evidence_origin = str(chain.get("evidence_origin") or "").strip().lower()
+        if evidence_origin not in ("native", "ocr"):
+            continue
         if evidence_origin == "ocr" and not include_ocr:
             continue
+        component_provenance = chain_component_provenance(chain) or {}
         try:
             boundaries = [float(v) for v in chain["boundaries"]]
             if len(boundaries) >= 4:
@@ -1359,10 +1377,13 @@ def _tagged_chain_dimensions(
                 "candidate_stage": chain.get("candidate_stage"),
                 "alternatives": chain.get("alternatives") or [],
                 "evidence_origin": evidence_origin,
+                "evidence_admission_version": chain.get(
+                    "evidence_admission_version"
+                ),
                 "comparison_context_origin": chain.get(
                     "comparison_context_origin"
                 ),
-                "component_provenance": chain.get("component_provenance"),
+                "component_provenance": component_provenance,
                 "ocr_provenance": chain.get("ocr_provenance"),
             }
         )
@@ -1402,6 +1423,9 @@ def _tagged_chain_dimensions(
                 "tag_bbox": first["tag_bbox"],
                 "scale": first["scale"],
                 "extractor_version": first["extractor_version"],
+                "evidence_admission_version": first[
+                    "evidence_admission_version"
+                ],
                 "element_class_evidence": first["element_class_evidence"],
                 "element_class_basis": first["element_class_basis"],
                 "candidate_stage": first["candidate_stage"],
@@ -1448,7 +1472,14 @@ def _tagged_chain_dimensions(
                 for o in occurrences
                 if str(o.get("evidence_origin")) == "ocr"
             }
-            if origin == "ocr" and context_origins != {"native"}:
+            ocr_context_is_native = all(
+                chain_context_is_native(o.get("chain"))
+                for o in occurrences
+                if str(o.get("evidence_origin")) == "ocr"
+            )
+            if origin == "ocr" and (
+                context_origins != {"native"} or not ocr_context_is_native
+            ):
                 status = VALID_QUARANTINED
                 if not note:
                     note = (
@@ -1558,8 +1589,11 @@ def native_tagged_dimension_observations(
 #: reconstructs the measured span from the located labels alone (unambiguous
 #: immediate same-family bracket only) instead of losing the reading. The declared
 #: field is never silently *replaced* with the expected identifier, and a recognised
-#: but geometry-inconsistent declaration still fails closed.
-DIMENSION_ADAPTER_VERSION = "1.2.0"
+#: but geometry-inconsistent declaration still fails closed. ``1.3.0`` adds the
+#: Offline Core 1R-D persisted-evidence gate: a tagged chain must carry the
+#: current ``evidence_admission_version`` and complete per-component provenance,
+#: and a legacy row labelled native is never inferred to be fully native.
+DIMENSION_ADAPTER_VERSION = "1.3.0"
 
 #: Validation statuses under which a *model* localized reading may be trusted.
 #: Mirrors ``drawing_model._OBSERVATION_TRUSTED`` (the single trust authority);

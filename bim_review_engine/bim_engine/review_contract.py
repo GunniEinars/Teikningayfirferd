@@ -50,6 +50,7 @@ from .finding_provenance import (
     provenance_summary,
 )
 from .findings_store import FindingsStore
+from .index_store import IndexStore
 from .native_dimension_comparison import (
     NATIVE_DIMENSION_COMPARISON_PHASE,
     NATIVE_DIMENSION_COMPARISON_STATUS_COMPLETED,
@@ -60,7 +61,7 @@ from .storage import Database
 from .visual_store import page_file_index
 
 CONTRACT_TYPE = "bim_review_engine.drawing_review"
-CONTRACT_VERSION = "1.10.0"
+CONTRACT_VERSION = "1.11.0"
 V2_COMPARISON_PHASE = "v2_engineering_comparison"
 
 # Viewer / packaging contract. Static facts, not runtime data.
@@ -600,7 +601,8 @@ def _normalized_comparison_state(
 
 
 def _comparisons(
-    db: Database, run_id: str, vrids: list[str], *, index: dict[str, dict] | None = None
+    db: Database, run_id: str, vrids: list[str], *, index: dict[str, dict] | None = None,
+    stale_native_visual_run_ids: set[str] | None = None,
 ) -> dict:
     """Read-only projection of the durable comparison records.
 
@@ -617,6 +619,7 @@ def _comparisons(
         from .visual_store import page_file_index
 
         index = page_file_index(db, run_id)
+    stale_native_ids = set(stale_native_visual_run_ids or ())
     drawing_ids: dict[str, str] = {}
     try:
         for row in db.conn.execute(
@@ -806,6 +809,10 @@ def _comparisons(
                 "comparison_id": int(row["comparison_id"]),
                 "comparison_key": comparison_key or None,
                 "comparison_kind": kind,
+                "visual_run_id": str(_row_get(row, "visual_run_id") or ""),
+                "machine_stale": (
+                    str(_row_get(row, "visual_run_id") or "") in stale_native_ids
+                ),
                 "comparison_type": _row_get(row, "comparison_type"),
                 "skill_id": _row_get(row, "skill_id"),
                 "skill_version": _row_get(row, "skill_version"),
@@ -1183,6 +1190,7 @@ def _detection_coverage_projection(
     native_comparison: Mapping[str, Any] | None,
     native_stale: bool,
     phase3_findings: int,
+    evidence_incompatible: bool = False,
 ) -> dict:
     """Read-only projection of the genuine detection coverage.
 
@@ -1205,6 +1213,7 @@ def _detection_coverage_projection(
     if native_comparison is not None:
         rules_complete = bool(
             not native_stale
+            and not evidence_incompatible
             and status == "completed"
             and int(native_comparison.get("pairs_refused") or 0) == 0
         )
@@ -1214,8 +1223,9 @@ def _detection_coverage_projection(
             else 0
         )
     else:
-        # The feature was disabled for this run: no native comparison gap exists.
-        rules_complete = True
+        # The feature was disabled for this run: no native comparison gap exists,
+        # but stale derived evidence still prevents a completed engineering claim.
+        rules_complete = not evidence_incompatible
         additional = 0
     engineering_complete = bool(task_complete and rules_complete)
     summary = build_coverage_summary(
@@ -1245,6 +1255,8 @@ def build_review_contract(
     all_vrids = _all_visual_run_ids(db, run_id, visual_run_id)
     phases = _visual_run_phases(db, run_id, vrids)
     native_comparison = latest_native_dimension_comparison(db, run_id)
+    evidence_revalidation_pages = IndexStore(db).evidence_revalidation_pages(run_id)
+    evidence_incompatible = bool(evidence_revalidation_pages)
     current_index_row = db.conn.execute(
         "SELECT digest FROM index_run_meta WHERE run_id = ?", (run_id,)
     ).fetchone()
@@ -1260,7 +1272,7 @@ def build_review_contract(
         native_comparison
         and native_comparison.get("version") != NATIVE_DIMENSION_COMPARISON_VERSION
     )
-    native_stale = native_stale_index or native_stale_version
+    native_stale = native_stale_index or native_stale_version or evidence_incompatible
     native_projection = (
         dict(native_comparison) if isinstance(native_comparison, Mapping) else None
     )
@@ -1268,6 +1280,10 @@ def build_review_contract(
         native_projection["current_index_digest"] = current_index_digest or None
         native_projection["stale_index"] = native_stale_index
         native_projection["stale_version"] = native_stale_version
+        native_projection["stale_evidence"] = evidence_incompatible
+        native_projection["evidence_revalidation_pages"] = len(
+            evidence_revalidation_pages
+        )
     provider_vrids = [
         v
         for v in vrids
@@ -1277,7 +1293,12 @@ def build_review_contract(
     latest_visual_run_id = provider_vrids[-1] if provider_vrids else None
     native_vrids = _native_comparison_run_ids(db, run_id, visual_run_id)
     finding_vrids = vrids + native_vrids
-    if native_comparison is None:
+    if evidence_incompatible:
+        # No stored V1 comparison container can confirm a current engineering
+        # result while its derived evidence is awaiting revalidation, even if no
+        # comparison event was recorded by the old application.
+        latest_native_visual_run_id = None
+    elif native_comparison is None:
         latest_native_visual_run_id = native_vrids[-1] if native_vrids else None
     elif native_stale:
         # The stored pass predates the current index or integration version; it
@@ -1336,13 +1357,23 @@ def build_review_contract(
         analysis_mode["v2"]["visual_run_id"] = v2_visual_run_id
         analysis_mode["v2"]["comparison_run_id"] = comparison_run_id
         analysis_mode["v2"]["comparison_run_ids"] = comparison_run_ids
-    comparisons = _comparisons(db, run_id, all_vrids, index=index)
+    comparisons = _comparisons(
+        db,
+        run_id,
+        all_vrids,
+        index=index,
+        stale_native_visual_run_ids=(
+            set(native_vrids)
+            - ({latest_native_visual_run_id} if latest_native_visual_run_id else set())
+        ),
+    )
     detection_coverage = _detection_coverage_projection(
         db,
         run_id,
         native_comparison=native_comparison,
         native_stale=native_stale,
         phase3_findings=len(phase3),
+        evidence_incompatible=evidence_incompatible,
     )
     if native_comparison is not None:
         coverage = dict(coverage)
@@ -1356,6 +1387,7 @@ def build_review_contract(
             ),
             "stale_index": native_stale_index,
             "stale_version": native_stale_version,
+            "stale_evidence": evidence_incompatible,
             "pairs_considered": int(
                 native_comparison.get("pairs_considered") or 0
             ),
@@ -1442,11 +1474,20 @@ def build_review_contract(
     if native_comparison is not None:
         native_status = str(native_comparison.get("status") or "")
         if native_stale:
-            notes.append(
-                "The stored native type-level comparison predates the current "
-                "index or integration version. Its findings are shown stale and "
-                "it is not treated as a current engineering check."
-            )
+            if evidence_incompatible:
+                notes.append(
+                    f"{len(evidence_revalidation_pages)} page(s) carry derived "
+                    "engineering evidence from an older evidence-admission "
+                    "interpretation. Those findings are shown stale and the stored "
+                    "comparison is not a current engineering check until the pages "
+                    "are revalidated."
+                )
+            else:
+                notes.append(
+                    "The stored native type-level comparison predates the current "
+                    "index or integration version. Its findings are shown stale and "
+                    "it is not treated as a current engineering check."
+                )
         elif native_status == NATIVE_DIMENSION_COMPARISON_STATUS_COMPLETED:
             if int(native_comparison.get("pairs_considered") or 0) == 0:
                 notes.append(
@@ -1484,6 +1525,13 @@ def build_review_contract(
                 "is partial; a skipped or deferred comparison is not a successful "
                 "engineering check."
             )
+    elif evidence_incompatible:
+        notes.append(
+            f"{len(evidence_revalidation_pages)} page(s) carry derived engineering "
+            "evidence from an older evidence-admission interpretation. Machine "
+            "findings from that evidence are shown stale and no completed "
+            "engineering comparison is claimed until the pages are revalidated."
+        )
     return {
         "contract": CONTRACT_TYPE,
         "contract_version": CONTRACT_VERSION,
@@ -1560,6 +1608,21 @@ def build_review_contract(
             "declared_questions": durable_questions["total"],
             "by_review_status": _counts(findings, "review_status"),
             "by_severity": _counts(findings, "severity"),
+            # Current (non-stale) counts are the only ones that may be read as
+            # validated engineering results. Historical review state remains in
+            # ``by_review_status`` and in the full finding list for traceability.
+            "current": sum(1 for f in findings if not f.get("machine_stale")),
+            "stale": sum(1 for f in findings if f.get("machine_stale")),
+            "current_by_review_status": _counts(
+                [f for f in findings if not f.get("machine_stale")],
+                "review_status",
+            ),
+            "confirmed_current": sum(
+                1
+                for f in findings
+                if not f.get("machine_stale")
+                and f.get("review_status") == "accepted"
+            ),
         },
         "coverage": coverage,
         "analysis_coverage": detection_coverage,

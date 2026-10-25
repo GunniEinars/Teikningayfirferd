@@ -38,7 +38,7 @@
       "v2_response_schema_digest": "e688f164c18909865f64c05636080e892d8c9df47fce933959f1ae4ac30b321f",
       "localized_contract_version": "1.0.0",
       "localized_inspection_version": "2.1.0",
-      "dimension_adapter_version": "1.2.0",
+      "dimension_adapter_version": "1.3.0",
       "element_binding_version": "1.1.0",
       "pipeline_diagnostics_version": "2.2.0",
       "specialist_planner_version": "1.8.0",
