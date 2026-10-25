@@ -283,7 +283,7 @@ Local commits (not pushed, not merged, not tagged):
 | Commit | Subject |
 |---|---|
 | `bce6768` | `Offline Core 1R-F: match V2 claims by value and require chain proof` |
-| `<docs>` | `Docs: record Offline Core 1R-F correction and verification` |
+| `707d1bc` | `Docs: record Offline Core 1R-F correction and verification` |
 
 ## 8. Verification results (actual)
 
