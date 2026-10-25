@@ -2037,6 +2037,48 @@ Focused 1R-D suite: **6 passed in 5.3 s**. Real pinned-model file: **2 passed in
 22.29 s**. Full Python suite: **2258 passed, 13 skipped in 909.05 s** (final rerun;
 the generated V2 manifests are included).
 
+### 23.4E Offline Core 1R-E stale V2 / OCR coverage proofs (2026-10-25)
+
+`tests/test_offline_core1re.py` reproduces both confirmed projection defects
+through production APIs.
+
+**D-1 — stale V2 finding/comparison.** A synthetic four-page run contains two
+independent native chain pairs (S2: A/B, S3: C/D). The test:
+
+1. produces V2 canonical comparisons/findings through
+   `persist_dimension_comparisons` + `materialize_candidate_findings`;
+2. accepts one finding on each pair;
+3. verifies both are current and `counts.confirmed_current == 2`;
+4. removes the `evidence_admission_version` from one A chain;
+5. verifies only the A/B finding/comparison is machine-stale, the C/D control is
+   current, `confirmed_current == 1`, the PDF puts A/B in the stale bucket and
+   C/D in confirmed, coverage is partial, and the accepted review/note survives;
+6. re-indexes A and verifies the historical A/B result is **still** stale (no
+   automatic reactivation from removing the incompatibility);
+7. runs the V2 pipeline again and verifies A/B becomes current only through the
+   fresh comparison, the review is preserved, and the finding row count is
+   unchanged (no duplicate).
+
+**D-2 — stale OCR annotation.** A synthetic OCR-assisted 500 vs 550 pair first
+reports `annotations_total/current`, current `geometry_corroborated` and current
+`comparison_admitted`. Removing only `ocr_engineering_version` from the persisted
+annotation (the raw OCR cache is untouched) must then produce
+`annotations_current=0`, `annotations_stale=all`, current
+`geometry_corroborated=0`, current `comparison_admitted=0`, stale historical
+counts, `deferred_comparison_candidates>=1`, partial engineering coverage and the
+two explicit limitations. The comparison is `deferred_evidence_incompatible` and
+the limitation text explicitly says the stale value is **NOT** currently admitted.
+Warm revalidation with the existing cache makes zero new inference calls and
+restores the current counts.
+
+Focused 1R-E suite: **2 passed in 1.91 s** (final). Broad focused V1/V2/OCR/
+coverage/report set: **195 passed, 1 skipped in 70.50 s** before the final
+freshness refinement and **160 passed, 1 skipped in 103.59 s** after it. Complete
+Python suite: **2260 passed, 13 skipped in 1018.71 s** (final). Desktop `typecheck` passed; layout
+contract **103/103**; analysis status and analysis-copy contracts passed. All four
+packaging PowerShell suites passed. Real pinned-model OCR was not rerun because
+the model/real-model contract was not changed.
+
 ### 23.4 Compatibility and non-claims
 
 - `INDEX_RULE_VERSION` remains 2.6.0; schema is **v17** (additive
@@ -2052,6 +2094,12 @@ the generated V2 manifests are included).
   evidence carries `ocr_engineering_version` 1.2.0. Old V2 plans/manifests and
   old comparison versions fail closed; the generated Phase 9 requalification
   manifests were re-baselined.
+- Offline Core 1R-E adds no schema. It advances `CONTRACT_VERSION` to 1.12.0 and
+  `COVERAGE_VERSION` to 1.6.0, and adds `EVIDENCE_DEPENDENCY_VERSION` 1.0.0
+  inside the existing `visual_comparisons.deterministic_json` (no new table or
+  column). `INDEX_RULE_VERSION` remains 2.6.0; V1 comparison 1.3.0, native
+  extractor 1.7.0, adapter 1.3.0, OCR engineering evidence 1.2.0 and schema v17
+  are unchanged.
 - Feature flag OFF leaves the native path unchanged. A feature-disabled
   processing pass writes an explicit current-pass row and cannot inherit an
   earlier OCR-enabled pass's coverage or identity; a raster page with no native

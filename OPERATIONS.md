@@ -432,6 +432,19 @@ the comparison authority and the remaining limitations. Native-only index output
 V2 native findings and `INDEX_RULE_VERSION` are unchanged. No schema or migration
 was added.
 
+Offline Core 1R-E adds current/stale OCR populations
+(`annotations_current`, `annotations_stale`,
+`geometry_corroborated_stale`, `comparison_admitted_stale`,
+`deferred_comparison_candidates`) and a page-scoped V2 dependency projection. If a
+page's derived engineering evidence is incompatible, only V2 findings/comparisons
+whose source/target anchors include that page are non-current; an independent
+pair stays current. Do not describe a stale OCR value as comparison-admitted and
+do not expect an old V2 result to become current merely because `index` has
+re-run. After revalidation, `detect` must produce a fresh V2 comparison; until
+then the historical result stays in the stale bucket with its accepted review
+preserved. A warm revalidation reuses the existing raw OCR cache and performs no
+new inference unless the engine identity/model/source content changed.
+
 For an isolated run, the deterministic comparison runs as part of `detect` when
 `--offline-ocr` is set. `native_dimension_comparison` reports
 `ocr_observations`, `ocr_assisted_comparisons` and `ocr_assisted_findings`.

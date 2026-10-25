@@ -1355,6 +1355,66 @@ rewritten current chain. Versions advanced by this slice:
 1.7.0 and `DIMENSION_ADAPTER_VERSION` 1.3.0; V2 plan/manifest identities therefore
 refuse older durable plans.
 
+### 19.9B Offline Core 1R-E — V2 evidence dependency and OCR coverage truth
+
+**Status: implemented in source, tested, unreleased, not independently
+reviewed.** 1R-D made the *V1* comparison and coverage honest while a page's
+derived evidence was incompatible. Two derived projections still disagreed:
+
+- a V2 canonical finding/comparison could stay current because V2 staleness was
+  derived only from `latest_visual_run_id`;
+- coverage classified OCR annotations by `engineering_admission` without asking
+  whether that admission contract was still current.
+
+`IndexStore.evidence_revalidation_state()` is now the one read-side state used by
+both `evidence_revalidation_pages()` and the projections. Per page it records
+chain compatibility/usability, current/stale OCR annotations, the coverage-pass
+generation and a derived evidence generation built only from existing durable
+rows. Every persisted chain is validated, so corrupt component provenance under a
+current version string still fails closed.
+
+A V2 dimension comparison persists an additive `evidence_dependencies` snapshot
+inside its existing `deterministic_json`:
+
+```text
+EVIDENCE_DEPENDENCY_VERSION = 1.0.0
+  chain_dependent: bool
+  pages: {page_uid: {generation, chain_stale, annotation_stale,
+                     has_chains, chain_comparison_current}}
+```
+
+There is no new table or column and no schema migration. Because the snapshot is
+part of the existing comparison dedupe identity, a comparison produced again
+against revalidated evidence is a genuine refresh; an old row is never silently
+reused. `review_contract._comparisons()` marks a V2 row machine-stale when its
+snapshot no longer matches current evidence, a dependent chain is
+incompatible/not comparable, or its dependency cannot be established.
+`_visual_findings()` additionally requires a current V2 comparison with the same
+page/element/property/direction signature; the comparison's dependency snapshot
+is the freshness authority, so applying a review edit alone cannot make an old
+projection current.
+
+Invalidation is page-scoped: only results whose source/target anchors include the
+incompatible page become stale. Removing the incompatibility by re-indexing is
+not enough to reactivate a historical result; a fresh V2 comparison/materialization
+is required, after which an identical claim becomes current, the accepted human
+review is preserved and no finding row is duplicated. `counts.confirmed_current`,
+`current_by_review_status`, PDF confirmed/stale buckets, coverage and the recorded
+V2 analysis-mode completion all consult the same state.
+
+Coverage (`COVERAGE_VERSION` 1.6.0) now separates `annotations_total`,
+`annotations_current`, `annotations_stale`, current
+`geometry_corroborated`/`comparison_admitted`, their stale historical counts and
+`deferred_comparison_candidates`. A stale OCR annotation is preserved and its raw
+cache remains reusable, but it is never counted as current admitted engineering
+evidence and never described as having entered a current valid comparison. Stale
+OCR evidence forces `engineering_analysis_status=partial` and an explicit
+limitation; the PDF and Results UI show total/current/stale counts separately.
+
+`CONTRACT_VERSION` advances 1.11.0 → **1.12.0**. `INDEX_RULE_VERSION` stays
+2.6.0; the V1 comparison 1.3.0, native extractor 1.7.0, dimension adapter 1.3.0,
+OCR engineering evidence 1.2.0 and schema v17 are unchanged.
+
 ## 20. Product-neutral analysis UI (Stage 1 copy update)
 
 Teikningayfirferð is the analysis product. The local engine is always the

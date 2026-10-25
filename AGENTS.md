@@ -243,6 +243,27 @@ no schema/migration, bridge, installer or production-data change. See
 `PHASE52_OFFLINE_CORE1RD_2026-10-25.md`. Do not begin Offline Core 2–5
 automatically.
 
+**Offline Core 1R-E (2026-10-25) is implemented in source and unreleased, not
+pushed and not independently reviewed.** It corrects only the two confirmed
+derived-projection defects from the 1R-D recheck. V2 findings/comparisons now
+consult the authoritative per-page evidence-revalidation state and an additive
+per-comparison `evidence_dependencies` generation snapshot (inside the existing
+`deterministic_json`; no schema). A V2 result whose dependent page is
+incompatible, whose evidence was revalidated after it was produced, or whose
+required comparison cannot be established is machine-stale and excluded from
+`confirmed_current`/PDF confirmed; re-indexing alone never reactivates it. Only a
+fresh V2 comparison/materialization makes an identical claim current again, with
+the accepted human review preserved and no duplicate finding. Analysis coverage
+now separates historical OCR annotations from current/stale engineering evidence
+using `ocr_annotation_evidence_is_current()`; stale OCR rows are preserved and
+their raw cache remains reusable, but they are never counted as currently
+geometry-corroborated or comparison-admitted, and coverage/PDF/UI say so
+explicitly. `CONTRACT_VERSION` is **1.12.0**, `COVERAGE_VERSION` is **1.6.0**,
+`EVIDENCE_DEPENDENCY_VERSION` is **1.0.0**; `INDEX_RULE_VERSION` stays 2.6.0 and
+there is no schema migration, provider call, OCR inference, bridge/installer or
+release change. See `PHASE53_OFFLINE_CORE1RE_2026-10-25.md`. Do not begin Offline
+Core 2 automatically.
+
 ## Documentation is a release gate
 
 Every change that alters behaviour, commands, architecture, versions, or

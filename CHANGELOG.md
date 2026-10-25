@@ -4,6 +4,64 @@ Factual version history. Historical benchmark outcomes and limitations are
 preserved as recorded; they are not rewritten. Where a phase produced a report,
 the report file is named.
 
+## Offline Core 1R-E - stale V2 findings and OCR coverage truth (unreleased; 2026-10-25)
+
+Record: `PHASE53_OFFLINE_CORE1RE_2026-10-25.md`. Implementer's classification:
+`OFFLINE CORE 1R-E IMPLEMENTATION PASSED — READY FOR FINAL TARGETED VERIFICATION`
+(not an independent review, release authorization or installer).
+
+- **D-1 DEFECT.** A historical V2 canonical finding/comparison could remain
+  current because V2 staleness was derived only from `latest_visual_run_id` and
+  the V2 comparison had no evidence-dependency rule. A page could simultaneously
+  report `stale_evidence=true` for V1/coverage while its V2 finding stayed in
+  `counts.confirmed_current` and the PDF confirmed bucket. Re-indexing the page
+  would also reactivate the old V2 result without a fresh comparison.
+- **D-1 FIX.** `IndexStore.evidence_revalidation_state()` is now the single
+  read-side state for revalidation and V2 dependency decisions. Every persisted
+  chain is validated (including corrupt provenance under a current version
+  string). New V2 comparisons record an additive `evidence_dependencies`
+  snapshot in the existing `deterministic_json` (no schema): dependency pages,
+  chain dependence and per-page evidence generation. `review_contract` marks a
+  V2 comparison stale when that snapshot no longer matches current evidence, and
+  a V2 deterministic finding stale unless its pages are current and a current
+  comparison with the same logical signature exists. The comparison snapshot is
+  the freshness authority, so a review edit alone cannot refresh a projection. Findings/comparisons, current/confirmed counts, PDF buckets,
+  coverage and analysis-mode completion agree; page-scoped invalidation leaves an
+  independent pair current.
+- **D-2 DEFECT.** Coverage classified every persisted OCR annotation by
+  `engineering_admission` without `ocr_annotation_evidence_is_current()`, so a
+  row with no `ocr_engineering_version` was still counted as
+  `geometry_corroborated=1`/`comparison_admitted=1` and described as having
+  entered a current V1 comparison while the comparison was deferred.
+- **D-2 FIX.** `COVERAGE_VERSION` **1.5.0 → 1.6.0**. Coverage separates
+  historical total, current, stale, current geometry-corroborated,
+  current comparison-admitted, stale historical classifications and deferred
+  comparison candidates. Stale OCR evidence is preserved (and the raw cache is
+  reused) but never counted as current; it forces partial engineering coverage
+  and an explicit limitation. PDF and Results UI show the separated counts and
+  never claim a stale value entered a current comparison.
+- **REVALIDATION RULE.** Removing the incompatibility is not enough: an old V2
+  result stays non-current until a fresh V2 comparison/materialization is
+  produced. A fresh identical claim preserves the accepted human review and does
+  not duplicate the finding.
+- **VERSIONS.** `CONTRACT_VERSION` **1.11.0 → 1.12.0**; new
+  `EVIDENCE_DEPENDENCY_VERSION` **1.0.0**. `INDEX_RULE_VERSION` stays 2.6.0;
+  schema v17, V1 comparison 1.3.0, native extractor 1.7.0, adapter 1.3.0 and
+  `OCR_ENGINEERING_EVIDENCE_VERSION` 1.2.0 are unchanged. No schema migration.
+- **TESTS.** New `tests/test_offline_core1re.py` **2 passed in 1.91 s** (final);
+  broad focused set **195 passed, 1 skipped in 70.50 s** before the final
+  freshness refinement and **160 passed, 1 skipped in 103.59 s** after it; complete
+  Python suite **2260 passed, 13 skipped in 1018.71 s** (final); desktop typecheck
+  and **103/103** layout/analysis contracts passed; all four packaging PowerShell
+  suites passed.
+  The focused D-1 control proves: current → stale after source invalidation →
+  still stale after revalidation → current only after a fresh V2 comparison,
+  with the accepted review preserved, no duplicate finding and an unrelated pair
+  still current.
+- **BOUNDARY.** No installed application, production database, bridge,
+  installer, package, provider call, OCR inference, model download or release
+  change. Offline Core 2 was not started.
+
 ## Offline Core 1R-D - legacy engineering-evidence reuse correction (unreleased; 2026-10-25)
 
 Record: `PHASE52_OFFLINE_CORE1RD_2026-10-25.md`. Implementer's classification:
