@@ -225,6 +225,13 @@ Documentation:
 - this file, `CHANGELOG.md`, `AGENTS.md`, `README.md`, `ARCHITECTURE.md`,
   `TESTING.md`, `OPERATIONS.md`.
 
+Local commits (not pushed, not merged, not tagged):
+
+| Commit | Subject |
+|---|---|
+| `68527e4` | `Offline Core 1R-E: scope V2 evidence and correct OCR coverage` |
+| `96aac09` | `Docs: record Offline Core 1R-E correction and verification` |
+
 ## 7. Verification results (actual)
 
 | Suite | Result |
