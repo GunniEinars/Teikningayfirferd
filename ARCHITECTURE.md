@@ -1415,6 +1415,61 @@ limitation; the PDF and Results UI show total/current/stale counts separately.
 2.6.0; the V1 comparison 1.3.0, native extractor 1.7.0, dimension adapter 1.3.0,
 OCR engineering evidence 1.2.0 and schema v17 are unchanged.
 
+### 19.9C Offline Core 1R-F — value-specific claim identity and legacy chain proof
+
+**Status: implemented in source, tested, unreleased, not independently
+reviewed.** 1R-E made V2 currentness depend on page evidence generations, but
+its finding-to-comparison signature covered only
+`(pages, element, property, direction)`. Two errors followed:
+
+- a historical 500-vs-550 claim became current after the source was re-extracted
+  to 500 vs 500 (or coexisted with a new 500-vs-510 claim);
+- a legacy chain-dependent comparison with no dependency snapshot remained
+  current when its chain rows were gone, because a coverage-pass generation still
+  existed.
+
+`review_contract` now builds one canonical claim signature on both sides:
+
+```text
+(sorted pages, element, property, direction,
+ normalised value-by-page, per-side canonical unit, per-side datum,
+ canonical outcome)
+```
+
+The two sides are ordered by page uid, so a reversed source/target orientation is
+the same claim. Normalised numbers are compared at 3-decimal canonical precision;
+raw display text is not substituted when a normalised value exists. A missing,
+non-numeric or unknown component makes the signature `None`, so a historical
+finding fails closed with `comparison_dependency_unknown` rather than matching
+unrelated evidence. A finding whose claim no longer matches a current comparison
+is `comparison_claim_not_current`. A changed claim creates a new finding; the old
+row keeps its fingerprint and accepted review as stale history. Identical
+evidence keeps the same `visual_finding_id` and accepted review and creates no
+duplicate.
+
+`IndexStore.evidence_dependency_is_current()` and
+`review_contract._v2_pages_compatible()` now require, for every page of a
+`chain_dependent` comparison (current state **and** recorded snapshot):
+`chain_stale=false`, `has_chains=true`, `chain_comparison_current=true`. A
+snapshot that records no consumed chain for a chain-dependent result also fails
+closed. Missing proof is `source_evidence_unproven:<page>`; an existing but
+non-comparable chain is `source_evidence_not_comparable:<page>`; a changed
+generation remains `source_evidence_revalidated_since_result:<page>`. Non-chain
+results (native level, axis span, specification, model-localized advisory) are
+not suppressed.
+
+The existing detection coverage projection now receives `v2_results_stale`, so an
+unconfirmable V2 comparison/finding makes `native_comparison_complete=false` and
+the projected engineering rules `partial`. `counts.confirmed_current`,
+`current_by_review_status`, analysis-mode completion, the Results contract and
+the PDF confirmed/stale buckets all consume the same machine-staleness state.
+
+`CONTRACT_VERSION` advances 1.12.0 → **1.13.0**.
+`EVIDENCE_DEPENDENCY_VERSION` stays 1.0.0 (snapshot shape unchanged, validation
+stricter); `COVERAGE_VERSION` 1.6.0 and `INDEX_RULE_VERSION` 2.6.0 are unchanged.
+No schema, comparator, provider, OCR engine/scheduler, bridge, installer or
+release change.
+
 ## 20. Product-neutral analysis UI (Stage 1 copy update)
 
 Teikningayfirferð is the analysis product. The local engine is always the

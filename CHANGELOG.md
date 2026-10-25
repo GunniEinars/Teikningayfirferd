@@ -4,6 +4,60 @@ Factual version history. Historical benchmark outcomes and limitations are
 preserved as recorded; they are not rewritten. Where a phase produced a report,
 the report file is named.
 
+## Offline Core 1R-F - V2 claim identity and legacy chain fail-closed (unreleased; 2026-10-25)
+
+Record: `PHASE54_OFFLINE_CORE1RF_2026-10-25.md`. Implementer's classification:
+`OFFLINE CORE 1R-F IMPLEMENTATION PASSED — READY FOR FINAL BOUNDED RECHECK` (not
+an independent review, release authorization or installer).
+
+- **F1 DEFECT.** A historical V2 finding was matched to a fresh comparison by
+  `(pages, element, property, direction)` only. A 500-vs-550 accepted finding
+  therefore became current after the source was re-extracted to 500 vs 500 (or
+  duplicated a new 500-vs-510 claim), remaining in `confirmed_current` and the
+  PDF confirmed bucket.
+- **F1 FIX.** Findings and comparison records now share one canonical claim
+  signature: ordered pages, element, property, direction, normalised source and
+  target values (3-decimal canonical precision), per-side canonical unit and
+  datum, and canonical outcome. Sides are sorted by page so orientation cannot
+  create an artificial difference; missing/non-numeric components fail closed.
+  The new reason is `comparison_claim_not_current`. A changed claim is a new
+  unreviewed finding; the old finding keeps its identity and accepted review as
+  stale history. Identical evidence keeps the finding current with the same id
+  and review, and does not duplicate it.
+- **F2 DEFECT.** A legacy chain-dependent comparison without
+  `evidence_dependencies` passed the compatibility check when its required chain
+  rows were gone (`has_chains=false` skipped the comparison-usability check).
+  The fallback then used a preserved coverage-pass generation, so an unrelated
+  timestamp concealed the missing chain.
+- **F2 FIX.** Chain-dependent current-state and snapshot validation now require
+  `has_chains=true` and `chain_comparison_current=true` on every dependent page
+  (and in the recorded snapshot). Failure is
+  `source_evidence_unproven:<page>`; a recorded snapshot with no consumed chain
+  also fails closed. Non-chain-dependent V2 results are not suppressed. A
+  changed generation still yields
+  `source_evidence_revalidated_since_result:<page>`.
+- **COVERAGE.** The existing detection coverage now receives
+  `v2_results_stale`; an unconfirmable V2 comparison/finding makes
+  `native_comparison_complete=false` and the projected engineering rules
+  `partial`, even when no page is queued for revalidation.
+- **VERSIONS.** `CONTRACT_VERSION` **1.12.0 → 1.13.0**.
+  `EVIDENCE_DEPENDENCY_VERSION` stays **1.0.0** (snapshot shape unchanged;
+  validation stricter). `COVERAGE_VERSION` 1.6.0, `INDEX_RULE_VERSION` 2.6.0,
+  schema v17, V1 comparison 1.3.0, native extractor 1.7.0, adapter 1.3.0 and OCR
+  engineering evidence 1.2.0 are unchanged. No schema or migration.
+- **TESTS.** New `tests/test_offline_core1rf.py` **8 passed in 3.18 s**: F1-A
+  resolved discrepancy, F1-B changed discrepancy (exactly one current claim),
+  F1-C identical claim (same id/review, no duplicate), F1-D unrelated-pair
+  isolation, F2 legacy missing-chain fail-closed → reindex → fresh-comparison
+  recovery, F2 snapshot-recorded missing chain, F2 non-chain scoping and F2
+  changed-generation staleness. The F1-A/F1-B/F2 tests fail against baseline
+  `6314588` (**3 failed, 1 passed**). Complete Python suite **2268 passed, 13
+  skipped in 785.54 s**; desktop typecheck and **103/103** layout/analysis
+  contracts passed. No live provider or OCR-model call.
+- **BOUNDARY.** No installed application, production database, bridge,
+  installer, package, provider call, OCR inference, model download or release
+  change. Offline Core 2 was not started.
+
 ## Offline Core 1R-E - stale V2 findings and OCR coverage truth (unreleased; 2026-10-25)
 
 Record: `PHASE53_OFFLINE_CORE1RE_2026-10-25.md`. Implementer's classification:

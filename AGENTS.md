@@ -264,6 +264,27 @@ there is no schema migration, provider call, OCR inference, bridge/installer or
 release change. See `PHASE53_OFFLINE_CORE1RE_2026-10-25.md`. Do not begin Offline
 Core 2 automatically.
 
+**Offline Core 1R-F (2026-10-25) is implemented in source and unreleased, not
+pushed and not independently reviewed.** It corrects only the two confirmed
+defects from the 1R-E independent verification. V2 finding currentness now
+requires a *value-specific* canonical claim signature (pages, element, property,
+direction, normalised source/target values, per-side unit and datum, and
+outcome) shared by findings and comparison records; a fresh comparison of the
+same element/property no longer reactivates an obsolete numeric claim. A changed
+claim is a new unreviewed finding, while the old row keeps its identity and
+accepted review as stale history; identical evidence keeps the finding current
+with the same id/review and creates no duplicate. Legacy chain-dependent
+comparisons without a dependency snapshot must now prove current chain evidence
+(`has_chains=true` and `chain_comparison_current=true`) on every dependent page;
+`source_evidence_unproven:<page>` replaces the old coverage-pass-timestamp
+fallback. A snapshot that records no consumed chain also fails closed, while
+non-chain-dependent V2 results are unaffected. `CONTRACT_VERSION` is **1.13.0**;
+`EVIDENCE_DEPENDENCY_VERSION` stays 1.0.0 (shape unchanged, validation stricter),
+`COVERAGE_VERSION` 1.6.0 and `INDEX_RULE_VERSION` 2.6.0 are unchanged. No
+schema/migration, comparator, provider, OCR engine, scheduler, bridge/installer
+or release change. See `PHASE54_OFFLINE_CORE1RF_2026-10-25.md`. Do not begin
+Offline Core 2 automatically.
+
 ## Documentation is a release gate
 
 Every change that alters behaviour, commands, architecture, versions, or

@@ -2079,6 +2079,58 @@ contract **103/103**; analysis status and analysis-copy contracts passed. All fo
 packaging PowerShell suites passed. Real pinned-model OCR was not rerun because
 the model/real-model contract was not changed.
 
+### 23.4F Offline Core 1R-F value-claim and legacy-chain proofs (2026-10-25)
+
+`tests/test_offline_core1rf.py` reproduces both 1R-E verification defects through
+the production V2 materialization and review-contract paths.
+
+**F1 — value-specific claim identity.** The synthetic four-page run contains two
+independent native chain pairs (S2: A/B, S3: C/D).
+
+- **F1-A**: accept a 500-vs-550 width finding; re-extract B from 550 to 500;
+  produce the fresh equal comparison. The old finding must be
+  `machine_stale_reason=comparison_claim_not_current`, keep its accepted review,
+  leave `confirmed_current`, leave the PDF confirmed bucket, and not be replaced
+  by a new current finding. The persisted comparison items show the old
+  `different_comparable` claim stale and the new `equal_comparable` claim current.
+- **F1-B**: re-extract to 500 vs 510. The old accepted claim is stale; exactly one
+  current width finding exists (500 vs 510, unreviewed); the acceptance does not
+  transfer; `confirmed_current=0`.
+- **F1-C**: re-execute an identical claim after an evidence-generation change. The
+  finding stays current with the same id and accepted review; row count is
+  unchanged and no duplicate is created.
+- **F1-D**: an unrelated C/D pair stays current while A/B changes.
+
+**F2 — legacy chain-dependent fail-closed.**
+
+- Remove the additive `evidence_dependencies` snapshot (simulating a historical
+  row) while chains exist: the comparison and finding must remain current (the
+  legacy fallback is not falsely stale).
+- Delete the required chain rows on A while preserving the coverage-pass
+  generation: the finding and every A/B comparison become stale with
+  `source_evidence_unproven:<A>`, the accepted review is preserved,
+  `confirmed_current=0`, the PDF moves the row to stale, coverage is `partial`,
+  `v2_results_stale=true` and `native_comparison_complete=false`.
+- Re-index A only: chains are restored, but the historical comparison stays stale
+  (`source_evidence_revalidated_since_result:<A>` for the comparison; the finding
+  reports `comparison_claim_not_current`) until a fresh V2 comparison.
+- Run the fresh V2 pass: the original finding becomes current with its accepted
+  review, no duplicate row, PDF confirmed, and the unrelated C/D pair remains
+  current.
+- A snapshot that records `has_chains=false` for a chain-dependent result fails
+  closed even when a generation string matches.
+- Non-chain-dependent pages without chain rows remain current (`chain_dependent`
+  scoping is explicit), in both the current-state and snapshot validators.
+- A same-value newer source generation makes a legacy comparison stale
+  (`source_evidence_revalidated_since_result`).
+
+Focused 1R-F suite: **8 passed in 3.18 s** (2.76 s on re-run). The F1-A, F1-B and
+F2 missing-chain tests fail against baseline `6314588` (**3 failed, 1 passed**).
+Focused V1/V2/OCR/coverage/report set: **183 passed in 143.47 s**. Complete Python
+suite: **2268 passed, 13 skipped in 785.54 s**. Desktop `typecheck` passed;
+layout contract **103/103**; analysis status and analysis-copy contracts passed.
+No live provider, DeepSeek or OCR-model call was made.
+
 ### 23.4 Compatibility and non-claims
 
 - `INDEX_RULE_VERSION` remains 2.6.0; schema is **v17** (additive
@@ -2100,6 +2152,12 @@ the model/real-model contract was not changed.
   column). `INDEX_RULE_VERSION` remains 2.6.0; V1 comparison 1.3.0, native
   extractor 1.7.0, adapter 1.3.0, OCR engineering evidence 1.2.0 and schema v17
   are unchanged.
+- Offline Core 1R-F adds no schema. It advances `CONTRACT_VERSION` to **1.13.0**
+  for the value-specific claim signature, the explicit legacy chain-proof
+  requirement, the `v2_results_stale` coverage field and
+  `comparison_claim_not_current`. `EVIDENCE_DEPENDENCY_VERSION` stays 1.0.0
+  (snapshot shape unchanged, validation stricter); `COVERAGE_VERSION` 1.6.0 and
+  `INDEX_RULE_VERSION` 2.6.0 are unchanged.
 - Feature flag OFF leaves the native path unchanged. A feature-disabled
   processing pass writes an explicit current-pass row and cannot inherit an
   earlier OCR-enabled pass's coverage or identity; a raster page with no native

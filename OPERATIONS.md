@@ -445,6 +445,26 @@ then the historical result stays in the stale bucket with its accepted review
 preserved. A warm revalidation reuses the existing raw OCR cache and performs no
 new inference unless the engine identity/model/source content changed.
 
+Offline Core 1R-F adds two operator-visible failure reasons:
+
+- `comparison_claim_not_current` — a historical V2 finding is not represented by
+  any current comparison with the same actual engineering claim (pages, element,
+  property, direction, normalised values, per-side unit/datum and outcome). A
+  fresh comparison of the same element with different values does not reactivate
+  the old finding, and a changed claim appears as a new unreviewed finding. The
+  old row and its accepted review are retained in the stale bucket.
+- `source_evidence_unproven:<page>` — a chain-dependent comparison (including a
+  legacy row without an `evidence_dependencies` snapshot) cannot demonstrate a
+  current, comparison-usable dimension chain on that page. A coverage-pass
+  timestamp is not chain proof. Re-index the page, then run `detect` to produce a
+  fresh comparison; the historical row remains stale until then. Analysis
+  coverage reports `v2_results_stale=true` and does not claim a completed
+  engineering result in this state.
+
+Non-chain V2 results are not made stale merely because a page has no chain rows.
+`CONTRACT_VERSION` is 1.13.0; no schema, provider, OCR, bridge or installer change
+is involved.
+
 For an isolated run, the deterministic comparison runs as part of `detect` when
 `--offline-ocr` is set. `native_dimension_comparison` reports
 `ocr_observations`, `ocr_assisted_comparisons` and `ocr_assisted_findings`.
