@@ -1961,10 +1961,14 @@ The 1R-C tests add explicit adversarial controls:
 - **D-1 context boundary.** OCR-only unit and class notes leave the chain
   quarantined; an OCR-only scale quarantines an otherwise native chain and
   persists `component_provenance.scale=ocr` and
-  `comparison_context_origin=ocr`. The hybrid integration removes the native
-  `S2`, supplies OCR `S2` + OCR width `550`, and asserts no chain, no V2
-  observation, no finding, while OCR observations and the advisory width
-  annotation remain inspectable.
+  `comparison_context_origin=ocr`. Isolated controls prove that an OCR-only
+  `5000 mm` cannot replace a missing native unit (`unit_declaration=ocr`,
+  `unit_basis=unverified_unit`), an OCR-only class note cannot replace a missing
+  native note (`element_class_note=ocr`), a missing scale produces no chain, and a
+  contradictory `1:100` scale fails drawn-size agreement. The hybrid integration
+  removes the native `S2`, supplies OCR `S2` + OCR width `550`, and asserts no
+  chain, no V2 observation, no finding, while OCR observations and the advisory
+  width annotation remain inspectable.
 - **D-2 attribution.** The OCR-assisted finding projects as producer
   `v1_ocr_assisted`, origin `v1_ocr_assisted_comparison`, provenance class
   `deterministic_ocr_corroborated`, not stale; the native finding remains
@@ -1981,6 +1985,10 @@ The 1R-C tests add explicit adversarial controls:
   the old accepted finding is stale, not false success.
 - **D-5 terminology.** The fixture asserts 9 `text_present`, 19
   `content_no_text`, 0 `inspected_no_text`, 0 `not_inspected`, 0 `ocr_failed`.
+
+Focused 1R-C suite: **20 passed in 7.91 s**. Full Python suite after the added
+controls: **2252 passed, 13 skipped in 1013.07 s**. Real pinned-model file:
+**2 passed in 22.90 s**.
 
 ### 23.4 Compatibility and non-claims
 

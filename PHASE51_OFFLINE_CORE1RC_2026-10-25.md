@@ -152,6 +152,15 @@ an OCR comparison engine and no duplicate comparison stream was introduced.
   leaves the chain quarantined; OCR-only scale quarantines an otherwise native
   chain, records `scale=ocr` and `comparison_context_origin=ocr`, and is labelled
   `evidence_origin=ocr`.
+- `test_ocr_unit_alone_cannot_replace_a_missing_native_declaration` — native
+  mark/class/scale + OCR-only `5000 mm` keeps `unit_basis=unverified_unit`,
+  records `unit_declaration=ocr`, and remains quarantined.
+- `test_ocr_class_note_alone_cannot_replace_a_missing_native_note` — native
+  mark/unit/scale + OCR-only class note keeps the class unverified, records
+  `element_class_note=ocr`, and remains quarantined.
+- `test_missing_or_contradictory_scale_does_not_admit_a_chain` — a missing scale
+  produces no chain; a contradictory `1:100` scale fails the drawn-size agreement
+  and produces no chain.
 - `test_hybrid_ocr_identity_keeps_observations_but_no_native_chain` — native `S2`
   removed, OCR supplies `S2` + width `550`; no chain, no V2 observation, no
   finding, while OCR lines retain `S2`/`550`, the width annotation remains
@@ -330,8 +339,8 @@ Executed on this working tree:
 
 | Suite | Result |
 |---|---|
-| Full Python suite (`bim_review_engine`: `python -m pytest tests -q`) | **2249 passed, 13 skipped in 830.50 s** |
-| Focused 1R suite (`tests/test_offline_core1r.py`) | **17 passed in 45.71 s** |
+| Full Python suite (`bim_review_engine`: `python -m pytest tests -q`) | **2252 passed, 13 skipped in 1013.07 s** |
+| Focused 1R suite (`tests/test_offline_core1r.py`) | **20 passed in 7.91 s** |
 | Related deterministic suites (`test_offline_core1.py`, `test_offline_core1_fixture.py`, `test_stage4b2_native_dimension_comparison.py`, `test_stage4b2r_remediation.py`, `test_stage4b_p1_provenance.py`) | **69 passed in 36.69 s** |
 | Real pinned-model OCR (`tests/test_offline_core1_real.py`, `.venv-ocr`) | **2 passed in 22.90 s** |
 | Desktop `npm run typecheck` | passed (no output) |
@@ -340,7 +349,7 @@ Executed on this working tree:
 | Desktop `npm run test:analysis-copy` | **11 exact strings, 20 neutral labels, consent disclosure preserved** |
 
 The 13 skips are the same pre-existing real-model/qualification skips as the 1R
-baseline (which reported 2242 passed, 13 skipped); this correction adds 7 passing
+baseline (which reported 2242 passed, 13 skipped); this correction adds 10 passing
 tests. The real OCR file runs with the existing network block and constructs no
 provider. No live DeepSeek/cloud endpoint, credential, DPAPI store or installer
 was used.

@@ -45,8 +45,8 @@ included.
 - **VERSIONS.** `OCR_ENGINEERING_EVIDENCE_VERSION` 1.2.0;
   `NATIVE_DIMENSION_COMPARISON_VERSION` 1.2.0; `INDEX_RULE_VERSION`, schema v17
   and `OCR_INTEGRATION_VERSION` unchanged.
-- **TESTS.** Full Python suite **2249 passed, 13 skipped in 830.50 s**; focused
-  1R **17 passed in 45.71 s**; related deterministic suites **69 passed in
+- **TESTS.** Full Python suite **2252 passed, 13 skipped in 1013.07 s**; focused
+  1R **20 passed in 7.91 s**; related deterministic suites **69 passed in
   36.69 s**; real pinned-model file **2 passed in 22.90 s**; desktop typecheck,
   layout **103/103**, analysis and analysis-copy passed. The 13 skips are the
   pre-existing real-model/qualification skips.

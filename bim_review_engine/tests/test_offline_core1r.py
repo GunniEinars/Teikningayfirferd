@@ -683,6 +683,105 @@ def test_ocr_unit_class_and_scale_do_not_admit_comparison(tmp_path):
     assert all(chain.evidence_origin == "ocr" for chain in scale_detection.chains)
 
 
+def test_ocr_unit_alone_cannot_replace_a_missing_native_declaration(tmp_path):
+    """D-1: native class/mark/scale + OCR-only unit is still not admitted."""
+
+    page = _page_with_options(
+        tmp_path, "_tmp_core1rc_unit.pdf", include_mm=False
+    )
+    ocr_mm = {
+        "text": "5000 mm",
+        "x0": 950.0,
+        "y0": 780.0,
+        "x1": 990.0,
+        "y1": 790.0,
+        "size": 8.0,
+        "direction_x": 1.0,
+        "direction_y": 0.0,
+        "evidence_origin": "ocr",
+        "confidence": 0.99,
+    }
+    detection = detect_tagged_dimension_evidence(
+        page_uid="p",
+        spans=[*page.spans, ocr_mm],
+        geometry=page.vector_geometry,
+        page_width=page.width_pt,
+        page_height=page.height_pt,
+        scale="1:50",
+    )
+    assert detection.chains
+    assert all(chain.unit_basis == "unverified_unit" for chain in detection.chains)
+    assert all(chain.validation_status != "validated" for chain in detection.chains)
+    assert all(
+        chain.component_provenance["unit_declaration"] == "ocr"
+        for chain in detection.chains
+    )
+
+
+def test_ocr_class_note_alone_cannot_replace_a_missing_native_note(tmp_path):
+    """D-1: native mark/unit/scale + OCR-only class note is not admitted."""
+
+    page = _page_with_options(
+        tmp_path, "_tmp_core1rc_class.pdf", include_note=False
+    )
+    ocr_note = {
+        "text": "Steyptar súlur S1 til S11 eru sýndar á teikningum.",
+        "x0": 60.0,
+        "y0": 194.0,
+        "x1": 300.0,
+        "y1": 202.0,
+        "size": 8.0,
+        "direction_x": 1.0,
+        "direction_y": 0.0,
+        "evidence_origin": "ocr",
+        "confidence": 0.99,
+    }
+    detection = detect_tagged_dimension_evidence(
+        page_uid="p",
+        spans=[*page.spans, ocr_note],
+        geometry=page.vector_geometry,
+        page_width=page.width_pt,
+        page_height=page.height_pt,
+        scale="1:50",
+    )
+    assert detection.chains
+    assert all(
+        chain.element_class_basis == "unverified_s_mark_convention"
+        for chain in detection.chains
+    )
+    assert all(chain.validation_status != "validated" for chain in detection.chains)
+    assert all(
+        chain.component_provenance["element_class_note"] == "ocr"
+        for chain in detection.chains
+    )
+
+
+def test_missing_or_contradictory_scale_does_not_admit_a_chain(tmp_path):
+    """D-1: scale must exist, be native-verified and agree with the geometry."""
+
+    page = _page_with_options(tmp_path, "_tmp_core1rc_scale_missing.pdf")
+    missing = detect_tagged_dimension_evidence(
+        page_uid="p",
+        spans=page.spans,
+        geometry=page.vector_geometry,
+        page_width=page.width_pt,
+        page_height=page.height_pt,
+        scale=None,
+        scale_evidence_origin="missing",
+    )
+    assert missing.chains == ()
+    contradictory = detect_tagged_dimension_evidence(
+        page_uid="p",
+        spans=page.spans,
+        geometry=page.vector_geometry,
+        page_width=page.width_pt,
+        page_height=page.height_pt,
+        scale="1:100",
+        scale_evidence_origin="native",
+    )
+    assert contradictory.chains == ()
+
+
 def test_corroborated_annotation_without_a_chain_is_level_b():
     """D-3: Level C is reserved for an actually admitted comparison."""
 
