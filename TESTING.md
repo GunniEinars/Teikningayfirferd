@@ -1925,9 +1925,12 @@ native. `tests/test_offline_core1r.py` asserts:
 - no model provider factory is called.
 
 `tests/test_offline_core1_fixture.py` additionally reconciles the 12-page OCR
-region disposition: **28 required regions = 9 text reads + 19 inspected-no-text
-outcomes, 0 pending/running**. The 19 no-text regions are the deterministic
-fixture engine's configured-output limit, not silently dropped work.
+region disposition: **28 required regions = 9 text reads + 19
+content-bearing no-text regions (`content_no_text`), 0
+`inspected_no_text`, 0 `not_inspected`, 0 `ocr_failed`, 0 pending/running**. The
+19 no-text regions are the deterministic fixture engine's configured-output
+limit: they were inspected and visibly contain content, but OCR recognized no
+text. They are not confidently blank regions and not silently dropped work.
 
 `tests/test_offline_core1_real.py` adds a real pinned-model pair through the
 normal extract/index/detect path: cold **~1.5–2.1 s** (after model init), warm
@@ -1938,6 +1941,46 @@ constructed.
 Full suite on this working tree: **2242 passed, 13 skipped in 1146.45 s**.
 Real OCR file: **2 passed in 21.5–22.3 s**. The skipped tests are the pre-existing
 real-model/qualification skips in the base environment.
+
+### 23.4C Offline Core 1R-C correction proofs (2026-10-25)
+
+```powershell
+cd bim_review_engine
+python -m pytest tests\test_offline_core1r.py tests\test_offline_core1_fixture.py -q
+cd ..
+.venv-ocr\Scripts\python -m pytest bim_review_engine\tests\test_offline_core1_real.py -q
+```
+
+The 1R-C tests add explicit adversarial controls:
+
+- **D-1 candidate boundary.** `comparison_candidate_spans` accepts only a bare
+  supported dimension number; `S2`, `5000 mm`, a class note, a scale and
+  title-block/notes-role text are refused. A direct detector test supplies an
+  OCR `S2` at the native mark bbox with native geometry and asserts **no chain**;
+  a native-mark control admits width/depth.
+- **D-1 context boundary.** OCR-only unit and class notes leave the chain
+  quarantined; an OCR-only scale quarantines an otherwise native chain and
+  persists `component_provenance.scale=ocr` and
+  `comparison_context_origin=ocr`. The hybrid integration removes the native
+  `S2`, supplies OCR `S2` + OCR width `550`, and asserts no chain, no V2
+  observation, no finding, while OCR observations and the advisory width
+  annotation remain inspectable.
+- **D-2 attribution.** The OCR-assisted finding projects as producer
+  `v1_ocr_assisted`, origin `v1_ocr_assisted_comparison`, provenance class
+  `deterministic_ocr_corroborated`, not stale; the native finding remains
+  `v1_native`/`deterministic_native`. An accepted review survives a detection
+  rerun with the same fingerprint. The PDF label contains `OCR-studningur` and
+  no V2 label.
+- **D-3 Level C.** A corroborated annotation with no chain is Level B/not
+  admitted; the same annotation with an admitted chain is Level C/admitted.
+- **D-4 cache/failure.** The real pinned-model warm test reuses the exact cold
+  engine manifest identity and a refusing `recognize` proves **zero** inference,
+  then a fresh detection pass consumes the recovered OCR chain and keeps the
+  finding current. A forced cache-miss failure records `ocr_failed` region state,
+  `ocr_execution_status=limited`, a partial page and no current OCR comparison;
+  the old accepted finding is stale, not false success.
+- **D-5 terminology.** The fixture asserts 9 `text_present`, 19
+  `content_no_text`, 0 `inspected_no_text`, 0 `not_inspected`, 0 `ocr_failed`.
 
 ### 23.4 Compatibility and non-claims
 

@@ -1231,30 +1231,49 @@ pair), unreleased, not independently reviewed.** Offline Core 1R adds a second,
 strictly gated path beside the annotation layer:
 
 ```
-OCR_ONLY numeric span (never a native/OCR conflict alternative)
+OCR_ONLY supported dimension value (never S2/unit/class text; never a
+native/OCR conflict alternative)
   → existing detect_tagged_dimension_evidence
        native explicit element mark
        native closed footprint + separate leader
        native dual-axis dimension lines + extension ticks
-       drawn-size / declared-scale agreement
-       printed-mm declaration + native element-class note
-  → dimension_chains(evidence_origin="ocr", full OCR provenance)
+       drawn-size / native declared-scale agreement
+       native printed-mm declaration + native element-class note
+  → dimension_chains(evidence_origin="ocr", component_provenance,
+       comparison_context_origin="native", full OCR provenance)
   → existing run_native_dimension_comparison (V1 type level)
        compare_dimension_pairs over persisted shared_element_mark edges
   → existing visual_comparisons + visual_findings identity
 ```
 
+The chain detector receives only a bare supported dimension number from OCR
+(`is_supported_dimension_number_text`). An OCR observation containing `S2`,
+`5000 mm`, a class note, an identifier or a scale is still preserved in the OCR
+store, but it is not a dimension-number candidate and cannot supply chain
+context. Inside the detector, element marks, unit declarations and class notes
+must be native-backed; an OCR-only scale is recorded as `scale=ocr` and
+quarantines the chain. Each chain persists the true origin of its dimension
+value, mark, class note, unit, scale, footprint, leader and terminations. A
+hybrid chain is therefore never presented as entirely native, and
+`include_ocr=False` excludes any chain whose comparison-relevant evidence
+depends on OCR context.
+
 The three evidence levels are explicit:
 
 - **A** — OCR text only, no grounded geometry/context; advisory, never compared.
-- **B** — OCR text with a grounded view/line/note context but no full independent
-  geometry + scale agreement; advisory, never compared.
+- **B** — OCR text with a grounded view/line/note context, or with corroborating
+  geometry but **no admitted element-bound chain**, and no comparison admission;
+  advisory, never compared. A corroborated annotation without a chain is Level
+  B, not Level C.
 - **C** — OCR text plus independent native geometry, terminations, scale
-  agreement and an admitted element-bound chain. Only Level C is admitted to the
-  existing V1 type-level comparison, as an advisory
+  agreement and an **actually admitted** element-bound chain. Only Level C is
+  admitted to the existing V1 type-level comparison, as an advisory
   `ocr_corroborated_candidate`. Its basis is
   `ocr_corroborated_tagged_dimension_chain`; pipeline `v1_ocr_assisted`; evidence
-  class `ocr_geometry_corroborated`.
+  class `ocr_geometry_corroborated`. The finding producer is
+  `v1_ocr_assisted`, origin `v1_ocr_assisted_comparison`, provenance class
+  `deterministic_ocr_corroborated`; it is never projected as V2 or as purely
+  native evidence.
 
 OCR confidence is not an admission signal. A high-confidence value without
 geometry produces no chain, no comparison and no finding. `comparison_eligible`
@@ -1268,6 +1287,13 @@ inherit OCR chains in this slice. The V1 comparison is opt-in through
 `Config.ocr_engineering_comparison_enabled` (set by `--offline-ocr`) and is
 separate from the Stage 4B-2 `native_dimension_comparison_enabled` flag.
 
+Warm-cache reuse is proven only with the exact same engine identity, manifest,
+model hashes, render/preprocessing parameters and source hash. A cache-key change
+is a cache miss, not a warm run. An engine/region failure is persisted as
+`ocr_regions.inspection_status=ocr_failed` with `status=failed`, the page stays
+partial/limited, and the identity evidence records `ocr_execution_status=failed`
+or `limited`; it is never presented as a successful OCR-assisted analysis.
+
 Coverage (`analysis_coverage.COVERAGE_VERSION` 1.5.0) reports
 `engineering_evidence` (all annotations, native vs OCR) and
 `ocr_engineering_evidence` (OCR total, geometry-corroborated,
@@ -1280,9 +1306,11 @@ readable native text.
 No schema change, no migration, no new table, no second comparison/finding
 pipeline, no provider path, no cloud OCR, no model download. `INDEX_RULE_VERSION`
 stays 2.6.0 because native-only indexing output is unchanged; the OCR integration
-has `OCR_ENGINEERING_EVIDENCE_VERSION` (1.1.0), the V1 comparison integration has
-`NATIVE_DIMENSION_COMPARISON_VERSION` (1.2.0), and the existing
-`OCR_INTEGRATION_VERSION` (1.1.0) is unchanged. The Phase 5H/5I registries were
+has `OCR_ENGINEERING_EVIDENCE_VERSION` (1.2.0 after the 1R-C correction), the V1
+comparison integration has `NATIVE_DIMENSION_COMPARISON_VERSION` (1.2.0), and the
+existing `OCR_INTEGRATION_VERSION` (1.1.0) is unchanged. The 1R-C correction adds
+no schema change; it changes only Python-side admission/projection semantics and
+the report label. The Phase 5H/5I registries were
 re-baselined only for the new basis constant, with the frozen evaluation
 artifacts untouched.
 

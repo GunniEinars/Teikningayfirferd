@@ -404,18 +404,27 @@ or explicitly conflicting numeric observations are admitted into the existing
 
 Offline Core 1R admission:
 
-- **Level A** (OCR text only) and **Level B** (OCR text with a grounded
-  view/line/note context but no full geometry + scale agreement) remain advisory
-  and are never compared.
-- An **OCR-only** numeric span is also tested by the existing tagged-dimension
-  detector. It becomes **Level C** only if the native explicit element mark,
-  closed footprint, separate leader, dual-axis extension ticks, declared scale,
-  printed-mm declaration and element-class note all corroborate it. Only that
-  chain is admitted to the existing deterministic V1 type-level comparison, as
-  an advisory `ocr_corroborated_candidate`; a matching pair produces no finding
-  and a contradictory pair produces one traceable advisory finding.
+- **Level A** (OCR text only) and **Level B** (OCR text with grounded context, or
+  with corroborating geometry but no admitted element-bound chain) remain
+  advisory and are never compared. A corroborated annotation without an admitted
+  chain is Level B, not Level C.
+- An **OCR-only supported dimension number** is also tested by the existing
+  tagged-dimension detector. It becomes **Level C** only if the native explicit
+  element mark, closed footprint, separate leader, dual-axis extension ticks,
+  native declared scale, native printed-mm declaration and native element-class
+  note all corroborate it. Only that chain is admitted to the existing
+  deterministic V1 type-level comparison, as an advisory
+  `ocr_corroborated_candidate`; a matching pair produces no finding and a
+  contradictory pair produces one traceable advisory finding.
+- OCR text containing `S2`, `5000 mm`, a class note, an identifier or a scale is
+  preserved as OCR evidence but is not a dimension-number candidate. The chain
+  detector does not accept OCR-derived marks, units, class notes or scale as
+  native context; each chain records per-component provenance.
 - A native/OCR conflict alternative is never promoted; native text remains
   authoritative. OCR confidence is never an admission signal.
+- The OCR-assisted finding is reported as producer `v1_ocr_assisted`, origin
+  `v1_ocr_assisted_comparison`, provenance class
+  `deterministic_ocr_corroborated`; never as V2 or purely native evidence.
 
 Coverage reports `engineering_evidence` and `ocr_engineering_evidence` (including
 `comparison_admitted`); the Results UI and PDF report show OCR pages, OCR evidence,
@@ -426,6 +435,14 @@ was added.
 For an isolated run, the deterministic comparison runs as part of `detect` when
 `--offline-ocr` is set. `native_dimension_comparison` reports
 `ocr_observations`, `ocr_assisted_comparisons` and `ocr_assisted_findings`.
+A warm OCR run must use the exact same engine identity/version, manifest, model
+hashes, render/preprocessing configuration and source content; otherwise it is a
+cache miss. An engine/region failure is recorded as `ocr_failed` in
+`ocr_regions`, the page remains partial/limited, and the identity evidence records
+`ocr_execution_status=failed` or `limited`. A stale finding from an earlier
+successful run is not evidence that the failed pass processed OCR. Do not treat
+a swallowed failure or a cache miss as a successful OCR-assisted analysis.
+
 Cancellation is honoured at safe page/region boundaries; an in-flight ONNX
 inference call cannot be interrupted and there is no hard per-call timeout. A
 cancelled run leaves unprocessed regions pending and is reported interrupted,
@@ -456,11 +473,16 @@ When enabled for an isolated run:
   raw OCR provenance and cache evidence. Each region has a plan/model/render
   `generation_id`; current coverage counts only the active generation. Blank OCR
   results are unread, not successful reads.
-- A confidently blank region is recorded `inspected_no_text` with its bounded
-  pre-check metrics in `ocr_regions.inspection_json`; it skips all rotations and
-  deskew. A region with visible content but no recognized text is `no_text` and
-  still counts as unread. Faint/line-work regions are not discarded on a
-  whitespace heuristic.
+- OCR region state must be read on two axes: `status` (execution) and
+  `inspection_status` (what the inspection established). A confidently blank
+  region is `status=inspected_no_text` / `inspection_status=inspected_no_text`
+  with its bounded pre-check metrics in `ocr_regions.inspection_json`; it skips
+  all rotations and deskew. A region with visible content where OCR recognized no
+  text is `status=no_text` / `inspection_status=content_no_text` and still counts
+  as unread; it is **not** `inspected_no_text` and not a successful text read. A
+  region never inspected is `inspection_status=not_inspected`; a failed
+  inspection/inference is `status=failed` / `inspection_status=ocr_failed`.
+  Faint/line-work regions are not discarded on a whitespace heuristic.
 - Observation queries require an explicit `region_id`, `generation_id` or
   `analysis_run_id` scope. Normal queries exclude failed/superseded regions;
   use `include_invalidated=True` only for a deliberate audit. A page-only query

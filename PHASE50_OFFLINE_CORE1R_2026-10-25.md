@@ -200,8 +200,12 @@ pages: 12 registered / 12 evaluated
 OCR required: 8 pages
 OCR completed with usable text: 3 pages
 OCR regions required: 28
-  completed text reads: 9
-  inspected with visible content but no recognized text: 19
+  completed text reads: 9 (inspection_status=text_present)
+  content-bearing regions inspected with no recognized text: 19
+    (status=no_text, inspection_status=content_no_text)
+  confidently blank regions: 0 (inspection_status=inspected_no_text)
+  never inspected: 0 (inspection_status=not_inspected)
+  OCR failed: 0 (inspection_status=ocr_failed)
   pending/running: 0
 page dispositions: 7 fully_analyzed, 2 partially_analyzed, 3 unread
 ```
@@ -209,9 +213,10 @@ page dispositions: 7 fully_analyzed, 2 partially_analyzed, 3 unread
 The 19 `no_text` regions are an **expected fixture-engine limit**: the
 deterministic per-page test engine emits only configured lines, so tiles it was
 not told to fill are inspected and return no line. They are not silently
-dropped or pending. `ocr_regions_unread=19` is the existing truth label for
-"required region with no text read"; the R1 change does not reclassify them as
-read. Real OCR on the new pair produced a real text read and a real chain.
+dropped or pending, and they are **not** `inspected_no_text` (confidently blank)
+regions. `ocr_regions_unread=19` is the existing truth label for "required region
+with no text read"; the R1 change does not reclassify them as read. Real OCR on
+the new pair produced a real text read and a real chain.
 
 Coverage remains `partially_analyzed`; task completion and OCR success are never
 reported as engineering completeness. OCR text is not counted as a completed
@@ -417,3 +422,25 @@ geometry, dimension terminations, scale and element identity corroborate them.
 Matching values produce no finding; a contradictory value produces one
 traceable advisory finding; insufficient evidence stays limited. This is ready
 for targeted independent verification, not for release.
+
+---
+
+## 15. 1R-C correction note (2026-10-25)
+
+This report is retained as the historical 1R implementation record. The
+independent 1R adversarial review returned **PARTIAL** with confirmed defects
+D-1–D-5. Do not read the 1R final status above as acceptance. The bounded
+correction is recorded additively in
+`PHASE51_OFFLINE_CORE1RC_2026-10-25.md` and changes:
+
+- OCR chain candidates to a bare supported dimension number (no `S2`,
+  `5000 mm`, class note, identifier or scale as a subject);
+- native-only context for element mark/class/unit/scale plus per-component
+  provenance and V2 isolation;
+- corroborated-without-chain Level C to Level B;
+- OCR-assisted finding producer/origin/class/staleness/PDF projection;
+- real same-engine warm-cache proof and explicit OCR failure state;
+- the OCR region terminology above (`content_no_text` vs
+  `inspected_no_text`).
+
+The 1R capability is preserved; it is not independently reviewed or released.

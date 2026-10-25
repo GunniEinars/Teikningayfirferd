@@ -325,19 +325,25 @@ weakened.
   hash and admission class. The wider OCR text-size band applies only to
   explicitly OCR-originated spans.
 - Offline Core 1R adds a separate, stricter comparison boundary. Only an
-  **OCR-only** numeric span may be tested by the existing tagged-dimension
-  detector, and only when the native explicit element mark, closed footprint,
-  separate leader, dual-axis extension ticks, declared scale, printed-mm
-  declaration and element-class note corroborate it. That Level C chain may enter
-  the existing deterministic V1 type-level comparison with a distinct
+  **OCR-only supported dimension number** may be tested by the existing
+  tagged-dimension detector, and only when the native explicit element mark,
+  closed footprint, separate leader, dual-axis extension ticks, native declared
+  scale, native printed-mm declaration and native element-class note corroborate
+  it. OCR text such as `S2`, `5000 mm`, class notes, identifiers and scales is
+  preserved as evidence but is not a dimension-number candidate and cannot
+  establish comparison context. That Level C chain may enter the existing
+  deterministic V1 type-level comparison with a distinct
   `ocr_corroborated_tagged_dimension_chain` basis and an advisory
-  `ocr_corroborated_candidate` authority. OCR confidence is not an admission
-  signal; Level A/B values remain advisory and are never compared; a native/OCR
-  conflict alternative is not promoted, so native text remains authoritative.
-  The comparison is still a human-review candidate, never a confirmed defect.
-  V2 stays native-equivalent and does not consume OCR in this slice. The
-  qualification switch is source-only; the desktop bridge does not forward it,
-  and frozen builds still fail closed without the qualification marker.
+  `ocr_corroborated_candidate` authority. Each chain persists per-component
+  provenance; an OCR-involved chain without an explicit native context record is
+  quarantined, and V2 `include_ocr=False` excludes it. OCR confidence is not an
+  admission signal; Level A/B values remain advisory and are never compared; a
+  native/OCR conflict alternative is not promoted, so native text remains
+  authoritative. The comparison is still a human-review candidate, never a
+  confirmed defect. The OCR-assisted finding keeps its own producer/origin and is
+  not projected as V2 or purely native evidence. The qualification switch is
+  source-only; the desktop bridge does not forward it, and frozen builds still
+  fail closed without the qualification marker.
 - Stage 3 packaging is not part of the installed release; Stage 6 must verify
   bundled model integrity and offline clean-machine behaviour.
 

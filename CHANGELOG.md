@@ -4,6 +4,56 @@ Factual version history. Historical benchmark outcomes and limitations are
 preserved as recorded; they are not rewritten. Where a phase produced a report,
 the report file is named.
 
+## Offline Core 1R-C - OCR evidence-provenance and finding-attribution correction (unreleased; 2026-10-25)
+
+Record: `PHASE51_OFFLINE_CORE1RC_2026-10-25.md`. Implementer's classification:
+`OFFLINE CORE 1R-C IMPLEMENTATION PASSED — READY FOR TARGETED INDEPENDENT RECHECK`
+(not an independent review, release authorization or installer). The independent
+1R review returned **PARTIAL**; its confirmed D-1–D-5 findings are corrected
+here. No schema/migration, scheduler, comparator replacement, provider path,
+desktop bridge, qualification marker, installer, release or production data is
+included.
+
+- **D-1 PROVENANCE.** OCR chain candidates must be a bare supported dimension
+  number (`is_supported_dimension_number_text`); `S2`, `5000 mm`, class notes,
+  identifiers and scales are refused as candidates. Element mark, class note and
+  unit declaration must be native-backed; an OCR-only scale quarantines the
+  chain. Chains persist `component_provenance` and
+  `comparison_context_origin`; a hybrid chain is never labelled entirely native.
+  V2 `include_ocr=False` excludes OCR-context chains and quarantined chains are
+  non-comparable. OCR observations remain inspectable.
+- **D-2 ATTRIBUTION.** `producer_key` now recognises `pipeline=v1_ocr_assisted`.
+  The finding projects as producer `v1_ocr_assisted`, origin
+  `v1_ocr_assisted_comparison`, provenance class
+  `deterministic_ocr_corroborated`; it is current when its comparison pass is
+  current, not machine-stale from an unrecognised producer. Fingerprint and an
+  `accepted` human review survive rerun. PDF label:
+  `Vélræn samanburður - V1 skilgreind gerð (OCR-studningur)`.
+- **D-3 LEVEL C.** A corroborated annotation without an admitted element-bound
+  chain is Level B/not comparison-admitted. Level C is used only when the chain is
+  actually linked and admitted.
+- **D-4 CACHE/FAILURE.** The real warm test reuses the exact cold engine identity
+  and manifest; a refusing `recognize` proves zero warm inference. The warm pass
+  recovers the OCR chain and a fresh detection pass keeps the finding current. A
+  forced failure records `ocr_failed` region state,
+  `ocr_execution_status=limited`/`failed`, a partial page, and no current OCR
+  comparison; a stale accepted finding is not presented as success.
+- **D-5 TERMINOLOGY.** Documentation/tests distinguish `text_present`,
+  `content_no_text` (`status=no_text`), `inspected_no_text`, `not_inspected` and
+  `ocr_failed`. The fixture's 19 no-text regions are `content_no_text`, not
+  `inspected_no_text`.
+- **VERSIONS.** `OCR_ENGINEERING_EVIDENCE_VERSION` 1.2.0;
+  `NATIVE_DIMENSION_COMPARISON_VERSION` 1.2.0; `INDEX_RULE_VERSION`, schema v17
+  and `OCR_INTEGRATION_VERSION` unchanged.
+- **TESTS.** Full Python suite **2249 passed, 13 skipped in 830.50 s**; focused
+  1R **17 passed in 45.71 s**; related deterministic suites **69 passed in
+  36.69 s**; real pinned-model file **2 passed in 22.90 s**; desktop typecheck,
+  layout **103/103**, analysis and analysis-copy passed. The 13 skips are the
+  pre-existing real-model/qualification skips.
+- **BOUNDARY.** Source-only; the normal desktop full-review OCR orchestration,
+  desktop bridge, frozen activation marker, installer and production database are
+  unchanged. V2 OCR-number consumption remains out of scope.
+
 ## Offline Core 1R - OCR values reach an existing deterministic V1 consumer (unreleased; 2026-10-25)
 
 Record: `PHASE50_OFFLINE_CORE1R_2026-10-25.md`. Implementer's classification:

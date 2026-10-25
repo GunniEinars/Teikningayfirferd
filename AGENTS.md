@@ -203,6 +203,27 @@ new constant, re-baselined through the existing logged Phase 5H/5I mechanism.
 See `PHASE50_OFFLINE_CORE1R_2026-10-25.md`. Do not begin Offline Core 2–5
 automatically.
 
+**Offline Core 1R-C (2026-10-25) is implemented in source and unreleased, not
+pushed and not independently reviewed.** It corrects the independent 1R review's
+confirmed D-1–D-5 defects without a new engine, schema, comparator or finding
+pipeline. OCR chain candidates are restricted to a bare supported dimension
+number; OCR-derived `S2`, units, class notes, identifiers and scales are preserved
+as OCR evidence but cannot establish comparison context. Chains persist
+per-component provenance and `comparison_context_origin`; OCR-involved chains
+require an explicit native-only context record, and V2 `include_ocr=False`
+excludes them. A corroborated annotation without an admitted chain is Level B, not
+C. The OCR-assisted finding is projected as producer `v1_ocr_assisted`, origin
+`v1_ocr_assisted_comparison`, class `deterministic_ocr_corroborated`, with correct
+current/stale behaviour and PDF label. The real warm-cache proof uses the exact
+cold engine identity and zero inference; forced OCR failure is recorded as
+`ocr_failed`/limited, not success. OCR region terminology distinguishes
+`text_present`, `content_no_text`, `inspected_no_text`, `not_inspected` and
+`ocr_failed`. `OCR_ENGINEERING_EVIDENCE_VERSION` is 1.2.0; no schema or
+`INDEX_RULE_VERSION` change. The normal desktop full-review OCR path, desktop
+bridge, installer and production database remain untouched/unestablished. See
+`PHASE51_OFFLINE_CORE1RC_2026-10-25.md`. Do not begin Offline Core 2–5
+automatically.
+
 ## Documentation is a release gate
 
 Every change that alters behaviour, commands, architecture, versions, or
