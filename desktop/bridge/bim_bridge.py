@@ -2117,6 +2117,7 @@ def _run_v2_analysis(cfg, db, run_id: str, args) -> dict:
         authorize_production_data_dir,
         authorize_synthetic_data_dir,
         run_v2_dev_analysis,
+        validate_worker_pilot,
     )
 
     if not _v2_runtime_enabled():
@@ -2175,6 +2176,15 @@ def _run_v2_analysis(cfg, db, run_id: str, args) -> dict:
             authorize_synthetic_data_dir(configured_data_dir)
 
     resume = bool(getattr(args, "resume", False))
+    # Stage 4C-2: validate the explicit worker count at the boundary, before any
+    # run-state write or provider construction. An explicit 0/negative/non-integer
+    # is refused rather than coerced to the sequential default; absence is 1.
+    worker_pilot = validate_worker_pilot(
+        getattr(args, "v2_worker_pilot", 1),
+        allow_stress=bool(getattr(args, "v2_worker_stress", False)),
+        config=cfg,
+        env=os.environ,
+    )
     # Record (or validate) the explicit mode before any work: a run may never
     # silently change mode, and a historical V1 run may not be reprocessed as V2.
     select_analysis_mode(db, run_id, ANALYSIS_MODE_V2_ENGINEERING, is_resume=resume)
@@ -2332,8 +2342,9 @@ def _run_v2_analysis(cfg, db, run_id: str, args) -> dict:
                 resume=bool(resume and escalate_index == 0),
                 # Stage 4C-2: explicit, development-only bounded provider
                 # dispatch. The installed shell never supplies these arguments,
-                # so the new concurrency defaults to 1 (sequential) there.
-                worker_pilot=int(getattr(args, "v2_worker_pilot", 1) or 1),
+                # so the new concurrency defaults to 1 (sequential) there. The
+                # count was validated above and is passed through unchanged.
+                worker_pilot=worker_pilot,
                 worker_pilot_stress=bool(
                     getattr(args, "v2_worker_stress", False)
                 ),
@@ -2825,9 +2836,24 @@ def cmd_v2_dev_run(args: argparse.Namespace) -> int:
         )
         from bim_engine.v2_dev_runtime import (
             InstrumentedMockProvider,
+            V2DevError,
             run_v2_dev_analysis,
             run_v2_dev_rounds,
+            validate_worker_pilot,
         )
+
+        # Stage 4C-2: validate the explicit worker count before recording the run
+        # mode or doing any work. An explicit 0/negative/non-integer is refused;
+        # it is not coerced to 1. Absence (or None) is the sequential default.
+        worker_stress = bool(getattr(args, "worker_stress", False))
+        try:
+            worker_pilot = validate_worker_pilot(
+                getattr(args, "worker_pilot", 1),
+                allow_stress=worker_stress,
+                config=cfg,
+            )
+        except V2DevError as exc:
+            return _fail(str(exc), 2, "v2_dev_refused")
 
         # Record the run's analysis mode before any V2 work, exactly as the normal
         # V2 visual step does. Status/recovery are mode-aware and must never guess
@@ -2853,8 +2879,6 @@ def cmd_v2_dev_run(args: argparse.Namespace) -> int:
         if not getattr(args, "no_provider", False):
             provider = InstrumentedMockProvider(responses=responses)
         max_workers = max(1, int(getattr(args, "max_workers", None) or 1))
-        worker_pilot = max(1, int(getattr(args, "worker_pilot", None) or 1))
-        worker_stress = bool(getattr(args, "worker_stress", False))
         rounds = int(getattr(args, "rounds", None) or 1)
         if rounds > 1:
             reports = run_v2_dev_rounds(

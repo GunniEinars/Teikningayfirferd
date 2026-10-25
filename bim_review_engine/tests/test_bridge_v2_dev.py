@@ -74,12 +74,57 @@ def test_v2_dev_run_reports_execution_and_coverage(tmp_path):
     data = out["data"]
     assert data["run_id"] == project.run_id
     assert "execution_status" in data and "engineering_complete" in data
+    # The omitted worker argument keeps the default sequential pilot count.
+    assert data["worker_pilot"] == 1
     # The scanned sheet keeps coverage partial and the review not complete.
     assert data["engineering_complete"] is False
     assert data["provider_requests"] == 0
     assert any(
         q["origin"] == "native_evidence_incomplete" for q in data["open_questions"]
     )
+
+
+def test_v2_dev_run_rejects_explicit_zero_and_negative_worker_counts(tmp_path):
+    project = project_unreadable_page(tmp_path)
+    for value in ("0", "-1"):
+        out = _run_bridge(
+            "v2-dev-run", "--data-dir", str(project.config.data_dir),
+            "--run-id", project.run_id, "--worker-pilot", value, dev=True,
+        )
+        assert out["ok"] is False
+        assert out.get("error_kind") == "v2_dev_refused"
+        assert "must be >= 1" in out["error"]
+
+
+def test_v2_dev_run_rejects_a_malformed_worker_count_at_the_argument_boundary(tmp_path):
+    project = project_unreadable_page(tmp_path)
+    env = dict(os.environ)
+    env[ENV_V2_DEV] = "1"
+    env[ENV_V2_SYNTHETIC_ROOTS] = SYNTHETIC_ROOT
+    proc = subprocess.run(
+        [
+            sys.executable, str(BRIDGE), "v2-dev-run",
+            "--data-dir", str(project.config.data_dir),
+            "--run-id", project.run_id,
+            "--worker-pilot", "not-a-count",
+        ],
+        capture_output=True, text=True, encoding="utf-8", errors="replace", env=env,
+    )
+    assert proc.returncode == 2
+    assert "invalid int value" in (proc.stderr or "").lower()
+
+
+def test_pipeline_v2_rejects_explicit_zero_worker_count_before_work(tmp_path):
+    project = project_unreadable_page(tmp_path)
+    out = _run_bridge(
+        "pipeline", "--data-dir", str(project.config.data_dir),
+        "--run-id", project.run_id, "--step", "visual",
+        "--analysis-mode", "v2_engineering",
+        "--v2-worker-pilot", "0", dev=True,
+    )
+    assert out["ok"] is False
+    assert out.get("error_kind") == "v2_dev_refused"
+    assert "must be >= 1" in out["error"]
 
 
 def test_v2_dev_run_with_mock_provider_renders_and_commits(tmp_path):

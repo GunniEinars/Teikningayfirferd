@@ -247,7 +247,7 @@ def require_runtime(env: Mapping[str, str] | None = None) -> None:
 
 
 def validate_worker_pilot(
-    worker_pilot: int,
+    worker_pilot: int | None,
     *,
     allow_stress: bool = False,
     config: Any = None,
@@ -255,18 +255,30 @@ def validate_worker_pilot(
 ) -> int:
     """Resolve the Stage 4C-2 bounded worker count (fail closed).
 
-    * ``1`` is always valid and is the default; it keeps the sequential path.
+    * Omitted (``None``) resolves to ``1``; ``1`` is always valid and keeps the
+      sequential path.
     * ``2`` and ``4`` are the authorized pilot counts.  They require the explicit
       development gate (``BIM_V2_DEV=1``) *and* an authorized synthetic data
       root, so the installed production runtime can never activate them.
     * Any other count requires ``allow_stress=True`` (an explicit synthetic-only
       stress configuration), is still development-only, and is capped at
       :data:`WORKER_PILOT_STRESS_MAX`.
+    * An explicit ``0``, a negative count, a boolean and any non-integer value are
+      refused. They are never silently coerced to the sequential default or
+      rounded to another count.
 
     There is deliberately no environment variable that activates the pilot: the
     count is an explicit caller/CLI argument.
     """
-    count = int(worker_pilot or 1)
+    if worker_pilot is None:
+        count = 1
+    elif isinstance(worker_pilot, bool) or not isinstance(worker_pilot, int):
+        raise V2DevError(
+            "worker pilot count must be an integer (or omitted for the default 1); "
+            f"got {type(worker_pilot).__name__}: {worker_pilot!r}"
+        )
+    else:
+        count = worker_pilot
     if count < 1:
         raise V2DevError(f"worker pilot count must be >= 1, got {worker_pilot!r}")
     if count == 1:

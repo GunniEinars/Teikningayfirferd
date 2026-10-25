@@ -196,6 +196,61 @@ def test_pilot_configuration_is_explicit_and_dev_only(tmp_path):
         )
 
 
+def test_explicit_zero_negative_and_non_integer_worker_counts_are_refused(tmp_path):
+    """An explicit invalid count is refused, never coerced to the default 1."""
+    config = Config(data_dir=tmp_path / "data")
+    config.ensure_dirs()
+
+    # Omitted means absent, not falsy: None and the default argument both mean 1.
+    assert validate_worker_pilot(None, config=config, env={}) == 1
+    assert validate_worker_pilot(1, config=config, env={}) == 1
+
+    for invalid in (0, -1, -4):
+        with pytest.raises(V2DevError, match="must be >= 1"):
+            validate_worker_pilot(invalid, config=config, env=ENV)
+
+    # Strings are not parsed at this layer (the CLI uses argparse type=int), and
+    # floats/booleans are not silently truncated or treated as 1/2.
+    for invalid in ("2", "not-a-count", 2.0, 1.0, True, False):
+        with pytest.raises(V2DevError, match="must be an integer"):
+            validate_worker_pilot(invalid, config=config, env=ENV)
+
+    # A valid explicit count still follows the existing authorization rules.
+    assert validate_worker_pilot(2, config=config, env=ENV) == 2
+    assert validate_worker_pilot(4, config=config, env=ENV) == 4
+
+
+def test_environment_alone_does_not_select_a_worker_count(tmp_path):
+    """The pilot count is never read from the environment, even when DEV is on."""
+    config = Config(data_dir=tmp_path / "data")
+    config.ensure_dirs()
+    env = {
+        **ENV,
+        # Not a supported variable: proves no environment switch is consulted.
+        "BIM_V2_WORKER_PILOT": "4",
+        "BIM_V2_WORKER_COUNT": "4",
+    }
+    assert validate_worker_pilot(None, config=config, env=env) == 1
+    assert validate_worker_pilot(1, config=config, env=env) == 1
+
+
+def test_installed_shell_does_not_forward_the_worker_pilot_argument():
+    """The installed Rust shell has no worker-pilot activation surface."""
+    shell_sources = [
+        REPO_ROOT / "desktop" / "src-tauri" / "src" / "commands.rs",
+        REPO_ROOT / "desktop" / "src-tauri" / "src" / "jobs.rs",
+    ]
+    for path in shell_sources:
+        text = path.read_text(encoding="utf-8")
+        for token in (
+            "v2-worker-pilot",
+            "v2-worker-stress",
+            "worker-pilot",
+            "worker_pilot",
+        ):
+            assert token not in text, f"{path.name} unexpectedly forwards {token!r}"
+
+
 def test_worker_counts_are_engineering_equivalent_and_provider_work_is_not_duplicated(
     tmp_path,
 ):
