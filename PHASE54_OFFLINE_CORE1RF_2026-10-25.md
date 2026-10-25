@@ -290,6 +290,7 @@ Local commits (not pushed, not merged, not tagged):
 | `bce6768` | `Offline Core 1R-F: match V2 claims by value and require chain proof` |
 | `707d1bc` | `Docs: record Offline Core 1R-F correction and verification` |
 | `eb0367c` | `Offline Core 1R-F: require a chain evidence generation` |
+| `c28ddc1` | `Docs: record 1R-F chain-generation hardening and final results` |
 
 ## 8. Verification results (actual)
 
