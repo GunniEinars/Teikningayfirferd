@@ -239,6 +239,13 @@ pages carrying stale derived chain/annotation evidence are queued.
 
 ## 12. Files changed
 
+Local commits (not pushed, not merged, not tagged):
+
+| Commit | Subject |
+|---|---|
+| `63c9882` | `Offline Core 1R-D: invalidate legacy engineering evidence` |
+| `5add667` | `Docs: record Offline Core 1R-D correction and verification` |
+
 Production:
 
 - `bim_engine/tagged_dimensions.py`
