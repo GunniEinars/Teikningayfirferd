@@ -4,6 +4,63 @@ Factual version history. Historical benchmark outcomes and limitations are
 preserved as recorded; they are not rewritten. Where a phase produced a report,
 the report file is named.
 
+## Offline Core 1R-G - per-chain evidence freshness (unreleased; 2026-10-26)
+
+Record: `PHASE55_OFFLINE_CORE1RG_2026-10-26.md`. Implementer's classification:
+`OFFLINE CORE 1R-G IMPLEMENTATION PASSED — READY FOR TARGETED ACCEPTANCE` (not
+an independent review, release authorization or installer).
+
+- **F2-P1 DEFECT.** A chain-dependent V2 comparison could remain current when the
+  exact dimension chain it consumed was missing or invalid, provided another
+  chain survived on the same page. The read-side freshness check used page-level
+  `has_chains`/`chain_comparison_current` fields, which only prove that *some*
+  chain exists. In an A/B width pair, deleting only A's width chain left A's
+  depth chain in place; the width comparison, its accepted finding,
+  `confirmed_current` and the PDF confirmed bucket all remained current.
+- **F2-P1 FIX.** `IndexStore.evidence_revalidation_state()` now exposes a
+  per-chain projection in addition to the page summary: canonical chain key,
+  element mark, property, direction, value, unit, scale, admission/provenance
+  compatibility, validation eligibility, own generation and comparison
+  eligibility. The value adapter records the exact consumed
+  `evidence_geometry.chain_key`. Both the legacy and snapshot compatibility
+  paths require that exact chain on every chain-dependent side; historical
+  anchors without a key use a strict page/element/property/direction/value/unit/
+  footprint/boundary match, with an ambiguous or unprovable match failing
+  closed. A surviving depth chain never validates a missing width chain, and a
+  same-value chain for another element or property never validates the old
+  claim. Missing/incompatible/generation-less chains yield the existing
+  `source_evidence_unproven`/`source_evidence_incompatible`/
+  `source_evidence_not_comparable` reasons; a legacy chain re-extracted after
+  the result yields `source_evidence_revalidated_since_result`.
+- **REVIEW / RECOVERY.** Historical findings and accepted reviews are preserved.
+  A re-index alone does not reactivate a V2 comparison; a fresh V2
+  comparison/materialization of the same value-specific claim restores current
+  status with the same finding id and no duplicate. Coverage and engineering
+  completion remain partial while an unsupported V2 result exists.
+- **VERSIONS.** `CONTRACT_VERSION` **1.13.0 → 1.14.0**. `EVIDENCE_DEPENDENCY_VERSION`
+  stays **1.0.0** (snapshot shape unchanged; per-chain read-side validation
+  stricter); `COVERAGE_VERSION` 1.6.0 and `INDEX_RULE_VERSION` 2.6.0 are
+  unchanged. No schema or migration.
+- **TESTS.** New `tests/test_offline_core1rg.py` **10 passed in 4.26 s**:
+  consumed width chain deleted and generation missing in both snapshot and
+  legacy paths (P1–P4), unchanged-chain control (P5), same-page depth control
+  (P6), same-value different-element control (P7), re-created chain with no
+  automatic reactivation then fresh-comparison recovery (P8/P10), and a
+  persisted non-chain specification comparison not falsely rejected (P9).
+  Baseline proof: **7 failed, 3 passed** against `fed7d1d` (the four P1–P4
+  cases, P6 and both P7 cases). Focused V1/V2/evidence/report/contract set
+  **206 passed, 1 skipped in 62.56 s**; complete Python suite **2279 passed,
+  13 skipped in 951.21 s**; desktop typecheck and 103/103 layout/analysis
+  contracts passed.
+- **PERFORMANCE.** On the same 1000-chain synthetic run, the shared
+  evidence projection took 70.92 ms versus 60.66 ms on baseline (+10.26 ms,
+  ~17%), and a full review-contract build 90.45 ms versus 82.31 ms (+8.14 ms,
+  ~10%). The query still uses `idx_dimchains_run_page` and remains one
+  run-scoped indexed scan, not a per-finding/table scan.
+- **BOUNDARY.** No installed application, production database, bridge,
+  installer, package, provider call, OCR inference, model download or release
+  change. Offline Core 2 was not started.
+
 ## Offline Core 1R-F - V2 claim identity and legacy chain fail-closed (unreleased; 2026-10-25)
 
 Record: `PHASE54_OFFLINE_CORE1RF_2026-10-25.md`. Implementer's classification:

@@ -287,6 +287,34 @@ schema/migration, comparator, provider, OCR engine, scheduler, bridge/installer
 or release change. See `PHASE54_OFFLINE_CORE1RF_2026-10-25.md`. Do not begin
 Offline Core 2 automatically.
 
+**Offline Core 1R-G (2026-10-26) is implemented in source and unreleased, not
+pushed and not independently reviewed.** It corrects only the confirmed F2-P1
+per-chain freshness defect from the 1R-F verification: a page-level
+`has_chains`/`chain_comparison_current` flag proved only that *some* chain
+survived, so deleting one consumed width chain could leave a width comparison and
+its accepted finding current because an unrelated depth chain remained on the
+same page. The value adapter now records the exact durable
+`evidence_geometry.chain_key` it consumed; the read-side projection exposes a
+per-chain record (identity, property/direction/value/unit/scale, admission,
+provenance, validation eligibility, own generation and compatibility) and
+requires the exact consumed chain on each chain-dependent side. Historical
+anchors without `chain_key` use a strict page/element/property/direction/value/
+unit/footprint/boundary match; an ambiguous or unprovable match fails closed.
+Both the snapshot and legacy paths apply the same rule; snapshot generation
+equality remains authoritative for a snapshot, while a legacy comparison also
+requires the consumed chain's own generation not to postdate the result. A
+surviving depth chain never validates a missing width chain, and a same-value
+chain for another element or property never validates the old claim. Findings
+remain current only when a current comparison of the same value-specific claim
+exists; re-indexing alone still cannot reactivate them, and a fresh
+comparison/materialization preserves the accepted review without duplicating
+the finding. `CONTRACT_VERSION` is **1.14.0**; `EVIDENCE_DEPENDENCY_VERSION`
+stays 1.0.0 (snapshot shape unchanged; per-chain read-side validation stricter),
+`COVERAGE_VERSION` 1.6.0 and `INDEX_RULE_VERSION` 2.6.0 are unchanged. No
+schema/migration, comparator, provider, OCR engine, scheduler, bridge/installer
+or release change. See `PHASE55_OFFLINE_CORE1RG_2026-10-26.md`. Do not begin
+Offline Core 2 automatically.
+
 ## Documentation is a release gate
 
 Every change that alters behaviour, commands, architecture, versions, or

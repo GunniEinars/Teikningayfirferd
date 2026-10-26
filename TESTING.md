@@ -2133,6 +2133,62 @@ Complete Python suite: **2269 passed, 13 skipped in 1007.96 s**. Desktop
 `typecheck` passed; layout contract **103/103**; analysis status and analysis-copy
 contracts passed. No live provider, DeepSeek or OCR-model call was made.
 
+### 23.4G Offline Core 1R-G per-chain freshness proofs (2026-10-26)
+
+`tests/test_offline_core1rg.py` reproduces the confirmed F2-P1 defect through the
+production V2 materialization, persisted SQLite state, review contract and PDF
+report projection.
+
+The synthetic four-page run contains two independent native chain pairs (S2:
+A/B, S3: C/D). Each page carries both a width and a depth chain, so deleting one
+width chain leaves a valid depth chain on the same page.
+
+- **P1 consumed width chain deleted.** Accept width and depth findings on A/B,
+  delete only A's `cross_section_width` chain, rebuild the contract. The width
+  finding and comparison are stale (`source_evidence_unproven:<A>`), the accepted
+  review is preserved, the width finding leaves `confirmed_current` and the PDF
+  confirmed bucket, and the independent depth comparison/finding stays current.
+  Coverage is `partial`, `v2_results_stale=true`,
+  `native_comparison_complete=false`.
+- **P2 consumed width generation missing.** Clear only the width chain's
+  `created_at` while keeping the row and the valid depth chain. The width
+  comparison/finding are stale; the depth evidence is unaffected.
+- **P3/P4 snapshot and legacy paths.** The P1/P2 matrix is repeated with the
+  current `evidence_dependencies` snapshot and after removing it (legacy path).
+  Both fail closed identically.
+- **P5 unchanged chain.** A plain replay keeps both findings current with their
+  accepted reviews, creates no duplicate, leaves no pending index state and does
+  not re-queue evidence.
+- **P6 unrelated property on the same page.** Invalidating width leaves depth
+  and an independent C/D control current.
+- **P7 same value, different element.** A valid S9 chain with the same value,
+  property, direction and geometry cannot validate the S2 comparison; the test
+  covers both snapshot and legacy (with `chain_key` stripped to exercise the
+  strict historical geometry match).
+- **P8/P10 re-created chain and fresh comparison.** Delete A's width chain,
+  re-index the drawing, and rebuild without a fresh comparison: the historical
+  width result stays stale and the accepted review is preserved. A fresh V2
+  comparison/materialization then makes the same finding current with its review
+  and no duplicate row.
+- **P9 non-chain result.** A persisted native-specification comparison with
+  `chain_dependent=false` and no chain rows is not falsely rejected.
+
+Focused 1R-G suite: **10 passed in 4.26 s**. Against baseline `fed7d1d`, the P1,
+P2, P3, P4, P6 and both P7 cases fail (**7 failed, 3 passed**), reproducing the
+defect. The wider focused V1/V2/evidence/report/contract set: **206 passed, 1
+skipped in 62.56 s**. Complete Python suite: **2279 passed, 13 skipped in
+951.21 s**. Desktop `typecheck` passed; layout contract **103/103**; analysis
+status and analysis-copy contracts passed. No provider, DeepSeek, OCR-model or
+model-download call was made.
+
+Focused performance on the same 1000-chain synthetic run: the shared evidence
+projection took **70.92 ms** versus **60.66 ms** on baseline (+10.26 ms, ~17%);
+a full review-contract build took **90.45 ms** versus **82.31 ms** (+8.14 ms,
+~10%). `EXPLAIN QUERY PLAN` still reports
+`SEARCH dimension_chains USING COVERING INDEX idx_dimchains_run_page (run_id=?)`;
+the projection remains one run-scoped indexed scan and is shared across all V2
+comparisons/findings.
+
 ### 23.4 Compatibility and non-claims
 
 - `INDEX_RULE_VERSION` remains 2.6.0; schema is **v17** (additive
@@ -2160,6 +2216,10 @@ contracts passed. No live provider, DeepSeek or OCR-model call was made.
   `comparison_claim_not_current`. `EVIDENCE_DEPENDENCY_VERSION` stays 1.0.0
   (snapshot shape unchanged, validation stricter); `COVERAGE_VERSION` 1.6.0 and
   `INDEX_RULE_VERSION` 2.6.0 are unchanged.
+- Offline Core 1R-G adds no schema. It advances `CONTRACT_VERSION` to **1.14.0**
+  for the per-chain consumed-evidence rule. `EVIDENCE_DEPENDENCY_VERSION` stays
+  1.0.0 (snapshot shape unchanged; read-side validation stricter);
+  `COVERAGE_VERSION` 1.6.0 and `INDEX_RULE_VERSION` 2.6.0 are unchanged.
 - Feature flag OFF leaves the native path unchanged. A feature-disabled
   processing pass writes an explicit current-pass row and cannot inherit an
   earlier OCR-enabled pass's coverage or identity; a raster page with no native

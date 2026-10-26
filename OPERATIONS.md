@@ -454,16 +454,25 @@ Offline Core 1R-F adds two operator-visible failure reasons:
   the old finding, and a changed claim appears as a new unreviewed finding. The
   old row and its accepted review are retained in the stale bucket.
 - `source_evidence_unproven:<page>` — a chain-dependent comparison (including a
-  legacy row without an `evidence_dependencies` snapshot) cannot demonstrate a
-  current, comparison-usable dimension chain with its own evidence generation on
-  that page. A coverage-pass timestamp is not chain proof and cannot substitute
-  for a missing chain generation. Re-index the page, then run `detect` to produce
-  a fresh comparison; the historical row remains stale until then. Analysis
+  legacy row without an `evidence_dependencies` snapshot) cannot demonstrate the
+  **exact** dimension chain it consumed, with its own evidence generation, on
+  that page. A page-level "some chain exists" flag is not proof: deleting only the
+  consumed width chain while the page's depth chain survives produces this
+  reason. A coverage-pass timestamp is not chain proof and cannot substitute for
+  a missing chain generation. Re-index the page, then run `detect` to produce a
+  fresh comparison; the historical row remains stale until then. Analysis
   coverage reports `v2_results_stale=true` and does not claim a completed
   engineering result in this state.
+- `source_evidence_incompatible:<page>` / `source_evidence_not_comparable:<page>`
+  — the exact consumed chain exists but its admission/provenance is outdated, its
+  comparison context is not native, it is quarantined, or its element/property/
+  direction/value/unit/scale does not match the comparison's recorded evidence.
+- `source_evidence_revalidated_since_result:<page>` — a legacy (snapshot-less)
+  comparison's exact consumed chain was re-extracted with a later durable
+  generation. A fresh comparison against the current chain is required.
 
 Non-chain V2 results are not made stale merely because a page has no chain rows.
-`CONTRACT_VERSION` is 1.13.0; no schema, provider, OCR, bridge or installer change
+`CONTRACT_VERSION` is 1.14.0; no schema, provider, OCR, bridge or installer change
 is involved.
 
 For an isolated run, the deterministic comparison runs as part of `detect` when

@@ -1471,6 +1471,62 @@ stricter); `COVERAGE_VERSION` 1.6.0 and `INDEX_RULE_VERSION` 2.6.0 are unchanged
 No schema, comparator, provider, OCR engine/scheduler, bridge, installer or
 release change.
 
+### 19.9D Offline Core 1R-G — per-chain evidence freshness
+
+**Status: implemented in source, tested, unreleased, not independently
+reviewed.** 1R-F required current chain evidence for every dependent *page*, but
+the state it consulted (`has_chains`, `chain_comparison_current`,
+`chain_generation`) only proved that *some* chain survived on that page. A V2
+width comparison could therefore remain current after its consumed width chain
+was deleted, because the page's depth chain still satisfied the page-level test.
+The same defect reproduced with and without the additive dependency snapshot and
+also when the width chain's own generation was emptied.
+
+`IndexStore.evidence_revalidation_state()` is still the one shared read-side
+projection, but each page entry now also carries a per-chain map keyed by the
+canonical `chain_key`. A record names the element mark, property, direction,
+value, unit, scale, validation status, evidence origin, own `created_at`,
+admission/provenance compatibility and comparison eligibility. The projection is
+built from the same single run-scoped query; no per-finding scan or second
+evidence store was added.
+
+The tagged-chain value adapter records the exact durable
+`evidence_geometry.chain_key` it consumed in each comparison anchor. The
+read-side validator (`review_contract._v2_chain_evidence_current`) resolves that
+key in the current page map and requires:
+
+- the exact record exists (a missing key is never replaced by a similar row);
+- extractor and `chain_evidence_compatibility` admission are current;
+- the chain is comparison-eligible (native, or OCR with an explicitly native
+  comparison context) and its validation status is not quarantined;
+- page, element mark, property, direction, normalised value, unit and recorded
+  scale agree;
+- the chain has its own durable generation.
+
+A historical anchor persisted before `chain_key` existed uses a strict
+page/element/property/direction/value/unit/footprint/boundary match; zero or more
+than one match fails closed. For a dependency snapshot, the snapshot's generation
+equality remains the authority for change detection; for a legacy comparison,
+the consumed chain's own generation must not postdate the result. Re-indexing
+alone therefore cannot reactivate the comparison, while a fresh comparison
+records the new generation/key and becomes current.
+
+The same rule is applied in the comparison and V2-finding projections. A finding
+is current only when a current comparison of the same value-specific claim
+exists; its own payload must additionally name an existing, compatible,
+comparison-eligible chain. Historical findings and accepted reviews are
+preserved; a fresh comparison preserves the same finding id and review without
+creating a duplicate. Missing/incompatible/generation-less evidence yields
+`source_evidence_unproven`, `source_evidence_incompatible` or
+`source_evidence_not_comparable`; a legacy chain newer than the result yields
+`source_evidence_revalidated_since_result`.
+
+`CONTRACT_VERSION` advances 1.13.0 → **1.14.0**. `EVIDENCE_DEPENDENCY_VERSION`
+stays 1.0.0 because the snapshot shape is unchanged (the per-chain rule is a
+stricter read-side validation); `COVERAGE_VERSION` 1.6.0 and
+`INDEX_RULE_VERSION` 2.6.0 are unchanged. No schema, migration, comparator,
+provider, OCR engine/scheduler, bridge, installer or release change.
+
 ## 20. Product-neutral analysis UI (Stage 1 copy update)
 
 Teikningayfirferð is the analysis product. The local engine is always the

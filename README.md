@@ -49,6 +49,7 @@ collection**, not 500 independent PDFs:
 | **Offline Core 1R-D — legacy engineering-evidence reuse correction** (persisted chain admission version plus complete component provenance; legacy/missing provenance never inferred native; V1/V2 exclude it; only pages with stale chain/OCR-annotation evidence are re-queued; `INDEX_RULE_VERSION` unchanged; raw OCR/cache reuse preserved; comparison `deferred_evidence_incompatible`; stored comparisons/findings stale and excluded from current counts/PDF confirmed; accepted reviews preserved; interrupted revalidation resumes idempotently; V1 comparison 1.3.0, native extractor 1.7.0, adapter 1.3.0; no schema/bridge/installer change) | Implemented in source and tested (legacy persisted-record reproduction, fresh reopen, V2 native-only exclusion, warm-cache zero inference, OCR-disabled, interrupted/resumed, native-only non-reprocessing, full Python/desktop regressions); unreleased, not pushed, not independently reviewed; classify `OFFLINE CORE 1R-D IMPLEMENTATION PASSED — READY FOR TARGETED INDEPENDENT RECHECK` as an implementer's self-assessment only | `tagged_dimensions.py`, `skill_dimension.py`, `index_store.py`, `indexing.py`, `native_dimension_comparison.py`, `review_contract.py`, `report_pdf.py`, `detection.py`, `ocr_engineering_evidence.py`, `tests/test_offline_core1rd.py`, `PHASE52_OFFLINE_CORE1RD_2026-10-25.md` |
 | **Offline Core 1R-E — stale V2 findings and OCR coverage truth** (page-scoped V2 evidence-dependency snapshots in existing comparison JSON; V2 findings/comparisons machine-stale when a source/target page is incompatible or was revalidated after the result; re-index alone never reactivates; fresh comparison preserves review and does not duplicate the finding; coverage separates historical/current/stale OCR annotations and never counts stale rows as geometry-corroborated or comparison-admitted; explicit stale-evidence limitation; `CONTRACT_VERSION` 1.12.0, `COVERAGE_VERSION` 1.6.0, dependency contract 1.0.0; no schema/bridge/installer change) | Implemented in source and tested (D-1 current→stale→still-stale-after-revalidation→fresh-current with unrelated-current control and accepted-review preservation; D-2 current→stale→warm-revalidation recovery with zero inference; full Python/desktop/packaging regressions); unreleased, not pushed, not independently reviewed; classify `OFFLINE CORE 1R-E IMPLEMENTATION PASSED — READY FOR FINAL TARGETED VERIFICATION` as an implementer's self-assessment only | `index_store.py`, `v2_comparison.py`, `review_contract.py`, `analysis_coverage.py`, `report_pdf.py`, `desktop/src/views/nidurstodur.ts`, `tests/test_offline_core1re.py`, `PHASE53_OFFLINE_CORE1RE_2026-10-25.md` |
 | **Offline Core 1R-F — V2 claim identity and legacy chain fail-closed** (V2 finding currentness requires the same actual engineering claim: ordered pages, element, property, direction, normalised values, per-side unit/datum and outcome; a fresh same-subject comparison never reactivates an obsolete numeric claim; changed claim is a new unreviewed finding while the old row keeps its accepted review as stale history; identical evidence keeps the same id/review with no duplicate; legacy chain-dependent comparisons without a snapshot require `has_chains`, a present chain evidence generation and `chain_comparison_current` on every dependent page or `source_evidence_unproven`; coverage marks unconfirmable V2 results partial; `CONTRACT_VERSION` 1.13.0; no schema/comparator/provider/OCR/scheduler/bridge/installer change) | Implemented in source and tested (F1-A resolved discrepancy, F1-B changed discrepancy, F1-C identical claim, F1-D isolation, F2 legacy missing chain → reindex → fresh recovery, snapshot-declared missing chain, missing chain generation, non-chain scoping, changed generation; 9 focused passes; baseline proof 4 failed/1 passed; complete Python 2269 passed/13 skipped; desktop 103/103); unreleased, not pushed, not independently reviewed; classify `OFFLINE CORE 1R-F IMPLEMENTATION PASSED — READY FOR FINAL BOUNDED RECHECK` as an implementer's self-assessment only | `review_contract.py`, `index_store.py`, `tests/test_offline_core1rf.py`, `PHASE54_OFFLINE_CORE1RF_2026-10-25.md` |
+| **Offline Core 1R-G — per-chain evidence freshness** (the exact consumed dimension chain, not page-level chain presence, governs V2 currentness; `evidence_geometry.chain_key` plus per-chain admission/eligibility/generation records; strict historical geometry fallback; legacy and snapshot paths fail closed when the consumed width chain is deleted or lacks a generation; a surviving depth chain or same-value other-element chain never validates it; accepted reviews preserved, re-index alone never reactivates, fresh comparison restores current with no duplicate; non-chain results unaffected; `CONTRACT_VERSION` 1.14.0; no schema/comparator/provider/OCR/scheduler/bridge/installer change) | Implemented in source and tested (P1–P4 snapshot/legacy deleted/missing-generation, P5 unchanged, P6 same-page depth control, P7 same-value different element, P8/P10 re-created chain then fresh recovery, P9 non-chain specification; 10 focused passes; baseline proof 7 failed/3 passed; complete Python 2279 passed/13 skipped; desktop 103/103); unreleased, not pushed, not independently reviewed; classify `OFFLINE CORE 1R-G IMPLEMENTATION PASSED — READY FOR TARGETED ACCEPTANCE` as an implementer's self-assessment only | `review_contract.py`, `index_store.py`, `tagged_dimensions.py`, `skill_dimension.py`, `tests/test_offline_core1rg.py`, `PHASE55_OFFLINE_CORE1RG_2026-10-26.md` |
 | Reference / marker extraction and reference resolution | Implemented, tested | `references.py`, `reconcile.py` |
 | Deterministic discrepancy rules + findings + human review | Implemented, tested | `rules.py`, `detection.py`, `findings*.py`, `review_*.py` |
 | Provider-neutral visual analysis (planner/controller/executor) | Implemented, tested | `visual_*.py` |
@@ -269,6 +270,11 @@ cargo test
     comparisons, changed-claim replacement without dual current findings,
     legacy chain-dependent fail-closed (`source_evidence_unproven`), coverage
     completion truth and the F1/F2 regression controls.
+- [`PHASE55_OFFLINE_CORE1RG_2026-10-26.md`](PHASE55_OFFLINE_CORE1RG_2026-10-26.md)
+  - Offline Core 1R-G: exact per-chain consumed-evidence validation, legacy and
+    snapshot fail-closed behavior, same-page/depth and same-value/element
+    controls, review preservation, fresh-comparison recovery, performance and
+    the remaining installed/Desktop limitations.
 - [`snapshots/stage4c2/PROVENANCE.md`](snapshots/stage4c2/PROVENANCE.md)
   - which snapshot is the authoritative accepted baseline, the earlier exploratory
     snapshot label, exact medians and the separate reviewer reproduction.
@@ -538,6 +544,24 @@ certify engineering correctness.
   unaffected. `CONTRACT_VERSION` is 1.13.0 with no schema,
   comparator, provider, OCR, scheduler, bridge or installer change. See
   `PHASE54_OFFLINE_CORE1RF_2026-10-25.md`.
+- **Offline Core 1R-G closes the per-chain freshness gap (unreleased, not
+  pushed, not independently reviewed).** A chain-dependent V2 comparison is now
+  current only when the *exact* dimension chain each side consumed is still
+  present, admission-compatible, comparison-eligible and generation-current.
+  Page-level chain presence is no longer accepted as proof: deleting only the
+  consumed width chain while the page's depth chain remains no longer leaves the
+  width comparison, its accepted finding, `confirmed_current` or the PDF
+  confirmed bucket current. Current records persist the canonical
+  `evidence_geometry.chain_key`; historical records without it use a strict
+  page/element/property/direction/value/unit/footprint/boundary match and fail
+  closed when ambiguous. The same rule applies to snapshot and legacy
+  comparisons; a surviving depth chain or a same-value chain for another
+  element never validates the old claim. Re-indexing alone does not reactivate
+  the result; a fresh comparison of the same value-specific claim restores it
+  with the accepted review and no duplicate. Non-chain specification results are
+  unaffected. `CONTRACT_VERSION` is 1.14.0; no schema, comparator, provider, OCR,
+  scheduler, bridge or installer change. See
+  `PHASE55_OFFLINE_CORE1RG_2026-10-26.md`.
 - **Stage 4C-1 V2 pause/resume/recovery is implemented but not installed-UI
   activated; Stage 4C-1R2 and its F1 correction fix the remaining
   attempt-accounting defects.**
