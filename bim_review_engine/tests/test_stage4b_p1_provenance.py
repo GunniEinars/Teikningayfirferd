@@ -273,5 +273,6 @@ def test_review_contract_version_is_additive_minor_bump():
     # and projection as another additive minor bump; Offline Core 1R-D adds the
     # explicit stale-evidence projection; Offline Core 1R-E adds page-scoped V2
     # evidence dependency/freshness semantics; Offline Core 1R-F adds the
-    # value-specific claim identity and explicit legacy chain-proof requirement.
-    assert REVIEW_CONTRACT_VERSION == "1.13.0"
+    # value-specific claim identity and explicit legacy chain-proof requirement;
+    # Offline Core 1R-G adds per-chain consumed-evidence validation.
+    assert REVIEW_CONTRACT_VERSION == "1.14.0"

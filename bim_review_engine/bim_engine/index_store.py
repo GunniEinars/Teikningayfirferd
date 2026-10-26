@@ -18,6 +18,7 @@ from .constants import (
     INDEX_INDEXED,
     INDEX_PENDING,
     INDEX_PROCESSING,
+    VALID_QUARANTINED,
 )
 from .drawing_identity import DrawingIdentity
 from .references import Marker, Reference
@@ -159,6 +160,10 @@ class IndexStore:
                 "chain_stale": False,
                 "chain_comparison_current": False,
                 "chain_generation": None,
+                # Per-chain projection keyed by the canonical ``chain_key``.
+                # A page may carry several chains; page-level presence must never
+                # stand in for the exact chain a comparison consumed.
+                "chains": {},
                 "has_annotations": False,
                 "ocr_annotations_total": 0,
                 "ocr_annotations_current": 0,
@@ -188,7 +193,9 @@ class IndexStore:
         # corrupt/contradictory component provenance; that must still fail closed.
         try:
             rows = self.db.conn.execute(
-                "SELECT page_uid, extractor_version, chain_json, created_at "
+                "SELECT page_uid, chain_key, element_mark, element_type, "
+                "property_name, direction, value, unit, scale, validation_status, "
+                "extractor_version, footprint_json, chain_json, created_at "
                 "FROM dimension_chains WHERE run_id = ?",
                 (run_id,),
             ).fetchall()
@@ -201,24 +208,71 @@ class IndexStore:
             entry["chain_generation"] = _later(
                 entry["chain_generation"], row["created_at"]
             )
-            if str(row["extractor_version"]) != TAGGED_DIMENSION_EXTRACTOR_VERSION:
-                entry["chain_stale"] = True
-                continue
+            chain_key = str(row["chain_key"] or "")
+            extractor_current = (
+                str(row["extractor_version"]) == TAGGED_DIMENSION_EXTRACTOR_VERSION
+            )
             try:
                 payload = json.loads(row["chain_json"] or "null")
             except (TypeError, ValueError):
                 payload = None
-            compatible, _reason = chain_evidence_compatibility(payload)
-            if not compatible:
-                entry["chain_stale"] = True
-                continue
+            compatible = extractor_current
+            if compatible:
+                compatible, _reason = chain_evidence_compatibility(payload)
             origin = ""
             if isinstance(payload, dict):
                 origin = str(payload.get("evidence_origin") or "").strip().lower()
-            if origin == "ocr" and not chain_context_is_native(payload):
-                # Current admission, but not a comparison-usable chain. It is not
-                # a revalidation target; it simply cannot support a current V2
-                # comparison until the context is genuinely native.
+            context_native = (
+                origin != "ocr" or chain_context_is_native(payload)
+            )
+            # Current admission, but an OCR chain whose comparison context is not
+            # explicitly native cannot support a comparable V2 result. It is not
+            # a revalidation target; it simply is not comparison-eligible.
+            comparison_usable = bool(compatible and context_native)
+            validation_comparable = (
+                str(row["validation_status"]) != VALID_QUARANTINED
+            )
+            try:
+                footprint = json.loads(row["footprint_json"] or "null")
+            except (TypeError, ValueError):
+                footprint = None
+            boundaries = (
+                payload.get("boundaries") if isinstance(payload, dict) else None
+            )
+            if chain_key:
+                entry["chains"][chain_key] = {
+                    "chain_key": chain_key,
+                    "element_mark": str(row["element_mark"] or ""),
+                    "element_type": str(row["element_type"] or ""),
+                    "property_name": str(row["property_name"] or ""),
+                    "direction": str(row["direction"] or ""),
+                    "value": row["value"],
+                    "unit": str(row["unit"] or ""),
+                    "scale": str(row["scale"] or ""),
+                    "validation_status": str(row["validation_status"] or ""),
+                    "created_at": str(row["created_at"] or ""),
+                    "evidence_origin": origin,
+                    "footprint": (
+                        list(footprint)
+                        if isinstance(footprint, (list, tuple))
+                        else None
+                    ),
+                    "boundaries": (
+                        list(boundaries)
+                        if isinstance(boundaries, (list, tuple))
+                        else None
+                    ),
+                    "compatible": bool(compatible),
+                    "comparison_current": comparison_usable,
+                    "validation_comparable": bool(validation_comparable),
+                }
+            if not extractor_current:
+                entry["chain_stale"] = True
+                continue
+            if not compatible:
+                entry["chain_stale"] = True
+                continue
+            if not context_native:
                 continue
             entry["chain_comparison_current"] = True
 

@@ -65,7 +65,7 @@ from .v2_comparison import V2_COMPARISON_KIND
 from .visual_store import page_file_index
 
 CONTRACT_TYPE = "bim_review_engine.drawing_review"
-CONTRACT_VERSION = "1.13.0"
+CONTRACT_VERSION = "1.14.0"
 V2_COMPARISON_PHASE = "v2_engineering_comparison"
 
 # Viewer / packaging contract. Static facts, not runtime data.
@@ -461,6 +461,243 @@ def _claim_signature(
     )
 
 
+_CHAIN_BASES = frozenset(
+    {DIM_BASIS_NATIVE_TAGGED_CHAIN, DIM_BASIS_OCR_CORROBORATED_CHAIN}
+)
+
+
+def _rounded_sequence(value: Any, digits: int) -> tuple[float, ...] | None:
+    if not isinstance(value, (list, tuple)) or not value:
+        return None
+    try:
+        return tuple(round(float(item), digits) for item in value)
+    except (TypeError, ValueError):
+        return None
+
+
+def _anchor_chain_identity(anchor: Mapping[str, Any]) -> str | None:
+    """Durable ``chain_key`` recorded for the exact chain a side consumed.
+
+    Current V2 anchors persist the extractor's canonical key inside
+    ``evidence_geometry``. That is the strongest possible read-side identity. A
+    missing key is not guessed by recomputing from rounded display geometry: a
+    historical row instead uses the strict attribute/geometry match below, or
+    fails closed.
+    """
+
+    geometry = anchor.get("evidence_geometry")
+    if not isinstance(geometry, Mapping):
+        return None
+    key = str(geometry.get("chain_key") or "").strip()
+    return key or None
+
+
+def _anchor_geometry_identity(
+    anchor: Mapping[str, Any],
+    payload: Mapping[str, Any],
+) -> dict[str, Any] | None:
+    """The attribute/geometry identity of a chain recorded before ``chain_key``.
+
+    The extractor's hash includes full-precision boundaries while the persisted
+    chain payload rounds them, so the hash cannot always be recomputed from the
+    stored geometry. Matching every recorded attribute plus the persisted
+    footprint/boundary values is an exact evidence identity for those historical
+    rows; an ambiguous match is refused.
+    """
+
+    geometry = anchor.get("evidence_geometry")
+    if not isinstance(geometry, Mapping):
+        return None
+    chain = geometry.get("chain")
+    if not isinstance(chain, Mapping):
+        return None
+    page = str(anchor.get("page_uid") or "").strip()
+    mark = str(geometry.get("element_mark") or "").strip()
+    property_name = str(
+        anchor.get("property_name") or payload.get("property_name") or ""
+    ).strip()
+    direction = str(
+        anchor.get("direction") or payload.get("direction") or ""
+    ).strip()
+    value = _normalized_claim_number(anchor.get("value"))
+    if value is None:
+        value = _normalized_claim_number(chain.get("value"))
+    footprint = _rounded_sequence(geometry.get("footprint"), 2)
+    boundaries = _rounded_sequence(chain.get("boundaries"), 3)
+    if (
+        not page
+        or not mark
+        or not property_name
+        or not direction
+        or value is None
+        or footprint is None
+        or boundaries is None
+    ):
+        return None
+    return {
+        "page_uid": page,
+        "element_mark": mark,
+        "property_name": property_name,
+        "direction": direction,
+        "value": value,
+        "unit": str(anchor.get("unit") or ""),
+        "footprint": footprint,
+        "boundaries": boundaries,
+        "scale": str(geometry.get("scale") or ""),
+    }
+
+
+def _consumed_chain_record(
+    entry: Mapping[str, Any],
+    anchor: Mapping[str, Any],
+    payload: Mapping[str, Any],
+) -> Mapping[str, Any] | None:
+    """Resolve the exact current chain row a comparison side consumed."""
+
+    chains = entry.get("chains")
+    if not isinstance(chains, Mapping) or not chains:
+        return None
+    key = _anchor_chain_identity(anchor)
+    if key:
+        record = chains.get(key)
+        return record if isinstance(record, Mapping) else None
+    expected = _anchor_geometry_identity(anchor, payload)
+    if expected is None:
+        return None
+    matches: list[Mapping[str, Any]] = []
+    for record in chains.values():
+        if not isinstance(record, Mapping):
+            continue
+        if (
+            _normalized_dependency_text(record.get("element_mark"))
+            != _normalized_dependency_text(expected["element_mark"])
+            or _normalized_dependency_text(record.get("property_name"))
+            != _normalized_dependency_text(expected["property_name"])
+            or _normalized_dependency_text(record.get("direction"))
+            != _normalized_dependency_text(expected["direction"])
+            or _normalized_dependency_text(record.get("unit"))
+            != _normalized_dependency_text(expected["unit"])
+            or _normalized_claim_number(record.get("value"))
+            != expected["value"]
+            or _rounded_sequence(record.get("footprint"), 2)
+            != expected["footprint"]
+            or _rounded_sequence(record.get("boundaries"), 3)
+            != expected["boundaries"]
+        ):
+            continue
+        matches.append(record)
+    return matches[0] if len(matches) == 1 else None
+
+
+def _v2_chain_evidence_current(
+    payload: Mapping[str, Any] | None,
+    evidence_state: Mapping[str, Mapping[str, Any]],
+    *,
+    produced_at: Any = None,
+    require_generation: bool = True,
+    compare_generation: bool = False,
+    check_identity: bool = True,
+) -> tuple[bool, str]:
+    """Whether the *exact* chain each chain-dependent side consumed is current.
+
+    A page-level ``has_chains``/``chain_comparison_current`` flag only proves
+    that *some* chain survives. It cannot prove that the chain a comparison
+    actually consumed still exists, is compatible and is still
+    comparison-eligible. Every consumed chain is therefore identified by its
+    canonical key (page, element, property, direction, value and geometry) and
+    checked against the current per-chain projection. A surviving depth chain
+    never validates a missing width chain, and a matching value belonging to a
+    different element or property never validates the old claim.
+    """
+
+    if not isinstance(payload, Mapping):
+        return False, "source_dependency_unknown"
+    for side in ("source", "target"):
+        anchor = payload.get(side)
+        if not isinstance(anchor, Mapping):
+            return False, "source_dependency_unknown"
+        basis = str(anchor.get("basis") or "").strip()
+        # A side with an explicit non-chain basis did not consume a dimension
+        # chain. A side with no basis is a legacy V2 payload: treat it as
+        # chain-dependent (the conservative default) and require proof.
+        if basis and basis not in _CHAIN_BASES:
+            continue
+        page = str(anchor.get("page_uid") or "").strip()
+        if not page:
+            return False, "source_dependency_page_missing"
+        entry = evidence_state.get(page)
+        if entry is None:
+            return False, f"source_dependency_page_missing:{page}"
+        record = _consumed_chain_record(entry, anchor, payload)
+        if not isinstance(record, Mapping):
+            return False, f"source_evidence_unproven:{page}"
+        if not record.get("compatible"):
+            return False, f"source_evidence_incompatible:{page}"
+        if not record.get("comparison_current"):
+            return False, f"source_evidence_not_comparable:{page}"
+        if not record.get("validation_comparable"):
+            return False, f"source_evidence_not_comparable:{page}"
+        # Attribute cross-checks guard against a hash collision and make the
+        # reason explicit if a similarly shaped row is not the consumed one.
+        # A finding-level presence check deliberately skips them: whether the
+        # claim itself is still current is proven by the current comparison
+        # signature, not by a second, divergent claim comparison here.
+        if check_identity:
+            geometry = anchor.get("evidence_geometry")
+            geometry = geometry if isinstance(geometry, Mapping) else {}
+            chain = geometry.get("chain")
+            chain = chain if isinstance(chain, Mapping) else {}
+            expected_value = _normalized_claim_number(anchor.get("value"))
+            if expected_value is None:
+                expected_value = _normalized_claim_number(chain.get("value"))
+            if (
+                expected_value is None
+                or _normalized_claim_number(record.get("value")) != expected_value
+            ):
+                return False, f"source_evidence_not_comparable:{page}"
+            expected_mark = str(geometry.get("element_mark") or "").strip()
+            if _normalized_dependency_text(record.get("element_mark")) != (
+                _normalized_dependency_text(expected_mark)
+            ):
+                return False, f"source_evidence_not_comparable:{page}"
+            expected_property = (
+                anchor.get("property_name") or payload.get("property_name")
+            )
+            expected_direction = (
+                anchor.get("direction") or payload.get("direction")
+            )
+            if (
+                _normalized_dependency_text(record.get("property_name"))
+                != _normalized_dependency_text(expected_property)
+                or _normalized_dependency_text(record.get("direction"))
+                != _normalized_dependency_text(expected_direction)
+                or _normalized_dependency_text(record.get("unit"))
+                != _normalized_dependency_text(anchor.get("unit"))
+            ):
+                return False, f"source_evidence_not_comparable:{page}"
+            recorded_scale = str(geometry.get("scale") or "").strip()
+            if recorded_scale and (
+                _normalized_dependency_text(record.get("scale"))
+                != _normalized_dependency_text(recorded_scale)
+            ):
+                return False, f"source_evidence_not_comparable:{page}"
+        created_at = str(record.get("created_at") or "")
+        if require_generation and not created_at:
+            # The chain row exists but its own durable generation is absent. An
+            # unrelated coverage-pass timestamp must not stand in for it.
+            return False, f"source_evidence_unproven:{page}"
+        if compare_generation:
+            produced = _parse_contract_timestamp(produced_at)
+            chain_at = _parse_contract_timestamp(created_at)
+            if produced is None:
+                return False, f"source_evidence_unproven:{page}"
+            if chain_at is None:
+                return False, f"source_evidence_unproven:{page}"
+            if chain_at > produced:
+                return False, f"source_evidence_revalidated_since_result:{page}"
+    return True, "current"
+
+
 def _finding_claim_signature(
     comparison: Mapping[str, Any] | None,
     *,
@@ -588,6 +825,7 @@ def _v2_dependency_current(
     chain_dependent: bool,
     produced_at: Any,
     evidence_state: Mapping[str, Mapping[str, Any]],
+    payload: Mapping[str, Any] | None = None,
     dependency_snapshot: Any = None,
 ) -> tuple[bool, str]:
     """Whether a V2 comparison still rests on current derived engineering evidence."""
@@ -599,6 +837,20 @@ def _v2_dependency_current(
     )
     if not compatible:
         return False, reason
+    if chain_dependent:
+        # Page-level presence is not enough: validate the exact chain each side
+        # consumed, in both the legacy and snapshot persistence paths.
+        chain_current, chain_reason = _v2_chain_evidence_current(
+            payload,
+            evidence_state,
+            produced_at=produced_at,
+            require_generation=True,
+            # A recorded snapshot proves generation equality; the legacy path
+            # must compare the consumed chain's own generation to the result.
+            compare_generation=dependency_snapshot is None,
+        )
+        if not chain_current:
+            return False, chain_reason
     store = IndexStore(db)
     if dependency_snapshot is not None:
         return store.evidence_dependency_is_current(
@@ -715,6 +967,22 @@ def _visual_findings(
                     chain_dependent=chain_dependent,
                     evidence_state=evidence_state,
                 )
+                if dependency_current and chain_dependent:
+                    # The finding's own payload must still name an existing,
+                    # compatible and comparison-eligible consumed chain. Its
+                    # generation is proven by the current comparison signature
+                    # below, so a historical finding does not become stale merely
+                    # because a fresh comparison reused the same evidence.
+                    chain_current, chain_reason = _v2_chain_evidence_current(
+                        comparison,
+                        evidence_state,
+                        require_generation=False,
+                        compare_generation=False,
+                        check_identity=False,
+                    )
+                    if not chain_current:
+                        dependency_current = False
+                        dependency_reason = chain_reason
                 signature = _finding_claim_signature(
                     comparison,
                     source_page_uid=f["source_page_uid"],
@@ -1209,6 +1477,7 @@ def _comparisons(
                 chain_dependent=chain_dependent,
                 produced_at=_row_get(row, "created_at"),
                 evidence_state=evidence_state,
+                payload=deterministic,
                 dependency_snapshot=snapshot,
             )
             if not dependency_current:

@@ -1353,6 +1353,14 @@ def _tagged_chain_dimensions(
         )
         grouped.setdefault(key, []).append(
             {
+                # Test/legacy adapters may supply an already-validated row
+                # without the newer column; the identity is then absent and
+                # the read-side check fails closed rather than guessing.
+                "chain_key": (
+                    str(row["chain_key"] or "")
+                    if "chain_key" in row.keys()
+                    else ""
+                ),
                 "value": value,
                 "direction": direction,
                 "mark": mark,
@@ -1415,6 +1423,10 @@ def _tagged_chain_dimensions(
                 (o for o in occurrences if o["evidence_origin"] == "ocr"), None
             )
             evidence_geometry = {
+                # The durable identity of the exact chain this reading consumed.
+                # It is additive provenance for the read-side freshness check;
+                # it is not a new evidence store.
+                "chain_key": first["chain_key"],
                 "element_mark": first["mark"],
                 "element_type": first["element_type"],
                 "footprint": first["footprint"],
@@ -1445,6 +1457,7 @@ def _tagged_chain_dimensions(
                 "occurrence_count": len(occurrences),
                 "occurrences": [
                     {
+                        "chain_key": o["chain_key"],
                         "footprint": o["footprint"],
                         "chain": o["chain"],
                         "leader": o["leader"],

@@ -64,6 +64,7 @@ __all__ = [
     "chain_evidence_compatibility",
     "is_supported_dimension_number_text",
     "normalize_element_mark",
+    "tagged_chain_identity_key",
 ]
 
 _TAG_RE = re.compile(r"^S\d{1,2}(?:[.-]\d)?$", re.IGNORECASE)
@@ -762,6 +763,36 @@ def _stable_chain_key(*parts: Any) -> str:
     return stable_hash("tagged-dimension-chain", *parts)
 
 
+def tagged_chain_identity_key(
+    *,
+    page_uid: str,
+    element_mark: str,
+    property_name: str,
+    direction: str,
+    value: Any,
+    footprint: Sequence[Any],
+    boundaries: Sequence[Any],
+) -> str:
+    """Canonical identity of one persisted dimension chain.
+
+    This is the identity the extractor persists as ``chain_key``. The value
+    adapter records it in ``evidence_geometry.chain_key`` so the read-side
+    freshness projection can name the exact chain a comparison consumed; a
+    surviving chain for another property/element (or a re-created chain at a
+    different footprint) cannot stand in for it.
+    """
+
+    return _stable_chain_key(
+        page_uid,
+        element_mark,
+        property_name,
+        direction,
+        round(float(value), 3),
+        tuple(round(float(v), 2) for v in footprint),
+        tuple(round(float(v), 2) for v in boundaries),
+    )
+
+
 def _stable_candidate_key(*parts: Any) -> str:
     from .index_store import stable_hash
 
@@ -1298,14 +1329,14 @@ def detect_tagged_dimension_evidence(
                 f"({leader['segment'].x1:.1f}, {leader['segment'].y1:.1f}) connects "
                 f"the mark to the footprint; {note}.{origin_note}"
             )
-            key = _stable_chain_key(
-                page_uid,
-                mark,
-                property_name,
-                direction,
-                round(chain.value, 3),
-                tuple(round(v, 2) for v in footprint),
-                tuple(round(v, 2) for v in chain.boundaries),
+            key = tagged_chain_identity_key(
+                page_uid=page_uid,
+                element_mark=mark,
+                property_name=property_name,
+                direction=direction,
+                value=chain.value,
+                footprint=footprint,
+                boundaries=chain.boundaries,
             )
             results.append(
                 TaggedDimensionChain(
