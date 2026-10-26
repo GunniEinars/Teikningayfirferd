@@ -15,6 +15,9 @@ change.
 | Starting tree | `e461f4c0c8141a08a075db3751fcd60f2afad7d0` |
 | Working tree at start | clean |
 | Accepted Core 1 baseline | `05d77dd853523ae651ac5ea474a9343fd56a10de` / tree `e5e5edc8e9109ebe71e38165c5ddabf99009c608` |
+| Final HEAD (local commit) | `76d91ae148d68dad485f7e925dcb72d0d526f204` |
+| Final tree | `d3332c10504a79ceed59c9ee3ef51035f1dc6234` |
+| Final working tree | clean; **not pushed** |
 
 The starting references matched exactly. No reset, rebase, merge, push, release,
 installer, production database or installed 0.7.9 state was touched. All
