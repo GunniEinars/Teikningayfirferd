@@ -155,15 +155,15 @@ monkey-patched Python socket APIs to refuse all network access.
 
 | Case | Run ID | Inputs | Pages | OCR | Findings | Result |
 |---|---|---:|---:|---|---:|---|
-| A native full review | `run-20261026-042054-7570321d` | 2 | 2 | 0/0 | 2 V1 native | V1 complete; V2 partial/open questions |
-| B mixed native+raster OCR | `run-20261026-042058-9cf74734` | 2 | 2 | 1/1 | 2 (1 native, 1 OCR-assisted) | real local OCR admitted |
-| C input accountability | `run-20261026-042104-fc507414` | 7 | 6 | 1/4 | 0 | run failed; 1 unsupported, 3 corrupt, 1 duplicate |
-| D matching control | `run-20261026-042223-91090164` | 2 | 2 | 0/0 | 0 | no false finding |
-| E pause/resume | `run-20261026-042227-d00e164c` | 2 | 2 | 0/0 | 2 | paused then resumed |
-| F OCR unavailable | `run-20261026-042231-3a62d1e8` | 2 | 2 | 0/1 | 0 | native work continued; page limited |
-| G network blocked | `run-20261026-042235-40c161a0` | 2 | 2 | 1/1 | 2 (1 OCR-assisted) | completed with sockets blocked |
-| H repeatability 1 | `run-20261026-042240-e018e96f` | 2 | 2 | 1/1 | 2 | stable fingerprints |
-| H repeatability 2 | `run-20261026-042245-e2fff074` | 2 | 2 | 1/1 (cache) | 2 | same fingerprints; OCR 1.465 s → 0.002 s |
+| A native full review | `run-20261026-053300-03a5283f` | 2 | 2 | 0/0 | 2 V1 native | V1 complete; V2 partial/open questions |
+| B mixed native+raster OCR | `run-20261026-053303-bb50947f` | 2 | 2 | 1/1 | 2 (1 native, 1 OCR-assisted) | real local OCR admitted |
+| C input accountability | `run-20261026-053309-8de7282d` | 7 | 6 | 1/4 | 0 | run failed; 1 unsupported, 3 corrupt, 1 duplicate |
+| D matching control | `run-20261026-053425-75795c91` | 2 | 2 | 0/0 | 0 | no false finding |
+| E pause/resume | `run-20261026-053429-b0bbcff1` | 2 | 2 | 0/0 | 2 | paused then resumed |
+| F OCR unavailable | `run-20261026-053434-679c66cf` | 2 | 2 | 0/1 | 0 | native work continued; page limited |
+| G network blocked | `run-20261026-053438-59a1c5b7` | 2 | 2 | 1/1 | 2 (1 OCR-assisted) | completed with sockets blocked |
+| H repeatability 1 | `run-20261026-053443-06acec8a` | 2 | 2 | 1/1 | 2 | stable fingerprints |
+| H repeatability 2 | `run-20261026-053448-7a1ff189` | 2 | 2 | 1/1 (cache) | 2 | same fingerprints; OCR 1.423 s → 0.002 s |
 
 Additional evidence:
 
@@ -174,9 +174,9 @@ Additional evidence:
 - Case E: pause request confirmed `paused=true` and `status=paused`; resume
   returned `paused=false` and the same 2 findings.
 - Case G: `provider_requests=0`, `provider_live=false`; the OCR run completed in
-  1.507 s with all socket APIs blocked.
+  1.433 s with all socket APIs blocked.
 - Case H: identical finding fingerprints across two runs; the second OCR run
-  completed in 0.002 s from the local cache instead of 1.465 s of inference.
+  completed in 0.002 s from the local cache instead of 1.423 s of inference.
 
 ## 8. Performance baseline
 
@@ -185,19 +185,19 @@ time, not a production benchmark.
 
 | Case | scan | extract | index | detect | visual | Total |
 |---|---:|---:|---:|---:|---:|---:|
-| A native | 0.337 | 0.302 | 0.598 | 0.546 | 0.782 | 2.565 s |
-| B mixed OCR | 0.387 | 0.335 | 2.285 | 0.600 | 0.745 | 4.352 s |
-| C accountability | 0.950 | 0.728 | 75.343 | 0.573 | 0.642 | 78.236 s |
-| D control | 0.362 | 0.331 | 0.577 | 0.574 | 0.859 | 2.703 s |
-| E pause/resume | 0.361 | 0.317 | 0.558 | 0.574 | 0.753 | 2.563 s |
-| F OCR unavailable | 0.342 | 0.310 | 0.720 | 0.622 | 0.712 | 2.706 s |
-| G network blocked | 0.401 | 0.348 | 2.315 | 0.589 | 0.726 | 4.379 s |
-| H run 1 | 0.389 | 0.348 | 2.309 | 0.567 | 0.670 | 4.283 s |
-| H run 2 | 0.300 | 0.292 | 0.629 | 0.547 | 0.776 | 2.544 s |
+| A native | 0.429 | 0.370 | 0.632 | 0.612 | 0.716 | 2.759 s |
+| B mixed OCR | 0.350 | 0.315 | 2.168 | 0.614 | 0.832 | 4.279 s |
+| C accountability | 0.401 | 0.346 | 73.207 | 0.872 | 0.813 | 75.639 s |
+| D control | 0.332 | 0.298 | 0.607 | 0.634 | 0.772 | 2.643 s |
+| E pause/resume | 0.369 | 0.381 | 0.633 | 0.626 | 0.703 | 2.712 s |
+| F OCR unavailable | 0.400 | 0.344 | 0.715 | 0.616 | 0.722 | 2.797 s |
+| G network blocked | 0.336 | 0.310 | 2.191 | 0.583 | 0.738 | 4.158 s |
+| H run 1 | 0.379 | 0.329 | 2.252 | 0.590 | 0.696 | 4.246 s |
+| H run 2 | 0.283 | 0.302 | 0.603 | 0.684 | 0.848 | 2.720 s |
 
 The accountability collection is deliberately abnormal: four sparse pages with
-almost no native text each trigger a bounded full-page OCR pass (16.5–23.9 s per
-page, 75.3 s total). This is the current worst case for pages with too little
+almost no native text each trigger a bounded full-page OCR pass (16.3–22.6 s per
+page, 73.2 s total). This is the current worst case for pages with too little
 native text to establish sufficiency. Normal native sheets skip OCR (A, D, E =
 0 OCR pages). The OCR planner and pre-check remain bounded; no worker count was
 increased.
