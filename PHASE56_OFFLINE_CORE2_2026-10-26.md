@@ -239,7 +239,7 @@ Desktop:
   as a provider feature.
 
 Results on the final code state: focused Core 2 suite **10 passed in 15.25 s**;
-complete Python suite **2317 passed, 7 skipped in 1535.59 s**; desktop
+complete Python suite **2318 passed, 7 skipped in 1535.02 s**; desktop
 `typecheck`, layout **104/104**, analysis and analysis-copy contracts passed;
 Rust `cargo test` **165 passed, 1 ignored**; packaging contract tests passed. See
 `TESTING.md` for the exact commands.
