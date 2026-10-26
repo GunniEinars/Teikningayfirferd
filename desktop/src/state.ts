@@ -699,6 +699,10 @@ export async function startAnalysis(
     if (!ticket.isCurrent()) return;
     state.job = job;
     emit("job");
+    // A fresh review may have atomically moved the project to a new run in the
+    // shell. Reload the registry projection now so the selected project (and
+    // every subsequent run-status/contract request) names the new run.
+    await loadProjects();
     toast(opts?.resume ? "Greiningu haldið áfram." : "Greining hafin.", "info");
     ensurePolling();
   } catch (err) {

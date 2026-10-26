@@ -142,6 +142,10 @@ pub struct AppState {
     pub v2_consents: crate::v2_consent::V2ConsentStore,
     pub settings: SettingsStore,
     pub jobs: crate::jobs::JobManager,
+    /// Serializes the fresh-run transition (probe -> durable new run ->
+    /// registry update -> job admission) so two Full Review clicks cannot
+    /// interleave and leave the registry pointing at a run whose job lost.
+    pub start_transition: Mutex<()>,
     pub startup: Mutex<Option<StartupCheck>>,
     /// Server-side path of the most recently generated PDF report, so the
     /// frontend can reopen it without ever supplying a filesystem path itself.
@@ -1865,12 +1869,142 @@ fn validate_offline_review_request(
     Ok(())
 }
 
+/// Resolve the source collection a deliberate fresh review must scan.
+///
+/// `relink_root` is the operator-confirmed location of a moved collection; it
+/// is already the authority for content-bound consent. Otherwise the registered
+/// folder is used. The engine still owns discovery and hashing.
+fn fresh_review_source_root(project: &Project) -> String {
+    project
+        .relink_root
+        .as_deref()
+        .filter(|root| !root.trim().is_empty())
+        .unwrap_or(&project.folder)
+        .to_string()
+}
+
+/// Transition a project to a *fresh* run when the registered source bytes have
+/// deliberately changed.
+///
+/// Resume must keep failing closed on a changed manifest. A fresh Full Review,
+/// in contrast, is allowed to start a new immutable run under the same project
+/// identity: the old run, its findings, comparisons, evidence and human review
+/// remain untouched history. The registry is updated only after discovery has
+/// durably registered the new manifest and computed its fingerprint.
+fn prepare_fresh_review_run(
+    state: &AppState,
+    project: &Project,
+) -> AppResult<Project> {
+    if project.run_id.trim().is_empty() {
+        return Err(AppError::Message(
+            "Verkefnið hefur enga skráða greiningu; endurskráðu teikningasafnið."
+                .into(),
+        ));
+    }
+    let probe = state.bridge()?.call_with_timeout(
+        &[
+            "run-source-status",
+            "--data-dir",
+            &project.engine_data_dir,
+            "--run-id",
+            &project.run_id,
+        ],
+        Duration::from_secs(600),
+        "run-source-status",
+    )?;
+    let status = probe
+        .get("status")
+        .and_then(Value::as_str)
+        .unwrap_or("")
+        .to_string();
+    match status.as_str() {
+        "current" => Ok(project.clone()),
+        "changed" => {
+            let source_root = fresh_review_source_root(project);
+            let notes = format!(
+                "Fresh review after verified source change; previous_run={}",
+                project.run_id
+            );
+            let scan = state.bridge()?.call_with_timeout(
+                &[
+                    "scan",
+                    "--data-dir",
+                    &project.engine_data_dir,
+                    "--source",
+                    &source_root,
+                    "--notes",
+                    &notes,
+                ],
+                Duration::from_secs(900),
+                "fresh-review-scan",
+            )?;
+            let new_run_id = scan
+                .get("run_id")
+                .and_then(Value::as_str)
+                .filter(|value| !value.trim().is_empty())
+                .ok_or_else(|| {
+                    AppError::Message(
+                        "Ný endurgreining var ekki skráð með auðkenni; verkefninu \
+                         var ekki breytt."
+                            .into(),
+                    )
+                })?
+                .to_string();
+            let mut updated = project.clone();
+            updated.run_id = new_run_id;
+            updated.source_folder_hash = scan
+                .get("source_root_hash")
+                .and_then(Value::as_str)
+                .map(String::from)
+                .or_else(|| project.source_folder_hash.clone());
+            if let Some(total) = scan.get("total_files").and_then(Value::as_u64) {
+                updated.pdf_count = total;
+            }
+            if let Some(total) = scan.get("total_bytes").and_then(Value::as_u64) {
+                updated.pdf_total_bytes = total;
+            }
+            updated.updated_at = now_iso();
+            state.registry.upsert(updated.clone())?;
+            Ok(updated)
+        }
+        "missing" => Err(AppError::Message(
+            "Upprunateikning sem greiningin byggir á er horfin. Settu hana aftur \
+             á sinn stað áður en ný heildaryfirferð er keyrð."
+                .into(),
+        )),
+        "unreadable" => Err(AppError::Message(
+            "Ekki er hægt að lesa allar upprunateikningar í núverandi stöðu. \
+             Lagfærðu aðganginn áður en ný heildaryfirferð er keyrð."
+                .into(),
+        )),
+        "unavailable" => Err(AppError::Message(
+            "Upprunamappa greiningarinnar er ekki aðgengileg. Endurheimtu aðgang \
+             áður en ný heildaryfirferð er keyrð."
+                .into(),
+        )),
+        other => Err(AppError::Message(format!(
+            "Óvænt staða upprunaskrár ({other}); verkefninu var ekki breytt."
+        ))),
+    }
+}
+
 #[tauri::command]
 pub fn start_analysis(
     state: State<'_, AppState>,
     req: StartAnalysisReq,
 ) -> AppResult<JobState> {
-    let project = state.project(&req.project_id)?;
+    // Serialize admission of a fresh run so the registry can never be pointed
+    // at a new run whose job was rejected by a concurrent start.
+    let _transition = state
+        .start_transition
+        .lock()
+        .unwrap_or_else(|poisoned| poisoned.into_inner());
+    let mut project = state.project(&req.project_id)?;
+    if state.jobs.is_active(&req.project_id) {
+        return Err(AppError::Message(
+            "Greining er þegar í gangi fyrir þetta verkefni.".into(),
+        ));
+    }
     // Resolve the explicit analysis mode up front and fail closed when it is not
     // usable in this process. Only the V2 engineering mode is a non-default
     // selection; everything else stays the shipped V1 pipeline.
@@ -2055,6 +2189,16 @@ pub fn start_analysis(
         // The choice is persisted per visual run; a resumed historical run that
         // was created without it is never retroactively reprocessed.
         options.skills = true;
+    }
+
+    // A deliberate Full Review (not a genuine resume) may transition the
+    // project to a new immutable run when the verified source bytes changed.
+    // All refusals above (consent, credentials, mode, active job) happen before
+    // this point, so a refused start can never leave the project pointing at a
+    // newly created run. A genuine resume keeps the existing run id and still
+    // fails closed inside the engine on a changed manifest.
+    if !req.resume {
+        project = prepare_fresh_review_run(state.inner(), &project)?;
     }
 
     state.jobs.start(

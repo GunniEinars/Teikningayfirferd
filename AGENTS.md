@@ -330,6 +330,30 @@ mechanism. See `PHASE57_OFFLINE_CORE2R_2026-10-26.md` and
 `snapshots/core2r/`. Do not release, package, push or begin D-7/D-8 optimization
 automatically.
 
+**Offline Core 2R-F (2026-10-26) is implemented in source, uncommitted and
+unreleased; it is not independently reviewed.** It addresses the three
+independently confirmed Core 2R acceptance blockers plus the related
+unavailable-source verification gap, without a new pipeline, schema or provider
+path. A deliberate desktop Full Review now probes the registered manifest
+read-only and, only on verified readable content change, creates a new immutable
+engine run from the project's current source collection, atomically moves the
+registry `run_id`, and keeps the previous run/findings/evidence/human review as
+history; a genuine Resume keeps the existing run and still fails closed on a
+changed manifest. The Results header/summary/mode note and both PDF reports use
+one execution-status projection in which V2 failure/stop/interruption/pause/running take
+precedence over extraction completion; successful execution with open mandatory
+questions remains `completed_with_limits`, not execution failure.
+`v2_canonical_materialization` now finalizes its own deterministic visual run
+(`completed` + `completed_at`) on success, records `failed` on an error, and
+reuses the same run id on idempotent resume. Source unavailability/unverified
+bytes withhold `confirmed_current` and `current_confirmation` without setting
+`machine_stale`, preserve accepted reviews/notes, and appear explicitly in
+Results and both PDFs; verification success restores current confirmation
+without deleting history. Contract **1.17.0**, source freshness **1.1.0**,
+finding materialization **1.2.0**; `INDEX_RULE_VERSION` 2.6.0 and schema v18
+unchanged. See `OFFLINE_CORE2RF_FINAL_CORRECTION_2026-10-26.md`. Do not release,
+package, push or begin Core 3 automatically.
+
 **Offline Core 1R-G (2026-10-26) is implemented in source and unreleased, not
 pushed and not independently reviewed.** It corrects only the confirmed F2-P1
 per-chain freshness defect from the 1R-F verification: a page-level

@@ -346,6 +346,7 @@ pub fn run() {
                 v2_consents,
                 settings,
                 jobs: jobs::JobManager::default(),
+                start_transition: Mutex::new(()),
                 startup: Mutex::new(Some(startup)),
                 last_report: Mutex::new(None),
             };

@@ -88,6 +88,46 @@ class ManifestChangedError(Exception):
         )
 
 
+@dataclass(frozen=True)
+class ManifestState:
+    """Read-only reconciliation of a run's registered source manifest.
+
+    This is the deliberate decision point between *resuming* a run and starting
+    a *fresh* run. It never writes; the caller (the desktop shell) may only
+    create a new run after a genuine content change, and a resume still performs
+    its own fail-closed manifest verification.
+    """
+
+    run_id: str
+    source_root: str
+    source_root_available: bool
+    status: str
+    current: bool
+    refresh_required: bool
+    can_start_fresh: bool
+    checked_files: int
+    added_files: tuple[str, ...] = ()
+    changed_files: tuple[str, ...] = ()
+    removed_files: tuple[str, ...] = ()
+    unreadable_files: tuple[str, ...] = ()
+
+    def to_dict(self) -> dict:
+        return {
+            "run_id": self.run_id,
+            "source_root": self.source_root,
+            "source_root_available": self.source_root_available,
+            "status": self.status,
+            "current": self.current,
+            "refresh_required": self.refresh_required,
+            "can_start_fresh": self.can_start_fresh,
+            "checked_files": self.checked_files,
+            "added_files": list(self.added_files),
+            "changed_files": list(self.changed_files),
+            "removed_files": list(self.removed_files),
+            "unreadable_files": list(self.unreadable_files),
+        }
+
+
 @dataclass
 class ProcessOutcome:
     run_id: str
@@ -131,6 +171,81 @@ class ProcessingController:
         self.db.add_event(run_id, "created", f"source_root={root}")
         self._discover(run_id, root)
         return run_id
+
+    def manifest_state(self, run_id: str) -> ManifestState:
+        """Re-hash the current source and classify it for resume vs fresh run.
+
+        * ``current`` - the registered bytes are verified unchanged.
+        * ``changed`` - readable content changed or new PDFs appeared. A caller
+          may deliberately start a fresh run; the old run and its evidence are
+          never reinterpreted in place.
+        * ``missing`` - a registered source disappeared.
+        * ``unreadable`` - a registered/added source cannot be hashed now.
+        * ``unavailable`` - the source root itself cannot be opened.
+
+        The read is purely local and never mutates the database.
+        """
+        run = self.db.get_run(run_id)
+        if run is None:
+            raise RunNotFoundError(run_id)
+        root_text = str(run["source_root"] or "")
+        root = Path(root_text) if root_text else None
+        root_available = bool(root is not None and root.is_dir())
+        if not root_available:
+            return ManifestState(
+                run_id=run_id,
+                source_root=root_text,
+                source_root_available=False,
+                status="unavailable",
+                current=False,
+                refresh_required=False,
+                can_start_fresh=False,
+                checked_files=len(self.db.get_run_files(run_id)),
+            )
+        result = disc.discover(root, hash_files=True)
+        stored = self.db.manifest(run_id)
+        diff = disc.diff_manifest(stored, disc.manifest_map(result.files))
+        current = {entry.rel_path: entry for entry in result.files}
+        readable_changed = sorted(
+            rel
+            for rel in diff.changed
+            if current.get(rel) is not None
+            and current[rel].readable
+            and current[rel].sha256 is not None
+        )
+        unreadable = sorted(
+            entry.rel_path for entry in result.files if not entry.readable
+        )
+        if diff.removed:
+            status = "missing"
+            can_start_fresh = False
+            refresh_required = False
+        elif unreadable or (diff.changed and not readable_changed):
+            status = "unreadable"
+            can_start_fresh = False
+            refresh_required = False
+        elif diff.added or readable_changed:
+            status = "changed"
+            can_start_fresh = True
+            refresh_required = True
+        else:
+            status = "current"
+            can_start_fresh = True
+            refresh_required = False
+        return ManifestState(
+            run_id=run_id,
+            source_root=str(root),
+            source_root_available=True,
+            status=status,
+            current=status == "current",
+            refresh_required=refresh_required,
+            can_start_fresh=can_start_fresh,
+            checked_files=len(result.files),
+            added_files=tuple(diff.added),
+            changed_files=tuple(diff.changed),
+            removed_files=tuple(diff.removed),
+            unreadable_files=tuple(unreadable),
+        )
 
     def _discover(self, run_id: str, root: Path) -> disc.DiscoveryResult:
         result = disc.discover(root, hash_files=True)
@@ -967,6 +1082,10 @@ class ProcessingController:
             "schema_version": run["schema_version"],
             "total_files": run["total_files"],
             "total_pages": run["total_pages"],
+            "total_bytes": sum(
+                int(row["size_bytes"] or 0)
+                for row in self.db.get_run_files(run_id)
+            ),
             "page_states": page_counts,
             "file_states": file_counts,
             "spans": self.db.count_run_spans(run_id),

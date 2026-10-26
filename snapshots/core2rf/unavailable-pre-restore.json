@@ -1,0 +1,84 @@
+{
+  "source_freshness": {
+    "version": "1.1.0",
+    "status": "unavailable",
+    "current": false,
+    "stale": false,
+    "verification_limited": true,
+    "source_root_available": false,
+    "checked_files": 2,
+    "changed_files": [],
+    "missing_files": [],
+    "unreadable_files": [],
+    "unverifiable_files": [
+      "a.pdf",
+      "b.pdf"
+    ],
+    "affected_page_uids": [],
+    "entries": [
+      {
+        "rel_path": "a.pdf",
+        "status": "unverified",
+        "reason": "source_root_unavailable",
+        "expected_sha256": "70260F0C3A19C28C8DF2DB234C39401654D02DD03128ABFF7CDF84C8EB7E9640",
+        "actual_sha256": null
+      },
+      {
+        "rel_path": "b.pdf",
+        "status": "unverified",
+        "reason": "source_root_unavailable",
+        "expected_sha256": "DFD52825046737BDA965FB9E449A49138C9CF95E7BC76C336FC05C7146D79AA4",
+        "actual_sha256": null
+      }
+    ],
+    "limitations": [
+      "Upprunamappa greiningarinnar er ekki aðgengileg; ekki er hægt að sannreyna að skrárnar séu óbreyttar. Niðurstöður eru ekki merktar úreltar eingöngu vegna þessa, en núverandi staðfesting er felld niður."
+    ]
+  },
+  "counts": {
+    "total": 2,
+    "phase3": 0,
+    "visual": 2,
+    "native_dimension_comparison_findings": 2,
+    "v2_deterministic_comparison_findings": 0,
+    "ocr_assisted_findings": 0,
+    "deterministic_dimension_findings": 2,
+    "provider_visual_findings": 0,
+    "comparisons": 2,
+    "observations": 0,
+    "declared_questions": 0,
+    "by_review_status": {
+      "accepted": 1,
+      "unreviewed": 1
+    },
+    "by_severity": {
+      "inquiry": 2
+    },
+    "current": 2,
+    "stale": 0,
+    "current_by_review_status": {
+      "accepted": 1,
+      "unreviewed": 1
+    },
+    "confirmed_current": 0,
+    "verification_limited": 2
+  },
+  "findings": [
+    {
+      "finding_id": 1,
+      "review_status": "accepted",
+      "review_note": "2R-F GUI acceptance review note",
+      "machine_stale": false,
+      "current_confirmation": false,
+      "source_verification_limited": true
+    },
+    {
+      "finding_id": 2,
+      "review_status": "unreviewed",
+      "review_note": null,
+      "machine_stale": false,
+      "current_confirmation": false,
+      "source_verification_limited": true
+    }
+  ]
+}

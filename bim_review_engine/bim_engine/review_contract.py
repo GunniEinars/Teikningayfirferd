@@ -69,7 +69,7 @@ from .v2_comparison import V2_COMPARISON_KIND
 from .visual_store import page_file_index
 
 CONTRACT_TYPE = "bim_review_engine.drawing_review"
-CONTRACT_VERSION = "1.16.0"
+CONTRACT_VERSION = "1.17.0"
 V2_COMPARISON_PHASE = "v2_engineering_comparison"
 
 # Viewer / packaging contract. Static facts, not runtime data.
@@ -2277,6 +2277,11 @@ def _source_freshness(
     changed: set[str] = set()
     missing: set[str] = set()
     unreadable: set[str] = set()
+    #: Registered files whose current content cannot be verified for a reason
+    #: other than a confirmed content change (no stored hash, or the root is
+    #: inaccessible). These withhold current confirmation but never masquerade
+    #: as "changed".
+    unverifiable: set[str] = set()
     try:
         run_files = list(db.get_run_files(run_id))
     except sqlite3.OperationalError:
@@ -2285,14 +2290,19 @@ def _source_freshness(
         rel = str(row["rel_path"] or "")
         expected = str(row["sha256"] or "").upper()
         actual = None
+        reason = None
         if not rel:
             status = "unverified"
+            reason = "missing_rel_path"
+            unverifiable.add(rel)
         elif not root_available:
             # A historical/synthetic run may have no resolvable source root. That
             # is not proof of a content change: report it as unverifiable instead
             # of staling every stored result. A real root with a missing file is
             # still detected below.
             status = "unverified"
+            reason = "source_root_unavailable"
+            unverifiable.add(rel)
         else:
             path = root / rel
             if not path.exists():
@@ -2310,6 +2320,8 @@ def _source_freshness(
                 else:
                     if not expected:
                         status = "unverified"
+                        reason = "missing_stored_hash"
+                        unverifiable.add(rel)
                     elif actual == expected:
                         status = "current"
                     else:
@@ -2318,20 +2330,27 @@ def _source_freshness(
         entries.append({
             "rel_path": rel,
             "status": status,
+            "reason": reason,
             "expected_sha256": expected or None,
             "actual_sha256": actual,
         })
     affected_pages: set[str] = set()
     for rel in changed | missing | unreadable:
         affected_pages.update(page_by_rel.get(rel, ()))
-    is_current = bool(root_available) and not (changed or missing or unreadable)
+    is_current = bool(
+        root_available
+        and not (changed or missing or unreadable or unverifiable)
+    )
+    # "Stale" is reserved for verified evidence of changed/missing/unreadable
+    # content. Inaccessibility is an inability to verify, not proof of change.
     stale = bool(changed or missing or unreadable)
+    verification_limited = bool(not is_current and not stale)
     limitations: list[str] = []
     if not root_available:
         limitations.append(
             "Upprunamappa greiningarinnar er ekki aðgengileg; ekki er hægt að "
             "sannreyna að skrárnar séu óbreyttar. Niðurstöður eru ekki merktar "
-            "úreltar eingöngu vegna þessa."
+            "úreltar eingöngu vegna þessa, en núverandi staðfesting er felld niður."
         )
     if changed:
         limitations.append(
@@ -2348,27 +2367,43 @@ def _source_freshness(
             f"{len(unreadable)} upprunateikning(ar) eru ekki læsilegar í núverandi "
             "stöðu."
         )
-    if any(entry["status"] == "unverified" for entry in entries):
-        limitations.append(
-            "Sumar upprunaskrár hafa ekki vistað efnisþekkt; ekki er hægt að sannreyna "
-            "að þær séu óbreyttar."
+    missing_hash = sorted(
+        rel for rel in unverifiable
+        if any(
+            entry["rel_path"] == rel and entry.get("reason") == "missing_stored_hash"
+            for entry in entries
         )
+    )
+    if missing_hash:
+        limitations.append(
+            f"{len(missing_hash)} upprunaskrá(r) hafa ekki vistað efnisþekkt; ekki "
+            "er hægt að sannreyna að þær séu óbreyttar."
+        )
+    if verification_limited and root_available:
+        limitations.append(
+            f"{len(unverifiable)} upprunaskrá(r) er ekki hægt að sannreyna í "
+            "núverandi stöðu; núverandi staðfesting er felld niður."
+        )
+    status = (
+        "current" if is_current
+        else "changed" if changed
+        else "missing" if missing
+        else "unreadable" if unreadable
+        else "unavailable" if not root_available
+        else "unverified"
+    )
     return {
-        "version": "1.0.0",
-        "status": (
-            "current" if is_current
-            else "changed" if changed
-            else "missing" if missing
-            else "unreadable" if unreadable
-            else "unavailable"
-        ),
+        "version": "1.1.0",
+        "status": status,
         "current": bool(is_current),
         "stale": stale,
+        "verification_limited": verification_limited,
         "source_root_available": bool(root_available),
         "checked_files": len(entries),
         "changed_files": sorted(changed),
         "missing_files": sorted(missing),
         "unreadable_files": sorted(unreadable),
+        "unverifiable_files": sorted(unverifiable),
         "affected_page_uids": sorted(affected_pages),
         "entries": entries,
         "limitations": limitations,
@@ -2415,6 +2450,33 @@ def _apply_source_freshness_stale(
         item["source_freshness_stale"] = True
         item["current_confirmation"] = False
     return marked
+
+
+def _apply_source_verification_limit(
+    items: list[dict], freshness: Mapping[str, Any]
+) -> int:
+    """Withhold *current* machine confirmation while verification is impossible.
+
+    This deliberately does not set ``machine_stale``: inaccessibility is not
+    evidence that the drawing changed. Human review status and notes are
+    untouched, and a later successful verification (same unchanged bytes)
+    restores current confirmation because these flags are recomputed, not
+    persisted.
+    """
+    if not freshness.get("verification_limited"):
+        return 0
+    reason = (
+        "source_unavailable"
+        if not freshness.get("source_root_available", True)
+        else "source_unverified"
+    )
+    limited = 0
+    for item in items:
+        item["current_confirmation"] = False
+        item["source_verification_limited"] = True
+        item["source_verification_reason"] = reason
+        limited += 1
+    return limited
 
 
 def build_review_contract(
@@ -2543,6 +2605,9 @@ def build_review_contract(
     source_stale_comparisons = _apply_source_freshness_stale(
         comparisons["items"], source_freshness
     )
+    source_verification_limited_comparisons = _apply_source_verification_limit(
+        comparisons["items"], source_freshness
+    )
     current_v2_signatures: set[tuple] = set()
     for item in comparisons["items"]:
         if (
@@ -2566,6 +2631,9 @@ def build_review_contract(
     )
     findings = phase3 + visual
     source_stale_findings = _apply_source_freshness_stale(findings, source_freshness)
+    source_verification_limited_findings = _apply_source_verification_limit(
+        findings, source_freshness
+    )
     # Occurrence traceability: a finding is tied to every selected occurrence
     # whose shared page evidence carries it. Identical-content duplicates remain
     # distinct inputs while the evidence itself is reused.
@@ -2608,7 +2676,14 @@ def build_review_contract(
             "greiningu á breyttum skrám til að staðfesta núverandi niðurstöður."
         )
         notes.extend(source_freshness.get("limitations") or [])
-    elif not source_freshness.get("source_root_available", True):
+    elif source_freshness.get("verification_limited"):
+        notes.append(
+            "VIÐVÖRUN: Ekki tókst að sannreyna að upprunateikningar séu óbreyttar "
+            "(t.d. vegna þess að upprunamappa er ekki aðgengileg). Núverandi "
+            "vélræn staðfesting er felld niður þar til sannreyning tekst; þetta "
+            "er ekki fullyrðing um að skrárnar hafi breyst. Mannleg yfirferð er "
+            "varðveitt."
+        )
         notes.extend(source_freshness.get("limitations") or [])
     detection_coverage = _detection_coverage_projection(
         db,
@@ -2627,6 +2702,16 @@ def build_review_contract(
         cov_limitations.append(
             "Upprunateikningar hafa breyst eftir greiningu; verkfræðileg þekja "
             "núverandi skráa er ekki staðfest."
+        )
+        detection_coverage["limitations"] = list(dict.fromkeys(cov_limitations))
+    elif source_freshness.get("verification_limited"):
+        detection_coverage = dict(detection_coverage)
+        detection_coverage["source_verification_limited"] = True
+        cov_limitations = list(detection_coverage.get("limitations") or [])
+        cov_limitations.append(
+            "Upprunateikningar eru ekki sannreynanlegar í núverandi stöðu; "
+            "núverandi vélræn staðfesting er felld niður en gögnin eru ekki "
+            "merkt sem breytt."
         )
         detection_coverage["limitations"] = list(dict.fromkeys(cov_limitations))
     if native_comparison is not None:
@@ -2917,7 +3002,13 @@ def build_review_contract(
                 1
                 for f in findings
                 if not f.get("machine_stale")
+                and f.get("current_confirmation") is not False
                 and f.get("review_status") == "accepted"
+            ),
+            #: Accepted findings whose current confirmation is withheld because
+            #: the source cannot be verified (never counted as content-changed).
+            "verification_limited": sum(
+                1 for f in findings if f.get("source_verification_limited")
             ),
         },
         "coverage": coverage,
@@ -2929,6 +3020,10 @@ def build_review_contract(
         "source_stale_results": {
             "comparisons": int(source_stale_comparisons),
             "findings": int(source_stale_findings),
+        },
+        "source_verification_limited_results": {
+            "comparisons": int(source_verification_limited_comparisons),
+            "findings": int(source_verification_limited_findings),
         },
         "notes": notes,
     }

@@ -4,6 +4,7 @@ import { clear, h, icon } from "../dom";
 import { t, vocab } from "../i18n";
 import { formatDecimal, formatNumber, formatPercent, stripPdfExtension } from "../format";
 import { api, errorMessage } from "../api";
+import { contractExecutionStatus } from "../review_status";
 import {
   findingKey,
   on,
@@ -134,6 +135,7 @@ export function mountNidurstodur(container: HTMLElement): void {
     syncReportControls = null;
     const project = selectedProject();
     const contract = state.contract;
+    const reviewStatus = contractExecutionStatus(contract);
 
     page.appendChild(
       h(
@@ -151,15 +153,7 @@ export function mountNidurstodur(container: HTMLElement): void {
         h(
           "div",
           { class: "row" },
-          contract
-            ? runStatusBadge(
-                contract.analysis_mode?.mode === "v2_engineering" &&
-                  contract.analysis_mode.v2?.engineering_complete === false
-                  ? "completed_with_failures"
-                  : (contract.analysis_mode?.v2 as { execution_status?: string } | undefined)
-                      ?.execution_status ?? contract.run.status,
-              )
-            : null,
+          contract ? runStatusBadge(reviewStatus) : null,
           contract ? h("span", { class: "pill-run", text: contract.run.run_id }) : null,
         ),
       ),
@@ -177,6 +171,19 @@ export function mountNidurstodur(container: HTMLElement): void {
           h("span", {
             text: t("results.sourceChanged.banner", { changed, missing, unreadable }),
           }),
+        ),
+      );
+    } else if (
+      contract?.source_freshness?.verification_limited === true ||
+      (contract?.source_freshness?.current === false &&
+        contract?.source_freshness?.stale !== true)
+    ) {
+      page.appendChild(
+        h(
+          "div",
+          { class: "callout warning" },
+          icon("alert", 16),
+          h("span", { text: t("results.sourceUnavailable.banner") }),
         ),
       );
     }
@@ -364,6 +371,7 @@ function coverageSection(coverage: AnalysisCoverage | undefined): HTMLElement | 
 }
 
 function summarySection(contract: NonNullable<typeof state.contract>): HTMLElement {
+  const reviewStatus = contractExecutionStatus(contract);
   const stats = findingStats(contract.findings);
   const run = state.runStatus;
   const pages = (run?.page_states ?? {}) as Record<string, number>;
@@ -394,7 +402,7 @@ function summarySection(contract: NonNullable<typeof state.contract>): HTMLEleme
       "div",
       { class: "stat" },
       h("div", { class: "label", text: t("results.sum.stada") }),
-      h("div", { style: { marginTop: "4px" } }, runStatusBadge(contract.run.status)),
+      h("div", { style: { marginTop: "4px" } }, runStatusBadge(reviewStatus)),
       h("div", { class: "hint", style: { marginTop: "6px" }, text: coverageText }),
     ),
   );
@@ -403,27 +411,39 @@ function summarySection(contract: NonNullable<typeof state.contract>): HTMLEleme
     ? h("div", { class: "callout warning" }, icon("alert", 16), h("span", { text: t("results.trustNote") }))
     : null;
 
-  const incomplete = contract.run.status !== "completed" && contract.run.status !== "failed"
+  const incomplete = reviewStatus !== "completed" && reviewStatus !== "failed"
     ? h("div", { class: "callout warning" }, icon("alert", 16), h("span", { text: t("results.coverageNotComplete") }))
     : null;
 
   // The run's explicit analysis mode. A V2 engineering run whose coverage is
-  // partial must never be presented as a completed engineering review.
+  // partial must never be presented as a completed engineering review, and a
+  // failed execution must not be softened into a coverage-only warning.
   const mode = contract.analysis_mode;
   const v2 = mode?.v2 ?? null;
+  const modeNoteText =
+    reviewStatus === "failed"
+      ? t("results.mode.v2.failed")
+      : reviewStatus === "stopped"
+        ? t("results.mode.v2.stopped")
+        : reviewStatus === "interrupted"
+          ? t("results.mode.v2.interrupted")
+          : reviewStatus === "paused"
+            ? t("results.mode.v2.paused")
+            : reviewStatus === "running"
+              ? t("results.mode.v2.running")
+              : v2?.engineering_complete
+                ? t("results.mode.v2.complete")
+                : t("results.mode.v2.partial", {
+                    n: formatNumber(v2?.unresolved_mandatory ?? 0),
+                  });
+  const modeNoteTone = reviewStatus === "completed" ? "info" : "warning";
   const modeNote =
     mode?.recorded && mode.mode !== "v1" && v2
       ? h(
           "div",
-          { class: v2.engineering_complete ? "callout info" : "callout warning" },
-          icon(v2.engineering_complete ? "info" : "alert", 16),
-          h("span", {
-            text: v2.engineering_complete
-              ? t("results.mode.v2.complete")
-              : t("results.mode.v2.partial", {
-                  n: formatNumber(v2.unresolved_mandatory ?? 0),
-                }),
-          }),
+          { class: `callout ${modeNoteTone}` },
+          icon(modeNoteTone === "info" ? "info" : "alert", 16),
+          h("span", { text: modeNoteText }),
         )
       : null;
 

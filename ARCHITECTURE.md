@@ -753,6 +753,15 @@ The selected mode is recorded **append-only** on the run (`v2_analysis_mode.py`,
 A run with no record is V1. `select_analysis_mode` **fails closed**: a run may
 never silently change mode, and a resume of a run created as V1 may not become V2.
 
+**Fresh review versus resume.** A deliberate desktop Full Review probes the
+registered source manifest read-only through the bridge `run-source-status`
+(`ProcessingController.manifest_state`). Verified readable content change starts
+a new immutable run from the project's current source collection and moves the
+project's `run_id` only after the new discovery/manifest is durable; the old run
+and all of its evidence remain historical. Unchanged content keeps the compatible
+run. A genuine Resume is a separate path: it never probes for a new run and the
+engine's extraction resume still fails closed on a changed manifest.
+
 **Findings integration.** `v2_finding_materialization.py` routes the V2 synthesis
 *candidates* into the **existing** `visual_findings` table (via
 `VisualStore.upsert_visual_finding`, keyed idempotently on the candidate
@@ -760,6 +769,17 @@ fingerprint, under the deterministic materialized visual-run id), so the review
 contract, the results view and the PDF report display them with their comparison
 payload and evidence authority (`ai_supported_candidate` vs `verified_native`) —
 no second evidence model and no promotion of a candidate to a verified fact.
+The deterministic `v2_canonical_materialization` visual run is finalized
+(`completed` + `completed_at`) only after all finding writes succeed; an
+error/interruption marks that same owned run `failed`, and an idempotent resume
+reuses it rather than creating a duplicate run or finding.
+
+**Execution status projection.** The review contract's analysis-mode projection
+and both PDF report kinds share one precedence: V2 failure/stop/interruption/
+pause/running outrank extraction-stage completion, while successful execution
+with unresolved mandatory questions remains incomplete engineering coverage
+(`completed_with_limits`), not an execution failure. Results uses the same
+precedence.
 
 **Fail-closed runtime boundaries.** In the installed release, a full review
 automatically selects the V2 layer; the ordinary user makes no native/AI or mode

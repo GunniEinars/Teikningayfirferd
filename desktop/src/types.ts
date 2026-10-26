@@ -1181,6 +1181,7 @@ export interface ReviewContract {
     current?: number;
     stale?: number;
     confirmed_current?: number;
+    verification_limited?: number;
     current_by_review_status?: Record<string, number>;
   };
   /** Hash-based reconciliation of the registered source snapshot with disk. */
@@ -1189,16 +1190,19 @@ export interface ReviewContract {
     status?: string;
     current?: boolean;
     stale?: boolean;
+    verification_limited?: boolean;
     source_root_available?: boolean;
     checked_files?: number;
     changed_files?: string[];
     missing_files?: string[];
     unreadable_files?: string[];
+    unverifiable_files?: string[];
     affected_page_uids?: string[];
     limitations?: string[];
     entries?: Array<{
       rel_path?: string;
       status?: string;
+      reason?: string | null;
       expected_sha256?: string | null;
       actual_sha256?: string | null;
     }>;

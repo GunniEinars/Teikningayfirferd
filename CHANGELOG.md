@@ -4,6 +4,35 @@ Factual version history. Historical benchmark outcomes and limitations are
 preserved as recorded; they are not rewritten. Where a phase produced a report,
 the report file is named.
 
+## Offline Core 2R-F - final blockers and unavailable-source verification (unreleased; 2026-10-26)
+
+Record: `OFFLINE_CORE2RF_FINAL_CORRECTION_2026-10-26.md`. Implementer's evidence
+only; not an independent review, certification, release or push.
+
+- **B1 FRESH RUN AFTER SOURCE CHANGE.** The desktop Full Review probes the
+  registered manifest read-only (`run-source-status`). A verified readable
+  content change creates a new immutable engine run from the project's current
+  source collection, updates the registry `run_id` only after discovery is
+  durable, and keeps the previous run, findings, comparisons, evidence and human
+  review as history. Unchanged content keeps the compatible run; genuine Resume
+  never creates a new run and still fails closed on a changed manifest.
+- **B2 HONEST EXECUTION STATUS.** One shared projection feeds the Results
+  header, summary card, mode note and both PDF kinds. V2 failure/stop/interruption/pause/
+  running outrank extraction completion; successful execution with open
+  mandatory questions is `completed_with_limits`, not failure.
+- **B3 MATERIALIZATION LIFECYCLE.** `v2_canonical_materialization` finalizes its
+  own deterministic visual run (`completed` + `completed_at`) only after all
+  finding writes succeed, marks the owned run `failed` on error/interruption,
+  and reuses the same run id on idempotent resume (no duplicate findings or
+  abandoned running row).
+- **UNAVAILABLE SOURCE.** Inaccessible/unverifiable source bytes withhold
+  `confirmed_current` and each finding's `current_confirmation` without setting
+  `machine_stale`, preserve accepted review and notes, and produce explicit
+  Results/PDF warnings. Successful verification restores current confirmation;
+  genuine content change remains stale until a proper fresh analysis.
+  Contract **1.17.0**, source freshness **1.1.0**, finding materialization
+  **1.2.0**; `INDEX_RULE_VERSION` 2.6.0 and schema v18 unchanged.
+
 ## Offline Core 2R - integration recovery, correctness repair and desktop acceptance (unreleased; 2026-10-26)
 
 Record: `PHASE57_OFFLINE_CORE2R_2026-10-26.md`. Implementer's evidence only;

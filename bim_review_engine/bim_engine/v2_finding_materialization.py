@@ -44,7 +44,7 @@ from .visual_store import VisualStore
 
 #: The adapter version (a behavioural change bumps this; it participates in no
 #: durable identity yet, so no committed row is orphaned by an upgrade).
-V2_FINDING_MATERIALIZATION_VERSION = "1.1.0"
+V2_FINDING_MATERIALIZATION_VERSION = "1.2.0"
 
 
 @dataclass(frozen=True)
@@ -107,7 +107,7 @@ def _text(payload: Mapping[str, Any], key: str) -> str | None:
     return text if text else None
 
 
-def materialize_candidate_findings(
+def _materialize_candidate_findings_pass(
     db: Any,
     run_id: str,
     candidates: Sequence[Any],
@@ -233,6 +233,54 @@ def materialize_candidate_findings(
         skipped=skipped,
         finding_ids=tuple(ids),
     )
+
+
+def materialize_candidate_findings(
+    db: Any,
+    run_id: str,
+    candidates: Sequence[Any],
+    *,
+    provider: str | None,
+    model: str | None,
+    prompt_version: str,
+    response_schema_version: str,
+    is_live: bool = False,
+) -> FindingMaterializationReport:
+    """Materialize candidates and finalize the materialization pass' own run.
+
+    The canonical ``v2_canonical_materialization`` visual run is a durable record
+    of the pass, so it must reach a terminal state exactly like the evidence and
+    comparison runs. Finalization is scoped to the deterministic run id owned by
+    this materialization and happens only after every finding write succeeded.
+    On an error or interruption the same owned run is marked ``failed`` (never
+    completed) and the exception is re-raised. A hard process kill leaves the
+    row ``running``; a later idempotent resume reuses that same run and completes
+    it, never creating a duplicate run or duplicate finding.
+    """
+    store = VisualStore(db)
+    vrid = materialized_visual_run_id(run_id)
+    try:
+        report = _materialize_candidate_findings_pass(
+            db,
+            run_id,
+            candidates,
+            provider=provider,
+            model=model,
+            prompt_version=prompt_version,
+            response_schema_version=response_schema_version,
+            is_live=is_live,
+        )
+    except BaseException:
+        # Only the run owned by this materialization is touched. A run created
+        # by the evidence pass for the same V2 projection may already exist; a
+        # failed finding projection still means the canonical materialization
+        # did not complete, so its durable state must say so.
+        if store.get_visual_run(vrid) is not None:
+            store.set_visual_run_status(vrid, "failed")
+        raise
+    if report.considered > 0 and store.get_visual_run(vrid) is not None:
+        store.set_visual_run_status(vrid, "completed", completed=True)
+    return report
 
 
 __all__ = [

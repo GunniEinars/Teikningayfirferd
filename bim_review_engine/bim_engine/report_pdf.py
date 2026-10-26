@@ -641,6 +641,16 @@ def _limitations(data: dict) -> list[str]:
         )
         for item in freshness.get("limitations") or []:
             out.append(str(item))
+    elif freshness and freshness.get("verification_limited"):
+        out.append(
+            "VIÐVÖRUN: Ekki tókst að sannreyna að upprunateikningar séu óbreyttar "
+            "(t.d. vegna þess að upprunamappa er ekki aðgengileg). Núverandi "
+            "vélræn staðfesting er felld niður þar til sannreyning tekst; þetta "
+            "er ekki fullyrðing um að skrárnar hafi breyst. Mannleg yfirferð er "
+            "varðveitt."
+        )
+        for item in freshness.get("limitations") or []:
+            out.append(str(item))
     v2 = (data.get("analysis_mode") or {}).get("v2")
     if v2 and not v2.get("engineering_complete"):
         unresolved = int(v2.get("unresolved_mandatory") or 0)
@@ -1615,6 +1625,154 @@ def _cmp_detail_pairs(item: dict) -> list[tuple[str, str]]:
     return rows
 
 
+def _execution_status_projection(
+    data: dict, run: dict, run_detail: dict
+) -> dict:
+    """One authoritative execution/coverage projection for every PDF surface.
+
+    V2 failure takes precedence over an extraction-stage ``completed`` status.
+    Engineering incompleteness on a successful execution remains a coverage
+    limitation, not an execution failure. The management and detailed reports
+    both read this function so their labels cannot disagree.
+    """
+    v2 = (data.get("analysis_mode") or {}).get("v2") or {}
+    reconciliation = (data.get("inventory") or {}).get("reconciliation") or {}
+    raw_run_status = str(
+        run_detail.get("status") or run.get("status") or ""
+    ).lower()
+    v2_execution = str(v2.get("execution_status") or "").lower()
+    v2_durable = str(v2.get("durable_status") or "").lower()
+    v2_failed = bool(v2_execution == "failed" or v2_durable == "error")
+    v2_interrupted = bool(
+        v2_execution == "interrupted" or v2_durable == "interrupted"
+    )
+    v2_stopped = bool(
+        v2_execution == "stopped" or v2_durable in {"stopped", "cancelled"}
+    )
+    v2_paused = bool(
+        v2_execution in {"paused", "pause_requested"}
+        or v2_durable in {"paused", "pausing"}
+    )
+    v2_running = bool(
+        v2_execution == "running" or v2_durable in {"running", "planned"}
+    )
+    engineering_complete = bool(reconciliation.get("engineering_complete"))
+    completed = bool(
+        raw_run_status in {"completed", "complete"}
+        and not v2_failed
+        and not v2_interrupted
+        and not v2_stopped
+        and not v2_paused
+        and not v2_running
+    )
+    if v2_failed:
+        execution_status = "failed"
+        execution_label = "Mistókst - verkfræðilegri yfirferð lauk ekki"
+    elif v2_interrupted:
+        execution_status = "interrupted"
+        execution_label = "Rofið - hægt að halda áfram"
+    elif v2_stopped:
+        execution_status = "stopped"
+        execution_label = "Stöðvað - hægt að halda áfram"
+    elif v2_paused:
+        execution_status = "paused"
+        execution_label = "Í bið - hægt að halda áfram"
+    elif v2_running:
+        execution_status = "running"
+        execution_label = "Í vinnslu"
+    elif raw_run_status in {"failed", "error"}:
+        execution_status = "failed"
+        execution_label = "Mistókst"
+    elif raw_run_status == "interrupted":
+        execution_status = "interrupted"
+        execution_label = "Rofið - hægt að halda áfram"
+    elif raw_run_status in {"stopped", "cancelled"}:
+        execution_status = "stopped"
+        execution_label = "Stöðvað - hægt að halda áfram"
+    elif raw_run_status in {"paused", "pausing"}:
+        execution_status = "paused"
+        execution_label = "Í bið - hægt að halda áfram"
+    elif raw_run_status in {"running", "queued"}:
+        execution_status = "running"
+        execution_label = "Í vinnslu"
+    elif raw_run_status not in {"completed", "complete"}:
+        execution_status = "incomplete"
+        execution_label = "Ólokið eða hluta"
+    elif engineering_complete or not v2:
+        execution_status = "completed"
+        execution_label = "Lokið"
+    else:
+        execution_status = "completed_with_limits"
+        execution_label = "Tölvuvinnslu lokið; verkfræðileg yfirferð er hluta"
+    analysis_cov = data.get("analysis_coverage") or {}
+    coverage_status = str(analysis_cov.get("overall_status") or "")
+    coverage_labels = {
+        "fully_analyzed": "Full verkfræðileg þekja",
+        "analyzed_with_findings": "Full verkfræðileg þekja; niðurstöður til yfirferðar",
+        "analyzed_with_no_reportable_findings": "Full verkfræðileg þekja; engar tillögur",
+        "partially_analyzed": "Hlutaþekja; verkfræðilegri yfirferð er ekki lokið",
+        "not_analyzed": "Ógreint; engin verkfræðileg þekja",
+        "not_evaluated": "Þekja ekki metin",
+    }
+    if v2.get("engineering_complete"):
+        coverage = "Full verkfræðileg þekja"
+    elif v2_failed:
+        coverage = "Hlutaþekja - V2 keyrsla mistókst"
+    elif v2_interrupted:
+        coverage = "Hlutaþekja - V2 keyrsla rofnaði"
+    elif v2_stopped:
+        coverage = "Hlutaþekja - V2 keyrsla stöðvuð"
+    elif v2_paused:
+        coverage = "Hlutaþekja - V2 keyrsla í bið"
+    elif v2:
+        coverage = (
+            f"Hlutaþekja - {int(v2.get('unresolved_mandatory') or 0)} óleyst atriði"
+        )
+    else:
+        coverage = coverage_labels.get(
+            coverage_status,
+            "Staðbundin greining; verkfræðileg þekja ekki mæld",
+        )
+    return {
+        "execution_status": execution_status,
+        "execution_label": execution_label,
+        "coverage": coverage,
+        "completed": completed,
+        "engineering_complete": engineering_complete,
+        "v2": v2,
+        "v2_execution": v2_execution,
+        "v2_durable": v2_durable,
+        "v2_failed": v2_failed,
+        "v2_interrupted": v2_interrupted,
+        "v2_stopped": v2_stopped,
+        "v2_paused": v2_paused,
+        "v2_running": v2_running,
+    }
+
+
+def _source_verification_callout(freshness: dict) -> str | None:
+    """Truthful warning when current source content cannot be verified.
+
+    Never describes unavailability as proof that the drawing changed. The
+    historical result and human review remain visible; only current machine
+    confirmation is withheld.
+    """
+    if not freshness or not freshness.get("verification_limited"):
+        return None
+    if not freshness.get("source_root_available", True):
+        detail = "Upprunamappa greiningarinnar er ekki aðgengileg."
+    else:
+        detail = "Sumar upprunaskrár er ekki hægt að sannreyna í núverandi stöðu."
+    return (
+        "VIÐVÖRUN — UPPRUNAGÖGN EKKI STAÐFEST: "
+        + detail
+        + " Ekki er hægt að staðfesta að skrárnar séu óbreyttar, svo núverandi "
+        "vélræn staðfesting er felld niður þar til sannreyning tekst. Þetta er "
+        "ekki fullyrðing um að skrárnar hafi breyst; mannleg yfirferð og "
+        "sögulegar niðurstöður eru varðveittar."
+    )
+
+
 def render_report(data: dict, options: ReportOptions, fonts: Fonts,
                   renderer: _EvidenceRenderer | None) -> "object":
     w = _Writer(fonts, template=options.template)
@@ -1626,6 +1784,9 @@ def render_report(data: dict, options: ReportOptions, fonts: Fonts,
     report_kind = normalize_report_kind(options.report_kind)
     title = options.report_title or REPORT_KIND_TITLES_IS[report_kind]
     subtitle = REPORT_KIND_SUBTITLES_IS[report_kind]
+    execution = _execution_status_projection(
+        data, run, data.get("run_detail") or {}
+    )
 
     _cover(w, data, options, generated_at, revision, title=title, subtitle=subtitle)
 
@@ -1646,8 +1807,11 @@ def render_report(data: dict, options: ReportOptions, fonts: Fonts,
             "þessari skýrslu eru sögulegar og ekki staðfestar fyrir núverandi "
             "skrár. Keyra þarf nýja greiningu á breyttum skrám."
         )
-    v2_detail = (data.get("analysis_mode") or {}).get("v2") or {}
-    if str(v2_detail.get("execution_status") or "").lower() == "failed":
+    unavailable_warning = _source_verification_callout(freshness)
+    if unavailable_warning:
+        w.callout(unavailable_warning)
+    v2_detail = execution["v2"]
+    if execution["v2_failed"]:
         w.callout(
             "V2 VERKFRÆÐILEG KEYRSLA MISTÓKST: "
             + str(v2_detail.get("failure_reason") or "ástæða ekki skráð")
@@ -1702,12 +1866,7 @@ def render_report(data: dict, options: ReportOptions, fonts: Fonts,
         ("Skýrsludagur", generated_at),
         ("Skýrslugerðaraðili", options.generated_by or "—"),
         ("Greiningarauðkenni (keyrsla)", run.get("run_id") or "—"),
-        (
-            "Greiningarstaða",
-            "Lokið"
-            if str(run.get("status")).lower() in ("completed", "complete")
-            else "Ólokið",
-        ),
+        ("Greiningarstaða", execution["execution_label"]),
         ("Vélarútgáfa", (data.get("run_detail") or {}).get("engine_version") or "—"),
         ("Heimildamappa", project.get("origin") or "—"),
     ])
@@ -1722,17 +1881,11 @@ def render_report(data: dict, options: ReportOptions, fonts: Fonts,
         ("Fjöldi skráa", str(ds["file_count"])),
         ("Fjöldi blaðsíðna", str(ds["page_count"])),
     ])
-    v2_detail = (data.get("analysis_mode") or {}).get("v2") or {}
+    v2_detail = execution["v2"]
     if v2_detail:
         w.key_values([
-            ("Tölvuvinnsla", "Lokið" if str(run.get("status")).lower() in ("completed", "complete") else "Ólokið"),
-            (
-                "Verkfræðileg þekja",
-                "Full"
-                if v2_detail.get("engineering_complete")
-                else "Hlutaþekja - óleyst atriði: "
-                + str(int(v2_detail.get("unresolved_mandatory") or 0)),
-            ),
+            ("Tölvuvinnsla", execution["execution_label"]),
+            ("Verkfræðileg þekja", execution["coverage"]),
             ("Opinna fyrirspurna", str(len(v2_detail.get("open_questions") or []))),
         ])
 
@@ -2593,63 +2746,21 @@ def _management_body(w: _Writer, data: dict, options: ReportOptions,
     finding_counts = _finding_counts(data)
     subject_rows = _comparison_subject_rows(comparisons)
     ai = data.get("ai") or {}
-    v2 = (data.get("analysis_mode") or {}).get("v2") or {}
-    reconciliation = (data.get("inventory") or {}).get("reconciliation") or {}
-    raw_run_status = str(
-        run_detail.get("status") or run.get("status") or ""
-    ).lower()
-    v2_execution = str(v2.get("execution_status") or "").lower()
-    v2_durable = str(v2.get("durable_status") or "").lower()
-    v2_failed = bool(v2_execution == "failed" or v2_durable == "error")
-    v2_stopped = bool(v2_execution == "stopped" or v2_durable in {"stopped", "cancelled"})
-    v2_paused = bool(v2_execution in {"paused", "pause_requested"} or v2_durable in {"paused", "pausing"})
-    v2_running = bool(v2_execution == "running" or v2_durable in {"running", "planned"})
-    engineering_complete = bool(reconciliation.get("engineering_complete"))
-    completed = bool(
-        raw_run_status in {"completed", "complete"}
-        and not v2_failed
-        and not v2_stopped
-        and not v2_paused
-        and not v2_running
-    )
-    if v2_failed:
-        execution_label = "Mistókst - verkfræðilegri yfirferð lauk ekki"
-    elif v2_stopped:
-        execution_label = "Stöðvað - hægt að halda áfram"
-    elif v2_paused:
-        execution_label = "Í bið - hægt að halda áfram"
-    elif v2_running:
-        execution_label = "Í vinnslu"
-    elif raw_run_status not in {"completed", "complete"}:
-        execution_label = "Ólokið eða hluta"
-    elif engineering_complete:
-        execution_label = "Lokið"
-    else:
-        execution_label = "Tölvuvinnslu lokið; verkfræðileg yfirferð er hluta"
+    execution = _execution_status_projection(data, run, run_detail)
+    v2 = execution["v2"]
+    v2_execution = execution["v2_execution"]
+    v2_durable = execution["v2_durable"]
+    v2_failed = execution["v2_failed"]
+    v2_interrupted = execution["v2_interrupted"]
+    v2_stopped = execution["v2_stopped"]
+    v2_paused = execution["v2_paused"]
+    v2_running = execution["v2_running"]
+    engineering_complete = execution["engineering_complete"]
+    completed = execution["completed"]
+    execution_label = execution["execution_label"]
+    coverage = execution["coverage"]
     analysis_cov = data.get("analysis_coverage") or {}
     coverage_status = str(analysis_cov.get("overall_status") or "")
-    coverage_labels = {
-        "fully_analyzed": "Full verkfræðileg þekja",
-        "analyzed_with_findings": "Full verkfræðileg þekja; niðurstöður til yfirferðar",
-        "analyzed_with_no_reportable_findings": "Full verkfræðileg þekja; engar tillögur",
-        "partially_analyzed": "Hlutaþekja; verkfræðilegri yfirferð er ekki lokið",
-        "not_analyzed": "Ógreint; engin verkfræðileg þekja",
-        "not_evaluated": "Þekja ekki metin",
-    }
-    coverage = (
-        "Full verkfræðileg þekja"
-        if v2.get("engineering_complete")
-        else "Hlutaþekja - V2 keyrsla mistókst"
-        if v2_failed
-        else "Hlutaþekja - V2 keyrsla stöðvuð"
-        if v2_stopped
-        else f"Hlutaþekja - {int(v2.get('unresolved_mandatory') or 0)} óleyst atriði"
-        if v2
-        else coverage_labels.get(
-            coverage_status,
-            "Staðbundin greining; verkfræðileg þekja ekki mæld",
-        )
-    )
     w.new_page()
     w.heading("Yfirlit greiningar", space_before=0)
     w.callout(DISCLAIMER_IS)
@@ -2661,6 +2772,9 @@ def _management_body(w: _Writer, data: dict, options: ReportOptions,
             "þessari skýrslu eru sögulegar og ekki staðfestar fyrir núverandi "
             "skrár. Keyra þarf nýja greiningu á breyttum skrám."
         )
+    unavailable_warning = _source_verification_callout(freshness)
+    if unavailable_warning:
+        w.callout(unavailable_warning)
     w.table(
         ["Þáttur", "Niðurstaða"],
         [
@@ -2677,10 +2791,17 @@ def _management_body(w: _Writer, data: dict, options: ReportOptions,
         ],
         [0.34, 0.66],
     )
-    if v2 and (v2_failed or v2_stopped or v2_paused or not engineering_complete):
+    if v2 and (
+        v2_failed
+        or v2_interrupted
+        or v2_stopped
+        or v2_paused
+        or not engineering_complete
+    ):
         v2_label = {
             "completed": "lokið",
             "failed": "mistókst",
+            "interrupted": "rofnaði",
             "stopped": "stöðvað",
             "paused": "í bið",
             "pause_requested": "bið yfirvofandi",
@@ -3214,6 +3335,18 @@ def build_review_report_pdf(
         if renderer is not None:
             renderer.close()
 
+    freshness = data.get("source_freshness") or {}
+    if freshness.get("stale"):
+        warnings.append(
+            "Upprunateikningar hafa breyst eða horfið; niðurstöður eru sögulegar "
+            "og ekki staðfestar fyrir núverandi skrár."
+        )
+    elif freshness.get("verification_limited"):
+        warnings.append(
+            "Ekki tókst að sannreyna upprunateikningar (t.d. upprunamappa er ekki "
+            "aðgengileg). Núverandi vélræn staðfesting er felld niður; þetta er "
+            "ekki fullyrðing um að skrárnar hafi breyst."
+        )
     raw = output.read_bytes()
     result = ReportResult(
         output_path=str(output),

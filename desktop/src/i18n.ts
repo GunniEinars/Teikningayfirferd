@@ -767,6 +767,18 @@ const is: Record<string, string> = {
     "Athugaðu: greiningunni er ekki lokið — niðurstöður ná ekki til allra teikninga.",
   "results.sourceChanged.banner":
     "VIÐVÖRUN: Upprunateikningar hafa breyst eftir greiningu ({changed} breyttar, {missing} horfnar, {unreadable} ólæsilegar). Niðurstöður úr þeim eru ekki staðfestar fyrir núverandi skrár og eru sýndar sem úreltar. Mannleg yfirferð er varðveitt; keyrðu nýja greiningu til að staðfesta núverandi gildi.",
+  "results.sourceUnavailable.banner":
+    "VIÐVÖRUN: Ekki tókst að sannreyna að upprunateikningar séu óbreyttar (t.d. vegna þess að upprunamappa er ekki aðgengileg). Núverandi vélræn staðfesting er felld niður þar til sannreyning tekst. Þetta þýðir ekki að skrárnar hafi breyst; mannleg yfirferð og sögulegar niðurstöður eru varðveittar.",
+  "results.mode.v2.failed":
+    "V2 verkfræðigreining MISTÓKST. Greiningin er ekki fullbúin verkfræðileg yfirferð; sjá ástæðu í stöðu keyrslunnar.",
+  "results.mode.v2.stopped":
+    "V2 verkfræðigreining var stöðvuð. Hægt er að halda henni áfram; niðurstöður eru ekki fullbúin yfirferð.",
+  "results.mode.v2.interrupted":
+    "V2 verkfræðigreining rofnaði. Hægt er að halda henni áfram; niðurstöður eru ekki fullbúin yfirferð.",
+  "results.mode.v2.paused":
+    "V2 verkfræðigreining er í bið. Hægt er að halda henni áfram; niðurstöður eru ekki fullbúin yfirferð.",
+  "results.mode.v2.running":
+    "V2 verkfræðigreining er í vinnslu; niðurstöður eru ekki endanlegar.",
   "results.mode.v2.complete":
     "V2 verkfræðigreining: lokið að því er greiningarlagið getur staðfest.",
   "results.mode.v2.partial":

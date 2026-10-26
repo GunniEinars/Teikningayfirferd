@@ -533,6 +533,26 @@ def cmd_run_status(args: argparse.Namespace) -> int:
         db.close()
 
 
+def cmd_run_source_status(args: argparse.Namespace) -> int:
+    """Read-only manifest reconciliation for the fresh-review decision."""
+    data_dir = _data_dir(args.data_dir)
+    if not _db_path(data_dir).exists():
+        return _fail(f"gagnagrunnur fannst ekki: {data_dir}", 3)
+    _, db = _open_ro(data_dir)
+    try:
+        from bim_engine.config import Config
+        from bim_engine.controller import ProcessingController, RunNotFoundError
+
+        controller = ProcessingController(db, Config(data_dir=data_dir))
+        try:
+            state = controller.manifest_state(args.run_id)
+        except RunNotFoundError:
+            return _fail(f"greining fannst ekki: {args.run_id}", 4)
+        return _ok(state.to_dict())
+    finally:
+        db.close()
+
+
 def cmd_review_contract(args: argparse.Namespace) -> int:
     data_dir = _data_dir(args.data_dir)
     if not _db_path(data_dir).exists():
@@ -3273,6 +3293,14 @@ def build_parser() -> argparse.ArgumentParser:
     p_rs.add_argument("--data-dir", dest="data_dir", required=True)
     p_rs.add_argument("--run-id", dest="run_id", required=True)
     p_rs.set_defaults(func=cmd_run_status)
+
+    p_rss = sub.add_parser(
+        "run-source-status",
+        help="Read-only manifest reconciliation (current/changed/missing/unavailable).",
+    )
+    p_rss.add_argument("--data-dir", dest="data_dir", required=True)
+    p_rss.add_argument("--run-id", dest="run_id", required=True)
+    p_rss.set_defaults(func=cmd_run_source_status)
 
     p_rc = sub.add_parser("review-contract", help="Drawing Review workspace contract.")
     p_rc.add_argument("--data-dir", dest="data_dir", required=True)

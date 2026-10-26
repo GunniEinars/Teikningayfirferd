@@ -1,0 +1,829 @@
+{
+  "head": "9cdca2608482720a2de02950cedad2169d2a5aab",
+  "tree": "671791dfc0fd2da25360a5b0709c8a8e1ef42357",
+  "projects": [
+    {
+      "id": "prj-b978ffd79b384ce9",
+      "name": "CORE2RF Main",
+      "description": "2R-F fresh review and materialization acceptance",
+      "folder": "C:\\Users\\goe\\AppData\\Local\\Temp\\kilo\\core2rf\\gui\\projects\\main\\src",
+      "engine_data_dir": "C:\\Users\\goe\\AppData\\Local\\Temp\\kilo\\core2rf\\gui\\engine\\prj-b978ffd79b384ce9",
+      "run_id": "run-20261026-125713-e422f723",
+      "kind": "registered",
+      "registered_at": "2026-10-26T12:40:00Z",
+      "updated_at": "2026-10-26T12:57:13Z",
+      "pdf_count": 2,
+      "pdf_total_bytes": 11570,
+      "source_folder_hash": "a347705528ad85618d6905731847b8fbf8f05310a06ccd3eacb7ddae4804d5f8",
+      "notes": "",
+      "relink_root": null,
+      "project_number": "2RF-MAIN",
+      "discipline": "",
+      "work_package": "",
+      "client": "QA",
+      "stage": "",
+      "metadata_sources": null,
+      "cloud_authorized": false,
+      "cloud_authorized_run": null,
+      "cloud_authorized_fingerprint": null,
+      "ai_metadata_authorized_at": null,
+      "ai_metadata_scope": null
+    },
+    {
+      "id": "prj-f61751ba34a84c30",
+      "name": "CORE2RF FailedV2",
+      "description": "2R-F induced orchestration failure",
+      "folder": "C:\\Users\\goe\\AppData\\Local\\Temp\\kilo\\core2rf\\gui\\projects\\failed\\src",
+      "engine_data_dir": "C:\\Users\\goe\\AppData\\Local\\Temp\\kilo\\core2rf\\gui\\engine\\prj-f61751ba34a84c30",
+      "run_id": "run-20261026-125234-5dc57ffb",
+      "kind": "registered",
+      "registered_at": "2026-10-26T12:40:00Z",
+      "updated_at": "2026-10-26T12:40:00Z",
+      "pdf_count": 2,
+      "pdf_total_bytes": 11570,
+      "source_folder_hash": "8bae40d8d2af35b3589058738e97f77003ef1fef15bbb6b0a8d69ab8d55c3ae5",
+      "notes": "",
+      "relink_root": null,
+      "project_number": "2RF-FAIL",
+      "discipline": "",
+      "work_package": "",
+      "client": "QA",
+      "stage": "",
+      "metadata_sources": null,
+      "cloud_authorized": false,
+      "cloud_authorized_run": null,
+      "cloud_authorized_fingerprint": null,
+      "ai_metadata_authorized_at": null,
+      "ai_metadata_scope": null
+    },
+    {
+      "id": "prj-09bb548c8f1840b7",
+      "name": "CORE2RF Unavailable",
+      "description": "2R-F source verification limitation",
+      "folder": "C:\\Users\\goe\\AppData\\Local\\Temp\\kilo\\core2rf\\gui\\projects\\unavailable\\src",
+      "engine_data_dir": "C:\\Users\\goe\\AppData\\Local\\Temp\\kilo\\core2rf\\gui\\engine\\prj-09bb548c8f1840b7",
+      "run_id": "run-20261026-125235-bc2dd7d1",
+      "kind": "registered",
+      "registered_at": "2026-10-26T12:40:00Z",
+      "updated_at": "2026-10-26T12:40:00Z",
+      "pdf_count": 2,
+      "pdf_total_bytes": 11570,
+      "source_folder_hash": "8bae40d8d2af35b3589058738e97f77003ef1fef15bbb6b0a8d69ab8d55c3ae5",
+      "notes": "",
+      "relink_root": null,
+      "project_number": "2RF-UNVER",
+      "discipline": "",
+      "work_package": "",
+      "client": "QA",
+      "stage": "",
+      "metadata_sources": null,
+      "cloud_authorized": false,
+      "cloud_authorized_run": null,
+      "cloud_authorized_fingerprint": null,
+      "ai_metadata_authorized_at": null,
+      "ai_metadata_scope": null
+    }
+  ],
+  "databases": {
+    "CORE2RF Main": {
+      "run_id": "run-20261026-125713-e422f723",
+      "source_folder_hash": "a347705528ad85618d6905731847b8fbf8f05310a06ccd3eacb7ddae4804d5f8",
+      "runs": [
+        {
+          "run_id": "run-20261026-125234-fb7e19fe",
+          "status": "completed",
+          "source_root_hash": "8bae40d8d2af35b3589058738e97f77003ef1fef15bbb6b0a8d69ab8d55c3ae5",
+          "total_files": 2,
+          "total_pages": 2,
+          "created_at": "2026-10-26T12:52:34.097193+00:00",
+          "completed_at": "2026-10-26T12:52:34.135445+00:00"
+        },
+        {
+          "run_id": "run-20261026-125713-e422f723",
+          "status": "completed",
+          "source_root_hash": "a347705528ad85618d6905731847b8fbf8f05310a06ccd3eacb7ddae4804d5f8",
+          "total_files": 2,
+          "total_pages": 2,
+          "created_at": "2026-10-26T12:57:13.375499+00:00",
+          "completed_at": "2026-10-26T12:57:15.207699+00:00"
+        }
+      ],
+      "run_files": [
+        {
+          "run_id": "run-20261026-125234-fb7e19fe",
+          "rel_path": "a.pdf",
+          "sha256": "70260f0c3a19c28c8df2db234c39401654d02dd03128abff7cdf84c8eb7e9640",
+          "size_bytes": 5771
+        },
+        {
+          "run_id": "run-20261026-125234-fb7e19fe",
+          "rel_path": "b.pdf",
+          "sha256": "dfd52825046737bda965fb9e449a49138c9cf95e7bc76c336fc05c7146d79aa4",
+          "size_bytes": 5799
+        },
+        {
+          "run_id": "run-20261026-125713-e422f723",
+          "rel_path": "a.pdf",
+          "sha256": "984b5fffa5a78cce61117247181c1860a9f5d39ac9d0172a0e2e9a5ffe931a78",
+          "size_bytes": 5783
+        },
+        {
+          "run_id": "run-20261026-125713-e422f723",
+          "rel_path": "b.pdf",
+          "sha256": "dfd52825046737bda965fb9e449a49138c9cf95e7bc76c336fc05c7146d79aa4",
+          "size_bytes": 5799
+        }
+      ],
+      "findings": [
+        {
+          "run_id": "run-20261026-125234-fb7e19fe",
+          "visual_finding_id": 1,
+          "review_status": "accepted",
+          "review_note": "2R-F GUI acceptance review note",
+          "reviewed_by": "STOFA\\goe",
+          "reviewed_at": "2026-10-26T12:56:18.127334+00:00"
+        },
+        {
+          "run_id": "run-20261026-125234-fb7e19fe",
+          "visual_finding_id": 2,
+          "review_status": "unreviewed",
+          "review_note": null,
+          "reviewed_by": null,
+          "reviewed_at": null
+        },
+        {
+          "run_id": "run-20261026-125713-e422f723",
+          "visual_finding_id": 3,
+          "review_status": "unreviewed",
+          "review_note": null,
+          "reviewed_by": null,
+          "reviewed_at": null
+        },
+        {
+          "run_id": "run-20261026-125713-e422f723",
+          "visual_finding_id": 4,
+          "review_status": "unreviewed",
+          "review_note": null,
+          "reviewed_by": null,
+          "reviewed_at": null
+        }
+      ],
+      "visual_runs": [
+        {
+          "run_id": "run-20261026-125234-fb7e19fe",
+          "visual_run_id": "b0f3e8535b34b56ba44c34133b82bd9d291097e8a10ba53280ecd91dccf17683",
+          "phase": "v1_native_dimension_comparison",
+          "status": "completed",
+          "started_at": "2026-10-26T12:52:34.502387+00:00",
+          "completed_at": "2026-10-26T12:54:17.945858+00:00"
+        },
+        {
+          "run_id": "run-20261026-125234-fb7e19fe",
+          "visual_run_id": "774b46ca294306509ed47421a167d2185c52789eca22a66b80c8f3749b4dd321",
+          "phase": "v2_engineering_comparison",
+          "status": "completed",
+          "started_at": "2026-10-26T12:54:24.264133+00:00",
+          "completed_at": "2026-10-26T12:54:24.264639+00:00"
+        },
+        {
+          "run_id": "run-20261026-125234-fb7e19fe",
+          "visual_run_id": "84fe2013f4d7a014443bfc0d68aacc0c6752524db54dd7854cd12e740676890d",
+          "phase": "v2_canonical_materialization",
+          "status": "completed",
+          "started_at": "2026-10-26T12:54:24.273037+00:00",
+          "completed_at": "2026-10-26T12:54:24.872982+00:00"
+        },
+        {
+          "run_id": "run-20261026-125713-e422f723",
+          "visual_run_id": "e3f8d5f1e4f2f430fddae0c5cb016b4f9d5615d637501af7b2caaaae845d2986",
+          "phase": "v1_native_dimension_comparison",
+          "status": "completed",
+          "started_at": "2026-10-26T12:57:18.580161+00:00",
+          "completed_at": "2026-10-26T13:03:20.368308+00:00"
+        },
+        {
+          "run_id": "run-20261026-125713-e422f723",
+          "visual_run_id": "3fd060567ee7197faa2caa5bcfe697319940016a17022662ff543fc92b121c69",
+          "phase": "v2_engineering_comparison",
+          "status": "completed",
+          "started_at": "2026-10-26T12:57:21.025251+00:00",
+          "completed_at": "2026-10-26T12:57:21.025251+00:00"
+        },
+        {
+          "run_id": "run-20261026-125713-e422f723",
+          "visual_run_id": "019cd8374b861bf8f54c84cb91f8c608b9157fab70792274cc5f41467aa524e1",
+          "phase": "v2_canonical_materialization",
+          "status": "completed",
+          "started_at": "2026-10-26T12:57:21.028766+00:00",
+          "completed_at": "2026-10-26T13:03:21.937414+00:00"
+        }
+      ],
+      "running_visual_runs": [],
+      "contracts": {
+        "run-20261026-125234-fb7e19fe": {
+          "source_freshness": {
+            "version": "1.1.0",
+            "status": "changed",
+            "current": false,
+            "stale": true,
+            "verification_limited": false,
+            "source_root_available": true,
+            "checked_files": 2,
+            "changed_files": [
+              "a.pdf"
+            ],
+            "missing_files": [],
+            "unreadable_files": [],
+            "unverifiable_files": [],
+            "affected_page_uids": [
+              "80fdd702da5465a7805e35a691e0e693f6cd6aaf53175e3d944451dd7c3d2996"
+            ],
+            "entries": [
+              {
+                "rel_path": "a.pdf",
+                "status": "changed",
+                "reason": null,
+                "expected_sha256": "70260F0C3A19C28C8DF2DB234C39401654D02DD03128ABFF7CDF84C8EB7E9640",
+                "actual_sha256": "984B5FFFA5A78CCE61117247181C1860A9F5D39AC9D0172A0E2E9A5FFE931A78"
+              },
+              {
+                "rel_path": "b.pdf",
+                "status": "current",
+                "reason": null,
+                "expected_sha256": "DFD52825046737BDA965FB9E449A49138C9CF95E7BC76C336FC05C7146D79AA4",
+                "actual_sha256": "DFD52825046737BDA965FB9E449A49138C9CF95E7BC76C336FC05C7146D79AA4"
+              }
+            ],
+            "limitations": [
+              "1 upprunateikning(ar) hafa breyst á diski eftir greiningu; núverandi niðurstöður úr þeim eru ekki staðfestar fyrir breytta skrá."
+            ]
+          },
+          "counts": {
+            "total": 2,
+            "phase3": 0,
+            "visual": 2,
+            "native_dimension_comparison_findings": 2,
+            "v2_deterministic_comparison_findings": 0,
+            "ocr_assisted_findings": 0,
+            "deterministic_dimension_findings": 2,
+            "provider_visual_findings": 0,
+            "comparisons": 2,
+            "observations": 0,
+            "declared_questions": 4,
+            "by_review_status": {
+              "accepted": 1,
+              "unreviewed": 1
+            },
+            "by_severity": {
+              "inquiry": 2
+            },
+            "current": 0,
+            "stale": 2,
+            "current_by_review_status": {},
+            "confirmed_current": 0,
+            "verification_limited": 0
+          },
+          "findings": [
+            {
+              "finding_id": 1,
+              "review_status": "accepted",
+              "review_note": "2R-F GUI acceptance review note",
+              "machine_stale": true,
+              "current_confirmation": false,
+              "source_verification_limited": null
+            },
+            {
+              "finding_id": 2,
+              "review_status": "unreviewed",
+              "review_note": null,
+              "machine_stale": true,
+              "current_confirmation": false,
+              "source_verification_limited": null
+            }
+          ]
+        },
+        "run-20261026-125713-e422f723": {
+          "source_freshness": {
+            "version": "1.1.0",
+            "status": "current",
+            "current": true,
+            "stale": false,
+            "verification_limited": false,
+            "source_root_available": true,
+            "checked_files": 2,
+            "changed_files": [],
+            "missing_files": [],
+            "unreadable_files": [],
+            "unverifiable_files": [],
+            "affected_page_uids": [],
+            "entries": [
+              {
+                "rel_path": "a.pdf",
+                "status": "current",
+                "reason": null,
+                "expected_sha256": "984B5FFFA5A78CCE61117247181C1860A9F5D39AC9D0172A0E2E9A5FFE931A78",
+                "actual_sha256": "984B5FFFA5A78CCE61117247181C1860A9F5D39AC9D0172A0E2E9A5FFE931A78"
+              },
+              {
+                "rel_path": "b.pdf",
+                "status": "current",
+                "reason": null,
+                "expected_sha256": "DFD52825046737BDA965FB9E449A49138C9CF95E7BC76C336FC05C7146D79AA4",
+                "actual_sha256": "DFD52825046737BDA965FB9E449A49138C9CF95E7BC76C336FC05C7146D79AA4"
+              }
+            ],
+            "limitations": []
+          },
+          "counts": {
+            "total": 2,
+            "phase3": 0,
+            "visual": 2,
+            "native_dimension_comparison_findings": 2,
+            "v2_deterministic_comparison_findings": 0,
+            "ocr_assisted_findings": 0,
+            "deterministic_dimension_findings": 2,
+            "provider_visual_findings": 0,
+            "comparisons": 2,
+            "observations": 0,
+            "declared_questions": 4,
+            "by_review_status": {
+              "unreviewed": 2
+            },
+            "by_severity": {
+              "inquiry": 2
+            },
+            "current": 2,
+            "stale": 0,
+            "current_by_review_status": {
+              "unreviewed": 2
+            },
+            "confirmed_current": 0,
+            "verification_limited": 0
+          },
+          "findings": [
+            {
+              "finding_id": 3,
+              "review_status": "unreviewed",
+              "review_note": null,
+              "machine_stale": false,
+              "current_confirmation": null,
+              "source_verification_limited": null
+            },
+            {
+              "finding_id": 4,
+              "review_status": "unreviewed",
+              "review_note": null,
+              "machine_stale": false,
+              "current_confirmation": null,
+              "source_verification_limited": null
+            }
+          ]
+        }
+      },
+      "finding_claims": [
+        {
+          "run_id": "run-20261026-125234-fb7e19fe",
+          "visual_finding_id": 1,
+          "review_status": "accepted",
+          "review_note": "2R-F GUI acceptance review note",
+          "summary_is": "Mögulegt ósamræmi í málsetningu (breidd): COLUMN TYPE S2 er 500 á 21031-TC-902-20000-1-00-A41 en 550 á 21031-TC-902-20000-1-00-A42.",
+          "claim": {
+            "source_value": 500.0,
+            "target_value": 550.0,
+            "direction": "horizontal",
+            "property": null,
+            "difference": null
+          }
+        },
+        {
+          "run_id": "run-20261026-125234-fb7e19fe",
+          "visual_finding_id": 2,
+          "review_status": "unreviewed",
+          "review_note": null,
+          "summary_is": "Mögulegt ósamræmi í málsetningu (dýpt): COLUMN TYPE S2 er 500 á 21031-TC-902-20000-1-00-A41 en 550 á 21031-TC-902-20000-1-00-A42.",
+          "claim": {
+            "source_value": 500.0,
+            "target_value": 550.0,
+            "direction": "vertical",
+            "property": null,
+            "difference": null
+          }
+        },
+        {
+          "run_id": "run-20261026-125713-e422f723",
+          "visual_finding_id": 3,
+          "review_status": "unreviewed",
+          "review_note": null,
+          "summary_is": "Mögulegt ósamræmi í málsetningu (breidd): COLUMN TYPE S2 er 560 á 21031-TC-902-20000-1-00-A41 en 550 á 21031-TC-902-20000-1-00-A42.",
+          "claim": {
+            "source_value": 560.0,
+            "target_value": 550.0,
+            "direction": "horizontal",
+            "property": null,
+            "difference": null
+          }
+        },
+        {
+          "run_id": "run-20261026-125713-e422f723",
+          "visual_finding_id": 4,
+          "review_status": "unreviewed",
+          "review_note": null,
+          "summary_is": "Mögulegt ósamræmi í málsetningu (dýpt): COLUMN TYPE S2 er 560 á 21031-TC-902-20000-1-00-A41 en 550 á 21031-TC-902-20000-1-00-A42.",
+          "claim": {
+            "source_value": 560.0,
+            "target_value": 550.0,
+            "direction": "vertical",
+            "property": null,
+            "difference": null
+          }
+        }
+      ]
+    },
+    "CORE2RF FailedV2": {
+      "run_id": "run-20261026-125234-5dc57ffb",
+      "source_folder_hash": "8bae40d8d2af35b3589058738e97f77003ef1fef15bbb6b0a8d69ab8d55c3ae5",
+      "runs": [
+        {
+          "run_id": "run-20261026-125234-5dc57ffb",
+          "status": "completed",
+          "source_root_hash": "8bae40d8d2af35b3589058738e97f77003ef1fef15bbb6b0a8d69ab8d55c3ae5",
+          "total_files": 2,
+          "total_pages": 2,
+          "created_at": "2026-10-26T12:52:34.757068+00:00",
+          "completed_at": "2026-10-26T12:52:34.785297+00:00"
+        }
+      ],
+      "run_files": [
+        {
+          "run_id": "run-20261026-125234-5dc57ffb",
+          "rel_path": "a.pdf",
+          "sha256": "70260f0c3a19c28c8df2db234c39401654d02dd03128abff7cdf84c8eb7e9640",
+          "size_bytes": 5771
+        },
+        {
+          "run_id": "run-20261026-125234-5dc57ffb",
+          "rel_path": "b.pdf",
+          "sha256": "dfd52825046737bda965fb9e449a49138c9cf95e7bc76c336fc05c7146d79aa4",
+          "size_bytes": 5799
+        }
+      ],
+      "findings": [
+        {
+          "run_id": "run-20261026-125234-5dc57ffb",
+          "visual_finding_id": 1,
+          "review_status": "unreviewed",
+          "review_note": null,
+          "reviewed_by": null,
+          "reviewed_at": null
+        },
+        {
+          "run_id": "run-20261026-125234-5dc57ffb",
+          "visual_finding_id": 2,
+          "review_status": "unreviewed",
+          "review_note": null,
+          "reviewed_by": null,
+          "reviewed_at": null
+        }
+      ],
+      "visual_runs": [
+        {
+          "run_id": "run-20261026-125234-5dc57ffb",
+          "visual_run_id": "66cb0765f989720033e296ecc984c3722d55d561464308aa3cd01399ebdeb3a1",
+          "phase": "v1_native_dimension_comparison",
+          "status": "completed",
+          "started_at": "2026-10-26T12:52:34.841042+00:00",
+          "completed_at": "2026-10-26T12:52:34.851175+00:00"
+        }
+      ],
+      "running_visual_runs": [],
+      "contracts": {
+        "run-20261026-125234-5dc57ffb": {
+          "source_freshness": {
+            "version": "1.1.0",
+            "status": "current",
+            "current": true,
+            "stale": false,
+            "verification_limited": false,
+            "source_root_available": true,
+            "checked_files": 2,
+            "changed_files": [],
+            "missing_files": [],
+            "unreadable_files": [],
+            "unverifiable_files": [],
+            "affected_page_uids": [],
+            "entries": [
+              {
+                "rel_path": "a.pdf",
+                "status": "current",
+                "reason": null,
+                "expected_sha256": "70260F0C3A19C28C8DF2DB234C39401654D02DD03128ABFF7CDF84C8EB7E9640",
+                "actual_sha256": "70260F0C3A19C28C8DF2DB234C39401654D02DD03128ABFF7CDF84C8EB7E9640"
+              },
+              {
+                "rel_path": "b.pdf",
+                "status": "current",
+                "reason": null,
+                "expected_sha256": "DFD52825046737BDA965FB9E449A49138C9CF95E7BC76C336FC05C7146D79AA4",
+                "actual_sha256": "DFD52825046737BDA965FB9E449A49138C9CF95E7BC76C336FC05C7146D79AA4"
+              }
+            ],
+            "limitations": []
+          },
+          "counts": {
+            "total": 2,
+            "phase3": 0,
+            "visual": 2,
+            "native_dimension_comparison_findings": 2,
+            "v2_deterministic_comparison_findings": 0,
+            "ocr_assisted_findings": 0,
+            "deterministic_dimension_findings": 2,
+            "provider_visual_findings": 0,
+            "comparisons": 2,
+            "observations": 0,
+            "declared_questions": 0,
+            "by_review_status": {
+              "unreviewed": 2
+            },
+            "by_severity": {
+              "inquiry": 2
+            },
+            "current": 2,
+            "stale": 0,
+            "current_by_review_status": {
+              "unreviewed": 2
+            },
+            "confirmed_current": 0,
+            "verification_limited": 0
+          },
+          "findings": [
+            {
+              "finding_id": 1,
+              "review_status": "unreviewed",
+              "review_note": null,
+              "machine_stale": false,
+              "current_confirmation": null,
+              "source_verification_limited": null
+            },
+            {
+              "finding_id": 2,
+              "review_status": "unreviewed",
+              "review_note": null,
+              "machine_stale": false,
+              "current_confirmation": null,
+              "source_verification_limited": null
+            }
+          ]
+        }
+      },
+      "finding_claims": [
+        {
+          "run_id": "run-20261026-125234-5dc57ffb",
+          "visual_finding_id": 1,
+          "review_status": "unreviewed",
+          "review_note": null,
+          "summary_is": "Mögulegt ósamræmi í málsetningu (breidd): COLUMN TYPE S2 er 500 á 21031-TC-902-20000-1-00-A41 en 550 á 21031-TC-902-20000-1-00-A42.",
+          "claim": {
+            "source_value": 500.0,
+            "target_value": 550.0,
+            "direction": "horizontal",
+            "property": null,
+            "difference": null
+          }
+        },
+        {
+          "run_id": "run-20261026-125234-5dc57ffb",
+          "visual_finding_id": 2,
+          "review_status": "unreviewed",
+          "review_note": null,
+          "summary_is": "Mögulegt ósamræmi í málsetningu (dýpt): COLUMN TYPE S2 er 500 á 21031-TC-902-20000-1-00-A41 en 550 á 21031-TC-902-20000-1-00-A42.",
+          "claim": {
+            "source_value": 500.0,
+            "target_value": 550.0,
+            "direction": "vertical",
+            "property": null,
+            "difference": null
+          }
+        }
+      ]
+    },
+    "CORE2RF Unavailable": {
+      "run_id": "run-20261026-125235-bc2dd7d1",
+      "source_folder_hash": "8bae40d8d2af35b3589058738e97f77003ef1fef15bbb6b0a8d69ab8d55c3ae5",
+      "runs": [
+        {
+          "run_id": "run-20261026-125235-bc2dd7d1",
+          "status": "completed",
+          "source_root_hash": "8bae40d8d2af35b3589058738e97f77003ef1fef15bbb6b0a8d69ab8d55c3ae5",
+          "total_files": 2,
+          "total_pages": 2,
+          "created_at": "2026-10-26T12:52:35.852240+00:00",
+          "completed_at": "2026-10-26T12:52:35.885222+00:00"
+        }
+      ],
+      "run_files": [
+        {
+          "run_id": "run-20261026-125235-bc2dd7d1",
+          "rel_path": "a.pdf",
+          "sha256": "70260f0c3a19c28c8df2db234c39401654d02dd03128abff7cdf84c8eb7e9640",
+          "size_bytes": 5771
+        },
+        {
+          "run_id": "run-20261026-125235-bc2dd7d1",
+          "rel_path": "b.pdf",
+          "sha256": "dfd52825046737bda965fb9e449a49138c9cf95e7bc76c336fc05c7146d79aa4",
+          "size_bytes": 5799
+        }
+      ],
+      "findings": [
+        {
+          "run_id": "run-20261026-125235-bc2dd7d1",
+          "visual_finding_id": 1,
+          "review_status": "accepted",
+          "review_note": "2R-F GUI acceptance review note",
+          "reviewed_by": "GUI-ACCEPTANCE",
+          "reviewed_at": "2026-10-26T12:52:35.990911+00:00"
+        },
+        {
+          "run_id": "run-20261026-125235-bc2dd7d1",
+          "visual_finding_id": 2,
+          "review_status": "unreviewed",
+          "review_note": null,
+          "reviewed_by": null,
+          "reviewed_at": null
+        }
+      ],
+      "visual_runs": [
+        {
+          "run_id": "run-20261026-125235-bc2dd7d1",
+          "visual_run_id": "3acba16aabc43d3f3d707e5ea2d900460140e6e09beec03a9f09c1a4cbf6065c",
+          "phase": "v1_native_dimension_comparison",
+          "status": "completed",
+          "started_at": "2026-10-26T12:52:35.953454+00:00",
+          "completed_at": "2026-10-26T12:52:35.963519+00:00"
+        }
+      ],
+      "running_visual_runs": [],
+      "contracts": {
+        "run-20261026-125235-bc2dd7d1": {
+          "source_freshness": {
+            "version": "1.1.0",
+            "status": "current",
+            "current": true,
+            "stale": false,
+            "verification_limited": false,
+            "source_root_available": true,
+            "checked_files": 2,
+            "changed_files": [],
+            "missing_files": [],
+            "unreadable_files": [],
+            "unverifiable_files": [],
+            "affected_page_uids": [],
+            "entries": [
+              {
+                "rel_path": "a.pdf",
+                "status": "current",
+                "reason": null,
+                "expected_sha256": "70260F0C3A19C28C8DF2DB234C39401654D02DD03128ABFF7CDF84C8EB7E9640",
+                "actual_sha256": "70260F0C3A19C28C8DF2DB234C39401654D02DD03128ABFF7CDF84C8EB7E9640"
+              },
+              {
+                "rel_path": "b.pdf",
+                "status": "current",
+                "reason": null,
+                "expected_sha256": "DFD52825046737BDA965FB9E449A49138C9CF95E7BC76C336FC05C7146D79AA4",
+                "actual_sha256": "DFD52825046737BDA965FB9E449A49138C9CF95E7BC76C336FC05C7146D79AA4"
+              }
+            ],
+            "limitations": []
+          },
+          "counts": {
+            "total": 2,
+            "phase3": 0,
+            "visual": 2,
+            "native_dimension_comparison_findings": 2,
+            "v2_deterministic_comparison_findings": 0,
+            "ocr_assisted_findings": 0,
+            "deterministic_dimension_findings": 2,
+            "provider_visual_findings": 0,
+            "comparisons": 2,
+            "observations": 0,
+            "declared_questions": 0,
+            "by_review_status": {
+              "accepted": 1,
+              "unreviewed": 1
+            },
+            "by_severity": {
+              "inquiry": 2
+            },
+            "current": 2,
+            "stale": 0,
+            "current_by_review_status": {
+              "accepted": 1,
+              "unreviewed": 1
+            },
+            "confirmed_current": 1,
+            "verification_limited": 0
+          },
+          "findings": [
+            {
+              "finding_id": 1,
+              "review_status": "accepted",
+              "review_note": "2R-F GUI acceptance review note",
+              "machine_stale": false,
+              "current_confirmation": null,
+              "source_verification_limited": null
+            },
+            {
+              "finding_id": 2,
+              "review_status": "unreviewed",
+              "review_note": null,
+              "machine_stale": false,
+              "current_confirmation": null,
+              "source_verification_limited": null
+            }
+          ]
+        }
+      },
+      "finding_claims": [
+        {
+          "run_id": "run-20261026-125235-bc2dd7d1",
+          "visual_finding_id": 1,
+          "review_status": "accepted",
+          "review_note": "2R-F GUI acceptance review note",
+          "summary_is": "Mögulegt ósamræmi í málsetningu (breidd): COLUMN TYPE S2 er 500 á 21031-TC-902-20000-1-00-A41 en 550 á 21031-TC-902-20000-1-00-A42.",
+          "claim": {
+            "source_value": 500.0,
+            "target_value": 550.0,
+            "direction": "horizontal",
+            "property": null,
+            "difference": null
+          }
+        },
+        {
+          "run_id": "run-20261026-125235-bc2dd7d1",
+          "visual_finding_id": 2,
+          "review_status": "unreviewed",
+          "review_note": null,
+          "summary_is": "Mögulegt ósamræmi í málsetningu (dýpt): COLUMN TYPE S2 er 500 á 21031-TC-902-20000-1-00-A41 en 550 á 21031-TC-902-20000-1-00-A42.",
+          "claim": {
+            "source_value": 500.0,
+            "target_value": 550.0,
+            "direction": "vertical",
+            "property": null,
+            "difference": null
+          }
+        }
+      ]
+    }
+  },
+  "pdfs": {
+    "failed-detailed.pdf": {
+      "pages": 8,
+      "has_unavailable_warning": false,
+      "has_changed_warning": false,
+      "has_failed_v2": true,
+      "has_history_review_note": false,
+      "has_detailed_lokid_after_failure": false
+    },
+    "failed-management.pdf": {
+      "pages": 5,
+      "has_unavailable_warning": false,
+      "has_changed_warning": false,
+      "has_failed_v2": false,
+      "has_history_review_note": false,
+      "has_detailed_lokid_after_failure": false
+    },
+    "main-current-detailed.pdf": {
+      "pages": 8,
+      "has_unavailable_warning": false,
+      "has_changed_warning": false,
+      "has_failed_v2": false,
+      "has_history_review_note": false,
+      "has_detailed_lokid_after_failure": false
+    },
+    "main-history-detailed.pdf": {
+      "pages": 8,
+      "has_unavailable_warning": false,
+      "has_changed_warning": true,
+      "has_failed_v2": false,
+      "has_history_review_note": true,
+      "has_detailed_lokid_after_failure": false
+    },
+    "unavailable-detailed.pdf": {
+      "pages": 8,
+      "has_unavailable_warning": true,
+      "has_changed_warning": false,
+      "has_failed_v2": false,
+      "has_history_review_note": true,
+      "has_detailed_lokid_after_failure": false
+    },
+    "unavailable-management.pdf": {
+      "pages": 5,
+      "has_unavailable_warning": true,
+      "has_changed_warning": false,
+      "has_failed_v2": false,
+      "has_history_review_note": false,
+      "has_detailed_lokid_after_failure": false
+    }
+  }
+}

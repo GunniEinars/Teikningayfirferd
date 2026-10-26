@@ -277,4 +277,4 @@ def test_review_contract_version_is_additive_minor_bump():
     # Offline Core 1R-G adds per-chain consumed-evidence validation; Offline
     # Core 2R adds the source-freshness guard, the execution/coverage/work
     # disposition projection and the local-OCR finding classification.
-    assert REVIEW_CONTRACT_VERSION == "1.16.0"
+    assert REVIEW_CONTRACT_VERSION == "1.17.0"
