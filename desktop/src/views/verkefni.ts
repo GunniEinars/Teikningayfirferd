@@ -32,7 +32,10 @@ let selectedLevel = "heild";
  * uses the integrated V2 engineering layer for a full review; a development
  * process may opt in for controlled experiments.
  */
-let selectedV2Mode = false;
+// Core 2: the ordinary full review defaults to the integrated offline
+// engineering layer. A developer may still uncheck it explicitly to use the
+// labelled V1 cloud path.
+let selectedV2Mode = true;
 /**
  * Development-only live/offline toggle. In the installed release the application
  * automatically uses DeepSeek when a recorded, content-bound consent exists and
@@ -376,9 +379,9 @@ function analysisCard(project: Project): HTMLElement {
             change: () => {
               if (!enabled) return;
               selectedLevel = id;
-              // The DEV V2 mode applies only to `heild`; selecting a different
-              // level clears it so the shown level always matches the launch.
-              if (id !== "heild") selectedV2Mode = false;
+              // Core 2: the full-review default is the integrated offline
+              // engineering layer. Selecting the explicit quick level does not
+              // discard that default; returning to `heild` keeps it.
               emit("project");
             },
           },
@@ -665,6 +668,8 @@ function analysisCard(project: Project): HTMLElement {
       }
       void startAnalysis("heild", {
         analysis_mode: "v2_engineering",
+        offline_full_review: true,
+        ocr: true,
         ...(live ? { cloud: true, provider: "deepseek" } : {}),
         ...(resume ? { resume: true } : {}),
       });
@@ -743,6 +748,67 @@ function analysisCard(project: Project): HTMLElement {
     ),
   );
 
+  // Local OCR is an engine capability, never an inference from a provider key.
+  // The box states the real availability state and the limitation when it is not
+  // available; a page that needs OCR is never silently reported as fully read.
+  const ocrCallout = (): HTMLElement => {
+    if (selectedLevel !== "heild" || !v2Mode) {
+      return h(
+        "div",
+        { class: "callout info" },
+        icon("info", 16),
+        h("span", { text: t("analysis.ocr.disabled") }),
+      );
+    }
+    const ocr = state.ocrStatus;
+    if (!ocr) {
+      return h(
+        "div",
+        { class: "callout info" },
+        icon("info", 16),
+        h("span", { text: t("analysis.ocr.unknown") }),
+      );
+    }
+    if (ocr.available) {
+      return h(
+        "div",
+        { class: "callout info stack" },
+        h(
+          "div",
+          { class: "row" },
+          icon("check", 16),
+          h("b", { text: t("analysis.ocr.title") }),
+        ),
+        h("span", { text: t("analysis.ocr.available") }),
+        h("span", { class: "hint", text: t("analysis.ocr.limited") }),
+      );
+    }
+    if (ocr.state === "disabled") {
+      return h(
+        "div",
+        { class: "callout info" },
+        icon("info", 16),
+        h("span", { text: t("analysis.ocr.disabled") }),
+      );
+    }
+    return h(
+      "div",
+      { class: "callout warning stack" },
+      h(
+        "div",
+        { class: "row" },
+        icon("alert", 16),
+        h("b", { text: t("analysis.ocr.title") }),
+      ),
+      h("span", {
+        text: t("analysis.ocr.unavailable", {
+          reason: ocr.reason ?? "staðbundin keyrsla fannst ekki",
+        }),
+      }),
+      h("span", { class: "hint", text: t("analysis.ocr.limited") }),
+    );
+  };
+
   const body = h(
     "div",
     { class: "card-body stack" },
@@ -774,6 +840,7 @@ function analysisCard(project: Project): HTMLElement {
         ? h("span", { class: "hint", text: t(assistance.keyKey) })
         : null,
     ),
+    ocrCallout(),
     h("div", { class: "callout info" }, icon("info", 16), h("span", { text: t("analysis.noFabricated") })),
     controls,
   );
@@ -1196,6 +1263,51 @@ function analysisProgressCard(): HTMLElement {
       ),
     ),
   );
+
+  // Core 2 occurrence-level accountability. The counts come from the engine's
+  // persisted reconciliation, not a client-side estimate. "Processed" and
+  // "understood" remain separate: OCR-required pages are shown explicitly.
+  const reconciliation =
+    state.visualStatus?.reconciliation ?? state.runStatus?.reconciliation;
+  if (reconciliation) {
+    const occurrence = (value: unknown) => formatNumber(Number(value ?? 0));
+    const statusLabel = (complete: unknown, pending: unknown) =>
+      pending
+        ? t("analysis.progress.pending")
+        : complete
+          ? t("analysis.progress.complete")
+          : t("analysis.progress.notStarted");
+    body.appendChild(
+      h(
+        "div",
+        { class: "stack" },
+        h("div", { class: "hint", text: t("analysis.accountability.title") }),
+        h(
+          "div",
+          { class: "grid cols-2" },
+          stat(t("analysis.progress.selected"), occurrence(reconciliation.selected_occurrences)),
+          stat(t("analysis.progress.pdfs"), occurrence(reconciliation.pdf_occurrences)),
+          stat(t("analysis.progress.unsupported"), occurrence(reconciliation.unsupported_inputs)),
+          stat(t("analysis.progress.corrupt"), occurrence(reconciliation.corrupted_unreadable_inputs)),
+          stat(t("analysis.progress.discoveredPages"), occurrence(reconciliation.discovered_pdf_pages)),
+          stat(t("analysis.progress.registeredPages"), occurrence(reconciliation.registered_pages)),
+          stat(t("analysis.progress.ocrRequired"), occurrence(reconciliation.pages_requiring_ocr)),
+          stat(t("analysis.progress.ocrCompleted"), occurrence(reconciliation.pages_ocr_completed)),
+          stat(t("analysis.progress.outstanding"), occurrence(reconciliation.outstanding_work)),
+          stat(
+            t("analysis.progress.v1"),
+            statusLabel(reconciliation.v1_complete, reconciliation.pending_inputs),
+          ),
+          stat(
+            t("analysis.progress.v2"),
+            state.contract?.analysis_mode?.mode === "v2_engineering"
+              ? statusLabel(reconciliation.v2_complete, reconciliation.v2?.pending_tasks)
+              : t("analysis.progress.notApplicable"),
+          ),
+        ),
+      ),
+    );
+  }
 
   // Analysis (visual task) progress — present only once the engine has planned
   // visual work. It discloses adaptive follow-up growth and live workers.

@@ -341,9 +341,17 @@ weakened.
   native/OCR conflict alternative is not promoted, so native text remains
   authoritative. The comparison is still a human-review candidate, never a
   confirmed defect. The OCR-assisted finding keeps its own producer/origin and is
-  not projected as V2 or purely native evidence. The qualification switch is
-  source-only; the desktop bridge does not forward it, and frozen builds still
-  fail closed without the qualification marker.
+  not projected as V2 or purely native evidence.
+- Offline Core 2 forwards an explicit typed `offline_full_review`/`ocr` profile
+  from the source desktop through Rust to the bridge. The engine still enforces
+  the frozen-build marker: an installed/frozen build without it refuses OCR.
+  OCR remains local pinned RapidOCR/ONNX Runtime; the profile selects no
+  provider, imports no network stack, requires no API key and cannot infer cloud
+  authorization from a key. The `ocr-status` command reports readiness without
+  inference, migration or network access. An OCR-dependent page that fails or is
+  limited is reported as such, never as fully analyzed. The installed 0.7.9
+  shell is not wired for this profile; packaging/release remains a separate
+  authorization.
 - Stage 3 packaging is not part of the installed release; Stage 6 must verify
   bundled model integrity and offline clean-machine behaviour.
 

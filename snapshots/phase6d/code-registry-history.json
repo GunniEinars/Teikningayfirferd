@@ -477,6 +477,12 @@
       "snapshots/phase5h/phase5h-baseline-manifest.json": "33261cbe1fe008b00d300727a71f8964d54af4f9f62ed31c46d3bfa75741390e",
       "superseded": "07e84ca6407f2741264a70f85d58d90f8b54b52956b2564521144dfabd432f83",
       "reason": "Stage 3 narrow closure: additive schema v17 pass-scoped identity/provenance snapshots so a failed pass cannot inherit and a later pass cannot erase the identity evidence a previous pass interpreted. No frozen Phase 5F/5G artifact, evaluation score, preserved run or installed release changed."
+    },
+    {
+      "version": "0.7.9+offline-core2",
+      "snapshots/phase5h/phase5h-baseline-manifest.json": "3a28a0b3ae4734aa6c6549e6d565e78e9b42b24034785816e190aa97d6927a27",
+      "superseded": "de3da847d60b86eb83cd9fb26cd572db0d284c476c9bea0d066206011fda68dd",
+      "reason": "Offline Core 2 universal input accountability: additive schema v18 run_inputs/run_input_pages occurrence-level disposition mapping and SCHEMA_VERSION=18. Only the mutable Phase 5H code registry's tracked constants.py hash changed; frozen Phase 5F/5G artifacts, the 11/16 result, V1/V2 admission rules, preserved runs and installed state are unchanged."
     }
   ]
 }

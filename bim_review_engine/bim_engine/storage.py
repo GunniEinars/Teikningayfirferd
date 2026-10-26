@@ -1505,6 +1505,66 @@ ALTER TABLE analysis_run_completeness ADD COLUMN identity_snapshot_json TEXT;
 ALTER TABLE analysis_run_pass_completeness ADD COLUMN identity_snapshot_json TEXT;
 """
 
+# Schema v18 — Offline Core 2 universal input accountability.
+#
+# Purely additive. `run_inputs` records one durable row per selected input
+# occurrence. It is deliberately separate from `run_files`: `run_files` remains
+# the content/path registration used by the existing manifest and extraction
+# pipeline, while `run_inputs` preserves occurrence identity even when two paths
+# carry identical bytes or when an input is not a supported PDF at all.
+# `run_input_pages` maps each occurrence onto the existing shared page evidence
+# (`run_pages`). A duplicate-content occurrence therefore reuses the same
+# evidence row without losing its own disposition. No prior row is rewritten.
+_SCHEMA_V18_SQL = """
+CREATE TABLE IF NOT EXISTS run_inputs (
+    input_id                  TEXT PRIMARY KEY,
+    run_id                    TEXT NOT NULL REFERENCES runs(run_id) ON DELETE CASCADE,
+    ordinal                   INTEGER NOT NULL,
+    rel_path                  TEXT NOT NULL,
+    abs_path                  TEXT NOT NULL,
+    kind                      TEXT NOT NULL,
+    size_bytes                INTEGER,
+    mtime                     REAL,
+    sha256                    TEXT,
+    status                    TEXT NOT NULL,
+    disposition               TEXT NOT NULL,
+    reason                    TEXT,
+    content_duplicate_of_input_id TEXT,
+    run_file_id               INTEGER,
+    page_count                INTEGER NOT NULL DEFAULT 0,
+    pages_discovered          INTEGER NOT NULL DEFAULT 0,
+    pages_registered          INTEGER NOT NULL DEFAULT 0,
+    pages_processed           INTEGER NOT NULL DEFAULT 0,
+    pages_failed              INTEGER NOT NULL DEFAULT 0,
+    created_at                TEXT NOT NULL,
+    updated_at                TEXT NOT NULL,
+    UNIQUE(run_id, ordinal)
+);
+CREATE INDEX IF NOT EXISTS idx_run_inputs_run_status
+    ON run_inputs(run_id, status, ordinal);
+CREATE INDEX IF NOT EXISTS idx_run_inputs_run_sha
+    ON run_inputs(run_id, sha256);
+CREATE INDEX IF NOT EXISTS idx_run_inputs_run_file
+    ON run_inputs(run_id, run_file_id);
+
+CREATE TABLE IF NOT EXISTS run_input_pages (
+    input_id                  TEXT NOT NULL REFERENCES run_inputs(input_id) ON DELETE CASCADE,
+    run_id                    TEXT NOT NULL REFERENCES runs(run_id) ON DELETE CASCADE,
+    run_page_id               INTEGER,
+    page_uid                  TEXT NOT NULL,
+    page_index                INTEGER NOT NULL,
+    disposition               TEXT NOT NULL,
+    reused                    INTEGER NOT NULL DEFAULT 0,
+    reason                    TEXT,
+    updated_at                TEXT NOT NULL,
+    PRIMARY KEY (input_id, page_index)
+);
+CREATE INDEX IF NOT EXISTS idx_run_input_pages_run
+    ON run_input_pages(run_id, disposition);
+CREATE INDEX IF NOT EXISTS idx_run_input_pages_uid
+    ON run_input_pages(page_uid);
+"""
+
 _SCHEMA_SQL = _SCHEMA_V1_SQL + _SCHEMA_V2_SQL + _SCHEMA_V3_SQL + _SCHEMA_V4_SQL
 
 
@@ -1677,6 +1737,7 @@ class Database:
                 + _SCHEMA_V15_SQL
                 + _SCHEMA_V16_SQL
                 + _SCHEMA_V17_SQL
+                + _SCHEMA_V18_SQL
                 + self._version_stamp_sql()
             )
         else:
@@ -1827,6 +1888,11 @@ class Database:
             # v17 adds pass-scoped identity/provenance snapshots only. Existing
             # coverage rows keep NULL; no row or coverage decision is rewritten.
             parts.append(_SCHEMA_V17_SQL)
+        if from_version < 18:
+            # v18 adds occurrence-level input accountability only. Historical
+            # runs keep no occurrence rows and are projected through the explicit
+            # legacy fallback; no prior table or row is rewritten.
+            parts.append(_SCHEMA_V18_SQL)
         self._apply_ddl("".join(parts) + self._version_stamp_sql())
 
     def integrity_check(self) -> str:
@@ -2373,6 +2439,191 @@ class Database:
             r["rel_path"]: r["sha256"] for r in self.get_run_files(run_id)
         }
 
+    # -- input occurrences (Offline Core 2) --------------------------------
+    #
+    # These rows are the durable occurrence-level accountability record. They
+    # never replace `run_files`/`run_pages`; identical content at two paths keeps
+    # two occurrence rows that map onto the same shared page evidence.
+    _RUN_INPUT_FIELDS = frozenset({
+        "status",
+        "disposition",
+        "reason",
+        "content_duplicate_of_input_id",
+        "run_file_id",
+        "page_count",
+        "pages_discovered",
+        "pages_registered",
+        "pages_processed",
+        "pages_failed",
+        "sha256",
+        "size_bytes",
+        "mtime",
+    })
+
+    def add_run_input(
+        self,
+        *,
+        input_id: str,
+        run_id: str,
+        ordinal: int,
+        rel_path: str,
+        abs_path: str,
+        kind: str,
+        status: str,
+        disposition: str,
+        reason: str | None = None,
+        content_duplicate_of_input_id: str | None = None,
+        run_file_id: int | None = None,
+        page_count: int = 0,
+        pages_discovered: int = 0,
+        pages_registered: int = 0,
+        pages_processed: int = 0,
+        pages_failed: int = 0,
+        sha256: str | None = None,
+        size_bytes: int | None = None,
+        mtime: float | None = None,
+    ) -> str:
+        now = utcnow()
+        with self.transaction() as cur:
+            cur.execute(
+                """
+                INSERT INTO run_inputs (
+                    input_id, run_id, ordinal, rel_path, abs_path, kind,
+                    size_bytes, mtime, sha256, status, disposition, reason,
+                    content_duplicate_of_input_id, run_file_id, page_count,
+                    pages_discovered, pages_registered, pages_processed,
+                    pages_failed, created_at, updated_at
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                """,
+                (
+                    input_id, run_id, ordinal, rel_path, abs_path, kind,
+                    size_bytes, mtime, sha256, status, disposition, reason,
+                    content_duplicate_of_input_id, run_file_id, page_count,
+                    pages_discovered, pages_registered, pages_processed,
+                    pages_failed, now, now,
+                ),
+            )
+        return input_id
+
+    def get_run_inputs(self, run_id: str) -> list[sqlite3.Row]:
+        return list(
+            self.conn.execute(
+                "SELECT * FROM run_inputs WHERE run_id = ? ORDER BY ordinal",
+                (run_id,),
+            ).fetchall()
+        )
+
+    def get_run_input(self, input_id: str) -> sqlite3.Row | None:
+        return self.conn.execute(
+            "SELECT * FROM run_inputs WHERE input_id = ?", (input_id,)
+        ).fetchone()
+
+    def get_run_input_by_path(self, run_id: str, rel_path: str) -> sqlite3.Row | None:
+        return self.conn.execute(
+            "SELECT * FROM run_inputs WHERE run_id = ? AND rel_path = ? "
+            "ORDER BY ordinal LIMIT 1",
+            (run_id, rel_path),
+        ).fetchone()
+
+    def run_inputs_exist(self, run_id: str) -> bool:
+        try:
+            row = self.conn.execute(
+                "SELECT 1 FROM run_inputs WHERE run_id = ? LIMIT 1", (run_id,)
+            ).fetchone()
+        except sqlite3.OperationalError as exc:
+            if "no such table" in str(exc).lower():
+                return False
+            raise
+        return row is not None
+
+    def update_run_input(self, input_id: str, **fields: Any) -> None:
+        unknown = set(fields) - self._RUN_INPUT_FIELDS
+        if unknown:
+            raise ValueError(f"unsupported run_input fields: {sorted(unknown)}")
+        if not fields:
+            return
+        assignments = ", ".join(f"{key} = ?" for key in fields)
+        params = list(fields.values()) + [utcnow(), input_id]
+        with self.transaction() as cur:
+            cur.execute(
+                f"UPDATE run_inputs SET {assignments}, updated_at = ? WHERE input_id = ?",
+                tuple(params),
+            )
+
+    def add_run_input_page(
+        self,
+        *,
+        input_id: str,
+        run_id: str,
+        run_page_id: int | None,
+        page_uid: str,
+        page_index: int,
+        disposition: str,
+        reused: bool = False,
+        reason: str | None = None,
+    ) -> None:
+        with self.transaction() as cur:
+            cur.execute(
+                """
+                INSERT INTO run_input_pages (
+                    input_id, run_id, run_page_id, page_uid, page_index,
+                    disposition, reused, reason, updated_at
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+                ON CONFLICT(input_id, page_index) DO UPDATE SET
+                    run_page_id = excluded.run_page_id,
+                    page_uid = excluded.page_uid,
+                    disposition = excluded.disposition,
+                    reused = excluded.reused,
+                    reason = excluded.reason,
+                    updated_at = excluded.updated_at
+                """,
+                (
+                    input_id, run_id, run_page_id, page_uid, page_index,
+                    disposition, int(reused), reason, utcnow(),
+                ),
+            )
+
+    def get_run_input_pages(self, input_id: str) -> list[sqlite3.Row]:
+        return list(
+            self.conn.execute(
+                "SELECT * FROM run_input_pages WHERE input_id = ? "
+                "ORDER BY page_index",
+                (input_id,),
+            ).fetchall()
+        )
+
+    def get_run_input_pages_for_run(self, run_id: str) -> list[sqlite3.Row]:
+        return list(
+            self.conn.execute(
+                "SELECT * FROM run_input_pages WHERE run_id = ? "
+                "ORDER BY input_id, page_index",
+                (run_id,),
+            ).fetchall()
+        )
+
+    def update_run_input_page(
+        self,
+        *,
+        input_id: str,
+        page_index: int,
+        disposition: str,
+        reason: str | None = None,
+        reused: bool | None = None,
+    ) -> None:
+        with self.transaction() as cur:
+            if reused is None:
+                cur.execute(
+                    "UPDATE run_input_pages SET disposition = ?, reason = ?, "
+                    "updated_at = ? WHERE input_id = ? AND page_index = ?",
+                    (disposition, reason, utcnow(), input_id, page_index),
+                )
+            else:
+                cur.execute(
+                    "UPDATE run_input_pages SET disposition = ?, reason = ?, "
+                    "reused = ?, updated_at = ? WHERE input_id = ? AND page_index = ?",
+                    (disposition, reason, int(reused), utcnow(), input_id, page_index),
+                )
+
     # -- run pages ---------------------------------------------------------
     def add_run_page(
         self,
@@ -2399,6 +2650,12 @@ class Database:
                 ).fetchone()
                 return int(row["run_page_id"])
             return int(cur.lastrowid)
+
+    def get_run_page_by_uid(self, run_id: str, page_uid: str) -> sqlite3.Row | None:
+        return self.conn.execute(
+            "SELECT * FROM run_pages WHERE run_id = ? AND page_uid = ?",
+            (run_id, page_uid),
+        ).fetchone()
 
     def get_run_pages(
         self, run_id: str, statuses: Iterable[str] | None = None

@@ -4,6 +4,59 @@ Factual version history. Historical benchmark outcomes and limitations are
 preserved as recorded; they are not rewritten. Where a phase produced a report,
 the report file is named.
 
+## Offline Core 2 - standalone full review and input accountability (unreleased; 2026-10-26)
+
+Record: `PHASE56_OFFLINE_CORE2_2026-10-26.md`. Implementer's classification:
+`OFFLINE CORE 2 IMPLEMENTATION PASSED — READY FOR INDEPENDENT END-TO-END
+ACCEPTANCE`, with the explicit limitation that the graphical source-desktop
+action was not automated and no installed/frozen release was produced. This is
+not an independent review or certification.
+
+- **NORMAL FULL REVIEW.** The `heild` desktop action now sends an explicit typed
+  `offline_full_review`/`ocr` profile through Rust to the bridge. All pipeline
+  steps receive it; `detect` runs the accepted deterministic V1 native/OCR
+  comparison and `visual` runs the existing V2 engineering layer. The quick
+  `grunn` level remains available but is not substituted for a requested full
+  review. A frozen build still refuses OCR without its qualification marker.
+- **LOCAL OCR.** The bridge no longer constructs its engine configuration with
+  OCR permanently disabled for the full-review path. `ocr-status` reports local
+  pinned model/backend readiness without inference, migration or network access.
+  The UI states available/disabled/unavailable and never presents an
+  OCR-dependent page as fully analyzed. Real isolated OCR produced an
+  OCR-corroborated V1 finding (`v1_ocr_assisted`) with no provider or network.
+- **SCHEMA v18 / INPUT ACCOUNTABILITY.** Additive `run_inputs` and
+  `run_input_pages` preserve one durable disposition per selected occurrence,
+  including duplicate-content PDFs, unsupported non-PDF files, corrupt,
+  encrypted, zero-page and disappeared inputs. Identical bytes at different
+  paths keep distinct `input_id`s and share the existing evidence. Historical
+  runs use an explicit legacy projection, never an invented disposition.
+- **TRUTHFUL PROGRESS AND REPORTING.** Status, review contract and PDF now expose
+  selected/PDF/unsupported/corrupt/duplicate counts, discovered and unique
+  evidence pages, native/OCR-required/OCR-completed/limited pages, V1/V2
+  completion and outstanding work. A run may be fully accountable while only
+  partially analyzed; the UI says "Lokið að hluta" and never claims clean
+  completion while mandatory work is unresolved.
+- **RESUME.** A resumed detect reuses a completed pass only when the indexed
+  digest and rule-set version match. An unchanged source reuses OCR cache
+  evidence (measured 1.465 s → 0.002 s). Repeated resume does not duplicate
+  occurrence/page rows, comparisons or findings.
+- **QUALIFICATION.** `snapshots/offline_core2/qualification-2026-10-26.json`
+  records cases A–H with exact run IDs: native full review, mixed real OCR,
+  input accountability, matching control, pause/resume, OCR unavailable,
+  socket-blocked execution and repeatability. Provider keys were removed from
+  every child; `provider_requests=0` throughout.
+- **VERSIONS.** `SCHEMA_VERSION` **17 → 18**. `CONTRACT_VERSION` **1.14.0 →
+  1.15.0**. `INDEX_RULE_VERSION` 2.6.0, `COVERAGE_VERSION` 1.6.0 and the
+  accepted OCR evidence-admission rules are unchanged. The Phase 5H tracked
+  `constants.py` hash was re-baselined through the logged Phase 5H/5I mechanism.
+- **LIMITATIONS.** The installed Windows GUI action was not automated; the
+  installed/frozen shell is not wired for OCR; V2 remains native-equivalent and
+  does not consume OCR; same-path duplicate selection is not a normal UI
+  operation; sparse abnormal pages can cost ~16–24 s each of local OCR.
+- **SAFETY.** No installed data, production database, historical DEMO21/SLN21
+  collection, credential, DPAPI secret or cloud consent was touched. No
+  provider call, installer, release, tag or push was produced.
+
 ## Offline Core 1R-G - per-chain evidence freshness (unreleased; 2026-10-26)
 
 Record: `PHASE55_OFFLINE_CORE1RG_2026-10-26.md`. Implementer's classification:

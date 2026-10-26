@@ -275,4 +275,4 @@ def test_review_contract_version_is_additive_minor_bump():
     # evidence dependency/freshness semantics; Offline Core 1R-F adds the
     # value-specific claim identity and explicit legacy chain-proof requirement;
     # Offline Core 1R-G adds per-chain consumed-evidence validation.
-    assert REVIEW_CONTRACT_VERSION == "1.14.0"
+    assert REVIEW_CONTRACT_VERSION == "1.15.0"

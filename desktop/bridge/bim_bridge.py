@@ -178,7 +178,44 @@ def _db_path(data_dir: Path) -> Path:
     return data_dir / DEFAULT_DB_FILENAME
 
 
-def _open(data_dir: Path, *, create: bool):
+def _engine_config(data_dir: Path, args: argparse.Namespace | None = None):
+    """Build the explicit engine configuration for a bridge command.
+
+    The normal pipeline keeps the shipped defaults. A full offline review passes
+    a typed configuration that enables the accepted deterministic V1 native
+    comparison, the local OCR fusion path and the OCR-assisted V1 comparison.
+    No environment variable is consulted here.
+    """
+
+    _ensure_engine_on_path()
+    from bim_engine.config import Config
+
+    full_review = bool(getattr(args, "offline_full_review", False)) if args else False
+    ocr_requested = bool(getattr(args, "offline_ocr", False)) if args else False
+    if full_review:
+        from bim_engine.offline_review import build_full_review_config
+
+        return build_full_review_config(
+            data_dir,
+            source_root=getattr(args, "source_root", None) if args else None,
+            ocr_enabled=True,
+            native_comparison=True,
+            ocr_engineering_comparison=True,
+            ocr_model_dir=getattr(args, "ocr_model_dir", None) if args else None,
+        )
+    cfg = Config(data_dir=data_dir)
+    if ocr_requested:
+        cfg.ocr_experimental_enabled = True
+        cfg.ocr_fusion_enabled = True
+        cfg.ocr_engineering_comparison_enabled = True
+    if args is not None and getattr(args, "native_dimension_comparison", False):
+        cfg.native_dimension_comparison_enabled = True
+    if args is not None and getattr(args, "ocr_model_dir", None):
+        cfg.ocr_model_dir = Path(args.ocr_model_dir).expanduser().resolve()
+    return cfg
+
+
+def _open(data_dir: Path, *, create: bool, args: argparse.Namespace | None = None):
     """Open the engine database.
 
     ``create=False`` refuses to fabricate an empty database for a directory that
@@ -186,10 +223,9 @@ def _open(data_dir: Path, *, create: bool):
     silently showing zero runs.
     """
     _ensure_engine_on_path()
-    from bim_engine.config import Config
     from bim_engine.storage import Database
 
-    cfg = Config(data_dir=data_dir)
+    cfg = _engine_config(data_dir, args)
     if not create:
         if not cfg.db_path.exists():
             return None, None
@@ -232,7 +268,7 @@ def _has_table(db, name: str) -> bool:
         return False
 
 
-def _open_ro(data_dir: Path):
+def _open_ro(data_dir: Path, args: argparse.Namespace | None = None):
     """Open the engine database in a strictly read-only way.
 
     Read-only contract commands (``runs``, ``run-status``, ``review-contract``,
@@ -261,10 +297,9 @@ def _open_ro(data_dir: Path):
     stale or corrupted results.
     """
     _ensure_engine_on_path()
-    from bim_engine.config import Config
     from bim_engine.storage import Database
 
-    cfg = Config(data_dir=data_dir)
+    cfg = _engine_config(data_dir, args)
     if not cfg.db_path.exists():
         return None, None
     try:
@@ -1373,15 +1408,27 @@ def cmd_resolve_file(args: argparse.Namespace) -> int:
         db.close()
 
 
+def cmd_ocr_status(args: argparse.Namespace) -> int:
+    """Report local OCR readiness without inference, migration or network access."""
+
+    data_dir = _data_dir(args.data_dir) if getattr(args, "data_dir", None) else Path.cwd()
+    try:
+        cfg = _engine_config(data_dir, args)
+        from bim_engine.offline_review import ocr_status
+
+        return _ok(ocr_status(cfg))
+    except Exception as exc:  # noqa: BLE001 - report the real local limitation
+        return _fail(f"{type(exc).__name__}: {exc}", 5)
+
+
 def cmd_scan(args: argparse.Namespace) -> int:
     data_dir = _data_dir(args.data_dir)
-    _, db = _open(data_dir, create=True)
+    cfg, db = _open(data_dir, create=True, args=args)
     try:
-        from bim_engine.config import Config
         from bim_engine.controller import ProcessingController
 
         # A real Config is used so the recorded engine version is accurate.
-        controller = ProcessingController(db, Config(data_dir=data_dir))
+        controller = ProcessingController(db, cfg)
         run_id = controller.create_run(args.source, notes=args.notes)
         status = controller.status(run_id)
         return _ok(status)
@@ -1784,23 +1831,100 @@ def _run_reconcile(cfg, db, run_id: str, args) -> dict:
 
 
 def _run_detect(cfg, db, run_id: str, args) -> dict:
+    from bim_engine.constants import DET_COMPLETED, DET_FAILED, DET_RUNNING, RULE_SET_VERSION
     from bim_engine.detection import DetectionController
+    from bim_engine.index_store import IndexStore
 
     controller = DetectionController(db, cfg)
-    outcome = controller.detect(run_id)
+    store = getattr(controller, "store", None)
+    latest = (
+        store.latest_detection(run_id)
+        if store is not None and hasattr(store, "latest_detection")
+        else None
+    )
+    meta = IndexStore(db).get_index_meta(run_id) if latest is not None else None
+    current_digest = str(meta["digest"] or "") if meta is not None else ""
+    reusable = bool(
+        latest is not None
+        and str(latest["status"]) in (DET_COMPLETED, DET_FAILED)
+        and str(latest["rule_set_version"]) == RULE_SET_VERSION
+        and str(latest["index_digest"] or "") == current_digest
+    )
+    if getattr(args, "resume", False) and latest is not None and str(
+        latest["status"]
+    ) == DET_RUNNING:
+        outcome = controller.detect(run_id, resume=True)
+        reused = False
+    elif getattr(args, "resume", False) and reusable:
+        # Resume must not re-evaluate every V1 rule when the indexed evidence and
+        # rule-set version are unchanged. The native comparison is idempotent and
+        # is refreshed below; findings/upserts keep their identity.
+        comparison = _refresh_native_comparison(cfg, db, run_id)
+        status = controller.status(run_id, str(latest["detection_id"]))
+        states = status.get("rule_states") or {}
+        return {
+            "step": "detect",
+            "run_id": run_id,
+            "detection_id": str(latest["detection_id"]),
+            "status": status.get("status"),
+            "reused": True,
+            "rules_failed": sum(
+                1 for value in states.values() if value == "failed"
+            ),
+            "analysis_coverage": None,
+            "coverage_status": None,
+            "native_dimension_comparison": comparison,
+        }
+    else:
+        outcome = controller.detect(run_id)
+        reused = False
     return {
         "step": "detect",
         "run_id": run_id,
         "detection_id": getattr(outcome, "detection_id", None),
+        "status": getattr(outcome, "status", None),
+        "reused": reused,
         "rules_failed": getattr(outcome, "rules_failed", None),
         "analysis_coverage": getattr(outcome, "analysis_coverage", None),
         "coverage_status": getattr(outcome, "coverage_status", None),
         # Stage 4B-2R: the only authoritative source of the comparison status is
-        # the detection result. ``None`` when the development flag is OFF.
+        # the detection result. ``None`` when the flag is OFF.
         "native_dimension_comparison": getattr(
             outcome, "native_dimension_comparison", None
         ),
     }
+
+
+def _refresh_native_comparison(cfg, db, run_id: str) -> dict | None:
+    """Run the idempotent accepted V1 comparison when enabled (no provider)."""
+
+    if not (
+        getattr(cfg, "native_dimension_comparison_enabled", False)
+        or getattr(cfg, "ocr_engineering_comparison_enabled", False)
+    ):
+        return None
+    try:
+        from bim_engine.index_store import IndexStore
+        from bim_engine.native_dimension_comparison import (
+            run_native_dimension_comparison,
+        )
+
+        report = run_native_dimension_comparison(
+            db, run_id, config=cfg, index_store=IndexStore(db)
+        )
+        return report.to_dict() if hasattr(report, "to_dict") else None
+    except Exception as exc:  # fail closed: a failed refresh is never complete
+        db.add_error(
+            run_id,
+            "native_dimension_comparison",
+            f"comparison_{exc.__class__.__name__}",
+            str(exc) or exc.__class__.__name__,
+        )
+        return {
+            "status": "failed",
+            "error": f"{exc.__class__.__name__}: {exc}",
+            "pairs_refused": 0,
+        }
 
 
 def _run_visual(cfg, db, run_id: str, args) -> dict:
@@ -2586,7 +2710,7 @@ def cmd_pipeline(args: argparse.Namespace) -> int:
                 authorize_production_data_dir(data_dir)
         except V2DevError as exc:
             return _fail(str(exc), 2, "v2_dev_refused")
-    cfg, db = _open(data_dir, create=False)
+    cfg, db = _open(data_dir, create=False, args=args)
     if db is None:
         return _fail(f"gagnagrunnur fannst ekki: {data_dir}", 3)
     try:
@@ -2616,7 +2740,7 @@ def cmd_visual_status(args: argparse.Namespace) -> int:
     data_dir = _data_dir(args.data_dir)
     if not _db_path(data_dir).exists():
         return _fail(f"gagnagrunnur fannst ekki: {data_dir}", 3)
-    _, db = _open_ro(data_dir)
+    cfg, db = _open_ro(data_dir, args)
     try:
         # A V2 engineering run has no V1 visual-run row; its authoritative progress
         # is the durable V2 task ledger. The shell already polls this command, so
@@ -2633,20 +2757,90 @@ def cmd_visual_status(args: argparse.Namespace) -> int:
 
             projection = v2_progress_view(db, args.run_id)
             if projection is not None:
-                return _ok(projection)
+                return _ok(
+                    _attach_core2_status(
+                        db, args.run_id, dict(projection), merge_v2=True
+                    )
+                )
 
-        from bim_engine.config import Config
         from bim_engine.visual_controller import VisualController, VisualRunNotFoundError
 
-        controller = VisualController(db, Config(data_dir=data_dir), provider=None)
+        controller = VisualController(db, cfg, provider=None)
         try:
+            status = controller.status(
+                args.run_id, getattr(args, "visual_run_id", None)
+            )
             return _ok(
-                controller.status(args.run_id, getattr(args, "visual_run_id", None))
+                _attach_core2_status(
+                    db, args.run_id, dict(status), merge_v2=(mode == "v2_engineering")
+                )
             )
         except VisualRunNotFoundError:
-            return _ok({"visual_run_id": None, "available": False})
+            return _ok(
+                _attach_core2_status(
+                    db, args.run_id, {"visual_run_id": None, "available": False},
+                    merge_v2=(mode == "v2_engineering"),
+                )
+            )
     finally:
         db.close()
+
+
+def _attach_core2_status(
+    db, run_id: str, payload: dict, *, merge_v2: bool
+) -> dict:
+    """Attach occurrence reconciliation and merged completeness to a status poll.
+
+    The visual payload remains authoritative for V2 task progress; this only adds
+    the Core 2 input/page reconciliation and derives ``engineering_complete`` /
+    ``complete`` without ever turning missing work into success.
+    """
+
+    try:
+        from bim_engine.input_accountability import (
+            merge_visual_completeness,
+            reconcile_inputs,
+        )
+
+        reconciliation = reconcile_inputs(db, run_id)
+        if merge_v2:
+            payload["reconciliation"] = merge_visual_completeness(
+                reconciliation, payload
+            )
+        else:
+            reconciliation = dict(reconciliation)
+            reconciliation["v2"] = {
+                "status": None,
+                "complete": False,
+                "pending_tasks": 0,
+                "running_tasks": 0,
+                "failed_tasks": 0,
+                "uncertain_tasks": 0,
+            }
+            reconciliation["v2_complete"] = False
+            reconciliation["engineering_complete"] = bool(
+                reconciliation.get("v1_complete")
+            )
+            reconciliation["complete"] = bool(
+                reconciliation.get("processing_complete")
+                and reconciliation.get("v1_complete")
+            )
+            payload["reconciliation"] = reconciliation
+        payload["inventory"] = {
+            "total_files": reconciliation["pdf_occurrences"],
+            "total_pages": reconciliation["unique_evidence_pages"],
+            "reconciliation": payload["reconciliation"],
+        }
+    except Exception as exc:  # noqa: BLE001 - never fabricate completeness
+        payload["reconciliation"] = {
+            "available": False,
+            "reason": f"{exc.__class__.__name__}: {exc}",
+            "complete": False,
+            "processing_complete": False,
+            "engineering_complete": False,
+            "outstanding_work": None,
+        }
+    return payload
 
 
 def cmd_visual_recover(args: argparse.Namespace) -> int:
@@ -3231,6 +3425,16 @@ def build_parser() -> argparse.ArgumentParser:
     p_lf2.add_argument("--path", required=True)
     p_lf2.set_defaults(func=cmd_inspect_folder)
 
+    p_ocs = sub.add_parser(
+        "ocr-status",
+        help="Report local pinned OCR/model/backend readiness (no inference, no DB write).",
+    )
+    p_ocs.add_argument("--data-dir", dest="data_dir", default=None)
+    p_ocs.add_argument("--offline-full-review", dest="offline_full_review", action="store_true")
+    p_ocs.add_argument("--offline-ocr", dest="offline_ocr", action="store_true")
+    p_ocs.add_argument("--ocr-model-dir", dest="ocr_model_dir", default=None)
+    p_ocs.set_defaults(func=cmd_ocr_status)
+
     p_pm = sub.add_parser("project-metadata", help="Local title-block project metadata draft.")
     p_pm.add_argument("--source", required=True)
     p_pm.add_argument("--limit", type=int, default=8)
@@ -3271,6 +3475,37 @@ def build_parser() -> argparse.ArgumentParser:
     p_pl.add_argument("--phase", default=None)
     p_pl.add_argument("--visual-run-id", dest="visual_run_id", default=None)
     p_pl.add_argument("--resume", action="store_true")
+    # Core 2 typed offline-review configuration. The desktop shell forwards these
+    # only for an explicit full review; the installed frozen build still refuses
+    # OCR without the qualification marker.
+    p_pl.add_argument(
+        "--offline-full-review",
+        dest="offline_full_review",
+        action="store_true",
+        help=(
+            "Enable the canonical full offline engineering profile: accepted "
+            "deterministic V1 native comparison + local OCR fusion + OCR-assisted "
+            "V1 comparison. No provider is selected."
+        ),
+    )
+    p_pl.add_argument(
+        "--offline-ocr",
+        dest="offline_ocr",
+        action="store_true",
+        help="Explicitly request the local OCR path (still build-gated when frozen).",
+    )
+    p_pl.add_argument(
+        "--native-dimension-comparison",
+        dest="native_dimension_comparison",
+        action="store_true",
+        help="Enable the accepted deterministic V1 type-level comparison.",
+    )
+    p_pl.add_argument(
+        "--ocr-model-dir",
+        dest="ocr_model_dir",
+        default=None,
+        help="Local pinned OCR model directory (never downloaded).",
+    )
     p_pl.add_argument("--dry-run", dest="dry_run", action="store_true")
     p_pl.add_argument("--authorize", action="store_true")
     p_pl.add_argument("--authorize-collection", dest="authorize_collection", action="store_true")
@@ -3433,6 +3668,10 @@ def build_parser() -> argparse.ArgumentParser:
     p_vs.add_argument("--data-dir", dest="data_dir", required=True)
     p_vs.add_argument("--run-id", dest="run_id", required=True)
     p_vs.add_argument("--visual-run-id", dest="visual_run_id", default=None)
+    p_vs.add_argument(
+        "--analysis-mode", dest="analysis_mode", default=None,
+        choices=["v1", "v2_engineering"],
+    )
     p_vs.set_defaults(func=cmd_visual_status)
 
     p_vrec = sub.add_parser(

@@ -189,6 +189,8 @@ export function mountNidurstodur(container: HTMLElement): void {
     }
 
     page.appendChild(summarySection(contract));
+    const reconciliation = reconciliationSection(contract);
+    if (reconciliation) page.appendChild(reconciliation);
     const inventory = inventorySection(contract);
     if (inventory) page.appendChild(inventory);
     page.appendChild(comparisonsSection(contract));
@@ -436,6 +438,105 @@ function summarySection(contract: NonNullable<typeof state.contract>): HTMLEleme
 }
 
 /**
+ * Offline Core 2 input/page/engineering reconciliation.
+ *
+ * Processing accountability and engineering comprehension are deliberately
+ * separate: an accountable but unreadable/limited page is shown as such, never
+ * as a completed engineering result.
+ */
+function reconciliationSection(
+  contract: NonNullable<typeof state.contract>,
+): HTMLElement | null {
+  const rec = contract.inventory?.reconciliation;
+  if (!rec) return null;
+  const stat = (label: string, value: string) =>
+    h(
+      "div",
+      { class: "stat" },
+      h("div", { class: "label", text: label }),
+      h("div", { class: "value small", text: value }),
+    );
+  const statusText = (complete: boolean | undefined, pending: number | undefined) =>
+    pending
+      ? t("results.reconciliation.pending")
+      : complete
+        ? t("results.reconciliation.complete")
+        : t("results.reconciliation.notStarted");
+  const limitations = Array.isArray(rec.limitations) ? rec.limitations : [];
+  return h(
+    "div",
+    { class: "card" },
+    h(
+      "div",
+      { class: "card-head" },
+      h("h2", { text: t("results.reconciliation.title") }),
+      h("span", { class: "hint", text: String(rec.version ?? "") }),
+    ),
+    h(
+      "div",
+      { class: "card-body stack" },
+      h("div", {
+        class: "hint",
+        text: t("results.reconciliation.summary", {
+          selected: formatNumber(rec.selected_occurrences ?? 0),
+          pages: formatNumber(rec.registered_pages ?? 0),
+          outstanding: formatNumber(rec.outstanding_work ?? 0),
+        }),
+      }),
+      !rec.authoritative
+        ? h(
+            "div",
+            { class: "callout info" },
+            icon("info", 16),
+            h("span", { text: t("results.reconciliation.legacy") }),
+          )
+        : null,
+      h(
+        "div",
+        { class: "grid cols-2" },
+        stat(t("results.reconciliation.selected"), formatNumber(rec.selected_occurrences ?? 0)),
+        stat(t("results.reconciliation.pdfs"), formatNumber(rec.pdf_occurrences ?? 0)),
+        stat(t("results.reconciliation.unsupported"), formatNumber(rec.unsupported_inputs ?? 0)),
+        stat(t("results.reconciliation.corrupt"), formatNumber(rec.corrupted_unreadable_inputs ?? 0)),
+        stat(t("results.reconciliation.duplicates"), formatNumber(rec.duplicate_content_inputs ?? 0)),
+        stat(t("results.reconciliation.discoveredPages"), formatNumber(rec.discovered_pdf_pages ?? 0)),
+        stat(t("results.reconciliation.registeredPages"), formatNumber(rec.registered_pages ?? 0)),
+        stat(t("results.reconciliation.uniquePages"), formatNumber(rec.unique_evidence_pages ?? 0)),
+        stat(t("results.reconciliation.nativePages"), formatNumber(rec.pages_analyzed_natively ?? 0)),
+        stat(t("results.reconciliation.ocrRequired"), formatNumber(rec.pages_requiring_ocr ?? 0)),
+        stat(t("results.reconciliation.ocrCompleted"), formatNumber(rec.pages_ocr_completed ?? 0)),
+        stat(t("results.reconciliation.limited"), formatNumber(rec.pages_limited_or_unreadable ?? 0)),
+        stat(t("results.reconciliation.outstanding"), formatNumber(rec.outstanding_work ?? 0)),
+        stat(
+          t("results.reconciliation.processing"),
+          statusText(rec.processing_complete, rec.pending_inputs),
+        ),
+        stat(
+          t("results.reconciliation.v1"),
+          statusText(rec.v1_complete, rec.pending_inputs),
+        ),
+        stat(
+          t("results.reconciliation.v2"),
+          contract.analysis_mode?.mode === "v2_engineering"
+            ? statusText(rec.v2_complete, rec.v2?.pending_tasks)
+            : t("results.reconciliation.notApplicable"),
+        ),
+      ),
+      limitations.length
+        ? h(
+            "details",
+            {},
+            h("summary", {
+              text: t("results.reconciliation.limitations", { n: formatNumber(limitations.length) }),
+            }),
+            ...limitations.map((item) => h("div", { class: "hint", text: String(item) })),
+          )
+        : null,
+    ),
+  );
+}
+
+/**
  * The complete registered-document inventory.
  *
  * A reviewer of a large collection must be able to confirm which drawings were
@@ -491,13 +592,19 @@ function inventoryRow(file: RunInventoryFile): HTMLElement {
   const label = file.drawing_identifier || stripPdfExtension(file.rel_path);
   // A file whose page(s) carry no native text is extracted but still needs an
   // alternative (visual) read; it must never be shown as fully processed.
-  const statusClass =
-    file.status === "extracted" && !file.needs_alternative
-      ? "inventory-status ok"
-      : "inventory-status warn";
+  const successful =
+    (file.disposition ?? file.status) === "processed" && !file.needs_alternative;
+  const statusClass = successful ? "inventory-status ok" : "inventory-status warn";
+  const statusText = file.kind === "unsupported"
+    ? t("results.inventory.kindUnsupported")
+    : file.content_duplicate_of_input_id
+      ? t("results.inventory.duplicate")
+      : file.needs_alternative
+        ? t("results.inventory.needsAlternative")
+        : inventoryStatusLabel(file.disposition ?? file.status);
   const error =
-    file.error && file.status !== "extracted"
-      ? h("span", { class: "hint", text: t("results.inventory.error", { error: file.error }) })
+    file.reason && !successful
+      ? h("span", { class: "hint", text: t("results.inventory.error", { error: file.reason }) })
       : null;
   return h(
     "div",
@@ -510,13 +617,15 @@ function inventoryRow(file: RunInventoryFile): HTMLElement {
     ),
     h("span", {
       class: statusClass,
-      text: file.needs_alternative
-        ? t("results.inventory.needsAlternative")
-        : inventoryStatusLabel(file.status),
+      text: statusText,
     }),
     h("span", {
       class: "hint",
-      text: t("results.inventory.pagesSuffix", { n: formatNumber(file.page_count) }),
+      text: file.kind === "unsupported"
+        ? t("results.inventory.pagesSuffix", { n: 0 })
+        : t("results.inventory.pagesSuffix", {
+            n: formatNumber(file.pages_registered ?? file.page_count),
+          }),
     }),
     error,
   );

@@ -2185,17 +2185,70 @@ Focused performance on the same 1000-chain synthetic run: the shared evidence
 projection took **70.92 ms** versus **60.66 ms** on baseline (+10.26 ms, ~17%);
 a full review-contract build took **90.45 ms** versus **82.31 ms** (+8.14 ms,
 ~10%). `EXPLAIN QUERY PLAN` still reports
-`SEARCH dimension_chains USING COVERING INDEX idx_dimchains_run_page (run_id=?)`;
+`SEARCH dimension_chains USING INDEX idx_dimchains_run_page (run_id=?)`;
 the projection remains one run-scoped indexed scan and is shared across all V2
 comparisons/findings.
 
+### 23.4H Offline Core 2 full review and input accountability (2026-10-26)
+
+New permanent tests:
+
+```powershell
+cd bim_review_engine
+python -m pytest tests/test_offline_core2_accountability.py tests/test_offline_core2_full_review.py -q
+.venv-ocr\Scripts\python -m pytest tests/test_offline_core2_real.py -q
+```
+
+`test_offline_core2_accountability.py` proves one durable disposition per
+selected occurrence for a seven-input synthetic collection (one unsupported
+non-PDF, one corrupt PDF, one encrypted PDF, one zero-page PDF, one
+duplicate-content PDF at a different path, one multipage PDF and one normal
+PDF). It asserts distinct `input_id`s, shared page evidence, exact
+reconciliation counts, contract/PDF agreement, repeated-resume idempotence and
+disappeared-source handling.
+
+`test_offline_core2_full_review.py` drives the actual bridge child process:
+
+- extract/index/detect/visual with `--offline-full-review --offline-ocr`;
+- V1 native finding(s), recorded V2 engineering mode, no duplicate V2 finding;
+- no provider request;
+- detect resume reuse;
+- pause at a safe boundary then resume;
+- no duplicate findings/comparisons/occurrence rows after resume;
+- `ocr-status` reports local availability and `provider_required=false`.
+
+`test_offline_core2_real.py` uses the isolated pinned RapidOCR/ONNX Runtime
+stack. A raster width number is recovered through the bridge, reaches the
+dimension-evidence layer with `evidence_origin: ocr`, is admitted only with
+native geometry corroboration, and produces a `v1_ocr_assisted` finding. No
+provider, API key, network or model download is used.
+
+Isolated qualification (not a GUI action): run
+`python bim_review_engine/tools/offline_core2_qualification.py --output
+snapshots/offline_core2/qualification-2026-10-26.json`. It records cases A–H
+(native, mixed real OCR, accountability, matching control, pause/resume, OCR
+unavailable, socket-blocked offline execution and repeatability) with exact run
+IDs. The repeatability case produced identical finding fingerprints and reused
+OCR cache evidence (1.465 s → 0.002 s). The network-blocked case completed with
+`provider_requests=0`.
+
+Focused Core 2 suite: **10 passed in 15.25 s**. The complete Python suite on the
+final code state: **2317 passed, 7 skipped in 1535.59 s**. Desktop `typecheck`
+and layout **104/104**; analysis and analysis-copy contracts passed; Rust
+`cargo test` **165 passed, 1 ignored**; packaging contracts passed.
+
+The actual installed Windows GUI action was **not automated** in this
+environment. The source bridge/Rust contract, real OCR and isolated qualification
+are evidence for the integration boundary; they are not an installed GUI PASS.
+
 ### 23.4 Compatibility and non-claims
 
-- `INDEX_RULE_VERSION` remains 2.6.0; schema is **v17** (additive
-  pass-scoped coverage history, identity applicability/provenance,
-  pass-scoped identity/provenance snapshots, blank-region inspection, OCR plan
-  generations, renderer-version cache identity and detection selected-rule
-  scope). No production project data was migrated.
+- `INDEX_RULE_VERSION` remains 2.6.0; schema is **v18**. v18 adds only
+  `run_inputs` and `run_input_pages` occurrence-level accountability; the
+  earlier v17 pass-scoped coverage history, identity applicability/provenance,
+  snapshots, blank-region inspection, OCR plan generations, renderer-version
+  cache identity and detection selected-rule scope are unchanged. No production
+  project data was migrated.
 - Offline Core 1R-D adds no schema. It advances
   `NATIVE_DIMENSION_COMPARISON_VERSION` to 1.3.0,
   `NATIVE_DIMENSION_EXTRACTOR_VERSION` to 1.7.0 and
@@ -2220,6 +2273,10 @@ comparisons/findings.
   for the per-chain consumed-evidence rule. `EVIDENCE_DEPENDENCY_VERSION` stays
   1.0.0 (snapshot shape unchanged; read-side validation stricter);
   `COVERAGE_VERSION` 1.6.0 and `INDEX_RULE_VERSION` 2.6.0 are unchanged.
+- Offline Core 2 adds schema **v18** and advances `CONTRACT_VERSION` to
+  **1.15.0** for the occurrence-level inventory/reconciliation and merged V2
+  completeness. `COVERAGE_VERSION` 1.6.0, `INDEX_RULE_VERSION` 2.6.0 and the
+  accepted OCR/V1/V2 admission rules are unchanged.
 - Feature flag OFF leaves the native path unchanged. A feature-disabled
   processing pass writes an explicit current-pass row and cannot inherit an
   earlier OCR-enabled pass's coverage or identity; a raster page with no native

@@ -10,6 +10,7 @@ import type {
   ReviewContract,
   ReviewEvent,
   ReviewMutationResult,
+  OcrStatus,
   RunStatus,
   Settings,
   VisualStatus,
@@ -66,6 +67,8 @@ export interface AppModel {
   contractError: string | null;
   runStatus: RunStatus | null;
   visualStatus: VisualStatus | null;
+  /** Local pinned OCR readiness; never inferred from a provider key. */
+  ocrStatus: OcrStatus | null;
   job: JobState | null;
   selection: Selection;
   filters: ResultFilters;
@@ -99,6 +102,7 @@ export const state: AppModel = {
   contractError: null,
   runStatus: null,
   visualStatus: null,
+  ocrStatus: null,
   job: null,
   selection: { findingKey: null, sourceIndex: 0, targetIndex: 0, maximize: "none" },
   filters: {
@@ -458,15 +462,27 @@ export async function selectProject(projectId: string): Promise<void> {
   state.contractLoading = true;
   state.runStatus = null;
   state.visualStatus = null;
+  state.ocrStatus = null;
   state.selection = { findingKey: null, sourceIndex: 0, targetIndex: 0, maximize: "none" };
   state.reviewDraft = { findingKey: null, status: "", note: "", dirty: false, saving: false };
   state.reviewHistory = {};
   state.reviewHistoryLoading = null;
-  emit("project", "contract", "selection", "runStatus", "visualStatus", "reviewDraft", "reviewHistory", "job");
+  emit(
+    "project",
+    "contract",
+    "selection",
+    "runStatus",
+    "visualStatus",
+    "ocrStatus",
+    "reviewDraft",
+    "reviewHistory",
+    "job",
+  );
   await Promise.all([
     loadContract(projectId),
     refreshRunStatus(projectId),
     refreshVisualStatus(projectId),
+    refreshOcrStatus(projectId),
     refreshJob(projectId),
   ]);
   // Restore a live view when the backend reports an active job (e.g. after a
@@ -566,6 +582,23 @@ export async function refreshVisualStatus(projectId?: string): Promise<void> {
   if (ticket.isCurrent()) emit("visualStatus");
 }
 
+/** Fetch the local pinned OCR readiness (no inference, no provider). */
+export async function refreshOcrStatus(projectId?: string): Promise<void> {
+  const id = projectId ?? state.selectedProjectId;
+  if (!id) return;
+  const ticket = projectRequests.begin("ocrStatus", id);
+  try {
+    const status = await api.ocrStatus(id);
+    if (!ticket.isCurrent()) return;
+    state.ocrStatus = status;
+  } catch {
+    if (!ticket.isCurrent()) return;
+    // Leave unknown rather than inferring availability from a provider key.
+    state.ocrStatus = null;
+  }
+  if (ticket.isCurrent()) emit("ocrStatus");
+}
+
 // ---------------------------------------------------------------------------
 // Analysis job
 // ---------------------------------------------------------------------------
@@ -600,6 +633,8 @@ export async function startAnalysis(
     max_cost?: number;
     concurrency?: number;
     analysis_mode?: string;
+    offline_full_review?: boolean;
+    ocr?: boolean;
   },
 ): Promise<void> {
   const project = selectedProject();

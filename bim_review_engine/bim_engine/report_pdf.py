@@ -661,19 +661,50 @@ def _limitations(data: dict) -> list[str]:
             "fullgreindar fyrr en sjónræna lestrinum er lokið."
         )
     inventory_files = inventory.get("files") or []
-    unaccounted = [
-        f
-        for f in inventory_files
-        if str(f.get("status") or "") != "extracted"
-        or not f.get("drawing_identifier")
-        or f.get("needs_alternative")
-    ]
+    occurrence_authoritative = bool(inventory.get("occurrence_authoritative"))
+    if occurrence_authoritative:
+        unaccounted = [
+            f
+            for f in inventory_files
+            if str(f.get("disposition") or "") != "processed"
+        ]
+    else:
+        unaccounted = [
+            f
+            for f in inventory_files
+            if str(f.get("status") or "") != "extracted"
+            or not f.get("drawing_identifier")
+            or f.get("needs_alternative")
+        ]
     if inventory_files and unaccounted:
         out.append(
-            f"{len(unaccounted)} af {len(inventory_files)} skráðum skjölum luku ekki "
-            "fullum útdrætti, bera ekkert skráð teikningarauðkenni eða krefjast "
-            "sjónræns lestrar; pakkaathuganir ber að lesa í því ljósi."
+            f"{len(unaccounted)} af {len(inventory_files)} skráðum inntökum luku ekki "
+            "fullri vinnslu, bera ekkert skráð teikningarauðkenni, eru óstudd eða "
+            "krefjast sjónræns lestrar; pakkaathuganir ber að lesa í því ljósi."
         )
+    if occurrence_authoritative:
+        unsupported = int(inventory.get("reconciliation", {}).get("unsupported_inputs") or 0)
+        corrupt = int(
+            inventory.get("reconciliation", {}).get("corrupted_unreadable_inputs") or 0
+        )
+        duplicates = int(
+            inventory.get("reconciliation", {}).get("duplicate_content_inputs") or 0
+        )
+        if unsupported:
+            out.append(
+                f"{unsupported} valin inntök eru ekki studdar PDF-teikningar og voru "
+                "ekki greind. Þau eru skráð með skýrri stöðu en ekki sem unnar teikningar."
+            )
+        if corrupt:
+            out.append(
+                f"{corrupt} valin PDF-inntök eru gölluð, ólæsileg, dulrituð eða án síðna. "
+                "Þau dragast ekki úr upptalningunni og eru ekki talin greind."
+            )
+        if duplicates:
+            out.append(
+                f"{duplicates} valin inntök endurnýta sama efnissönnun og annað inntak. "
+                "Hvert tilvik heldur eigin auðkenni og stöðu; sönnunin er sameiginleg."
+            )
     if review.get("available"):
         out.append(
             "Teikningasafnsyfirferð sýnir prentaðar tilvísanir og hvort markteikning "

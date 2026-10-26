@@ -69,6 +69,11 @@ python -m bim_engine --data-dir <dir> visual-dry-run
 - Resume with `visual-resume` (or the GUI). Resume continues the **durable**
   queue; completed tasks are not repeated.
 - Control-file paths reject unsafe run ids and may not escape the data dir.
+- **Index/OCR step.** The cooperative Pause is a V2 task-boundary control. An
+  in-progress extraction/index/OCR step completes its current page/step; Stop is
+  the hard interruption path. Completed pages and OCR cache observations are
+  durable and are reused on resume. No hard cancellation of an executing ONNX
+  inference is claimed.
 - **V2 engineering runs (Stage 4C-1/4C-1R/4C-1R2).** The same per-run control file
   is honoured by the V2 pass. A live pass persists `pausing` immediately (request
   accepted; in-flight work still settling) and `paused` only after in-flight work
@@ -292,31 +297,40 @@ Preconditions:
 
 - the project and its source PDFs are registered in the **installed release**
   (engine data under `%LOCALAPPDATA%\Teikningayfirferd`);
-- for external DeepSeek processing, a **fresh, content-bound live-V2 consent** is
-  recorded for that project (the start card's "Veita heimild fyrir lifandi
-  V2-greiningu"), binding the project's current content identity, the exact
-  source-file SHA-256 set and its engine data directory; a saved API key alone is
-  never authorization;
-- a DeepSeek credential is available to the application (stored in Stillingar or
-  the documented environment fallback).
+- the offline full review requires **no provider and no API key**; local pinned
+  OCR is used only when the engine's build gate admits it. The `ocr-status`
+  command reports available/disabled/unavailable and the exact local reason;
+- for the separate optional DeepSeek-assisted V2 path, a **fresh, content-bound
+  live-V2 consent** is recorded for that project (the start card's "Veita heimild
+  fyrir lifandi V2-greiningu"), binding the project's current content identity,
+  the exact source-file SHA-256 set and its engine data directory; a saved API key
+  alone is never authorization;
+- a DeepSeek credential is available to the application only if that optional
+  cloud path is intended.
 
 Procedure:
 
 1. Create a **new** project and register the intended drawing collection. Confirm
-   the document inventory shows exactly those files.
-2. Record the live consent for *that* collection if external AI processing is
-   intended. Without it the review still runs natively and discloses that
-   AI-capable tasks were skipped.
-3. Start **Hefja heildaryfirferð**. The job runs `extract|index|detect` then the
-   V2 visual step. The application selects the necessary reads; only
-   evidence-driven regions of the approved pages are rendered and transmitted.
-4. Monitor progress; the run may honestly finish **partial**
-   (`engineering_complete = false`) with open mandatory questions. A partial
-   result is not a completed review.
-5. Inspect the findings (AI-supported candidates) and open questions, open the
-   source drawings/evidence, and export the PDF report. If a finding is still
-   unreviewed, choose a report scope that includes unreviewed candidates — the
-   results view states how many the current scope omits.
+   the reconciliation shows exactly those selected occurrences, including any
+   unsupported, corrupt, encrypted, zero-page or duplicate-content inputs.
+2. For the source full-review profile, the desktop sends the explicit
+   `offline_full_review` + `ocr` profile. No developer command-line flag is
+   required. A source build outside production must satisfy the existing
+   `BIM_V2_DEV=1` + authorized synthetic-root gate; an installed release uses its
+   own production gate.
+3. Start **Hefja heildaryfirferð**. The job runs `extract → index → detect` then
+   the V2 visual step. Indexing runs local OCR only where the native-first policy
+   says it is needed; detection runs the accepted V1 native/OCR comparison; V2
+   stays native-equivalent.
+4. Monitor progress. The run may honestly finish **partial** with open mandatory
+   questions, failed/limited inputs, or OCR-required pages that were not read.
+   A partial result is not a completed review. A failed/corrupt/unsupported input
+   never counts as a successfully analyzed drawing.
+5. Inspect the findings, source/evidence, input/page reconciliation and open
+   questions, then export the PDF report. The report is built from the same
+   contract as the Results view. If a finding is still unreviewed, choose a
+   report scope that includes unreviewed candidates — the results view states how
+   many the current scope omits.
 
 **Stage 4C-1/4C-1R activation note.** The V2 engine honours a cooperative pause at
 safe checkpoints (including the final dispatch gate) and exposes truthful durable
@@ -376,11 +390,14 @@ change to coverage/status semantics. Do not enable it by default; it must remain
 inactive until the documented V2 integration/quality benchmarks pass and a
 separate authorization is given.
 
-## 21. Experimental OCR fusion diagnostics (Stage 3, default OFF)
+## 21. Experimental OCR fusion diagnostics (Stage 3; source full review only)
 
-Stage 3 native/OCR fusion is **not active in normal operation**. It requires both
-`BIM_OCR_EXPERIMENTAL=1` and `BIM_OCR_FUSION=1` (or the equivalent `Config`
-fields). Do not enable it on installed production projects or any project under
+Stage 3 native/OCR fusion remains **not active in the installed 0.7.9 shell**.
+The source desktop full-review profile enables it through typed `Config` flags
+(`ocr_experimental_enabled`, `ocr_fusion_enabled`,
+`ocr_engineering_comparison_enabled`). A frozen build still requires the
+explicit `ocr_models/QUALIFICATION_AUTHORIZED` marker. Do not enable it on
+installed production projects or any project under
 `%LOCALAPPDATA%\Teikningayfirferd`; use an isolated synthetic development
 database.
 
@@ -394,13 +411,23 @@ python -m bim_engine --data-dir <isolated-dir> --offline-ocr detect --run-id <id
 ```
 
 `--offline-ocr` sets the existing OCR flags and the Offline Core 1R comparison
-flag. It does not activate OCR in a frozen or installed sidecar:
+flag. Since Offline Core 2 the source desktop full review forwards
+`--offline-full-review` + `--offline-ocr` through Rust to the bridge; the
+installed/frozen shell is still not wired and
 `ocr_feature.ocr_feature_enabled` still requires the explicit
-`ocr_models/QUALIFICATION_AUTHORIZED` marker, and the desktop bridge does not
-forward the switch. Native extraction/title-block/reference evidence is always
-produced first; the existing planner decides whether OCR is required. OCR-only
-or explicitly conflicting numeric observations are admitted into the existing
-`dimension_annotations` table with provenance.
+`ocr_models/QUALIFICATION_AUTHORIZED` marker there. Native
+extraction/title-block/reference evidence is always produced first; the existing
+planner decides whether OCR is required. OCR-only or explicitly conflicting
+numeric observations are admitted into the existing `dimension_annotations`
+table with provenance.
+
+Use `ocr-status` for a non-inference readiness check:
+
+```powershell
+python desktop\bridge\bim_bridge.py ocr-status --data-dir <isolated-dir> --offline-full-review
+```
+
+It reports the local pinned model/backend state and `provider_required: false`.
 
 Offline Core 1R admission:
 

@@ -310,6 +310,9 @@ export interface VisualStatus {
   interrupted_task_ids?: number[];
   /** Live progress derived from persisted state; present on newer engines. */
   progress?: VisualProgress;
+  /** Core 2 occurrence/engineering reconciliation (read-only projection). */
+  reconciliation?: InputReconciliation;
+  inventory?: RunInventory;
   [key: string]: unknown;
 }
 
@@ -963,29 +966,124 @@ export interface CoveragePass {
   [key: string]: unknown;
 }
 
-/** One registered source document and its per-page examination state. */
+/** One selected input occurrence and its per-page examination state. */
 export interface RunInventoryFile {
+  input_id?: string;
   rel_path: string;
+  /** `pdf` or `unsupported`; absent on a pre-Core-2 historical projection. */
+  kind?: string;
   status: string;
+  /** Terminal occurrence disposition: processed/limited/failed/unsupported/deferred/pending. */
+  disposition?: string;
+  reason?: string | null;
+  content_duplicate_of_input_id?: string | null;
+  duplicate_of_known_input?: boolean;
   error: string | null;
   page_count: number;
+  pages_discovered?: number;
+  pages_registered?: number;
+  pages_processed?: number;
+  pages_failed?: number;
   drawing_identifier: string | null;
   identity_agreement: string | null;
   needs_alternative: boolean;
-  pages: { page_index: number; status: string; reused: boolean }[];
+  pages: {
+    page_index: number;
+    page_uid?: string;
+    status: string;
+    disposition?: string;
+    reused: boolean;
+    reason?: string | null;
+  }[];
 }
 
-/** The complete registered-document inventory of a run (read-only projection). */
+/** Occurrence/page/engineering reconciliation for a run. */
+export interface InputReconciliation {
+  version?: string;
+  authoritative?: boolean;
+  selected_occurrences?: number;
+  pdf_occurrences?: number;
+  unsupported_inputs?: number;
+  accepted_supported_pdfs?: number;
+  corrupted_unreadable_inputs?: number;
+  duplicate_content_inputs?: number;
+  discovered_pdf_pages?: number;
+  registered_pages?: number;
+  unique_evidence_pages?: number;
+  input_processed_pages?: number;
+  input_failed_pages?: number;
+  shared_evidence_page_reuses?: number;
+  pages_analyzed_natively?: number;
+  pages_alternative_required?: number;
+  pages_requiring_ocr?: number;
+  pages_ocr_completed?: number;
+  pages_ocr_incomplete?: number;
+  ocr_unread_regions?: number;
+  pages_limited_or_unreadable?: number;
+  processed_inputs?: number;
+  limited_inputs?: number;
+  failed_inputs?: number;
+  pending_inputs?: number;
+  deferred_inputs?: number;
+  outstanding_work?: number;
+  pending_work?: number;
+  accountability_complete?: boolean;
+  processing_complete?: boolean;
+  engineering_complete?: boolean;
+  v1_complete?: boolean;
+  v2_complete?: boolean;
+  complete?: boolean;
+  v2?: {
+    status?: string | null;
+    complete?: boolean;
+    pending_tasks?: number;
+    running_tasks?: number;
+    failed_tasks?: number;
+    uncertain_tasks?: number;
+  };
+  page_states?: Record<string, number>;
+  limitations?: string[];
+  inputs?: RunInventoryFile[];
+  [key: string]: unknown;
+}
+
+/** The complete selected-input inventory of a run (read-only projection). */
 export interface RunInventory {
+  inventory_version?: string;
+  occurrence_authoritative?: boolean;
   total_files: number;
   total_pages: number;
   processed_pages: number;
   incomplete_pages: number;
   alternative_required_pages: number;
   failed_pages: number;
+  unique_evidence_pages?: number;
+  unique_processed_pages?: number;
   page_states: Record<string, number>;
   file_states: Record<string, number>;
   files: RunInventoryFile[];
+  reconciliation?: InputReconciliation;
+}
+
+/** Local pinned OCR readiness (no inference and no provider). */
+export interface OcrStatus {
+  state: "available" | "disabled" | "unavailable" | string;
+  available: boolean;
+  reason: string | null;
+  frozen_build?: boolean;
+  qualification_authorized?: boolean;
+  ocr_requested?: boolean;
+  ocr_fusion_enabled?: boolean;
+  native_comparison?: boolean;
+  ocr_engineering_comparison?: boolean;
+  models_verified?: boolean;
+  backend_available?: boolean;
+  manifest_id?: string | null;
+  composite_model_sha256?: string | null;
+  engine?: string;
+  engine_version?: string;
+  runtime?: string;
+  [key: string]: unknown;
 }
 
 export interface AnalysisCoverage {
@@ -1198,6 +1296,8 @@ export interface RunStatus {
   reused_pages: number;
   errors: number;
   counts?: EngineRunSummary["counts"];
+  reconciliation?: InputReconciliation;
+  inventory?: RunInventory;
   [key: string]: unknown;
 }
 

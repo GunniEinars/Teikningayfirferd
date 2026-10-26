@@ -1778,6 +1778,24 @@ pub fn run_status(state: State<'_, AppState>, project_id: String) -> AppResult<V
     )
 }
 
+/// Report local pinned OCR readiness for a project (no inference, no provider,
+/// no database write). The installed/frozen build reports its build gate
+/// honestly; the UI must show the limitation instead of pretending OCR ran.
+#[tauri::command]
+pub fn ocr_status(state: State<'_, AppState>, project_id: String) -> AppResult<Value> {
+    let project = state.project(&project_id)?;
+    state.bridge()?.call_with_timeout(
+        &[
+            "ocr-status",
+            "--data-dir",
+            &project.engine_data_dir,
+            "--offline-full-review",
+        ],
+        Duration::from_secs(60),
+        "ocr-status",
+    )
+}
+
 #[derive(Debug, Deserialize)]
 pub struct StartAnalysisReq {
     pub project_id: String,
@@ -1808,6 +1826,43 @@ pub struct StartAnalysisReq {
     /// enabled in this process (`BIM_V2_DEV=1`) and the level is `heild`.
     #[serde(default)]
     pub analysis_mode: Option<String>,
+    /// Explicit canonical full offline engineering review. Only valid for the
+    /// `heild` level with `analysis_mode = "v2_engineering"`. Enables the
+    /// accepted V1 native comparison and local OCR-assisted evidence path; it
+    /// never selects or implies a cloud provider.
+    #[serde(default)]
+    pub offline_full_review: Option<bool>,
+    /// Explicit typed local-OCR request. Only valid together with
+    /// `offline_full_review`; the engine still refuses OCR in a frozen build
+    /// without the qualification marker.
+    #[serde(default)]
+    pub ocr: Option<bool>,
+}
+
+/// Validate the explicit Core 2 offline-review request before any child process
+/// starts. The Python bridge remains authoritative for build/OCR gates; this
+/// only prevents a caller from smuggling OCR or an offline profile into a level
+/// that cannot honour it.
+fn validate_offline_review_request(
+    level: &str,
+    is_v2: bool,
+    offline_full_review: bool,
+    offline_ocr: bool,
+) -> Result<(), String> {
+    if offline_full_review && (!is_v2 || level != "heild") {
+        return Err(
+            "Ótengd heildaryfirferð krefst heildarstigs og innbyggðs \
+             verkfræðihams."
+                .into(),
+        );
+    }
+    if offline_ocr && !offline_full_review {
+        return Err(
+            "Staðbundin OCR er aðeins í boði innan ótengdrar heildaryfirferðar."
+                .into(),
+        );
+    }
+    Ok(())
 }
 
 #[tauri::command]
@@ -1825,6 +1880,18 @@ pub fn start_analysis(
     // requested cloud processing *and* the operator granted an explicit,
     // content-bound consent for this project.
     let live_v2 = is_v2 && req.level == "heild" && req.cloud;
+    // Core 2: the canonical full offline review is an explicit typed decision.
+    // It enables local deterministic V1 comparison and local OCR, and must never
+    // be smuggled in by a bare level name or inherited environment variable.
+    let offline_full_review = req.offline_full_review.unwrap_or(false);
+    let offline_ocr = req.ocr.unwrap_or(offline_full_review);
+    validate_offline_review_request(
+        req.level.as_str(),
+        is_v2,
+        offline_full_review,
+        offline_ocr,
+    )
+    .map_err(AppError::Message)?;
     if is_v2 {
         if req.level != "heild" {
             return Err(AppError::Message(
@@ -1934,6 +2001,8 @@ pub fn start_analysis(
     // The resume choice is explicit and independent of authorization: a new
     // analysis must never reuse a persisted visual run by accident.
     options.resume = req.resume;
+    options.offline_full_review = offline_full_review;
+    options.offline_ocr = offline_ocr;
     options.max_concurrency = req.concurrency;
     // A stale cooperative-pause request is cleared by `JobManager::start` only
     // once the start has been accepted (after its active-job guard), so a
@@ -3167,5 +3236,23 @@ mod v2_dev_tests {
         assert!(!v2_dev_flag(Some("0")));
         assert!(!v2_dev_flag(Some("true")));
         assert!(!v2_dev_flag(Some("")));
+    }
+}
+
+#[cfg(test)]
+mod offline_review_request_tests {
+    use super::validate_offline_review_request;
+
+    #[test]
+    fn full_offline_review_requires_heild_v2() {
+        assert!(validate_offline_review_request("heild", true, true, true).is_ok());
+        assert!(validate_offline_review_request("grunn", true, true, true).is_err());
+        assert!(validate_offline_review_request("heild", false, true, true).is_err());
+    }
+
+    #[test]
+    fn ocr_requires_the_explicit_full_review() {
+        assert!(validate_offline_review_request("heild", true, false, true).is_err());
+        assert!(validate_offline_review_request("heild", true, true, false).is_ok());
     }
 }

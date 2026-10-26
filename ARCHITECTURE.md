@@ -90,11 +90,36 @@ the scroll position survive the round trip. See
 - The staged engine tree is verified byte-identical to the fresh freeze before
   packaging; the `bim_bridge.exe` SHA-256 is recorded in the build manifest.
 
+### 2a. Offline Core 2 full-review orchestration (source-qualified)
+
+The normal desktop `heild` action is the single full-review path:
+
+1. `commands::start_analysis` validates the explicit typed request
+   (`offline_full_review`, `ocr`, `analysis_mode = v2_engineering`) and refuses
+   OCR outside the full-review profile.
+2. `jobs.rs` plans `extract → index → detect → visual` and forwards
+   `--offline-full-review`, `--offline-ocr` and
+   `--native-dimension-comparison` to every step.
+3. `bim_bridge.py` builds the engine configuration from those flags through
+   `bim_engine.offline_review.build_full_review_config` — not from an inherited
+   environment variable.
+4. `index` runs the existing native-first extraction/OCR policy; `detect` runs
+   the accepted deterministic V1 rules and V1 native/OCR-assisted type-level
+   comparison; `visual` runs the existing V2 engineering orchestration.
+5. The job reports a clean completion only when the persisted occurrence/page
+   reconciliation says `processing_complete` and the V2 projection says
+   engineering work is complete. A completed task ledger with unresolved
+   mandatory questions is partial.
+
+OCR remains build-gated: the frozen installed shell refuses it without the
+explicit qualification marker. The source `--offline-full-review` path is a
+development/qualification profile, not an installed-release activation.
+
 ## 3. Persistence (SQLite)
 
 - One SQLite database per project, opened in **WAL** mode with a busy timeout,
   so concurrent workers wait rather than fail.
-- **Version-driven, additive migrations.** `_SCHEMA_V1_SQL … _SCHEMA_V17_SQL` in
+- **Version-driven, additive migrations.** `_SCHEMA_V1_SQL … _SCHEMA_V18_SQL` in
   `bim_engine/storage.py`; `Database.init_schema()` builds a fresh database at
   the current version or applies ordered, non-destructive migrations
   (`Database._migrate`). Every migration step and the version stamp commit in a
@@ -104,7 +129,7 @@ the scroll position survive the round trip. See
   read can never migrate or rewrite a database.
 - No migration ever drops, rewrites or reinterprets an existing row.
 
-Current schema version: **17** (`bim_engine/constants.py: SCHEMA_VERSION`).
+Current schema version: **18** (`bim_engine/constants.py: SCHEMA_VERSION`).
 
 Key tables: `source_files`, `pages`, `text_spans` (Phase 1);
 `drawing_identities`, `markers`, `"references"`, `reference_candidates`,
@@ -116,11 +141,14 @@ printed-dimension annotation evidence) and `drawing_views` (v13 grounded
 view/scale declarations; annotation rows carry the chosen view, applicable
 scales, scale authority, unit status and notation/property status); `visual_runs`,
 `visual_tasks`, `visual_observations`, `visual_comparisons`, `visual_findings`,
-`visual_skill_runs`, `visual_usage` (Phase 4–8); and the isolated v14–v17
+`visual_skill_runs`, `visual_usage` (Phase 4–8); the isolated v14–v18
 `ocr_runs`, `ocr_regions`, `ocr_lines`, `ocr_hypotheses`, `ocr_cache`,
 `analysis_completeness` and `analysis_run_completeness` tables (Stage 1 offline
-OCR foundation plus Stage 3 remediation, feature-flagged OFF; no default
-pipeline writer).
+OCR foundation plus Stage 3 remediation; source full review can enable it, the
+installed frozen build remains fail-closed); and v18 `run_inputs`,
+`run_input_pages` (Offline Core 2 occurrence-level input accountability, mapped
+onto the existing shared `run_pages` evidence). Historical pre-v18 runs keep no
+occurrence rows and are projected through an explicit legacy fallback.
 
 ## 4. Drawing relationship graph
 
@@ -506,14 +534,20 @@ is read-only unless an explicit, atomic migration/upgrade command is run.
    comparison state.
 9. **Review:** a human accepts/rejects each finding; the decision is appended to
    `review_events`. The read-only review contract (`review_contract.py`,
-   `CONTRACT_VERSION` **1.8.0**) additionally carries a complete **document
-   inventory** — every registered source file with its status, native drawing
-   identifier, per-page states, processed-vs-incomplete counts and a
-   `needs_alternative` flag for a sheet with no native text — and the run's
-   explicit **analysis mode** (V1 default / opt-in V2 engineering) with the V2
-   coverage/unresolved-question summary. It is a pure projection over
-   `run_files`/`run_pages`/`drawing_identities`/`run_events` and adds no new
-   source of truth; the Rust shell pipes the whole contract through unchanged.
+   `CONTRACT_VERSION` **1.15.0**) carries a complete **input/page inventory** —
+   every selected occurrence with its kind, status, disposition, reason,
+   duplicate-content source, native drawing identifier and per-page evidence
+   mapping — plus the run's explicit **analysis mode** (V1 default / V2
+   engineering) with the V2 coverage/unresolved-question summary. Core 2 adds a
+   `reconciliation` block that separates processing accountability from
+   engineering comprehension: selected/PDF/unsupported/corrupt/duplicate inputs,
+   discovered and unique evidence pages, native/OCR-required/OCR-completed/
+   limited pages, V1/V2 stage completion, outstanding work and explicit
+   limitations. It is a pure projection over
+   `run_inputs`/`run_input_pages`/`run_files`/`run_pages`/`drawing_identities`/
+   `run_events`; historical runs use the explicit legacy projection. The Rust
+   shell pipes the whole contract through unchanged, and the PDF report is built
+   from it.
    The finding evidence locator (`drawing_evidence.py`,
    `CONTRACT_VERSION` **1.2.0**) distinguishes the **actual source drawing** that
    contains a printed marker/reference from the **referenced target identifier**:

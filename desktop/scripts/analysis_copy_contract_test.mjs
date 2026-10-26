@@ -14,6 +14,7 @@ const here = dirname(fileURLToPath(import.meta.url));
 const srcDir = join(here, "..", "src");
 const i18n = readFileSync(join(srcDir, "i18n.ts"), "utf8");
 const view = readFileSync(join(srcDir, "views", "verkefni.ts"), "utf8");
+const api = readFileSync(join(srcDir, "api.ts"), "utf8");
 const settings = readFileSync(join(srcDir, "components", "settings.ts"), "utf8");
 const status = readFileSync(join(srcDir, "analysis_status.ts"), "utf8");
 
@@ -110,10 +111,17 @@ assert.match(view, /setV2LiveAuthorization\(project\.id/);
 assert.match(view, /analysis_mode:\s*"v2_engineering",[\s\S]{0,140}cloud:\s*true/);
 assert.match(view, /provider:\s*"deepseek"/);
 
-// No premature OCR advertisement in ordinary analysis copy.
-for (const key of ordinaryAnalysisKeys) {
-  assert.ok(!/\bOCR\b/i.test(value(key)), `${key} must not advertise OCR yet`);
-}
+// Offline Core 2: local OCR is implemented and is surfaced as a real local
+// capability with an explicit limitation, never as a provider feature.
+assert.match(value("analysis.ocr.title"), /Staðbundin OCR/);
+assert.match(value("analysis.ocr.available"), /staðbundin|líkön/i);
+assert.match(value("analysis.ocr.limited"), /takmarkaðar|fullgreindar/i);
+assert.match(value("analysis.ocr.unavailable"), /\{reason\}/);
+assert.ok(!/DeepSeek/i.test(value("analysis.ocr.available")));
+assert.ok(!/ský|cloud/i.test(value("analysis.ocr.available")));
+assert.match(view, /ocrCallout\(\)/);
+assert.match(view, /state\.ocrStatus/);
+assert.match(api, /ocrStatus:\s*\(projectId: string\)/);
 
 // The primary description names implemented local capabilities, not a promise
 // that every drawing can be fully interpreted.

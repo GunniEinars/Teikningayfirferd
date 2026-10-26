@@ -12,6 +12,7 @@ import type {
   FolderAiAuthorization,
   FolderInspection,
   JobState,
+  OcrStatus,
   OrphanScan,
   Project,
   ProjectDraft,
@@ -149,6 +150,7 @@ export const api = {
 
   runStatus: (projectId: string) => call<RunStatus>("run_status", { projectId }),
   visualStatus: (projectId: string) => call<VisualStatus>("visual_status", { projectId }),
+  ocrStatus: (projectId: string) => call<OcrStatus>("ocr_status", { projectId }),
   setCloudAuthorization: (projectId: string, authorized: boolean) =>
     call<Project>("set_cloud_authorization", { projectId, authorized }),
   // Live V2 engineering analysis consent (DEV-only). Content-bound; never
@@ -183,6 +185,8 @@ export const api = {
     max_cost?: number;
     concurrency?: number;
     analysis_mode?: string;
+    offline_full_review?: boolean;
+    ocr?: boolean;
   }) => call<JobState>("start_analysis", { req }),
   analysisJob: (projectId: string) => call<JobState | null>("analysis_job", { projectId }),
   stopAnalysis: (projectId: string) => call<boolean>("stop_analysis", { projectId }),

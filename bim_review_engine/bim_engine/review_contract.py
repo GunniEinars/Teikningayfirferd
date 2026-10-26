@@ -65,7 +65,7 @@ from .v2_comparison import V2_COMPARISON_KIND
 from .visual_store import page_file_index
 
 CONTRACT_TYPE = "bim_review_engine.drawing_review"
-CONTRACT_VERSION = "1.14.0"
+CONTRACT_VERSION = "1.15.0"
 V2_COMPARISON_PHASE = "v2_engineering_comparison"
 
 # Viewer / packaging contract. Static facts, not runtime data.
@@ -1721,14 +1721,16 @@ def _durable_questions(db: Database, run_id: str) -> dict:
 
 
 def _inventory(db: Database, run_id: str) -> dict:
-    """The complete registered-document inventory for a run (read-only projection).
+    """The complete input/page inventory for a run (read-only projection).
 
-    The desktop reviewer must be able to confirm *which* drawings were registered
-    and see, per document, whether it was examined — the gap a 116-document review
-    cannot work around. This is a pure projection over the existing
-    ``run_files`` / ``run_pages`` membership rows and the ``drawing_identities``
-    index; it adds no new source of truth and writes nothing.
+    Offline Core 2 adds occurrence-level accountability: every selected input
+    (including duplicates, unsupported files, corrupt/encrypted PDFs and
+    zero-page PDFs) is listed with its own disposition. The legacy content/page
+    fields are preserved for existing consumers; the ``reconciliation`` object
+    and per-input records are the authoritative occurrence-level projection.
     """
+    from .input_accountability import reconcile_inputs
+
     # Deterministic pick: the primary identity row for the file's first page. The
     # index normally keeps one row per page; the explicit ORDER BY makes the
     # projection order-independent if a future migration ever stores more than one.
@@ -1740,52 +1742,154 @@ def _inventory(db: Database, run_id: str) -> dict:
         (run_id,),
     ):
         identities.setdefault(row["page_uid"], row)
-    files: list[dict] = []
-    for row in db.get_run_files(run_id):
-        pages = db.get_run_pages_for_file(int(row["run_file_id"]))
-        first_uid = pages[0]["page_uid"] if pages else None
-        identity = identities.get(first_uid) if first_uid else None
-        page_statuses = [p["status"] for p in pages]
-        files.append({
-            "rel_path": row["rel_path"],
-            "status": row["status"],
-            "error": row["first_error"],
-            "page_count": int(row["page_count"] or len(pages)),
-            "drawing_identifier": identity["full_identifier"] if identity else None,
-            "identity_agreement": identity["agreement"] if identity else None,
-            # A file whose page(s) carry no native text is registered and
-            # extracted, but it still needs an alternative (visual) read before
-            # it can be analysed: the reviewer must not read it as fully examined.
-            "needs_alternative": PAGE_ALTERNATIVE_REQUIRED in page_statuses,
-            "pages": [
-                {
-                    "page_index": int(p["page_index"]),
-                    "status": p["status"],
-                    "reused": bool(p["reused"]),
-                }
-                for p in pages
-            ],
-        })
-    page_states = db.count_run_pages_by_status(run_id)
-    total_pages = sum(page_states.values())
-    # Extraction is "processed" once a page reached a terminal, accounted state
-    # (native text extracted, or an explicit alternative-required marker). A page
-    # still pending/processing/failed has not been processed; the reviewer sees it
-    # as outstanding, and it is never counted as analysed.
-    processed_pages = sum(
+
+    reconciliation = reconcile_inputs(db, run_id)
+    page_states = reconciliation["page_states"]
+    unique_total = sum(page_states.values())
+    unique_processed = sum(
         n for state, n in page_states.items() if state in _PROCESSED_PAGE_STATES
     )
+    run_file_states = db.count_run_files_by_status(run_id)
+    run_files = db.get_run_files(run_id)
+    run_file_by_id = {int(row["run_file_id"]): row for row in run_files}
+    evidence_status = {
+        str(row["page_uid"]): str(row["status"])
+        for row in db.get_run_pages(run_id)
+    }
+
+    if reconciliation["authoritative"]:
+        files: list[dict] = []
+        duplicate_by_input = {
+            item["input_id"]: item.get("content_duplicate_of_input_id")
+            for item in reconciliation["inputs"]
+        }
+        for item in reconciliation["inputs"]:
+            pages = item["pages"]
+            first_uid = pages[0]["page_uid"] if pages else None
+            identity = identities.get(first_uid) if first_uid else None
+            statuses = [
+                evidence_status.get(str(page["page_uid"]), page["status"])
+                for page in pages
+            ]
+            run_file = run_file_by_id.get(int(item.get("run_file_id") or -1))
+            files.append({
+                "input_id": item["input_id"],
+                "rel_path": item["rel_path"],
+                "kind": item["kind"],
+                "input_status": item["status"],
+                # Existing consumers read `status`; keep the registered-file state
+                # for supported PDFs while `disposition` is the Core 2 authority.
+                "status": (
+                    str(run_file["status"]) if run_file is not None else item["status"]
+                ),
+                "disposition": item["disposition"],
+                "reason": item["reason"],
+                "content_duplicate_of_input_id": item.get(
+                    "content_duplicate_of_input_id"
+                ),
+                "error": item["reason"],
+                "page_count": int(item["page_count"]),
+                "pages_discovered": int(item["pages_discovered"]),
+                "pages_registered": int(item["pages_registered"]),
+                "pages_processed": int(item["pages_processed"]),
+                "pages_failed": int(item["pages_failed"]),
+                "drawing_identifier": identity["full_identifier"] if identity else None,
+                "identity_agreement": identity["agreement"] if identity else None,
+                "needs_alternative": PAGE_ALTERNATIVE_REQUIRED in statuses,
+                "pages": [
+                    {
+                        "page_index": int(page["page_index"]),
+                        "page_uid": page["page_uid"],
+                        "status": statuses[index],
+                        "disposition": page["disposition"],
+                        "reused": bool(page["reused"]),
+                        "reason": page.get("reason"),
+                    }
+                    for index, page in enumerate(pages)
+                ],
+                "duplicate_of_known_input": bool(
+                    duplicate_by_input.get(item["input_id"])
+                ),
+            })
+        total_pages = int(reconciliation["discovered_pdf_pages"])
+        processed_pages = int(reconciliation["input_processed_pages"])
+        failed_pages = int(reconciliation["input_failed_pages"])
+        alternative_pages = sum(
+            1
+            for file in files
+            for page in file["pages"]
+            if page["status"] == PAGE_ALTERNATIVE_REQUIRED
+        )
+        total_files = int(reconciliation["selected_occurrences"])
+    else:
+        # Explicit legacy fallback for a pre-v18 run. No occurrence row exists,
+        # so no duplicate/unsupported disposition is invented.
+        files = []
+        for row in db.get_run_files(run_id):
+            pages = db.get_run_pages_for_file(int(row["run_file_id"]))
+            first_uid = pages[0]["page_uid"] if pages else None
+            identity = identities.get(first_uid) if first_uid else None
+            page_statuses = [p["status"] for p in pages]
+            files.append({
+                "input_id": f"legacy-{row['run_file_id']}",
+                "rel_path": row["rel_path"],
+                "kind": "pdf",
+                "status": row["status"],
+                "disposition": (
+                    "processed" if row["status"] == "extracted" else "pending"
+                ),
+                "reason": row["first_error"],
+                "content_duplicate_of_input_id": None,
+                "error": row["first_error"],
+                "page_count": int(row["page_count"] or len(pages)),
+                "pages_discovered": int(row["page_count"] or len(pages)),
+                "pages_registered": len(pages),
+                "pages_processed": sum(
+                    1 for s in page_statuses
+                    if s in (PAGE_EXTRACTED, PAGE_ALTERNATIVE_REQUIRED)
+                ),
+                "pages_failed": page_statuses.count(PAGE_FAILED),
+                "drawing_identifier": identity["full_identifier"] if identity else None,
+                "identity_agreement": identity["agreement"] if identity else None,
+                "needs_alternative": PAGE_ALTERNATIVE_REQUIRED in page_statuses,
+                "pages": [
+                    {
+                        "page_index": int(p["page_index"]),
+                        "page_uid": p["page_uid"],
+                        "status": p["status"],
+                        "disposition": (
+                            "processed"
+                            if p["status"] in (PAGE_EXTRACTED, PAGE_ALTERNATIVE_REQUIRED)
+                            else p["status"]
+                        ),
+                        "reused": bool(p["reused"]),
+                        "reason": None,
+                    }
+                    for p in pages
+                ],
+                "duplicate_of_known_input": False,
+            })
+        total_files = len(files)
+        total_pages = unique_total
+        processed_pages = unique_processed
+        failed_pages = int(page_states.get(PAGE_FAILED, 0))
+        alternative_pages = int(page_states.get(PAGE_ALTERNATIVE_REQUIRED, 0))
+
     return {
-        "total_files": len(files),
+        "inventory_version": "2.0.0",
+        "occurrence_authoritative": bool(reconciliation["authoritative"]),
+        "total_files": total_files,
         "total_pages": total_pages,
         "processed_pages": processed_pages,
-        "incomplete_pages": total_pages - processed_pages,
-        "alternative_required_pages": int(
-            page_states.get(PAGE_ALTERNATIVE_REQUIRED, 0)),
-        "failed_pages": int(page_states.get(PAGE_FAILED, 0)),
+        "incomplete_pages": max(0, total_pages - processed_pages),
+        "alternative_required_pages": alternative_pages,
+        "failed_pages": failed_pages,
+        "unique_evidence_pages": unique_total,
+        "unique_processed_pages": unique_processed,
         "page_states": page_states,
-        "file_states": db.count_run_files_by_status(run_id),
+        "file_states": run_file_states,
         "files": files,
+        "reconciliation": reconciliation,
     }
 
 
@@ -1930,6 +2034,28 @@ def _detection_coverage_projection(
     return payload
 
 
+def _collect_page_uids(value: Any) -> set[str]:
+    """Collect every explicitly recorded ``page_uid`` from a finding payload."""
+
+    found: set[str] = set()
+
+    def walk(node: Any) -> None:
+        if isinstance(node, Mapping):
+            for key, item in node.items():
+                if key == "page_uid" and item:
+                    text = str(item)
+                    if text:
+                        found.add(text)
+                else:
+                    walk(item)
+        elif isinstance(node, (list, tuple)):
+            for item in node:
+                walk(item)
+
+    walk(value)
+    return found
+
+
 def build_review_contract(
     db: Database, run_id: str, visual_run_id: str | None = None
 ) -> dict:
@@ -2071,6 +2197,21 @@ def build_review_contract(
         current_v2_signatures=current_v2_signatures,
     )
     findings = phase3 + visual
+    # Occurrence traceability: a finding is tied to every selected occurrence
+    # whose shared page evidence carries it. Identical-content duplicates remain
+    # distinct inputs while the evidence itself is reused.
+    page_to_inputs: dict[str, set[str]] = {}
+    for file in inventory.get("files") or []:
+        for page in file.get("pages") or []:
+            uid = str(page.get("page_uid") or "")
+            if uid:
+                page_to_inputs.setdefault(uid, set()).add(str(file["input_id"]))
+    for finding in findings:
+        ids: set[str] = set()
+        for uid in _collect_page_uids(finding.get("evidence")):
+            ids.update(page_to_inputs.get(uid, ()))
+        finding["input_occurrences"] = sorted(ids)
+        finding["source_input_ids"] = sorted(ids)
     v2_comparisons_stale = any(
         item.get("machine_stale")
         for item in comparisons["items"]
@@ -2255,6 +2396,34 @@ def build_review_contract(
             "findings from that evidence are shown stale and no completed "
             "engineering comparison is claimed until the pages are revalidated."
         )
+    # Core 2: merge the persisted V2 completeness into the occurrence
+    # reconciliation so the Results view and the PDF report agree with the
+    # progress poll. A partial V2 pass is never presented as complete.
+    if analysis_mode.get("v2") is not None:
+        from .input_accountability import merge_visual_completeness
+
+        v2_record = analysis_mode["v2"]
+        unresolved = int(v2_record.get("unresolved_mandatory") or 0) + int(
+            v2_record.get("unresolved_advisory") or 0
+        )
+        v2_complete = bool(v2_record.get("engineering_complete"))
+        merged = merge_visual_completeness(
+            inventory.get("reconciliation") or {},
+            {
+                "available": bool(v2_visual_run_id),
+                "visual_run_id": v2_visual_run_id,
+                "status": (
+                    "completed"
+                    if v2_complete
+                    else str(v2_record.get("execution_status") or "partial")
+                ),
+                "task_states": {} if v2_complete else {"pending": unresolved},
+            },
+        )
+        inventory = dict(inventory)
+        inventory["reconciliation"] = merged
+        inventory["engineering_complete"] = merged.get("engineering_complete")
+        inventory["complete"] = merged.get("complete")
     return {
         "contract": CONTRACT_TYPE,
         "contract_version": CONTRACT_VERSION,

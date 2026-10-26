@@ -109,6 +109,15 @@ pub struct JobOptions {
     /// fails closed unless the DEV runtime is enabled in this process.
     #[serde(default)]
     pub analysis_mode: Option<String>,
+    /// Explicit canonical full offline engineering review (Core 2). The bridge
+    /// enables the accepted V1 native comparison and local OCR-assisted evidence
+    /// path from this flag; it never selects a provider.
+    #[serde(default)]
+    pub offline_full_review: bool,
+    /// Explicit typed local OCR request. Refused by `start_analysis` unless the
+    /// full offline review was also selected. The engine remains build-gated.
+    #[serde(default)]
+    pub offline_ocr: bool,
     /// DEV-only structured offline provider-response fixture for the V2
     /// engineering mode (a JSON file inside the authorized synthetic root). It is
     /// *never* set from frontend text: `start_analysis` derives it from the
@@ -365,6 +374,13 @@ impl JobManager {
                 && matches!(result, Ok(JobOutcome::Completed))
                 && (handle.state.lock().unwrap().visual_incomplete
                     || visual_stage_incomplete(&bridge, &data_dir, &run_id));
+            // Core 2: extraction/accountability is authoritative even when every
+            // child process exited 0. A corrupt, unsupported, zero-page, missing
+            // or still-pending input must never be presented as a completed
+            // analysis.
+            let processing_incomplete = matches!(result, Ok(JobOutcome::Completed))
+                && run_stage_incomplete(&bridge, &data_dir, &run_id);
+            let analysis_incomplete = visual_incomplete || processing_incomplete;
             let mut st = handle.state.lock().unwrap();
             st.active = false;
             st.step = None;
@@ -372,11 +388,12 @@ impl JobManager {
             // Never drop an in-band pause request: a Stop clears it, but a plain
             // Pause leaves it for the durable `paused` state.
             match result {
-                Ok(JobOutcome::Completed) if visual_incomplete => {
+                Ok(JobOutcome::Completed) if analysis_incomplete => {
                     st.visual_incomplete = true;
                     st.phase = "Lokið að hluta".to_string();
                     st.message =
-                        "Greiningu lokið að hluta: myndgreining á eftir óleystum atriðum."
+                        "Greiningu lokið að hluta: eftir eru óleyst atriði eða \
+                         skráðar takmarkanir."
                             .to_string();
                 }
                 Ok(JobOutcome::Completed) => {
@@ -520,6 +537,17 @@ pub(crate) fn pipeline_args(
         "--step".into(),
         step.into(),
     ];
+    // Core 2 typed offline-review configuration. It is forwarded to every step
+    // so indexing can run local OCR and detection can run the accepted
+    // deterministic V1 comparison. The engine remains the authority: a frozen
+    // build without the qualification marker still refuses OCR.
+    if options.offline_full_review {
+        args.push("--offline-full-review".into());
+        args.push("--native-dimension-comparison".into());
+    }
+    if options.offline_ocr {
+        args.push("--offline-ocr".into());
+    }
     if step == "visual" {
         // Explicit analysis mode. Absent keeps the shipped V1 pipeline exactly as
         // before; `v2_engineering` selects the opt-in, DEV-only integrated V2
@@ -604,6 +632,12 @@ pub(crate) fn pipeline_args(
         if options.skills && !options.resume {
             args.push("--skills".into());
         }
+    }
+    // Detection is idempotent through the bridge's explicit resume path: it
+    // reuses a completed pass only when the indexed digest and rule-set version
+    // match. A fresh analysis still starts a new pass.
+    if step == "detect" && options.resume {
+        args.push("--resume".into());
     }
     args
 }
@@ -810,6 +844,34 @@ fn visual_stage_incomplete(bridge: &Bridge, data_dir: &str, run_id: &str) -> boo
     }
 }
 
+/// Decide whether the persisted occurrence/page accountability still has work.
+///
+/// The `run-status` reconciliation is authoritative. A missing/unreadable flag
+/// is treated as incomplete; only an explicit `processing_complete: true` may
+/// contribute to a clean "Lokið".
+fn run_stage_incomplete(bridge: &Bridge, data_dir: &str, run_id: &str) -> bool {
+    match bridge.call(&[
+        "run-status",
+        "--data-dir",
+        data_dir,
+        "--run-id",
+        run_id,
+    ]) {
+        Ok(status) => classify_run_incomplete(&status),
+        Err(_) => true,
+    }
+}
+
+/// Pure classification of a `run-status` payload (unit-testable).
+fn classify_run_incomplete(status: &serde_json::Value) -> bool {
+    status
+        .get("reconciliation")
+        .and_then(|value| value.get("processing_complete"))
+        .and_then(|value| value.as_bool())
+        .map(|complete| !complete)
+        .unwrap_or(true)
+}
+
 /// Pure classification of a `visual-status` payload (unit-testable).
 fn classify_visual_incomplete(status: &serde_json::Value) -> bool {
     // No persisted visual run at all means the stage produced no usable result.
@@ -825,6 +887,22 @@ fn classify_visual_incomplete(status: &serde_json::Value) -> bool {
     }
     let run_status = status.get("status").and_then(|v| v.as_str()).unwrap_or("");
     let mut incomplete = run_status != "completed";
+    // Core 2: the persisted engineering-completeness flag is authoritative even
+    // when every durable task is terminal. Open mandatory questions are partial.
+    if status.get("engineering_complete").and_then(|v| v.as_bool()) == Some(false) {
+        incomplete = true;
+    }
+    if status.get("partial_coverage").and_then(|v| v.as_bool()) == Some(true) {
+        incomplete = true;
+    }
+    if status
+        .get("unresolved_mandatory")
+        .and_then(|v| v.as_i64())
+        .unwrap_or(0)
+        > 0
+    {
+        incomplete = true;
+    }
     if let Some(counts) = status.get("task_states").and_then(|v| v.as_object()) {
         // `uncertain` is an external request that may have been transmitted without
         // a durable response; it is never proof of completion.
@@ -1014,10 +1092,11 @@ mod tests {
     }
 
     #[test]
-    fn deterministic_steps_never_pass_resume_flag() {
-        // `--resume` is only understood by the visual step; other steps must
-        // never receive it (they are already idempotent via controller.resume).
-        for step in ["extract", "index", "detect"] {
+    fn deterministic_steps_only_detect_receives_resume_flag() {
+        // `--resume` is understood by visual and, since Core 2, by detect. The
+        // latter reuses a completed pass only when the index digest and rule-set
+        // version match; extract/index are already idempotent internally.
+        for step in ["extract", "index"] {
             let options = JobOptions { resume: true, ..JobOptions::default() };
             let args = pipeline_args("D:/data", "run-1", step, &options);
             assert!(
@@ -1025,6 +1104,52 @@ mod tests {
                 "step {step} must not receive --resume: {args:?}"
             );
         }
+        let options = JobOptions { resume: true, ..JobOptions::default() };
+        let args = pipeline_args("D:/data", "run-1", "detect", &options);
+        assert!(
+            args.iter().any(|a| a == "--resume"),
+            "detect must receive --resume on resume: {args:?}"
+        );
+    }
+
+    #[test]
+    fn heild_full_review_plans_extract_index_detect_and_v2_visual() {
+        let (steps, _labels) = steps_for_level("heild").expect("heild is supported");
+        assert_eq!(steps, vec!["extract", "index", "detect", "visual"]);
+    }
+
+    #[test]
+    fn offline_full_review_flags_are_forwarded_to_every_pipeline_step() {
+        let options = JobOptions {
+            offline_full_review: true,
+            offline_ocr: true,
+            ..JobOptions::default()
+        };
+        for step in ["extract", "index", "detect", "visual"] {
+            let args = pipeline_args("D:/data", "run-1", step, &options);
+            for expected in [
+                "--offline-full-review",
+                "--native-dimension-comparison",
+                "--offline-ocr",
+            ] {
+                assert!(
+                    args.iter().any(|a| a == expected),
+                    "step {step} must receive {expected}: {args:?}"
+                );
+            }
+        }
+    }
+
+    #[test]
+    fn run_status_without_explicit_processing_completion_is_incomplete() {
+        let missing = serde_json::json!({"run_id": "r"});
+        assert!(classify_run_incomplete(&missing));
+        let false_complete =
+            serde_json::json!({"reconciliation": {"processing_complete": false}});
+        assert!(classify_run_incomplete(&false_complete));
+        let complete =
+            serde_json::json!({"reconciliation": {"processing_complete": true}});
+        assert!(!classify_run_incomplete(&complete));
     }
 
     #[test]
@@ -1139,6 +1264,20 @@ mod tests {
             "status": "completed",
             "task_states": {"completed": 9, "failed": 0, "pending": 0, "skipped": 0},
             "coverage": {"full": 1, "partial": 1},
+        });
+        assert!(classify_visual_incomplete(&status));
+    }
+
+    #[test]
+    fn completed_ledger_with_open_mandatory_questions_is_partial() {
+        let status = serde_json::json!({
+            "visual_run_id": "v2:run-1",
+            "status": "completed",
+            "task_states": {"completed": 5, "failed": 0, "pending": 0, "skipped": 0},
+            "coverage": {},
+            "engineering_complete": false,
+            "partial_coverage": true,
+            "unresolved_mandatory": 2,
         });
         assert!(classify_visual_incomplete(&status));
     }

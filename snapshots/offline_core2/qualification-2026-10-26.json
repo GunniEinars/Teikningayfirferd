@@ -1,0 +1,2647 @@
+{
+  "type": "offline_core2_qualification",
+  "version": "1.0.0",
+  "generated_at": "2026-10-26T05:31:34.969977+00:00",
+  "host": {
+    "platform": "win32",
+    "python": "3.12.10",
+    "executable": "C:\\Users\\goe\\Build\\Formatting\\Yfirferð teikninga númera sniða\\.venv-ocr\\Scripts\\python.exe"
+  },
+  "source": {
+    "head": "57a82b5efe2a724b01045062f78d9a71ccc2a0e3",
+    "tree": "ecacb889cb45547e10a3fee44156f6eeb7a3efec"
+  },
+  "offline": {
+    "provider_keys_present": false,
+    "provider_keys_removed": true,
+    "network_blocked_case": "G_offline_network_blocked"
+  },
+  "ocr_runtime": {
+    "version": "1.0.0",
+    "profile": "offline_full_review",
+    "native_comparison": true,
+    "ocr_requested": true,
+    "ocr_feature_enabled": true,
+    "ocr_fusion_enabled": true,
+    "ocr_engineering_comparison": true,
+    "frozen_build": false,
+    "qualification_authorized": false,
+    "provider_required": false,
+    "state": "available",
+    "available": true,
+    "reason": null,
+    "doctor": {
+      "engine": "rapidocr",
+      "engine_version": "3.10.0",
+      "runtime": "onnxruntime",
+      "runtime_version": "1.31.0",
+      "model_dir": "C:\\Users\\goe\\Build\\Formatting\\Yfirferð teikninga númera sniða\\bim_review_engine\\bim_engine\\ocr_models",
+      "manifest_path": "C:\\Users\\goe\\Build\\Formatting\\Yfirferð teikninga númera sniða\\bim_review_engine\\bim_engine\\ocr_models\\manifest.json",
+      "manifest_loaded": true,
+      "manifest_id": "ppocrv6-small-onnx-rapidocr-3.10.0",
+      "composite_model_sha256": "8300A3F662747D2DCE100146D5400AF50BC40FDB610B4499AF36758413F3D179",
+      "models_verified": true,
+      "backend_available": true,
+      "initialized": false,
+      "resource_budget": {
+        "num_threads": 4,
+        "inter_op_threads": 1,
+        "max_side_len": 2000,
+        "max_image_pixels": 16000000,
+        "max_lines": 4000
+      },
+      "models": [
+        {
+          "key": "cls",
+          "model_id": "ch_ppocr_mobile_v2.0_cls",
+          "file": "models/ch_ppocr_mobile_v2.0_cls_mobile.onnx",
+          "sha256": "E47ACEDF663230F8863FF1AB0E64DD2D82B838FCEB5957146DAB185A89D6215C",
+          "size_bytes": 585532,
+          "task": "cls",
+          "format": "onnx",
+          "verified": true,
+          "path": "C:\\Users\\goe\\Build\\Formatting\\Yfirferð teikninga númera sniða\\bim_review_engine\\bim_engine\\ocr_models\\models\\ch_ppocr_mobile_v2.0_cls_mobile.onnx"
+        },
+        {
+          "key": "det",
+          "model_id": "PP-OCRv6_small_det",
+          "file": "models/PP-OCRv6_det_small.onnx",
+          "sha256": "090F04ABCD9D9A7498BC4EBF677E4CB9BDCE1FE4197DDB7E529F1EF44E1FF94F",
+          "size_bytes": 9929594,
+          "task": "det",
+          "format": "onnx",
+          "verified": true,
+          "path": "C:\\Users\\goe\\Build\\Formatting\\Yfirferð teikninga númera sniða\\bim_review_engine\\bim_engine\\ocr_models\\models\\PP-OCRv6_det_small.onnx"
+        },
+        {
+          "key": "rec",
+          "model_id": "PP-OCRv6_small_rec",
+          "file": "models/PP-OCRv6_rec_small.onnx",
+          "sha256": "6F327246B50388F3C176AE304BD95767EA6DC0C9AE92153EF8CBE210B3C14884",
+          "size_bytes": 21234383,
+          "task": "rec",
+          "format": "onnx",
+          "verified": true,
+          "path": "C:\\Users\\goe\\Build\\Formatting\\Yfirferð teikninga númera sniða\\bim_review_engine\\bim_engine\\ocr_models\\models\\PP-OCRv6_rec_small.onnx"
+        }
+      ],
+      "errors": [],
+      "installed_rapidocr": "unknown",
+      "installed_onnxruntime": "1.31.0"
+    },
+    "models_verified": true,
+    "backend_available": true,
+    "manifest_id": "ppocrv6-small-onnx-rapidocr-3.10.0",
+    "composite_model_sha256": "8300A3F662747D2DCE100146D5400AF50BC40FDB610B4499AF36758413F3D179",
+    "engine": "rapidocr",
+    "engine_version": "3.10.0",
+    "runtime": "onnxruntime"
+  },
+  "cases": {
+    "A_native_full_review": {
+      "run_id": "run-20261026-052939-621dcc9c",
+      "run_label": "native 500 vs 550",
+      "source_root": "C:\\Users\\goe\\AppData\\Local\\Temp\\offline-core2-qual-s5rpon2b\\native\\src",
+      "data_dir": "C:\\Users\\goe\\AppData\\Local\\Temp\\offline-core2-qual-s5rpon2b\\A_native_full_review\\data",
+      "started_at": "2026-10-26T05:29:39.460556+00:00",
+      "finished_at": "2026-10-26T05:29:43.043803+00:00",
+      "run_status": "completed",
+      "stages": {
+        "scan": {
+          "ok": true,
+          "elapsed_s": 0.368
+        },
+        "extract": {
+          "ok": true,
+          "elapsed_s": 0.314,
+          "error": null,
+          "status": "completed",
+          "reused": null
+        },
+        "index": {
+          "ok": true,
+          "elapsed_s": 0.548,
+          "error": null,
+          "status": "completed",
+          "reused": null
+        },
+        "detect": {
+          "ok": true,
+          "elapsed_s": 0.571,
+          "error": null,
+          "status": "completed",
+          "reused": false
+        },
+        "visual": {
+          "ok": true,
+          "elapsed_s": 0.716,
+          "error": null,
+          "status": "insufficient",
+          "reused": null
+        }
+      },
+      "pause_resume": {
+        "pause": null,
+        "resume": null
+      },
+      "inventory": {
+        "total_files": 2,
+        "total_pages": 2,
+        "processed_pages": 2,
+        "incomplete_pages": 0,
+        "alternative_required_pages": 0,
+        "failed_pages": 0,
+        "unique_evidence_pages": 2,
+        "occurrence_authoritative": true
+      },
+      "reconciliation": {
+        "selected_occurrences": 2,
+        "pdf_occurrences": 2,
+        "unsupported_inputs": 0,
+        "accepted_supported_pdfs": 2,
+        "corrupted_unreadable_inputs": 0,
+        "duplicate_content_inputs": 0,
+        "discovered_pdf_pages": 2,
+        "registered_pages": 2,
+        "unique_evidence_pages": 2,
+        "shared_evidence_page_reuses": 0,
+        "pages_analyzed_natively": 2,
+        "pages_alternative_required": 0,
+        "pages_requiring_ocr": 0,
+        "pages_ocr_completed": 0,
+        "pages_ocr_incomplete": 0,
+        "pages_limited_or_unreadable": 0,
+        "processed_inputs": 2,
+        "limited_inputs": 0,
+        "failed_inputs": 0,
+        "pending_inputs": 0,
+        "deferred_inputs": 0,
+        "outstanding_work": 4,
+        "accountability_complete": true,
+        "processing_complete": true,
+        "v1_complete": true,
+        "v2_complete": false,
+        "engineering_complete": false,
+        "complete": false,
+        "limitations": [
+          "The V2 engineering pass is completed with 4 unresolved task(s)."
+        ]
+      },
+      "inputs": [
+        {
+          "input_id": "inp-a5864163efa123c9eb274758ac37d2cd",
+          "rel_path": "compare.pdf",
+          "kind": "pdf",
+          "status": "processed",
+          "disposition": "processed",
+          "reason": null,
+          "page_count": 1,
+          "pages_registered": 1,
+          "pages_processed": 1,
+          "pages_failed": 0,
+          "content_duplicate_of_input_id": null
+        },
+        {
+          "input_id": "inp-c56c713bd01d74d46baca23a865bdac9",
+          "rel_path": "native.pdf",
+          "kind": "pdf",
+          "status": "processed",
+          "disposition": "processed",
+          "reason": null,
+          "page_count": 1,
+          "pages_registered": 1,
+          "pages_processed": 1,
+          "pages_failed": 0,
+          "content_duplicate_of_input_id": null
+        }
+      ],
+      "analysis_mode": {
+        "mode": "v2_engineering",
+        "recorded": true,
+        "pipeline_versions": {
+          "analysis_mode_scheme_version": "1.0.0",
+          "dimension_adapter_version": "1.3.0",
+          "element_binding_version": "1.1.0",
+          "followup_necessity_policy_version": "5.0.0-uncertain-measurement-eligibility",
+          "localized_contract_version": "1.0.0",
+          "localized_inspection_version": "2.1.0",
+          "orchestrator_version": "1.0.0",
+          "specialist_planner_version": "1.8.0",
+          "v2_dev_runtime_version": "1.2.0",
+          "v2_evidence_identity_version": "1.0.0",
+          "v2_evidence_materialization_version": "1.0.0",
+          "v2_lifecycle_version": "1.0.0",
+          "v2_provider_boundary_version": "2.0.0",
+          "v2_region_read_prompt_version": "3.5.0",
+          "v2_response_schema_version": "1.2.0"
+        },
+        "v2": {
+          "execution_status": "completed",
+          "engineering_complete": false,
+          "partial_coverage": true,
+          "provider_live": false,
+          "live_requests": 0,
+          "provider_usage": {
+            "confirmed_response_attempts": 0,
+            "confirmed_responses": 0,
+            "cumulative_external_attempts": 0,
+            "current_completed_requests": 0,
+            "current_failed_requests": 0,
+            "current_request_status": {},
+            "external_requests": 0,
+            "failed_attempts": 0,
+            "historical_failed_attempts": 0,
+            "historical_uncertain_attempts": 0,
+            "history_incomplete_rows": 0,
+            "history_legacy_rows": 0,
+            "history_limited": false,
+            "history_truncated_rows": 0,
+            "images": 0,
+            "input_tokens": 0,
+            "measured_outcomes": 0,
+            "mock_external_requests": 0,
+            "not_dispatched_attempts": 0,
+            "output_tokens": 0,
+            "released_uncertain_attempts": 0,
+            "reused_canonical": 0,
+            "reused_content": 0,
+            "reused_durable": 0,
+            "total_tokens": 0,
+            "uncertain_attempts": 0,
+            "unclassified_attempts": 0,
+            "unresolved_possible_attempts": 0,
+            "unresolved_uncertain_requests": 0
+          },
+          "measured_cost_usd": null,
+          "estimated_cost_usd": null,
+          "unresolved_mandatory": 4,
+          "unresolved_advisory": 0,
+          "open_questions": [
+            {
+              "origin": "dimensions_not_comparable",
+              "page_uid": "db2252c1486da95c89a5a2025fddbe4237bd3d943151a0b3bb4761e2cd7efe60",
+              "question_id": "05d0b98559cabd4e091585b5f1f8c1c5c643c4a96d94003d6f468428a40aaf28",
+              "statement": "do the remaining 6 printed dimension annotations on page db2252c1486da95c89a5a2025fddbe4237bd3d943151a0b3bb4761e2cd7efe60 have a defensible element/property binding? some element-bound chains were resolved, but not all printed dimensions are bound",
+              "status": "open"
+            },
+            {
+              "origin": "dimensions_not_comparable",
+              "page_uid": "80fdd702da5465a7805e35a691e0e693f6cd6aaf53175e3d944451dd7c3d2996",
+              "question_id": "4f135e202633563140fb65d9ff183d045be91ae99baffd92acba65ba007aeb61",
+              "statement": "do the remaining 6 printed dimension annotations on page 80fdd702da5465a7805e35a691e0e693f6cd6aaf53175e3d944451dd7c3d2996 have a defensible element/property binding? some element-bound chains were resolved, but not all printed dimensions are bound",
+              "status": "open"
+            },
+            {
+              "origin": "additional_evidence_required",
+              "page_uid": "80fdd702da5465a7805e35a691e0e693f6cd6aaf53175e3d944451dd7c3d2996",
+              "question_id": "cc89c8e6856a2854228ff8171f813f66bec854a08207a023a91474479b0a7902",
+              "statement": "is the COLUMN TYPE S2 conflict supported by independent native evidence?",
+              "status": "open"
+            },
+            {
+              "origin": "additional_evidence_required",
+              "page_uid": "80fdd702da5465a7805e35a691e0e693f6cd6aaf53175e3d944451dd7c3d2996",
+              "question_id": "dbee8977b2c0b249202217231954ffe4718126defdf0eaba2b57158edfa734a0",
+              "statement": "is the COLUMN TYPE S2 conflict supported by independent native evidence?",
+              "status": "open"
+            }
+          ],
+          "provider_fixture": null,
+          "provider_authorization": null,
+          "visual_run_id": "4424659fe968f6e0e91b89d560e640eda005a478e09957da19e115511e623cf4",
+          "comparison_run_id": "a348058b45eff450b0cdf0055df6ef0c985372778dcb83a1d5adcf1d218bb850",
+          "comparison_run_ids": [
+            "a348058b45eff450b0cdf0055df6ef0c985372778dcb83a1d5adcf1d218bb850"
+          ]
+        }
+      },
+      "findings": {
+        "count": 2,
+        "fingerprints": [
+          "0f4553e63d6dffdd174402f655bc7f4598d86504338f8563613eaf9cc59b59fc",
+          "4821ccc37c4f7a18e76b79bbae156c30b855e5fddd42669fb06a5a38781dd257"
+        ],
+        "producers": [
+          "v1_native"
+        ],
+        "ocr_assisted": [],
+        "input_occurrences": [
+          "inp-a5864163efa123c9eb274758ac37d2cd",
+          "inp-c56c713bd01d74d46baca23a865bdac9"
+        ]
+      },
+      "comparisons": {
+        "count": 2,
+        "by_kind": {
+          "v1_native_dimension_consistency": 2
+        },
+        "by_outcome": {
+          "different_comparable": 2
+        }
+      },
+      "ocr": {
+        "required_pages": 0,
+        "completed_pages": 0,
+        "coverage_status": "analyzed_with_findings",
+        "runs": []
+      },
+      "provider": {
+        "live": false,
+        "requests": 0
+      },
+      "visual_status": {
+        "status": "insufficient",
+        "task_states": {
+          "completed": 5,
+          "failed": 0,
+          "skipped": 0,
+          "blocked": 0,
+          "running": 0,
+          "pending": 0,
+          "cancelled": 0,
+          "uncertain": 0
+        },
+        "engineering_complete": false,
+        "partial_coverage": true
+      },
+      "db_bytes": 1650688
+    },
+    "B_mixed_ocr_full_review": {
+      "run_id": "run-20261026-052943-4d0c0d73",
+      "run_label": "native 500 vs raster 550",
+      "source_root": "C:\\Users\\goe\\AppData\\Local\\Temp\\offline-core2-qual-s5rpon2b\\mixed\\src",
+      "data_dir": "C:\\Users\\goe\\AppData\\Local\\Temp\\offline-core2-qual-s5rpon2b\\B_mixed_ocr_full_review\\data",
+      "started_at": "2026-10-26T05:29:43.046831+00:00",
+      "finished_at": "2026-10-26T05:29:48.539637+00:00",
+      "run_status": "completed",
+      "stages": {
+        "scan": {
+          "ok": true,
+          "elapsed_s": 0.412
+        },
+        "extract": {
+          "ok": true,
+          "elapsed_s": 0.401,
+          "error": null,
+          "status": "completed",
+          "reused": null
+        },
+        "index": {
+          "ok": true,
+          "elapsed_s": 2.505,
+          "error": null,
+          "status": "completed",
+          "reused": null
+        },
+        "detect": {
+          "ok": true,
+          "elapsed_s": 0.565,
+          "error": null,
+          "status": "completed",
+          "reused": false
+        },
+        "visual": {
+          "ok": true,
+          "elapsed_s": 0.668,
+          "error": null,
+          "status": "insufficient",
+          "reused": null
+        }
+      },
+      "pause_resume": {
+        "pause": null,
+        "resume": null
+      },
+      "inventory": {
+        "total_files": 2,
+        "total_pages": 2,
+        "processed_pages": 2,
+        "incomplete_pages": 0,
+        "alternative_required_pages": 0,
+        "failed_pages": 0,
+        "unique_evidence_pages": 2,
+        "occurrence_authoritative": true
+      },
+      "reconciliation": {
+        "selected_occurrences": 2,
+        "pdf_occurrences": 2,
+        "unsupported_inputs": 0,
+        "accepted_supported_pdfs": 2,
+        "corrupted_unreadable_inputs": 0,
+        "duplicate_content_inputs": 0,
+        "discovered_pdf_pages": 2,
+        "registered_pages": 2,
+        "unique_evidence_pages": 2,
+        "shared_evidence_page_reuses": 0,
+        "pages_analyzed_natively": 2,
+        "pages_alternative_required": 0,
+        "pages_requiring_ocr": 1,
+        "pages_ocr_completed": 1,
+        "pages_ocr_incomplete": 0,
+        "pages_limited_or_unreadable": 0,
+        "processed_inputs": 2,
+        "limited_inputs": 0,
+        "failed_inputs": 0,
+        "pending_inputs": 0,
+        "deferred_inputs": 0,
+        "outstanding_work": 3,
+        "accountability_complete": true,
+        "processing_complete": true,
+        "v1_complete": true,
+        "v2_complete": false,
+        "engineering_complete": false,
+        "complete": false,
+        "limitations": [
+          "The V2 engineering pass is completed with 3 unresolved task(s)."
+        ]
+      },
+      "inputs": [
+        {
+          "input_id": "inp-b6659e79f447316fc3f63d3338261b61",
+          "rel_path": "compare.pdf",
+          "kind": "pdf",
+          "status": "processed",
+          "disposition": "processed",
+          "reason": null,
+          "page_count": 1,
+          "pages_registered": 1,
+          "pages_processed": 1,
+          "pages_failed": 0,
+          "content_duplicate_of_input_id": null
+        },
+        {
+          "input_id": "inp-58140158c4a0c5d9db22c189018b7bc6",
+          "rel_path": "native.pdf",
+          "kind": "pdf",
+          "status": "processed",
+          "disposition": "processed",
+          "reason": null,
+          "page_count": 1,
+          "pages_registered": 1,
+          "pages_processed": 1,
+          "pages_failed": 0,
+          "content_duplicate_of_input_id": null
+        }
+      ],
+      "analysis_mode": {
+        "mode": "v2_engineering",
+        "recorded": true,
+        "pipeline_versions": {
+          "analysis_mode_scheme_version": "1.0.0",
+          "dimension_adapter_version": "1.3.0",
+          "element_binding_version": "1.1.0",
+          "followup_necessity_policy_version": "5.0.0-uncertain-measurement-eligibility",
+          "localized_contract_version": "1.0.0",
+          "localized_inspection_version": "2.1.0",
+          "orchestrator_version": "1.0.0",
+          "specialist_planner_version": "1.8.0",
+          "v2_dev_runtime_version": "1.2.0",
+          "v2_evidence_identity_version": "1.0.0",
+          "v2_evidence_materialization_version": "1.0.0",
+          "v2_lifecycle_version": "1.0.0",
+          "v2_provider_boundary_version": "2.0.0",
+          "v2_region_read_prompt_version": "3.5.0",
+          "v2_response_schema_version": "1.2.0"
+        },
+        "v2": {
+          "execution_status": "completed",
+          "engineering_complete": false,
+          "partial_coverage": true,
+          "provider_live": false,
+          "live_requests": 0,
+          "provider_usage": {
+            "confirmed_response_attempts": 0,
+            "confirmed_responses": 0,
+            "cumulative_external_attempts": 0,
+            "current_completed_requests": 0,
+            "current_failed_requests": 0,
+            "current_request_status": {},
+            "external_requests": 0,
+            "failed_attempts": 0,
+            "historical_failed_attempts": 0,
+            "historical_uncertain_attempts": 0,
+            "history_incomplete_rows": 0,
+            "history_legacy_rows": 0,
+            "history_limited": false,
+            "history_truncated_rows": 0,
+            "images": 0,
+            "input_tokens": 0,
+            "measured_outcomes": 0,
+            "mock_external_requests": 0,
+            "not_dispatched_attempts": 0,
+            "output_tokens": 0,
+            "released_uncertain_attempts": 0,
+            "reused_canonical": 0,
+            "reused_content": 0,
+            "reused_durable": 0,
+            "total_tokens": 0,
+            "uncertain_attempts": 0,
+            "unclassified_attempts": 0,
+            "unresolved_possible_attempts": 0,
+            "unresolved_uncertain_requests": 0
+          },
+          "measured_cost_usd": null,
+          "estimated_cost_usd": null,
+          "unresolved_mandatory": 3,
+          "unresolved_advisory": 0,
+          "open_questions": [
+            {
+              "origin": "dimensions_not_comparable",
+              "page_uid": "80fdd702da5465a7805e35a691e0e693f6cd6aaf53175e3d944451dd7c3d2996",
+              "question_id": "2e0d6cd374a82c57fec25b90ebe8900083e7903e1bbde8ee39723c42ee7494aa",
+              "statement": "do the remaining 6 printed dimension annotations on page 80fdd702da5465a7805e35a691e0e693f6cd6aaf53175e3d944451dd7c3d2996 have a defensible element/property binding? some element-bound chains were resolved, but not all printed dimensions are bound",
+              "status": "open"
+            },
+            {
+              "origin": "additional_evidence_required",
+              "page_uid": "57a532063d5c8f2e1f3568ff2e8e8bc2bac54cd776d9a1587ba87ec518fff21e",
+              "question_id": "f5be91cae53ff0640a25036b9469af858c8eb3ed780c3b0d1f46a41612077975",
+              "statement": "is the COLUMN TYPE S2 conflict supported by independent native evidence?",
+              "status": "open"
+            },
+            {
+              "origin": "dimensions_not_comparable",
+              "page_uid": "57a532063d5c8f2e1f3568ff2e8e8bc2bac54cd776d9a1587ba87ec518fff21e",
+              "question_id": "fb7cd136a6468cdba5d5d35a773b93092675d0b0272daa13796b5f7d98541add",
+              "statement": "do the remaining 5 printed dimension annotations on page 57a532063d5c8f2e1f3568ff2e8e8bc2bac54cd776d9a1587ba87ec518fff21e have a defensible element/property binding? some element-bound chains were resolved, but not all printed dimensions are bound",
+              "status": "open"
+            }
+          ],
+          "provider_fixture": null,
+          "provider_authorization": null,
+          "visual_run_id": "2e2a75a9039ce2f70971deb06633c4fdd6be81599990b5969eec267e7dcf253e",
+          "comparison_run_id": "da0a2e4509a1d89e43f56599f5ca336312778e09bdf4f7d485e672c2f08332f4",
+          "comparison_run_ids": [
+            "da0a2e4509a1d89e43f56599f5ca336312778e09bdf4f7d485e672c2f08332f4"
+          ]
+        }
+      },
+      "findings": {
+        "count": 2,
+        "fingerprints": [
+          "ecfe6b0e635d7457eeca4bc564a0637bf5e6bb86ea8d61f3447f27e0eae0e0ac",
+          "f198bc85ff1658d3a99330d7186bb68ede183ea1d66b3a6f16a394d84d01f0c7"
+        ],
+        "producers": [
+          "v1_native",
+          "v1_ocr_assisted"
+        ],
+        "ocr_assisted": [
+          "v1_ocr_assisted"
+        ],
+        "input_occurrences": [
+          "inp-58140158c4a0c5d9db22c189018b7bc6",
+          "inp-b6659e79f447316fc3f63d3338261b61"
+        ]
+      },
+      "comparisons": {
+        "count": 2,
+        "by_kind": {
+          "v1_native_dimension_consistency": 2
+        },
+        "by_outcome": {
+          "different_comparable": 2
+        }
+      },
+      "ocr": {
+        "required_pages": 1,
+        "completed_pages": 1,
+        "coverage_status": "analyzed_with_findings",
+        "runs": [
+          {
+            "regions": 1,
+            "lines": 1,
+            "status": "completed",
+            "started_at": "2026-10-26T05:29:44.574113+00:00",
+            "completed_at": "2026-10-26T05:29:46.175166+00:00",
+            "duration_s": 1.601
+          }
+        ]
+      },
+      "provider": {
+        "live": false,
+        "requests": 0
+      },
+      "visual_status": {
+        "status": "insufficient",
+        "task_states": {
+          "completed": 5,
+          "failed": 0,
+          "skipped": 0,
+          "blocked": 0,
+          "running": 0,
+          "pending": 0,
+          "cancelled": 0,
+          "uncertain": 0
+        },
+        "engineering_complete": false,
+        "partial_coverage": true
+      },
+      "db_bytes": 1568768
+    },
+    "C_input_accountability": {
+      "run_id": "run-20261026-052948-b43164a9",
+      "run_label": "duplicate/corrupt/encrypted/zero/unsupported",
+      "source_root": "C:\\Users\\goe\\AppData\\Local\\Temp\\offline-core2-qual-s5rpon2b\\src",
+      "data_dir": "C:\\Users\\goe\\AppData\\Local\\Temp\\offline-core2-qual-s5rpon2b\\C_input_accountability\\data",
+      "started_at": "2026-10-26T05:29:48.540646+00:00",
+      "finished_at": "2026-10-26T05:31:08.307000+00:00",
+      "run_status": "failed",
+      "stages": {
+        "scan": {
+          "ok": true,
+          "elapsed_s": 0.384
+        },
+        "extract": {
+          "ok": true,
+          "elapsed_s": 0.297,
+          "error": null,
+          "status": "failed",
+          "reused": null
+        },
+        "index": {
+          "ok": true,
+          "elapsed_s": 76.588,
+          "error": null,
+          "status": "completed",
+          "reused": null
+        },
+        "detect": {
+          "ok": true,
+          "elapsed_s": 0.764,
+          "error": null,
+          "status": "completed",
+          "reused": false
+        },
+        "visual": {
+          "ok": true,
+          "elapsed_s": 0.747,
+          "error": null,
+          "status": "insufficient",
+          "reused": null
+        }
+      },
+      "pause_resume": {
+        "pause": null,
+        "resume": null
+      },
+      "inventory": {
+        "total_files": 7,
+        "total_pages": 6,
+        "processed_pages": 5,
+        "incomplete_pages": 1,
+        "alternative_required_pages": 5,
+        "failed_pages": 1,
+        "unique_evidence_pages": 5,
+        "occurrence_authoritative": true
+      },
+      "reconciliation": {
+        "selected_occurrences": 7,
+        "pdf_occurrences": 6,
+        "unsupported_inputs": 1,
+        "accepted_supported_pdfs": 3,
+        "corrupted_unreadable_inputs": 3,
+        "duplicate_content_inputs": 1,
+        "discovered_pdf_pages": 6,
+        "registered_pages": 6,
+        "unique_evidence_pages": 5,
+        "shared_evidence_page_reuses": 1,
+        "pages_analyzed_natively": 0,
+        "pages_alternative_required": 4,
+        "pages_requiring_ocr": 4,
+        "pages_ocr_completed": 1,
+        "pages_ocr_incomplete": 3,
+        "pages_limited_or_unreadable": 8,
+        "processed_inputs": 3,
+        "limited_inputs": 0,
+        "failed_inputs": 3,
+        "pending_inputs": 0,
+        "deferred_inputs": 0,
+        "outstanding_work": 13,
+        "accountability_complete": true,
+        "processing_complete": false,
+        "v1_complete": true,
+        "v2_complete": false,
+        "engineering_complete": false,
+        "complete": false,
+        "limitations": [
+          "1 selected input(s) are not supported PDF files and were not analyzed.",
+          "3 selected PDF input(s) are corrupt, unreadable, encrypted or structurally unusable.",
+          "1 selected occurrence(s) reuse identical content; their evidence is shared but each occurrence keeps its own disposition.",
+          "3 page(s) required local OCR but did not complete it; they are not fully analyzed.",
+          "4 page(s) carry no native text and remain limited without a successful alternative read.",
+          "1 page(s) failed extraction.",
+          "No V2 engineering pass exists yet."
+        ]
+      },
+      "inputs": [
+        {
+          "input_id": "inp-0a7909ca226d49e153186ccef304fd12",
+          "rel_path": "a.pdf",
+          "kind": "pdf",
+          "status": "processed",
+          "disposition": "processed",
+          "reason": null,
+          "page_count": 1,
+          "pages_registered": 1,
+          "pages_processed": 1,
+          "pages_failed": 0,
+          "content_duplicate_of_input_id": null
+        },
+        {
+          "input_id": "inp-093f3c82c8ea37f528f5f8b2a3e7b24d",
+          "rel_path": "corrupt.pdf",
+          "kind": "pdf",
+          "status": "invalid",
+          "disposition": "failed",
+          "reason": "FileDataError: Failed to open file 'C:\\\\Users\\\\goe\\\\AppData\\\\Local\\\\Temp\\\\offline-core2-qual-s5rpon2b\\\\src\\\\corrupt.pdf'.",
+          "page_count": 0,
+          "pages_registered": 0,
+          "pages_processed": 0,
+          "pages_failed": 0,
+          "content_duplicate_of_input_id": null
+        },
+        {
+          "input_id": "inp-dbb526c55e302c5f63249fe820b0dd1b",
+          "rel_path": "encrypted.pdf",
+          "kind": "pdf",
+          "status": "encrypted",
+          "disposition": "failed",
+          "reason": "PDF is password protected (encrypted)",
+          "page_count": 1,
+          "pages_registered": 1,
+          "pages_processed": 0,
+          "pages_failed": 1,
+          "content_duplicate_of_input_id": null
+        },
+        {
+          "input_id": "inp-7e2c189aa4a2f04bfd22988de6669dc2",
+          "rel_path": "multi.pdf",
+          "kind": "pdf",
+          "status": "processed",
+          "disposition": "processed",
+          "reason": null,
+          "page_count": 3,
+          "pages_registered": 3,
+          "pages_processed": 3,
+          "pages_failed": 0,
+          "content_duplicate_of_input_id": null
+        },
+        {
+          "input_id": "inp-bf3499feb2b89398eb55b3e3890b4df5",
+          "rel_path": "sub/a-copy.pdf",
+          "kind": "pdf",
+          "status": "processed",
+          "disposition": "processed",
+          "reason": null,
+          "page_count": 1,
+          "pages_registered": 1,
+          "pages_processed": 1,
+          "pages_failed": 0,
+          "content_duplicate_of_input_id": "inp-0a7909ca226d49e153186ccef304fd12"
+        },
+        {
+          "input_id": "inp-c862ed2bd6649db741c7814e9107ca80",
+          "rel_path": "zero.pdf",
+          "kind": "pdf",
+          "status": "zero_pages",
+          "disposition": "failed",
+          "reason": "PDF is structurally usable but contains zero pages",
+          "page_count": 0,
+          "pages_registered": 0,
+          "pages_processed": 0,
+          "pages_failed": 0,
+          "content_duplicate_of_input_id": null
+        },
+        {
+          "input_id": "inp-578b2d8c08edcf2af6ebf19272f7f637",
+          "rel_path": "notes.txt",
+          "kind": "unsupported",
+          "status": "unsupported",
+          "disposition": "unsupported",
+          "reason": "unsupported file type (not a PDF drawing)",
+          "page_count": 0,
+          "pages_registered": 0,
+          "pages_processed": 0,
+          "pages_failed": 0,
+          "content_duplicate_of_input_id": null
+        }
+      ],
+      "analysis_mode": {
+        "mode": "v2_engineering",
+        "recorded": true,
+        "pipeline_versions": {
+          "analysis_mode_scheme_version": "1.0.0",
+          "dimension_adapter_version": "1.3.0",
+          "element_binding_version": "1.1.0",
+          "followup_necessity_policy_version": "5.0.0-uncertain-measurement-eligibility",
+          "localized_contract_version": "1.0.0",
+          "localized_inspection_version": "2.1.0",
+          "orchestrator_version": "1.0.0",
+          "specialist_planner_version": "1.8.0",
+          "v2_dev_runtime_version": "1.2.0",
+          "v2_evidence_identity_version": "1.0.0",
+          "v2_evidence_materialization_version": "1.0.0",
+          "v2_lifecycle_version": "1.0.0",
+          "v2_provider_boundary_version": "2.0.0",
+          "v2_region_read_prompt_version": "3.5.0",
+          "v2_response_schema_version": "1.2.0"
+        },
+        "v2": {
+          "execution_status": "insufficient",
+          "engineering_complete": false,
+          "partial_coverage": true,
+          "provider_live": false,
+          "live_requests": 0,
+          "provider_usage": {
+            "confirmed_response_attempts": 0,
+            "confirmed_responses": 0,
+            "cumulative_external_attempts": 0,
+            "current_completed_requests": 0,
+            "current_failed_requests": 0,
+            "current_request_status": {},
+            "external_requests": 0,
+            "failed_attempts": 0,
+            "historical_failed_attempts": 0,
+            "historical_uncertain_attempts": 0,
+            "history_incomplete_rows": 0,
+            "history_legacy_rows": 0,
+            "history_limited": false,
+            "history_truncated_rows": 0,
+            "images": 0,
+            "input_tokens": 0,
+            "measured_outcomes": 0,
+            "mock_external_requests": 0,
+            "not_dispatched_attempts": 0,
+            "output_tokens": 0,
+            "released_uncertain_attempts": 0,
+            "reused_canonical": 0,
+            "reused_content": 0,
+            "reused_durable": 0,
+            "total_tokens": 0,
+            "uncertain_attempts": 0,
+            "unclassified_attempts": 0,
+            "unresolved_possible_attempts": 0,
+            "unresolved_uncertain_requests": 0
+          },
+          "measured_cost_usd": null,
+          "estimated_cost_usd": null,
+          "unresolved_mandatory": 5,
+          "unresolved_advisory": 0,
+          "open_questions": [
+            {
+              "origin": "native_evidence_incomplete",
+              "page_uid": "89262b857e71439304f6275d9ce4420441c8607644cd0c3b4abf265c8aa2f09f",
+              "question_id": "32528308125882f71267c3657a6e2ebef9b9433d8518c5c81e526fe3e74c2753",
+              "statement": "can the content of page 89262b857e71439304f6275d9ce4420441c8607644cd0c3b4abf265c8aa2f09f be read at all? its native extraction was insufficient and requires an alternative read",
+              "status": "open"
+            },
+            {
+              "origin": "native_evidence_incomplete",
+              "page_uid": "a3a6b2c4cc4ff7b9fa676fd7499a76a89e98532babf9411335cdc3100dc7a5c4",
+              "question_id": "3ebb303ad4a718284ba6727f51c71b40a471cb365fbc0e0d416de54b94af5b6b",
+              "statement": "can the content of page a3a6b2c4cc4ff7b9fa676fd7499a76a89e98532babf9411335cdc3100dc7a5c4 be read at all? its native extraction was insufficient and requires an alternative read",
+              "status": "open"
+            },
+            {
+              "origin": "native_evidence_incomplete",
+              "page_uid": "052caf4339e6587eff016f1049dd2903a281858378645cb875b51b5f0f04b9d9",
+              "question_id": "98e80b0373bd0e5fb4f707c1e0c9c860a3030d1aa9f763c5a904fb7238e9a63a",
+              "statement": "can the content of page 052caf4339e6587eff016f1049dd2903a281858378645cb875b51b5f0f04b9d9 be read at all? its native extraction was insufficient and requires an alternative read",
+              "status": "open"
+            },
+            {
+              "origin": "native_evidence_incomplete",
+              "page_uid": "3cf8567f20d1a2efdef1dd6bfe0ec92c26486209b478e4100cf0ceee5765c460",
+              "question_id": "9c7c69d1343466e58e1b33062670a2e6d8d5dd81954b4838582b5373cdd90154",
+              "statement": "can the content of page 3cf8567f20d1a2efdef1dd6bfe0ec92c26486209b478e4100cf0ceee5765c460 be read at all? its native extraction was insufficient and requires an alternative read",
+              "status": "open"
+            },
+            {
+              "origin": "native_evidence_incomplete",
+              "page_uid": "c31594b83f431357b2ddfe1e181edc0e3a9050eea00498bb0416a74993068e82",
+              "question_id": "f579722a1ecbb12d622d03f4ee649e9bd835f30bcbd9dddaad426fe2ebb4cb66",
+              "statement": "can the content of page c31594b83f431357b2ddfe1e181edc0e3a9050eea00498bb0416a74993068e82 be read at all? its native extraction was insufficient and requires an alternative read",
+              "status": "open"
+            }
+          ],
+          "provider_fixture": null,
+          "provider_authorization": null,
+          "visual_run_id": null,
+          "comparison_run_id": null,
+          "comparison_run_ids": []
+        }
+      },
+      "findings": {
+        "count": 0,
+        "fingerprints": [],
+        "producers": [],
+        "ocr_assisted": [],
+        "input_occurrences": []
+      },
+      "comparisons": {
+        "count": 0,
+        "by_kind": {},
+        "by_outcome": {}
+      },
+      "ocr": {
+        "required_pages": 4,
+        "completed_pages": 1,
+        "coverage_status": "partially_analyzed",
+        "runs": [
+          {
+            "regions": 3,
+            "lines": 0,
+            "status": "completed",
+            "started_at": "2026-10-26T05:29:49.725725+00:00",
+            "completed_at": "2026-10-26T05:30:07.630268+00:00",
+            "duration_s": 17.905
+          },
+          {
+            "regions": 3,
+            "lines": 0,
+            "status": "completed",
+            "started_at": "2026-10-26T05:30:07.650768+00:00",
+            "completed_at": "2026-10-26T05:30:24.688373+00:00",
+            "duration_s": 17.038
+          },
+          {
+            "regions": 3,
+            "lines": 0,
+            "status": "completed",
+            "started_at": "2026-10-26T05:30:24.696449+00:00",
+            "completed_at": "2026-10-26T05:30:40.805050+00:00",
+            "duration_s": 16.109
+          },
+          {
+            "regions": 3,
+            "lines": 1,
+            "status": "completed",
+            "started_at": "2026-10-26T05:30:40.814704+00:00",
+            "completed_at": "2026-10-26T05:31:05.535833+00:00",
+            "duration_s": 24.721
+          }
+        ]
+      },
+      "provider": {
+        "live": false,
+        "requests": 0
+      },
+      "visual_status": {
+        "status": "insufficient",
+        "task_states": {
+          "completed": 0,
+          "failed": 0,
+          "skipped": 5,
+          "blocked": 0,
+          "running": 0,
+          "pending": 0,
+          "cancelled": 0,
+          "uncertain": 0
+        },
+        "engineering_complete": false,
+        "partial_coverage": true
+      },
+      "db_bytes": 1003520
+    },
+    "D_matching_control": {
+      "run_id": "run-20261026-053108-cf0fbb68",
+      "run_label": "native 500 vs 500",
+      "source_root": "C:\\Users\\goe\\AppData\\Local\\Temp\\offline-core2-qual-s5rpon2b\\control\\src",
+      "data_dir": "C:\\Users\\goe\\AppData\\Local\\Temp\\offline-core2-qual-s5rpon2b\\D_matching_control\\data",
+      "started_at": "2026-10-26T05:31:08.308002+00:00",
+      "finished_at": "2026-10-26T05:31:12.041579+00:00",
+      "run_status": "completed",
+      "stages": {
+        "scan": {
+          "ok": true,
+          "elapsed_s": 0.358
+        },
+        "extract": {
+          "ok": true,
+          "elapsed_s": 0.307,
+          "error": null,
+          "status": "completed",
+          "reused": null
+        },
+        "index": {
+          "ok": true,
+          "elapsed_s": 0.62,
+          "error": null,
+          "status": "completed",
+          "reused": null
+        },
+        "detect": {
+          "ok": true,
+          "elapsed_s": 0.591,
+          "error": null,
+          "status": "completed",
+          "reused": false
+        },
+        "visual": {
+          "ok": true,
+          "elapsed_s": 0.71,
+          "error": null,
+          "status": "insufficient",
+          "reused": null
+        }
+      },
+      "pause_resume": {
+        "pause": null,
+        "resume": null
+      },
+      "inventory": {
+        "total_files": 2,
+        "total_pages": 2,
+        "processed_pages": 2,
+        "incomplete_pages": 0,
+        "alternative_required_pages": 0,
+        "failed_pages": 0,
+        "unique_evidence_pages": 2,
+        "occurrence_authoritative": true
+      },
+      "reconciliation": {
+        "selected_occurrences": 2,
+        "pdf_occurrences": 2,
+        "unsupported_inputs": 0,
+        "accepted_supported_pdfs": 2,
+        "corrupted_unreadable_inputs": 0,
+        "duplicate_content_inputs": 0,
+        "discovered_pdf_pages": 2,
+        "registered_pages": 2,
+        "unique_evidence_pages": 2,
+        "shared_evidence_page_reuses": 0,
+        "pages_analyzed_natively": 2,
+        "pages_alternative_required": 0,
+        "pages_requiring_ocr": 0,
+        "pages_ocr_completed": 0,
+        "pages_ocr_incomplete": 0,
+        "pages_limited_or_unreadable": 0,
+        "processed_inputs": 2,
+        "limited_inputs": 0,
+        "failed_inputs": 0,
+        "pending_inputs": 0,
+        "deferred_inputs": 0,
+        "outstanding_work": 2,
+        "accountability_complete": true,
+        "processing_complete": true,
+        "v1_complete": true,
+        "v2_complete": false,
+        "engineering_complete": false,
+        "complete": false,
+        "limitations": [
+          "No V2 engineering pass exists yet."
+        ]
+      },
+      "inputs": [
+        {
+          "input_id": "inp-fd1921814ac9a922abfaa6b3fccd65e8",
+          "rel_path": "compare.pdf",
+          "kind": "pdf",
+          "status": "processed",
+          "disposition": "processed",
+          "reason": null,
+          "page_count": 1,
+          "pages_registered": 1,
+          "pages_processed": 1,
+          "pages_failed": 0,
+          "content_duplicate_of_input_id": null
+        },
+        {
+          "input_id": "inp-09c903dbe51db76c508a3142e1a8c112",
+          "rel_path": "native.pdf",
+          "kind": "pdf",
+          "status": "processed",
+          "disposition": "processed",
+          "reason": null,
+          "page_count": 1,
+          "pages_registered": 1,
+          "pages_processed": 1,
+          "pages_failed": 0,
+          "content_duplicate_of_input_id": null
+        }
+      ],
+      "analysis_mode": {
+        "mode": "v2_engineering",
+        "recorded": true,
+        "pipeline_versions": {
+          "analysis_mode_scheme_version": "1.0.0",
+          "dimension_adapter_version": "1.3.0",
+          "element_binding_version": "1.1.0",
+          "followup_necessity_policy_version": "5.0.0-uncertain-measurement-eligibility",
+          "localized_contract_version": "1.0.0",
+          "localized_inspection_version": "2.1.0",
+          "orchestrator_version": "1.0.0",
+          "specialist_planner_version": "1.8.0",
+          "v2_dev_runtime_version": "1.2.0",
+          "v2_evidence_identity_version": "1.0.0",
+          "v2_evidence_materialization_version": "1.0.0",
+          "v2_lifecycle_version": "1.0.0",
+          "v2_provider_boundary_version": "2.0.0",
+          "v2_region_read_prompt_version": "3.5.0",
+          "v2_response_schema_version": "1.2.0"
+        },
+        "v2": {
+          "execution_status": "completed",
+          "engineering_complete": false,
+          "partial_coverage": true,
+          "provider_live": false,
+          "live_requests": 0,
+          "provider_usage": {
+            "confirmed_response_attempts": 0,
+            "confirmed_responses": 0,
+            "cumulative_external_attempts": 0,
+            "current_completed_requests": 0,
+            "current_failed_requests": 0,
+            "current_request_status": {},
+            "external_requests": 0,
+            "failed_attempts": 0,
+            "historical_failed_attempts": 0,
+            "historical_uncertain_attempts": 0,
+            "history_incomplete_rows": 0,
+            "history_legacy_rows": 0,
+            "history_limited": false,
+            "history_truncated_rows": 0,
+            "images": 0,
+            "input_tokens": 0,
+            "measured_outcomes": 0,
+            "mock_external_requests": 0,
+            "not_dispatched_attempts": 0,
+            "output_tokens": 0,
+            "released_uncertain_attempts": 0,
+            "reused_canonical": 0,
+            "reused_content": 0,
+            "reused_durable": 0,
+            "total_tokens": 0,
+            "uncertain_attempts": 0,
+            "unclassified_attempts": 0,
+            "unresolved_possible_attempts": 0,
+            "unresolved_uncertain_requests": 0
+          },
+          "measured_cost_usd": null,
+          "estimated_cost_usd": null,
+          "unresolved_mandatory": 2,
+          "unresolved_advisory": 0,
+          "open_questions": [
+            {
+              "origin": "dimensions_not_comparable",
+              "page_uid": "80fdd702da5465a7805e35a691e0e693f6cd6aaf53175e3d944451dd7c3d2996",
+              "question_id": "6e254faeae553c30294fff9698b5fb14950c12dda77b7f56acff28c0a8392fed",
+              "statement": "do the remaining 6 printed dimension annotations on page 80fdd702da5465a7805e35a691e0e693f6cd6aaf53175e3d944451dd7c3d2996 have a defensible element/property binding? some element-bound chains were resolved, but not all printed dimensions are bound",
+              "status": "open"
+            },
+            {
+              "origin": "dimensions_not_comparable",
+              "page_uid": "06c9723861afb2646d590658787f9a95a0f4abb14c6f7a687c54791818904d19",
+              "question_id": "e67190ebd5943d492ff3db5356a2c38c87e0f97e80740f1a17c16e95e4d6ed43",
+              "statement": "do the remaining 6 printed dimension annotations on page 06c9723861afb2646d590658787f9a95a0f4abb14c6f7a687c54791818904d19 have a defensible element/property binding? some element-bound chains were resolved, but not all printed dimensions are bound",
+              "status": "open"
+            }
+          ],
+          "provider_fixture": null,
+          "provider_authorization": null,
+          "visual_run_id": null,
+          "comparison_run_id": "f6ee621d570379e31116ccac90d1200894ff906cb2d31275f6c38099b6135be2",
+          "comparison_run_ids": [
+            "f6ee621d570379e31116ccac90d1200894ff906cb2d31275f6c38099b6135be2"
+          ]
+        }
+      },
+      "findings": {
+        "count": 0,
+        "fingerprints": [],
+        "producers": [],
+        "ocr_assisted": [],
+        "input_occurrences": []
+      },
+      "comparisons": {
+        "count": 2,
+        "by_kind": {
+          "v1_native_dimension_consistency": 2
+        },
+        "by_outcome": {
+          "equal_comparable": 2
+        }
+      },
+      "ocr": {
+        "required_pages": 0,
+        "completed_pages": 0,
+        "coverage_status": "analyzed_with_no_reportable_findings",
+        "runs": []
+      },
+      "provider": {
+        "live": false,
+        "requests": 0
+      },
+      "visual_status": {
+        "status": "insufficient",
+        "task_states": {
+          "completed": 5,
+          "failed": 0,
+          "skipped": 0,
+          "blocked": 0,
+          "running": 0,
+          "pending": 0,
+          "cancelled": 0,
+          "uncertain": 0
+        },
+        "engineering_complete": false,
+        "partial_coverage": true
+      },
+      "db_bytes": 1286144
+    },
+    "E_pause_resume": {
+      "run_id": "run-20261026-053112-c9610b9e",
+      "run_label": "pause at safe boundary then resume",
+      "source_root": "C:\\Users\\goe\\AppData\\Local\\Temp\\offline-core2-qual-s5rpon2b\\pause\\src",
+      "data_dir": "C:\\Users\\goe\\AppData\\Local\\Temp\\offline-core2-qual-s5rpon2b\\E_pause_resume\\data",
+      "started_at": "2026-10-26T05:31:12.090103+00:00",
+      "finished_at": "2026-10-26T05:31:16.837506+00:00",
+      "run_status": "completed",
+      "stages": {
+        "scan": {
+          "ok": true,
+          "elapsed_s": 0.457
+        },
+        "extract": {
+          "ok": true,
+          "elapsed_s": 0.337,
+          "error": null,
+          "status": "completed",
+          "reused": null
+        },
+        "index": {
+          "ok": true,
+          "elapsed_s": 0.637,
+          "error": null,
+          "status": "completed",
+          "reused": null
+        },
+        "detect": {
+          "ok": true,
+          "elapsed_s": 0.626,
+          "error": null,
+          "status": "completed",
+          "reused": false
+        },
+        "visual": {
+          "ok": true,
+          "elapsed_s": 0.692,
+          "error": null,
+          "status": "insufficient",
+          "reused": null
+        }
+      },
+      "pause_resume": {
+        "pause": {
+          "control_ok": true,
+          "paused": true,
+          "status": "paused",
+          "elapsed_s": 0.652
+        },
+        "resume": {
+          "ok": true,
+          "paused": false,
+          "status": "insufficient",
+          "execution_status": "completed",
+          "elapsed_s": 0.692
+        }
+      },
+      "inventory": {
+        "total_files": 2,
+        "total_pages": 2,
+        "processed_pages": 2,
+        "incomplete_pages": 0,
+        "alternative_required_pages": 0,
+        "failed_pages": 0,
+        "unique_evidence_pages": 2,
+        "occurrence_authoritative": true
+      },
+      "reconciliation": {
+        "selected_occurrences": 2,
+        "pdf_occurrences": 2,
+        "unsupported_inputs": 0,
+        "accepted_supported_pdfs": 2,
+        "corrupted_unreadable_inputs": 0,
+        "duplicate_content_inputs": 0,
+        "discovered_pdf_pages": 2,
+        "registered_pages": 2,
+        "unique_evidence_pages": 2,
+        "shared_evidence_page_reuses": 0,
+        "pages_analyzed_natively": 2,
+        "pages_alternative_required": 0,
+        "pages_requiring_ocr": 0,
+        "pages_ocr_completed": 0,
+        "pages_ocr_incomplete": 0,
+        "pages_limited_or_unreadable": 0,
+        "processed_inputs": 2,
+        "limited_inputs": 0,
+        "failed_inputs": 0,
+        "pending_inputs": 0,
+        "deferred_inputs": 0,
+        "outstanding_work": 4,
+        "accountability_complete": true,
+        "processing_complete": true,
+        "v1_complete": true,
+        "v2_complete": false,
+        "engineering_complete": false,
+        "complete": false,
+        "limitations": [
+          "The V2 engineering pass is completed with 4 unresolved task(s)."
+        ]
+      },
+      "inputs": [
+        {
+          "input_id": "inp-46bb02982dde29f1fa869c3cc0d3d649",
+          "rel_path": "compare.pdf",
+          "kind": "pdf",
+          "status": "processed",
+          "disposition": "processed",
+          "reason": null,
+          "page_count": 1,
+          "pages_registered": 1,
+          "pages_processed": 1,
+          "pages_failed": 0,
+          "content_duplicate_of_input_id": null
+        },
+        {
+          "input_id": "inp-276e9e13ecf3b0a86f4fb0b7ce830aad",
+          "rel_path": "native.pdf",
+          "kind": "pdf",
+          "status": "processed",
+          "disposition": "processed",
+          "reason": null,
+          "page_count": 1,
+          "pages_registered": 1,
+          "pages_processed": 1,
+          "pages_failed": 0,
+          "content_duplicate_of_input_id": null
+        }
+      ],
+      "analysis_mode": {
+        "mode": "v2_engineering",
+        "recorded": true,
+        "pipeline_versions": {
+          "analysis_mode_scheme_version": "1.0.0",
+          "dimension_adapter_version": "1.3.0",
+          "element_binding_version": "1.1.0",
+          "followup_necessity_policy_version": "5.0.0-uncertain-measurement-eligibility",
+          "localized_contract_version": "1.0.0",
+          "localized_inspection_version": "2.1.0",
+          "orchestrator_version": "1.0.0",
+          "specialist_planner_version": "1.8.0",
+          "v2_dev_runtime_version": "1.2.0",
+          "v2_evidence_identity_version": "1.0.0",
+          "v2_evidence_materialization_version": "1.0.0",
+          "v2_lifecycle_version": "1.0.0",
+          "v2_provider_boundary_version": "2.0.0",
+          "v2_region_read_prompt_version": "3.5.0",
+          "v2_response_schema_version": "1.2.0"
+        },
+        "v2": {
+          "execution_status": "completed",
+          "engineering_complete": false,
+          "partial_coverage": true,
+          "provider_live": false,
+          "live_requests": 0,
+          "provider_usage": {
+            "confirmed_response_attempts": 0,
+            "confirmed_responses": 0,
+            "cumulative_external_attempts": 0,
+            "current_completed_requests": 0,
+            "current_failed_requests": 0,
+            "current_request_status": {},
+            "external_requests": 0,
+            "failed_attempts": 0,
+            "historical_failed_attempts": 0,
+            "historical_uncertain_attempts": 0,
+            "history_incomplete_rows": 0,
+            "history_legacy_rows": 0,
+            "history_limited": false,
+            "history_truncated_rows": 0,
+            "images": 0,
+            "input_tokens": 0,
+            "measured_outcomes": 0,
+            "mock_external_requests": 0,
+            "not_dispatched_attempts": 0,
+            "output_tokens": 0,
+            "released_uncertain_attempts": 0,
+            "reused_canonical": 0,
+            "reused_content": 0,
+            "reused_durable": 0,
+            "total_tokens": 0,
+            "uncertain_attempts": 0,
+            "unclassified_attempts": 0,
+            "unresolved_possible_attempts": 0,
+            "unresolved_uncertain_requests": 0
+          },
+          "measured_cost_usd": null,
+          "estimated_cost_usd": null,
+          "unresolved_mandatory": 4,
+          "unresolved_advisory": 0,
+          "open_questions": [
+            {
+              "origin": "dimensions_not_comparable",
+              "page_uid": "db2252c1486da95c89a5a2025fddbe4237bd3d943151a0b3bb4761e2cd7efe60",
+              "question_id": "33285577c299eccb4835af07855e47574296f697116c334ef39bfddf0ab2f83c",
+              "statement": "do the remaining 6 printed dimension annotations on page db2252c1486da95c89a5a2025fddbe4237bd3d943151a0b3bb4761e2cd7efe60 have a defensible element/property binding? some element-bound chains were resolved, but not all printed dimensions are bound",
+              "status": "open"
+            },
+            {
+              "origin": "additional_evidence_required",
+              "page_uid": "80fdd702da5465a7805e35a691e0e693f6cd6aaf53175e3d944451dd7c3d2996",
+              "question_id": "6b2ae4f8cb0dfe1ffcb3cf48d7fed0bd1609200cd43a4786b34a7e813ec19f2d",
+              "statement": "is the COLUMN TYPE S2 conflict supported by independent native evidence?",
+              "status": "open"
+            },
+            {
+              "origin": "dimensions_not_comparable",
+              "page_uid": "80fdd702da5465a7805e35a691e0e693f6cd6aaf53175e3d944451dd7c3d2996",
+              "question_id": "addfb021c857720844d91f34d506741c0584fb9463c70bd151bf6bb234033b02",
+              "statement": "do the remaining 6 printed dimension annotations on page 80fdd702da5465a7805e35a691e0e693f6cd6aaf53175e3d944451dd7c3d2996 have a defensible element/property binding? some element-bound chains were resolved, but not all printed dimensions are bound",
+              "status": "open"
+            },
+            {
+              "origin": "additional_evidence_required",
+              "page_uid": "80fdd702da5465a7805e35a691e0e693f6cd6aaf53175e3d944451dd7c3d2996",
+              "question_id": "df82cb4954a7b09d4799a26571113c85678de10286d0575c6e91d0eaaa3b63d0",
+              "statement": "is the COLUMN TYPE S2 conflict supported by independent native evidence?",
+              "status": "open"
+            }
+          ],
+          "provider_fixture": null,
+          "provider_authorization": null,
+          "visual_run_id": "a977be584207d0a4b3b98e8743c35418b9f5b1df234a9ce4d7a77c4d9e464b35",
+          "comparison_run_id": "96e7f86e837fbcf52ec43c2aff606f23ff74ad313c536747f43e2b2271cc04ea",
+          "comparison_run_ids": [
+            "96e7f86e837fbcf52ec43c2aff606f23ff74ad313c536747f43e2b2271cc04ea"
+          ]
+        }
+      },
+      "findings": {
+        "count": 2,
+        "fingerprints": [
+          "0f4553e63d6dffdd174402f655bc7f4598d86504338f8563613eaf9cc59b59fc",
+          "4821ccc37c4f7a18e76b79bbae156c30b855e5fddd42669fb06a5a38781dd257"
+        ],
+        "producers": [
+          "v1_native"
+        ],
+        "ocr_assisted": [],
+        "input_occurrences": [
+          "inp-276e9e13ecf3b0a86f4fb0b7ce830aad",
+          "inp-46bb02982dde29f1fa869c3cc0d3d649"
+        ]
+      },
+      "comparisons": {
+        "count": 2,
+        "by_kind": {
+          "v1_native_dimension_consistency": 2
+        },
+        "by_outcome": {
+          "different_comparable": 2
+        }
+      },
+      "ocr": {
+        "required_pages": 0,
+        "completed_pages": 0,
+        "coverage_status": "analyzed_with_findings",
+        "runs": []
+      },
+      "provider": {
+        "live": false,
+        "requests": 0
+      },
+      "visual_status": {
+        "status": "insufficient",
+        "task_states": {
+          "completed": 3,
+          "failed": 0,
+          "skipped": 0,
+          "blocked": 2,
+          "running": 0,
+          "pending": 0,
+          "cancelled": 0,
+          "uncertain": 0
+        },
+        "engineering_complete": false,
+        "partial_coverage": true
+      },
+      "db_bytes": 1654784
+    },
+    "F_ocr_unavailable": {
+      "run_id": "run-20261026-053117-a1adf3a9",
+      "run_label": "empty pinned model dir",
+      "source_root": "C:\\Users\\goe\\AppData\\Local\\Temp\\offline-core2-qual-s5rpon2b\\nocr\\src",
+      "data_dir": "C:\\Users\\goe\\AppData\\Local\\Temp\\offline-core2-qual-s5rpon2b\\F_ocr_unavailable\\data",
+      "started_at": "2026-10-26T05:31:16.884255+00:00",
+      "finished_at": "2026-10-26T05:31:20.499207+00:00",
+      "run_status": "completed",
+      "stages": {
+        "scan": {
+          "ok": true,
+          "elapsed_s": 0.335
+        },
+        "extract": {
+          "ok": true,
+          "elapsed_s": 0.347,
+          "error": null,
+          "status": "completed",
+          "reused": null
+        },
+        "index": {
+          "ok": true,
+          "elapsed_s": 0.682,
+          "error": null,
+          "status": "completed",
+          "reused": null
+        },
+        "detect": {
+          "ok": true,
+          "elapsed_s": 0.533,
+          "error": null,
+          "status": "completed",
+          "reused": false
+        },
+        "visual": {
+          "ok": true,
+          "elapsed_s": 0.661,
+          "error": null,
+          "status": "insufficient",
+          "reused": null
+        }
+      },
+      "pause_resume": {
+        "pause": null,
+        "resume": null
+      },
+      "inventory": {
+        "total_files": 2,
+        "total_pages": 2,
+        "processed_pages": 2,
+        "incomplete_pages": 0,
+        "alternative_required_pages": 0,
+        "failed_pages": 0,
+        "unique_evidence_pages": 2,
+        "occurrence_authoritative": true
+      },
+      "reconciliation": {
+        "selected_occurrences": 2,
+        "pdf_occurrences": 2,
+        "unsupported_inputs": 0,
+        "accepted_supported_pdfs": 2,
+        "corrupted_unreadable_inputs": 0,
+        "duplicate_content_inputs": 0,
+        "discovered_pdf_pages": 2,
+        "registered_pages": 2,
+        "unique_evidence_pages": 2,
+        "shared_evidence_page_reuses": 0,
+        "pages_analyzed_natively": 2,
+        "pages_alternative_required": 0,
+        "pages_requiring_ocr": 1,
+        "pages_ocr_completed": 0,
+        "pages_ocr_incomplete": 1,
+        "pages_limited_or_unreadable": 1,
+        "processed_inputs": 2,
+        "limited_inputs": 0,
+        "failed_inputs": 0,
+        "pending_inputs": 0,
+        "deferred_inputs": 0,
+        "outstanding_work": 3,
+        "accountability_complete": true,
+        "processing_complete": false,
+        "v1_complete": true,
+        "v2_complete": false,
+        "engineering_complete": false,
+        "complete": false,
+        "limitations": [
+          "1 page(s) required local OCR but did not complete it; they are not fully analyzed.",
+          "No V2 engineering pass exists yet."
+        ]
+      },
+      "inputs": [
+        {
+          "input_id": "inp-7b95d7a3171a36a8a7c77812bf469e74",
+          "rel_path": "compare.pdf",
+          "kind": "pdf",
+          "status": "processed",
+          "disposition": "processed",
+          "reason": null,
+          "page_count": 1,
+          "pages_registered": 1,
+          "pages_processed": 1,
+          "pages_failed": 0,
+          "content_duplicate_of_input_id": null
+        },
+        {
+          "input_id": "inp-2891dc29f1a8069bbd7a53dab352afcd",
+          "rel_path": "native.pdf",
+          "kind": "pdf",
+          "status": "processed",
+          "disposition": "processed",
+          "reason": null,
+          "page_count": 1,
+          "pages_registered": 1,
+          "pages_processed": 1,
+          "pages_failed": 0,
+          "content_duplicate_of_input_id": null
+        }
+      ],
+      "analysis_mode": {
+        "mode": "v2_engineering",
+        "recorded": true,
+        "pipeline_versions": {
+          "analysis_mode_scheme_version": "1.0.0",
+          "dimension_adapter_version": "1.3.0",
+          "element_binding_version": "1.1.0",
+          "followup_necessity_policy_version": "5.0.0-uncertain-measurement-eligibility",
+          "localized_contract_version": "1.0.0",
+          "localized_inspection_version": "2.1.0",
+          "orchestrator_version": "1.0.0",
+          "specialist_planner_version": "1.8.0",
+          "v2_dev_runtime_version": "1.2.0",
+          "v2_evidence_identity_version": "1.0.0",
+          "v2_evidence_materialization_version": "1.0.0",
+          "v2_lifecycle_version": "1.0.0",
+          "v2_provider_boundary_version": "2.0.0",
+          "v2_region_read_prompt_version": "3.5.0",
+          "v2_response_schema_version": "1.2.0"
+        },
+        "v2": {
+          "execution_status": "completed",
+          "engineering_complete": false,
+          "partial_coverage": true,
+          "provider_live": false,
+          "live_requests": 0,
+          "provider_usage": {
+            "confirmed_response_attempts": 0,
+            "confirmed_responses": 0,
+            "cumulative_external_attempts": 0,
+            "current_completed_requests": 0,
+            "current_failed_requests": 0,
+            "current_request_status": {},
+            "external_requests": 0,
+            "failed_attempts": 0,
+            "historical_failed_attempts": 0,
+            "historical_uncertain_attempts": 0,
+            "history_incomplete_rows": 0,
+            "history_legacy_rows": 0,
+            "history_limited": false,
+            "history_truncated_rows": 0,
+            "images": 0,
+            "input_tokens": 0,
+            "measured_outcomes": 0,
+            "mock_external_requests": 0,
+            "not_dispatched_attempts": 0,
+            "output_tokens": 0,
+            "released_uncertain_attempts": 0,
+            "reused_canonical": 0,
+            "reused_content": 0,
+            "reused_durable": 0,
+            "total_tokens": 0,
+            "uncertain_attempts": 0,
+            "unclassified_attempts": 0,
+            "unresolved_possible_attempts": 0,
+            "unresolved_uncertain_requests": 0
+          },
+          "measured_cost_usd": null,
+          "estimated_cost_usd": null,
+          "unresolved_mandatory": 2,
+          "unresolved_advisory": 0,
+          "open_questions": [
+            {
+              "origin": "dimensions_not_comparable",
+              "page_uid": "57a532063d5c8f2e1f3568ff2e8e8bc2bac54cd776d9a1587ba87ec518fff21e",
+              "question_id": "82001d1ca03017d4856c75efad46a09034fc5c03e6036c5866335ae5e24dcab3",
+              "statement": "are the dimension annotations on page 57a532063d5c8f2e1f3568ff2e8e8bc2bac54cd776d9a1587ba87ec518fff21e comparable? none could be individually resolved",
+              "status": "open"
+            },
+            {
+              "origin": "dimensions_not_comparable",
+              "page_uid": "80fdd702da5465a7805e35a691e0e693f6cd6aaf53175e3d944451dd7c3d2996",
+              "question_id": "ee09ae5a673b5fea6e7ed89e4a8372cd30257ad7ac94e4bad053053fea2408a9",
+              "statement": "do the remaining 6 printed dimension annotations on page 80fdd702da5465a7805e35a691e0e693f6cd6aaf53175e3d944451dd7c3d2996 have a defensible element/property binding? some element-bound chains were resolved, but not all printed dimensions are bound",
+              "status": "open"
+            }
+          ],
+          "provider_fixture": null,
+          "provider_authorization": null,
+          "visual_run_id": null,
+          "comparison_run_id": null,
+          "comparison_run_ids": []
+        }
+      },
+      "findings": {
+        "count": 0,
+        "fingerprints": [],
+        "producers": [],
+        "ocr_assisted": [],
+        "input_occurrences": []
+      },
+      "comparisons": {
+        "count": 0,
+        "by_kind": {},
+        "by_outcome": {}
+      },
+      "ocr": {
+        "required_pages": 1,
+        "completed_pages": 0,
+        "coverage_status": "partially_analyzed",
+        "runs": [
+          {
+            "regions": 1,
+            "lines": 0,
+            "status": "failed",
+            "started_at": "2026-10-26T05:31:18.087050+00:00",
+            "completed_at": "2026-10-26T05:31:18.134524+00:00",
+            "duration_s": 0.047
+          }
+        ]
+      },
+      "provider": {
+        "live": false,
+        "requests": 0
+      },
+      "visual_status": {
+        "status": "insufficient",
+        "task_states": {
+          "completed": 4,
+          "failed": 0,
+          "skipped": 0,
+          "blocked": 0,
+          "running": 0,
+          "pending": 0,
+          "cancelled": 0,
+          "uncertain": 0
+        },
+        "engineering_complete": false,
+        "partial_coverage": true
+      },
+      "db_bytes": 1007616
+    },
+    "G_offline_network_blocked": {
+      "run_id": "run-20261026-053120-830f344a",
+      "run_label": "socket-blocked real OCR",
+      "source_root": "C:\\Users\\goe\\AppData\\Local\\Temp\\offline-core2-qual-s5rpon2b\\offline\\src",
+      "data_dir": "C:\\Users\\goe\\AppData\\Local\\Temp\\offline-core2-qual-s5rpon2b\\G_offline_network_blocked\\data",
+      "started_at": "2026-10-26T05:31:20.552132+00:00",
+      "finished_at": "2026-10-26T05:31:25.690385+00:00",
+      "run_status": "completed",
+      "stages": {
+        "scan": {
+          "ok": true,
+          "elapsed_s": 0.385
+        },
+        "extract": {
+          "ok": true,
+          "elapsed_s": 0.35,
+          "error": null,
+          "status": "completed",
+          "reused": null
+        },
+        "index": {
+          "ok": true,
+          "elapsed_s": 2.256,
+          "error": null,
+          "status": "completed",
+          "reused": null
+        },
+        "detect": {
+          "ok": true,
+          "elapsed_s": 0.554,
+          "error": null,
+          "status": "completed",
+          "reused": false
+        },
+        "visual": {
+          "ok": true,
+          "elapsed_s": 0.711,
+          "error": null,
+          "status": "insufficient",
+          "reused": null
+        }
+      },
+      "pause_resume": {
+        "pause": null,
+        "resume": null
+      },
+      "inventory": {
+        "total_files": 2,
+        "total_pages": 2,
+        "processed_pages": 2,
+        "incomplete_pages": 0,
+        "alternative_required_pages": 0,
+        "failed_pages": 0,
+        "unique_evidence_pages": 2,
+        "occurrence_authoritative": true
+      },
+      "reconciliation": {
+        "selected_occurrences": 2,
+        "pdf_occurrences": 2,
+        "unsupported_inputs": 0,
+        "accepted_supported_pdfs": 2,
+        "corrupted_unreadable_inputs": 0,
+        "duplicate_content_inputs": 0,
+        "discovered_pdf_pages": 2,
+        "registered_pages": 2,
+        "unique_evidence_pages": 2,
+        "shared_evidence_page_reuses": 0,
+        "pages_analyzed_natively": 2,
+        "pages_alternative_required": 0,
+        "pages_requiring_ocr": 1,
+        "pages_ocr_completed": 1,
+        "pages_ocr_incomplete": 0,
+        "pages_limited_or_unreadable": 0,
+        "processed_inputs": 2,
+        "limited_inputs": 0,
+        "failed_inputs": 0,
+        "pending_inputs": 0,
+        "deferred_inputs": 0,
+        "outstanding_work": 3,
+        "accountability_complete": true,
+        "processing_complete": true,
+        "v1_complete": true,
+        "v2_complete": false,
+        "engineering_complete": false,
+        "complete": false,
+        "limitations": [
+          "The V2 engineering pass is completed with 3 unresolved task(s)."
+        ]
+      },
+      "inputs": [
+        {
+          "input_id": "inp-36a124887800287092a6bdfbb36362ca",
+          "rel_path": "compare.pdf",
+          "kind": "pdf",
+          "status": "processed",
+          "disposition": "processed",
+          "reason": null,
+          "page_count": 1,
+          "pages_registered": 1,
+          "pages_processed": 1,
+          "pages_failed": 0,
+          "content_duplicate_of_input_id": null
+        },
+        {
+          "input_id": "inp-3f1a50bc0dca3bcbd10fe4b4791d54bc",
+          "rel_path": "native.pdf",
+          "kind": "pdf",
+          "status": "processed",
+          "disposition": "processed",
+          "reason": null,
+          "page_count": 1,
+          "pages_registered": 1,
+          "pages_processed": 1,
+          "pages_failed": 0,
+          "content_duplicate_of_input_id": null
+        }
+      ],
+      "analysis_mode": {
+        "mode": "v2_engineering",
+        "recorded": true,
+        "pipeline_versions": {
+          "analysis_mode_scheme_version": "1.0.0",
+          "dimension_adapter_version": "1.3.0",
+          "element_binding_version": "1.1.0",
+          "followup_necessity_policy_version": "5.0.0-uncertain-measurement-eligibility",
+          "localized_contract_version": "1.0.0",
+          "localized_inspection_version": "2.1.0",
+          "orchestrator_version": "1.0.0",
+          "specialist_planner_version": "1.8.0",
+          "v2_dev_runtime_version": "1.2.0",
+          "v2_evidence_identity_version": "1.0.0",
+          "v2_evidence_materialization_version": "1.0.0",
+          "v2_lifecycle_version": "1.0.0",
+          "v2_provider_boundary_version": "2.0.0",
+          "v2_region_read_prompt_version": "3.5.0",
+          "v2_response_schema_version": "1.2.0"
+        },
+        "v2": {
+          "execution_status": "completed",
+          "engineering_complete": false,
+          "partial_coverage": true,
+          "provider_live": false,
+          "live_requests": 0,
+          "provider_usage": {
+            "confirmed_response_attempts": 0,
+            "confirmed_responses": 0,
+            "cumulative_external_attempts": 0,
+            "current_completed_requests": 0,
+            "current_failed_requests": 0,
+            "current_request_status": {},
+            "external_requests": 0,
+            "failed_attempts": 0,
+            "historical_failed_attempts": 0,
+            "historical_uncertain_attempts": 0,
+            "history_incomplete_rows": 0,
+            "history_legacy_rows": 0,
+            "history_limited": false,
+            "history_truncated_rows": 0,
+            "images": 0,
+            "input_tokens": 0,
+            "measured_outcomes": 0,
+            "mock_external_requests": 0,
+            "not_dispatched_attempts": 0,
+            "output_tokens": 0,
+            "released_uncertain_attempts": 0,
+            "reused_canonical": 0,
+            "reused_content": 0,
+            "reused_durable": 0,
+            "total_tokens": 0,
+            "uncertain_attempts": 0,
+            "unclassified_attempts": 0,
+            "unresolved_possible_attempts": 0,
+            "unresolved_uncertain_requests": 0
+          },
+          "measured_cost_usd": null,
+          "estimated_cost_usd": null,
+          "unresolved_mandatory": 3,
+          "unresolved_advisory": 0,
+          "open_questions": [
+            {
+              "origin": "dimensions_not_comparable",
+              "page_uid": "57a532063d5c8f2e1f3568ff2e8e8bc2bac54cd776d9a1587ba87ec518fff21e",
+              "question_id": "1fc37859d9fb5227317b83227e68913a052bf8c34b24e87a5f11401c13cfda10",
+              "statement": "do the remaining 5 printed dimension annotations on page 57a532063d5c8f2e1f3568ff2e8e8bc2bac54cd776d9a1587ba87ec518fff21e have a defensible element/property binding? some element-bound chains were resolved, but not all printed dimensions are bound",
+              "status": "open"
+            },
+            {
+              "origin": "additional_evidence_required",
+              "page_uid": "57a532063d5c8f2e1f3568ff2e8e8bc2bac54cd776d9a1587ba87ec518fff21e",
+              "question_id": "35eebead29f29bf5ac23795838826a04610446f112d461b6450e9fa3846a330f",
+              "statement": "is the COLUMN TYPE S2 conflict supported by independent native evidence?",
+              "status": "open"
+            },
+            {
+              "origin": "dimensions_not_comparable",
+              "page_uid": "80fdd702da5465a7805e35a691e0e693f6cd6aaf53175e3d944451dd7c3d2996",
+              "question_id": "77bf70b3d16f7a2b2d3f7cc1c9031238421d8361151ac31b7961a0147db5b9df",
+              "statement": "do the remaining 6 printed dimension annotations on page 80fdd702da5465a7805e35a691e0e693f6cd6aaf53175e3d944451dd7c3d2996 have a defensible element/property binding? some element-bound chains were resolved, but not all printed dimensions are bound",
+              "status": "open"
+            }
+          ],
+          "provider_fixture": null,
+          "provider_authorization": null,
+          "visual_run_id": "b12c691c6a20d2847795095ee7a9fd4fb07527bea115c86cb5dd3b8e971e1849",
+          "comparison_run_id": "93d2a00ad991addd78f0b206f1777fad413a79d63bc3a03e780a50cccbef48f9",
+          "comparison_run_ids": [
+            "93d2a00ad991addd78f0b206f1777fad413a79d63bc3a03e780a50cccbef48f9"
+          ]
+        }
+      },
+      "findings": {
+        "count": 2,
+        "fingerprints": [
+          "ecfe6b0e635d7457eeca4bc564a0637bf5e6bb86ea8d61f3447f27e0eae0e0ac",
+          "f198bc85ff1658d3a99330d7186bb68ede183ea1d66b3a6f16a394d84d01f0c7"
+        ],
+        "producers": [
+          "v1_native",
+          "v1_ocr_assisted"
+        ],
+        "ocr_assisted": [
+          "v1_ocr_assisted"
+        ],
+        "input_occurrences": [
+          "inp-36a124887800287092a6bdfbb36362ca",
+          "inp-3f1a50bc0dca3bcbd10fe4b4791d54bc"
+        ]
+      },
+      "comparisons": {
+        "count": 2,
+        "by_kind": {
+          "v1_native_dimension_consistency": 2
+        },
+        "by_outcome": {
+          "different_comparable": 2
+        }
+      },
+      "ocr": {
+        "required_pages": 1,
+        "completed_pages": 1,
+        "coverage_status": "analyzed_with_findings",
+        "runs": [
+          {
+            "regions": 1,
+            "lines": 1,
+            "status": "completed",
+            "started_at": "2026-10-26T05:31:21.852507+00:00",
+            "completed_at": "2026-10-26T05:31:23.338184+00:00",
+            "duration_s": 1.486
+          }
+        ]
+      },
+      "provider": {
+        "live": false,
+        "requests": 0
+      },
+      "visual_status": {
+        "status": "insufficient",
+        "task_states": {
+          "completed": 5,
+          "failed": 0,
+          "skipped": 0,
+          "blocked": 0,
+          "running": 0,
+          "pending": 0,
+          "cancelled": 0,
+          "uncertain": 0
+        },
+        "engineering_complete": false,
+        "partial_coverage": true
+      },
+      "db_bytes": 1568768
+    },
+    "H_repeatability_run1": {
+      "run_id": "run-20261026-053126-80790946",
+      "run_label": "first run",
+      "source_root": "C:\\Users\\goe\\AppData\\Local\\Temp\\offline-core2-qual-s5rpon2b\\repeat\\src",
+      "data_dir": "C:\\Users\\goe\\AppData\\Local\\Temp\\offline-core2-qual-s5rpon2b\\H_repeatability_run1\\data",
+      "started_at": "2026-10-26T05:31:25.735720+00:00",
+      "finished_at": "2026-10-26T05:31:31.217365+00:00",
+      "run_status": "completed",
+      "stages": {
+        "scan": {
+          "ok": true,
+          "elapsed_s": 0.485
+        },
+        "extract": {
+          "ok": true,
+          "elapsed_s": 0.351,
+          "error": null,
+          "status": "completed",
+          "reused": null
+        },
+        "index": {
+          "ok": true,
+          "elapsed_s": 2.301,
+          "error": null,
+          "status": "completed",
+          "reused": null
+        },
+        "detect": {
+          "ok": true,
+          "elapsed_s": 0.647,
+          "error": null,
+          "status": "completed",
+          "reused": false
+        },
+        "visual": {
+          "ok": true,
+          "elapsed_s": 0.748,
+          "error": null,
+          "status": "insufficient",
+          "reused": null
+        }
+      },
+      "pause_resume": {
+        "pause": null,
+        "resume": null
+      },
+      "inventory": {
+        "total_files": 2,
+        "total_pages": 2,
+        "processed_pages": 2,
+        "incomplete_pages": 0,
+        "alternative_required_pages": 0,
+        "failed_pages": 0,
+        "unique_evidence_pages": 2,
+        "occurrence_authoritative": true
+      },
+      "reconciliation": {
+        "selected_occurrences": 2,
+        "pdf_occurrences": 2,
+        "unsupported_inputs": 0,
+        "accepted_supported_pdfs": 2,
+        "corrupted_unreadable_inputs": 0,
+        "duplicate_content_inputs": 0,
+        "discovered_pdf_pages": 2,
+        "registered_pages": 2,
+        "unique_evidence_pages": 2,
+        "shared_evidence_page_reuses": 0,
+        "pages_analyzed_natively": 2,
+        "pages_alternative_required": 0,
+        "pages_requiring_ocr": 1,
+        "pages_ocr_completed": 1,
+        "pages_ocr_incomplete": 0,
+        "pages_limited_or_unreadable": 0,
+        "processed_inputs": 2,
+        "limited_inputs": 0,
+        "failed_inputs": 0,
+        "pending_inputs": 0,
+        "deferred_inputs": 0,
+        "outstanding_work": 3,
+        "accountability_complete": true,
+        "processing_complete": true,
+        "v1_complete": true,
+        "v2_complete": false,
+        "engineering_complete": false,
+        "complete": false,
+        "limitations": [
+          "The V2 engineering pass is completed with 3 unresolved task(s)."
+        ]
+      },
+      "inputs": [
+        {
+          "input_id": "inp-9dab65b335e244d728543686101399f2",
+          "rel_path": "compare.pdf",
+          "kind": "pdf",
+          "status": "processed",
+          "disposition": "processed",
+          "reason": null,
+          "page_count": 1,
+          "pages_registered": 1,
+          "pages_processed": 1,
+          "pages_failed": 0,
+          "content_duplicate_of_input_id": null
+        },
+        {
+          "input_id": "inp-c88ce098c47adffab55c00a39e2cbbd1",
+          "rel_path": "native.pdf",
+          "kind": "pdf",
+          "status": "processed",
+          "disposition": "processed",
+          "reason": null,
+          "page_count": 1,
+          "pages_registered": 1,
+          "pages_processed": 1,
+          "pages_failed": 0,
+          "content_duplicate_of_input_id": null
+        }
+      ],
+      "analysis_mode": {
+        "mode": "v2_engineering",
+        "recorded": true,
+        "pipeline_versions": {
+          "analysis_mode_scheme_version": "1.0.0",
+          "dimension_adapter_version": "1.3.0",
+          "element_binding_version": "1.1.0",
+          "followup_necessity_policy_version": "5.0.0-uncertain-measurement-eligibility",
+          "localized_contract_version": "1.0.0",
+          "localized_inspection_version": "2.1.0",
+          "orchestrator_version": "1.0.0",
+          "specialist_planner_version": "1.8.0",
+          "v2_dev_runtime_version": "1.2.0",
+          "v2_evidence_identity_version": "1.0.0",
+          "v2_evidence_materialization_version": "1.0.0",
+          "v2_lifecycle_version": "1.0.0",
+          "v2_provider_boundary_version": "2.0.0",
+          "v2_region_read_prompt_version": "3.5.0",
+          "v2_response_schema_version": "1.2.0"
+        },
+        "v2": {
+          "execution_status": "completed",
+          "engineering_complete": false,
+          "partial_coverage": true,
+          "provider_live": false,
+          "live_requests": 0,
+          "provider_usage": {
+            "confirmed_response_attempts": 0,
+            "confirmed_responses": 0,
+            "cumulative_external_attempts": 0,
+            "current_completed_requests": 0,
+            "current_failed_requests": 0,
+            "current_request_status": {},
+            "external_requests": 0,
+            "failed_attempts": 0,
+            "historical_failed_attempts": 0,
+            "historical_uncertain_attempts": 0,
+            "history_incomplete_rows": 0,
+            "history_legacy_rows": 0,
+            "history_limited": false,
+            "history_truncated_rows": 0,
+            "images": 0,
+            "input_tokens": 0,
+            "measured_outcomes": 0,
+            "mock_external_requests": 0,
+            "not_dispatched_attempts": 0,
+            "output_tokens": 0,
+            "released_uncertain_attempts": 0,
+            "reused_canonical": 0,
+            "reused_content": 0,
+            "reused_durable": 0,
+            "total_tokens": 0,
+            "uncertain_attempts": 0,
+            "unclassified_attempts": 0,
+            "unresolved_possible_attempts": 0,
+            "unresolved_uncertain_requests": 0
+          },
+          "measured_cost_usd": null,
+          "estimated_cost_usd": null,
+          "unresolved_mandatory": 3,
+          "unresolved_advisory": 0,
+          "open_questions": [
+            {
+              "origin": "additional_evidence_required",
+              "page_uid": "57a532063d5c8f2e1f3568ff2e8e8bc2bac54cd776d9a1587ba87ec518fff21e",
+              "question_id": "4ac1eb5313c48b0eabc54050b075ac251b7adee96f029a646cacbdb335b4b811",
+              "statement": "is the COLUMN TYPE S2 conflict supported by independent native evidence?",
+              "status": "open"
+            },
+            {
+              "origin": "dimensions_not_comparable",
+              "page_uid": "57a532063d5c8f2e1f3568ff2e8e8bc2bac54cd776d9a1587ba87ec518fff21e",
+              "question_id": "5cdcf0f310265d4fcb7319cfc8839fd2f80ffee66da1d9420a716d61a0e24f2e",
+              "statement": "do the remaining 5 printed dimension annotations on page 57a532063d5c8f2e1f3568ff2e8e8bc2bac54cd776d9a1587ba87ec518fff21e have a defensible element/property binding? some element-bound chains were resolved, but not all printed dimensions are bound",
+              "status": "open"
+            },
+            {
+              "origin": "dimensions_not_comparable",
+              "page_uid": "80fdd702da5465a7805e35a691e0e693f6cd6aaf53175e3d944451dd7c3d2996",
+              "question_id": "8d9388fec9d48edf8d7fbfba3d5f8560feefb5b49eda4974fc06418a2125c368",
+              "statement": "do the remaining 6 printed dimension annotations on page 80fdd702da5465a7805e35a691e0e693f6cd6aaf53175e3d944451dd7c3d2996 have a defensible element/property binding? some element-bound chains were resolved, but not all printed dimensions are bound",
+              "status": "open"
+            }
+          ],
+          "provider_fixture": null,
+          "provider_authorization": null,
+          "visual_run_id": "31f967f9ed1c772f2f07f60422ada7bb3a8d1ab4dd0ecdf2c2104c9e2b5f3208",
+          "comparison_run_id": "60831cb642200ba468a40945e8266317059e2a4d09cb1f5e1f79a7e8395ac2dd",
+          "comparison_run_ids": [
+            "60831cb642200ba468a40945e8266317059e2a4d09cb1f5e1f79a7e8395ac2dd"
+          ]
+        }
+      },
+      "findings": {
+        "count": 2,
+        "fingerprints": [
+          "ecfe6b0e635d7457eeca4bc564a0637bf5e6bb86ea8d61f3447f27e0eae0e0ac",
+          "f198bc85ff1658d3a99330d7186bb68ede183ea1d66b3a6f16a394d84d01f0c7"
+        ],
+        "producers": [
+          "v1_native",
+          "v1_ocr_assisted"
+        ],
+        "ocr_assisted": [
+          "v1_ocr_assisted"
+        ],
+        "input_occurrences": [
+          "inp-9dab65b335e244d728543686101399f2",
+          "inp-c88ce098c47adffab55c00a39e2cbbd1"
+        ]
+      },
+      "comparisons": {
+        "count": 2,
+        "by_kind": {
+          "v1_native_dimension_consistency": 2
+        },
+        "by_outcome": {
+          "different_comparable": 2
+        }
+      },
+      "ocr": {
+        "required_pages": 1,
+        "completed_pages": 1,
+        "coverage_status": "analyzed_with_findings",
+        "runs": [
+          {
+            "regions": 1,
+            "lines": 1,
+            "status": "completed",
+            "started_at": "2026-10-26T05:31:27.082608+00:00",
+            "completed_at": "2026-10-26T05:31:28.646281+00:00",
+            "duration_s": 1.564
+          }
+        ]
+      },
+      "provider": {
+        "live": false,
+        "requests": 0
+      },
+      "visual_status": {
+        "status": "insufficient",
+        "task_states": {
+          "completed": 5,
+          "failed": 0,
+          "skipped": 0,
+          "blocked": 0,
+          "running": 0,
+          "pending": 0,
+          "cancelled": 0,
+          "uncertain": 0
+        },
+        "engineering_complete": false,
+        "partial_coverage": true
+      },
+      "db_bytes": 1568768
+    },
+    "H_repeatability_run2": {
+      "run_id": "run-20261026-053131-c638561a",
+      "run_label": "second run",
+      "source_root": "C:\\Users\\goe\\AppData\\Local\\Temp\\offline-core2-qual-s5rpon2b\\repeat\\src",
+      "data_dir": "C:\\Users\\goe\\AppData\\Local\\Temp\\offline-core2-qual-s5rpon2b\\H_repeatability_run1\\data",
+      "started_at": "2026-10-26T05:31:31.218367+00:00",
+      "finished_at": "2026-10-26T05:31:34.967695+00:00",
+      "run_status": "completed",
+      "stages": {
+        "scan": {
+          "ok": true,
+          "elapsed_s": 0.548
+        },
+        "extract": {
+          "ok": true,
+          "elapsed_s": 0.336,
+          "error": null,
+          "status": "completed",
+          "reused": null
+        },
+        "index": {
+          "ok": true,
+          "elapsed_s": 0.6,
+          "error": null,
+          "status": "completed",
+          "reused": null
+        },
+        "detect": {
+          "ok": true,
+          "elapsed_s": 0.615,
+          "error": null,
+          "status": "completed",
+          "reused": false
+        },
+        "visual": {
+          "ok": true,
+          "elapsed_s": 0.706,
+          "error": null,
+          "status": "insufficient",
+          "reused": null
+        }
+      },
+      "pause_resume": {
+        "pause": null,
+        "resume": null
+      },
+      "inventory": {
+        "total_files": 2,
+        "total_pages": 2,
+        "processed_pages": 2,
+        "incomplete_pages": 0,
+        "alternative_required_pages": 0,
+        "failed_pages": 0,
+        "unique_evidence_pages": 2,
+        "occurrence_authoritative": true
+      },
+      "reconciliation": {
+        "selected_occurrences": 2,
+        "pdf_occurrences": 2,
+        "unsupported_inputs": 0,
+        "accepted_supported_pdfs": 2,
+        "corrupted_unreadable_inputs": 0,
+        "duplicate_content_inputs": 0,
+        "discovered_pdf_pages": 2,
+        "registered_pages": 2,
+        "unique_evidence_pages": 2,
+        "shared_evidence_page_reuses": 2,
+        "pages_analyzed_natively": 2,
+        "pages_alternative_required": 0,
+        "pages_requiring_ocr": 1,
+        "pages_ocr_completed": 1,
+        "pages_ocr_incomplete": 0,
+        "pages_limited_or_unreadable": 0,
+        "processed_inputs": 2,
+        "limited_inputs": 0,
+        "failed_inputs": 0,
+        "pending_inputs": 0,
+        "deferred_inputs": 0,
+        "outstanding_work": 3,
+        "accountability_complete": true,
+        "processing_complete": true,
+        "v1_complete": true,
+        "v2_complete": false,
+        "engineering_complete": false,
+        "complete": false,
+        "limitations": [
+          "The V2 engineering pass is completed with 3 unresolved task(s)."
+        ]
+      },
+      "inputs": [
+        {
+          "input_id": "inp-63ce0f4185ac274504575891cca503ba",
+          "rel_path": "compare.pdf",
+          "kind": "pdf",
+          "status": "processed",
+          "disposition": "processed",
+          "reason": null,
+          "page_count": 1,
+          "pages_registered": 1,
+          "pages_processed": 1,
+          "pages_failed": 0,
+          "content_duplicate_of_input_id": null
+        },
+        {
+          "input_id": "inp-ba94e92b4de20106c6f421a5f4985155",
+          "rel_path": "native.pdf",
+          "kind": "pdf",
+          "status": "processed",
+          "disposition": "processed",
+          "reason": null,
+          "page_count": 1,
+          "pages_registered": 1,
+          "pages_processed": 1,
+          "pages_failed": 0,
+          "content_duplicate_of_input_id": null
+        }
+      ],
+      "analysis_mode": {
+        "mode": "v2_engineering",
+        "recorded": true,
+        "pipeline_versions": {
+          "analysis_mode_scheme_version": "1.0.0",
+          "dimension_adapter_version": "1.3.0",
+          "element_binding_version": "1.1.0",
+          "followup_necessity_policy_version": "5.0.0-uncertain-measurement-eligibility",
+          "localized_contract_version": "1.0.0",
+          "localized_inspection_version": "2.1.0",
+          "orchestrator_version": "1.0.0",
+          "specialist_planner_version": "1.8.0",
+          "v2_dev_runtime_version": "1.2.0",
+          "v2_evidence_identity_version": "1.0.0",
+          "v2_evidence_materialization_version": "1.0.0",
+          "v2_lifecycle_version": "1.0.0",
+          "v2_provider_boundary_version": "2.0.0",
+          "v2_region_read_prompt_version": "3.5.0",
+          "v2_response_schema_version": "1.2.0"
+        },
+        "v2": {
+          "execution_status": "completed",
+          "engineering_complete": false,
+          "partial_coverage": true,
+          "provider_live": false,
+          "live_requests": 0,
+          "provider_usage": {
+            "confirmed_response_attempts": 0,
+            "confirmed_responses": 0,
+            "cumulative_external_attempts": 0,
+            "current_completed_requests": 0,
+            "current_failed_requests": 0,
+            "current_request_status": {},
+            "external_requests": 0,
+            "failed_attempts": 0,
+            "historical_failed_attempts": 0,
+            "historical_uncertain_attempts": 0,
+            "history_incomplete_rows": 0,
+            "history_legacy_rows": 0,
+            "history_limited": false,
+            "history_truncated_rows": 0,
+            "images": 0,
+            "input_tokens": 0,
+            "measured_outcomes": 0,
+            "mock_external_requests": 0,
+            "not_dispatched_attempts": 0,
+            "output_tokens": 0,
+            "released_uncertain_attempts": 0,
+            "reused_canonical": 0,
+            "reused_content": 0,
+            "reused_durable": 0,
+            "total_tokens": 0,
+            "uncertain_attempts": 0,
+            "unclassified_attempts": 0,
+            "unresolved_possible_attempts": 0,
+            "unresolved_uncertain_requests": 0
+          },
+          "measured_cost_usd": null,
+          "estimated_cost_usd": null,
+          "unresolved_mandatory": 3,
+          "unresolved_advisory": 0,
+          "open_questions": [
+            {
+              "origin": "dimensions_not_comparable",
+              "page_uid": "57a532063d5c8f2e1f3568ff2e8e8bc2bac54cd776d9a1587ba87ec518fff21e",
+              "question_id": "241b26634efe5b95d78f44373ae72d035e39568fcfb3d6ba2bca6e8e876e6a51",
+              "statement": "do the remaining 5 printed dimension annotations on page 57a532063d5c8f2e1f3568ff2e8e8bc2bac54cd776d9a1587ba87ec518fff21e have a defensible element/property binding? some element-bound chains were resolved, but not all printed dimensions are bound",
+              "status": "open"
+            },
+            {
+              "origin": "dimensions_not_comparable",
+              "page_uid": "80fdd702da5465a7805e35a691e0e693f6cd6aaf53175e3d944451dd7c3d2996",
+              "question_id": "339d60e7e6aecf9de931a687379c82e212f42b1c859d66a3fcc5459477ded027",
+              "statement": "do the remaining 6 printed dimension annotations on page 80fdd702da5465a7805e35a691e0e693f6cd6aaf53175e3d944451dd7c3d2996 have a defensible element/property binding? some element-bound chains were resolved, but not all printed dimensions are bound",
+              "status": "open"
+            },
+            {
+              "origin": "additional_evidence_required",
+              "page_uid": "57a532063d5c8f2e1f3568ff2e8e8bc2bac54cd776d9a1587ba87ec518fff21e",
+              "question_id": "3831954e65d8b8954fde0fc3b6b2c3290a39b69bf2ebe532a4e4ef218440541d",
+              "statement": "is the COLUMN TYPE S2 conflict supported by independent native evidence?",
+              "status": "open"
+            }
+          ],
+          "provider_fixture": null,
+          "provider_authorization": null,
+          "visual_run_id": "ce16009a74692ab8320cbae98b1387d3deca5ff9f32a9789c0b1e111cc0bf097",
+          "comparison_run_id": "f9f0da5b5bc75ea12c6f0af5332507c9ca6514cd765a7dc2fb816e9b757a3a69",
+          "comparison_run_ids": [
+            "f9f0da5b5bc75ea12c6f0af5332507c9ca6514cd765a7dc2fb816e9b757a3a69"
+          ]
+        }
+      },
+      "findings": {
+        "count": 2,
+        "fingerprints": [
+          "ecfe6b0e635d7457eeca4bc564a0637bf5e6bb86ea8d61f3447f27e0eae0e0ac",
+          "f198bc85ff1658d3a99330d7186bb68ede183ea1d66b3a6f16a394d84d01f0c7"
+        ],
+        "producers": [
+          "v1_native",
+          "v1_ocr_assisted"
+        ],
+        "ocr_assisted": [
+          "v1_ocr_assisted"
+        ],
+        "input_occurrences": [
+          "inp-63ce0f4185ac274504575891cca503ba",
+          "inp-ba94e92b4de20106c6f421a5f4985155"
+        ]
+      },
+      "comparisons": {
+        "count": 2,
+        "by_kind": {
+          "v1_native_dimension_consistency": 2
+        },
+        "by_outcome": {
+          "different_comparable": 2
+        }
+      },
+      "ocr": {
+        "required_pages": 1,
+        "completed_pages": 1,
+        "coverage_status": "analyzed_with_findings",
+        "runs": [
+          {
+            "regions": 1,
+            "lines": 1,
+            "status": "completed",
+            "started_at": "2026-10-26T05:31:32.613112+00:00",
+            "completed_at": "2026-10-26T05:31:32.615107+00:00",
+            "duration_s": 0.002
+          }
+        ]
+      },
+      "provider": {
+        "live": false,
+        "requests": 0
+      },
+      "visual_status": {
+        "status": "insufficient",
+        "task_states": {
+          "completed": 5,
+          "failed": 0,
+          "skipped": 0,
+          "blocked": 0,
+          "running": 0,
+          "pending": 0,
+          "cancelled": 0,
+          "uncertain": 0
+        },
+        "engineering_complete": false,
+        "partial_coverage": true
+      },
+      "db_bytes": 2207744
+    }
+  },
+  "limitations": [
+    "This runs the source bridge, not the installed Windows GUI. A real graphical Tauri session was not automated in this environment.",
+    "V2 remains native-equivalent and does not consume OCR in this slice; OCR-assisted comparisons are V1 and require native geometry.",
+    "The normal desktop folder selection cannot select the same path twice; identical content at distinct paths is preserved as distinct inputs."
+  ],
+  "repeatability": {
+    "run1": {
+      "run_id": "run-20261026-053126-80790946",
+      "findings": [
+        "ecfe6b0e635d7457eeca4bc564a0637bf5e6bb86ea8d61f3447f27e0eae0e0ac",
+        "f198bc85ff1658d3a99330d7186bb68ede183ea1d66b3a6f16a394d84d01f0c7"
+      ],
+      "ocr_runs": [
+        {
+          "regions": 1,
+          "lines": 1,
+          "status": "completed",
+          "started_at": "2026-10-26T05:31:27.082608+00:00",
+          "completed_at": "2026-10-26T05:31:28.646281+00:00",
+          "duration_s": 1.564
+        }
+      ],
+      "processing_complete": true
+    },
+    "run2": {
+      "run_id": "run-20261026-053131-c638561a",
+      "findings": [
+        "ecfe6b0e635d7457eeca4bc564a0637bf5e6bb86ea8d61f3447f27e0eae0e0ac",
+        "f198bc85ff1658d3a99330d7186bb68ede183ea1d66b3a6f16a394d84d01f0c7"
+      ],
+      "ocr_runs": [
+        {
+          "regions": 1,
+          "lines": 1,
+          "status": "completed",
+          "started_at": "2026-10-26T05:31:32.613112+00:00",
+          "completed_at": "2026-10-26T05:31:32.615107+00:00",
+          "duration_s": 0.002
+        }
+      ],
+      "processing_complete": true
+    },
+    "same_findings": true,
+    "data_root": "C:\\Users\\goe\\AppData\\Local\\Temp\\offline-core2-qual-s5rpon2b\\H_repeatability_run1\\data"
+  }
+}

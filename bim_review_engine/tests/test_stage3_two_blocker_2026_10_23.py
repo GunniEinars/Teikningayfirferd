@@ -412,7 +412,7 @@ def test_v16_to_v17_migration_preserves_historical_rows_verbatim(tmp_path):
         conn.close()
 
     with _open_migrated(path) as db:
-        assert db.get_meta("schema_version") == "17"
+        assert db.get_meta("schema_version") == "18"
         _assert_snapshot_columns(db)
         assert [
             tuple(row)[: len(before_pass[0])]

@@ -163,6 +163,35 @@ Rules for future work on this layer:
    (`tests/_pdf_fixture.py`) driven through `ProcessingController` →
    `IndexingController`, not hand-seeded rows.
 
+## Offline Core 2 full-review and input accountability
+
+- The canonical source full-review profile is explicit: the desktop sends
+  `offline_full_review: true` and `ocr: true` with
+  `analysis_mode: "v2_engineering"`; Rust validates and forwards
+  `--offline-full-review`, `--offline-ocr` and
+  `--native-dimension-comparison`. The bridge builds the engine configuration
+  from those flags. Do not add an environment-variable activation for the normal
+  review path; the only environment variables are the existing V2 development
+  qualification root and the frozen-build OCR marker.
+- Schema v18 adds `run_inputs` and `run_input_pages`. `run_files`/`run_pages`
+  remain the content/evidence layer; occurrence identity lives in `run_inputs`.
+  A duplicate-content path must keep its own `input_id` and map onto the shared
+  `run_pages` rows. Do not collapse occurrences by content hash. Historical
+  pre-v18 runs have no occurrence rows and must use the explicit legacy
+  projection (`authoritative: false`).
+- Processing accountability and engineering comprehension are separate.
+  `accountability_complete` means every occurrence/page has a terminal
+  disposition; `processing_complete` additionally excludes failed/unsupported
+  inputs, failed pages and incomplete required OCR; `engineering_complete`
+  requires V1 and V2 stage completion. Never present `accountability_complete` as
+  a successful engineering review.
+- The normal job may report "Lokið" only when the persisted reconciliation says
+  `processing_complete` and the V2 projection is not partial. Missing/unreadable
+  status is incomplete.
+- The source bridge is still not wired into installed 0.7.9; frozen builds remain
+  fail-closed for OCR. Do not package or release this profile without a new
+  authorization.
+
 ## Stage 1–3 offline OCR and fusion (isolated, feature-flagged OFF)
 
 The OCR layer is deliberately separate from the default engine, and Stage 3

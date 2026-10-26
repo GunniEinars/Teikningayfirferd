@@ -393,6 +393,7 @@ pub fn run() {
             commands::open_last_report,
             commands::run_status,
             commands::visual_status,
+            commands::ocr_status,
             commands::set_cloud_authorization,
             commands::v2_live_authorization,
             commands::set_v2_live_authorization,

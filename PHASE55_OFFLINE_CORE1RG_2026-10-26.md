@@ -90,7 +90,7 @@ entry now additionally carries `chains`, a map keyed by the canonical
 - persisted footprint and boundaries for the historical identity fallback.
 
 No table, column, index or migration was added. `EXPLAIN QUERY PLAN` still uses
-`SEARCH dimension_chains USING COVERING INDEX idx_dimchains_run_page (run_id=?)`.
+`SEARCH dimension_chains USING INDEX idx_dimchains_run_page (run_id=?)`.
 The projection is computed once per contract build and shared by every V2
 comparison/finding, avoiding a per-finding or full-table scan.
 
@@ -228,7 +228,7 @@ samples; best observed:
 | `build_review_contract()` | 82.31 ms | 90.45 ms | +8.14 ms (~10%) |
 | per-chain projected records | 0 | 1000 | additive projection |
 
-Query plan on both: `SEARCH dimension_chains USING COVERING INDEX
+Query plan on both: `SEARCH dimension_chains USING INDEX
 idx_dimchains_run_page (run_id=?)`. The cost is one run-scoped indexed scan plus
 in-memory per-chain facts, not a per-finding or full-table scan. No new index was
 required; the existing `(run_id, page_uid)` index covers the query.

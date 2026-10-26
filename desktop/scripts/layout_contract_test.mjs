@@ -313,8 +313,12 @@ ok(
   /state\.v2DevAvailable\s*\?\s*modeOption\(\)/.test(verkefniTs),
 );
 ok(
-  "the V2 engineering option is off by default",
-  /let selectedV2Mode = false;/.test(verkefniTs),
+  "the offline full-review engineering layer is on by default",
+  /let selectedV2Mode = true;/.test(verkefniTs),
+);
+ok(
+  "starting the full review forwards explicit offline-review configuration",
+  /offline_full_review:\s*true/.test(verkefniTs) && /ocr:\s*true/.test(verkefniTs),
 );
 ok(
   "starting a V2 run forwards the explicit analysis_mode",
@@ -334,8 +338,8 @@ ok(
   /v2Production\s*\?\s*null\s*:\s*levelOption\("grunn"/.test(verkefniTs),
 );
 ok(
-  "choosing a non-heild level clears the DEV V2 mode",
-  /id !== "heild"\) selectedV2Mode = false/.test(verkefniTs),
+  "choosing the quick level does not discard the offline full-review default",
+  !/id !== "heild"\) selectedV2Mode = false/.test(verkefniTs),
 );
 // Live V2 (external DeepSeek) is opt-in and content-bound: the GUI must load the
 // authoritative consent state from the backend, grant it through the dedicated

@@ -287,6 +287,26 @@ schema/migration, comparator, provider, OCR engine, scheduler, bridge/installer
 or release change. See `PHASE54_OFFLINE_CORE1RF_2026-10-25.md`. Do not begin
 Offline Core 2 automatically.
 
+**Offline Core 2 (2026-10-26) is implemented in source and unreleased, not
+pushed and not independently reviewed.** It integrates the existing offline
+engine into the normal desktop full-review boundary: the `heild` action sends an
+explicit typed `offline_full_review`/`ocr` profile through Rust to the bridge,
+runs `extract → index → detect → visual`, enables the accepted deterministic V1
+native/OCR-assisted comparison and local pinned OCR, and keeps V2
+native-equivalent. Additive schema v18 adds `run_inputs`/`run_input_pages`
+occurrence-level accountability for every selected input (duplicate content,
+unsupported non-PDF, corrupt, encrypted, zero-page, disappeared) without
+collapsing distinct occurrences; the existing run/pages evidence is shared.
+Status, contract and PDF expose reconciliation, OCR and V1/V2 completeness
+separately, and the Rust job only reports a clean completion when persisted work
+and engineering stages actually completed. A real local OCR run through the
+source bridge produced an OCR-corroborated V1 finding with no provider and no
+network. The installed/frozen shell, production data, OCR packaging gate and
+release remain untouched; a normal installed GUI full-review action was not
+automated. See `PHASE56_OFFLINE_CORE2_2026-10-26.md` and
+`snapshots/offline_core2/qualification-2026-10-26.json`. Do not package, release
+or begin a later offline core automatically.
+
 **Offline Core 1R-G (2026-10-26) is implemented in source and unreleased, not
 pushed and not independently reviewed.** It corrects only the confirmed F2-P1
 per-chain freshness defect from the 1R-F verification: a page-level
@@ -331,6 +351,7 @@ cd bim_review_engine;  python -m pytest tests -q
 # Optional isolated OCR/fusion proof (install requirements-ocr.txt in a venv):
 # .venv-ocr\Scripts\python -m pytest tests\test_ocr_stage3_real.py -q
 # .venv-ocr\Scripts\python -m pytest tests\test_offline_core1.py tests\test_offline_core1_fixture.py tests\test_offline_core1_real.py -q
+# .venv-ocr\Scripts\python -m pytest tests\test_offline_core2_accountability.py tests\test_offline_core2_full_review.py tests\test_offline_core2_real.py -q
 cd ..\desktop;         npm run typecheck; npm run test:layout; npm run test:analysis; npm run test:analysis-copy
 cd src-tauri;          $env:PATH="C:\msys64\mingw64\bin;$env:PATH"; cargo test
 powershell -NoProfile -ExecutionPolicy Bypass -File desktop\packaging\workspace_paths.tests.ps1

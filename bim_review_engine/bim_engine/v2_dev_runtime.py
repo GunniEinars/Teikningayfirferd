@@ -3099,6 +3099,16 @@ def v2_progress_view(db: Database, run_id: str) -> dict[str, Any] | None:
     else:
         shell_status = "completed_with_failures"
     from .v2_provider_integration import OUTCOME_UNCERTAIN
+    from .v2_analysis_mode import recorded_analysis_mode
+
+    try:
+        mode_record = recorded_analysis_mode(db, run_id) or {}
+    except Exception:  # noqa: BLE001 - a legacy/corrupt record is not completeness
+        mode_record = {}
+    engineering_complete = mode_record.get("engineering_complete")
+    partial_coverage = mode_record.get("partial_coverage")
+    unresolved_mandatory = int(mode_record.get("unresolved_mandatory") or 0)
+    unresolved_advisory = int(mode_record.get("unresolved_advisory") or 0)
 
     return {
         "run_id": run_id,
@@ -3106,6 +3116,17 @@ def v2_progress_view(db: Database, run_id: str) -> dict[str, Any] | None:
         "analysis_mode": "v2_engineering",
         "status": shell_status,
         "durable_status": checkpoint.status,
+        # Core 2: the recorded engineering completeness is part of the same
+        # truthful progress contract. A completed task ledger with open mandatory
+        # questions is still partial and must never read as complete.
+        "engineering_complete": (
+            bool(engineering_complete) if engineering_complete is not None else None
+        ),
+        "partial_coverage": (
+            bool(partial_coverage) if partial_coverage is not None else None
+        ),
+        "unresolved_mandatory": unresolved_mandatory,
+        "unresolved_advisory": unresolved_advisory,
         "task_states": {
             "completed": int(counts.get(STATE_COMPLETED, 0)),
             "failed": int(counts.get(STATE_FAILED, 0)),

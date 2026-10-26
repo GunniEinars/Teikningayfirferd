@@ -74,7 +74,14 @@ ENGINE_VERSION = "0.4.0"
 #      identity and provenance that each pass actually interpreted. Historical
 #      v16 rows keep NULL and are handled by the documented compatibility path;
 #      no prior row is rewritten.
-SCHEMA_VERSION = 17
+# v18 (Offline Core 2 universal input accountability): additive `run_inputs`
+#      (one durable row per selected input occurrence, including unsupported,
+#      unreadable, corrupt, encrypted and zero-page inputs) and
+#      `run_input_pages` (per-occurrence mapping onto the existing shared
+#      `run_pages` evidence). Identical content at different paths keeps a
+#      distinct occurrence row while reusing the same page evidence; no prior
+#      table, column or row is altered, dropped or reinterpreted.
+SCHEMA_VERSION = 18
 
 # Semantic version of the Phase 2 indexing rule-set. Bump this whenever the
 # extraction/classification rules change: pages indexed under an older version

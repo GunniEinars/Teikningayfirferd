@@ -34,6 +34,10 @@ class DiscoveryResult:
     source_root: str
     files: list[DiscoveredFile] = field(default_factory=list)
     non_pdf_count: int = 0
+    #: Every non-PDF entry under the selected root (path + stat only). They are
+    #: deliberately not hashed: they are unsupported inputs, not drawing
+    #: content. Core 2 records one explicit unsupported disposition per entry.
+    unsupported: list[DiscoveredFile] = field(default_factory=list)
 
     @property
     def pdf_count(self) -> int:
@@ -62,13 +66,14 @@ def to_rel_path(source_root: Path, path: Path) -> str:
     return Path(os.path.relpath(path, source_root)).as_posix()
 
 
-def iter_pdf_paths(source_root: Path) -> tuple[list[Path], int]:
-    """Recursively list PDFs (case-insensitive) plus a count of other files.
+def _walk_source(source_root: Path) -> tuple[list[Path], list[Path]]:
+    """Recursively list PDFs and non-PDF files.
 
-    Symlinked directories are not followed, to avoid traversal loops.
+    Symlinked directories are not followed, to avoid traversal loops. Both lists
+    are sorted deterministically by lower-case relative path.
     """
     pdfs: list[Path] = []
-    non_pdf = 0
+    other: list[Path] = []
     for dirpath, dirnames, filenames in os.walk(source_root, followlinks=False):
         dirnames.sort()
         for name in sorted(filenames):
@@ -76,21 +81,35 @@ def iter_pdf_paths(source_root: Path) -> tuple[list[Path], int]:
             if name.lower().endswith(".pdf"):
                 pdfs.append(full)
             else:
-                non_pdf += 1
+                other.append(full)
     pdfs.sort(key=lambda p: to_rel_path(source_root, p).lower())
-    return pdfs, non_pdf
+    other.sort(key=lambda p: to_rel_path(source_root, p).lower())
+    return pdfs, other
+
+
+def iter_pdf_paths(source_root: Path) -> tuple[list[Path], int]:
+    """Recursively list PDFs (case-insensitive) plus a count of other files."""
+
+    pdfs, other = _walk_source(source_root)
+    return pdfs, len(other)
 
 
 def discover(source_root: str | os.PathLike[str], hash_files: bool = True) -> DiscoveryResult:
-    """Discover all PDFs under ``source_root`` and optionally hash them."""
+    """Discover all PDFs under ``source_root`` and optionally hash them.
+
+    Non-PDF files are returned in ``result.unsupported`` with stat metadata only;
+    they are never hashed or treated as drawings. This keeps the existing
+    ``files``/``manifest_map`` content contract unchanged while allowing Core 2
+    to record an explicit unsupported disposition for every selected entry.
+    """
     root = Path(source_root).resolve()
     if not root.exists():
         raise FileNotFoundError(f"Source directory does not exist: {root}")
     if not root.is_dir():
         raise NotADirectoryError(f"Source path is not a directory: {root}")
 
-    paths, non_pdf = iter_pdf_paths(root)
-    result = DiscoveryResult(source_root=str(root), non_pdf_count=non_pdf)
+    paths, other = _walk_source(root)
+    result = DiscoveryResult(source_root=str(root), non_pdf_count=len(other))
     for path in paths:
         rel = to_rel_path(root, path)
         entry = DiscoveredFile(rel_path=rel, abs_path=str(path))
@@ -108,6 +127,16 @@ def discover(source_root: str | os.PathLike[str], hash_files: bool = True) -> Di
             except OSError as exc:
                 entry.error = f"hash failed: {exc.__class__.__name__}: {exc}"
         result.files.append(entry)
+    for path in other:
+        rel = to_rel_path(root, path)
+        entry = DiscoveredFile(rel_path=rel, abs_path=str(path))
+        try:
+            st = path.stat()
+            entry.size_bytes = st.st_size
+            entry.mtime = st.st_mtime
+        except OSError as exc:  # pragma: no cover - platform dependent
+            entry.error = f"stat failed: {exc.__class__.__name__}: {exc}"
+        result.unsupported.append(entry)
     return result
 
 
