@@ -271,7 +271,10 @@ Local commits (not pushed, not merged, not tagged):
 | Commit | Subject |
 |---|---|
 | `a2bcf36` | `Offline Core 1R-G: validate the exact consumed dimension chain` |
-| documentation commit | this report and the documentation updates |
+| `0b9a1dc` | `Docs: record Offline Core 1R-G per-chain freshness correction` (this report and the documentation updates) |
+
+A final `Docs: record 1R-G commit sequence` commit records this table without
+changing code or behavior.
 
 ## 12. Safety confirmation
 
