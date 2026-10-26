@@ -2177,7 +2177,7 @@ Focused 1R-G suite: **10 passed in 4.26 s**. Against baseline `fed7d1d`, the P1,
 P2, P3, P4, P6 and both P7 cases fail (**7 failed, 3 passed**), reproducing the
 defect. The wider focused V1/V2/evidence/report/contract set: **206 passed, 1
 skipped in 62.56 s**. Complete Python suite: **2279 passed, 13 skipped in
-951.21 s**. Desktop `typecheck` passed; layout contract **103/103**; analysis
+835.24 s** (final code state). Desktop `typecheck` passed; layout contract **103/103**; analysis
 status and analysis-copy contracts passed. No provider, DeepSeek, OCR-model or
 model-download call was made.
 

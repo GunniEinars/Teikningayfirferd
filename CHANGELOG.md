@@ -50,7 +50,7 @@ an independent review, release authorization or installer).
   Baseline proof: **7 failed, 3 passed** against `fed7d1d` (the four P1–P4
   cases, P6 and both P7 cases). Focused V1/V2/evidence/report/contract set
   **206 passed, 1 skipped in 62.56 s**; complete Python suite **2279 passed,
-  13 skipped in 951.21 s**; desktop typecheck and 103/103 layout/analysis
+  13 skipped in 835.24 s** (final code state); desktop typecheck and 103/103 layout/analysis
   contracts passed.
 - **PERFORMANCE.** On the same 1000-chain synthetic run, the shared
   evidence projection took 70.92 ms versus 60.66 ms on baseline (+10.26 ms,

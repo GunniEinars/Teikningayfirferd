@@ -207,7 +207,7 @@ Additional verification:
 | Suite | Result |
 |---|---|
 | Focused V1/V2/evidence/report/contract set (19 files) | **206 passed, 1 skipped in 62.56 s** |
-| Complete Python suite | **2279 passed, 13 skipped in 951.21 s** |
+| Complete Python suite (final code state) | **2279 passed, 13 skipped in 835.24 s** |
 | Desktop `npm run typecheck` | PASS |
 | Desktop `npm run test:layout` | **103/103 checks passed** |
 | Desktop `npm run test:analysis` | PASS |
