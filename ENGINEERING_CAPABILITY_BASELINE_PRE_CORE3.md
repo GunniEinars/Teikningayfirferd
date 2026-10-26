@@ -11,7 +11,7 @@
 
 ### What Teikningayfirferð can actually do today (current source)
 
-It can take a collection of native PDFs and:
+It can take a collection of PDFs (native text, scanned, or mixed, with OCR available in a source-qualified build) and:
 
 1. discover the files, hash them, and pin an immutable source manifest;
 2. extract native text spans, text groups, vector geometry, page frames and rotations;
@@ -135,7 +135,7 @@ In the current source UI, the installed/production path defaults to `analysis_mo
 | Core 2 full-review integration | present | absent |
 | V2 production full review | present | present from earlier release |
 | OCR | source-qualified via `--offline-ocr`; full-review profile requests it | frozen build refuses OCR without qualification marker |
-| Native S-chain comparison | present, wired to full review | present in source only |
+| Native S-chain comparison | present, wired to full review | not verified in installed 0.7.9; assumed absent because Core 2 is unreleased |
 | V2 Pause control | engine honours; UI control hidden | hidden |
 
 ---
@@ -208,10 +208,10 @@ Classification: **A** implemented/integrated/verified; **B** implemented/integra
 | Reference detection/resolution | E1–E4 | A/B | unit, real 222-link sample | `references.py`, `reconcile.py`, `view_references.py` | unresolved/ambiguous preserved; many targets absent |
 | Relationship graph | E1–E4 | A | unit, synthetic | `cross_drawing.py`, `reconcile.py` | document-level, not component-level |
 | Phase 3 consistency rules | E1–E6 | A/B | unit, synthetic, historical real | `rules.py`, `detection.py` | real precision/recall unknown |
-| Grid-span dimension comparison | E1–E6 | B | unit, synthetic, historical real agreeing | `skill_dimension.py`, `native_dimension_comparison.py` | requires shared axis labels + resolved pair |
-| Tagged level comparison | E1–E6 | B | unit, synthetic | `skill_dimension.py` | requires declared project datum |
-| Concrete-cover comparison | E1–E6 | B | unit, synthetic | `skill_dimension.py`, `structural_notes.py` | one element-class note family |
-| Tagged column-chain comparison (S2/S3) | E1–E6 | A/B | unit, synthetic, real GUI | `tagged_dimensions.py`, `native_dimension_comparison.py` | type-level only; width/depth; S-mark class |
+| Grid-span dimension comparison | E1–E6 | B | unit, synthetic, historical real agreeing | `skill_dimension.py`, `visual_controller.py`, `specialist_planning.py` | requires shared axis labels + resolved pair |
+| Tagged level comparison | E1–E6 | B | unit, synthetic | `skill_dimension.py`, `specialist_planning.py` | requires declared project datum |
+| Concrete-cover comparison | E1–E6 | B | unit, synthetic | `structural_notes.py`, `skill_dimension.py`, `specialist_planning.py` | one element-class note family |
+| Tagged column-chain comparison (S2/S3) | E1–E6 | A/B | unit, synthetic, real GUI | `tagged_dimensions.py`, `native_dimension_comparison.py`, `specialist_planning.py` | type-level only; width/depth; S-mark class |
 | OCR text / identity / references | E1 | B | unit, synthetic, real pinned OCR | `ocr_engine.py`, `ocr_integration.py`, `ocr_fusion.py` | not in installed build; model pinned |
 | OCR corroborated S-chain comparison | E1–E6 | B | unit, synthetic, real pinned OCR | `ocr_engineering_evidence.py`, `tagged_dimensions.py` | only bare dimension number + S-chain; V1 only |
 | General OCR dimension annotations | E1–E3 | C | unit, real provisional labels | `dimension_annotations.py` | advisory; not comparison-admitted |
@@ -271,10 +271,10 @@ Authoritative comparator: `skill_dimension.compare_dimension_pairs()`. Subject m
 
 | Basis | Family | Extracted by | Comparison admission | Geometric validation | V1 visual skill | V1 native adapter | V2 |
 |---|---|---|---|---|---|---|---|
-| `native_text_axis_span` | Grid span bound to axis labels | `extract_native_dimensions` | needs element + pair | text in a dimension position between two axis labels; marker glyphs excluded | yes | yes | yes |
+| `native_text_axis_span` | Grid span bound to axis labels | `extract_native_dimensions` | needs element + pair | text in a dimension position between two axis labels; marker glyphs excluded | yes | no | yes |
 | `native_text_measurement` | Standalone dimension, no element | same | not comparable alone | clean single token; no element binding | refused | refused | refused |
-| `native_text_level_annotation` | Tagged level | same | needs declared datum | level syntax + tag + project datum | yes | yes | yes |
-| `native_text_specification_note` | Concrete cover by element class | `structural_notes` | needs element + pair | explicit `Steypuhulur:` note block; conflicting declarations quarantine | yes | yes | yes |
+| `native_text_level_annotation` | Tagged level | same | needs declared datum | level syntax + tag + project datum | yes | no | yes |
+| `native_text_specification_note` | Concrete cover by element class | `structural_notes` | needs element + pair | explicit `Steypuhulur:` note block; conflicting declarations quarantine | yes | no | yes |
 | `native_tagged_dimension_chain` | S-mark column width/depth | `tagged_dimensions` | needs bound chain + pair | explicit mark, closed footprint, separate leader, dual-axis ticks, scale | yes | yes | yes |
 | `ocr_corroborated_tagged_dimension_chain` | OCR number in a corroborated S-chain | `tagged_dimensions` + OCR evidence | V1 only, `include_ocr=True` | all native chain requirements + printed-mm declaration + element-class note | yes | yes | **no** (`include_ocr=False`) |
 | `model_localized_crop` | Model-read grid span | `localized_dimension_observations` | trusted, localized, element-bound | crop coordinates, page/source binding, grid-label subject; not a free element label | yes | no | yes |
@@ -327,8 +327,8 @@ V2 question origins currently emitted:
 | Phase 3 R-A1…R-H1 | yes (detect) | yes | — |
 | Native S-chain comparison | yes (detect, `--native-dimension-comparison`) | yes | — |
 | V1 visual identifier/comparison rules | no (V2 path) | yes (`--skills`) | — |
-| V1 native grid/level/cover/chain comparison | no (V2 orchestrator does its own) | yes | — |
-| V2 dimension specialist | yes (deterministic) | no | — |
+| V1 visual engineering skills (grid/level/cover/chain) | no (V2 path) | yes (`--skills`) | — |
+| V2 dimension specialist (native grid/level/cover/chain) | yes (deterministic) | no | — |
 | OCR S-chain comparison | no in frozen build; yes source-qualified | yes source-qualified | — |
 | V2 live provider reads | only with content-bound consent | V1 provider flags | pilot paths |
 
@@ -357,7 +357,7 @@ No module implements a building-component model. The canonical model (`drawing_m
 
 | Component / concept | E1 evidence | E2 candidate | E3 identity/location | E4 match | E5 compare | E6 finding | Verdict |
 |---|---|---|---|---|---|---|---|
-| Dimension annotations | yes | yes (local) | yes (coordinates/view) | yes (subject slot) | yes (narrow families) | yes | partial, real |
+| Dimension annotations | yes | yes (local) | yes (coordinates/view) | no (annotation-local) | no (unless admitted as a chain) | no (unless admitted as a chain) | partial, real |
 | Dimension chains | yes | yes (S-mark chain) | yes (footprint/leader/ticks) | yes (S-mark shared edge) | yes (type-level) | yes | implemented |
 | Walls | printed cast wall-column size note parsed | no wall instance | no | no | no | no | **not implemented**; note text only |
 | Openings | no | no | no | no | no | no | **not implemented** |
@@ -606,7 +606,7 @@ No optimization was implemented in this assignment.
 
 | Overlap | Assessment |
 |---|---|
-| V1 native adapter vs V2 dimension specialist | Two **schedulers** over the same comparator and same finding fingerprint. The Core 2 fixture produced one finding row (`producer=v1_native`), no duplicate. Keep both until V2 proves equivalent coverage; do not add a third. |
+| V1 native adapter vs V2 dimension specialist | Two **schedulers** over the same comparator and same finding fingerprint. The Core 2 fixture produced two finding rows (`producer=v1_native`), no duplicate. Keep both until V2 proves equivalent coverage; do not add a third. |
 | V1 visual controller vs V2 orchestrator | Parallel execution generations sharing provider, schema, comparator and store. V2 is the production path; V1 is historical/dev. |
 | `v2_live_pilot` vs `v2_live_consent` | DEV synthetic pilot vs installed content-bound consent. Pilot is not production; no second provider stack. |
 | `findings_report`/`reporting` vs contract/PDF | CLI/legacy report surfaces; desktop uses the contract. Not a source-of-truth duplicate. |
