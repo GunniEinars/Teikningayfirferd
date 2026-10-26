@@ -15,10 +15,15 @@ offline with a deterministic scripted provider as an isolated synthetic fixture:
 
 from __future__ import annotations
 
+import pytest
+
 from bim_engine.config import Config
 from bim_engine.constants import (
     VIS_PHASE_DISCOVERY,
     VIS_STATUS_COMPLETED,
+    VIS_STATUS_FAILED,
+    VIS_STATUS_INTERRUPTED,
+    VIS_STATUS_STOPPED,
 )
 from bim_engine.storage import Database
 from bim_engine.visual_controller import VisualController
@@ -66,6 +71,7 @@ def test_hard_kill_recovery_preserves_completed_and_resumes_without_repeats(
     # Reconcile the interrupted tasks (no model call), preserving completed work.
     recovered = vc2.recover_interrupted(run_id, vrid)
     assert recovered["recovered"] == 2
+    assert recovered["status"] == VIS_STATUS_INTERRUPTED
     assert vc2.store.task_counts(vrid).get("running", 0) == 0
     assert vc2.store.task_counts(vrid).get("completed", 0) == 3
 
@@ -80,4 +86,47 @@ def test_hard_kill_recovery_preserves_completed_and_resumes_without_repeats(
         (vrid,),
     ).fetchone()["n"]
     assert int(responses) == 8, f"expected 8 provider responses, got {responses}"
+    db2.close()
+
+
+def test_unexpected_visual_failure_is_persisted_as_failed(tmp_path, monkeypatch) -> None:
+    """D-5: an exception after the run starts must not leave it durably running."""
+    db, cfg, run_id, mapping, _src = _setup(tmp_path, n=4)
+    vc, budget = _controller(db, cfg, _responses(mapping), concurrency=1)
+
+    def _boom(*_a, **_k):
+        raise RuntimeError("induced visual materialisation failure")
+
+    monkeypatch.setattr(vc, "_materialize_discovery", _boom)
+    with pytest.raises(RuntimeError, match="induced"):
+        vc.run(run_id, phase=VIS_PHASE_DISCOVERY, budget=budget)
+    row = db.conn.execute(
+        "SELECT status, completed_at FROM visual_runs WHERE run_id = ? "
+        "ORDER BY rowid DESC LIMIT 1",
+        (run_id,),
+    ).fetchone()
+    assert row is not None
+    assert row["status"] == VIS_STATUS_FAILED
+    assert row["completed_at"] is None
+    db.close()
+
+
+def test_operator_stop_is_durably_stopped_and_resumable(tmp_path) -> None:
+    """D-5: a user stop must not be persisted as a still-running/goal-less run."""
+    db, cfg, run_id, mapping, src = _setup(tmp_path, n=8)
+    vc, budget = _controller(db, cfg, _responses(mapping), concurrency=2)
+    first = vc.run(run_id, phase=VIS_PHASE_DISCOVERY, limit=3, budget=budget)
+    vrid = first.visual_run_id
+    db.close()
+
+    db2 = Database(tmp_path / "data" / "bim_review.sqlite3")
+    vc2, _budget2 = _controller(db2, cfg, _responses(mapping), concurrency=2)
+    recovered = vc2.recover_interrupted(run_id, vrid, reason="stopped")
+    assert recovered["status"] == VIS_STATUS_STOPPED
+    assert recovered["reason"] == "stopped"
+    status = vc2.status(run_id, vrid)
+    assert status["status"] == VIS_STATUS_STOPPED
+    assert status["status"] != VIS_STATUS_COMPLETED
+    assert status["progress"]["resumable"] is True
+    assert vc2.store.task_counts(vrid).get("pending", 0) >= 1
     db2.close()

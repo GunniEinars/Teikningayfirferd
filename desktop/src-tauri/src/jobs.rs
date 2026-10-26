@@ -347,17 +347,26 @@ impl JobManager {
             // A cooperative Pause is NOT a crash: the engine already settled
             // in-flight work and persisted a `paused` status, so running
             // `visual-recover` would needlessly downgrade that honest state.
-            let stopped_or_failed = matches!(result, Ok(JobOutcome::Cancelled) | Err(_));
+            let stopped_or_failed = matches!(&result, Ok(JobOutcome::Cancelled)) || result.is_err();
             if is_heild && stopped_or_failed {
                 // The engine selects the recovery path from the *recorded* analysis
                 // mode; the shell asserts the mode it started so a V1 run can never
                 // be recovered through the V2 ledger (or vice versa). A V2
                 // interrupted external request becomes explicitly `uncertain`
                 // rather than being silently re-dispatched.
+                //
+                // Distinguish an operator Stop from an unexpected termination so the
+                // durable recovered status is truthful (both remain resumable).
+                let recover_reason = if matches!(&result, Ok(JobOutcome::Cancelled)) {
+                    "stopped"
+                } else {
+                    "interrupted"
+                };
                 let args = recovery_args(
                     &data_dir,
                     &run_id,
                     options.analysis_mode.as_deref(),
+                    recover_reason,
                 );
                 let refs: Vec<&str> = args.iter().map(String::as_str).collect();
                 let _ = bridge.call(&refs);
@@ -507,6 +516,7 @@ pub(crate) fn recovery_args(
     data_dir: &str,
     run_id: &str,
     analysis_mode: Option<&str>,
+    recover_reason: &str,
 ) -> Vec<String> {
     let mut args: Vec<String> = vec![
         "visual-recover".into(),
@@ -514,6 +524,8 @@ pub(crate) fn recovery_args(
         data_dir.into(),
         "--run-id".into(),
         run_id.into(),
+        "--recover-reason".into(),
+        recover_reason.into(),
     ];
     if analysis_mode == Some("v2_engineering") {
         args.push("--analysis-mode".into());
@@ -1573,14 +1585,14 @@ mod tests {
 
     #[test]
     fn v2_recovery_asserts_the_recorded_analysis_mode() {
-        let v1 = recovery_args("D:/data", "run-1", None);
+        let v1 = recovery_args("D:/data", "run-1", None, "stopped");
         assert_eq!(v1[0], "visual-recover");
         assert!(
             !v1.iter().any(|a| a == "--analysis-mode"),
             "a V1 run must not be recovered through the V2 ledger: {v1:?}"
         );
 
-        let v2 = recovery_args("D:/data", "run-1", Some("v2_engineering"));
+        let v2 = recovery_args("D:/data", "run-1", Some("v2_engineering"), "interrupted");
         let idx = v2
             .iter()
             .position(|a| a == "--analysis-mode")

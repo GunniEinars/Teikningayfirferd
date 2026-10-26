@@ -25,9 +25,11 @@ from __future__ import annotations
 import json
 import math
 import sqlite3
+from pathlib import Path
 from datetime import datetime, timezone
 from typing import Any, Mapping
 
+from .discovery import sha256_file
 from .drawing_evidence import (
     CONTRACT_VERSION as EVIDENCE_CONTRACT_VERSION,
     EVIDENCE_SEMANTICS,
@@ -48,6 +50,7 @@ from .finding_provenance import (
     PRODUCER_V1_NATIVE,
     PRODUCER_V1_OCR_ASSISTED,
     PRODUCER_V2_DETERMINISTIC,
+    PRODUCER_VISUAL_DISCOVERY,
     origin_for_producer,
     producer_key,
     provenance_summary,
@@ -60,12 +63,13 @@ from .native_dimension_comparison import (
     NATIVE_DIMENSION_COMPARISON_VERSION,
     latest_native_dimension_comparison,
 )
+from .orchestration import ADVISORY_QUESTION_ORIGINS
 from .storage import Database
 from .v2_comparison import V2_COMPARISON_KIND
 from .visual_store import page_file_index
 
 CONTRACT_TYPE = "bim_review_engine.drawing_review"
-CONTRACT_VERSION = "1.15.0"
+CONTRACT_VERSION = "1.16.0"
 V2_COMPARISON_PHASE = "v2_engineering_comparison"
 
 # Viewer / packaging contract. Static facts, not runtime data.
@@ -1898,6 +1902,80 @@ def _inventory(db: Database, run_id: str) -> dict:
 _PROCESSED_PAGE_STATES = frozenset({PAGE_EXTRACTED, PAGE_ALTERNATIVE_REQUIRED})
 
 
+def _durable_v2_projection(db: Database, run_id: str) -> dict | None:
+    """Read-only durable V2 facts used when the mode event is incomplete.
+
+    The analysis-mode event is the *selection/outcome* record, but a failed pass
+    historically left the earlier selection event as the latest row (no execution
+    status, zero unresolved questions). The durable ledger is the authoritative
+    task/question state and is read here without creating, migrating or writing
+    anything. A missing ledger returns ``None`` (never an invented success).
+    """
+    try:
+        row = db.conn.execute(
+            "SELECT status, paused, stopped, last_error "
+            "FROM v2_orchestration_runs WHERE run_id = ?",
+            (run_id,),
+        ).fetchone()
+    except sqlite3.OperationalError:
+        return None
+    if row is None:
+        return None
+    status = str(row["status"] or "")
+    paused = bool(row["paused"])
+    stopped = bool(row["stopped"])
+    task_states: dict[str, int] = {}
+    plan_digest = None
+    try:
+        plan = db.conn.execute(
+            "SELECT plan_digest FROM v2_orchestration_runs WHERE run_id = ?",
+            (run_id,),
+        ).fetchone()
+        plan_digest = str(plan["plan_digest"]) if plan is not None else None
+        for count_row in db.conn.execute(
+            "SELECT status, COUNT(*) n FROM v2_requirement_results "
+            "WHERE run_id = ? AND plan_digest = ? GROUP BY status",
+            (run_id, plan_digest),
+        ):
+            task_states[str(count_row["status"])] = int(count_row["n"] or 0)
+    except sqlite3.OperationalError:
+        task_states = {}
+    open_questions: list[dict] = []
+    unresolved_mandatory = 0
+    unresolved_advisory = 0
+    try:
+        for q_row in db.conn.execute(
+            "SELECT payload_json FROM v2_questions WHERE run_id = ? "
+            "AND status = 'open' ORDER BY question_id LIMIT 200",
+            (run_id,),
+        ):
+            try:
+                payload = json.loads(q_row["payload_json"] or "{}")
+            except (TypeError, ValueError):
+                payload = {}
+            if not isinstance(payload, dict):
+                payload = {}
+            payload.setdefault("status", "open")
+            open_questions.append(payload)
+            origin = str(payload.get("origin") or "")
+            if origin in ADVISORY_QUESTION_ORIGINS:
+                unresolved_advisory += 1
+            else:
+                unresolved_mandatory += 1
+    except sqlite3.OperationalError:
+        pass
+    return {
+        "status": status,
+        "paused": paused,
+        "stopped": stopped,
+        "last_error": str(row["last_error"] or "") or None,
+        "task_states": task_states,
+        "open_questions": open_questions,
+        "unresolved_mandatory": unresolved_mandatory,
+        "unresolved_advisory": unresolved_advisory,
+    }
+
+
 def _analysis_mode_projection(db: Database, run_id: str) -> dict:
     """The run's explicit analysis mode and (for V2) its honest coverage.
 
@@ -1934,10 +2012,86 @@ def _analysis_mode_projection(db: Database, run_id: str) -> dict:
         # Durable across a fixture-less replay: see ``recorded_provider_fixture``.
         fixture = recorded_provider_fixture(db, run_id)
         authorization = recorded_provider_authorization(db, run_id)
+        durable = _durable_v2_projection(db, run_id)
+        durable_status = str((durable or {}).get("status") or "") or None
+        mapped_durable = {
+            "planned": "not_started",
+            "running": "running",
+            "pausing": "pause_requested",
+            "paused": "paused",
+            "stopped": "stopped",
+            "cancelled": "stopped",
+            "error": "failed",
+            "completed": "completed",
+            "insufficient": "completed",
+        }.get(durable_status or "")
+        record_status = str(record.get("execution_status") or "") or None
+        # A recorded failure/stop is an explicit operator outcome and wins. A
+        # *terminal durable* state then wins over a stale `paused`/`running` mode
+        # event left behind when a resumed pass was terminated: the ledger is the
+        # authoritative task state, so a resumed-and-finished run must not keep
+        # showing the pause that preceded it.
+        durable_terminal = durable_status in {
+            "completed", "insufficient", "error", "stopped", "cancelled",
+        }
+        explicit_outcome = record_status in {"failed", "stopped"}
+        if explicit_outcome:
+            execution_status = record_status
+        elif durable_status == "error":
+            execution_status = "failed"
+        elif durable_terminal:
+            execution_status = mapped_durable
+        else:
+            execution_status = record_status or mapped_durable
+        stale_record = bool(durable_terminal and not explicit_outcome)
+        durable_mandatory = int((durable or {}).get("unresolved_mandatory") or 0)
+        durable_advisory = int((durable or {}).get("unresolved_advisory") or 0)
+        record_mandatory = int(record.get("unresolved_mandatory") or 0)
+        if stale_record:
+            unresolved_mandatory = durable_mandatory
+            unresolved_advisory = durable_advisory
+        else:
+            unresolved_mandatory = max(record_mandatory, durable_mandatory)
+            unresolved_advisory = max(
+                int(record.get("unresolved_advisory") or 0), durable_advisory
+            )
+        record_questions = [dict(q) for q in (record.get("open_questions") or [])]
+        open_questions = record_questions or list((durable or {}).get("open_questions") or [])
+        task_states = dict((durable or {}).get("task_states") or {})
+        pending_tasks = int(task_states.get("pending", 0) or 0)
+        running_tasks = int(task_states.get("running", 0) or 0)
+        failed_tasks = int(task_states.get("failed", 0) or 0)
+        if record.get("engineering_complete") is not None and not stale_record:
+            engineering_complete = bool(record.get("engineering_complete"))
+        else:
+            engineering_complete = bool(
+                durable_status == "completed"
+                and unresolved_mandatory == 0
+                and pending_tasks == 0
+                and running_tasks == 0
+                and failed_tasks == 0
+            )
+        if execution_status == "failed":
+            engineering_complete = False
+        if record.get("partial_coverage") is not None and not stale_record:
+            partial_coverage = bool(record.get("partial_coverage"))
+        else:
+            partial_coverage = not engineering_complete
         v2 = {
-            "execution_status": record.get("execution_status"),
-            "engineering_complete": bool(record.get("engineering_complete")),
-            "partial_coverage": bool(record.get("partial_coverage")),
+            "execution_status": execution_status,
+            "engineering_complete": engineering_complete,
+            "partial_coverage": partial_coverage,
+            "failure_reason": (
+                record.get("failure_reason")
+                or (durable or {}).get("last_error")
+            ),
+            "durable_status": durable_status,
+            "durable_paused": bool((durable or {}).get("paused")),
+            "durable_stopped": bool((durable or {}).get("stopped")),
+            "task_states": task_states,
+            "pending_tasks": pending_tasks,
+            "running_tasks": running_tasks,
+            "failed_tasks": failed_tasks,
             "provider_live": bool(record.get("provider_live")),
             "live_requests": int(record.get("live_requests") or 0),
             "provider_usage": dict(record.get("provider_usage") or {}),
@@ -1946,9 +2100,9 @@ def _analysis_mode_projection(db: Database, run_id: str) -> dict:
             # passes (a ready-only replay of the last pass would under-report).
             "measured_cost_usd": record.get("measured_cost_usd"),
             "estimated_cost_usd": record.get("estimated_cost_usd"),
-            "unresolved_mandatory": int(record.get("unresolved_mandatory") or 0),
-            "unresolved_advisory": int(record.get("unresolved_advisory") or 0),
-            "open_questions": [dict(q) for q in (record.get("open_questions") or [])],
+            "unresolved_mandatory": unresolved_mandatory,
+            "unresolved_advisory": unresolved_advisory,
+            "open_questions": open_questions,
             # Honest provenance: a DEV offline fixture (no external request) versus
             # a live provider. A synthetic-fixture finding must never be mistaken
             # for a real provider finding in a normal user project.
@@ -2056,6 +2210,213 @@ def _collect_page_uids(value: Any) -> set[str]:
     return found
 
 
+def _finding_is_ocr_assisted(f: Mapping[str, Any]) -> bool:
+    """A local, deterministic OCR-corroborated finding (never a provider call)."""
+    return (
+        f.get("producer") == PRODUCER_V1_OCR_ASSISTED
+        or f.get("origin") == "v1_ocr_assisted_comparison"
+    )
+
+
+def _finding_is_native_deterministic(f: Mapping[str, Any]) -> bool:
+    return (
+        f.get("producer") == PRODUCER_V1_NATIVE
+        or f.get("origin") == "native_dimension_comparison"
+    )
+
+
+def _finding_is_v2_deterministic(f: Mapping[str, Any]) -> bool:
+    return (
+        f.get("producer") == PRODUCER_V2_DETERMINISTIC
+        or f.get("origin") == "v2_deterministic_comparison"
+    )
+
+
+def _finding_is_provider_visual(f: Mapping[str, Any]) -> bool:
+    """A genuinely external/provider-origin visual finding.
+
+    Deterministic native, deterministic V2 and local OCR-assisted findings are
+    never counted here: the offline workflow must report zero provider-origin
+    findings even when a local OCR chain contributed to a deterministic claim.
+    """
+    if (
+        _finding_is_native_deterministic(f)
+        or _finding_is_v2_deterministic(f)
+        or _finding_is_ocr_assisted(f)
+    ):
+        return False
+    return (
+        f.get("producer") == PRODUCER_VISUAL_DISCOVERY
+        or f.get("origin") == "visual_discovery"
+    )
+
+
+def _source_freshness(
+    db: Database, run_id: str, run: Mapping[str, Any], index: Mapping[str, Mapping[str, Any]]
+) -> dict:
+    """Reconcile the registered source snapshot with the files on disk (read-only).
+
+    The run's ``run_files.sha256`` is the verified snapshot taken at discovery /
+    extraction. This guard re-hashes the current files and compares the content,
+    not only a timestamp or size. A changed, replaced, removed or unreadable file
+    means the stored engineering evidence can no longer be presented as *current*
+    confirmation; historical human review is preserved, but is labelled
+    historical. Exact page dependencies are derived from the run's own page/file
+    index; when no page identity can be established the caller applies a
+    conservative all-findings invalidation.
+    """
+    root_text = str(run["source_root"] or "")
+    root = Path(root_text)
+    root_available = bool(root_text) and root.is_dir()
+    page_by_rel: dict[str, set[str]] = {}
+    for page_uid, row in index.items():
+        rel = str(row.get("rel_path") or "")
+        if rel:
+            page_by_rel.setdefault(rel, set()).add(str(page_uid))
+    entries: list[dict] = []
+    changed: set[str] = set()
+    missing: set[str] = set()
+    unreadable: set[str] = set()
+    try:
+        run_files = list(db.get_run_files(run_id))
+    except sqlite3.OperationalError:
+        run_files = []
+    for row in run_files:
+        rel = str(row["rel_path"] or "")
+        expected = str(row["sha256"] or "").upper()
+        actual = None
+        if not rel:
+            status = "unverified"
+        elif not root_available:
+            # A historical/synthetic run may have no resolvable source root. That
+            # is not proof of a content change: report it as unverifiable instead
+            # of staling every stored result. A real root with a missing file is
+            # still detected below.
+            status = "unverified"
+        else:
+            path = root / rel
+            if not path.exists():
+                status = "missing"
+                missing.add(rel)
+            elif not path.is_file():
+                status = "unreadable"
+                unreadable.add(rel)
+            else:
+                try:
+                    actual = sha256_file(path).upper()
+                except OSError:
+                    status = "unreadable"
+                    unreadable.add(rel)
+                else:
+                    if not expected:
+                        status = "unverified"
+                    elif actual == expected:
+                        status = "current"
+                    else:
+                        status = "changed"
+                        changed.add(rel)
+        entries.append({
+            "rel_path": rel,
+            "status": status,
+            "expected_sha256": expected or None,
+            "actual_sha256": actual,
+        })
+    affected_pages: set[str] = set()
+    for rel in changed | missing | unreadable:
+        affected_pages.update(page_by_rel.get(rel, ()))
+    is_current = bool(root_available) and not (changed or missing or unreadable)
+    stale = bool(changed or missing or unreadable)
+    limitations: list[str] = []
+    if not root_available:
+        limitations.append(
+            "Upprunamappa greiningarinnar er ekki aðgengileg; ekki er hægt að "
+            "sannreyna að skrárnar séu óbreyttar. Niðurstöður eru ekki merktar "
+            "úreltar eingöngu vegna þessa."
+        )
+    if changed:
+        limitations.append(
+            f"{len(changed)} upprunateikning(ar) hafa breyst á diski eftir greiningu; "
+            "núverandi niðurstöður úr þeim eru ekki staðfestar fyrir breytta skrá."
+        )
+    if missing:
+        limitations.append(
+            f"{len(missing)} upprunateikning(ar) sem greiningin byggir á hafa horfið "
+            "eða eru ekki aðgengilegar."
+        )
+    if unreadable:
+        limitations.append(
+            f"{len(unreadable)} upprunateikning(ar) eru ekki læsilegar í núverandi "
+            "stöðu."
+        )
+    if any(entry["status"] == "unverified" for entry in entries):
+        limitations.append(
+            "Sumar upprunaskrár hafa ekki vistað efnisþekkt; ekki er hægt að sannreyna "
+            "að þær séu óbreyttar."
+        )
+    return {
+        "version": "1.0.0",
+        "status": (
+            "current" if is_current
+            else "changed" if changed
+            else "missing" if missing
+            else "unreadable" if unreadable
+            else "unavailable"
+        ),
+        "current": bool(is_current),
+        "stale": stale,
+        "source_root_available": bool(root_available),
+        "checked_files": len(entries),
+        "changed_files": sorted(changed),
+        "missing_files": sorted(missing),
+        "unreadable_files": sorted(unreadable),
+        "affected_page_uids": sorted(affected_pages),
+        "entries": entries,
+        "limitations": limitations,
+    }
+
+
+def _apply_source_freshness_stale(
+    items: list[dict],
+    freshness: Mapping[str, Any],
+) -> int:
+    """Mark source-dependent results stale without touching human review state.
+
+    A result is affected when any explicit page identity it carries belongs to a
+    changed/missing/unreadable source. A result with no page identity at all is
+    conservatively treated as affected while the source is not current, because
+    the exact dependency cannot be established.
+    """
+    if not freshness.get("stale"):
+        return 0
+    affected = {str(p) for p in freshness.get("affected_page_uids") or ()}
+    reason = (
+        "source_content_changed"
+        if freshness.get("changed_files")
+        else "source_missing"
+        if freshness.get("missing_files")
+        else "source_unreadable"
+    )
+    marked = 0
+    for item in items:
+        pages = _collect_page_uids(item.get("evidence"))
+        if pages and not (pages & affected):
+            continue
+        if item.get("machine_stale"):
+            # Preserve the earlier machine reason but make the source change
+            # explicit: an operator must not see only an abstract comparison
+            # claim when the actual cause is a modified drawing.
+            item.setdefault(
+                "machine_stale_reason_previous", item.get("machine_stale_reason")
+            )
+        else:
+            marked += 1
+        item["machine_stale"] = True
+        item["machine_stale_reason"] = reason
+        item["source_freshness_stale"] = True
+        item["current_confirmation"] = False
+    return marked
+
+
 def build_review_contract(
     db: Database, run_id: str, visual_run_id: str | None = None
 ) -> dict:
@@ -2064,6 +2425,7 @@ def build_review_contract(
     if run is None:
         raise KeyError(f"run not found: {run_id}")
     index = page_file_index(db, run_id)
+    source_freshness = _source_freshness(db, run_id, run, index)
     phase3 = _phase3_findings(db, run_id, index, _latest_detection_id(db, run_id))
     vrids = _visual_run_ids(db, run_id, visual_run_id)
     all_vrids = _all_visual_run_ids(db, run_id, visual_run_id)
@@ -2175,6 +2537,12 @@ def build_review_contract(
         ),
         evidence_state=evidence_state,
     )
+    # A changed/removed source invalidates derived results that depend on it. This
+    # is applied before the current-signature set is computed so a stale compare
+    # can never corroborate a finding as current.
+    source_stale_comparisons = _apply_source_freshness_stale(
+        comparisons["items"], source_freshness
+    )
     current_v2_signatures: set[tuple] = set()
     for item in comparisons["items"]:
         if (
@@ -2197,6 +2565,7 @@ def build_review_contract(
         current_v2_signatures=current_v2_signatures,
     )
     findings = phase3 + visual
+    source_stale_findings = _apply_source_freshness_stale(findings, source_freshness)
     # Occurrence traceability: a finding is tied to every selected occurrence
     # whose shared page evidence carries it. Identical-content duplicates remain
     # distinct inputs while the evidence itself is reused.
@@ -2230,6 +2599,17 @@ def build_review_contract(
             analysis_mode["v2"]["partial_coverage"] = True
             analysis_mode["v2"]["stale_evidence"] = evidence_incompatible
             analysis_mode["v2"]["stale_results"] = True
+    if source_freshness.get("stale"):
+        notes.append(
+            "VIÐVÖRUN: Upprunateikningar hafa breyst, horfið eða eru ekki læsilegar "
+            "eftir að greiningin var gerð. Niðurstöður sem byggja á þeim eru ekki "
+            "staðfestar fyrir núverandi skrár og eru sýndar sem úreltar; "
+            "mannleg yfirferð er varðveitt sem söguleg ákvörðun. Keyrðu nýja "
+            "greiningu á breyttum skrám til að staðfesta núverandi niðurstöður."
+        )
+        notes.extend(source_freshness.get("limitations") or [])
+    elif not source_freshness.get("source_root_available", True):
+        notes.extend(source_freshness.get("limitations") or [])
     detection_coverage = _detection_coverage_projection(
         db,
         run_id,
@@ -2237,8 +2617,18 @@ def build_review_contract(
         native_stale=native_stale,
         phase3_findings=len(phase3),
         evidence_incompatible=evidence_incompatible,
-        results_stale=v2_results_stale,
+        results_stale=v2_results_stale or bool(source_freshness.get("stale")),
     )
+    if source_freshness.get("stale"):
+        detection_coverage = dict(detection_coverage)
+        detection_coverage["overall_status"] = "partially_analyzed"
+        detection_coverage["source_freshness_stale"] = True
+        cov_limitations = list(detection_coverage.get("limitations") or [])
+        cov_limitations.append(
+            "Upprunateikningar hafa breyst eftir greiningu; verkfræðileg þekja "
+            "núverandi skráa er ekki staðfest."
+        )
+        detection_coverage["limitations"] = list(dict.fromkeys(cov_limitations))
     if native_comparison is not None:
         coverage = dict(coverage)
         coverage["native_dimension_comparison"] = {
@@ -2403,21 +2793,38 @@ def build_review_contract(
         from .input_accountability import merge_visual_completeness
 
         v2_record = analysis_mode["v2"]
-        unresolved = int(v2_record.get("unresolved_mandatory") or 0) + int(
-            v2_record.get("unresolved_advisory") or 0
-        )
         v2_complete = bool(v2_record.get("engineering_complete"))
         merged = merge_visual_completeness(
             inventory.get("reconciliation") or {},
             {
-                "available": bool(v2_visual_run_id),
+                # The durable ledger exists even when the visual-run id is not
+                # separately exposed. Task state and open questions are distinct:
+                # an unresolved mandatory question is never a pending task.
+                "available": bool(
+                    v2_visual_run_id or v2_record.get("durable_status")
+                ),
                 "visual_run_id": v2_visual_run_id,
                 "status": (
                     "completed"
                     if v2_complete
-                    else str(v2_record.get("execution_status") or "partial")
+                    else (
+                        v2_record.get("durable_status")
+                        or v2_record.get("execution_status")
+                        or "partial"
+                    )
                 ),
-                "task_states": {} if v2_complete else {"pending": unresolved},
+                "engineering_complete": v2_record.get("engineering_complete"),
+                "partial_coverage": v2_record.get("partial_coverage"),
+                "task_states": dict(v2_record.get("task_states") or {}),
+                "unresolved_mandatory": int(
+                    v2_record.get("unresolved_mandatory") or 0
+                ),
+                "unresolved_advisory": int(
+                    v2_record.get("unresolved_advisory") or 0
+                ),
+                "uncertain_tasks": int(
+                    (v2_record.get("task_states") or {}).get("uncertain") or 0
+                ),
             },
         )
         inventory = dict(inventory)
@@ -2470,30 +2877,27 @@ def build_review_contract(
             "phase3": len(phase3),
             "visual": len(visual),
             "native_dimension_comparison_findings": sum(
-                1 for f in visual if f.get("origin") == "native_dimension_comparison"
+                1 for f in visual if _finding_is_native_deterministic(f)
             ),
             "v2_deterministic_comparison_findings": sum(
-                1
-                for f in visual
-                if f.get("origin") == "v2_deterministic_comparison"
+                1 for f in visual if _finding_is_v2_deterministic(f)
+            ),
+            # Local OCR-corroborated deterministic findings. They are not
+            # provider-origin findings: no external model or network was used.
+            "ocr_assisted_findings": sum(
+                1 for f in visual if _finding_is_ocr_assisted(f)
             ),
             "deterministic_dimension_findings": sum(
                 1
                 for f in visual
-                if f.get("origin")
-                in {
-                    "native_dimension_comparison",
-                    "v2_deterministic_comparison",
-                }
+                if (
+                    _finding_is_native_deterministic(f)
+                    or _finding_is_v2_deterministic(f)
+                    or _finding_is_ocr_assisted(f)
+                )
             ),
             "provider_visual_findings": sum(
-                1
-                for f in visual
-                if f.get("origin")
-                not in {
-                    "native_dimension_comparison",
-                    "v2_deterministic_comparison",
-                }
+                1 for f in visual if _finding_is_provider_visual(f)
             ),
             "comparisons": comparisons["count"],
             "observations": observation_summary["count"],
@@ -2521,6 +2925,11 @@ def build_review_contract(
         "uncertainty": uncertainty,
         "inventory": inventory,
         "analysis_mode": analysis_mode,
+        "source_freshness": source_freshness,
+        "source_stale_results": {
+            "comparisons": int(source_stale_comparisons),
+            "findings": int(source_stale_findings),
+        },
         "notes": notes,
     }
 

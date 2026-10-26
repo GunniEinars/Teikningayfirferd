@@ -2770,9 +2770,21 @@ def cmd_visual_status(args: argparse.Namespace) -> int:
             status = controller.status(
                 args.run_id, getattr(args, "visual_run_id", None)
             )
+            payload = dict(status)
+            try:
+                row = db.conn.execute(
+                    "SELECT updated_at FROM visual_runs WHERE run_id = ? "
+                    "ORDER BY rowid DESC LIMIT 1",
+                    (args.run_id,),
+                ).fetchone()
+                payload["last_activity_at"] = (
+                    str(row["updated_at"]) if row is not None else None
+                )
+            except sqlite3.OperationalError:
+                payload["last_activity_at"] = None
             return _ok(
                 _attach_core2_status(
-                    db, args.run_id, dict(status), merge_v2=(mode == "v2_engineering")
+                    db, args.run_id, payload, merge_v2=(mode == "v2_engineering")
                 )
             )
         except VisualRunNotFoundError:
@@ -2889,7 +2901,9 @@ def cmd_visual_recover(args: argparse.Namespace) -> int:
         try:
             return _ok(
                 controller.recover_interrupted(
-                    args.run_id, getattr(args, "visual_run_id", None)
+                    args.run_id,
+                    getattr(args, "visual_run_id", None),
+                    reason=str(getattr(args, "recover_reason", None) or "interrupted"),
                 )
             )
         except VisualRunNotFoundError:
@@ -3686,6 +3700,12 @@ def build_parser() -> argparse.ArgumentParser:
     p_vrec.add_argument(
         "--analysis-mode", dest="analysis_mode", default=None,
         choices=["v1", "v2_engineering"],
+    )
+    # Distinguish an operator Stop from an unexpected process disappearance so
+    # the recovered run is durably labelled truthfully (both remain resumable).
+    p_vrec.add_argument(
+        "--recover-reason", dest="recover_reason", default="interrupted",
+        choices=["stopped", "interrupted"],
     )
     p_vrec.set_defaults(func=cmd_visual_recover)
 

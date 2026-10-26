@@ -37,7 +37,7 @@ from .constants import (
     PAGE_PROCESSING,
 )
 
-INPUT_ACCOUNTABILITY_VERSION = "1.0.0"
+INPUT_ACCOUNTABILITY_VERSION = "1.1.0"
 
 INPUT_KIND_PDF = "pdf"
 INPUT_KIND_UNSUPPORTED = "unsupported"
@@ -215,6 +215,35 @@ def _page_state_counts(db: Any, run_id: str) -> dict[str, int]:
     except sqlite3.OperationalError:
         return {}
     return {str(row["status"]): int(row["n"] or 0) for row in rows}
+
+
+def _limited_page_uids(db: Any, run_id: str) -> set[str]:
+    """Unique page identities carrying at least one limitation (read-only).
+
+    A page can be failed, alternative-required *and* OCR-incomplete at the same
+    time. A metric labelled "pages" must count that page once; the individual
+    limitation events are reported separately.
+    """
+    found: set[str] = set()
+    try:
+        rows = db.conn.execute(
+            "SELECT page_uid FROM run_pages WHERE run_id = ? AND status IN (?, ?)",
+            (run_id, PAGE_FAILED, PAGE_ALTERNATIVE_REQUIRED),
+        ).fetchall()
+        found.update(str(row["page_uid"]) for row in rows if row["page_uid"])
+    except sqlite3.OperationalError:
+        pass
+    if _table_exists(db, "analysis_run_completeness"):
+        try:
+            rows = db.conn.execute(
+                "SELECT page_uid FROM analysis_run_completeness "
+                "WHERE analysis_run_id = ? AND ocr_required = 1 AND ocr_complete = 0",
+                (run_id,),
+            ).fetchall()
+            found.update(str(row["page_uid"]) for row in rows if row["page_uid"])
+        except sqlite3.OperationalError:
+            pass
+    return found
 
 
 def _occurrence_rows(db: Any, run_id: str) -> tuple[list[Any], dict[str, list[Any]], bool]:
@@ -411,6 +440,8 @@ def reconcile_inputs(db: Any, run_id: str) -> dict[str, Any]:
         v1_complete = v1_complete and native_status == "completed" and native_refused == 0
 
     ocr_incomplete = int(completeness["ocr_incomplete_pages"])
+    limited_page_uids = _limited_page_uids(db, run_id)
+    individual_limitation_events = failed_pages + alternative_pages + ocr_incomplete
     pending_work = pending_inputs + deferred_inputs + pending_pages
     # Every selected occurrence has a terminal disposition. This says the
     # inventory was reconciled, not that the drawings were analyzed successfully.
@@ -433,13 +464,15 @@ def reconcile_inputs(db: Any, run_id: str) -> dict[str, Any]:
         and ocr_incomplete == 0
     )
     # Workspace "outstanding" includes work that still needs an operator or a
-    # successful stage, not merely rows that are still pending.
+    # successful stage, not merely rows that are still pending. Page-level
+    # limitations are counted once per unique page (never as the sum of failed,
+    # alternative-required and OCR-incomplete events); the individual event count
+    # is reported separately in ``individual_limitation_events``.
     outstanding_work = (
         pending_work
         + failed_inputs
         + unsupported
-        + failed_pages
-        + ocr_incomplete
+        + len(limited_page_uids)
     )
 
     limitations: list[str] = []
@@ -510,7 +543,13 @@ def reconcile_inputs(db: Any, run_id: str) -> dict[str, Any]:
         "pages_ocr_completed": int(completeness["ocr_completed_pages"]),
         "pages_ocr_incomplete": ocr_incomplete,
         "ocr_unread_regions": int(completeness["ocr_unread_regions"]),
-        "pages_limited_or_unreadable": failed_pages + alternative_pages + ocr_incomplete,
+        # Distinct unique page identities with at least one limitation, plus the
+        # individual limitation events (which may be greater than the page count
+        # when one page carries more than one limitation). Never present the
+        # event count as a page count.
+        "pages_limited_or_unreadable": len(limited_page_uids),
+        "individual_limitation_events": individual_limitation_events,
+        "limited_page_uids": sorted(limited_page_uids),
         "processed_inputs": processed_inputs,
         "limited_inputs": limited_inputs,
         "failed_inputs": failed_inputs,
@@ -518,6 +557,20 @@ def reconcile_inputs(db: Any, run_id: str) -> dict[str, Any]:
         "deferred_inputs": deferred_inputs,
         "outstanding_work": outstanding_work,
         "pending_work": pending_work,
+        "work_disposition": {
+            "runnable_pending_tasks": pending_work,
+            "active_tasks": 0,
+            "terminal_task_failures": 0,
+            "uncertain_external_requests": 0,
+            "unsupported_inputs": unsupported,
+            "failed_input_occurrences": failed_inputs,
+            "limited_or_deferred_inputs": limited_inputs + deferred_inputs,
+            "limited_or_unreadable_pages": len(limited_page_uids),
+            "individual_limitation_events": individual_limitation_events,
+            "ocr_required_incomplete_pages": ocr_incomplete,
+            "mandatory_open_questions": 0,
+            "advisory_open_questions": 0,
+        },
         "accountability_complete": accountability_complete,
         "processing_complete": processing_complete,
         "v1_complete": bool(v1_complete),
@@ -550,10 +603,18 @@ def merge_visual_completeness(
     v2_running = 0
     v2_failed = 0
     v2_uncertain = 0
+    v2_uncertain_external = 0
+    unresolved_mandatory = 0
+    unresolved_advisory = 0
     explicit_engineering_complete: bool | None = None
     explicit_partial: bool | None = None
     if isinstance(visual, Mapping):
-        if visual.get("available") is False or visual.get("visual_run_id") is None:
+        # The durable V2 ledger is authoritative even when a visual-run id is not
+        # separately surfaced; never hide a real V2 outcome merely because the id
+        # is absent, and never invent one when the caller says unavailable.
+        if visual.get("available") is False or (
+            visual.get("visual_run_id") is None and not visual.get("status")
+        ):
             v2_status = None
         else:
             v2_status = str(visual.get("status") or "") or None
@@ -580,11 +641,14 @@ def merge_visual_completeness(
                 elif key in ("uncertain", "deferred"):
                     v2_uncertain += value
         try:
-            unresolved = int(visual.get("unresolved_mandatory") or 0) + int(
-                visual.get("unresolved_advisory") or 0
-            )
+            unresolved_mandatory = int(visual.get("unresolved_mandatory") or 0)
+            unresolved_advisory = int(visual.get("unresolved_advisory") or 0)
+            unresolved = unresolved_mandatory + unresolved_advisory
         except (TypeError, ValueError):
+            unresolved_mandatory = 0
+            unresolved_advisory = 0
             unresolved = 0
+        v2_uncertain_external = v2_uncertain
         v2_uncertain += max(0, unresolved)
         v2_complete = bool(
             v2_status == "completed"
@@ -604,6 +668,9 @@ def merge_visual_completeness(
         "running_tasks": v2_running,
         "failed_tasks": v2_failed,
         "uncertain_tasks": v2_uncertain,
+        "uncertain_external_requests": v2_uncertain_external,
+        "unresolved_mandatory": unresolved_mandatory,
+        "unresolved_advisory": unresolved_advisory,
     }
     out["v2_complete"] = v2_complete
     out["engineering_complete"] = bool(out.get("v1_complete") and v2_complete)
@@ -613,6 +680,30 @@ def merge_visual_completeness(
     out["complete"] = bool(
         out.get("processing_complete") and out.get("engineering_complete")
     )
+    # Keep the dimensions separate. ``outstanding_work`` is a single aggregate for
+    # compatibility; the UI/PDF must use this breakdown so a terminal failure or a
+    # mandatory open question is never labelled as a runnable "pending job".
+    out["work_disposition"] = {
+        "runnable_pending_tasks": int(out.get("pending_work") or 0) + int(v2_pending),
+        "active_tasks": int(v2_running),
+        "terminal_task_failures": int(v2_failed),
+        "uncertain_external_requests": int(
+            (out.get("v2") or {}).get("uncertain_external_requests") or 0
+        ),
+        "unsupported_inputs": int(out.get("unsupported_inputs") or 0),
+        "failed_input_occurrences": int(out.get("failed_inputs") or 0),
+        "limited_or_deferred_inputs": int(out.get("limited_inputs") or 0)
+        + int(out.get("deferred_inputs") or 0),
+        "limited_or_unreadable_pages": int(
+            out.get("pages_limited_or_unreadable") or 0
+        ),
+        "individual_limitation_events": int(
+            out.get("individual_limitation_events") or 0
+        ),
+        "ocr_required_incomplete_pages": int(out.get("pages_ocr_incomplete") or 0),
+        "mandatory_open_questions": int(unresolved_mandatory),
+        "advisory_open_questions": int(unresolved_advisory),
+    }
     if not v2_complete:
         limitations = list(out.get("limitations") or [])
         if v2_status is None:

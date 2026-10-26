@@ -150,6 +150,16 @@ export const api = {
 
   runStatus: (projectId: string) => call<RunStatus>("run_status", { projectId }),
   visualStatus: (projectId: string) => call<VisualStatus>("visual_status", { projectId }),
+  recoverInterrupted: (
+    projectId: string,
+    analysisMode: "v1" | "v2_engineering",
+    reason: "stopped" | "interrupted" = "interrupted",
+  ) =>
+    call<Record<string, unknown>>("recover_interrupted_analysis", {
+      projectId,
+      analysisMode,
+      reason,
+    }),
   ocrStatus: (projectId: string) => call<OcrStatus>("ocr_status", { projectId }),
   setCloudAuthorization: (projectId: string, authorized: boolean) =>
     call<Project>("set_cloud_authorization", { projectId, authorized }),

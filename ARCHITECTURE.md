@@ -115,6 +115,32 @@ OCR remains build-gated: the frozen installed shell refuses it without the
 explicit qualification marker. The source `--offline-full-review` path is a
 development/qualification profile, not an installed-release activation.
 
+### 2b. Offline Core 2R concurrency and truthfulness (2026-10-26)
+
+- The V2 deterministic orchestrator may run independent requirements
+  concurrently (`--max-concurrency`, desktop default 8). Each worker opens its
+  own short-lived `Database.open_worker` connection; the main connection never
+  crosses a thread boundary. Pause/Stop is observed on the main thread at
+  dependency-wave boundaries. A worker cancellation check never reads the
+  durable ledger. No `check_same_thread=False` workaround is used.
+- The review contract reconciles the analysis-mode outcome with the durable V2
+  ledger. A failed/stopped pass cannot decay into "not started"; a terminal
+  ledger state overrides a stale paused/running event. Execution status,
+  engineering coverage and work disposition are separate projections.
+  Page-labelled limitations count unique page identities; individual limitation
+  events are reported separately.
+- The contract re-hashes every registered source file against the run's recorded
+  SHA-256. A changed, missing, replaced or unreadable source marks affected
+  comparisons/findings stale, preserves the human review as historical, blocks
+  current-confirmed PDF export, and surfaces an Icelandic warning in Results and
+  the PDF. The run's own page/file index supplies the targeted dependency set;
+  an unprovable dependency is conservatively invalidated.
+- A V1 visual exception is durably persisted as failed; an operator stop and an
+  unexpected disappearance are distinct resumable statuses (`stopped`,
+  `interrupted`). A background startup hook reconciles an observed running record
+  only when it has claimed running tasks, no owning shell job, and a durable
+  activity timestamp older than two minutes.
+
 ## 3. Persistence (SQLite)
 
 - One SQLite database per project, opened in **WAL** mode with a busy timeout,

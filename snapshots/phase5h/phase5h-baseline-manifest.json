@@ -27,10 +27,10 @@
     "snapshots/phase5f/phase5f-deterministic-results.json": "5675c7647e2ff0a0c320bef2ac74bd5721e5b93b3a9c824af86e4a2fe326ad9f"
   },
   "phase5h_changed_code_hashes": {
-    "bim_engine/constants.py": "595c6595553248e52ae38702791fcfe6fbf6bda976ab594653513566809c6b90",
+    "bim_engine/constants.py": "5c60297d03bc901d756d919f5907f95b121a630c212c414ba8f2da3aad5f4389",
     "bim_engine/visual_schema.py": "6b6d41e73f7ba42ab3011b3ec2fec19808c5e66071c85e7330d01fbbccda99b1",
     "bim_engine/visual_discovery.py": "2fad8458b5ab4ac8f0c0a52a0509de99d2594a30901d0d2aa6e0e5340939682e",
-    "bim_engine/visual_controller.py": "a5e35c93f86015796eb7606e754f20d7546ecb4d580cea56e95fe7520062b0a7",
+    "bim_engine/visual_controller.py": "edd8dc068124d645e5740c6b813ad23f81d8f3409f0ee79fd3513f417c297937",
     "bim_engine/visual_comparison.py": "be779515c280b6c39d90bf794697f72cfeb9df3521d33c00a953b5711d7472ec",
     "bim_engine/vision_qualification_v2.py": "0b152ff93eceaf89ddd60dc87a72d9741ddc4c9694c017ec7165cb2fe10aa40d",
     "bim_engine/phase5h_regression.py": "b17045362446d547bb0eb5641a1b571e5fe866d8ffe98804cc9c80dc1261a8ad",
@@ -409,5 +409,21 @@
       "bim_engine/constants.py": "595c6595553248e52ae38702791fcfe6fbf6bda976ab594653513566809c6b90"
     },
     "reason": "Offline Core 2 adds schema v18 (additive run_inputs/run_input_pages occurrence-level accountability) and SCHEMA_VERSION=18 so a duplicate-content, unsupported, corrupt, encrypted, zero-page or disappeared selected input can never overwrite another occurrence's disposition. Only constants.py is tracked by the Phase 5H registry. No Phase 5F/5G frozen artifact, comparison family, human-review path, preserved run, installed application, production database or release changed; OCR/V1/V2 admission rules are unchanged."
+  },
+  "code_registry_rebaselined_offline_core2r": {
+    "phase": "Offline Core 2R integration recovery (2026-10-26)",
+    "files": [
+      "bim_engine/constants.py",
+      "bim_engine/visual_controller.py"
+    ],
+    "reason": "Offline Core 2R corrects confirmed integration defects: a V2 worker no longer reads the main thread's SQLite ledger during a pause check (worker-owned connections and main-thread wave-boundary cancellation); a V1 visual run that fails is durably persisted as failed instead of remaining running; a user stop and an unexpected process disappearance get distinct durable resumable statuses (VIS_STATUS_STOPPED/VIS_STATUS_INTERRUPTED). Only constants.py and visual_controller.py are tracked by the Phase 5H registry. No Phase 5F/5G frozen artifact, comparison rule, prompt semantic, human-review path, preserved run, installed application, production database or release changed.",
+    "replacement_hashes": {
+      "bim_engine/constants.py": "5c60297d03bc901d756d919f5907f95b121a630c212c414ba8f2da3aad5f4389",
+      "bim_engine/visual_controller.py": "edd8dc068124d645e5740c6b813ad23f81d8f3409f0ee79fd3513f417c297937"
+    },
+    "superseded_hashes": {
+      "bim_engine/constants.py": "595c6595553248e52ae38702791fcfe6fbf6bda976ab594653513566809c6b90",
+      "bim_engine/visual_controller.py": "a5e35c93f86015796eb7606e754f20d7546ecb4d580cea56e95fe7520062b0a7"
+    }
   }
 }

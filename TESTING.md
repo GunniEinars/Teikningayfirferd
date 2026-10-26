@@ -2241,6 +2241,58 @@ The actual installed Windows GUI action was **not automated** in this
 environment. The source bridge/Rust contract, real OCR and isolated qualification
 are evidence for the integration boundary; they are not an installed GUI PASS.
 
+### 23.4I Offline Core 2R integration recovery (2026-10-26)
+
+Focused permanent tests:
+
+```powershell
+cd bim_review_engine
+python -m pytest tests/test_offline_core2_accountability.py tests/test_offline_core2_full_review.py tests/test_offline_core1r.py tests/test_phase7_crash_recovery.py tests/test_phase5c_review.py tests/test_v2_stage4c1_lifecycle.py -q
+python -m pytest tests/test_phase5i_frozen_artifacts.py -q
+```
+
+New/updated regressions:
+
+- `test_v2_default_concurrency_8_has_no_sqlite_thread_violation` runs the real
+  bridge V2 path at the desktop default concurrency 8 (two-page fixture, more
+  than one pending requirement) and asserts no cross-thread SQLite exception,
+  terminal task states, no duplicates and a truthful insufficient outcome.
+- `test_failed_v2_pass_is_durably_failed_with_its_open_questions` induces an
+  orchestration failure and proves the persisted analysis-mode outcome is
+  `failed` with its real reason and durable unresolved counts, not "not
+  started"/zero.
+- `test_case_c_thirteen_unresolved_items_are_explicit_and_not_pending` asserts
+  the 7/6/1/6/5/1 reconciliation, 0 runnable pending tasks, 13 unresolved items
+  in explicit categories, and unique page counts.
+- `test_changed_source_invalidates_current_confirmation_and_preserves_review`
+  replaces a source PDF at the same path, asserts SHA-256 detection, stale
+  affected results, `confirmed_current=0`, preserved human note/status and the
+  Icelandic PDF warning.
+- `test_unexpected_visual_failure_is_persisted_as_failed` and
+  `test_operator_stop_is_durably_stopped_and_resumable` cover the V1 failure
+  guard and durable stopped/interrupted recovery; the crash-recovery test now
+  asserts `interrupted`.
+- The Offline Core 1R OCR-assisted test now asserts
+  `provider_visual_findings=0`, `ocr_assisted_findings>=1`, and the PDF's
+  separate local-OCR/provider wording.
+
+Measured on the final code state: full Python **2294 passed, 14 skipped**;
+focused Core 2R **83 passed**; Phase 5I frozen artifacts **4 passed**; Rust
+**162 passed, 1 ignored** plus 3 credential tests; frontend typecheck, layout
+**104/104**, analysis and analysis-copy contracts passed.
+
+Real source Tauri/WebView2 acceptance was performed with isolated
+`BIM_APP_ROOT`/`BIM_ENGINE_DATA_ROOT` roots: project creation/selection, the
+visible full-review action, real extract/index/detect/visual, default V2
+concurrency, results/review, accepted note, PDF export, source change, restart
+persistence, pause/resume and stop/resume. Screenshots are under
+`snapshots/core2r/`. Native OS dialogs were partly automated through Win32/UIA
+and keyboard; the source folder picker itself was not automated and the project
+was registered through the app backend. A GUI run that produces an
+OCR-assisted finding was not demonstrated (the raster fixture was refused on an
+identity conflict); the classification is covered by the real-engine regression
+test. Installed/frozen 0.7.9 was not touched.
+
 ### 23.4 Compatibility and non-claims
 
 - `INDEX_RULE_VERSION` remains 2.6.0; schema is **v18**. v18 adds only

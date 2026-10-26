@@ -76,9 +76,11 @@ from .constants import (
     VIS_STATUS_COMPLETED,
     VIS_STATUS_COMPLETED_WITH_FAILURES,
     VIS_STATUS_FAILED,
+    VIS_STATUS_INTERRUPTED,
     VIS_STATUS_PAUSED,
     VIS_STATUS_PLANNED,
     VIS_STATUS_RUNNING,
+    VIS_STATUS_STOPPED,
     VISUAL_RULE_VERSION,
     VISUAL_RUN_TERMINAL,
     VISUAL_SCHEMA_VERSION,
@@ -1013,92 +1015,100 @@ class VisualController:
             )
 
         self.store.set_visual_run_status(visual_run_id, VIS_STATUS_RUNNING)
-        page_meta = self._page_meta(run_id)
-        known_ids = self._known_identifiers(run_id)
-
-        # Clamp to a bounded ceiling so a pathological stored/CLI value can never
-        # spawn a runaway number of worker threads.
-        concurrency = max(1, min(int(getattr(budget, "max_concurrency", 1) or 1), _MAX_CONCURRENCY))
         try:
-            if concurrency <= 1:
-                tasks_run, budget_hit, paused = self._run_serial(
-                    visual_run_id, vrun, run, page_meta, known_ids,
-                    dry_run=dry_run, budget=budget, limit=limit, control=control,
-                )
-            else:
-                tasks_run, budget_hit, paused = self._run_concurrent(
-                    visual_run_id, vrun, run, page_meta, known_ids,
-                    dry_run=dry_run, budget=budget, limit=limit, control=control,
-                    concurrency=concurrency,
-                )
-        finally:
-            self._close_worker_controllers()
+            page_meta = self._page_meta(run_id)
+            known_ids = self._known_identifiers(run_id)
 
-        # A pause only means "stop with work remaining". If the plan is already
-        # complete (a late request), the run finishes normally and the request is
-        # consumed so it cannot fire on the next (follow-up/resume) run.
-        if paused and self.store.task_counts(visual_run_id).get(VTASK_PENDING, 0) > 0:
-            return self._paused_outcome(outcome, visual_run_id, run_id, started, control)
-        if control is not None:
-            control.clear()
-
-        # Materialize new findings from persisted potential observations.
-        new_findings = self._materialize_discovery(
-            run_id, visual_run_id, vrun, skills_enabled=bool(skills_enabled)
-        )
-        # Phase 8: deterministic Engineering Skills stage. Runs only when this run
-        # was created with skills enabled; adds candidates never removes findings.
-        skill_summary = {"enabled": bool(skills_enabled)}
-        if skills_enabled:
+            # Clamp to a bounded ceiling so a pathological stored/CLI value can never
+            # spawn a runaway number of worker threads.
+            concurrency = max(1, min(int(getattr(budget, "max_concurrency", 1) or 1), _MAX_CONCURRENCY))
             try:
-                skill_summary = self._run_engineering_skills(run_id, visual_run_id, vrun)
-            except Exception as exc:  # noqa: BLE001 - a skill failure must not fail the run
-                self.db.add_event(
-                    run_id, "visual_skill_stage_failed",
-                    f"engineering skills stage failed: {exc.__class__.__name__}: {exc}",
-                )
-                skill_summary = {"enabled": True, "error": str(exc)[:500]}
-        self._update_coverage(run_id, visual_run_id, page_meta, phase)
+                if concurrency <= 1:
+                    tasks_run, budget_hit, paused = self._run_serial(
+                        visual_run_id, vrun, run, page_meta, known_ids,
+                        dry_run=dry_run, budget=budget, limit=limit, control=control,
+                    )
+                else:
+                    tasks_run, budget_hit, paused = self._run_concurrent(
+                        visual_run_id, vrun, run, page_meta, known_ids,
+                        dry_run=dry_run, budget=budget, limit=limit, control=control,
+                        concurrency=concurrency,
+                    )
+            finally:
+                self._close_worker_controllers()
 
-        counts = self.store.task_counts(visual_run_id)
-        remaining = counts.get(VTASK_PENDING, 0)
-        running_after = counts.get(VTASK_RUNNING, 0)
-        failed = counts.get(VTASK_FAILED, 0)
-        status = derive_run_status(counts, budget_hit=budget_hit)
-        # Never stamp ``completed_at`` while any task is still pending *or*
-        # running: the completion stamp must agree with ``status`` (which treats a
-        # running task as unfinished), or a run could be persisted as
-        # ``running`` with a non-NULL ``completed_at``.
-        self.store.set_visual_run_status(
-            visual_run_id, status, completed=(remaining == 0 and running_after == 0)
-        )
+            # A pause only means "stop with work remaining". If the plan is already
+            # complete (a late request), the run finishes normally and the request is
+            # consumed so it cannot fire on the next (follow-up/resume) run.
+            if paused and self.store.task_counts(visual_run_id).get(VTASK_PENDING, 0) > 0:
+                return self._paused_outcome(outcome, visual_run_id, run_id, started, control)
+            if control is not None:
+                control.clear()
 
-        outcome.status = status
-        outcome.tasks_total = sum(counts.values())
-        outcome.tasks_completed = counts.get(VTASK_COMPLETED, 0)
-        outcome.tasks_failed = failed
-        outcome.tasks_skipped = counts.get(VTASK_SKIPPED, 0)
-        outcome.tasks_pending = remaining
-        outcome.tasks_run = tasks_run
-        obs_counts = self.store.observation_counts(visual_run_id)
-        outcome.observations = sum(
-            v for k, v in obs_counts.items() if k != OBS_POTENTIAL_INCONSISTENCY
-        )
-        outcome.potential_inconsistencies = obs_counts.get(OBS_POTENTIAL_INCONSISTENCY, 0)
-        outcome.verifications = len(self.store.list_assessments(run_id, visual_run_id))
-        outcome.comparisons = int(
-            self.db.conn.execute(
-                "SELECT COUNT(*) n FROM visual_comparisons WHERE visual_run_id = ?",
-                (visual_run_id,),
-            ).fetchone()["n"]
-        )
-        outcome.new_findings = new_findings
-        outcome.usage = self.store.usage_totals(visual_run_id)
-        outcome.coverage = self.store.coverage_counts(visual_run_id)
-        outcome.comparison_summary = self.comparison_summary(run_id, visual_run_id)
-        outcome.complete = remaining == 0
-        outcome.duration_s = round(time.perf_counter() - started, 3)
-        return outcome
+            # Materialize new findings from persisted potential observations.
+            new_findings = self._materialize_discovery(
+                run_id, visual_run_id, vrun, skills_enabled=bool(skills_enabled)
+            )
+            # Phase 8: deterministic Engineering Skills stage. Runs only when this run
+            # was created with skills enabled; adds candidates never removes findings.
+            skill_summary = {"enabled": bool(skills_enabled)}
+            if skills_enabled:
+                try:
+                    skill_summary = self._run_engineering_skills(run_id, visual_run_id, vrun)
+                except Exception as exc:  # noqa: BLE001 - a skill failure must not fail the run
+                    self.db.add_event(
+                        run_id, "visual_skill_stage_failed",
+                        f"engineering skills stage failed: {exc.__class__.__name__}: {exc}",
+                    )
+                    skill_summary = {"enabled": True, "error": str(exc)[:500]}
+            self._update_coverage(run_id, visual_run_id, page_meta, phase)
+
+            counts = self.store.task_counts(visual_run_id)
+            remaining = counts.get(VTASK_PENDING, 0)
+            running_after = counts.get(VTASK_RUNNING, 0)
+            failed = counts.get(VTASK_FAILED, 0)
+            status = derive_run_status(counts, budget_hit=budget_hit)
+            # Never stamp ``completed_at`` while any task is still pending *or*
+            # running: the completion stamp must agree with ``status`` (which treats a
+            # running task as unfinished), or a run could be persisted as
+            # ``running`` with a non-NULL ``completed_at``.
+            self.store.set_visual_run_status(
+                visual_run_id, status, completed=(remaining == 0 and running_after == 0)
+            )
+
+            outcome.status = status
+            outcome.tasks_total = sum(counts.values())
+            outcome.tasks_completed = counts.get(VTASK_COMPLETED, 0)
+            outcome.tasks_failed = failed
+            outcome.tasks_skipped = counts.get(VTASK_SKIPPED, 0)
+            outcome.tasks_pending = remaining
+            outcome.tasks_run = tasks_run
+            obs_counts = self.store.observation_counts(visual_run_id)
+            outcome.observations = sum(
+                v for k, v in obs_counts.items() if k != OBS_POTENTIAL_INCONSISTENCY
+            )
+            outcome.potential_inconsistencies = obs_counts.get(OBS_POTENTIAL_INCONSISTENCY, 0)
+            outcome.verifications = len(self.store.list_assessments(run_id, visual_run_id))
+            outcome.comparisons = int(
+                self.db.conn.execute(
+                    "SELECT COUNT(*) n FROM visual_comparisons WHERE visual_run_id = ?",
+                    (visual_run_id,),
+                ).fetchone()["n"]
+            )
+            outcome.new_findings = new_findings
+            outcome.usage = self.store.usage_totals(visual_run_id)
+            outcome.coverage = self.store.coverage_counts(visual_run_id)
+            outcome.comparison_summary = self.comparison_summary(run_id, visual_run_id)
+            outcome.complete = remaining == 0
+            outcome.duration_s = round(time.perf_counter() - started, 3)
+            return outcome
+        except BaseException as exc:  # noqa: BLE001 - persist before propagating
+            # A visual failure must never remain durably `running`. The task-level
+            # failures are already isolated; only an unexpected control/materialisation
+            # failure reaches here. Record a terminal failed state and the real error,
+            # then let the caller receive the original exception (truthful failure).
+            self._mark_visual_run_failed(visual_run_id, run_id, exc)
+            raise
 
     def _task_over_budget(self, visual_run_id: str, task_row, budget) -> list[str]:
         """Budget reasons this single task would breach (empty = allowed)."""
@@ -1312,8 +1322,42 @@ class VisualController:
         outcome.duration_s = round(time.perf_counter() - started, 3)
         return outcome
 
+    def _mark_visual_run_failed(self, visual_run_id: str, run_id: str, exc: BaseException) -> None:
+        """Persist a terminal ``failed`` state for an unexpected visual failure.
+
+        Called from the top-level run guard before the exception is re-raised, so
+        a process that survives the failure (for example the bridge) can never
+        leave the run durably ``running``. The original exception stays
+        authoritative; this is best-effort durable bookkeeping only.
+        """
+        reason = f"{type(exc).__name__}: {exc}"
+        try:
+            self.store.set_visual_run_status(
+                visual_run_id, VIS_STATUS_FAILED, completed=False
+            )
+        except Exception:  # pragma: no cover - best effort
+            pass
+        try:
+            self.db.add_error(
+                run_id, "visual", "visual_run_failed", reason,
+                traceback_text=traceback.format_exc(limit=8),
+            )
+        except Exception:  # pragma: no cover - best effort
+            pass
+        try:
+            self.db.add_event(
+                run_id, "visual_run_failed",
+                f"visual run {visual_run_id} failed: {reason}",
+            )
+        except Exception:  # pragma: no cover - best effort
+            pass
+
     def recover_interrupted(
-        self, run_id: str, visual_run_id: str | None = None
+        self,
+        run_id: str,
+        visual_run_id: str | None = None,
+        *,
+        reason: str = "interrupted",
     ) -> dict:
         """Mark interrupted in-flight tasks recoverable without executing work.
 
@@ -1323,6 +1367,13 @@ class VisualController:
         recorded in the audit trail. No model call is made here, so this is safe
         to invoke on a stop; any re-attempt happens later behind the normal
         authorization and budget gates.
+
+        ``reason`` distinguishes an operator Stop (``"stopped"``) from an
+        unexpected process disappearance (``"interrupted"``). Both are durable,
+        non-success outcomes; when pending work remains they are persisted as
+        such instead of the old misleading ``running`` state. A run that has no
+        unfinished task is still re-derived normally (completed/failed), so a
+        late recovery cannot relabel finished work.
         """
         run = self.db.get_run(run_id)
         if run is None:
@@ -1348,19 +1399,32 @@ class VisualController:
         # interrupted in-flight task must never silently downgrade it to
         # `running`, which would misreport a user-requested pause as an active
         # analysis.
-        if vrun["status"] == VIS_STATUS_PAUSED and counts.get(VTASK_PENDING, 0) > 0:
+        pending = counts.get(VTASK_PENDING, 0)
+        if vrun["status"] == VIS_STATUS_PAUSED and pending > 0:
             status = VIS_STATUS_PAUSED
+        elif pending > 0:
+            status = (
+                VIS_STATUS_STOPPED if reason == "stopped" else VIS_STATUS_INTERRUPTED
+            )
         else:
             status = derive_run_status(counts)
         # Only call a run completed when no planned task remains.
         self.store.set_visual_run_status(
-            vrid, status, completed=counts.get(VTASK_PENDING, 0) == 0
+            vrid, status, completed=pending == 0
+        )
+        self.db.add_event(
+            run_id,
+            "visual_stopped" if reason == "stopped" else "visual_interrupted",
+            f"visual run {vrid} recovered after "
+            + ("an operator stop" if reason == "stopped" else "unexpected termination")
+            + f"; status={status}, pending={pending}, reverted={reverted}",
         )
         return {
             "run_id": run_id,
             "visual_run_id": vrid,
             "recovered": reverted,
             "status": status,
+            "reason": reason,
             "task_states": counts,
             "interrupted_tasks": self.store.interrupted_task_ids(vrid),
         }

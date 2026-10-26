@@ -308,6 +308,8 @@ export interface VisualStatus {
   /** Interrupted in-flight tasks with no durable response (recoverable). */
   interrupted_task_count?: number;
   interrupted_task_ids?: number[];
+  /** Last durable write time (used only to avoid stealing another live run). */
+  last_activity_at?: string | null;
   /** Live progress derived from persisted state; present on newer engines. */
   progress?: VisualProgress;
   /** Core 2 occurrence/engineering reconciliation (read-only projection). */
@@ -1020,6 +1022,23 @@ export interface InputReconciliation {
   pages_ocr_incomplete?: number;
   ocr_unread_regions?: number;
   pages_limited_or_unreadable?: number;
+  /** Individual limitation events; may exceed the unique page count above. */
+  individual_limitation_events?: number;
+  limited_page_uids?: string[];
+  work_disposition?: {
+    runnable_pending_tasks?: number;
+    active_tasks?: number;
+    terminal_task_failures?: number;
+    uncertain_external_requests?: number;
+    unsupported_inputs?: number;
+    failed_input_occurrences?: number;
+    limited_or_deferred_inputs?: number;
+    limited_or_unreadable_pages?: number;
+    individual_limitation_events?: number;
+    ocr_required_incomplete_pages?: number;
+    mandatory_open_questions?: number;
+    advisory_open_questions?: number;
+  };
   processed_inputs?: number;
   limited_inputs?: number;
   failed_inputs?: number;
@@ -1040,6 +1059,9 @@ export interface InputReconciliation {
     running_tasks?: number;
     failed_tasks?: number;
     uncertain_tasks?: number;
+    uncertain_external_requests?: number;
+    unresolved_mandatory?: number;
+    unresolved_advisory?: number;
   };
   page_states?: Record<string, number>;
   limitations?: string[];
@@ -1156,6 +1178,30 @@ export interface ReviewContract {
     declared_questions?: number;
     by_review_status: Record<string, number>;
     by_severity: Record<string, number>;
+    current?: number;
+    stale?: number;
+    confirmed_current?: number;
+    current_by_review_status?: Record<string, number>;
+  };
+  /** Hash-based reconciliation of the registered source snapshot with disk. */
+  source_freshness?: {
+    version?: string;
+    status?: string;
+    current?: boolean;
+    stale?: boolean;
+    source_root_available?: boolean;
+    checked_files?: number;
+    changed_files?: string[];
+    missing_files?: string[];
+    unreadable_files?: string[];
+    affected_page_uids?: string[];
+    limitations?: string[];
+    entries?: Array<{
+      rel_path?: string;
+      status?: string;
+      expected_sha256?: string | null;
+      actual_sha256?: string | null;
+    }>;
   };
   coverage: { available: boolean; passes?: CoveragePass[]; note?: string };
   /** Truthful read/identity/engineering coverage projection. */

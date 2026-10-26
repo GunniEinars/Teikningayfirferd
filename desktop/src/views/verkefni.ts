@@ -201,10 +201,60 @@ function projectCard(project: Project): HTMLElement {
   );
 }
 
+/**
+ * Durable execution outcome for the selected project.
+ *
+ * The in-memory job is gone after a restart, and the extraction run status can
+ * say `completed` long before (or despite) the engineering pass. The persisted
+ * V2/visual status and the merged reconciliation are authoritative, so a failed
+ * or stopped run keeps its honest badge after reopen.
+ */
+function effectiveOutcome(): string | null {
+  // A live shell job is authoritative while it runs: an already-failed input
+  // must not make the whole project badge look like the analysis failed while
+  // later stages are still processing.
+  if (state.job?.active) return "running";
+  const visual = state.visualStatus as
+    | (typeof state.visualStatus & { status?: string; reconciliation?: Record<string, unknown> })
+    | null;
+  const contractV2 = state.contract?.analysis_mode?.v2;
+  const recon =
+    (visual?.reconciliation as Record<string, unknown> | undefined) ??
+    (state.runStatus?.reconciliation as Record<string, unknown> | undefined) ??
+    state.contract?.inventory?.reconciliation;
+  const raw = String(
+    (contractV2 as { execution_status?: string } | undefined)?.execution_status ??
+      visual?.status ??
+      "",
+  ).toLowerCase();
+  if (raw === "failed" || raw === "error") return "failed";
+  if (raw === "stopped" || raw === "cancelled") return "stopped";
+  if (raw === "paused" || raw === "pausing") return "paused";
+  if (raw === "running") return "running";
+  if (raw === "insufficient") return "completed_with_failures";
+  if (recon) {
+    if (recon.complete === true) return "completed";
+    if (recon.processing_complete === true && recon.engineering_complete !== true) {
+      return "completed_with_failures";
+    }
+  }
+  const run = state.runStatus;
+  if (run) {
+    if (run.status === "failed") return "failed";
+    if (run.status === "running" || run.status === "queued") return "running";
+    if (run.status === "completed" || run.status === "complete") return "completed";
+  }
+  return null;
+}
+
 function projectCounts(project: Project): HTMLElement | null {
   if (state.selectedProjectId !== project.id) return null;
   const job = state.job;
   if (job && job.active) return badge(job.phase, "status-open");
+  const outcome = effectiveOutcome();
+  if (outcome && ["failed", "stopped", "paused", "completed_with_failures"].includes(outcome)) {
+    return runStatusBadge(outcome);
+  }
   const contract = state.contract;
   if (contract) return badge(`${formatNumber(contract.counts.total)} ${t("results.sum.athugasemdir")}`, "sev-inquiry");
   return null;
@@ -321,7 +371,10 @@ function projectDetailCard(project: Project): HTMLElement {
       detailRow(t("projects.pdfCount"), formatNumber(project.pdf_count)),
       detailRow(t("projects.size"), formatBytes(project.pdf_total_bytes)),
       detailRow(t("projects.run"), h("span", { class: "pill-run", text: project.run_id })),
-      detailRow(t("projects.lastAnalysis"), run ? runStatusBadge(run.status) : runStatusBadge("unknown")),
+      detailRow(
+        t("projects.lastAnalysis"),
+        runStatusBadge(effectiveOutcome() ?? "unknown"),
+      ),
       detailRow(t("projects.registered"), formatDateTime(project.registered_at)),
       detailRow(t("projects.dataDir"), h("span", { class: "v mono", text: shortenPath(project.engine_data_dir, 42) })),
     ),
@@ -341,7 +394,7 @@ function projectDetailCard(project: Project): HTMLElement {
       { class: "card-head" },
       h("h2", { text: project.name }),
       h("div", { class: "spacer" }),
-      state.runStatus ? runStatusBadge(state.runStatus.status) : null,
+      state.runStatus ? runStatusBadge(effectiveOutcome() ?? state.runStatus.status) : null,
     ),
     body,
   );
@@ -1277,6 +1330,36 @@ function analysisProgressCard(): HTMLElement {
         : complete
           ? t("analysis.progress.complete")
           : t("analysis.progress.notStarted");
+    const disposition = (reconciliation.work_disposition ?? {}) as Record<string, unknown>;
+    const v2Raw = String(reconciliation.v2?.status ?? "").toLowerCase();
+    const v2Label =
+      v2Raw === "failed" || v2Raw === "error"
+        ? t("analysis.progress.failedShort")
+        : v2Raw === "stopped" || v2Raw === "cancelled" || v2Raw === "interrupted"
+          ? t("analysis.progress.stoppedShort")
+          : v2Raw === "paused" || v2Raw === "pausing"
+            ? t("analysis.progress.pending")
+            : v2Raw === "running"
+              ? t("analysis.progress.pending")
+              : v2Raw === "insufficient"
+                ? t("analysis.progress.partial")
+                : v2Raw === "completed" && !reconciliation.v2_complete
+                  ? t("analysis.progress.partial")
+                  : statusLabel(reconciliation.v2_complete, reconciliation.v2?.pending_tasks);
+    // V1 work can be complete while the native comparison is partial (refused
+    // pairs). That is "að hluta", never "ekki byrjað" merely because the pending
+    // counter is zero.
+    const v1Detail = reconciliation.v1 as Record<string, unknown> | undefined;
+    const v1Started =
+      String(v1Detail?.detection_status ?? "") === "completed" ||
+      Number((reconciliation.page_states as Record<string, unknown> | undefined)?.extracted ?? 0) > 0;
+    const v1Label = reconciliation.v1_complete
+      ? t("analysis.progress.complete")
+      : reconciliation.pending_inputs
+        ? t("analysis.progress.pending")
+        : v1Started
+          ? t("analysis.progress.partial")
+          : t("analysis.progress.notStarted");
     body.appendChild(
       h(
         "div",
@@ -1294,14 +1377,16 @@ function analysisProgressCard(): HTMLElement {
           stat(t("analysis.progress.ocrRequired"), occurrence(reconciliation.pages_requiring_ocr)),
           stat(t("analysis.progress.ocrCompleted"), occurrence(reconciliation.pages_ocr_completed)),
           stat(t("analysis.progress.outstanding"), occurrence(reconciliation.outstanding_work)),
-          stat(
-            t("analysis.progress.v1"),
-            statusLabel(reconciliation.v1_complete, reconciliation.pending_inputs),
-          ),
+          stat(t("analysis.progress.runnablePending"), occurrence(disposition.runnable_pending_tasks)),
+          stat(t("analysis.progress.activeTasks"), occurrence(disposition.active_tasks)),
+          stat(t("analysis.progress.terminalFailures"), occurrence(disposition.terminal_task_failures)),
+          stat(t("analysis.progress.mandatoryQuestions"), occurrence(disposition.mandatory_open_questions)),
+          stat(t("analysis.progress.limitationEvents"), occurrence(disposition.individual_limitation_events)),
+          stat(t("analysis.progress.v1"), v1Label),
           stat(
             t("analysis.progress.v2"),
             state.contract?.analysis_mode?.mode === "v2_engineering"
-              ? statusLabel(reconciliation.v2_complete, reconciliation.v2?.pending_tasks)
+              ? v2Label
               : t("analysis.progress.notApplicable"),
           ),
         ),
@@ -1391,7 +1476,7 @@ function analysisProgressCard(): HTMLElement {
       { class: "card-head" },
       h("h2", { text: t("analysis.progress.title") }),
       h("div", { class: "spacer" }),
-      run ? runStatusBadge(run.status) : null,
+      run ? runStatusBadge(effectiveOutcome() ?? run.status) : null,
     ),
     body,
   );

@@ -40,7 +40,9 @@ export function runStatusBadge(status: string | null | undefined): HTMLElement {
         ? "status-rejected"
         : s === "running"
           ? "status-open"
-          : "status-unreviewed";
+          : s === "paused" || s === "pausing" || s === "stopped" || s === "interrupted"
+            ? "status-open"
+            : "status-unreviewed";
   return badge(vocab("runStatus", s), cls);
 }
 

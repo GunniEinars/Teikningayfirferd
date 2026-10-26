@@ -489,7 +489,51 @@ export async function selectProject(projectId: string): Promise<void> {
   // project switch). The persisted progress itself is already restored by the
   // refreshes above and does not depend on polling.
   if (jobIsActive()) ensurePolling();
-  else stopPolling();
+  else {
+    stopPolling();
+    await reconcileAbandonedVisual(projectId);
+  }
+  // The individual refresh emits can land before the view for a newly selected
+  // project has mounted (especially on startup). Emit once more after every
+  // authoritative source has settled so the project badge, detail and progress
+  // cards never keep the pre-load "unknown"/paused placeholder.
+  emit("project", "contract", "runStatus", "visualStatus", "job");
+}
+
+/**
+ * Reconcile a `running` visual/V2 record that has claimed tasks but no owning
+ * job in this process (e.g. the app or engine was terminated). The engine's
+ * `visual-recover` path is resumable and never marks the work successful. Paused,
+ * stopped and completed runs are left untouched. If the analysis is genuinely
+ * active in another process the recovery call is refused by the shell's active
+ * job check (or reported without blocking the project).
+ */
+async function reconcileAbandonedVisual(projectId: string): Promise<void> {
+  const status = state.visualStatus;
+  if (!status || String(status.status ?? "") !== "running") return;
+  const running = Number((status.task_states ?? {}).running ?? 0);
+  if (running <= 0) return;
+  // Never steal a run that may be owned by another live process. Automatic
+  // reconciliation requires a durable timestamp older than two minutes; an
+  // absent timestamp is not an abandonment claim (the operator can still resume).
+  const lastActivity = Date.parse(String(status.last_activity_at ?? ""));
+  if (!Number.isFinite(lastActivity) || Date.now() - lastActivity < 120_000) {
+    return;
+  }
+  const mode =
+    state.contract?.analysis_mode?.mode === "v2_engineering"
+      ? "v2_engineering"
+      : "v1";
+  try {
+    await api.recoverInterrupted(projectId, mode, "interrupted");
+    await Promise.all([
+      refreshVisualStatus(projectId),
+      refreshRunStatus(projectId),
+    ]);
+    toast("Fyrri greining fannst rofin; hún er merkt sem hægt að halda áfram.", "info");
+  } catch {
+    // Recovery is best-effort and must never make a project unopenable.
+  }
 }
 
 /** Read the job flag dynamically (never captured across an await). */

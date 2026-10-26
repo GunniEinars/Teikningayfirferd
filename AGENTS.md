@@ -307,6 +307,29 @@ automated. See `PHASE56_OFFLINE_CORE2_2026-10-26.md` and
 `snapshots/offline_core2/qualification-2026-10-26.json`. Do not package, release
 or begin a later offline core automatically.
 
+**Offline Core 2R (2026-10-26) is implemented in source and unreleased, not
+pushed and not independently reviewed.** It corrects the confirmed Core 2
+integration defects without a new engine, schema, comparator, provider or OCR
+model: V2 workers no longer touch the main thread's SQLite connection at
+`--max-concurrency 8` (worker-owned short-lived connections; main-thread
+wave-boundary pause/stop; no `check_same_thread=False` workaround); a failed or
+stopped V2 pass records a durable terminal outcome and unresolved counts; the
+review contract separates execution status, engineering coverage and work
+disposition and counts unique limited pages separately from limitation events;
+the contract re-hashes registered source files and marks affected results stale
+while preserving human review (Icelandic warning in Results/PDF, stale findings
+not exported as current); the PDF has structured input-occurrence
+accountability; V1 visual failures are durably failed, operator stop/unexpected
+disappearance are distinct resumable `stopped`/`interrupted` statuses with a
+narrow age-guarded startup reconciliation; and local `v1_ocr_assisted` findings
+are no longer counted as provider-origin. Contract **1.16.0**, input
+accountability **1.1.0**, report **1.4.0**; `INDEX_RULE_VERSION` 2.6.0 and
+schema v18 unchanged. The Phase 5H tracked `constants.py` and
+`visual_controller.py` hashes were re-baselined through the logged Phase 5H/5I
+mechanism. See `PHASE57_OFFLINE_CORE2R_2026-10-26.md` and
+`snapshots/core2r/`. Do not release, package, push or begin D-7/D-8 optimization
+automatically.
+
 **Offline Core 1R-G (2026-10-26) is implemented in source and unreleased, not
 pushed and not independently reviewed.** It corrects only the confirmed F2-P1
 per-chain freshness defect from the 1R-F verification: a page-level

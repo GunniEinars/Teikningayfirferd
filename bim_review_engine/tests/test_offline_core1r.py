@@ -1031,6 +1031,12 @@ def test_ocr_assisted_finding_producer_review_and_pdf_label(tmp_path):
             "deterministic_ocr_corroborated"
         )
         assert ocr_finding["machine_stale"] is False
+        # D-6: a local OCR-corroborated deterministic finding is never counted as
+        # a provider/model-origin finding in a fully offline run.
+        counts = contract["counts"]
+        assert counts["provider_visual_findings"] == 0
+        assert counts["ocr_assisted_findings"] >= 1
+        assert counts["deterministic_dimension_findings"] >= 2
 
         native_finding = next(
             f
@@ -1077,6 +1083,10 @@ def test_ocr_assisted_finding_producer_review_and_pdf_label(tmp_path):
         doc.close()
         assert "OCR-studningur" in text
         assert "Vélræn samanburður - V2 skilgreind gerð" not in text
+        # The AI/provenance section must not imply local OCR required a remote
+        # provider/model in this fully offline run.
+        assert "Staðbundnar OCR-studdaðar niðurstöður" in text
+        assert "Líkansniðurstöður (utanaðkomandi)" in text
     finally:
         db.close()
 

@@ -151,6 +151,166 @@ def test_full_review_runs_v1_and_v2_and_reports_partial_truthfully(tmp_path):
             pass
 
 
+def test_v2_default_concurrency_8_has_no_sqlite_thread_violation(tmp_path):
+    """Core 2R D-1: the real bridge V2 path at the desktop default concurrency.
+
+    The worker threads must never touch the main thread's SQLite connection. The
+    regression is reproduced only when more than one requirement is pending, so
+    this fixture has two drawing pages and asserts more than one completed task.
+    """
+    db, cfg, run_id, _mapping, _dispatcher, _outcome, _detection = _tagged_pair(tmp_path)
+    db.close()
+
+    visual = _pipeline(
+        cfg.data_dir, run_id, "visual", "--analysis-mode", "v2_engineering",
+        "--v2-localized-escalation", "--phase", "full", "--max-concurrency", "8",
+    )
+    assert visual["provider_requests"] == 0
+    assert visual["execution_status"] in ("completed", "insufficient")
+    counts = visual["durable_counts"]
+    assert counts["completed"] >= 2, counts
+    assert counts["running"] == 0 and counts["pending"] == 0, counts
+    assert counts["failed"] == 0, counts
+
+    db = Database(cfg.db_path)
+    try:
+        # Persisted results are terminal and unique (no retry duplication).
+        assert db.conn.execute(
+            "SELECT COUNT(*) FROM v2_requirement_results "
+            "WHERE run_id = ? AND status = 'running'",
+            (run_id,),
+        ).fetchone()[0] == 0
+        dup = db.conn.execute(
+            "SELECT COUNT(*) FROM ("
+            "SELECT requirement_id FROM v2_requirement_results "
+            "WHERE run_id = ? GROUP BY requirement_id HAVING COUNT(*) > 1)",
+            (run_id,),
+        ).fetchone()[0]
+        assert dup == 0
+        dup_findings = db.conn.execute(
+            "SELECT COUNT(*) FROM ("
+            "SELECT fingerprint FROM visual_findings WHERE run_id = ? "
+            "GROUP BY fingerprint HAVING COUNT(*) > 1)",
+            (run_id,),
+        ).fetchone()[0]
+        assert dup_findings == 0
+    finally:
+        db.close()
+
+
+def test_failed_v2_pass_is_durably_failed_with_its_open_questions(
+    tmp_path, monkeypatch
+):
+    """Core 2R D-2/D-5: a failed V2 pass survives reload as failed, not "not started"."""
+    db, cfg, run_id, _mapping, _dispatcher, _outcome, _detection = _tagged_pair(tmp_path)
+    db.close()
+    monkeypatch.setenv("BIM_V2_DEV", "1")
+    monkeypatch.setenv("BIM_V2_SYNTHETIC_ROOTS", str(tmp_path))
+    from bim_engine import orchestrator
+    from bim_engine.v2_dev_runtime import run_v2_dev_analysis
+
+    def _boom(*_a, **_k):
+        raise RuntimeError("induced V2 orchestration failure")
+
+    db = Database(cfg.db_path)
+    try:
+        monkeypatch.setattr(orchestrator, "execute_specialists", _boom)
+        with pytest.raises(RuntimeError, match="induced"):
+            run_v2_dev_analysis(
+                db, cfg, run_id, provider=None, render=False, max_workers=8,
+                localized_escalation=False, persist_findings=True,
+            )
+    finally:
+        db.close()
+
+    db = Database(cfg.db_path)
+    try:
+        record = recorded_analysis_mode(db, run_id)
+        assert record is not None
+        assert record["execution_status"] == "failed"
+        assert "induced" in str(record.get("failure_reason") or "")
+        contract = build_review_contract(db, run_id)
+        v2 = contract["analysis_mode"]["v2"]
+        assert v2["execution_status"] == "failed"
+        assert v2["engineering_complete"] is False
+        assert v2["partial_coverage"] is True
+        assert v2["durable_status"] == "error"
+        assert "induced" in str(v2.get("failure_reason") or "")
+        # The UI/PDF projection must not silently show a clean completed run.
+        assert contract["inventory"]["reconciliation"]["engineering_complete"] is False
+        assert contract["inventory"]["reconciliation"]["work_disposition"] is not None
+    finally:
+        db.close()
+
+
+def test_changed_source_invalidates_current_confirmation_and_preserves_review(tmp_path):
+    """Core 2R D-3: a changed source PDF cannot leave an old finding current."""
+    db, cfg, run_id, mapping, _dispatcher, _outcome, _detection = _tagged_pair(tmp_path)
+    db.close()
+    _pipeline(
+        cfg.data_dir, run_id, "visual", "--analysis-mode", "v2_engineering",
+        "--phase", "full",
+    )
+    db = Database(cfg.db_path)
+    try:
+        from bim_engine.visual_store import VisualStore
+
+        rows = db.conn.execute(
+            "SELECT visual_finding_id FROM visual_findings WHERE run_id = ? "
+            "ORDER BY visual_finding_id LIMIT 1",
+            (run_id,),
+        ).fetchall()
+        assert rows, "the fixture must produce at least one finding"
+        finding_id = int(rows[0]["visual_finding_id"])
+        VisualStore(db).set_visual_finding_review(
+            finding_id, "accepted", note="mannleg yfirferð fyrir breytingu",
+            reviewed_by="QA",
+        )
+        before = build_review_contract(db, run_id)
+        assert before["source_freshness"]["current"] is True
+        assert before["counts"]["confirmed_current"] >= 1
+    finally:
+        db.close()
+
+    # Replace the source content at the same path (500 -> 560). The file name,
+    # size-class and timestamp are not the authority; the SHA-256 is.
+    build_tagged_column_pdf(
+        Path(cfg.source_root) / "a.pdf",
+        number="21031-TC-902-20000-1-00-A41",
+        size=560,
+    )
+
+    db = Database(cfg.db_path)
+    try:
+        after = build_review_contract(db, run_id)
+        fresh = after["source_freshness"]
+        assert fresh["current"] is False, fresh
+        assert "a.pdf" in fresh["changed_files"], fresh
+        assert after["counts"]["confirmed_current"] == 0
+        stale = [
+            f for f in after["findings"]
+            if int(f["finding_id"]) == finding_id
+            or f.get("visual_finding_id") == finding_id
+        ]
+        assert stale, "the accepted finding must remain in history"
+        accepted = [f for f in after["findings"] if f.get("review_note") == "mannleg yfirferð fyrir breytingu"]
+        assert accepted, "human review history must be preserved"
+        assert all(f["machine_stale"] is True for f in accepted)
+        assert all(f["review_status"] == "accepted" for f in accepted)
+        assert after["analysis_mode"]["v2"]["engineering_complete"] is False
+
+        from bim_engine.report_pdf import ReportOptions, build_review_report_pdf
+
+        out = tmp_path / "changed-source.pdf"
+        build_review_report_pdf(
+            db, run_id, options=ReportOptions(scope="rejected"), output_path=out
+        )
+        text = _pdf_text(out)
+        assert "UPPRUNAGÖGN BREYTT" in text or "VIÐVÖRUN" in text
+    finally:
+        db.close()
+
+
 def test_resume_reuses_ocr_and_does_not_duplicate_work(tmp_path):
     db, cfg, run_id, mapping, dispatcher, _outcome, _detection = _tagged_pair(tmp_path)
     old_ocr_runs = len(db.conn.execute("SELECT 1 FROM ocr_runs WHERE analysis_run_id = ?", (run_id,)).fetchall())

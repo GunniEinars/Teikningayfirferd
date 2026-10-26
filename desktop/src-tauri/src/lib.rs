@@ -399,6 +399,7 @@ pub fn run() {
             commands::set_v2_live_authorization,
             commands::start_analysis,
             commands::analysis_job,
+            commands::recover_interrupted_analysis,
             commands::stop_analysis,
             commands::pause_analysis,
             commands::v2_available,

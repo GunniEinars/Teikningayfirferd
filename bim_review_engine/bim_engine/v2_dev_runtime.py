@@ -1962,11 +1962,61 @@ def run_v2_dev_analysis(
 
 
 def _mark_run_failed_quietly(db: Database, run_id: str, exc: BaseException) -> None:
-    """Best-effort truthful failure state; never masks the original exception."""
+    """Best-effort truthful failure state; never masks the original exception.
+
+    A failed V2 pass must remain visibly failed after a restart. The durable
+    ledger already records ``error``; this also appends the same terminal outcome
+    to the run's analysis-mode record, which is what the read-only review
+    contract projects into the UI and PDF. Without it the latest mode record was
+    the initial selection (no execution status), so a failed run looked like it
+    had never started and reported zero unresolved questions.
+    """
+    reason = f"{type(exc).__name__}: {exc}"
     try:
         durable = V2DurableRun(db, run_id)
         if durable._run_row() is not None:
-            durable.mark_run_failed(f"{type(exc).__name__}: {exc}")
+            durable.mark_run_failed(reason)
+        unresolved_mandatory = 0
+        unresolved_advisory = 0
+        total_questions = 0
+        try:
+            digest = durable._plan_digest()
+            row = durable.db.conn.execute(
+                "SELECT "
+                "COALESCE(SUM(CASE WHEN status = 'open' AND advisory = 0 THEN 1 ELSE 0 END), 0) m, "
+                "COALESCE(SUM(CASE WHEN status = 'open' AND advisory = 1 THEN 1 ELSE 0 END), 0) a, "
+                "COUNT(*) n "
+                "FROM v2_questions WHERE run_id = ? AND plan_digest = ?",
+                (run_id, digest),
+            ).fetchone()
+            if row is not None:
+                unresolved_mandatory = int(row["m"] or 0)
+                unresolved_advisory = int(row["a"] or 0)
+                total_questions = int(row["n"] or 0)
+        except Exception:  # pragma: no cover - a missing ledger is still a failure
+            pass
+        from .v2_analysis_mode import (
+            ANALYSIS_MODE_V2_ENGINEERING,
+            record_analysis_mode,
+        )
+
+        record_analysis_mode(
+            db,
+            run_id,
+            ANALYSIS_MODE_V2_ENGINEERING,
+            extra={
+                "execution_status": "failed",
+                "failure_reason": reason[:1000],
+                "engineering_complete": False,
+                "partial_coverage": True,
+                "unresolved_mandatory": unresolved_mandatory,
+                "unresolved_advisory": unresolved_advisory,
+                "declared_questions": total_questions,
+                "open_questions": [],
+                "provider_live": False,
+                "live_requests": 0,
+            },
+        )
     except Exception:  # pragma: no cover - the original failure is authoritative
         pass
 
@@ -3054,6 +3104,18 @@ def v2_dev_resume(db: Database, run_id: str, *, env=None) -> dict[str, Any]:
     return {"run_id": run_id, "action": "resume", **result}
 
 
+def _v2_last_activity(db: Database, run_id: str) -> str | None:
+    """Read-only last durable V2 write time (never a reason to mutate state)."""
+    try:
+        row = db.conn.execute(
+            "SELECT updated_at FROM v2_orchestration_runs WHERE run_id = ?",
+            (run_id,),
+        ).fetchone()
+    except Exception:  # noqa: BLE001 - absent/legacy ledger is not an activity claim
+        return None
+    return str(row["updated_at"]) if row is not None and row["updated_at"] else None
+
+
 def v2_progress_view(db: Database, run_id: str) -> dict[str, Any] | None:
     """A read-only V2 projection in the shell's existing ``visual-status`` shape.
 
@@ -3109,11 +3171,45 @@ def v2_progress_view(db: Database, run_id: str) -> dict[str, Any] | None:
     partial_coverage = mode_record.get("partial_coverage")
     unresolved_mandatory = int(mode_record.get("unresolved_mandatory") or 0)
     unresolved_advisory = int(mode_record.get("unresolved_advisory") or 0)
+    # The mode event is the outcome record, but an interrupted/failed pass may
+    # leave only the initial selection event. The durable question ledger is
+    # authoritative and must not be reported as "zero unresolved questions"
+    # merely because the event is incomplete.
+    try:
+        qrow = db.conn.execute(
+            "SELECT "
+            "COALESCE(SUM(CASE WHEN status = 'open' AND advisory = 0 THEN 1 ELSE 0 END), 0) m, "
+            "COALESCE(SUM(CASE WHEN status = 'open' AND advisory = 1 THEN 1 ELSE 0 END), 0) a "
+            "FROM v2_questions WHERE run_id = ? AND plan_digest = ?",
+            (run_id, durable._plan_digest()),
+        ).fetchone()
+        if qrow is not None:
+            unresolved_mandatory = max(unresolved_mandatory, int(qrow["m"] or 0))
+            unresolved_advisory = max(unresolved_advisory, int(qrow["a"] or 0))
+    except Exception:  # noqa: BLE001 - absent question ledger is not a success
+        pass
+    if engineering_complete is None:
+        engineering_complete = bool(
+            checkpoint.status == RUN_COMPLETED
+            and unresolved_mandatory == 0
+            and int(counts.get(STATE_PENDING, 0)) == 0
+            and int(counts.get(STATE_RUNNING, 0)) == 0
+            and int(counts.get(STATE_FAILED, 0)) == 0
+        )
+    if partial_coverage is None:
+        partial_coverage = not bool(engineering_complete)
+    if shell_status in {"failed", "stopped", "insufficient", "cancelled"}:
+        engineering_complete = False
 
     return {
         "run_id": run_id,
         "visual_run_id": f"v2:{run_id}",
         "analysis_mode": "v2_engineering",
+        "coverage": {},
+        # Wall-clock of the last durable V2 write. The shell uses this only to
+        # distinguish a genuinely abandoned `running` row from a live run owned
+        # by another process; absence never authorizes automatic recovery.
+        "last_activity_at": _v2_last_activity(db, run_id),
         "status": shell_status,
         "durable_status": checkpoint.status,
         # Core 2: the recorded engineering completeness is part of the same

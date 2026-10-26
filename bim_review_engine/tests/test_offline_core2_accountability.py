@@ -110,6 +110,15 @@ def test_every_selected_occurrence_has_a_durable_disposition(tmp_path):
         assert rec["accountability_complete"] is True
         assert rec["processing_complete"] is False
         assert rec["outstanding_work"] >= 4
+        # A page may carry more than one limitation. The page-labelled metric is
+        # unique pages, never the sum of individual limitation events.
+        assert rec["pages_limited_or_unreadable"] <= rec["unique_evidence_pages"]
+        assert rec["individual_limitation_events"] >= rec["pages_limited_or_unreadable"]
+        assert isinstance(rec["limited_page_uids"], list)
+        disposition = rec["work_disposition"]
+        assert disposition["runnable_pending_tasks"] == rec["pending_work"]
+        assert disposition["unsupported_inputs"] == rec["unsupported_inputs"]
+        assert disposition["failed_input_occurrences"] == rec["failed_inputs"]
     finally:
         db.close()
 
@@ -149,6 +158,14 @@ def test_inventory_and_contract_expose_occurrence_identity_and_page_mapping(tmp_
         finally:
             doc.close()
         assert "valin inntök" in text
+        # D-4: the PDF must carry the structured occurrence accounting, not just
+        # three drawing files and five pages.
+        assert "Inntök og ábyrgð" in text
+        assert "Einstakar sönnunarsíður" in text
+        assert "Takmörkunartilvik" in text
+        assert "notes.txt" in text
+        assert "corrupt.pdf" in text
+        assert "zero.pdf" in text
     finally:
         db.close()
 
@@ -191,6 +208,59 @@ def test_pre_v18_run_uses_explicit_legacy_projection(tmp_path):
         contract = build_review_contract(db, run_id)
         assert contract["inventory"]["occurrence_authoritative"] is False
         assert contract["inventory"]["files"]
+    finally:
+        db.close()
+
+
+def test_case_c_thirteen_unresolved_items_are_explicit_and_not_pending(tmp_path):
+    """D-2: the Case C reconciliation is 7/6/1/6/5/1, 0 runnable, 13 unresolved."""
+    from bim_engine.input_accountability import merge_visual_completeness
+
+    db, _cfg, controller, run_id = _collection(tmp_path)
+    try:
+        controller.process(run_id)
+        rec = reconcile_inputs(db, run_id)
+        merged = merge_visual_completeness(
+            rec,
+            {
+                "available": True,
+                "visual_run_id": "v2:synthetic",
+                "status": "completed",
+                "engineering_complete": False,
+                "partial_coverage": True,
+                "task_states": {
+                    "pending": 0, "running": 0, "failed": 0, "blocked": 0,
+                    "deferred": 0, "uncertain": 0, "completed": 5,
+                },
+                "unresolved_mandatory": 4,
+                "unresolved_advisory": 0,
+            },
+        )
+        assert merged["selected_occurrences"] == 7
+        assert merged["pdf_occurrences"] == 6
+        assert merged["unsupported_inputs"] == 1
+        assert merged["registered_pages"] == 6
+        assert merged["unique_evidence_pages"] == 5
+        assert merged["shared_evidence_page_reuses"] == 1
+        disposition = merged["work_disposition"]
+        assert disposition["runnable_pending_tasks"] == 0
+        assert disposition["active_tasks"] == 0
+        assert disposition["terminal_task_failures"] == 0
+        assert disposition["unsupported_inputs"] == 1
+        assert disposition["failed_input_occurrences"] == 3
+        assert disposition["limited_or_unreadable_pages"] == 5
+        assert disposition["mandatory_open_questions"] == 4
+        # The 13 unresolved items are visible in their actual categories; none is
+        # mislabelled as a runnable pending task.
+        assert merged["outstanding_work"] == 13
+        assert (
+            disposition["unsupported_inputs"]
+            + disposition["failed_input_occurrences"]
+            + disposition["limited_or_unreadable_pages"]
+            + disposition["mandatory_open_questions"]
+        ) == 13
+        # No page is counted twice in the page-labelled metric.
+        assert merged["pages_limited_or_unreadable"] <= merged["unique_evidence_pages"]
     finally:
         db.close()
 

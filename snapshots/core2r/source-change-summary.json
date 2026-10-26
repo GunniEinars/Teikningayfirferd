@@ -1,0 +1,55 @@
+{
+  "project": "CORE2R Synthetic",
+  "run_id": "run-20261026-094903-b4ba2df0",
+  "source_freshness": {
+    "status": "changed",
+    "current": false,
+    "stale": true,
+    "changed_files": [
+      "A-101.pdf"
+    ],
+    "missing_files": [],
+    "unreadable_files": []
+  },
+  "counts": {
+    "confirmed_current": 0,
+    "current": 1,
+    "stale": 3,
+    "total": 4
+  },
+  "accepted_findings": [
+    {
+      "finding_id": 1,
+      "review_status": "accepted",
+      "review_note": "Core 2R GUI acceptance: stadfest eftir skodun a dyptharsamanburdi.",
+      "machine_stale": true,
+      "machine_stale_reason": "source_content_changed",
+      "current_confirmation": false
+    }
+  ],
+  "inventory": {
+    "selected_occurrences": 2,
+    "pdf_occurrences": 2,
+    "unsupported_inputs": 0,
+    "registered_pages": 2,
+    "unique_evidence_pages": 2,
+    "shared_evidence_page_reuses": 0,
+    "pages_limited_or_unreadable": 0,
+    "individual_limitation_events": 0,
+    "outstanding_work": 4
+  },
+  "work_disposition": {
+    "runnable_pending_tasks": 0,
+    "active_tasks": 0,
+    "terminal_task_failures": 0,
+    "uncertain_external_requests": 0,
+    "unsupported_inputs": 0,
+    "failed_input_occurrences": 0,
+    "limited_or_deferred_inputs": 0,
+    "limited_or_unreadable_pages": 0,
+    "individual_limitation_events": 0,
+    "ocr_required_incomplete_pages": 0,
+    "mandatory_open_questions": 4,
+    "advisory_open_questions": 0
+  }
+}

@@ -1,0 +1,12 @@
+{
+  "run_id": "run-20261026-084320-178de5cf",
+  "task_states": {
+    "completed": 5
+  },
+  "comparisons": 4,
+  "findings": 2,
+  "open_questions": 4,
+  "duplicate_findings": 0,
+  "provider_requests": 0,
+  "max_concurrency": 8
+}

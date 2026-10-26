@@ -151,11 +151,35 @@ export function mountNidurstodur(container: HTMLElement): void {
         h(
           "div",
           { class: "row" },
-          contract ? runStatusBadge(contract.run.status) : null,
+          contract
+            ? runStatusBadge(
+                contract.analysis_mode?.mode === "v2_engineering" &&
+                  contract.analysis_mode.v2?.engineering_complete === false
+                  ? "completed_with_failures"
+                  : (contract.analysis_mode?.v2 as { execution_status?: string } | undefined)
+                      ?.execution_status ?? contract.run.status,
+              )
+            : null,
           contract ? h("span", { class: "pill-run", text: contract.run.run_id }) : null,
         ),
       ),
     );
+
+    if (contract?.source_freshness && contract.source_freshness.stale === true) {
+      const changed = contract.source_freshness.changed_files?.length ?? 0;
+      const missing = contract.source_freshness.missing_files?.length ?? 0;
+      const unreadable = contract.source_freshness.unreadable_files?.length ?? 0;
+      page.appendChild(
+        h(
+          "div",
+          { class: "callout warning" },
+          icon("alert", 16),
+          h("span", {
+            text: t("results.sourceChanged.banner", { changed, missing, unreadable }),
+          }),
+        ),
+      );
+    }
 
     if (!project) {
       page.appendChild(
@@ -463,6 +487,40 @@ function reconciliationSection(
         ? t("results.reconciliation.complete")
         : t("results.reconciliation.notStarted");
   const limitations = Array.isArray(rec.limitations) ? rec.limitations : [];
+  const disposition = rec.work_disposition ?? {};
+  const v2State = String(rec.v2?.status ?? "").toLowerCase();
+  const v2Text = (() => {
+    if (v2State === "failed" || v2State === "error") {
+      return t("results.reconciliation.failed");
+    }
+    if (v2State === "stopped" || v2State === "cancelled") {
+      return t("results.reconciliation.stopped");
+    }
+    if (v2State === "paused" || v2State === "pausing") {
+      return t("results.reconciliation.pending");
+    }
+    if (v2State === "running") {
+      return t("results.reconciliation.running");
+    }
+    if (v2State === "insufficient") {
+      return t("results.reconciliation.insufficient");
+    }
+    if (v2State === "completed" && !rec.v2_complete) {
+      return t("results.reconciliation.partial");
+    }
+    return statusText(rec.v2_complete, rec.v2?.pending_tasks);
+  })();
+  const v1Detail = rec.v1 as Record<string, unknown> | undefined;
+  const v1Started =
+    String(v1Detail?.detection_status ?? "") === "completed" ||
+    Number((rec.page_states as Record<string, unknown> | undefined)?.extracted ?? 0) > 0;
+  const v1Text = rec.v1_complete
+    ? t("results.reconciliation.complete")
+    : rec.pending_inputs
+      ? t("results.reconciliation.pending")
+      : v1Started
+        ? t("results.reconciliation.partial")
+        : t("results.reconciliation.notStarted");
   return h(
     "div",
     { class: "card" },
@@ -506,20 +564,53 @@ function reconciliationSection(
         stat(t("results.reconciliation.ocrRequired"), formatNumber(rec.pages_requiring_ocr ?? 0)),
         stat(t("results.reconciliation.ocrCompleted"), formatNumber(rec.pages_ocr_completed ?? 0)),
         stat(t("results.reconciliation.limited"), formatNumber(rec.pages_limited_or_unreadable ?? 0)),
+        stat(
+          t("results.reconciliation.limitationEvents"),
+          formatNumber(rec.individual_limitation_events ?? 0),
+        ),
         stat(t("results.reconciliation.outstanding"), formatNumber(rec.outstanding_work ?? 0)),
         stat(
           t("results.reconciliation.processing"),
           statusText(rec.processing_complete, rec.pending_inputs),
         ),
-        stat(
-          t("results.reconciliation.v1"),
-          statusText(rec.v1_complete, rec.pending_inputs),
-        ),
+        stat(t("results.reconciliation.v1"), v1Text),
         stat(
           t("results.reconciliation.v2"),
           contract.analysis_mode?.mode === "v2_engineering"
-            ? statusText(rec.v2_complete, rec.v2?.pending_tasks)
+            ? v2Text
             : t("results.reconciliation.notApplicable"),
+        ),
+      ),
+      h(
+        "div",
+        { class: "grid cols-2" },
+        stat(
+          t("results.reconciliation.runnablePending"),
+          formatNumber(disposition.runnable_pending_tasks ?? 0),
+        ),
+        stat(
+          t("results.reconciliation.activeTasks"),
+          formatNumber(disposition.active_tasks ?? 0),
+        ),
+        stat(
+          t("results.reconciliation.terminalFailures"),
+          formatNumber(disposition.terminal_task_failures ?? 0),
+        ),
+        stat(
+          t("results.reconciliation.failedInputs"),
+          formatNumber(disposition.failed_input_occurrences ?? 0),
+        ),
+        stat(
+          t("results.reconciliation.mandatoryQuestions"),
+          formatNumber(disposition.mandatory_open_questions ?? 0),
+        ),
+        stat(
+          t("results.reconciliation.advisoryQuestions"),
+          formatNumber(disposition.advisory_open_questions ?? 0),
+        ),
+        stat(
+          t("results.reconciliation.uncertainExternal"),
+          formatNumber(disposition.uncertain_external_requests ?? 0),
         ),
       ),
       limitations.length

@@ -4,6 +4,67 @@ Factual version history. Historical benchmark outcomes and limitations are
 preserved as recorded; they are not rewritten. Where a phase produced a report,
 the report file is named.
 
+## Offline Core 2R - integration recovery, correctness repair and desktop acceptance (unreleased; 2026-10-26)
+
+Record: `PHASE57_OFFLINE_CORE2R_2026-10-26.md`. Implementer's evidence only;
+this is not an independent review, certification, release or push.
+
+- **D-1 V2 CONCURRENCY.** The default desktop `--max-concurrency 8` no longer
+  shares the main thread's SQLite connection with V2 workers. Workers use
+  short-lived thread-owned connections; pause/stop is observed on the main
+  thread at dependency-wave boundaries; a worker cancellation check never reads
+  the durable ledger. No `check_same_thread=False` workaround. Real bridge run:
+  5 completed tasks, 4 comparisons, 2 findings, 4 open questions, 0 duplicates.
+- **D-2 TRUTHFUL STATUS.** A failed V2 pass durably records `failed` with its
+  real reason and unresolved counts. The read-only contract reconciles the
+  analysis-mode event with the terminal durable ledger, separates execution,
+  engineering coverage and work disposition, and counts unique limited pages
+  separately from limitation events. The UI/PDF no longer show a completed
+  analysis when V2 failed, no longer turn unresolved questions into pending
+  tasks, and no longer say "not started" when work ran. Case C reconciles
+  7/6/1/6/5/1, 0 runnable pending, 13 unresolved items in explicit categories.
+- **D-3 SOURCE FRESHNESS.** The contract re-hashes every registered source file
+  against the recorded snapshot. Changed, missing, replaced or unreadable sources
+  mark affected comparisons/findings stale, set `confirmed_current=0`, preserve
+  human review as historical, block stale confirmed export and show an Icelandic
+  warning in Results and the PDF. A source root that is unavailable is reported
+  as unverifiable, not as a false content change.
+- **D-4 INPUT ACCOUNTABILITY PDF.** A structured "Inntök og ábyrgð" section in
+  management and detailed reports distinguishes selected/PDF/unsupported/
+  processed/failed/corrupt occurrences, discovered/registered/unique evidence
+  pages, shared reuse, duplicate content, unique limited pages, limitation
+  events and work disposition, with exception rows.
+- **D-5 DURABLE TERMINAL STATES.** A V1 visual exception is persisted as failed;
+  operator stop and unexpected disappearance are distinct resumable
+  `stopped`/`interrupted` statuses. A narrow age-guarded startup reconciliation
+  only acts on an observed `running` record with claimed tasks, no owning shell
+  job and an activity timestamp older than two minutes. The project badge and
+  Results derive from the persisted outcome and survive restart.
+- **D-6 OCR CLASSIFICATION.** Local `v1_ocr_assisted` findings are no longer
+  counted as provider-origin. The contract exposes `ocr_assisted_findings`
+  separately; the PDF reports zero external provider findings with an explicit
+  local-OCR row and no implication of a remote service.
+- **VERSIONS.** `CONTRACT_VERSION` 1.15.0 → **1.16.0**;
+  `INPUT_ACCOUNTABILITY_VERSION` 1.0.0 → **1.1.0**; report version 1.3.0 →
+  **1.4.0**. `INDEX_RULE_VERSION` 2.6.0, `COVERAGE_VERSION` 1.6.0 and schema v18
+  are unchanged. Phase 5H tracked `constants.py` and `visual_controller.py`
+  hashes were re-baselined through the logged 5H/5I mechanism.
+- **VERIFICATION.** Full Python **2294 passed, 14 skipped**; focused Core 2R
+  **83 passed**; Phase 5I **4 passed**; Rust **162 passed, 1 ignored** + 3
+  credential tests; typecheck, layout 104/104, analysis and analysis-copy
+  contracts passed. Real source Tauri/WebView2 journey performed with isolated
+  roots (full review, default concurrency, review/note, PDF export, source
+  change, restart, pause/resume, stop/resume). Screenshots and exported PDFs:
+  `snapshots/core2r/` and `%TEMP%\kilo\core2r-gui\`.
+- **LIMITATIONS.** A GUI OCR-assisted finding was not produced by the chosen
+  raster fixture (identity refusal); the classification is covered by the
+  real-engine regression test. Sparse-page OCR cost (D-7) and finding-location
+  exposure (D-8) remain deferred. Native folder-picker automation, memory
+  profiling, keyboard-only accessibility and very large-list performance are
+  NOT VERIFIED. No installed data, production database, DEMO21/SLN21,
+  credential, consent, provider call, installer, release, tag or push was
+  touched.
+
 ## Offline Core 2 - standalone full review and input accountability (unreleased; 2026-10-26)
 
 Record: `PHASE56_OFFLINE_CORE2_2026-10-26.md`. Implementer's classification:

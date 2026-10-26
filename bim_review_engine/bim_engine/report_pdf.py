@@ -54,7 +54,7 @@ from .review_contract import build_review_contract
 from .storage import Database
 
 REPORT_TYPE = "bim_review_engine.engineering_review_report"
-REPORT_VERSION = "1.3.0"
+REPORT_VERSION = "1.4.0"
 
 #: Two deliberately different reporting experiences over the *same* persisted
 #: evidence. ``management`` is a concise executive overview; ``detailed`` keeps
@@ -451,6 +451,10 @@ def collect_report_data(db: Database, run_id: str, options: ReportOptions) -> di
         "measured_cost_usd": v2.get("measured_cost_usd"),
         "estimated_cost_usd": v2.get("estimated_cost_usd"),
         "visual_findings": int(counts.get("provider_visual_findings") or 0),
+        # Local OCR-corroborated deterministic findings are not provider
+        # findings. They are reported separately so a fully offline report never
+        # implies that local OCR required a remote model.
+        "ocr_assisted_findings": int(counts.get("ocr_assisted_findings") or 0),
         "model_observations": int(observations.get("count") or 0),
         # Incremental engineering value is only *measured* when a live model
         # actually ran; a configured-but-unused AI feature is never counted.
@@ -470,6 +474,7 @@ def collect_report_data(db: Database, run_id: str, options: ReportOptions) -> di
         # (partial + unresolved mandatory questions). A worked report of a run that
         # did not obtain required evidence/comparisons must say so.
         "analysis_mode": contract.get("analysis_mode", {}),
+        "source_freshness": contract.get("source_freshness", {}),
         "native_dimension_comparison": contract.get("native_dimension_comparison"),
         "coverage": contract.get("coverage", {}),
         "analysis_coverage": contract.get("analysis_coverage", {}),
@@ -622,6 +627,20 @@ def _limitations(data: dict) -> list[str]:
         )
     else:
         out.append("Engin utanaðkomandi sjónræn greining liggur að baki þessari skýrslu.")
+    freshness = data.get("source_freshness") or {}
+    if freshness and freshness.get("stale"):
+        changed = len(freshness.get("changed_files") or [])
+        missing = len(freshness.get("missing_files") or [])
+        unreadable = len(freshness.get("unreadable_files") or [])
+        out.append(
+            "VIÐVÖRUN: Upprunateikningar hafa breyst eftir greiningu "
+            f"({changed} breyttar, {missing} horfnar, {unreadable} ólæsilegar). "
+            "Niðurstöður sem byggja á þeim eru ekki staðfestar fyrir núverandi "
+            "skrár og eru sýndar sem úreltar. Mannleg yfirferð er varðveitt sem "
+            "söguleg ákvörðun; ný greining þarf að staðfesta núverandi gildi."
+        )
+        for item in freshness.get("limitations") or []:
+            out.append(str(item))
     v2 = (data.get("analysis_mode") or {}).get("v2")
     if v2 and not v2.get("engineering_complete"):
         unresolved = int(v2.get("unresolved_mandatory") or 0)
@@ -1619,6 +1638,22 @@ def render_report(data: dict, options: ReportOptions, fonts: Fonts,
     w.new_page()
     w.heading("Samantekt", space_before=0)
     w.callout(DISCLAIMER_IS)
+    freshness = data.get("source_freshness") or {}
+    if freshness and freshness.get("stale"):
+        w.callout(
+            "VIÐVÖRUN — UPPRUNAGÖGN BREYTT: Upprunateikningar hafa breyst, horfið "
+            "eða eru ekki læsilegar eftir að greiningin var gerð. Niðurstöður í "
+            "þessari skýrslu eru sögulegar og ekki staðfestar fyrir núverandi "
+            "skrár. Keyra þarf nýja greiningu á breyttum skrám."
+        )
+    v2_detail = (data.get("analysis_mode") or {}).get("v2") or {}
+    if str(v2_detail.get("execution_status") or "").lower() == "failed":
+        w.callout(
+            "V2 VERKFRÆÐILEG KEYRSLA MISTÓKST: "
+            + str(v2_detail.get("failure_reason") or "ástæða ekki skráð")
+            + f". Opin skilyrðisatriði: {int(v2_detail.get('unresolved_mandatory') or 0)}. "
+            "Þessi skýrsla er ekki staðfesting á fullri verkfræðilegri yfirferð."
+        )
     buckets = data["groups"]
     counts = data["counts"] or {}
     summary_rows = [
@@ -1637,6 +1672,7 @@ def render_report(data: dict, options: ReportOptions, fonts: Fonts,
         "gervigreind - eru aðeins vísbendingar og eru ekki staðfestar.",
         size=8.6, color=MUTED, gap=6,
     )
+    _input_accountability_section(w, data)
 
     # Skýrslugerð og afmörkun
     w.heading("Skýrslugerð og afmörkun")
@@ -2442,9 +2478,17 @@ def _ai_section(w: _Writer, data: dict) -> None:
             [
                 ["Greiningarhamur", "Staðbundin greining (engin utanaðkomandi sending)"],
                 ["DeepSeekþjónusta", "Uppsett en ekki notuð í þessari lotu"],
-                ["Líkansniðurstöður", str(ai.get("visual_findings", 0))],
+                ["Líkansniðurstöður (utanaðkomandi)", str(ai.get("visual_findings", 0))],
+                [
+                    "Staðbundnar OCR-studdaðar niðurstöður",
+                    str(ai.get("ocr_assisted_findings", 0)),
+                ],
                 ["Líkanathuganir", str(ai.get("model_observations", 0))],
-                ["Ályktun", "Öll greining í skýrslunni er staðbundin eða óstudd tillaga."],
+                [
+                    "Ályktun",
+                    "Öll greining í skýrslunni er staðbundin; staðbundin OCR "
+                    "krefst engra utanaðkomandi þjónustu.",
+                ],
             ],
             [0.40, 0.60],
         )
@@ -2469,6 +2513,75 @@ def _ai_section(w: _Writer, data: dict) -> None:
         w.callout("Þessi keyrsla notaði prófunarsvör (offline fixture); engin raunveruleg sending átti sér stað.")
 
 
+def _input_accountability_section(w: _Writer, data: dict) -> None:
+    """Structured occurrence/page accountability (never collapses occurrences)."""
+    inventory = data.get("inventory") or {}
+    rec = inventory.get("reconciliation") or {}
+    if not rec:
+        return
+    w.heading("Inntök og ábyrgð")
+    w.text(
+        "Talning hér aðskilur valin inntök, skráðar síður og einstakar "
+        "sönnunarsíður. Endurtekið efni getur búið til fleiri inntök en eina "
+        "einstaka sönnunarsíðu; það er ekki villa í talningunni.",
+        size=8.8, color=MUTED, gap=4,
+    )
+    w.table(
+        ["Þáttur", "Fjöldi"],
+        [
+            ["Valin inntök", str(int(rec.get("selected_occurrences") or 0))],
+            ["PDF-inntök", str(int(rec.get("pdf_occurrences") or 0))],
+            ["Óstudd inntök", str(int(rec.get("unsupported_inputs") or 0))],
+            ["Fullunnin inntök", str(int(rec.get("processed_inputs") or 0))],
+            ["Inntök sem mistókust", str(int(rec.get("failed_inputs") or 0))],
+            ["Gölluð, ólæsileg eða dulrituð", str(int(rec.get("corrupted_unreadable_inputs") or 0))],
+            ["Í bið eða frestað", str(
+                int(rec.get("pending_inputs") or 0) + int(rec.get("deferred_inputs") or 0)
+            )],
+            ["Fundnar PDF-síður (tilvik)", str(int(rec.get("discovered_pdf_pages") or 0))],
+            ["Skráðar síður (tilvik)", str(int(rec.get("registered_pages") or 0))],
+            ["Einstakar sönnunarsíður", str(int(rec.get("unique_evidence_pages") or 0))],
+            ["Endurnýtt sönnun (síðutilvik)", str(int(rec.get("shared_evidence_page_reuses") or 0))],
+            ["Endurtekið efni (inntök)", str(int(rec.get("duplicate_content_inputs") or 0))],
+            ["Einstakar takmarkaðar síður", str(int(rec.get("pages_limited_or_unreadable") or 0))],
+            ["Takmörkunartilvik", str(int(rec.get("individual_limitation_events") or 0))],
+            ["Verk í bið sem má keyra", str(int((rec.get("work_disposition") or {}).get("runnable_pending_tasks") or 0))],
+            ["Verk í vinnslu", str(int((rec.get("work_disposition") or {}).get("active_tasks") or 0))],
+            ["Verk sem mistókust (endanlegt)", str(int((rec.get("work_disposition") or {}).get("terminal_task_failures") or 0))],
+            ["Óviss utanaðkomandi beiðni", str(int((rec.get("work_disposition") or {}).get("uncertain_external_requests") or 0))],
+            ["Opin skilyrðisatriði", str(int((rec.get("work_disposition") or {}).get("mandatory_open_questions") or 0))],
+            ["Opin ráðgefandi atriði", str(int((rec.get("work_disposition") or {}).get("advisory_open_questions") or 0))],
+        ],
+        [0.58, 0.42],
+        size=8.2,
+    )
+    files = inventory.get("files") or []
+    exceptions = [
+        f for f in files
+        if str(f.get("disposition") or "") != "processed"
+        or str(f.get("status") or "") not in {"processed", "extracted"}
+    ]
+    if exceptions:
+        w.text(f"Frávik og skýringar ({len(exceptions)})", size=9.2, bold=True, gap=3)
+        rows = []
+        for f in exceptions[:40]:
+            rows.append([
+                str(f.get("rel_path") or "—"),
+                str(f.get("status") or "—"),
+                str(f.get("disposition") or "—"),
+                str(int(f.get("pages_discovered") or f.get("page_count") or 0)),
+                str(f.get("reason") or f.get("duplicate_of") or ""),
+            ])
+        w.table(["Skrá", "Staða", "Vinnsla", "Síður", "Ástæða"], rows,
+                [0.34, 0.16, 0.14, 0.08, 0.28], size=7.4)
+        if len(exceptions) > 40:
+            w.text(
+                f"{len(exceptions) - 40} frekari frávik eru ekki listuð hér; "
+                "heildarfjöldinn er í töflunni hér að ofan.",
+                size=8.0, color=MUTED,
+            )
+
+
 def _management_body(w: _Writer, data: dict, options: ReportOptions,
                      renderer: _EvidenceRenderer | None, fonts: Fonts) -> None:
     project = data.get("project") or {}
@@ -2481,9 +2594,38 @@ def _management_body(w: _Writer, data: dict, options: ReportOptions,
     subject_rows = _comparison_subject_rows(comparisons)
     ai = data.get("ai") or {}
     v2 = (data.get("analysis_mode") or {}).get("v2") or {}
-    completed = str(run_detail.get("status") or run.get("status") or "").lower() in (
-        "completed", "complete",
+    reconciliation = (data.get("inventory") or {}).get("reconciliation") or {}
+    raw_run_status = str(
+        run_detail.get("status") or run.get("status") or ""
+    ).lower()
+    v2_execution = str(v2.get("execution_status") or "").lower()
+    v2_durable = str(v2.get("durable_status") or "").lower()
+    v2_failed = bool(v2_execution == "failed" or v2_durable == "error")
+    v2_stopped = bool(v2_execution == "stopped" or v2_durable in {"stopped", "cancelled"})
+    v2_paused = bool(v2_execution in {"paused", "pause_requested"} or v2_durable in {"paused", "pausing"})
+    v2_running = bool(v2_execution == "running" or v2_durable in {"running", "planned"})
+    engineering_complete = bool(reconciliation.get("engineering_complete"))
+    completed = bool(
+        raw_run_status in {"completed", "complete"}
+        and not v2_failed
+        and not v2_stopped
+        and not v2_paused
+        and not v2_running
     )
+    if v2_failed:
+        execution_label = "Mistókst - verkfræðilegri yfirferð lauk ekki"
+    elif v2_stopped:
+        execution_label = "Stöðvað - hægt að halda áfram"
+    elif v2_paused:
+        execution_label = "Í bið - hægt að halda áfram"
+    elif v2_running:
+        execution_label = "Í vinnslu"
+    elif raw_run_status not in {"completed", "complete"}:
+        execution_label = "Ólokið eða hluta"
+    elif engineering_complete:
+        execution_label = "Lokið"
+    else:
+        execution_label = "Tölvuvinnslu lokið; verkfræðileg yfirferð er hluta"
     analysis_cov = data.get("analysis_coverage") or {}
     coverage_status = str(analysis_cov.get("overall_status") or "")
     coverage_labels = {
@@ -2497,6 +2639,10 @@ def _management_body(w: _Writer, data: dict, options: ReportOptions,
     coverage = (
         "Full verkfræðileg þekja"
         if v2.get("engineering_complete")
+        else "Hlutaþekja - V2 keyrsla mistókst"
+        if v2_failed
+        else "Hlutaþekja - V2 keyrsla stöðvuð"
+        if v2_stopped
         else f"Hlutaþekja - {int(v2.get('unresolved_mandatory') or 0)} óleyst atriði"
         if v2
         else coverage_labels.get(
@@ -2507,6 +2653,14 @@ def _management_body(w: _Writer, data: dict, options: ReportOptions,
     w.new_page()
     w.heading("Yfirlit greiningar", space_before=0)
     w.callout(DISCLAIMER_IS)
+    freshness = data.get("source_freshness") or {}
+    if freshness and freshness.get("stale"):
+        w.callout(
+            "VIÐVÖRUN — UPPRUNAGÖGN BREYTT: Upprunateikningar hafa breyst, horfið "
+            "eða eru ekki læsilegar eftir að greiningin var gerð. Niðurstöður í "
+            "þessari skýrslu eru sögulegar og ekki staðfestar fyrir núverandi "
+            "skrár. Keyra þarf nýja greiningu á breyttum skrám."
+        )
     w.table(
         ["Þáttur", "Niðurstaða"],
         [
@@ -2518,11 +2672,40 @@ def _management_body(w: _Writer, data: dict, options: ReportOptions,
             ["Greiningardagur", _format_date(str(run_detail.get("completed_at") or run_detail.get("created_at") or data.get("generated_at") or ""))],
             ["Vélarútgáfa", str(run_detail.get("engine_version") or "—")],
             ["Greiningarhamur", "Staðbundin" + (" + lifandi AI" if ai.get("provider_live") else " (engin AI-sending)")],
-            ["Tölvuvinnsla", "Lokið" if completed else "Ólokið eða hluta"],
+            ["Framkvæmdarstaða", execution_label],
             ["Verkfræðileg þekja", coverage],
         ],
         [0.34, 0.66],
     )
+    if v2 and (v2_failed or v2_stopped or v2_paused or not engineering_complete):
+        v2_label = {
+            "completed": "lokið",
+            "failed": "mistókst",
+            "stopped": "stöðvað",
+            "paused": "í bið",
+            "pause_requested": "bið yfirvofandi",
+            "running": "í vinnslu",
+            "insufficient": "ófullnægjandi gögn",
+        }.get(v2_execution, v2_execution or v2_durable or "óþekkt")
+        if v2_durable == "insufficient" and v2_execution == "completed":
+            v2_label = "tölvuvinnslu lokið með óleystum atriðum"
+        w.text(
+            "V2 verkfræðileg keyrsla: "
+            + v2_label
+            + (
+                f". Ástæða: {v2.get('failure_reason')}"
+                if v2.get("failure_reason")
+                else ""
+            )
+            + f". Opin skilyrðisatriði: {int(v2.get('unresolved_mandatory') or 0)}; "
+            f"virk verk: {int(v2.get('running_tasks') or 0)}; "
+            f"biðverk: {int(v2.get('pending_tasks') or 0)}; "
+            f"mistókst: {int(v2.get('failed_tasks') or 0)}. "
+            "Tölvuvinnsluþrep er ekki sama og staðfest verkfræðileg þekja.",
+            size=8.8, color=MUTED, gap=4,
+        )
+    _input_accountability_section(w, data)
+
     if analysis_cov:
         identity_cov = analysis_cov.get("identity_coverage") or {}
         ocr_eng = analysis_cov.get("ocr_engineering_evidence") or {}

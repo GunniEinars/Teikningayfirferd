@@ -2338,6 +2338,51 @@ pub fn visual_status(state: State<'_, AppState>, project_id: String) -> AppResul
     )
 }
 
+/// Reconcile an abandoned `running` visual/V2 record after an app restart.
+///
+/// This is deliberately narrow: it is allowed only when this shell has no active
+/// job for the project. It calls the existing, read-only-then-requeue
+/// `visual-recover` path, which reverts in-flight tasks to a resumable state and
+/// never marks them successful. Paused/stopped/completed runs are not touched;
+/// the caller only invokes it for an observed `running` status with claimed
+/// (running) tasks and no owning job.
+#[tauri::command]
+pub fn recover_interrupted_analysis(
+    state: State<'_, AppState>,
+    project_id: String,
+    analysis_mode: Option<String>,
+    reason: Option<String>,
+) -> AppResult<Value> {
+    let project = state.project(&project_id)?;
+    if state.jobs.status(&project_id).map(|job| job.active).unwrap_or(false) {
+        return Err(crate::error::AppError::Message(
+            "greining er enn virk í þessu forriti; ekki er hægt að endurheimta hana".into(),
+        ));
+    }
+    let recover_reason = match reason.as_deref() {
+        Some("stopped") => "stopped",
+        _ => "interrupted",
+    };
+    let mut args: Vec<&str> = vec![
+        "visual-recover",
+        "--data-dir",
+        &project.engine_data_dir,
+        "--run-id",
+        &project.run_id,
+        "--recover-reason",
+        recover_reason,
+    ];
+    if analysis_mode.as_deref() == Some("v2_engineering") {
+        args.push("--analysis-mode");
+        args.push("v2_engineering");
+    }
+    state.bridge()?.call_with_timeout(
+        &args,
+        Duration::from_secs(60),
+        "visual-recover",
+    )
+}
+
 #[tauri::command]
 pub fn analysis_job(state: State<'_, AppState>, project_id: String) -> Option<JobState> {
     state.jobs.status(&project_id)
@@ -2345,6 +2390,25 @@ pub fn analysis_job(state: State<'_, AppState>, project_id: String) -> Option<Jo
 
 #[tauri::command]
 pub fn stop_analysis(state: State<'_, AppState>, project_id: String) -> bool {
+    // Record a durable cooperative Stop *before* terminating the child. For an
+    // in-progress V2 run this persists `stopped` (resumable) rather than leaving
+    // the last observed state to be inferred after the process is gone. A V1 run
+    // has no V2 ledger, so the call is ignored and `visual-recover` below records
+    // its stopped/interrupted state instead. A terminal V2 run refuses the stop;
+    // that is truthful (the work already finished) and must not be relabelled.
+    if let Ok(project) = state.project(&project_id) {
+        if let Ok(bridge) = state.bridge() {
+            let _ = bridge.call(&[
+                "v2-dev-control",
+                "--data-dir",
+                &project.engine_data_dir,
+                "--run-id",
+                &project.run_id,
+                "--action",
+                "stop",
+            ]);
+        }
+    }
     state.jobs.stop(&project_id)
 }
 

@@ -477,6 +477,13 @@ VIS_STATUS_CANCELLED = "cancelled"
 # A cooperative Pause settles in-flight work and stops dispatching new tasks
 # without ending the analysis: it is an honest, resumable, non-terminal state.
 VIS_STATUS_PAUSED = "paused"
+#: A user-initiated cooperative stop. Work already committed is preserved and
+#: the remaining tasks stay pending/resumable; this is a durable terminal
+#: *outcome* for the current process, not a failed analysis.
+VIS_STATUS_STOPPED = "stopped"
+#: The owning process disappeared (crash/kill) without a user stop. Also
+#: resumable when a legitimate checkpoint remains; never presented as completed.
+VIS_STATUS_INTERRUPTED = "interrupted"
 
 VISUAL_RUN_TERMINAL = (
     VIS_STATUS_COMPLETED,

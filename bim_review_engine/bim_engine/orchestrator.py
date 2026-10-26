@@ -55,6 +55,7 @@ import threading
 import time
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, field, replace
+from pathlib import Path
 from typing import Any, Mapping, Sequence
 
 from .constants import (
@@ -370,6 +371,40 @@ def dependency_waves(
     )
 
 
+def _cancel_requested(cancel_event: Any) -> bool:
+    """Thread-safe cancellation check for a possibly cooperative control.
+
+    ``VisualController``'s ``AnalysisControl`` adapter is Event-shaped for the
+    main thread, but its ``is_set`` may consult the run's durable SQLite ledger.
+    A worker thread must use the adapter's explicit ``cancel_requested`` method
+    (an underlying ``threading.Event`` only) so no SQLite connection is ever
+    touched from a foreign thread. A plain Event has no such method and is
+    itself thread-safe.
+    """
+    if cancel_event is None:
+        return False
+    check = getattr(cancel_event, "cancel_requested", None)
+    if callable(check):
+        return bool(check())
+    return bool(cancel_event.is_set())
+
+
+def _worker_db_path(db: Database) -> Path | None:
+    """The file path a worker may safely open its own connection against.
+
+    An in-memory database has no shareable file identity, so the concurrent
+    path falls back to the caller's connection (only used by tests); production
+    always runs against the canonical SQLite file.
+    """
+    path = getattr(db, "db_path", None)
+    if path is None:
+        return None
+    text = str(path)
+    if text == ":memory:" or text.startswith("file::memory:"):
+        return None
+    return Path(path)
+
+
 def _run_one(
     key: str,
     *,
@@ -381,12 +416,12 @@ def _run_one(
     by_key: Mapping[str, AnalysisRequirement],
     avail_by_req: Mapping[str, EvidenceAvailability],
     prior_contradictions: Sequence[Mapping[str, Any]],
-    cancel_event: threading.Event | None,
+    cancel_event: Any,
     default_unit: str | None = None,
 ):
     req = by_key[key]
     availability = avail_by_req[req.requirement_id]
-    if cancel_event is not None and cancel_event.is_set():
+    if _cancel_requested(cancel_event):
         return key, SpecialistResult(
             skill_id=req.skill_id or "",
             skill_version=req.skill_version or "",
@@ -415,6 +450,34 @@ def _run_one(
             evidence_refs=_avail_refs(availability),
             error=f"{type(exc).__name__}: {exc}",
         ), ()
+
+
+def _run_one_worker(key: str, db_path: Path, **kwargs) -> tuple:
+    """Execute one requirement with a connection owned by *this* thread.
+
+    A SQLite connection is thread-affine. The concurrent orchestrator therefore
+    opens a short-lived worker connection on the worker thread (the same
+    ``Database.open_worker`` helper the V2 provider and visual workers use) and
+    closes it there. The main-thread connection is never handed to a worker.
+    """
+    by_key = kwargs["by_key"]
+    avail_by_req = kwargs["avail_by_req"]
+    req = by_key[key]
+    availability = avail_by_req[req.requirement_id]
+    try:
+        worker_db = Database.open_worker(db_path)
+    except Exception as exc:  # noqa: BLE001 - isolate a connection failure per task
+        return key, SpecialistResult(
+            skill_id=req.skill_id or "",
+            skill_version=req.skill_version or "",
+            status=STATUS_ERROR,
+            evidence_refs=_avail_refs(availability),
+            error=f"worker connection failed: {type(exc).__name__}: {exc}",
+        ), ()
+    try:
+        return _run_one(key, db=worker_db, **kwargs)
+    finally:
+        worker_db.close()
 
 
 def _candidate_sort_key(candidate: Mapping[str, Any]) -> tuple:
@@ -549,8 +612,42 @@ def execute_specialists(
     contradictions_by_key: dict[str, tuple[Mapping[str, Any], ...]] = {}
     contradictions: list[Mapping[str, Any]] = []
     bound = max(1, int(max_workers))
+    worker_db_path = _worker_db_path(db)
 
     for wave in waves:
+        # A Pause/Stop is observed here, on the thread that owns the caller's
+        # SQLite connection, at a dependency-wave boundary. Worker threads never
+        # call the cooperative adapter's ``is_set`` (which reads the ledger).
+        if cancel_event is not None and cancel_event.is_set():
+            # Release every not-yet-executed requirement (not merely the current
+            # wave) as cancelled so the result count still matches the plan; the
+            # caller's materialisation then sees an honest, complete cancelled
+            # result set rather than missing rows.
+            for key in [r.dedupe_key() for r in plan.requirements]:
+                if key in status_by_key:
+                    continue
+                req = by_key[key]
+                # Committed deterministic work is still reused at a pause/stop
+                # boundary: the pause cancels *new* work, never durable success.
+                reused = reuse.get(key)
+                if reused is not None and _result_reusable(reused[0], req):
+                    status_by_key[key] = reused[0].status
+                    result_by_key[key] = reused[0]
+                    contradictions_by_key[key] = tuple(reused[1])
+                    contradictions.extend(reused[1])
+                    reused_keys.append(key)
+                    continue
+                availability_row = avail_by_req[req.requirement_id]
+                status_by_key[key] = STATUS_CANCELLED
+                result_by_key[key] = SpecialistResult(
+                    skill_id=req.skill_id or "",
+                    skill_version=req.skill_version or "",
+                    status=STATUS_CANCELLED,
+                    evidence_refs=_avail_refs(availability_row),
+                    error="cancelled before execution",
+                )
+            break
+
         pending: list[str] = []
         outcomes: dict[str, tuple[SpecialistResult, tuple[Mapping[str, Any], ...]]] = {}
         for key in wave.requirement_keys:
@@ -603,27 +700,25 @@ def execute_specialists(
             pending.append(key)
 
         prior = tuple(contradictions)
+
+        def _execute(key: str) -> tuple:
+            kwargs = dict(
+                run_id=plan.run_id, collection=collection, graph=graph,
+                analysis=analysis, by_key=by_key, avail_by_req=avail_by_req,
+                prior_contradictions=prior, cancel_event=cancel_event,
+                default_unit=default_unit,
+            )
+            if bound > 1 and worker_db_path is not None:
+                return _run_one_worker(key, worker_db_path, **kwargs)
+            return _run_one(key, db=db, **kwargs)
+
         if bound == 1 or len(pending) <= 1:
             for key in pending:
-                _k, result, contras = _run_one(
-                    key, db=db, run_id=plan.run_id, collection=collection, graph=graph,
-                    analysis=analysis, by_key=by_key, avail_by_req=avail_by_req,
-                    prior_contradictions=prior, cancel_event=cancel_event,
-                    default_unit=default_unit,
-                )
+                _k, result, contras = _execute(key)
                 outcomes[_k] = (result, contras)
         else:
             with ThreadPoolExecutor(max_workers=min(bound, len(pending))) as pool:
-                futures = [
-                    pool.submit(
-                        _run_one, key, db=db, run_id=plan.run_id,
-                        collection=collection, graph=graph, analysis=analysis,
-                        by_key=by_key, avail_by_req=avail_by_req,
-                        prior_contradictions=prior, cancel_event=cancel_event,
-                        default_unit=default_unit,
-                    )
-                    for key in pending
-                ]
+                futures = [pool.submit(_execute, key) for key in pending]
                 for future in futures:
                     _k, result, contras = future.result()
                     outcomes[_k] = (result, contras)
