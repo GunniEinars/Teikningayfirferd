@@ -5,6 +5,8 @@
 `e5e5edc8e9109ebe71e38165c5ddabf99009c608` (accepted Offline Core 1R-G).
 **Pre-edit checkpoint:** annotated local tag `offline-core2-baseline-2026-10-26`
 and `snapshots/offline_core2/BASELINE.md`.
+**Implementation commit:** `a1047adef1c71db438329c87c332a01454dac4a9` /
+tree `c91bc9690b063edb4bc0428e745d5985fba0b1c2`.
 **Status:** source implementation and isolated qualification; unreleased, not
 pushed, not independently reviewed, no installer built.
 
@@ -142,6 +144,10 @@ is treated as incomplete.
 
 Full JSON: `snapshots/offline_core2/qualification-2026-10-26.json`.
 Runner: `bim_review_engine/tools/offline_core2_qualification.py`.
+The JSON records `source.head = a1047adef1c71db438329c87c332a01454dac4a9` and
+`tree = c91bc9690b063edb4bc0428e745d5985fba0b1c2`.
+Local OCR runtime: `available`, RapidOCR 3.10.0 + ONNX Runtime, pinned manifest
+`ppocrv6-small-onnx-rapidocr-3.10.0`; `provider_required: false`.
 
 All runs used disposable synthetic collections under a temporary data root.
 Provider keys were removed from every child process; case G additionally

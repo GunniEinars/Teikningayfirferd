@@ -5,6 +5,7 @@
 | Runner | `bim_review_engine/tools/offline_core2_qualification.py` |
 | Evidence | `snapshots/offline_core2/qualification-2026-10-26.json` |
 | Baseline checkpoint | tag `offline-core2-baseline-2026-10-26` / `05d77dd853523ae651ac5ea474a9343fd56a10de` |
+| Implementation commit recorded in JSON | `a1047adef1c71db438329c87c332a01454dac4a9` / tree `c91bc9690b063edb4bc0428e745d5985fba0b1c2` |
 | Isolated OCR environment | `.venv-ocr` (Python 3.12), `requirements-ocr.txt` |
 | OCR engine | RapidOCR 3.10.0, ONNX Runtime, pinned PP-OCRv6 small models |
 | OCR manifest | `ppocrv6-small-onnx-rapidocr-3.10.0` |

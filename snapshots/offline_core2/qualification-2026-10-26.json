@@ -1,15 +1,15 @@
 {
   "type": "offline_core2_qualification",
   "version": "1.0.0",
-  "generated_at": "2026-10-26T05:31:34.969977+00:00",
+  "generated_at": "2026-10-26T05:34:51.902425+00:00",
   "host": {
     "platform": "win32",
     "python": "3.12.10",
     "executable": "C:\\Users\\goe\\Build\\Formatting\\Yfirferð teikninga númera sniða\\.venv-ocr\\Scripts\\python.exe"
   },
   "source": {
-    "head": "57a82b5efe2a724b01045062f78d9a71ccc2a0e3",
-    "tree": "ecacb889cb45547e10a3fee44156f6eeb7a3efec"
+    "head": "a1047adef1c71db438329c87c332a01454dac4a9",
+    "tree": "c91bc9690b063edb4bc0428e745d5985fba0b1c2"
   },
   "offline": {
     "provider_keys_present": false,
@@ -99,35 +99,35 @@
   },
   "cases": {
     "A_native_full_review": {
-      "run_id": "run-20261026-052939-621dcc9c",
+      "run_id": "run-20261026-053300-03a5283f",
       "run_label": "native 500 vs 550",
-      "source_root": "C:\\Users\\goe\\AppData\\Local\\Temp\\offline-core2-qual-s5rpon2b\\native\\src",
-      "data_dir": "C:\\Users\\goe\\AppData\\Local\\Temp\\offline-core2-qual-s5rpon2b\\A_native_full_review\\data",
-      "started_at": "2026-10-26T05:29:39.460556+00:00",
-      "finished_at": "2026-10-26T05:29:43.043803+00:00",
+      "source_root": "C:\\Users\\goe\\AppData\\Local\\Temp\\offline-core2-qual-itkl3iy0\\native\\src",
+      "data_dir": "C:\\Users\\goe\\AppData\\Local\\Temp\\offline-core2-qual-itkl3iy0\\A_native_full_review\\data",
+      "started_at": "2026-10-26T05:32:59.793829+00:00",
+      "finished_at": "2026-10-26T05:33:03.458706+00:00",
       "run_status": "completed",
       "stages": {
         "scan": {
           "ok": true,
-          "elapsed_s": 0.368
+          "elapsed_s": 0.429
         },
         "extract": {
           "ok": true,
-          "elapsed_s": 0.314,
+          "elapsed_s": 0.37,
           "error": null,
           "status": "completed",
           "reused": null
         },
         "index": {
           "ok": true,
-          "elapsed_s": 0.548,
+          "elapsed_s": 0.632,
           "error": null,
           "status": "completed",
           "reused": null
         },
         "detect": {
           "ok": true,
-          "elapsed_s": 0.571,
+          "elapsed_s": 0.612,
           "error": null,
           "status": "completed",
           "reused": false
@@ -189,7 +189,7 @@
       },
       "inputs": [
         {
-          "input_id": "inp-a5864163efa123c9eb274758ac37d2cd",
+          "input_id": "inp-94c7cd4e133d6ee11839b6eddeee9515",
           "rel_path": "compare.pdf",
           "kind": "pdf",
           "status": "processed",
@@ -202,7 +202,7 @@
           "content_duplicate_of_input_id": null
         },
         {
-          "input_id": "inp-c56c713bd01d74d46baca23a865bdac9",
+          "input_id": "inp-948048bb95d300015b9349d2d2b3e3dc",
           "rel_path": "native.pdf",
           "kind": "pdf",
           "status": "processed",
@@ -278,40 +278,40 @@
           "unresolved_advisory": 0,
           "open_questions": [
             {
+              "origin": "additional_evidence_required",
+              "page_uid": "80fdd702da5465a7805e35a691e0e693f6cd6aaf53175e3d944451dd7c3d2996",
+              "question_id": "12dd27fd7d00644d5448b78640856b4c05a66eb974d094e0fad11e9ac845a317",
+              "statement": "is the COLUMN TYPE S2 conflict supported by independent native evidence?",
+              "status": "open"
+            },
+            {
+              "origin": "additional_evidence_required",
+              "page_uid": "80fdd702da5465a7805e35a691e0e693f6cd6aaf53175e3d944451dd7c3d2996",
+              "question_id": "21c972469ab3965230c41e00f3c877d71912d64247a7ebcf10e7fd09e7fc67dd",
+              "statement": "is the COLUMN TYPE S2 conflict supported by independent native evidence?",
+              "status": "open"
+            },
+            {
               "origin": "dimensions_not_comparable",
               "page_uid": "db2252c1486da95c89a5a2025fddbe4237bd3d943151a0b3bb4761e2cd7efe60",
-              "question_id": "05d0b98559cabd4e091585b5f1f8c1c5c643c4a96d94003d6f468428a40aaf28",
+              "question_id": "8fdf74e9b4211b1c68d718fdeaa94d486c66206c84181f75abadebd2f1f65a2a",
               "statement": "do the remaining 6 printed dimension annotations on page db2252c1486da95c89a5a2025fddbe4237bd3d943151a0b3bb4761e2cd7efe60 have a defensible element/property binding? some element-bound chains were resolved, but not all printed dimensions are bound",
               "status": "open"
             },
             {
               "origin": "dimensions_not_comparable",
               "page_uid": "80fdd702da5465a7805e35a691e0e693f6cd6aaf53175e3d944451dd7c3d2996",
-              "question_id": "4f135e202633563140fb65d9ff183d045be91ae99baffd92acba65ba007aeb61",
+              "question_id": "ecac6c53d85b95893840c78ad26c4434d7c40eb05215b3dc4ecc07c52492f0b5",
               "statement": "do the remaining 6 printed dimension annotations on page 80fdd702da5465a7805e35a691e0e693f6cd6aaf53175e3d944451dd7c3d2996 have a defensible element/property binding? some element-bound chains were resolved, but not all printed dimensions are bound",
-              "status": "open"
-            },
-            {
-              "origin": "additional_evidence_required",
-              "page_uid": "80fdd702da5465a7805e35a691e0e693f6cd6aaf53175e3d944451dd7c3d2996",
-              "question_id": "cc89c8e6856a2854228ff8171f813f66bec854a08207a023a91474479b0a7902",
-              "statement": "is the COLUMN TYPE S2 conflict supported by independent native evidence?",
-              "status": "open"
-            },
-            {
-              "origin": "additional_evidence_required",
-              "page_uid": "80fdd702da5465a7805e35a691e0e693f6cd6aaf53175e3d944451dd7c3d2996",
-              "question_id": "dbee8977b2c0b249202217231954ffe4718126defdf0eaba2b57158edfa734a0",
-              "statement": "is the COLUMN TYPE S2 conflict supported by independent native evidence?",
               "status": "open"
             }
           ],
           "provider_fixture": null,
           "provider_authorization": null,
-          "visual_run_id": "4424659fe968f6e0e91b89d560e640eda005a478e09957da19e115511e623cf4",
-          "comparison_run_id": "a348058b45eff450b0cdf0055df6ef0c985372778dcb83a1d5adcf1d218bb850",
+          "visual_run_id": "5cd1d35e2650199406eed2d09e89ed323df3a09ca2a6116527d7d1e1dcba2c4f",
+          "comparison_run_id": "d8b081610563d2349b4fe6887692d494d01e0e0c997e5ff4f03d0e6cbae5d136",
           "comparison_run_ids": [
-            "a348058b45eff450b0cdf0055df6ef0c985372778dcb83a1d5adcf1d218bb850"
+            "d8b081610563d2349b4fe6887692d494d01e0e0c997e5ff4f03d0e6cbae5d136"
           ]
         }
       },
@@ -326,8 +326,8 @@
         ],
         "ocr_assisted": [],
         "input_occurrences": [
-          "inp-a5864163efa123c9eb274758ac37d2cd",
-          "inp-c56c713bd01d74d46baca23a865bdac9"
+          "inp-948048bb95d300015b9349d2d2b3e3dc",
+          "inp-94c7cd4e133d6ee11839b6eddeee9515"
         ]
       },
       "comparisons": {
@@ -364,45 +364,45 @@
         "engineering_complete": false,
         "partial_coverage": true
       },
-      "db_bytes": 1650688
+      "db_bytes": 1654784
     },
     "B_mixed_ocr_full_review": {
-      "run_id": "run-20261026-052943-4d0c0d73",
+      "run_id": "run-20261026-053303-bb50947f",
       "run_label": "native 500 vs raster 550",
-      "source_root": "C:\\Users\\goe\\AppData\\Local\\Temp\\offline-core2-qual-s5rpon2b\\mixed\\src",
-      "data_dir": "C:\\Users\\goe\\AppData\\Local\\Temp\\offline-core2-qual-s5rpon2b\\B_mixed_ocr_full_review\\data",
-      "started_at": "2026-10-26T05:29:43.046831+00:00",
-      "finished_at": "2026-10-26T05:29:48.539637+00:00",
+      "source_root": "C:\\Users\\goe\\AppData\\Local\\Temp\\offline-core2-qual-itkl3iy0\\mixed\\src",
+      "data_dir": "C:\\Users\\goe\\AppData\\Local\\Temp\\offline-core2-qual-itkl3iy0\\B_mixed_ocr_full_review\\data",
+      "started_at": "2026-10-26T05:33:03.460695+00:00",
+      "finished_at": "2026-10-26T05:33:08.732100+00:00",
       "run_status": "completed",
       "stages": {
         "scan": {
           "ok": true,
-          "elapsed_s": 0.412
+          "elapsed_s": 0.35
         },
         "extract": {
           "ok": true,
-          "elapsed_s": 0.401,
+          "elapsed_s": 0.315,
           "error": null,
           "status": "completed",
           "reused": null
         },
         "index": {
           "ok": true,
-          "elapsed_s": 2.505,
+          "elapsed_s": 2.168,
           "error": null,
           "status": "completed",
           "reused": null
         },
         "detect": {
           "ok": true,
-          "elapsed_s": 0.565,
+          "elapsed_s": 0.614,
           "error": null,
           "status": "completed",
           "reused": false
         },
         "visual": {
           "ok": true,
-          "elapsed_s": 0.668,
+          "elapsed_s": 0.832,
           "error": null,
           "status": "insufficient",
           "reused": null
@@ -457,7 +457,7 @@
       },
       "inputs": [
         {
-          "input_id": "inp-b6659e79f447316fc3f63d3338261b61",
+          "input_id": "inp-3604a7074038a1135b210df56c4063fd",
           "rel_path": "compare.pdf",
           "kind": "pdf",
           "status": "processed",
@@ -470,7 +470,7 @@
           "content_duplicate_of_input_id": null
         },
         {
-          "input_id": "inp-58140158c4a0c5d9db22c189018b7bc6",
+          "input_id": "inp-59ab6070f9cad01bb03272845859a297",
           "rel_path": "native.pdf",
           "kind": "pdf",
           "status": "processed",
@@ -548,31 +548,31 @@
             {
               "origin": "dimensions_not_comparable",
               "page_uid": "80fdd702da5465a7805e35a691e0e693f6cd6aaf53175e3d944451dd7c3d2996",
-              "question_id": "2e0d6cd374a82c57fec25b90ebe8900083e7903e1bbde8ee39723c42ee7494aa",
+              "question_id": "777c825a6dd747569488334d7033c1fd03c394211f55714d75e0907e8f60715d",
               "statement": "do the remaining 6 printed dimension annotations on page 80fdd702da5465a7805e35a691e0e693f6cd6aaf53175e3d944451dd7c3d2996 have a defensible element/property binding? some element-bound chains were resolved, but not all printed dimensions are bound",
-              "status": "open"
-            },
-            {
-              "origin": "additional_evidence_required",
-              "page_uid": "57a532063d5c8f2e1f3568ff2e8e8bc2bac54cd776d9a1587ba87ec518fff21e",
-              "question_id": "f5be91cae53ff0640a25036b9469af858c8eb3ed780c3b0d1f46a41612077975",
-              "statement": "is the COLUMN TYPE S2 conflict supported by independent native evidence?",
               "status": "open"
             },
             {
               "origin": "dimensions_not_comparable",
               "page_uid": "57a532063d5c8f2e1f3568ff2e8e8bc2bac54cd776d9a1587ba87ec518fff21e",
-              "question_id": "fb7cd136a6468cdba5d5d35a773b93092675d0b0272daa13796b5f7d98541add",
+              "question_id": "9fb7967e6d23797089976e9944a3f5f0f97c216b5b0c1b7ad857fab700a6caaf",
               "statement": "do the remaining 5 printed dimension annotations on page 57a532063d5c8f2e1f3568ff2e8e8bc2bac54cd776d9a1587ba87ec518fff21e have a defensible element/property binding? some element-bound chains were resolved, but not all printed dimensions are bound",
+              "status": "open"
+            },
+            {
+              "origin": "additional_evidence_required",
+              "page_uid": "57a532063d5c8f2e1f3568ff2e8e8bc2bac54cd776d9a1587ba87ec518fff21e",
+              "question_id": "ddb0ec9f52e8fc0117da74e26138bedecc317d519290dace1ebad29848283ea0",
+              "statement": "is the COLUMN TYPE S2 conflict supported by independent native evidence?",
               "status": "open"
             }
           ],
           "provider_fixture": null,
           "provider_authorization": null,
-          "visual_run_id": "2e2a75a9039ce2f70971deb06633c4fdd6be81599990b5969eec267e7dcf253e",
-          "comparison_run_id": "da0a2e4509a1d89e43f56599f5ca336312778e09bdf4f7d485e672c2f08332f4",
+          "visual_run_id": "2793692be148f265ea7745c8ed88b4a3456b6ac3a2d576c7dd3488cfdd337e20",
+          "comparison_run_id": "6f2e185457a219a4b824bf93182c57cc2d579223b9e253a2609a3e726c63b043",
           "comparison_run_ids": [
-            "da0a2e4509a1d89e43f56599f5ca336312778e09bdf4f7d485e672c2f08332f4"
+            "6f2e185457a219a4b824bf93182c57cc2d579223b9e253a2609a3e726c63b043"
           ]
         }
       },
@@ -590,8 +590,8 @@
           "v1_ocr_assisted"
         ],
         "input_occurrences": [
-          "inp-58140158c4a0c5d9db22c189018b7bc6",
-          "inp-b6659e79f447316fc3f63d3338261b61"
+          "inp-3604a7074038a1135b210df56c4063fd",
+          "inp-59ab6070f9cad01bb03272845859a297"
         ]
       },
       "comparisons": {
@@ -612,9 +612,9 @@
             "regions": 1,
             "lines": 1,
             "status": "completed",
-            "started_at": "2026-10-26T05:29:44.574113+00:00",
-            "completed_at": "2026-10-26T05:29:46.175166+00:00",
-            "duration_s": 1.601
+            "started_at": "2026-10-26T05:33:04.668713+00:00",
+            "completed_at": "2026-10-26T05:33:06.093899+00:00",
+            "duration_s": 1.425
           }
         ]
       },
@@ -637,45 +637,45 @@
         "engineering_complete": false,
         "partial_coverage": true
       },
-      "db_bytes": 1568768
+      "db_bytes": 1572864
     },
     "C_input_accountability": {
-      "run_id": "run-20261026-052948-b43164a9",
+      "run_id": "run-20261026-053309-8de7282d",
       "run_label": "duplicate/corrupt/encrypted/zero/unsupported",
-      "source_root": "C:\\Users\\goe\\AppData\\Local\\Temp\\offline-core2-qual-s5rpon2b\\src",
-      "data_dir": "C:\\Users\\goe\\AppData\\Local\\Temp\\offline-core2-qual-s5rpon2b\\C_input_accountability\\data",
-      "started_at": "2026-10-26T05:29:48.540646+00:00",
-      "finished_at": "2026-10-26T05:31:08.307000+00:00",
+      "source_root": "C:\\Users\\goe\\AppData\\Local\\Temp\\offline-core2-qual-itkl3iy0\\src",
+      "data_dir": "C:\\Users\\goe\\AppData\\Local\\Temp\\offline-core2-qual-itkl3iy0\\C_input_accountability\\data",
+      "started_at": "2026-10-26T05:33:08.734101+00:00",
+      "finished_at": "2026-10-26T05:34:25.277761+00:00",
       "run_status": "failed",
       "stages": {
         "scan": {
           "ok": true,
-          "elapsed_s": 0.384
+          "elapsed_s": 0.401
         },
         "extract": {
           "ok": true,
-          "elapsed_s": 0.297,
+          "elapsed_s": 0.346,
           "error": null,
           "status": "failed",
           "reused": null
         },
         "index": {
           "ok": true,
-          "elapsed_s": 76.588,
+          "elapsed_s": 73.207,
           "error": null,
           "status": "completed",
           "reused": null
         },
         "detect": {
           "ok": true,
-          "elapsed_s": 0.764,
+          "elapsed_s": 0.872,
           "error": null,
           "status": "completed",
           "reused": false
         },
         "visual": {
           "ok": true,
-          "elapsed_s": 0.747,
+          "elapsed_s": 0.813,
           "error": null,
           "status": "insufficient",
           "reused": null
@@ -736,7 +736,7 @@
       },
       "inputs": [
         {
-          "input_id": "inp-0a7909ca226d49e153186ccef304fd12",
+          "input_id": "inp-4faf7f44fd35a85c417c0ab6407add20",
           "rel_path": "a.pdf",
           "kind": "pdf",
           "status": "processed",
@@ -749,12 +749,12 @@
           "content_duplicate_of_input_id": null
         },
         {
-          "input_id": "inp-093f3c82c8ea37f528f5f8b2a3e7b24d",
+          "input_id": "inp-9e424f4d523e71d365be16d76e665c64",
           "rel_path": "corrupt.pdf",
           "kind": "pdf",
           "status": "invalid",
           "disposition": "failed",
-          "reason": "FileDataError: Failed to open file 'C:\\\\Users\\\\goe\\\\AppData\\\\Local\\\\Temp\\\\offline-core2-qual-s5rpon2b\\\\src\\\\corrupt.pdf'.",
+          "reason": "FileDataError: Failed to open file 'C:\\\\Users\\\\goe\\\\AppData\\\\Local\\\\Temp\\\\offline-core2-qual-itkl3iy0\\\\src\\\\corrupt.pdf'.",
           "page_count": 0,
           "pages_registered": 0,
           "pages_processed": 0,
@@ -762,7 +762,7 @@
           "content_duplicate_of_input_id": null
         },
         {
-          "input_id": "inp-dbb526c55e302c5f63249fe820b0dd1b",
+          "input_id": "inp-d3eb70be6bd5c6155501cc996f13e6c5",
           "rel_path": "encrypted.pdf",
           "kind": "pdf",
           "status": "encrypted",
@@ -775,7 +775,7 @@
           "content_duplicate_of_input_id": null
         },
         {
-          "input_id": "inp-7e2c189aa4a2f04bfd22988de6669dc2",
+          "input_id": "inp-e501d4ecce3de41939329204ee707b13",
           "rel_path": "multi.pdf",
           "kind": "pdf",
           "status": "processed",
@@ -788,7 +788,7 @@
           "content_duplicate_of_input_id": null
         },
         {
-          "input_id": "inp-bf3499feb2b89398eb55b3e3890b4df5",
+          "input_id": "inp-fd92f0e62cff831ec29563006842460d",
           "rel_path": "sub/a-copy.pdf",
           "kind": "pdf",
           "status": "processed",
@@ -798,10 +798,10 @@
           "pages_registered": 1,
           "pages_processed": 1,
           "pages_failed": 0,
-          "content_duplicate_of_input_id": "inp-0a7909ca226d49e153186ccef304fd12"
+          "content_duplicate_of_input_id": "inp-4faf7f44fd35a85c417c0ab6407add20"
         },
         {
-          "input_id": "inp-c862ed2bd6649db741c7814e9107ca80",
+          "input_id": "inp-acd4653d87a69ae72ee9963b16a8466f",
           "rel_path": "zero.pdf",
           "kind": "pdf",
           "status": "zero_pages",
@@ -814,7 +814,7 @@
           "content_duplicate_of_input_id": null
         },
         {
-          "input_id": "inp-578b2d8c08edcf2af6ebf19272f7f637",
+          "input_id": "inp-16b45343b3aedeb274befa70973b4092",
           "rel_path": "notes.txt",
           "kind": "unsupported",
           "status": "unsupported",
@@ -891,37 +891,37 @@
           "open_questions": [
             {
               "origin": "native_evidence_incomplete",
-              "page_uid": "89262b857e71439304f6275d9ce4420441c8607644cd0c3b4abf265c8aa2f09f",
-              "question_id": "32528308125882f71267c3657a6e2ebef9b9433d8518c5c81e526fe3e74c2753",
-              "statement": "can the content of page 89262b857e71439304f6275d9ce4420441c8607644cd0c3b4abf265c8aa2f09f be read at all? its native extraction was insufficient and requires an alternative read",
+              "page_uid": "996706bbf2473958cb7ee6b668a38e0bb630872bb1fea13d88a0ac84f0331b8b",
+              "question_id": "89f09bea4c65b3b76882fd618c14d40af24079eafd04801331513deb24719167",
+              "statement": "can the content of page 996706bbf2473958cb7ee6b668a38e0bb630872bb1fea13d88a0ac84f0331b8b be read at all? its native extraction was insufficient and requires an alternative read",
               "status": "open"
             },
             {
               "origin": "native_evidence_incomplete",
-              "page_uid": "a3a6b2c4cc4ff7b9fa676fd7499a76a89e98532babf9411335cdc3100dc7a5c4",
-              "question_id": "3ebb303ad4a718284ba6727f51c71b40a471cb365fbc0e0d416de54b94af5b6b",
-              "statement": "can the content of page a3a6b2c4cc4ff7b9fa676fd7499a76a89e98532babf9411335cdc3100dc7a5c4 be read at all? its native extraction was insufficient and requires an alternative read",
+              "page_uid": "df56715616ff51cb8d8815d8a739d9010fd0e784c0128bd7e3a67f953072077c",
+              "question_id": "9fd07b28ec25650877e6b25642642269ce38ca88c13ee414a7a7976c01ff25e3",
+              "statement": "can the content of page df56715616ff51cb8d8815d8a739d9010fd0e784c0128bd7e3a67f953072077c be read at all? its native extraction was insufficient and requires an alternative read",
               "status": "open"
             },
             {
               "origin": "native_evidence_incomplete",
-              "page_uid": "052caf4339e6587eff016f1049dd2903a281858378645cb875b51b5f0f04b9d9",
-              "question_id": "98e80b0373bd0e5fb4f707c1e0c9c860a3030d1aa9f763c5a904fb7238e9a63a",
-              "statement": "can the content of page 052caf4339e6587eff016f1049dd2903a281858378645cb875b51b5f0f04b9d9 be read at all? its native extraction was insufficient and requires an alternative read",
+              "page_uid": "574de0e1fcab8f5792e3e1f0e73ddfe904c34c8343a4299a5f55bc428d910420",
+              "question_id": "a624fafcb9d72e5038cd89c456c8bb8969ef72b4be75bf059a5e788e7c209ea9",
+              "statement": "can the content of page 574de0e1fcab8f5792e3e1f0e73ddfe904c34c8343a4299a5f55bc428d910420 be read at all? its native extraction was insufficient and requires an alternative read",
               "status": "open"
             },
             {
               "origin": "native_evidence_incomplete",
-              "page_uid": "3cf8567f20d1a2efdef1dd6bfe0ec92c26486209b478e4100cf0ceee5765c460",
-              "question_id": "9c7c69d1343466e58e1b33062670a2e6d8d5dd81954b4838582b5373cdd90154",
-              "statement": "can the content of page 3cf8567f20d1a2efdef1dd6bfe0ec92c26486209b478e4100cf0ceee5765c460 be read at all? its native extraction was insufficient and requires an alternative read",
+              "page_uid": "8ed6673ec7375be7b321c502458f8aff8539fe2be69580a36bf01fd2bf5801e4",
+              "question_id": "f4b8d04956f777ad97829de02e847362944b05ec75c569ac3b527d919914af89",
+              "statement": "can the content of page 8ed6673ec7375be7b321c502458f8aff8539fe2be69580a36bf01fd2bf5801e4 be read at all? its native extraction was insufficient and requires an alternative read",
               "status": "open"
             },
             {
               "origin": "native_evidence_incomplete",
-              "page_uid": "c31594b83f431357b2ddfe1e181edc0e3a9050eea00498bb0416a74993068e82",
-              "question_id": "f579722a1ecbb12d622d03f4ee649e9bd835f30bcbd9dddaad426fe2ebb4cb66",
-              "statement": "can the content of page c31594b83f431357b2ddfe1e181edc0e3a9050eea00498bb0416a74993068e82 be read at all? its native extraction was insufficient and requires an alternative read",
+              "page_uid": "143c8b8820603477941d24df53984fed87a5ac5114d8ee4f45c27ad0f55f31dc",
+              "question_id": "fdc5d30db6eeb684a5e9bf5c265acf97b6b01c91d0de5d831f3dc95662d2bff5",
+              "statement": "can the content of page 143c8b8820603477941d24df53984fed87a5ac5114d8ee4f45c27ad0f55f31dc be read at all? its native extraction was insufficient and requires an alternative read",
               "status": "open"
             }
           ],
@@ -953,33 +953,33 @@
             "regions": 3,
             "lines": 0,
             "status": "completed",
-            "started_at": "2026-10-26T05:29:49.725725+00:00",
-            "completed_at": "2026-10-26T05:30:07.630268+00:00",
-            "duration_s": 17.905
+            "started_at": "2026-10-26T05:33:10.011095+00:00",
+            "completed_at": "2026-10-26T05:33:26.465408+00:00",
+            "duration_s": 16.454
           },
           {
             "regions": 3,
             "lines": 0,
             "status": "completed",
-            "started_at": "2026-10-26T05:30:07.650768+00:00",
-            "completed_at": "2026-10-26T05:30:24.688373+00:00",
-            "duration_s": 17.038
-          },
-          {
-            "regions": 3,
-            "lines": 0,
-            "status": "completed",
-            "started_at": "2026-10-26T05:30:24.696449+00:00",
-            "completed_at": "2026-10-26T05:30:40.805050+00:00",
-            "duration_s": 16.109
+            "started_at": "2026-10-26T05:33:26.472947+00:00",
+            "completed_at": "2026-10-26T05:33:42.767720+00:00",
+            "duration_s": 16.295
           },
           {
             "regions": 3,
             "lines": 1,
             "status": "completed",
-            "started_at": "2026-10-26T05:30:40.814704+00:00",
-            "completed_at": "2026-10-26T05:31:05.535833+00:00",
-            "duration_s": 24.721
+            "started_at": "2026-10-26T05:33:42.774249+00:00",
+            "completed_at": "2026-10-26T05:34:05.359182+00:00",
+            "duration_s": 22.585
+          },
+          {
+            "regions": 3,
+            "lines": 0,
+            "status": "completed",
+            "started_at": "2026-10-26T05:34:05.369234+00:00",
+            "completed_at": "2026-10-26T05:34:22.463849+00:00",
+            "duration_s": 17.095
           }
         ]
       },
@@ -1002,45 +1002,45 @@
         "engineering_complete": false,
         "partial_coverage": true
       },
-      "db_bytes": 1003520
+      "db_bytes": 1007616
     },
     "D_matching_control": {
-      "run_id": "run-20261026-053108-cf0fbb68",
+      "run_id": "run-20261026-053425-75795c91",
       "run_label": "native 500 vs 500",
-      "source_root": "C:\\Users\\goe\\AppData\\Local\\Temp\\offline-core2-qual-s5rpon2b\\control\\src",
-      "data_dir": "C:\\Users\\goe\\AppData\\Local\\Temp\\offline-core2-qual-s5rpon2b\\D_matching_control\\data",
-      "started_at": "2026-10-26T05:31:08.308002+00:00",
-      "finished_at": "2026-10-26T05:31:12.041579+00:00",
+      "source_root": "C:\\Users\\goe\\AppData\\Local\\Temp\\offline-core2-qual-itkl3iy0\\control\\src",
+      "data_dir": "C:\\Users\\goe\\AppData\\Local\\Temp\\offline-core2-qual-itkl3iy0\\D_matching_control\\data",
+      "started_at": "2026-10-26T05:34:25.279277+00:00",
+      "finished_at": "2026-10-26T05:34:29.042228+00:00",
       "run_status": "completed",
       "stages": {
         "scan": {
           "ok": true,
-          "elapsed_s": 0.358
+          "elapsed_s": 0.332
         },
         "extract": {
           "ok": true,
-          "elapsed_s": 0.307,
+          "elapsed_s": 0.298,
           "error": null,
           "status": "completed",
           "reused": null
         },
         "index": {
           "ok": true,
-          "elapsed_s": 0.62,
+          "elapsed_s": 0.607,
           "error": null,
           "status": "completed",
           "reused": null
         },
         "detect": {
           "ok": true,
-          "elapsed_s": 0.591,
+          "elapsed_s": 0.634,
           "error": null,
           "status": "completed",
           "reused": false
         },
         "visual": {
           "ok": true,
-          "elapsed_s": 0.71,
+          "elapsed_s": 0.772,
           "error": null,
           "status": "insufficient",
           "reused": null
@@ -1095,7 +1095,7 @@
       },
       "inputs": [
         {
-          "input_id": "inp-fd1921814ac9a922abfaa6b3fccd65e8",
+          "input_id": "inp-1f4b42b565f93ecab6f83ea969fd5928",
           "rel_path": "compare.pdf",
           "kind": "pdf",
           "status": "processed",
@@ -1108,7 +1108,7 @@
           "content_duplicate_of_input_id": null
         },
         {
-          "input_id": "inp-09c903dbe51db76c508a3142e1a8c112",
+          "input_id": "inp-2590a054e5d871209bc1a763062eb604",
           "rel_path": "native.pdf",
           "kind": "pdf",
           "status": "processed",
@@ -1186,14 +1186,14 @@
             {
               "origin": "dimensions_not_comparable",
               "page_uid": "80fdd702da5465a7805e35a691e0e693f6cd6aaf53175e3d944451dd7c3d2996",
-              "question_id": "6e254faeae553c30294fff9698b5fb14950c12dda77b7f56acff28c0a8392fed",
+              "question_id": "7b0c29f62dbe8db13063439a626002ee5e201559019fba64e6b5ee19865150eb",
               "statement": "do the remaining 6 printed dimension annotations on page 80fdd702da5465a7805e35a691e0e693f6cd6aaf53175e3d944451dd7c3d2996 have a defensible element/property binding? some element-bound chains were resolved, but not all printed dimensions are bound",
               "status": "open"
             },
             {
               "origin": "dimensions_not_comparable",
               "page_uid": "06c9723861afb2646d590658787f9a95a0f4abb14c6f7a687c54791818904d19",
-              "question_id": "e67190ebd5943d492ff3db5356a2c38c87e0f97e80740f1a17c16e95e4d6ed43",
+              "question_id": "edf82699a7f084e85d7ef451692b8b43a143d508d597d1b51315fcaaa7e558a3",
               "statement": "do the remaining 6 printed dimension annotations on page 06c9723861afb2646d590658787f9a95a0f4abb14c6f7a687c54791818904d19 have a defensible element/property binding? some element-bound chains were resolved, but not all printed dimensions are bound",
               "status": "open"
             }
@@ -1201,9 +1201,9 @@
           "provider_fixture": null,
           "provider_authorization": null,
           "visual_run_id": null,
-          "comparison_run_id": "f6ee621d570379e31116ccac90d1200894ff906cb2d31275f6c38099b6135be2",
+          "comparison_run_id": "d465713c1fdade457560c6fbecc68e1dca4c3544e91b60a1e808b290a49fc73a",
           "comparison_run_ids": [
-            "f6ee621d570379e31116ccac90d1200894ff906cb2d31275f6c38099b6135be2"
+            "d465713c1fdade457560c6fbecc68e1dca4c3544e91b60a1e808b290a49fc73a"
           ]
         }
       },
@@ -1251,28 +1251,28 @@
       "db_bytes": 1286144
     },
     "E_pause_resume": {
-      "run_id": "run-20261026-053112-c9610b9e",
+      "run_id": "run-20261026-053429-b0bbcff1",
       "run_label": "pause at safe boundary then resume",
-      "source_root": "C:\\Users\\goe\\AppData\\Local\\Temp\\offline-core2-qual-s5rpon2b\\pause\\src",
-      "data_dir": "C:\\Users\\goe\\AppData\\Local\\Temp\\offline-core2-qual-s5rpon2b\\E_pause_resume\\data",
-      "started_at": "2026-10-26T05:31:12.090103+00:00",
-      "finished_at": "2026-10-26T05:31:16.837506+00:00",
+      "source_root": "C:\\Users\\goe\\AppData\\Local\\Temp\\offline-core2-qual-itkl3iy0\\pause\\src",
+      "data_dir": "C:\\Users\\goe\\AppData\\Local\\Temp\\offline-core2-qual-itkl3iy0\\E_pause_resume\\data",
+      "started_at": "2026-10-26T05:34:29.087940+00:00",
+      "finished_at": "2026-10-26T05:34:33.981506+00:00",
       "run_status": "completed",
       "stages": {
         "scan": {
           "ok": true,
-          "elapsed_s": 0.457
+          "elapsed_s": 0.369
         },
         "extract": {
           "ok": true,
-          "elapsed_s": 0.337,
+          "elapsed_s": 0.381,
           "error": null,
           "status": "completed",
           "reused": null
         },
         "index": {
           "ok": true,
-          "elapsed_s": 0.637,
+          "elapsed_s": 0.633,
           "error": null,
           "status": "completed",
           "reused": null
@@ -1286,7 +1286,7 @@
         },
         "visual": {
           "ok": true,
-          "elapsed_s": 0.692,
+          "elapsed_s": 0.703,
           "error": null,
           "status": "insufficient",
           "reused": null
@@ -1297,14 +1297,14 @@
           "control_ok": true,
           "paused": true,
           "status": "paused",
-          "elapsed_s": 0.652
+          "elapsed_s": 0.763
         },
         "resume": {
           "ok": true,
           "paused": false,
           "status": "insufficient",
           "execution_status": "completed",
-          "elapsed_s": 0.692
+          "elapsed_s": 0.703
         }
       },
       "inventory": {
@@ -1352,7 +1352,7 @@
       },
       "inputs": [
         {
-          "input_id": "inp-46bb02982dde29f1fa869c3cc0d3d649",
+          "input_id": "inp-c887d0e9e6be6ac9e3463156d5fa48b3",
           "rel_path": "compare.pdf",
           "kind": "pdf",
           "status": "processed",
@@ -1365,7 +1365,7 @@
           "content_duplicate_of_input_id": null
         },
         {
-          "input_id": "inp-276e9e13ecf3b0a86f4fb0b7ce830aad",
+          "input_id": "inp-49de73cd874251dd4e9cbcaf84e8fe2b",
           "rel_path": "native.pdf",
           "kind": "pdf",
           "status": "processed",
@@ -1441,40 +1441,40 @@
           "unresolved_advisory": 0,
           "open_questions": [
             {
-              "origin": "dimensions_not_comparable",
-              "page_uid": "db2252c1486da95c89a5a2025fddbe4237bd3d943151a0b3bb4761e2cd7efe60",
-              "question_id": "33285577c299eccb4835af07855e47574296f697116c334ef39bfddf0ab2f83c",
-              "statement": "do the remaining 6 printed dimension annotations on page db2252c1486da95c89a5a2025fddbe4237bd3d943151a0b3bb4761e2cd7efe60 have a defensible element/property binding? some element-bound chains were resolved, but not all printed dimensions are bound",
-              "status": "open"
-            },
-            {
               "origin": "additional_evidence_required",
               "page_uid": "80fdd702da5465a7805e35a691e0e693f6cd6aaf53175e3d944451dd7c3d2996",
-              "question_id": "6b2ae4f8cb0dfe1ffcb3cf48d7fed0bd1609200cd43a4786b34a7e813ec19f2d",
+              "question_id": "b34e54656efb62645dbfc6955a42078c85f22eb6fb11231935e77e74b82c9393",
               "statement": "is the COLUMN TYPE S2 conflict supported by independent native evidence?",
               "status": "open"
             },
             {
               "origin": "dimensions_not_comparable",
               "page_uid": "80fdd702da5465a7805e35a691e0e693f6cd6aaf53175e3d944451dd7c3d2996",
-              "question_id": "addfb021c857720844d91f34d506741c0584fb9463c70bd151bf6bb234033b02",
+              "question_id": "d8c92367c94935ccfa1d3137d36c2d5fa79b137f3ad730ef1b8d37b16fd37288",
               "statement": "do the remaining 6 printed dimension annotations on page 80fdd702da5465a7805e35a691e0e693f6cd6aaf53175e3d944451dd7c3d2996 have a defensible element/property binding? some element-bound chains were resolved, but not all printed dimensions are bound",
               "status": "open"
             },
             {
               "origin": "additional_evidence_required",
               "page_uid": "80fdd702da5465a7805e35a691e0e693f6cd6aaf53175e3d944451dd7c3d2996",
-              "question_id": "df82cb4954a7b09d4799a26571113c85678de10286d0575c6e91d0eaaa3b63d0",
+              "question_id": "df4762eeb2015bed31b777cccb458f27b836eabac42beced8d35112a5f8d7019",
               "statement": "is the COLUMN TYPE S2 conflict supported by independent native evidence?",
+              "status": "open"
+            },
+            {
+              "origin": "dimensions_not_comparable",
+              "page_uid": "db2252c1486da95c89a5a2025fddbe4237bd3d943151a0b3bb4761e2cd7efe60",
+              "question_id": "e153dd7d964d14ede0968b5071ff5853a73aa365ccd1bb7f1c0513ce7006c8e2",
+              "statement": "do the remaining 6 printed dimension annotations on page db2252c1486da95c89a5a2025fddbe4237bd3d943151a0b3bb4761e2cd7efe60 have a defensible element/property binding? some element-bound chains were resolved, but not all printed dimensions are bound",
               "status": "open"
             }
           ],
           "provider_fixture": null,
           "provider_authorization": null,
-          "visual_run_id": "a977be584207d0a4b3b98e8743c35418b9f5b1df234a9ce4d7a77c4d9e464b35",
-          "comparison_run_id": "96e7f86e837fbcf52ec43c2aff606f23ff74ad313c536747f43e2b2271cc04ea",
+          "visual_run_id": "8d4f58cdee3fa632c8c24e141fa7265507c5c9a2412cad79819f035fa4d2ca15",
+          "comparison_run_id": "687420673a648bf9a773d3e8a8a1aadc688e7a9e006cc4d2dcc0f76e63c4697f",
           "comparison_run_ids": [
-            "96e7f86e837fbcf52ec43c2aff606f23ff74ad313c536747f43e2b2271cc04ea"
+            "687420673a648bf9a773d3e8a8a1aadc688e7a9e006cc4d2dcc0f76e63c4697f"
           ]
         }
       },
@@ -1489,8 +1489,8 @@
         ],
         "ocr_assisted": [],
         "input_occurrences": [
-          "inp-276e9e13ecf3b0a86f4fb0b7ce830aad",
-          "inp-46bb02982dde29f1fa869c3cc0d3d649"
+          "inp-49de73cd874251dd4e9cbcaf84e8fe2b",
+          "inp-c887d0e9e6be6ac9e3463156d5fa48b3"
         ]
       },
       "comparisons": {
@@ -1527,45 +1527,45 @@
         "engineering_complete": false,
         "partial_coverage": true
       },
-      "db_bytes": 1654784
+      "db_bytes": 1650688
     },
     "F_ocr_unavailable": {
-      "run_id": "run-20261026-053117-a1adf3a9",
+      "run_id": "run-20261026-053434-679c66cf",
       "run_label": "empty pinned model dir",
-      "source_root": "C:\\Users\\goe\\AppData\\Local\\Temp\\offline-core2-qual-s5rpon2b\\nocr\\src",
-      "data_dir": "C:\\Users\\goe\\AppData\\Local\\Temp\\offline-core2-qual-s5rpon2b\\F_ocr_unavailable\\data",
-      "started_at": "2026-10-26T05:31:16.884255+00:00",
-      "finished_at": "2026-10-26T05:31:20.499207+00:00",
+      "source_root": "C:\\Users\\goe\\AppData\\Local\\Temp\\offline-core2-qual-itkl3iy0\\nocr\\src",
+      "data_dir": "C:\\Users\\goe\\AppData\\Local\\Temp\\offline-core2-qual-itkl3iy0\\F_ocr_unavailable\\data",
+      "started_at": "2026-10-26T05:34:34.030504+00:00",
+      "finished_at": "2026-10-26T05:34:37.715097+00:00",
       "run_status": "completed",
       "stages": {
         "scan": {
           "ok": true,
-          "elapsed_s": 0.335
+          "elapsed_s": 0.4
         },
         "extract": {
           "ok": true,
-          "elapsed_s": 0.347,
+          "elapsed_s": 0.344,
           "error": null,
           "status": "completed",
           "reused": null
         },
         "index": {
           "ok": true,
-          "elapsed_s": 0.682,
+          "elapsed_s": 0.715,
           "error": null,
           "status": "completed",
           "reused": null
         },
         "detect": {
           "ok": true,
-          "elapsed_s": 0.533,
+          "elapsed_s": 0.616,
           "error": null,
           "status": "completed",
           "reused": false
         },
         "visual": {
           "ok": true,
-          "elapsed_s": 0.661,
+          "elapsed_s": 0.722,
           "error": null,
           "status": "insufficient",
           "reused": null
@@ -1621,7 +1621,7 @@
       },
       "inputs": [
         {
-          "input_id": "inp-7b95d7a3171a36a8a7c77812bf469e74",
+          "input_id": "inp-d47a83b1d8f4a2a834973c79e212f7d7",
           "rel_path": "compare.pdf",
           "kind": "pdf",
           "status": "processed",
@@ -1634,7 +1634,7 @@
           "content_duplicate_of_input_id": null
         },
         {
-          "input_id": "inp-2891dc29f1a8069bbd7a53dab352afcd",
+          "input_id": "inp-46eccdd5193d70a2ff5908e7e771a2a9",
           "rel_path": "native.pdf",
           "kind": "pdf",
           "status": "processed",
@@ -1712,14 +1712,14 @@
             {
               "origin": "dimensions_not_comparable",
               "page_uid": "57a532063d5c8f2e1f3568ff2e8e8bc2bac54cd776d9a1587ba87ec518fff21e",
-              "question_id": "82001d1ca03017d4856c75efad46a09034fc5c03e6036c5866335ae5e24dcab3",
+              "question_id": "6db6f5bbbd3544ad28f7c169ef48756cd8919f72da6c494f95138c4038047525",
               "statement": "are the dimension annotations on page 57a532063d5c8f2e1f3568ff2e8e8bc2bac54cd776d9a1587ba87ec518fff21e comparable? none could be individually resolved",
               "status": "open"
             },
             {
               "origin": "dimensions_not_comparable",
               "page_uid": "80fdd702da5465a7805e35a691e0e693f6cd6aaf53175e3d944451dd7c3d2996",
-              "question_id": "ee09ae5a673b5fea6e7ed89e4a8372cd30257ad7ac94e4bad053053fea2408a9",
+              "question_id": "d0b0b6e3e3aee89603eac50b6fed9c3fd4d7f180bc2fe16289f2cd8e79796b3c",
               "statement": "do the remaining 6 printed dimension annotations on page 80fdd702da5465a7805e35a691e0e693f6cd6aaf53175e3d944451dd7c3d2996 have a defensible element/property binding? some element-bound chains were resolved, but not all printed dimensions are bound",
               "status": "open"
             }
@@ -1752,9 +1752,9 @@
             "regions": 1,
             "lines": 0,
             "status": "failed",
-            "started_at": "2026-10-26T05:31:18.087050+00:00",
-            "completed_at": "2026-10-26T05:31:18.134524+00:00",
-            "duration_s": 0.047
+            "started_at": "2026-10-26T05:34:35.334131+00:00",
+            "completed_at": "2026-10-26T05:34:35.385098+00:00",
+            "duration_s": 0.051
           }
         ]
       },
@@ -1780,42 +1780,42 @@
       "db_bytes": 1007616
     },
     "G_offline_network_blocked": {
-      "run_id": "run-20261026-053120-830f344a",
+      "run_id": "run-20261026-053438-59a1c5b7",
       "run_label": "socket-blocked real OCR",
-      "source_root": "C:\\Users\\goe\\AppData\\Local\\Temp\\offline-core2-qual-s5rpon2b\\offline\\src",
-      "data_dir": "C:\\Users\\goe\\AppData\\Local\\Temp\\offline-core2-qual-s5rpon2b\\G_offline_network_blocked\\data",
-      "started_at": "2026-10-26T05:31:20.552132+00:00",
-      "finished_at": "2026-10-26T05:31:25.690385+00:00",
+      "source_root": "C:\\Users\\goe\\AppData\\Local\\Temp\\offline-core2-qual-itkl3iy0\\offline\\src",
+      "data_dir": "C:\\Users\\goe\\AppData\\Local\\Temp\\offline-core2-qual-itkl3iy0\\G_offline_network_blocked\\data",
+      "started_at": "2026-10-26T05:34:37.759946+00:00",
+      "finished_at": "2026-10-26T05:34:42.997848+00:00",
       "run_status": "completed",
       "stages": {
         "scan": {
           "ok": true,
-          "elapsed_s": 0.385
+          "elapsed_s": 0.336
         },
         "extract": {
           "ok": true,
-          "elapsed_s": 0.35,
+          "elapsed_s": 0.31,
           "error": null,
           "status": "completed",
           "reused": null
         },
         "index": {
           "ok": true,
-          "elapsed_s": 2.256,
+          "elapsed_s": 2.191,
           "error": null,
           "status": "completed",
           "reused": null
         },
         "detect": {
           "ok": true,
-          "elapsed_s": 0.554,
+          "elapsed_s": 0.583,
           "error": null,
           "status": "completed",
           "reused": false
         },
         "visual": {
           "ok": true,
-          "elapsed_s": 0.711,
+          "elapsed_s": 0.738,
           "error": null,
           "status": "insufficient",
           "reused": null
@@ -1870,7 +1870,7 @@
       },
       "inputs": [
         {
-          "input_id": "inp-36a124887800287092a6bdfbb36362ca",
+          "input_id": "inp-625193732157e688e8dc76e73b322ac0",
           "rel_path": "compare.pdf",
           "kind": "pdf",
           "status": "processed",
@@ -1883,7 +1883,7 @@
           "content_duplicate_of_input_id": null
         },
         {
-          "input_id": "inp-3f1a50bc0dca3bcbd10fe4b4791d54bc",
+          "input_id": "inp-a2dfaecfff8ba051304bd076e54f2f8f",
           "rel_path": "native.pdf",
           "kind": "pdf",
           "status": "processed",
@@ -1960,32 +1960,32 @@
           "open_questions": [
             {
               "origin": "dimensions_not_comparable",
+              "page_uid": "80fdd702da5465a7805e35a691e0e693f6cd6aaf53175e3d944451dd7c3d2996",
+              "question_id": "789613e5f8f1e8f78fdce68d9b7d76f64b03fcd61ca157b897c460f8fb192b8a",
+              "statement": "do the remaining 6 printed dimension annotations on page 80fdd702da5465a7805e35a691e0e693f6cd6aaf53175e3d944451dd7c3d2996 have a defensible element/property binding? some element-bound chains were resolved, but not all printed dimensions are bound",
+              "status": "open"
+            },
+            {
+              "origin": "dimensions_not_comparable",
               "page_uid": "57a532063d5c8f2e1f3568ff2e8e8bc2bac54cd776d9a1587ba87ec518fff21e",
-              "question_id": "1fc37859d9fb5227317b83227e68913a052bf8c34b24e87a5f11401c13cfda10",
+              "question_id": "9a750c6123a551300ba59de5362aaa08fb50f4390cbab98b4dd3ea7d5d5af72a",
               "statement": "do the remaining 5 printed dimension annotations on page 57a532063d5c8f2e1f3568ff2e8e8bc2bac54cd776d9a1587ba87ec518fff21e have a defensible element/property binding? some element-bound chains were resolved, but not all printed dimensions are bound",
               "status": "open"
             },
             {
               "origin": "additional_evidence_required",
               "page_uid": "57a532063d5c8f2e1f3568ff2e8e8bc2bac54cd776d9a1587ba87ec518fff21e",
-              "question_id": "35eebead29f29bf5ac23795838826a04610446f112d461b6450e9fa3846a330f",
+              "question_id": "9b4b32ffbb7df5b440042536af58be999587a79ff0e25e48c751e47ca860c067",
               "statement": "is the COLUMN TYPE S2 conflict supported by independent native evidence?",
-              "status": "open"
-            },
-            {
-              "origin": "dimensions_not_comparable",
-              "page_uid": "80fdd702da5465a7805e35a691e0e693f6cd6aaf53175e3d944451dd7c3d2996",
-              "question_id": "77bf70b3d16f7a2b2d3f7cc1c9031238421d8361151ac31b7961a0147db5b9df",
-              "statement": "do the remaining 6 printed dimension annotations on page 80fdd702da5465a7805e35a691e0e693f6cd6aaf53175e3d944451dd7c3d2996 have a defensible element/property binding? some element-bound chains were resolved, but not all printed dimensions are bound",
               "status": "open"
             }
           ],
           "provider_fixture": null,
           "provider_authorization": null,
-          "visual_run_id": "b12c691c6a20d2847795095ee7a9fd4fb07527bea115c86cb5dd3b8e971e1849",
-          "comparison_run_id": "93d2a00ad991addd78f0b206f1777fad413a79d63bc3a03e780a50cccbef48f9",
+          "visual_run_id": "67ff9d5d8ee8e74cdd681c35d3802770c4ff2a1ad843845f6e326e1c436a3ff7",
+          "comparison_run_id": "ffe4e410929952147763b933fc8c4753a387195911c50c864513df7d42c1b9aa",
           "comparison_run_ids": [
-            "93d2a00ad991addd78f0b206f1777fad413a79d63bc3a03e780a50cccbef48f9"
+            "ffe4e410929952147763b933fc8c4753a387195911c50c864513df7d42c1b9aa"
           ]
         }
       },
@@ -2003,8 +2003,8 @@
           "v1_ocr_assisted"
         ],
         "input_occurrences": [
-          "inp-36a124887800287092a6bdfbb36362ca",
-          "inp-3f1a50bc0dca3bcbd10fe4b4791d54bc"
+          "inp-625193732157e688e8dc76e73b322ac0",
+          "inp-a2dfaecfff8ba051304bd076e54f2f8f"
         ]
       },
       "comparisons": {
@@ -2025,9 +2025,9 @@
             "regions": 1,
             "lines": 1,
             "status": "completed",
-            "started_at": "2026-10-26T05:31:21.852507+00:00",
-            "completed_at": "2026-10-26T05:31:23.338184+00:00",
-            "duration_s": 1.486
+            "started_at": "2026-10-26T05:34:38.963787+00:00",
+            "completed_at": "2026-10-26T05:34:40.396540+00:00",
+            "duration_s": 1.433
           }
         ]
       },
@@ -2053,42 +2053,42 @@
       "db_bytes": 1568768
     },
     "H_repeatability_run1": {
-      "run_id": "run-20261026-053126-80790946",
+      "run_id": "run-20261026-053443-06acec8a",
       "run_label": "first run",
-      "source_root": "C:\\Users\\goe\\AppData\\Local\\Temp\\offline-core2-qual-s5rpon2b\\repeat\\src",
-      "data_dir": "C:\\Users\\goe\\AppData\\Local\\Temp\\offline-core2-qual-s5rpon2b\\H_repeatability_run1\\data",
-      "started_at": "2026-10-26T05:31:25.735720+00:00",
-      "finished_at": "2026-10-26T05:31:31.217365+00:00",
+      "source_root": "C:\\Users\\goe\\AppData\\Local\\Temp\\offline-core2-qual-itkl3iy0\\repeat\\src",
+      "data_dir": "C:\\Users\\goe\\AppData\\Local\\Temp\\offline-core2-qual-itkl3iy0\\H_repeatability_run1\\data",
+      "started_at": "2026-10-26T05:34:43.045978+00:00",
+      "finished_at": "2026-10-26T05:34:48.175778+00:00",
       "run_status": "completed",
       "stages": {
         "scan": {
           "ok": true,
-          "elapsed_s": 0.485
+          "elapsed_s": 0.379
         },
         "extract": {
           "ok": true,
-          "elapsed_s": 0.351,
+          "elapsed_s": 0.329,
           "error": null,
           "status": "completed",
           "reused": null
         },
         "index": {
           "ok": true,
-          "elapsed_s": 2.301,
+          "elapsed_s": 2.252,
           "error": null,
           "status": "completed",
           "reused": null
         },
         "detect": {
           "ok": true,
-          "elapsed_s": 0.647,
+          "elapsed_s": 0.59,
           "error": null,
           "status": "completed",
           "reused": false
         },
         "visual": {
           "ok": true,
-          "elapsed_s": 0.748,
+          "elapsed_s": 0.696,
           "error": null,
           "status": "insufficient",
           "reused": null
@@ -2143,7 +2143,7 @@
       },
       "inputs": [
         {
-          "input_id": "inp-9dab65b335e244d728543686101399f2",
+          "input_id": "inp-1e2eb340aaa22a2022f34216afa48c87",
           "rel_path": "compare.pdf",
           "kind": "pdf",
           "status": "processed",
@@ -2156,7 +2156,7 @@
           "content_duplicate_of_input_id": null
         },
         {
-          "input_id": "inp-c88ce098c47adffab55c00a39e2cbbd1",
+          "input_id": "inp-cf56b13d9d927d69dc3b8fb94d73c6fb",
           "rel_path": "native.pdf",
           "kind": "pdf",
           "status": "processed",
@@ -2232,33 +2232,33 @@
           "unresolved_advisory": 0,
           "open_questions": [
             {
-              "origin": "additional_evidence_required",
-              "page_uid": "57a532063d5c8f2e1f3568ff2e8e8bc2bac54cd776d9a1587ba87ec518fff21e",
-              "question_id": "4ac1eb5313c48b0eabc54050b075ac251b7adee96f029a646cacbdb335b4b811",
-              "statement": "is the COLUMN TYPE S2 conflict supported by independent native evidence?",
-              "status": "open"
-            },
-            {
               "origin": "dimensions_not_comparable",
               "page_uid": "57a532063d5c8f2e1f3568ff2e8e8bc2bac54cd776d9a1587ba87ec518fff21e",
-              "question_id": "5cdcf0f310265d4fcb7319cfc8839fd2f80ffee66da1d9420a716d61a0e24f2e",
+              "question_id": "41bb24cb81483b7900d165a0d05a9f2301a423be8fd21202f93763b7ab7cc52a",
               "statement": "do the remaining 5 printed dimension annotations on page 57a532063d5c8f2e1f3568ff2e8e8bc2bac54cd776d9a1587ba87ec518fff21e have a defensible element/property binding? some element-bound chains were resolved, but not all printed dimensions are bound",
               "status": "open"
             },
             {
               "origin": "dimensions_not_comparable",
               "page_uid": "80fdd702da5465a7805e35a691e0e693f6cd6aaf53175e3d944451dd7c3d2996",
-              "question_id": "8d9388fec9d48edf8d7fbfba3d5f8560feefb5b49eda4974fc06418a2125c368",
+              "question_id": "94710d41973368d34839df35f59732c720805cc549e1638cc74b3247fe85fecc",
               "statement": "do the remaining 6 printed dimension annotations on page 80fdd702da5465a7805e35a691e0e693f6cd6aaf53175e3d944451dd7c3d2996 have a defensible element/property binding? some element-bound chains were resolved, but not all printed dimensions are bound",
+              "status": "open"
+            },
+            {
+              "origin": "additional_evidence_required",
+              "page_uid": "57a532063d5c8f2e1f3568ff2e8e8bc2bac54cd776d9a1587ba87ec518fff21e",
+              "question_id": "f3d04ff7aac9ca788f246a4b6f563fc9677db0ffff973bfb8ced62eade48b97b",
+              "statement": "is the COLUMN TYPE S2 conflict supported by independent native evidence?",
               "status": "open"
             }
           ],
           "provider_fixture": null,
           "provider_authorization": null,
-          "visual_run_id": "31f967f9ed1c772f2f07f60422ada7bb3a8d1ab4dd0ecdf2c2104c9e2b5f3208",
-          "comparison_run_id": "60831cb642200ba468a40945e8266317059e2a4d09cb1f5e1f79a7e8395ac2dd",
+          "visual_run_id": "c0017f89294749b1c4b13bb530cc446607336ebc25f824e94981e47e1a788781",
+          "comparison_run_id": "f2c931bc726b9d44a9e96d3b20b5ad8e349bbaee6ef41916973b332b69cc6801",
           "comparison_run_ids": [
-            "60831cb642200ba468a40945e8266317059e2a4d09cb1f5e1f79a7e8395ac2dd"
+            "f2c931bc726b9d44a9e96d3b20b5ad8e349bbaee6ef41916973b332b69cc6801"
           ]
         }
       },
@@ -2276,8 +2276,8 @@
           "v1_ocr_assisted"
         ],
         "input_occurrences": [
-          "inp-9dab65b335e244d728543686101399f2",
-          "inp-c88ce098c47adffab55c00a39e2cbbd1"
+          "inp-1e2eb340aaa22a2022f34216afa48c87",
+          "inp-cf56b13d9d927d69dc3b8fb94d73c6fb"
         ]
       },
       "comparisons": {
@@ -2298,9 +2298,9 @@
             "regions": 1,
             "lines": 1,
             "status": "completed",
-            "started_at": "2026-10-26T05:31:27.082608+00:00",
-            "completed_at": "2026-10-26T05:31:28.646281+00:00",
-            "duration_s": 1.564
+            "started_at": "2026-10-26T05:34:44.376457+00:00",
+            "completed_at": "2026-10-26T05:34:45.799037+00:00",
+            "duration_s": 1.423
           }
         ]
       },
@@ -2326,42 +2326,42 @@
       "db_bytes": 1568768
     },
     "H_repeatability_run2": {
-      "run_id": "run-20261026-053131-c638561a",
+      "run_id": "run-20261026-053448-7a1ff189",
       "run_label": "second run",
-      "source_root": "C:\\Users\\goe\\AppData\\Local\\Temp\\offline-core2-qual-s5rpon2b\\repeat\\src",
-      "data_dir": "C:\\Users\\goe\\AppData\\Local\\Temp\\offline-core2-qual-s5rpon2b\\H_repeatability_run1\\data",
-      "started_at": "2026-10-26T05:31:31.218367+00:00",
-      "finished_at": "2026-10-26T05:31:34.967695+00:00",
+      "source_root": "C:\\Users\\goe\\AppData\\Local\\Temp\\offline-core2-qual-itkl3iy0\\repeat\\src",
+      "data_dir": "C:\\Users\\goe\\AppData\\Local\\Temp\\offline-core2-qual-itkl3iy0\\H_repeatability_run1\\data",
+      "started_at": "2026-10-26T05:34:48.176799+00:00",
+      "finished_at": "2026-10-26T05:34:51.900394+00:00",
       "run_status": "completed",
       "stages": {
         "scan": {
           "ok": true,
-          "elapsed_s": 0.548
+          "elapsed_s": 0.283
         },
         "extract": {
           "ok": true,
-          "elapsed_s": 0.336,
+          "elapsed_s": 0.302,
           "error": null,
           "status": "completed",
           "reused": null
         },
         "index": {
           "ok": true,
-          "elapsed_s": 0.6,
+          "elapsed_s": 0.603,
           "error": null,
           "status": "completed",
           "reused": null
         },
         "detect": {
           "ok": true,
-          "elapsed_s": 0.615,
+          "elapsed_s": 0.684,
           "error": null,
           "status": "completed",
           "reused": false
         },
         "visual": {
           "ok": true,
-          "elapsed_s": 0.706,
+          "elapsed_s": 0.848,
           "error": null,
           "status": "insufficient",
           "reused": null
@@ -2416,7 +2416,7 @@
       },
       "inputs": [
         {
-          "input_id": "inp-63ce0f4185ac274504575891cca503ba",
+          "input_id": "inp-b534e90a27e065036eecb89a6f6fc043",
           "rel_path": "compare.pdf",
           "kind": "pdf",
           "status": "processed",
@@ -2429,7 +2429,7 @@
           "content_duplicate_of_input_id": null
         },
         {
-          "input_id": "inp-ba94e92b4de20106c6f421a5f4985155",
+          "input_id": "inp-42c92088f65f5db67bc2ae0008ef37e3",
           "rel_path": "native.pdf",
           "kind": "pdf",
           "status": "processed",
@@ -2505,33 +2505,33 @@
           "unresolved_advisory": 0,
           "open_questions": [
             {
+              "origin": "additional_evidence_required",
+              "page_uid": "57a532063d5c8f2e1f3568ff2e8e8bc2bac54cd776d9a1587ba87ec518fff21e",
+              "question_id": "64f8456889d88050519e505a070b008688f7559efbba1b467d10d755f920b155",
+              "statement": "is the COLUMN TYPE S2 conflict supported by independent native evidence?",
+              "status": "open"
+            },
+            {
               "origin": "dimensions_not_comparable",
               "page_uid": "57a532063d5c8f2e1f3568ff2e8e8bc2bac54cd776d9a1587ba87ec518fff21e",
-              "question_id": "241b26634efe5b95d78f44373ae72d035e39568fcfb3d6ba2bca6e8e876e6a51",
+              "question_id": "81269e638789078d599d149e4115632b578d533dda831fb857bfbd036793a100",
               "statement": "do the remaining 5 printed dimension annotations on page 57a532063d5c8f2e1f3568ff2e8e8bc2bac54cd776d9a1587ba87ec518fff21e have a defensible element/property binding? some element-bound chains were resolved, but not all printed dimensions are bound",
               "status": "open"
             },
             {
               "origin": "dimensions_not_comparable",
               "page_uid": "80fdd702da5465a7805e35a691e0e693f6cd6aaf53175e3d944451dd7c3d2996",
-              "question_id": "339d60e7e6aecf9de931a687379c82e212f42b1c859d66a3fcc5459477ded027",
+              "question_id": "c6b965d03cdc2ef0e688bb13a09580d258ffb1904fcc20a40a1b97f56d361803",
               "statement": "do the remaining 6 printed dimension annotations on page 80fdd702da5465a7805e35a691e0e693f6cd6aaf53175e3d944451dd7c3d2996 have a defensible element/property binding? some element-bound chains were resolved, but not all printed dimensions are bound",
-              "status": "open"
-            },
-            {
-              "origin": "additional_evidence_required",
-              "page_uid": "57a532063d5c8f2e1f3568ff2e8e8bc2bac54cd776d9a1587ba87ec518fff21e",
-              "question_id": "3831954e65d8b8954fde0fc3b6b2c3290a39b69bf2ebe532a4e4ef218440541d",
-              "statement": "is the COLUMN TYPE S2 conflict supported by independent native evidence?",
               "status": "open"
             }
           ],
           "provider_fixture": null,
           "provider_authorization": null,
-          "visual_run_id": "ce16009a74692ab8320cbae98b1387d3deca5ff9f32a9789c0b1e111cc0bf097",
-          "comparison_run_id": "f9f0da5b5bc75ea12c6f0af5332507c9ca6514cd765a7dc2fb816e9b757a3a69",
+          "visual_run_id": "a3491eeb016e708fd391dadc9b7b499f7b3092d15009b716539c9f6bbd9472c7",
+          "comparison_run_id": "37e514723efe4758273115b10418ddbad0e174a78cc36d20553408cfe01554a2",
           "comparison_run_ids": [
-            "f9f0da5b5bc75ea12c6f0af5332507c9ca6514cd765a7dc2fb816e9b757a3a69"
+            "37e514723efe4758273115b10418ddbad0e174a78cc36d20553408cfe01554a2"
           ]
         }
       },
@@ -2549,8 +2549,8 @@
           "v1_ocr_assisted"
         ],
         "input_occurrences": [
-          "inp-63ce0f4185ac274504575891cca503ba",
-          "inp-ba94e92b4de20106c6f421a5f4985155"
+          "inp-42c92088f65f5db67bc2ae0008ef37e3",
+          "inp-b534e90a27e065036eecb89a6f6fc043"
         ]
       },
       "comparisons": {
@@ -2571,8 +2571,8 @@
             "regions": 1,
             "lines": 1,
             "status": "completed",
-            "started_at": "2026-10-26T05:31:32.613112+00:00",
-            "completed_at": "2026-10-26T05:31:32.615107+00:00",
+            "started_at": "2026-10-26T05:34:49.273358+00:00",
+            "completed_at": "2026-10-26T05:34:49.275415+00:00",
             "duration_s": 0.002
           }
         ]
@@ -2606,7 +2606,7 @@
   ],
   "repeatability": {
     "run1": {
-      "run_id": "run-20261026-053126-80790946",
+      "run_id": "run-20261026-053443-06acec8a",
       "findings": [
         "ecfe6b0e635d7457eeca4bc564a0637bf5e6bb86ea8d61f3447f27e0eae0e0ac",
         "f198bc85ff1658d3a99330d7186bb68ede183ea1d66b3a6f16a394d84d01f0c7"
@@ -2616,15 +2616,15 @@
           "regions": 1,
           "lines": 1,
           "status": "completed",
-          "started_at": "2026-10-26T05:31:27.082608+00:00",
-          "completed_at": "2026-10-26T05:31:28.646281+00:00",
-          "duration_s": 1.564
+          "started_at": "2026-10-26T05:34:44.376457+00:00",
+          "completed_at": "2026-10-26T05:34:45.799037+00:00",
+          "duration_s": 1.423
         }
       ],
       "processing_complete": true
     },
     "run2": {
-      "run_id": "run-20261026-053131-c638561a",
+      "run_id": "run-20261026-053448-7a1ff189",
       "findings": [
         "ecfe6b0e635d7457eeca4bc564a0637bf5e6bb86ea8d61f3447f27e0eae0e0ac",
         "f198bc85ff1658d3a99330d7186bb68ede183ea1d66b3a6f16a394d84d01f0c7"
@@ -2634,14 +2634,14 @@
           "regions": 1,
           "lines": 1,
           "status": "completed",
-          "started_at": "2026-10-26T05:31:32.613112+00:00",
-          "completed_at": "2026-10-26T05:31:32.615107+00:00",
+          "started_at": "2026-10-26T05:34:49.273358+00:00",
+          "completed_at": "2026-10-26T05:34:49.275415+00:00",
           "duration_s": 0.002
         }
       ],
       "processing_complete": true
     },
     "same_findings": true,
-    "data_root": "C:\\Users\\goe\\AppData\\Local\\Temp\\offline-core2-qual-s5rpon2b\\H_repeatability_run1\\data"
+    "data_root": "C:\\Users\\goe\\AppData\\Local\\Temp\\offline-core2-qual-itkl3iy0\\H_repeatability_run1\\data"
   }
 }
