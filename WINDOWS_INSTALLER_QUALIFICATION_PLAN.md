@@ -64,7 +64,7 @@ These values match the final Core 3B-P independent acceptance
 |---|---|---|
 | `tests/test_core3b_cross_revision.py` + `test_core3bf_resume_phase.py` + `test_core3bp_pdf_truth.py` | **58 passed** (39 + 2 + 17) | **VERIFIED** |
 | Neighboring Core 3A / Core 2 / V2 / provenance suites | **83 passed** | **VERIFIED** |
-| Full Python suite | **not completed inside this checkpoint window**; the implemented/independently accepted record is 2406 passed / 14 skipped | **NOT VERIFIED here** |
+| Full Python suite | **not completed inside this checkpoint window**; the implementer record (not independently re-run in the final acceptance) is 2406 passed / 14 skipped | **NOT VERIFIED here** |
 | Desktop `npm run typecheck` | clean | **VERIFIED** |
 | Desktop `npm run test:layout` | 115/115 checks passed | **VERIFIED** |
 | Desktop `npm run test:review-status` | 13 scenarios OK | **VERIFIED** |
@@ -148,7 +148,7 @@ release channel is required for a production-shaped Core 3B acceptance.
 | 19 | Logging, diagnostics and redaction | `bim_bridge.py` `doctor` and stderr envelope; `paths.rs::redact`; job failure detail logged, Icelandic step error shown | **Implemented and verified** (Rust/desktop tests); installed diagnostics current HEAD **NOT VERIFIED** |
 | 20 | PDF report dependencies | PyMuPDF; `report_pdf.py`; `bim_bridge.spec` bundles logo and `presentation_is.json`; `REPORT_VERSION=1.5.5` | **Implemented; production builder verified from persisted evidence; installed current HEAD NOT VERIFIED** |
 | 21 | Windows architecture | `x86_64-pc-windows-gnu`, MinGW, no MSVC; `build_release.ps1` asserts the triple and linker | **Implemented and verified** |
-| 22 | Packaging guards and offline tests | `desktop/packaging/*.tests.ps1`; `tests/test_phase5i_frozen_artifacts.py`; `tests/test_offline_core2_*`; `tests/test_ocr_stage3_real.py` (isolated OCR venv) | **Implemented and verified for the covered layers** |
+| 22 | Packaging guards and offline tests | `desktop/packaging/*.tests.ps1`; `tests/test_phase5i_frozen_artifacts.py`; `tests/test_offline_core2_*`; `tests/test_ocr_stage3_real.py` (isolated OCR venv) | **Implemented and verified for the packaging/offline layers exercised here; the real-model OCR suite requires the isolated `.venv-ocr` and was not run in this checkpoint** |
 | 23 | Clean-machine install / uninstall / reinstall | Phase 29 installed and uninstalled a DEV qualification build on the development host; no clean Windows VM/no-WebView2/no-network acceptance | **Incomplete** |
 | 24 | Native Windows Save As for both PDFs | Report builder invoked directly; native dialog not automated | **Implemented but NOT VERIFIED** |
 
