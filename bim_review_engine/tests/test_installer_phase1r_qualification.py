@@ -224,6 +224,21 @@ def test_wrong_marker_schema_is_refused(tmp_path, overrides):
     assert result.code == "ocr_qualification_marker_invalid"
 
 
+def test_release_ocr_build_switch_is_accepted(tmp_path):
+    model_dir, exe = _make_bundle(tmp_path)
+    _write_json(
+        model_dir / approved.QUALIFICATION_MARKER_NAME,
+        _marker(
+            exe,
+            overrides={
+                "build_switch": approved.RELEASE_QUALIFICATION_BUILD_SWITCH
+            },
+        ),
+    )
+    result = _evaluate(model_dir, exe)
+    assert result.authorized is True
+
+
 def test_wrong_declared_composite_is_refused(tmp_path):
     model_dir, exe = _make_bundle(tmp_path)
     _write_json(

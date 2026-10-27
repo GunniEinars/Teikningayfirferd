@@ -136,6 +136,19 @@ try {
     [IO.File]::WriteAllText($marker.path, '{"kind":"forged"}')
     Assert-Throws { Assert-OcrQualificationMarker -EngineDir $fixture.engine } 'a forged marker is refused'
 
+    Write-Host 'Scenario F: release and qualification authorities are distinct'
+    $release = New-OcrEngineFixture -Root (Join-Path $root 'release')
+    $releaseMarker = Write-OcrQualificationMarker -EngineDir $release.engine `
+        -QualificationId '0.8.0' -SourceCommit 'abc1234' -BuildId '0.8.0' -Channel release
+    Assert-True ($releaseMarker.data.build_switch -eq '-ReleaseOcr') 'the release build switch is recorded'
+    Assert-True ((Assert-OcrQualificationMarker -EngineDir $release.engine -Channel release).marker.build_switch -eq '-ReleaseOcr') 'the release marker validates for release'
+    Assert-Throws { Assert-OcrQualificationMarker -EngineDir $release.engine -Channel qualification } 'a release marker is refused for qualification'
+    $releaseDocument = Get-Content -LiteralPath $releaseMarker.path -Raw -Encoding UTF8 | ConvertFrom-Json
+    $releaseDocument.build_switch = '-QualificationOcr'
+    [IO.File]::WriteAllText($releaseMarker.path, ($releaseDocument | ConvertTo-Json -Depth 6), (New-Object Text.UTF8Encoding($false)))
+    Assert-Throws { Assert-OcrQualificationMarker -EngineDir $release.engine -Channel release } 'a relabelled release marker is refused'
+    Assert-Throws { Assert-OcrQualificationMarker -EngineDir $fixture.engine -Channel release } 'a development marker is refused for release'
+
     Write-Host 'All OCR packaging guard scenarios passed.'
 }
 finally {

@@ -272,7 +272,12 @@ weakened.
   cloud request. A model cannot be downloaded at runtime.
 - A frozen production sidecar fails closed unless it carries the explicit
   `QUALIFICATION_AUTHORIZED` marker. The bridge and Rust launcher remove ambient
-  `BIM_OCR_*` variables for installed builds.
+  `BIM_OCR_*` variables for installed builds. The marker accepts exactly two
+  explicit build switches: `-QualificationOcr` for the development qualification
+  channel and `-ReleaseOcr` for the release-channel installed build. Neither
+  switch is implied, and a marker produced by one authority is refused when the
+  build verifies the other. The compiled approval record, not the switch string,
+  is the model-payload trust anchor.
 - A qualified frozen engine validates and loads the **same** bundled approved
   model directory. An explicit `--ocr-model-dir` is refused unless it is an
   absolute canonical path resolving to exactly that directory (no `..`,

@@ -4,6 +4,27 @@ Factual version history. Historical benchmark outcomes and limitations are
 preserved as recorded; they are not rewritten. Where a phase produced a report,
 the report file is named.
 
+## INSTALLER PHASE 2 - release-channel OCR authority (unreleased; 2026-10-27)
+
+Record: `INSTALLER_PHASE2_WINDOWS_QUALIFICATION.md` (Phase 2 build record).
+Implemented in source; not an independent review or certification.
+
+- **DISTINCT RELEASE AUTHORITY.** `build_release.ps1` gains `-ReleaseOcr`, valid
+  only with `-Channel release` and `-Mode installed`. It packages the same
+  pinned, compiled-approval OCR runtime and model payload as the development
+  `-QualificationOcr` path. The two switches are mutually exclusive; a release
+  without `-ReleaseOcr` remains native-only, and `-QualificationOcr` remains
+  refused outside the qualification channel.
+- **MARKER BINDING.** The marker records `-ReleaseOcr` for a release build and
+  `-QualificationOcr` for a development qualification build. The runtime accepts
+  exactly those two switches; the compiled approval record, executable digest,
+  model digests and staged tree remain authoritative. A marker relabelled from
+  one authority to the other is refused by both the build-time guard and the
+  runtime validator.
+- **BOUNDARIES.** No schema, comparator, OCR evidence-policy, provider-routing,
+  Tauri/Rust, installed-data or release change. Model approval constants are
+  unchanged.
+
 ## INSTALLER PHASE 1-S - frozen OCR model-directory authority (unreleased; 2026-10-27)
 
 Record: `INSTALLER_PHASE1S_MODEL_DIRECTORY_CORRECTION.md` and

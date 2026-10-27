@@ -31,11 +31,20 @@ accidental drift is caught before a build.
 
 from __future__ import annotations
 
-# Frozen marker schema.  The marker is written only into the staged
-# qualification engine by ``build_release.ps1 -QualificationOcr``.
+# Frozen marker schema.  The marker is written only into the staged engine by
+# ``build_release.ps1 -QualificationOcr`` (development qualification channel) or
+# the explicit release-channel ``-ReleaseOcr`` authority.
 QUALIFICATION_MARKER_KIND = "bim-ocr-qualification-authorization"
 QUALIFICATION_MARKER_VERSION = "1.1.0"
 QUALIFICATION_BUILD_SWITCH = "-QualificationOcr"
+# Explicit release-channel packaging switch. It is deliberately distinct from
+# the development qualification switch so a production release must be built
+# with a named, reviewed authority instead of reusing the qualification channel.
+RELEASE_QUALIFICATION_BUILD_SWITCH = "-ReleaseOcr"
+QUALIFICATION_BUILD_SWITCHES = (
+    QUALIFICATION_BUILD_SWITCH,
+    RELEASE_QUALIFICATION_BUILD_SWITCH,
+)
 QUALIFICATION_MARKER_NAME = "QUALIFICATION_AUTHORIZED"
 
 # Approved model bundle identity.  Keep in sync with the source-controlled
@@ -122,8 +131,10 @@ __all__ = [
     "APPROVED_OCR_RUNTIME_DOWNLOADS_ALLOWED",
     "APPROVED_OCR_RUNTIME_MODULES",
     "APPROVED_OCR_RUNTIME_VERSION",
+    "QUALIFICATION_BUILD_SWITCHES",
     "QUALIFICATION_BUILD_SWITCH",
     "QUALIFICATION_MARKER_KIND",
     "QUALIFICATION_MARKER_NAME",
     "QUALIFICATION_MARKER_VERSION",
+    "RELEASE_QUALIFICATION_BUILD_SWITCH",
 ]

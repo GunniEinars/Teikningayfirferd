@@ -84,7 +84,7 @@ default build.
 
 #### Explicit frozen OCR qualification build
 
-`build_release.ps1` has two explicit, bounded switches:
+`build_release.ps1` has three explicit, bounded switches:
 
 - **`-QualificationOcr`** sets `BIM_OCR_PACKAGING=1` for the PyInstaller spec,
   refuses dependency drift from `requirements-ocr.txt`, collects the RapidOCR
@@ -92,6 +92,13 @@ default build.
   ONNX models, and writes the OCR qualification marker **only into the staged
   engine**. It is never implied by a normal build and is refused outside
   `-Channel qualification`.
+- **`-ReleaseOcr`** is the distinct release-channel authority for the same
+  approved payload. It is valid only with `-Channel release` and `-Mode
+  installed`; it writes the marker with the `-ReleaseOcr` build switch. A
+  release OCR build is still subject to the clean-source gate, the compiled
+  model-approval record, the staged-executable binding and the staged tree hash.
+  It cannot be combined with `-QualificationOcr`, and a release without this
+  switch remains native-only.
 - **`-FreezeOnly`** stops after the fresh freeze, staging, integrity checks and
   optional marker write. It builds no desktop application and no installer.
   This is the isolated engine-packaging/qualification path.
@@ -101,6 +108,10 @@ default build.
 $env:PATH = "<repo>\.venv-ocr\Scripts;$env:PATH"
 .\build_release.ps1 -Mode portable -Channel qualification `
     -QualificationId <fresh-id> -QualificationOcr -FreezeOnly
+
+# Release-channel qualified installer:
+.\build_release.ps1 -Mode installed -Channel release -Version 0.8.0 `
+    -OfflineWebView2 -ReleaseOcr
 ```
 
 The OCR build must use a freeze environment that exactly matches
@@ -131,7 +142,8 @@ marker is written. The marker schema is **1.1.0** and the runtime does **not**
 trust it by filename. `bim_engine/ocr_trust.py` validates:
 
 1. the marker is a non-empty JSON object with the expected kind, version and
-   build switch;
+   one of the two explicit build switches (`-QualificationOcr` or
+   `-ReleaseOcr`);
 2. its manifest id, composite model SHA-256, engine/runtime versions, CPU
    execution provider, per-model identities/digests/sizes and
    `engine_executable_sha256` match the **source-controlled compiled approval

@@ -15,6 +15,11 @@ $script:OcrMarkerFileName = 'QUALIFICATION_AUTHORIZED'
 $script:OcrMarkerVersion = '1.1.0'
 $script:OcrMarkerKind = 'bim-ocr-qualification-authorization'
 $script:OcrBuildSwitch = '-QualificationOcr'
+$script:OcrReleaseBuildSwitch = '-ReleaseOcr'
+$script:OcrBuildSwitchByChannel = @{
+    qualification = $script:OcrBuildSwitch
+    release       = $script:OcrReleaseBuildSwitch
+}
 $script:OcrModelManifestName = 'manifest.json'
 $script:OcrPackagingEnvName = 'BIM_OCR_PACKAGING'
 
@@ -168,13 +173,15 @@ function Write-OcrQualificationMarker {
         [Parameter(Mandatory)][string]$EngineDir,
         [Parameter(Mandatory)][string]$QualificationId,
         [Parameter(Mandatory)][string]$SourceCommit,
-        [Parameter(Mandatory)][string]$BuildId
+        [Parameter(Mandatory)][string]$BuildId,
+        [ValidateSet('qualification', 'release')][string]$Channel = 'qualification'
     )
     $payload = Assert-OcrFrozenPayload -EngineDir $EngineDir
     $markerPath = Get-OcrMarkerPath -EngineDir $EngineDir
     if (Test-Path -LiteralPath $markerPath) {
         throw "REFUSED: an OCR qualification marker already exists: $markerPath"
     }
+    $buildSwitch = $script:OcrBuildSwitchByChannel[$Channel]
     $marker = [ordered]@{
         kind                     = $script:OcrMarkerKind
         marker_version           = $script:OcrMarkerVersion
@@ -182,7 +189,7 @@ function Write-OcrQualificationMarker {
         build_id                 = $BuildId
         source_commit            = $SourceCommit
         created_at_utc           = (Get-Date).ToUniversalTime().ToString('o')
-        build_switch             = $script:OcrBuildSwitch
+        build_switch             = $buildSwitch
         manifest_version         = $payload.manifest_version
         manifest_id              = $payload.manifest_id
         composite_model_sha256   = $payload.composite_model_sha256
@@ -249,7 +256,10 @@ function Get-OcrQualificationEvidence {
 # validator; it is not the independent trust anchor (that is the source-
 # controlled Python approval record checked by the frozen runtime).
 function Assert-OcrQualificationMarker {
-    param([Parameter(Mandatory)][string]$EngineDir)
+    param(
+        [Parameter(Mandatory)][string]$EngineDir,
+        [ValidateSet('', 'qualification', 'release')][string]$Channel = ''
+    )
     $evidence = Get-OcrQualificationEvidence -EngineDir $EngineDir
     $marker = $evidence.marker
     $payload = $evidence.payload
@@ -259,8 +269,16 @@ function Assert-OcrQualificationMarker {
     if ([string]$marker.marker_version -ne $script:OcrMarkerVersion) {
         throw "REFUSED: OCR qualification marker version is invalid."
     }
-    if ([string]$marker.build_switch -ne $script:OcrBuildSwitch) {
-        throw "REFUSED: OCR qualification marker build switch is invalid."
+    if ([string]::IsNullOrWhiteSpace($Channel)) {
+        if ($script:OcrBuildSwitchByChannel.Values -notcontains [string]$marker.build_switch) {
+            throw "REFUSED: OCR qualification marker build switch is invalid."
+        }
+    } else {
+        $expectedSwitch = $script:OcrBuildSwitchByChannel[$Channel]
+        if ([string]$marker.build_switch -ne $expectedSwitch) {
+            throw ("REFUSED: OCR qualification marker build switch '$($marker.build_switch)' " +
+                   "does not match the requested '$Channel' channel ('$expectedSwitch').")
+        }
     }
     if ([string]$marker.manifest_version -ne [string]$payload.manifest_version) {
         throw "REFUSED: OCR qualification marker manifest version does not match the payload."

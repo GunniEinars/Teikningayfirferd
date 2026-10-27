@@ -48,6 +48,14 @@ installer was built or installed; nothing was pushed, merged, tagged or released
 > `snapshots/installer_phase1s/`. B2-B5 remain open; no installer, release, push,
 > tag, schema migration or installed-data change was made.
 
+> **Phase 2 update (2026-10-27).** The accepted Phase 1/1-R/1-S source is
+> checkpointed locally. A distinct `-ReleaseOcr` packaging authority now permits
+> the same approved OCR payload in `-Channel release -Mode installed` without
+> reusing the development qualification channel or weakening the compiled
+> approval/executable binding. The Phase 2 build record is
+> `INSTALLER_PHASE2_WINDOWS_QUALIFICATION.md`. Clean-machine installation and
+> installed-GUI claims remain separate gates.
+
 **Status vocabulary used in this plan**
 
 - **PROVEN** — directly observed from source, persisted state, tests or the

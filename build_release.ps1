@@ -33,8 +33,9 @@
          (Qualification builds never set a version.)
       4. Freeze the analysis engine with PyInstaller (onedir), stage it into
          src-tauri/engine, and assert the staged tree matches the fresh freeze.
-         With -QualificationOcr, collect the pinned local OCR runtime/models and
-         write the explicit qualification marker into the staged engine only.
+         With -QualificationOcr (development) or -ReleaseOcr (release installer),
+         collect the pinned local OCR runtime/models and write the explicit
+         qualification marker into the staged engine only.
       5. Build the frontend and the Tauri application for x86_64-pc-windows-gnu.
       6. installed: build the NSIS .exe (currentUser) in a cleaned bundle dir and
          assert the exact expected product/version/arch artifact name.
@@ -98,18 +99,29 @@
     written to the output stream.
 
 .PARAMETER QualificationOcr
-    Explicitly package the pinned local RapidOCR/ONNX Runtime CPU stack and the
-    verified ONNX model bundle, and write the OCR qualification marker into the
-    staged engine. The freeze environment must match requirements-ocr.txt
-    exactly. This switch is never implied: a normal build has no OCR runtime,
-    no OCR model bundle and no marker. The marker authorizes OCR only in the
-    staged engine; it is never written to the source tree.
+    Development qualification channel only. Explicitly package the pinned local
+    RapidOCR/ONNX Runtime CPU stack and the verified ONNX model bundle, and write
+    the OCR qualification marker into the staged engine. The freeze environment
+    must match requirements-ocr.txt exactly. This switch is never implied: a
+    normal build has no OCR runtime, no OCR model bundle and no marker. The
+    marker authorizes OCR only in the staged engine; it is never written to the
+    source tree. It is refused with -Channel release.
+
+.PARAMETER ReleaseOcr
+    Release channel only, installed mode only. The explicit release-channel
+    authority that packages the same pinned, approved OCR runtime/model payload
+    and writes the qualification marker with the distinct ``-ReleaseOcr`` build
+    switch. It is refused with -Channel qualification and with portable mode. A
+    release OCR build is still subject to the clean-source gate, compiled model
+    approval record, executable binding and staged tree verification; it never
+    accepts an unapproved payload and it does not weaken native-only isolation
+    for a build without this switch.
 
 .PARAMETER FreezeOnly
     Freeze and stage the Python engine only, then stop before the Tauri desktop
     build. This is the isolated engine-packaging/qualification path; it builds no
-    application and no installer. Use with -QualificationOcr to qualify the
-    staged offline OCR bundle.
+    application and no installer. Use with -QualificationOcr (development) or
+    -ReleaseOcr (release installed) to qualify the staged offline OCR bundle.
 
 .EXAMPLE
     ./build_release.ps1 -Mode installed
@@ -119,6 +131,7 @@
     ./build_release.ps1 -Mode installed -Channel qualification -QualificationId qual-2026-10-15-1c932f8
     ./build_release.ps1 -Mode installed -Version 0.7.7 -OfflineWebView2   # self-contained offline setup
     ./build_release.ps1 -Mode portable -Channel qualification -QualificationId ocr-qual -QualificationOcr -FreezeOnly
+    ./build_release.ps1 -Mode installed -Channel release -Version 0.8.0 -OfflineWebView2 -ReleaseOcr
     ./build_release.ps1 -Mode installed -Channel qualification -ValidateOnly -PlanPath .\plan.json
 #>
 [CmdletBinding()]
@@ -133,6 +146,7 @@ param(
     [switch]$ValidateOnly,
     [switch]$OfflineWebView2,
     [switch]$QualificationOcr,
+    [switch]$ReleaseOcr,
     [switch]$FreezeOnly,
     [string]$PlanPath
 )
@@ -285,16 +299,28 @@ if ($LASTEXITCODE -eq 0) {
 Write-Host "Tauri CLI: $((& $tauriCmd[0] $tauriCmd[1] --version) 2>&1)"
 
 if (-not (Test-Path $SpecPath)) { Fail "engine spec not found: $SpecPath" }
+if ($QualificationOcr -and $ReleaseOcr) {
+    Fail "-QualificationOcr and -ReleaseOcr are mutually exclusive; each names one explicit packaging authority."
+}
 if ($QualificationOcr -and $Channel -ne "qualification") {
     Fail ("-QualificationOcr is only valid with -Channel qualification. A production release " +
           "must never carry the OCR qualification marker or an unqualified OCR bundle.")
 }
+if ($ReleaseOcr -and $Channel -ne "release") {
+    Fail ("-ReleaseOcr is only valid with -Channel release. It is the explicit release-channel " +
+          "OCR authority; the development qualification channel uses -QualificationOcr.")
+}
+if ($ReleaseOcr -and $Mode -ne "installed") {
+    Fail "-ReleaseOcr is only valid with -Mode installed (the qualified Windows installer)."
+}
+$PackOcr = [bool]($QualificationOcr -or $ReleaseOcr)
+$OcrBuildSwitch = if ($ReleaseOcr) { '-ReleaseOcr' } else { '-QualificationOcr' }
 
 # Record the toolchain actually present (read-only, best-effort). Captured for
 # both channels and written into the manifest so a future build can be compared
 # against this one (build drift). Missing tools are recorded as $null.
 $toolchain = Get-BuildToolchain -MingwBin $MingwBin -TauriCmd $tauriCmd -Triple $Triple
-$freezeToolchain = Assert-FreezeToolchain -Toolchain $toolchain -RequireOcr:$QualificationOcr
+$freezeToolchain = Assert-FreezeToolchain -Toolchain $toolchain -RequireOcr:$PackOcr
 Write-Host "Freeze toolchain: Python $($freezeToolchain.actual_python), PyInstaller $($freezeToolchain.actual_pyinstaller), hooks $($freezeToolchain.actual_pyinstaller_hooks_contrib)"
 
 # --- 2. Decide the identity and refuse a duplicate publication FIRST -----------
@@ -426,6 +452,8 @@ if ($ValidateOnly) {
             tauri_config_overlays = $planOverlays
             webview2            = $webView2
             qualification_ocr   = [bool]$QualificationOcr
+            release_ocr         = [bool]$ReleaseOcr
+            ocr_packaging       = [bool]$PackOcr
             freeze_only         = [bool]$FreezeOnly
             installation        = [ordered]@{
                 product_name           = $ProductName
@@ -505,9 +533,9 @@ try {
         if (-not $sourceDateEpoch) { $sourceDateEpoch = '1700000000' }
         $env:SOURCE_DATE_EPOCH = [string]$sourceDateEpoch
         $env:PYTHONHASHSEED = '0'
-        if ($QualificationOcr) {
+        if ($PackOcr) {
             $env:BIM_OCR_PACKAGING = '1'
-            Write-Host "OCR packaging: enabled (-QualificationOcr; staged marker only)"
+            Write-Host "OCR packaging: enabled ($OcrBuildSwitch; staged marker only)"
         } else {
             Remove-Item Env:BIM_OCR_PACKAGING -ErrorAction SilentlyContinue
         }
@@ -567,23 +595,24 @@ try {
     # describes exactly what will be installed.
     $ocrEvidence = $null
     $nativeIsolation = $null
-    if ($QualificationOcr) {
+    if ($PackOcr) {
         Step "Authorizing the staged offline OCR bundle"
         try {
             $ocrPayload = Assert-OcrFrozenPayload -EngineDir $StageDir
             $ocrMarker = Write-OcrQualificationMarker -EngineDir $StageDir `
                 -QualificationId $(if ($plan.IsQualification) { $plan.QualificationId } else { $plan.BuildId }) `
-                -SourceCommit $RepoInfo.Commit -BuildId $plan.BuildId
+                -SourceCommit $RepoInfo.Commit -BuildId $plan.BuildId -Channel $plan.Channel
             # Validate the marker that was just written against the staged
-            # payload before any evidence is accepted.
-            [void](Assert-OcrQualificationMarker -EngineDir $StageDir)
+            # payload and the requested channel before any evidence is accepted.
+            [void](Assert-OcrQualificationMarker -EngineDir $StageDir -Channel $plan.Channel)
         } catch {
             Fail $_.Exception.Message
         }
         $stageTree = Get-TreeHash $StageDir
         $ocrEvidence = [ordered]@{
             enabled                  = $true
-            build_switch             = '-QualificationOcr'
+            channel                  = $plan.Channel
+            build_switch             = $OcrBuildSwitch
             marker_path              = '_internal/bim_engine/ocr_models/QUALIFICATION_AUTHORIZED'
             marker_version           = '1.1.0'
             marker_sha256            = $ocrMarker.sha256

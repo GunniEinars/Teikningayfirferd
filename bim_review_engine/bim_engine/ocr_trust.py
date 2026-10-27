@@ -205,11 +205,11 @@ def _validate_marker_schema(
             expected=approved.QUALIFICATION_MARKER_VERSION,
             actual=data.get("marker_version"),
         )
-    if data.get("build_switch") != approved.QUALIFICATION_BUILD_SWITCH:
+    if data.get("build_switch") not in approved.QUALIFICATION_BUILD_SWITCHES:
         raise _QualificationRefusal(
             "ocr_qualification_marker_invalid",
-            "OCR qualification marker was not created by the explicit OCR build switch",
-            expected=approved.QUALIFICATION_BUILD_SWITCH,
+            "OCR qualification marker was not created by an explicit OCR build switch",
+            expected=list(approved.QUALIFICATION_BUILD_SWITCHES),
             actual=data.get("build_switch"),
         )
     for field_name, label in (
