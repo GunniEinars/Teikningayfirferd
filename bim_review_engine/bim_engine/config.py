@@ -57,7 +57,13 @@ class Config:
     # OCR in a frozen/installed build (``ocr_feature`` still fails closed).
     ocr_engineering_comparison_enabled: bool = False
     # Optional explicit model directory for isolated tests/qualification.
+    # ``ocr_model_dir_requested`` preserves the caller's exact path so the
+    # frozen-build authority check can reject relative, traversal and
+    # link/junction aliases before ``ocr_model_dir`` is resolved for the loader.
+    # A qualified frozen build ignores this override and uses only its bundled
+    # approved directory (see ``ocr_feature.resolve_ocr_model_dir``).
     ocr_model_dir: Path | None = None
+    ocr_model_dir_requested: Path | None = None
     # Verified source-snapshot retention. Snapshots live under the app-owned
     # data directory and are removed when the runtime closes. Crash leftovers
     # are reclaimed at the next OCR runtime start using an ownership marker and
@@ -83,7 +89,10 @@ class Config:
         if self.source_root is not None:
             self.source_root = Path(self.source_root).resolve()
         if self.ocr_model_dir is not None:
-            self.ocr_model_dir = Path(self.ocr_model_dir).resolve()
+            requested = Path(self.ocr_model_dir).expanduser()
+            if self.ocr_model_dir_requested is None:
+                self.ocr_model_dir_requested = requested
+            self.ocr_model_dir = requested.resolve()
 
     @property
     def reports_dir(self) -> Path:

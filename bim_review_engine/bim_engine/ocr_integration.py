@@ -577,14 +577,24 @@ def build_ocr_runtime(
     engine: Any | None = None,
     analysis_run_id: str | None = None,
 ) -> OcrRuntime:
-    """Create the bounded runtime. The caller owns its lifetime."""
+    """Create the bounded runtime. The caller owns its lifetime.
+
+    In a qualified frozen build the model directory that is actually loaded is
+    resolved from the approved bundled payload (never from a caller-supplied
+    override).  A refused override raises before any OCR engine or inference is
+    constructed; the caller records the explicit qualification limitation.
+    """
 
     require_ocr_fusion(config)
+    from .ocr_feature import OcrModelDirRefused, resolve_ocr_model_dir
+
+    selected_model_dir, refusal = resolve_ocr_model_dir(config)
+    if refusal is not None:
+        raise OcrModelDirRefused(refusal)
     if engine is None:
-        model_dir = config.ocr_model_dir
         engine = OcrEngine(
             OcrEngineConfig(
-                model_dir=model_dir,
+                model_dir=selected_model_dir,
                 num_threads=config.ocr_num_threads,
                 inter_op_threads=config.ocr_inter_op_threads,
                 max_image_pixels=config.ocr_max_image_pixels,
@@ -598,10 +608,60 @@ def build_ocr_runtime(
         engine=engine,
         analysis_run_id=analysis_run_id,
     )
+    if analysis_run_id:
+        _record_model_authority(db, analysis_run_id, runtime.engine)
     # App-owned startup sweep: bounded, marker-guarded and conservative. It
     # never deletes an active run, an unowned directory or a linked path.
     _cleanup_once(runtime)
     return runtime
+
+
+def _record_model_authority(db: Database, run_id: str, engine: Any) -> None:
+    """Persist the model-directory authority used by this run (frozen only).
+
+    No schema change: this is a normal run event carrying the selected model
+    directory, manifest identity, composite digest and qualification marker
+    digest.  It complements the OCR run rows, which already persist the
+    manifest id and model digest for every inference.
+    """
+
+    from .ocr_feature import is_frozen_build, qualification_build_status
+
+    if not is_frozen_build():
+        return
+    # Verify the actual bytes against the manifest (and the compiled approval
+    # record through the engine's frozen check) before claiming provenance.
+    # An invalid bundle raises and never reaches an OCR run.
+    engine.verify_models()
+    status = qualification_build_status()
+    try:
+        model_dir = str(engine.config.resolved_model_dir())
+        manifest = engine.manifest
+        detail = json.dumps(
+            {
+                "model_dir": model_dir,
+                "manifest_id": str(manifest.manifest_id),
+                "composite_model_sha256": str(manifest.composite_model_sha256),
+                "marker_path": status.marker_path,
+                "marker_sha256": status.marker_sha256,
+                "models": list(status.models),
+            },
+            sort_keys=True,
+        )
+    except Exception:  # provenance must never break native indexing
+        return
+    try:
+        existing = db.get_events(run_id)
+    except Exception:
+        existing = []
+    for row in existing:
+        if row["kind"] == "ocr_model_authority" and row["detail"] == detail:
+            return
+    try:
+        db.add_event(run_id, "ocr_model_authority", detail)
+    except Exception:
+        # A provenance write failure must not abort native or OCR work.
+        return
 
 
 @dataclass

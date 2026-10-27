@@ -1,0 +1,273 @@
+{
+  "schema": "teikningayfirferd-installer-phase1-ocr-qualification/1",
+  "recorded_at_utc": "2026-10-27T18:30:00Z",
+  "source": {
+    "repository": "C:\\Users\\goe\\Build\\Formatting\\Yfirferð teikninga númera sniða",
+    "head": "7f64903ceacaaf2a60d1386560e34ebd8933b4f7",
+    "tree": "ed6b6bbb56ccd670f899b210cdfac8dbc9c16a94",
+    "accepted_core3b_checkpoint": "6addeb3bfb2ba3b9708217e946a308b55bc651e8",
+    "working_tree": "dirty (implementation slice; no commit/push authorized)",
+    "channel": "qualification",
+    "mode": "freeze-only"
+  },
+  "environment": {
+    "os": "Windows-11-10.0.26200-SP0",
+    "python": "3.12.10",
+    "pyinstaller": "6.22.3",
+    "pyinstaller_hooks_contrib": "2026.9",
+    "venv": ".venv-ocr",
+    "source_date_epoch": "1793116611",
+    "python_hash_seed": "0"
+  },
+  "dependencies": {
+    "rapidocr": "3.10.0",
+    "onnxruntime": "1.31.0",
+    "opencv-python-headless": "5.0.0.93",
+    "Pillow": "13.0.0",
+    "numpy": "2.5.4",
+    "PyMuPDF": "1.27.2.3",
+    "shapely": "2.2.0",
+    "pyclipper": "1.4.0",
+    "omegaconf": "2.4.0",
+    "PyYAML": "6.0.3",
+    "six": "1.17.0",
+    "tqdm": "4.70.1",
+    "requests": "2.34.2",
+    "colorlog": "6.12.0",
+    "protobuf": "7.36.2",
+    "flatbuffers": "25.12.19",
+    "packaging": "26.3",
+    "networkx": "3.7",
+    "tabulate": "0.10.0",
+    "certifi": "2026.10.19",
+    "charset-normalizer": "3.5.2",
+    "idna": "3.20",
+    "urllib3": "2.8.0"
+  },
+  "model_manifest": {
+    "manifest_id": "ppocrv6-small-onnx-rapidocr-3.10.0",
+    "composite_model_sha256": "8300A3F662747D2DCE100146D5400AF50BC40FDB610B4499AF36758413F3D179",
+    "engine": "rapidocr",
+    "engine_version": "3.10.0",
+    "runtime": "onnxruntime",
+    "runtime_version": "1.31.0",
+    "execution_provider": "CPUExecutionProvider",
+    "deployment": "offline-bundled",
+    "runtime_downloads_allowed": false,
+    "models": {
+      "det": {
+        "model_id": "PP-OCRv6_small_det",
+        "file": "models/PP-OCRv6_det_small.onnx",
+        "bytes": 9929594,
+        "sha256": "090F04ABCD9D9A7498BC4EBF677E4CB9BDCE1FE4197DDB7E529F1EF44E1FF94F"
+      },
+      "rec": {
+        "model_id": "PP-OCRv6_small_rec",
+        "file": "models/PP-OCRv6_rec_small.onnx",
+        "bytes": 21234383,
+        "sha256": "6F327246B50388F3C176AE304BD95767EA6DC0C9AE92153EF8CBE210B3C14884"
+      },
+      "cls": {
+        "model_id": "ch_ppocr_mobile_v2.0_cls",
+        "file": "models/ch_ppocr_mobile_v2.0_cls_mobile.onnx",
+        "bytes": 585532,
+        "sha256": "E47ACEDF663230F8863FF1AB0E64DD2D82B838FCEB5957146DAB185A89D6215C"
+      }
+    },
+    "licenses": {
+      "engine_code": "Apache-2.0",
+      "models": "Apache-2.0",
+      "commercial_redistribution_allowed": true,
+      "license_file": "LICENSE-APACHE-2.0.txt",
+      "notice_file": "MODEL_LICENSES.md"
+    }
+  },
+  "frozen_artifact": {
+    "qualification_id": "installer-phase1-20261027-5",
+    "stage_path": "desktop/src-tauri/engine",
+    "isolated_evidence_path": "%TEMP%/kilo/installer-phase1/engine-authorized-final",
+    "files": 128,
+    "uncompressed_bytes": 303472619,
+    "freeze_tree_sha256": "296c641ccde6b2fb2ae26ff9c0bbba1ffe25fbdbf94c6587b4278a958c2dfc1d",
+    "staged_tree_sha256": "c782c8d8415cc9cb5c7fe6592675f47aa35f74a968e524c021b05ec89ce3e622",
+    "bim_bridge_exe_sha256": "AB4F428103EAD7A6CEBF99C5BAE9FBD231827DF6EAE355B0273C1B26BEC2AD72",
+    "reproducibility": {
+      "builds": ["installer-phase1-20261027-4", "installer-phase1-20261027-5"],
+      "freeze_tree_identical": true,
+      "exe_identical": true,
+      "note": "Staged trees differ only by the explicit marker content (qualification id and creation time)."
+    },
+    "marker": {
+      "path": "_internal/bim_engine/ocr_models/QUALIFICATION_AUTHORIZED",
+      "sha256": "21219A390F7106D4CE55C1F6398CFEF92EF8172A0F4D3B5EBDEA96A405D9748C",
+      "source_tree_marker": false
+    },
+    "runtime_binaries": {
+      "onnxruntime.dll": {
+        "bytes": 19288928,
+        "sha256": "AA7737CC5C987286F09F6F12304FA786EA697B11B4CA7AB59A027FF4CE343A9C"
+      },
+      "onnxruntime_providers_shared.dll": {
+        "bytes": 21856,
+        "sha256": "029AF27204CFF24103C5837A0EB507E4A31EF269116F400C6B25C5457DDC9A32"
+      },
+      "onnxruntime_pybind11_state.pyd": {
+        "bytes": 19998048,
+        "sha256": "F514D95A3095E85A3708BA051F8747EDD8E4B968FB7B86F6E3478E1DF3292D76"
+      },
+      "cv2.pyd": {
+        "bytes": 85848064,
+        "sha256": "EEFEDF6EE006A84BBC7D3DF5EC66046429B8C95DBFD5F8F8F98C5772B91D6D48"
+      },
+      "opencv_videoio_ffmpeg500_64.dll": {
+        "bytes": 30876160,
+        "sha256": "7AABFF029D1FA47CF56EDE4DBBE05DC62DA3208F07CD16471D4C966A33F9AA31"
+      },
+      "PIL/_imaging.cp312-win_amd64.pyd": {
+        "bytes": 2662400,
+        "sha256": "7140F56D38DD6CD51512F8122386BCB914C5DF2A82EB5F719C973527D9213CEE"
+      }
+    }
+  },
+  "frozen_ocr_inference": {
+    "run_id": "run-20261027-181923-29ebc9ca",
+    "index_status": "completed",
+    "coverage": "partially_analyzed",
+    "ocr_required_pages": 1,
+    "ocr_completed_pages": 1,
+    "ocr_runs": 1,
+    "ocr_regions": 1,
+    "ocr_lines": 1,
+    "ocr_text": "550",
+    "ocr_confidence": 0.99999,
+    "ocr_model_id": "PP-OCRv6_small_det+PP-OCRv6_small_rec+ch_ppocr_mobile_v2.0_cls",
+    "ocr_model_sha256": "8300A3F662747D2DCE100146D5400AF50BC40FDB610B4499AF36758413F3D179",
+    "actual_session_providers": {
+      "det": ["CPUExecutionProvider"],
+      "cls": ["CPUExecutionProvider"],
+      "rec": ["CPUExecutionProvider"]
+    },
+    "detection": {
+      "pairs_admitted": 2,
+      "different_comparisons": 2,
+      "ocr_observations": 1,
+      "ocr_assisted_findings": 1,
+      "findings_inserted": 2
+    },
+    "contract": {
+      "counts_total": 2,
+      "ocr_assisted_findings": 1,
+      "native_dimension_comparison_findings": 1,
+      "current": 2,
+      "stale": 0
+    },
+    "v2": {
+      "execution_status": "completed",
+      "engineering_complete": false,
+      "provider_requests": 0,
+      "provider_live": false,
+      "external_requests": 0
+    },
+    "pdf": {
+      "detailed_pages": 8,
+      "management_pages": 5,
+      "included_findings": 2
+    },
+    "provider_responses": 0
+  },
+  "negative_cases": {
+    "no_marker": {
+      "state": "unavailable",
+      "reason": "frozen_build_ocr_not_qualified",
+      "native_pair_comparison": {
+        "pairs_admitted": 2,
+        "findings_inserted": 2,
+        "ocr_observations": 0
+      }
+    },
+    "missing_model": {
+      "state": "unavailable",
+      "models_verified": false,
+      "reason": "pinned OCR model files are missing or do not match the manifest",
+      "coverage": "partially_analyzed",
+      "ocr_completed_pages": 0,
+      "explicit_limitation": true
+    },
+    "corrupt_model": {
+      "state": "unavailable",
+      "models_verified": false,
+      "error_code": "model_hash_mismatch",
+      "coverage": "partially_analyzed",
+      "ocr_completed_pages": 0,
+      "explicit_limitation": true
+    }
+  },
+  "edge_fixtures": {
+    "skewed_titleblock": {
+      "ocr_identity": "A-101",
+      "coverage": "partially_analyzed",
+      "blank_regions_inspected_no_text": 3,
+      "findings": 0
+    },
+    "native_ocr_identifier_conflict": {
+      "native_identifier": "A-101",
+      "ocr_identifier": "A-201",
+      "ocr_confidence": 0.99997,
+      "identity": "unresolved",
+      "findings": 0
+    },
+    "mixed_native_scanned_titleblock": {
+      "identity": "resolved_ocr_supported",
+      "coverage": "partially_analyzed",
+      "findings": 0
+    }
+  },
+  "offline_isolation": {
+    "proxy_canary": "http://127.0.0.1:18766",
+    "proxy_connections_observed": 0,
+    "visual_model_responses": 0,
+    "v2_external_requests": 0,
+    "fake_ambient_provider_credentials": true,
+    "synthetic_legacy_consent": {
+      "consent_version": "0.9.0",
+      "refused": true,
+      "error_kind": "v2_dev_refused",
+      "provider_responses": 0
+    },
+    "network_blocked_source_ocr_tests": "23 passed",
+    "limitation": "No host-level packet capture/firewall was used; the runtime proof is the local proxy canary plus static local-model paths, zero provider responses and the source blocked-socket suite."
+  },
+  "regression": {
+    "frozen_acceptance_tests": "4 passed (final artifact)",
+    "frozen_core3b": {
+      "cross_revision_status": "completed",
+      "pairs_admitted": 2,
+      "revision_change_findings": 2
+    },
+    "frozen_core3a": {
+      "cross_view_status": "completed",
+      "distinct_views": 2,
+      "pairs_admitted": 2,
+      "findings": 2
+    },
+    "source_core3a_core3b_tests": "93 passed",
+    "source_full_python_suite": "2421 passed, 11 skipped (excluding the separately run real OCR suite)",
+    "source_real_ocr_suite": "23 passed",
+    "packaging_guards": [
+      "ocr_packaging.tests.ps1: passed",
+      "test_installer_phase1_ocr_packaging.py: 6 passed",
+      "workspace_paths.tests.ps1: passed",
+      "release_publish.tests.ps1: passed",
+      "qualification.tests.ps1: passed",
+      "toolchain.tests.ps1: passed"
+    ]
+  },
+  "limitations": [
+    "No installer was built, signed or installed; no clean-machine GUI acceptance.",
+    "No Tauri/WebView2 or Rust code changed.",
+    "No independent adversarial review of this slice.",
+    "OCR recognition accuracy was not assessed on real drawings; only synthetic fixtures were used.",
+    "Compressed installer growth, cold start, peak RSS and CPU timing were not measured.",
+    "The proxy canary is not a host firewall or packet capture; it is one isolation control among several."
+  ]
+}

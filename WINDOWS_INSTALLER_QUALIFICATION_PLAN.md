@@ -9,6 +9,45 @@ existing installer architecture, and define the exact gates for a new fully
 offline Windows internal-test installer. No product feature was implemented; no
 installer was built or installed; nothing was pushed, merged, tagged or released.
 
+> **Phase 1 update (2026-10-27).** The B1 OCR packaging prerequisite is now
+> implemented in source and frozen-verified (synthetic fixtures) by
+> `INSTALLER_PHASE1_FROZEN_OCR_QUALIFICATION.md`. A normal build remains
+> native-only; an explicit `-QualificationOcr` freeze contains RapidOCR/ONNX
+> Runtime CPU, OpenCV, Pillow and the pinned models, and writes the staged
+> qualification marker. B2-B5 (frozen Core 3B installer run, qualification
+> production shape, clean-machine/absent-WebView2/no-network install, native Save
+> As/installed Results) remain open. The Phase 1 record is authoritative for the
+> OCR packaging state; this plan's earlier "OCR absent" rows describe the
+> pre-Phase-1 baseline.
+
+> **Phase 1-R update (2026-10-27).** The two independently confirmed Phase 1
+> defects are corrected in source and re-verified: (a) the frozen qualification
+> marker is no longer accepted by filename — it is bound to a source-controlled
+> compiled approval record, the actual model bytes/manifest/licence/allowlist and
+> the staged executable; empty, forged, substituted, extra-resource and
+> symlink/junction payloads are refused; (b) native-only freezes explicitly
+> exclude OCR packages/data and are re-checked after staging, so both the default
+> and OCR-enabled freeze interpreters produce native-only engines. Python/
+> PyInstaller (and OCR hooks-contrib) are asserted before building, and
+> `-QualificationOcr` is restricted to the qualification channel. See
+> `INSTALLER_PHASE1R_AUTHORIZATION_AND_ISOLATION_CORRECTION.md` and
+> `snapshots/installer_phase1r/`. B2-B5 remain open; no installer, release, push,
+> tag, schema migration or installed-data change was made.
+
+> **Phase 1-S update (2026-10-27).** The remaining Phase 1 blocker is corrected
+> in source and frozen-verified: a qualified frozen engine now loads only the
+> bundled approved OCR model directory. An explicit `--ocr-model-dir` that is
+> not an absolute canonical path resolving to exactly that directory is refused
+> before any OCR engine/inference; relative paths, `..` traversal,
+> junctions/symlinks and alternate self-consistent bundles are refused. The
+> loader re-verifies the manifest/model identities against the compiled approval
+> record, closing the post-qualification check-then-use gap. Source development
+> keeps the explicit override. A refusal records an explicit coverage limitation
+> and preserves native Core 3A/3B/V2 analysis; no provider fallback occurs. See
+> `INSTALLER_PHASE1S_MODEL_DIRECTORY_CORRECTION.md` and
+> `snapshots/installer_phase1s/`. B2-B5 remain open; no installer, release, push,
+> tag, schema migration or installed-data change was made.
+
 **Status vocabulary used in this plan**
 
 - **PROVEN** — directly observed from source, persisted state, tests or the
@@ -323,18 +362,22 @@ that consent.
 
 ## 6. Local OCR/model packaging requirements
 
-### 6.1 Current state
+### 6.1 Pre-Phase-1 state (historical; superseded for source packaging)
 
-The source has a complete, pinned local OCR path, but the frozen sidecar does
-not contain it:
+Before Installer Phase 1, the source had a complete, pinned local OCR path but the
+frozen sidecar did not contain it:
 
-- `desktop/packaging/bim_bridge.spec` excludes `PIL` and does not collect
+- `desktop/packaging/bim_bridge.spec` excluded `PIL` and did not collect
   `rapidocr`, `onnxruntime`, `cv2`, or `bim_engine/ocr_models`;
-- `requirements.txt` does not include the OCR dependency set;
-- `BUILD.md` explicitly records the Stage 1 OCR packaging plan as **NOT BUILT**;
-- a frozen build without `ocr_models/QUALIFICATION_AUTHORIZED` refuses OCR;
-- therefore the current installed engine would truthfully report OCR
-  unavailable, but it cannot satisfy requirement C or workflow step D.6.
+- `requirements.txt` did not include the OCR dependency set;
+- `BUILD.md` recorded the Stage 1 OCR packaging plan as **NOT BUILT**;
+- a frozen build without `ocr_models/QUALIFICATION_AUTHORIZED` refused OCR;
+- therefore the pre-Phase-1 installed engine would truthfully report OCR
+  unavailable, but it could not satisfy requirement C or workflow step D.6.
+
+Phase 1 (2026-10-27) resolves the **source packaging** prerequisite with
+`-QualificationOcr`/`-FreezeOnly`; the installer/clean-machine gates remain open.
+See `INSTALLER_PHASE1_FROZEN_OCR_QUALIFICATION.md`.
 
 ### 6.2 Bounded packaging change required
 
@@ -469,7 +512,7 @@ engine.
 
 | ID | Blocker | Why it blocks | Classification |
 |---|---|---|---|
-| B1 | **OCR runtime and models are not packaged.** `bim_bridge.spec` excludes `PIL` and does not collect RapidOCR/ONNX/OpenCV or `ocr_models`; the frozen gate refuses OCR. | Requirement C and workflow step D.6 cannot be met; the installed app is native-only. | **Required before creating the OCR-capable installer** |
+| B1 | **OCR runtime and models are not packaged (pre-Phase-1 baseline).** `bim_bridge.spec` excluded `PIL` and did not collect RapidOCR/ONNX/OpenCV or `ocr_models`; the frozen gate refused OCR. | Phase 1 now packages the pinned OCR stack/models behind `-QualificationOcr`, writes the marker only into the staged qualification engine, and verifies real frozen local inference on synthetic fixtures. Installer and clean-machine acceptance are still open. | **Addressed in source (2026-10-27); installer proof still required** — see `INSTALLER_PHASE1_FROZEN_OCR_QUALIFICATION.md` |
 | B2 | **The current Core 3B HEAD has not been frozen and run as an installed application.** | Source/focused tests do not prove the frozen sidecar, resource paths, OCR, migrations or PDFs. | **Required before distributing an internal-test build** |
 | B3 | **The qualification channel is not production-shaped for Core 3B.** `installed-dev` requires `BIM_V2_DEV=1` for V2 and keeps DEV seams. | A qualification installer cannot prove the accepted installed V2/offline workflow. | **Build-path decision required before the build**; use the release channel on a disposable profile/VM |
 | B4 | **Clean-machine / absent-WebView2 / no-network installation is unverified.** Phase 29 exercised the DEV installer on a host that already had WebView2. | The primary purpose of the offline installer is a machine without WebView2/network. | **Required before distributing an internal-test build** |

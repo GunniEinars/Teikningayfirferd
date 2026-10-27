@@ -36,7 +36,8 @@ if ($nsis) {
 Write-Host 'Scenario C: full toolchain capture shape'
 $tc = Get-BuildToolchain -MingwBin 'C:\msys64\mingw64\bin' -TauriCmd @('cargo', 'tauri') -Triple 'x86_64-pc-windows-gnu'
 $expectedKeys = @(
-    'python', 'python_executable', 'pyinstaller', 'pymupdf', 'shapely', 'numpy',
+    'python', 'python_executable', 'pyinstaller', 'pyinstaller_hooks_contrib',
+    'pymupdf', 'shapely', 'numpy',
     'rustc', 'rust_host', 'cargo', 'node', 'npm',
     'tauri_cli', 'nsis', 'nsis_path', 'mingw_gcc', 'mingw_bin', 'rust_target'
 )
@@ -58,6 +59,31 @@ Assert-True ($null -eq $tc2.mingw_gcc) 'an unresolvable MinGW compiler yields nu
 Assert-True ($tc2.mingw_bin -eq 'C:\no\such\mingw\bin') 'the requested MinGW bin is still recorded'
 Assert-True ($null -eq $tc2.tauri_cli) 'an absent Tauri CLI yields null'
 Assert-True ($null -ne $tc2.python) 'other probes still succeed'
+
+Write-Host 'Scenario E: the freeze toolchain is asserted exactly'
+$required = [pscustomobject]@{
+    python                    = '3.12.10'
+    pyinstaller               = '6.22.3'
+    pyinstaller_hooks_contrib = '2026.9'
+}
+$accepted = Assert-FreezeToolchain -Toolchain $required
+Assert-True ($accepted.required_python -eq '3.12.10') 'the required Python version is recorded'
+Assert-True ($accepted.required_pyinstaller -eq '6.22.3') 'the required PyInstaller version is recorded'
+$acceptedOcr = Assert-FreezeToolchain -Toolchain $required -RequireOcr
+Assert-True ($acceptedOcr.required_pyinstaller_hooks_contrib -eq '2026.9') 'the OCR hooks-contrib version is recorded'
+$wrongPython = [pscustomobject]@{ python = '3.11.9'; pyinstaller = '6.22.3'; pyinstaller_hooks_contrib = '2026.9' }
+$threw = $false
+try { [void](Assert-FreezeToolchain -Toolchain $wrongPython) } catch { $threw = $true }
+Assert-True $threw 'a drifted Python version is refused'
+$wrongPyInstaller = [pscustomobject]@{ python = '3.12.10'; pyinstaller = '6.21.0'; pyinstaller_hooks_contrib = '2026.9' }
+$threw = $false
+try { [void](Assert-FreezeToolchain -Toolchain $wrongPyInstaller) } catch { $threw = $true }
+Assert-True $threw 'a drifted PyInstaller version is refused'
+$wrongHooks = [pscustomobject]@{ python = '3.12.10'; pyinstaller = '6.22.3'; pyinstaller_hooks_contrib = '2026.8' }
+$threw = $false
+try { [void](Assert-FreezeToolchain -Toolchain $wrongHooks -RequireOcr) } catch { $threw = $true }
+Assert-True $threw 'a drifted OCR hooks-contrib version is refused'
+Assert-True ($null -ne (Assert-FreezeToolchain -Toolchain $wrongHooks)) 'native-only accepts a different hooks-contrib patch level but records it'
 
 if ($script:failures -gt 0) {
     Write-Host "`n$($script:failures) assertion(s) failed." -ForegroundColor Red

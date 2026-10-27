@@ -58,17 +58,17 @@ PyInstaller spec collects the Shapely extension and GEOS DLLs and no longer
 excludes NumPy. Redistribution obligations are recorded in
 `THIRD_PARTY_NOTICES.md`; a release must include the applicable licence texts.
 
-### Optional Stage 1/Stage 3 OCR environment (not part of the default build)
+### Offline OCR packaging (qualification only; not a release)
 
-The offline OCR foundation and Stage 3 fusion are experimental and
-feature-flagged OFF. They are **not** installed by `requirements.txt`, are not
-imported by the normal pipeline and are not present in the current frozen
-sidecar. For isolated OCR/fusion tests and the synthetic qualification tool only:
+The offline OCR foundation and the native/OCR fusion path are experimental. They
+are **not** installed by `requirements.txt`, are not imported by the normal
+native pipeline, and are **not** part of a normal frozen engine. Isolated
+OCR/fusion tests use `.venv-ocr`:
 
 ```powershell
 cd bim_review_engine
 python -m venv .venv-ocr
-.venv-ocr\Scripts\python -m pip install -r requirements-ocr.txt pytest
+.venv-ocr\Scripts\python -m pip install -r requirements-ocr.txt pytest pyinstaller==6.22.3
 .venv-ocr\Scripts\python -m pytest tests\test_ocr_policy.py tests\test_ocr_engine.py tests\test_ocr_storage.py tests\test_ocr_qualification.py tests\test_ocr_fusion.py tests\test_ocr_integration.py tests\test_ocr_remediation.py tests\test_stage3_remediation_2026_10_23.py tests\test_stage3_closure_2026_10_23.py -q
 # Real local OCR acceptance (real RapidOCR/ONNX models, network blocked):
 .venv-ocr\Scripts\python -m pytest tests\test_ocr_stage3_real.py -q
@@ -82,30 +82,100 @@ python -m venv .venv-ocr
 lock file into an isolated environment is equivalent; neither is part of the
 default build.
 
-Stage 3 fusion requires **both** `BIM_OCR_EXPERIMENTAL=1` and
-`BIM_OCR_FUSION=1` (or the equivalent `Config` fields). Enabling OCR never
-triggers a provider request and never downloads a model.
+#### Explicit frozen OCR qualification build
 
-A frozen production sidecar fails closed unless it contains the explicit
-`bim_engine/ocr_models/QUALIFICATION_AUTHORIZED` marker. The desktop bridge
-strips both OCR variables from a frozen process, and the Rust sidecar launcher
-removes them for installed distributions. A qualification package that is
-intended to run OCR frozen must add the marker deliberately; ambient environment
-variables alone are insufficient. Stage 6 owns the frozen packaging and marker
-decision.
+`build_release.ps1` has two explicit, bounded switches:
+
+- **`-QualificationOcr`** sets `BIM_OCR_PACKAGING=1` for the PyInstaller spec,
+  refuses dependency drift from `requirements-ocr.txt`, collects the RapidOCR
+  runtime, ONNX Runtime CPU binaries, OpenCV, Pillow and the three verified
+  ONNX models, and writes the OCR qualification marker **only into the staged
+  engine**. It is never implied by a normal build and is refused outside
+  `-Channel qualification`.
+- **`-FreezeOnly`** stops after the fresh freeze, staging, integrity checks and
+  optional marker write. It builds no desktop application and no installer.
+  This is the isolated engine-packaging/qualification path.
+
+```powershell
+# Isolated frozen offline-OCR engine (no application, no installer):
+$env:PATH = "<repo>\.venv-ocr\Scripts;$env:PATH"
+.\build_release.ps1 -Mode portable -Channel qualification `
+    -QualificationId <fresh-id> -QualificationOcr -FreezeOnly
+```
+
+The OCR build must use a freeze environment that exactly matches
+`requirements-ocr.txt`; the spec fails closed for a missing package, version
+drift, a missing or hash-mismatched model, a missing model licence/notice, or a
+`QUALIFICATION_AUTHORIZED` marker accidentally present in the source tree.
+`PIL` is required and is not excluded in the OCR branch; `pytesseract` remains
+excluded. Only the ONNX Runtime CPU backend is collected; no GPU, Paddle,
+OpenVINO, TensorRT or Tesseract dependency is added.
+
+A qualified frozen engine may load only the bundled approved `ocr_models`
+directory. `--ocr-model-dir` is a source-development feature; in a frozen build
+an override is accepted only when it is an absolute canonical path resolving to
+the bundled directory (no `..`, symlink, junction or alias) and is otherwise
+refused before OCR construction (`ocr_qualification_model_dir_unapproved` or
+`ocr_qualification_path_escape`). See
+`INSTALLER_PHASE1S_MODEL_DIRECTORY_CORRECTION.md`.
+
+Every freeze asserts **Python 3.12.10** and **PyInstaller 6.22.3** before
+building; an OCR freeze additionally requires **pyinstaller-hooks-contrib
+2026.9**. The spec asserts every package pin in `requirements-ocr.txt`. The
+same-toolchain freeze remains reproducible under `SOURCE_DATE_EPOCH` and
+`PYTHONHASHSEED=0`.
+
+The marker is written after staging, so the fresh freeze tree and the staged
+tree are hashed separately and the frozen payload is verified again before the
+marker is written. The marker schema is **1.1.0** and the runtime does **not**
+trust it by filename. `bim_engine/ocr_trust.py` validates:
+
+1. the marker is a non-empty JSON object with the expected kind, version and
+   build switch;
+2. its manifest id, composite model SHA-256, engine/runtime versions, CPU
+   execution provider, per-model identities/digests/sizes and
+   `engine_executable_sha256` match the **source-controlled compiled approval
+   record** in `bim_engine/ocr_model_approval.py`;
+3. the bundled `manifest.json`, actual model bytes and sizes, licence/notice
+   contents and the exact model-directory allowlist match that approval record;
+4. the marker belongs to the actual `bim_bridge.exe` and no model path is
+   absolute, traversing, a symbolic link or a junction.
+
+An empty, truncated, malformed, forged, substituted, extra-resource or
+link-escaped payload is refused. OCR remains unavailable, native analysis
+remains valid, coverage records the explicit qualification limitation, and no
+provider fallback occurs. The marker's digest is an integrity/accidental-
+substitution guard, not a cryptographic signature; the compiled approval record
+is the in-application trust anchor, and an attacker who can replace the engine
+code is outside this threat model (see
+`INSTALLER_PHASE1R_AUTHORIZATION_AND_ISOLATION_CORRECTION.md`).
+
+A normal build explicitly excludes `rapidocr`, `onnxruntime`, `cv2`, `PIL`,
+`pyclipper`, `omegaconf`, YAML and the other OCR-only packages in the spec's
+`excludes`, and the spec asserts the collected TOC contains no OCR runtime,
+model or configuration resource. After staging, `Assert-NativeOnlyFrozenEngine`
+scans the actual frozen tree for the marker, `ocr_models`, ONNX files, OCR
+runtime packages/binaries and OCR configuration; any hit fails the build. The
+native-only property therefore does not depend on the freeze interpreter's
+installed packages. The native engine keeps NumPy, PyMuPDF, Shapely/GEOS and all
+other legitimate non-OCR dependencies.
+
+The desktop bridge strips both OCR variables from a frozen process, and the Rust
+sidecar launcher removes them for installed distributions. Ambient environment
+variables alone cannot authorize frozen OCR.
 
 `requirements-ocr.txt` pins RapidOCR 3.10.0, ONNX Runtime 1.31.0, OpenCV,
 Pillow, NumPy and the supporting Python packages. The three ONNX models are
 vendored in `bim_review_engine/bim_engine/ocr_models/models/` with a versioned
 manifest and SHA-256 verification. Do not add PaddleOCR or Tesseract.
 
-**Stage 2 native generalisation and Stage 3 fusion add no build dependency and
-no packaging change.** They use the existing PyMuPDF extraction path and Python
-engine modules; they do not add ONNX/OCR to the frozen sidecar, do not change
-the installer and do not authorize a 0.7.8/0.7.9 rebuild. Stage 6 is responsible
-for PyInstaller dependency collection, ONNX/OpenCV DLLs, bundled model integrity,
-installer size, offline clean-machine installation and runtime verification on a
-second Windows computer.
+The Phase 1 frozen packaging/inference evidence is in
+`INSTALLER_PHASE1_FROZEN_OCR_QUALIFICATION.md`; the Phase 1-R authorization and
+native-isolation correction is in
+`INSTALLER_PHASE1R_AUTHORIZATION_AND_ISOLATION_CORRECTION.md` with
+`snapshots/installer_phase1r/`. Packaging success is not a release: independent
+adversarial review, a clean-machine offline first run and installed-GUI
+acceptance remain required, and this slice builds no installer.
 
 The GNU linker and `windres` cannot read non-ASCII paths, and this repository's
 folder name contains Icelandic characters. The release script therefore builds
@@ -302,41 +372,51 @@ recorded as Phase evidence, not inferred from the wrapper. This is build
 evidence, not a substitute for a clean-machine install test. No installer is
 built or installed by `-ValidateOnly` or by the offline packaging tests.
 
-## Stage 1 OCR packaging plan (NOT BUILT)
+## Frozen offline OCR packaging (Phase 1-R implemented; qualification only)
 
-The Stage 1 OCR foundation is **not** in the frozen sidecar, the 0.7.9 installer
-or any accepted release. The following is the required future packaging change
-and must be validated by a new, separately reviewed release stage:
+The earlier "NOT BUILT" checklist is superseded by the explicit
+`-QualificationOcr` / `-FreezeOnly` path described above. Current facts:
 
-1. **Dependencies.** Install `requirements-ocr.txt` in the freeze environment;
-   pin the exact versions. Do not add PaddleOCR or Tesseract.
-2. **PyInstaller spec** (`desktop/packaging/bim_bridge.spec`):
-   - remove the `PIL` exclusion;
-   - keep `pytesseract` excluded;
-   - add `rapidocr`, `onnxruntime`, `cv2` and their data/DLLs via
-     `collect_submodules`, `collect_dynamic_libs` and `collect_data_files`;
-   - bundle `bim_engine/ocr_models/` (three ONNX files, `manifest.json`,
-     `LICENSE-APACHE-2.0.txt`, `MODEL_LICENSES.md`) under the same relative path
-     so `OcrModelManifest` resolves it from the frozen sidecar;
-   - keep `upx=False` and sign the resulting binaries.
-3. **Offline first-run.** The sidecar must OCR a synthetic crop with the network
-   disabled and with `DownloadFile.run`/`requests` blocked. No model may be
-   downloaded. A missing or hash-mismatched model must show an explicit OCR
-   error, not silently degrade to empty text.
-4. **Size/performance.** Current estimate is roughly 180–210 MB uncompressed
-   engine growth and roughly 70–100 MB compressed installer growth (accepted
-   architecture estimate, not a measurement). The real size, cold start, warm
-   OCR, peak RSS and CPU thread behaviour must be measured on the frozen
-   sidecar and a clean Windows VM.
-5. **Schema.** The first release containing this code will migrate historical
-   data additively to **v16** (v14 OCR evidence/cache, v15 run-scoped coverage
-   and plan generations, then v16 pass-scoped coverage history and identity
-   applicability/provenance). Development validated the migration only on
-   disposable synthetic databases; it did not migrate installed data.
-6. **Acceptance.** Independent adversarial review, new version, annotated tag,
-   installer SHA-256 traceability, Defender scan, clean-machine offline
-   first-run and installed-GUI acceptance are required. The accepted 0.7.9
-   installer must not be rebuilt or replaced.
+1. **Dependencies.** The OCR freeze environment must match
+   `requirements-ocr.txt` exactly. The spec refuses drift and still excludes
+   PaddleOCR and Tesseract. Python 3.12.10 and PyInstaller 6.22.3 are asserted
+   for every freeze; an OCR freeze also requires hooks-contrib 2026.9.
+2. **Native-only spec boundary.** When `BIM_OCR_PACKAGING` is off, the spec
+   explicitly excludes RapidOCR, ONNX Runtime, OpenCV (`cv2`), Pillow (`PIL`),
+   pyclipper, omegaconf, YAML and the other OCR-only packages, and it asserts the
+   collected TOC contains no OCR runtime/model/configuration resource. After
+   staging, `Assert-NativeOnlyFrozenEngine` re-checks the actual frozen tree.
+   A build from an OCR-enabled interpreter is therefore still native-only.
+3. **OCR spec.** The OCR branch keeps `pytesseract` excluded, collects the
+   RapidOCR runtime, ONNX Runtime CPU binaries, OpenCV, Pillow and YAML
+   configuration, and bundles `bim_engine/ocr_models/` (three ONNX files,
+   `manifest.json`, licence and notice) under the frozen package path.
+   `upx=False` is unchanged.
+4. **Strict qualification.** The runtime consumes marker schema **1.1.0** only
+   through `bim_engine/ocr_trust.py`, which binds the marker, bundled manifest,
+   actual model bytes/sizes, licence/notice, allowlist, CPU engine/runtime
+   identity and the staged `bim_bridge.exe` to the compiled approval record in
+   `bim_engine/ocr_model_approval.py`. Empty/forged/substituted/extra-resource/
+   link-escaped payloads are refused. See "Explicit frozen OCR qualification
+   build" above.
+5. **Offline first-run.** Real frozen inference was exercised with the network
+   canary and fake ambient provider credentials; the model files are local and
+   the engine never downloads. A missing or hash-mismatched model produces an
+   explicit qualification limitation, leaves native analysis valid, and never
+   falls back to a provider.
+6. **Size.** The measured frozen OCR engine is **128 files / 303,490,556 bytes
+   uncompressed** for the Phase 1-R tree (about 289 MB). Native-only trees are
+   **78 files / 97,469,968 bytes** (default interpreter) and **79 files /
+   97,601,306 bytes** (OCR interpreter; the difference is the installed NumPy
+   patch openblas payload). No installer was built, so compressed installer
+   growth and clean-machine timings are **not measured** in this slice.
+7. **Schema.** Schema **v18** is unchanged; this packaging slice adds no
+   migration and does not modify installed data.
+8. **Acceptance.** Independent adversarial review, a new version, annotated tag,
+   installer SHA-256 traceability, Defender scan, clean-machine offline first-run
+   and installed-GUI acceptance remain required. The accepted 0.7.9 installer
+   must not be rebuilt or replaced. Phase 1-R is an implementer acceptance
+   candidate, not a release.
 
 ## Side-by-side DEV qualification installation
 
@@ -473,9 +553,15 @@ The script performs, in order:
    and **restores the originals in `finally`**, including on failure.
 4. **Engine freeze** — `python -m PyInstaller --noconfirm --clean` using
    `desktop/packaging/bim_bridge.spec` (onedir), staged into
-   `desktop/src-tauri/engine/`. The staged tree is verified **byte-identical**
-   to the fresh freeze (tree SHA-256), and the engine `bim_bridge.exe` SHA-256
-   is captured.
+   `desktop/src-tauri/engine/`. The freeze sets `SOURCE_DATE_EPOCH` to the source
+   commit time and `PYTHONHASHSEED=0`, so the same source and dependency set
+   produce the same freeze tree and `bim_bridge.exe` SHA-256. The staged tree is
+   verified **byte-identical** to the fresh freeze (tree SHA-256), and the engine
+   `bim_bridge.exe` SHA-256 is captured. With `-QualificationOcr`, the spec
+   collects the pinned OCR runtime/models, the staged payload is verified again,
+   and the qualification marker is written **after** the fresh-freeze comparison;
+   the staged tree is then re-hashed. With `-FreezeOnly`, the script stops here
+   and builds no desktop application or installer.
 5. **Tauri build** — for `x86_64-pc-windows-gnu` with
    `CARGO_TARGET_X86_64_PC_WINDOWS_GNU_LINKER=x86_64-w64-mingw32-gcc`; for the
    installed mode it adds `--config src-tauri/tauri.installer.conf.json`. With
@@ -516,14 +602,22 @@ Both channels additionally record: `channel` (`release`/`qualification`),
 target arch, bundler, Tauri config), `installation` (product name, application
 identifier and executable name — `main_binary_name` — the artifact installs as),
 an optional `webview2` object for `-OfflineWebView2` builds (mode, overlay,
-source installer name/version/bytes/SHA-256/signature, embedded oname), and
-`toolchain` — the *actual*
-versions of the tools used (Python, PyInstaller,
+source installer name/version/bytes/SHA-256/signature, embedded oname), an
+optional `ocr_qualification` object for `-QualificationOcr` builds (marker
+version/path/SHA-256, manifest id/version, composite model SHA-256, engine/
+runtime versions, execution provider, engine executable SHA-256, model files and
+runtime binaries), an optional `native_isolation` object for a normal build
+(files, bytes, checked package names, no marker/model payload), and `toolchain` —
+the *actual* versions of the tools used (Python, PyInstaller, hooks-contrib,
 PyMuPDF, Shapely/GEOS, Rust, Cargo, Rust target, Node, npm, Tauri CLI, NSIS,
-MinGW/GNU). These appended keys are ignored by older readers. The toolchain
-record is **provenance for drift investigation, not a reproducibility
-guarantee**: timestamps and packaging metadata differ across machines, so
-byte-identical output is not claimed.
+MinGW/GNU). These appended keys are ignored by older readers.
+
+The Python **engine freeze** is reproducible when the recorded
+`SOURCE_DATE_EPOCH` (source commit time) and `PYTHONHASHSEED=0` are used: the
+freeze tree and `bim_bridge.exe` SHA-256 are identical across repeated builds of
+the same source and dependency set. The full installer remains **not**
+byte-identical across machines because Tauri/NSIS metadata and timestamps
+differ; no installer reproducibility is claimed.
 
 ```powershell
 Get-FileHash -Algorithm SHA256 dist\phase6c\release\Teikningayfirferd-Setup-0.6.12-x64.exe

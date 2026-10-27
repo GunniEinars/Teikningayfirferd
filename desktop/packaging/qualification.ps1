@@ -28,7 +28,7 @@ if (-not (Get-Command Assert-PathUnderRoot -ErrorAction SilentlyContinue)) {
 
 # Bumped whenever the packaging workflow's outputs/fields change, so a manifest
 # can be tied to the workflow version that produced it.
-$script:PackagingWorkflowVersion = '1.3.0'
+$script:PackagingWorkflowVersion = '1.4.0'
 $script:Channels = @('release', 'qualification')
 $script:QualificationRootRelative = 'dist\qualification'
 
@@ -600,7 +600,9 @@ function New-BuildManifest {
         [AllowNull()]$ArchiveSha256 = $null,
         [AllowEmptyString()][string]$InstallationIdentifier = '',
         [AllowEmptyString()][string]$MainBinaryName = '',
-        [AllowNull()]$WebView2 = $null
+        [AllowNull()]$WebView2 = $null,
+        [AllowNull()]$OcrQualification = $null,
+        [AllowNull()]$NativeIsolation = $null
     )
     if ($Triple -ne $Plan.TargetTriple) {
         throw "REFUSED: target triple '$Triple' does not match the resolved plan's '$($Plan.TargetTriple)'."
@@ -657,6 +659,19 @@ function New-BuildManifest {
             $m.build_configuration.tauri_config_overlays = @([string](Get-JsonProperty $WebView2 'config'))
             $m.build_configuration.webview2_mode = [string](Get-JsonProperty $WebView2 'mode')
         }
+    }
+    # Offline OCR packaging provenance: recorded only for an explicit OCR
+    # qualification build, so native-only manifests keep their previous shape.
+    if ($null -ne $OcrQualification) {
+        $m.ocr_qualification = $OcrQualification
+        $m.build_configuration.qualification_ocr = $true
+    }
+    # Native-only package-boundary evidence: recorded only for a normal build so
+    # a release manifest proves the frozen engine did not inherit OCR packages
+    # from the freeze interpreter.
+    if ($null -ne $NativeIsolation) {
+        $m.native_isolation = $NativeIsolation
+        $m.build_configuration.qualification_ocr = $false
     }
     # Installation identity: which product/identifier this artifact installs as.
     # For a qualification build this is the isolated DEV identity, which must

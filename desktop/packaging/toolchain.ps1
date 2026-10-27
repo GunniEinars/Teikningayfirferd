@@ -91,6 +91,10 @@ function Get-BuildToolchain {
     $tc.pyinstaller = if ($r.ExitCode -eq 0) { Get-FirstLine $r.Text } else { $null }
 
     $r = Invoke-ToolCapture -FilePath $PythonExe -Arguments @(
+        '-c', "import importlib.metadata as m;print(m.version('pyinstaller-hooks-contrib'))")
+    $tc.pyinstaller_hooks_contrib = if ($r.ExitCode -eq 0) { Get-FirstLine $r.Text } else { $null }
+
+    $r = Invoke-ToolCapture -FilePath $PythonExe -Arguments @(
         '-c', "import fitz; v=getattr(fitz,'version',None); print(v[0] if isinstance(v,tuple) and v else (v or ''))")
     $tc.pymupdf = if ($r.ExitCode -eq 0) { Get-FirstLine $r.Text } else { $null }
 
@@ -145,4 +149,40 @@ function Get-BuildToolchain {
     $tc.rust_target = $Triple
 
     return [pscustomobject]$tc
+}
+
+# Assert the exact freeze toolchain before a build. Recording the toolchain is
+# not enough: a drifted PyInstaller/Python can silently change the frozen tree.
+# The OCR qualification path additionally requires the hooks-contrib version
+# used by the accepted Phase 1 freeze. OCR package versions are asserted by the
+# spec against requirements-ocr.txt.
+function Assert-FreezeToolchain {
+    param(
+        [Parameter(Mandatory)] $Toolchain,
+        [switch]$RequireOcr
+    )
+    $problems = @()
+    if ([string]$Toolchain.python -ne '3.12.10') {
+        $problems += "Python 3.12.10 is required; found '$([string]$Toolchain.python)'"
+    }
+    if ([string]$Toolchain.pyinstaller -ne '6.22.3') {
+        $problems += "PyInstaller 6.22.3 is required; found '$([string]$Toolchain.pyinstaller)'"
+    }
+    if ($RequireOcr -and [string]$Toolchain.pyinstaller_hooks_contrib -ne '2026.9') {
+        $problems += ("pyinstaller-hooks-contrib 2026.9 is required for an OCR qualification " +
+                      "freeze; found '$([string]$Toolchain.pyinstaller_hooks_contrib)'")
+    }
+    if ($problems.Count -gt 0) {
+        throw ("REFUSED: unsupported freeze toolchain: " + ($problems -join '; ') +
+               ". Use the exact accepted toolchain; do not rely on whatever happens to be installed.")
+    }
+    return [pscustomobject]@{
+        required_python                       = '3.12.10'
+        required_pyinstaller                  = '6.22.3'
+        required_pyinstaller_hooks_contrib    = if ($RequireOcr) { '2026.9' } else { $null }
+        actual_python                         = [string]$Toolchain.python
+        actual_pyinstaller                    = [string]$Toolchain.pyinstaller
+        actual_pyinstaller_hooks_contrib      = [string]$Toolchain.pyinstaller_hooks_contrib
+        ocr_qualification                     = [bool]$RequireOcr
+    }
 }

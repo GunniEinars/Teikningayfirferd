@@ -1,8 +1,11 @@
-# Stage 1 offline OCR dependency set - experimental, feature-flagged OFF.
+# Stage 1 offline OCR dependency set - experimental.
 #
 # Install ONLY into an isolated environment when running the OCR tests or the
 # synthetic qualification tool. The default engine requirements
-# (`requirements.txt`) and the frozen sidecar are unchanged.
+# (`requirements.txt`) and a normal frozen sidecar remain native-only. An
+# explicit `build_release.ps1 -QualificationOcr` freeze uses this lock and
+# bundles the pinned OCR runtime and the engine's verified model copy; it writes
+# the qualification marker only into the staged qualification engine.
 #
 #   python -m venv .venv-ocr
 #   .venv-ocr\Scripts\python -m pip install -r requirements-ocr.txt

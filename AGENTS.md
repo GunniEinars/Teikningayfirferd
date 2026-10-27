@@ -571,6 +571,80 @@ ignored, packaging guards and rendered production PDFs from copied isolated Core
 3BF evidence. No provider request, installer, release or push. See
 `CORE3BP_PDF_TRUTH_CORRECTION.md`. Do not begin a later CORE slice automatically.
 
+**INSTALLER PHASE 1 (2026-10-27) is implemented in source, uncommitted and
+unreleased; it is not independently reviewed.** It adds the explicit
+`build_release.ps1 -QualificationOcr` and `-FreezeOnly` packaging path: a normal
+freeze stays native-only, while an explicit OCR qualification freeze requires an
+exact `requirements-ocr.txt` environment, collects RapidOCR/ONNX Runtime CPU,
+OpenCV, Pillow and the verified three-model bundle, and writes the
+`QUALIFICATION_AUTHORIZED` marker only into the staged engine. The spec refuses
+dependency drift, missing/hash-mismatched models, missing licence/notice and a
+source-tree marker. The frozen engine was exercised with authorized models for
+genuine local OCR inference (synthetic scanned value `550`, confidence 0.99999),
+V1/V2, both PDFs, and missing-marker/missing-model/corrupt-model fail-closed
+paths; a final reproducibility check produced identical engine freeze trees and
+`bim_bridge.exe` SHA-256 with `SOURCE_DATE_EPOCH`/`PYTHONHASHSEED=0`. No
+installer, installation, release, tag, push, schema change or installed-data
+change was made; no Tauri/Rust code changed. See
+`INSTALLER_PHASE1_FROZEN_OCR_QUALIFICATION.md` and
+`snapshots/installer_phase1/qualification-2026-10-27.json`. Phase 2 may begin
+only as read-only planning after independent adversarial review and separate
+authorization.
+
+**INSTALLER PHASE 1-R (2026-10-27) is implemented in source, uncommitted and
+unreleased; it is not independently reviewed.** It corrects the two confirmed
+Phase 1 defects. The frozen OCR qualification gate no longer accepts a file by
+name: it validates the marker schema/version/build switch, binds it to the
+approved model identities and composite digest in a source-controlled compiled
+approval record (`bim_engine/ocr_model_approval.py`), verifies the actual model
+bytes, licence/notice, exact resource allowlist and the staged
+`bim_bridge.exe` digest, and refuses empty, malformed, forged, substituted,
+extra-resource and symlink/junction payloads. A failed validation leaves OCR
+unavailable, records an explicit coverage limitation and keeps native analysis
+valid; it never falls back to a provider. Native-only freezes now exclude the
+OCR packages/data explicitly in the spec and are re-checked after staging, so a
+build from the OCR-enabled environment is native-only. Python 3.12.10/PyInstaller
+6.22.3 are asserted for every freeze; an OCR freeze also asserts
+hooks-contrib 2026.9 and is restricted to the qualification channel. Same-
+toolchain repeated OCR freezes produced identical pre-marker freeze trees and
+`bim_bridge.exe` SHA-256. The authorized frozen engine still performs real local
+OCR (`550`, confidence 0.99999), preserves native/Core 3A/Core 3B comparisons and
+both PDFs, and completed V2 offline with zero provider requests and zero canary
+connections. No installer, installation, release, tag, push, schema change or
+installed-data change was made; no Tauri/Rust code changed. See
+`INSTALLER_PHASE1R_AUTHORIZATION_AND_ISOLATION_CORRECTION.md` and
+`snapshots/installer_phase1r/`. Phase 2 may begin only as read-only planning
+after independent adversarial acceptance of this correction and separate
+authorization.
+
+**INSTALLER PHASE 1-S (2026-10-27) is implemented in source, uncommitted and
+unreleased; it is not independently reviewed.** It closes the remaining Phase 1
+blocker: a qualified frozen engine validated the bundled approved OCR payload but
+could load an alternate `--ocr-model-dir` and verify it only against its own
+editable manifest. A frozen build now resolves the model directory through the
+qualification authority and loads the bundled approved directory itself; an
+explicit override is accepted only if it is an absolute canonical path with no
+`..`/symlink/junction component that resolves to exactly that directory, and is
+otherwise refused before any OCR engine or inference (`model_dir_unapproved` or
+`path_escape`). The loader independently refuses a non-bundled directory and
+re-verifies the manifest/model identities against the compiled approval record
+in `verify_models()`/`initialize()`/`doctor()`, closing the post-qualification
+check-then-use gap. Source development keeps the explicit override. A refusal
+records an explicit coverage limitation, persists no OCR run, preserves native
+Core 3A/3B/V2 analysis and never falls back to a provider; an accepted run
+persists the selected model directory, manifest id, composite digest, marker hash
+and model keys as an `ocr_model_authority` event (no schema change). The frozen
+matrix covers approved, alternate valid/self-consistent/invalid, same-bytes
+unapproved, relative/traversal/junction/symlink, missing/corrupt bundled,
+empty/forged marker, native-only override, repeated Full Review, Core 3A/3B and
+offline V2; a local TCP canary accepted no connection. No installer,
+installation, release, tag, push, schema change or installed-data change was
+made; no Tauri/Rust code changed. See
+`INSTALLER_PHASE1S_MODEL_DIRECTORY_CORRECTION.md` and
+`snapshots/installer_phase1s/`. A later slice may begin only after focused
+independent adversarial acceptance of this correction and separate
+authorization.
+
 ## Documentation is a release gate
 
 Every change that alters behaviour, commands, architecture, versions, or

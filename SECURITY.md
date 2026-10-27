@@ -273,6 +273,14 @@ weakened.
 - A frozen production sidecar fails closed unless it carries the explicit
   `QUALIFICATION_AUTHORIZED` marker. The bridge and Rust launcher remove ambient
   `BIM_OCR_*` variables for installed builds.
+- A qualified frozen engine validates and loads the **same** bundled approved
+  model directory. An explicit `--ocr-model-dir` is refused unless it is an
+  absolute canonical path resolving to exactly that directory (no `..`,
+  symlink, junction or alias); the loader re-verifies the manifest and all model
+  identities/digests against the compiled approval record before constructing
+  the backend. A self-consistent alternate manifest is never a substitute for
+  the approved payload, and a refusal never falls back to a provider. Source
+  development keeps the explicit override.
 - OCR source bytes are resolved and SHA-256 verified through the registered
   project-file resolver **before any durable OCR run/region is created**. The
   verified bytes are then copied into a per-runtime immutable snapshot and the

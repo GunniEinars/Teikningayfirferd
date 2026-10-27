@@ -288,6 +288,17 @@ def test_doctor_reports_models_without_initializing():
     assert report["models_verified"] is True
 
 
+def test_doctor_reports_the_actual_local_execution_provider():
+    pytest.importorskip("rapidocr")
+    onnxruntime = pytest.importorskip("onnxruntime")
+    report = OcrEngine(OcrEngineConfig()).doctor()
+    assert report["models_verified"] is True
+    assert report["backend_available"] is True
+    assert report["execution_provider"] == "CPUExecutionProvider"
+    assert "CPUExecutionProvider" in report["onnxruntime_providers"]
+    assert "CPUExecutionProvider" in onnxruntime.get_available_providers()
+
+
 # ---------------------------------------------------------------------------
 # Feature flag
 # ---------------------------------------------------------------------------

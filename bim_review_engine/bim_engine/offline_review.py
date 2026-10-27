@@ -108,6 +108,7 @@ def ocr_status(config: Any) -> dict[str, Any]:
     """
 
     from .ocr_engine import OcrEngine, OcrEngineConfig
+    from .ocr_feature import resolve_ocr_model_dir
 
     capabilities = full_review_capabilities(config)
     payload: dict[str, Any] = {
@@ -116,24 +117,32 @@ def ocr_status(config: Any) -> dict[str, Any]:
         "available": False,
         "reason": None,
         "doctor": None,
+        "model_dir": None,
+        "model_dir_authorized": None,
     }
-    if not capabilities["frozen_build"]:
-        build_allowed = True
-    else:
-        build_allowed = bool(capabilities["qualification_authorized"])
-    if not build_allowed:
-        payload["reason"] = (
-            "frozen_build_ocr_not_qualified: a frozen build without the explicit "
-            "qualification marker cannot run local OCR"
-        )
+    selected_model_dir, refusal = resolve_ocr_model_dir(config)
+    if refusal is not None:
+        payload["qualification"] = refusal.to_dict()
+        payload["model_dir_authorized"] = False
+        payload["reason"] = f"{refusal.code}: {refusal.message}"
+        payload["models_verified"] = False
+        payload["backend_available"] = False
         return payload
+    if capabilities["frozen_build"]:
+        payload["model_dir_authorized"] = True
+        from .ocr_feature import qualification_build_status
+
+        payload["qualification"] = qualification_build_status().to_dict()
+    payload["model_dir"] = (
+        str(selected_model_dir) if selected_model_dir is not None else None
+    )
     if not capabilities["ocr_fusion_enabled"]:
         payload["state"] = "disabled"
         payload["reason"] = "local OCR is not enabled for this review profile"
     try:
         engine = OcrEngine(
             OcrEngineConfig(
-                model_dir=getattr(config, "ocr_model_dir", None),
+                model_dir=selected_model_dir,
                 num_threads=int(getattr(config, "ocr_num_threads", 2) or 2),
                 inter_op_threads=int(
                     getattr(config, "ocr_inter_op_threads", 1) or 1

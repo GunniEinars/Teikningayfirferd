@@ -33,6 +33,8 @@
          (Qualification builds never set a version.)
       4. Freeze the analysis engine with PyInstaller (onedir), stage it into
          src-tauri/engine, and assert the staged tree matches the fresh freeze.
+         With -QualificationOcr, collect the pinned local OCR runtime/models and
+         write the explicit qualification marker into the staged engine only.
       5. Build the frontend and the Tauri application for x86_64-pc-windows-gnu.
       6. installed: build the NSIS .exe (currentUser) in a cleaned bundle dir and
          assert the exact expected product/version/arch artifact name.
@@ -95,6 +97,20 @@
     With -ValidateOnly, write the plan JSON to this path. Without it the plan is
     written to the output stream.
 
+.PARAMETER QualificationOcr
+    Explicitly package the pinned local RapidOCR/ONNX Runtime CPU stack and the
+    verified ONNX model bundle, and write the OCR qualification marker into the
+    staged engine. The freeze environment must match requirements-ocr.txt
+    exactly. This switch is never implied: a normal build has no OCR runtime,
+    no OCR model bundle and no marker. The marker authorizes OCR only in the
+    staged engine; it is never written to the source tree.
+
+.PARAMETER FreezeOnly
+    Freeze and stage the Python engine only, then stop before the Tauri desktop
+    build. This is the isolated engine-packaging/qualification path; it builds no
+    application and no installer. Use with -QualificationOcr to qualify the
+    staged offline OCR bundle.
+
 .EXAMPLE
     ./build_release.ps1 -Mode installed
     ./build_release.ps1 -Mode installed -Version 0.5.5
@@ -102,6 +118,7 @@
     ./build_release.ps1 -Mode installed -AllowNonCanonicalSource   # authorized alternate tree
     ./build_release.ps1 -Mode installed -Channel qualification -QualificationId qual-2026-10-15-1c932f8
     ./build_release.ps1 -Mode installed -Version 0.7.7 -OfflineWebView2   # self-contained offline setup
+    ./build_release.ps1 -Mode portable -Channel qualification -QualificationId ocr-qual -QualificationOcr -FreezeOnly
     ./build_release.ps1 -Mode installed -Channel qualification -ValidateOnly -PlanPath .\plan.json
 #>
 [CmdletBinding()]
@@ -115,6 +132,8 @@ param(
     [switch]$AllowNonCanonicalSource,
     [switch]$ValidateOnly,
     [switch]$OfflineWebView2,
+    [switch]$QualificationOcr,
+    [switch]$FreezeOnly,
     [string]$PlanPath
 )
 
@@ -134,6 +153,7 @@ $StageDir   = Join-Path $SrcTauri "engine"
 . (Join-Path $DesktopDir "packaging\release_publish.ps1")
 . (Join-Path $DesktopDir "packaging\qualification.ps1")
 . (Join-Path $DesktopDir "packaging\toolchain.ps1")
+. (Join-Path $DesktopDir "packaging\ocr_packaging.ps1")
 
 # --- Authoritative-source guard (runs BEFORE any file operation) --------------
 # Refuses a stale, similarly named sibling; a directory that is not a git
@@ -265,11 +285,17 @@ if ($LASTEXITCODE -eq 0) {
 Write-Host "Tauri CLI: $((& $tauriCmd[0] $tauriCmd[1] --version) 2>&1)"
 
 if (-not (Test-Path $SpecPath)) { Fail "engine spec not found: $SpecPath" }
+if ($QualificationOcr -and $Channel -ne "qualification") {
+    Fail ("-QualificationOcr is only valid with -Channel qualification. A production release " +
+          "must never carry the OCR qualification marker or an unqualified OCR bundle.")
+}
 
 # Record the toolchain actually present (read-only, best-effort). Captured for
 # both channels and written into the manifest so a future build can be compared
 # against this one (build drift). Missing tools are recorded as $null.
 $toolchain = Get-BuildToolchain -MingwBin $MingwBin -TauriCmd $tauriCmd -Triple $Triple
+$freezeToolchain = Assert-FreezeToolchain -Toolchain $toolchain -RequireOcr:$QualificationOcr
+Write-Host "Freeze toolchain: Python $($freezeToolchain.actual_python), PyInstaller $($freezeToolchain.actual_pyinstaller), hooks $($freezeToolchain.actual_pyinstaller_hooks_contrib)"
 
 # --- 2. Decide the identity and refuse a duplicate publication FIRST -----------
 if ($Version -and ($Version -notmatch '^\d+\.\d+\.\d+$')) {
@@ -285,6 +311,9 @@ if ((-not $isQualification) -and $QualificationId) {
 }
 if ($OfflineWebView2 -and $Mode -ne 'installed') {
     Fail "-OfflineWebView2 is only valid with -Mode installed (an NSIS setup); the portable ZIP installs no runtime."
+}
+if ($FreezeOnly -and $ValidateOnly) {
+    Fail "-FreezeOnly and -ValidateOnly are mutually exclusive."
 }
 
 $ConfJson0 = (Read-Utf8 $ConfPath) | ConvertFrom-Json
@@ -396,6 +425,8 @@ if ($ValidateOnly) {
             tauri_config        = $plan.TauriConfig
             tauri_config_overlays = $planOverlays
             webview2            = $webView2
+            qualification_ocr   = [bool]$QualificationOcr
+            freeze_only         = [bool]$FreezeOnly
             installation        = [ordered]@{
                 product_name           = $ProductName
                 application_identifier = $InstallationIdentifier
@@ -463,7 +494,23 @@ try {
     Remove-Item -LiteralPath $EngineDist, $EngineWork -Recurse -Force -ErrorAction SilentlyContinue
     New-Item -ItemType Directory -Force -Path $EngineDist, $EngineWork | Out-Null
     Push-Location $RepoRoot
+    $previousOcrPackaging = $env:BIM_OCR_PACKAGING
+    $previousSourceDateEpoch = $env:SOURCE_DATE_EPOCH
+    $previousPythonHashSeed = $env:PYTHONHASHSEED
+    $sourceDateEpoch = $null
     try {
+        # Reproducible freeze: pin the archive timestamps to the source commit
+        # time and remove PyInstaller's hash-randomised module ordering.
+        $sourceDateEpoch = (& git show -s --format=%ct $RepoInfo.Commit 2>$null | Select-Object -First 1)
+        if (-not $sourceDateEpoch) { $sourceDateEpoch = '1700000000' }
+        $env:SOURCE_DATE_EPOCH = [string]$sourceDateEpoch
+        $env:PYTHONHASHSEED = '0'
+        if ($QualificationOcr) {
+            $env:BIM_OCR_PACKAGING = '1'
+            Write-Host "OCR packaging: enabled (-QualificationOcr; staged marker only)"
+        } else {
+            Remove-Item Env:BIM_OCR_PACKAGING -ErrorAction SilentlyContinue
+        }
         # PyInstaller writes its version banner to stderr even at WARN level.
         # Windows PowerShell 5 treats native stderr as a terminating error when
         # ErrorActionPreference is Stop, so scope the preference to this call and
@@ -477,7 +524,24 @@ try {
             $ErrorActionPreference = $savedErrorActionPreference
         }
         if ($LASTEXITCODE -ne 0) { Fail "PyInstaller engine freeze failed" }
-    } finally { Pop-Location }
+    } finally {
+        if ($null -eq $previousOcrPackaging) {
+            Remove-Item Env:BIM_OCR_PACKAGING -ErrorAction SilentlyContinue
+        } else {
+            $env:BIM_OCR_PACKAGING = $previousOcrPackaging
+        }
+        if ($null -eq $previousSourceDateEpoch) {
+            Remove-Item Env:SOURCE_DATE_EPOCH -ErrorAction SilentlyContinue
+        } else {
+            $env:SOURCE_DATE_EPOCH = $previousSourceDateEpoch
+        }
+        if ($null -eq $previousPythonHashSeed) {
+            Remove-Item Env:PYTHONHASHSEED -ErrorAction SilentlyContinue
+        } else {
+            $env:PYTHONHASHSEED = $previousPythonHashSeed
+        }
+        Pop-Location
+    }
 
     $frozen = Join-Path $EngineDist "bim_bridge"
     if (-not (Test-Path -LiteralPath (Join-Path $frozen "bim_bridge.exe"))) {
@@ -496,10 +560,114 @@ try {
     if ($freshTree -ne $stageTree) {
         Fail "staged engine tree != freshly frozen tree (stale sidecar?)"
     }
+
+    # OCR qualification is a deliberate, explicit post-staging authorization.
+    # The marker is never part of the source tree or a normal release, and the
+    # staged tree hash is recomputed after it is written so the manifest
+    # describes exactly what will be installed.
+    $ocrEvidence = $null
+    $nativeIsolation = $null
+    if ($QualificationOcr) {
+        Step "Authorizing the staged offline OCR bundle"
+        try {
+            $ocrPayload = Assert-OcrFrozenPayload -EngineDir $StageDir
+            $ocrMarker = Write-OcrQualificationMarker -EngineDir $StageDir `
+                -QualificationId $(if ($plan.IsQualification) { $plan.QualificationId } else { $plan.BuildId }) `
+                -SourceCommit $RepoInfo.Commit -BuildId $plan.BuildId
+            # Validate the marker that was just written against the staged
+            # payload before any evidence is accepted.
+            [void](Assert-OcrQualificationMarker -EngineDir $StageDir)
+        } catch {
+            Fail $_.Exception.Message
+        }
+        $stageTree = Get-TreeHash $StageDir
+        $ocrEvidence = [ordered]@{
+            enabled                  = $true
+            build_switch             = '-QualificationOcr'
+            marker_path              = '_internal/bim_engine/ocr_models/QUALIFICATION_AUTHORIZED'
+            marker_version           = '1.1.0'
+            marker_sha256            = $ocrMarker.sha256
+            marker                   = $ocrMarker.data
+            manifest_version         = $ocrPayload.manifest_version
+            manifest_id              = $ocrPayload.manifest_id
+            composite_model_sha256   = $ocrPayload.composite_model_sha256
+            engine_executable_sha256 = $ocrPayload.engine_executable_sha256
+            engine                   = 'rapidocr'
+            engine_version           = $ocrPayload.engine_version
+            runtime                  = 'onnxruntime'
+            runtime_version          = $ocrPayload.runtime_version
+            execution_provider       = $ocrPayload.execution_provider
+            model_dir                = '_internal/bim_engine/ocr_models'
+            models                   = @($ocrPayload.models | ForEach-Object {
+                [ordered]@{
+                    key        = $_.key
+                    model_id   = $_.model_id
+                    file       = $_.file
+                    bytes      = $_.bytes
+                    sha256     = $_.sha256
+                }
+            })
+            runtime_binaries         = @($ocrPayload.runtime_binaries | ForEach-Object {
+                [ordered]@{ name = $_.name; bytes = $_.bytes; sha256 = $_.sha256 }
+            })
+            pillow_extension_present = $true
+            opencv_ffmpeg_present    = [bool]$ocrPayload.opencv_ffmpeg_present
+        }
+        Write-Host "OCR marker: $($ocrMarker.path)"
+        Write-Host "  manifest: $($ocrPayload.manifest_id)"
+        Write-Host "  models  : $($ocrPayload.models.Count) verified"
+        Write-Host "  runtime : $($ocrPayload.runtime_version) / $($ocrPayload.execution_provider)"
+    } else {
+        Assert-NoOcrQualificationMarker -EngineDir $StageDir
+        $nativeIsolation = Assert-NativeOnlyFrozenEngine -EngineDir $StageDir
+        Write-Host ("Native-only package boundary: {0} files, no OCR runtime/model payload" -f $nativeIsolation.files)
+    }
+
     $EngineSha = (Get-FileHash -Algorithm SHA256 (Join-Path $StageDir "bim_bridge.exe")).Hash
     $engineFiles = (Get-ChildItem -Recurse -File $StageDir).Count
     Write-Host "Engine: $engineFiles files, tree SHA-256 $stageTree"
     Write-Host "  bim_bridge.exe SHA-256 $EngineSha"
+
+    if ($FreezeOnly) {
+        $requirementsNative = Join-Path $RepoRoot "bim_review_engine\requirements.txt"
+        $requirementsOcr = Join-Path $RepoRoot "bim_review_engine\requirements-ocr.txt"
+        $freezeSummary = [ordered]@{
+            mode               = 'freeze-only'
+            channel            = $plan.Channel
+            build_id           = $plan.BuildId
+            source_commit      = $RepoInfo.Commit
+            source_dirty       = $RepoInfo.Dirty
+            freeze_tree_sha256 = $freshTree
+            staged_tree_sha256 = $stageTree
+            engine_sha256      = $EngineSha
+            engine_files       = $engineFiles
+            engine_dir         = $StageDir
+            source_date_epoch  = [string]$sourceDateEpoch
+            python_hash_seed   = '0'
+            toolchain          = $toolchain
+            freeze_toolchain   = $freezeToolchain
+            requirements_locks = [ordered]@{
+                native = [ordered]@{
+                    path   = 'bim_review_engine/requirements.txt'
+                    sha256 = if (Test-Path -LiteralPath $requirementsNative) {
+                        (Get-FileHash -LiteralPath $requirementsNative -Algorithm SHA256).Hash
+                    } else { $null }
+                }
+                ocr    = [ordered]@{
+                    path   = 'bim_review_engine/requirements-ocr.txt'
+                    sha256 = if (Test-Path -LiteralPath $requirementsOcr) {
+                        (Get-FileHash -LiteralPath $requirementsOcr -Algorithm SHA256).Hash
+                    } else { $null }
+                }
+            }
+            native_isolation   = $nativeIsolation
+            qualification_ocr  = $ocrEvidence
+        }
+        $freezeJson = $freezeSummary | ConvertTo-Json -Depth 10
+        Write-Output $freezeJson
+        Write-Host "`nFreeze only: no desktop application or installer was built." -ForegroundColor Green
+        return
+    }
 
     # --- 5. Build the Tauri application ---------------------------------------
     Step "Building the Tauri application ($Triple)"
@@ -668,7 +836,8 @@ try {
             -EngineSha256 $EngineSha -EngineTreeSha256 $stageTree -EngineFiles $engineFiles `
             -MainExeSha256 $MainSha -InstallerBytes $SetupSize -InstallerSha256 $SetupSha `
             -InstallationIdentifier $InstallationIdentifier -MainBinaryName "$MainBinaryName.exe" `
-            -WebView2 $webView2Evidence
+            -WebView2 $webView2Evidence -OcrQualification $ocrEvidence `
+            -NativeIsolation $nativeIsolation
         $stagedManifest = Join-Path $Staging $plan.ManifestName
         Write-Utf8 $stagedManifest ($manifest | ConvertTo-Json -Depth 6)
 
@@ -726,7 +895,9 @@ try {
             -Toolchain $toolchain -BuiltAtUtc ((Get-Date).ToUniversalTime().ToString("o")) `
             -EngineSha256 $EngineSha -EngineTreeSha256 $stageTree -EngineFiles $engineFiles `
             -MainExeSha256 $MainSha -ArchiveBytes $ZipSize -ArchiveSha256 $ZipSha `
-            -InstallationIdentifier $InstallationIdentifier -MainBinaryName "$MainBinaryName.exe"
+            -InstallationIdentifier $InstallationIdentifier -MainBinaryName "$MainBinaryName.exe" `
+            -OcrQualification $ocrEvidence `
+            -NativeIsolation $nativeIsolation
         $stagedManifest = Join-Path $Staging $plan.ManifestName
         Write-Utf8 $stagedManifest ($manifest | ConvertTo-Json -Depth 6)
 

@@ -1,0 +1,187 @@
+{
+  "phase": "installer-phase-1s",
+  "date_utc": "2026-10-27",
+  "status": "implemented_uncommitted_unreleased_not_independently_reviewed",
+  "source": {
+    "head": "7f64903ceacaaf2a60d1386560e34ebd8933b4f7",
+    "tree": "ed6b6bbb56ccd670f899b210cdfac8dbc9c16a94",
+    "branch": "review/stage3-source-freeze-2026-10-23"
+  },
+  "toolchain": {
+    "python": "3.12.10",
+    "pyinstaller": "6.22.3",
+    "pyinstaller_hooks_contrib": "2026.9",
+    "environment": ".venv-ocr",
+    "source_date_epoch": "1793116611",
+    "pythonhashseed": "0"
+  },
+  "artifacts": {
+    "qualified_ocr_pre_marker": {
+      "files": 127,
+      "bytes": 303494169,
+      "tree_sha256": "32e5f52fca8bd85a60b659d5c025f4ddcb1a40e87c6882a2d16395aa0130e24f",
+      "exe_sha256": "89B2A02FD0D9C77A923C3526D6D27EEBCD9314DCEFC2025EF31D1E817DF29B82"
+    },
+    "qualified_ocr_marker_staged": {
+      "files": 128,
+      "bytes": 303496117,
+      "tree_sha256": "cb94592934b783dbf2d6d1d28258cbadad9df21e7461ac2aae72283262c5e5b6",
+      "exe_sha256": "89B2A02FD0D9C77A923C3526D6D27EEBCD9314DCEFC2025EF31D1E817DF29B82",
+      "marker_sha256": "54F9357739B4FAACD946CDFF07C407610F0EA0C7AC07BB6ECBF363173DEB8319",
+      "marker_schema": "1.1.0"
+    },
+    "qualified_ocr_second_pre_marker_freeze": {
+      "files": 127,
+      "bytes": 303494169,
+      "tree_sha256": "32e5f52fca8bd85a60b659d5c025f4ddcb1a40e87c6882a2d16395aa0130e24f",
+      "exe_sha256": "89B2A02FD0D9C77A923C3526D6D27EEBCD9314DCEFC2025EF31D1E817DF29B82",
+      "byte_identical_to_first_pre_marker": true
+    },
+    "native_only": {
+      "files": 78,
+      "bytes": 97475573,
+      "tree_sha256": "17e55269d437c106bdcab224d9186ca0c54ea4b5787b854a40cf06c6da33961d",
+      "exe_sha256": "5B014EBB78C2656B53F21F3CAA4A3C7C9D1453BE8BA99CA0C5E49067C396AF11",
+      "marker_present": false,
+      "ocr_models_present": false
+    }
+  },
+  "model_provenance": {
+    "manifest_id": "ppocrv6-small-onnx-rapidocr-3.10.0",
+    "manifest_sha256": "8C06E4E47E96542096DA30828E146EF7B3A5418AE0B94327FABB5939EBE0B85F",
+    "composite_model_sha256": "8300A3F662747D2DCE100146D5400AF50BC40FDB610B4499AF36758413F3D179",
+    "engine": "rapidocr",
+    "engine_version": "3.10.0",
+    "runtime": "onnxruntime",
+    "runtime_version": "1.31.0",
+    "execution_provider": "CPUExecutionProvider",
+    "models": [
+      {
+        "key": "det",
+        "model_id": "PP-OCRv6_small_det",
+        "file": "models/PP-OCRv6_det_small.onnx",
+        "sha256": "090F04ABCD9D9A7498BC4EBF677E4CB9BDCE1FE4197DDB7E529F1EF44E1FF94F",
+        "size_bytes": 9929594
+      },
+      {
+        "key": "rec",
+        "model_id": "PP-OCRv6_small_rec",
+        "file": "models/PP-OCRv6_rec_small.onnx",
+        "sha256": "6F327246B50388F3C176AE304BD95767EA6DC0C9AE92153EF8CBE210B3C14884",
+        "size_bytes": 21234383
+      },
+      {
+        "key": "cls",
+        "model_id": "ch_ppocr_mobile_v2.0_cls",
+        "file": "models/ch_ppocr_mobile_v2.0_cls_mobile.onnx",
+        "sha256": "E47ACEDF663230F8863FF1AB0E64DD2D82B838FCEB5957146DAB185A89D6215C",
+        "size_bytes": 585532
+      }
+    ]
+  },
+  "frozen_results": {
+    "approved_no_override": {
+      "available": true,
+      "models_verified": true,
+      "model_dir_authorized": true,
+      "ocr_runs": 1,
+      "ocr_text": "550",
+      "confidence": 0.99999
+    },
+    "explicit_exact_approved_path": {
+      "accepted": true,
+      "model_dir_authorized": true
+    },
+    "alternate_self_consistent_bundle": {
+      "available": false,
+      "refusal": "ocr_qualification_model_dir_unapproved",
+      "ocr_runs": 0
+    },
+    "alternate_invalid_model_bytes": {
+      "available": false,
+      "refusal": "ocr_qualification_model_dir_unapproved",
+      "ocr_runs": 0
+    },
+    "relative_traversal_link_overrides": {
+      "available": false,
+      "refusal": "ocr_qualification_path_escape"
+    },
+    "missing_bundled_model": {
+      "available": false,
+      "refusal": "ocr_qualification_model_missing_or_mismatch",
+      "native_pairs": 2,
+      "native_findings": 2
+    },
+    "corrupted_bundled_model": {
+      "available": false,
+      "refusal": "ocr_qualification_model_mismatch",
+      "ocr_runs": 0
+    },
+    "empty_or_forged_marker": {
+      "available": false,
+      "refusal": "ocr_qualification_marker_invalid",
+      "native_pairs": 2,
+      "native_findings": 2
+    },
+    "native_only_with_override": {
+      "available": false,
+      "refusal": "frozen_build_ocr_not_qualified"
+    },
+    "repeated_full_review": {
+      "ocr_runs": 1,
+      "ocr_lines": 1,
+      "second_detect_findings_inserted": 0,
+      "duplicate_findings_avoided": 2
+    },
+    "core3a_after_ocr_refusal": {
+      "cross_view_status": "completed",
+      "cross_view_different_comparisons": 2,
+      "cross_view_findings_inserted": 2,
+      "ocr_observations": 0
+    },
+    "core3b_after_ocr_refusal": {
+      "pairs_admitted": 2,
+      "findings_inserted": 2,
+      "ocr_observations": 0
+    },
+    "offline_v2_after_ocr_refusal": {
+      "execution_status": "completed",
+      "provider_requests": 0,
+      "provider_live": false,
+      "visual_model_responses": 0
+    }
+  },
+  "offline_isolation": {
+    "local_tcp_canary_used": true,
+    "canary_accepted_connection": false,
+    "v2_provider_requests": 0,
+    "v2_provider_live": false,
+    "ocr_runs_after_refused_override": 0,
+    "visual_model_responses": 0,
+    "real_external_requests": 0
+  },
+  "tests": {
+    "source_model_dir_authority": "12 passed, 1 skipped",
+    "frozen_phase1s_matrix": "13 passed, 1 skipped",
+    "prior_frozen_phase1r_matrix": "7 passed, 1 skipped",
+    "native_only_override": "1 passed",
+    "related_source_suites": {
+      "phase1_1r_qualification_and_ocr_engine": "80 passed, 1 skipped",
+      "offline_core1_core2": "22 passed",
+      "bridge_and_offline_core1r_d_e_f_g": "60 passed",
+      "core3a_core3b_pdf": "80 passed",
+      "ocr_stage3_real": "23 passed"
+    },
+    "packaging_guards": "all passed",
+    "full_python_suite": "not completed within the 25-minute command window (57%)"
+  },
+  "git": {
+    "head": "7f64903ceacaaf2a60d1386560e34ebd8933b4f7",
+    "tree": "ed6b6bbb56ccd670f899b210cdfac8dbc9c16a94",
+    "committed": false,
+    "pushed": false,
+    "installer_built": false,
+    "installed": false,
+    "released": false
+  }
+}

@@ -1214,6 +1214,14 @@ source/models: Apache-2.0; commercial redistribution permitted. The adapter
 passes explicit local model paths, so RapidOCR cannot enter its download branch.
 A missing, size-mismatched, hash-mismatched or incompatible model fails closed.
 
+A qualified frozen engine is bound to the bundled `ocr_models` directory: the
+qualification gate validates it against the compiled approval record, and the
+loader is passed that exact validated directory (never a caller-supplied
+`--ocr-model-dir` alias). The loader re-verifies the manifest and all three model
+identities/digests against the compiled record before constructing the backend.
+Source/development runs may still point at an isolated model directory; frozen
+refusals keep native analysis and record an explicit OCR coverage limitation.
+
 ### 19.3 Evidence and storage invariants
 
 - OCR observations are raw evidence in dedicated `ocr_*` tables. `text_spans`

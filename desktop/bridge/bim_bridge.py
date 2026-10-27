@@ -211,7 +211,9 @@ def _engine_config(data_dir: Path, args: argparse.Namespace | None = None):
     if args is not None and getattr(args, "native_dimension_comparison", False):
         cfg.native_dimension_comparison_enabled = True
     if args is not None and getattr(args, "ocr_model_dir", None):
-        cfg.ocr_model_dir = Path(args.ocr_model_dir).expanduser().resolve()
+        requested = Path(args.ocr_model_dir).expanduser()
+        cfg.ocr_model_dir_requested = requested
+        cfg.ocr_model_dir = requested.resolve()
     return cfg
 
 

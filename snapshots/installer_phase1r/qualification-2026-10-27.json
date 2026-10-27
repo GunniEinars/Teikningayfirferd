@@ -1,0 +1,609 @@
+{
+    "schema":  "bim-installer-phase1r-evidence/1.0.0",
+    "recorded_at_utc":  "2026-10-27T20:30:00Z",
+    "source":  {
+                   "head":  "7f64903ceacaaf2a60d1386560e34ebd8933b4f7",
+                   "tree":  "ed6b6bbb56ccd670f899b210cdfac8dbc9c16a94",
+                   "branch":  "review/stage3-source-freeze-2026-10-23",
+                   "working_tree":  "uncommitted Phase 1 + Phase 1-R changes; see final Git state"
+               },
+    "trust_anchor":  {
+                         "module":  "bim_review_engine/bim_engine/ocr_model_approval.py",
+                         "kind":  "source-controlled compiled approval record",
+                         "marker_kind":  "bim-ocr-qualification-authorization",
+                         "marker_version":  "1.1.0",
+                         "build_switch":  "-QualificationOcr",
+                         "manifest_id":  "ppocrv6-small-onnx-rapidocr-3.10.0",
+                         "composite_model_sha256":  "8300A3F662747D2DCE100146D5400AF50BC40FDB610B4499AF36758413F3D179",
+                         "models":  {
+                                        "det":  {
+                                                    "model_id":  "PP-OCRv6_small_det",
+                                                    "file":  "models/PP-OCRv6_det_small.onnx",
+                                                    "sha256":  "090F04ABCD9D9A7498BC4EBF677E4CB9BDCE1FE4197DDB7E529F1EF44E1FF94F",
+                                                    "size_bytes":  9929594,
+                                                    "task":  "det",
+                                                    "format":  "onnx"
+                                                },
+                                        "rec":  {
+                                                    "model_id":  "PP-OCRv6_small_rec",
+                                                    "file":  "models/PP-OCRv6_rec_small.onnx",
+                                                    "sha256":  "6F327246B50388F3C176AE304BD95767EA6DC0C9AE92153EF8CBE210B3C14884",
+                                                    "size_bytes":  21234383,
+                                                    "task":  "rec",
+                                                    "format":  "onnx"
+                                                },
+                                        "cls":  {
+                                                    "model_id":  "ch_ppocr_mobile_v2.0_cls",
+                                                    "file":  "models/ch_ppocr_mobile_v2.0_cls_mobile.onnx",
+                                                    "sha256":  "E47ACEDF663230F8863FF1AB0E64DD2D82B838FCEB5957146DAB185A89D6215C",
+                                                    "size_bytes":  585532,
+                                                    "task":  "cls",
+                                                    "format":  "onnx"
+                                                }
+                                    },
+                         "engine":  {
+                                        "id":  "rapidocr",
+                                        "version":  "3.10.0",
+                                        "runtime":  "onnxruntime",
+                                        "runtime_version":  "1.31.0",
+                                        "execution_provider":  "CPUExecutionProvider",
+                                        "deployment":  "offline-bundled",
+                                        "gpu":  false
+                                    },
+                         "licenses":  {
+                                          "engine_code":  "Apache-2.0",
+                                          "models":  "Apache-2.0",
+                                          "engine_license_file":  "LICENSE-APACHE-2.0.txt",
+                                          "model_notice_file":  "MODEL_LICENSES.md",
+                                          "commercial_redistribution_allowed":  true
+                                      },
+                         "redistribution":  {
+                                                "offline_only":  true,
+                                                "runtime_downloads_allowed":  false,
+                                                "notes":  "Model files are bundled with the application. Runtime model downloads are prohibited; a missing or mismatched model fails closed."
+                                            },
+                         "not_a_cryptographic_signature":  true
+                     },
+    "artifact_hashes":  {
+                            "authorized_a":  {
+                                                 "files":  128,
+                                                 "bytes":  303490556,
+                                                 "tree_sha256":  "d3546755efb219d04f7df93950166f45c1ef2b0b9d20ae92df0727bf914f5a7e",
+                                                 "freeze_tree_excluding_marker":  "b064df0a9d4a322d7efcf92c0803bed1c491b319775c1539bfa1bef11e971d86",
+                                                 "exe_sha256":  "4FC39ED05E9916D14ADEC0BC9232BEC766BA8DA6DF03B7B92F32F47A43835EB2",
+                                                 "marker_present":  true,
+                                                 "marker_sha256":  "962E5B57EB1AD7D4EEE8A128778AB38E318EFBA8C997E871BE899D37C1C87A6D",
+                                                 "ocr_models_present":  true
+                                             },
+                            "authorized_b":  {
+                                                 "files":  128,
+                                                 "bytes":  303490556,
+                                                 "tree_sha256":  "5ed96dca3758d653384d87dc18b1e5e3d6a39318c087e7ce7a5320bb4c4d86b5",
+                                                 "freeze_tree_excluding_marker":  "b064df0a9d4a322d7efcf92c0803bed1c491b319775c1539bfa1bef11e971d86",
+                                                 "exe_sha256":  "4FC39ED05E9916D14ADEC0BC9232BEC766BA8DA6DF03B7B92F32F47A43835EB2",
+                                                 "marker_present":  true,
+                                                 "marker_sha256":  "DF085633C5A9A1BB2F2795DC849029DEAC6DF4C09CF49579A4ADD46DC80037D8",
+                                                 "ocr_models_present":  true
+                                             },
+                            "native_default":  {
+                                                   "files":  78,
+                                                   "bytes":  97469968,
+                                                   "tree_sha256":  "1f4edd441d73ccf0031a35eb72a0acd80b0355a289318dbb2253157af779b0f2",
+                                                   "freeze_tree_excluding_marker":  "1f4edd441d73ccf0031a35eb72a0acd80b0355a289318dbb2253157af779b0f2",
+                                                   "exe_sha256":  "D3E58B780DDBAAA69F8B74A3972FA91E71C2CC6E3E79C0F4A575F7A8C332355C",
+                                                   "marker_present":  false,
+                                                   "marker_sha256":  null,
+                                                   "ocr_models_present":  false
+                                               },
+                            "native_ocr_env":  {
+                                                   "files":  79,
+                                                   "bytes":  97601306,
+                                                   "tree_sha256":  "8d9e3689d842144e865886e02f0fb22fd62277647f3415e5b2ec02c313d1a99c",
+                                                   "freeze_tree_excluding_marker":  "8d9e3689d842144e865886e02f0fb22fd62277647f3415e5b2ec02c313d1a99c",
+                                                   "exe_sha256":  "97A7AA51BDA488737E18B6C90F9E764FB6F8967B87ABA6FEE240645893A7DD99",
+                                                   "marker_present":  false,
+                                                   "marker_sha256":  null,
+                                                   "ocr_models_present":  false
+                                               },
+                            "reproducibility":  {
+                                                    "pre_marker_tree_a":  "b064df0a9d4a322d7efcf92c0803bed1c491b319775c1539bfa1bef11e971d86",
+                                                    "pre_marker_tree_b":  "b064df0a9d4a322d7efcf92c0803bed1c491b319775c1539bfa1bef11e971d86",
+                                                    "tree_equal":  true,
+                                                    "exe_equal":  true
+                                                },
+                            "requirements":  {
+                                                 "native_sha256":  "4EEA3D16F4F2299811F06060CD821F7BF214B5D2CAD6DA50BCE3E9FC875C304D",
+                                                 "ocr_sha256":  "D747E24CA6B04301E201AB92EEA7FDFE7D91166C53BEA628DDB23164D839E381"
+                                             },
+                            "source_manifest":  {
+                                                    "path":  "bim_review_engine/bim_engine/ocr_models/manifest.json",
+                                                    "sha256":  "8C06E4E47E96542096DA30828E146EF7B3A5418AE0B94327FABB5939EBE0B85F",
+                                                    "composite_model_sha256":  "8300A3F662747D2DCE100146D5400AF50BC40FDB610B4499AF36758413F3D179"
+                                                },
+                            "toolchain":  {
+                                              "python":  "3.12.10",
+                                              "pyinstaller":  "6.22.3",
+                                              "pyinstaller_hooks_contrib":  "2026.8",
+                                              "ocr_env_python":  "3.12.10",
+                                              "ocr_env_pyinstaller":  "6.22.3",
+                                              "ocr_env_pyinstaller_hooks_contrib":  "2026.9"
+                                          },
+                            "marker":  {
+                                           "version":  "1.1.0",
+                                           "sha256":  "962E5B57EB1AD7D4EEE8A128778AB38E318EFBA8C997E871BE899D37C1C87A6D",
+                                           "engine_executable_sha256":  "4FC39ED05E9916D14ADEC0BC9232BEC766BA8DA6DF03B7B92F32F47A43835EB2",
+                                           "manifest_id":  "ppocrv6-small-onnx-rapidocr-3.10.0",
+                                           "composite_model_sha256":  "8300A3F662747D2DCE100146D5400AF50BC40FDB610B4499AF36758413F3D179"
+                                       }
+                        },
+    "reproducibility":  {
+                            "same_toolchain":  true,
+                            "pre_marker_freeze_tree_sha256":  "b064df0a9d4a322d7efcf92c0803bed1c491b319775c1539bfa1bef11e971d86",
+                            "pre_marker_freeze_tree_identical":  true,
+                            "bim_bridge_sha256":  "4FC39ED05E9916D14ADEC0BC9232BEC766BA8DA6DF03B7B92F32F47A43835EB2",
+                            "bim_bridge_identical":  true,
+                            "source_date_epoch":  "source commit time",
+                            "python_hash_seed":  "0",
+                            "scope":  "same toolchain/source/dependency set only"
+                        },
+    "native_only_matrix":  {
+                               "default_env":  {
+                                                   "engine":  {
+                                                                  "files":  78,
+                                                                  "bytes":  97469968,
+                                                                  "tree_sha256":  "1f4edd441d73ccf0031a35eb72a0acd80b0355a289318dbb2253157af779b0f2",
+                                                                  "freeze_tree_excluding_marker":  "1f4edd441d73ccf0031a35eb72a0acd80b0355a289318dbb2253157af779b0f2",
+                                                                  "exe_sha256":  "D3E58B780DDBAAA69F8B74A3972FA91E71C2CC6E3E79C0F4A575F7A8C332355C",
+                                                                  "marker_present":  false,
+                                                                  "marker_sha256":  null,
+                                                                  "ocr_models_present":  false
+                                                              },
+                                                   "ocr_status":  {
+                                                                      "available":  false,
+                                                                      "qualification_authorized":  false,
+                                                                      "reason":  "frozen_build_ocr_not_qualified: The frozen engine has no bundled OCR model directory"
+                                                                  },
+                                                   "native_comparison":  {
+                                                                             "pairs_admitted":  2,
+                                                                             "findings":  2,
+                                                                             "ocr_observations":  0,
+                                                                             "ocr_runs":  0,
+                                                                             "visual_model_responses":  0
+                                                                         }
+                                               },
+                               "ocr_env":  {
+                                               "engine":  {
+                                                              "files":  79,
+                                                              "bytes":  97601306,
+                                                              "tree_sha256":  "8d9e3689d842144e865886e02f0fb22fd62277647f3415e5b2ec02c313d1a99c",
+                                                              "freeze_tree_excluding_marker":  "8d9e3689d842144e865886e02f0fb22fd62277647f3415e5b2ec02c313d1a99c",
+                                                              "exe_sha256":  "97A7AA51BDA488737E18B6C90F9E764FB6F8967B87ABA6FEE240645893A7DD99",
+                                                              "marker_present":  false,
+                                                              "marker_sha256":  null,
+                                                              "ocr_models_present":  false
+                                                          },
+                                               "ocr_status":  {
+                                                                  "available":  false,
+                                                                  "qualification_authorized":  false,
+                                                                  "reason":  "frozen_build_ocr_not_qualified: The frozen engine has no bundled OCR model directory"
+                                                              },
+                                               "native_comparison":  {
+                                                                         "pairs_admitted":  2,
+                                                                         "findings":  2,
+                                                                         "ocr_observations":  0,
+                                                                         "ocr_runs":  0,
+                                                                         "visual_model_responses":  0
+                                                                     }
+                                           },
+                               "equivalence_note":  "Both native-only engines produce the same 2 revision findings and 0 OCR observations. The file-count difference is the OCR interpreter\u0027s NumPy/openblas patch payload; no OCR package, model, marker or configuration is present."
+                           },
+    "authorized_ocr":  {
+                           "run_id":  "run-20261027-200445-6ab490b5",
+                           "coverage":  {
+                                            "coverage_version":  "1.6.0",
+                                            "run_id":  "run-20261027-200445-6ab490b5",
+                                            "pass_id":  "covpass-1b0f53964d29488686148c3be33c2292",
+                                            "pass_status":  "completed",
+                                            "pages_evaluated":  2,
+                                            "status":  "fully_analyzed",
+                                            "task_complete":  true,
+                                            "pages_total":  2,
+                                            "extraction":  {
+                                                               "extracted":  2,
+                                                               "alternative_required":  0,
+                                                               "failed":  0,
+                                                               "pending":  0,
+                                                               "processing":  0
+                                                           },
+                                            "ocr_required_pages":  1,
+                                            "ocr_completed_pages":  1,
+                                            "ocr_regions_total":  1,
+                                            "ocr_regions_completed":  1,
+                                            "ocr_regions_unread":  0,
+                                            "ocr_regions_inspected_no_text":  0,
+                                            "ocr_regions_no_text":  0,
+                                            "indexing_eligible_pages":  2,
+                                            "indexing_states":  {
+                                                                    "indexed":  2
+                                                                },
+                                            "reference_extraction":  {
+                                                                         "references":  2,
+                                                                         "pages_with_references":  2,
+                                                                         "resolution_states":  {
+                                                                                                   "resolved_self":  2
+                                                                                               }
+                                                                     },
+                                            "engineering_rules":  "not_run",
+                                            "engineering_analysis_status":  "not_evaluated",
+                                            "findings_total":  null,
+                                            "identity_coverage":  {
+                                                                      "required_pages":  2,
+                                                                      "selected_pages":  2,
+                                                                      "resolved_pages":  2,
+                                                                      "ambiguous_pages":  0,
+                                                                      "unresolved_pages":  0,
+                                                                      "not_applicable_pages":  0,
+                                                                      "insufficient_pages":  0,
+                                                                      "stale_identity_pages":  0,
+                                                                      "title_block_confirmed_pages":  2,
+                                                                      "native_supported_pages":  2,
+                                                                      "ocr_supported_pages":  0,
+                                                                      "filename_only_pages":  0,
+                                                                      "conflicting_pages":  0,
+                                                                      "competing_titleblock_pages":  0
+                                                                  },
+                                            "engineering_evidence":  {
+                                                                         "annotations_total":  12,
+                                                                         "annotations_native":  11,
+                                                                         "annotations_ocr":  1,
+                                                                         "pages_with_annotations":  2
+                                                                     },
+                                            "ocr_engineering_evidence":  {
+                                                                             "annotations_total":  1,
+                                                                             "annotations_current":  1,
+                                                                             "annotations_stale":  0,
+                                                                             "geometry_corroborated":  1,
+                                                                             "geometry_corroborated_stale":  0,
+                                                                             "comparison_admitted":  1,
+                                                                             "comparison_admitted_stale":  0,
+                                                                             "observed_advisory":  0,
+                                                                             "ambiguous_advisory":  0,
+                                                                             "other_advisory":  0,
+                                                                             "advisory_stale":  0,
+                                                                             "pages":  1,
+                                                                             "pages_current":  1,
+                                                                             "pages_stale":  0,
+                                                                             "deferred_comparison_candidates":  0
+                                                                         },
+                                            "overall_status":  "partially_analyzed",
+                                            "limitations":  [
+                                                                "native evidence is complete; OCR not required",
+                                                                "2 reference(s) are unresolved or ambiguous",
+                                                                "1 printed dimension annotation(s) were recovered by local OCR; an OCR value is advisory unless independent native vector geometry and scale corroborate it",
+                                                                "1 OCR-derived annotation(s) have independent native geometry and scale agreement; they remain candidates for human review, not confirmed defects",
+                                                                "1 OCR-derived value(s) were also corroborated by an existing admitted element-bound chain and entered the existing deterministic V1 type-level comparison; each remains an advisory candidate, not a confirmed native text reading or a confirmed defect",
+                                                                "overall analysis coverage is incomplete; absence of findings is not evidence of a clean drawing"
+                                                            ]
+                                        },
+                           "native_dimension_comparison":  {
+                                                               "status":  "completed",
+                                                               "run_id":  "run-20261027-200445-6ab490b5",
+                                                               "version":  "1.8.0",
+                                                               "index_digest":  "4391b1a8df024e78374388a44a3dfec9fbb52f269aaec29e1cd74f0b1bfa896f",
+                                                               "comparison_input_digest":  "d8c1a7ddd7ca692f98b1ae6fffe6b45c94a64de04a9affe9c16367d567340f46",
+                                                               "visual_run_id":  "8f612c9a5707a96bf927462ca6441cb580222ee9f8ad5380c27b1746dbaa5212",
+                                                               "pairs_considered":  2,
+                                                               "pairs_admitted":  2,
+                                                               "pairs_refused":  0,
+                                                               "pairs_suppressed_by_subject_anchor":  0,
+                                                               "subject_pages_covered":  2,
+                                                               "pair_selection":  "all_pairs",
+                                                               "equal_comparisons":  0,
+                                                               "different_comparisons":  2,
+                                                               "incompatible_comparisons":  0,
+                                                               "advisory_candidates":  2,
+                                                               "comparisons_inserted":  2,
+                                                               "comparisons_deduplicated":  0,
+                                                               "findings_inserted":  2,
+                                                               "findings_refreshed":  0,
+                                                               "duplicate_findings_avoided":  0,
+                                                               "refusal_counts":  {
+
+                                                                                  },
+                                                               "refusal_examples":  [
+
+                                                                                    ],
+                                                               "ocr_comparison_enabled":  true,
+                                                               "ocr_observations":  1,
+                                                               "ocr_assisted_comparisons":  1,
+                                                               "ocr_assisted_findings":  1,
+                                                               "cross_view_status":  "not_applicable",
+                                                               "cross_view_version":  "1.1.0",
+                                                               "cross_view_reason":  "no_page_with_two_identified_views",
+                                                               "cross_view_pages_considered":  0,
+                                                               "cross_view_pairs_considered":  0,
+                                                               "cross_view_pairs_admitted":  0,
+                                                               "cross_view_pairs_refused":  0,
+                                                               "cross_view_refusal_events":  0,
+                                                               "cross_view_distinct_views":  0,
+                                                               "cross_view_view_pairs_considered":  0,
+                                                               "cross_view_view_pairs_admitted":  0,
+                                                               "cross_view_property_comparisons_considered":  0,
+                                                               "cross_view_property_comparisons_admitted":  0,
+                                                               "cross_view_quarantined_candidates":  0,
+                                                               "cross_view_limited":  false,
+                                                               "cross_view_equal_comparisons":  0,
+                                                               "cross_view_different_comparisons":  0,
+                                                               "cross_view_incompatible_comparisons":  0,
+                                                               "cross_view_findings_inserted":  0,
+                                                               "cross_view_findings_refreshed":  0,
+                                                               "cross_view_findings":  0,
+                                                               "cross_view_refusal_counts":  {
+
+                                                                                             },
+                                                               "cross_view_refusal_examples":  [
+
+                                                                                               ],
+                                                               "cross_revision_status":  "not_applicable",
+                                                               "cross_revision_version":  "1.2.0",
+                                                               "cross_revision_reason":  "no_proven_explicit_revision_pair",
+                                                               "cross_revision_pairs_considered":  0,
+                                                               "cross_revision_pairs_admitted":  0,
+                                                               "cross_revision_pairs_refused":  0,
+                                                               "cross_revision_pairs_suppressed_by_subject_anchor":  0,
+                                                               "cross_revision_equal_comparisons":  0,
+                                                               "cross_revision_different_comparisons":  0,
+                                                               "cross_revision_incompatible_comparisons":  0,
+                                                               "cross_revision_findings_inserted":  0,
+                                                               "cross_revision_findings_refreshed":  0,
+                                                               "cross_revision_findings":  0,
+                                                               "cross_revision_quarantined_candidates":  0,
+                                                               "cross_revision_refusal_counts":  {
+
+                                                                                                 },
+                                                               "cross_revision_refusal_examples":  [
+
+                                                                                                   ],
+                                                               "cross_revision_quarantine_examples":  [
+
+                                                                                                      ],
+                                                               "cross_revision_limited":  false,
+                                                               "engineering_complete":  true,
+                                                               "duration_ms":  28.089,
+                                                               "reason":  null
+                                                           },
+                           "db":  {
+                                      "ocr_runs":  1,
+                                      "ocr_lines":  [
+                                                        {
+                                                            "raw_text":  "550",
+                                                            "confidence":  0.99999,
+                                                            "model_id":  "PP-OCRv6_small_det+PP-OCRv6_small_rec+ch_ppocr_mobile_v2.0_cls"
+                                                        }
+                                                    ],
+                                      "visual_model_responses":  0,
+                                      "findings":  [
+                                                       {
+                                                           "category":  "conflicting_dimension",
+                                                           "severity":  "inquiry",
+                                                           "review_status":  "unreviewed"
+                                                       },
+                                                       {
+                                                           "category":  "conflicting_dimension",
+                                                           "severity":  "inquiry",
+                                                           "review_status":  "unreviewed"
+                                                       }
+                                                   ]
+                                  },
+                           "repeat_index":  {
+                                                "ocr_runs":  1,
+                                                "ocr_lines":  1
+                                            },
+                           "repeat_detect":  {
+                                                 "findings_inserted":  0,
+                                                 "comparisons_deduplicated":  2,
+                                                 "duplicate_findings_avoided":  2
+                                             }
+                       },
+    "v2_offline":  {
+                       "execution_status":  "completed",
+                       "engineering_complete":  false,
+                       "provider_requests":  0,
+                       "provider_live":  false,
+                       "external_requests":  null,
+                       "visual_model_responses":  0
+                   },
+    "pdf":  {
+                "detailed_pages":  6,
+                "management_pages":  5,
+                "detailed_contains_550":  true,
+                "detailed_contains_ocr":  true,
+                "management_contains_ocr":  true
+            },
+    "core3a":  {
+                   "status":  "completed",
+                   "run_id":  "run-20261027-200517-1223ed8d",
+                   "version":  "1.8.0",
+                   "index_digest":  "b66d235d191ea27969357b556c6f970f758e3988a263508243b4017d1d64a3fd",
+                   "comparison_input_digest":  "4aa8208f790c159ccf394a39d9fb433ea84888fcb24beadc6835a6f517a228d8",
+                   "visual_run_id":  "1a0b67069c58bb3b846a859d9b78ae20830cea73169a5ace621da4e2ab2ccb36",
+                   "pairs_considered":  0,
+                   "pairs_admitted":  0,
+                   "pairs_refused":  0,
+                   "pairs_suppressed_by_subject_anchor":  0,
+                   "subject_pages_covered":  0,
+                   "pair_selection":  "all_pairs",
+                   "equal_comparisons":  0,
+                   "different_comparisons":  0,
+                   "incompatible_comparisons":  0,
+                   "advisory_candidates":  0,
+                   "comparisons_inserted":  0,
+                   "comparisons_deduplicated":  2,
+                   "findings_inserted":  0,
+                   "findings_refreshed":  2,
+                   "duplicate_findings_avoided":  2,
+                   "refusal_counts":  {
+
+                                      },
+                   "refusal_examples":  [
+
+                                        ],
+                   "ocr_comparison_enabled":  true,
+                   "ocr_observations":  0,
+                   "ocr_assisted_comparisons":  0,
+                   "ocr_assisted_findings":  0,
+                   "cross_view_status":  "completed",
+                   "cross_view_version":  "1.1.0",
+                   "cross_view_reason":  null,
+                   "cross_view_pages_considered":  1,
+                   "cross_view_pairs_considered":  2,
+                   "cross_view_pairs_admitted":  2,
+                   "cross_view_pairs_refused":  0,
+                   "cross_view_refusal_events":  0,
+                   "cross_view_distinct_views":  2,
+                   "cross_view_view_pairs_considered":  1,
+                   "cross_view_view_pairs_admitted":  1,
+                   "cross_view_property_comparisons_considered":  2,
+                   "cross_view_property_comparisons_admitted":  2,
+                   "cross_view_quarantined_candidates":  0,
+                   "cross_view_limited":  false,
+                   "cross_view_equal_comparisons":  0,
+                   "cross_view_different_comparisons":  2,
+                   "cross_view_incompatible_comparisons":  0,
+                   "cross_view_findings_inserted":  0,
+                   "cross_view_findings_refreshed":  2,
+                   "cross_view_findings":  2,
+                   "cross_view_refusal_counts":  {
+
+                                                 },
+                   "cross_view_refusal_examples":  [
+
+                                                   ],
+                   "cross_revision_status":  "not_applicable",
+                   "cross_revision_version":  "1.2.0",
+                   "cross_revision_reason":  "no_proven_explicit_revision_pair",
+                   "cross_revision_pairs_considered":  0,
+                   "cross_revision_pairs_admitted":  0,
+                   "cross_revision_pairs_refused":  0,
+                   "cross_revision_pairs_suppressed_by_subject_anchor":  0,
+                   "cross_revision_equal_comparisons":  0,
+                   "cross_revision_different_comparisons":  0,
+                   "cross_revision_incompatible_comparisons":  0,
+                   "cross_revision_findings_inserted":  0,
+                   "cross_revision_findings_refreshed":  0,
+                   "cross_revision_findings":  0,
+                   "cross_revision_quarantined_candidates":  0,
+                   "cross_revision_refusal_counts":  {
+
+                                                     },
+                   "cross_revision_refusal_examples":  [
+
+                                                       ],
+                   "cross_revision_quarantine_examples":  [
+
+                                                          ],
+                   "cross_revision_limited":  false,
+                   "engineering_complete":  true,
+                   "duration_ms":  46.537,
+                   "reason":  null
+               },
+    "core3b_changed":  {
+                           "status":  "completed",
+                           "pairs_admitted":  2,
+                           "different_comparisons":  2,
+                           "findings":  2
+                       },
+    "core3b_equal":  {
+                         "status":  "completed",
+                         "pairs_admitted":  2,
+                         "equal_comparisons":  2,
+                         "different_comparisons":  0,
+                         "findings":  0
+                     },
+    "offline_isolation":  {
+                              "proxy_canary_port":  49349,
+                              "canary_connections":  0,
+                              "ambient_credentials":  "synthetic sentinel only",
+                              "v2_provider_requests":  0,
+                              "v2_provider_live":  false,
+                              "visual_model_responses":  0,
+                              "legacy_consent":  "synthetic BIM_V2_LIVE_CONSENT 0.9.0 present during one V2 --no-provider run; execution completed, provider_requests=0, provider_live=false, canary=0; live-consent refusal path not exercised"
+                          },
+    "negative_authorization":  {
+                                   "tamper-empty":  {
+                                                        "state":  "unavailable",
+                                                        "available":  false,
+                                                        "qualification_authorized":  false,
+                                                        "models_verified":  false,
+                                                        "backend_available":  false,
+                                                        "code":  "ocr_qualification_marker_invalid",
+                                                        "reason":  "ocr_qualification_marker_invalid: OCR qualification marker is empty"
+                                                    },
+                                   "tamper-forged":  {
+                                                         "state":  "unavailable",
+                                                         "available":  false,
+                                                         "qualification_authorized":  false,
+                                                         "models_verified":  false,
+                                                         "backend_available":  false,
+                                                         "code":  "ocr_qualification_payload_mismatch",
+                                                         "reason":  "ocr_qualification_payload_mismatch: OCR qualification marker composite digest does not match the approved model bundle"
+                                                     },
+                                   "tamper-missing-model":  {
+                                                                "state":  "unavailable",
+                                                                "available":  false,
+                                                                "qualification_authorized":  false,
+                                                                "models_verified":  false,
+                                                                "backend_available":  false,
+                                                                "code":  "ocr_qualification_model_missing",
+                                                                "reason":  "ocr_qualification_model_missing: Bundled OCR model files do not match the approved manifest"
+                                                            },
+                                   "tamper-substitute":  {
+                                                             "state":  "unavailable",
+                                                             "available":  false,
+                                                             "qualification_authorized":  false,
+                                                             "models_verified":  false,
+                                                             "backend_available":  false,
+                                                             "code":  "ocr_qualification_payload_mismatch",
+                                                             "reason":  "ocr_qualification_payload_mismatch: OCR qualification marker composite digest does not match the approved model bundle"
+                                                         },
+                                   "tamper-extra":  {
+                                                        "state":  "unavailable",
+                                                        "available":  false,
+                                                        "qualification_authorized":  false,
+                                                        "models_verified":  false,
+                                                        "backend_available":  false,
+                                                        "code":  "ocr_qualification_unexpected_resource",
+                                                        "reason":  "ocr_qualification_unexpected_resource: OCR model files directory does not contain exactly the approved files"
+                                                    },
+                                   "tamper-junction":  {
+                                                           "state":  "unavailable",
+                                                           "available":  false,
+                                                           "qualification_authorized":  false,
+                                                           "models_verified":  false,
+                                                           "backend_available":  false,
+                                                           "code":  "ocr_qualification_path_escape",
+                                                           "reason":  "ocr_qualification_path_escape: OCR model directory is a symbolic link/junction, which is not permitted"
+                                                       }
+                               },
+    "verification":  {
+                         "full_python_suite":  "2438 passed, 16 skipped (981.32 s); final source tree",
+                         "focused_qualification_python":  "31 passed",
+                         "frozen_authorized":  "7 passed, 1 skipped (native-only-only test)",
+                         "frozen_native_default":  "2 passed",
+                         "frozen_native_ocr_env":  "2 passed",
+                         "core3a_3b_pdf_focused":  "93 passed",
+                         "offline_core1_real":  "2 passed",
+                         "offline_core2_real":  "1 passed",
+                         "packaging_ps_tests":  "ocr_packaging, toolchain, workspace_paths, release_publish, qualification: all passed"
+                     },
+    "limitations":  [
+                        "implementer evidence only; not independently reviewed or certified",
+                        "no installer, installation, clean-machine run, Defender scan or installed-GUI Save As",
+                        "the compiled approval record is an in-application trust anchor, not a signature or OS anti-tamper boundary",
+                        "an attacker who can replace the engine code can change the trust anchor",
+                        "V2 was exercised offline with --no-provider and synthetic roots only",
+                        "no real external provider request was made or required",
+                        "full Python suite passed from the final source tree",
+                        "live-consent refusal/enforcement path was not exercised; only an inert synthetic legacy-consent state on the offline --no-provider path"
+                    ]
+}

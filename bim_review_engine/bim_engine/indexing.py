@@ -15,7 +15,7 @@ from typing import Callable
 
 from .analysis_coverage import build_coverage_summary, identity_status_from_evidence
 from .config import Config
-from .ocr_feature import ocr_fusion_enabled
+from .ocr_feature import ocr_build_refusal as ocr_build_refusal_status, ocr_fusion_enabled
 from .constants import (
     INDEX_FAILED,
     INDEX_INDEXED,
@@ -331,13 +331,14 @@ class IndexingController:
             collection_hints=collection_hints,
             profile_selection=profile_selection,
         )
+        ocr_qualification_refusal = ocr_build_refusal_status(self.config)
         ocr_feature_on = ocr_fusion_enabled(self.config)
         ocr_required = bool(
             ocr_outcome is not None
             and ocr_outcome.plan is not None
             and ocr_outcome.plan.required
         )
-        if ocr_outcome is None and ocr_feature_on:
+        if ocr_outcome is None and (ocr_feature_on or ocr_qualification_refusal is not None):
             ocr_required = True
         identity_applicability = classify_identity_applicability(
             full_identifier=identity.full_identifier,
@@ -359,6 +360,17 @@ class IndexingController:
         if ocr_failure is not None:
             identity.evidence["ocr_execution_status"] = "failed"
             identity.evidence["ocr_failure"] = dict(ocr_failure)
+        elif ocr_qualification_refusal is not None:
+            # OCR was requested but the frozen build refused it before any
+            # inference. This is not a successful OCR pass and not a silent
+            # "OCR disabled" run: it is an explicit qualification limitation.
+            identity.evidence["ocr_execution_status"] = "unavailable"
+            identity.evidence["ocr_failure"] = {
+                "stage": "qualification",
+                "error_type": ocr_qualification_refusal.code,
+                "message": ocr_qualification_refusal.message,
+                "detail": dict(ocr_qualification_refusal.detail),
+            }
         elif ocr_outcome is not None:
             # A region/engine failure is carried inside the OCR outcome (the
             # integration fails closed and keeps native evidence). It must not be
@@ -434,7 +446,15 @@ class IndexingController:
                     f"drawing identity is {native_identity_status}; the page is "
                     "not reported as fully analyzed"
                 )
-            if ocr_feature_on and ocr_outcome is None:
+            if ocr_qualification_refusal is not None:
+                native_page_status = (
+                    "partially_analyzed" if native_complete else "unread"
+                )
+                native_reasons.append(
+                    "OCR is unavailable: "
+                    f"{ocr_qualification_refusal.code}: {ocr_qualification_refusal.message}"
+                )
+            elif ocr_feature_on and ocr_outcome is None:
                 native_reasons.append(
                     "OCR fusion is enabled but produced no coverage result for "
                     "this page; the page is not reported as fully analyzed"

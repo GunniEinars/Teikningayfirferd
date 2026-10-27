@@ -21,6 +21,7 @@ import gc
 import hashlib
 import json
 import math
+import sys
 import threading
 import time
 from dataclasses import dataclass, field
@@ -28,6 +29,7 @@ from enum import Enum
 from pathlib import Path
 from typing import Any, Callable, Mapping, Protocol, Sequence, runtime_checkable
 
+from . import ocr_model_approval as approved
 from .ocr_policy import normalize_observation_text
 
 RAPIDOCR_REQUIRED_VERSION = "3.10.0"
@@ -53,6 +55,8 @@ class OcrErrorCode(str, Enum):
     MODEL_SIZE_MISMATCH = "model_size_mismatch"
     MODEL_HASH_MISMATCH = "model_hash_mismatch"
     MODEL_INCOMPATIBLE = "model_incompatible"
+    MODEL_BUNDLE_UNAPPROVED = "model_bundle_unapproved"
+    MODEL_DIR_UNAPPROVED = "model_dir_unapproved"
     BACKEND_UNAVAILABLE = "backend_unavailable"
     IMAGE_INVALID = "image_invalid"
     BUDGET_EXCEEDED = "budget_exceeded"
@@ -311,6 +315,82 @@ class OcrModelManifest:
                 )
             verified.append(spec)
         return tuple(verified)
+
+
+def _frozen_build() -> bool:
+    return bool(getattr(sys, "frozen", False))
+
+
+def _frozen_model_dir_error(model_dir: str | Path) -> OcrEngineError | None:
+    """Refuse any non-bundled model directory in a frozen build.
+
+    The qualification gate already refuses an explicit override, but the loader
+    enforces the same authority independently so a direct ``OcrEngine`` caller
+    cannot bypass it.  Only the package's own ``ocr_models`` directory is ever
+    loaded by a frozen engine.
+    """
+
+    if not _frozen_build():
+        return None
+    resolved = Path(model_dir).resolve()
+    approved_dir = OCR_MODEL_DIR.resolve()
+    if resolved != approved_dir:
+        return OcrEngineError(
+            OcrErrorCode.MODEL_DIR_UNAPPROVED,
+            "The frozen OCR engine may only load its bundled approved model directory",
+            detail={"requested": str(resolved), "approved": str(approved_dir)},
+        )
+    return None
+
+
+def _approved_bundle_error(manifest: OcrModelManifest) -> OcrEngineError | None:
+    """Compare a loaded manifest with the compiled approval record.
+
+    The bundled ``manifest.json`` is editable.  A frozen engine therefore
+    re-verifies the manifest identity and the three model identities/digests
+    against the compiled record immediately before constructing the inference
+    backend.  This closes the check-then-use gap between qualification and
+    loading: a model + manifest rewritten together after qualification still
+    fails here.
+    """
+
+    if not _frozen_build():
+        return None
+    problems: list[str] = []
+    if manifest.manifest_version != approved.APPROVED_OCR_MANIFEST_VERSION:
+        problems.append("manifest_version")
+    if manifest.manifest_id != approved.APPROVED_OCR_MANIFEST_ID:
+        problems.append("manifest_id")
+    if manifest.engine_id != approved.APPROVED_OCR_ENGINE_ID:
+        problems.append("engine_id")
+    if manifest.engine_version != approved.APPROVED_OCR_ENGINE_VERSION:
+        problems.append("engine_version")
+    if manifest.runtime != approved.APPROVED_OCR_RUNTIME:
+        problems.append("runtime")
+    if manifest.runtime_version != approved.APPROVED_OCR_RUNTIME_VERSION:
+        problems.append("runtime_version")
+    if manifest.execution_provider != approved.APPROVED_OCR_EXECUTION_PROVIDER:
+        problems.append("execution_provider")
+    if str(manifest.composite_model_sha256).upper() != approved.APPROVED_OCR_COMPOSITE_SHA256:
+        problems.append("composite_model_sha256")
+    if set(manifest.models) != set(approved.APPROVED_OCR_MODELS):
+        problems.append("model_keys")
+    else:
+        for key, expected in approved.APPROVED_OCR_MODELS.items():
+            actual = manifest.models[key]
+            for field_name in ("model_id", "file", "sha256", "size_bytes", "task", "format"):
+                actual_value = getattr(actual, field_name)
+                if field_name == "sha256":
+                    actual_value = str(actual_value).upper()
+                if actual_value != expected[field_name]:
+                    problems.append(f"{key}.{field_name}")
+    if not problems:
+        return None
+    return OcrEngineError(
+        OcrErrorCode.MODEL_BUNDLE_UNAPPROVED,
+        "The OCR model manifest does not match the compiled approval record",
+        detail={"mismatches": problems[:16], "truncated": len(problems) > 16},
+    )
 
 
 def _sha256_file(path: Path) -> str:
@@ -783,6 +863,9 @@ class OcrEngine:
         backend_factory: BackendFactory | None = None,
     ) -> None:
         self.config = config or OcrEngineConfig()
+        error = _frozen_model_dir_error(self.config.resolved_model_dir())
+        if error is not None:
+            raise error
         self._manifest = manifest
         self._backend_factory = backend_factory
         self._backend: OcrBackend | None = None
@@ -804,8 +887,15 @@ class OcrEngine:
 
         manifest = self.manifest
         if not self.config.verify_assets:
+            approved_error = _approved_bundle_error(manifest)
+            if approved_error is not None:
+                raise approved_error
             return tuple(manifest.models.values())
-        return manifest.verify(self.config.resolved_model_dir())
+        verified = manifest.verify(self.config.resolved_model_dir())
+        approved_error = _approved_bundle_error(manifest)
+        if approved_error is not None:
+            raise approved_error
+        return verified
 
     def initialize(self) -> None:
         """Lazily verify models and construct the inference session once."""
@@ -816,6 +906,9 @@ class OcrEngine:
             manifest = self.manifest
             if self.config.verify_assets:
                 manifest.verify(self.config.resolved_model_dir())
+            approved_error = _approved_bundle_error(manifest)
+            if approved_error is not None:
+                raise approved_error
             factory = self._backend_factory or RapidOcrBackend
             self._backend = factory(manifest, self.config)
 
@@ -852,6 +945,8 @@ class OcrEngine:
             "composite_model_sha256": None,
             "models_verified": False,
             "backend_available": False,
+            "execution_provider": None,
+            "onnxruntime_providers": [],
             "initialized": self.initialized,
             "resource_budget": {
                 "num_threads": self.config.num_threads,
@@ -868,8 +963,13 @@ class OcrEngine:
             out["manifest_loaded"] = True
             out["manifest_id"] = manifest.manifest_id
             out["composite_model_sha256"] = manifest.composite_model_sha256
+            out["execution_provider"] = manifest.execution_provider
         except OcrEngineError as exc:
             out["errors"].append(exc.to_dict())
+            return out
+        approved_error = _approved_bundle_error(manifest)
+        if approved_error is not None:
+            out["errors"].append(approved_error.to_dict())
             return out
         try:
             verified = manifest.verify(self.config.resolved_model_dir())
@@ -892,6 +992,18 @@ class OcrEngine:
             out["backend_available"] = True
             out["installed_rapidocr"] = getattr(rapidocr, "__version__", "unknown")
             out["installed_onnxruntime"] = getattr(onnxruntime, "__version__", "unknown")
+            try:
+                out["onnxruntime_providers"] = list(
+                    onnxruntime.get_available_providers()
+                )
+            except Exception as exc:  # diagnostic only; never a false success
+                out["errors"].append(
+                    {
+                        "code": OcrErrorCode.BACKEND_UNAVAILABLE.value,
+                        "message": "could not enumerate ONNX Runtime providers",
+                        "detail": {"error": type(exc).__name__},
+                    }
+                )
         except ImportError as exc:
             out["errors"].append(
                 {

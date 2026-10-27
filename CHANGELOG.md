@@ -4,6 +4,112 @@ Factual version history. Historical benchmark outcomes and limitations are
 preserved as recorded; they are not rewritten. Where a phase produced a report,
 the report file is named.
 
+## INSTALLER PHASE 1-S - frozen OCR model-directory authority (unreleased; 2026-10-27)
+
+Record: `INSTALLER_PHASE1S_MODEL_DIRECTORY_CORRECTION.md` and
+`snapshots/installer_phase1s/`. Implementer's evidence only; not an independent
+review, certification, installer, release or push.
+
+- **VALIDATED DIRECTORY == LOADED DIRECTORY.** A qualified frozen engine now
+  resolves the model directory through `ocr_feature.resolve_ocr_model_dir()`
+  and loads the bundled approved `ocr_models` directory itself. An explicit
+  `--ocr-model-dir` that is not an absolute canonical path resolving to that
+  exact directory is refused (`ocr_qualification_model_dir_unapproved` or
+  `ocr_qualification_path_escape`) before any `OcrEngine` or inference is
+  constructed. Relative paths, `..` traversal, junctions, symlinks and aliases
+  are refused. Source development keeps the explicit override.
+- **LOADER RE-CHECKS THE COMPILED RECORD.** In a frozen build `OcrEngine`
+  refuses a non-bundled directory and re-verifies the loaded manifest and all
+  three model identities/digests against `ocr_model_approval.py` in
+  `verify_models()`, `initialize()` and `doctor()`. A model + manifest rewritten
+  together after qualification therefore fails before the backend is built.
+- **TRUTHFUL REFUSAL.** `ocr_status()` reports `model_dir`,
+  `model_dir_authorized` and the explicit refusal; indexing records
+  `OCR is unavailable: <code>: <message>` and partial coverage. The selected
+  approved directory, manifest id, composite digest, marker hash and model keys
+  are persisted as an `ocr_model_authority` run event (no schema change). Native
+  Core 3A/3B analysis and offline V2 continue; no provider fallback occurs.
+- **EVIDENCE.** The qualified frozen matrix (13 passed, 1 skipped) covers the
+  approved control, exact approved path, alternate valid/self-consistent/invalid
+  bundles, same-bytes unapproved identity, relative/traversal/junction/symlink
+  overrides, missing/corrupt bundled models, empty/forged markers, native-only
+  override, repeated Full Review, Core 3A/3B preservation and offline V2 with
+  zero provider requests. A local TCP canary accepted no connection. Two OCR
+  freezes from the modified source were byte-identical before the marker.
+
+## INSTALLER PHASE 1-R - qualification authorization and native-only isolation (unreleased; 2026-10-27)
+
+Record: `INSTALLER_PHASE1R_AUTHORIZATION_AND_ISOLATION_CORRECTION.md` and
+`snapshots/installer_phase1r/`. Implementer's evidence only; not an independent
+review, certification, installer, release or push.
+
+- **STRICT QUALIFICATION AUTHORIZATION.** The frozen runtime no longer treats
+  the presence of `QUALIFICATION_AUTHORIZED` as authorization. Marker schema
+  **1.1.0** is validated against a source-controlled compiled approval record
+  (`bim_engine/ocr_model_approval.py`), including manifest id/composite digest,
+  engine/runtime/CPU provider, per-model identity/digest/size, licence/notice
+  contents, the exact model allowlist and the staged `bim_bridge.exe` digest.
+  Empty, one-byte, malformed, forged, wrong-model, self-consistently substituted,
+  extra-resource and symlink/junction-escaped payloads are refused. A refusal
+  makes OCR unavailable, records an explicit qualification limitation, preserves
+  native analysis and never falls back to a provider.
+- **NATIVE-ONLY ISOLATION.** `bim_bridge.spec` explicitly excludes RapidOCR,
+  ONNX Runtime, OpenCV, Pillow, pyclipper, omegaconf, YAML and the other OCR-only
+  packages when `BIM_OCR_PACKAGING` is off, asserts the collected TOC, and
+  `Assert-NativeOnlyFrozenEngine` re-checks the staged tree. Native-only freezes
+  from both the default and the OCR-enabled interpreter contain no OCR runtime,
+  model payload or marker; native Core 3B comparison still works.
+- **TOOLCHAIN AND CHANNEL GUARDS.** Every freeze asserts Python 3.12.10 and
+  PyInstaller 6.22.3; an OCR freeze also asserts hooks-contrib 2026.9 and is
+  refused outside `-Channel qualification`. Freeze summaries record toolchain,
+  requirements-lock hashes, native isolation and the qualification record.
+- **EVIDENCE.** Repeated same-toolchain OCR freezes produced identical
+  pre-marker freeze trees and `bim_bridge.exe` SHA-256. The authorized frozen
+  engine read synthetic scanned `550` (confidence 0.99999), ran Core 3A/3B and
+  both PDFs, and completed V2 offline with zero provider requests and zero canary
+  connections. No schema, Tauri/Rust, installer, installed-data, release, tag or
+  push change.
+
+## INSTALLER PHASE 1 - frozen offline OCR packaging and qualification (unreleased; 2026-10-27)
+
+Record: `INSTALLER_PHASE1_FROZEN_OCR_QUALIFICATION.md`. Implementer's evidence
+only; not an independent review, certification, installer, release or push.
+
+- **EXPLICIT OCR PACKAGING PATH.** `build_release.ps1` gains
+  `-QualificationOcr` and `-FreezeOnly`. A normal freeze remains native-only and
+  unchanged. The OCR switch sets `BIM_OCR_PACKAGING=1`, requires the exact
+  `requirements-ocr.txt` pins, collects RapidOCR 3.10.0, ONNX Runtime 1.31.0
+  CPU, OpenCV 5.0.0.93, Pillow 13.0.0 and the three verified ONNX models, and
+  writes the `QUALIFICATION_AUTHORIZED` marker only into the staged engine.
+  `-FreezeOnly` builds no desktop application and no installer.
+- **FAIL-CLOSED PAYLOAD.** `desktop/packaging/bim_bridge.spec` refuses dependency
+  drift, a missing package, a missing/wrong-sized/hash-mismatched model, a
+  missing licence/notice and a source-tree marker. `PIL` is no longer excluded;
+  `pytesseract` and GPU/Paddle/TensorRT/MNN backends remain excluded. A normal
+  staged engine containing the marker is refused. Missing marker, missing model
+  and corrupted model all leave OCR unavailable while native analysis remains
+  valid; no provider fallback occurs.
+- **REAL FROZEN INFERENCE.** The final isolated frozen engine performed genuine
+  local RapidOCR/ONNX inference on a synthetic scanned width: `550`,
+  confidence 0.99999, composite model SHA-256 `8300A3F6...D179`; 1 OCR run/region/
+  line, 1 OCR-assisted advisory finding, native V1 comparison intact, V2 offline
+  pass completed with 0 provider requests and 0 external requests. Both PDF kinds
+  rendered. No real-drawing accuracy claim is made.
+- **REGRESSION.** Frozen Core 3A (`cross_view_status=completed`, 2 views, 2
+  pairs) and Core 3B (`cross_revision_status=completed`, 2 pairs, 2 revision
+  changes) passed; source Core 3A/3B 93 passed; full Python 2421 passed / 11
+  skipped plus 23 real-OCR tests; packaging guards passed. Frozen acceptance
+  tests: 4 passed.
+- **REPRODUCIBLE FREEZE.** The build pins `SOURCE_DATE_EPOCH` to the source
+  commit time and `PYTHONHASHSEED=0`; two repeated OCR freezes produced identical
+  freeze tree `296c641c...` and `bim_bridge.exe` SHA-256
+  `AB4F4281...AD72`. Full-installer reproducibility is not claimed.
+- **BOUNDARIES.** No schema (v18 unchanged), comparator, OCR policy, finding
+  materialization, provider routing, Tauri/Rust, installer, release or
+  installed-data change. `doctor()` gains additive `execution_provider` and
+  `onnxruntime_providers` diagnostics. Packaging workflow 1.4.0;
+  `ocr_qualification` manifest object added. No commit/push/tag.
+
 ## CORE 3B-P - Truthful PDF execution, coverage and provider usage (unreleased; 2026-10-27)
 
 Record: `CORE3BP_PDF_TRUTH_CORRECTION.md`. Implementer's evidence only; not an
