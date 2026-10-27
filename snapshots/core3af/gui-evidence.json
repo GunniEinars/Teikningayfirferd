@@ -1,0 +1,58 @@
+{
+  "app_root": "C:\\Users\\goe\\AppData\\Local\\Temp\\kilo\\core3af-gui\\app",
+  "engine_root": "C:\\Users\\goe\\AppData\\Local\\Temp\\kilo\\core3af-gui\\engine",
+  "project_id": "prj-core3af0000001",
+  "run_id": "run-20261026-234453-8f8b161c",
+  "isolated": true,
+  "gui": {
+    "webview2_cdp_port": 9222,
+    "project_stage_excerpt": [
+      "Lokið",
+      "Lokið",
+      "Lokið",
+      "Lokið",
+      "Lokið",
+      "Lokið",
+      "Samanburður teikninga",
+      "Samanburður milli sjónarhorna á sömu teikningu mistókst: RuntimeError: CORE 3A-F GUI acceptance: injected cross-view adapter failure. Verkfræðileg þekja er ekki full; samanburðir og niðurstöður sem vistaðar voru fyrir mistökin haldast sýnilegar en krefjast mannlegrar yfirferðar.",
+      "Mistókst",
+      "Lokið",
+      "Lokið",
+      "Að hluta",
+      "Lokið"
+    ],
+    "results_coverage_excerpt": [
+      "Hlutaþekja — verkfræðilegri yfirferð er ekki lokið",
+      "Takmarkanir greiningar (4)",
+      "The same-sheet cross-view comparison pass failed, so complete native engineering coverage cannot be claimed for this run. Comparisons and findings persisted before the failure remain visible and require human review; they are not evidence that the cross-view review completed. Reason: RuntimeError: CORE 3A-F GUI acceptance: injected cross-view adapter failure."
+    ],
+    "results_counts": {
+      "findings": 2,
+      "comparisons": 2,
+      "findings_table_rows_visible": 4
+    }
+  },
+  "persisted": {
+    "native_report_status": "completed",
+    "cross_view_status": "failed",
+    "cross_view_reason": "RuntimeError: CORE 3A-F GUI acceptance: injected cross-view adapter failure",
+    "engineering_complete": false,
+    "cross_view_limited": true
+  },
+  "pdf": {
+    "management": {
+      "path": "C:\\Users\\goe\\AppData\\Local\\Temp\\kilo\\core3af-gui\\reports\\core3af-management.pdf",
+      "sha256": "c67d4794b4915bfd2bb9281ac172b4d1bae13fbc055dfc1920529de361201496",
+      "report_version": "1.5.1",
+      "contains_failed_label": true,
+      "contains_full_coverage_claim": false
+    },
+    "detailed": {
+      "path": "C:\\Users\\goe\\AppData\\Local\\Temp\\kilo\\core3af-gui\\reports\\core3af-detailed.pdf",
+      "sha256": "eb19a5d9485277759052cc4d3b8a7ce19d0f5d6a74f9847f2a1f7578e89ad508",
+      "report_version": "1.5.1",
+      "contains_failed_label": true,
+      "contains_full_coverage_claim": false
+    }
+  }
+}

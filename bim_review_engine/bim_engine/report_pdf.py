@@ -50,11 +50,12 @@ from .constants import (
     SEV_WARNING,
 )
 from . import presentation_is
+from .native_dimension_comparison import cross_view_engineering_gap
 from .review_contract import build_review_contract
 from .storage import Database
 
 REPORT_TYPE = "bim_review_engine.engineering_review_report"
-REPORT_VERSION = "1.4.0"
+REPORT_VERSION = "1.5.1"
 
 #: Two deliberately different reporting experiences over the *same* persisted
 #: evidence. ``management`` is a concise executive overview; ``detailed`` keeps
@@ -415,6 +416,9 @@ def collect_report_data(db: Database, run_id: str, options: ReportOptions) -> di
             "fingerprint": f.get("fingerprint"),
             "source_identifier": _source_drawing_label(f),
             "evidence": f.get("evidence") or {},
+            # CORE 3A-R: explicit same-sheet cross-view side-by-side evidence.
+            # This is the contract projection; the PDF never re-derives it.
+            "cross_view": f.get("cross_view"),
         }
         buckets[bucket].append(item)
         key = f"{f['kind']}:{f['finding_id']}"
@@ -571,6 +575,36 @@ def _limitations(data: dict) -> list[str]:
     ]
     native_cmp = data.get("native_dimension_comparison") or {}
     if native_cmp:
+        cross_view_status = str(
+            native_cmp.get("cross_view_status") or ""
+        ).strip().lower()
+        cross_view_reason = str(native_cmp.get("cross_view_reason") or "").strip()
+        if cross_view_status and cross_view_status not in (
+            "completed",
+            "not_applicable",
+        ):
+            if cross_view_status == "failed":
+                out.append(
+                    "VIÐVÖRUN: Samanburður milli sjónarhorna á sömu teikningu "
+                    "mistókst"
+                    + (f" ({cross_view_reason})" if cross_view_reason else "")
+                    + ". Verkfræðileg þekja er ekki full; samanburðir og "
+                    "niðurstöður sem vistaðar voru fyrir mistökin haldast sýnilegar "
+                    "en krefjast mannlegrar yfirferðar. Keyra þarf greininguna að "
+                    "nýju til að ljúka samanburðinum milli sjónarhorna."
+                )
+            else:
+                status_label = {
+                    "stopped": "stöðvaðist",
+                    "interrupted": "rofnaði",
+                }.get(cross_view_status, f"lauk ekki (staða {cross_view_status})")
+                out.append(
+                    "VIÐVÖRUN: Samanburður milli sjónarhorna á sömu teikningu "
+                    + status_label
+                    + (f" ({cross_view_reason})" if cross_view_reason else "")
+                    + ". Verkfræðileg þekja er að hluta; halda þarf áfram eða "
+                    "endurkeyra greininguna áður en samanburðurinn telst lokinn."
+                )
         if native_cmp.get("status") == "completed":
             out.append(
                 "V1 samanburður á skilgreindri gerð er vélrænn og byggir á "
@@ -588,6 +622,31 @@ def _limitations(data: dict) -> list[str]:
                     "gildandi uppruna). Hafnun er ekki samþykki og skilur "
                     "verkfræðilega þekju óklára."
                 )
+            quarantined = int(
+                native_cmp.get("cross_view_quarantined_candidates") or 0
+            )
+            if quarantined:
+                out.append(
+                    f"{quarantined} möguleg samanburðarpör milli sjónarhorna á "
+                    "sömu teikningu voru varðveitt en einangruð af keðjulesaranum "
+                    "(t.d. vantar prentaða flokksathugasemd eða skýra "
+                    "millimetratilkynningu). Einangruð gögn eru ekki borin saman "
+                    "og búa ekki til niðurstöðu; þau eru samt ekki fjarvera gagna "
+                    "og verkfræðileg þekja er ófull."
+                )
+            if int(native_cmp.get("cross_view_refusal_events") or 0):
+                refusal_events = int(
+                    native_cmp.get("cross_view_refusal_events") or 0
+                )
+                other_refusals = max(0, refusal_events - quarantined)
+                if other_refusals:
+                    out.append(
+                        f"{other_refusals} "
+                        "samanburðartilvik milli sjónarhorna á sömu teikningu gátu "
+                        "ekki verið staðfest (sjónarhorn, mælikvarði eða lestur "
+                        "vantaði eða var óskýr). Þau búa ekki til niðurstöðu og "
+                        "skilja verkfræðilega þekju óklára."
+                    )
             suppressed = int(
                 native_cmp.get("pairs_suppressed_by_subject_anchor") or 0
             )
@@ -1733,6 +1792,22 @@ def _execution_status_projection(
             coverage_status,
             "Staðbundin greining; verkfræðileg þekja ekki mæld",
         )
+    # CORE 3A-F: a completed V2 pass does not repair a failed/stopped same-sheet
+    # cross-view pass. The cross-view gap takes precedence over any "complete"
+    # claim on every PDF surface.
+    cross_view_gap = cross_view_engineering_gap(
+        data.get("native_dimension_comparison") or {}
+    )
+    if cross_view_gap:
+        gap_label = {
+            "failed": "samanburður milli sjónarhorna mistókst",
+            "stopped": "samanburður milli sjónarhorna stöðvaðist",
+            "interrupted": "samanburður milli sjónarhorna rofnaði",
+        }.get(
+            cross_view_gap,
+            f"samanburður milli sjónarhorna lauk ekki (staða {cross_view_gap})",
+        )
+        coverage = f"Hlutaþekja - {gap_label}"
     return {
         "execution_status": execution_status,
         "execution_label": execution_label,
@@ -1975,6 +2050,21 @@ def render_report(data: dict, options: ReportOptions, fonts: Fonts,
                 ])
         native_cmp = data.get("native_dimension_comparison") or {}
         if native_cmp:
+            native_gap = cross_view_engineering_gap(native_cmp)
+            native_complete = bool(
+                native_cmp.get("status") == "completed"
+                and not native_cmp.get("stale_index")
+                and not native_cmp.get("stale_version")
+                and not native_cmp.get("stale_evidence")
+                and int(native_cmp.get("pairs_refused") or 0) == 0
+                and native_gap is None
+                and int(native_cmp.get("cross_view_pairs_refused") or 0) == 0
+                and int(native_cmp.get("cross_view_refusal_events") or 0) == 0
+                and int(native_cmp.get("cross_view_quarantined_candidates") or 0) == 0
+            )
+            coverage_note = "Staða: " + str(native_cmp.get("status") or "óþekkt")
+            if native_gap:
+                coverage_note = f"Samanburður milli sjónarhorna: {native_gap}"
             rows.extend([
                 ["V1 gerðarstigur — pör metin",
                  str(native_cmp.get("pairs_admitted", 0)),
@@ -1986,13 +2076,8 @@ def render_report(data: dict, options: ReportOptions, fonts: Fonts,
                  str(native_cmp.get("subject_pages_covered", 0)),
                  "Blaðsíður með sameiginlegt skilgreint viðfang"],
                 ["V1 gerðarstigur — þekja",
-                 ("Full" if native_cmp.get("status") == "completed"
-                  and not native_cmp.get("stale_index")
-                  and not native_cmp.get("stale_version")
-                  and not native_cmp.get("stale_evidence")
-                  and int(native_cmp.get("pairs_refused") or 0) == 0
-                  else "Hluta"),
-                 ("Staða: " + str(native_cmp.get("status") or "óþekkt"))],
+                 ("Full" if native_complete else "Hluta"),
+                 coverage_note],
             ])
         if pc:
             rows.extend([
@@ -2957,6 +3042,32 @@ def _management_body(w: _Writer, data: dict, options: ReportOptions,
             size=7.8,
         )
 
+    # CORE 3A-R: a management reader must still be able to see which two views
+    # and which two readings the advisory claim is about. The category table
+    # above is a summary; this section carries the exact evidence (wrapped, never
+    # clipped to a fixed column width).
+    cross_view_items = [
+        item
+        for item in (data.get("included") or [])
+        if isinstance(item.get("cross_view"), dict) and item.get("cross_view")
+    ]
+    if cross_view_items:
+        w.heading("Sömu teikning — mismunandi sjónarhorn", size=11)
+        w.text(
+            "Eftirfarandi niðurstöður bera saman sama skýra S-merki í tveimur "
+            "aðskildum sjónarhornum á sömu teikningu. Þær eru vísbendingar á "
+            "gerðarstigi, ekki staðfesting á einstakri steypu eða súlu.",
+            size=8.4, color=MUTED,
+        )
+        for item in cross_view_items[:12]:
+            _cross_view_evidence_block(w, item)
+        if len(cross_view_items) > 12:
+            w.text(
+                f"{len(cross_view_items) - 12} frekari samanburður milli "
+                "sjónarhorna er í ítarlegu skýrslunni.",
+                size=8.2, color=MUTED,
+            )
+
     if review.get("available"):
         w.heading("Teikningasafn og pakkaþekja", size=11)
         _package_review_summary(w, review)
@@ -3080,6 +3191,92 @@ def _finish_report(w: _Writer, data: dict, options: ReportOptions,
         )
 
 
+_CROSS_VIEW_PROPERTY_IS = {
+    "cross_section_width": "breidd",
+    "cross_section_depth": "dýpt",
+    "cross_section_area": "flatarmál",
+}
+
+
+def _reading_text(side: dict) -> str:
+    value = side.get("value")
+    if value is None:
+        value = side.get("raw_value")
+    unit = side.get("unit") or "mm"
+    if value is None:
+        return "—"
+    return f"{value:g} {unit}" if isinstance(value, (int, float)) else f"{value} {unit}"
+
+
+def _cross_view_evidence_block(w: _Writer, item: dict) -> bool:
+    """Render the exact two-view evidence without truncating headings/values.
+
+    The block uses wrapped paragraphs rather than a fixed-width table so a long
+    printed view heading cannot be clipped, and it never invents a value: both
+    readings and both chain keys come from the persisted comparison.
+    """
+
+    cv = item.get("cross_view") or {}
+    if not isinstance(cv, dict) or not cv:
+        return False
+    source = cv.get("source") or {}
+    target = cv.get("target") or {}
+    property_name = str(cv.get("property_name") or "")
+    property_label = _CROSS_VIEW_PROPERTY_IS.get(property_name) or property_name or "—"
+    element = str(cv.get("element_identifier") or "—")
+    drawing = str(cv.get("drawing_identifier") or "—")
+    page = _page_label(cv.get("page_index"))
+    source_heading = str(
+        source.get("view_heading") or source.get("view_key") or "sjónarhorn 1"
+    )
+    target_heading = str(
+        target.get("view_heading") or target.get("view_key") or "sjónarhorn 2"
+    )
+    w.ensure(40)
+    w.text(
+        "Samanburður milli sjónarhorna á sömu teikningu (gerðarstig)",
+        size=9.2, bold=True, color=ACCENT, gap=2,
+    )
+    w.text(
+        f"Viðfang: {element} · eiginleiki: {property_label} · "
+        f"stefna: {cv.get('direction') or '—'}",
+        size=8.6, gap=2,
+    )
+    w.text(
+        f"Teikning: {drawing} · blaðsíða {page}"
+        + (f" · skrá {cv.get('rel_path')}" if cv.get("rel_path") else ""),
+        size=8.6, gap=2,
+    )
+    for label, heading, side in (
+        ("Sjónarhorn 1", source_heading, source),
+        ("Sjónarhorn 2", target_heading, target),
+    ):
+        coordinates = ""
+        if side.get("pdf_x") is not None and side.get("pdf_y") is not None:
+            coordinates = (
+                f" · staðsetning {float(side['pdf_x']):.1f}, "
+                f"{float(side['pdf_y']):.1f} pt"
+            )
+        chain = side.get("chain_key")
+        w.text(
+            f"{label} „{heading}“: {_reading_text(side)}{coordinates}"
+            + (f" · keðja {str(chain)[:12]}" if chain else ""),
+            size=8.6, gap=2,
+        )
+    consistency = (
+        "Samræmi sjónarhorna og keðja var staðfest í vistuðum samanburði."
+        if cv.get("attribution_consistent")
+        else "VIÐVÖRUN: uppruni sjónarhorna/keðja í þessari niðurstöðu er ekki "
+        "staðfestur; berið gildin saman við teikninguna."
+    )
+    w.text(
+        consistency + " Þetta er aðeins vísbending á gerðarstigi sem krefst "
+        "mannlegrar yfirferðar; það staðfestir ekki hönnunarvillu.",
+        size=8.4, color=MUTED, gap=4,
+    )
+    return True
+
+
 def _finding_block(w: _Writer, item: dict, data: dict, options: ReportOptions,
                    renderer: _EvidenceRenderer | None, fonts: Fonts) -> None:
     w.ensure(64)
@@ -3130,6 +3327,7 @@ def _finding_block(w: _Writer, item: dict, data: dict, options: ReportOptions,
         w.text(item["summary_is"], size=9.2, gap=3)
     if item.get("detail_is"):
         w.text(presentation_is.localize_finding_detail(item["detail_is"]), size=9.0, color=(0.2, 0.22, 0.26), gap=3)
+    _cross_view_evidence_block(w, item)
     if item.get("uncertainty_is"):
         w.text("Óvissa: " + item["uncertainty_is"], size=8.6, color=MUTED, gap=4)
 

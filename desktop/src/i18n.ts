@@ -1148,6 +1148,20 @@ const is: Record<string, string> = {
     "Myndgreining er aðeins keyrð þegar heimild er skráð; annars er þrepið hlaupið yfir.",
   "analysis.comparison.noRelationships":
     "Engin tengsl milli teikninga fundust í venslagreiningunni; ekkert var til að bera saman. Þetta er ekki vinnsluvilla.",
+  "analysis.comparison.crossViewComplete":
+    "Engin tengsl milli teikninga fundust, en innan sömu teikningar voru {v} sjónarhorn í {p} sjónarhornapari borin saman í {n} eiginleikasamanburði á gerðarstigi; {d} ósamræmi fannst. Þetta er vísbending sem krefst mannlegrar yfirferðar, ekki staðfest hönnunarvilla.",
+  "analysis.comparison.crossViewEqual":
+    "Engin tengsl milli teikninga fundust, en innan sömu teikningar voru {v} sjónarhorn í {p} sjónarhornapari borin saman í {n} eiginleikasamanburði á gerðarstigi; ekkert ósamræmi fannst í þeim samanburði.",
+  "analysis.comparison.crossViewPartial":
+    "Engin tengsl milli teikninga fundust. Innan sömu teikningar voru {v} sjónarhorn í {p} sjónarhornapari metin í {n} eiginleikasamanburði, en {r} atriði gátu ekki verið staðfest; yfirferð er ekki full.",
+  "analysis.comparison.crossViewFailed":
+    "Samanburður milli sjónarhorna á sömu teikningu mistókst{reason}. Verkfræðileg þekja er ekki full; samanburðir og niðurstöður sem vistaðar voru fyrir mistökin haldast sýnilegar en krefjast mannlegrar yfirferðar.",
+  "analysis.comparison.crossViewStopped":
+    "Samanburður milli sjónarhorna á sömu teikningu stöðvaðist{reason}. Verkfræðilegri yfirferð er ekki lokið; halda þarf áfram með greininguna.",
+  "analysis.comparison.crossViewInterrupted":
+    "Samanburður milli sjónarhorna á sömu teikningu rofnaði{reason}. Verkfræðilegri yfirferð er ekki lokið; halda þarf áfram með greininguna.",
+  "analysis.comparison.crossViewIncomplete":
+    "Samanburður milli sjónarhorna á sömu teikningu lauk ekki (staða: {status}){reason}. Verkfræðilegri yfirferð er ekki lokið.",
   "analysis.comparison.unresolved":
     "Tengsl milli teikninga fundust en ekki tókst að staðsetja þau; samanburður var ekki keyrður.",
   "analysis.comparison.notPlanned":

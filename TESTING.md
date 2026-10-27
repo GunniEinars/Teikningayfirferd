@@ -1,4 +1,4 @@
-# TESTING
+﻿# TESTING
 
 How the project is tested, what the fixtures are, and what counts as acceptance.
 Tests are proof obligations: a mocked success is plumbing, not production
@@ -260,6 +260,178 @@ Acceptance on the real 116-PDF collection:
 - Both PDFs are opened with PyMuPDF; no blank/corrupt pages, no missing page
   numbers, no mojibake, and no text outside the page box. See the Phase 23
   handover for SHA-256 values.
+
+### 1.0g CORE 3A same-sheet cross-view comparison (2026-10-26)
+
+`tests/test_core3a_cross_view.py` (9 tests) is the regression gate for
+`bim_engine/cross_view_comparison.py` and the bounded comparator extension:
+
+- the ordinary comparator still refuses a same-page pair; only an exact
+  `(page_uid, view_key)` pair explicitly admitted by the cross-view pass may be
+  compared;
+- an OCR-corroborated cross-view claim keeps `pipeline=v1_ocr_assisted` and
+  producer `v1_ocr_assisted`; a native cross-view claim remains `v1_cross_view`
+  with producer `v1_native`;
+- two closed-frame views on one sheet with the same explicit S2 mark and equal
+  500 mm width/depth produce two performed equal comparisons and **no** finding;
+- the same pair at 500 vs 550 produces exactly two advisory findings (width and
+  depth), each with the same-drawing/different-view wording, both view headings,
+  exact PDF coordinates, chain keys, tag/footprint boxes and view regions;
+- an unclosed or missing second-view frame, a missing column-class note, a
+  missing printed-mm declaration, a different mark (S2 vs S3) or a non-column
+  subject produces no cross-view finding;
+- a repeated identical chain in one view is one reading (still two findings, not
+  four); a repeated chain with a different value is a `same_view_disagreement`
+  refusal, not a fabricated discrepancy;
+- a second detection pass changes no finding fingerprint, inserts no duplicate
+  and refreshes the two existing claims;
+- a changed source PDF makes the previous finding `machine_stale`, sets
+  `confirmed_current=0`, and preserves the accepted human review;
+- the contract exposes `cross_view_*` counts and sets
+  `native_dimension_comparison.engineering_complete` false on a refusal.
+
+`tests/_core3a_cross_view_fixture.py` builds the isolated synthetic sheet (two
+closed frames, two scale declarations, two S-mark chains, optional duplicate
+chain). It contains no client drawing content.
+
+`tests/test_core3a_v1_v2_materialization.py` (1 test) resolves the accepted Core
+2R-F V1/V2 ambiguity from persisted records: V2 executes `dimension_consistency`
+(2 contradictions), writes 2 `v2_dimension_consistency` comparison rows, then
+`evidence_finding_validation` classifies both as `unsupported_claim`
+(`materialize=false`, `independent_native_corroboration=false`) and opens 2
+`additional_evidence_required` questions. It does not create a duplicate
+finding; the two operator-facing rows remain V1 native with a V2 provenance
+variant.
+
+Run:
+
+```powershell
+cd bim_review_engine
+python -m pytest tests/test_core3a_cross_view.py tests/test_core3a_v1_v2_materialization.py -q
+python -m pytest tests -q
+```
+
+The final full offline suite was **2324 passed, 14 skipped**. The actual Tauri
+WebView2 GUI was launched against an isolated `BIM_APP_ROOT`/
+`BIM_ENGINE_DATA_ROOT` with a synthetic run; the project page reported the
+same-sheet comparison and the Results table displayed both findings with exact
+coordinates. See `CORE3A_CROSS_VIEW_ENGINEERING_COMPARISON.md`.
+
+### 1.0h CORE 3A-R cross-view correctness, coverage and reporting (2026-10-26)
+
+`bim_review_engine/tests/test_core3ar_correction.py` (15 tests) is the regression
+gate for the three confirmed Core 3A defects:
+
+- **F1 orientation.** View A/B at 500/550 and 550/500, plus reversed draw
+  enumeration, assert for every finding that the persisted comparison
+  `source`/`target` value, `view_key`, `evidence_geometry.chain_key`, PDF
+  coordinates and view heading are bound to the same reading; the persisted
+  `cross_view.source_chain_key` equals the comparison source chain and the
+  contract `cross_view` projection reports `attribution_consistent=true`. Equal
+  values produce two equal comparisons and no finding. A repeated pass keeps the
+  same fingerprints and orientation. A changed source preserves the accepted
+  review while marking the finding stale and leaving historical orientation
+  untouched. A unit test forces a reverse-oriented stored pair and asserts the
+  swap is whole (view, chain, applied scale) and that a chain-key mismatch yields
+  no evidence.
+- **F2 coverage.** A missing printed class note and a missing explicit
+  millimetre declaration each produce exactly two
+  `quarantined_cross_view_candidate` limitations (width/depth), zero findings,
+  `engineering_complete=false`, `cross_view_limited=true`, partial
+  `analysis_coverage`, and explicit quarantine text in both contract notes and
+  coverage limitations. Duplicate quarantined chains do not multiply the
+  limitation. An unrelated quarantined S99 annotation present in only one view
+  leaves the valid two-comparison result complete. A project with one valid and
+  one invalid sheet preserves the valid findings while coverage is partial. A
+  blanked element mark produces no invented same-mark comparison.
+- **F3 reporting.** Long view headings, multiple findings and both value
+  orientations are rendered through the production report builder; the test
+  asserts both full heading/value pairs, element, drawing, page, advisory text,
+  and that every extracted text line lies inside the page box. The management
+  report contains the dedicated cross-view section; the detailed report contains
+  the same evidence block.
+- **Counting units.** `desktop/scripts/layout_contract_test.mjs` asserts that the
+  UI reads `cross_view_distinct_views`, `cross_view_view_pairs_admitted` and
+  `cross_view_property_comparisons_admitted` and never renders a comparison count
+  as a view count, and that the cross-view copy is also used for mixed completed
+  runs.
+
+Run:
+
+```powershell
+cd bim_review_engine
+python -m pytest tests/test_core3ar_correction.py -q
+python -m pytest tests -q
+cd ..\desktop
+npm run typecheck; npm run test:layout
+```
+
+The final full offline suite was **2339 passed, 14 skipped**; the layout
+contract was **107/107**. The actual Tauri/WebView2 development app was launched
+from isolated app/engine/WebView2 roots and performed a normal offline full
+review. It displayed the corrected view/view-pair/property-comparison units, the
+source values under the correct headings and coordinates, created no finding for
+equal values, reported partial coverage for quarantined evidence, persisted a
+human review, invalidated a finding after a source change while preserving the
+review, and recorded zero provider responses/usage. The native GUI save dialog for
+PDF generation was **not automated**; the PDFs were rendered by the production
+report builder from the GUI-persisted run and inspected as rendered images. See
+`CORE3AR_CORRECTION_AND_VALIDATION.md`.
+
+### 1.0i CORE 3A-F cross-view failure propagation (2026-10-26)
+
+`bim_review_engine/tests/test_core3af_failure_propagation.py` (10 tests) is the
+focused gate for the confirmed Core 3A-R blocker B-1. Each scenario reconciles
+the persisted native report, the contract projection, detection completeness,
+top-level `analysis_coverage`, and both rendered PDFs:
+
+- completed equal values (no findings, full coverage);
+- a completed supported discrepancy (two advisory findings, full coverage);
+- a completed pass with quarantined evidence (partial, not failed);
+- a failed pass with no findings (partial coverage, explicit failure text, no
+  fabricated finding);
+- a failed pass after findings were persisted (rows and contract findings remain,
+  coverage partial, execution status still completed);
+- stopped and interrupted lifecycle values (preserved verbatim, partial
+  coverage);
+- an inapplicable pass (neutral, full coverage, not a failed review);
+- a legacy completed report with all `cross_view_*` keys removed (neutral, not
+  stale, no failure claim);
+- a failed cross-view pass alongside completed V1 page-level findings, and then
+  a successfully completed V2 pass (the V2 completion does not repair the gap).
+
+The test injects the failure through the production
+`build_cross_view_inputs` boundary and asserts the original independent
+reproducer now reports `cross_view_status=failed`, `engineering_complete=false`,
+`overall_status=partially_analyzed` and `engineering_rules=partial`, with the
+failure in coverage limitations and contract notes.
+`desktop/scripts/layout_contract_test.mjs` also asserts the failed/stopped/
+interrupted stage stays visible, the done stage is not softened, and the
+Icelandic failure copy exists.
+
+Run:
+
+```powershell
+cd bim_review_engine
+python -m pytest tests/test_core3af_failure_propagation.py -q
+python -m pytest tests -q
+cd ..\desktop
+npm run typecheck; npm run test:layout
+```
+
+The full offline suite was **2349 passed, 14 skipped** after the version
+assertion update (the first run had one expected `CONTRACT_VERSION` mismatch,
+now fixed); desktop contracts were **109/109**; Rust was **165 passed, 1
+ignored** (162 library tests plus 3 credential tests). The actual
+Tauri/WebView2 development app was launched against
+isolated synthetic roots containing a failed cross-view run. It showed the
+comparison stage as `Mistókst` with the failure reason, the overall done stage as
+`Að hluta`, the Results coverage card as `Hlutaþekja — verkfræðilegri yfirferð er
+ekki lokið` with the failure limitation, and both persisted findings. The
+production report builder rendered the management and detailed PDFs from the
+same persisted run; both contain the failure label and neither claims full
+coverage. The native GUI save dialog was **not automated**. Evidence:
+`snapshots/core3af/`. See `CORE3AF_FAILURE_PROPAGATION_CORRECTION.md`.
 
 ### 1.0a Results scroll/focus and native-level regression coverage
 

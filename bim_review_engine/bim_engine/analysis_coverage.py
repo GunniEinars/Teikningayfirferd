@@ -17,7 +17,7 @@ from __future__ import annotations
 import json
 from dataclasses import dataclass
 from datetime import datetime, timezone
-from typing import Any, Mapping
+from typing import Any, Mapping, Sequence
 
 from .constants import (
     INDEX_FAILED,
@@ -400,6 +400,7 @@ def build_coverage_summary(
     findings_total: int | None = None,
     feature_enabled: bool | None = None,
     additional_reportable_findings: int = 0,
+    extra_limitations: Sequence[str] = (),
 ) -> CoverageSummary:
     """Derive the real coverage summary for one run pass.
 
@@ -1019,6 +1020,17 @@ def build_coverage_summary(
             overall_status = PARTIALLY_ANALYZED
     elif status in (PARTIALLY_ANALYZED, NOT_ANALYZED):
         overall_status = status
+
+    for text in extra_limitations:
+        limitation = str(text).strip()
+        if limitation:
+            limitations.append(limitation)
+    if extra_limitations and overall_status in (
+        FULLY_ANALYZED,
+        ANALYZED_WITH_FINDINGS,
+        ANALYZED_NO_REPORTABLE_FINDINGS,
+    ):
+        overall_status = PARTIALLY_ANALYZED
 
     if overall_status in (NOT_ANALYZED, PARTIALLY_ANALYZED):
         limitations.append(

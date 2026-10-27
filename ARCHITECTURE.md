@@ -141,6 +141,76 @@ development/qualification profile, not an installed-release activation.
   only when it has claimed running tasks, no owning shell job, and a durable
   activity timestamp older than two minutes.
 
+### 2c. CORE 3A same-sheet cross-view comparison (2026-10-26)
+
+`cross_view_comparison.py` is a bounded adapter over the existing persisted
+evidence. It does not add a comparator, evidence store or finding lifecycle.
+When one sheet has two **closed-frame views** with printed headings and explicit,
+compatible scale declarations, and each view contains a validated, admitted
+S-mark chain for the **same explicit mark, element class, property and
+direction**, the two view-scoped readings are projected through
+`skill_dimension.native_tagged_dimension_observations` and compared by the same
+`skill_dimension.compare_dimension_pairs` comparator. The comparator accepts a
+same-page pair only when the exact `(page_uid, view_key)` pair is independently
+admitted; its default behaviour still refuses every same-page pair.
+
+Admission is fail-closed: the chain's tag bbox and footprint must both be fully
+inside the same closed frame; the view must have a printed heading and an
+explicit applicable scale; the chain's own printed scale must be one of them;
+both views' applicable scales must agree; exactly one reading per view and
+subject is required; and the subject must remain type-level. Missing or
+ambiguous view membership, a boundary-crossing footprint, differing scales, a
+same-view disagreement or more than one reading per view is a persisted refusal,
+not a finding. A view reference is deliberately **not** used as subject identity:
+a navigation callout does not prove that two dimensions describe the same
+engineering type.
+
+The pass runs inside the ordinary V1 native comparison container
+(`v1_cross_view`, `same_sheet_distinct_views`), writes the existing
+`visual_comparisons` rows and materialises advisory findings through the existing
+`visual_findings`/fingerprint lifecycle. The contract exposes the cross-view
+counts under `native_dimension_comparison`; a cross-view refusal makes
+`engineering_complete` false. The view-reference property gate remains closed:
+the note-based cross-view route still lacks a value-independent source-view
+subject binding. V2 remains native-equivalent and does not independently
+materialise tagged-chain claims (see
+`CORE3A_CROSS_VIEW_ENGINEERING_COMPARISON.md`).
+
+**CORE 3A-R correction (2026-10-26).** Pair evidence is persisted in anchor
+order for a stable fingerprint, but the read path now orients it to the actual
+comparator `(source, target)` pair before building the comparison, finding,
+contract item or PDF block. View identity, chain key, coordinates and applied
+scale move together; a view-key or chain-key mismatch yields no claim. Rejected
+same-mark chains are not silently absent: `chain_view_membership` resolves the
+closed-frame view of a quarantined candidate without admitting it, and
+`_note_quarantined_candidates` records one
+`quarantined_cross_view_candidate` limitation per `(mark, property,
+validation_status)`. Those limitations make the stored and projected coverage
+partial and add explicit limitation text; they never produce a comparison or
+finding. A rejected duplicate of an admitted reading and an annotation present in
+only one view do not limit coverage. The contract exposes distinct views, view
+pairs and property comparisons separately (see
+`CORE3AR_CORRECTION_AND_VALIDATION.md`).
+
+**CORE 3A-F failure propagation (2026-10-26).** A completed page-level pass is
+not sufficient evidence that the same-sheet cross-view pass completed. The
+persisted `cross_view_status` is authoritative through one helper
+(`cross_view_engineering_gap`): `completed` and `not_applicable` are neutral,
+a missing key is a neutral legacy report, and any explicit
+`failed`/`stopped`/`interrupted`/other lifecycle value is an engineering gap.
+The native report's `engineering_complete`/`cross_view_limited`, the detection
+rule-completeness calculation and `review_contract._engineering_coverage` all
+consume it, so `analysis_coverage.overall_status` becomes
+`partially_analyzed`, `engineering_rules` becomes `partial`, and explicit
+limitation/note text is emitted. Results keeps the comparison stage visible
+(`Mistókst`, or partial stopped/interrupted copy) and never shows the overall
+done stage as `Lokið` while that stage is failed/partial. The management
+coverage label and the detailed `V1 gerðarstigur — þekja` row also fail closed.
+Existing comparisons, findings and accepted reviews are preserved; the failure
+does not fabricate a finding or downgrade the run's execution status. A
+completed V2 pass does not repair the gap. See
+`CORE3AF_FAILURE_PROPAGATION_CORRECTION.md`.
+
 ## 3. Persistence (SQLite)
 
 - One SQLite database per project, opened in **WAL** mode with a busy timeout,
@@ -442,9 +512,13 @@ many workers; one worker may run many skills.
   observation can be inspected without becoming an engineering comparison.
   Repeated occurrences of the same mark/property on one sheet are one
   corroborated reading, not independent subjects; differing same-page values are
-  preserved but quarantined. Comparison requires a `shared_element_mark`
-  relationship and is scoped to the marked element only; the family is
-  native-only.
+  preserved but quarantined. CORE 3A adds one bounded exception: when each
+  occurrence is unambiguously bound to a distinct closed-frame view on the same
+  sheet, the same mark/property/direction may be compared **between those views**
+  at the same declared scale (section 2c). Without that view evidence the
+  historical same-page quarantine remains. Cross-sheet comparison requires a
+  `shared_element_mark` relationship and is scoped to the marked element only;
+  the family is native-only.
 
   Spatial association uses a Shapely 2.2 / GEOS 3.14 `STRtree` over normalized
   native primitives. The index answers proximity, rectangle closure, tick and

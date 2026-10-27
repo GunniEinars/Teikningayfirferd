@@ -20,7 +20,7 @@ import {
   stopAnalysis,
   toast,
 } from "../state";
-import type { AiSettings, ComparisonPairCoverage, ComparisonSummary, DraftField, FolderInspection, Project, ProjectDraft, V2LiveAuthorizationInfo } from "../types";
+import type { AiSettings, ComparisonPairCoverage, ComparisonSummary, DraftField, FolderInspection, NativeComparisonCoverage, Project, ProjectDraft, V2LiveAuthorizationInfo } from "../types";
 import { badge, confirmDialog, emptyState, openModal, runStatusBadge } from "../components/ui";
 
 // The ordinary workflow starts one full engineering review. The older native-only
@@ -914,6 +914,19 @@ function analysisCard(project: Project): HTMLElement {
 
 type StageState = "pending" | "running" | "complete" | "partial" | "skipped" | "failed";
 
+/** Combine two stage verdicts without ever softening a failure. */
+function worstStage(a: StageState, b: StageState): StageState {
+  const severity: Record<StageState, number> = {
+    complete: 0,
+    skipped: 1,
+    pending: 1,
+    running: 2,
+    partial: 3,
+    failed: 4,
+  };
+  return severity[b] > severity[a] ? b : a;
+}
+
 function stageBadge(status: StageState): HTMLElement {
   const cls =
     status === "complete"
@@ -965,6 +978,115 @@ function v2ComparisonCoverage(): V2ComparisonCoverage | null {
     engineeringComplete: Boolean(v2.engineering_complete),
     unansweredMandatory: Number(v2.unresolved_mandatory ?? 0),
     questionsTotal: Number(contract.questions?.total ?? 0),
+  };
+}
+
+/**
+ * CORE 3A: a same-sheet cross-view comparison is not a cross-drawing
+ * relationship. When the legacy V1 summary says "no relationships", the stage
+ * must still report the deterministic same-sheet work truthfully instead of
+ * claiming that nothing was compared.
+ *
+ * CORE 3A-R keeps the units of counting explicit: distinct views, admitted view
+ * pairs and engineering property comparisons are different quantities. A
+ * property-comparison count is never labelled as a count of views.
+ */
+function nativeCrossViewCoverage(): NativeComparisonCoverage | null {
+  const coverage = state.contract?.native_dimension_comparison;
+  if (!coverage) return null;
+  const status = String(coverage.cross_view_status ?? "").toLowerCase();
+  // CORE 3A-F: a failed/stopped/interrupted pass is an engineering gap and must
+  // stay visible even when it persisted no comparison, refusal or finding. The
+  // neutral values are a completed pass and an inapplicable pass; a missing
+  // value is a legacy report that never had cross-view metadata.
+  const gap = !!status && status !== "completed" && status !== "not_applicable";
+  if (gap) return coverage;
+  if (status !== "completed") return null;
+  const comparisons = Number(
+    coverage.cross_view_property_comparisons_admitted ??
+      coverage.cross_view_pairs_admitted ??
+      0,
+  );
+  // ``refusal_events`` is the authoritative number of distinct refused or
+  // unresolved candidate events and is a superset of ``pairs_refused`` (a pair
+  // that reaches the pair stage and is refused contributes to both). It also
+  // already includes ``cross_view_quarantined_candidates``. Summing any of them
+  // double counts the same limitation. Keep one unit: limitation events.
+  const refused = Number(
+    coverage.cross_view_refusal_events ??
+      coverage.cross_view_pairs_refused ??
+      0,
+  );
+  const findings = Number(coverage.cross_view_findings ?? 0);
+  if (comparisons === 0 && refused === 0 && findings === 0) return null;
+  return coverage;
+}
+
+function crossViewStage(): { state: StageState; detail: string } | null {
+  const coverage = nativeCrossViewCoverage();
+  if (!coverage) return null;
+  const status = String(coverage.cross_view_status ?? "").toLowerCase();
+  if (status && status !== "completed" && status !== "not_applicable") {
+    const reasonText = String(coverage.cross_view_reason ?? "").trim();
+    const reason = reasonText ? `: ${reasonText}` : "";
+    if (status === "failed") {
+      return {
+        state: "failed",
+        detail: t("analysis.comparison.crossViewFailed", { reason }),
+      };
+    }
+    if (status === "stopped") {
+      return {
+        state: "partial",
+        detail: t("analysis.comparison.crossViewStopped", { reason }),
+      };
+    }
+    if (status === "interrupted") {
+      return {
+        state: "partial",
+        detail: t("analysis.comparison.crossViewInterrupted", { reason }),
+      };
+    }
+    return {
+      state: "partial",
+      detail: t("analysis.comparison.crossViewIncomplete", { status, reason }),
+    };
+  }
+  const views = Number(coverage.cross_view_distinct_views ?? 0);
+  const viewPairs = Number(coverage.cross_view_view_pairs_admitted ?? 0);
+  const comparisons = Number(
+    coverage.cross_view_property_comparisons_admitted ??
+      coverage.cross_view_pairs_admitted ??
+      0,
+  );
+  const refused = Number(
+    coverage.cross_view_refusal_events ??
+      coverage.cross_view_pairs_refused ??
+      0,
+  );
+  const different = Number(coverage.cross_view_different_comparisons ?? 0);
+  const params = {
+    v: formatNumber(views),
+    p: formatNumber(viewPairs),
+    n: formatNumber(comparisons),
+    r: formatNumber(refused),
+    d: formatNumber(different),
+  };
+  if (refused > 0) {
+    return {
+      state: "partial",
+      detail: t("analysis.comparison.crossViewPartial", params),
+    };
+  }
+  if (different > 0) {
+    return {
+      state: "complete",
+      detail: t("analysis.comparison.crossViewComplete", params),
+    };
+  }
+  return {
+    state: "complete",
+    detail: t("analysis.comparison.crossViewEqual", params),
   };
 }
 
@@ -1057,6 +1179,7 @@ function computeStages(): Array<{ label: string; state: StageState; detail: stri
 
   let comparison: StageState = "pending";
   let comparisonDetail = "";
+  let crossViewMerged = false;
   // V2: the canonical review contract is authoritative for comparison planning
   // and coverage. The legacy V1 visual-task summary is empty for V2 and must
   // never be used to claim that no comparison work was planned.
@@ -1089,6 +1212,21 @@ function computeStages(): Array<{ label: string; state: StageState; detail: stri
       comparison = "complete";
       comparisonDetail = coverageDetail;
     }
+    // CORE 3A-R: V2 page-pair coverage is not the whole story. Same-sheet
+    // cross-view work must be visible in a mixed run too, with its own units.
+    if (!active) {
+      const xv = crossViewStage();
+      if (xv) {
+        crossViewMerged = true;
+        if (v2cmp.pc.candidate_pairs_total === 0) {
+          comparison = xv.state;
+          comparisonDetail = xv.detail;
+        } else {
+          comparison = worstStage(comparison, xv.state);
+          comparisonDetail = `${comparisonDetail} ${xv.detail}`;
+        }
+      }
+    }
   } else {
     // Phase 5B.3 (Checkpoint D): V1 comparison stage is driven by the engine's
     // explicit per-stage accounting, not inferred from the visual pass. A run
@@ -1097,10 +1235,20 @@ function computeStages(): Array<{ label: string; state: StageState; detail: stri
     const cmp = visual?.comparison_summary as ComparisonSummary | undefined;
     if (cmp?.state) {
       switch (cmp.state) {
-        case "no_relationships":
-          comparison = "skipped";
-          comparisonDetail = t("analysis.comparison.noRelationships");
+        case "no_relationships": {
+          // A same-sheet cross-view comparison has no page relationship. Do not
+          // claim that nothing was compared when the contract proves otherwise.
+          const xv = crossViewStage();
+          if (xv) {
+            crossViewMerged = true;
+            comparison = xv.state;
+            comparisonDetail = xv.detail;
+          } else {
+            comparison = "skipped";
+            comparisonDetail = t("analysis.comparison.noRelationships");
+          }
           break;
+        }
         case "unresolved_relationships":
           comparison = "partial";
           comparisonDetail = t("analysis.comparison.unresolved");
@@ -1121,10 +1269,24 @@ function computeStages(): Array<{ label: string; state: StageState; detail: stri
           comparison = "partial";
           comparisonDetail = t("analysis.comparison.coverageIncomplete");
           break;
-        case "completed_successfully":
-          comparison = "complete";
-          comparisonDetail = t("analysis.comparison.completed");
+        case "completed_successfully": {
+          // Mixed runs can have both page relationships and same-sheet
+          // cross-view findings. Show the cross-view work and downgrade to
+          // partial when a relevant candidate could not be confirmed.
+          const xv = crossViewStage();
+          if (xv) {
+            crossViewMerged = true;
+            comparison = xv.state;
+            comparisonDetail =
+              xv.state === "complete"
+                ? `${t("analysis.comparison.completed")} ${xv.detail}`
+                : xv.detail;
+          } else {
+            comparison = "complete";
+            comparisonDetail = t("analysis.comparison.completed");
+          }
           break;
+        }
         default:
           break;
       }
@@ -1138,6 +1300,20 @@ function computeStages(): Array<{ label: string; state: StageState; detail: stri
       comparison = "skipped";
     } else if (visualState === "failed") {
       comparison = "failed";
+    }
+  }
+
+  // CORE 3A-F: a failed/partial cross-view result must remain visible even when
+  // the legacy visual task summary is absent (for example a native-only run).
+  // Apply the worst verdict rather than silently falling back to the visual
+  // stage, and never soften a failure into a completion claim.
+  if (!active && !crossViewMerged) {
+    const xv = crossViewStage();
+    if (xv) {
+      comparison = worstStage(comparison, xv.state);
+      comparisonDetail = comparisonDetail
+        ? `${comparisonDetail} ${xv.detail}`
+        : xv.detail;
     }
   }
 
@@ -1156,11 +1332,17 @@ function computeStages(): Array<{ label: string; state: StageState; detail: stri
   // Never let the two disagree: the "done" stage is partial whenever the backend
   // says so, even if the visual-status snapshot looks complete.
   const backendIncomplete = !!job?.visual_incomplete;
-  const visualIncomplete = backendIncomplete || visualState === "partial" || visualState === "failed";
+  const comparisonIncomplete =
+    comparison === "partial" || comparison === "failed";
+  const visualIncomplete =
+    backendIncomplete ||
+    visualState === "partial" ||
+    visualState === "failed" ||
+    comparisonIncomplete;
   const finished = runFinished && !visualIncomplete;
   const doneStage: StageState = finished
     ? "complete"
-    : backendIncomplete || visualState === "partial"
+    : backendIncomplete || visualState === "partial" || comparisonIncomplete
       ? "partial"
       : "pending";
 

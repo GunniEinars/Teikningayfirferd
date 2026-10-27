@@ -82,6 +82,13 @@ from .tagged_dimensions import (
     PROPERTY_WIDTH,
     UNIT_BASIS_PRINTED_MM,
 )
+from .cross_view_comparison import (
+    CROSS_VIEW_COMPARISON_VERSION,
+    CROSS_VIEW_CORRESPONDENCE,
+    CROSS_VIEW_SCOPE,
+    build_cross_view_inputs,
+    compare_cross_view,
+)
 from .visual_store import VisualStore
 
 #: Behavioural version of this V1 integration. A change to the admitted
@@ -92,7 +99,13 @@ from .visual_store import VisualStore
 #: 1.3.0 adds the semantic evidence-compatibility gate: a run carrying chains or
 #: OCR annotations from an older evidence-admission interpretation is deferred
 #: for revalidation instead of being compared from legacy rows.
-NATIVE_DIMENSION_COMPARISON_VERSION = "1.3.0"
+#: 1.4.0 adds the CORE 3A bounded same-sheet cross-view pass. It reuses the same
+#: persisted chains and comparator; it does not open view-reference property
+#: comparison, cross-page view inference or any new component recognition.
+#: 1.5.0 (CORE 3A-R) orients cross-view evidence to the actual comparator pair and
+#: records quarantined same-mark candidates as coverage limitations. The
+#: comparator, admission gates and durable schema are unchanged.
+NATIVE_DIMENSION_COMPARISON_VERSION = "1.5.0"
 
 # Container/event vocabulary lives with the integration module so the frozen
 # historical Phase 5H `constants.py` artifact is not rewritten by this slice.
@@ -111,6 +124,40 @@ NATIVE_DIMENSION_COMPARISON_STATUS_DEFERRED_EVIDENCE_INCOMPATIBLE = (
 )
 NATIVE_DIMENSION_COMPARISON_STATUS_COMPLETED = "completed"
 NATIVE_DIMENSION_COMPARISON_STATUS_FAILED = "failed"
+
+#: The same-sheet cross-view pass has its own status inside the page-level
+#: comparison report. Only these two values leave engineering coverage
+#: unaffected; every other value (failed, stopped, interrupted, not started, a
+#: future lifecycle value) is an explicit engineering gap and must never be
+#: projected as complete coverage. A legacy report without the key is neutral.
+CROSS_VIEW_STATUS_COMPLETED = "completed"
+CROSS_VIEW_STATUS_NOT_APPLICABLE = "not_applicable"
+
+_CROSS_VIEW_NEUTRAL_STATUSES = frozenset(
+    {CROSS_VIEW_STATUS_COMPLETED, CROSS_VIEW_STATUS_NOT_APPLICABLE}
+)
+
+
+def cross_view_engineering_gap(record: Any) -> str | None:
+    """Return the cross-view status when it cannot establish complete coverage.
+
+    ``record`` is a persisted report mapping (or the report object). A missing
+    key is a legacy report that never ran a cross-view pass and is neutral; an
+    explicit non-completed status is a gap. An execution failure is never
+    converted into a fabricated finding or a failed whole review.
+    """
+
+    if record is None:
+        return None
+    if isinstance(record, Mapping):
+        raw = record.get("cross_view_status")
+    else:
+        raw = getattr(record, "cross_view_status", None)
+    status = str(raw or "").strip().lower()
+    if not status or status in _CROSS_VIEW_NEUTRAL_STATUSES:
+        return None
+    return status
+
 
 _TYPE_LEVEL_PREFIX = "COLUMN TYPE "
 _ALLOWED_PROPERTIES = frozenset({PROPERTY_WIDTH, PROPERTY_DEPTH})
@@ -184,6 +231,37 @@ class NativeComparisonReport:
     ocr_observations: int = 0
     ocr_assisted_comparisons: int = 0
     ocr_assisted_findings: int = 0
+    # CORE 3A additive accounting. The cross-view pass is same-sheet and
+    # type-level; it is not a second pipeline. `not_applicable` means no page in
+    # the run had two independently identified closed-frame views.
+    cross_view_status: str = "not_applicable"
+    cross_view_version: str = CROSS_VIEW_COMPARISON_VERSION
+    cross_view_reason: str | None = None
+    cross_view_pages_considered: int = 0
+    cross_view_pairs_considered: int = 0
+    cross_view_pairs_admitted: int = 0
+    cross_view_pairs_refused: int = 0
+    cross_view_refusal_events: int = 0
+    # CORE 3A-R units of counting. ``cross_view_pairs_*`` above historically
+    # counts engineering property comparisons, not views or view pairs. These
+    # additive fields make each unit explicit so UI/report copy cannot relabel a
+    # comparison count as a view count.
+    cross_view_distinct_views: int = 0
+    cross_view_view_pairs_considered: int = 0
+    cross_view_view_pairs_admitted: int = 0
+    cross_view_property_comparisons_considered: int = 0
+    cross_view_property_comparisons_admitted: int = 0
+    #: Same-mark candidates the chain extractor quarantined but which could not
+    #: be compared. Counted once per subject/property/limitation, never once per
+    #: duplicated chain row. They produce no finding and leave coverage partial.
+    cross_view_quarantined_candidates: int = 0
+    cross_view_equal_comparisons: int = 0
+    cross_view_different_comparisons: int = 0
+    cross_view_incompatible_comparisons: int = 0
+    cross_view_findings_inserted: int = 0
+    cross_view_findings_refreshed: int = 0
+    cross_view_refusal_counts: Mapping[str, int] | None = None
+    cross_view_refusal_examples: tuple[dict[str, Any], ...] = ()
     duration_ms: float = 0.0
     reason: str | None = None
 
@@ -200,10 +278,28 @@ class NativeComparisonReport:
 
         The comparison can *run* to completion while some candidate subjects
         were refused (missing/ambiguous/differing revision, project or current
-        source). A refusal is an explicit gap in coverage, not agreement, so it
-        must not let the run present itself as fully analyzed.
+        source) or while a relevant same-mark cross-view candidate was
+        quarantined by the chain extractor. A refusal or quarantine is an
+        explicit gap in coverage, not agreement, so it must not let the run
+        present itself as fully analyzed.
         """
-        return self.complete and self.pairs_refused == 0
+        return (
+            self.complete
+            and self.pairs_refused == 0
+            and cross_view_engineering_gap(self) is None
+            and self.cross_view_pairs_refused == 0
+            and not int(self.cross_view_refusal_events or 0)
+            and not int(self.cross_view_quarantined_candidates or 0)
+        )
+
+    @property
+    def cross_view_limited(self) -> bool:
+        return bool(
+            cross_view_engineering_gap(self) is not None
+            or self.cross_view_pairs_refused
+            or self.cross_view_refusal_events
+            or self.cross_view_quarantined_candidates
+        )
 
     def to_dict(self) -> dict[str, Any]:
         return {
@@ -236,6 +332,46 @@ class NativeComparisonReport:
             "ocr_observations": int(self.ocr_observations),
             "ocr_assisted_comparisons": int(self.ocr_assisted_comparisons),
             "ocr_assisted_findings": int(self.ocr_assisted_findings),
+            "cross_view_status": self.cross_view_status,
+            "cross_view_version": self.cross_view_version,
+            "cross_view_reason": self.cross_view_reason,
+            "cross_view_pages_considered": int(self.cross_view_pages_considered),
+            "cross_view_pairs_considered": int(self.cross_view_pairs_considered),
+            "cross_view_pairs_admitted": int(self.cross_view_pairs_admitted),
+            "cross_view_pairs_refused": int(self.cross_view_pairs_refused),
+            "cross_view_refusal_events": int(self.cross_view_refusal_events),
+            "cross_view_distinct_views": int(self.cross_view_distinct_views),
+            "cross_view_view_pairs_considered": int(
+                self.cross_view_view_pairs_considered
+            ),
+            "cross_view_view_pairs_admitted": int(
+                self.cross_view_view_pairs_admitted
+            ),
+            "cross_view_property_comparisons_considered": int(
+                self.cross_view_property_comparisons_considered
+            ),
+            "cross_view_property_comparisons_admitted": int(
+                self.cross_view_property_comparisons_admitted
+            ),
+            "cross_view_quarantined_candidates": int(
+                self.cross_view_quarantined_candidates
+            ),
+            "cross_view_limited": bool(self.cross_view_limited),
+            "cross_view_equal_comparisons": int(self.cross_view_equal_comparisons),
+            "cross_view_different_comparisons": int(
+                self.cross_view_different_comparisons
+            ),
+            "cross_view_incompatible_comparisons": int(
+                self.cross_view_incompatible_comparisons
+            ),
+            "cross_view_findings_inserted": int(self.cross_view_findings_inserted),
+            "cross_view_findings_refreshed": int(self.cross_view_findings_refreshed),
+            "cross_view_findings": int(
+                self.cross_view_findings_inserted + self.cross_view_findings_refreshed
+            ),
+            "cross_view_refusal_counts": dict(self.cross_view_refusal_counts or {}),
+            "cross_view_refusal_examples": list(self.cross_view_refusal_examples),
+            "engineering_complete": bool(self.engineering_complete),
             "duration_ms": round(float(self.duration_ms), 3),
             "reason": self.reason,
         }
@@ -647,6 +783,7 @@ def _comparison_record(
     target_context: _PageContext | None = None,
     subject_observations: Any | None = None,
     pair_selection: str = "all_pairs",
+    view_evidence: Mapping[str, Any] | None = None,
 ) -> Mapping[str, Any]:
     """Mirror the existing durable comparison shape for cross-run dedupe.
 
@@ -667,8 +804,17 @@ def _comparison_record(
         if obs is not None and obs.basis == DIM_BASIS_OCR_CORROBORATED_CHAIN
     )
     ocr_involved = bool(ocr_sides)
-    pipeline = "v1_ocr_assisted" if ocr_involved else "v1_native"
-    key = stable_hash(
+    cross_view = bool(view_evidence)
+    pipeline = (
+        "v1_ocr_assisted"
+        if ocr_involved
+        else "v1_cross_view"
+        if cross_view
+        else "v1_native"
+    )
+    source_view_key = str((source.view_key if source else "") or "")
+    target_view_key = str((target.view_key if target else "") or "")
+    key_inputs = [
         "v2-comparison",
         SKILL_DIMENSION_CONSISTENCY_VERSION,
         outcome,
@@ -688,7 +834,22 @@ def _comparison_record(
         (target.datum if target else ""),
         (round(float(target.pdf_x or 0), 2) if target else ""),
         (round(float(target.pdf_y or 0), 2) if target else ""),
-    )
+    ]
+    if cross_view:
+        # Only the new same-sheet claim carries view identity. Appending empty
+        # view keys to every existing page-level claim would change its durable
+        # comparison identity and break V1/V2 deduplication.
+        key_inputs.extend([source_view_key, target_view_key])
+    key = stable_hash(*key_inputs)
+    relationship_payload = dict(relationship or {})
+    if cross_view and not relationship_payload:
+        relationship_payload = {
+            "kind": "same_sheet_cross_view_explicit_element_mark",
+            "page_uid": src_page,
+            "source_view_key": source_view_key,
+            "target_view_key": target_view_key,
+            "correspondence_basis": CROSS_VIEW_CORRESPONDENCE,
+        }
     return {
         "kind": "pair_comparison",
         "comparison_family": "dimension_consistency",
@@ -700,14 +861,21 @@ def _comparison_record(
         ),
         "ocr_assisted": ocr_involved,
         "ocr_corroborated_sides": ocr_sides,
-        "scope": "type_level",
-        "correspondence_basis": "explicit_element_mark+shared_element_mark_edge",
+        "scope": CROSS_VIEW_SCOPE if cross_view else "type_level",
+        "correspondence_basis": (
+            CROSS_VIEW_CORRESPONDENCE
+            if cross_view
+            else "explicit_element_mark+shared_element_mark_edge"
+        ),
         "comparison_method": "skill_dimension.compare_dimension_pairs",
         "native_dimension_comparison_version": NATIVE_DIMENSION_COMPARISON_VERSION,
+        "cross_view": dict(view_evidence) if view_evidence else None,
         "comparison_key": key,
         "run_id": run_id,
         "source_page_uid": src_page or None,
         "target_page_uid": tgt_page or None,
+        "source_view_key": source_view_key or None,
+        "target_view_key": target_view_key or None,
         "skill_id": SKILL_DIMENSION_CONSISTENCY,
         "skill_version": SKILL_DIMENSION_CONSISTENCY_VERSION,
         "comparison_type": _comparison_type_for(source or target),
@@ -768,7 +936,7 @@ def _comparison_record(
             if ocr_involved
             else "verified_native"
         ),
-        "relationship": dict(relationship or {}),
+        "relationship": relationship_payload,
         # Every distinct supporting observation for the subject, even when the
         # bounded subject-anchor selection does not perform every pairwise
         # comparison. This preserves the evidence without multiplying duplicate
@@ -881,8 +1049,14 @@ def _persist_record(
         completeness={
             "attempted": True,
             "comparison_pipeline": record.get("pipeline") or "v1_native",
-            "scope": "type_level",
-            "correspondence_basis": "explicit_element_mark+shared_element_mark_edge",
+            "scope": record.get("scope") or "type_level",
+            "correspondence_basis": (
+                record.get("correspondence_basis")
+                or "explicit_element_mark+shared_element_mark_edge"
+            ),
+            "cross_view": record.get("cross_view"),
+            "source_view_key": record.get("source_view_key"),
+            "target_view_key": record.get("target_view_key"),
             "ocr_assisted": bool(record.get("ocr_assisted")),
             "ocr_corroborated_sides": list(
                 record.get("ocr_corroborated_sides") or ()
@@ -901,17 +1075,38 @@ def _persist_record(
 
 def _enrich_candidate(candidate: Any, record: Mapping[str, Any]) -> Any:
     ocr_assisted = bool(record.get("ocr_assisted"))
+    cross_view = dict(record.get("cross_view") or {})
+    cross_view_scope = bool(cross_view)
     comparison = dict(candidate.comparison or {})
     comparison.update(
         {
             "pipeline": record.get("pipeline") or "v1_native",
-            "scope": "type_level",
+            "scope": CROSS_VIEW_SCOPE if cross_view_scope else "type_level",
             "element_type": ELEMENT_TYPE_COLUMN,
             "correspondence_basis": (
-                "explicit_element_mark+shared_element_mark_edge"
+                CROSS_VIEW_CORRESPONDENCE
+                if cross_view_scope
+                else "explicit_element_mark+shared_element_mark_edge"
             ),
             "comparison_method": "skill_dimension.compare_dimension_pairs",
             "comparison_engine_version": NATIVE_DIMENSION_COMPARISON_VERSION,
+            "native_dimension_comparison_version": (
+                NATIVE_DIMENSION_COMPARISON_VERSION
+            ),
+            "cross_view_comparison_version": (
+                CROSS_VIEW_COMPARISON_VERSION if cross_view_scope else None
+            ),
+            "cross_view": cross_view or None,
+            "source_view_key": (
+                (cross_view.get("source_view") or {}).get("view_key")
+                if cross_view_scope
+                else None
+            ),
+            "target_view_key": (
+                (cross_view.get("target_view") or {}).get("view_key")
+                if cross_view_scope
+                else None
+            ),
             "evidence_class": record.get("evidence_class") or "verified",
             "provenance_class": (
                 record.get("provenance_class") or "deterministic_native"
@@ -928,7 +1123,11 @@ def _enrich_candidate(candidate: Any, record: Mapping[str, Any]) -> Any:
             "target_project": record.get("target_project"),
             "relationship": record.get("relationship"),
             "type_level_scope_note_is": (
-                "Samanburður á skilgreindri gerð (t.d. S2) milli teikninga, "
+                "Samanburður á skilgreindri gerð (t.d. S2) milli tveggja "
+                "sjónarhorna á sömu teikningu, ekki einstakri steypu, súlu eða "
+                "öðrum líkamlegum eintaki."
+                if cross_view_scope
+                else "Samanburður á skilgreindri gerð (t.d. S2) milli teikninga, "
                 "ekki einstakri steypu, súlu eða öðrum líkamlegum eintaki."
             ),
             "source_value": (record.get("source") or {}).get("value"),
@@ -953,6 +1152,13 @@ def _enrich_candidate(candidate: Any, record: Mapping[str, Any]) -> Any:
         "hann staðfestir ekki hönnunarvillu og er aðeins vísbending sem þarf "
         "verkfræðilega yfirferð."
     ).strip()
+    if cross_view_scope:
+        uncertainty = (
+            f"{uncertainty} Samanburðurinn er innan sömu teikningar milli "
+            "tveggja sjónarhorna sem voru hvort um sig staðfest með prentuðu "
+            "fyrirsögn, skýrum mælikvarða og lokuðum ramma; hann er samt sem "
+            "áður aðeins vísbending um gerðarstig og staðfestir ekki hönnunarvillu."
+        )
     property_label = {
         "cross_section_width": "breidd",
         "cross_section_depth": "dýpt",
@@ -963,6 +1169,67 @@ def _enrich_candidate(candidate: Any, record: Mapping[str, Any]) -> Any:
         if property_label
         else "Mögulegt ósamræmi í málsetningu"
     )
+    if cross_view_scope:
+        source_view = dict(cross_view.get("source_view") or {})
+        target_view = dict(cross_view.get("target_view") or {})
+        source_heading = str(
+            source_view.get("view_heading")
+            or source_view.get("view_key")
+            or "sjónarhorn 1"
+        )
+        target_heading = str(
+            target_view.get("view_heading")
+            or target_view.get("view_key")
+            or "sjónarhorn 2"
+        )
+        element = str(record.get("element_identifier") or "tilgreind gerð")
+        source_value = (record.get("source") or {}).get("value")
+        target_value = (record.get("target") or {}).get("value")
+        unit = (record.get("source") or {}).get("unit") or "mm"
+        summary_is = (
+            f"Mögulegt ósamræmi í {property_label or 'málsetningu'} fyrir "
+            f"{element} milli sjónarhorna „{source_heading}“ og "
+            f"„{target_heading}“ á sömu teikningu: {source_value} {unit} á "
+            f"móti {target_value} {unit}."
+        )
+        detail_is = (
+            f"Í sjónarhorninu „{source_heading}“ á sömu teikningu var "
+            f"{element} {property_label or 'málsetning'} mæld {source_value} "
+            f"{unit}. Í sjónarhorninu „{target_heading}“ var sama skýra "
+            f"S-merkingin mæld {target_value} {unit}. Bæði sjónarhornin eru "
+            "afmörkuð með lokuðum ramma, prentaðri fyrirsögn og sama skýra "
+            "mælikvarða; sömu einingar og sama málsetningargrunnur gilda. "
+            + (
+                "Annar eða báðir hlutar byggja á staðbundinni OCR-greiningu sem "
+                "hefur verið studd af óháðum native rúmfræðigögnum; OCR-confidence "
+                "eitt sér veitir ekki aðgang. "
+                if ocr_assisted
+                else ""
+            )
+            + "Þetta er gerðarstigssamanburður, ekki staðfesting á einstakri "
+            "steypu eða súlu."
+        )
+        reviewer_action_is = (
+            "Opnaðu teikninguna, staðfestu að sjónarhornin tvö séu óháð og að "
+            "S-merkingin vísi til sömu skilgreindu gerðar. Berðu síðan "
+            "málsetninguna saman við hönnunargögn og aðrar viðeigandi teikningar."
+        )
+        return replace(
+            candidate,
+            title_is=(
+                f"{title_prefix} milli sjónarhorna á sömu teikningu "
+                + (
+                    "(gerðarstig, OCR-studningur)"
+                    if ocr_assisted
+                    else "(gerðarstig)"
+                )
+            ),
+            summary_is=summary_is,
+            detail_is=detail_is,
+            reviewer_action_is=reviewer_action_is,
+            comparison=comparison,
+            uncertainty_is=uncertainty,
+        )
     return replace(
         candidate,
         title_is=(
@@ -973,6 +1240,298 @@ def _enrich_candidate(candidate: Any, record: Mapping[str, Any]) -> Any:
         comparison=comparison,
         uncertainty_is=uncertainty,
     )
+
+
+def _cross_view_subject_observations(
+    inputs: Any, subject: tuple[str, str, str]
+) -> list[dict[str, Any]]:
+    values: list[dict[str, Any]] = []
+    for observation in inputs.observations:
+        if dimension_subject(observation) != subject:
+            continue
+        values.append(
+            {
+                "page_uid": observation.page_uid,
+                "view_key": observation.view_key,
+                "source_identifier": observation.source_identifier,
+                "value": observation.value,
+                "raw_value": observation.raw_value,
+                "unit": observation.unit,
+                "unit_basis": observation.unit_basis,
+                "direction": observation.direction,
+                "element_identifier": observation.element_identifier,
+                "property_name": observation.property_name,
+                "basis": observation.basis,
+                "validation_status": observation.validation_status,
+                "pdf_x": observation.pdf_x,
+                "pdf_y": observation.pdf_y,
+            }
+        )
+    values.sort(
+        key=lambda item: (
+            str(item.get("view_key") or ""),
+            float(item.get("value") or 0.0),
+        )
+    )
+    return values
+
+
+def _run_cross_view_pass(
+    db: Database,
+    run_id: str,
+    *,
+    contexts: Mapping[str, _PageContext],
+    include_ocr: bool,
+    store: VisualStore,
+    vrid: str,
+) -> dict[str, Any]:
+    """Run and persist the bounded same-sheet cross-view pass.
+
+    The pass has its own counts and failure status, but it shares the same
+    comparison container, comparison identity family, finding store and
+    fingerprint lifecycle as the page-level pass. An error is reported as a
+    coverage gap, never as a completed comparison.
+    """
+
+    source_identifier_by_page = {
+        page_uid: context.source_identifier for page_uid, context in contexts.items()
+    }
+    try:
+        inputs = build_cross_view_inputs(
+            db,
+            run_id,
+            page_uids=tuple(contexts),
+            source_identifier_by_page=source_identifier_by_page,
+            include_ocr=include_ocr,
+        )
+        if not inputs.pages_considered:
+            return {
+                "status": "not_applicable",
+                "reason": "no_page_with_two_identified_views",
+                "pages_considered": 0,
+                "pairs_considered": 0,
+                "pairs_admitted": 0,
+                "pairs_refused": 0,
+                "refusal_events": 0,
+                "refusal_counts": {},
+                "refusal_examples": (),
+                "equal": 0,
+                "different": 0,
+                "incompatible": 0,
+                "comparisons_inserted": 0,
+                "comparisons_deduplicated": 0,
+                "findings_inserted": 0,
+                "findings_refreshed": 0,
+                "distinct_views": 0,
+                "view_pairs_considered": 0,
+                "view_pairs_admitted": 0,
+                "quarantined_candidates": 0,
+            }
+        analysis = compare_cross_view(inputs)
+        records: list[Mapping[str, Any]] = []
+        conflicts: list[tuple[Any, Mapping[str, Any], Mapping[str, Any]]] = []
+
+        for conflict in analysis.conflicts:
+            source = conflict.source
+            target = conflict.target
+            evidence = analysis.evidence_for(source, target)
+            if not evidence:
+                continue
+            subject = dimension_subject(source)
+            record = _comparison_record(
+                run_id=run_id,
+                outcome=DCMP_DIFFERENT,
+                comparison_state=CSTATE_COMPARABLE_DIFFERENT,
+                reason=(
+                    "deterministic same-sheet cross-view comparison: the same "
+                    "explicitly marked type/property/direction resolves to "
+                    "different values in two independently identified views at "
+                    "the same declared scale"
+                ),
+                source=source,
+                target=target,
+                delta=conflict.delta,
+                source_context=contexts.get(source.page_uid),
+                target_context=contexts.get(target.page_uid),
+                subject_observations=_cross_view_subject_observations(
+                    inputs, subject
+                ),
+                pair_selection="same_sheet_view_anchor",
+                view_evidence=evidence,
+            )
+            records.append(record)
+            conflicts.append((conflict, record, evidence))
+
+        for a, b in analysis.equal_pairs:
+            subject = dimension_subject(a)
+            evidence = analysis.evidence_for(a, b)
+            if not evidence:
+                continue
+            records.append(
+                _comparison_record(
+                    run_id=run_id,
+                    outcome=DCMP_EQUAL,
+                    comparison_state=CSTATE_COMPARABLE_EQUAL,
+                    reason=(
+                        "deterministic same-sheet cross-view comparison: the same "
+                        "explicitly marked type/property/direction resolves to "
+                        "equal values in two independently identified views"
+                    ),
+                    source=a,
+                    target=b,
+                    source_context=contexts.get(a.page_uid),
+                    target_context=contexts.get(b.page_uid),
+                    subject_observations=_cross_view_subject_observations(
+                        inputs, subject
+                    ),
+                    pair_selection="same_sheet_view_anchor",
+                    view_evidence=evidence,
+                )
+            )
+
+        for a, b in analysis.incompatible_pairs:
+            subject = dimension_subject(a)
+            evidence = analysis.evidence_for(a, b)
+            if not evidence:
+                continue
+            records.append(
+                _comparison_record(
+                    run_id=run_id,
+                    outcome=DCMP_NOT_COMPARABLE,
+                    comparison_state=CSTATE_NOT_COMPARABLE,
+                    reason=(
+                        "deterministic same-sheet cross-view comparison refused: "
+                        "the two view-scoped readings are not compatible"
+                    ),
+                    source=a,
+                    target=b,
+                    source_context=contexts.get(a.page_uid),
+                    target_context=contexts.get(b.page_uid),
+                    subject_observations=_cross_view_subject_observations(
+                        inputs, subject
+                    ),
+                    pair_selection="same_sheet_view_anchor",
+                    view_evidence=evidence,
+                )
+            )
+
+        inserted = deduplicated = 0
+        for record in records:
+            if _persist_record(store, vrid, run_id, record):
+                inserted += 1
+            else:
+                deduplicated += 1
+
+        findings_inserted = findings_refreshed = 0
+        for conflict, record, evidence in conflicts:
+            source = conflict.source
+            context = contexts.get(source.page_uid)
+            candidate = build_dimension_candidate(
+                conflict,
+                run_id=run_id,
+                source_identifier=source.source_identifier,
+                rel_path=context.rel_path if context else None,
+                page_index=context.page_index if context else None,
+                target_identifier=None,
+                dedupe_index=None,
+            )
+            candidate = _enrich_candidate(candidate, record)
+            candidate = replace(
+                candidate,
+                fingerprint=stable_hash(
+                    "vfind-cross-view",
+                    candidate.fingerprint,
+                    str((evidence.get("source_view") or {}).get("view_key") or ""),
+                    str((evidence.get("target_view") or {}).get("view_key") or ""),
+                ),
+            )
+            _finding_id, is_new = store.upsert_visual_finding(
+                vrid,
+                run_id,
+                fingerprint=candidate.fingerprint,
+                category=candidate.category,
+                confidence=candidate.confidence,
+                severity=candidate.severity,
+                title_is=candidate.title_is,
+                summary_is=candidate.summary_is,
+                detail_is=candidate.detail_is,
+                reviewer_action_is=candidate.reviewer_action_is,
+                uncertainty_is=candidate.uncertainty_is,
+                source_identifier=candidate.source_identifier,
+                source_page_uid=candidate.source_page_uid,
+                target_identifiers=candidate.target_identifiers,
+                target_page_uids=candidate.target_page_uids,
+                comparison=candidate.comparison,
+                observation_id=None,
+                provider="deterministic",
+                model=None,
+                prompt_version=NATIVE_DIMENSION_COMPARISON_VERSION,
+                response_schema_version=NATIVE_DIMENSION_COMPARISON_VERSION,
+                duplicate_of_finding_id=None,
+                duplicate_group_key=candidate.duplicate_group_key,
+                skill_id=SKILL_DIMENSION_CONSISTENCY,
+                skill_version=SKILL_DIMENSION_CONSISTENCY_VERSION,
+            )
+            if is_new:
+                findings_inserted += 1
+            else:
+                findings_refreshed += 1
+
+        refusal_events = sum(int(v) for v in inputs.refusal_counts.values())
+        admitted = len(inputs.allowed_subject_pairs)
+        refused_pairs = max(0, int(inputs.pairs_considered) - admitted)
+        quarantined = int(inputs.quarantined_candidates)
+        return {
+            "status": "completed",
+            "reason": (
+                None
+                if inputs.allowed_subject_pairs
+                else "quarantined_cross_view_candidate"
+                if quarantined
+                else "no_admitted_same_sheet_view_pairs"
+            ),
+            "pages_considered": int(inputs.pages_considered),
+            "pairs_considered": int(inputs.pairs_considered),
+            "pairs_admitted": admitted,
+            "pairs_refused": refused_pairs,
+            "refusal_events": refusal_events,
+            "refusal_counts": dict(inputs.refusal_counts),
+            "refusal_examples": tuple(inputs.refusals),
+            "equal": len(analysis.equal_pairs),
+            "different": len(analysis.conflicts),
+            "incompatible": len(analysis.incompatible_pairs),
+            "comparisons_inserted": inserted,
+            "comparisons_deduplicated": deduplicated,
+            "findings_inserted": findings_inserted,
+            "findings_refreshed": findings_refreshed,
+            "distinct_views": int(inputs.distinct_views),
+            "view_pairs_considered": int(inputs.view_pairs_considered),
+            "view_pairs_admitted": len(inputs.allowed_pairs),
+            "quarantined_candidates": quarantined,
+        }
+    except Exception as exc:  # fail closed; never claim coverage
+        return {
+            "status": "failed",
+            "reason": f"{type(exc).__name__}: {exc}",
+            "pages_considered": 0,
+            "pairs_considered": 0,
+            "pairs_admitted": 0,
+            "pairs_refused": 0,
+            "refusal_events": 0,
+            "refusal_counts": {},
+            "refusal_examples": (),
+            "equal": 0,
+            "different": 0,
+            "incompatible": 0,
+            "comparisons_inserted": 0,
+            "comparisons_deduplicated": 0,
+            "findings_inserted": 0,
+            "findings_refreshed": 0,
+            "distinct_views": 0,
+            "view_pairs_considered": 0,
+            "view_pairs_admitted": 0,
+            "quarantined_candidates": 0,
+        }
 
 
 def latest_native_dimension_comparison(
@@ -1497,6 +2056,19 @@ def run_native_dimension_comparison(
             else:
                 findings_refreshed += 1
 
+        cross = _run_cross_view_pass(
+            db,
+            run_id,
+            contexts=contexts,
+            include_ocr=bool(include_ocr),
+            store=store,
+            vrid=vrid,
+        )
+        inserted += int(cross.get("comparisons_inserted") or 0)
+        deduplicated += int(cross.get("comparisons_deduplicated") or 0)
+        findings_inserted += int(cross.get("findings_inserted") or 0)
+        findings_refreshed += int(cross.get("findings_refreshed") or 0)
+
         try:
             store.set_visual_run_status(vrid, VIS_STATUS_COMPLETED, completed=True)
         except Exception:
@@ -1539,6 +2111,48 @@ def run_native_dimension_comparison(
             duplicate_findings_avoided=findings_refreshed,
             refusal_counts=refusal_counts,
             refusal_examples=tuple(refusal_examples),
+            cross_view_status=str(cross.get("status") or "not_applicable"),
+            cross_view_reason=cross.get("reason"),
+            cross_view_pages_considered=int(
+                cross.get("pages_considered") or 0
+            ),
+            cross_view_pairs_considered=int(
+                cross.get("pairs_considered") or 0
+            ),
+            cross_view_pairs_admitted=int(cross.get("pairs_admitted") or 0),
+            cross_view_pairs_refused=int(cross.get("pairs_refused") or 0),
+            cross_view_refusal_events=int(cross.get("refusal_events") or 0),
+            cross_view_equal_comparisons=int(cross.get("equal") or 0),
+            cross_view_different_comparisons=int(cross.get("different") or 0),
+            cross_view_incompatible_comparisons=int(
+                cross.get("incompatible") or 0
+            ),
+            cross_view_findings_inserted=int(
+                cross.get("findings_inserted") or 0
+            ),
+            cross_view_findings_refreshed=int(
+                cross.get("findings_refreshed") or 0
+            ),
+            cross_view_refusal_counts=dict(cross.get("refusal_counts") or {}),
+            cross_view_refusal_examples=tuple(
+                cross.get("refusal_examples") or ()
+            ),
+            cross_view_distinct_views=int(cross.get("distinct_views") or 0),
+            cross_view_view_pairs_considered=int(
+                cross.get("view_pairs_considered") or 0
+            ),
+            cross_view_view_pairs_admitted=int(
+                cross.get("view_pairs_admitted") or 0
+            ),
+            cross_view_property_comparisons_considered=int(
+                cross.get("pairs_considered") or 0
+            ),
+            cross_view_property_comparisons_admitted=int(
+                cross.get("pairs_admitted") or 0
+            ),
+            cross_view_quarantined_candidates=int(
+                cross.get("quarantined_candidates") or 0
+            ),
             duration_ms=(time.perf_counter() - started) * 1000.0,
         )
         _record_event(db, run_id, report)
@@ -1571,6 +2185,9 @@ __all__ = [
     "NATIVE_DIMENSION_COMPARISON_STATUS_DEFERRED_EVIDENCE_INCOMPATIBLE",
     "NATIVE_DIMENSION_COMPARISON_STATUS_COMPLETED",
     "NATIVE_DIMENSION_COMPARISON_STATUS_FAILED",
+    "CROSS_VIEW_STATUS_COMPLETED",
+    "CROSS_VIEW_STATUS_NOT_APPLICABLE",
+    "cross_view_engineering_gap",
     "NativeComparisonReport",
     "run_native_dimension_comparison",
     "latest_native_dimension_comparison",

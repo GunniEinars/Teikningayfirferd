@@ -276,5 +276,8 @@ def test_review_contract_version_is_additive_minor_bump():
     # value-specific claim identity and explicit legacy chain-proof requirement;
     # Offline Core 1R-G adds per-chain consumed-evidence validation; Offline
     # Core 2R adds the source-freshness guard, the execution/coverage/work
-    # disposition projection and the local-OCR finding classification.
-    assert REVIEW_CONTRACT_VERSION == "1.17.0"
+    # disposition projection and the local-OCR finding classification. CORE 3A-R
+    # adds oriented cross-view finding evidence, explicit counting units and
+    # quarantined-candidate coverage. CORE 3A-F propagates a failed/stopped
+    # cross-view pass into engineering coverage and the explicit gap projection.
+    assert REVIEW_CONTRACT_VERSION == "1.20.0"

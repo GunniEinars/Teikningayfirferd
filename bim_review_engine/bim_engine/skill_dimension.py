@@ -415,6 +415,10 @@ class DimensionObservation:
     element_type: str | None = None
     evidence_geometry: Mapping[str, Any] | None = None
     matching_basis: str | None = None
+    #: The persisted drawing view this reading belongs to, when the caller has
+    #: projected per-view chain evidence. ``None`` keeps the existing page-level
+    #: comparison semantics unchanged (including the same-page refusal).
+    view_key: str | None = None
 
     def comparable(self) -> bool:
         # A quarantined reading (combined/ambiguous/unsupported) is preserved for
@@ -501,6 +505,7 @@ def _obs_dict(o: DimensionObservation) -> dict:
         "basis": o.basis,
         "element_type": o.element_type,
         "matching_basis": o.matching_basis,
+        "view_key": o.view_key,
         "evidence_geometry": dict(o.evidence_geometry) if o.evidence_geometry else None,
     }
 
@@ -1267,6 +1272,7 @@ def _tagged_chain_dimensions(
     source_identifier: str | None = None,
     *,
     include_ocr: bool = False,
+    view_by_chain_key: Mapping[str, str] | None = None,
 ) -> tuple[DimensionObservation, ...]:
     """Comparison-ready readings from persisted, geometrically bound chains.
 
@@ -1280,6 +1286,12 @@ def _tagged_chain_dimensions(
     explicitly opts in; an OCR-origin chain is then projected with the distinct
     ``DIM_BASIS_OCR_CORROBORATED_CHAIN`` basis and is never labelled as a fully
     native text reading.
+
+    ``view_by_chain_key`` is the additive CORE 3A projection: when a caller has
+    independently established that exact persisted chains belong to distinct,
+    unambiguous drawing views, the same rows are grouped per view instead of per
+    page. Without it every reading stays page-level and the historical same-page
+    quarantine/refusal is unchanged.
     """
     import json
 
@@ -1314,6 +1326,12 @@ def _tagged_chain_dimensions(
             # In particular a legacy row labelled native without explicit
             # component provenance is never inferred to be fully native.
             continue
+        chain_key = str(row["chain_key"] or "") if "chain_key" in row.keys() else ""
+        view_key = (
+            view_by_chain_key.get(chain_key)
+            if view_by_chain_key is not None and chain_key
+            else None
+        )
         evidence_origin = str(chain.get("evidence_origin") or "").strip().lower()
         if evidence_origin not in ("native", "ocr"):
             continue
@@ -1346,6 +1364,7 @@ def _tagged_chain_dimensions(
             continue
         mark = str(row["element_mark"])
         key = (
+            view_key or "",
             mark,
             str(row["property_name"]),
             direction,
@@ -1356,11 +1375,8 @@ def _tagged_chain_dimensions(
                 # Test/legacy adapters may supply an already-validated row
                 # without the newer column; the identity is then absent and
                 # the read-side check fails closed rather than guessing.
-                "chain_key": (
-                    str(row["chain_key"] or "")
-                    if "chain_key" in row.keys()
-                    else ""
-                ),
+                "chain_key": chain_key,
+                "view_key": view_key,
                 "value": value,
                 "direction": direction,
                 "mark": mark,
@@ -1427,6 +1443,7 @@ def _tagged_chain_dimensions(
                 # It is additive provenance for the read-side freshness check;
                 # it is not a new evidence store.
                 "chain_key": first["chain_key"],
+                "view_key": first.get("view_key"),
                 "element_mark": first["mark"],
                 "element_type": first["element_type"],
                 "footprint": first["footprint"],
@@ -1503,13 +1520,16 @@ def _tagged_chain_dimensions(
             if same_page_disagreement:
                 status = VALID_QUARANTINED
                 values = ", ".join(f"{v:g}" for v in sorted(by_value))
+                scope_label = (
+                    "same-view" if first.get("view_key") else "same-page"
+                )
                 note = (
-                    f"same-page occurrences of {first['mark']} "
+                    f"{scope_label} occurrences of {first['mark']} "
                     f"{first['property_name']} disagree ({values} {first['unit']}); "
                     "refused for cross-sheet comparison"
                 )
                 evidence_text = (
-                    f"{evidence_text} | SAME-PAGE DISAGREEMENT: {values} "
+                    f"{evidence_text} | {scope_label.upper()} DISAGREEMENT: {values} "
                     f"{first['unit']} for {first['mark']} {first['property_name']}"
                 )
             out.append(
@@ -1535,6 +1555,7 @@ def _tagged_chain_dimensions(
                     unit_basis=first["unit_basis"],
                     validation_note=note,
                     element_type=first["element_type"],
+                    view_key=first.get("view_key"),
                     matching_basis=(
                         "explicit_element_mark+closed_footprint+"
                         "dual_axis_dimension_segments+separate_leader"
@@ -1553,6 +1574,7 @@ def native_tagged_dimension_observations(
     source_identifier: str | None = None,
     *,
     include_ocr: bool = False,
+    view_by_chain_key: Mapping[str, str] | None = None,
 ) -> tuple[DimensionObservation, ...]:
     """Public value adapter over the existing persisted tagged-chain evidence.
 
@@ -1565,10 +1587,21 @@ def native_tagged_dimension_observations(
     ``include_ocr=True`` is the Offline Core 1R V1 opt-in. It projects only
     chains whose printed number was recovered by local OCR *and* that passed
     every independent native geometric gate; those keep the distinct OCR basis.
+
+    ``view_by_chain_key`` is the additive CORE 3A view projection. It maps an
+    exact persisted ``chain_key`` to an independently established view key; the
+    rows are then grouped per view (so two distinct views on one sheet are not
+    collapsed into a same-page ambiguity). A chain absent from the mapping stays
+    page-level and is never view-inferred.
     """
 
     return _tagged_chain_dimensions(
-        db, run_id, page_uid, source_identifier, include_ocr=include_ocr
+        db,
+        run_id,
+        page_uid,
+        source_identifier,
+        include_ocr=include_ocr,
+        view_by_chain_key=view_by_chain_key,
     )
 
 
@@ -2098,6 +2131,11 @@ def compare_dimension_pairs(
     *,
     connected_pairs: frozenset[frozenset[str]] | set[tuple[str, str]],
     tolerance_mm: float | None = None,
+    same_page_view_pairs: (
+        frozenset[frozenset[tuple[str, str]]]
+        | set[frozenset[tuple[str, str]]]
+        | None
+    ) = None,
 ) -> DimensionAnalysis:
     """Compare comparable dimensions across *related* drawings only.
 
@@ -2105,9 +2143,17 @@ def compare_dimension_pairs(
     property and direction and their pages are related (an explicit
     relationship edge, or the same page set when no edge data exists). This is
     what prevents two unrelated building elements from being compared.
+
+    ``same_page_view_pairs`` is the only additive exception: a caller that has
+    independently established two distinct views on one page (and why they are
+    comparable) may pass the exact ``(page_uid, view_key)`` pairs. A same-page
+    pair is still refused unless both observations carry different view keys and
+    their exact view pair is present. The default ``None`` preserves the
+    historical same-page refusal.
     """
     analysis = DimensionAnalysis(observations=list(observations))
     allowed = _normalise_pairs(connected_pairs)
+    allowed_view_pairs = _normalise_view_pairs(same_page_view_pairs)
     by_subject: dict[tuple[str, str, str], list[DimensionObservation]] = {}
     for o in observations:
         if not o.comparable():
@@ -2122,8 +2168,12 @@ def compare_dimension_pairs(
             for j in range(i + 1, len(group)):
                 a, b = group[i], group[j]
                 if a.page_uid == b.page_uid:
-                    continue
-                if not _related(a.page_uid, b.page_uid, allowed):
+                    # Historical behaviour: two readings of one page are never
+                    # independent corroboration. The only exception is an
+                    # explicitly admitted distinct-view pair.
+                    if not _same_page_view_pair_allowed(a, b, allowed_view_pairs):
+                        continue
+                elif not _related(a.page_uid, b.page_uid, allowed):
                     analysis.refused_unrelated.append((a, b))
                     refused_ids.add(id(a))
                     refused_ids.add(id(b))
@@ -2170,6 +2220,44 @@ def _normalise_pairs(pairs) -> frozenset[frozenset[str]]:
         if a and b and a != b:
             out.add(frozenset((a, b)))
     return frozenset(out)
+
+
+def _normalise_view_pairs(
+    pairs: (
+        frozenset[frozenset[tuple[str, str]]]
+        | set[frozenset[tuple[str, str]]]
+        | None
+    ),
+) -> frozenset[frozenset[tuple[str, str]]]:
+    out: set[frozenset[tuple[str, str]]] = set()
+    for pair in pairs or ():
+        try:
+            values = tuple(tuple(item) for item in pair)
+        except Exception:
+            continue
+        if len(values) != 2:
+            continue
+        a, b = values
+        if len(a) != 2 or len(b) != 2:
+            continue
+        if not all(isinstance(v, str) and v for v in (*a, *b)):
+            continue
+        if a == b:
+            continue
+        out.add(frozenset((a, b)))
+    return frozenset(out)
+
+
+def _same_page_view_pair_allowed(
+    a: DimensionObservation,
+    b: DimensionObservation,
+    allowed: frozenset[frozenset[tuple[str, str]]],
+) -> bool:
+    if not a.view_key or not b.view_key or a.view_key == b.view_key:
+        return False
+    return frozenset(
+        ((a.page_uid, a.view_key), (b.page_uid, b.view_key))
+    ) in allowed
 
 
 def _related(a: str, b: str, allowed: frozenset[frozenset[str]]) -> bool:

@@ -1,0 +1,71 @@
+{
+  "fixture": "one synthetic sheet, two views, 500/550, isolated temp root",
+  "injection": "bim_engine.native_dimension_comparison.build_cross_view_inputs raises RuntimeError",
+  "run_id": "run-20261026-235058-95aa9110",
+  "native_report": {
+    "status": "completed",
+    "cross_view_status": "failed",
+    "cross_view_reason": "RuntimeError: CORE 3A-F independent reproducer: injected cross-view adapter failure",
+    "engineering_complete": false,
+    "cross_view_limited": true
+  },
+  "contract_native_dimension_comparison": {
+    "status": "completed",
+    "cross_view_status": "failed",
+    "cross_view_engineering_gap": "failed",
+    "engineering_complete": false,
+    "cross_view_limited": true
+  },
+  "contract_analysis_coverage": {
+    "overall_status": "partially_analyzed",
+    "engineering_rules": "partial",
+    "limitations": [
+      "native evidence is complete; OCR not required",
+      "1 reference(s) are unresolved or ambiguous",
+      "The same-sheet cross-view comparison pass failed, so complete native engineering coverage cannot be claimed for this run. Comparisons and findings persisted before the failure remain visible and require human review; they are not evidence that the cross-view review completed. Reason: RuntimeError: CORE 3A-F independent reproducer: injected cross-view adapter failure.",
+      "overall analysis coverage is incomplete; absence of findings is not evidence of a clean drawing"
+    ]
+  },
+  "detection_analysis_coverage": {
+    "status": "fully_analyzed",
+    "overall_status": "partially_analyzed",
+    "engineering_rules": "partial",
+    "engineering_analysis_status": "partial",
+    "rule_completeness_evaluated_completely": true
+  },
+  "contract_notes": [
+    "Phase 3 deterministic findings and Phase 4 visual findings are kept distinct; a visual finding is a machine inference, not human approval.",
+    "Evidence locations are exact only when their geometry is from the native PDF text layer; model-estimated positions are approximate.",
+    "Coverage counts inspection work completed, not every possible discrepancy.",
+    "Completed cross-drawing comparisons are reported separately from findings: an equal outcome is a performed comparison, not an inconsistency finding, and a different outcome remains an advisory candidate requiring human review.",
+    "Same-sheet cross-view comparison FAILED (RuntimeError: CORE 3A-F independent reproducer: injected cross-view adapter failure). Complete native engineering coverage cannot be claimed for this run. Comparisons and findings persisted before the failure remain visible and require human review; re-run the analysis to complete the cross-view review.",
+    "No explicitly marked type-level column subject with a persisted shared-mark relationship was present, so no native type-level comparison was admitted. This is not evidence that the drawings agree."
+  ],
+  "counts": {
+    "total": 2,
+    "phase3": 0,
+    "visual": 2,
+    "native_dimension_comparison_findings": 2,
+    "v2_deterministic_comparison_findings": 0,
+    "ocr_assisted_findings": 0,
+    "deterministic_dimension_findings": 2,
+    "provider_visual_findings": 0,
+    "comparisons": 2,
+    "observations": 0,
+    "declared_questions": 0,
+    "by_review_status": {
+      "unreviewed": 2
+    },
+    "by_severity": {
+      "inquiry": 2
+    },
+    "current": 2,
+    "stale": 0,
+    "current_by_review_status": {
+      "unreviewed": 2
+    },
+    "confirmed_current": 0,
+    "verification_limited": 0
+  },
+  "root": "C:\\Users\\goe\\AppData\\Local\\Temp\\core3af-reproducer-kvzzfz3h"
+}

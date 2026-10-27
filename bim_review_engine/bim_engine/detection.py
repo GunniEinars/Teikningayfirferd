@@ -39,6 +39,7 @@ from .findings_store import FindingsStore
 from .index_store import IndexStore
 from .native_dimension_comparison import (
     NATIVE_DIMENSION_COMPARISON_VERSION,
+    cross_view_engineering_gap,
     latest_native_dimension_comparison,
     run_native_dimension_comparison,
 )
@@ -385,6 +386,11 @@ class DetectionController:
                 if comparison_report is not None
                 else 0
             ),
+            extra_limitations=_cross_view_coverage_limitations(
+                comparison_report.to_dict()
+                if comparison_report is not None
+                else None
+            ),
         )
         outcome.analysis_coverage = coverage.to_dict()
         outcome.coverage_status = coverage.status
@@ -513,6 +519,21 @@ class DetectionController:
                 all_rules_complete = False
             elif int(comparison_status.get("pairs_refused") or 0) > 0:
                 all_rules_complete = False
+            elif cross_view_engineering_gap(comparison_status) is not None:
+                # A failed/stopped/interrupted cross-view pass is an explicit
+                # engineering gap. The page-level pass may have completed, but
+                # complete native engineering coverage cannot be claimed.
+                all_rules_complete = False
+            elif (
+                int(comparison_status.get("cross_view_pairs_refused") or 0) > 0
+                or int(comparison_status.get("cross_view_refusal_events") or 0) > 0
+                or int(comparison_status.get("cross_view_quarantined_candidates") or 0)
+                > 0
+            ):
+                # Same-sheet cross-view refusals/limitations are engineering
+                # gaps even though the page-pair pass completed.
+                all_rules_complete = False
+        cross_view_limitations = _cross_view_coverage_limitations(comparison_status)
         coverage = build_coverage_summary(
             self.db,
             run_id,
@@ -525,6 +546,7 @@ class DetectionController:
                 and comparison_status.get("status") == "completed"
                 else 0
             ),
+            extra_limitations=cross_view_limitations,
         )
         result["analysis_coverage"] = coverage.to_dict()
         result["coverage_status"] = coverage.status
@@ -534,6 +556,66 @@ class DetectionController:
             "evidence_incompatible": evidence_incompatible,
         }
         return result
+
+
+def _cross_view_coverage_limitations(comparison_status: dict | None) -> tuple[str, ...]:
+    """Human-readable same-sheet cross-view limitations for coverage.
+
+    Quarantined evidence is not silently treated as absent evidence. One line is
+    emitted per category so the coverage card can explain *why* the engineering
+    review is partial without duplicating the same limitation for every chain
+    row. The engine report already deduplicates these events per
+    ``(mark, property, validation_status)``.
+    """
+
+    if not isinstance(comparison_status, dict):
+        return ()
+    gap_status = cross_view_engineering_gap(comparison_status)
+    out: list[str] = []
+    if gap_status:
+        reason = str(comparison_status.get("cross_view_reason") or "").strip()
+        reason_suffix = f" Reason: {reason}." if reason else ""
+        if gap_status == "failed":
+            out.append(
+                "The same-sheet cross-view comparison pass failed, so complete "
+                "native engineering coverage cannot be claimed for this run. "
+                "Comparisons and findings persisted before the failure remain "
+                "visible and require human review; they are not evidence that the "
+                "cross-view review completed." + reason_suffix
+            )
+        elif gap_status in {"stopped", "interrupted"}:
+            out.append(
+                "The same-sheet cross-view comparison pass was "
+                f"{gap_status}, so engineering coverage is partial. The run must "
+                "be resumed before the cross-view review can be considered "
+                "complete; persisted comparisons and findings remain visible."
+                + reason_suffix
+            )
+        else:
+            out.append(
+                "The same-sheet cross-view comparison pass did not complete "
+                f"(status {gap_status}); engineering coverage is partial and no "
+                "completed cross-view review is claimed." + reason_suffix
+            )
+    quarantined = int(comparison_status.get("cross_view_quarantined_candidates") or 0)
+    events = int(comparison_status.get("cross_view_refusal_events") or 0)
+    if quarantined:
+        out.append(
+            f"{quarantined} same-sheet cross-view candidate(s) were preserved but "
+            "quarantined by the chain extractor (for example a missing printed "
+            "column-class note or a missing explicit millimetre declaration). "
+            "Quarantined evidence was not compared and produced no finding, but it "
+            "is not absent evidence: engineering review coverage is partial."
+        )
+    other_refusals = max(0, events - quarantined)
+    if other_refusals:
+        out.append(
+            f"{other_refusals} same-sheet cross-view candidate(s) were refused "
+            "because the view membership, scale or reading was missing or "
+            "ambiguous. A refusal produced no finding and leaves engineering "
+            "coverage partial."
+        )
+    return tuple(out)
 
 
 def finding_signature(store: FindingsStore, run_id: str, detection_id: str | None = None) -> list[tuple]:

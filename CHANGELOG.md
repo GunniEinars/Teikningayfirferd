@@ -1,8 +1,163 @@
-# CHANGELOG
+﻿# CHANGELOG
 
 Factual version history. Historical benchmark outcomes and limitations are
 preserved as recorded; they are not rewritten. Where a phase produced a report,
 the report file is named.
+
+## CORE 3A-F - cross-view failure propagation correction (unreleased; 2026-10-26)
+
+Record: `CORE3AF_FAILURE_PROPAGATION_CORRECTION.md`. Implementer's evidence
+only; not an independent review, certification, release or push. This corrects
+the single confirmed Core 3A-R acceptance blocker B-1.
+
+- **FAILED CROSS-VIEW PASS IS AN ENGINEERING GAP.** The persisted
+  `cross_view_status` is now authoritative outside the nested cross-view
+  projection. `cross_view_engineering_gap()` treats a missing key (legacy) and
+  `completed`/`not_applicable` as neutral, and every explicit
+  `failed`/`stopped`/`interrupted`/other lifecycle value as an engineering gap.
+  `NativeComparisonReport.engineering_complete` and `cross_view_limited`, the
+  detection rule-completeness calculation and
+  `review_contract._engineering_coverage` all consume that rule instead of
+  checking only `failed` in one place.
+- **TOP-LEVEL COVERAGE, RESULTS AND BOTH PDFS.** A failed/stopped/interrupted
+  cross-view pass makes `analysis_coverage.overall_status` partial and
+  `engineering_rules` partial, adds explicit failure/limitation text, and is
+  shown in the contract notes. Results no longer suppresses the comparison stage
+  for non-completed statuses; the stage is `Mistókst` (failed) or partial with
+  Icelandic stopped/interrupted copy, and the overall done stage is never
+  `Lokið` while the comparison stage is failed/partial. The management coverage
+  label and the detailed `V1 gerðarstigur — þekja` row cannot claim full coverage
+  while the gap exists. Existing comparisons, findings and accepted reviews are
+  preserved; no finding is fabricated.
+- **VERSIONS.** `CONTRACT_VERSION` **1.20.0**; PDF report **1.5.1**;
+  `COVERAGE_VERSION` 1.6.0, V1 native comparison **1.5.0**, cross-view adapter
+  **1.1.0**, `INDEX_RULE_VERSION` 2.6.0 and schema v18 are unchanged. The
+  persisted comparison-report shape is unchanged, so a legacy report without
+  cross-view metadata is not treated as failed and is not made stale merely by
+  this correction. No schema, comparator, evidence-admission, finding-
+  materialization, source-freshness, provider, OCR, scheduler, bridge/installer
+  or installed-release change.
+- **EVIDENCE.** `tests/test_core3af_failure_propagation.py` (10 tests) covers
+  equal values, a supported discrepancy, quarantine, failed with no findings,
+  failed after persisted findings, stopped/interrupted, not applicable, a legacy
+  completed run without cross-view metadata, and failed cross-view alongside
+  completed V1 and V2 work, reconciling persisted status, projection, detection
+  completeness, top-level coverage, Results contract data and both PDFs. Full
+  Python **2349 passed, 14 skipped** after the version-assertion update (the
+  first run had one expected `CONTRACT_VERSION` assertion failure, now fixed);
+  desktop typecheck and contracts **109/109**; Rust **165 passed, 1 ignored**.
+  The actual Tauri/WebView2 development app was run against isolated synthetic
+  roots; it showed the failed comparison stage and partial coverage, and the
+  production report builder rendered both PDFs from the same persisted run. The
+  native GUI save dialog was not automated.
+
+## CORE 3A-R - cross-view evidence correctness, coverage and reporting repair (unreleased; 2026-10-26)
+
+Record: `CORE3AR_CORRECTION_AND_VALIDATION.md`. Implementer's evidence only;
+not an independent review, certification, release or push. This supersedes the
+three confirmed Core 3A defects recorded in
+`CORE3A_INDEPENDENT_ENGINEERING_ACCEPTANCE.md`.
+
+- **F1 - PAIR-BOUND EVIDENCE.** Cross-view pair evidence was stored in anchor
+  order (`views[0]` by view key) while the authoritative comparator orders a
+  subject group by value. `CrossViewAnalysis.evidence_for` now returns the stored
+  evidence oriented to the **actual** `(source, target)` comparator pair, swapping
+  view identity, chain keys and applied scale together and re-validating both
+  view keys and both chain keys. A mismatch returns no evidence and produces no
+  claim. Comparison values, coordinates, headings, units, directions and chain
+  keys stay bound to their original view. No comparator change.
+- **F2 - QUARANTINED EVIDENCE IS VISIBLE, NOT ADMISSIBLE.** A same-mark S-chain
+  missing a printed class note or explicit millimetre declaration was skipped
+  before view membership, so the pass could report `engineering_complete=true`.
+  The adapter now resolves the view membership of rejected same-mark candidates
+  (`chain_view_membership`), records one durable
+  `quarantined_cross_view_candidate` limitation per `(mark, property,
+  validation_status)`, exposes `cross_view_quarantined_candidates`, and makes the
+  stored/projected coverage partial with explicit limitation text. Rejected
+  evidence never becomes comparable and never produces a finding. A rejected
+  duplicate of an admitted reading and an unrelated single-view annotation do not
+  reduce coverage.
+- **F3 - COUNTING UNITS AND PDF EVIDENCE.** The UI no longer labels a property
+  comparison count as a count of views. The contract exposes distinct views,
+  considered/admitted view pairs, considered/admitted property comparisons and
+  quarantined candidates; refusal events are counted once. The management PDF
+  gains a wrapped cross-view section showing both full headings, both values and
+  units, element/property, drawing/page identity, coordinates, chain keys and
+  advisory authority; the detailed PDF shows the same block. Long headings are
+  not clipped. No whole-template redesign.
+- **VERSIONS.** `CONTRACT_VERSION` **1.19.0**; V1 native comparison **1.5.0**;
+  cross-view adapter **1.1.0**; PDF report **1.5.0**. `COVERAGE_VERSION` 1.6.0,
+  `INDEX_RULE_VERSION` 2.6.0 and schema v18 are unchanged. No schema, comparator,
+  provider, OCR, scheduler, bridge/installer or installed-release change.
+- **EVIDENCE.** `tests/test_core3ar_correction.py` (15 tests) covers both value
+  orientations, reversed enumeration, equal values, repeated comparison, source
+  mutation with review preservation, missing note, missing mm, ambiguous identity,
+  duplicate/quarantined chains, an unrelated quarantined annotation, a project
+  with valid and invalid subjects, long headings, multiple findings and actual
+  rendered PDF line bounds. Full Python **2339 passed, 14 skipped**; desktop
+  typecheck and contracts **107/107**. The actual Tauri/WebView2 development app
+  ran a normal full review from isolated roots, showed the corrected labels and
+  orientation, persisted a review, invalidated a finding after a source change
+  while preserving the review, and invoked no external provider. The native GUI
+  save dialog for report generation was not automated; the PDFs were rendered by
+  the production report builder from the GUI-persisted run.
+
+## CORE 3A - first same-sheet cross-view engineering comparison (unreleased; 2026-10-26)
+
+Record: `CORE3A_CROSS_VIEW_ENGINEERING_COMPARISON.md`. Implementer's evidence
+only; not an independent review, certification, release or push.
+
+- **BOUNDED CROSS-VIEW RULE.** One new V1 native type-level comparison: when a
+  single sheet carries two unambiguously identified **closed-frame views** with
+  printed headings and compatible explicit scales, and each view carries an
+  admitted S-mark chain for the same explicit mark, element class, property and
+  direction, the existing `skill_dimension` adapter and
+  `compare_dimension_pairs` comparator compare the two view-scoped readings. The
+  tag bbox and footprint must both be fully inside the same view; the chain's
+  printed scale must be one of the view's explicit scales; exactly one reading
+  per view and subject is required. Ambiguous/missing view membership, a
+  boundary-crossing reading, incompatible scales, a same-view disagreement or
+  multiple readings fail closed with a persisted refusal and
+  `engineering_complete=false`. A finding is advisory, same-drawing,
+  different-view, type-level and requires human review.
+- **REUSE, NOT A SECOND PIPELINE.** The pass runs in the existing V1 native
+  comparison container (`v1_cross_view`, `same_sheet_distinct_views`), writes the
+  existing `visual_comparisons` rows and materialises through the existing
+  `visual_findings` fingerprint/review lifecycle. No schema, comparator, evidence
+  store, relationship graph, OCR, provider, scheduler or bridge/installer change.
+  The comparator's default same-page refusal is unchanged; only an exact
+  independently admitted `(page_uid, view_key)` pair is allowed.
+- **VIEW REFERENCES REMAIN CLOSED.** The baseline §13.3 note-based cross-view
+  property route is not reopened. `view_references._property_gate` still requires
+  an independent source-view subject/property signature and its signature
+  includes the value, so a genuine discrepancy cannot be expressed; the code
+  still projects `comparison_admitted=false` and writes no comparison. The
+  missing prerequisite is a value-independent source-view subject/property
+  binding. A printed callout is not used as subject identity.
+- **V1/V2 MATERIALIZATION RESOLVED.** A focused regression test proves V2
+  executes `dimension_consistency` (2 contradictions), persists 2
+  `v2_dimension_consistency` comparison rows, then
+  `evidence_finding_validation` classifies both as `unsupported_claim`
+  (`materialize=false`, `independent_native_corroboration=false`) and opens 2
+  `additional_evidence_required` questions. The same logical rows remain V1
+  native findings with a V2 provenance variant; no duplicate finding is created.
+  The cause is the V2 policy's native-corroboration list, which omits
+  `native_tagged_dimension_chain`; this slice documents that gap and does not
+  change it.
+- **RESULTS/PDF/UI TRUTH.** The project page no longer says "nothing to compare"
+  when a same-sheet cross-view comparison ran; it reports the admitted pairs and
+  differences and their advisory status. Results and both PDF kinds show the
+  same-drawing/different-view scope, values and exact view/chain coordinates.
+  Contract **1.18.0**; V1 native comparison **1.4.0**; cross-view adapter
+  **1.0.0**; `INDEX_RULE_VERSION` 2.6.0 and schema v18 unchanged.
+- **EVIDENCE.** Synthetic controls for equal, genuine discrepancy, ambiguous or
+  missing view membership, different marks, unsupported evidence, repeated
+  identical/different chains and changed source; full Python **2324 passed, 14
+  skipped**; desktop typecheck and contracts **105/105**; Rust and packaging
+  suites passed. The actual Tauri WebView2 GUI was launched against an isolated
+  `BIM_APP_ROOT`/`BIM_ENGINE_DATA_ROOT`; the project page reported the cross-view
+  pairs/differences and Results displayed both findings with exact coordinates.
+  No installed/production data, provider, OCR model or network was used.
 
 ## Offline Core 2R-F - final blockers and unavailable-source verification (unreleased; 2026-10-26)
 
@@ -79,7 +234,7 @@ this is not an independent review, certification, release or push.
   are unchanged. Phase 5H tracked `constants.py` and `visual_controller.py`
   hashes were re-baselined through the logged 5H/5I mechanism.
 - **VERIFICATION.** Full Python **2294 passed, 14 skipped**; focused Core 2R
-  **83 passed**; Phase 5I **4 passed**; Rust **162 passed, 1 ignored** + 3
+  **83 passed**; Phase 5I **4 passed**; Rust **165 passed, 1 ignored** + 3
   credential tests; typecheck, layout 104/104, analysis and analysis-copy
   contracts passed. Real source Tauri/WebView2 journey performed with isolated
   roots (full review, default concurrency, review/note, PDF export, source

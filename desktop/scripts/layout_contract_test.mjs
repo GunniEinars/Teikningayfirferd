@@ -547,6 +547,51 @@ ok(
   /mode\.mode === "v1"\) return null/.test(verkefniViewTs) &&
     /visual\?\.comparison_summary/.test(verkefniViewTs),
 );
+ok(
+  "CORE 3A same-sheet comparison is reported instead of 'nothing to compare'",
+  /function nativeCrossViewCoverage\(\)/.test(verkefniViewTs) &&
+    /contract\?\.native_dimension_comparison/.test(verkefniViewTs) &&
+    /cross_view_refusal_events/.test(verkefniViewTs) &&
+    /analysis\.comparison\.crossViewComplete/.test(verkefniViewTs),
+);
+ok(
+  "CORE 3A-R keeps views, view pairs and property comparisons as distinct units",
+  /cross_view_distinct_views/.test(verkefniViewTs) &&
+    /cross_view_view_pairs_admitted/.test(verkefniViewTs) &&
+    /cross_view_property_comparisons_admitted/.test(verkefniViewTs) &&
+    /cross_view_quarantined_candidates/.test(verkefniViewTs) &&
+    /function crossViewStage\(\)/.test(verkefniViewTs) &&
+    !/\{n\} skýr sjónarhorn/.test(i18nTs) &&
+    /crossViewComplete":\s*\n?\s*"[^"]*\{v\}[^"]*\{p\}[^"]*\{n\}/.test(i18nTs),
+);
+ok(
+  "CORE 3A-R cross-view copy is also shown for mixed completed runs",
+  /case "completed_successfully":\s*\{[\s\S]*?crossViewStage\(\)/.test(
+    verkefniViewTs,
+  ),
+);
+ok(
+  "CORE 3A-F keeps a failed/stopped/interrupted cross-view stage visible",
+  /const gap = !!status && status !== "completed" && status !== "not_applicable"/.test(
+    verkefniViewTs,
+  ) &&
+    /function crossViewStage\(\)/.test(verkefniViewTs) &&
+    /state: "failed"/.test(verkefniViewTs) &&
+    /analysis\.comparison\.crossViewFailed/.test(verkefniViewTs) &&
+    /analysis\.comparison\.crossViewStopped/.test(verkefniViewTs) &&
+    /analysis\.comparison\.crossViewInterrupted/.test(verkefniViewTs) &&
+    /analysis\.comparison\.crossViewIncomplete/.test(verkefniViewTs) &&
+    /crossViewFailed":\s*\n?\s*"[^"]*verkfræðileg þekja er ekki full/i.test(i18nTs) &&
+    /crossViewStopped":\s*\n?\s*"[^"]*stöðvaðist/i.test(i18nTs) &&
+    /crossViewInterrupted":\s*\n?\s*"[^"]*rofnaði/i.test(i18nTs),
+);
+ok(
+  "CORE 3A-F never lets a cross-view failure be softened to a clean done stage",
+  /const comparisonIncomplete =\s*\n?\s*comparison === "partial" \|\| comparison === "failed"/.test(
+    verkefniViewTs,
+  ) &&
+    /worstStage\(comparison, xv\.state\)/.test(verkefniViewTs),
+);
 
 console.log("review workspace state-preservation contract");
 const stateTs = readFileSync(join(srcDir, "state.ts"), "utf8");

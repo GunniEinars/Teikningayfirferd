@@ -1108,6 +1108,40 @@ export interface OcrStatus {
   [key: string]: unknown;
 }
 
+/** Persisted V1 native type-level comparison coverage, including CORE 3A. */
+export interface NativeComparisonCoverage {
+  status?: string;
+  version?: string;
+  engineering_complete?: boolean;
+  pairs_considered?: number;
+  pairs_admitted?: number;
+  pairs_refused?: number;
+  cross_view_status?: string;
+  /** CORE 3A-F: explicit non-completed cross-view status, null when neutral. */
+  cross_view_engineering_gap?: string | null;
+  cross_view_version?: string;
+  cross_view_pages_considered?: number;
+  cross_view_pairs_considered?: number;
+  cross_view_pairs_admitted?: number;
+  cross_view_pairs_refused?: number;
+  cross_view_refusal_events?: number;
+  /** CORE 3A-R explicit units of counting. */
+  cross_view_distinct_views?: number;
+  cross_view_view_pairs_considered?: number;
+  cross_view_view_pairs_admitted?: number;
+  cross_view_property_comparisons_considered?: number;
+  cross_view_property_comparisons_admitted?: number;
+  cross_view_quarantined_candidates?: number;
+  cross_view_limited?: boolean;
+  cross_view_equal_comparisons?: number;
+  cross_view_different_comparisons?: number;
+  cross_view_incompatible_comparisons?: number;
+  cross_view_findings?: number;
+  cross_view_refusal_counts?: Record<string, number>;
+  cross_view_reason?: string | null;
+  [key: string]: unknown;
+}
+
 export interface AnalysisCoverage {
   coverage_version?: string;
   status?: string;
@@ -1126,6 +1160,7 @@ export interface AnalysisCoverage {
   ocr_regions_no_text?: number;
   engineering_rules?: string;
   engineering_analysis_status?: string;
+  native_dimension_comparison?: NativeComparisonCoverage;
   findings_total?: number | null;
   identity_coverage?: Record<string, number>;
   engineering_evidence?: Record<string, number>;
@@ -1210,6 +1245,8 @@ export interface ReviewContract {
   coverage: { available: boolean; passes?: CoveragePass[]; note?: string };
   /** Truthful read/identity/engineering coverage projection. */
   analysis_coverage?: AnalysisCoverage;
+  /** The persisted V1 native type-level comparison report (CORE 3A additive). */
+  native_dimension_comparison?: NativeComparisonCoverage | null;
   uncertainty: { available: boolean; passes?: unknown[] };
   inventory?: RunInventory;
   /** The run's explicit analysis mode and (for V2) its honest coverage. */

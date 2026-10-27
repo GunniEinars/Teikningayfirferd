@@ -45,6 +45,7 @@ from .constants import (
     PAGE_EXTRACTED,
     PAGE_FAILED,
 )
+from .cross_view_comparison import CROSS_VIEW_SCOPE
 from .finding_provenance import (
     PRODUCER_UNKNOWN,
     PRODUCER_V1_NATIVE,
@@ -61,6 +62,7 @@ from .native_dimension_comparison import (
     NATIVE_DIMENSION_COMPARISON_PHASE,
     NATIVE_DIMENSION_COMPARISON_STATUS_COMPLETED,
     NATIVE_DIMENSION_COMPARISON_VERSION,
+    cross_view_engineering_gap,
     latest_native_dimension_comparison,
 )
 from .orchestration import ADVISORY_QUESTION_ORIGINS
@@ -69,7 +71,7 @@ from .v2_comparison import V2_COMPARISON_KIND
 from .visual_store import page_file_index
 
 CONTRACT_TYPE = "bim_review_engine.drawing_review"
-CONTRACT_VERSION = "1.17.0"
+CONTRACT_VERSION = "1.20.0"
 V2_COMPARISON_PHASE = "v2_engineering_comparison"
 
 # Viewer / packaging contract. Static facts, not runtime data.
@@ -877,6 +879,109 @@ def _v2_dependency_current(
     return True, "current"
 
 
+def _cross_view_finding_projection(
+    comparison: Mapping[str, Any],
+    *,
+    source_page_uid: str | None,
+    index: Mapping[str, Mapping[str, Any]],
+) -> dict[str, Any] | None:
+    """Project a CORE 3A cross-view claim into explicit side-by-side evidence.
+
+    The authoritative values/coordinates are the finding's own comparator
+    anchors (``comparison.source``/``comparison.target``). The view heading and
+    chain identity are read from ``comparison.cross_view`` only when that record
+    names the same view and chain as the anchor. A mismatch is reported as
+    ``attribution_consistent=false`` rather than silently pairing the wrong
+    heading with a value.
+    """
+
+    evidence = comparison.get("cross_view")
+    if not isinstance(evidence, Mapping) or not evidence:
+        return None
+    if str(comparison.get("scope") or "") != CROSS_VIEW_SCOPE:
+        return None
+
+    def _anchor(value: Any) -> Mapping[str, Any]:
+        return value if isinstance(value, Mapping) else {}
+
+    source_anchor = _anchor(comparison.get("source"))
+    target_anchor = _anchor(comparison.get("target"))
+    source_view = _anchor(evidence.get("source_view"))
+    target_view = _anchor(evidence.get("target_view"))
+
+    def _side(
+        view: Mapping[str, Any], anchor: Mapping[str, Any], chain_key: Any
+    ) -> dict[str, Any]:
+        anchor_geometry = _anchor(anchor.get("evidence_geometry"))
+        anchor_chain = str(anchor_geometry.get("chain_key") or "")
+        view_key = str(view.get("view_key") or "")
+        evidence_chain = str(chain_key or "")
+        return {
+            "view_key": view_key or None,
+            "view_heading": view.get("view_heading"),
+            "view_region": view.get("view_region"),
+            "view_heading_bbox": view.get("view_heading_bbox"),
+            "chain_key": evidence_chain or None,
+            "value": anchor.get("value"),
+            "raw_value": anchor.get("raw_value"),
+            "unit": anchor.get("unit"),
+            "pdf_x": anchor.get("pdf_x"),
+            "pdf_y": anchor.get("pdf_y"),
+            "evidence_geometry_chain_key": anchor_chain or None,
+            "attribution_consistent": bool(
+                view_key
+                and anchor.get("view_key") == view_key
+                and evidence_chain
+                and anchor_chain == evidence_chain
+            ),
+        }
+
+    source = _side(
+        source_view, source_anchor, evidence.get("source_chain_key")
+    )
+    target = _side(
+        target_view, target_anchor, evidence.get("target_chain_key")
+    )
+    page_uid = str(
+        evidence.get("page_uid")
+        or source_page_uid
+        or source_anchor.get("page_uid")
+        or ""
+    )
+    meta = index.get(page_uid) or {}
+    return {
+        "scope": CROSS_VIEW_SCOPE,
+        "version": evidence.get("version"),
+        "advisory_authority": "advisory_type_level_cross_view",
+        "attribution_consistent": bool(
+            source["attribution_consistent"]
+            and target["attribution_consistent"]
+        ),
+        "element_identifier": (
+            evidence.get("element_identifier")
+            or comparison.get("element_identifier")
+            or source_anchor.get("element_identifier")
+        ),
+        "property_name": (
+            evidence.get("property_name")
+            or comparison.get("property_name")
+            or source_anchor.get("property_name")
+        ),
+        "direction": evidence.get("direction") or comparison.get("direction"),
+        "shared_element_mark": evidence.get("shared_element_mark"),
+        "unit_basis": evidence.get("unit_basis"),
+        "drawing_identifier": (
+            source_anchor.get("source_identifier")
+            or target_anchor.get("source_identifier")
+        ),
+        "page_uid": page_uid or None,
+        "page_index": meta.get("page_index"),
+        "rel_path": meta.get("rel_path"),
+        "source": source,
+        "target": target,
+    }
+
+
 def _visual_findings(
     db: Database, run_id: str, vrids: list[str], index,
     latest_visual_run_id: str | None = None,
@@ -1023,6 +1128,11 @@ def _visual_findings(
                 "origin": origin,
                 "producer": producer,
                 "provenance": provenance_summary(comparison),
+                "cross_view": _cross_view_finding_projection(
+                    comparison,
+                    source_page_uid=f["source_page_uid"],
+                    index=index,
+                ),
                 "title_is": f["title_is"],
                 "summary_is": f["summary_is"],
                 "detail_is": f["detail_is"],
@@ -2160,9 +2270,19 @@ def _detection_coverage_projection(
             and not results_stale
             and status == "completed"
             and int(native_comparison.get("pairs_refused") or 0) == 0
+            # A failed, stopped or interrupted same-sheet cross-view pass is an
+            # explicit engineering gap. The page-level pass may have completed,
+            # but complete native engineering coverage cannot be claimed.
+            and cross_view_engineering_gap(native_comparison) is None
+            and int(native_comparison.get("cross_view_pairs_refused") or 0) == 0
+            and int(native_comparison.get("cross_view_refusal_events") or 0) == 0
+            and int(native_comparison.get("cross_view_quarantined_candidates") or 0)
+            == 0
         )
         additional = (
             int(native_comparison.get("advisory_candidates") or 0)
+            + int(native_comparison.get("cross_view_findings_inserted") or 0)
+            + int(native_comparison.get("cross_view_findings_refreshed") or 0)
             if not native_stale and status == "completed"
             else 0
         )
@@ -2173,6 +2293,11 @@ def _detection_coverage_projection(
         rules_complete = not evidence_incompatible and not results_stale
         additional = 0
     engineering_complete = bool(task_complete and rules_complete)
+    try:
+        from .detection import _cross_view_coverage_limitations
+    except Exception:  # pragma: no cover - defensive
+        def _cross_view_coverage_limitations(_status):
+            return ()
     summary = build_coverage_summary(
         db,
         run_id,
@@ -2180,6 +2305,9 @@ def _detection_coverage_projection(
         engineering_rules="complete" if engineering_complete else "partial",
         findings_total=int(phase3_findings),
         additional_reportable_findings=additional,
+        extra_limitations=_cross_view_coverage_limitations(
+            dict(native_comparison) if native_comparison is not None else None
+        ),
     )
     payload = summary.to_dict()
     payload["native_comparison_considered"] = native_comparison is not None
@@ -2525,6 +2653,9 @@ def build_review_contract(
         native_projection["evidence_revalidation_pages"] = len(
             evidence_revalidation_pages
         )
+        native_projection["cross_view_engineering_gap"] = (
+            cross_view_engineering_gap(native_projection)
+        )
     provider_vrids = [
         v
         for v in vrids
@@ -2716,6 +2847,15 @@ def build_review_contract(
         detection_coverage["limitations"] = list(dict.fromkeys(cov_limitations))
     if native_comparison is not None:
         coverage = dict(coverage)
+        cross_view_findings = int(
+            native_comparison.get("cross_view_findings_inserted") or 0
+        ) + int(native_comparison.get("cross_view_findings_refreshed") or 0)
+        cross_view_refusal_events = int(
+            native_comparison.get("cross_view_refusal_events") or 0
+        )
+        cross_view_refused = int(
+            native_comparison.get("cross_view_pairs_refused") or 0
+        )
         coverage["native_dimension_comparison"] = {
             "status": native_comparison.get("status"),
             "version": native_comparison.get("version"),
@@ -2723,6 +2863,9 @@ def build_review_contract(
                 not native_stale
                 and native_comparison.get("status") == "completed"
                 and int(native_comparison.get("pairs_refused") or 0) == 0
+                and cross_view_engineering_gap(native_comparison) is None
+                and cross_view_refused == 0
+                and cross_view_refusal_events == 0
             ),
             "stale_index": native_stale_index,
             "stale_version": native_stale_version,
@@ -2745,6 +2888,64 @@ def build_review_contract(
             "advisory_candidates": int(
                 native_comparison.get("advisory_candidates") or 0
             ),
+            "cross_view_status": native_comparison.get("cross_view_status"),
+            "cross_view_engineering_gap": cross_view_engineering_gap(
+                native_comparison
+            ),
+            "cross_view_version": native_comparison.get("cross_view_version"),
+            "cross_view_pages_considered": int(
+                native_comparison.get("cross_view_pages_considered") or 0
+            ),
+            "cross_view_pairs_considered": int(
+                native_comparison.get("cross_view_pairs_considered") or 0
+            ),
+            "cross_view_pairs_admitted": int(
+                native_comparison.get("cross_view_pairs_admitted") or 0
+            ),
+            "cross_view_pairs_refused": cross_view_refused,
+            "cross_view_refusal_events": cross_view_refusal_events,
+            "cross_view_distinct_views": int(
+                native_comparison.get("cross_view_distinct_views") or 0
+            ),
+            "cross_view_view_pairs_considered": int(
+                native_comparison.get("cross_view_view_pairs_considered") or 0
+            ),
+            "cross_view_view_pairs_admitted": int(
+                native_comparison.get("cross_view_view_pairs_admitted") or 0
+            ),
+            "cross_view_property_comparisons_considered": int(
+                native_comparison.get("cross_view_property_comparisons_considered")
+                or 0
+            ),
+            "cross_view_property_comparisons_admitted": int(
+                native_comparison.get("cross_view_property_comparisons_admitted")
+                or 0
+            ),
+            "cross_view_quarantined_candidates": int(
+                native_comparison.get("cross_view_quarantined_candidates") or 0
+            ),
+            "cross_view_limited": bool(
+                cross_view_engineering_gap(native_comparison) is not None
+                or cross_view_refused
+                or cross_view_refusal_events
+                or int(
+                    native_comparison.get("cross_view_quarantined_candidates") or 0
+                )
+            ),
+            "cross_view_equal_comparisons": int(
+                native_comparison.get("cross_view_equal_comparisons") or 0
+            ),
+            "cross_view_different_comparisons": int(
+                native_comparison.get("cross_view_different_comparisons") or 0
+            ),
+            "cross_view_incompatible_comparisons": int(
+                native_comparison.get("cross_view_incompatible_comparisons") or 0
+            ),
+            "cross_view_findings": cross_view_findings,
+            "cross_view_refusal_counts": dict(
+                native_comparison.get("cross_view_refusal_counts") or {}
+            ),
+            "cross_view_reason": native_comparison.get("cross_view_reason"),
             "reason": native_comparison.get("reason"),
         }
     observation_summary = _observation_summary(db, provider_vrids)
@@ -2828,6 +3029,33 @@ def build_review_contract(
                     "it is not treated as a current engineering check."
                 )
         elif native_status == NATIVE_DIMENSION_COMPARISON_STATUS_COMPLETED:
+            cross_view_gap = cross_view_engineering_gap(native_comparison)
+            if cross_view_gap:
+                cross_view_reason = str(
+                    native_comparison.get("cross_view_reason") or ""
+                ).strip()
+                if cross_view_gap == "failed":
+                    notes.append(
+                        "Same-sheet cross-view comparison FAILED"
+                        + (
+                            f" ({cross_view_reason})"
+                            if cross_view_reason
+                            else ""
+                        )
+                        + ". Complete native engineering coverage cannot be "
+                        "claimed for this run. Comparisons and findings persisted "
+                        "before the failure remain visible and require human "
+                        "review; re-run the analysis to complete the cross-view "
+                        "review."
+                    )
+                else:
+                    notes.append(
+                        "Same-sheet cross-view comparison did not complete "
+                        f"(status {cross_view_gap})"
+                        + (f": {cross_view_reason}" if cross_view_reason else "")
+                        + ". Engineering coverage is partial; the pass must be "
+                        "resumed or re-run before it can be considered complete."
+                    )
             if int(native_comparison.get("pairs_considered") or 0) == 0:
                 notes.append(
                     "No explicitly marked type-level column subject with a "
@@ -2856,6 +3084,53 @@ def build_review_contract(
                     "was missing, ambiguous or different. A refusal is not "
                     "agreement, produced no finding, and leaves engineering "
                     "coverage partial."
+                )
+            cross_view_admitted = int(
+                native_comparison.get("cross_view_pairs_admitted") or 0
+            )
+            cross_view_different = int(
+                native_comparison.get("cross_view_different_comparisons") or 0
+            )
+            cross_view_refusals = int(
+                native_comparison.get("cross_view_refusal_events") or 0
+            )
+            cross_view_quarantined = int(
+                native_comparison.get("cross_view_quarantined_candidates") or 0
+            )
+            if cross_view_admitted:
+                notes.append(
+                    f"{cross_view_admitted} same-sheet cross-view pair(s) were "
+                    "compared deterministically because one explicit element mark "
+                    "resolved to two independently identified views on the same "
+                    "drawing. This is a type-level comparison, not a physical "
+                    "instance match; "
+                    + (
+                        f"{cross_view_different} difference(s) were reported as "
+                        "advisory candidates requiring human review."
+                        if cross_view_different
+                        else "no difference was found in the admitted pairs."
+                    )
+                )
+            other_cross_view_refusals = max(
+                0, cross_view_refusals - cross_view_quarantined
+            )
+            if other_cross_view_refusals:
+                notes.append(
+                    f"{other_cross_view_refusals} same-sheet cross-view "
+                    "candidate(s) were refused because the view membership, "
+                    "scale or reading was missing or ambiguous. A refusal "
+                    "produced no finding and leaves the native engineering "
+                    "coverage partial."
+                )
+            if cross_view_quarantined:
+                notes.append(
+                    f"{cross_view_quarantined} same-sheet cross-view candidate(s) "
+                    "were preserved but quarantined by the chain extractor "
+                    "(for example a missing printed column-class note or a "
+                    "missing explicit millimetre declaration). Quarantined "
+                    "evidence is not compared and produced no finding, but it is "
+                    "not absent evidence: the affected engineering coverage is "
+                    "partial and requires review."
                 )
         else:
             notes.append(
