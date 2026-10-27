@@ -305,6 +305,9 @@ const is: Record<string, string> = {
   "analysis.progress.reused": "Endurnýtt",
   "analysis.progress.errors": "Villur",
   "analysis.progress.notStarted": "Greining hefur ekki verið keyrð.",
+  "analysis.failure.title": "Greining mistókst",
+  "analysis.failure.step": "Skref sem mistókst: {step}",
+  "analysis.failure.unknownStep": "óþekkt skref",
   "analysis.progress.overall": "Heildarálag greiningar",
   "analysis.progress.readingOnly": "Lestur teikninga",
   "analysis.progress.reading": "Lestur PDF-teikninga (grunnur)",
@@ -390,6 +393,21 @@ const is: Record<string, string> = {
   "results.comparison.total": "Samanburðir samtals",
   "results.comparison.equal": "Gildi samsvara",
   "results.comparison.different": "Mögulegur munur",
+  "results.comparison.revisionChange": "Breyting milli teikningaútgáfa",
+  "results.comparison.revisionChangeCard": "Breytingar milli útgáfa",
+  "results.comparison.revisionChangeNote":
+    "Mæligildið er annað í tveimur skýrt aðgreindum útgáfum sama grunnteikningar. Þetta er breyting milli útgáfa, ekki staðfest hönnunarvilla; hún getur verið viljandi hönnunarbreyting eða óviljandi misræmi og krefst mannlegrar verkfræðilegrar yfirferðar. Röð útgáfa er ekki fullyrt af heimildum.",
+  "results.comparison.revision": "Útgáfa",
+  "results.comparison.revisionOrder": "Röð útgáfa",
+  "results.comparison.revisionOrderUnknown": "Ekki staðfest af heimildum",
+  "results.comparison.revisionOrderKnown": "Stuð af heimildum",
+  "results.comparison.duplicateComparisons":
+    "Sama gildisbundna samanburður barst einnig úr V2 á sömu síðum. Hann er varðveittur í gagnasögunni en er ekki talinn sem sjálfstæður munur eða tvöföld niðurstaða.",
+  "results.comparison.history": "Saga (úrelt)",
+  "results.comparison.historyPreserved":
+    "{count} eldri samanburður er varðveittur sem saga en er ekki talinn með í núverandi niðurstöðum.",
+  "results.comparison.staleNote":
+    "Þessi samanburður er eldri vélræn niðurstaða sem hefur verið leyst af hólmi eða gildir ekki fyrir núverandi heimildir. Hann er varðveittur sem saga og er ekki talinn með í núverandi tölum.",
   "results.comparison.notComparable": "Ekki sambærilegt",
   "results.comparison.unknown": "Óskilgreind niðurstaða",
   "results.comparison.coverage": "Þekja para",
@@ -822,6 +840,8 @@ const is: Record<string, string> = {
   "review.detail.provenance": "Uppruni gagna",
   "review.detail.observations": "Athuganir",
   "review.detail.comparison": "Staða samanburðar",
+  "review.detail.duplicateClaims":
+    "Sama vélræna athugun barst einnig frá V2 og er varðveitt í gagnasögunni, en hún er ekki talin sem sjálfstæð villa eða tvöföld niðurstaða.",
   "review.detail.uncertainty": "Takmarkanir og óvissa",
   "review.detail.evidenceContract": "Sönnunarsamningur (vélrænt)",
   "review.detail.fingerprint": "Auðkenni (tæknilegt)",
@@ -914,6 +934,8 @@ const is: Record<string, string> = {
   "review.evidence.point": "Punktur",
   "review.evidence.text": "Texti",
   "review.evidence.origin": "Uppruni",
+  "review.revisionTrustNote":
+    "Þetta er vélrænt greind breyting milli skýrt aðgreindra teikningaútgáfa. Hún er ekki staðfest hönnunarvilla og segir ekki til um hvor útgáfan er rétt; sérfræðingur þarf að staðfesta hvort breytingin er viljandi hönnunarbreyting eða óviljandi misræmi.",
   "review.trustNote":
     "Þetta er mögulegt misræmi skráð af greiningarvél. Það er ekki staðfest villa fyrr en sérfræðingur hefur yfirfarið það.",
 
@@ -927,6 +949,7 @@ const is: Record<string, string> = {
   "confidence.possible_inconsistency": "Mögulegt misræmi",
   "confidence.insufficient_evidence": "Ófullnægjandi gögn",
   "confidence.requires_visual_review": "Þarfnast yfirferðar",
+  "confidence.revision_change": "Greind breyting milli útgáfa",
 
   "reviewStatus.unreviewed": "Óyfirfarið",
   "reviewStatus.open": "Opin",
@@ -944,6 +967,7 @@ const is: Record<string, string> = {
   "category.numbering_reference_consistency": "Samræmi númera og vísana",
   "category.drawing_set_consistency": "Samræmi teikningasafns",
   "category.conflicting_dimension": "Misræmi í vídd",
+  "category.revision_dimension_change": "Breyting á málsetningu milli teikningaútgáfa",
   "category.conflicting_technical_note": "Misræmi í tækniskýringu",
   "category.inconsistent_representation": "Ósamræmd framsetning",
   "category.visual_other": "Önnur sjónræn athugun",
@@ -1162,6 +1186,16 @@ const is: Record<string, string> = {
     "Samanburður milli sjónarhorna á sömu teikningu rofnaði{reason}. Verkfræðilegri yfirferð er ekki lokið; halda þarf áfram með greininguna.",
   "analysis.comparison.crossViewIncomplete":
     "Samanburður milli sjónarhorna á sömu teikningu lauk ekki (staða: {status}){reason}. Verkfræðilegri yfirferð er ekki lokið.",
+  "analysis.comparison.crossRevisionFailed":
+    "Samanburður milli teikningaútgáfa mistókst{reason}. Verkfræðileg þekja er ekki full; vistaðar niðurstöður haldast sýnilegar en krefjast mannlegrar yfirferðar.",
+  "analysis.comparison.crossRevisionIncomplete":
+    "Samanburður milli teikningaútgáfa lauk ekki (staða: {status}){reason}. Verkfræðilegri yfirferð er ekki lokið.",
+  "analysis.comparison.crossRevisionPartial":
+    "{admitted} samanburðarpör milli skýrt aðgreindra útgáfa voru metin; {d} breyting(ar) milli útgáfa og {r} atriði sem ekki var hægt að staðfesta. Þekja er ófull og krefst yfirferðar.",
+  "analysis.comparison.crossRevisionComplete":
+    "{admitted} samanburðarpör milli skýrt aðgreindra útgáfa voru metin; {d} breyting(ar) milli útgáfa. Breyting milli útgáfa er ekki staðfest hönnunarvilla og krefst mannlegrar yfirferðar.",
+  "analysis.comparison.crossRevisionEqual":
+    "{admitted} samanburðarpör milli skýrt aðgreindra útgáfa voru metin; engin breyting á málsetningu fannst.",
   "analysis.comparison.unresolved":
     "Tengsl milli teikninga fundust en ekki tókst að staðsetja þau; samanburður var ekki keyrður.",
   "analysis.comparison.notPlanned":

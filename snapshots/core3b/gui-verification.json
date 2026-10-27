@@ -1,0 +1,1249 @@
+{
+  "gui_root": "C:\\Users\\goe\\AppData\\Local\\Temp\\kilo\\core3b\\gui",
+  "tauri": "source `npm run tauri dev` (debug WebView2), isolated BIM_APP_ROOT/BIM_ENGINE_DATA_ROOT/WEBVIEW2_USER_DATA_FOLDER; BIM_V2_DEV=1",
+  "projects": {
+    "changed": {
+      "project_id": "prj-3b00000000000001",
+      "run_id": "run-20261027-022701-60abd564",
+      "source_root": "C:\\Users\\goe\\AppData\\Local\\Temp\\kilo\\core3b\\gui\\projects\\changed\\src",
+      "identities": [
+        {
+          "page_uid": "3db89e2bcfe28b68ff2f2e603e98f592bddff88b96babd3698b0be98d8654853",
+          "identifier": "21031-TC-902-20000-1",
+          "revision": "A",
+          "drawing_type": "Grunnmynd",
+          "agreement": "titleblock_only"
+        },
+        {
+          "page_uid": "94dfa6cbb365f61c3cfa1d9295268e49c5ac7266f52a0c3388699b738492de19",
+          "identifier": "21031-TC-902-20000-1",
+          "revision": "B",
+          "drawing_type": "Grunnmynd",
+          "agreement": "titleblock_only"
+        }
+      ],
+      "counts": {
+        "total": 3,
+        "visual": 2,
+        "native_dimension_comparison_findings": 2,
+        "revision_change_findings": 2,
+        "v2_deterministic_comparison_findings": 0,
+        "deterministic_dimension_findings": 2,
+        "comparisons": 4
+      },
+      "comparisons": {
+        "count": 4,
+        "current_count": 2,
+        "stale_count": 2,
+        "current_revision_changes": 2,
+        "by_state": {
+          "comparable_different": 4
+        },
+        "by_current_state": {
+          "comparable_different": 2
+        },
+        "by_kind": {
+          "v1_native_dimension_consistency": 4
+        },
+        "by_current_kind": {
+          "v1_native_dimension_consistency": 2
+        },
+        "items": [
+          {
+            "comparison_id": 1,
+            "kind": "v1_native_dimension_consistency",
+            "skill_version": "1.6.0",
+            "machine_stale": true,
+            "state": "comparable_different",
+            "classification": "revision_change",
+            "base_identifier": "21031-TC-902-20000-1",
+            "source_revision": "A",
+            "target_revision": "B",
+            "source_value": 500.0,
+            "target_value": 550.0,
+            "revision_order_known": false,
+            "attribution_consistent": true,
+            "duplicate_comparisons": 0
+          },
+          {
+            "comparison_id": 2,
+            "kind": "v1_native_dimension_consistency",
+            "skill_version": "1.6.0",
+            "machine_stale": true,
+            "state": "comparable_different",
+            "classification": "revision_change",
+            "base_identifier": "21031-TC-902-20000-1",
+            "source_revision": "A",
+            "target_revision": "B",
+            "source_value": 500.0,
+            "target_value": 550.0,
+            "revision_order_known": false,
+            "attribution_consistent": true,
+            "duplicate_comparisons": 0
+          },
+          {
+            "comparison_id": 5,
+            "kind": "v1_native_dimension_consistency",
+            "skill_version": "1.7.0",
+            "machine_stale": false,
+            "state": "comparable_different",
+            "classification": "revision_change",
+            "base_identifier": "21031-TC-902-20000-1",
+            "source_revision": "A",
+            "target_revision": "B",
+            "source_value": 500.0,
+            "target_value": 550.0,
+            "revision_order_known": false,
+            "attribution_consistent": true,
+            "duplicate_comparisons": 1
+          },
+          {
+            "comparison_id": 6,
+            "kind": "v1_native_dimension_consistency",
+            "skill_version": "1.7.0",
+            "machine_stale": false,
+            "state": "comparable_different",
+            "classification": "revision_change",
+            "base_identifier": "21031-TC-902-20000-1",
+            "source_revision": "A",
+            "target_revision": "B",
+            "source_value": 500.0,
+            "target_value": 550.0,
+            "revision_order_known": false,
+            "attribution_consistent": true,
+            "duplicate_comparisons": 1
+          }
+        ]
+      },
+      "native_dimension_comparison": {
+        "status": "completed",
+        "version": "1.6.0",
+        "pairs_considered": 2,
+        "pairs_admitted": 2,
+        "pairs_refused": 0,
+        "refusal_counts": {},
+        "engineering_complete": true,
+        "cross_revision_status": "completed",
+        "cross_revision_version": "1.0.0",
+        "cross_revision_reason": null,
+        "cross_revision_pairs_considered": 2,
+        "cross_revision_pairs_admitted": 2,
+        "cross_revision_pairs_refused": 0,
+        "cross_revision_pairs_suppressed_by_subject_anchor": 0,
+        "cross_revision_equal_comparisons": 0,
+        "cross_revision_different_comparisons": 2,
+        "cross_revision_findings": 2,
+        "cross_revision_quarantined_candidates": 0,
+        "cross_revision_refusal_counts": {},
+        "cross_revision_limited": false
+      },
+      "findings": [
+        {
+          "finding_id": 1,
+          "kind": "phase3_finding",
+          "category": "unexpected_duplicate_identifier",
+          "producer": null,
+          "review_status": "unreviewed",
+          "review_note": null,
+          "machine_stale": false,
+          "duplicate_claims": 0
+        },
+        {
+          "finding_id": 1,
+          "kind": "visual_finding",
+          "category": "revision_dimension_change",
+          "producer": "v1_native",
+          "review_status": "accepted",
+          "review_note": "CORE 3B GUI review: intentional revision change confirmed with design",
+          "machine_stale": false,
+          "duplicate_claims": 1
+        },
+        {
+          "finding_id": 2,
+          "kind": "visual_finding",
+          "category": "revision_dimension_change",
+          "producer": "v1_native",
+          "review_status": "unreviewed",
+          "review_note": null,
+          "machine_stale": false,
+          "duplicate_claims": 1
+        }
+      ],
+      "analysis_mode": {
+        "mode": "v2_engineering",
+        "provider_live": false,
+        "live_requests": 0,
+        "external_requests": 0,
+        "mock_external_requests": 0,
+        "images": 0,
+        "total_tokens": 0,
+        "execution_status": "completed",
+        "engineering_complete": false,
+        "unresolved_mandatory": 4
+      },
+      "source_freshness": {
+        "version": "1.1.0",
+        "status": "current",
+        "current": true,
+        "stale": false,
+        "verification_limited": false,
+        "source_root_available": true,
+        "checked_files": 2,
+        "changed_files": [],
+        "missing_files": [],
+        "unreadable_files": [],
+        "unverifiable_files": [],
+        "affected_page_uids": [],
+        "entries": [
+          {
+            "rel_path": "rev-a.pdf",
+            "status": "current",
+            "reason": null,
+            "expected_sha256": "4683568C79C9185F948B28D236E05B7B850814B1B722785BE3509D6A862D1557",
+            "actual_sha256": "4683568C79C9185F948B28D236E05B7B850814B1B722785BE3509D6A862D1557"
+          },
+          {
+            "rel_path": "rev-b.pdf",
+            "status": "current",
+            "reason": null,
+            "expected_sha256": "879A19B916F5AD8F3F4AB69FBC1C140B085935A284CE28B9B84E569A068454D8",
+            "actual_sha256": "879A19B916F5AD8F3F4AB69FBC1C140B085935A284CE28B9B84E569A068454D8"
+          }
+        ],
+        "limitations": []
+      },
+      "analysis_coverage": {
+        "overall_status": "analyzed_with_findings",
+        "engineering_rules": "complete"
+      },
+      "cross_revision_notes": [
+        "2 cross-revision type-level pair(s) were compared because both pages carry the same explicit printed drawing number, distinct explicit revisions and the same value-independent shared-mark subject. A different value is reported as a revision change, not as a confirmed design error or a physical-instance contradiction; 2 revision change(s) require human review."
+      ],
+      "limitations": [
+        "Skýrslan endurspeglar eingöngu það sem skráð er í gagnagrunni verkefnisins; hún er ekki óháð endurskoðun teikninganna.",
+        "Gervigreindarniðurstöður eru tillögur byggðar á sjónrænni greiningu; þær verða aðeins staðfestar mótsagnir eftir mannlega yfirferð.",
+        "Þekja greiningarinnar er ekki jöfn því að finna allar mögulegar mótsagnir.",
+        "Staðsetning sönnunargagna er „nákvæm“ aðeins þegar hún kemur úr textalagi PDF; líkanmat er alltaf merkt „áætluð“.",
+        "V1 samanburður á skilgreindri gerð er vélrænn og byggir á prentuðum texta og skráðum samböndum; hann staðfestir ekki einstaka líkamlega einingu og munur er aðeins vísbending.",
+        "2 samanburðarpör milli skýrt aðgreindra útgáfa sömu grunnteikningar voru metin. Mismunandi gildi er flokkað sem breyting milli útgáfa, ekki sem staðfest hönnunarvilla; 2 breyting(ar) krefjast mannlegrar yfirferðar.",
+        "Engin utanaðkomandi sjónræn greining liggur að baki þessari skýrslu.",
+        "Greiningin er ÓLOKIN verkfræðileg yfirferð: nauðsynleg sönnunargögn eða samanburðir lágu ekki fyrir (4 óleyst atriði). Niðurstöður endurspegla ekki heildstæða yfirferð.",
+        "Teikningasafnsyfirferð sýnir prentaðar tilvísanir og hvort markteikning finnist í því safni sem var lagt fram. Hún fullyrðir ekki að tilvísun sé skilyrt afhending, hönnunarvilla eða að útdráttur hafi mistekist.",
+        "Engin utanaðkomandi gervigreindargreining var keyrð í þessari lotu; allar niðurstöður koma úr staðbundinni greiningu eða eru óstuddar tillögur sem skráðar eru sem slíkar."
+      ]
+    },
+    "equal": {
+      "project_id": "prj-3b00000000000002",
+      "run_id": "run-20261027-022702-1992bcd0",
+      "source_root": "C:\\Users\\goe\\AppData\\Local\\Temp\\kilo\\core3b\\gui\\projects\\equal\\src",
+      "identities": [
+        {
+          "page_uid": "6604d0cb6354e13be31d33d1ad0975cbdb28affa33fc39b380dd0b2eb52d8434",
+          "identifier": "21031-TC-902-20000-1",
+          "revision": "A",
+          "drawing_type": "Grunnmynd",
+          "agreement": "titleblock_only"
+        },
+        {
+          "page_uid": "e1f515af8aee71a0aea2b8692bb106bee872c41b697baec70e034e5a59612d6a",
+          "identifier": "21031-TC-902-20000-1",
+          "revision": "B",
+          "drawing_type": "Grunnmynd",
+          "agreement": "titleblock_only"
+        }
+      ],
+      "counts": {
+        "total": 1,
+        "visual": 0,
+        "native_dimension_comparison_findings": 0,
+        "revision_change_findings": 0,
+        "v2_deterministic_comparison_findings": 0,
+        "deterministic_dimension_findings": 0,
+        "comparisons": 4
+      },
+      "comparisons": {
+        "count": 4,
+        "current_count": 2,
+        "stale_count": 2,
+        "current_revision_changes": 0,
+        "by_state": {
+          "comparable_equal": 4
+        },
+        "by_current_state": {
+          "comparable_equal": 2
+        },
+        "by_kind": {
+          "v1_native_dimension_consistency": 4
+        },
+        "by_current_kind": {
+          "v1_native_dimension_consistency": 2
+        },
+        "items": [
+          {
+            "comparison_id": 1,
+            "kind": "v1_native_dimension_consistency",
+            "skill_version": "1.6.0",
+            "machine_stale": true,
+            "state": "comparable_equal",
+            "classification": null,
+            "base_identifier": "21031-TC-902-20000-1",
+            "source_revision": "A",
+            "target_revision": "B",
+            "source_value": 500.0,
+            "target_value": 500.0,
+            "revision_order_known": false,
+            "attribution_consistent": true,
+            "duplicate_comparisons": 0
+          },
+          {
+            "comparison_id": 2,
+            "kind": "v1_native_dimension_consistency",
+            "skill_version": "1.6.0",
+            "machine_stale": true,
+            "state": "comparable_equal",
+            "classification": null,
+            "base_identifier": "21031-TC-902-20000-1",
+            "source_revision": "A",
+            "target_revision": "B",
+            "source_value": 500.0,
+            "target_value": 500.0,
+            "revision_order_known": false,
+            "attribution_consistent": true,
+            "duplicate_comparisons": 0
+          },
+          {
+            "comparison_id": 5,
+            "kind": "v1_native_dimension_consistency",
+            "skill_version": "1.7.0",
+            "machine_stale": false,
+            "state": "comparable_equal",
+            "classification": null,
+            "base_identifier": "21031-TC-902-20000-1",
+            "source_revision": "A",
+            "target_revision": "B",
+            "source_value": 500.0,
+            "target_value": 500.0,
+            "revision_order_known": false,
+            "attribution_consistent": true,
+            "duplicate_comparisons": 1
+          },
+          {
+            "comparison_id": 6,
+            "kind": "v1_native_dimension_consistency",
+            "skill_version": "1.7.0",
+            "machine_stale": false,
+            "state": "comparable_equal",
+            "classification": null,
+            "base_identifier": "21031-TC-902-20000-1",
+            "source_revision": "A",
+            "target_revision": "B",
+            "source_value": 500.0,
+            "target_value": 500.0,
+            "revision_order_known": false,
+            "attribution_consistent": true,
+            "duplicate_comparisons": 1
+          }
+        ]
+      },
+      "native_dimension_comparison": {
+        "status": "completed",
+        "version": "1.6.0",
+        "pairs_considered": 2,
+        "pairs_admitted": 2,
+        "pairs_refused": 0,
+        "refusal_counts": {},
+        "engineering_complete": true,
+        "cross_revision_status": "completed",
+        "cross_revision_version": "1.0.0",
+        "cross_revision_reason": null,
+        "cross_revision_pairs_considered": 2,
+        "cross_revision_pairs_admitted": 2,
+        "cross_revision_pairs_refused": 0,
+        "cross_revision_pairs_suppressed_by_subject_anchor": 0,
+        "cross_revision_equal_comparisons": 2,
+        "cross_revision_different_comparisons": 0,
+        "cross_revision_findings": 0,
+        "cross_revision_quarantined_candidates": 0,
+        "cross_revision_refusal_counts": {},
+        "cross_revision_limited": false
+      },
+      "findings": [
+        {
+          "finding_id": 1,
+          "kind": "phase3_finding",
+          "category": "unexpected_duplicate_identifier",
+          "producer": null,
+          "review_status": "unreviewed",
+          "review_note": null,
+          "machine_stale": false,
+          "duplicate_claims": 0
+        }
+      ],
+      "analysis_mode": {
+        "mode": "v2_engineering",
+        "provider_live": false,
+        "live_requests": 0,
+        "external_requests": 0,
+        "mock_external_requests": 0,
+        "images": 0,
+        "total_tokens": 0,
+        "execution_status": "completed",
+        "engineering_complete": false,
+        "unresolved_mandatory": 2
+      },
+      "source_freshness": {
+        "version": "1.1.0",
+        "status": "current",
+        "current": true,
+        "stale": false,
+        "verification_limited": false,
+        "source_root_available": true,
+        "checked_files": 2,
+        "changed_files": [],
+        "missing_files": [],
+        "unreadable_files": [],
+        "unverifiable_files": [],
+        "affected_page_uids": [],
+        "entries": [
+          {
+            "rel_path": "rev-a.pdf",
+            "status": "current",
+            "reason": null,
+            "expected_sha256": "23A310BB1D4334522F28AF1AC8817813838FE4A03BBDDDA622E2470F72F63505",
+            "actual_sha256": "23A310BB1D4334522F28AF1AC8817813838FE4A03BBDDDA622E2470F72F63505"
+          },
+          {
+            "rel_path": "rev-b.pdf",
+            "status": "current",
+            "reason": null,
+            "expected_sha256": "0C4A752D72D835CAFD767449BC500B01E71854EBB7A37B77C1C71FD958A74F3F",
+            "actual_sha256": "0C4A752D72D835CAFD767449BC500B01E71854EBB7A37B77C1C71FD958A74F3F"
+          }
+        ],
+        "limitations": []
+      },
+      "analysis_coverage": {
+        "overall_status": "analyzed_with_findings",
+        "engineering_rules": "complete"
+      },
+      "cross_revision_notes": [
+        "2 cross-revision type-level pair(s) were compared because both pages carry the same explicit printed drawing number, distinct explicit revisions and the same value-independent shared-mark subject. A different value is reported as a revision change, not as a confirmed design error or a physical-instance contradiction; no changed value was found in the admitted pairs."
+      ],
+      "limitations": [
+        "Skýrslan endurspeglar eingöngu það sem skráð er í gagnagrunni verkefnisins; hún er ekki óháð endurskoðun teikninganna.",
+        "Gervigreindarniðurstöður eru tillögur byggðar á sjónrænni greiningu; þær verða aðeins staðfestar mótsagnir eftir mannlega yfirferð.",
+        "Þekja greiningarinnar er ekki jöfn því að finna allar mögulegar mótsagnir.",
+        "Staðsetning sönnunargagna er „nákvæm“ aðeins þegar hún kemur úr textalagi PDF; líkanmat er alltaf merkt „áætluð“.",
+        "V1 samanburður á skilgreindri gerð er vélrænn og byggir á prentuðum texta og skráðum samböndum; hann staðfestir ekki einstaka líkamlega einingu og munur er aðeins vísbending.",
+        "2 samanburðarpör milli skýrt aðgreindra útgáfa sömu grunnteikningar voru metin. Mismunandi gildi er flokkað sem breyting milli útgáfa, ekki sem staðfest hönnunarvilla; ekki fannst breyting í viðurkenndum pörum.",
+        "Engin utanaðkomandi sjónræn greining liggur að baki þessari skýrslu.",
+        "Greiningin er ÓLOKIN verkfræðileg yfirferð: nauðsynleg sönnunargögn eða samanburðir lágu ekki fyrir (2 óleyst atriði). Niðurstöður endurspegla ekki heildstæða yfirferð.",
+        "Teikningasafnsyfirferð sýnir prentaðar tilvísanir og hvort markteikning finnist í því safni sem var lagt fram. Hún fullyrðir ekki að tilvísun sé skilyrt afhending, hönnunarvilla eða að útdráttur hafi mistekist.",
+        "Engin utanaðkomandi gervigreindargreining var keyrð í þessari lotu; allar niðurstöður koma úr staðbundinni greiningu eða eru óstuddar tillögur sem skráðar eru sem slíkar."
+      ]
+    },
+    "three": {
+      "project_id": "prj-3b00000000000003",
+      "run_id": "run-20261027-022702-bb0b291e",
+      "source_root": "C:\\Users\\goe\\AppData\\Local\\Temp\\kilo\\core3b\\gui\\projects\\three\\src",
+      "identities": [
+        {
+          "page_uid": "0576dd73e7203b045a3da1cec4d940b71c1fedd6483c13647fd9f96d3bdeb481",
+          "identifier": "21031-TC-902-20000-1",
+          "revision": "C",
+          "drawing_type": "Grunnmynd",
+          "agreement": "titleblock_only"
+        },
+        {
+          "page_uid": "2a00e81a6371648ebada9870bffc8f003a8e4f7dab79a58310e7f074c07e87af",
+          "identifier": "21031-TC-902-20000-1",
+          "revision": "A",
+          "drawing_type": "Grunnmynd",
+          "agreement": "titleblock_only"
+        },
+        {
+          "page_uid": "dd4ae6348d9c885e427ba50c140bdbb25b7a38aeb87fb2b164956cf07aa00118",
+          "identifier": "21031-TC-902-20000-1",
+          "revision": "B",
+          "drawing_type": "Grunnmynd",
+          "agreement": "titleblock_only"
+        }
+      ],
+      "counts": {
+        "total": 5,
+        "visual": 4,
+        "native_dimension_comparison_findings": 4,
+        "revision_change_findings": 4,
+        "v2_deterministic_comparison_findings": 0,
+        "deterministic_dimension_findings": 4,
+        "comparisons": 8
+      },
+      "comparisons": {
+        "count": 8,
+        "current_count": 4,
+        "stale_count": 4,
+        "current_revision_changes": 4,
+        "by_state": {
+          "comparable_different": 8
+        },
+        "by_current_state": {
+          "comparable_different": 4
+        },
+        "by_kind": {
+          "v1_native_dimension_consistency": 8
+        },
+        "by_current_kind": {
+          "v1_native_dimension_consistency": 4
+        },
+        "items": [
+          {
+            "comparison_id": 1,
+            "kind": "v1_native_dimension_consistency",
+            "skill_version": "1.6.0",
+            "machine_stale": true,
+            "state": "comparable_different",
+            "classification": "revision_change",
+            "base_identifier": "21031-TC-902-20000-1",
+            "source_revision": "C",
+            "target_revision": "A",
+            "source_value": 600.0,
+            "target_value": 500.0,
+            "revision_order_known": false,
+            "attribution_consistent": true,
+            "duplicate_comparisons": 0
+          },
+          {
+            "comparison_id": 2,
+            "kind": "v1_native_dimension_consistency",
+            "skill_version": "1.6.0",
+            "machine_stale": true,
+            "state": "comparable_different",
+            "classification": "revision_change",
+            "base_identifier": "21031-TC-902-20000-1",
+            "source_revision": "C",
+            "target_revision": "B",
+            "source_value": 600.0,
+            "target_value": 550.0,
+            "revision_order_known": false,
+            "attribution_consistent": true,
+            "duplicate_comparisons": 0
+          },
+          {
+            "comparison_id": 3,
+            "kind": "v1_native_dimension_consistency",
+            "skill_version": "1.6.0",
+            "machine_stale": true,
+            "state": "comparable_different",
+            "classification": "revision_change",
+            "base_identifier": "21031-TC-902-20000-1",
+            "source_revision": "C",
+            "target_revision": "A",
+            "source_value": 600.0,
+            "target_value": 500.0,
+            "revision_order_known": false,
+            "attribution_consistent": true,
+            "duplicate_comparisons": 0
+          },
+          {
+            "comparison_id": 4,
+            "kind": "v1_native_dimension_consistency",
+            "skill_version": "1.6.0",
+            "machine_stale": true,
+            "state": "comparable_different",
+            "classification": "revision_change",
+            "base_identifier": "21031-TC-902-20000-1",
+            "source_revision": "C",
+            "target_revision": "B",
+            "source_value": 600.0,
+            "target_value": 550.0,
+            "revision_order_known": false,
+            "attribution_consistent": true,
+            "duplicate_comparisons": 0
+          },
+          {
+            "comparison_id": 11,
+            "kind": "v1_native_dimension_consistency",
+            "skill_version": "1.7.0",
+            "machine_stale": false,
+            "state": "comparable_different",
+            "classification": "revision_change",
+            "base_identifier": "21031-TC-902-20000-1",
+            "source_revision": "C",
+            "target_revision": "A",
+            "source_value": 600.0,
+            "target_value": 500.0,
+            "revision_order_known": false,
+            "attribution_consistent": true,
+            "duplicate_comparisons": 2
+          },
+          {
+            "comparison_id": 12,
+            "kind": "v1_native_dimension_consistency",
+            "skill_version": "1.7.0",
+            "machine_stale": false,
+            "state": "comparable_different",
+            "classification": "revision_change",
+            "base_identifier": "21031-TC-902-20000-1",
+            "source_revision": "C",
+            "target_revision": "B",
+            "source_value": 600.0,
+            "target_value": 550.0,
+            "revision_order_known": false,
+            "attribution_consistent": true,
+            "duplicate_comparisons": 1
+          },
+          {
+            "comparison_id": 13,
+            "kind": "v1_native_dimension_consistency",
+            "skill_version": "1.7.0",
+            "machine_stale": false,
+            "state": "comparable_different",
+            "classification": "revision_change",
+            "base_identifier": "21031-TC-902-20000-1",
+            "source_revision": "C",
+            "target_revision": "A",
+            "source_value": 600.0,
+            "target_value": 500.0,
+            "revision_order_known": false,
+            "attribution_consistent": true,
+            "duplicate_comparisons": 2
+          },
+          {
+            "comparison_id": 14,
+            "kind": "v1_native_dimension_consistency",
+            "skill_version": "1.7.0",
+            "machine_stale": false,
+            "state": "comparable_different",
+            "classification": "revision_change",
+            "base_identifier": "21031-TC-902-20000-1",
+            "source_revision": "C",
+            "target_revision": "B",
+            "source_value": 600.0,
+            "target_value": 550.0,
+            "revision_order_known": false,
+            "attribution_consistent": true,
+            "duplicate_comparisons": 1
+          }
+        ]
+      },
+      "native_dimension_comparison": {
+        "status": "completed",
+        "version": "1.6.0",
+        "pairs_considered": 6,
+        "pairs_admitted": 4,
+        "pairs_refused": 0,
+        "refusal_counts": {},
+        "engineering_complete": true,
+        "cross_revision_status": "completed",
+        "cross_revision_version": "1.0.0",
+        "cross_revision_reason": null,
+        "cross_revision_pairs_considered": 6,
+        "cross_revision_pairs_admitted": 4,
+        "cross_revision_pairs_refused": 0,
+        "cross_revision_pairs_suppressed_by_subject_anchor": 2,
+        "cross_revision_equal_comparisons": 0,
+        "cross_revision_different_comparisons": 4,
+        "cross_revision_findings": 4,
+        "cross_revision_quarantined_candidates": 0,
+        "cross_revision_refusal_counts": {},
+        "cross_revision_limited": false
+      },
+      "findings": [
+        {
+          "finding_id": 1,
+          "kind": "phase3_finding",
+          "category": "unexpected_duplicate_identifier",
+          "producer": null,
+          "review_status": "unreviewed",
+          "review_note": null,
+          "machine_stale": false,
+          "duplicate_claims": 0
+        },
+        {
+          "finding_id": 1,
+          "kind": "visual_finding",
+          "category": "revision_dimension_change",
+          "producer": "v1_native",
+          "review_status": "unreviewed",
+          "review_note": null,
+          "machine_stale": false,
+          "duplicate_claims": 2
+        },
+        {
+          "finding_id": 2,
+          "kind": "visual_finding",
+          "category": "revision_dimension_change",
+          "producer": "v1_native",
+          "review_status": "unreviewed",
+          "review_note": null,
+          "machine_stale": false,
+          "duplicate_claims": 1
+        },
+        {
+          "finding_id": 3,
+          "kind": "visual_finding",
+          "category": "revision_dimension_change",
+          "producer": "v1_native",
+          "review_status": "unreviewed",
+          "review_note": null,
+          "machine_stale": false,
+          "duplicate_claims": 2
+        },
+        {
+          "finding_id": 4,
+          "kind": "visual_finding",
+          "category": "revision_dimension_change",
+          "producer": "v1_native",
+          "review_status": "unreviewed",
+          "review_note": null,
+          "machine_stale": false,
+          "duplicate_claims": 1
+        }
+      ],
+      "analysis_mode": {
+        "mode": "v2_engineering",
+        "provider_live": false,
+        "live_requests": 0,
+        "external_requests": 0,
+        "mock_external_requests": 0,
+        "images": 0,
+        "total_tokens": 0,
+        "execution_status": "completed",
+        "engineering_complete": false,
+        "unresolved_mandatory": 9
+      },
+      "source_freshness": {
+        "version": "1.1.0",
+        "status": "current",
+        "current": true,
+        "stale": false,
+        "verification_limited": false,
+        "source_root_available": true,
+        "checked_files": 3,
+        "changed_files": [],
+        "missing_files": [],
+        "unreadable_files": [],
+        "unverifiable_files": [],
+        "affected_page_uids": [],
+        "entries": [
+          {
+            "rel_path": "rev-a.pdf",
+            "status": "current",
+            "reason": null,
+            "expected_sha256": "5563294F209B85497BBCD11073D399A4F157CD70EF5FDCFBD33C5FF4C3FE9E80",
+            "actual_sha256": "5563294F209B85497BBCD11073D399A4F157CD70EF5FDCFBD33C5FF4C3FE9E80"
+          },
+          {
+            "rel_path": "rev-b.pdf",
+            "status": "current",
+            "reason": null,
+            "expected_sha256": "377E5B1D70D4A9F318AB5D8D64D68931214A49DB5FF0DC81EFCBE8DF011434FD",
+            "actual_sha256": "377E5B1D70D4A9F318AB5D8D64D68931214A49DB5FF0DC81EFCBE8DF011434FD"
+          },
+          {
+            "rel_path": "rev-c.pdf",
+            "status": "current",
+            "reason": null,
+            "expected_sha256": "BCA8EF9AEC939F207A300C5FB42C41F1182265933D7C85FD02903136E078226F",
+            "actual_sha256": "BCA8EF9AEC939F207A300C5FB42C41F1182265933D7C85FD02903136E078226F"
+          }
+        ],
+        "limitations": []
+      },
+      "analysis_coverage": {
+        "overall_status": "analyzed_with_findings",
+        "engineering_rules": "complete"
+      },
+      "cross_revision_notes": [
+        "4 cross-revision type-level pair(s) were compared because both pages carry the same explicit printed drawing number, distinct explicit revisions and the same value-independent shared-mark subject. A different value is reported as a revision change, not as a confirmed design error or a physical-instance contradiction; 4 revision change(s) require human review."
+      ],
+      "limitations": [
+        "Skýrslan endurspeglar eingöngu það sem skráð er í gagnagrunni verkefnisins; hún er ekki óháð endurskoðun teikninganna.",
+        "Gervigreindarniðurstöður eru tillögur byggðar á sjónrænni greiningu; þær verða aðeins staðfestar mótsagnir eftir mannlega yfirferð.",
+        "Þekja greiningarinnar er ekki jöfn því að finna allar mögulegar mótsagnir.",
+        "Staðsetning sönnunargagna er „nákvæm“ aðeins þegar hún kemur úr textalagi PDF; líkanmat er alltaf merkt „áætluð“.",
+        "V1 samanburður á skilgreindri gerð er vélrænn og byggir á prentuðum texta og skráðum samböndum; hann staðfestir ekki einstaka líkamlega einingu og munur er aðeins vísbending.",
+        "Samanburður á skilgreindri gerð notar eitt ákvarðað viðmiðunarblað fyrir hvert viðfang til að koma í veg fyrir endurteknar spurningar; 2 óbeinum pörum var sleppt en öll greinanleg gildi viðfangsins eru varðveitt.",
+        "4 samanburðarpör milli skýrt aðgreindra útgáfa sömu grunnteikningar voru metin. Mismunandi gildi er flokkað sem breyting milli útgáfa, ekki sem staðfest hönnunarvilla; 4 breyting(ar) krefjast mannlegrar yfirferðar.",
+        "Engin utanaðkomandi sjónræn greining liggur að baki þessari skýrslu.",
+        "Greiningin er ÓLOKIN verkfræðileg yfirferð: nauðsynleg sönnunargögn eða samanburðir lágu ekki fyrir (9 óleyst atriði). Niðurstöður endurspegla ekki heildstæða yfirferð.",
+        "Teikningasafnsyfirferð sýnir prentaðar tilvísanir og hvort markteikning finnist í því safni sem var lagt fram. Hún fullyrðir ekki að tilvísun sé skilyrt afhending, hönnunarvilla eða að útdráttur hafi mistekist.",
+        "Engin utanaðkomandi gervigreindargreining var keyrð í þessari lotu; allar niðurstöður koma úr staðbundinni greiningu eða eru óstuddar tillögur sem skráðar eru sem slíkar."
+      ]
+    },
+    "unrelated": {
+      "project_id": "prj-3b00000000000004",
+      "run_id": "run-20261027-022702-06029799",
+      "source_root": "C:\\Users\\goe\\AppData\\Local\\Temp\\kilo\\core3b\\gui\\projects\\unrelated\\src",
+      "identities": [
+        {
+          "page_uid": "9f4435c0a391387bf636e762794d2f1db57e488f17735c41aeecd1114fceed05",
+          "identifier": "21031-TC-902-20000-1",
+          "revision": "A",
+          "drawing_type": "Grunnmynd",
+          "agreement": "titleblock_only"
+        },
+        {
+          "page_uid": "d78dfe38759e439d1c1b91f1cd9ae84b7dfac67901b0ba4eeb2f230d2b78e426",
+          "identifier": "21031-TC-902-20000-2",
+          "revision": "B",
+          "drawing_type": "Grunnmynd",
+          "agreement": "titleblock_only"
+        }
+      ],
+      "counts": {
+        "total": 2,
+        "visual": 2,
+        "native_dimension_comparison_findings": 0,
+        "revision_change_findings": 0,
+        "v2_deterministic_comparison_findings": 2,
+        "deterministic_dimension_findings": 2,
+        "comparisons": 6
+      },
+      "comparisons": {
+        "count": 6,
+        "current_count": 4,
+        "stale_count": 2,
+        "current_revision_changes": 0,
+        "by_state": {
+          "not_comparable": 4,
+          "comparable_different": 2
+        },
+        "by_current_state": {
+          "comparable_different": 2,
+          "not_comparable": 2
+        },
+        "by_kind": {
+          "v1_native_dimension_consistency": 4,
+          "v2_dimension_consistency": 2
+        },
+        "by_current_kind": {
+          "v2_dimension_consistency": 2,
+          "v1_native_dimension_consistency": 2
+        },
+        "items": [
+          {
+            "comparison_id": 1,
+            "kind": "v1_native_dimension_consistency",
+            "skill_version": "1.6.0",
+            "machine_stale": true,
+            "state": "not_comparable",
+            "classification": null,
+            "base_identifier": null,
+            "source_revision": null,
+            "target_revision": null,
+            "source_value": 500.0,
+            "target_value": 550.0,
+            "revision_order_known": null,
+            "attribution_consistent": null,
+            "duplicate_comparisons": 0
+          },
+          {
+            "comparison_id": 2,
+            "kind": "v1_native_dimension_consistency",
+            "skill_version": "1.6.0",
+            "machine_stale": true,
+            "state": "not_comparable",
+            "classification": null,
+            "base_identifier": null,
+            "source_revision": null,
+            "target_revision": null,
+            "source_value": 500.0,
+            "target_value": 550.0,
+            "revision_order_known": null,
+            "attribution_consistent": null,
+            "duplicate_comparisons": 0
+          },
+          {
+            "comparison_id": 3,
+            "kind": "v2_dimension_consistency",
+            "skill_version": "1.6.0",
+            "machine_stale": false,
+            "state": "comparable_different",
+            "classification": null,
+            "base_identifier": null,
+            "source_revision": null,
+            "target_revision": null,
+            "source_value": 500.0,
+            "target_value": 550.0,
+            "revision_order_known": null,
+            "attribution_consistent": null,
+            "duplicate_comparisons": 0
+          },
+          {
+            "comparison_id": 4,
+            "kind": "v2_dimension_consistency",
+            "skill_version": "1.6.0",
+            "machine_stale": false,
+            "state": "comparable_different",
+            "classification": null,
+            "base_identifier": null,
+            "source_revision": null,
+            "target_revision": null,
+            "source_value": 500.0,
+            "target_value": 550.0,
+            "revision_order_known": null,
+            "attribution_consistent": null,
+            "duplicate_comparisons": 0
+          },
+          {
+            "comparison_id": 5,
+            "kind": "v1_native_dimension_consistency",
+            "skill_version": "1.7.0",
+            "machine_stale": false,
+            "state": "not_comparable",
+            "classification": null,
+            "base_identifier": null,
+            "source_revision": null,
+            "target_revision": null,
+            "source_value": 500.0,
+            "target_value": 550.0,
+            "revision_order_known": null,
+            "attribution_consistent": null,
+            "duplicate_comparisons": 0
+          },
+          {
+            "comparison_id": 6,
+            "kind": "v1_native_dimension_consistency",
+            "skill_version": "1.7.0",
+            "machine_stale": false,
+            "state": "not_comparable",
+            "classification": null,
+            "base_identifier": null,
+            "source_revision": null,
+            "target_revision": null,
+            "source_value": 500.0,
+            "target_value": 550.0,
+            "revision_order_known": null,
+            "attribution_consistent": null,
+            "duplicate_comparisons": 0
+          }
+        ]
+      },
+      "native_dimension_comparison": {
+        "status": "completed",
+        "version": "1.6.0",
+        "pairs_considered": 2,
+        "pairs_admitted": 0,
+        "pairs_refused": 2,
+        "refusal_counts": {
+          "revision_mismatch": 2
+        },
+        "engineering_complete": false,
+        "cross_revision_status": "completed",
+        "cross_revision_version": "1.0.0",
+        "cross_revision_reason": "no_proven_explicit_revision_pair",
+        "cross_revision_pairs_considered": 2,
+        "cross_revision_pairs_admitted": 0,
+        "cross_revision_pairs_refused": 2,
+        "cross_revision_pairs_suppressed_by_subject_anchor": 0,
+        "cross_revision_equal_comparisons": 0,
+        "cross_revision_different_comparisons": 0,
+        "cross_revision_findings": 0,
+        "cross_revision_quarantined_candidates": 0,
+        "cross_revision_refusal_counts": {
+          "revision_pair_base_unproven": 2
+        },
+        "cross_revision_limited": true
+      },
+      "findings": [
+        {
+          "finding_id": 1,
+          "kind": "visual_finding",
+          "category": "conflicting_dimension",
+          "producer": "v2_deterministic",
+          "review_status": "unreviewed",
+          "review_note": null,
+          "machine_stale": false,
+          "duplicate_claims": 0
+        },
+        {
+          "finding_id": 2,
+          "kind": "visual_finding",
+          "category": "conflicting_dimension",
+          "producer": "v2_deterministic",
+          "review_status": "unreviewed",
+          "review_note": null,
+          "machine_stale": false,
+          "duplicate_claims": 0
+        }
+      ],
+      "analysis_mode": {
+        "mode": "v2_engineering",
+        "provider_live": false,
+        "live_requests": 0,
+        "external_requests": 0,
+        "mock_external_requests": 0,
+        "images": 0,
+        "total_tokens": 0,
+        "execution_status": "completed",
+        "engineering_complete": false,
+        "unresolved_mandatory": 4
+      },
+      "source_freshness": {
+        "version": "1.1.0",
+        "status": "current",
+        "current": true,
+        "stale": false,
+        "verification_limited": false,
+        "source_root_available": true,
+        "checked_files": 2,
+        "changed_files": [],
+        "missing_files": [],
+        "unreadable_files": [],
+        "unverifiable_files": [],
+        "affected_page_uids": [],
+        "entries": [
+          {
+            "rel_path": "rev-a.pdf",
+            "status": "current",
+            "reason": null,
+            "expected_sha256": "392A31A4BC8820E19871996306B3FD6B6D68FA06BDC8AA2CB497EEC666D34096",
+            "actual_sha256": "392A31A4BC8820E19871996306B3FD6B6D68FA06BDC8AA2CB497EEC666D34096"
+          },
+          {
+            "rel_path": "rev-b.pdf",
+            "status": "current",
+            "reason": null,
+            "expected_sha256": "DDC9410AC4FAD2B3A2B6CBC59C8E7F6CF6E216A28D0F1E3A4116C284F7A0F83B",
+            "actual_sha256": "DDC9410AC4FAD2B3A2B6CBC59C8E7F6CF6E216A28D0F1E3A4116C284F7A0F83B"
+          }
+        ],
+        "limitations": []
+      },
+      "analysis_coverage": {
+        "overall_status": "partially_analyzed",
+        "engineering_rules": "partial"
+      },
+      "cross_revision_notes": [
+        "2 native type-level candidate comparison(s) were refused because revision, project or current-source evidence was missing, ambiguous or different. A refusal is not agreement, produced no finding, and leaves engineering coverage partial.",
+        "2 possible cross-revision comparison(s) were refused because the base drawing number, revision identity, project, drawing context or current source could not be proven. A refusal is not agreement, produced no finding, and leaves engineering coverage partial."
+      ],
+      "limitations": [
+        "Skýrslan endurspeglar eingöngu það sem skráð er í gagnagrunni verkefnisins; hún er ekki óháð endurskoðun teikninganna.",
+        "Gervigreindarniðurstöður eru tillögur byggðar á sjónrænni greiningu; þær verða aðeins staðfestar mótsagnir eftir mannlega yfirferð.",
+        "Þekja greiningarinnar er ekki jöfn því að finna allar mögulegar mótsagnir.",
+        "Staðsetning sönnunargagna er „nákvæm“ aðeins þegar hún kemur úr textalagi PDF; líkanmat er alltaf merkt „áætluð“.",
+        "V1 samanburður á skilgreindri gerð er vélrænn og byggir á prentuðum texta og skráðum samböndum; hann staðfestir ekki einstaka líkamlega einingu og munur er aðeins vísbending.",
+        "2 möguleg samanburðarpör á skilgreindri gerð voru hafnað (vantar, óskýrt eða misræmi í útgáfu, verkefni eða gildandi uppruna). Hafnun er ekki samþykki og skilur verkfræðilega þekju óklára.",
+        "2 möguleg samanburðarpör milli teikningaútgáfa voru hafnað vegna óstaðfestrar grunnteikningar, útgáfuauðkennis, verkefnis, teikningarsamhengis eða gildandi uppruna. Hafnun er ekki samþykki og skilur verkfræðilega þekju óklára.",
+        "Heildarþekja greiningarinnar er ekki full eftir þessa lotu; fjarvera niðurstaðna er ekki sönnun um hreina teikningu.",
+        "Engin utanaðkomandi sjónræn greining liggur að baki þessari skýrslu.",
+        "Greiningin er ÓLOKIN verkfræðileg yfirferð: nauðsynleg sönnunargögn eða samanburðir lágu ekki fyrir (4 óleyst atriði). Niðurstöður endurspegla ekki heildstæða yfirferð.",
+        "Teikningasafnsyfirferð sýnir prentaðar tilvísanir og hvort markteikning finnist í því safni sem var lagt fram. Hún fullyrðir ekki að tilvísun sé skilyrt afhending, hönnunarvilla eða að útdráttur hafi mistekist.",
+        "Engin utanaðkomandi gervigreindargreining var keyrð í þessari lotu; allar niðurstöður koma úr staðbundinni greiningu eða eru óstuddar tillögur sem skráðar eru sem slíkar."
+      ]
+    }
+  },
+  "pdf_verification": {
+    "changed": {
+      "run_id": "run-20261027-022701-60abd564",
+      "counts": {
+        "total": 3,
+        "revision_change_findings": 2,
+        "v2_deterministic_comparison_findings": 0,
+        "comparisons": 4
+      },
+      "comparisons": {
+        "count": 4,
+        "current_count": 2,
+        "stale_count": 2,
+        "current_revision_changes": 2,
+        "by_state": {
+          "comparable_different": 4
+        },
+        "by_current_state": {
+          "comparable_different": 2
+        }
+      },
+      "limitations": [
+        "Skýrslan endurspeglar eingöngu það sem skráð er í gagnagrunni verkefnisins; hún er ekki óháð endurskoðun teikninganna.",
+        "Gervigreindarniðurstöður eru tillögur byggðar á sjónrænni greiningu; þær verða aðeins staðfestar mótsagnir eftir mannlega yfirferð.",
+        "Þekja greiningarinnar er ekki jöfn því að finna allar mögulegar mótsagnir.",
+        "Staðsetning sönnunargagna er „nákvæm“ aðeins þegar hún kemur úr textalagi PDF; líkanmat er alltaf merkt „áætluð“.",
+        "V1 samanburður á skilgreindri gerð er vélrænn og byggir á prentuðum texta og skráðum samböndum; hann staðfestir ekki einstaka líkamlega einingu og munur er aðeins vísbending.",
+        "2 samanburðarpör milli skýrt aðgreindra útgáfa sömu grunnteikningar voru metin. Mismunandi gildi er flokkað sem breyting milli útgáfa, ekki sem staðfest hönnunarvilla; 2 breyting(ar) krefjast mannlegrar yfirferðar.",
+        "Engin utanaðkomandi sjónræn greining liggur að baki þessari skýrslu.",
+        "Greiningin er ÓLOKIN verkfræðileg yfirferð: nauðsynleg sönnunargögn eða samanburðir lágu ekki fyrir (4 óleyst atriði). Niðurstöður endurspegla ekki heildstæða yfirferð.",
+        "Teikningasafnsyfirferð sýnir prentaðar tilvísanir og hvort markteikning finnist í því safni sem var lagt fram. Hún fullyrðir ekki að tilvísun sé skilyrt afhending, hönnunarvilla eða að útdráttur hafi mistekist.",
+        "Engin utanaðkomandi gervigreindargreining var keyrð í þessari lotu; allar niðurstöður koma úr staðbundinni greiningu eða eru óstuddar tillögur sem skráðar eru sem slíkar."
+      ],
+      "management_sha256_bytes": 130099,
+      "management_has_revision_change": true,
+      "management_labels_dimension_discrepancy": false,
+      "management_has_order_uncertainty": false,
+      "management_has_500": false,
+      "management_has_550": false,
+      "management_has_600": false,
+      "management_has_current_count_label": true,
+      "management_has_history_label": true,
+      "detailed_sha256_bytes": 241287,
+      "detailed_has_revision_change": true,
+      "detailed_labels_dimension_discrepancy": false,
+      "detailed_has_order_uncertainty": true,
+      "detailed_has_500": true,
+      "detailed_has_550": true,
+      "detailed_has_600": false,
+      "detailed_has_current_count_label": true,
+      "detailed_has_history_label": true
+    },
+    "equal": {
+      "run_id": "run-20261027-022702-1992bcd0",
+      "counts": {
+        "total": 1,
+        "revision_change_findings": 0,
+        "v2_deterministic_comparison_findings": 0,
+        "comparisons": 4
+      },
+      "comparisons": {
+        "count": 4,
+        "current_count": 2,
+        "stale_count": 2,
+        "current_revision_changes": 0,
+        "by_state": {
+          "comparable_equal": 4
+        },
+        "by_current_state": {
+          "comparable_equal": 2
+        }
+      },
+      "limitations": [
+        "Skýrslan endurspeglar eingöngu það sem skráð er í gagnagrunni verkefnisins; hún er ekki óháð endurskoðun teikninganna.",
+        "Gervigreindarniðurstöður eru tillögur byggðar á sjónrænni greiningu; þær verða aðeins staðfestar mótsagnir eftir mannlega yfirferð.",
+        "Þekja greiningarinnar er ekki jöfn því að finna allar mögulegar mótsagnir.",
+        "Staðsetning sönnunargagna er „nákvæm“ aðeins þegar hún kemur úr textalagi PDF; líkanmat er alltaf merkt „áætluð“.",
+        "V1 samanburður á skilgreindri gerð er vélrænn og byggir á prentuðum texta og skráðum samböndum; hann staðfestir ekki einstaka líkamlega einingu og munur er aðeins vísbending.",
+        "2 samanburðarpör milli skýrt aðgreindra útgáfa sömu grunnteikningar voru metin. Mismunandi gildi er flokkað sem breyting milli útgáfa, ekki sem staðfest hönnunarvilla; ekki fannst breyting í viðurkenndum pörum.",
+        "Engin utanaðkomandi sjónræn greining liggur að baki þessari skýrslu.",
+        "Greiningin er ÓLOKIN verkfræðileg yfirferð: nauðsynleg sönnunargögn eða samanburðir lágu ekki fyrir (2 óleyst atriði). Niðurstöður endurspegla ekki heildstæða yfirferð.",
+        "Teikningasafnsyfirferð sýnir prentaðar tilvísanir og hvort markteikning finnist í því safni sem var lagt fram. Hún fullyrðir ekki að tilvísun sé skilyrt afhending, hönnunarvilla eða að útdráttur hafi mistekist.",
+        "Engin utanaðkomandi gervigreindargreining var keyrð í þessari lotu; allar niðurstöður koma úr staðbundinni greiningu eða eru óstuddar tillögur sem skráðar eru sem slíkar."
+      ],
+      "management_sha256_bytes": 127431,
+      "management_has_revision_change": false,
+      "management_labels_dimension_discrepancy": false,
+      "management_has_order_uncertainty": false,
+      "management_has_500": false,
+      "management_has_550": false,
+      "management_has_600": false,
+      "management_has_current_count_label": true,
+      "management_has_history_label": false,
+      "detailed_sha256_bytes": 207301,
+      "detailed_has_revision_change": false,
+      "detailed_labels_dimension_discrepancy": false,
+      "detailed_has_order_uncertainty": false,
+      "detailed_has_500": true,
+      "detailed_has_550": false,
+      "detailed_has_600": false,
+      "detailed_has_current_count_label": true,
+      "detailed_has_history_label": true
+    },
+    "three": {
+      "run_id": "run-20261027-022702-bb0b291e",
+      "counts": {
+        "total": 5,
+        "revision_change_findings": 4,
+        "v2_deterministic_comparison_findings": 0,
+        "comparisons": 8
+      },
+      "comparisons": {
+        "count": 8,
+        "current_count": 4,
+        "stale_count": 4,
+        "current_revision_changes": 4,
+        "by_state": {
+          "comparable_different": 8
+        },
+        "by_current_state": {
+          "comparable_different": 4
+        }
+      },
+      "limitations": [
+        "Skýrslan endurspeglar eingöngu það sem skráð er í gagnagrunni verkefnisins; hún er ekki óháð endurskoðun teikninganna.",
+        "Gervigreindarniðurstöður eru tillögur byggðar á sjónrænni greiningu; þær verða aðeins staðfestar mótsagnir eftir mannlega yfirferð.",
+        "Þekja greiningarinnar er ekki jöfn því að finna allar mögulegar mótsagnir.",
+        "Staðsetning sönnunargagna er „nákvæm“ aðeins þegar hún kemur úr textalagi PDF; líkanmat er alltaf merkt „áætluð“.",
+        "V1 samanburður á skilgreindri gerð er vélrænn og byggir á prentuðum texta og skráðum samböndum; hann staðfestir ekki einstaka líkamlega einingu og munur er aðeins vísbending.",
+        "Samanburður á skilgreindri gerð notar eitt ákvarðað viðmiðunarblað fyrir hvert viðfang til að koma í veg fyrir endurteknar spurningar; 2 óbeinum pörum var sleppt en öll greinanleg gildi viðfangsins eru varðveitt.",
+        "4 samanburðarpör milli skýrt aðgreindra útgáfa sömu grunnteikningar voru metin. Mismunandi gildi er flokkað sem breyting milli útgáfa, ekki sem staðfest hönnunarvilla; 4 breyting(ar) krefjast mannlegrar yfirferðar.",
+        "Engin utanaðkomandi sjónræn greining liggur að baki þessari skýrslu.",
+        "Greiningin er ÓLOKIN verkfræðileg yfirferð: nauðsynleg sönnunargögn eða samanburðir lágu ekki fyrir (9 óleyst atriði). Niðurstöður endurspegla ekki heildstæða yfirferð.",
+        "Teikningasafnsyfirferð sýnir prentaðar tilvísanir og hvort markteikning finnist í því safni sem var lagt fram. Hún fullyrðir ekki að tilvísun sé skilyrt afhending, hönnunarvilla eða að útdráttur hafi mistekist.",
+        "Engin utanaðkomandi gervigreindargreining var keyrð í þessari lotu; allar niðurstöður koma úr staðbundinni greiningu eða eru óstuddar tillögur sem skráðar eru sem slíkar."
+      ],
+      "management_sha256_bytes": 130669,
+      "management_has_revision_change": true,
+      "management_labels_dimension_discrepancy": false,
+      "management_has_order_uncertainty": false,
+      "management_has_500": false,
+      "management_has_550": false,
+      "management_has_600": false,
+      "management_has_current_count_label": true,
+      "management_has_history_label": true,
+      "detailed_sha256_bytes": 311245,
+      "detailed_has_revision_change": true,
+      "detailed_labels_dimension_discrepancy": false,
+      "detailed_has_order_uncertainty": true,
+      "detailed_has_500": true,
+      "detailed_has_550": true,
+      "detailed_has_600": true,
+      "detailed_has_current_count_label": true,
+      "detailed_has_history_label": true
+    },
+    "unrelated": {
+      "run_id": "run-20261027-022702-06029799",
+      "counts": {
+        "total": 2,
+        "revision_change_findings": 0,
+        "v2_deterministic_comparison_findings": 2,
+        "comparisons": 6
+      },
+      "comparisons": {
+        "count": 6,
+        "current_count": 4,
+        "stale_count": 2,
+        "current_revision_changes": 0,
+        "by_state": {
+          "not_comparable": 4,
+          "comparable_different": 2
+        },
+        "by_current_state": {
+          "comparable_different": 2,
+          "not_comparable": 2
+        }
+      },
+      "limitations": [
+        "Skýrslan endurspeglar eingöngu það sem skráð er í gagnagrunni verkefnisins; hún er ekki óháð endurskoðun teikninganna.",
+        "Gervigreindarniðurstöður eru tillögur byggðar á sjónrænni greiningu; þær verða aðeins staðfestar mótsagnir eftir mannlega yfirferð.",
+        "Þekja greiningarinnar er ekki jöfn því að finna allar mögulegar mótsagnir.",
+        "Staðsetning sönnunargagna er „nákvæm“ aðeins þegar hún kemur úr textalagi PDF; líkanmat er alltaf merkt „áætluð“.",
+        "V1 samanburður á skilgreindri gerð er vélrænn og byggir á prentuðum texta og skráðum samböndum; hann staðfestir ekki einstaka líkamlega einingu og munur er aðeins vísbending.",
+        "2 möguleg samanburðarpör á skilgreindri gerð voru hafnað (vantar, óskýrt eða misræmi í útgáfu, verkefni eða gildandi uppruna). Hafnun er ekki samþykki og skilur verkfræðilega þekju óklára.",
+        "2 möguleg samanburðarpör milli teikningaútgáfa voru hafnað vegna óstaðfestrar grunnteikningar, útgáfuauðkennis, verkefnis, teikningarsamhengis eða gildandi uppruna. Hafnun er ekki samþykki og skilur verkfræðilega þekju óklára.",
+        "Heildarþekja greiningarinnar er ekki full eftir þessa lotu; fjarvera niðurstaðna er ekki sönnun um hreina teikningu.",
+        "Engin utanaðkomandi sjónræn greining liggur að baki þessari skýrslu.",
+        "Greiningin er ÓLOKIN verkfræðileg yfirferð: nauðsynleg sönnunargögn eða samanburðir lágu ekki fyrir (4 óleyst atriði). Niðurstöður endurspegla ekki heildstæða yfirferð.",
+        "Teikningasafnsyfirferð sýnir prentaðar tilvísanir og hvort markteikning finnist í því safni sem var lagt fram. Hún fullyrðir ekki að tilvísun sé skilyrt afhending, hönnunarvilla eða að útdráttur hafi mistekist.",
+        "Engin utanaðkomandi gervigreindargreining var keyrð í þessari lotu; allar niðurstöður koma úr staðbundinni greiningu eða eru óstuddar tillögur sem skráðar eru sem slíkar."
+      ],
+      "management_sha256_bytes": 129856,
+      "management_has_revision_change": false,
+      "management_labels_dimension_discrepancy": false,
+      "management_has_order_uncertainty": false,
+      "management_has_500": true,
+      "management_has_550": false,
+      "management_has_600": false,
+      "management_has_current_count_label": true,
+      "management_has_history_label": false,
+      "detailed_sha256_bytes": 246933,
+      "detailed_has_revision_change": true,
+      "detailed_labels_dimension_discrepancy": true,
+      "detailed_has_order_uncertainty": false,
+      "detailed_has_500": true,
+      "detailed_has_550": true,
+      "detailed_has_600": false,
+      "detailed_has_current_count_label": true,
+      "detailed_has_history_label": true
+    }
+  }
+}

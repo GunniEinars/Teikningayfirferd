@@ -505,7 +505,15 @@ def _spatial_pattern_fields(
                     confidence=0.65,
                     anchors=span_anchors,
                     raw_text=text,
-                    evidence={"pattern": "explicit_revision_token"},
+                    evidence={
+                        "pattern": "explicit_revision_token",
+                        # Persisted per-field evidence authority. Without this a
+                        # downstream consumer could not tell a native structural
+                        # revision token from one supplied only by OCR.
+                        "evidence_origin": str(
+                            getattr(run, "evidence_origin", "native") or "native"
+                        ),
+                    },
                 )
         if "scale" not in out:
             scale = profile.scale_re.search(match_text)
@@ -523,7 +531,12 @@ def _spatial_pattern_fields(
                     confidence=0.6,
                     anchors=span_anchors,
                     raw_text=text,
-                    evidence={"pattern": "scale_ratio"},
+                    evidence={
+                        "pattern": "scale_ratio",
+                        "evidence_origin": str(
+                            getattr(run, "evidence_origin", "native") or "native"
+                        ),
+                    },
                 )
         if "date" not in out:
             date = _SPATIAL_DATE_RE.search(match_text)
@@ -541,7 +554,12 @@ def _spatial_pattern_fields(
                     confidence=0.6,
                     anchors=span_anchors,
                     raw_text=text,
-                    evidence={"pattern": "date_shape"},
+                    evidence={
+                        "pattern": "date_shape",
+                        "evidence_origin": str(
+                            getattr(run, "evidence_origin", "native") or "native"
+                        ),
+                    },
                 )
     return out
 
@@ -1016,6 +1034,20 @@ def build_identity(
         "agreement": agreement,
         "titleblock_region": list(tb.region),
         "titleblock_methods": dict(tb.methods),
+        # Per-field evidence authority (native / fused / ocr). This is additive
+        # evidence, not a schema change. A consumer that needs to prove a
+        # revision/project field is native cannot rely on the *drawing-number*
+        # origin alone, and a field whose origin was not recorded is reported as
+        # ``unknown`` so it fails closed instead of being assumed native.
+        "titleblock_field_origins": {
+            key: (
+                str((field_value.evidence or {}).get("evidence_origin") or "")
+                .strip()
+                .lower()
+                or "unknown"
+            )
+            for key, field_value in tb.fields.items()
+        },
         "field_keys": sorted(tb.fields),
         "titleblock_hypotheses": [
             hypothesis.to_dict() if hasattr(hypothesis, "to_dict") else hypothesis

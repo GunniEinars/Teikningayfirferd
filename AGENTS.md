@@ -454,6 +454,119 @@ the native GUI save dialog was not automated. See
 `CORE3AF_FAILURE_PROPAGATION_CORRECTION.md`. Do not begin Core 3B or any later
 slice automatically.
 
+**CORE 3B (2026-10-27) is implemented in source, uncommitted and unreleased; it
+is not independently reviewed.** It adds exactly one bounded cross-revision V1
+native type-level comparison through the existing
+`shared_element_mark`/`skill_dimension.compare_dimension_pairs` path. A pair is
+admitted only when both pages have the same complete normalized printed drawing
+number, distinct complete non-placeholder explicit revisions, the same project,
+a positively agreeing discipline/type/category, current source bytes, a shared
+explicit element mark and native printed-mm S-chains. Equal values are completed
+comparisons with no finding; a changed value is the advisory category
+`revision_dimension_change` with confidence `revision_change`, explicitly not a
+design defect or a confirmed physical-instance contradiction. No revision
+chronology is invented (`revision_order_known=false`). Missing/ambiguous/
+placeholder revisions, an unproven base, context/project/source mismatch and
+OCR-assisted evidence are refused; quarantined same-subject chains are coverage
+limitations without findings; both make engineering coverage partial. V2
+materialization authority is unchanged; exact/subject-equivalent V2 duplicates
+are preserved as provenance on the canonical V1 revision change and excluded
+from current counts. The contract adds `current_count`/`stale_count` and
+`by_current_state` so preserved history is not counted as current. Versions:
+`CONTRACT_VERSION` 1.21.0, V1 native comparison 1.6.0, dimension skill 1.7.0,
+cross-revision adapter 1.0.0, PDF 1.5.2; `INDEX_RULE_VERSION` 2.6.0 and schema
+v18 unchanged. The Phase 5H tracked `constants.py` hash was re-baselined through
+the logged Phase 5H/5I mechanism. The actual Tauri/WebView2 app was exercised
+against isolated roots through the normal offline Full Review action; the native
+GUI Save As dialog was not automated. See
+`CORE3B_CROSS_REVISION_IMPLEMENTATION.md`. Do not begin a later CORE slice
+automatically.
+
+**CORE 3B-R (2026-10-27) is implemented in source, uncommitted and unreleased;
+it is not independently reviewed.** It corrects the two independently confirmed
+Core 3B identity defects without changing the comparator, drawing parser,
+evidence store, provider/OCR path or Schema v18. Cross-revision admission now
+requires the complete, non-placeholder, unambiguous **printed title-block**
+drawing identifier on both pages; a filename-only identity and a persisted
+competing-title-block ambiguity are refused even when the identity layer selected
+a primary display number. Missing (`revision_pair_printed_identity_missing`) and
+ambiguous (`revision_pair_printed_identity_ambiguous`) printed identities are
+distinct persisted refusals, with a placeholder vocabulary available for an
+already-admitted malformed value. Refusals never present a filename as a proven
+base, preserve the exact page pair, create no finding, and make engineering
+coverage partial; valid pairs elsewhere in the same run remain admitted. The
+`revision_pair.identity_evidence` provenance records both page identities, both
+printed/normalized title-block identifiers, filename context, agreement,
+ambiguity evaluation, native/OCR identity origin and the admission reason, and is
+swapped with the sides under comparator reorientation. Versions:
+`CONTRACT_VERSION` 1.22.0, V1 native comparison 1.7.0, cross-revision adapter
+1.1.0, PDF 1.5.3; `COVERAGE_VERSION` 1.6.0, dimension skill 1.7.0,
+`INDEX_RULE_VERSION` 2.6.0 and schema v18 unchanged. The actual Tauri/WebView2
+source app was exercised through the normal offline Full Review action against
+isolated synthetic roots; filename-only and competing printed identities were
+refused, the valid printed pair produced two advisory revision changes, equal
+values produced none, and results/PDFs reported the same evidence. The native GUI
+Save As dialog was not automated. See `CORE3BR_IDENTITY_CORRECTION.md` and
+`snapshots/core3br/`. Do not begin a later CORE slice automatically.
+
+**CORE 3B-F (2026-10-27) is implemented in source, uncommitted and unreleased;
+it is not independently reviewed.** It corrects the two confirmed Core 3B
+blockers without a new comparator, provider, OCR engine, scheduler, schema or
+finding pipeline. Cross-revision admission now consults the persisted identity
+authority: OCR-only printed identity (`ocr_only_titleblock_identity` or
+`titleblock_evidence_origin="ocr"`) is refused with
+`revision_pair_printed_identity_ocr_supported`; a missing/unverified origin is
+refused with `revision_pair_printed_identity_authority_unproven`; and revision
+and project fields must each carry native per-field authority, otherwise
+`revision_pair_evidence_authority_unproven`. The identity layer additively
+ persists `evidence_json.titleblock_field_origins` from the existing field
+ evidence origin; a legacy identity without it fails closed. Native/fused
+ printed identity and native required fields remain admitted, and filename
+ agreement is never corroboration. The desktop V1 visual step now asks the
+ engine for the persisted `phase=full` visual run before forwarding `--resume`,
+ so a comparison-only `v1_native_dimension_comparison` checkpoint creates a real
+ new full pass instead of failing with `VisualRunNotFoundError`; genuine resume
+ compatibility, `VisualRunNotFoundError`, V2 ledger semantics and the engine's
+ fail-closed checks are unchanged. The project progress card shows the failed
+ step and the Icelandic job error; technical detail remains in logs. Versions:
+ `CONTRACT_VERSION` 1.23.0, V1 native comparison 1.8.0, cross-revision adapter
+ 1.2.0, PDF 1.5.4; `COVERAGE_VERSION` 1.6.0, dimension skill 1.7.0,
+ `INDEX_RULE_VERSION` 2.6.0 and schema v18 unchanged. Evidence: 39 Core 3B tests
+ plus 2 resume-phase tests, full Python 2390/14 skipped, desktop contracts,
+ Rust 171/1 ignored and packaging guards; actual Tauri/WebView2 source-app proof
+ against isolated synthetic roots. **Disclosed verification incident:** the first
+ V1 GUI resume used the configured DeepSeek provider with synthetic PDFs only
+ (8 HTTP 200 responses) in the isolated root; it is excluded from the no-network
+ claim. A later null-provider attempt was refused locally with no HTTP and failed
+ honestly in the UI. The clean visible-UI resume proof used the existing DEV-only
+ `BIM_TEST_VISUAL_FIXTURE` scripted provider (`is_live=False`). See
+`CORE3BF_IDENTITY_AND_RESUME_CORRECTION.md` and `snapshots/core3bf/`. Do not
+begin a later CORE slice automatically.
+
+**CORE 3B-P (2026-10-27) is implemented in source, uncommitted and unreleased;
+it is not independently reviewed.** It corrects the confirmed Core 3B PDF truth
+blocker in both report kinds without changing the comparator, revision identity
+admission, OCR identity authority, scheduling, resume, provider routing,
+authorization, schema or finding persistence. The review contract now exposes
+`analysis_mode.v1` (latest `phase=full` status, task/page counts, failure
+reasons and per-run provider accounting from `visual_model_responses`) and a
+top-level `provider_accounting`; a recorded failed/incomplete full visual pass
+forces `analysis_coverage.engineering_rules=partial`, adds
+`visual_pass_complete`/`visual_pass_limitations`, and can no longer be reported
+as `Lokið` + `Full verkfræðileg þekja`. The PDFs and the Results status helper
+distinguish configured / attempted / used / scripted / offline / unknown provider
+states; eight confirmed DeepSeek HTTP 200 responses are disclosed as external
+activity, a local refusal is not an external response, and a configured provider
+name is never proof of use. Detection findings and accepted reviews are preserved.
+Versions: `CONTRACT_VERSION` **1.24.0**, PDF report **1.5.5**; V1 native
+comparison 1.8.0, cross-revision adapter 1.2.0, dimension skill 1.7.0,
+`COVERAGE_VERSION` 1.6.0, `INDEX_RULE_VERSION` 2.6.0 and schema v18 unchanged.
+Evidence: `tests/test_core3bp_pdf_truth.py` (17 tests), neighboring report/contract
+suites, full Python 2406/14 skipped, desktop typecheck/status tests, Rust 171/1
+ignored, packaging guards and rendered production PDFs from copied isolated Core
+3BF evidence. No provider request, installer, release or push. See
+`CORE3BP_PDF_TRUTH_CORRECTION.md`. Do not begin a later CORE slice automatically.
+
 ## Documentation is a release gate
 
 Every change that alters behaviour, commands, architecture, versions, or

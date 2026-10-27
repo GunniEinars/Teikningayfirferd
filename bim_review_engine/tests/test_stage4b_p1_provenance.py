@@ -280,4 +280,12 @@ def test_review_contract_version_is_additive_minor_bump():
     # adds oriented cross-view finding evidence, explicit counting units and
     # quarantined-candidate coverage. CORE 3A-F propagates a failed/stopped
     # cross-view pass into engineering coverage and the explicit gap projection.
-    assert REVIEW_CONTRACT_VERSION == "1.20.0"
+    # CORE 3B adds the cross-revision evidence/refusal projection, revision-change
+    # classification, current-vs-history comparison counts and the duplicate-claim
+    # provenance attached to the canonical revision change. CORE 3B-R adds the
+    # printed-titleblock identity provenance to the revision-pair projection.
+    # CORE 3B-F adds the per-field identity evidence authority and the OCR-only
+    # authority refusal to the revision-pair/revision-refusal projection.
+    # CORE 3B-P adds the V1 full-visual execution/coverage projection and the
+    # per-run provider accounting (configured/attempted/used/unknown).
+    assert REVIEW_CONTRACT_VERSION == "1.24.0"

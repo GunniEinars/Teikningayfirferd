@@ -167,6 +167,8 @@ export interface ComparisonRecord {
   comparison_id: number;
   comparison_key: string | null;
   comparison_kind: string | null;
+  machine_stale?: boolean;
+  machine_stale_reason?: string | null;
   comparison_type: string | null;
   skill_id?: string | null;
   skill_version?: string | null;
@@ -208,6 +210,40 @@ export interface ComparisonRecord {
   target_side: EvidenceSide | null;
   both_sides_examined: boolean;
   attempted: boolean;
+  classification?: string | null;
+  revision_pair?: RevisionPairEvidence | null;
+  revision_pair_refusal?: Record<string, unknown> | null;
+  duplicate_comparisons?: Array<{
+    comparison_id?: number | null;
+    comparison_kind?: string | null;
+    comparison_state?: string | null;
+    reason?: string | null;
+  }>;
+}
+
+export interface RevisionPairSide {
+  page_uid?: string | null;
+  page_index?: number | null;
+  rel_path?: string | null;
+  source_identifier?: string | null;
+  revision?: string | null;
+  value?: number | null;
+  raw_value?: string | null;
+  unit?: string | null;
+  chain_key?: string | null;
+  scale?: string | null;
+}
+
+export interface RevisionPairEvidence {
+  kind?: string | null;
+  version?: string | null;
+  base_identifier?: string | null;
+  revision_order_known?: boolean;
+  revision_order_basis?: string | null;
+  attribution_consistent?: boolean;
+  advisory_authority?: string | null;
+  source?: RevisionPairSide | null;
+  target?: RevisionPairSide | null;
 }
 
 export interface ComparisonPairCoverage {
@@ -906,6 +942,18 @@ export interface Finding {
   fingerprint: string;
   trust_level?: string;
   evidence: Evidence;
+  /** A lower-authority duplicate machine claim retained for provenance/review. */
+  duplicate_claims?: Array<{
+    finding_id?: number | null;
+    producer?: string | null;
+    origin?: string | null;
+    category?: string | null;
+    confidence?: string | null;
+    review_status?: string | null;
+    review_note?: string | null;
+    machine_stale?: boolean;
+    reason?: string | null;
+  }>;
 }
 
 /** One append-only human review decision (never rewritten). */
@@ -1139,6 +1187,21 @@ export interface NativeComparisonCoverage {
   cross_view_findings?: number;
   cross_view_refusal_counts?: Record<string, number>;
   cross_view_reason?: string | null;
+  cross_revision_status?: string;
+  cross_revision_engineering_gap?: string | null;
+  cross_revision_version?: string;
+  cross_revision_pairs_considered?: number;
+  cross_revision_pairs_admitted?: number;
+  cross_revision_pairs_refused?: number;
+  cross_revision_pairs_suppressed_by_subject_anchor?: number;
+  cross_revision_equal_comparisons?: number;
+  cross_revision_different_comparisons?: number;
+  cross_revision_incompatible_comparisons?: number;
+  cross_revision_findings?: number;
+  cross_revision_quarantined_candidates?: number;
+  cross_revision_refusal_counts?: Record<string, number>;
+  cross_revision_reason?: string | null;
+  cross_revision_limited?: boolean;
   [key: string]: unknown;
 }
 
@@ -1262,10 +1325,48 @@ export interface AnalysisModeOpenQuestion {
   statement?: string;
 }
 
+export interface V1VisualProjection {
+  /** `not_started` when no full visual pass exists; otherwise the derived state. */
+  execution_status?: string | null;
+  provider_state?: string | null;
+  full_visual?: {
+    available?: boolean | null;
+    visual_run_id?: string | null;
+    status?: string | null;
+    provider?: string | null;
+    model?: string | null;
+    is_live?: boolean | null;
+    tasks_total?: number;
+    tasks_completed?: number;
+    tasks_failed?: number;
+    pages_total?: number;
+    pages_full?: number;
+    pages_failed?: number;
+    pages_not_full?: number;
+  } | null;
+  provider_accounting?: {
+    available?: boolean;
+    configured?: boolean;
+    attempted_external?: boolean;
+    used_external?: boolean;
+    external_provider_responses?: number;
+    external_ok_responses?: number;
+    external_parsed_ok_responses?: number;
+    local_refused_provider_responses?: number;
+    scripted_provider_responses?: number;
+    http_status_counts?: Record<string, number>;
+  } | null;
+}
+
 export interface AnalysisModeProjection {
   mode: string;
   recorded: boolean;
   pipeline_versions?: Record<string, string>;
+  /**
+   * V1 visual execution/provider accounting. `null` for a V2 run, whose durable
+   * ledger remains the authority.
+   */
+  v1?: V1VisualProjection | null;
   v2?: {
     execution_status?: string | null;
     engineering_complete: boolean;

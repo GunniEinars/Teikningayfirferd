@@ -287,6 +287,12 @@ CONF_STRONG = "strong_candidate"           # strong candidate, needs engineering
 CONF_POSSIBLE = "possible_inconsistency"   # possible inconsistency
 CONF_INSUFFICIENT = "insufficient_evidence"
 CONF_VISUAL = "requires_visual_review"
+# A documented revision change: both native readings and the explicit
+# revision relationship are deterministic facts, but whether the change is an
+# intentional design evolution or a transcription error requires human review.
+# It is deliberately distinct from "possible inconsistency" so an ordinary
+# revision is not counted or worded as an engineering defect.
+CONF_REVISION_CHANGE = "revision_change"
 
 CONFIDENCE_LEVELS = (
     CONF_VERIFIED,
@@ -294,6 +300,7 @@ CONFIDENCE_LEVELS = (
     CONF_POSSIBLE,
     CONF_INSUFFICIENT,
     CONF_VISUAL,
+    CONF_REVISION_CHANGE,
 )
 
 # Engineering severity (how important the issue could be if confirmed). Never
@@ -855,7 +862,11 @@ SKILL_DIMENSION_CONSISTENCY = "dimension_consistency"
 # identity. 1.4.0 scopes the family to the native ``Steypuhulur:`` note block
 # and removes non-cover layer-thickness labels from the whitelist (see
 # ``DIM_BASIS_NATIVE_SPECIFICATION``).
-SKILL_DIMENSION_CONSISTENCY_VERSION = "1.6.0"
+# 1.7.0 (CORE 3B) admits a narrowly proven cross-revision type-level pair and
+# classifies a changed value as a revision change, not as a contradiction. The
+# comparator and the V2 skill policy are unchanged; only the V1 admission and
+# result classification changed.
+SKILL_DIMENSION_CONSISTENCY_VERSION = "1.7.0"
 
 # Evidence & finding validation: validate the evidentiary support for an AI or
 # deterministic observation and classify it as a verified fact, an AI-supported
@@ -868,6 +879,10 @@ SKILL_EVIDENCE_VALIDATION_VERSION = "1.0.0"
 # understood by the discovery qualification/dedupe vocabulary (CATEGORY_MAP) and
 # is reported below `critical`; it is never an auto-confirmed engineering defect.
 VCAT_DIMENSION_CONFLICT = "conflicting_dimension"
+# A supported measurement change between two explicitly identified revisions of
+# the same base drawing. It is a review question about design evolution, not a
+# contradiction finding; it must never be labelled as a confirmed defect.
+VCAT_REVISION_CHANGE = "revision_dimension_change"
 
 # Dimension direction (a comparable dimension declares its measurement axis).
 DIM_DIRECTION_HORIZONTAL = "horizontal"

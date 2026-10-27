@@ -3509,12 +3509,18 @@ class VisualController:
             "paused": status == VIS_STATUS_PAUSED,
         }
 
-    def status(self, run_id: str, visual_run_id: str | None = None) -> dict:
+    def status(
+        self,
+        run_id: str,
+        visual_run_id: str | None = None,
+        *,
+        phase: str | None = None,
+    ) -> dict:
         if self.db.get_run(run_id) is None:
             raise VisualRunNotFoundError(run_id)
         vrun = (
             self.store.get_visual_run(visual_run_id) if visual_run_id
-            else self.store.latest_visual_run(run_id)
+            else self.store.latest_visual_run(run_id, phase)
         )
         if vrun is None:
             return {"run_id": run_id, "visual_run_id": None, "status": "not_started"}

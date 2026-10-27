@@ -2788,7 +2788,9 @@ def cmd_visual_status(args: argparse.Namespace) -> int:
         controller = VisualController(db, cfg, provider=None)
         try:
             status = controller.status(
-                args.run_id, getattr(args, "visual_run_id", None)
+                args.run_id,
+                getattr(args, "visual_run_id", None),
+                phase=getattr(args, "phase", None),
             )
             payload = dict(status)
             try:
@@ -3710,6 +3712,10 @@ def build_parser() -> argparse.ArgumentParser:
     p_vs.add_argument("--data-dir", dest="data_dir", required=True)
     p_vs.add_argument("--run-id", dest="run_id", required=True)
     p_vs.add_argument("--visual-run-id", dest="visual_run_id", default=None)
+    # Optional phase scope. The shell uses this to ask whether a durable *full*
+    # visual pass exists before deciding to forward ``--resume``; it never
+    # fabricates a run or creates a second lifecycle state.
+    p_vs.add_argument("--phase", dest="phase", default=None)
     p_vs.add_argument(
         "--analysis-mode", dest="analysis_mode", default=None,
         choices=["v1", "v2_engineering"],

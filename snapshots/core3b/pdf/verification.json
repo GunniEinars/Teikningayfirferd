@@ -1,0 +1,211 @@
+{
+  "changed": {
+    "run_id": "run-20261027-022701-60abd564",
+    "counts": {
+      "total": 3,
+      "revision_change_findings": 2,
+      "v2_deterministic_comparison_findings": 0,
+      "comparisons": 4
+    },
+    "comparisons": {
+      "count": 4,
+      "current_count": 2,
+      "stale_count": 2,
+      "current_revision_changes": 2,
+      "by_state": {
+        "comparable_different": 4
+      },
+      "by_current_state": {
+        "comparable_different": 2
+      }
+    },
+    "limitations": [
+      "Skýrslan endurspeglar eingöngu það sem skráð er í gagnagrunni verkefnisins; hún er ekki óháð endurskoðun teikninganna.",
+      "Gervigreindarniðurstöður eru tillögur byggðar á sjónrænni greiningu; þær verða aðeins staðfestar mótsagnir eftir mannlega yfirferð.",
+      "Þekja greiningarinnar er ekki jöfn því að finna allar mögulegar mótsagnir.",
+      "Staðsetning sönnunargagna er „nákvæm“ aðeins þegar hún kemur úr textalagi PDF; líkanmat er alltaf merkt „áætluð“.",
+      "V1 samanburður á skilgreindri gerð er vélrænn og byggir á prentuðum texta og skráðum samböndum; hann staðfestir ekki einstaka líkamlega einingu og munur er aðeins vísbending.",
+      "2 samanburðarpör milli skýrt aðgreindra útgáfa sömu grunnteikningar voru metin. Mismunandi gildi er flokkað sem breyting milli útgáfa, ekki sem staðfest hönnunarvilla; 2 breyting(ar) krefjast mannlegrar yfirferðar.",
+      "Engin utanaðkomandi sjónræn greining liggur að baki þessari skýrslu.",
+      "Greiningin er ÓLOKIN verkfræðileg yfirferð: nauðsynleg sönnunargögn eða samanburðir lágu ekki fyrir (4 óleyst atriði). Niðurstöður endurspegla ekki heildstæða yfirferð.",
+      "Teikningasafnsyfirferð sýnir prentaðar tilvísanir og hvort markteikning finnist í því safni sem var lagt fram. Hún fullyrðir ekki að tilvísun sé skilyrt afhending, hönnunarvilla eða að útdráttur hafi mistekist.",
+      "Engin utanaðkomandi gervigreindargreining var keyrð í þessari lotu; allar niðurstöður koma úr staðbundinni greiningu eða eru óstuddar tillögur sem skráðar eru sem slíkar."
+    ],
+    "management_sha256_bytes": 130099,
+    "management_has_revision_change": true,
+    "management_labels_dimension_discrepancy": false,
+    "management_has_order_uncertainty": false,
+    "management_has_500": false,
+    "management_has_550": false,
+    "management_has_600": false,
+    "management_has_current_count_label": true,
+    "management_has_history_label": true,
+    "detailed_sha256_bytes": 241287,
+    "detailed_has_revision_change": true,
+    "detailed_labels_dimension_discrepancy": false,
+    "detailed_has_order_uncertainty": true,
+    "detailed_has_500": true,
+    "detailed_has_550": true,
+    "detailed_has_600": false,
+    "detailed_has_current_count_label": true,
+    "detailed_has_history_label": true
+  },
+  "equal": {
+    "run_id": "run-20261027-022702-1992bcd0",
+    "counts": {
+      "total": 1,
+      "revision_change_findings": 0,
+      "v2_deterministic_comparison_findings": 0,
+      "comparisons": 4
+    },
+    "comparisons": {
+      "count": 4,
+      "current_count": 2,
+      "stale_count": 2,
+      "current_revision_changes": 0,
+      "by_state": {
+        "comparable_equal": 4
+      },
+      "by_current_state": {
+        "comparable_equal": 2
+      }
+    },
+    "limitations": [
+      "Skýrslan endurspeglar eingöngu það sem skráð er í gagnagrunni verkefnisins; hún er ekki óháð endurskoðun teikninganna.",
+      "Gervigreindarniðurstöður eru tillögur byggðar á sjónrænni greiningu; þær verða aðeins staðfestar mótsagnir eftir mannlega yfirferð.",
+      "Þekja greiningarinnar er ekki jöfn því að finna allar mögulegar mótsagnir.",
+      "Staðsetning sönnunargagna er „nákvæm“ aðeins þegar hún kemur úr textalagi PDF; líkanmat er alltaf merkt „áætluð“.",
+      "V1 samanburður á skilgreindri gerð er vélrænn og byggir á prentuðum texta og skráðum samböndum; hann staðfestir ekki einstaka líkamlega einingu og munur er aðeins vísbending.",
+      "2 samanburðarpör milli skýrt aðgreindra útgáfa sömu grunnteikningar voru metin. Mismunandi gildi er flokkað sem breyting milli útgáfa, ekki sem staðfest hönnunarvilla; ekki fannst breyting í viðurkenndum pörum.",
+      "Engin utanaðkomandi sjónræn greining liggur að baki þessari skýrslu.",
+      "Greiningin er ÓLOKIN verkfræðileg yfirferð: nauðsynleg sönnunargögn eða samanburðir lágu ekki fyrir (2 óleyst atriði). Niðurstöður endurspegla ekki heildstæða yfirferð.",
+      "Teikningasafnsyfirferð sýnir prentaðar tilvísanir og hvort markteikning finnist í því safni sem var lagt fram. Hún fullyrðir ekki að tilvísun sé skilyrt afhending, hönnunarvilla eða að útdráttur hafi mistekist.",
+      "Engin utanaðkomandi gervigreindargreining var keyrð í þessari lotu; allar niðurstöður koma úr staðbundinni greiningu eða eru óstuddar tillögur sem skráðar eru sem slíkar."
+    ],
+    "management_sha256_bytes": 127431,
+    "management_has_revision_change": false,
+    "management_labels_dimension_discrepancy": false,
+    "management_has_order_uncertainty": false,
+    "management_has_500": false,
+    "management_has_550": false,
+    "management_has_600": false,
+    "management_has_current_count_label": true,
+    "management_has_history_label": false,
+    "detailed_sha256_bytes": 207301,
+    "detailed_has_revision_change": false,
+    "detailed_labels_dimension_discrepancy": false,
+    "detailed_has_order_uncertainty": false,
+    "detailed_has_500": true,
+    "detailed_has_550": false,
+    "detailed_has_600": false,
+    "detailed_has_current_count_label": true,
+    "detailed_has_history_label": true
+  },
+  "three": {
+    "run_id": "run-20261027-022702-bb0b291e",
+    "counts": {
+      "total": 5,
+      "revision_change_findings": 4,
+      "v2_deterministic_comparison_findings": 0,
+      "comparisons": 8
+    },
+    "comparisons": {
+      "count": 8,
+      "current_count": 4,
+      "stale_count": 4,
+      "current_revision_changes": 4,
+      "by_state": {
+        "comparable_different": 8
+      },
+      "by_current_state": {
+        "comparable_different": 4
+      }
+    },
+    "limitations": [
+      "Skýrslan endurspeglar eingöngu það sem skráð er í gagnagrunni verkefnisins; hún er ekki óháð endurskoðun teikninganna.",
+      "Gervigreindarniðurstöður eru tillögur byggðar á sjónrænni greiningu; þær verða aðeins staðfestar mótsagnir eftir mannlega yfirferð.",
+      "Þekja greiningarinnar er ekki jöfn því að finna allar mögulegar mótsagnir.",
+      "Staðsetning sönnunargagna er „nákvæm“ aðeins þegar hún kemur úr textalagi PDF; líkanmat er alltaf merkt „áætluð“.",
+      "V1 samanburður á skilgreindri gerð er vélrænn og byggir á prentuðum texta og skráðum samböndum; hann staðfestir ekki einstaka líkamlega einingu og munur er aðeins vísbending.",
+      "Samanburður á skilgreindri gerð notar eitt ákvarðað viðmiðunarblað fyrir hvert viðfang til að koma í veg fyrir endurteknar spurningar; 2 óbeinum pörum var sleppt en öll greinanleg gildi viðfangsins eru varðveitt.",
+      "4 samanburðarpör milli skýrt aðgreindra útgáfa sömu grunnteikningar voru metin. Mismunandi gildi er flokkað sem breyting milli útgáfa, ekki sem staðfest hönnunarvilla; 4 breyting(ar) krefjast mannlegrar yfirferðar.",
+      "Engin utanaðkomandi sjónræn greining liggur að baki þessari skýrslu.",
+      "Greiningin er ÓLOKIN verkfræðileg yfirferð: nauðsynleg sönnunargögn eða samanburðir lágu ekki fyrir (9 óleyst atriði). Niðurstöður endurspegla ekki heildstæða yfirferð.",
+      "Teikningasafnsyfirferð sýnir prentaðar tilvísanir og hvort markteikning finnist í því safni sem var lagt fram. Hún fullyrðir ekki að tilvísun sé skilyrt afhending, hönnunarvilla eða að útdráttur hafi mistekist.",
+      "Engin utanaðkomandi gervigreindargreining var keyrð í þessari lotu; allar niðurstöður koma úr staðbundinni greiningu eða eru óstuddar tillögur sem skráðar eru sem slíkar."
+    ],
+    "management_sha256_bytes": 130669,
+    "management_has_revision_change": true,
+    "management_labels_dimension_discrepancy": false,
+    "management_has_order_uncertainty": false,
+    "management_has_500": false,
+    "management_has_550": false,
+    "management_has_600": false,
+    "management_has_current_count_label": true,
+    "management_has_history_label": true,
+    "detailed_sha256_bytes": 311245,
+    "detailed_has_revision_change": true,
+    "detailed_labels_dimension_discrepancy": false,
+    "detailed_has_order_uncertainty": true,
+    "detailed_has_500": true,
+    "detailed_has_550": true,
+    "detailed_has_600": true,
+    "detailed_has_current_count_label": true,
+    "detailed_has_history_label": true
+  },
+  "unrelated": {
+    "run_id": "run-20261027-022702-06029799",
+    "counts": {
+      "total": 2,
+      "revision_change_findings": 0,
+      "v2_deterministic_comparison_findings": 2,
+      "comparisons": 6
+    },
+    "comparisons": {
+      "count": 6,
+      "current_count": 4,
+      "stale_count": 2,
+      "current_revision_changes": 0,
+      "by_state": {
+        "not_comparable": 4,
+        "comparable_different": 2
+      },
+      "by_current_state": {
+        "comparable_different": 2,
+        "not_comparable": 2
+      }
+    },
+    "limitations": [
+      "Skýrslan endurspeglar eingöngu það sem skráð er í gagnagrunni verkefnisins; hún er ekki óháð endurskoðun teikninganna.",
+      "Gervigreindarniðurstöður eru tillögur byggðar á sjónrænni greiningu; þær verða aðeins staðfestar mótsagnir eftir mannlega yfirferð.",
+      "Þekja greiningarinnar er ekki jöfn því að finna allar mögulegar mótsagnir.",
+      "Staðsetning sönnunargagna er „nákvæm“ aðeins þegar hún kemur úr textalagi PDF; líkanmat er alltaf merkt „áætluð“.",
+      "V1 samanburður á skilgreindri gerð er vélrænn og byggir á prentuðum texta og skráðum samböndum; hann staðfestir ekki einstaka líkamlega einingu og munur er aðeins vísbending.",
+      "2 möguleg samanburðarpör á skilgreindri gerð voru hafnað (vantar, óskýrt eða misræmi í útgáfu, verkefni eða gildandi uppruna). Hafnun er ekki samþykki og skilur verkfræðilega þekju óklára.",
+      "2 möguleg samanburðarpör milli teikningaútgáfa voru hafnað vegna óstaðfestrar grunnteikningar, útgáfuauðkennis, verkefnis, teikningarsamhengis eða gildandi uppruna. Hafnun er ekki samþykki og skilur verkfræðilega þekju óklára.",
+      "Heildarþekja greiningarinnar er ekki full eftir þessa lotu; fjarvera niðurstaðna er ekki sönnun um hreina teikningu.",
+      "Engin utanaðkomandi sjónræn greining liggur að baki þessari skýrslu.",
+      "Greiningin er ÓLOKIN verkfræðileg yfirferð: nauðsynleg sönnunargögn eða samanburðir lágu ekki fyrir (4 óleyst atriði). Niðurstöður endurspegla ekki heildstæða yfirferð.",
+      "Teikningasafnsyfirferð sýnir prentaðar tilvísanir og hvort markteikning finnist í því safni sem var lagt fram. Hún fullyrðir ekki að tilvísun sé skilyrt afhending, hönnunarvilla eða að útdráttur hafi mistekist.",
+      "Engin utanaðkomandi gervigreindargreining var keyrð í þessari lotu; allar niðurstöður koma úr staðbundinni greiningu eða eru óstuddar tillögur sem skráðar eru sem slíkar."
+    ],
+    "management_sha256_bytes": 129856,
+    "management_has_revision_change": false,
+    "management_labels_dimension_discrepancy": false,
+    "management_has_order_uncertainty": false,
+    "management_has_500": true,
+    "management_has_550": false,
+    "management_has_600": false,
+    "management_has_current_count_label": true,
+    "management_has_history_label": false,
+    "detailed_sha256_bytes": 246933,
+    "detailed_has_revision_change": true,
+    "detailed_labels_dimension_discrepancy": true,
+    "detailed_has_order_uncertainty": false,
+    "detailed_has_500": true,
+    "detailed_has_550": true,
+    "detailed_has_600": false,
+    "detailed_has_current_count_label": true,
+    "detailed_has_history_label": true
+  }
+}

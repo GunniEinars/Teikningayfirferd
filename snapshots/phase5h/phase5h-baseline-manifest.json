@@ -27,10 +27,10 @@
     "snapshots/phase5f/phase5f-deterministic-results.json": "5675c7647e2ff0a0c320bef2ac74bd5721e5b93b3a9c824af86e4a2fe326ad9f"
   },
   "phase5h_changed_code_hashes": {
-    "bim_engine/constants.py": "5c60297d03bc901d756d919f5907f95b121a630c212c414ba8f2da3aad5f4389",
+    "bim_engine/constants.py": "829d9d3e520437418548617127acbcfee5e312ccbd365f797a75d098da5307ee",
     "bim_engine/visual_schema.py": "6b6d41e73f7ba42ab3011b3ec2fec19808c5e66071c85e7330d01fbbccda99b1",
     "bim_engine/visual_discovery.py": "2fad8458b5ab4ac8f0c0a52a0509de99d2594a30901d0d2aa6e0e5340939682e",
-    "bim_engine/visual_controller.py": "edd8dc068124d645e5740c6b813ad23f81d8f3409f0ee79fd3513f417c297937",
+    "bim_engine/visual_controller.py": "b61aeecaf3f23c19ee36995fe764950419bf49d9a2589a0930fc1cdd76d55710",
     "bim_engine/visual_comparison.py": "be779515c280b6c39d90bf794697f72cfeb9df3521d33c00a953b5711d7472ec",
     "bim_engine/vision_qualification_v2.py": "0b152ff93eceaf89ddd60dc87a72d9741ddc4c9694c017ec7165cb2fe10aa40d",
     "bim_engine/phase5h_regression.py": "b17045362446d547bb0eb5641a1b571e5fe866d8ffe98804cc9c80dc1261a8ad",
@@ -424,6 +424,45 @@
     "superseded_hashes": {
       "bim_engine/constants.py": "595c6595553248e52ae38702791fcfe6fbf6bda976ab594653513566809c6b90",
       "bim_engine/visual_controller.py": "a5e35c93f86015796eb7606e754f20d7546ecb4d580cea56e95fe7520062b0a7"
+    }
+  },
+  "code_registry_rebaselined_core3b_cross_revision": {
+    "phase": "CORE 3B cross-revision comparison (2026-10-27)",
+    "files": [
+      "bim_engine/constants.py"
+    ],
+    "reason": "CORE 3B cross-revision comparison: the mutable Phase 5H code registry is refreshed only for the two additive finding vocabulary constants in constants.py (revision_dimension_change and revision_change). The cross-revision admission, comparator reuse, finding projection, coverage and report code are not tracked by this registry. No frozen Phase 5F/5G artifact, evaluation score, comparison rule, human-review path, preserved run, installed application, production database or release changed. The feature remains unreleased and is not independently reviewed.",
+    "superseded_hashes": {
+      "bim_engine/constants.py": "5c60297d03bc901d756d919f5907f95b121a630c212c414ba8f2da3aad5f4389"
+    },
+    "replacement_hashes": {
+      "bim_engine/constants.py": "01c76d912d450cd0720882e9a92fbcc38702794247e566ff545972f5eee1f1d4"
+    }
+  },
+  "code_registry_rebaselined_core3b_skill_version": {
+    "phase": "CORE 3B cross-revision comparison — skill version (2026-10-27)",
+    "files": [
+      "bim_engine/constants.py"
+    ],
+    "reason": "CORE 3B behavioural skill-version bump: the dimension_consistency V1 skill version advanced from 1.6.0 to 1.7.0 because cross-revision admission and revision-change classification are a behavioural change to that skill. This is the same mutable Phase 5H registry transition already logged for CORE 3B; no Phase 5F/5G frozen evaluation artifact, evaluation score, comparator, V2 skill policy, durable schema, human-review path, installed application, production database or release changed. The feature remains unreleased and is not independently reviewed.",
+    "superseded_hashes": {
+      "bim_engine/constants.py": "01c76d912d450cd0720882e9a92fbcc38702794247e566ff545972f5eee1f1d4"
+    },
+    "replacement_hashes": {
+      "bim_engine/constants.py": "829d9d3e520437418548617127acbcfee5e312ccbd365f797a75d098da5307ee"
+    }
+  },
+  "code_registry_rebaselined_core3bf_identity_resume": {
+    "phase": "CORE 3B-F identity authority and visual resume (2026-10-27)",
+    "files": [
+      "bim_engine/visual_controller.py"
+    ],
+    "reason": "CORE 3B-F adds an optional phase scope to VisualController.status so the desktop job can ask whether a durable phase=full visual run exists before forwarding --resume. The engine's strict resume compatibility and VisualRunNotFoundError behaviour are unchanged; only the read-side status lookup gained the existing latest_visual_run phase filter. No Phase 5F/5G frozen artifact, comparison rule, prompt semantic, human-review path, preserved run, installed application, production database or release changed. The feature remains unreleased and is not independently reviewed.",
+    "superseded_hashes": {
+      "bim_engine/visual_controller.py": "edd8dc068124d645e5740c6b813ad23f81d8f3409f0ee79fd3513f417c297937"
+    },
+    "replacement_hashes": {
+      "bim_engine/visual_controller.py": "b61aeecaf3f23c19ee36995fe764950419bf49d9a2589a0930fc1cdd76d55710"
     }
   }
 }

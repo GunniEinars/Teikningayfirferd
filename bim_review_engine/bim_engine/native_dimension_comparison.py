@@ -34,6 +34,7 @@ error.
 
 from __future__ import annotations
 
+import json
 import re
 import time
 from dataclasses import dataclass, replace
@@ -43,6 +44,7 @@ from typing import Any, Mapping
 from .constants import (
     COMPARISON_TYPE_ELEVATION,
     COMPARISON_TYPE_NUMERIC,
+    CONF_REVISION_CHANGE,
     INDEX_RULE_VERSION,
     CSTATE_COMPARABLE_DIFFERENT,
     CSTATE_COMPARABLE_EQUAL,
@@ -56,11 +58,15 @@ from .constants import (
     DIM_DIRECTION_HORIZONTAL,
     DIM_DIRECTION_VERTICAL,
     EDGE_SHARED_ELEMENT_MARK,
+    IDENT_AGREE,
+    IDENT_TITLEBLOCK_ONLY,
     PAGE_EXTRACTED,
     SCHEMA_VERSION,
+    SEV_INQUIRY,
     SKILL_DIMENSION_CONSISTENCY,
     SKILL_DIMENSION_CONSISTENCY_VERSION,
     VALID_OK,
+    VCAT_REVISION_CHANGE,
     VIS_STATUS_COMPLETED,
     VIS_STATUS_FAILED,
 )
@@ -80,7 +86,9 @@ from .tagged_dimensions import (
     ELEMENT_TYPE_COLUMN,
     PROPERTY_DEPTH,
     PROPERTY_WIDTH,
+    TAGGED_DIMENSION_EXTRACTOR_VERSION,
     UNIT_BASIS_PRINTED_MM,
+    chain_evidence_compatibility,
 )
 from .cross_view_comparison import (
     CROSS_VIEW_COMPARISON_VERSION,
@@ -105,7 +113,22 @@ from .visual_store import VisualStore
 #: 1.5.0 (CORE 3A-R) orients cross-view evidence to the actual comparator pair and
 #: records quarantined same-mark candidates as coverage limitations. The
 #: comparator, admission gates and durable schema are unchanged.
-NATIVE_DIMENSION_COMPARISON_VERSION = "1.5.0"
+#: 1.6.0 (CORE 3B) adds the explicit cross-revision admission. Two pages of the
+#: same base drawing with distinct, explicit, complete revisions may enter the
+#: same type-level comparator through the existing shared-mark subject. The
+#: result is projected as a revision change, never as a confirmed defect. The
+#: comparator, evidence store, schema and V2 policy are unchanged.
+#: 1.7.0 (CORE 3B-R) corrects the base-identity proof: cross-revision admission
+#: now requires a complete, non-placeholder, unambiguous *printed* title-block
+#: identifier on both pages and never treats a filename-only identity or a
+#: persisted competing-title-block ambiguity as a base drawing. The comparator,
+#: evidence store, schema, V2 policy and OCR admission rules are unchanged.
+#: 1.8.0 (CORE 3B-F) adds evidence-authority gating: an OCR-only printed
+#: identity, an unverified identity origin, or a non-native revision/project
+#: field cannot authorize a revision pair. Native and fused title-block identity
+#: remain admitted; native required fields remain admitted. No comparator,
+#: evidence store or schema change.
+NATIVE_DIMENSION_COMPARISON_VERSION = "1.8.0"
 
 # Container/event vocabulary lives with the integration module so the frozen
 # historical Phase 5H `constants.py` artifact is not rewritten by this slice.
@@ -136,6 +159,90 @@ CROSS_VIEW_STATUS_NOT_APPLICABLE = "not_applicable"
 _CROSS_VIEW_NEUTRAL_STATUSES = frozenset(
     {CROSS_VIEW_STATUS_COMPLETED, CROSS_VIEW_STATUS_NOT_APPLICABLE}
 )
+
+#: CORE 3B cross-revision pass vocabulary. It shares the page-pair comparator,
+#: evidence store and finding lifecycle; the status only reports whether the
+#: explicit revision-pair evaluation was applicable and complete.
+#: 1.2.0 (CORE 3B-F) makes identity evidence authority part of the proof: a
+#: printed drawing number supplied only by OCR, or a required revision/project
+#: field whose persisted evidence origin is not native, refuses the pair.
+CROSS_REVISION_COMPARISON_VERSION = "1.2.0"
+CROSS_REVISION_SCOPE = "cross_revision_type_level"
+CROSS_REVISION_CORRESPONDENCE = (
+    "explicit_element_mark+shared_element_mark_edge+drawing_revision_of"
+)
+CROSS_REVISION_STATUS_COMPLETED = "completed"
+CROSS_REVISION_STATUS_NOT_APPLICABLE = "not_applicable"
+CROSS_REVISION_STATUS_NOT_EVALUATED = "not_evaluated"
+CROSS_REVISION_STATUS_FAILED = "failed"
+
+_CROSS_REVISION_NEUTRAL_STATUSES = frozenset(
+    {
+        CROSS_REVISION_STATUS_COMPLETED,
+        CROSS_REVISION_STATUS_NOT_APPLICABLE,
+    }
+)
+
+# Cross-revision refusal reasons. They are additive diagnostics recorded on the
+# refused comparison record and in the pass counts; the historical pair-level
+# reason for a revision difference remains ``revision_mismatch`` so existing
+# callers and contracts are not silently reclassified.
+CROSS_REVISION_REFUSAL_BASE_UNPROVEN = "revision_pair_base_unproven"
+CROSS_REVISION_REFUSAL_CONTEXT_MISMATCH = "revision_pair_context_mismatch"
+CROSS_REVISION_REFUSAL_CONTEXT_UNPROVEN = "revision_pair_context_unproven"
+CROSS_REVISION_REFUSAL_PROJECT_UNPROVEN = "revision_pair_project_unproven"
+CROSS_REVISION_REFUSAL_IDENTITY_UNPROVEN = "revision_pair_identity_unproven"
+# CORE 3B-R printed-identity vocabulary. A cross-revision relationship can only
+# be established from a printed title-block identifier; a filename is supporting
+# context, never a base drawing. Missing, ambiguous and placeholder printed
+# identities are distinct refusals so a downstream reviewer can tell them apart.
+CROSS_REVISION_REFUSAL_PRINTED_IDENTITY_MISSING = (
+    "revision_pair_printed_identity_missing"
+)
+CROSS_REVISION_REFUSAL_PRINTED_IDENTITY_AMBIGUOUS = (
+    "revision_pair_printed_identity_ambiguous"
+)
+CROSS_REVISION_REFUSAL_PRINTED_IDENTITY_PLACEHOLDER = (
+    "revision_pair_printed_identity_placeholder"
+)
+# CORE 3B-F evidence-authority vocabulary. A persisted title-block identifier is
+# not proof of *native* evidence: an OCR-only identity (or one whose origin is
+# not recorded as native/fused) cannot be the base authority for a revision
+# claim. A required revision/project field whose persisted per-field origin is
+# not native is likewise unresolved. These are distinct from a missing value.
+CROSS_REVISION_REFUSAL_PRINTED_IDENTITY_OCR_SUPPORTED = (
+    "revision_pair_printed_identity_ocr_supported"
+)
+CROSS_REVISION_REFUSAL_PRINTED_IDENTITY_AUTHORITY_UNPROVEN = (
+    "revision_pair_printed_identity_authority_unproven"
+)
+CROSS_REVISION_REFUSAL_EVIDENCE_AUTHORITY_UNPROVEN = (
+    "revision_pair_evidence_authority_unproven"
+)
+CROSS_REVISION_REFUSAL_SOURCE_UNPROVEN = "revision_pair_source_unproven"
+CROSS_REVISION_REFUSAL_OCR_UNSUPPORTED = "revision_pair_ocr_evidence_unsupported"
+
+
+def cross_revision_engineering_gap(record: Any) -> str | None:
+    """Return the cross-revision status when it cannot establish coverage.
+
+    A legacy report without the key never ran this evaluation and is neutral.
+    ``completed`` and ``not_applicable`` are neutral; every explicit failure or
+    non-evaluated state is a gap. This mirrors
+    :func:`cross_view_engineering_gap` without inventing a second coverage
+    model.
+    """
+
+    if record is None:
+        return None
+    if isinstance(record, Mapping):
+        raw = record.get("cross_revision_status")
+    else:
+        raw = getattr(record, "cross_revision_status", None)
+    status = str(raw or "").strip().lower()
+    if not status or status in _CROSS_REVISION_NEUTRAL_STATUSES:
+        return None
+    return status
 
 
 def cross_view_engineering_gap(record: Any) -> str | None:
@@ -193,6 +300,18 @@ _PLACEHOLDER_COMPACT = frozenset(
 )
 _REVISION_TOKEN_RE = re.compile(r"^[A-Z0-9][A-Z0-9._/\-]{0,15}$")
 _PROJECT_TOKEN_RE = re.compile(r"^[A-Z0-9][A-Z0-9._/\-]{0,31}$")
+
+#: Deterministic precedence when two sides have different printed-identity
+#: problems. An ambiguous identity is the strongest refusal; a placeholder is
+#: more specific than a missing value; a conflicting/unproven agreement is last.
+_PRINTED_IDENTITY_REASON_PRIORITY = {
+    CROSS_REVISION_REFUSAL_PRINTED_IDENTITY_AMBIGUOUS: 0,
+    CROSS_REVISION_REFUSAL_PRINTED_IDENTITY_PLACEHOLDER: 1,
+    CROSS_REVISION_REFUSAL_PRINTED_IDENTITY_MISSING: 2,
+    CROSS_REVISION_REFUSAL_PRINTED_IDENTITY_OCR_SUPPORTED: 3,
+    CROSS_REVISION_REFUSAL_PRINTED_IDENTITY_AUTHORITY_UNPROVEN: 4,
+    CROSS_REVISION_REFUSAL_IDENTITY_UNPROVEN: 5,
+}
 
 
 @dataclass(frozen=True)
@@ -262,6 +381,25 @@ class NativeComparisonReport:
     cross_view_findings_refreshed: int = 0
     cross_view_refusal_counts: Mapping[str, int] | None = None
     cross_view_refusal_examples: tuple[dict[str, Any], ...] = ()
+    # CORE 3B additive accounting. The pass uses the same page-pair comparator
+    # and finding store; these fields only make the revision-pair admission and
+    # its refusals/limitations explicit. A revision change is not a defect.
+    cross_revision_status: str = CROSS_REVISION_STATUS_NOT_EVALUATED
+    cross_revision_version: str = CROSS_REVISION_COMPARISON_VERSION
+    cross_revision_reason: str | None = None
+    cross_revision_pairs_considered: int = 0
+    cross_revision_pairs_admitted: int = 0
+    cross_revision_pairs_refused: int = 0
+    cross_revision_pairs_suppressed_by_subject_anchor: int = 0
+    cross_revision_equal_comparisons: int = 0
+    cross_revision_different_comparisons: int = 0
+    cross_revision_incompatible_comparisons: int = 0
+    cross_revision_findings_inserted: int = 0
+    cross_revision_findings_refreshed: int = 0
+    cross_revision_quarantined_candidates: int = 0
+    cross_revision_refusal_counts: Mapping[str, int] | None = None
+    cross_revision_refusal_examples: tuple[dict[str, Any], ...] = ()
+    cross_revision_quarantine_examples: tuple[dict[str, Any], ...] = ()
     duration_ms: float = 0.0
     reason: str | None = None
 
@@ -290,6 +428,8 @@ class NativeComparisonReport:
             and self.cross_view_pairs_refused == 0
             and not int(self.cross_view_refusal_events or 0)
             and not int(self.cross_view_quarantined_candidates or 0)
+            and cross_revision_engineering_gap(self) is None
+            and not int(self.cross_revision_quarantined_candidates or 0)
         )
 
     @property
@@ -299,6 +439,14 @@ class NativeComparisonReport:
             or self.cross_view_pairs_refused
             or self.cross_view_refusal_events
             or self.cross_view_quarantined_candidates
+        )
+
+    @property
+    def cross_revision_limited(self) -> bool:
+        return bool(
+            cross_revision_engineering_gap(self) is not None
+            or self.cross_revision_pairs_refused
+            or self.cross_revision_quarantined_candidates
         )
 
     def to_dict(self) -> dict[str, Any]:
@@ -371,6 +519,51 @@ class NativeComparisonReport:
             ),
             "cross_view_refusal_counts": dict(self.cross_view_refusal_counts or {}),
             "cross_view_refusal_examples": list(self.cross_view_refusal_examples),
+            "cross_revision_status": self.cross_revision_status,
+            "cross_revision_version": self.cross_revision_version,
+            "cross_revision_reason": self.cross_revision_reason,
+            "cross_revision_pairs_considered": int(
+                self.cross_revision_pairs_considered
+            ),
+            "cross_revision_pairs_admitted": int(
+                self.cross_revision_pairs_admitted
+            ),
+            "cross_revision_pairs_refused": int(self.cross_revision_pairs_refused),
+            "cross_revision_pairs_suppressed_by_subject_anchor": int(
+                self.cross_revision_pairs_suppressed_by_subject_anchor
+            ),
+            "cross_revision_equal_comparisons": int(
+                self.cross_revision_equal_comparisons
+            ),
+            "cross_revision_different_comparisons": int(
+                self.cross_revision_different_comparisons
+            ),
+            "cross_revision_incompatible_comparisons": int(
+                self.cross_revision_incompatible_comparisons
+            ),
+            "cross_revision_findings_inserted": int(
+                self.cross_revision_findings_inserted
+            ),
+            "cross_revision_findings_refreshed": int(
+                self.cross_revision_findings_refreshed
+            ),
+            "cross_revision_findings": int(
+                self.cross_revision_findings_inserted
+                + self.cross_revision_findings_refreshed
+            ),
+            "cross_revision_quarantined_candidates": int(
+                self.cross_revision_quarantined_candidates
+            ),
+            "cross_revision_refusal_counts": dict(
+                self.cross_revision_refusal_counts or {}
+            ),
+            "cross_revision_refusal_examples": list(
+                self.cross_revision_refusal_examples
+            ),
+            "cross_revision_quarantine_examples": list(
+                self.cross_revision_quarantine_examples
+            ),
+            "cross_revision_limited": bool(self.cross_revision_limited),
             "engineering_complete": bool(self.engineering_complete),
             "duration_ms": round(float(self.duration_ms), 3),
             "reason": self.reason,
@@ -383,6 +576,21 @@ class _PageContext:
     page_index: int
     rel_path: str
     source_identifier: str | None
+    normalized_identifier: str
+    titleblock_identifier: str | None
+    titleblock_normalized_identifier: str
+    filename_identifier: str | None
+    identifier_source: str
+    identity_agreement: str
+    identity_ambiguity: str | None
+    titleblock_evidence_origin: str | None
+    ocr_only_titleblock_identity: bool
+    revision_evidence_origins: tuple[str, ...]
+    project_evidence_origins: tuple[str, ...]
+    drawing_type: str | None
+    drawing_category: str | None
+    discipline: str | None
+    scale: str | None
     revision: str | None
     revision_ambiguous: bool
     revision_problem: str | None
@@ -488,6 +696,570 @@ def _project_evidence(
 
 
 
+def _printed_identity_problem(context: _PageContext) -> str | None:
+    """Return why one page has no usable printed base identity, or ``None``.
+
+    The printed title-block identifier is the only base-drawing authority for a
+    cross-revision claim. A filename identity is supporting context and never a
+    substitute; a persisted competing-title-block ambiguity is an unresolved
+    identity even when the identity layer selected one primary number. The
+    placeholder vocabulary is the same conservative token set already used for
+    revision/project evidence.
+
+    CORE 3B-F: a persisted identifier is not proof of native evidence. The
+    identity evidence records whether the title block was read natively, fused,
+    or only by OCR. An OCR-only identity (``ocr_only_titleblock_identity`` or
+    ``titleblock_evidence_origin="ocr"``) cannot authorize a revision claim, and
+    an identity whose origin is not recorded as ``native``/``fused`` is
+    unverifiable and fails closed. Filename agreement is never corroboration.
+    """
+
+    if context.identity_ambiguity:
+        return CROSS_REVISION_REFUSAL_PRINTED_IDENTITY_AMBIGUOUS
+    raw = str(context.titleblock_identifier or "").strip()
+    normalized = str(context.titleblock_normalized_identifier or "").strip()
+    if not raw or not normalized:
+        return CROSS_REVISION_REFUSAL_PRINTED_IDENTITY_MISSING
+    compact = _compact_token(raw)
+    if (
+        compact in _PLACEHOLDER_COMPACT
+        or normalized in _PLACEHOLDER_COMPACT
+        or not re.search(r"[A-Z0-9]", normalized)
+        or re.fullmatch(r"0+", normalized)
+    ):
+        return CROSS_REVISION_REFUSAL_PRINTED_IDENTITY_PLACEHOLDER
+    origin = str(context.titleblock_evidence_origin or "").strip().lower()
+    if context.ocr_only_titleblock_identity or origin == "ocr":
+        # The title-block number itself was supplied only by OCR. Reusing it as
+        # the base drawing would let one OCR reading bind two sheets.
+        return CROSS_REVISION_REFUSAL_PRINTED_IDENTITY_OCR_SUPPORTED
+    if origin not in ("native", "fused"):
+        # ``none``, a missing field on a legacy row, or an unrecognised future
+        # value does not establish native/fused authority. Fail closed.
+        return CROSS_REVISION_REFUSAL_PRINTED_IDENTITY_AUTHORITY_UNPROVEN
+    if context.identity_agreement not in (IDENT_AGREE, IDENT_TITLEBLOCK_ONLY):
+        # ``filename_only`` has already failed the printed-identity requirement;
+        # this is the residual non-conflicting/admitted identity check for a
+        # filename/title-block disagreement or an unclassified agreement value.
+        return CROSS_REVISION_REFUSAL_IDENTITY_UNPROVEN
+    return None
+
+
+def _required_field_authority_problem(context: _PageContext) -> str | None:
+    """Return why a required revision/project field lacks native authority.
+
+    The base drawing number and the revision/project values are independent
+    evidence obligations. A native drawing number does not corroborate a value
+    that OCR supplied, and a filename agreement proves neither. The identity
+    layer now persists a per-field origin; an absent origin (a legacy row) is
+    unresolved, not native, and fails closed.
+
+    ``fused`` is deliberately not admitted for these fields: within one field it
+    means OCR contributed part of the value, not that an independent native
+    reading corroborated it. Native and fused *title-block identity* remain
+    admitted by :func:`_printed_identity_problem`; only the required scalar
+    fields are held to native origin.
+    """
+
+    for origins in (
+        context.revision_evidence_origins,
+        context.project_evidence_origins if context.project is not None else None,
+    ):
+        if origins is None:
+            continue
+        if not origins or any(origin != "native" for origin in origins):
+            return CROSS_REVISION_REFUSAL_EVIDENCE_AUTHORITY_UNPROVEN
+    return None
+
+
+def _required_field_authority_refusal(
+    left: _PageContext, right: _PageContext
+) -> str | None:
+    for context in (left, right):
+        problem = _required_field_authority_problem(context)
+        if problem:
+            return problem
+    return None
+
+
+def _printed_identity_refusal(
+    left: _PageContext, right: _PageContext
+) -> str | None:
+    problems = [
+        problem
+        for problem in (
+            _printed_identity_problem(left),
+            _printed_identity_problem(right),
+        )
+        if problem
+    ]
+    if not problems:
+        return None
+    return min(
+        problems,
+        key=lambda problem: _PRINTED_IDENTITY_REASON_PRIORITY.get(problem, 99),
+    )
+
+
+def _same_printed_base_identifier(
+    left: _PageContext, right: _PageContext
+) -> bool:
+    return bool(
+        not _printed_identity_problem(left)
+        and not _printed_identity_problem(right)
+        and left.titleblock_identifier
+        and right.titleblock_identifier
+        and left.titleblock_normalized_identifier
+        and left.titleblock_normalized_identifier
+        == right.titleblock_normalized_identifier
+    )
+
+
+def _identity_evidence_summary(
+    left: _PageContext,
+    right: _PageContext,
+    *,
+    admitted: bool,
+    admission_reason: str | None,
+) -> dict[str, Any]:
+    """Structured identity provenance for an admitted or refused revision pair.
+
+    The record is bound to the exact ``page_uid`` pair. It never promotes a
+    filename to a printed base and never hides a competing-title-block
+    ambiguity; the selected primary identifier is only one field.
+    """
+
+    def side(context: _PageContext) -> dict[str, Any]:
+        return {
+            "page_uid": context.page_uid,
+            "page_index": context.page_index,
+            "rel_path": context.rel_path,
+            "printed_titleblock_identifier": context.titleblock_identifier,
+            "normalized_printed_titleblock_identifier": (
+                context.titleblock_normalized_identifier or None
+            ),
+            "filename_identifier": context.filename_identifier,
+            "identifier_source": context.identifier_source or None,
+            "agreement": context.identity_agreement or None,
+            "ambiguity": context.identity_ambiguity,
+            "titleblock_evidence_origin": context.titleblock_evidence_origin,
+            "ocr_only_titleblock_identity": bool(
+                context.ocr_only_titleblock_identity
+            ),
+            "revision_evidence_origins": list(
+                context.revision_evidence_origins
+            ),
+            "project_evidence_origins": list(
+                context.project_evidence_origins
+            ),
+        }
+
+    return {
+        "admitted": bool(admitted),
+        "admission_reason": admission_reason,
+        "identity_basis": "printed_titleblock_identifier",
+        "ambiguity_evaluated": True,
+        "competing_titleblock_identifiers": bool(
+            left.identity_ambiguity or right.identity_ambiguity
+        ),
+        "source": side(left),
+        "target": side(right),
+    }
+
+
+def _revision_proof_side(context: _PageContext) -> dict[str, Any]:
+    return {
+        "page_uid": context.page_uid,
+        "page_index": context.page_index,
+        "rel_path": context.rel_path,
+        "source_identifier": context.source_identifier,
+        "titleblock_identifier": context.titleblock_identifier,
+        "normalized_titleblock_identifier": (
+            context.titleblock_normalized_identifier or None
+        ),
+        "filename_identifier": context.filename_identifier,
+        "identity_agreement": context.identity_agreement or None,
+        "identity_ambiguity": context.identity_ambiguity,
+        "identifier_source": context.identifier_source or None,
+        "titleblock_evidence_origin": context.titleblock_evidence_origin,
+        "ocr_only_titleblock_identity": bool(
+            context.ocr_only_titleblock_identity
+        ),
+        "revision_evidence_origins": list(context.revision_evidence_origins),
+        "project_evidence_origins": list(context.project_evidence_origins),
+        "revision": context.revision,
+        "project": context.project,
+        "drawing_type": context.drawing_type,
+        "drawing_category": context.drawing_category,
+        "discipline": context.discipline,
+        "scale": context.scale,
+    }
+
+
+def _revision_pair_proof(
+    left: _PageContext, right: _PageContext
+) -> tuple[dict[str, Any] | None, str | None]:
+    """Prove that two pages are explicit revisions of the same base drawing.
+
+    The proof is deliberately built only from already persisted title-block
+    evidence. It never parses a revision suffix out of an identifier and never
+    guesses a base number: the *whole printed* drawing identifier must be equal
+    on both pages, and the distinct revisions must be explicit, non-placeholder
+    values in the issue/revision fields. A drawing number that embeds the
+    revision (for example ``...-A41``) is therefore refused unless the revision
+    fields independently prove it, which this slice does not infer.
+
+    A filename identity is never a printed base-drawing identity. A page whose
+    identity layer reports ``filename_only``, whose printed title-block number is
+    missing/placeholder, whose title-block evidence is OCR-only or of unverified
+    origin, or whose persisted identity evidence contains a
+    competing-title-block ambiguity is refused explicitly. The revision and
+    project fields are checked independently: each must carry native per-field
+    evidence, so a native drawing number cannot corroborate an OCR-read
+    revision/project value. The proof also requires the same project, current
+    source bytes and at least one positively agreeing drawing-context field
+    (discipline, type or category) with no conflicting context field. Missing,
+    ambiguous or conflicting evidence fails closed with an explicit reason.
+    """
+
+    if left.revision is None or right.revision is None:
+        return None, CROSS_REVISION_REFUSAL_BASE_UNPROVEN
+    if left.revision == right.revision:
+        # Not a cross-revision pair; the ordinary same-revision path owns it.
+        return None, None
+    if left.revision_ambiguous or right.revision_ambiguous:
+        return None, CROSS_REVISION_REFUSAL_BASE_UNPROVEN
+    if left.revision_problem or right.revision_problem:
+        return None, CROSS_REVISION_REFUSAL_BASE_UNPROVEN
+    printed_problem = _printed_identity_refusal(left, right)
+    if printed_problem:
+        return None, printed_problem
+    field_authority_problem = _required_field_authority_refusal(left, right)
+    if field_authority_problem:
+        return None, field_authority_problem
+    if not left.identity_ok or not right.identity_ok:
+        return None, CROSS_REVISION_REFUSAL_IDENTITY_UNPROVEN
+    if not left.source_ok or not right.source_ok:
+        return None, CROSS_REVISION_REFUSAL_SOURCE_UNPROVEN
+    if (
+        not left.titleblock_normalized_identifier
+        or not right.titleblock_normalized_identifier
+    ):
+        # Defensive: a printed identity that passed the checks above is always
+        # normalized, but a malformed context must still fail closed.
+        return None, CROSS_REVISION_REFUSAL_PRINTED_IDENTITY_MISSING
+    if (
+        left.titleblock_normalized_identifier
+        != right.titleblock_normalized_identifier
+    ):
+        # Similar-looking numbers are not evidence of a common base drawing.
+        return None, CROSS_REVISION_REFUSAL_BASE_UNPROVEN
+    if (
+        not left.project
+        or not right.project
+        or left.project_ambiguous
+        or right.project_ambiguous
+        or left.project_problem
+        or right.project_problem
+        or left.project != right.project
+    ):
+        return None, CROSS_REVISION_REFUSAL_PROJECT_UNPROVEN
+
+    agreements: list[str] = []
+    for name, a, b in (
+        ("discipline", left.discipline, right.discipline),
+        ("drawing_type", left.drawing_type, right.drawing_type),
+        ("drawing_category", left.drawing_category, right.drawing_category),
+    ):
+        na, nb = norm_identifier(a), norm_identifier(b)
+        if not na or not nb:
+            continue
+        if na != nb:
+            return None, CROSS_REVISION_REFUSAL_CONTEXT_MISMATCH
+        agreements.append(name)
+    if not agreements:
+        # No positive drawing-purpose evidence is not the same as compatible
+        # purpose. Fail closed rather than pairing two same-numbered sheets whose
+        # title blocks carry no usable context.
+        return None, CROSS_REVISION_REFUSAL_CONTEXT_UNPROVEN
+
+    admission_reason = (
+        "complete_unambiguous_printed_titleblock_identifier_equal+"
+        "distinct_explicit_revisions+same_project+compatible_drawing_context"
+    )
+    proof = {
+        "kind": "drawing_revision_of",
+        "basis": (
+            "same_explicit_base_identifier+distinct_explicit_revisions+"
+            "same_project+compatible_drawing_context"
+        ),
+        "admission_reason": admission_reason,
+        "version": CROSS_REVISION_COMPARISON_VERSION,
+        "base_identifier": left.titleblock_identifier,
+        "normalized_base_identifier": left.titleblock_normalized_identifier,
+        "identity_evidence": _identity_evidence_summary(
+            left,
+            right,
+            admitted=True,
+            admission_reason=admission_reason,
+        ),
+        "context_agreement": agreements,
+        "revision_order_known": False,
+        "revision_order_basis": "not_established_by_authoritative_metadata",
+        "comparator_orientation": "ascending_page_uid",
+        "advisory_authority": "advisory_type_level_revision_change",
+        "source": _revision_proof_side(left),
+        "target": _revision_proof_side(right),
+    }
+    return proof, None
+
+
+def _revision_proof_for_comparator(
+    proof: Mapping[str, Any] | None,
+    source_page_uid: str,
+    target_page_uid: str,
+) -> dict[str, Any] | None:
+    """Orient a revision proof to the comparator's actual source/target pair.
+
+    The proof is built in ascending page-uid order, which is also the existing
+    comparator orientation. A mismatch is never silently paired with the wrong
+    revision: the proof is swapped only when both page ids prove the swap, and is
+    otherwise discarded.
+    """
+
+    if not isinstance(proof, Mapping):
+        return None
+    source_side = proof.get("source")
+    target_side = proof.get("target")
+    if not isinstance(source_side, Mapping) or not isinstance(target_side, Mapping):
+        return None
+    proof_source = str(source_side.get("page_uid") or "")
+    proof_target = str(target_side.get("page_uid") or "")
+    if proof_source == source_page_uid and proof_target == target_page_uid:
+        return dict(proof)
+    if proof_source == target_page_uid and proof_target == source_page_uid:
+        swapped = dict(proof)
+        swapped["source"] = dict(target_side)
+        swapped["target"] = dict(source_side)
+        # The pair-level identity provenance must move with the sides it
+        # describes; otherwise a swapped orientation would attach one page's
+        # printed identifier/path to the other revision.
+        identity_evidence = proof.get("identity_evidence")
+        if isinstance(identity_evidence, Mapping):
+            swapped_identity = dict(identity_evidence)
+            swapped_identity["source"] = identity_evidence.get("target")
+            swapped_identity["target"] = identity_evidence.get("source")
+            swapped["identity_evidence"] = swapped_identity
+        swapped["orientation_swapped"] = True
+        return swapped
+    return None
+
+
+def _proven_revision_page_pairs(
+    contexts: Mapping[str, _PageContext],
+) -> dict[frozenset[str], dict[str, Any]]:
+    """All proven explicit revision pairs among the run's pages.
+
+    Pages are grouped by the complete normalized *printed* identifier and project
+    number first, so only pages that already claim the same printed base drawing
+    are considered. A filename-only identity is deliberately not a group key: it
+    cannot establish a revision family. The number of pages sharing one base
+    drawing is small; the resulting proofs are used for subject admission and
+    for the bounded quarantine accounting. They are never persisted as a second
+    relationship graph.
+    """
+
+    groups: dict[tuple[str, str], list[_PageContext]] = {}
+    for context in contexts.values():
+        if (
+            not context.titleblock_normalized_identifier
+            or not context.project
+            or not context.revision
+        ):
+            continue
+        groups.setdefault(
+            (context.titleblock_normalized_identifier, context.project), []
+        ).append(context)
+    out: dict[frozenset[str], dict[str, Any]] = {}
+    for group in groups.values():
+        ordered = sorted(group, key=lambda context: context.page_uid)
+        for index in range(len(ordered)):
+            for other_index in range(index + 1, len(ordered)):
+                proof, _reason = _revision_pair_proof(
+                    ordered[index], ordered[other_index]
+                )
+                if proof:
+                    out[
+                        frozenset(
+                            (
+                                ordered[index].page_uid,
+                                ordered[other_index].page_uid,
+                            )
+                        )
+                    ] = proof
+    return out
+
+
+def _revision_side_with_anchor(
+    side: Mapping[str, Any], anchor: Mapping[str, Any] | None
+) -> dict[str, Any]:
+    """Attach the comparator's exact value/chain evidence to one revision side."""
+
+    out = dict(side)
+    if not isinstance(anchor, Mapping):
+        return out
+    geometry = anchor.get("evidence_geometry")
+    geometry = geometry if isinstance(geometry, Mapping) else {}
+    out.update(
+        {
+            "value": anchor.get("value"),
+            "raw_value": anchor.get("raw_value"),
+            "unit": anchor.get("unit"),
+            "unit_basis": anchor.get("unit_basis"),
+            "pdf_x": anchor.get("pdf_x"),
+            "pdf_y": anchor.get("pdf_y"),
+            "chain_key": geometry.get("chain_key"),
+            "scale": geometry.get("scale") or side.get("scale"),
+            "evidence_basis": anchor.get("basis"),
+            "validation_status": anchor.get("validation_status"),
+        }
+    )
+    return out
+
+
+def _cross_revision_quarantine_analysis(
+    db: Database,
+    run_id: str,
+    contexts: Mapping[str, _PageContext],
+    proven_pairs: Mapping[frozenset[str], Mapping[str, Any]],
+    observations: Mapping[str, DimensionObservation],
+) -> tuple[int, tuple[dict[str, Any], ...]]:
+    """Count quarantined same-subject evidence on proven revision pairs.
+
+    A quarantined chain never creates a ``shared_element_mark`` edge, so it
+    cannot enter the comparator. It is still relevant evidence when the same
+    explicit mark/property/direction exists on another explicit revision of the
+    same base drawing. This records that limitation once per
+    ``(revision pair, subject)`` and never turns it into a finding.
+
+    Only current-extractor, evidence-compatible rows are counted. Legacy rows
+    are history, not current unresolved evidence.
+    """
+
+    admitted: dict[str, set[tuple[str, str, str]]] = {}
+    for observation in observations.values():
+        admitted.setdefault(observation.page_uid, set()).add(
+            dimension_subject(observation)
+        )
+    quarantined: dict[str, set[tuple[str, str, str]]] = {}
+    statuses: dict[tuple[str, tuple[str, str, str]], set[str]] = {}
+    try:
+        rows = db.conn.execute(
+            "SELECT page_uid, element_mark, property_name, direction, "
+            "validation_status, extractor_version, chain_json "
+            "FROM dimension_chains WHERE run_id = ? AND validation_status != ?",
+            (run_id, VALID_OK),
+        ).fetchall()
+    except Exception:
+        return 0, ()
+    for row in rows:
+        if (
+            str(row["extractor_version"] or "")
+            != TAGGED_DIMENSION_EXTRACTOR_VERSION
+        ):
+            continue
+        property_name = str(row["property_name"] or "")
+        direction = str(row["direction"] or "")
+        if property_name not in _ALLOWED_PROPERTIES:
+            continue
+        try:
+            import json
+
+            chain_payload = json.loads(row["chain_json"] or "{}")
+        except (TypeError, ValueError):
+            continue
+        compatible, _reason = chain_evidence_compatibility(chain_payload)
+        if not compatible:
+            continue
+        page_uid = str(row["page_uid"] or "")
+        mark = str(row["element_mark"] or "").strip()
+        if not page_uid or not mark:
+            continue
+        subject = (
+            norm_identifier(f"{_TYPE_LEVEL_PREFIX}{mark}"),
+            norm_identifier(property_name),
+            direction,
+        )
+        quarantined.setdefault(page_uid, set()).add(subject)
+        statuses.setdefault((page_uid, subject), set()).add(
+            str(row["validation_status"] or "quarantined")
+        )
+
+    examples: list[dict[str, Any]] = []
+    count = 0
+    for pair, proof in sorted(
+        proven_pairs.items(), key=lambda item: tuple(sorted(item[0]))
+    ):
+        if not isinstance(proof, Mapping):
+            continue
+        pages = tuple(sorted(pair))
+        if len(pages) != 2:
+            continue
+        left, right = pages
+        left_subjects = admitted.get(left, set()) | quarantined.get(left, set())
+        right_subjects = admitted.get(right, set()) | quarantined.get(right, set())
+        for subject in sorted(left_subjects & right_subjects):
+            if subject in admitted.get(left, set()) and subject in admitted.get(
+                right, set()
+            ):
+                # Already a comparator subject (equal/different/incompatible).
+                continue
+            left_quarantined = subject in quarantined.get(left, set())
+            right_quarantined = subject in quarantined.get(right, set())
+            if not (left_quarantined or right_quarantined):
+                continue
+            count += 1
+            if len(examples) < 10:
+                proof_source = (
+                    proof.get("source")
+                    if isinstance(proof.get("source"), Mapping)
+                    else {}
+                )
+                proof_target = (
+                    proof.get("target")
+                    if isinstance(proof.get("target"), Mapping)
+                    else {}
+                )
+                examples.append(
+                    {
+                        "reason": "quarantined_cross_revision_evidence",
+                        "subject": {
+                            "element": subject[0],
+                            "property": subject[1],
+                            "direction": subject[2],
+                        },
+                        "source_page_uid": left,
+                        "target_page_uid": right,
+                        "source_revision": proof_source.get("revision"),
+                        "target_revision": proof_target.get("revision"),
+                        "base_identifier": proof.get("base_identifier"),
+                        "quarantined_sides": sorted(
+                            side
+                            for side, value in (
+                                ("source", left_quarantined),
+                                ("target", right_quarantined),
+                            )
+                            if value
+                        ),
+                        "validation_status": sorted(
+                            statuses.get((left, subject), set())
+                            | statuses.get((right, subject), set())
+                        ),
+                    }
+                )
+    return count, tuple(examples)
+
+
 def _pair_key(a: str, b: str) -> frozenset[str]:
     return frozenset((a, b))
 
@@ -532,8 +1304,66 @@ def _contexts(db: Database, run_id: str) -> dict[str, _PageContext]:
         identity_row = store.get_identity_for_page(run_id, puid)
         identity = dict(identity_row) if identity_row is not None else None
         fields = fields_by_page.get(puid, {})
+        # Identity ambiguity lives in the persisted identity evidence, not in the
+        # ``agreement`` vocabulary: ``agreement`` is one of agree/disagree/
+        # filename_only/titleblock_only/none. Read the evidence explicitly and
+        # independently re-derive competing admitted title-block identifiers so
+        # this admission cannot be fooled by a selected primary value.
+        identity_evidence: dict[str, Any] = {}
+        if identity:
+            try:
+                parsed_evidence = json.loads(identity.get("evidence_json") or "{}")
+                if isinstance(parsed_evidence, Mapping):
+                    identity_evidence = dict(parsed_evidence)
+            except (TypeError, ValueError):
+                identity_evidence = {}
+        # Per-field evidence authority persisted by the identity layer. A field
+        # missing from this map (notably a legacy identity row written before the
+        # map existed) is ``unknown`` and fails closed for cross-revision use.
+        field_origins: dict[str, str] = {}
+        raw_field_origins = identity_evidence.get("titleblock_field_origins")
+        if isinstance(raw_field_origins, Mapping):
+            for field_key, field_origin in raw_field_origins.items():
+                key = str(field_key or "").strip()
+                origin = str(field_origin or "").strip().lower()
+                if key and origin:
+                    field_origins[key] = origin
+
+        def _field_origin(key: str) -> str:
+            return field_origins.get(key, "unknown")
+
+        identity_ambiguity = (
+            str(identity_evidence.get("ambiguity") or "").strip() or None
+        )
+        if identity_ambiguity is None:
+            competing_titleblock: set[str] = set()
+            for hypothesis in identity_evidence.get("identifier_hypotheses") or ():
+                if not isinstance(hypothesis, Mapping):
+                    continue
+                if not hypothesis.get("admitted"):
+                    continue
+                if not str(hypothesis.get("source") or "").startswith(
+                    "titleblock"
+                ):
+                    continue
+                normalized_hypothesis = str(
+                    hypothesis.get("normalized") or ""
+                ).strip()
+                if normalized_hypothesis:
+                    competing_titleblock.add(normalized_hypothesis)
+            if len(competing_titleblock) > 1:
+                identity_ambiguity = (
+                    "multiple competing title-block identifiers: "
+                    + ", ".join(sorted(competing_titleblock))
+                )
+        titleblock_identifier = (
+            str(identity.get("titleblock_identifier") or "").strip() or None
+            if identity
+            else None
+        )
 
         revision_values: set[str] = set()
+        revision_origins: set[str] = set()
         revision_problem: str | None = None
         for key in ("issue", "revision"):
             for item in fields.get(key, ()):
@@ -544,6 +1374,7 @@ def _contexts(db: Database, run_id: str) -> dict[str, _PageContext]:
                 )
                 if normalized:
                     revision_values.add(normalized)
+                    revision_origins.add(_field_origin(key))
                 elif problem and revision_problem is None:
                     revision_problem = problem
         identity_revision_value = (
@@ -561,12 +1392,19 @@ def _contexts(db: Database, run_id: str) -> dict[str, _PageContext]:
             )
             if identity_revision:
                 revision_values.add(identity_revision)
+                # The fallback value came from the identity's issue field; use
+                # its persisted per-field origin when available.
+                fallback_origin = field_origins.get("issue") or field_origins.get(
+                    "revision"
+                )
+                revision_origins.add(fallback_origin or "unknown")
             elif identity_problem and revision_problem is None:
                 revision_problem = identity_problem
         revision_ambiguous = len(revision_values) > 1
         revision = next(iter(revision_values)) if len(revision_values) == 1 else None
 
         project_values: set[str] = set()
+        project_origins: set[str] = set()
         project_problem: str | None = None
         for item in fields.get("project_number", ()):
             normalized, problem = _project_evidence(
@@ -576,6 +1414,7 @@ def _contexts(db: Database, run_id: str) -> dict[str, _PageContext]:
             )
             if normalized:
                 project_values.add(normalized)
+                project_origins.add(_field_origin("project_number"))
             elif problem and project_problem is None:
                 project_problem = problem
         project_ambiguous = len(project_values) > 1
@@ -605,6 +1444,58 @@ def _contexts(db: Database, run_id: str) -> dict[str, _PageContext]:
             rel_path=str(row["rel_path"] or ""),
             source_identifier=(
                 str(identity.get("full_identifier") or "").strip() or None
+                if identity
+                else None
+            ),
+            normalized_identifier=(
+                str(identity.get("normalized_identifier") or "").strip()
+                if identity
+                else ""
+            ),
+            titleblock_identifier=titleblock_identifier,
+            titleblock_normalized_identifier=norm_identifier(
+                titleblock_identifier
+            ),
+            filename_identifier=(
+                str(identity.get("filename_identifier") or "").strip() or None
+                if identity
+                else None
+            ),
+            identifier_source=(
+                str(identity.get("identifier_source") or "") if identity else ""
+            ),
+            identity_agreement=(
+                str(identity.get("agreement") or "") if identity else ""
+            ),
+            identity_ambiguity=identity_ambiguity,
+            titleblock_evidence_origin=(
+                str(
+                    identity_evidence.get("titleblock_evidence_origin") or ""
+                ).strip()
+                or None
+            ),
+            ocr_only_titleblock_identity=bool(
+                identity_evidence.get("ocr_only_titleblock_identity")
+            ),
+            revision_evidence_origins=tuple(sorted(revision_origins)),
+            project_evidence_origins=tuple(sorted(project_origins)),
+            drawing_type=(
+                str(identity.get("drawing_type") or "").strip() or None
+                if identity
+                else None
+            ),
+            drawing_category=(
+                str(identity.get("drawing_category") or "").strip() or None
+                if identity
+                else None
+            ),
+            discipline=(
+                str(identity.get("discipline") or "").strip() or None
+                if identity
+                else None
+            ),
+            scale=(
+                str(identity.get("scale") or "").strip() or None
                 if identity
                 else None
             ),
@@ -784,6 +1675,8 @@ def _comparison_record(
     subject_observations: Any | None = None,
     pair_selection: str = "all_pairs",
     view_evidence: Mapping[str, Any] | None = None,
+    revision_pair: Mapping[str, Any] | None = None,
+    revision_refusal: Mapping[str, Any] | None = None,
 ) -> Mapping[str, Any]:
     """Mirror the existing durable comparison shape for cross-run dedupe.
 
@@ -805,11 +1698,17 @@ def _comparison_record(
     )
     ocr_involved = bool(ocr_sides)
     cross_view = bool(view_evidence)
+    oriented_revision_pair = _revision_proof_for_comparator(
+        revision_pair, src_page, tgt_page
+    )
+    cross_revision = bool(oriented_revision_pair)
     pipeline = (
         "v1_ocr_assisted"
         if ocr_involved
         else "v1_cross_view"
         if cross_view
+        else "v1_cross_revision"
+        if cross_revision
         else "v1_native"
     )
     source_view_key = str((source.view_key if source else "") or "")
@@ -840,6 +1739,20 @@ def _comparison_record(
         # view keys to every existing page-level claim would change its durable
         # comparison identity and break V1/V2 deduplication.
         key_inputs.extend([source_view_key, target_view_key])
+    if cross_revision and oriented_revision_pair is not None:
+        # A revision change is a different engineering context from the same
+        # value on the same revision. Include the proven base and both explicit
+        # revisions so a revision edit creates a new claim identity rather than
+        # silently refreshing the old one.
+        proof_source = oriented_revision_pair.get("source") or {}
+        proof_target = oriented_revision_pair.get("target") or {}
+        key_inputs.extend(
+            [
+                oriented_revision_pair.get("normalized_base_identifier") or "",
+                proof_source.get("revision") or "",
+                proof_target.get("revision") or "",
+            ]
+        )
     key = stable_hash(*key_inputs)
     relationship_payload = dict(relationship or {})
     if cross_view and not relationship_payload:
@@ -850,6 +1763,56 @@ def _comparison_record(
             "target_view_key": target_view_key,
             "correspondence_basis": CROSS_VIEW_CORRESPONDENCE,
         }
+    revision_pair_payload: dict[str, Any] | None = None
+    if cross_revision and oriented_revision_pair is not None:
+        revision_pair_payload = dict(oriented_revision_pair)
+        revision_pair_payload["source"] = _revision_side_with_anchor(
+            oriented_revision_pair.get("source") or {}, src
+        )
+        revision_pair_payload["target"] = _revision_side_with_anchor(
+            oriented_revision_pair.get("target") or {}, tgt
+        )
+        revision_pair_payload["element_identifier"] = (
+            (source.element_identifier if source else None)
+            or (target.element_identifier if target else None)
+        )
+        revision_pair_payload["property_name"] = (
+            (source.property_name if source else None)
+            or (target.property_name if target else None)
+        )
+        revision_pair_payload["direction"] = (
+            (source.direction if source else None)
+            or (target.direction if target else None)
+        )
+        # The numeric difference is reported as a magnitude only. Its sign is
+        # the comparator's page-uid orientation, never a revision chronology.
+        revision_pair_payload["delta"] = delta
+        # Stored self-check: the revision label, page, value, unit and chain key
+        # on each side must be the exact comparator evidence for that side.
+        source_side = revision_pair_payload.get("source") or {}
+        target_side = revision_pair_payload.get("target") or {}
+        source_anchor = src or {}
+        target_anchor = tgt or {}
+        source_geometry = source_anchor.get("evidence_geometry") or {}
+        target_geometry = target_anchor.get("evidence_geometry") or {}
+        revision_pair_payload["attribution_consistent"] = bool(
+            source_side.get("page_uid") == source_anchor.get("page_uid")
+            and target_side.get("page_uid") == target_anchor.get("page_uid")
+            and source_side.get("value") == source_anchor.get("value")
+            and target_side.get("value") == target_anchor.get("value")
+            and (source_side.get("unit") or "") == (source_anchor.get("unit") or "")
+            and (target_side.get("unit") or "") == (target_anchor.get("unit") or "")
+            and (
+                not source_side.get("chain_key")
+                or not source_geometry.get("chain_key")
+                or source_side.get("chain_key") == source_geometry.get("chain_key")
+            )
+            and (
+                not target_side.get("chain_key")
+                or not target_geometry.get("chain_key")
+                or target_side.get("chain_key") == target_geometry.get("chain_key")
+            )
+        )
     return {
         "kind": "pair_comparison",
         "comparison_family": "dimension_consistency",
@@ -861,15 +1824,32 @@ def _comparison_record(
         ),
         "ocr_assisted": ocr_involved,
         "ocr_corroborated_sides": ocr_sides,
-        "scope": CROSS_VIEW_SCOPE if cross_view else "type_level",
+        "scope": (
+            CROSS_REVISION_SCOPE
+            if cross_revision
+            else CROSS_VIEW_SCOPE
+            if cross_view
+            else "type_level"
+        ),
+        "classification": (
+            "revision_change"
+            if cross_revision and outcome == DCMP_DIFFERENT
+            else None
+        ),
         "correspondence_basis": (
-            CROSS_VIEW_CORRESPONDENCE
+            CROSS_REVISION_CORRESPONDENCE
+            if cross_revision
+            else CROSS_VIEW_CORRESPONDENCE
             if cross_view
             else "explicit_element_mark+shared_element_mark_edge"
         ),
         "comparison_method": "skill_dimension.compare_dimension_pairs",
         "native_dimension_comparison_version": NATIVE_DIMENSION_COMPARISON_VERSION,
         "cross_view": dict(view_evidence) if view_evidence else None,
+        "revision_pair": revision_pair_payload,
+        "revision_pair_refusal": (
+            dict(revision_refusal) if revision_refusal else None
+        ),
         "comparison_key": key,
         "run_id": run_id,
         "source_page_uid": src_page or None,
@@ -1055,6 +2035,8 @@ def _persist_record(
                 or "explicit_element_mark+shared_element_mark_edge"
             ),
             "cross_view": record.get("cross_view"),
+            "revision_pair": record.get("revision_pair"),
+            "revision_pair_refusal": record.get("revision_pair_refusal"),
             "source_view_key": record.get("source_view_key"),
             "target_view_key": record.get("target_view_key"),
             "ocr_assisted": bool(record.get("ocr_assisted")),
@@ -1077,14 +2059,24 @@ def _enrich_candidate(candidate: Any, record: Mapping[str, Any]) -> Any:
     ocr_assisted = bool(record.get("ocr_assisted"))
     cross_view = dict(record.get("cross_view") or {})
     cross_view_scope = bool(cross_view)
+    revision_pair = dict(record.get("revision_pair") or {})
+    cross_revision_scope = bool(revision_pair)
     comparison = dict(candidate.comparison or {})
     comparison.update(
         {
             "pipeline": record.get("pipeline") or "v1_native",
-            "scope": CROSS_VIEW_SCOPE if cross_view_scope else "type_level",
+            "scope": (
+                CROSS_REVISION_SCOPE
+                if cross_revision_scope
+                else CROSS_VIEW_SCOPE
+                if cross_view_scope
+                else "type_level"
+            ),
             "element_type": ELEMENT_TYPE_COLUMN,
             "correspondence_basis": (
-                CROSS_VIEW_CORRESPONDENCE
+                CROSS_REVISION_CORRESPONDENCE
+                if cross_revision_scope
+                else CROSS_VIEW_CORRESPONDENCE
                 if cross_view_scope
                 else "explicit_element_mark+shared_element_mark_edge"
             ),
@@ -1097,6 +2089,36 @@ def _enrich_candidate(candidate: Any, record: Mapping[str, Any]) -> Any:
                 CROSS_VIEW_COMPARISON_VERSION if cross_view_scope else None
             ),
             "cross_view": cross_view or None,
+            "revision_pair": revision_pair or None,
+            "revision_pair_refusal": record.get("revision_pair_refusal"),
+            "revision_pair_version": (
+                CROSS_REVISION_COMPARISON_VERSION
+                if cross_revision_scope
+                else None
+            ),
+            "base_identifier": (
+                revision_pair.get("base_identifier")
+                if cross_revision_scope
+                else None
+            ),
+            "revision_order_known": (
+                bool(revision_pair.get("revision_order_known"))
+                if cross_revision_scope
+                else None
+            ),
+            "revision_order_basis": (
+                revision_pair.get("revision_order_basis")
+                if cross_revision_scope
+                else None
+            ),
+            "revision_change": cross_revision_scope,
+            "advisory_authority": (
+                "advisory_type_level_revision_change"
+                if cross_revision_scope
+                else "advisory_type_level_cross_view"
+                if cross_view_scope
+                else "advisory_type_level_type_comparison"
+            ),
             "source_view_key": (
                 (cross_view.get("source_view") or {}).get("view_key")
                 if cross_view_scope
@@ -1124,6 +2146,11 @@ def _enrich_candidate(candidate: Any, record: Mapping[str, Any]) -> Any:
             "relationship": record.get("relationship"),
             "type_level_scope_note_is": (
                 "Samanburður á skilgreindri gerð (t.d. S2) milli tveggja "
+                "skýrt aðgreindra útgáfa sömu grunnteikningar, ekki einstakri "
+                "steypu, súlu eða öðrum líkamlegum eintaki. Breyting milli "
+                "útgáfa getur verið viljandi hönnunarbreyting."
+                if cross_revision_scope
+                else "Samanburður á skilgreindri gerð (t.d. S2) milli tveggja "
                 "sjónarhorna á sömu teikningu, ekki einstakri steypu, súlu eða "
                 "öðrum líkamlegum eintaki."
                 if cross_view_scope
@@ -1169,6 +2196,144 @@ def _enrich_candidate(candidate: Any, record: Mapping[str, Any]) -> Any:
         if property_label
         else "Mögulegt ósamræmi í málsetningu"
     )
+    if cross_revision_scope:
+        source_side = dict(revision_pair.get("source") or {})
+        target_side = dict(revision_pair.get("target") or {})
+        source_revision = str(source_side.get("revision") or "—")
+        target_revision = str(target_side.get("revision") or "—")
+        base_identifier = str(revision_pair.get("base_identifier") or "—")
+        element = str(record.get("element_identifier") or "tilgreind gerð")
+        unit = str(source_side.get("unit") or target_side.get("unit") or "mm")
+
+        def _revision_reading(side: Mapping[str, Any]) -> str:
+            value = side.get("value")
+            side_unit = str(side.get("unit") or unit)
+            return (
+                f"{value:g} {side_unit}"
+                if isinstance(value, (int, float))
+                else f"{value if value is not None else '—'} {side_unit}"
+            )
+
+        def _revision_location(side: Mapping[str, Any]) -> str:
+            page_index = side.get("page_index")
+            page_label = (
+                f"blaðsíða {int(page_index) + 1}"
+                if isinstance(page_index, int)
+                else "blaðsíða óþekkt"
+            )
+            coordinates = ""
+            if side.get("pdf_x") is not None and side.get("pdf_y") is not None:
+                coordinates = (
+                    f", staðsetning {float(side['pdf_x']):.1f}, "
+                    f"{float(side['pdf_y']):.1f} pt"
+                )
+            chain = str(side.get("chain_key") or "")
+            chain_text = f", keðja {chain[:12]}" if chain else ""
+            return page_label + coordinates + chain_text
+
+        source_reading = _revision_reading(source_side)
+        target_reading = _revision_reading(target_side)
+        delta_value = revision_pair.get("delta")
+        delta_text = (
+            f"Munur að stærð: {abs(float(delta_value)):g} {unit}. Formerkið er "
+            "reikningslegt og segir ekki til um röð útgáfa."
+            if isinstance(delta_value, (int, float))
+            else "Munur að stærð er ekki reiknaður í þessari niðurstöðu."
+        )
+        comparison.update(
+            {
+                "canonical_category": VCAT_REVISION_CHANGE,
+                "visual_category": VCAT_REVISION_CHANGE,
+                "classification": "revision_change",
+                "revision_change": True,
+                "base_identifier": base_identifier,
+                "source_revision": source_revision,
+                "target_revision": target_revision,
+                "revision_order_known": False,
+                "revision_order_basis": (
+                    "not_established_by_authoritative_metadata"
+                ),
+                "source_identifier": source_side.get("source_identifier"),
+                "target_identifier": target_side.get("source_identifier"),
+                "source_page_index": source_side.get("page_index"),
+                "target_page_index": target_side.get("page_index"),
+                "source_scale": source_side.get("scale"),
+                "target_scale": target_side.get("scale"),
+                "source_chain_key": source_side.get("chain_key"),
+                "target_chain_key": target_side.get("chain_key"),
+                "advisory_authority": "advisory_type_level_revision_change",
+            }
+        )
+        summary_is = (
+            f"Breyting á málsetningu milli teikningaútgáfa: "
+            f"{element} ({property_label or 'málsetning'}) er "
+            f"{source_reading} í útgáfu {source_revision} en "
+            f"{target_reading} í útgáfu {target_revision} af sama "
+            f"grunnteikningi ({base_identifier}). Þetta er breyting milli "
+            "útgáfa, ekki staðfest hönnunarvilla, og krefst mannlegrar yfirferðar."
+        )
+        detail_is = (
+            f"Hvað fannst: málsetning {element} "
+            f"({property_label or 'málsetning'}) er {source_reading} í útgáfu "
+            f"{source_revision} en {target_reading} í útgáfu {target_revision}.\n"
+            f"{delta_text}\n"
+            f"Grunnteikning: {base_identifier}. Báðar hliðar bera sama prentaða "
+            "teikningarnúmer; útgáfuauðkennin eru skýr og aðgreind.\n"
+            f"Hvar upplýsingarnar eru staðsettar: útgáfa {source_revision}, "
+            f"{_revision_location(source_side)}; útgáfa {target_revision}, "
+            f"{_revision_location(target_side)}.\n"
+            "Röð útgáfa er ekki staðfest af heimildum; hvorki er fullyrt að "
+            "önnur útgáfan sé nýrri né að breytingin sé leiðrétting.\n"
+            "Heimild: deterministic samanburður á frumtexta og skráðri "
+            "S-keðju beggja útgáfa; bæði gildin eru native og engin "
+            "gervigreindar- eða OCR-lesning er notuð í þessari niðurstöðu.\n"
+            "Þetta er gerðarstigssamanburður, ekki staðfesting á einstakri "
+            "steypu eða súlu. Breyting milli útgáfa getur verið viljandi "
+            "hönnunarbreyting eða óviljandi misræmi; þetta er ekki hönnunarvilla."
+        )
+        reviewer_action_is = (
+            "Opnaðu báðar útgáfurnar, staðfestu að S-merkingin vísi til sömu "
+            "skilgreindu gerðar og berðu málsetninguna saman við breytingaskrá, "
+            "hönnunargögn og aðrar viðeigandi teikningar. Ákvarðaðu hvort "
+            "breytingin er viljandi hönnunarbreyting eða óviljandi misræmi."
+        )
+        revision_uncertainty = (
+            "Greind breyting milli tveggja skýrt aðgreindra útgáfa er vélræn "
+            "niðurstaða úr native málsetningargögnum; hún staðfestir ekki "
+            "hönnunarvillu og segir ekki til um hvor útgáfan er nýrri eða rétt. "
+            "Samanburðurinn er á skilgreindri gerð, ekki einstakri einingu, og "
+            "krefst mannlegrar verkfræðilegrar yfirferðar."
+        )
+        return replace(
+            candidate,
+            category=VCAT_REVISION_CHANGE,
+            canonical_category=VCAT_REVISION_CHANGE,
+            severity=SEV_INQUIRY,
+            confidence=CONF_REVISION_CHANGE,
+            title_is=(
+                f"Breyting á málsetningu milli teikningaútgáfa"
+                + (f" ({property_label})" if property_label else "")
+                + " — gerðarstig"
+            ),
+            summary_is=summary_is,
+            detail_is=detail_is,
+            reviewer_action_is=reviewer_action_is,
+            comparison=comparison,
+            uncertainty_is=revision_uncertainty,
+            fingerprint=stable_hash(
+                "vfind-revision-change",
+                candidate.fingerprint,
+                base_identifier,
+                source_revision,
+                target_revision,
+            ),
+            duplicate_group_key=stable_hash(
+                "vgroup-revision-change",
+                VCAT_REVISION_CHANGE,
+                norm_identifier(record.get("element_identifier") or ""),
+                record.get("direction") or "",
+            ),
+        )
     if cross_view_scope:
         source_view = dict(cross_view.get("source_view") or {})
         target_view = dict(cross_view.get("target_view") or {})
@@ -1580,10 +2745,18 @@ def _empty_report(
     reason: str | None = None,
     started: float | None = None,
 ) -> NativeComparisonReport:
+    if status == NATIVE_DIMENSION_COMPARISON_STATUS_DISABLED:
+        cross_revision_status = CROSS_REVISION_STATUS_NOT_APPLICABLE
+    elif status == NATIVE_DIMENSION_COMPARISON_STATUS_FAILED:
+        cross_revision_status = CROSS_REVISION_STATUS_FAILED
+    else:
+        cross_revision_status = CROSS_REVISION_STATUS_NOT_EVALUATED
     return NativeComparisonReport(
         status=status,
         run_id=run_id,
         reason=reason,
+        cross_revision_status=cross_revision_status,
+        cross_revision_reason=reason,
         duration_ms=((time.perf_counter() - started) * 1000.0) if started else 0.0,
     )
 
@@ -1702,9 +2875,13 @@ def run_native_dimension_comparison(
         if graph is None:
             graph = build_cross_drawing_graph(db, run_id)
         subjects, edge_by_subject_pair = _edge_subjects(graph)
+        proven_revision_pairs = _proven_revision_page_pairs(contexts)
         input_digest = stable_hash(
             "v1-native-dimension-comparison-input",
             NATIVE_DIMENSION_COMPARISON_VERSION,
+            SKILL_DIMENSION_CONSISTENCY_VERSION,
+            CROSS_VIEW_COMPARISON_VERSION,
+            CROSS_REVISION_COMPARISON_VERSION,
             index_digest,
             # Revision/project/source comparability is part of the input
             # identity: a changed revision must create a new comparison
@@ -1713,10 +2890,28 @@ def run_native_dimension_comparison(
                 sorted(
                     (
                         ctx.page_uid,
+                        ctx.source_identifier or "",
+                        ctx.normalized_identifier,
+                        ctx.titleblock_identifier or "",
+                        ctx.titleblock_normalized_identifier,
+                        ctx.filename_identifier or "",
+                        ctx.identifier_source,
+                        ctx.identity_agreement,
+                        ctx.identity_ambiguity or "",
+                        ctx.titleblock_evidence_origin or "",
+                        ctx.ocr_only_titleblock_identity,
+                        ctx.revision_evidence_origins,
+                        ctx.project_evidence_origins,
+                        ctx.drawing_type or "",
+                        ctx.drawing_category or "",
+                        ctx.discipline or "",
+                        ctx.scale or "",
                         ctx.revision or "",
                         ctx.revision_ambiguous,
+                        ctx.revision_problem or "",
                         ctx.project or "",
                         ctx.project_ambiguous,
+                        ctx.project_problem or "",
                         ctx.source_ok,
                         ctx.identity_ok,
                     )
@@ -1793,6 +2988,16 @@ def run_native_dimension_comparison(
         refusal_reason: dict[tuple[tuple, frozenset[str]], str] = {}
         refusal_examples: list[dict[str, Any]] = []
         refusal_counts: dict[str, int] = {}
+        revision_proof_by_key: dict[
+            tuple[tuple, frozenset[str]], dict[str, Any]
+        ] = {}
+        revision_refusal_by_key: dict[
+            tuple[tuple, frozenset[str]], dict[str, Any]
+        ] = {}
+        cross_revision_pairs_considered = 0
+        cross_revision_pairs_refused = 0
+        cross_revision_refusal_counts: dict[str, int] = {}
+        cross_revision_refusal_examples: list[dict[str, Any]] = []
         pairs_considered = 0
         for subject, pairs in sorted(subjects.items(), key=lambda item: repr(item[0])):
             for pair in sorted(pairs, key=lambda p: tuple(sorted(p))):
@@ -1800,6 +3005,9 @@ def run_native_dimension_comparison(
                 pages = tuple(sorted(pair))
                 left = contexts.get(pages[0])
                 right = contexts.get(pages[1])
+                revision_proof: dict[str, Any] | None = None
+                revision_refusal: dict[str, Any] | None = None
+                cross_revision_reason: str | None = None
                 if left is None or right is None:
                     reason = REFUSAL_IDENTITY
                 elif (
@@ -1809,14 +3017,151 @@ def run_native_dimension_comparison(
                     reason = REFUSAL_OBSERVATION_MISSING
                 else:
                     reason = left.refusal_for_pair(right)
+                    if reason == REFUSAL_REVISION_MISMATCH:
+                        # CORE 3B: a revision difference is normally refused.
+                        # The only exception is an explicit, fully proven
+                        # revision pair of the same base drawing, with the same
+                        # value-independent shared-mark subject and native
+                        # evidence on both sides.
+                        cross_revision_pairs_considered += 1
+                        revision_proof = proven_revision_pairs.get(pair)
+                        if revision_proof is None:
+                            _proof, cross_revision_reason = _revision_pair_proof(
+                                left, right
+                            )
+                            cross_revision_reason = (
+                                cross_revision_reason
+                                or REFUSAL_REVISION_MISMATCH
+                            )
+                        else:
+                            source_observation = obs_by_page_subject.get(
+                                (left.page_uid, subject)
+                            )
+                            target_observation = obs_by_page_subject.get(
+                                (right.page_uid, subject)
+                            )
+                            if (
+                                source_observation is None
+                                or target_observation is None
+                            ):
+                                revision_proof = None
+                                cross_revision_reason = REFUSAL_OBSERVATION_MISSING
+                            elif (
+                                source_observation.basis
+                                != DIM_BASIS_NATIVE_TAGGED_CHAIN
+                                or target_observation.basis
+                                != DIM_BASIS_NATIVE_TAGGED_CHAIN
+                            ):
+                                # A revision-change claim must not compound an
+                                # OCR reading with the revision context. Native
+                                # chains remain the only admitted basis here.
+                                revision_proof = None
+                                cross_revision_reason = (
+                                    CROSS_REVISION_REFUSAL_OCR_UNSUPPORTED
+                                )
+                            else:
+                                reason = None
+                        if revision_proof is None:
+                            cross_revision_reason = (
+                                cross_revision_reason
+                                or REFUSAL_REVISION_MISMATCH
+                            )
+                            refusal_base_identifier = (
+                                left.titleblock_identifier
+                                if left
+                                and right
+                                and _same_printed_base_identifier(left, right)
+                                else None
+                            )
+                            refusal_normalized_base = (
+                                left.titleblock_normalized_identifier
+                                if refusal_base_identifier and left
+                                else None
+                            )
+                            revision_refusal = {
+                                "kind": "drawing_revision_of",
+                                "version": CROSS_REVISION_COMPARISON_VERSION,
+                                "reason": cross_revision_reason,
+                                # A refusal never presents a filename as a proven
+                                # base drawing. The base is recorded only when the
+                                # two printed title-block identifiers are equal
+                                # and otherwise usable; the exact source/target
+                                # identity evidence is retained separately.
+                                "base_identifier": refusal_base_identifier,
+                                "normalized_base_identifier": (
+                                    refusal_normalized_base
+                                ),
+                                "source_page_uid": pages[0],
+                                "target_page_uid": pages[1],
+                                "source_revision": (
+                                    left.revision if left else None
+                                ),
+                                "target_revision": (
+                                    right.revision if right else None
+                                ),
+                                "revision_order_known": False,
+                                "advisory_authority": "advisory_type_level",
+                                "identity_evidence": (
+                                    _identity_evidence_summary(
+                                        left,
+                                        right,
+                                        admitted=False,
+                                        admission_reason=cross_revision_reason,
+                                    )
+                                    if left is not None and right is not None
+                                    else None
+                                ),
+                            }
+                            cross_revision_pairs_refused += 1
+                            cross_revision_refusal_counts[
+                                cross_revision_reason
+                            ] = (
+                                cross_revision_refusal_counts.get(
+                                    cross_revision_reason, 0
+                                )
+                                + 1
+                            )
+                            if len(cross_revision_refusal_examples) < 10:
+                                cross_revision_refusal_examples.append(
+                                    {
+                                        "reason": cross_revision_reason,
+                                        "subject": {
+                                            "element": subject[0],
+                                            "property": subject[1],
+                                            "direction": subject[2],
+                                        },
+                                        "source_page_uid": pages[0],
+                                        "target_page_uid": pages[1],
+                                        "source_revision": (
+                                            left.revision if left else None
+                                        ),
+                                        "target_revision": (
+                                            right.revision if right else None
+                                        ),
+                                        "base_identifier": (
+                                            refusal_base_identifier
+                                        ),
+                                        "identity_evidence": (
+                                            revision_refusal.get(
+                                                "identity_evidence"
+                                            )
+                                            if revision_refusal
+                                            else None
+                                        ),
+                                    }
+                                )
                 key = (subject, pair)
                 if reason is None:
                     admitted_pairs.add(pair)
                     admitted_keys.add(key)
                     admitted_by_subject.setdefault(subject, set()).add(pair)
+                    if revision_proof is not None:
+                        revision_proof_by_key[key] = revision_proof
                 else:
                     refusal_reason[key] = reason
                     refusal_counts[reason] = refusal_counts.get(reason, 0) + 1
+                    if revision_refusal is not None:
+                        revision_refusal_by_key[key] = revision_refusal
                     if len(refusal_examples) < 10:
                         refusal_examples.append(
                             {
@@ -1865,6 +3210,12 @@ def run_native_dimension_comparison(
         if pairs_suppressed:
             admitted_pairs = bounded_pairs
             admitted_keys = bounded_keys
+        cross_revision_pairs_admitted = sum(
+            1 for key in admitted_keys if key in revision_proof_by_key
+        )
+        cross_revision_pairs_suppressed = max(
+            0, len(revision_proof_by_key) - cross_revision_pairs_admitted
+        )
 
         # Only subjects with an admitted shared-mark candidate can ever be
         # compared. Restricting the comparator input keeps the work bounded by
@@ -1891,12 +3242,18 @@ def run_native_dimension_comparison(
                 continue
             pair = _pair_key(conflict.source.page_uid, conflict.target.page_uid)
             subject = dimension_subject(conflict.source)
+            revision_pair = revision_proof_by_key.get((subject, pair))
             record = _comparison_record(
                 run_id=run_id,
                 outcome=DCMP_DIFFERENT,
                 comparison_state=CSTATE_COMPARABLE_DIFFERENT,
                 reason=(
-                    "deterministic type-level comparison: the same explicitly "
+                    "deterministic cross-revision type-level comparison: the same "
+                    "explicitly marked element/property/direction resolves to "
+                    "different values in two explicitly identified revisions of "
+                    "the same base drawing"
+                    if revision_pair
+                    else "deterministic type-level comparison: the same explicitly "
                     "marked element/property/direction resolves to different "
                     "values under a compatible unit basis"
                 ),
@@ -1908,6 +3265,7 @@ def run_native_dimension_comparison(
                 target_context=contexts.get(conflict.target.page_uid),
                 subject_observations=observations_by_subject.get(subject),
                 pair_selection=pair_selection,
+                revision_pair=revision_pair,
             )
             records.append(record)
             conflicts.append((conflict, record))
@@ -1918,13 +3276,19 @@ def run_native_dimension_comparison(
                 continue
             pair = _pair_key(a.page_uid, b.page_uid)
             subject = dimension_subject(a)
+            revision_pair = revision_proof_by_key.get((subject, pair))
             records.append(
                 _comparison_record(
                     run_id=run_id,
                     outcome=DCMP_EQUAL,
                     comparison_state=CSTATE_COMPARABLE_EQUAL,
                     reason=(
-                        "deterministic type-level comparison: the same explicitly "
+                        "deterministic cross-revision type-level comparison: the "
+                        "same explicitly marked element/property/direction "
+                        "resolves to equal values in two explicitly identified "
+                        "revisions of the same base drawing"
+                        if revision_pair
+                        else "deterministic type-level comparison: the same explicitly "
                         "marked element/property/direction resolves to equal values "
                         "under a compatible unit basis"
                     ),
@@ -1935,6 +3299,7 @@ def run_native_dimension_comparison(
                     target_context=contexts.get(b.page_uid),
                     subject_observations=observations_by_subject.get(subject),
                     pair_selection=pair_selection,
+                    revision_pair=revision_pair,
                 )
             )
             equal_pairs.append((a, b))
@@ -1945,13 +3310,18 @@ def run_native_dimension_comparison(
                 continue
             pair = _pair_key(a.page_uid, b.page_uid)
             subject = dimension_subject(a)
+            revision_pair = revision_proof_by_key.get((subject, pair))
             records.append(
                 _comparison_record(
                     run_id=run_id,
                     outcome=DCMP_NOT_COMPARABLE,
                     comparison_state=CSTATE_NOT_COMPARABLE,
                     reason=(
-                        "deterministic comparison refused: the two observations "
+                        "deterministic cross-revision comparison refused: the two "
+                        "revision-scoped observations are not compatible for a "
+                        "supported comparison"
+                        if revision_pair
+                        else "deterministic comparison refused: the two observations "
                         "are not compatible for a supported comparison"
                     ),
                     source=a,
@@ -1961,6 +3331,7 @@ def run_native_dimension_comparison(
                     target_context=contexts.get(b.page_uid),
                     subject_observations=observations_by_subject.get(subject),
                     pair_selection=pair_selection,
+                    revision_pair=revision_pair,
                 )
             )
             incompatible_pairs.append((a, b))
@@ -1989,8 +3360,20 @@ def run_native_dimension_comparison(
                     target_context=contexts.get(pages[1]),
                     subject_observations=observations_by_subject.get(subject),
                     pair_selection=pair_selection,
+                    revision_refusal=revision_refusal_by_key.get((subject, pair)),
                 )
             )
+
+        (
+            cross_revision_quarantined,
+            cross_revision_quarantine_examples,
+        ) = _cross_revision_quarantine_analysis(
+            db,
+            run_id,
+            contexts,
+            proven_revision_pairs,
+            observations,
+        )
 
         store = VisualStore(db)
         inserted = deduplicated = 0
@@ -2001,6 +3384,7 @@ def run_native_dimension_comparison(
                 deduplicated += 1
 
         findings_inserted = findings_refreshed = 0
+        cross_revision_findings_inserted = cross_revision_findings_refreshed = 0
         for conflict, record in conflicts:
             source = conflict.source
             target = conflict.target
@@ -2055,6 +3439,11 @@ def run_native_dimension_comparison(
                 findings_inserted += 1
             else:
                 findings_refreshed += 1
+            if record.get("revision_pair"):
+                if is_new:
+                    cross_revision_findings_inserted += 1
+                else:
+                    cross_revision_findings_refreshed += 1
 
         cross = _run_cross_view_pass(
             db,
@@ -2084,6 +3473,38 @@ def run_native_dimension_comparison(
             for _conflict, record in conflicts
             if bool(record.get("ocr_assisted"))
         )
+        cross_revision_records = [
+            record for record in records if record.get("revision_pair")
+        ]
+        cross_revision_equal = sum(
+            1 for record in cross_revision_records if record.get("outcome") == DCMP_EQUAL
+        )
+        cross_revision_different = sum(
+            1
+            for record in cross_revision_records
+            if record.get("outcome") == DCMP_DIFFERENT
+        )
+        cross_revision_incompatible = sum(
+            1
+            for record in cross_revision_records
+            if record.get("outcome") == DCMP_NOT_COMPARABLE
+        )
+        if proven_revision_pairs:
+            cross_revision_status = CROSS_REVISION_STATUS_COMPLETED
+            if cross_revision_pairs_admitted:
+                cross_revision_reason = None
+            elif cross_revision_quarantined:
+                cross_revision_reason = "quarantined_evidence_present"
+            elif cross_revision_pairs_refused:
+                cross_revision_reason = "no_admitted_revision_pair"
+            else:
+                cross_revision_reason = "no_shared_mark_subject"
+        elif cross_revision_pairs_considered:
+            cross_revision_status = CROSS_REVISION_STATUS_COMPLETED
+            cross_revision_reason = "no_proven_explicit_revision_pair"
+        else:
+            cross_revision_status = CROSS_REVISION_STATUS_NOT_APPLICABLE
+            cross_revision_reason = "no_proven_explicit_revision_pair"
         report = NativeComparisonReport(
             status=NATIVE_DIMENSION_COMPARISON_STATUS_COMPLETED,
             run_id=run_id,
@@ -2153,6 +3574,27 @@ def run_native_dimension_comparison(
             cross_view_quarantined_candidates=int(
                 cross.get("quarantined_candidates") or 0
             ),
+            cross_revision_status=cross_revision_status,
+            cross_revision_reason=cross_revision_reason,
+            cross_revision_pairs_considered=cross_revision_pairs_considered,
+            cross_revision_pairs_admitted=cross_revision_pairs_admitted,
+            cross_revision_pairs_refused=cross_revision_pairs_refused,
+            cross_revision_pairs_suppressed_by_subject_anchor=(
+                cross_revision_pairs_suppressed
+            ),
+            cross_revision_equal_comparisons=cross_revision_equal,
+            cross_revision_different_comparisons=cross_revision_different,
+            cross_revision_incompatible_comparisons=cross_revision_incompatible,
+            cross_revision_findings_inserted=cross_revision_findings_inserted,
+            cross_revision_findings_refreshed=cross_revision_findings_refreshed,
+            cross_revision_quarantined_candidates=cross_revision_quarantined,
+            cross_revision_refusal_counts=cross_revision_refusal_counts,
+            cross_revision_refusal_examples=tuple(
+                cross_revision_refusal_examples
+            ),
+            cross_revision_quarantine_examples=(
+                cross_revision_quarantine_examples
+            ),
             duration_ms=(time.perf_counter() - started) * 1000.0,
         )
         _record_event(db, run_id, report)
@@ -2188,6 +3630,14 @@ __all__ = [
     "CROSS_VIEW_STATUS_COMPLETED",
     "CROSS_VIEW_STATUS_NOT_APPLICABLE",
     "cross_view_engineering_gap",
+    "CROSS_REVISION_COMPARISON_VERSION",
+    "CROSS_REVISION_SCOPE",
+    "CROSS_REVISION_CORRESPONDENCE",
+    "CROSS_REVISION_STATUS_COMPLETED",
+    "CROSS_REVISION_STATUS_NOT_APPLICABLE",
+    "CROSS_REVISION_STATUS_NOT_EVALUATED",
+    "CROSS_REVISION_STATUS_FAILED",
+    "cross_revision_engineering_gap",
     "NativeComparisonReport",
     "run_native_dimension_comparison",
     "latest_native_dimension_comparison",

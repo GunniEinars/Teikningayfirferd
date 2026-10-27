@@ -1060,6 +1060,16 @@ function comparisonGroup(item: ComparisonRecord): ComparisonGroup {
   return comparisonGroupKey(item.comparison_state);
 }
 
+/**
+ * CORE 3B: a supported measurement change between two explicitly identified
+ * revisions is an engineering change, not an inconsistency. It keeps the same
+ * durable comparison record and state, but Results must not label it with the
+ * "possible difference" defect wording.
+ */
+function isRevisionChange(item: ComparisonRecord): boolean {
+  return item.classification === "revision_change";
+}
+
 function comparisonReasonLabel(item: ComparisonRecord): string {
   return localizeReason(item.reason);
 }
@@ -1107,7 +1117,9 @@ function comparisonIdentity(item: ComparisonRecord, side: "source" | "target"): 
   const ident = side === "source" ? item.source_identifier : item.target_identifier;
   const relPath =
     side === "source" ? item.source_pdf_rel_path : item.target_pdf_rel_path;
-  return ident || relPath || "–";
+  const revision = item.revision_pair?.[side]?.revision;
+  const base = ident || relPath || "–";
+  return revision ? `${base} · ${t("results.comparison.revision")} ${revision}` : base;
 }
 
 function comparisonCoordinates(item: ComparisonRecord, side: "source" | "target"): string {
@@ -1243,9 +1255,14 @@ function comparisonsSection(contract: NonNullable<typeof state.contract>): HTMLE
     incomplete: 0,
     unknown: 0,
   };
-  for (const item of items) groupCounts[comparisonGroup(item)] += 1;
+  const currentItems = items.filter((item) => !item.machine_stale);
+  const staleCount = items.length - currentItems.length;
+  for (const item of currentItems) groupCounts[comparisonGroup(item)] += 1;
   const equal = groupCounts.equal;
-  const different = groupCounts.different;
+  const revisionChanges = currentItems.filter(isRevisionChange).length;
+  // A revision change shares the comparator's "different" state but is not an
+  // engineering-defect candidate. Never inflate the defect card with it.
+  const different = Math.max(0, groupCounts.different - revisionChanges);
   const notComparable = groupCounts.notComparable;
   const unresolved = groupCounts.unresolved;
   const incomplete = groupCounts.incomplete;
@@ -1282,6 +1299,7 @@ function comparisonsSection(contract: NonNullable<typeof state.contract>): HTMLE
     ["", t("results.comparison.filterAll")],
     ["equal", t("results.comparison.outcome.equal")],
     ["different", t("results.comparison.outcome.different")],
+    ["revisionChange", t("results.comparison.revisionChange")],
     ["notComparable", t("results.comparison.outcome.notComparable")],
     ["unresolved", t("results.comparison.outcome.unresolved")],
     ["incomplete", t("results.comparison.outcome.incomplete")],
@@ -1342,10 +1360,23 @@ function comparisonsSection(contract: NonNullable<typeof state.contract>): HTMLE
   const filtered = () => {
     const q = cmpQuery.trim().toLowerCase();
     return items.filter((item) => {
-      if (cmpState && comparisonGroup(item) !== cmpState) return false;
+      if (cmpState === "revisionChange") {
+        if (!isRevisionChange(item)) return false;
+      } else if (cmpState === "different") {
+        // A revision change is not a "possible difference" defect candidate.
+        // Keep the two experiences distinct even though both share the same
+        // persisted comparison state.
+        if (isRevisionChange(item) || comparisonGroup(item) !== cmpState) return false;
+      } else if (cmpState && comparisonGroup(item) !== cmpState) {
+        return false;
+      }
       if (cmpAuthority && (item.evidence_authority ?? "") !== cmpAuthority) return false;
       return !q || comparisonText(item).includes(q);
-    });
+    }).sort(
+      (a, b) =>
+        Number(!!a.machine_stale) - Number(!!b.machine_stale) ||
+        a.comparison_id - b.comparison_id,
+    );
   };
 
   const refresh = () => {
@@ -1393,12 +1424,32 @@ function comparisonsSection(contract: NonNullable<typeof state.contract>): HTMLE
     nextBtn.disabled = cmpPage >= pages - 1;
   };
 
+  const revisionChangeNote =
+    revisionChanges > 0
+      ? h("div", {
+          class: "hint",
+          text: t("results.comparison.revisionChangeNote"),
+        })
+      : null;
+  const staleNote =
+    staleCount > 0
+      ? h("div", {
+          class: "hint",
+          text: t("results.comparison.historyPreserved", {
+            count: formatNumber(staleCount),
+          }),
+        })
+      : null;
   const stats = h(
     "div",
     { class: "grid cols-4" },
-    statCard(t("results.comparison.total"), formatNumber(items.length)),
+    statCard(t("results.comparison.total"), formatNumber(currentItems.length)),
     statCard(t("results.comparison.equal"), formatNumber(equal)),
     statCard(t("results.comparison.different"), formatNumber(different)),
+    statCard(
+      t("results.comparison.revisionChangeCard"),
+      formatNumber(revisionChanges),
+    ),
     statCard(t("results.comparison.notComparable"), formatNumber(notComparable)),
     statCard(t("results.comparison.outcome.unresolved"), formatNumber(unresolved)),
     statCard(t("results.comparison.outcome.incomplete"), formatNumber(incomplete)),
@@ -1480,6 +1531,8 @@ function comparisonsSection(contract: NonNullable<typeof state.contract>): HTMLE
       { class: "card-body stack" },
       h("div", { class: "hint", text: t("results.comparison.subtitle") }),
       stats,
+      revisionChangeNote,
+      staleNote,
       coverageLine,
       h(
         "div",
@@ -1545,7 +1598,6 @@ function comparisonsSection(contract: NonNullable<typeof state.contract>): HTMLE
 }
 
 function comparisonRow(item: ComparisonRecord): HTMLElement {
-  const group = comparisonGroup(item);
   const element = comparisonSubject(item);
   const open = () => openComparisonDetail(item);
   return h(
@@ -1588,7 +1640,18 @@ function comparisonRow(item: ComparisonRecord): HTMLElement {
     h(
       "div",
       { class: "comparison-side" },
-      comparisonBadge(group),
+      isRevisionChange(item)
+        ? h("span", {
+            class: "badge sev-inquiry",
+            text: t("results.comparison.revisionChange"),
+          })
+        : comparisonBadge(comparisonGroup(item)),
+      item.machine_stale
+        ? h("span", {
+            class: "badge plain",
+            text: t("results.comparison.history"),
+          })
+        : null,
       h("span", { class: "badge plain", text: comparisonAuthorityLabel(item.evidence_authority) }),
       comparisonPointOnly(item)
         ? h("span", { class: "badge plain", text: t("results.comparison.pointOnly") })
@@ -1655,7 +1718,6 @@ function comparisonPane(
 function openComparisonDetail(item: ComparisonRecord): void {
   const project = selectedProject();
   if (!project) return;
-  const group = comparisonGroup(item);
   const sourcePane = comparisonPane(
     project.id,
     item.source_side,
@@ -1669,7 +1731,16 @@ function openComparisonDetail(item: ComparisonRecord): void {
     "target",
   );
   const measurement = isMeasurementComparison(item.comparison_type, item.property_name);
-  const note = comparisonNote(item.comparison_state, measurement);
+  const revisionChange = isRevisionChange(item);
+  const note = revisionChange
+    ? t("results.comparison.revisionChangeNote")
+    : comparisonNote(item.comparison_state, measurement);
+  const pairSource = item.revision_pair?.source ?? null;
+  const pairTarget = item.revision_pair?.target ?? null;
+  const pairRevisions =
+    pairSource?.revision && pairTarget?.revision
+      ? `${pairSource.revision} → ${pairTarget.revision}`
+      : null;
   const rawElement =
     [item.element_identifier, item.property_name ? propertyLabel(item.property_name) : ""]
       .filter(Boolean)
@@ -1690,7 +1761,12 @@ function openComparisonDetail(item: ComparisonRecord): void {
     h(
       "div",
       { class: "row wrap", style: { gap: "6px" } },
-      comparisonBadge(group),
+      revisionChange
+        ? h("span", {
+            class: "badge sev-inquiry",
+            text: t("results.comparison.revisionChange"),
+          })
+        : comparisonBadge(comparisonGroup(item)),
       h("span", { class: "badge plain", text: comparisonAuthorityLabel(item.evidence_authority) }),
       comparisonPointOnly(item)
         ? h("span", { class: "badge plain", text: t("results.comparison.pointOnly") })
@@ -1705,6 +1781,20 @@ function openComparisonDetail(item: ComparisonRecord): void {
         : null,
     ),
     h("div", { class: "callout info" }, icon("info", 16), h("span", { text: note })),
+    item.duplicate_comparisons?.length
+      ? h("div", {
+          class: "hint",
+          text: t("results.comparison.duplicateComparisons"),
+        })
+      : null,
+    item.machine_stale
+      ? h(
+          "div",
+          { class: "callout info" },
+          icon("info", 16),
+          h("span", { text: t("results.comparison.staleNote") }),
+        )
+      : null,
     comparisonAiSupported(item)
       ? h("div", { class: "callout warning" }, icon("alert", 16), h("span", { text: t("results.comparison.aiNote") }))
       : null,
@@ -1733,10 +1823,16 @@ function openComparisonDetail(item: ComparisonRecord): void {
       item.direction && item.direction !== "not_applicable"
         ? h("div", { class: "kv" }, h("span", { text: t("results.comparison.direction") }), h("b", { text: directionLabel(item.direction) }))
         : null,
-      h("div", { class: "kv" }, h("span", { text: t("results.comparison.outcome") }), h("b", { text: comparisonStateLabel(item.comparison_state) })),
+      h("div", { class: "kv" }, h("span", { text: t("results.comparison.outcome") }), h("b", { text: revisionChange ? t("results.comparison.revisionChange") : comparisonStateLabel(item.comparison_state) })),
+      pairRevisions
+        ? h("div", { class: "kv" }, h("span", { text: t("results.comparison.revision") }), h("b", { text: pairRevisions }))
+        : null,
+      item.revision_pair
+        ? h("div", { class: "kv" }, h("span", { text: t("results.comparison.revisionOrder") }), h("b", { text: item.revision_pair.revision_order_known ? t("results.comparison.revisionOrderKnown") : t("results.comparison.revisionOrderUnknown") }))
+        : null,
       h("div", { class: "kv" }, h("span", { text: t("results.comparison.raw") }), h("b", { text: `${comparisonReading(item, "source")}  →  ${comparisonReading(item, "target")}` })),
       h("div", { class: "kv" }, h("span", { text: t("results.comparison.technicalExplanation") }), h("b", { text: comparisonReasonLabel(item) })),
-      h("div", { class: "kv" }, h("span", { text: t("results.comparison.uncertainty") }), h("b", { text: comparisonNote(item.comparison_state, measurement) })),
+      h("div", { class: "kv" }, h("span", { text: t("results.comparison.uncertainty") }), h("b", { text: note })),
       h(
         "details",
         { class: "technical-record" },

@@ -427,9 +427,15 @@ impl JobManager {
                     st.message = "Greiningu var stöðvað. Hægt er að halda áfram.".to_string();
                 }
                 Err(err) => {
+                    // Keep the technical detail in the process log; the job card
+                    // shows only the already-Icelandic step failure message, never
+                    // a raw Python traceback.
+                    if let Some(detail) = err.detail() {
+                        eprintln!("[bim-job] step failure detail: {detail}");
+                    }
                     st.phase = "Villa".to_string();
+                    st.message = err.to_string();
                     st.error = Some(err.to_string());
-                    st.message = "Villa kom upp í greiningu.".to_string();
                 }
             }
         });
@@ -675,7 +681,23 @@ fn run_steps(
             st.message = format!("Skref {}/{}: {}", i + 1, steps.len(), st.phase);
         }
 
-        let args = pipeline_args(data_dir, run_id, step, options);
+        // The explicit resume choice applies to every step, but the V1 visual
+        // step can only resume a durable `phase=full` visual run. If the run has
+        // none (for example a prior quick analysis that only produced the
+        // deterministic `v1_native_dimension_comparison` row), forwarding
+        // `--resume` would fail with VisualRunNotFoundError even though the
+        // correct action is to establish a genuine new visual pass. The engine's
+        // persisted visual status is the checkpoint authority; an unreadable
+        // status preserves the original fail-closed resume path. V2 has its own
+        // durable ledger/resume semantics and is deliberately left unchanged.
+        let mut step_options = options.clone();
+        if *step == "visual"
+            && options.resume
+            && options.analysis_mode.as_deref() != Some("v2_engineering")
+        {
+            step_options.resume = full_visual_resume_checkpoint(bridge, data_dir, run_id);
+        }
+        let args = pipeline_args(data_dir, run_id, step, &step_options);
         let arg_refs: Vec<&str> = args.iter().map(|s| s.as_str()).collect();
         let mut child = bridge.spawn(&arg_refs)?;
 
@@ -834,6 +856,51 @@ fn run_steps(
         }
     }
     Ok(JobOutcome::Completed)
+}
+
+/// Decide whether a durable V1 `phase=full` visual run exists for this run.
+///
+/// This is the checkpoint authority for the visual step's explicit resume
+/// decision. A missing full run means a new visual pass must be established; it
+/// never fabricates one. An unreadable status returns `true` so the original
+/// strict resume checks still fail closed rather than silently starting over.
+fn full_visual_resume_checkpoint(bridge: &Bridge, data_dir: &str, run_id: &str) -> bool {
+    match bridge.call(&[
+        "visual-status",
+        "--data-dir",
+        data_dir,
+        "--run-id",
+        run_id,
+        "--phase",
+        "full",
+    ]) {
+        Ok(status) => classify_full_visual_checkpoint(&status),
+        Err(_) => true,
+    }
+}
+
+/// Pure classification of a phase-scoped `visual-status` payload.
+///
+/// A payload with no visual run id (including the bridge's `not_started` reply
+/// when only a `v1_native_dimension_comparison` row exists) has no checkpoint to
+/// resume. A payload that names a different phase is never accepted as a
+/// `full` checkpoint. A payload without a phase field is accepted only when a
+/// run id is present, preserving compatibility with older status replies.
+fn classify_full_visual_checkpoint(status: &serde_json::Value) -> bool {
+    if status
+        .get("visual_run_id")
+        .map(|v| v.is_null())
+        .unwrap_or(true)
+    {
+        return false;
+    }
+    if status.get("available").and_then(|v| v.as_bool()) == Some(false) {
+        return false;
+    }
+    match status.get("phase").and_then(|v| v.as_str()) {
+        Some(phase) => phase == "full",
+        None => true,
+    }
 }
 
 /// Decide whether a finished `heild` visual stage left unresolved work.
@@ -1101,6 +1168,120 @@ mod tests {
             args.iter().any(|a| a == "--resume"),
             "an explicit resume must forward --resume: {args:?}"
         );
+    }
+
+    fn visual_options_with_checkpoint(
+        base: &JobOptions,
+        status: &serde_json::Value,
+    ) -> JobOptions {
+        let mut options = base.clone();
+        if options.resume
+            && options.analysis_mode.as_deref() != Some("v2_engineering")
+        {
+            options.resume = classify_full_visual_checkpoint(status);
+        }
+        options
+    }
+
+    #[test]
+    fn fresh_review_with_no_full_visual_run_never_resumes() {
+        let base = JobOptions::default();
+        let status = serde_json::json!({
+            "visual_run_id": null,
+            "available": false,
+            "status": "not_started"
+        });
+        let options = visual_options_with_checkpoint(&base, &status);
+        let args = visual_args(&options);
+        assert!(!args.iter().any(|a| a == "--resume"));
+    }
+
+    #[test]
+    fn comparison_only_visual_run_is_not_a_full_resume_checkpoint() {
+        // The exact acceptance scenario: a persisted deterministic comparison
+        // run exists but no `phase=full` visual run does. The phase-scoped
+        // status therefore returns no full run and the step must not resume.
+        let status = serde_json::json!({
+            "visual_run_id": null,
+            "available": false,
+            "phase": "full",
+            "status": "not_started"
+        });
+        assert!(!classify_full_visual_checkpoint(&status));
+        let base = JobOptions { resume: true, ..JobOptions::default() };
+        let args = visual_args(&visual_options_with_checkpoint(&base, &status));
+        assert!(
+            !args.iter().any(|a| a == "--resume"),
+            "a comparison-only run must not authorize a visual resume: {args:?}"
+        );
+    }
+
+    #[test]
+    fn paused_or_stopped_full_visual_run_is_resumed() {
+        for status in [
+            serde_json::json!({
+                "visual_run_id": "vis-paused",
+                "phase": "full",
+                "status": "paused"
+            }),
+            serde_json::json!({
+                "visual_run_id": "vis-stopped",
+                "phase": "full",
+                "status": "stopped"
+            }),
+            serde_json::json!({
+                "visual_run_id": "vis-interrupted",
+                "phase": "full",
+                "status": "interrupted"
+            }),
+        ] {
+            assert!(classify_full_visual_checkpoint(&status));
+            let base = JobOptions { resume: true, ..JobOptions::default() };
+            let args = visual_args(&visual_options_with_checkpoint(&base, &status));
+            assert!(args.iter().any(|a| a == "--resume"));
+        }
+    }
+
+    #[test]
+    fn completed_full_visual_run_is_reused_not_rerun() {
+        let status = serde_json::json!({
+            "visual_run_id": "vis-completed",
+            "phase": "full",
+            "status": "completed"
+        });
+        assert!(classify_full_visual_checkpoint(&status));
+        let base = JobOptions { resume: true, ..JobOptions::default() };
+        let args = visual_args(&visual_options_with_checkpoint(&base, &status));
+        assert!(
+            args.iter().any(|a| a == "--resume"),
+            "a completed full pass must be reused on resume"
+        );
+    }
+
+    #[test]
+    fn wrong_phase_payload_is_never_a_full_checkpoint() {
+        let status = serde_json::json!({
+            "visual_run_id": "vis-comparison",
+            "phase": "v1_native_dimension_comparison",
+            "status": "completed"
+        });
+        assert!(!classify_full_visual_checkpoint(&status));
+    }
+
+    #[test]
+    fn v2_resume_keeps_its_own_ledger_semantics() {
+        // V2 has a different durable ledger and must never be downgraded to a
+        // new V1 visual run merely because no V1 `phase=full` row exists.
+        let status = serde_json::json!({"visual_run_id": null, "available": false});
+        let base = JobOptions {
+            resume: true,
+            analysis_mode: Some("v2_engineering".to_string()),
+            ..JobOptions::default()
+        };
+        let options = visual_options_with_checkpoint(&base, &status);
+        assert!(options.resume);
+        let args = visual_args(&options);
+        assert!(args.iter().any(|a| a == "--resume"));
     }
 
     #[test]

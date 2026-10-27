@@ -1,0 +1,667 @@
+TEIKNINGAYFIRFERÐ — ÍTARLEG GREINARGERÐ
+Verkfræðileg greinargerð með sönnunargögnum úr PDF-teikningum
+Umfang: allar niðurstöður
+Ónefnt verkefni
+Skýrslueiginleiki
+Gildi
+Skýrsluútgáfa
+01
+Skýrsludagur
+27.10.2026 12:33
+Greiningarauðkenni (keyrsla)
+run-20261027-113934-c55b0af4
+Tilkynnt af
+—
+Fjöldi teikniskráa
+2
+Fjöldi blaðsíðna
+2
+Niðurstöður í skýrslu
+3
+Þessi skýrsla er vinnugagn sem byggir á skráðum greiningargögnum og mannlegri yfirferð. Hún er ekki formleg verkfræðileg
+samþykkt, vottun eða hönnunaryfirlýsing.
+Greining: run-20261027-113934-c55b0af4 · Útgáfa 01
+Bls. 1 af 9
+27.10.2026 12:33
+
+Samantekt
+Þessi skýrsla er vinnugagn sem byggir á skráðum greiningargögnum og mannlegri yfirferð. Hún er ekki formleg verkfræðileg
+samþykkt, vottun eða hönnunaryfirlýsing.
+Flokkur
+Fjöldi
+Athugasemd
+Staðfestar - samþykktar
+0
+Yfirfarnar af manni
+Þarfnast frekari rannsóknar
+0
+Opin/frestuð
+Óyfirfarnar niðurstöður
+3
+Engin mannleg ákvörðun
+Hafnaðar eða leystar
+0
+Hafnað/leyst
+Úreltar - ekki staðfestar
+0
+Ekki staðfest í nýjustu greiningu
+Samtals í skýrslu
+3
+Valið umfang
+Allar skráðar niðurstöður
+3
+Gagnagrunnur
+Eftirfarandi töflur sýna niðurstöður eftir yfirferðarstöðu. Óyfirfarnar niðurstöður - hvort sem þær koma úr vélrænum reglum eða
+gervigreind - eru aðeins vísbendingar og eru ekki staðfestar.
+Inntök og ábyrgð
+Talning hér aðskilur valin inntök, skráðar síður og einstakar sönnunarsíður. Endurtekið efni getur búið til fleiri inntök en eina
+einstaka sönnunarsíðu; það er ekki villa í talningunni.
+Þáttur
+Fjöldi
+Valin inntök
+2
+PDF-inntök
+2
+Óstudd inntök
+0
+Fullunnin inntök
+2
+Inntök sem mistókust
+0
+Gölluð, ólæsileg eða dulrituð
+0
+Í bið eða frestað
+0
+Fundnar PDF-síður (tilvik)
+2
+Skráðar síður (tilvik)
+2
+Einstakar sönnunarsíður
+2
+Endurnýtt sönnun (síðutilvik)
+0
+Endurtekið efni (inntök)
+0
+Einstakar takmarkaðar síður
+0
+Takmörkunartilvik
+0
+Verk í bið sem má keyra
+0
+Verk í vinnslu
+0
+Verk sem mistókust (endanlegt)
+0
+Óviss utanaðkomandi beiðni
+0
+Opin skilyrðisatriði
+4
+Opin ráðgefandi atriði
+0
+Teikningayfirferð — Ítarleg greinargerð · — · Verknr. —
+Greining: run-20261027-113934-c55b0af4 · Útgáfa 01
+Bls. 2 af 9
+27.10.2026 12:33
+
+Skýrslugerð og afmörkun
+Þáttur
+Innifalið
+Staðfestar niðurstöður
+Já
+Niðurstöður til frekari rannsóknar
+Já
+Óyfirfarnar niðurstöður greiningarvélarinnar
+Já
+Hafnaðar/leystar niðurstöður
+Já
+Úreltar niðurstöður
+Já
+Söguskrá yfirferðar - review history
+Nei
+Myndræn sönnunargögn - úrklippur
+Nei
+Umfang: allar niðurstöður. Þessi skýrsla er vinnugagn sem byggir á skráðum greiningargögnum og mannlegri yfirferð. Hún er ekki
+formleg verkfræðileg samþykkt, vottun eða hönnunaryfirlýsing.
+Verkefni og greining
+Verkefni
+—
+Verknúmer
+—
+Fagsvið
+—
+Verkkaupi
+—
+Verkefnastig
+—
+Verkhluti
+—
+Skýrsluútgáfa
+01
+Skýrsludagur
+27.10.2026 12:33
+Skýrslugerðaraðili
+—
+Greiningarauðkenni (keyrsla)
+run-20261027-113934-c55b0af4
+Greiningarstaða
+Tölvuvinnslu lokið; verkfræðileg yfirferð er hluta
+Vélarútgáfa
+0.4.0
+Heimildamappa
+C:\Users\goe\AppData\Local\Temp\kilo\core3bf\gui\projects\ocr\src
+Greiningarlíkan
+—
+Líkan í beinni notkun
+nei
+Fjöldi skráa
+2
+Fjöldi blaðsíðna
+2
+Tölvuvinnsla
+Tölvuvinnslu lokið; verkfræðileg yfirferð er hluta
+Verkfræðileg þekja
+Hlutaþekja - 4 óleyst atriði
+Opinna fyrirspurna
+4
+Teikningasafn og endurskoðanir
+Skrá
+Teikning (auðkenni)
+Útgáfa
+Mælikvarði
+Staða
+Síður
+rev-a.pdf
+21031-TC-902-20000-1
+A
+1:50
+Útdráttur lokið
+1
+rev-b.pdf
+21031-TC-902-20000-1
+B
+1:50
+Útdráttur lokið
+1
+Samanburðir og sjónræn sönnunargögn
+Samanburðir eru aðskildir frá niðurstöðum: „Samanburði lokið — gildi samsvara“ þýðir að skráð gildi samsvara samkvæmt staðfestum
+samanburðarforsendum, en ekki að hönnunin í heild sé rétt. Munur er tillaga sem krefst yfirferðar verkfræðings, og óleyst eða
+ófullnægjandi mat er aldrei jákvæð staðfesting. Sjónrænar lesningar eru ekki sjálfkrafa staðfesting.
+Samanburður
+Fjöldi
+Staða
+Teikningayfirferð — Ítarleg greinargerð · — · Verknr. —
+Greining: run-20261027-113934-c55b0af4 · Útgáfa 01
+Bls. 3 af 9
+27.10.2026 12:33
+
+Samanburður
+Fjöldi
+Staða
+Núverandi samanburðir
+4
+Virkir fyrir núverandi heimildir
+Samanburði lokið — gildi samsvara
+0
+Gildi samsvara
+Mögulegur munur
+2
+Tillaga — ekki staðfesting
+Ekki sambærilegt
+2
+Hafnað vegna skilyrða
+Óleyst
+0
+Nauðsynleg tenging eða gögn liggja ekki
+fyrir
+Ófullnægjandi gögn
+0
+Mat ekki lokið
+V1 gerðarstigur — pör metin
+0
+Samanburði lokið eða vísað
+V1 gerðarstigur — pör hafnuð
+2
+Skilyrði uppfyllt ekki — ekki samþykki
+V1 gerðarstigur — viðfangsheild
+0
+Blaðsíður með sameiginlegt skilgreint
+viðfang
+V1 gerðarstigur — þekja
+Hluta
+Staða: completed
+Milli útgáfa — pör metin
+0
+Skýrt aðgreindar útgáfur sömu
+grunnteikningar
+Milli útgáfa — pör hafnuð
+2
+Óstaðfest grunnteikning, útgáfa eða
+samhengi
+Milli útgáfa — breytingar
+0
+Breyting milli útgáfa — ekki hönnunarvilla
+Tengd teikningapör
+1
+Framboð úr sambandsgrafi
+Pör áætluð
+1
+Hefðu sameiginlegt viðfang
+Pör metin
+1
+Samanburði lokið
+Pör hafnað
+0
+Ekki sambærileg með ástæðu
+Pör óskoðuð
+0
+Áætluð en engin niðurstaða
+Pör ekki hæf
+0
+Ekkert sameiginlegt viðfang
+Allir 4 vistaðir samanburðir eru hluti af gagnagrunninum. 4 er lýst hér með hráum og stöðluðum gildum, einingu, grundvelli/viðmiði og
+staðsetningu á báðum teikningum.
+Mögulegur munur — krefst yfirferðar (2)
+Skráð gildi víkja frá hvoru öðru eða upprunagögnin gefa misvísandi mynd. Þetta er vélræn ábending sem krefst yfirferðar, ekki staðfest
+hönnunarvilla.
+Samanburður
+21031-TC-902-20000-1 → 21031-TC-902-20000-1
+Eining / þáttur
+COLUMN TYPE S2 (lárétt)
+Skýring einingar
+Þverbreidd
+Gildi
+hrá 500 · staðlað 500 mm → hrá 550 · staðlað 550 mm
+Grundvöllur og viðmið
+Frá: merkt víddarkeðja úr upprunatexta · eining: prentuð mm-yfirlýsing · viðmið:
+ekki skráð · Til: merkt víddarkeðja úr upprunatexta · eining: prentuð
+mm-yfirlýsing · viðmið: ekki skráð
+Staðsetning frá
+21031-TC-902-20000-1 · rev-a.pdf · bls. 1 · (412.5, 366.0) pt · staðsetning:
+áætluð
+Staðsetning til
+21031-TC-902-20000-1 · rev-b.pdf · bls. 1 · (413.9, 366.0) pt · staðsetning:
+áætluð
+Niðurstaða og heimild
+Mögulegur munur — krefst yfirferðar · Mögulegur munur · heimild: Staðfest
+staðbundin textagreining
+Vélræn skýring
+Gildin eru ekki eins innan sambærilegs grunns; tillaga að misræmi.
+Skráð skýring
+Nánari vélræn skýring er varðveitt í tæknilegri skráningu verkefnisins.
+Takmarkanir og yfirferð verkfræðings
+Mæligildin víkja frá hvoru öðru samkvæmt skráðum samanburðarforsendum.
+Teikningayfirferð — Ítarleg greinargerð · — · Verknr. —
+Greining: run-20261027-113934-c55b0af4 · Útgáfa 01
+Bls. 4 af 9
+27.10.2026 12:33
+
+Þetta er vélræn ábending um mögulegt misræmi, ekki staðfest verkfræðileg
+villa, og krefst yfirferðar verkfræðings.
+Tæknileg skráning
+property_name=cross_section_width ·
+comparison_type=numeric_measurement ·
+comparison_state=comparable_different · outcome=different_comparable ·
+evidence_authority=verified_native · reason=measurements differ (500 mm vs
+550 mm)
+Samanburður
+21031-TC-902-20000-1 → 21031-TC-902-20000-1
+Eining / þáttur
+COLUMN TYPE S2 (lóðrétt)
+Skýring einingar
+Þverdýpt
+Gildi
+hrá 500 · staðlað 500 mm → hrá 550 · staðlað 550 mm
+Grundvöllur og viðmið
+Frá: merkt víddarkeðja úr upprunatexta · eining: prentuð mm-yfirlýsing · viðmið:
+ekki skráð · Til: merkt víddarkeðja úr upprunatexta · eining: prentuð
+mm-yfirlýsing · viðmið: ekki skráð
+Staðsetning frá
+21031-TC-902-20000-1 · rev-a.pdf · bls. 1 · (376.0, 313.8) pt · staðsetning:
+áætluð
+Staðsetning til
+21031-TC-902-20000-1 · rev-b.pdf · bls. 1 · (376.0, 315.3) pt · staðsetning:
+áætluð
+Niðurstaða og heimild
+Mögulegur munur — krefst yfirferðar · Mögulegur munur · heimild: Staðfest
+staðbundin textagreining
+Vélræn skýring
+Gildin eru ekki eins innan sambærilegs grunns; tillaga að misræmi.
+Skráð skýring
+Nánari vélræn skýring er varðveitt í tæknilegri skráningu verkefnisins.
+Takmarkanir og yfirferð verkfræðings
+Mæligildin víkja frá hvoru öðru samkvæmt skráðum samanburðarforsendum.
+Þetta er vélræn ábending um mögulegt misræmi, ekki staðfest verkfræðileg
+villa, og krefst yfirferðar verkfræðings.
+Tæknileg skráning
+property_name=cross_section_depth ·
+comparison_type=numeric_measurement ·
+comparison_state=comparable_different · outcome=different_comparable ·
+evidence_authority=verified_native · reason=measurements differ (500 mm vs
+550 mm)
+Ekki sambærilegt — samanburði hafnað (2)
+Samanburður var ekki heimilaður vegna skilyrða um einingu, viðmið, auðkenni eða samanburðarsemantík. Það er hvorki samhljómur né
+staðfest ósamræmi.
+Samanburður
+21031-TC-902-20000-1 → 21031-TC-902-20000-1
+Eining / þáttur
+COLUMN TYPE S2 (lóðrétt)
+Skýring einingar
+Þverdýpt
+Gildi
+hrá 500 · staðlað 500 mm → hrá 550 · staðlað 550 mm
+Grundvöllur og viðmið
+Frá: merkt víddarkeðja úr upprunatexta · eining: prentuð mm-yfirlýsing · viðmið:
+ekki skráð · Til: merkt víddarkeðja úr upprunatexta · eining: prentuð
+mm-yfirlýsing · viðmið: ekki skráð
+Staðsetning frá
+21031-TC-902-20000-1 · rev-a.pdf · bls. 1 · (376.0, 313.8) pt · staðsetning:
+áætluð
+Staðsetning til
+21031-TC-902-20000-1 · rev-b.pdf · bls. 1 · (376.0, 315.3) pt · staðsetning:
+áætluð
+Niðurstaða og heimild
+Ekki sambærilegt — samanburði hafnað · Ekki sambærilegt · heimild: Staðfest
+staðbundin textagreining
+Vélræn skýring
+Ekki var hægt að bera saman með skráðum gögnum.
+Skráð skýring
+Nánari vélræn skýring er varðveitt í tæknilegri skráningu verkefnisins.
+Takmarkanir og yfirferð verkfræðings
+Samanburður var ekki heimilaður vegna skilyrða um einingu, viðmið, auðkenni
+eða samanburðarsemantík. Það er hvorki samhljómur né staðfest ósamræmi.
+Tæknileg skráning
+property_name=cross_section_depth ·
+comparison_type=numeric_measurement · comparison_state=not_comparable
+· outcome=not_comparable · evidence_authority=verified_native ·
+Teikningayfirferð — Ítarleg greinargerð · — · Verknr. —
+Greining: run-20261027-113934-c55b0af4 · Útgáfa 01
+Bls. 5 af 9
+27.10.2026 12:33
+
+reason=refused:revision_mismatch
+Samanburður
+21031-TC-902-20000-1 → 21031-TC-902-20000-1
+Eining / þáttur
+COLUMN TYPE S2 (lárétt)
+Skýring einingar
+Þverbreidd
+Gildi
+hrá 500 · staðlað 500 mm → hrá 550 · staðlað 550 mm
+Grundvöllur og viðmið
+Frá: merkt víddarkeðja úr upprunatexta · eining: prentuð mm-yfirlýsing · viðmið:
+ekki skráð · Til: merkt víddarkeðja úr upprunatexta · eining: prentuð
+mm-yfirlýsing · viðmið: ekki skráð
+Staðsetning frá
+21031-TC-902-20000-1 · rev-a.pdf · bls. 1 · (412.5, 366.0) pt · staðsetning:
+áætluð
+Staðsetning til
+21031-TC-902-20000-1 · rev-b.pdf · bls. 1 · (413.9, 366.0) pt · staðsetning:
+áætluð
+Niðurstaða og heimild
+Ekki sambærilegt — samanburði hafnað · Ekki sambærilegt · heimild: Staðfest
+staðbundin textagreining
+Vélræn skýring
+Ekki var hægt að bera saman með skráðum gögnum.
+Skráð skýring
+Nánari vélræn skýring er varðveitt í tæknilegri skráningu verkefnisins.
+Takmarkanir og yfirferð verkfræðings
+Samanburður var ekki heimilaður vegna skilyrða um einingu, viðmið, auðkenni
+eða samanburðarsemantík. Það er hvorki samhljómur né staðfest ósamræmi.
+Tæknileg skráning
+property_name=cross_section_width ·
+comparison_type=numeric_measurement · comparison_state=not_comparable
+· outcome=not_comparable · evidence_authority=verified_native ·
+reason=refused:revision_mismatch
+Teikningasafn og tilvísanir
+Þessi hluti sýnir prentaðar tilvísanir í teikningunum og hvort markteikning finnist í því safni sem var lagt fram. Hann fullyrðir hvorki
+að tilvísun sé skilyrt afhending né að hönnun sé röng. Greiningin les auðkenni og staðsetningar úr PDF-myndinni; hún býr ekki til
+verkfræðilegan samanburð.
+Þáttur í teikningasafni
+Fjöldi
+Athugasemd
+Skráðar teikningar í safni
+1
+Grunnur yfirferðar
+Metin tilvísanaskrá
+2
+Prentuð auðkenni og sýnir
+Þarf að skoða - hópar
+0
+Einn hópur á hvert auðkenni/vandamál
+Þarf að skoða - tilvik
+0
+Staðsetningar í upprunateikningum
+Markteikning ekki í pakka
+0
+Auðkenni, ekki staðfest skilyrt skjal
+Tilvísanir í óskráð auðkenni
+0
+Staðsetningar í upprunateikningum
+Þar af auðkennisafbrigði
+0
+Mögulegt sama skjal - krefst staðfestingar
+Ófullnægjandi auðkenni
+0
+Ekki er valið mark án sönnunar
+Marksýn fannst ekki
+0
+Markteikning er til; sýn óstaðfest
+Upprunasýn óstaðfest
+0
+Ekki hægt að staðsetja upprunasýn
+Samtals geymd tilvik
+2
+Reikningsskil án taps
+Prentuð tilvísunarskrá
+0
+Þar af kallmerki
+0
+Aðrir prentaðir textar
+0
+Tilvísanir leystar í safni
+0
+Aðgangsheimild sýna
+0
+Aðrar faggreinar
+Óstaðfestar í þessum pakka
+Engir tilvísunarhópar þurfa skoðun í þessu safni.
+Teikningayfirferð — Ítarleg greinargerð · — · Verknr. —
+Greining: run-20261027-113934-c55b0af4 · Útgáfa 01
+Bls. 6 af 9
+27.10.2026 12:33
+
+Gervigreind og uppruni niðurstaðna
+Þáttur
+Staða
+Greiningarhamur
+Staðbundin greining (engin utanaðkomandi sending)
+DeepSeekþjónusta
+Uppsett en ekki notuð í þessari lotu
+Líkansniðurstöður (utanaðkomandi)
+0
+Staðbundnar OCR-studdaðar niðurstöður
+0
+Líkanathuganir
+0
+Ályktun
+Öll greining í skýrslunni er staðbundin; staðbundin OCR krefst engra
+utanaðkomandi þjónustu.
+Staðfestar niðurstöður - yfirfarnar af manni
+Niðurstöður sem yfirferðarmaður hefur samþykkt sem raunverulegar.
+Engar niðurstöður í þessum flokki.
+Niðurstöður sem þarfnast frekari rannsóknar
+Niðurstöður sem yfirferðarmaður hefur merkt opin eða frestað.
+Engar niðurstöður í þessum flokki.
+Óyfirfarnar niðurstöður greiningarvélarinnar
+Niðurstöður greiningarvélarinnar - vélrænar reglur og gervigreindar tillögur - sem engin mannleg ákvörðun liggur fyrir um. Þær eru
+EKKI staðfestar staðreyndir.
+#1 · Vélræn niðurstaða - Phase 3 · R-E1
+Flokkur - vélræn
+Óvænt tvítekning auðkennis
+Alvarleiki - vélræn
+Viðvörun
+Gæði sönnunargagna - vélræn
+Staðfest mótsögn
+Yfirferðarstaða - mannleg
+Óyfirfarin
+Tvö blöð bera sama auðkenni teikningar
+2 blöð bera auðkennið „21031-TC-902-20000-1“.
+Eftirfarandi blöð bera öll staðfærða auðkennið „21031-TC-902-20000-1“: rev-a.pdf og rev-b.pdf. Ef um er að ræða endurtekin
+blöð er það réttmætt, en bæði margin séu skoðuð.
+#1 · Vélræn samanburður - V2 skilgreind gerð · —
+Flokkur - vélræn
+Misræmi í vídd
+Alvarleiki - vélræn
+Fyrirspurn
+Gæði sönnunargagna - vélræn
+Mögulegt ósamræmi
+Yfirferðarstaða - mannleg
+Óyfirfarin
+Mögulegt ósamræmi í málsetningu milli teikninga (gerðarstig)
+Mögulegt ósamræmi í málsetningu (dýpt): COLUMN TYPE S2 er 500 á 21031-TC-902-20000-1 en 550 á
+21031-TC-902-20000-1.
+Hvað fannst: stærðin „COLUMN TYPE S2“ (cross_section_depth) mælist 500 á 21031-TC-902-20000-1 en 550 á
+21031-TC-902-20000-1 (vertical). Munur: 50 mm.
+Hvaða teikningar eiga í hlut: 21031-TC-902-20000-1 og 21031-TC-902-20000-1.
+Hvar upplýsingarnar eru staðsettar: (S2 cross section depth 500 mm from printed value 500 (dimension line x=376.0 pt,
+supported boundaries [299.7, 328.0]) and closed dashed footprint (400.0, 300.0)-(428.3, 328.3) at scale 1:50; leader (380.0,
+340.0)-(400.0, 300.0) connects the mark to the footprint; explicit element mark + closed dashed footprint + printed dimension
+Teikningayfirferð — Ítarleg greinargerð · — · Verknr. —
+Greining: run-20261027-113934-c55b0af4 · Útgáfa 01
+Bls. 7 af 9
+27.10.2026 12:33
+
+segment on both axes whose extension ticks and drawn size agree at the sheet scale; element class 'column' confirmed by
+printed note 'Steyptar súlur S1 til S11 eru sýndar á teikningum.'; type-level identity only.; S2 cross section depth 550 mm from
+printed value 550 (dimension line x=376.0 pt, supported boundaries [299.7, 330.8]) and closed dashed footprint (400.0,
+300.0)-(431.2, 331.2) at scale 1:50; leader (380.0, 340.0)-(400.0, 300.0) connects the mark to the footprint; explicit element
+mark + closed dashed footprint + printed dimension segment on both axes whose extension ticks and drawn size agree at
+the sheet scale; element class 'column' confirmed by printed note 'Steyptar súlur S1 til S11 eru sýndar á teikningum.';
+type-level identity only.).
+Heimild: deterministic samanburður á frumtexta teikninganna (enga túlkun þarf til að lesa tölurnar).
+Óvissa: Tölugildin eru lesin úr prentuðum texta og samanburðurinn er vélrænn. Efnislegur munur er ekki staðfesting á villu og segir
+ekki til um hvort gildið er rétt; staðfesta þarf hvort um sama byggingarhluta er að ræða. Samanburðurinn er á skilgreindri gerð, ekki
+einstakri einingu; hann staðfestir ekki hönnunarvillu og er aðeins vísbending sem þarf verkfræðilega yfirferð.
+Sönnunargögn (staðsetningar og tilvísanir)
+Hlutverk
+Tegund
+Teikning
+Skrá
+Síða
+Staða
+Texti
+Heimild
+sjónræn athugun
+21031-TC-902-20000-1
+rev-a.pdf
+1
+Aðeins teikningin -
+engin staðsetning skráð
+—
+Tilvísun
+tilvísun (aðeins
+samhengi)
+21031-TC-902-20000-1
+rev-b.pdf
+1
+Leyst í markteikningu í
+safninu
+21031-TC-902-20000-1
+Athugið: „Tilvísun“ er auðkenning markteikningar sem vísað er til. Hún er ekki staðfest sönnunargagn á markteikningunni; PDF-ið er opnað sem
+samhengi og engar hnit eru fundnar upp. Ef PDF vantar er það sérstaklega tekið fram.
+#2 · Vélræn samanburður - V2 skilgreind gerð · —
+Flokkur - vélræn
+Misræmi í vídd
+Alvarleiki - vélræn
+Fyrirspurn
+Gæði sönnunargagna - vélræn
+Mögulegt ósamræmi
+Yfirferðarstaða - mannleg
+Óyfirfarin
+Mögulegt ósamræmi í málsetningu milli teikninga (gerðarstig)
+Mögulegt ósamræmi í málsetningu (breidd): COLUMN TYPE S2 er 500 á 21031-TC-902-20000-1 en 550 á
+21031-TC-902-20000-1.
+Hvað fannst: stærðin „COLUMN TYPE S2“ (cross_section_width) mælist 500 á 21031-TC-902-20000-1 en 550 á
+21031-TC-902-20000-1 (horizontal). Munur: 50 mm.
+Hvaða teikningar eiga í hlut: 21031-TC-902-20000-1 og 21031-TC-902-20000-1.
+Hvar upplýsingarnar eru staðsettar: (S2 cross section width 500 mm from printed value 500 (dimension line y=366.0 pt,
+supported boundaries [398.3, 426.7]) and closed dashed footprint (400.0, 300.0)-(428.3, 328.3) at scale 1:50; leader (380.0,
+340.0)-(400.0, 300.0) connects the mark to the footprint; explicit element mark + closed dashed footprint + printed dimension
+segment on both axes whose extension ticks and drawn size agree at the sheet scale; element class 'column' confirmed by
+printed note 'Steyptar súlur S1 til S11 eru sýndar á teikningum.'; type-level identity only.; S2 cross section width 550 mm from
+printed value 550 (dimension line y=366.0 pt, supported boundaries [398.3, 429.5]) and closed dashed footprint (400.0,
+300.0)-(431.2, 331.2) at scale 1:50; leader (380.0, 340.0)-(400.0, 300.0) connects the mark to the footprint; explicit element
+mark + closed dashed footprint + printed dimension segment on both axes whose extension ticks and drawn size agree at
+the sheet scale; element class 'column' confirmed by printed note 'Steyptar súlur S1 til S11 eru sýndar á teikningum.';
+type-level identity only.).
+Heimild: deterministic samanburður á frumtexta teikninganna (enga túlkun þarf til að lesa tölurnar).
+Óvissa: Tölugildin eru lesin úr prentuðum texta og samanburðurinn er vélrænn. Efnislegur munur er ekki staðfesting á villu og segir
+ekki til um hvort gildið er rétt; staðfesta þarf hvort um sama byggingarhluta er að ræða. Samanburðurinn er á skilgreindri gerð, ekki
+einstakri einingu; hann staðfestir ekki hönnunarvillu og er aðeins vísbending sem þarf verkfræðilega yfirferð.
+Sönnunargögn (staðsetningar og tilvísanir)
+Hlutverk
+Tegund
+Teikning
+Skrá
+Síða
+Staða
+Texti
+Heimild
+sjónræn athugun
+21031-TC-902-20000-1
+rev-a.pdf
+1
+Aðeins teikningin -
+engin staðsetning skráð
+—
+Tilvísun
+tilvísun (aðeins
+samhengi)
+21031-TC-902-20000-1
+rev-b.pdf
+1
+Leyst í markteikningu í
+safninu
+21031-TC-902-20000-1
+Athugið: „Tilvísun“ er auðkenning markteikningar sem vísað er til. Hún er ekki staðfest sönnunargagn á markteikningunni; PDF-ið er opnað sem
+samhengi og engar hnit eru fundnar upp. Ef PDF vantar er það sérstaklega tekið fram.
+Teikningayfirferð — Ítarleg greinargerð · — · Verknr. —
+Greining: run-20261027-113934-c55b0af4 · Útgáfa 01
+Bls. 8 af 9
+27.10.2026 12:33
+
+Hafnaðar eða leystar niðurstöður
+Niðurstöður sem yfirferðarmaður hefur hafnað eða merkt leystar.
+Engar niðurstöður í þessum flokki.
+Úreltar niðurstöður - ekki staðfestar í nýjustu greiningu
+Niðurstöður sem nýjasta greiningin staðfesti ekki. Söguleg yfirferð er varðveitt en á ekki við núverandi gögn.
+Engar niðurstöður í þessum flokki.
+Takmarkanir og fyrirvarar
+- Skýrslan endurspeglar eingöngu það sem skráð er í gagnagrunni verkefnisins; hún er ekki óháð endurskoðun teikninganna.
+- Gervigreindarniðurstöður eru tillögur byggðar á sjónrænni greiningu; þær verða aðeins staðfestar mótsagnir eftir mannlega
+yfirferð.
+- Þekja greiningarinnar er ekki jöfn því að finna allar mögulegar mótsagnir.
+- Staðsetning sönnunargagna er „nákvæm“ aðeins þegar hún kemur úr textalagi PDF; líkanmat er alltaf merkt „áætluð“.
+- V1 samanburður á skilgreindri gerð er vélrænn og byggir á prentuðum texta og skráðum samböndum; hann staðfestir ekki
+einstaka líkamlega einingu og munur er aðeins vísbending.
+- 2 möguleg samanburðarpör á skilgreindri gerð voru hafnað (vantar, óskýrt eða misræmi í útgáfu, verkefni eða gildandi uppruna).
+Hafnun er ekki samþykki og skilur verkfræðilega þekju óklára.
+- 2 möguleg samanburðarpör milli teikningaútgáfa voru hafnað vegna óstaðfestrar grunnteikningar, útgáfuauðkennis, verkefnis,
+teikningarsamhengis eða gildandi uppruna. Hafnun er ekki samþykki og skilur verkfræðilega þekju óklára.
+- Þar af voru 2 möguleg samanburðarpör milli teikningaútgáfa hafnað vegna þess að prentað teikningarauðkenni var aðeins lesið
+með OCR, uppruni auðkennis var ekki staðfestur sem native/fused, eða nauðsynlegt útgáfu-/verkefnasvið var ekki staðfest sem
+native. Skráarnafn er ekki sönnun og OCR-eingöngu auðkenni getur ekki heimilað útgáfubreytingu; verkfræðileg þekja er ófull.
+- Heildarþekja greiningarinnar er ekki full eftir þessa lotu; fjarvera niðurstaðna er ekki sönnun um hreina teikningu.
+- Engin utanaðkomandi sjónræn greining liggur að baki þessari skýrslu.
+- Greiningin er ÓLOKIN verkfræðileg yfirferð: nauðsynleg sönnunargögn eða samanburðir lágu ekki fyrir (4 óleyst atriði).
+Niðurstöður endurspegla ekki heildstæða yfirferð.
+- Teikningasafnsyfirferð sýnir prentaðar tilvísanir og hvort markteikning finnist í því safni sem var lagt fram. Hún fullyrðir ekki að
+tilvísun sé skilyrt afhending, hönnunarvilla eða að útdráttur hafi mistekist.
+- Engin utanaðkomandi gervigreindargreining var keyrð í þessari lotu; allar niðurstöður koma úr staðbundinni greiningu eða eru
+óstuddar tillögur sem skráðar eru sem slíkar.
+Þessi skýrsla er vinnugagn sem byggir á skráðum greiningargögnum og mannlegri yfirferð. Hún er ekki formleg verkfræðileg
+samþykkt, vottun eða hönnunaryfirlýsing.
+Teikningayfirferð — Ítarleg greinargerð · — · Verknr. —
+Greining: run-20261027-113934-c55b0af4 · Útgáfa 01
+Bls. 9 af 9
+27.10.2026 12:33

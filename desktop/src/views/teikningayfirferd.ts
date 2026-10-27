@@ -537,7 +537,17 @@ function renderDetailsPanel(container: HTMLElement): void {
     { class: "details-scroll" },
     h("div", { class: "details-title", text: finding.title_is }),
     h("div", { class: "row wrap" }, categoryBadge(finding.category), badge(vocab("findingKind", finding.kind), "plain"), finding.rule_id ? h("span", { class: "pill-run", text: finding.rule_id }) : null),
-    h("div", { class: "callout info" }, icon("info", 16), h("span", { text: t("review.trustNote") })),
+    h(
+      "div",
+      { class: "callout info" },
+      icon("info", 16),
+      h("span", {
+        text:
+          finding.category === "revision_dimension_change"
+            ? t("review.revisionTrustNote")
+            : t("review.trustNote"),
+      }),
+    ),
     section(t("review.detail.explanation"), finding.summary_is),
     finding.detail_is && finding.detail_is !== finding.summary_is ? section(t("review.detail.observations"), localizeFindingDetail(finding.detail_is)) : null,
     section(
@@ -562,6 +572,12 @@ function renderDetailsPanel(container: HTMLElement): void {
       ),
     ),
     finding.uncertainty_is ? section(t("review.detail.uncertainty"), finding.uncertainty_is) : null,
+    finding.duplicate_claims?.length
+      ? h("div", {
+          class: "hint",
+          text: t("review.detail.duplicateClaims"),
+        })
+      : null,
     section(
       t("review.detail.reviewStatus"),
       h(

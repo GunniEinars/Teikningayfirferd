@@ -148,6 +148,12 @@ ok(
   "done stage defers to the backend visual_incomplete verdict",
   /job\?\.visual_incomplete/.test(verkefniTs),
 );
+ok(
+  "a genuine job failure shows the failing step and its Icelandic error",
+  /job\.failed_step/.test(verkefniTs) &&
+    /job\.error/.test(verkefniTs) &&
+    /analysis\.failure\.step/.test(verkefniTs),
+);
 
 console.log("document inventory connection contract");
 const nidurstodurTs = readFileSync(join(srcDir, "views", "nidurstodur.ts"), "utf8");
@@ -592,6 +598,29 @@ ok(
   ) &&
     /worstStage\(comparison, xv\.state\)/.test(verkefniViewTs),
 );
+ok(
+  "CORE 3B reports explicit cross-revision work instead of 'nothing to compare'",
+  /function nativeCrossRevisionCoverage\(\)/.test(verkefniViewTs) &&
+    /cross_revision_pairs_admitted/.test(verkefniViewTs) &&
+    /cross_revision_quarantined_candidates/.test(verkefniViewTs) &&
+    /function crossRevisionStage\(\)/.test(verkefniViewTs) &&
+    /analysis\.comparison\.crossRevisionComplete/.test(verkefniViewTs),
+);
+ok(
+  "CORE 3B never counts a revision change as a possible defect",
+  /function isRevisionChange\(item: ComparisonRecord\)/.test(nidurstodurTs) &&
+    /Math\.max\(0, groupCounts\.different - revisionChanges\)/.test(nidurstodurTs) &&
+    /results\.comparison\.revisionChangeCard/.test(nidurstodurTs) &&
+    /results\.comparison\.revisionChangeNote/.test(i18nTs) &&
+    /item\.classification === "revision_change"/.test(nidurstodurTs),
+);
+ok(
+  "CORE 3B keeps a failed/incomplete cross-revision stage visible",
+  /cross_revision_engineering_gap/.test(typesTs) &&
+    /crossRevisionFailed/.test(verkefniViewTs) &&
+    /state: "failed"/.test(verkefniViewTs) &&
+    /cross_revision_status/.test(verkefniViewTs),
+);
 
 console.log("review workspace state-preservation contract");
 const stateTs = readFileSync(join(srcDir, "state.ts"), "utf8");
@@ -602,6 +631,21 @@ ok(
   noteFnStart !== -1 && /emit\("reviewDirty"\)/.test(noteFn) && !/emit\("reviewDraft"\)/.test(noteFn),
 );
 const reviewTs = readFileSync(join(srcDir, "views", "teikningayfirferd.ts"), "utf8");
+ok(
+  "CORE 3B current comparison totals exclude preserved history",
+  /const currentItems = items\.filter\(\(item\) => !item\.machine_stale\)/.test(
+    nidurstodurTs,
+  ) &&
+    /results\.comparison\.historyPreserved/.test(nidurstodurTs) &&
+    /results\.comparison\.staleNote/.test(nidurstodurTs) &&
+    /results\.comparison\.historyPreserved/.test(i18nTs),
+);
+ok(
+  "CORE 3B review workspace never calls a revision change a possible defect",
+  /review\.revisionTrustNote/.test(reviewTs) &&
+    /revision_dimension_change/.test(reviewTs) &&
+    /review\.revisionTrustNote/.test(i18nTs),
+);
 ok(
   "review panel preserves the details scroll position across a status re-render",
   /const priorScroll = sameFinding\s*\?\s*container\.querySelector<HTMLElement>\("\.details-scroll"\)\?\.scrollTop \?\? 0\s*:\s*0;/.test(reviewTs),

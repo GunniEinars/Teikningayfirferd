@@ -19,9 +19,9 @@ from bim_engine.constants import (
     DCMP_DIFFERENT,
     DCMP_EQUAL,
     SKILL_DIMENSION_CONSISTENCY,
-    SKILL_DIMENSION_CONSISTENCY_VERSION,
 )
 from bim_engine.drawing_model import build_collection_model
+from bim_engine.skill_dimension import V2_DIMENSION_COMPARISON_SKILL_VERSION
 from bim_engine.orchestrator import build_evidence_snapshot, run_from_plan
 from bim_engine.review_contract import build_review_contract
 from bim_engine.specialist_planning import plan_specialist_work
@@ -135,7 +135,7 @@ def test_equal_and_conflicting_comparisons_are_persisted_and_exposed(tmp_path):
     candidate = execution.synthesis.candidates[0]
     comparison = candidate.payload["comparison"]
     assert comparison["element_identifier"] == "TS60"
-    assert comparison["skill_version"] == SKILL_DIMENSION_CONSISTENCY_VERSION
+    assert comparison["skill_version"] == V2_DIMENSION_COMPARISON_SKILL_VERSION
     assert comparison["source"]["pdf_x"] is not None
     assert comparison["target"]["pdf_x"] is not None
     assert {comparison["source"]["page_uid"], comparison["target"]["page_uid"]} == {

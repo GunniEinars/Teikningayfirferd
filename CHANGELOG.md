@@ -4,6 +4,223 @@ Factual version history. Historical benchmark outcomes and limitations are
 preserved as recorded; they are not rewritten. Where a phase produced a report,
 the report file is named.
 
+## CORE 3B-P - Truthful PDF execution, coverage and provider usage (unreleased; 2026-10-27)
+
+Record: `CORE3BP_PDF_TRUTH_CORRECTION.md`. Implementer's evidence only; not an
+independent review, certification, release or push. This corrects the single
+independently confirmed Core 3B acceptance blocker in both production PDF kinds.
+
+- **NO FALSE "UNUSED PROVIDER".** `collect_report_data` no longer derives provider
+  usage from a configured provider name or from `analysis_mode.v2` alone. A V1
+  run now projects the persisted `visual_model_responses` of its own
+  `visual_runs` and distinguishes configured / attempted / used / scripted /
+  offline / unknown. The accepted legacy run with eight DeepSeek HTTP 200
+  responses is disclosed as confirmed external activity; it is not described as
+  "configured but unused" or "all analysis local".
+- **NO FALSE COMPLETION/COVERAGE.** The shared execution projection now consults
+  the latest persisted `phase=full` visual run. A `completed_with_failures` pass,
+  a failed/stopped/interrupted/paused/running pass, or incomplete page coverage
+  yields `Lokið með villum`, `Mistókst`, `Staðvað`, `Rofið`, `Í bið`, `Í vinnslu`
+  or `Óvíst` and `Hlutaþekja`; it can no longer print `Lokið` + `Full
+  verkfræðileg þekja` solely because detection completed. `analysis_coverage`
+  gains explicit `visual_pass_complete`/`visual_pass_limitations` and its rules
+  become partial when the visual scope is incomplete.
+- **FINDINGS PRESERVED.** Detection findings and accepted reviews remain visible;
+  a failed visual task creates no finding and no optimistic status. Both PDF kinds
+  and the Results status helper read the same projection; long limitation text
+  wraps.
+- **VERSIONS.** `CONTRACT_VERSION` **1.24.0**; PDF report **1.5.5**. V1 native
+  comparison 1.8.0, cross-revision adapter 1.2.0, dimension skill 1.7.0,
+  `COVERAGE_VERSION` 1.6.0, `INDEX_RULE_VERSION` 2.6.0 and schema v18 unchanged.
+- **BOUNDARIES.** No comparator, revision-identity admission, OCR identity
+  authority, V1/V2 scheduling, visual resume, provider routing, network
+  authorization, SQLite schema, finding materialization or review-persistence
+  change; no provider request. Evidence: `tests/test_core3bp_pdf_truth.py`
+  (17 tests), the neighboring report/contract suites, full Python **2406 passed,
+  14 skipped**, desktop typecheck/status (13 scenarios), Rust **171 passed, 1
+  ignored**, packaging guards, and rendered production PDFs from copied isolated
+  Core 3BF runs.
+
+## CORE 3B-F - OCR identity authority and Full Review visual resume (unreleased; 2026-10-27)
+
+Record: `CORE3BF_IDENTITY_AND_RESUME_CORRECTION.md`. Implementer's evidence only;
+not an independent review, certification, release or push. This corrects the two
+independently confirmed Core 3B blockers.
+
+- **OCR-ONLY IDENTITY IS NOT A BASE.** Cross-revision admission now consults the
+  persisted identity authority. A page with
+  `ocr_only_titleblock_identity=true` or `titleblock_evidence_origin="ocr"` is
+  refused with `revision_pair_printed_identity_ocr_supported`; a missing or
+  unrecognised origin is refused with
+  `revision_pair_printed_identity_authority_unproven`. Native and fused
+  title-block identity remain admitted. A field named
+  `titleblock_identifier` is not proof of native evidence, and filename
+  agreement is not corroboration.
+- **REQUIRED FIELDS ARE INDEPENDENT.** The identity layer now additively persists
+  `evidence_json.titleblock_field_origins` from the existing field evidence
+  origin (no schema change). Revision and project evidence must each be native;
+  an OCR, fused, unknown or legacy-missing per-field origin refuses the pair with
+  `revision_pair_evidence_authority_unproven`. A native drawing number cannot
+  corroborate an OCR-read revision/project value. Refusals create no finding,
+  preserve the exact pair and actual origin, and make coverage partial.
+- **NO FALSE OCR REVISION.** Two OCR-only readings that appear to match despite
+  different source numbers are refused; no `revision_dimension_change` is
+  produced. Existing filename-only, ambiguous, placeholder, missing, revision,
+  project, context and source refusals are preserved.
+- **VISUAL RESUME DECISION CORRECTED.** The shell now asks the engine for the
+  persisted `phase=full` visual run before forwarding `--resume`. A
+  comparison-only `v1_native_dimension_comparison` checkpoint no longer triggers
+  `VisualRunNotFoundError`; a genuine new full visual pass is established.
+  Existing full runs are still resumed under the engine's strict compatibility
+  checks, and V2 keeps its own ledger/resume semantics. A status-probe failure
+  preserves the original fail-closed resume path. The engine still refuses a
+  resume it cannot honour; the error is not suppressed.
+- **TRUTHFUL FAILURE DISPLAY.** A failed job step now shows the failed step and
+  the Icelandic `job.error` in the project progress card; technical detail is
+  logged, not rendered as a raw traceback. Completed execution with incomplete
+  engineering coverage remains a partial/limitation state, not a crash.
+- **VERSIONS.** `CONTRACT_VERSION` **1.23.0**; V1 native comparison **1.8.0**;
+  cross-revision adapter **1.2.0**; PDF report **1.5.4**; `COVERAGE_VERSION`
+  1.6.0, dimension skill 1.7.0, `INDEX_RULE_VERSION` 2.6.0 and schema v18
+  unchanged. Phase 5H/5I registry entries record the authorized
+  `visual_controller.py` rebaseline. No schema/migration, comparator, provider,
+  OCR engine, scheduler, bridge/installer or release change.
+- **EVIDENCE.** `tests/test_core3b_cross_revision.py` (39 tests) and
+  `tests/test_core3bf_resume_phase.py` (2 tests); full Python **2390 passed, 14
+  skipped**; desktop typecheck/layout/analysis/analysis-copy **115/115 layout**
+  plus typecheck and analysis contracts; Rust **171 passed, 1 ignored**; all
+  packaging guards passed. Actual Tauri/WebView2 source app with isolated
+  synthetic roots: a normal V2 fresh full review produced two V1 revision
+  findings, V2 partial and zero external requests; a visible-UI V1 resume with a
+  comparison-only checkpoint created a real full visual pass (3/3 tasks,
+  `scripted_fixture`, `is_live=0`) and preserved both findings; OCR-only and
+  mixed-origin projects refused with partial coverage and correct reasons; both
+  PDFs carried the refusal/revision text. **Disclosed verification incident:** the
+  first V1 GUI resume used the configured DeepSeek provider with synthetic PDFs
+  only (8 HTTP 200 responses) in the isolated root; it is excluded from the
+  no-network claim. A later null-provider attempt was refused locally with no HTTP
+  and failed honestly in the UI. The native Save As dialog and a human-review UI
+  action were **not automated**. Evidence: `snapshots/core3bf/`.
+
+## CORE 3B-R - cross-revision printed-identity authority correction (unreleased; 2026-10-27)
+
+Record: `CORE3BR_IDENTITY_CORRECTION.md`. Implementer's evidence only; not an
+independent review, certification, release or push. This corrects the two
+independently confirmed Core 3B revision-identity defects.
+
+- **FILENAME-ONLY IDENTITY IS NOT A BASE.** Cross-revision admission now reads
+  `drawing_identities.titleblock_identifier` (and its normalized form), not the
+  full identity. Two files with the same filename in different folders and no
+  printed number are refused with
+  `revision_pair_printed_identity_missing`; no base is fabricated and no
+  revision-change finding is created.
+- **PERSISTED AMBIGUITY IS REFUSED.** Any non-empty
+  `drawing_identities.evidence_json.ambiguity`, or independently re-derived
+  competing admitted title-block hypotheses, refuses the pair with
+  `revision_pair_printed_identity_ambiguous`. A selected primary display number
+  is never treated as an unambiguous authoritative identity.
+- **DISTINCT REFUSALS AND COVERAGE.** Missing, ambiguous and (for an
+  already-admitted malformed value) placeholder printed identities are distinct
+  reasons. A refusal preserves the exact page pair, creates no finding and makes
+  engineering coverage partial. Valid pairs elsewhere in the same run remain
+  admitted; an unrelated project or drawing pair is not made incomplete merely
+  for lacking a revision relationship.
+- **BOUND PROVENANCE.** `revision_pair.identity_evidence` records both page
+  identities, printed and normalized title-block identifiers, filename context,
+  agreement classification, ambiguity evaluation, identifier source/evidence
+  origin and the admission reason. Each side carries the same fields. Comparator
+  reorientation swaps the identity evidence with the source/target sides.
+- **NO COMPARATOR/PARSER/OCR CHANGE.** `skill_dimension.compare_dimension_pairs`,
+  same-revision cross-sheet comparison, Core 3A cross-view comparison,
+  native/OCR admission, V2 materialization, duplicate suppression, finding
+  freshness, human-review preservation, the relationship graph and schema v18
+  are unchanged. A revision change remains an inquiry, not a confirmed defect;
+  `revision_order_known=false` remains.
+- **VERSIONS.** `CONTRACT_VERSION` **1.22.0**; V1 native comparison **1.7.0**;
+  cross-revision adapter **1.1.0**; PDF report **1.5.3**; `COVERAGE_VERSION`
+  1.6.0, dimension skill 1.7.0, `INDEX_RULE_VERSION` 2.6.0 and schema v18
+  unchanged. No schema/migration, provider, OCR engine, scheduler,
+  bridge/installer or release change.
+- **EVIDENCE.** `tests/test_core3b_cross_revision.py` (31 tests) plus the full
+  Python **2380 passed, 14 skipped**; desktop typecheck/layout/analysis/
+  analysis-copy **114 passed**; Rust **165 passed, 1 ignored** (162 lib + 3
+  integration); all four packaging guards passed. The actual Tauri/WebView2
+  development app was run with isolated synthetic roots through the normal
+  offline Full Review action: filename-only and competing printed identities were
+  refused with partial coverage and no finding, the valid printed pair produced
+  two advisory revision changes, equal values produced none, and Results plus
+  both PDFs carried the same persisted evidence. Repeated resumes did not
+  duplicate findings, comparisons or refusals. The native GUI Save As dialog was
+  **not automated**. No remote provider was observed or required. Evidence:
+  `snapshots/core3br/`.
+
+## CORE 3B - cross-revision engineering comparison (unreleased; 2026-10-27)
+
+Record: `CORE3B_CROSS_REVISION_IMPLEMENTATION.md`. Implementer's evidence only;
+not an independent review, certification, release or push.
+
+- **EXPLICIT REVISION-PAIR ADMISSION.** The existing V1 page-pair comparator now
+  admits a narrowly proven `drawing_revision_of` pair: the same complete
+  normalized printed drawing number, two distinct complete non-placeholder
+  explicit revisions, the same normalized project, a positively agreeing
+  discipline/type/category with no conflicting context field, current source
+  bytes, a shared explicit element mark and native printed-mm S-chains. The
+  slice does not parse a revision suffix out of a drawing number, does not pair
+  similar-looking identifiers, and does not infer physical-instance identity.
+- **REVISION CHANGE IS NOT A DEFECT.** Equal values are completed
+  `comparable_equal` comparisons with no finding. A changed value is persisted
+  as `revision_dimension_change`, severity `inquiry`, confidence
+  `revision_change`, with Icelandic text that says it is a revision change, not
+  a confirmed design error, and that neither revision is asserted to be newer or
+  correct. No chronology is invented (`revision_order_known=false`). The
+  comparator still decides equality/difference/incompatibility; the read path
+  re-orients the revision proof to the exact comparator anchors and checks page,
+  value, unit and chain key.
+- **REFUSAL, QUARANTINE AND FAILURE.** Missing/ambiguous/placeholder revisions,
+  an unproven base, project/context/source mismatch and OCR-assisted evidence
+  are refused (historical `revision_mismatch` is preserved; an additive
+  `revision_pair_refusal` records the precise reason). Quarantined same-subject
+  chains on a proven pair are coverage limitations without admission or
+  finding. Refusal, quarantine, a failed/deferred cross-revision pass or a
+  failed native pass makes engineering coverage partial; no finding is
+  fabricated.
+- **V2 DUPLICATE PROVENANCE.** V2 materialization authority is unchanged. A V2
+  `conflicting_dimension` claim that exactly or subject-equivalently matches a
+  canonical V1 revision change is attached as `duplicate_claims` /
+  `duplicate_comparisons` (including its review status/note) and is excluded
+  from current comparison/finding counts. A stale V1 revision claim never
+  absorbs a current V2 claim. Same-revision V1/V2 comparisons still collapse to
+  one operator-facing item after the V1 skill version moved ahead.
+- **CURRENT VERSUS HISTORY.** The contract adds
+  `current_count`/`stale_count`, `by_current_state`/`by_current_kind` and
+  `current_revision_changes`. A superseded native container (for example after a
+  skill-version change) or a source-mutated comparison is preserved but excluded
+  from current totals; Results shows a `Saga (úrelt)` badge/history note and
+  both PDFs show a history row. Results and both PDFs count revision changes
+  separately from "possible difference" and never label a revision change with
+  defect wording.
+- **VERSIONS.** `CONTRACT_VERSION` **1.21.0**; V1 native comparison **1.6.0**;
+  dimension skill **1.7.0**; cross-revision adapter **1.0.0**; PDF report
+  **1.5.2**; `COVERAGE_VERSION` 1.6.0, `INDEX_RULE_VERSION` 2.6.0 and schema v18
+  unchanged. The comparison input digest now includes the skill and cross-view/
+  cross-revision versions so a version change creates a new container instead of
+  reusing stale claims. The Phase 5H tracked `constants.py` hash was
+  re-baselined through the logged Phase 5H/5I mechanism. No new parser,
+  comparator, graph, evidence store, scheduler, provider or OCR path; V2,
+  installed/frozen analysis, the view-reference property gate and later CORE
+  slices are untouched.
+- **EVIDENCE.** `tests/test_core3b_cross_revision.py` (21 tests) plus the full
+  Python **2370 passed, 14 skipped**; desktop typecheck/layout/localization/
+  analysis contracts passed; Rust **165 passed, 1 ignored**; all four packaging
+  guards passed. The actual Tauri/WebView2 development app was run against
+  isolated roots with changed/equal/three-revision/unproven-base projects
+  through the normal offline Full Review action, including current-vs-history
+  counts, an accepted review surviving a repeat run, a source-mutation warning
+  and restore, and both PDFs from the same persisted runs. The native GUI save
+  dialog was **not automated**. No remote provider was used
+  (`provider_live=false`, `live_requests=0`, `external_requests=0`). Evidence:
+  `snapshots/core3b/`.
+
 ## CORE 3A-F - cross-view failure propagation correction (unreleased; 2026-10-26)
 
 Record: `CORE3AF_FAILURE_PROPAGATION_CORRECTION.md`. Implementer's evidence

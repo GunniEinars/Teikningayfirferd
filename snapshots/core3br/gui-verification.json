@@ -1,0 +1,1280 @@
+{
+  "gui_root": "C:\\Users\\goe\\AppData\\Local\\Temp\\kilo\\core3br\\gui",
+  "tauri": "source `npm run tauri dev` (debug WebView2), isolated BIM_APP_ROOT/BIM_ENGINE_DATA_ROOT/WEBVIEW2_USER_DATA_FOLDER; BIM_V2_DEV=1; BIM_DEBUG_WS_PORT=9222; normal offline Full Review",
+  "projects": {
+    "changed": {
+      "project_id": "prj-3b10000000000001",
+      "run_id": "run-20261027-081047-531d0d48",
+      "source_root": "C:\\Users\\goe\\AppData\\Local\\Temp\\kilo\\core3br\\gui\\projects\\changed\\src",
+      "identities": [
+        {
+          "page_uid": "c1b6586e03fbf6fb08a632e12a45d13131f9ceb14c723fe15a0e8dde17d414b4",
+          "full_identifier": "21031-TC-902-20000-1",
+          "titleblock_identifier": "21031-TC-902-20000-1",
+          "filename_identifier": null,
+          "revision": "B",
+          "drawing_type": "Grunnmynd",
+          "agreement": "titleblock_only",
+          "ambiguity": null,
+          "titleblock_evidence_origin": "native"
+        },
+        {
+          "page_uid": "e121651c593466ecb153d2bce9680e72eeda8f4cac8104660cc66f245dd62504",
+          "full_identifier": "21031-TC-902-20000-1",
+          "titleblock_identifier": "21031-TC-902-20000-1",
+          "filename_identifier": null,
+          "revision": "A",
+          "drawing_type": "Grunnmynd",
+          "agreement": "titleblock_only",
+          "ambiguity": null,
+          "titleblock_evidence_origin": "native"
+        }
+      ],
+      "counts": {
+        "total": 3,
+        "visual": 2,
+        "revision_change_findings": 2,
+        "native_dimension_comparison_findings": 2,
+        "comparisons": 2,
+        "current": 3,
+        "stale": 0,
+        "confirmed_current": 0
+      },
+      "comparisons": {
+        "count": 2,
+        "current_count": 2,
+        "stale_count": 0,
+        "current_revision_changes": 2,
+        "items": [
+          {
+            "comparison_id": 1,
+            "kind": "v1_native_dimension_consistency",
+            "machine_stale": false,
+            "state": "comparable_different",
+            "classification": "revision_change",
+            "source_value": 550.0,
+            "target_value": 500.0,
+            "revision_proof": {
+              "kind": "admitted",
+              "base_identifier": "21031-TC-902-20000-1",
+              "normalized_base_identifier": "21031-TC-902-20000-1",
+              "admission_reason": "complete_unambiguous_printed_titleblock_identifier_equal+distinct_explicit_revisions+same_project+compatible_drawing_context",
+              "identity_evidence": {
+                "admission_reason": "complete_unambiguous_printed_titleblock_identifier_equal+distinct_explicit_revisions+same_project+compatible_drawing_context",
+                "admitted": true,
+                "ambiguity_evaluated": true,
+                "competing_titleblock_identifiers": false,
+                "identity_basis": "printed_titleblock_identifier",
+                "source": {
+                  "agreement": "titleblock_only",
+                  "ambiguity": null,
+                  "filename_identifier": null,
+                  "identifier_source": "titleblock",
+                  "normalized_printed_titleblock_identifier": "21031-TC-902-20000-1",
+                  "ocr_only_titleblock_identity": false,
+                  "page_index": 0,
+                  "page_uid": "c1b6586e03fbf6fb08a632e12a45d13131f9ceb14c723fe15a0e8dde17d414b4",
+                  "printed_titleblock_identifier": "21031-TC-902-20000-1",
+                  "rel_path": "rev-b.pdf",
+                  "titleblock_evidence_origin": "native"
+                },
+                "target": {
+                  "agreement": "titleblock_only",
+                  "ambiguity": null,
+                  "filename_identifier": null,
+                  "identifier_source": "titleblock",
+                  "normalized_printed_titleblock_identifier": "21031-TC-902-20000-1",
+                  "ocr_only_titleblock_identity": false,
+                  "page_index": 0,
+                  "page_uid": "e121651c593466ecb153d2bce9680e72eeda8f4cac8104660cc66f245dd62504",
+                  "printed_titleblock_identifier": "21031-TC-902-20000-1",
+                  "rel_path": "rev-a.pdf",
+                  "titleblock_evidence_origin": "native"
+                }
+              },
+              "revision_order_known": false,
+              "source_revision": "B",
+              "target_revision": "A",
+              "source_page_uid": "c1b6586e03fbf6fb08a632e12a45d13131f9ceb14c723fe15a0e8dde17d414b4",
+              "target_page_uid": "e121651c593466ecb153d2bce9680e72eeda8f4cac8104660cc66f245dd62504",
+              "source_titleblock_identifier": "21031-TC-902-20000-1",
+              "target_titleblock_identifier": "21031-TC-902-20000-1",
+              "attribution_consistent": true
+            }
+          },
+          {
+            "comparison_id": 2,
+            "kind": "v1_native_dimension_consistency",
+            "machine_stale": false,
+            "state": "comparable_different",
+            "classification": "revision_change",
+            "source_value": 550.0,
+            "target_value": 500.0,
+            "revision_proof": {
+              "kind": "admitted",
+              "base_identifier": "21031-TC-902-20000-1",
+              "normalized_base_identifier": "21031-TC-902-20000-1",
+              "admission_reason": "complete_unambiguous_printed_titleblock_identifier_equal+distinct_explicit_revisions+same_project+compatible_drawing_context",
+              "identity_evidence": {
+                "admission_reason": "complete_unambiguous_printed_titleblock_identifier_equal+distinct_explicit_revisions+same_project+compatible_drawing_context",
+                "admitted": true,
+                "ambiguity_evaluated": true,
+                "competing_titleblock_identifiers": false,
+                "identity_basis": "printed_titleblock_identifier",
+                "source": {
+                  "agreement": "titleblock_only",
+                  "ambiguity": null,
+                  "filename_identifier": null,
+                  "identifier_source": "titleblock",
+                  "normalized_printed_titleblock_identifier": "21031-TC-902-20000-1",
+                  "ocr_only_titleblock_identity": false,
+                  "page_index": 0,
+                  "page_uid": "c1b6586e03fbf6fb08a632e12a45d13131f9ceb14c723fe15a0e8dde17d414b4",
+                  "printed_titleblock_identifier": "21031-TC-902-20000-1",
+                  "rel_path": "rev-b.pdf",
+                  "titleblock_evidence_origin": "native"
+                },
+                "target": {
+                  "agreement": "titleblock_only",
+                  "ambiguity": null,
+                  "filename_identifier": null,
+                  "identifier_source": "titleblock",
+                  "normalized_printed_titleblock_identifier": "21031-TC-902-20000-1",
+                  "ocr_only_titleblock_identity": false,
+                  "page_index": 0,
+                  "page_uid": "e121651c593466ecb153d2bce9680e72eeda8f4cac8104660cc66f245dd62504",
+                  "printed_titleblock_identifier": "21031-TC-902-20000-1",
+                  "rel_path": "rev-a.pdf",
+                  "titleblock_evidence_origin": "native"
+                }
+              },
+              "revision_order_known": false,
+              "source_revision": "B",
+              "target_revision": "A",
+              "source_page_uid": "c1b6586e03fbf6fb08a632e12a45d13131f9ceb14c723fe15a0e8dde17d414b4",
+              "target_page_uid": "e121651c593466ecb153d2bce9680e72eeda8f4cac8104660cc66f245dd62504",
+              "source_titleblock_identifier": "21031-TC-902-20000-1",
+              "target_titleblock_identifier": "21031-TC-902-20000-1",
+              "attribution_consistent": true
+            }
+          }
+        ]
+      },
+      "native_dimension_comparison": {
+        "status": "completed",
+        "version": "1.7.0",
+        "pairs_considered": 2,
+        "pairs_admitted": 2,
+        "pairs_refused": 0,
+        "refusal_counts": {},
+        "engineering_complete": true,
+        "cross_revision_status": "completed",
+        "cross_revision_version": "1.1.0",
+        "cross_revision_reason": null,
+        "cross_revision_pairs_considered": 2,
+        "cross_revision_pairs_admitted": 2,
+        "cross_revision_pairs_refused": 0,
+        "cross_revision_pairs_suppressed_by_subject_anchor": 0,
+        "cross_revision_equal_comparisons": 0,
+        "cross_revision_different_comparisons": 2,
+        "cross_revision_findings": 2,
+        "cross_revision_quarantined_candidates": 0,
+        "cross_revision_refusal_counts": {},
+        "cross_revision_limited": false
+      },
+      "findings": [
+        {
+          "finding_id": 1,
+          "category": "revision_dimension_change",
+          "severity": "inquiry",
+          "confidence": "revision_change",
+          "review_status": "unreviewed",
+          "machine_stale": false,
+          "summary_is": "Breyting á málsetningu milli teikningaútgáfa: COLUMN TYPE S2 (breidd) er 550 mm í útgáfu B en 500 mm í útgáfu A af sama grunnteikningi (21031-TC-902-20000-1). Þetta er breyting milli útgáfa, ekki staðfest hönnunarvilla, og krefst mannlegrar yfirferðar.",
+          "revision_pair": {
+            "scope": "cross_revision_type_level",
+            "version": "1.1.0",
+            "advisory_authority": "advisory_type_level_revision_change",
+            "base_identifier": "21031-TC-902-20000-1",
+            "normalized_base_identifier": "21031-TC-902-20000-1",
+            "admission_reason": "complete_unambiguous_printed_titleblock_identifier_equal+distinct_explicit_revisions+same_project+compatible_drawing_context",
+            "identity_evidence": {
+              "admission_reason": "complete_unambiguous_printed_titleblock_identifier_equal+distinct_explicit_revisions+same_project+compatible_drawing_context",
+              "admitted": true,
+              "ambiguity_evaluated": true,
+              "competing_titleblock_identifiers": false,
+              "identity_basis": "printed_titleblock_identifier",
+              "source": {
+                "agreement": "titleblock_only",
+                "ambiguity": null,
+                "filename_identifier": null,
+                "identifier_source": "titleblock",
+                "normalized_printed_titleblock_identifier": "21031-TC-902-20000-1",
+                "ocr_only_titleblock_identity": false,
+                "page_index": 0,
+                "page_uid": "c1b6586e03fbf6fb08a632e12a45d13131f9ceb14c723fe15a0e8dde17d414b4",
+                "printed_titleblock_identifier": "21031-TC-902-20000-1",
+                "rel_path": "rev-b.pdf",
+                "titleblock_evidence_origin": "native"
+              },
+              "target": {
+                "agreement": "titleblock_only",
+                "ambiguity": null,
+                "filename_identifier": null,
+                "identifier_source": "titleblock",
+                "normalized_printed_titleblock_identifier": "21031-TC-902-20000-1",
+                "ocr_only_titleblock_identity": false,
+                "page_index": 0,
+                "page_uid": "e121651c593466ecb153d2bce9680e72eeda8f4cac8104660cc66f245dd62504",
+                "printed_titleblock_identifier": "21031-TC-902-20000-1",
+                "rel_path": "rev-a.pdf",
+                "titleblock_evidence_origin": "native"
+              }
+            },
+            "revision_order_known": false,
+            "revision_order_basis": "not_established_by_authoritative_metadata",
+            "context_agreement": [
+              "drawing_type"
+            ],
+            "attribution_consistent": true,
+            "element_identifier": "COLUMN TYPE S2",
+            "property_name": "cross_section_width",
+            "direction": "horizontal",
+            "delta": 50.0,
+            "source": {
+              "page_uid": "c1b6586e03fbf6fb08a632e12a45d13131f9ceb14c723fe15a0e8dde17d414b4",
+              "page_index": 0,
+              "rel_path": "rev-b.pdf",
+              "source_identifier": "21031-TC-902-20000-1",
+              "titleblock_identifier": "21031-TC-902-20000-1",
+              "normalized_titleblock_identifier": "21031-TC-902-20000-1",
+              "filename_identifier": null,
+              "identity_agreement": "titleblock_only",
+              "identity_ambiguity": null,
+              "identifier_source": "titleblock",
+              "titleblock_evidence_origin": "native",
+              "ocr_only_titleblock_identity": false,
+              "revision": "B",
+              "project": "77031",
+              "drawing_type": "Grunnmynd",
+              "discipline": null,
+              "scale": "1:50",
+              "value": 550.0,
+              "raw_value": "550",
+              "unit": "mm",
+              "unit_basis": "printed_mm_declaration",
+              "pdf_x": 413.9285,
+              "pdf_y": 366.0,
+              "chain_key": "d22a5b0a62cada2c094de06171f2553eb3dea423303c364360300904e81b0d41",
+              "evidence_geometry_chain_key": "d22a5b0a62cada2c094de06171f2553eb3dea423303c364360300904e81b0d41",
+              "attribution_consistent": true
+            },
+            "target": {
+              "page_uid": "e121651c593466ecb153d2bce9680e72eeda8f4cac8104660cc66f245dd62504",
+              "page_index": 0,
+              "rel_path": "rev-a.pdf",
+              "source_identifier": "21031-TC-902-20000-1",
+              "titleblock_identifier": "21031-TC-902-20000-1",
+              "normalized_titleblock_identifier": "21031-TC-902-20000-1",
+              "filename_identifier": null,
+              "identity_agreement": "titleblock_only",
+              "identity_ambiguity": null,
+              "identifier_source": "titleblock",
+              "titleblock_evidence_origin": "native",
+              "ocr_only_titleblock_identity": false,
+              "revision": "A",
+              "project": "77031",
+              "drawing_type": "Grunnmynd",
+              "discipline": null,
+              "scale": "1:50",
+              "value": 500.0,
+              "raw_value": "500",
+              "unit": "mm",
+              "unit_basis": "printed_mm_declaration",
+              "pdf_x": 412.5115,
+              "pdf_y": 366.0,
+              "chain_key": "364e9d950ad7b1611471fa15cd8b0f8925e2307a5c59014dfdde1bd1d007bf52",
+              "evidence_geometry_chain_key": "364e9d950ad7b1611471fa15cd8b0f8925e2307a5c59014dfdde1bd1d007bf52",
+              "attribution_consistent": true
+            }
+          }
+        },
+        {
+          "finding_id": 2,
+          "category": "revision_dimension_change",
+          "severity": "inquiry",
+          "confidence": "revision_change",
+          "review_status": "unreviewed",
+          "machine_stale": false,
+          "summary_is": "Breyting á málsetningu milli teikningaútgáfa: COLUMN TYPE S2 (dýpt) er 550 mm í útgáfu B en 500 mm í útgáfu A af sama grunnteikningi (21031-TC-902-20000-1). Þetta er breyting milli útgáfa, ekki staðfest hönnunarvilla, og krefst mannlegrar yfirferðar.",
+          "revision_pair": {
+            "scope": "cross_revision_type_level",
+            "version": "1.1.0",
+            "advisory_authority": "advisory_type_level_revision_change",
+            "base_identifier": "21031-TC-902-20000-1",
+            "normalized_base_identifier": "21031-TC-902-20000-1",
+            "admission_reason": "complete_unambiguous_printed_titleblock_identifier_equal+distinct_explicit_revisions+same_project+compatible_drawing_context",
+            "identity_evidence": {
+              "admission_reason": "complete_unambiguous_printed_titleblock_identifier_equal+distinct_explicit_revisions+same_project+compatible_drawing_context",
+              "admitted": true,
+              "ambiguity_evaluated": true,
+              "competing_titleblock_identifiers": false,
+              "identity_basis": "printed_titleblock_identifier",
+              "source": {
+                "agreement": "titleblock_only",
+                "ambiguity": null,
+                "filename_identifier": null,
+                "identifier_source": "titleblock",
+                "normalized_printed_titleblock_identifier": "21031-TC-902-20000-1",
+                "ocr_only_titleblock_identity": false,
+                "page_index": 0,
+                "page_uid": "c1b6586e03fbf6fb08a632e12a45d13131f9ceb14c723fe15a0e8dde17d414b4",
+                "printed_titleblock_identifier": "21031-TC-902-20000-1",
+                "rel_path": "rev-b.pdf",
+                "titleblock_evidence_origin": "native"
+              },
+              "target": {
+                "agreement": "titleblock_only",
+                "ambiguity": null,
+                "filename_identifier": null,
+                "identifier_source": "titleblock",
+                "normalized_printed_titleblock_identifier": "21031-TC-902-20000-1",
+                "ocr_only_titleblock_identity": false,
+                "page_index": 0,
+                "page_uid": "e121651c593466ecb153d2bce9680e72eeda8f4cac8104660cc66f245dd62504",
+                "printed_titleblock_identifier": "21031-TC-902-20000-1",
+                "rel_path": "rev-a.pdf",
+                "titleblock_evidence_origin": "native"
+              }
+            },
+            "revision_order_known": false,
+            "revision_order_basis": "not_established_by_authoritative_metadata",
+            "context_agreement": [
+              "drawing_type"
+            ],
+            "attribution_consistent": true,
+            "element_identifier": "COLUMN TYPE S2",
+            "property_name": "cross_section_depth",
+            "direction": "vertical",
+            "delta": 50.0,
+            "source": {
+              "page_uid": "c1b6586e03fbf6fb08a632e12a45d13131f9ceb14c723fe15a0e8dde17d414b4",
+              "page_index": 0,
+              "rel_path": "rev-b.pdf",
+              "source_identifier": "21031-TC-902-20000-1",
+              "titleblock_identifier": "21031-TC-902-20000-1",
+              "normalized_titleblock_identifier": "21031-TC-902-20000-1",
+              "filename_identifier": null,
+              "identity_agreement": "titleblock_only",
+              "identity_ambiguity": null,
+              "identifier_source": "titleblock",
+              "titleblock_evidence_origin": "native",
+              "ocr_only_titleblock_identity": false,
+              "revision": "B",
+              "project": "77031",
+              "drawing_type": "Grunnmynd",
+              "discipline": null,
+              "scale": "1:50",
+              "value": 550.0,
+              "raw_value": "550",
+              "unit": "mm",
+              "unit_basis": "printed_mm_declaration",
+              "pdf_x": 376.0,
+              "pdf_y": 315.2525,
+              "chain_key": "8292358cfc663b2abe3b355cab02725ff9fa42f5268caf4156524e6563d4d102",
+              "evidence_geometry_chain_key": "8292358cfc663b2abe3b355cab02725ff9fa42f5268caf4156524e6563d4d102",
+              "attribution_consistent": true
+            },
+            "target": {
+              "page_uid": "e121651c593466ecb153d2bce9680e72eeda8f4cac8104660cc66f245dd62504",
+              "page_index": 0,
+              "rel_path": "rev-a.pdf",
+              "source_identifier": "21031-TC-902-20000-1",
+              "titleblock_identifier": "21031-TC-902-20000-1",
+              "normalized_titleblock_identifier": "21031-TC-902-20000-1",
+              "filename_identifier": null,
+              "identity_agreement": "titleblock_only",
+              "identity_ambiguity": null,
+              "identifier_source": "titleblock",
+              "titleblock_evidence_origin": "native",
+              "ocr_only_titleblock_identity": false,
+              "revision": "A",
+              "project": "77031",
+              "drawing_type": "Grunnmynd",
+              "discipline": null,
+              "scale": "1:50",
+              "value": 500.0,
+              "raw_value": "500",
+              "unit": "mm",
+              "unit_basis": "printed_mm_declaration",
+              "pdf_x": 376.0,
+              "pdf_y": 313.835,
+              "chain_key": "c170e94644e4305283b33142380d7a2147cddb4a64813bafaa4554f10192bb3b",
+              "evidence_geometry_chain_key": "c170e94644e4305283b33142380d7a2147cddb4a64813bafaa4554f10192bb3b",
+              "attribution_consistent": true
+            }
+          }
+        }
+      ],
+      "analysis_mode": {
+        "mode": "v1",
+        "provider_live": null,
+        "live_requests": null,
+        "external_requests": null,
+        "mock_external_requests": null,
+        "images": null,
+        "total_tokens": null,
+        "execution_status": null,
+        "engineering_complete": null,
+        "unresolved_mandatory": null
+      },
+      "source_freshness": {
+        "version": "1.1.0",
+        "status": "current",
+        "current": true,
+        "stale": false,
+        "verification_limited": false,
+        "source_root_available": true,
+        "checked_files": 2,
+        "changed_files": [],
+        "missing_files": [],
+        "unreadable_files": [],
+        "unverifiable_files": [],
+        "affected_page_uids": [],
+        "entries": [
+          {
+            "rel_path": "rev-a.pdf",
+            "status": "current",
+            "reason": null,
+            "expected_sha256": "4EC7B3D28CC7FB4C38CCB7E28D73713466A67D6503C9B259785A7786C8286579",
+            "actual_sha256": "4EC7B3D28CC7FB4C38CCB7E28D73713466A67D6503C9B259785A7786C8286579"
+          },
+          {
+            "rel_path": "rev-b.pdf",
+            "status": "current",
+            "reason": null,
+            "expected_sha256": "3910AE8C0D63E9BB4BF4D308132CA723069D933D259232A19F67B4AAA1792E16",
+            "actual_sha256": "3910AE8C0D63E9BB4BF4D308132CA723069D933D259232A19F67B4AAA1792E16"
+          }
+        ],
+        "limitations": []
+      },
+      "analysis_coverage": {
+        "overall_status": "analyzed_with_findings",
+        "engineering_rules": "complete",
+        "limitations": [
+          "experimental OCR fusion is disabled for this run",
+          "native evidence is complete; OCR not required",
+          "2 reference(s) are unresolved or ambiguous"
+        ]
+      },
+      "cross_revision_notes": [
+        "2 cross-revision type-level pair(s) were compared because both pages carry the same explicit printed drawing number, distinct explicit revisions and the same value-independent shared-mark subject. A different value is reported as a revision change, not as a confirmed design error or a physical-instance contradiction; 2 revision change(s) require human review."
+      ],
+      "limitations": [
+        "Skýrslan endurspeglar eingöngu það sem skráð er í gagnagrunni verkefnisins; hún er ekki óháð endurskoðun teikninganna.",
+        "Gervigreindarniðurstöður eru tillögur byggðar á sjónrænni greiningu; þær verða aðeins staðfestar mótsagnir eftir mannlega yfirferð.",
+        "Þekja greiningarinnar er ekki jöfn því að finna allar mögulegar mótsagnir.",
+        "Staðsetning sönnunargagna er „nákvæm“ aðeins þegar hún kemur úr textalagi PDF; líkanmat er alltaf merkt „áætluð“.",
+        "V1 samanburður á skilgreindri gerð er vélrænn og byggir á prentuðum texta og skráðum samböndum; hann staðfestir ekki einstaka líkamlega einingu og munur er aðeins vísbending.",
+        "2 samanburðarpör milli skýrt aðgreindra útgáfa sömu grunnteikningar voru metin. Mismunandi gildi er flokkað sem breyting milli útgáfa, ekki sem staðfest hönnunarvilla; 2 breyting(ar) krefjast mannlegrar yfirferðar.",
+        "Engin utanaðkomandi sjónræn greining liggur að baki þessari skýrslu.",
+        "Teikningasafnsyfirferð sýnir prentaðar tilvísanir og hvort markteikning finnist í því safni sem var lagt fram. Hún fullyrðir ekki að tilvísun sé skilyrt afhending, hönnunarvilla eða að útdráttur hafi mistekist.",
+        "Engin utanaðkomandi gervigreindargreining var keyrð í þessari lotu; allar niðurstöður koma úr staðbundinni greiningu eða eru óstuddar tillögur sem skráðar eru sem slíkar."
+      ],
+      "pdfs": {
+        "management": {
+          "path": "C:\\Users\\goe\\Build\\Formatting\\Yfirferð teikninga númera sniða\\snapshots\\core3br\\pdf\\core3br-changed-management.pdf",
+          "bytes": 128905
+        },
+        "detailed": {
+          "path": "C:\\Users\\goe\\Build\\Formatting\\Yfirferð teikninga númera sniða\\snapshots\\core3br\\pdf\\core3br-changed-detailed.pdf",
+          "bytes": 218281
+        }
+      }
+    },
+    "filenameonly": {
+      "project_id": "prj-3b10000000000002",
+      "run_id": "run-20261027-081047-4300a5ac",
+      "source_root": "C:\\Users\\goe\\AppData\\Local\\Temp\\kilo\\core3br\\gui\\projects\\filenameonly\\src",
+      "identities": [
+        {
+          "page_uid": "a78c94d8acc5596998b5e1631582df864d550c5aa0e8d1802cd0f40700a6fbd1",
+          "full_identifier": "21031-TC-902-20000-1",
+          "titleblock_identifier": null,
+          "filename_identifier": "21031-TC-902-20000-1",
+          "revision": "B",
+          "drawing_type": "Grunnmynd",
+          "agreement": "filename_only",
+          "ambiguity": null,
+          "titleblock_evidence_origin": "none"
+        },
+        {
+          "page_uid": "f15f1a52a20fee98dd76f4a5b98ae739e30d8b84ae0c11b6af8983a7487c7c01",
+          "full_identifier": "21031-TC-902-20000-1",
+          "titleblock_identifier": null,
+          "filename_identifier": "21031-TC-902-20000-1",
+          "revision": "A",
+          "drawing_type": "Grunnmynd",
+          "agreement": "filename_only",
+          "ambiguity": null,
+          "titleblock_evidence_origin": "none"
+        }
+      ],
+      "counts": {
+        "total": 1,
+        "visual": 0,
+        "revision_change_findings": 0,
+        "native_dimension_comparison_findings": 0,
+        "comparisons": 2,
+        "current": 1,
+        "stale": 0,
+        "confirmed_current": 0
+      },
+      "comparisons": {
+        "count": 2,
+        "current_count": 2,
+        "stale_count": 0,
+        "current_revision_changes": 0,
+        "items": [
+          {
+            "comparison_id": 1,
+            "kind": "v1_native_dimension_consistency",
+            "machine_stale": false,
+            "state": "not_comparable",
+            "classification": null,
+            "source_value": 550.0,
+            "target_value": 500.0,
+            "revision_proof": {
+              "kind": "refused",
+              "reason": "revision_pair_printed_identity_missing",
+              "base_identifier": null,
+              "normalized_base_identifier": null,
+              "identity_evidence": {
+                "admission_reason": "revision_pair_printed_identity_missing",
+                "admitted": false,
+                "ambiguity_evaluated": true,
+                "competing_titleblock_identifiers": false,
+                "identity_basis": "printed_titleblock_identifier",
+                "source": {
+                  "agreement": "filename_only",
+                  "ambiguity": null,
+                  "filename_identifier": "21031-TC-902-20000-1",
+                  "identifier_source": "filename",
+                  "normalized_printed_titleblock_identifier": null,
+                  "ocr_only_titleblock_identity": false,
+                  "page_index": 0,
+                  "page_uid": "a78c94d8acc5596998b5e1631582df864d550c5aa0e8d1802cd0f40700a6fbd1",
+                  "printed_titleblock_identifier": null,
+                  "rel_path": "two/21031-TC-902-20000-1.pdf",
+                  "titleblock_evidence_origin": "none"
+                },
+                "target": {
+                  "agreement": "filename_only",
+                  "ambiguity": null,
+                  "filename_identifier": "21031-TC-902-20000-1",
+                  "identifier_source": "filename",
+                  "normalized_printed_titleblock_identifier": null,
+                  "ocr_only_titleblock_identity": false,
+                  "page_index": 0,
+                  "page_uid": "f15f1a52a20fee98dd76f4a5b98ae739e30d8b84ae0c11b6af8983a7487c7c01",
+                  "printed_titleblock_identifier": null,
+                  "rel_path": "one/21031-TC-902-20000-1.pdf",
+                  "titleblock_evidence_origin": "none"
+                }
+              },
+              "revision_order_known": false,
+              "source_revision": "B",
+              "target_revision": "A",
+              "source_page_uid": "a78c94d8acc5596998b5e1631582df864d550c5aa0e8d1802cd0f40700a6fbd1",
+              "target_page_uid": "f15f1a52a20fee98dd76f4a5b98ae739e30d8b84ae0c11b6af8983a7487c7c01"
+            }
+          },
+          {
+            "comparison_id": 2,
+            "kind": "v1_native_dimension_consistency",
+            "machine_stale": false,
+            "state": "not_comparable",
+            "classification": null,
+            "source_value": 550.0,
+            "target_value": 500.0,
+            "revision_proof": {
+              "kind": "refused",
+              "reason": "revision_pair_printed_identity_missing",
+              "base_identifier": null,
+              "normalized_base_identifier": null,
+              "identity_evidence": {
+                "admission_reason": "revision_pair_printed_identity_missing",
+                "admitted": false,
+                "ambiguity_evaluated": true,
+                "competing_titleblock_identifiers": false,
+                "identity_basis": "printed_titleblock_identifier",
+                "source": {
+                  "agreement": "filename_only",
+                  "ambiguity": null,
+                  "filename_identifier": "21031-TC-902-20000-1",
+                  "identifier_source": "filename",
+                  "normalized_printed_titleblock_identifier": null,
+                  "ocr_only_titleblock_identity": false,
+                  "page_index": 0,
+                  "page_uid": "a78c94d8acc5596998b5e1631582df864d550c5aa0e8d1802cd0f40700a6fbd1",
+                  "printed_titleblock_identifier": null,
+                  "rel_path": "two/21031-TC-902-20000-1.pdf",
+                  "titleblock_evidence_origin": "none"
+                },
+                "target": {
+                  "agreement": "filename_only",
+                  "ambiguity": null,
+                  "filename_identifier": "21031-TC-902-20000-1",
+                  "identifier_source": "filename",
+                  "normalized_printed_titleblock_identifier": null,
+                  "ocr_only_titleblock_identity": false,
+                  "page_index": 0,
+                  "page_uid": "f15f1a52a20fee98dd76f4a5b98ae739e30d8b84ae0c11b6af8983a7487c7c01",
+                  "printed_titleblock_identifier": null,
+                  "rel_path": "one/21031-TC-902-20000-1.pdf",
+                  "titleblock_evidence_origin": "none"
+                }
+              },
+              "revision_order_known": false,
+              "source_revision": "B",
+              "target_revision": "A",
+              "source_page_uid": "a78c94d8acc5596998b5e1631582df864d550c5aa0e8d1802cd0f40700a6fbd1",
+              "target_page_uid": "f15f1a52a20fee98dd76f4a5b98ae739e30d8b84ae0c11b6af8983a7487c7c01"
+            }
+          }
+        ]
+      },
+      "native_dimension_comparison": {
+        "status": "completed",
+        "version": "1.7.0",
+        "pairs_considered": 2,
+        "pairs_admitted": 0,
+        "pairs_refused": 2,
+        "refusal_counts": {
+          "revision_mismatch": 2
+        },
+        "engineering_complete": false,
+        "cross_revision_status": "completed",
+        "cross_revision_version": "1.1.0",
+        "cross_revision_reason": "no_proven_explicit_revision_pair",
+        "cross_revision_pairs_considered": 2,
+        "cross_revision_pairs_admitted": 0,
+        "cross_revision_pairs_refused": 2,
+        "cross_revision_pairs_suppressed_by_subject_anchor": 0,
+        "cross_revision_equal_comparisons": 0,
+        "cross_revision_different_comparisons": 0,
+        "cross_revision_findings": 0,
+        "cross_revision_quarantined_candidates": 0,
+        "cross_revision_refusal_counts": {
+          "revision_pair_printed_identity_missing": 2
+        },
+        "cross_revision_limited": true
+      },
+      "findings": [],
+      "analysis_mode": {
+        "mode": "v1",
+        "provider_live": null,
+        "live_requests": null,
+        "external_requests": null,
+        "mock_external_requests": null,
+        "images": null,
+        "total_tokens": null,
+        "execution_status": null,
+        "engineering_complete": null,
+        "unresolved_mandatory": null
+      },
+      "source_freshness": {
+        "version": "1.1.0",
+        "status": "current",
+        "current": true,
+        "stale": false,
+        "verification_limited": false,
+        "source_root_available": true,
+        "checked_files": 2,
+        "changed_files": [],
+        "missing_files": [],
+        "unreadable_files": [],
+        "unverifiable_files": [],
+        "affected_page_uids": [],
+        "entries": [
+          {
+            "rel_path": "one/21031-TC-902-20000-1.pdf",
+            "status": "current",
+            "reason": null,
+            "expected_sha256": "095EAB63AC330DAFEBED7232B1F73294B0F28880E71611955D2E126A2EE8F7BB",
+            "actual_sha256": "095EAB63AC330DAFEBED7232B1F73294B0F28880E71611955D2E126A2EE8F7BB"
+          },
+          {
+            "rel_path": "two/21031-TC-902-20000-1.pdf",
+            "status": "current",
+            "reason": null,
+            "expected_sha256": "295F467D67D0BAEF135A8752890AAEE64809CD301DD73F8228E6F58E1779C086",
+            "actual_sha256": "295F467D67D0BAEF135A8752890AAEE64809CD301DD73F8228E6F58E1779C086"
+          }
+        ],
+        "limitations": []
+      },
+      "analysis_coverage": {
+        "overall_status": "partially_analyzed",
+        "engineering_rules": "partial",
+        "limitations": [
+          "experimental OCR fusion is disabled for this run",
+          "native evidence is complete; OCR not required",
+          "2 possible cross-revision comparison(s) were refused because the base drawing number, revision identity, project, drawing context or current source could not be proven. A refusal is not agreement and leaves engineering coverage partial.",
+          "overall analysis coverage is incomplete; absence of findings is not evidence of a clean drawing"
+        ]
+      },
+      "cross_revision_notes": [
+        "2 native type-level candidate comparison(s) were refused because revision, project or current-source evidence was missing, ambiguous or different. A refusal is not agreement, produced no finding, and leaves engineering coverage partial.",
+        "2 possible cross-revision comparison(s) were refused because the base drawing number, revision identity, project, drawing context or current source could not be proven. A refusal is not agreement, produced no finding, and leaves engineering coverage partial."
+      ],
+      "limitations": [
+        "Skýrslan endurspeglar eingöngu það sem skráð er í gagnagrunni verkefnisins; hún er ekki óháð endurskoðun teikninganna.",
+        "Gervigreindarniðurstöður eru tillögur byggðar á sjónrænni greiningu; þær verða aðeins staðfestar mótsagnir eftir mannlega yfirferð.",
+        "Þekja greiningarinnar er ekki jöfn því að finna allar mögulegar mótsagnir.",
+        "Staðsetning sönnunargagna er „nákvæm“ aðeins þegar hún kemur úr textalagi PDF; líkanmat er alltaf merkt „áætluð“.",
+        "V1 samanburður á skilgreindri gerð er vélrænn og byggir á prentuðum texta og skráðum samböndum; hann staðfestir ekki einstaka líkamlega einingu og munur er aðeins vísbending.",
+        "2 möguleg samanburðarpör á skilgreindri gerð voru hafnað (vantar, óskýrt eða misræmi í útgáfu, verkefni eða gildandi uppruna). Hafnun er ekki samþykki og skilur verkfræðilega þekju óklára.",
+        "2 möguleg samanburðarpör milli teikningaútgáfa voru hafnað vegna óstaðfestrar grunnteikningar, útgáfuauðkennis, verkefnis, teikningarsamhengis eða gildandi uppruna. Hafnun er ekki samþykki og skilur verkfræðilega þekju óklára.",
+        "Heildarþekja greiningarinnar er ekki full eftir þessa lotu; fjarvera niðurstaðna er ekki sönnun um hreina teikningu.",
+        "Engin utanaðkomandi sjónræn greining liggur að baki þessari skýrslu.",
+        "Teikningasafnsyfirferð sýnir prentaðar tilvísanir og hvort markteikning finnist í því safni sem var lagt fram. Hún fullyrðir ekki að tilvísun sé skilyrt afhending, hönnunarvilla eða að útdráttur hafi mistekist.",
+        "Engin utanaðkomandi gervigreindargreining var keyrð í þessari lotu; allar niðurstöður koma úr staðbundinni greiningu eða eru óstuddar tillögur sem skráðar eru sem slíkar."
+      ],
+      "pdfs": {
+        "management": {
+          "path": "C:\\Users\\goe\\Build\\Formatting\\Yfirferð teikninga númera sniða\\snapshots\\core3br\\pdf\\core3br-filenameonly-management.pdf",
+          "bytes": 128211
+        },
+        "detailed": {
+          "path": "C:\\Users\\goe\\Build\\Formatting\\Yfirferð teikninga númera sniða\\snapshots\\core3br\\pdf\\core3br-filenameonly-detailed.pdf",
+          "bytes": 183443
+        }
+      }
+    },
+    "ambiguous": {
+      "project_id": "prj-3b10000000000003",
+      "run_id": "run-20261027-081048-354ac3b1",
+      "source_root": "C:\\Users\\goe\\AppData\\Local\\Temp\\kilo\\core3br\\gui\\projects\\ambiguous\\src",
+      "identities": [
+        {
+          "page_uid": "29b8ea22ed2a83696c1e0c06010a64f50b1541391e45d2dc9892a91ad93162b0",
+          "full_identifier": "21031-TC-902-20000-1",
+          "titleblock_identifier": "21031-TC-902-20000-1",
+          "filename_identifier": null,
+          "revision": "B",
+          "drawing_type": "Grunnmynd",
+          "agreement": "titleblock_only",
+          "ambiguity": "multiple competing title-block identifiers: 21031-TC-902-20000-1, 88888-TC-902-20000-8",
+          "titleblock_evidence_origin": "native"
+        },
+        {
+          "page_uid": "b5b2d3a9f9f92090598f86779e8e80a78fb1e9aa14b0e19400f5f9521b16b484",
+          "full_identifier": "21031-TC-902-20000-1",
+          "titleblock_identifier": "21031-TC-902-20000-1",
+          "filename_identifier": null,
+          "revision": "A",
+          "drawing_type": "Grunnmynd",
+          "agreement": "titleblock_only",
+          "ambiguity": "multiple competing title-block identifiers: 21031-TC-902-20000-1, 99999-TC-902-20000-9",
+          "titleblock_evidence_origin": "native"
+        }
+      ],
+      "counts": {
+        "total": 1,
+        "visual": 0,
+        "revision_change_findings": 0,
+        "native_dimension_comparison_findings": 0,
+        "comparisons": 2,
+        "current": 1,
+        "stale": 0,
+        "confirmed_current": 0
+      },
+      "comparisons": {
+        "count": 2,
+        "current_count": 2,
+        "stale_count": 0,
+        "current_revision_changes": 0,
+        "items": [
+          {
+            "comparison_id": 1,
+            "kind": "v1_native_dimension_consistency",
+            "machine_stale": false,
+            "state": "not_comparable",
+            "classification": null,
+            "source_value": 550.0,
+            "target_value": 500.0,
+            "revision_proof": {
+              "kind": "refused",
+              "reason": "revision_pair_printed_identity_ambiguous",
+              "base_identifier": null,
+              "normalized_base_identifier": null,
+              "identity_evidence": {
+                "admission_reason": "revision_pair_printed_identity_ambiguous",
+                "admitted": false,
+                "ambiguity_evaluated": true,
+                "competing_titleblock_identifiers": true,
+                "identity_basis": "printed_titleblock_identifier",
+                "source": {
+                  "agreement": "titleblock_only",
+                  "ambiguity": "multiple competing title-block identifiers: 21031-TC-902-20000-1, 88888-TC-902-20000-8",
+                  "filename_identifier": null,
+                  "identifier_source": "titleblock",
+                  "normalized_printed_titleblock_identifier": "21031-TC-902-20000-1",
+                  "ocr_only_titleblock_identity": false,
+                  "page_index": 0,
+                  "page_uid": "29b8ea22ed2a83696c1e0c06010a64f50b1541391e45d2dc9892a91ad93162b0",
+                  "printed_titleblock_identifier": "21031-TC-902-20000-1",
+                  "rel_path": "rev-b.pdf",
+                  "titleblock_evidence_origin": "native"
+                },
+                "target": {
+                  "agreement": "titleblock_only",
+                  "ambiguity": "multiple competing title-block identifiers: 21031-TC-902-20000-1, 99999-TC-902-20000-9",
+                  "filename_identifier": null,
+                  "identifier_source": "titleblock",
+                  "normalized_printed_titleblock_identifier": "21031-TC-902-20000-1",
+                  "ocr_only_titleblock_identity": false,
+                  "page_index": 0,
+                  "page_uid": "b5b2d3a9f9f92090598f86779e8e80a78fb1e9aa14b0e19400f5f9521b16b484",
+                  "printed_titleblock_identifier": "21031-TC-902-20000-1",
+                  "rel_path": "rev-a.pdf",
+                  "titleblock_evidence_origin": "native"
+                }
+              },
+              "revision_order_known": false,
+              "source_revision": "B",
+              "target_revision": "A",
+              "source_page_uid": "29b8ea22ed2a83696c1e0c06010a64f50b1541391e45d2dc9892a91ad93162b0",
+              "target_page_uid": "b5b2d3a9f9f92090598f86779e8e80a78fb1e9aa14b0e19400f5f9521b16b484"
+            }
+          },
+          {
+            "comparison_id": 2,
+            "kind": "v1_native_dimension_consistency",
+            "machine_stale": false,
+            "state": "not_comparable",
+            "classification": null,
+            "source_value": 550.0,
+            "target_value": 500.0,
+            "revision_proof": {
+              "kind": "refused",
+              "reason": "revision_pair_printed_identity_ambiguous",
+              "base_identifier": null,
+              "normalized_base_identifier": null,
+              "identity_evidence": {
+                "admission_reason": "revision_pair_printed_identity_ambiguous",
+                "admitted": false,
+                "ambiguity_evaluated": true,
+                "competing_titleblock_identifiers": true,
+                "identity_basis": "printed_titleblock_identifier",
+                "source": {
+                  "agreement": "titleblock_only",
+                  "ambiguity": "multiple competing title-block identifiers: 21031-TC-902-20000-1, 88888-TC-902-20000-8",
+                  "filename_identifier": null,
+                  "identifier_source": "titleblock",
+                  "normalized_printed_titleblock_identifier": "21031-TC-902-20000-1",
+                  "ocr_only_titleblock_identity": false,
+                  "page_index": 0,
+                  "page_uid": "29b8ea22ed2a83696c1e0c06010a64f50b1541391e45d2dc9892a91ad93162b0",
+                  "printed_titleblock_identifier": "21031-TC-902-20000-1",
+                  "rel_path": "rev-b.pdf",
+                  "titleblock_evidence_origin": "native"
+                },
+                "target": {
+                  "agreement": "titleblock_only",
+                  "ambiguity": "multiple competing title-block identifiers: 21031-TC-902-20000-1, 99999-TC-902-20000-9",
+                  "filename_identifier": null,
+                  "identifier_source": "titleblock",
+                  "normalized_printed_titleblock_identifier": "21031-TC-902-20000-1",
+                  "ocr_only_titleblock_identity": false,
+                  "page_index": 0,
+                  "page_uid": "b5b2d3a9f9f92090598f86779e8e80a78fb1e9aa14b0e19400f5f9521b16b484",
+                  "printed_titleblock_identifier": "21031-TC-902-20000-1",
+                  "rel_path": "rev-a.pdf",
+                  "titleblock_evidence_origin": "native"
+                }
+              },
+              "revision_order_known": false,
+              "source_revision": "B",
+              "target_revision": "A",
+              "source_page_uid": "29b8ea22ed2a83696c1e0c06010a64f50b1541391e45d2dc9892a91ad93162b0",
+              "target_page_uid": "b5b2d3a9f9f92090598f86779e8e80a78fb1e9aa14b0e19400f5f9521b16b484"
+            }
+          }
+        ]
+      },
+      "native_dimension_comparison": {
+        "status": "completed",
+        "version": "1.7.0",
+        "pairs_considered": 2,
+        "pairs_admitted": 0,
+        "pairs_refused": 2,
+        "refusal_counts": {
+          "revision_mismatch": 2
+        },
+        "engineering_complete": false,
+        "cross_revision_status": "completed",
+        "cross_revision_version": "1.1.0",
+        "cross_revision_reason": "no_proven_explicit_revision_pair",
+        "cross_revision_pairs_considered": 2,
+        "cross_revision_pairs_admitted": 0,
+        "cross_revision_pairs_refused": 2,
+        "cross_revision_pairs_suppressed_by_subject_anchor": 0,
+        "cross_revision_equal_comparisons": 0,
+        "cross_revision_different_comparisons": 0,
+        "cross_revision_findings": 0,
+        "cross_revision_quarantined_candidates": 0,
+        "cross_revision_refusal_counts": {
+          "revision_pair_printed_identity_ambiguous": 2
+        },
+        "cross_revision_limited": true
+      },
+      "findings": [],
+      "analysis_mode": {
+        "mode": "v1",
+        "provider_live": null,
+        "live_requests": null,
+        "external_requests": null,
+        "mock_external_requests": null,
+        "images": null,
+        "total_tokens": null,
+        "execution_status": null,
+        "engineering_complete": null,
+        "unresolved_mandatory": null
+      },
+      "source_freshness": {
+        "version": "1.1.0",
+        "status": "current",
+        "current": true,
+        "stale": false,
+        "verification_limited": false,
+        "source_root_available": true,
+        "checked_files": 2,
+        "changed_files": [],
+        "missing_files": [],
+        "unreadable_files": [],
+        "unverifiable_files": [],
+        "affected_page_uids": [],
+        "entries": [
+          {
+            "rel_path": "rev-a.pdf",
+            "status": "current",
+            "reason": null,
+            "expected_sha256": "77928D94AAF1CA52C5424A5E89B69D859018F34BE46ED51DECFFB871E3E0566E",
+            "actual_sha256": "77928D94AAF1CA52C5424A5E89B69D859018F34BE46ED51DECFFB871E3E0566E"
+          },
+          {
+            "rel_path": "rev-b.pdf",
+            "status": "current",
+            "reason": null,
+            "expected_sha256": "EDDB5D2362E3F7B0FF2AD68B180E37853517CADC1A8ACAAAC182EC4AADD8DED1",
+            "actual_sha256": "EDDB5D2362E3F7B0FF2AD68B180E37853517CADC1A8ACAAAC182EC4AADD8DED1"
+          }
+        ],
+        "limitations": []
+      },
+      "analysis_coverage": {
+        "overall_status": "partially_analyzed",
+        "engineering_rules": "partial",
+        "limitations": [
+          "experimental OCR fusion is disabled for this run",
+          "drawing identity is ambiguous; the page is not reported as fully analyzed",
+          "native evidence is complete; OCR not required",
+          "2 page(s) retain an explicitly ambiguous drawing identity",
+          "2 page(s) have competing title-block identifiers; the selected identity is retained but is not independently confirmed",
+          "4 reference(s) are unresolved or ambiguous",
+          "2 possible cross-revision comparison(s) were refused because the base drawing number, revision identity, project, drawing context or current source could not be proven. A refusal is not agreement and leaves engineering coverage partial.",
+          "overall analysis coverage is incomplete; absence of findings is not evidence of a clean drawing"
+        ]
+      },
+      "cross_revision_notes": [
+        "2 native type-level candidate comparison(s) were refused because revision, project or current-source evidence was missing, ambiguous or different. A refusal is not agreement, produced no finding, and leaves engineering coverage partial.",
+        "2 possible cross-revision comparison(s) were refused because the base drawing number, revision identity, project, drawing context or current source could not be proven. A refusal is not agreement, produced no finding, and leaves engineering coverage partial."
+      ],
+      "limitations": [
+        "Skýrslan endurspeglar eingöngu það sem skráð er í gagnagrunni verkefnisins; hún er ekki óháð endurskoðun teikninganna.",
+        "Gervigreindarniðurstöður eru tillögur byggðar á sjónrænni greiningu; þær verða aðeins staðfestar mótsagnir eftir mannlega yfirferð.",
+        "Þekja greiningarinnar er ekki jöfn því að finna allar mögulegar mótsagnir.",
+        "Staðsetning sönnunargagna er „nákvæm“ aðeins þegar hún kemur úr textalagi PDF; líkanmat er alltaf merkt „áætluð“.",
+        "V1 samanburður á skilgreindri gerð er vélrænn og byggir á prentuðum texta og skráðum samböndum; hann staðfestir ekki einstaka líkamlega einingu og munur er aðeins vísbending.",
+        "2 möguleg samanburðarpör á skilgreindri gerð voru hafnað (vantar, óskýrt eða misræmi í útgáfu, verkefni eða gildandi uppruna). Hafnun er ekki samþykki og skilur verkfræðilega þekju óklára.",
+        "2 möguleg samanburðarpör milli teikningaútgáfa voru hafnað vegna óstaðfestrar grunnteikningar, útgáfuauðkennis, verkefnis, teikningarsamhengis eða gildandi uppruna. Hafnun er ekki samþykki og skilur verkfræðilega þekju óklára.",
+        "Heildarþekja greiningarinnar er ekki full eftir þessa lotu; fjarvera niðurstaðna er ekki sönnun um hreina teikningu.",
+        "Engin utanaðkomandi sjónræn greining liggur að baki þessari skýrslu.",
+        "Teikningasafnsyfirferð sýnir prentaðar tilvísanir og hvort markteikning finnist í því safni sem var lagt fram. Hún fullyrðir ekki að tilvísun sé skilyrt afhending, hönnunarvilla eða að útdráttur hafi mistekist.",
+        "Þegar markteikning finnst ekki í safninu er það skráð sem pakkaathugun; teikningalisti eða skilaskrá þarf til að staðfesta hvort henni eigi að fylgja.",
+        "Engin utanaðkomandi gervigreindargreining var keyrð í þessari lotu; allar niðurstöður koma úr staðbundinni greiningu eða eru óstuddar tillögur sem skráðar eru sem slíkar."
+      ],
+      "pdfs": {
+        "management": {
+          "path": "C:\\Users\\goe\\Build\\Formatting\\Yfirferð teikninga númera sniða\\snapshots\\core3br\\pdf\\core3br-ambiguous-management.pdf",
+          "bytes": 130331
+        },
+        "detailed": {
+          "path": "C:\\Users\\goe\\Build\\Formatting\\Yfirferð teikninga númera sniða\\snapshots\\core3br\\pdf\\core3br-ambiguous-detailed.pdf",
+          "bytes": 206708
+        }
+      }
+    },
+    "equal": {
+      "project_id": "prj-3b10000000000004",
+      "run_id": "run-20261027-081048-807e9ffc",
+      "source_root": "C:\\Users\\goe\\AppData\\Local\\Temp\\kilo\\core3br\\gui\\projects\\equal\\src",
+      "identities": [
+        {
+          "page_uid": "d395aad0fd6537b31db2f90e42c031693079bffbb8f5864f45d3531945877464",
+          "full_identifier": "21031-TC-902-20000-1",
+          "titleblock_identifier": "21031-TC-902-20000-1",
+          "filename_identifier": null,
+          "revision": "B",
+          "drawing_type": "Grunnmynd",
+          "agreement": "titleblock_only",
+          "ambiguity": null,
+          "titleblock_evidence_origin": "native"
+        },
+        {
+          "page_uid": "d4b24adaefa2bba722349586f80a08399f493d083e3265a045842d699c709d12",
+          "full_identifier": "21031-TC-902-20000-1",
+          "titleblock_identifier": "21031-TC-902-20000-1",
+          "filename_identifier": null,
+          "revision": "A",
+          "drawing_type": "Grunnmynd",
+          "agreement": "titleblock_only",
+          "ambiguity": null,
+          "titleblock_evidence_origin": "native"
+        }
+      ],
+      "counts": {
+        "total": 1,
+        "visual": 0,
+        "revision_change_findings": 0,
+        "native_dimension_comparison_findings": 0,
+        "comparisons": 2,
+        "current": 1,
+        "stale": 0,
+        "confirmed_current": 0
+      },
+      "comparisons": {
+        "count": 2,
+        "current_count": 2,
+        "stale_count": 0,
+        "current_revision_changes": 0,
+        "items": [
+          {
+            "comparison_id": 1,
+            "kind": "v1_native_dimension_consistency",
+            "machine_stale": false,
+            "state": "comparable_equal",
+            "classification": null,
+            "source_value": 500.0,
+            "target_value": 500.0,
+            "revision_proof": {
+              "kind": "admitted",
+              "base_identifier": "21031-TC-902-20000-1",
+              "normalized_base_identifier": "21031-TC-902-20000-1",
+              "admission_reason": "complete_unambiguous_printed_titleblock_identifier_equal+distinct_explicit_revisions+same_project+compatible_drawing_context",
+              "identity_evidence": {
+                "admission_reason": "complete_unambiguous_printed_titleblock_identifier_equal+distinct_explicit_revisions+same_project+compatible_drawing_context",
+                "admitted": true,
+                "ambiguity_evaluated": true,
+                "competing_titleblock_identifiers": false,
+                "identity_basis": "printed_titleblock_identifier",
+                "source": {
+                  "agreement": "titleblock_only",
+                  "ambiguity": null,
+                  "filename_identifier": null,
+                  "identifier_source": "titleblock",
+                  "normalized_printed_titleblock_identifier": "21031-TC-902-20000-1",
+                  "ocr_only_titleblock_identity": false,
+                  "page_index": 0,
+                  "page_uid": "d395aad0fd6537b31db2f90e42c031693079bffbb8f5864f45d3531945877464",
+                  "printed_titleblock_identifier": "21031-TC-902-20000-1",
+                  "rel_path": "beta.pdf",
+                  "titleblock_evidence_origin": "native"
+                },
+                "target": {
+                  "agreement": "titleblock_only",
+                  "ambiguity": null,
+                  "filename_identifier": null,
+                  "identifier_source": "titleblock",
+                  "normalized_printed_titleblock_identifier": "21031-TC-902-20000-1",
+                  "ocr_only_titleblock_identity": false,
+                  "page_index": 0,
+                  "page_uid": "d4b24adaefa2bba722349586f80a08399f493d083e3265a045842d699c709d12",
+                  "printed_titleblock_identifier": "21031-TC-902-20000-1",
+                  "rel_path": "alpha.pdf",
+                  "titleblock_evidence_origin": "native"
+                }
+              },
+              "revision_order_known": false,
+              "source_revision": "B",
+              "target_revision": "A",
+              "source_page_uid": "d395aad0fd6537b31db2f90e42c031693079bffbb8f5864f45d3531945877464",
+              "target_page_uid": "d4b24adaefa2bba722349586f80a08399f493d083e3265a045842d699c709d12",
+              "source_titleblock_identifier": "21031-TC-902-20000-1",
+              "target_titleblock_identifier": "21031-TC-902-20000-1",
+              "attribution_consistent": true
+            }
+          },
+          {
+            "comparison_id": 2,
+            "kind": "v1_native_dimension_consistency",
+            "machine_stale": false,
+            "state": "comparable_equal",
+            "classification": null,
+            "source_value": 500.0,
+            "target_value": 500.0,
+            "revision_proof": {
+              "kind": "admitted",
+              "base_identifier": "21031-TC-902-20000-1",
+              "normalized_base_identifier": "21031-TC-902-20000-1",
+              "admission_reason": "complete_unambiguous_printed_titleblock_identifier_equal+distinct_explicit_revisions+same_project+compatible_drawing_context",
+              "identity_evidence": {
+                "admission_reason": "complete_unambiguous_printed_titleblock_identifier_equal+distinct_explicit_revisions+same_project+compatible_drawing_context",
+                "admitted": true,
+                "ambiguity_evaluated": true,
+                "competing_titleblock_identifiers": false,
+                "identity_basis": "printed_titleblock_identifier",
+                "source": {
+                  "agreement": "titleblock_only",
+                  "ambiguity": null,
+                  "filename_identifier": null,
+                  "identifier_source": "titleblock",
+                  "normalized_printed_titleblock_identifier": "21031-TC-902-20000-1",
+                  "ocr_only_titleblock_identity": false,
+                  "page_index": 0,
+                  "page_uid": "d395aad0fd6537b31db2f90e42c031693079bffbb8f5864f45d3531945877464",
+                  "printed_titleblock_identifier": "21031-TC-902-20000-1",
+                  "rel_path": "beta.pdf",
+                  "titleblock_evidence_origin": "native"
+                },
+                "target": {
+                  "agreement": "titleblock_only",
+                  "ambiguity": null,
+                  "filename_identifier": null,
+                  "identifier_source": "titleblock",
+                  "normalized_printed_titleblock_identifier": "21031-TC-902-20000-1",
+                  "ocr_only_titleblock_identity": false,
+                  "page_index": 0,
+                  "page_uid": "d4b24adaefa2bba722349586f80a08399f493d083e3265a045842d699c709d12",
+                  "printed_titleblock_identifier": "21031-TC-902-20000-1",
+                  "rel_path": "alpha.pdf",
+                  "titleblock_evidence_origin": "native"
+                }
+              },
+              "revision_order_known": false,
+              "source_revision": "B",
+              "target_revision": "A",
+              "source_page_uid": "d395aad0fd6537b31db2f90e42c031693079bffbb8f5864f45d3531945877464",
+              "target_page_uid": "d4b24adaefa2bba722349586f80a08399f493d083e3265a045842d699c709d12",
+              "source_titleblock_identifier": "21031-TC-902-20000-1",
+              "target_titleblock_identifier": "21031-TC-902-20000-1",
+              "attribution_consistent": true
+            }
+          }
+        ]
+      },
+      "native_dimension_comparison": {
+        "status": "completed",
+        "version": "1.7.0",
+        "pairs_considered": 2,
+        "pairs_admitted": 2,
+        "pairs_refused": 0,
+        "refusal_counts": {},
+        "engineering_complete": true,
+        "cross_revision_status": "completed",
+        "cross_revision_version": "1.1.0",
+        "cross_revision_reason": null,
+        "cross_revision_pairs_considered": 2,
+        "cross_revision_pairs_admitted": 2,
+        "cross_revision_pairs_refused": 0,
+        "cross_revision_pairs_suppressed_by_subject_anchor": 0,
+        "cross_revision_equal_comparisons": 2,
+        "cross_revision_different_comparisons": 0,
+        "cross_revision_findings": 0,
+        "cross_revision_quarantined_candidates": 0,
+        "cross_revision_refusal_counts": {},
+        "cross_revision_limited": false
+      },
+      "findings": [],
+      "analysis_mode": {
+        "mode": "v1",
+        "provider_live": null,
+        "live_requests": null,
+        "external_requests": null,
+        "mock_external_requests": null,
+        "images": null,
+        "total_tokens": null,
+        "execution_status": null,
+        "engineering_complete": null,
+        "unresolved_mandatory": null
+      },
+      "source_freshness": {
+        "version": "1.1.0",
+        "status": "current",
+        "current": true,
+        "stale": false,
+        "verification_limited": false,
+        "source_root_available": true,
+        "checked_files": 2,
+        "changed_files": [],
+        "missing_files": [],
+        "unreadable_files": [],
+        "unverifiable_files": [],
+        "affected_page_uids": [],
+        "entries": [
+          {
+            "rel_path": "alpha.pdf",
+            "status": "current",
+            "reason": null,
+            "expected_sha256": "5C30A8E241C897BD05BA4D2A5454EA46F608EB7B671C6CDCF6093AD143EA9980",
+            "actual_sha256": "5C30A8E241C897BD05BA4D2A5454EA46F608EB7B671C6CDCF6093AD143EA9980"
+          },
+          {
+            "rel_path": "beta.pdf",
+            "status": "current",
+            "reason": null,
+            "expected_sha256": "D8FC9D0BCC4E079F47BEB5F5EBFD3F2CCF353AE205F71D883912DEF01FC223ED",
+            "actual_sha256": "D8FC9D0BCC4E079F47BEB5F5EBFD3F2CCF353AE205F71D883912DEF01FC223ED"
+          }
+        ],
+        "limitations": []
+      },
+      "analysis_coverage": {
+        "overall_status": "analyzed_with_findings",
+        "engineering_rules": "complete",
+        "limitations": [
+          "experimental OCR fusion is disabled for this run",
+          "native evidence is complete; OCR not required",
+          "2 reference(s) are unresolved or ambiguous"
+        ]
+      },
+      "cross_revision_notes": [
+        "2 cross-revision type-level pair(s) were compared because both pages carry the same explicit printed drawing number, distinct explicit revisions and the same value-independent shared-mark subject. A different value is reported as a revision change, not as a confirmed design error or a physical-instance contradiction; no changed value was found in the admitted pairs."
+      ],
+      "limitations": [
+        "Skýrslan endurspeglar eingöngu það sem skráð er í gagnagrunni verkefnisins; hún er ekki óháð endurskoðun teikninganna.",
+        "Gervigreindarniðurstöður eru tillögur byggðar á sjónrænni greiningu; þær verða aðeins staðfestar mótsagnir eftir mannlega yfirferð.",
+        "Þekja greiningarinnar er ekki jöfn því að finna allar mögulegar mótsagnir.",
+        "Staðsetning sönnunargagna er „nákvæm“ aðeins þegar hún kemur úr textalagi PDF; líkanmat er alltaf merkt „áætluð“.",
+        "V1 samanburður á skilgreindri gerð er vélrænn og byggir á prentuðum texta og skráðum samböndum; hann staðfestir ekki einstaka líkamlega einingu og munur er aðeins vísbending.",
+        "2 samanburðarpör milli skýrt aðgreindra útgáfa sömu grunnteikningar voru metin. Mismunandi gildi er flokkað sem breyting milli útgáfa, ekki sem staðfest hönnunarvilla; ekki fannst breyting í viðurkenndum pörum.",
+        "Engin utanaðkomandi sjónræn greining liggur að baki þessari skýrslu.",
+        "Teikningasafnsyfirferð sýnir prentaðar tilvísanir og hvort markteikning finnist í því safni sem var lagt fram. Hún fullyrðir ekki að tilvísun sé skilyrt afhending, hönnunarvilla eða að útdráttur hafi mistekist.",
+        "Engin utanaðkomandi gervigreindargreining var keyrð í þessari lotu; allar niðurstöður koma úr staðbundinni greiningu eða eru óstuddar tillögur sem skráðar eru sem slíkar."
+      ],
+      "pdfs": {
+        "management": {
+          "path": "C:\\Users\\goe\\Build\\Formatting\\Yfirferð teikninga númera sniða\\snapshots\\core3br\\pdf\\core3br-equal-management.pdf",
+          "bytes": 126036
+        },
+        "detailed": {
+          "path": "C:\\Users\\goe\\Build\\Formatting\\Yfirferð teikninga númera sniða\\snapshots\\core3br\\pdf\\core3br-equal-detailed.pdf",
+          "bytes": 184864
+        }
+      }
+    }
+  }
+}

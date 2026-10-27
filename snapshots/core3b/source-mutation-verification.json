@@ -1,0 +1,15 @@
+{
+  "project_id": "prj-3b00000000000001",
+  "project_name": "CORE3B Changed",
+  "source_root": "C:\\Users\\goe\\AppData\\Local\\Temp\\kilo\\core3b\\gui\\projects\\changed\\src",
+  "mutated_file": "rev-b.pdf",
+  "original_sha256": "879A19B916F5AD8F3F4AB69FBC1C140B085935A284CE28B9B84E569A068454D8",
+  "mutated_sha256": "C5205E96521B390EB0BD3FCE9364BF0CAA7A3D8989F8C215FA3830E2E139AC61",
+  "restored_sha256": "879A19B916F5AD8F3F4AB69FBC1C140B085935A284CE28B9B84E569A068454D8",
+  "mutation": "Synthetic rev-b.pdf was rebuilt with size 600 instead of 550. The registered run was not re-analysed.",
+  "gui_warning_is": "VIÐVÖRUN: Upprunateikningar hafa breyst eftir greiningu (1 breyttar, 0 horfnar, 0 ólæsilegar). Niðurstöður úr þeim eru ekki staðfestar fyrir núverandi skrár og eru sýndar sem úreltar. Mannleg yfirferð er varðveitt; keyrðu nýja greiningu til að staðfesta núverandi gildi.",
+  "after_restore_warning_present": false,
+  "after_restore_stale_present": false,
+  "after_restore_contract_source_freshness": "current",
+  "note": "The GUI warning was observed in the actual Tauri/WebView2 Results view after the source bytes changed. Restoring the exact original bytes removed the warning and the persisted contract returned to status=current. No installed data or production database was used."
+}

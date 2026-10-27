@@ -433,6 +433,215 @@ same persisted run; both contain the failure label and neither claims full
 coverage. The native GUI save dialog was **not automated**. Evidence:
 `snapshots/core3af/`. See `CORE3AF_FAILURE_PROPAGATION_CORRECTION.md`.
 
+### 1.0j CORE 3B cross-revision engineering comparison (2026-10-27)
+
+`bim_review_engine/tests/test_core3b_cross_revision.py` (21 tests) is the
+focused gate for `drawing_revision_of` admission and revision-change
+classification. It uses real synthetic PDFs through the production
+extract → index → reconciliation → detection path:
+
+- the same complete drawing number with explicit revisions A/B and 500/500
+  produces two completed equal comparisons and **no** finding;
+- 500/550 produces two `revision_dimension_change` findings, severity `inquiry`,
+  confidence `revision_change`, and no `conflicting_dimension`/design-error
+  wording; both revision identities, readings, page ids and exact chain keys are
+  attributed to the correct comparator side;
+- reversed file order and reversed value orientation (A=550, B=500) keep that
+  attribution and never assume A is newer;
+- context mismatch, ambiguous revision evidence, missing/placeholder revisions
+  and similar-looking but unproven identifiers are refused with no finding and
+  partial engineering coverage;
+- different marks or incompatible width/depth subjects produce no shared subject;
+  duplicate footprint chains still produce two findings, not four;
+- supported `0.5 m → 500 mm` normalisation and non-length incompatibility are
+  checked against the existing quantity/comparator contract;
+- the historical same-revision number pattern (`…-A41`/`…-A42` with equal issue)
+  remains an ordinary `conflicting_dimension`, not a revision change;
+- three explicit revisions A/B/C produce four current revision changes with two
+  redundant pairs suppressed by the existing subject anchor, and every finding
+  says `revision_order_known=false`;
+- a source-mutated run withholds `confirmed_current`, marks findings stale and
+  preserves an accepted review; repeat detection inserts no duplicate;
+  quarantine on one revision is a coverage limitation, not a finding;
+- a monkeypatched proof failure yields `cross_revision_status=failed`, partial
+  coverage and no fabricated finding;
+- the contract projection and both rendered PDFs carry the revision block,
+  readings, order uncertainty and the V2 duplicate-provenance note.
+
+`tests/_core3b_revision_fixture.py` builds the isolated synthetic sheets. It
+contains no client drawing content.
+
+Run:
+
+```powershell
+cd bim_review_engine
+python -m pytest tests/test_core3b_cross_revision.py -q
+python -m pytest tests -q
+cd ..\desktop
+npm run typecheck; npm run test:layout; npm run test:localization
+```
+
+The final full offline suite was **2370 passed, 14 skipped**; desktop
+typecheck/layout/localization/analysis contracts passed; Rust **165 passed, 1
+ignored**; all four packaging PowerShell guards passed.
+
+The actual Tauri/WebView2 development app was launched against isolated
+`BIM_APP_ROOT`/`BIM_ENGINE_DATA_ROOT`/`WEBVIEW2_USER_DATA_FOLDER` roots with
+four synthetic projects (changed, equal, three revisions, unproven base). Through
+the normal offline Full Review action it showed 2/2 current revision changes
+(changed), 0 findings for equal values, 4 current revision changes with 2
+suppressed pairs (three revisions), and 0 revision changes with explicit
+refusals (unproven base). Results showed the `Breytingar milli útgáfa` card, the
+row badges `Útgáfa A · … → Útgáfa B · …`, the detail `Útgáfa C → A` and `Röð
+útgáfa: Ekki staðfest af heimildum`, and a separate history count after a skill
+version change. An accepted human review survived a repeat Full Review without
+duplicating the finding. Changing `rev-b.pdf` on disk produced the Icelandic
+"Upprunateikningar hafa breyst" currentness warning; restoring the exact bytes
+removed it. The production report builder rendered management and detailed PDFs
+from the same persisted runs; both preserve the revision-change classification,
+and the detailed PDF carries both revisions, values, exact locations, chain keys
+and the order limitation. The native GUI Save As dialog was **not automated**.
+No remote provider was used (`provider_live=false`, `live_requests=0`,
+`external_requests=0`). Evidence: `snapshots/core3b/`. See
+`CORE3B_CROSS_REVISION_IMPLEMENTATION.md`.
+
+### 1.0k CORE 3B-R cross-revision identity correction (2026-10-27)
+
+`bim_review_engine/tests/test_core3b_cross_revision.py` (31 tests) adds the
+focused gate for printed-titleblock identity authority. It uses real synthetic
+PDFs through the production extract → index → reconciliation → detection path:
+
+- same filename in different folders with no printed number → refused with
+  `revision_pair_printed_identity_missing`, no finding, coverage partial;
+- competing printed title-block numbers persisted as `ambiguity` → refused with
+  `revision_pair_printed_identity_ambiguous`, no finding, coverage partial;
+- one printed number plus one filename-only number → refused;
+- a complete unambiguous printed base with distinct revisions → admitted, with
+  `identity_evidence` recording both printed/normalized identifiers;
+- equal values → `comparable_equal`, no finding;
+- changed values → `revision_dimension_change`, inquiry/`revision_change`;
+- different printed bases → refused; matching printed bases with different
+  filenames → admitted; placeholder printed number → refused at identity
+  admission; same revision → no revision-change finding; conflicting context →
+  refused; unavailable source bytes → no current claim; three revisions →
+  bounded pairs; reversed comparator orientation → identity provenance swaps
+  with the sides; repeat/resume → no duplicate finding or refusal; valid pair
+  plus unrelated invalid identity → valid pair remains supported; human review
+  and historical findings remain preserved.
+- Contract/PDF assertions cover the persisted refusal reason, exact page pair,
+  printed identifiers, agreement, ambiguity evaluation, admission reason, no
+  base fabricated from a filename, and both PDFs.
+
+Run:
+
+```powershell
+cd bim_review_engine
+python -m pytest tests/test_core3b_cross_revision.py -q
+python -m pytest tests -q
+cd ..\desktop
+npm run typecheck; npm run test:layout; npm run test:analysis; npm run test:analysis-copy
+```
+
+The actual Tauri/WebView2 source app was exercised through the normal offline
+Full Review action against isolated synthetic roots. Filename-only and competing
+printed identities were refused; the valid printed pair produced two advisory
+revision changes; equal values produced none; Results and both PDFs reported the
+same persisted evidence. The native GUI Save As dialog was **not automated**.
+No remote provider was used. Evidence: `snapshots/core3br/`. See
+`CORE3BR_IDENTITY_CORRECTION.md`.
+
+### 1.0l CORE 3B-F identity evidence authority and visual resume (2026-10-27)
+
+`bim_review_engine/tests/test_core3b_cross_revision.py` (39 tests) adds the
+evidence-authority gate over real synthetic PDFs and the production
+extract → index → reconciliation → detection path:
+
+- both sides native, same printed base and distinct revisions → admitted;
+- both sides OCR-only with the same apparent base → refused with
+  `revision_pair_printed_identity_ocr_supported`, no finding, coverage partial;
+- one native plus one OCR-only → refused; the native side never lends authority;
+- two OCR-only readings that falsely match despite genuinely different source
+  numbers → refused, no revision finding;
+- native/fused printed identity with native revision/project fields → admitted;
+- native base with an OCR-read revision field → refused with
+  `revision_pair_evidence_authority_unproven`;
+- missing/unverified identity origin (legacy) → refused with
+  `revision_pair_printed_identity_authority_unproven`;
+- filename-only, competing printed identifiers and missing/placeholder values
+  keep their existing refusals;
+- equal/changed pairs, reversed orientation, repeat/resume idempotence, valid
+  pair alongside an OCR-only pair, source freshness and both PDFs.
+
+`bim_review_engine/tests/test_core3bf_resume_phase.py` (2 tests) proves the
+engine-side authority the shell now consults: a
+`v1_native_dimension_comparison` visual run is not a `phase=full` checkpoint, and
+a resume with no full run still raises `VisualRunNotFoundError` (the correction
+is the job step's decision, not a weakened engine boundary).
+
+Run:
+
+```powershell
+cd bim_review_engine
+python -m pytest tests/test_core3b_cross_revision.py tests/test_core3bf_resume_phase.py -q
+python -m pytest tests -q
+cd ..\desktop
+npm run typecheck; npm run test:layout; npm run test:analysis; npm run test:analysis-copy
+cd ..\desktop\src-tauri
+$env:PATH="C:\msys64\mingw64\bin;$env:PATH"; cargo test
+```
+
+The actual Tauri/WebView2 source app was exercised through the normal offline
+Full Review action against isolated synthetic roots. A V2 fresh full review
+produced two V1 revision findings and an honest V2 partial result with zero
+external requests. A visible-UI V1 resume whose project had only a
+`v1_native_dimension_comparison` checkpoint created a real `phase=full` visual
+pass (3/3 tasks, DEV `scripted_fixture`, `is_live=0`) and preserved both
+findings. OCR-only and mixed-origin projects refused with partial coverage and
+the correct persisted reasons; Results and both PDFs agreed. A null-provider
+visual attempt failed honestly in the UI (local no-key refusal, no HTTP) rather
+than as a missing-run error. The native Save As dialog was **not automated**.
+**Disclosed limitation:** the first V1 GUI run used the configured DeepSeek
+provider with synthetic PDFs only (8 HTTP 200 responses); it is excluded from the
+no-network claim. Evidence: `snapshots/core3bf/`. See
+`CORE3BF_IDENTITY_AND_RESUME_CORRECTION.md`.
+
+#### Core 3B-P PDF execution/provider truth
+
+`bim_review_engine/tests/test_core3bp_pdf_truth.py` (16 tests) uses disposable
+synthetic cross-revision runs with injected persisted visual evidence and
+asserts both production PDF kinds against the contract. It covers: eight
+confirmed external responses; configured provider with zero requests; a live
+attempt refused locally; null and scripted local providers; successful visual
+completion; `completed_with_failures` with three failed tasks; a visual pass that
+failed before any success; detection success followed by visual failure with
+finding-id preservation; V2 offline, V2 partial (unavailable local OCR) and V2
+failed with earlier findings; absent accounting reported as unknown; a historical
+run without visual metadata; a stale historical run; and repeated generation
+stability. Each case asserts positive and negative statements (for example, a
+confirmed external run must not contain "all analysis local" or "configured but
+unused").
+
+`desktop/scripts/review_status_test.mjs` adds five V1 scenarios so the Results
+status helper cannot report `completed` when the persisted full visual pass
+failed or is incomplete.
+
+Run:
+
+```powershell
+cd bim_review_engine
+python -m pytest tests/test_core3bp_pdf_truth.py -q
+python -m pytest tests -q
+cd ..\desktop
+npm run typecheck; node scripts/review_status_test.mjs
+```
+
+The verification PDFs were generated by the production builder from **copied**
+isolated Core 3BF evidence databases (the live 8-response run, the null-provider
+3-failure run, the scripted fixture and the V2 offline run) and rendered; the
+reports were inspected for false completion/coverage/provider statements and text
+overflow. No provider request was made. See
+`CORE3BP_PDF_TRUTH_CORRECTION.md`.
+
 ### 1.0a Results scroll/focus and native-level regression coverage
 
 - `desktop/scripts/layout_browser_check.mjs` (run after `npm run build`) drives

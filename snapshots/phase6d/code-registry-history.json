@@ -241,6 +241,30 @@
       "superseded_sha256": "20a504c35a876d045fe709730223dd06acedac44d75f92a0aaa41cb50c0b3361",
       "replacement_sha256": "401b38cf9e2c835b5e547c1f041fa8b3c5da937e4cc14b13d8b1039d6f967e2e",
       "reason": "Stage 3 narrow closure: additive schema v17 pass-scoped identity/provenance snapshots so a failed pass cannot inherit and a later pass cannot erase the identity evidence a previous pass interpreted. No frozen Phase 5F/5G artifact, comparison family, human-review path, preserved run, installed application or release changed. OCR remains feature-flagged OFF and unfused in normal analysis."
+    },
+    {
+      "phase": "CORE 3B cross-revision comparison",
+      "version": "0.7.9+core3b-unreleased",
+      "file": "bim_engine/constants.py",
+      "superseded_sha256": "5c60297d03bc901d756d919f5907f95b121a630c212c414ba8f2da3aad5f4389",
+      "replacement_sha256": "01c76d912d450cd0720882e9a92fbcc38702794247e566ff545972f5eee1f1d4",
+      "reason": "CORE 3B cross-revision comparison: the mutable Phase 5H code registry is refreshed only for the two additive finding vocabulary constants in constants.py (revision_dimension_change and revision_change). The cross-revision admission, comparator reuse, finding projection, coverage and report code are not tracked by this registry. No frozen Phase 5F/5G artifact, evaluation score, comparison rule, human-review path, preserved run, installed application, production database or release changed. The feature remains unreleased and is not independently reviewed."
+    },
+    {
+      "phase": "CORE 3B cross-revision comparison — skill version",
+      "version": "0.7.9+core3b-unreleased",
+      "file": "bim_engine/constants.py",
+      "superseded_sha256": "01c76d912d450cd0720882e9a92fbcc38702794247e566ff545972f5eee1f1d4",
+      "replacement_sha256": "829d9d3e520437418548617127acbcfee5e312ccbd365f797a75d098da5307ee",
+      "reason": "CORE 3B behavioural skill-version bump: the dimension_consistency V1 skill version advanced from 1.6.0 to 1.7.0 because cross-revision admission and revision-change classification are a behavioural change to that skill. This is the same mutable Phase 5H registry transition already logged for CORE 3B; no Phase 5F/5G frozen evaluation artifact, evaluation score, comparator, V2 skill policy, durable schema, human-review path, installed application, production database or release changed. The feature remains unreleased and is not independently reviewed."
+    },
+    {
+      "phase": "CORE 3B-F identity authority and visual resume",
+      "version": "0.7.9+core3bf-unreleased",
+      "file": "bim_engine/visual_controller.py",
+      "superseded_sha256": "edd8dc068124d645e5740c6b813ad23f81d8f3409f0ee79fd3513f417c297937",
+      "replacement_sha256": "b61aeecaf3f23c19ee36995fe764950419bf49d9a2589a0930fc1cdd76d55710",
+      "reason": "CORE 3B-F adds an optional phase scope to VisualController.status so the desktop job can ask whether a durable phase=full visual run exists before forwarding --resume. The engine's strict resume compatibility and VisualRunNotFoundError behaviour are unchanged; only the read-side status lookup gained the existing latest_visual_run phase filter. No Phase 5F/5G frozen artifact, comparison rule, prompt semantic, human-review path, preserved run, installed application, production database or release changed. The feature remains unreleased and is not independently reviewed."
     }
   ],
   "manifest_transitions": [
@@ -347,6 +371,18 @@
       "snapshots/phase5h/phase5h-baseline-manifest.json": "33261cbe1fe008b00d300727a71f8964d54af4f9f62ed31c46d3bfa75741390e",
       "superseded": "07e84ca6407f2741264a70f85d58d90f8b54b52956b2564521144dfabd432f83",
       "reason": "Stage 3 narrow closure: additive schema v17 pass-scoped identity/provenance snapshots so a failed pass cannot inherit and a later pass cannot erase the identity evidence a previous pass interpreted. No frozen evaluation artifact, comparison family, human-review path, preserved run, installed application or release changed."
+    },
+    {
+      "version": "0.7.9+core3b-unreleased",
+      "snapshots/phase5h/phase5h-baseline-manifest.json": "39d42ea37bdbea70439bf2d8da3dc1431c9943593a43fbfbb02d9c8ce307fc9e",
+      "superseded": "d012413cf14ebd5ba6b06e1a3f1c0b73c8b123d303c55cd5914e496281fbd598",
+      "reason": "CORE 3B cross-revision comparison: the mutable Phase 5H code registry is refreshed only for the two additive finding vocabulary constants in constants.py (revision_dimension_change and revision_change). The cross-revision admission, comparator reuse, finding projection, coverage and report code are not tracked by this registry. No frozen Phase 5F/5G artifact, evaluation score, comparison rule, human-review path, preserved run, installed application, production database or release changed. The feature remains unreleased and is not independently reviewed."
+    },
+    {
+      "version": "0.7.9+core3b-unreleased",
+      "snapshots/phase5h/phase5h-baseline-manifest.json": "8889ed55479ad2485976d877520f59a3ab440c337543398ca511f87d5936ecd3",
+      "superseded": "39d42ea37bdbea70439bf2d8da3dc1431c9943593a43fbfbb02d9c8ce307fc9e",
+      "reason": "CORE 3B behavioural skill-version bump: the dimension_consistency V1 skill version advanced from 1.6.0 to 1.7.0 because cross-revision admission and revision-change classification are a behavioural change to that skill. This is the same mutable Phase 5H registry transition already logged for CORE 3B; no Phase 5F/5G frozen evaluation artifact, evaluation score, comparator, V2 skill policy, durable schema, human-review path, installed application, production database or release changed. The feature remains unreleased and is not independently reviewed."
     }
   ],
   "archival_code_maps": {
@@ -483,6 +519,12 @@
       "snapshots/phase5h/phase5h-baseline-manifest.json": "3a28a0b3ae4734aa6c6549e6d565e78e9b42b24034785816e190aa97d6927a27",
       "superseded": "de3da847d60b86eb83cd9fb26cd572db0d284c476c9bea0d066206011fda68dd",
       "reason": "Offline Core 2 universal input accountability: additive schema v18 run_inputs/run_input_pages occurrence-level disposition mapping and SCHEMA_VERSION=18. Only the mutable Phase 5H code registry's tracked constants.py hash changed; frozen Phase 5F/5G artifacts, the 11/16 result, V1/V2 admission rules, preserved runs and installed state are unchanged."
+    },
+    {
+      "version": "0.7.9+core3bf-unreleased",
+      "snapshots/phase5h/phase5h-baseline-manifest.json": "ac7150e48ccc823d6d9e1b4aa1dd30d103aaf76cc6ef008f3b0f716de0810f20",
+      "superseded": "8889ed55479ad2485976d877520f59a3ab440c337543398ca511f87d5936ecd3",
+      "reason": "CORE 3B-F adds an optional phase scope to VisualController.status so the desktop job can consult the persisted phase=full visual checkpoint before deciding whether to forward --resume. Only the mutable Phase 5H code registry's tracked visual_controller.py hash changed; no frozen Phase 5F/5G artifact, evaluation score, preserved run or installed release changed."
     }
   ]
 }

@@ -23,6 +23,11 @@ export interface ReviewStatusContract {
   run?: { status?: string | null } | null;
   analysis_mode?: {
     mode?: string | null;
+    v1?: {
+      execution_status?: string | null;
+      provider_state?: string | null;
+      full_visual?: { available?: boolean | null; status?: string | null } | null;
+    } | null;
     v2?: {
       execution_status?: string | null;
       durable_status?: string | null;
@@ -68,6 +73,28 @@ export function contractExecutionStatus(
   if (raw === "stopped" || raw === "cancelled") return "stopped";
   if (raw === "paused" || raw === "pausing") return "paused";
   if (raw === "running" || raw === "queued") return "running";
+
+  // The persisted V1 full visual pass must not be softened by an extraction-stage
+  // `completed` status. This mirrors the PDF projection exactly.
+  const v1 = contract?.analysis_mode?.v1;
+  const v1Execution = normalized(v1?.execution_status);
+  const v1Available = Boolean(v1?.full_visual?.available);
+  if (v1Available) {
+    if (v1Execution === "failed") return "failed";
+    if (v1Execution === "interrupted") return "interrupted";
+    if (v1Execution === "stopped") return "stopped";
+    if (v1Execution === "paused") return "paused";
+    if (v1Execution === "running") return "running";
+    if (v1Execution === "completed_with_failures") {
+      return "completed_with_failures";
+    }
+    // Partial page coverage is a coverage limitation, not a successful
+    // end-to-end execution.
+    if (v1Execution === "completed_with_limits") {
+      return "completed_with_failures";
+    }
+    if (v1Execution === "unknown") return "unknown";
+  }
 
   // A successful execution that still has open mandatory work is incomplete
   // engineering coverage, not a failed execution.

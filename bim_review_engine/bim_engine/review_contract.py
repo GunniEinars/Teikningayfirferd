@@ -1,4 +1,4 @@
-"""Phase 4E.4 §6 — data contract for the future Tauri Drawing Review workspace.
+"""Phase 4E.4 Â§6 â€” data contract for the future Tauri Drawing Review workspace.
 
 This module defines the **read-only** JSON contract the future desktop UI will
 consume. It does not implement any UI. It assembles, for a run:
@@ -44,6 +44,7 @@ from .constants import (
     PAGE_ALTERNATIVE_REQUIRED,
     PAGE_EXTRACTED,
     PAGE_FAILED,
+    VCAT_REVISION_CHANGE,
 )
 from .cross_view_comparison import CROSS_VIEW_SCOPE
 from .finding_provenance import (
@@ -59,9 +60,14 @@ from .finding_provenance import (
 from .findings_store import FindingsStore
 from .index_store import IndexStore
 from .native_dimension_comparison import (
+    CROSS_REVISION_REFUSAL_EVIDENCE_AUTHORITY_UNPROVEN,
+    CROSS_REVISION_REFUSAL_PRINTED_IDENTITY_AUTHORITY_UNPROVEN,
+    CROSS_REVISION_REFUSAL_PRINTED_IDENTITY_OCR_SUPPORTED,
+    CROSS_REVISION_SCOPE,
     NATIVE_DIMENSION_COMPARISON_PHASE,
     NATIVE_DIMENSION_COMPARISON_STATUS_COMPLETED,
     NATIVE_DIMENSION_COMPARISON_VERSION,
+    cross_revision_engineering_gap,
     cross_view_engineering_gap,
     latest_native_dimension_comparison,
 )
@@ -71,7 +77,7 @@ from .v2_comparison import V2_COMPARISON_KIND
 from .visual_store import page_file_index
 
 CONTRACT_TYPE = "bim_review_engine.drawing_review"
-CONTRACT_VERSION = "1.20.0"
+CONTRACT_VERSION = "1.24.0"
 V2_COMPARISON_PHASE = "v2_engineering_comparison"
 
 # Viewer / packaging contract. Static facts, not runtime data.
@@ -788,6 +794,490 @@ def _comparison_claim_signature(item: Mapping[str, Any]) -> tuple | None:
     )
 
 
+def _subject_value_signature(
+    *,
+    base_identifier: Any,
+    element_identifier: Any,
+    property_name: Any,
+    direction: Any,
+    outcome: Any,
+    source: Mapping[str, Any],
+    target: Mapping[str, Any],
+) -> tuple | None:
+    """A base-drawing/subject/readings identity without the exact page pair.
+
+    It is used only to recognise the *same* revision-scoped engineering claim
+    computed by another producer on an equivalent pair of the same base drawing.
+    It is never used to admit a comparison. Missing base identity or readings
+    fails closed.
+    """
+
+    base = _normalized_dependency_text(base_identifier)
+    element = _normalized_dependency_text(element_identifier)
+    prop = _normalized_dependency_text(property_name)
+    axis = _normalized_dependency_text(direction)
+    outcome_key = _normalized_claim_outcome(outcome)
+    source_number = _normalized_claim_number(source.get("value"))
+    target_number = _normalized_claim_number(target.get("value"))
+    if (
+        not base
+        or not element
+        or not prop
+        or not axis
+        or outcome_key is None
+        or source_number is None
+        or target_number is None
+    ):
+        return None
+    readings = tuple(
+        sorted(
+            [
+                (
+                    source_number,
+                    _normalized_dependency_text(source.get("unit")),
+                ),
+                (
+                    target_number,
+                    _normalized_dependency_text(target.get("unit")),
+                ),
+            ]
+        )
+    )
+    return (base, element, prop, axis, outcome_key, readings)
+
+
+def _comparison_revision_group_key(item: Mapping[str, Any]) -> tuple | None:
+    base = _normalized_dependency_text(
+        item.get("source_identifier") or item.get("target_identifier")
+    )
+    element = _normalized_dependency_text(item.get("element_identifier"))
+    prop = _normalized_dependency_text(item.get("property_name"))
+    axis = _normalized_dependency_text(item.get("direction"))
+    if not base or not element or not prop or not axis:
+        return None
+    return (base, element, prop, axis)
+
+
+def _finding_revision_group_key(
+    comparison: Mapping[str, Any] | None,
+    *,
+    drawing_identifier: Any,
+) -> tuple | None:
+    if not isinstance(comparison, Mapping):
+        return None
+    base = _normalized_dependency_text(drawing_identifier)
+    element = _normalized_dependency_text(comparison.get("element_identifier"))
+    prop = _normalized_dependency_text(comparison.get("property_name"))
+    axis = _normalized_dependency_text(comparison.get("direction"))
+    if not base or not element or not prop or not axis:
+        return None
+    return (base, element, prop, axis)
+
+
+def _comparison_reading_set(item: Mapping[str, Any]) -> frozenset[tuple[float | None, str]]:
+    source = item.get("source_evidence")
+    target = item.get("target_evidence")
+    source = source if isinstance(source, Mapping) else {}
+    target = target if isinstance(target, Mapping) else {}
+    return frozenset(
+        {
+            (
+                _normalized_claim_number(
+                    item.get("source_value_normalized")
+                    if item.get("source_value_normalized") is not None
+                    else source.get("value")
+                ),
+                _normalized_dependency_text(item.get("source_unit") or source.get("unit")),
+            ),
+            (
+                _normalized_claim_number(
+                    item.get("target_value_normalized")
+                    if item.get("target_value_normalized") is not None
+                    else target.get("value")
+                ),
+                _normalized_dependency_text(item.get("target_unit") or target.get("unit")),
+            ),
+        }
+    )
+
+
+def _finding_reading_set(
+    comparison: Mapping[str, Any] | None,
+) -> frozenset[tuple[float | None, str]]:
+    if not isinstance(comparison, Mapping):
+        return frozenset()
+    source = comparison.get("source")
+    target = comparison.get("target")
+    source = source if isinstance(source, Mapping) else {}
+    target = target if isinstance(target, Mapping) else {}
+    return frozenset(
+        {
+            (
+                _normalized_claim_number(source.get("value")),
+                _normalized_dependency_text(source.get("unit")),
+            ),
+            (
+                _normalized_claim_number(target.get("value")),
+                _normalized_dependency_text(target.get("unit")),
+            ),
+        }
+    )
+
+
+def _comparison_subject_signature(item: Mapping[str, Any]) -> tuple | None:
+    source = item.get("source_evidence")
+    target = item.get("target_evidence")
+    if not isinstance(source, Mapping) or not isinstance(target, Mapping):
+        return None
+    return _subject_value_signature(
+        base_identifier=(
+            item.get("source_identifier") or item.get("target_identifier")
+        ),
+        element_identifier=item.get("element_identifier"),
+        property_name=item.get("property_name"),
+        direction=item.get("direction"),
+        outcome=item.get("outcome") or item.get("comparison_state"),
+        source=source,
+        target=target,
+    )
+
+
+def _finding_subject_signature(
+    comparison: Mapping[str, Any] | None,
+    *,
+    drawing_identifier: Any,
+) -> tuple | None:
+    if not isinstance(comparison, Mapping):
+        return None
+    source = comparison.get("source")
+    target = comparison.get("target")
+    source = source if isinstance(source, Mapping) else {}
+    target = target if isinstance(target, Mapping) else {}
+    nested = comparison.get("comparison")
+    nested = nested if isinstance(nested, Mapping) else {}
+    return _subject_value_signature(
+        base_identifier=drawing_identifier,
+        element_identifier=comparison.get("element_identifier"),
+        property_name=comparison.get("property_name"),
+        direction=comparison.get("direction"),
+        outcome=(
+            nested.get("outcome")
+            or comparison.get("comparison_state")
+            or comparison.get("outcome")
+        ),
+        source=source,
+        target=target,
+    )
+
+
+def _count_projection(items: list[dict], key: str) -> dict[str, int]:
+    out: dict[str, int] = {}
+    for item in items:
+        value = item.get(key)
+        value = "" if value is None else str(value)
+        out[value] = out.get(value, 0) + 1
+    return out
+
+
+def _refresh_comparison_counts(comparisons: dict) -> None:
+    """Separate current comparisons from preserved historical rows.
+
+    ``count``/``by_state`` remain the full durable projection for traceability.
+    ``current_count``/``by_current_state`` are the operator-facing current
+    totals: a superseded or source-stale comparison must not be counted as a
+    current possible difference or revision change.
+    """
+
+    items = [
+        item
+        for item in (comparisons.get("items") or ())
+        if isinstance(item, dict)
+    ]
+    current = [item for item in items if not item.get("machine_stale")]
+    comparisons["current_count"] = len(current)
+    comparisons["stale_count"] = len(items) - len(current)
+    comparisons["by_current_state"] = _count_projection(
+        current, "comparison_state"
+    )
+    comparisons["by_current_outcome"] = _count_projection(current, "outcome")
+    comparisons["by_current_kind"] = _count_projection(current, "comparison_kind")
+    comparisons["current_revision_changes"] = sum(
+        1
+        for item in current
+        if item.get("classification") == "revision_change"
+    )
+
+
+def _dedupe_v2_duplicate_comparisons(items: list[dict]) -> list[dict]:
+    """Keep the revision-scoped claim canonical over the V2 duplicate.
+
+    V2 and V1 can record the same value-specific page-pair comparison. When the
+    V1 record additionally proves the explicit revision relationship, the V2
+    row is the same engineering claim without revision context, not a second
+    defect. It remains in the durable database and its provenance is attached to
+    the canonical comparison; it is removed from the current comparison list and
+    its counts so an ordinary revision does not inflate "possible difference".
+    """
+
+    canonical_by_signature: dict[tuple, dict] = {}
+    canonical_by_subject: dict[tuple, dict] = {}
+    canonical_all_by_signature: dict[tuple, dict] = {}
+    canonical_all_by_subject: dict[tuple, dict] = {}
+    for item in items:
+        if item.get("machine_stale"):
+            # A stale claim cannot absorb a current V2 observation.
+            continue
+        signature = _comparison_claim_signature(item)
+        subject_signature = item.get("_subject_signature") or (
+            _comparison_subject_signature(item)
+        )
+        is_v2 = str(item.get("comparison_kind") or "") == V2_COMPARISON_KIND
+        if not is_v2:
+            # The same logical pair must still collapse to one operator-facing
+            # item when the V1 skill version moves ahead of the unchanged V2
+            # policy. The value-specific signature prevents unrelated claims
+            # from being merged.
+            if signature is not None:
+                canonical_all_by_signature.setdefault(signature, item)
+            if subject_signature is not None:
+                canonical_all_by_subject.setdefault(subject_signature, item)
+        # Every admitted revision pair is canonical, including an equal pair.
+        # The V1 record additionally carries the revision context; a V2 row with
+        # the same value-specific claim is the same comparison, not a second
+        # engineering subject.
+        if item.get("classification") != "revision_change" and not item.get(
+            "revision_pair"
+        ):
+            continue
+        if signature is not None:
+            canonical_by_signature.setdefault(signature, item)
+        if subject_signature is not None:
+            canonical_by_subject.setdefault(subject_signature, item)
+    group_pages: dict[tuple, set[str]] = {}
+    group_values: dict[tuple, set[tuple[float | None, str]]] = {}
+    group_outcomes: dict[tuple, set[str]] = {}
+    group_canonical: dict[tuple, dict] = {}
+    for item in items:
+        if not item.get("revision_pair") or item.get("machine_stale"):
+            continue
+        key = _comparison_revision_group_key(item)
+        if key is None:
+            continue
+        pages = {
+            str(item.get("source_page_uid") or ""),
+            str(item.get("target_page_uid") or ""),
+        }
+        pages.discard("")
+        group_pages.setdefault(key, set()).update(pages)
+        group_values.setdefault(key, set()).update(
+            _comparison_reading_set(item)
+        )
+        group_outcomes.setdefault(key, set()).add(
+            _normalized_claim_outcome(
+                item.get("outcome") or item.get("comparison_state")
+            )
+        )
+        group_canonical.setdefault(key, item)
+    if (
+        not canonical_by_signature
+        and not canonical_by_subject
+        and not canonical_all_by_signature
+        and not canonical_all_by_subject
+    ):
+        for item in items:
+            item.pop("_subject_signature", None)
+        return items
+    out: list[dict] = []
+    for item in items:
+        if str(item.get("comparison_kind") or "") == V2_COMPARISON_KIND:
+            signature = _comparison_claim_signature(item)
+            subject_signature = item.get("_subject_signature") or (
+                _comparison_subject_signature(item)
+            )
+            canonical = (
+                canonical_by_signature.get(signature)
+                if signature is not None
+                else None
+            )
+            reason = "same_value_specific_cross_revision_claim"
+            pair_scope = "same_pages"
+            if canonical is None and subject_signature is not None:
+                canonical = canonical_by_subject.get(subject_signature)
+                reason = "same_value_specific_cross_revision_subject"
+                pair_scope = "equivalent_revision_pair"
+            if canonical is None and signature is not None:
+                canonical = canonical_all_by_signature.get(signature)
+                if canonical is not None:
+                    reason = "same_value_specific_claim"
+                    pair_scope = "same_pages"
+            if canonical is None and subject_signature is not None:
+                canonical = canonical_all_by_subject.get(subject_signature)
+                if canonical is not None:
+                    reason = "same_value_specific_claim"
+                    pair_scope = "equivalent_subject"
+            if canonical is None:
+                group_key = _comparison_revision_group_key(item)
+                if group_key in group_canonical:
+                    pages = {
+                        str(item.get("source_page_uid") or ""),
+                        str(item.get("target_page_uid") or ""),
+                    }
+                    pages.discard("")
+                    readings = _comparison_reading_set(item)
+                    outcome_key = _normalized_claim_outcome(
+                        item.get("outcome") or item.get("comparison_state")
+                    )
+                    if (
+                        pages
+                        and pages <= group_pages.get(group_key, set())
+                        and readings
+                        and all(number is not None for number, _unit in readings)
+                        and readings <= group_values.get(group_key, set())
+                        and outcome_key in group_outcomes.get(group_key, set())
+                    ):
+                        canonical = group_canonical[group_key]
+                        reason = "same_revision_group_subject"
+                        pair_scope = "same_revision_group"
+            if canonical is not None:
+                canonical.setdefault("duplicate_comparisons", []).append(
+                    {
+                        "comparison_id": item.get("comparison_id"),
+                        "comparison_kind": item.get("comparison_kind"),
+                        "comparison_state": item.get("comparison_state"),
+                        "visual_run_id": item.get("visual_run_id"),
+                        "machine_stale": bool(item.get("machine_stale")),
+                        "reason": reason,
+                        "pair_scope": pair_scope,
+                    }
+                )
+                canonical["provenance_kinds"] = sorted(
+                    set(canonical.get("provenance_kinds") or ())
+                    | set(item.get("provenance_kinds") or ())
+                )
+                existing_variants = canonical.get("provenance_variants")
+                if not isinstance(existing_variants, list):
+                    existing_variants = []
+                    canonical["provenance_variants"] = existing_variants
+                for variant in item.get("provenance_variants") or ():
+                    if variant not in existing_variants:
+                        existing_variants.append(variant)
+                continue
+        item.pop("_subject_signature", None)
+        out.append(item)
+    return out
+
+
+def _dedupe_v2_duplicate_findings(items: list[dict]) -> list[dict]:
+    """Attach a duplicate V2 contradiction to the canonical revision change.
+
+    A V2 ``conflicting_dimension`` finding that makes the exact same
+    value-specific claim on the exact same pages as a proven revision change is
+    the same machine observation, not an additional engineering defect. The V2
+    row, including its human review, remains durable and is surfaced as a
+    duplicate claim on the canonical finding. It is not counted as a separate
+    current finding.
+    """
+
+    canonical_by_signature: dict[tuple, dict] = {}
+    canonical_by_subject: dict[tuple, dict] = {}
+    for item in items:
+        if item.get("category") != VCAT_REVISION_CHANGE:
+            continue
+        if item.get("machine_stale"):
+            continue
+        signature = item.get("_claim_signature")
+        if signature is not None:
+            canonical_by_signature.setdefault(signature, item)
+        subject_signature = item.get("_subject_signature")
+        if subject_signature is not None:
+            canonical_by_subject.setdefault(subject_signature, item)
+    group_pages: dict[tuple, set[str]] = {}
+    group_values: dict[tuple, set[tuple[float | None, str]]] = {}
+    group_outcomes: dict[tuple, set[str]] = {}
+    group_canonical: dict[tuple, dict] = {}
+    for item in items:
+        if item.get("category") != VCAT_REVISION_CHANGE:
+            continue
+        if item.get("machine_stale"):
+            continue
+        key = item.get("_revision_group_key")
+        if key is None:
+            continue
+        group_pages.setdefault(key, set()).update(item.get("_pages") or ())
+        group_values.setdefault(key, set()).update(
+            item.get("_readings") or ()
+        )
+        group_outcomes.setdefault(key, set()).add(
+            item.get("_outcome") or "different"
+        )
+        group_canonical.setdefault(key, item)
+    if not canonical_by_signature and not canonical_by_subject:
+        for item in items:
+            item.pop("_claim_signature", None)
+            item.pop("_subject_signature", None)
+            item.pop("_revision_group_key", None)
+            item.pop("_pages", None)
+            item.pop("_readings", None)
+            item.pop("_outcome", None)
+        return items
+    out: list[dict] = []
+    for item in items:
+        signature = item.pop("_claim_signature", None)
+        subject_signature = item.pop("_subject_signature", None)
+        revision_group_key = item.pop("_revision_group_key", None)
+        item_pages = item.pop("_pages", None)
+        item_readings = item.pop("_readings", None)
+        item_outcome = item.pop("_outcome", None)
+        if (
+            item.get("producer") == "v2_deterministic"
+            and item.get("category") == "conflicting_dimension"
+        ):
+            canonical = (
+                canonical_by_signature.get(signature)
+                if signature is not None
+                else None
+            )
+            reason = "same_value_specific_cross_revision_claim"
+            pair_scope = "same_pages"
+            if canonical is None and subject_signature is not None:
+                canonical = canonical_by_subject.get(subject_signature)
+                reason = "same_value_specific_cross_revision_subject"
+                pair_scope = "equivalent_revision_pair"
+            if canonical is None and revision_group_key in group_canonical:
+                pages = item_pages or frozenset()
+                readings = item_readings or frozenset()
+                if (
+                    pages
+                    and pages <= group_pages.get(revision_group_key, set())
+                    and readings
+                    and all(number is not None for number, _unit in readings)
+                    and readings <= group_values.get(revision_group_key, set())
+                    and item_outcome
+                    in group_outcomes.get(revision_group_key, set())
+                ):
+                    canonical = group_canonical[revision_group_key]
+                    reason = "same_revision_group_subject"
+                    pair_scope = "same_revision_group"
+            if canonical is not None:
+                canonical.setdefault("duplicate_claims", []).append(
+                    {
+                        "finding_id": item.get("finding_id"),
+                        "producer": item.get("producer"),
+                        "origin": item.get("origin"),
+                        "category": item.get("category"),
+                        "confidence": item.get("confidence"),
+                        "review_status": item.get("review_status"),
+                        "review_note": item.get("review_note"),
+                        "machine_stale": bool(item.get("machine_stale")),
+                        "reason": reason,
+                        "pair_scope": pair_scope,
+                    }
+                )
+                continue
+        out.append(item)
+    return out
+
+
 def _v2_pages_compatible(
     *,
     dependent_pages: tuple[str, ...],
@@ -982,6 +1472,139 @@ def _cross_view_finding_projection(
     }
 
 
+def _revision_pair_finding_projection(
+    comparison: Mapping[str, Any],
+    *,
+    source_page_uid: str | None,
+    target_page_uid: str | None,
+    index: Mapping[str, Mapping[str, Any]],
+) -> dict[str, Any] | None:
+    """Project a CORE 3B revision-pair claim into explicit side-by-side evidence.
+
+    Both sides are read from the persisted ``revision_pair`` proof and checked
+    against the finding's own comparator anchors. A page/value/unit/chain
+    mismatch is reported as ``attribution_consistent=false`` rather than pairing
+    a revision label with a reading that did not come from that revision.
+    """
+
+    proof = comparison.get("revision_pair")
+    if not isinstance(proof, Mapping) or not proof:
+        return None
+    if str(comparison.get("scope") or "") != CROSS_REVISION_SCOPE:
+        return None
+
+    def _anchor(value: Any) -> Mapping[str, Any]:
+        return value if isinstance(value, Mapping) else {}
+
+    source_anchor = _anchor(comparison.get("source"))
+    target_anchor = _anchor(comparison.get("target"))
+    proof_source = _anchor(proof.get("source"))
+    proof_target = _anchor(proof.get("target"))
+
+    def _side(
+        side: Mapping[str, Any], anchor: Mapping[str, Any]
+    ) -> dict[str, Any]:
+        anchor_geometry = _anchor(anchor.get("evidence_geometry"))
+        anchor_chain = str(anchor_geometry.get("chain_key") or "")
+        side_chain = str(side.get("chain_key") or "")
+        page_uid = str(side.get("page_uid") or "")
+        meta = index.get(page_uid) or {}
+        consistent = bool(
+            page_uid
+            and page_uid == str(anchor.get("page_uid") or "")
+            and side.get("value") == anchor.get("value")
+            and (side.get("unit") or "") == (anchor.get("unit") or "")
+            and (not side_chain or not anchor_chain or side_chain == anchor_chain)
+        )
+        return {
+            "page_uid": page_uid or None,
+            "page_index": side.get("page_index", meta.get("page_index")),
+            "rel_path": side.get("rel_path") or meta.get("rel_path"),
+            "source_identifier": side.get("source_identifier"),
+            "titleblock_identifier": side.get("titleblock_identifier"),
+            "normalized_titleblock_identifier": side.get(
+                "normalized_titleblock_identifier"
+            ),
+            "filename_identifier": side.get("filename_identifier"),
+            "identity_agreement": side.get("identity_agreement"),
+            "identity_ambiguity": side.get("identity_ambiguity"),
+            "identifier_source": side.get("identifier_source"),
+            "titleblock_evidence_origin": side.get(
+                "titleblock_evidence_origin"
+            ),
+            "ocr_only_titleblock_identity": bool(
+                side.get("ocr_only_titleblock_identity")
+            ),
+            "revision_evidence_origins": list(
+                side.get("revision_evidence_origins") or []
+            ),
+            "project_evidence_origins": list(
+                side.get("project_evidence_origins") or []
+            ),
+            "revision": side.get("revision"),
+            "project": side.get("project"),
+            "drawing_type": side.get("drawing_type"),
+            "discipline": side.get("discipline"),
+            "scale": side.get("scale"),
+            "value": anchor.get("value"),
+            "raw_value": anchor.get("raw_value"),
+            "unit": anchor.get("unit"),
+            "unit_basis": anchor.get("unit_basis"),
+            "pdf_x": anchor.get("pdf_x"),
+            "pdf_y": anchor.get("pdf_y"),
+            "chain_key": side_chain or None,
+            "evidence_geometry_chain_key": anchor_chain or None,
+            "attribution_consistent": consistent,
+        }
+
+    source = _side(proof_source, source_anchor)
+    target = _side(proof_target, target_anchor)
+    source_page = str(source_anchor.get("page_uid") or source_page_uid or "")
+    target_page = str(target_anchor.get("page_uid") or target_page_uid or "")
+    return {
+        "scope": CROSS_REVISION_SCOPE,
+        "version": proof.get("version"),
+        "advisory_authority": (
+            proof.get("advisory_authority")
+            or "advisory_type_level_revision_change"
+        ),
+        "base_identifier": proof.get("base_identifier"),
+        "normalized_base_identifier": proof.get("normalized_base_identifier"),
+        "admission_reason": proof.get("admission_reason"),
+        "identity_evidence": proof.get("identity_evidence"),
+        "revision_order_known": bool(proof.get("revision_order_known")),
+        "revision_order_basis": proof.get("revision_order_basis"),
+        "context_agreement": list(proof.get("context_agreement") or ()),
+        "attribution_consistent": bool(
+            source["attribution_consistent"]
+            and target["attribution_consistent"]
+            and (not source_page or source["page_uid"] == source_page)
+            and (not target_page or target["page_uid"] == target_page)
+        ),
+        "element_identifier": (
+            proof.get("element_identifier")
+            or comparison.get("element_identifier")
+            or source_anchor.get("element_identifier")
+        ),
+        "property_name": (
+            proof.get("property_name")
+            or comparison.get("property_name")
+            or source_anchor.get("property_name")
+        ),
+        "direction": proof.get("direction") or comparison.get("direction"),
+        # A legacy CORE 3B finding persisted before the additive delta field
+        # still has the top-level comparator delta; never invent one when both
+        # are absent.
+        "delta": (
+            proof.get("delta")
+            if proof.get("delta") is not None
+            else comparison.get("delta")
+        ),
+        "source": source,
+        "target": target,
+    }
+
+
 def _visual_findings(
     db: Database, run_id: str, vrids: list[str], index,
     latest_visual_run_id: str | None = None,
@@ -1109,6 +1732,14 @@ def _visual_findings(
                 elif not comparison_current:
                     stale = True
                     stale_reason = "comparison_claim_not_current"
+            try:
+                projected_target_pages = json.loads(
+                    f["target_page_uids_json"] or "[]"
+                )
+            except (TypeError, ValueError):
+                projected_target_pages = []
+            if not isinstance(projected_target_pages, list):
+                projected_target_pages = []
             ev = build_visual_finding_evidence(db, vfid, index=index)
             out.append({
                 "finding_id": vfid,
@@ -1133,6 +1764,16 @@ def _visual_findings(
                     source_page_uid=f["source_page_uid"],
                     index=index,
                 ),
+                "revision_pair": _revision_pair_finding_projection(
+                    comparison,
+                    source_page_uid=f["source_page_uid"],
+                    target_page_uid=(
+                        str(projected_target_pages[0])
+                        if projected_target_pages
+                        else None
+                    ),
+                    index=index,
+                ),
                 "title_is": f["title_is"],
                 "summary_is": f["summary_is"],
                 "detail_is": f["detail_is"],
@@ -1145,7 +1786,66 @@ def _visual_findings(
                              "target_references": ev.get("target_references", []),
                              "linked_drawings": ev["linked_drawings"]},
             })
-    return out
+            out[-1]["_claim_signature"] = _finding_claim_signature(
+                comparison,
+                source_page_uid=f["source_page_uid"],
+                target_page_uids=(),
+            )
+            _drawing_identifier = (
+                (ev.get("source") or {}).get("drawing_identifier")
+                or (ev.get("target") or {}).get("drawing_identifier")
+            )
+            out[-1]["_subject_signature"] = _finding_subject_signature(
+                comparison,
+                drawing_identifier=_drawing_identifier,
+            )
+            out[-1]["_revision_group_key"] = _finding_revision_group_key(
+                comparison,
+                drawing_identifier=_drawing_identifier,
+            )
+            _source_anchor = (
+                comparison.get("source")
+                if isinstance(comparison, Mapping)
+                else {}
+            ) or {}
+            _target_anchor = (
+                comparison.get("target")
+                if isinstance(comparison, Mapping)
+                else {}
+            ) or {}
+            out[-1]["_pages"] = frozenset(
+                str(page)
+                for page in (
+                    _source_anchor.get("page_uid"),
+                    _target_anchor.get("page_uid"),
+                )
+                if page
+            )
+            out[-1]["_readings"] = _finding_reading_set(comparison)
+            _nested_comparison = (
+                comparison.get("comparison")
+                if isinstance(comparison, Mapping)
+                else None
+            )
+            _nested_comparison = (
+                _nested_comparison
+                if isinstance(_nested_comparison, Mapping)
+                else {}
+            )
+            out[-1]["_outcome"] = _normalized_claim_outcome(
+                _nested_comparison.get("outcome")
+                or (
+                    comparison.get("comparison_state")
+                    if isinstance(comparison, Mapping)
+                    else None
+                )
+                or (
+                    comparison.get("outcome")
+                    if isinstance(comparison, Mapping)
+                    else None
+                )
+            )
+    return _dedupe_v2_duplicate_findings(out)
 
 
 def _coverage_and_uncertainty(db: Database, run_id: str, vrids: list[str]) -> tuple[dict, dict, dict]:
@@ -1634,6 +2334,9 @@ def _comparisons(
                 "evidence_class": deterministic.get("evidence_class"),
                 "provenance_class": deterministic.get("provenance_class"),
                 "comparison_pipeline": deterministic.get("pipeline"),
+                "classification": deterministic.get("classification"),
+                "revision_pair": deterministic.get("revision_pair"),
+                "revision_pair_refusal": deterministic.get("revision_pair_refusal"),
                 "ocr_assisted": bool(deterministic.get("ocr_assisted")),
                 "ocr_corroborated_sides": list(
                     deterministic.get("ocr_corroborated_sides") or ()
@@ -1685,6 +2388,12 @@ def _comparisons(
                 "provenance_variants": provenance_variants,
             }
         )
+    for item in items:
+        item["_subject_signature"] = _comparison_subject_signature(item)
+    items = _dedupe_v2_duplicate_comparisons(items)
+    by_outcome = _count_projection(items, "outcome")
+    by_state = _count_projection(items, "comparison_state")
+    by_kind = _count_projection(items, "comparison_kind")
     pair_records: dict[frozenset[str], list[dict]] = {}
     for item in items:
         src, tgt = item.get("source_page_uid"), item.get("target_page_uid")
@@ -2086,10 +2795,409 @@ def _durable_v2_projection(db: Database, run_id: str) -> dict | None:
     }
 
 
+#: Provider names that are local-only by construction. A row from one of these
+#: is never evidence of external transmission.
+_V1_LOCAL_PROVIDERS = frozenset({"", "null", "none", "deterministic"})
+#: Local scripted test doubles (DEV-only). They are local and never live.
+_V1_SCRIPTED_PROVIDERS = frozenset({"scripted_fixture", "scripted"})
+
+
+def _v1_visual_projection(db: Database, run_id: str) -> dict:
+    """Read-only V1 visual-execution and provider-accounting projection.
+
+    The persisted ``visual_runs``/``visual_tasks``/``visual_coverage`` and
+    ``visual_model_responses`` rows are the authority. A configured provider name
+    is never treated as proof of use, and a completed detection stage is never
+    treated as proof that the later full visual pass succeeded.
+
+    The projection is additive and is exposed under ``analysis_mode.v1`` so the
+    Results view and both PDF reports read one source instead of re-deriving
+    status. It adds no table, migration or provider call.
+    """
+    empty_accounting = {
+        "available": False,
+        "scope": "v1_visual_runs",
+        "provider_rows": [],
+        "provider_names": [],
+        "configured": False,
+        "attempted_external": False,
+        "used_external": False,
+        "external_provider_responses": 0,
+        "external_ok_responses": 0,
+        "external_parsed_ok_responses": 0,
+        "http_status_counts": {},
+        "local_refused_provider_responses": 0,
+        "scripted_provider_responses": 0,
+        "unclassified_provider_responses": 0,
+        "total_provider_responses": 0,
+    }
+    try:
+        visual_rows = db.conn.execute(
+            "SELECT * FROM visual_runs WHERE run_id = ? "
+            "ORDER BY COALESCE(started_at, ''), visual_run_id",
+            (run_id,),
+        ).fetchall()
+    except sqlite3.OperationalError:
+        return {
+            "available": False,
+            "execution_status": "unknown",
+            "full_visual": {"available": False},
+            "provider_state": "unknown",
+            "provider_accounting": dict(empty_accounting),
+        }
+
+    full_rows = [
+        row
+        for row in visual_rows
+        if str(_row_get(row, "phase") or "").strip().lower() == "full"
+    ]
+    latest_full = full_rows[-1] if full_rows else None
+
+    accounting_available = True
+    try:
+        provider_rows = [
+            dict(row)
+            for row in db.conn.execute(
+                "SELECT r.provider AS provider, r.transport_status AS transport_status, "
+                "r.http_status AS http_status, r.ok AS ok, r.parsed_ok AS parsed_ok, "
+                "COUNT(*) AS count FROM visual_model_responses r "
+                "JOIN visual_runs v ON v.visual_run_id = r.visual_run_id "
+                "WHERE v.run_id = ? "
+                "GROUP BY r.provider, r.transport_status, r.http_status, r.ok, r.parsed_ok "
+                "ORDER BY r.provider, r.transport_status, r.http_status, r.ok, r.parsed_ok",
+                (run_id,),
+            ).fetchall()
+        ]
+    except sqlite3.OperationalError:
+        provider_rows = []
+        accounting_available = False
+
+    def _provider_name(row: Mapping[str, Any]) -> str:
+        return str(row.get("provider") or "").strip().lower()
+
+    def _is_scripted(row: Mapping[str, Any]) -> bool:
+        return _provider_name(row) in _V1_SCRIPTED_PROVIDERS
+
+    def _is_local_refusal(row: Mapping[str, Any]) -> bool:
+        return (
+            _provider_name(row) not in _V1_LOCAL_PROVIDERS
+            and not _is_scripted(row)
+            and row.get("http_status") is None
+            and str(row.get("transport_status") or "").strip().lower() == "refused"
+        )
+
+    def _is_external(row: Mapping[str, Any]) -> bool:
+        return (
+            _provider_name(row) not in _V1_LOCAL_PROVIDERS
+            and not _is_scripted(row)
+            and not _is_local_refusal(row)
+            and (
+                row.get("http_status") is not None
+                or str(row.get("transport_status") or "").strip().lower()
+                not in ("refused", "")
+            )
+        )
+
+    external_responses = 0
+    local_refusals = 0
+    scripted_responses = 0
+    external_ok = 0
+    external_parsed_ok = 0
+    http_status_counts: dict[str, int] = {}
+    for row in provider_rows:
+        count = int(row.get("count") or 0)
+        if _is_external(row):
+            external_responses += count
+            if row.get("ok"):
+                external_ok += count
+            if row.get("parsed_ok"):
+                external_parsed_ok += count
+            if row.get("http_status") is not None:
+                key = str(row.get("http_status"))
+                http_status_counts[key] = http_status_counts.get(key, 0) + count
+        elif _is_local_refusal(row):
+            local_refusals += count
+        elif _is_scripted(row):
+            scripted_responses += count
+    total_responses = sum(int(row.get("count") or 0) for row in provider_rows)
+    unclassified_responses = max(
+        0, total_responses - external_responses - local_refusals - scripted_responses
+    )
+    provider_names = sorted(
+        {
+            str(row.get("provider") or "")
+            for row in provider_rows
+            if str(row.get("provider") or "").strip()
+        }
+    )
+    configured = any(
+        bool(_row_get(row, "is_live"))
+        or str(_row_get(row, "provider") or "").strip().lower()
+        not in (_V1_LOCAL_PROVIDERS | _V1_SCRIPTED_PROVIDERS)
+        for row in visual_rows
+    )
+
+    task_counts: dict[str, int] = {}
+    coverage_counts: dict[str, int] = {}
+    failure_reasons: list[str] = []
+    if latest_full is not None:
+        vrid = str(_row_get(latest_full, "visual_run_id") or "")
+        try:
+            task_counts = {
+                str(row["status"]): int(row["n"])
+                for row in db.conn.execute(
+                    "SELECT status, COUNT(*) AS n FROM visual_tasks "
+                    "WHERE visual_run_id = ? GROUP BY status",
+                    (vrid,),
+                ).fetchall()
+            }
+        except sqlite3.OperationalError:
+            task_counts = {}
+        try:
+            coverage_counts = {
+                str(row["status"]): int(row["n"])
+                for row in db.conn.execute(
+                    "SELECT status, COUNT(*) AS n FROM visual_coverage "
+                    "WHERE visual_run_id = ? AND scope_kind = 'page' GROUP BY status",
+                    (vrid,),
+                ).fetchall()
+            }
+        except sqlite3.OperationalError:
+            coverage_counts = {}
+        try:
+            for row in db.conn.execute(
+                "SELECT DISTINCT error_type, message FROM visual_task_errors "
+                "WHERE visual_run_id = ? ORDER BY error_type, message LIMIT 5",
+                (vrid,),
+            ).fetchall():
+                error_type = str(row["error_type"] or "").strip()
+                message = str(row["message"] or "").strip()
+                label = ": ".join(part for part in (error_type, message) if part)
+                if label:
+                    failure_reasons.append(label)
+        except sqlite3.OperationalError:
+            failure_reasons = []
+
+    tasks_total = sum(task_counts.values())
+    tasks_completed = int(task_counts.get("completed") or 0)
+    tasks_failed = int(task_counts.get("failed") or 0)
+    tasks_skipped = int(task_counts.get("skipped") or 0)
+    tasks_cancelled = int(task_counts.get("cancelled") or 0)
+    tasks_pending = int(task_counts.get("pending") or 0)
+    tasks_running = int(task_counts.get("running") or 0)
+    pages_total = sum(coverage_counts.values())
+    pages_full = int(coverage_counts.get("full") or 0)
+    pages_partial = int(coverage_counts.get("partial") or 0)
+    pages_failed = int(coverage_counts.get("failed") or 0) + int(
+        coverage_counts.get("incomplete_unreadable") or 0
+    )
+    pages_not_covered = int(coverage_counts.get("not_covered") or 0)
+    pages_not_full = max(0, pages_total - pages_full)
+
+    execution_status = "not_started"
+    if latest_full is not None:
+        raw_status = str(_row_get(latest_full, "status") or "").strip().lower()
+        if raw_status == "completed":
+            if tasks_failed or pages_failed:
+                execution_status = "completed_with_failures"
+            elif tasks_total == 0 and pages_total == 0:
+                # A completed pass with no task and no page coverage is not
+                # evidence of success. Report it as unconfirmable instead.
+                execution_status = "unknown"
+            elif pages_total == 0 or pages_not_full:
+                execution_status = "completed_with_limits"
+            else:
+                execution_status = "completed"
+        elif raw_status == "completed_with_failures":
+            execution_status = "completed_with_failures"
+        elif raw_status in ("failed", "error"):
+            execution_status = "failed"
+        elif raw_status in ("stopped", "cancelled"):
+            execution_status = "stopped"
+        elif raw_status == "interrupted":
+            execution_status = "interrupted"
+        elif raw_status in ("paused", "pausing", "pause_requested"):
+            execution_status = "paused"
+        elif raw_status in ("running", "queued"):
+            execution_status = "running"
+        else:
+            execution_status = "unknown"
+
+    latest_provider = (
+        str(_row_get(latest_full, "provider") or "").strip().lower()
+        if latest_full is not None
+        else ""
+    )
+    if external_responses > 0:
+        provider_state = "external_confirmed"
+    elif local_refusals > 0:
+        provider_state = "attempted_refused_locally"
+    elif scripted_responses > 0:
+        provider_state = "scripted_local"
+    elif unclassified_responses > 0:
+        provider_state = "unknown"
+    elif latest_full is None:
+        provider_state = "no_visual_pass"
+    elif latest_provider in _V1_LOCAL_PROVIDERS:
+        provider_state = "offline_local"
+    elif latest_provider in _V1_SCRIPTED_PROVIDERS:
+        provider_state = "offline_local"
+    elif not accounting_available:
+        provider_state = "unknown"
+    elif configured:
+        provider_state = "configured_not_invoked"
+    else:
+        provider_state = "unknown"
+
+    full_visual = {
+        "available": latest_full is not None,
+        "visual_run_id": (
+            str(_row_get(latest_full, "visual_run_id") or "")
+            if latest_full is not None
+            else None
+        ),
+        "phase": "full",
+        "status": (
+            str(_row_get(latest_full, "status") or "").strip().lower()
+            if latest_full is not None
+            else "not_started"
+        ),
+        "provider": (
+            str(_row_get(latest_full, "provider") or "")
+            if latest_full is not None
+            else None
+        ),
+        "model": (
+            str(_row_get(latest_full, "model") or "")
+            if latest_full is not None
+            else None
+        ),
+        "is_live": bool(_row_get(latest_full, "is_live"))
+        if latest_full is not None
+        else False,
+        "started_at": (
+            _row_get(latest_full, "started_at") if latest_full is not None else None
+        ),
+        "completed_at": (
+            _row_get(latest_full, "completed_at") if latest_full is not None else None
+        ),
+        "task_counts": dict(sorted(task_counts.items())),
+        "tasks_total": tasks_total,
+        "tasks_completed": tasks_completed,
+        "tasks_failed": tasks_failed,
+        "tasks_skipped": tasks_skipped,
+        "tasks_cancelled": tasks_cancelled,
+        "tasks_pending": tasks_pending,
+        "tasks_running": tasks_running,
+        "page_coverage": dict(sorted(coverage_counts.items())),
+        "pages_total": pages_total,
+        "pages_full": pages_full,
+        "pages_partial": pages_partial,
+        "pages_failed": pages_failed,
+        "pages_not_covered": pages_not_covered,
+        "pages_not_full": pages_not_full,
+        "failure_reasons": failure_reasons,
+    }
+    accounting = dict(empty_accounting)
+    accounting.update(
+        {
+            "available": bool(accounting_available and (provider_rows or visual_rows)),
+            "provider_rows": provider_rows,
+            "provider_names": provider_names,
+            "configured": bool(configured),
+            "attempted_external": bool(external_responses or local_refusals),
+            "used_external": bool(external_responses),
+            "external_provider_responses": int(external_responses),
+            "external_ok_responses": int(external_ok),
+            "external_parsed_ok_responses": int(external_parsed_ok),
+            "http_status_counts": dict(sorted(http_status_counts.items())),
+            "local_refused_provider_responses": int(local_refusals),
+            "scripted_provider_responses": int(scripted_responses),
+            "unclassified_provider_responses": int(unclassified_responses),
+            "total_provider_responses": int(total_responses),
+        }
+    )
+    return {
+        "available": bool(visual_rows),
+        "execution_status": execution_status,
+        "full_visual": full_visual,
+        "provider_state": provider_state,
+        "provider_accounting": accounting,
+    }
+
+
+def _v1_visual_coverage_limitations(v1: Mapping[str, Any] | None) -> tuple[str, ...]:
+    """Explicit engineering-gap text for a failed/incomplete V1 visual pass.
+
+    Only a *recorded full visual pass that is not complete* produces a gap. A run
+    with no full visual pass keeps its existing detection coverage; a successful
+    full pass adds nothing. This is the contract-level reason the Results coverage
+    card and the PDFs cannot claim full coverage for a failed visual scope.
+    """
+    if not isinstance(v1, Mapping):
+        return ()
+    full = v1.get("full_visual")
+    if not isinstance(full, Mapping) or not full.get("available"):
+        return ()
+    status = str(v1.get("execution_status") or "")
+    tasks_total = int(full.get("tasks_total") or 0)
+    tasks_failed = int(full.get("tasks_failed") or 0)
+    pages_total = int(full.get("pages_total") or 0)
+    pages_failed = int(full.get("pages_failed") or 0)
+    pages_not_full = int(full.get("pages_not_full") or 0)
+    if status == "completed_with_failures":
+        detail = f"{tasks_failed} of {tasks_total} task(s) failed"
+        if pages_failed:
+            detail += f" and {pages_failed} page(s) failed"
+        elif pages_not_full:
+            detail += f" and {pages_not_full} page(s) were not fully analyzed"
+        return (
+            "Visual analysis pass completed with failures: "
+            + detail
+            + "; engineering coverage is partial for that scope",
+        )
+    if status == "failed":
+        return (
+            "Visual analysis pass failed before a complete result; engineering "
+            "coverage is partial for that scope",
+        )
+    if status == "stopped":
+        return (
+            "Visual analysis pass was stopped; engineering coverage is partial "
+            "until it is resumed and completed",
+        )
+    if status == "interrupted":
+        return (
+            "Visual analysis pass was interrupted; engineering coverage is partial "
+            "until it is resumed and completed",
+        )
+    if status == "paused":
+        return (
+            "Visual analysis pass is paused; engineering coverage is partial until "
+            "it is resumed and completed.",
+        )
+    if status == "running":
+        return (
+            "Visual analysis pass is still running; engineering coverage is partial",
+        )
+    if status == "completed_with_limits":
+        return (
+            "Visual analysis pass did not analyze every page ("
+            f"{pages_not_full} of {pages_total} page(s) not fully analyzed); "
+            "engineering coverage is partial for that scope",
+        )
+    if status == "unknown":
+        return (
+            "Visual analysis execution state cannot be confirmed from persisted "
+            "records; engineering coverage cannot be reported as complete",
+        )
+    return ()
+
+
 def _analysis_mode_projection(db: Database, run_id: str) -> dict:
     """The run's explicit analysis mode and (for V2) its honest coverage.
 
-    A run with no recorded mode is V1 and reports ``recorded=False`` — the
+    A run with no recorded mode is V1 and reports ``recorded=False`` â€” the
     default is never presented as if the operator had selected it. For a V2 run
     the recorded coverage/completeness and unresolved question count are surfaced
     so the workspace can present a *partial* engineering review truthfully. This
@@ -2111,6 +3219,7 @@ def _analysis_mode_projection(db: Database, run_id: str) -> dict:
             "recorded": False,
             "pipeline_versions": {},
             "v2": None,
+            "v1": _v1_visual_projection(db, run_id),
         }
     # Derive the mode from the record already fetched (no second run_events scan).
     try:
@@ -2228,6 +3337,9 @@ def _analysis_mode_projection(db: Database, run_id: str) -> dict:
         "recorded": True,
         "pipeline_versions": dict(record.get("pipeline_versions") or {}),
         "v2": v2,
+        # V1 visual execution/provider accounting. It is never mixed into the V2
+        # ledger projection; a V2 run keeps its own durable authority.
+        "v1": _v1_visual_projection(db, run_id) if mode == ANALYSIS_MODE_V1 else None,
     }
 
 
@@ -2240,6 +3352,7 @@ def _detection_coverage_projection(
     phase3_findings: int,
     evidence_incompatible: bool = False,
     results_stale: bool = False,
+    visual_gap_limitations: tuple[str, ...] = (),
 ) -> dict:
     """Read-only projection of the genuine detection coverage.
 
@@ -2251,6 +3364,11 @@ def _detection_coverage_projection(
     ``results_stale`` extends the same rule to the V2 projection: a stored
     comparison or finding that cannot be confirmed against current, matching
     evidence is an engineering gap, not a completed result.
+
+    ``visual_gap_limitations`` carries a recorded *full visual pass* that did not
+    complete. It is a coverage gap even when the deterministic detection stage
+    completed, so a V1 run with three failed visual tasks can never retain a
+    "complete engineering rules" claim.
     """
     try:
         from .analysis_coverage import build_coverage_summary
@@ -2278,6 +3396,11 @@ def _detection_coverage_projection(
             and int(native_comparison.get("cross_view_refusal_events") or 0) == 0
             and int(native_comparison.get("cross_view_quarantined_candidates") or 0)
             == 0
+            and cross_revision_engineering_gap(native_comparison) is None
+            and int(
+                native_comparison.get("cross_revision_quarantined_candidates") or 0
+            )
+            == 0
         )
         additional = (
             int(native_comparison.get("advisory_candidates") or 0)
@@ -2292,11 +3415,18 @@ def _detection_coverage_projection(
         # a completed engineering claim.
         rules_complete = not evidence_incompatible and not results_stale
         additional = 0
-    engineering_complete = bool(task_complete and rules_complete)
+    visual_gap = bool(visual_gap_limitations)
+    engineering_complete = bool(task_complete and rules_complete and not visual_gap)
     try:
-        from .detection import _cross_view_coverage_limitations
+        from .detection import (
+            _cross_revision_coverage_limitations,
+            _cross_view_coverage_limitations,
+        )
     except Exception:  # pragma: no cover - defensive
         def _cross_view_coverage_limitations(_status):
+            return ()
+
+        def _cross_revision_coverage_limitations(_status):
             return ()
     summary = build_coverage_summary(
         db,
@@ -2305,13 +3435,23 @@ def _detection_coverage_projection(
         engineering_rules="complete" if engineering_complete else "partial",
         findings_total=int(phase3_findings),
         additional_reportable_findings=additional,
-        extra_limitations=_cross_view_coverage_limitations(
-            dict(native_comparison) if native_comparison is not None else None
+        extra_limitations=(
+            _cross_view_coverage_limitations(
+                dict(native_comparison) if native_comparison is not None else None
+            )
+            + _cross_revision_coverage_limitations(
+                dict(native_comparison) if native_comparison is not None else None
+            )
+            + tuple(str(text) for text in visual_gap_limitations if str(text).strip())
         ),
     )
     payload = summary.to_dict()
     payload["native_comparison_considered"] = native_comparison is not None
     payload["native_comparison_complete"] = rules_complete
+    payload["visual_pass_complete"] = not visual_gap
+    payload["visual_pass_limitations"] = [
+        str(text) for text in visual_gap_limitations if str(text).strip()
+    ]
     payload["v2_results_stale"] = bool(results_stale)
     return payload
 
@@ -2476,24 +3616,24 @@ def _source_freshness(
     limitations: list[str] = []
     if not root_available:
         limitations.append(
-            "Upprunamappa greiningarinnar er ekki aðgengileg; ekki er hægt að "
-            "sannreyna að skrárnar séu óbreyttar. Niðurstöður eru ekki merktar "
-            "úreltar eingöngu vegna þessa, en núverandi staðfesting er felld niður."
+            "Upprunamappa greiningarinnar er ekki aÃ°gengileg; ekki er hÃ¦gt aÃ° "
+            "sannreyna aÃ° skrÃ¡rnar sÃ©u Ã³breyttar. NiÃ°urstÃ¶Ã°ur eru ekki merktar "
+            "Ãºreltar eingÃ¶ngu vegna Ã¾essa, en nÃºverandi staÃ°festing er felld niÃ°ur."
         )
     if changed:
         limitations.append(
-            f"{len(changed)} upprunateikning(ar) hafa breyst á diski eftir greiningu; "
-            "núverandi niðurstöður úr þeim eru ekki staðfestar fyrir breytta skrá."
+            f"{len(changed)} upprunateikning(ar) hafa breyst Ã¡ diski eftir greiningu; "
+            "nÃºverandi niÃ°urstÃ¶Ã°ur Ãºr Ã¾eim eru ekki staÃ°festar fyrir breytta skrÃ¡."
         )
     if missing:
         limitations.append(
-            f"{len(missing)} upprunateikning(ar) sem greiningin byggir á hafa horfið "
-            "eða eru ekki aðgengilegar."
+            f"{len(missing)} upprunateikning(ar) sem greiningin byggir Ã¡ hafa horfiÃ° "
+            "eÃ°a eru ekki aÃ°gengilegar."
         )
     if unreadable:
         limitations.append(
-            f"{len(unreadable)} upprunateikning(ar) eru ekki læsilegar í núverandi "
-            "stöðu."
+            f"{len(unreadable)} upprunateikning(ar) eru ekki lÃ¦silegar Ã­ nÃºverandi "
+            "stÃ¶Ã°u."
         )
     missing_hash = sorted(
         rel for rel in unverifiable
@@ -2504,13 +3644,13 @@ def _source_freshness(
     )
     if missing_hash:
         limitations.append(
-            f"{len(missing_hash)} upprunaskrá(r) hafa ekki vistað efnisþekkt; ekki "
-            "er hægt að sannreyna að þær séu óbreyttar."
+            f"{len(missing_hash)} upprunaskrÃ¡(r) hafa ekki vistaÃ° efnisÃ¾ekkt; ekki "
+            "er hÃ¦gt aÃ° sannreyna aÃ° Ã¾Ã¦r sÃ©u Ã³breyttar."
         )
     if verification_limited and root_available:
         limitations.append(
-            f"{len(unverifiable)} upprunaskrá(r) er ekki hægt að sannreyna í "
-            "núverandi stöðu; núverandi staðfesting er felld niður."
+            f"{len(unverifiable)} upprunaskrÃ¡(r) er ekki hÃ¦gt aÃ° sannreyna Ã­ "
+            "nÃºverandi stÃ¶Ã°u; nÃºverandi staÃ°festing er felld niÃ°ur."
         )
     status = (
         "current" if is_current
@@ -2708,6 +3848,8 @@ def build_review_contract(
             "Run the explicit 'upgrade-database' operation to enable audit history."
         )
     analysis_mode = _analysis_mode_projection(db, run_id)
+    v1_projection = analysis_mode.get("v1")
+    v1_visual_gap_limitations = _v1_visual_coverage_limitations(v1_projection)
     v2_visual_run_id = _v2_materialization_run_id(db, run_id)
     (
         comparison_run_id,
@@ -2739,6 +3881,7 @@ def build_review_contract(
     source_verification_limited_comparisons = _apply_source_verification_limit(
         comparisons["items"], source_freshness
     )
+    _refresh_comparison_counts(comparisons)
     current_v2_signatures: set[tuple] = set()
     for item in comparisons["items"]:
         if (
@@ -2800,20 +3943,20 @@ def build_review_contract(
             analysis_mode["v2"]["stale_results"] = True
     if source_freshness.get("stale"):
         notes.append(
-            "VIÐVÖRUN: Upprunateikningar hafa breyst, horfið eða eru ekki læsilegar "
-            "eftir að greiningin var gerð. Niðurstöður sem byggja á þeim eru ekki "
-            "staðfestar fyrir núverandi skrár og eru sýndar sem úreltar; "
-            "mannleg yfirferð er varðveitt sem söguleg ákvörðun. Keyrðu nýja "
-            "greiningu á breyttum skrám til að staðfesta núverandi niðurstöður."
+            "VIÃVÃ–RUN: Upprunateikningar hafa breyst, horfiÃ° eÃ°a eru ekki lÃ¦silegar "
+            "eftir aÃ° greiningin var gerÃ°. NiÃ°urstÃ¶Ã°ur sem byggja Ã¡ Ã¾eim eru ekki "
+            "staÃ°festar fyrir nÃºverandi skrÃ¡r og eru sÃ½ndar sem Ãºreltar; "
+            "mannleg yfirferÃ° er varÃ°veitt sem sÃ¶guleg Ã¡kvÃ¶rÃ°un. KeyrÃ°u nÃ½ja "
+            "greiningu Ã¡ breyttum skrÃ¡m til aÃ° staÃ°festa nÃºverandi niÃ°urstÃ¶Ã°ur."
         )
         notes.extend(source_freshness.get("limitations") or [])
     elif source_freshness.get("verification_limited"):
         notes.append(
-            "VIÐVÖRUN: Ekki tókst að sannreyna að upprunateikningar séu óbreyttar "
-            "(t.d. vegna þess að upprunamappa er ekki aðgengileg). Núverandi "
-            "vélræn staðfesting er felld niður þar til sannreyning tekst; þetta "
-            "er ekki fullyrðing um að skrárnar hafi breyst. Mannleg yfirferð er "
-            "varðveitt."
+            "VIÃVÃ–RUN: Ekki tÃ³kst aÃ° sannreyna aÃ° upprunateikningar sÃ©u Ã³breyttar "
+            "(t.d. vegna Ã¾ess aÃ° upprunamappa er ekki aÃ°gengileg). NÃºverandi "
+            "vÃ©lrÃ¦n staÃ°festing er felld niÃ°ur Ã¾ar til sannreyning tekst; Ã¾etta "
+            "er ekki fullyrÃ°ing um aÃ° skrÃ¡rnar hafi breyst. Mannleg yfirferÃ° er "
+            "varÃ°veitt."
         )
         notes.extend(source_freshness.get("limitations") or [])
     detection_coverage = _detection_coverage_projection(
@@ -2824,6 +3967,7 @@ def build_review_contract(
         phase3_findings=len(phase3),
         evidence_incompatible=evidence_incompatible,
         results_stale=v2_results_stale or bool(source_freshness.get("stale")),
+        visual_gap_limitations=v1_visual_gap_limitations,
     )
     if source_freshness.get("stale"):
         detection_coverage = dict(detection_coverage)
@@ -2831,8 +3975,8 @@ def build_review_contract(
         detection_coverage["source_freshness_stale"] = True
         cov_limitations = list(detection_coverage.get("limitations") or [])
         cov_limitations.append(
-            "Upprunateikningar hafa breyst eftir greiningu; verkfræðileg þekja "
-            "núverandi skráa er ekki staðfest."
+            "Upprunateikningar hafa breyst eftir greiningu; verkfrÃ¦Ã°ileg Ã¾ekja "
+            "nÃºverandi skrÃ¡a er ekki staÃ°fest."
         )
         detection_coverage["limitations"] = list(dict.fromkeys(cov_limitations))
     elif source_freshness.get("verification_limited"):
@@ -2840,8 +3984,8 @@ def build_review_contract(
         detection_coverage["source_verification_limited"] = True
         cov_limitations = list(detection_coverage.get("limitations") or [])
         cov_limitations.append(
-            "Upprunateikningar eru ekki sannreynanlegar í núverandi stöðu; "
-            "núverandi vélræn staðfesting er felld niður en gögnin eru ekki "
+            "Upprunateikningar eru ekki sannreynanlegar Ã­ nÃºverandi stÃ¶Ã°u; "
+            "nÃºverandi vÃ©lrÃ¦n staÃ°festing er felld niÃ°ur en gÃ¶gnin eru ekki "
             "merkt sem breytt."
         )
         detection_coverage["limitations"] = list(dict.fromkeys(cov_limitations))
@@ -2866,6 +4010,12 @@ def build_review_contract(
                 and cross_view_engineering_gap(native_comparison) is None
                 and cross_view_refused == 0
                 and cross_view_refusal_events == 0
+                and cross_revision_engineering_gap(native_comparison) is None
+                and int(
+                    native_comparison.get("cross_revision_quarantined_candidates")
+                    or 0
+                )
+                == 0
             ),
             "stale_index": native_stale_index,
             "stale_version": native_stale_version,
@@ -2946,6 +4096,59 @@ def build_review_contract(
                 native_comparison.get("cross_view_refusal_counts") or {}
             ),
             "cross_view_reason": native_comparison.get("cross_view_reason"),
+            "cross_revision_status": native_comparison.get("cross_revision_status"),
+            "cross_revision_engineering_gap": cross_revision_engineering_gap(
+                native_comparison
+            ),
+            "cross_revision_version": native_comparison.get(
+                "cross_revision_version"
+            ),
+            "cross_revision_pairs_considered": int(
+                native_comparison.get("cross_revision_pairs_considered") or 0
+            ),
+            "cross_revision_pairs_admitted": int(
+                native_comparison.get("cross_revision_pairs_admitted") or 0
+            ),
+            "cross_revision_pairs_refused": int(
+                native_comparison.get("cross_revision_pairs_refused") or 0
+            ),
+            "cross_revision_pairs_suppressed_by_subject_anchor": int(
+                native_comparison.get(
+                    "cross_revision_pairs_suppressed_by_subject_anchor"
+                )
+                or 0
+            ),
+            "cross_revision_equal_comparisons": int(
+                native_comparison.get("cross_revision_equal_comparisons") or 0
+            ),
+            "cross_revision_different_comparisons": int(
+                native_comparison.get("cross_revision_different_comparisons") or 0
+            ),
+            "cross_revision_incompatible_comparisons": int(
+                native_comparison.get("cross_revision_incompatible_comparisons")
+                or 0
+            ),
+            "cross_revision_findings": int(
+                native_comparison.get("cross_revision_findings_inserted") or 0
+            )
+            + int(native_comparison.get("cross_revision_findings_refreshed") or 0),
+            "cross_revision_quarantined_candidates": int(
+                native_comparison.get("cross_revision_quarantined_candidates") or 0
+            ),
+            "cross_revision_refusal_counts": dict(
+                native_comparison.get("cross_revision_refusal_counts") or {}
+            ),
+            "cross_revision_reason": native_comparison.get(
+                "cross_revision_reason"
+            ),
+            "cross_revision_limited": bool(
+                cross_revision_engineering_gap(native_comparison) is not None
+                or int(native_comparison.get("cross_revision_pairs_refused") or 0)
+                or int(
+                    native_comparison.get("cross_revision_quarantined_candidates")
+                    or 0
+                )
+            ),
             "reason": native_comparison.get("reason"),
         }
     observation_summary = _observation_summary(db, provider_vrids)
@@ -3132,6 +4335,80 @@ def build_review_contract(
                     "not absent evidence: the affected engineering coverage is "
                     "partial and requires review."
                 )
+            cross_revision_gap = cross_revision_engineering_gap(native_comparison)
+            if cross_revision_gap:
+                notes.append(
+                    "Cross-revision comparison did not complete "
+                    f"(status {cross_revision_gap}). Engineering coverage is "
+                    "partial; no completed cross-revision review is claimed."
+                )
+            cross_revision_admitted = int(
+                native_comparison.get("cross_revision_pairs_admitted") or 0
+            )
+            cross_revision_different = int(
+                native_comparison.get("cross_revision_different_comparisons") or 0
+            )
+            if cross_revision_admitted:
+                notes.append(
+                    f"{cross_revision_admitted} cross-revision type-level pair(s) "
+                    "were compared because both pages carry the same explicit "
+                    "printed drawing number, distinct explicit revisions and the "
+                    "same value-independent shared-mark subject. A different "
+                    "value is reported as a revision change, not as a confirmed "
+                    "design error or a physical-instance contradiction; "
+                    + (
+                        f"{cross_revision_different} revision change(s) require "
+                        "human review."
+                        if cross_revision_different
+                        else "no changed value was found in the admitted pairs."
+                    )
+                )
+            cross_revision_refused = int(
+                native_comparison.get("cross_revision_pairs_refused") or 0
+            )
+            if cross_revision_refused:
+                notes.append(
+                    f"{cross_revision_refused} possible cross-revision "
+                    "comparison(s) were refused because the base drawing number, "
+                    "revision identity, project, drawing context or current "
+                    "source could not be proven. A refusal is not agreement, "
+                    "produced no finding, and leaves engineering coverage "
+                    "partial."
+                )
+            refusal_counts = (
+                native_comparison.get("cross_revision_refusal_counts") or {}
+            )
+            if isinstance(refusal_counts, dict):
+                ocr_or_unproven = sum(
+                    int(refusal_counts.get(reason) or 0)
+                    for reason in (
+                        CROSS_REVISION_REFUSAL_PRINTED_IDENTITY_OCR_SUPPORTED,
+                        CROSS_REVISION_REFUSAL_PRINTED_IDENTITY_AUTHORITY_UNPROVEN,
+                        CROSS_REVISION_REFUSAL_EVIDENCE_AUTHORITY_UNPROVEN,
+                    )
+                )
+                if ocr_or_unproven:
+                    notes.append(
+                        f"Of these, {ocr_or_unproven} possible cross-revision "
+                        "comparison(s) were refused because the printed drawing "
+                        "identity was OCR-only, its evidence origin was not proven "
+                        "native/fused, or a required revision/project field was "
+                        "not proven native. Filename agreement is not "
+                        "corroboration and an OCR-only identity cannot authorize "
+                        "a revision claim; engineering coverage is partial."
+                    )
+            cross_revision_quarantined = int(
+                native_comparison.get("cross_revision_quarantined_candidates") or 0
+            )
+            if cross_revision_quarantined:
+                notes.append(
+                    f"{cross_revision_quarantined} cross-revision candidate(s) "
+                    "were preserved but quarantined by the chain extractor "
+                    "(for example a missing printed column-class note or a "
+                    "missing explicit millimetre declaration). They were not "
+                    "compared and produced no finding, but they are not absent "
+                    "evidence: the affected engineering coverage is partial."
+                )
         else:
             notes.append(
                 "Native type-level dimension comparison did not complete for this "
@@ -3139,6 +4416,13 @@ def build_review_contract(
                 "is partial; a skipped or deferred comparison is not a successful "
                 "engineering check."
             )
+            cross_revision_gap = cross_revision_engineering_gap(native_comparison)
+            if cross_revision_gap:
+                notes.append(
+                    "Cross-revision comparison did not complete "
+                    f"(status {cross_revision_gap}). Engineering coverage is "
+                    "partial; no completed cross-revision review is claimed."
+                )
     elif evidence_incompatible:
         notes.append(
             f"{len(evidence_revalidation_pages)} page(s) carry derived engineering "
@@ -3239,6 +4523,14 @@ def build_review_contract(
             "native_dimension_comparison_findings": sum(
                 1 for f in visual if _finding_is_native_deterministic(f)
             ),
+            # A revision change is a documented engineering change, not an
+            # inconsistency. It is counted separately so a report never inflates
+            # the contradiction/defect count with ordinary design evolution.
+            "revision_change_findings": sum(
+                1
+                for f in visual
+                if f.get("category") == VCAT_REVISION_CHANGE
+            ),
             "v2_deterministic_comparison_findings": sum(
                 1 for f in visual if _finding_is_v2_deterministic(f)
             ),
@@ -3291,6 +4583,14 @@ def build_review_contract(
         "uncertainty": uncertainty,
         "inventory": inventory,
         "analysis_mode": analysis_mode,
+        # Additive V1 projection. It is ``None`` for a V2 run, whose durable
+        # ledger remains the provider/execution authority.
+        "v1_visual": v1_projection,
+        "provider_accounting": (
+            (v1_projection or {}).get("provider_accounting")
+            if isinstance(v1_projection, Mapping)
+            else None
+        ),
         "source_freshness": source_freshness,
         "source_stale_results": {
             "comparisons": int(source_stale_comparisons),

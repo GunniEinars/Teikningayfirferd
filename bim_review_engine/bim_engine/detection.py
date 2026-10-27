@@ -38,7 +38,11 @@ from .findings import RuleContext
 from .findings_store import FindingsStore
 from .index_store import IndexStore
 from .native_dimension_comparison import (
+    CROSS_REVISION_REFUSAL_EVIDENCE_AUTHORITY_UNPROVEN,
+    CROSS_REVISION_REFUSAL_PRINTED_IDENTITY_AUTHORITY_UNPROVEN,
+    CROSS_REVISION_REFUSAL_PRINTED_IDENTITY_OCR_SUPPORTED,
     NATIVE_DIMENSION_COMPARISON_VERSION,
+    cross_revision_engineering_gap,
     cross_view_engineering_gap,
     latest_native_dimension_comparison,
     run_native_dimension_comparison,
@@ -386,10 +390,17 @@ class DetectionController:
                 if comparison_report is not None
                 else 0
             ),
-            extra_limitations=_cross_view_coverage_limitations(
-                comparison_report.to_dict()
-                if comparison_report is not None
-                else None
+            extra_limitations=(
+                _cross_view_coverage_limitations(
+                    comparison_report.to_dict()
+                    if comparison_report is not None
+                    else None
+                )
+                + _cross_revision_coverage_limitations(
+                    comparison_report.to_dict()
+                    if comparison_report is not None
+                    else None
+                )
             ),
         )
         outcome.analysis_coverage = coverage.to_dict()
@@ -533,7 +544,16 @@ class DetectionController:
                 # Same-sheet cross-view refusals/limitations are engineering
                 # gaps even though the page-pair pass completed.
                 all_rules_complete = False
-        cross_view_limitations = _cross_view_coverage_limitations(comparison_status)
+            if cross_revision_engineering_gap(comparison_status) is not None:
+                all_rules_complete = False
+            if int(
+                comparison_status.get("cross_revision_quarantined_candidates") or 0
+            ) > 0:
+                all_rules_complete = False
+        cross_view_limitations = (
+            _cross_view_coverage_limitations(comparison_status)
+            + _cross_revision_coverage_limitations(comparison_status)
+        )
         coverage = build_coverage_summary(
             self.db,
             run_id,
@@ -614,6 +634,67 @@ def _cross_view_coverage_limitations(comparison_status: dict | None) -> tuple[st
             "because the view membership, scale or reading was missing or "
             "ambiguous. A refusal produced no finding and leaves engineering "
             "coverage partial."
+        )
+    return tuple(out)
+
+
+def _cross_revision_coverage_limitations(
+    comparison_status: dict | None,
+) -> tuple[str, ...]:
+    """Human-readable cross-revision limitations for coverage.
+
+    A refused or quarantine-limited explicit revision pair is an engineering
+    gap. A missing revision relationship is not: unrelated drawings are not
+    silently turned into a cross-revision requirement. This function never
+    claims a revision is newer and never converts a change into a defect.
+    """
+
+    if not isinstance(comparison_status, dict):
+        return ()
+    gap_status = cross_revision_engineering_gap(comparison_status)
+    out: list[str] = []
+    if gap_status:
+        out.append(
+            "The cross-revision comparison pass did not complete "
+            f"(status {gap_status}); engineering coverage is partial and no "
+            "completed cross-revision review is claimed."
+        )
+    refused = int(comparison_status.get("cross_revision_pairs_refused") or 0)
+    if refused:
+        out.append(
+            f"{refused} possible cross-revision comparison(s) were refused "
+            "because the base drawing number, revision identity, project, "
+            "drawing context or current source could not be proven. A refusal "
+            "is not agreement and leaves engineering coverage partial."
+        )
+    refusal_counts = comparison_status.get("cross_revision_refusal_counts") or {}
+    if isinstance(refusal_counts, dict):
+        ocr_or_unproven = sum(
+            int(refusal_counts.get(reason) or 0)
+            for reason in (
+                CROSS_REVISION_REFUSAL_PRINTED_IDENTITY_OCR_SUPPORTED,
+                CROSS_REVISION_REFUSAL_PRINTED_IDENTITY_AUTHORITY_UNPROVEN,
+                CROSS_REVISION_REFUSAL_EVIDENCE_AUTHORITY_UNPROVEN,
+            )
+        )
+        if ocr_or_unproven:
+            out.append(
+                f"Of these, {ocr_or_unproven} possible cross-revision "
+                "comparison(s) were refused because the printed drawing identity "
+                "was OCR-only, its evidence origin was not proven native/fused, or "
+                "a required revision/project field was not proven native. Filename "
+                "agreement is not corroboration and an OCR-only identity cannot "
+                "authorize a revision claim; engineering coverage is partial."
+            )
+    quarantined = int(
+        comparison_status.get("cross_revision_quarantined_candidates") or 0
+    )
+    if quarantined:
+        out.append(
+            f"{quarantined} cross-revision candidate(s) were preserved but "
+            "quarantined by the chain extractor; they were not compared and "
+            "produced no finding, but they are not absent evidence. Engineering "
+            "coverage is partial."
         )
     return tuple(out)
 

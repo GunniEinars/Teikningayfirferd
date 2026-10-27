@@ -2336,6 +2336,175 @@ the existing comparator and persistence tables and adds no schema change:
 
 The feature remains default-OFF and is not wired to installed normal analysis.
 
+### 23.9 CORE 3B cross-revision admission (2026-10-27)
+
+CORE 3B reuses the Stage 4B-2 page-pair comparator; it does not add a second
+comparison engine, evidence store, finding lifecycle, graph or schema. The only
+new admission is a proven `drawing_revision_of` relationship in the existing
+`shared_element_mark` subject:
+
+- **Proof is title-block evidence, not a guessed suffix.** Both pages must have
+  a non-conflicting drawing identity, the same complete, unambiguous normalized
+  **printed title-block** drawing number (CORE 3B-R; see 23.10), distinct complete
+  non-placeholder issue/revision values, the
+  same normalized project number, current source bytes (`pages.sha256 =
+  run_files.sha256`, content-derived page id, `extraction_status=extracted`) and
+  at least one positively agreeing discipline/type/category field with no
+  conflicting one. An identifier that embeds the revision (for example
+  `...-A41`) is not split by this slice; it remains `revision_mismatch` unless
+  the whole printed identifier and explicit revisions independently prove the
+  pair. Similar-looking numbers are never used as a base.
+- **No chronology is invented.** The persisted proof records both explicit
+  revisions, `revision_order_known=false` and
+  `revision_order_basis=not_established_by_authoritative_metadata`. The
+  comparator's source/target order is ascending page uid, not age. The read path
+  re-orients the proof to the actual comparator anchors and checks page, value,
+  unit and chain key before projecting it.
+- **The comparator is authoritative.** Both sides must be native
+  `DIM_BASIS_NATIVE_TAGGED_CHAIN` observations; OCR-assisted cross-revision is
+  refused in this slice. `skill_dimension.compare_dimension_pairs` still decides
+  equality/difference/incompatibility. The durable comparison key adds the
+  proven base and both revisions only for this new scope, so a revision edit
+  creates a new claim instead of silently refreshing the old one.
+- **Revision change is not a defect.** A changed cross-revision value is
+  persisted as `conflicting_dimension`-shaped data but projected as category
+  `revision_dimension_change`, severity `inquiry`, confidence
+  `revision_change`, with Icelandic text that says it is a revision change, not
+  a confirmed design error, and that neither revision is asserted to be newer or
+  correct. An equal cross-revision value is a completed `comparable_equal`
+  comparison with no finding.
+- **Refusal and quarantine stay visible.** Missing/ambiguous/placeholder
+  revisions, an unproven base, project/context/source mismatch and OCR-assisted
+  evidence are refused (the historical `revision_mismatch` pair reason is kept;
+  an additive `revision_pair_refusal` block records the precise reason).
+  Quarantined same-subject chains on a proven revision pair are counted as
+  coverage limitations without admission or a finding. A refusal or quarantine
+  makes `engineering_complete` false; a failed/deferred cross-revision pass is
+  `cross_revision_status=failed/not_evaluated` and can never be full coverage.
+  Unrelated drawings with no proven pair are not treated as a requirement.
+- **V2 duplicates are provenance, not current defects.** V2 is unchanged and
+  may record the same value-specific page-pair claim. The review contract
+  attaches an exact or subject-equivalent V2 duplicate to the canonical V1
+  revision change (including the V2 review status/note) and removes it from the
+  current comparison/finding counts. A stale V1 revision claim never absorbs a
+  current V2 claim.
+- **Current versus history.** Comparison projection adds
+  `current_count`/`stale_count`, `by_current_state`/`by_current_kind` and
+  `current_revision_changes`. A superseded native container (for example after a
+  skill-version change) or a source-mutated comparison is preserved but excluded
+  from current totals; Results shows a `Saga (úrelt)` badge and both PDFs show a
+  separate history row. The existing duplicate-number Phase 3 warning is not
+  reclassified in this slice.
+- **Versions and boundaries.** `CONTRACT_VERSION` 1.21.0, V1 native comparison
+  1.6.0, dimension skill 1.7.0, cross-revision adapter 1.0.0, PDF 1.5.2;
+  `COVERAGE_VERSION` 1.6.0, `INDEX_RULE_VERSION` 2.6.0 and schema v18 unchanged.
+  The feature remains source-only and unreleased; installed/frozen analysis,
+  V2 authority, OCR packaging, the view-reference property gate and all later
+  CORE slices are untouched. See `CORE3B_CROSS_REVISION_IMPLEMENTATION.md`.
+
+### 23.10 CORE 3B-R cross-revision printed-identity authority (2026-10-27)
+
+CORE 3B-R is a bounded correction inside the same V1 cross-revision path. It
+changes no comparator, parser, evidence store, finding lifecycle, scheduler,
+provider/OCR path or schema:
+
+- **The printed title-block identifier is the only base authority.** The
+  admission proof uses `drawing_identities.titleblock_identifier` (plus its
+  normalized form), not `full_identifier` and not the filename. A page whose
+  identity layer reports `filename_only`, whose printed number is missing or
+  placeholder, or whose persisted identity evidence contains a competing
+  title-block identifier is refused. A filename is supporting context only and
+  can never independently authorize a revision family.
+- **Ambiguity is read from persisted evidence.** `_contexts` reads
+  `drawing_identities.evidence_json` and refuses any non-empty `ambiguity`. It
+  independently re-derives competing admitted title-block hypotheses when the
+  ambiguity field is absent, so a selected primary display number does not hide
+  a competing printed number.
+- **Refusals are distinct and durable.** Missing printed identity
+  (`revision_pair_printed_identity_missing`) and ambiguous printed identity
+  (`revision_pair_printed_identity_ambiguous`) are separate persisted reasons;
+  a placeholder vocabulary exists for an already-admitted malformed value. The
+  exact `page_uid` pair is retained, no base is fabricated from a filename, no
+  finding is created and engineering coverage becomes partial. Valid pairs
+  elsewhere in the same run remain admitted.
+- **Provenance is bound to the compared pair.** `revision_pair.identity_evidence`
+  records both page identities, printed and normalized title-block identifiers,
+  filename context, agreement classification, ambiguity evaluation, native/OCR
+  identity origin and the admission reason. The same fields are present on each
+  side. When the comparator anchors are reversed, the identity provenance moves
+  with the source/target sides.
+- **Versions and boundaries.** `CONTRACT_VERSION` 1.22.0, V1 native comparison
+  1.7.0, cross-revision adapter 1.1.0, PDF 1.5.3; `COVERAGE_VERSION` 1.6.0,
+  dimension skill 1.7.0, `INDEX_RULE_VERSION` 2.6.0 and schema v18 unchanged.
+  The feature remains source-only and unreleased. See
+  `CORE3BR_IDENTITY_CORRECTION.md`.
+
+### 23.11 CORE 3B-F identity evidence authority and visual resume (2026-10-27)
+
+CORE 3B-F is a bounded correction inside the same V1 cross-revision and job
+lifecycle paths. It changes no comparator, evidence store, finding lifecycle,
+provider or OCR engine, scheduler, bridge packaging or schema:
+
+- **Evidence authority is part of the revision proof.** The identity layer now
+  additively persists `evidence_json.titleblock_field_origins` for the selected
+  title-block fields (native / fused / ocr / unknown). The per-field origin is
+  sourced from the existing `FieldValue.evidence["evidence_origin"]`; no schema
+  or parser change. A legacy identity without the map is `unknown`, not native.
+- **OCR-only identity is not a base.** `_printed_identity_problem` refuses a page
+  whose `ocr_only_titleblock_identity` is true or whose
+  `titleblock_evidence_origin` is `ocr` with
+  `revision_pair_printed_identity_ocr_supported`. A missing/unrecognised identity
+  origin is refused with `revision_pair_printed_identity_authority_unproven`.
+  Native and fused title-block identity remain admitted. Filename agreement is
+  not corroboration and one side never inherits the other's authority.
+- **Required scalar fields are independent.** The revision and project evidence
+  must each be native: a native drawing number cannot corroborate an OCR-read
+  revision/project field. An OCR/fused/missing per-field origin refuses the pair
+  with `revision_pair_evidence_authority_unproven`. The exact reason counts are
+  persisted in `cross_revision_refusal_counts`; refusal creates no finding and
+  makes engineering coverage partial.
+- **The visual resume decision belongs to the job step.** The shell asks the
+  engine for the persisted `phase=full` visual run before forwarding `--resume`.
+  If no full run exists (for example only the deterministic
+  `v1_native_dimension_comparison` row), the step establishes a genuine new full
+  visual pass. If a full run exists, `--resume` is preserved and the engine's
+  strict compatibility checks still fail closed. V2 keeps its own ledger/resume
+  semantics. A status probe failure preserves the original resume path rather
+  than silently starting over.
+- **Failure display is truthful.** A failed job step renders the failed step and
+  the Icelandic `job.error` in the project progress card; the technical detail is
+  written to the process log and is not shown as a raw traceback. A completed
+  execution with incomplete engineering coverage remains a partial/limitation
+  state, not a crash.
+- **Versions and boundaries.** `CONTRACT_VERSION` 1.23.0, V1 native comparison
+  1.8.0, cross-revision adapter 1.2.0, PDF 1.5.4; `COVERAGE_VERSION` 1.6.0,
+  dimension skill 1.7.0, `INDEX_RULE_VERSION` 2.6.0 and schema v18 unchanged.
+  Source-only and unreleased. See `CORE3BF_IDENTITY_AND_RESUME_CORRECTION.md`.
+
+### Truthful PDF execution and provider accounting (Core 3B-P, 2026-10-27)
+
+`review_contract.py` additively projects `analysis_mode.v1` for a V1 run:
+the latest persisted `phase=full` visual run's status, task counts, page-coverage
+counts, failure reasons and the per-run `visual_model_responses` accounting
+(external / local-refused / scripted / unclassified, with HTTP-status counts).
+A completed detection stage is never treated as proof that the later full visual
+pass succeeded. A recorded failed/incomplete pass forces
+`analysis_coverage.engineering_rules=partial`, adds explicit
+`visual_pass_complete`/`visual_pass_limitations`, and makes the shared
+`_execution_status_projection` report `Lokið með villum`, `Mistókst`, `Staðvað`,
+`Rofið`, `Í bið`, `Í vinnslu` or `Óvíst` with `Hlutaþekja`. The management and
+detailed PDFs take `Framkvæmdarstaða`, `Verkfræðileg þekja` and the provider
+statement from that one projection; the Results status helper consumes the same
+`analysis_mode.v1` state. Provider truth distinguishes configured, attempted,
+used, scripted, offline and unknown. A configured provider name is not evidence
+of use; a local refusal is not an external response; HTTP 200 proves
+communication, not useful inference or content. V2 keeps its durable ledger as
+authority and is not mixed with V1 accounting. Versions: `CONTRACT_VERSION`
+**1.24.0**, PDF **1.5.5**; `COVERAGE_VERSION` 1.6.0, V1 native comparison 1.8.0,
+cross-revision adapter 1.2.0, dimension skill 1.7.0, `INDEX_RULE_VERSION` 2.6.0
+and schema v18 unchanged. Source-only, unreleased. See
+`CORE3BP_PDF_TRUTH_CORRECTION.md`.
+
 ## 24. Stage 4C-2 bounded concurrent V2 provider dispatch (default OFF, 2026-10-25)
 
 The V2 engineering pass already executes dependency-ordered deterministic

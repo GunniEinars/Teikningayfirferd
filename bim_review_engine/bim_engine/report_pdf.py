@@ -35,6 +35,7 @@ from pathlib import Path
 from .constants import (
     CONF_INSUFFICIENT,
     CONF_POSSIBLE,
+    CONF_REVISION_CHANGE,
     CONF_STRONG,
     CONF_VERIFIED,
     CONF_VISUAL,
@@ -48,14 +49,21 @@ from .constants import (
     SEV_CRITICAL,
     SEV_INQUIRY,
     SEV_WARNING,
+    VCAT_REVISION_CHANGE,
 )
 from . import presentation_is
-from .native_dimension_comparison import cross_view_engineering_gap
+from .native_dimension_comparison import (
+    CROSS_REVISION_REFUSAL_EVIDENCE_AUTHORITY_UNPROVEN,
+    CROSS_REVISION_REFUSAL_PRINTED_IDENTITY_AUTHORITY_UNPROVEN,
+    CROSS_REVISION_REFUSAL_PRINTED_IDENTITY_OCR_SUPPORTED,
+    cross_revision_engineering_gap,
+    cross_view_engineering_gap,
+)
 from .review_contract import build_review_contract
 from .storage import Database
 
 REPORT_TYPE = "bim_review_engine.engineering_review_report"
-REPORT_VERSION = "1.5.1"
+REPORT_VERSION = "1.5.5"
 
 #: Two deliberately different reporting experiences over the *same* persisted
 #: evidence. ``management`` is a concise executive overview; ``detailed`` keeps
@@ -121,6 +129,7 @@ CONFIDENCE_IS = {
     CONF_POSSIBLE: "Mögulegt ósamræmi",
     CONF_INSUFFICIENT: "Ófullnægjandi gögn",
     CONF_VISUAL: "Þarf myndræna yfirferð",
+    CONF_REVISION_CHANGE: "Greind breyting milli útgáfa",
 }
 REVIEW_STATUS_IS = {
     REVIEW_UNREVIEWED: "Óyfirfarin",
@@ -141,6 +150,7 @@ CATEGORY_IS = {
     "drawing_set_consistency": "Samræmi teikningasafns",
     "conflicting_dimension": "Misræmi í vídd",
     "conflicting_technical_note": "Misræmi í tækniskýringu",
+    "revision_dimension_change": "Breyting á málsetningu milli teikningaútgáfa",
     "inconsistent_representation": "Ósamræmd framsetning",
     "visual_other": "Önnur sjónræn athugun",
 }
@@ -419,6 +429,10 @@ def collect_report_data(db: Database, run_id: str, options: ReportOptions) -> di
             # CORE 3A-R: explicit same-sheet cross-view side-by-side evidence.
             # This is the contract projection; the PDF never re-derives it.
             "cross_view": f.get("cross_view"),
+            # CORE 3B: explicit cross-revision side-by-side evidence and any
+            # lower-authority duplicate claim retained for provenance/review.
+            "revision_pair": f.get("revision_pair"),
+            "duplicate_claims": f.get("duplicate_claims"),
         }
         buckets[bucket].append(item)
         key = f"{f['kind']}:{f['finding_id']}"
@@ -444,25 +458,98 @@ def collect_report_data(db: Database, run_id: str, options: ReportOptions) -> di
     analysis_mode = contract.get("analysis_mode", {}) or {}
     observations = contract.get("observations", {}) or {}
     v2 = analysis_mode.get("v2") or {}
+    v1 = analysis_mode.get("v1") or {}
+    v1_accounting = v1.get("provider_accounting") or {}
+    # Provider truth is accounted explicitly. A configured provider name is not
+    # evidence of use; a local refusal is not an external transmission; a
+    # scripted fixture is not a live model. V2 keeps its durable ledger
+    # projection; V1 uses the persisted visual-run provider responses.
+    if v2:
+        if v2.get("provider_fixture"):
+            provider_state = "scripted_local"
+        elif v2.get("provider_live") and int(v2.get("live_requests") or 0) > 0:
+            provider_state = "external_confirmed"
+        elif v2.get("provider_live"):
+            provider_state = "configured_not_invoked"
+        else:
+            provider_state = "offline_local"
+        provider_accounting = {
+            "available": True,
+            "scope": "v2_durable",
+            "configured": bool(v2.get("provider_live") or v2.get("provider_fixture")),
+            "attempted_external": bool(v2.get("provider_live")),
+            "used_external": bool(
+                v2.get("provider_live") and int(v2.get("live_requests") or 0) > 0
+            ),
+            "external_provider_requests": int(v2.get("live_requests") or 0),
+            # The durable V2 ledger records requests, not a response count. Do
+            # not invent a response total.
+            "external_provider_responses": None,
+            "local_refused_provider_responses": None,
+            "scripted_provider_responses": None,
+            "provider_rows": [],
+            "provider_names": [],
+        }
+    else:
+        provider_state = str(v1.get("provider_state") or "unknown")
+        provider_accounting = dict(v1_accounting)
+    provider_used = bool(provider_accounting.get("used_external"))
+    provider_configured = bool(provider_accounting.get("configured"))
+    provider_attempted = bool(provider_accounting.get("attempted_external"))
+    provider_fixture = (
+        v2.get("provider_fixture")
+        if v2
+        else ({"kind": "scripted_fixture"} if provider_state == "scripted_local" else None)
+    )
     ai = {
         "mode": analysis_mode.get("mode"),
         "recorded": bool(analysis_mode.get("recorded")),
-        "provider_live": bool(v2.get("provider_live")),
-        "live_requests": int(v2.get("live_requests") or 0),
-        "provider_fixture": v2.get("provider_fixture"),
+        # ``provider_live`` now means *confirmed* external provider activity, not
+        # the configured visual-run flag.
+        "provider_live": provider_used,
+        "live_requests": (
+            int(v2.get("live_requests") or 0)
+            if v2
+            else int(provider_accounting.get("external_provider_responses") or 0)
+        ),
+        "provider_fixture": provider_fixture,
         "provider_authorization": v2.get("provider_authorization"),
         "provider_usage": dict(v2.get("provider_usage") or {}),
         "measured_cost_usd": v2.get("measured_cost_usd"),
         "estimated_cost_usd": v2.get("estimated_cost_usd"),
+        "provider_state": provider_state,
+        "provider_accounting": provider_accounting,
+        "provider_configured": provider_configured,
+        "provider_attempted": provider_attempted,
+        "provider_used": provider_used,
+        "provider_unknown": provider_state == "unknown",
+        "provider_names": list(provider_accounting.get("provider_names") or []),
+        "external_provider_responses": provider_accounting.get(
+            "external_provider_responses"
+        ),
+        "external_ok_responses": provider_accounting.get("external_ok_responses"),
+        "external_parsed_ok_responses": provider_accounting.get(
+            "external_parsed_ok_responses"
+        ),
+        "http_status_counts": dict(
+            provider_accounting.get("http_status_counts") or {}
+        ),
+        "local_refused_provider_responses": provider_accounting.get(
+            "local_refused_provider_responses"
+        ),
+        "scripted_provider_responses": provider_accounting.get(
+            "scripted_provider_responses"
+        ),
         "visual_findings": int(counts.get("provider_visual_findings") or 0),
         # Local OCR-corroborated deterministic findings are not provider
         # findings. They are reported separately so a fully offline report never
         # implies that local OCR required a remote model.
         "ocr_assisted_findings": int(counts.get("ocr_assisted_findings") or 0),
         "model_observations": int(observations.get("count") or 0),
-        # Incremental engineering value is only *measured* when a live model
-        # actually ran; a configured-but-unused AI feature is never counted.
-        "incremental_value_measured": bool(v2.get("provider_live")),
+        # Incremental engineering value is only *measured* when confirmed
+        # external provider activity exists; a configured-but-unused AI feature
+        # and a locally refused attempt are never counted.
+        "incremental_value_measured": provider_used,
     }
     data = {
         "report_type": REPORT_TYPE,
@@ -478,6 +565,9 @@ def collect_report_data(db: Database, run_id: str, options: ReportOptions) -> di
         # (partial + unresolved mandatory questions). A worked report of a run that
         # did not obtain required evidence/comparisons must say so.
         "analysis_mode": contract.get("analysis_mode", {}),
+        # Additive provider accounting for the report surfaces. V1 is scoped to
+        # this run's visual provider responses; V2 remains the durable ledger.
+        "provider_accounting": contract.get("provider_accounting"),
         "source_freshness": contract.get("source_freshness", {}),
         "native_dimension_comparison": contract.get("native_dimension_comparison"),
         "coverage": contract.get("coverage", {}),
@@ -561,6 +651,146 @@ def _drawing_set(db: Database, run_id: str) -> dict:
     ordered = sorted(files.values(), key=lambda e: e["rel_path"])
     total_pages = sum(int(e["page_count"] or 0) for e in ordered)
     return {"files": ordered, "file_count": len(ordered), "page_count": total_pages}
+
+
+def _v1_visual_limitation_lines(data: dict) -> list[str]:
+    """Icelandic engineering-gap lines for a failed/incomplete V1 visual pass."""
+    v1 = (data.get("analysis_mode") or {}).get("v1") or {}
+    full = v1.get("full_visual") or {}
+    if not full.get("available"):
+        return []
+    status = str(v1.get("execution_status") or "")
+    tasks_total = int(full.get("tasks_total") or 0)
+    tasks_failed = int(full.get("tasks_failed") or 0)
+    pages_total = int(full.get("pages_total") or 0)
+    pages_failed = int(full.get("pages_failed") or 0)
+    pages_not_full = int(full.get("pages_not_full") or 0)
+    if status == "completed_with_failures":
+        detail = f"{tasks_failed} af {tasks_total} sjónrænum verkum mistókust"
+        if pages_failed:
+            detail += f" og {pages_failed} af {pages_total} blaðsíðum mistókust"
+        elif pages_not_full:
+            detail += (
+                f" og {pages_not_full} af {pages_total} blaðsíðum eru ekki "
+                "fullgreindar"
+            )
+        return [
+            "VIÐVÖRUN: Sjónræn greining lauk með villum: "
+            + detail
+            + ". Verkfræðileg þekja er ekki full fyrir það umfang; fyrirliggjandi "
+            "V1 samanburðarniðurstöður haldast sýnilegar en krefjast mannlegrar "
+            "yfirferðar."
+        ]
+    if status == "failed":
+        return [
+            "VIÐVÖRUN: Sjónræn greining mistókst. Verkfræðileg þekja er ekki full; "
+            "fyrirliggjandi V1 samanburðarniðurstöður haldast sýnilegar en krefjast "
+            "mannlegrar yfirferðar."
+        ]
+    if status == "stopped":
+        return [
+            "VIÐVÖRUN: Sjónræn greining stöðvaðist og er ekki full. Verkfræðileg "
+            "þekja er ekki full; hægt er að halda áfram og ljúka henni."
+        ]
+    if status == "interrupted":
+        return [
+            "VIÐVÖRUN: Sjónræn greining rofnaði og er ekki full. Verkfræðileg "
+            "þekja er ekki full; hægt er að halda áfram og ljúka henni."
+        ]
+    if status == "paused":
+        return [
+            "VIÐVÖRUN: Sjónræn greining er í bið og er ekki full. Verkfræðileg "
+            "þekja er ekki full fyrr en henni er haldið áfram og henni lokið."
+        ]
+    if status == "running":
+        return [
+            "VIÐVÖRUN: Sjónræn greining er enn í vinnslu. Verkfræðileg þekja er "
+            "ekki full fyrr en henni lýkur."
+        ]
+    if status == "completed_with_limits":
+        return [
+            "VIÐVÖRUN: Sjónræn greining kláraði ekki allar blaðsíður "
+            f"({pages_not_full} af {pages_total} eru ekki fullgreindar). "
+            "Verkfræðileg þekja er ekki full fyrir það umfang."
+        ]
+    if status == "unknown":
+        return [
+            "VIÐVÖRUN: Staða sjónrænnar greiningar er ekki staðfest í vistuðum "
+            "gögnum; ekki er hægt að fullyrða fulla verkfræðilega þekju."
+        ]
+    return []
+
+
+def _provider_limitation_lines(data: dict) -> list[str]:
+    """Honest provider-usage statement: configured, attempted, used or unknown."""
+    ai = data.get("ai") or {}
+    analysis = data.get("analysis") or {}
+    state = str(ai.get("provider_state") or "unknown")
+    model = str(analysis.get("model") or "").strip()
+    names = ", ".join(str(name) for name in (ai.get("provider_names") or []) if name)
+    if state == "external_confirmed":
+        responses = ai.get("external_provider_responses")
+        if responses is None:
+            live = int(ai.get("live_requests") or 0)
+            lines = [
+                "Staðfest utanaðkomandi gervigreindarnotkun: "
+                f"{live} lifandi beiðni/beiðnir eru skráðar. Ekki er fullyrt að "
+                "hver beiðni hafi skilað nothæfri verkfræðiniðurstöðu."
+            ]
+        else:
+            lines = [
+                "Staðfest utanaðkomandi gervigreindarnotkun: "
+                f"{int(responses)} svar/svör bárust frá "
+                + (names or "utanaðkomandi þjónustu")
+                + ". Það staðfestir samskipti; ekki er fullyrt að hvert svar hafi "
+                "skilað nothæfri verkfræðiniðurstöðu."
+            ]
+        if model:
+            lines.append(f"Líkan: {model} (utanaðkomandi sjónræn greining).")
+        return lines
+    if state == "attempted_refused_locally":
+        refusals = int(ai.get("local_refused_provider_responses") or 0)
+        lines = [
+            "Tilraun var gerð að utanaðkomandi gervigreind en henni var hafnað "
+            f"staðbundið ({refusals} tilraun(ir)); ekkert utanaðkomandi svar barst."
+        ]
+        if model:
+            lines.append(f"Uppsett líkan: {model} (notkun ekki staðfest).")
+        return lines
+    if state == "scripted_local":
+        return [
+            "Þessi keyrsla notaði prófunarsvör (offline fixture); engin "
+            "raunveruleg sending átti sér stað og ekki er um líkan í beinni "
+            "notkun að ræða."
+        ]
+    if state == "offline_local":
+        lines = [
+            "Engin utanaðkomandi gervigreindargreining var keyrð í þessari lotu; "
+            "allar niðurstöður koma úr staðbundinni greiningu eða eru óstuddar "
+            "tillögur sem skráðar eru sem slíkar."
+        ]
+        if model:
+            lines.append(f"Líkan: {model} (uppsett en ekki notað).")
+        return lines
+    if state == "configured_not_invoked":
+        lines = [
+            "Uppsett gervigreindarþjónusta var ekki kölluð: engin beiðni og ekkert "
+            "svar er skráð. Ekki er hægt að staðfesta að greiningin hafi verið "
+            "alfarið staðbundin."
+        ]
+        if model:
+            lines.append(f"Uppsett líkan: {model} (notkun ekki staðfest).")
+        return lines
+    if state == "no_visual_pass":
+        return [
+            "Engin sjónræn gervigreindarkeyrsla er skráð í þessari lotu; skýrslan "
+            "fullyrðir hvorki notkun né útilokun utanaðkomandi þjónustu."
+        ]
+    return [
+        "Ekki er hægt að staðfesta hvort utanaðkomandi gervigreind var notuð; "
+        "bókhald um beiðnir/svör vantar eða er óljóst. Skýrslan fullyrðir ekki að "
+        "greiningin sé staðbundin."
+    ]
 
 
 def _limitations(data: dict) -> list[str]:
@@ -657,6 +887,76 @@ def _limitations(data: dict) -> list[str]:
                     f"endurteknar spurningar; {suppressed} óbeinum pörum var "
                     "sleppt en öll greinanleg gildi viðfangsins eru varðveitt."
                 )
+            cross_revision_gap = cross_revision_engineering_gap(native_cmp)
+            if cross_revision_gap:
+                out.append(
+                    "VIÐVÖRUN: Samanburður milli teikningaútgáfa lauk ekki "
+                    f"(staða: {cross_revision_gap}). Verkfræðileg þekja er ekki "
+                    "full; ekki er hægt að fullyrða að allar skýrt aðgreindar "
+                    "útgáfur hafi verið bornar saman."
+                )
+            cross_revision_admitted = int(
+                native_cmp.get("cross_revision_pairs_admitted") or 0
+            )
+            cross_revision_different = int(
+                native_cmp.get("cross_revision_different_comparisons") or 0
+            )
+            if cross_revision_admitted:
+                out.append(
+                    f"{cross_revision_admitted} samanburðarpör milli skýrt "
+                    "aðgreindra útgáfa sömu grunnteikningar voru metin. "
+                    "Mismunandi gildi er flokkað sem breyting milli útgáfa, "
+                    "ekki sem staðfest hönnunarvilla; "
+                    + (
+                        f"{cross_revision_different} breyting(ar) krefjast "
+                        "mannlegrar yfirferðar."
+                        if cross_revision_different
+                        else "ekki fannst breyting í viðurkenndum pörum."
+                    )
+                )
+            cross_revision_refused = int(
+                native_cmp.get("cross_revision_pairs_refused") or 0
+            )
+            if cross_revision_refused:
+                out.append(
+                    f"{cross_revision_refused} möguleg samanburðarpör milli "
+                    "teikningaútgáfa voru hafnað vegna óstaðfestrar grunnteikningar,"
+                    " útgáfuauðkennis, verkefnis, teikningarsamhengis eða "
+                    "gildandi uppruna. Hafnun er ekki samþykki og skilur "
+                    "verkfræðilega þekju óklára."
+                )
+            refusal_counts = native_cmp.get("cross_revision_refusal_counts") or {}
+            if isinstance(refusal_counts, dict):
+                ocr_or_unproven = sum(
+                    int(refusal_counts.get(reason) or 0)
+                    for reason in (
+                        CROSS_REVISION_REFUSAL_PRINTED_IDENTITY_OCR_SUPPORTED,
+                        CROSS_REVISION_REFUSAL_PRINTED_IDENTITY_AUTHORITY_UNPROVEN,
+                        CROSS_REVISION_REFUSAL_EVIDENCE_AUTHORITY_UNPROVEN,
+                    )
+                )
+                if ocr_or_unproven:
+                    out.append(
+                        f"Þar af voru {ocr_or_unproven} möguleg samanburðarpör "
+                        "milli teikningaútgáfa hafnað vegna þess að prentað "
+                        "teikningarauðkenni var aðeins lesið með OCR, uppruni "
+                        "auðkennis var ekki staðfestur sem native/fused, eða "
+                        "nauðsynlegt útgáfu-/verkefnasvið var ekki staðfest sem "
+                        "native. Skráarnafn er ekki sönnun og OCR-eingöngu "
+                        "auðkenni getur ekki heimilað útgáfubreytingu; "
+                        "verkfræðileg þekja er ófull."
+                    )
+            cross_revision_quarantined = int(
+                native_cmp.get("cross_revision_quarantined_candidates") or 0
+            )
+            if cross_revision_quarantined:
+                out.append(
+                    f"{cross_revision_quarantined} möguleg samanburðarpör milli "
+                    "teikningaútgáfa voru varðveitt en einangruð af "
+                    "keðjulesaranum. Þau voru ekki borin saman og búa ekki til "
+                    "niðurstöðu, en eru ekki fjarvera gagna; verkfræðileg þekja "
+                    "er ófull."
+                )
         else:
             status = native_cmp.get("status") or "óþekkt"
             reason = native_cmp.get("reason")
@@ -666,6 +966,7 @@ def _limitations(data: dict) -> list[str]:
                 + (f", ástæða: {reason}" if reason else "")
                 + "); þekja verkfræðilegrar yfirferðar er því ekki full."
             )
+    out.extend(_v1_visual_limitation_lines(data))
     analysis_cov = data.get("analysis_coverage") or {}
     if analysis_cov.get("overall_status") in ("partially_analyzed", "not_analyzed"):
         out.append(
@@ -678,14 +979,6 @@ def _limitations(data: dict) -> list[str]:
             "liggur ekki fyrir og engri sögulegri ákvörðun er búin til. Núverandi yfirferðarstaða "
             "og skýring eru þó varðveitt."
         )
-    if (data.get("analysis") or {}).get("is_live"):
-        out.append(
-            "Líkan: {model} (utanaðkomandi sjónræn greining).".format(
-                model=(data.get("analysis") or {}).get("model") or "óþekkt"
-            )
-        )
-    else:
-        out.append("Engin utanaðkomandi sjónræn greining liggur að baki þessari skýrslu.")
     freshness = data.get("source_freshness") or {}
     if freshness and freshness.get("stale"):
         changed = len(freshness.get("changed_files") or [])
@@ -718,7 +1011,12 @@ def _limitations(data: dict) -> list[str]:
             f"samanburðir lágu ekki fyrir ({unresolved} óleyst atriði). Niðurstöður "
             "endurspegla ekki heildstæða yfirferð."
         )
-    comparison_states = (data.get("comparisons") or {}).get("by_state") or {}
+    comparison_data = data.get("comparisons") or {}
+    comparison_states = (
+        comparison_data.get("by_current_state")
+        or comparison_data.get("by_state")
+        or {}
+    )
     comparable_count = int(comparison_states.get("comparable_equal", 0)) + int(
         comparison_states.get("comparable_different", 0)
     )
@@ -807,13 +1105,7 @@ def _limitations(data: dict) -> list[str]:
             )
     elif review.get("reason"):
         out.append(str(review["reason"]))
-    ai = data.get("ai") or {}
-    if not ai.get("provider_live"):
-        out.append(
-            "Engin utanaðkomandi gervigreindargreining var keyrð í þessari lotu; "
-            "allar niðurstöður koma úr staðbundinni greiningu eða eru óstuddar "
-            "tillögur sem skráðar eru sem slíkar."
-        )
+    out.extend(_provider_limitation_lines(data))
     return out
 
 
@@ -1695,6 +1987,9 @@ def _execution_status_projection(
     both read this function so their labels cannot disagree.
     """
     v2 = (data.get("analysis_mode") or {}).get("v2") or {}
+    v1 = (data.get("analysis_mode") or {}).get("v1") or {}
+    v1_full = v1.get("full_visual") or {}
+    v1_available = bool(v1_full.get("available"))
     reconciliation = (data.get("inventory") or {}).get("reconciliation") or {}
     raw_run_status = str(
         run_detail.get("status") or run.get("status") or ""
@@ -1715,6 +2010,34 @@ def _execution_status_projection(
     v2_running = bool(
         v2_execution == "running" or v2_durable in {"running", "planned"}
     )
+    v1_execution = str(v1.get("execution_status") or "").lower()
+    v1_failed = bool(v1_available and v1_execution == "failed")
+    v1_interrupted = bool(v1_available and v1_execution == "interrupted")
+    v1_stopped = bool(v1_available and v1_execution == "stopped")
+    v1_paused = bool(v1_available and v1_execution == "paused")
+    v1_running = bool(v1_available and v1_execution == "running")
+    v1_completed_with_failures = bool(
+        v1_available and v1_execution == "completed_with_failures"
+    )
+    v1_completed_with_limits = bool(
+        v1_available and v1_execution == "completed_with_limits"
+    )
+    v1_unknown = bool(v1_available and v1_execution == "unknown")
+    v1_tasks_total = int(v1_full.get("tasks_total") or 0)
+    v1_tasks_failed = int(v1_full.get("tasks_failed") or 0)
+    v1_pages_total = int(v1_full.get("pages_total") or 0)
+    v1_pages_failed = int(v1_full.get("pages_failed") or 0)
+    v1_pages_not_full = int(v1_full.get("pages_not_full") or 0)
+    v1_visual_gap = bool(
+        v1_failed
+        or v1_interrupted
+        or v1_stopped
+        or v1_paused
+        or v1_running
+        or v1_completed_with_failures
+        or v1_completed_with_limits
+        or v1_unknown
+    )
     engineering_complete = bool(reconciliation.get("engineering_complete"))
     completed = bool(
         raw_run_status in {"completed", "complete"}
@@ -1723,6 +2046,14 @@ def _execution_status_projection(
         and not v2_stopped
         and not v2_paused
         and not v2_running
+        and not v1_failed
+        and not v1_interrupted
+        and not v1_stopped
+        and not v1_paused
+        and not v1_running
+        and not v1_completed_with_failures
+        and not v1_completed_with_limits
+        and not v1_unknown
     )
     if v2_failed:
         execution_status = "failed"
@@ -1754,9 +2085,38 @@ def _execution_status_projection(
     elif raw_run_status in {"running", "queued"}:
         execution_status = "running"
         execution_label = "Í vinnslu"
+    elif v1_failed:
+        execution_status = "failed"
+        execution_label = "Mistókst - sjónræn greining tókst ekki"
+    elif v1_interrupted:
+        execution_status = "interrupted"
+        execution_label = "Rofið - hægt að halda áfram"
+    elif v1_stopped:
+        execution_status = "stopped"
+        execution_label = "Stöðvað - hægt að halda áfram"
+    elif v1_paused:
+        execution_status = "paused"
+        execution_label = "Í bið - hægt að halda áfram"
+    elif v1_running:
+        execution_status = "running"
+        execution_label = "Í vinnslu"
+    elif v1_completed_with_failures:
+        execution_status = "completed_with_failures"
+        detail = f"{v1_tasks_failed} af {v1_tasks_total} sjónrænum verkum mistókust"
+        if v1_pages_failed:
+            detail += f"; {v1_pages_failed} blaðsíður mistókust"
+        elif v1_pages_not_full:
+            detail += f"; {v1_pages_not_full} blaðsíður ekki fullgreindar"
+        execution_label = "Lokið með villum - " + detail
+    elif v1_unknown:
+        execution_status = "unknown"
+        execution_label = "Óvíst - staða sjónrænnar greiningar ekki staðfest"
     elif raw_run_status not in {"completed", "complete"}:
         execution_status = "incomplete"
         execution_label = "Ólokið eða hluta"
+    elif v1_completed_with_limits:
+        execution_status = "completed_with_limits"
+        execution_label = "Tölvuvinnslu lokið; verkfræðileg yfirferð er hluta"
     elif engineering_complete or not v2:
         execution_status = "completed"
         execution_label = "Lokið"
@@ -1787,14 +2147,39 @@ def _execution_status_projection(
         coverage = (
             f"Hlutaþekja - {int(v2.get('unresolved_mandatory') or 0)} óleyst atriði"
         )
+    elif v1_failed:
+        coverage = "Hlutaþekja - sjónræn greining mistókst"
+    elif v1_interrupted:
+        coverage = "Hlutaþekja - sjónræn greining rofnaði"
+    elif v1_stopped:
+        coverage = "Hlutaþekja - sjónræn greining stöðvaðist"
+    elif v1_paused:
+        coverage = "Hlutaþekja - sjónræn greining í bið"
+    elif v1_running:
+        coverage = "Hlutaþekja - sjónræn greining í vinnslu"
+    elif v1_completed_with_failures:
+        coverage = (
+            f"Hlutaþekja - {v1_tasks_failed} af {v1_tasks_total} sjónrænum "
+            "verkum mistókust"
+        )
+        if v1_pages_failed:
+            coverage += f"; {v1_pages_failed} blaðsíður mistókust"
+    elif v1_completed_with_limits:
+        coverage = (
+            f"Hlutaþekja - {v1_pages_not_full} af {v1_pages_total} blaðsíðum "
+            "ekki fullgreindar"
+        )
+    elif v1_unknown:
+        coverage = "Hlutaþekja - staða sjónrænnar greiningar óþekkt"
     else:
         coverage = coverage_labels.get(
             coverage_status,
             "Staðbundin greining; verkfræðileg þekja ekki mæld",
         )
-    # CORE 3A-F: a completed V2 pass does not repair a failed/stopped same-sheet
+    # CORE 3A-F: a completed V2/V1 pass does not repair a failed/stopped same-sheet
     # cross-view pass. The cross-view gap takes precedence over any "complete"
-    # claim on every PDF surface.
+    # claim on every PDF surface; when a V1 visual gap already explains partial
+    # coverage, both reasons are named instead of hiding one.
     cross_view_gap = cross_view_engineering_gap(
         data.get("native_dimension_comparison") or {}
     )
@@ -1807,13 +2192,18 @@ def _execution_status_projection(
             cross_view_gap,
             f"samanburður milli sjónarhorna lauk ekki (staða {cross_view_gap})",
         )
-        coverage = f"Hlutaþekja - {gap_label}"
+        if v1_visual_gap and coverage.startswith("Hlutaþekja"):
+            coverage = f"{coverage}; {gap_label}"
+        else:
+            coverage = f"Hlutaþekja - {gap_label}"
     return {
         "execution_status": execution_status,
         "execution_label": execution_label,
         "coverage": coverage,
         "completed": completed,
         "engineering_complete": engineering_complete,
+        "v1": v1,
+        "v1_visual_gap": v1_visual_gap,
         "v2": v2,
         "v2_execution": v2_execution,
         "v2_durable": v2_durable,
@@ -1823,6 +2213,99 @@ def _execution_status_projection(
         "v2_paused": v2_paused,
         "v2_running": v2_running,
     }
+
+
+def _v1_visual_callout(execution: dict) -> str | None:
+    """Explicit V1 visual-execution statement for both report kinds."""
+    v1 = execution.get("v1") or {}
+    full = v1.get("full_visual") or {}
+    if not full.get("available"):
+        return None
+    status = str(execution.get("execution_status") or "")
+    tasks_total = int(full.get("tasks_total") or 0)
+    tasks_failed = int(full.get("tasks_failed") or 0)
+    pages_total = int(full.get("pages_total") or 0)
+    pages_failed = int(full.get("pages_failed") or 0)
+    pages_not_full = int(full.get("pages_not_full") or 0)
+    preserve = (
+        "Fyrirliggjandi V1 samanburðarniðurstöður haldast sýnilegar en krefjast "
+        "mannlegrar yfirferðar."
+    )
+    if status == "completed_with_failures":
+        detail = f"{tasks_failed} af {tasks_total} sjónrænum verkum mistókust"
+        if pages_failed:
+            detail += f" og {pages_failed} af {pages_total} blaðsíðum mistókust"
+        elif pages_not_full:
+            detail += (
+                f" og {pages_not_full} af {pages_total} blaðsíðum eru ekki "
+                "fullgreindar"
+            )
+        return "V1 SJÓNRÆN GREINING: Lokið með villum - " + detail + ". " + preserve
+    if status == "failed":
+        return (
+            "V1 SJÓNRÆN GREINING: Mistókst. Verkfræðileg þekja er ekki full. "
+            + preserve
+        )
+    if status == "stopped":
+        return (
+            "V1 SJÓNRÆN GREINING: Stöðvað. Verkfræðileg þekja er ekki full og hægt "
+            "er að halda áfram."
+        )
+    if status == "interrupted":
+        return (
+            "V1 SJÓNRÆN GREINING: Rofið. Verkfræðileg þekja er ekki full og hægt er "
+            "að halda áfram."
+        )
+    if status == "paused":
+        return (
+            "V1 SJÓNRÆN GREINING: Í bið. Verkfræðileg þekja er ekki full fyrr en "
+            "henni er haldið áfram og henni lokið."
+        )
+    if status == "running":
+        return (
+            "V1 SJÓNRÆN GREINING: Enn í vinnslu. Verkfræðileg þekja er ekki full "
+            "fyrr en henni lýkur."
+        )
+    if status == "completed_with_limits":
+        return (
+            "V1 SJÓNRÆN GREINING: "
+            f"{pages_not_full} af {pages_total} blaðsíðum eru ekki fullgreindar. "
+            "Verkfræðileg þekja er ekki full fyrir það umfang."
+        )
+    if status == "unknown":
+        return (
+            "V1 SJÓNRÆN GREINING: Staða er ekki staðfest í vistuðum gögnum; ekki er "
+            "hægt að fullyrða fulla verkfræðilega þekju."
+        )
+    return None
+
+
+def _provider_mode_label(ai: dict) -> str:
+    """One Icelandic configured/attempted/used/unknown provider label."""
+    state = str(ai.get("provider_state") or "unknown")
+    responses = ai.get("external_provider_responses")
+    if state == "external_confirmed":
+        count = (
+            int(responses)
+            if responses is not None
+            else int(ai.get("live_requests") or 0)
+        )
+        return f"Staðbundin greining + staðfest utanaðkomandi AI ({count})"
+    if state == "attempted_refused_locally":
+        count = int(ai.get("local_refused_provider_responses") or 0)
+        return (
+            "Staðbundin greining; utanaðkomandi AI-tilraun hafnað staðbundið "
+            f"({count})"
+        )
+    if state == "scripted_local":
+        return "Staðbundin greining (prófunarsvör)"
+    if state == "offline_local":
+        return "Staðbundin greining (engin AI-sending)"
+    if state == "configured_not_invoked":
+        return "Staðbundin greining; AI uppsett en engin köllun skráð"
+    if state == "no_visual_pass":
+        return "Staðbundin greining; engin sjónræn AI-keyrsla skráð"
+    return "Óvíst hvort utanaðkomandi AI var notuð"
 
 
 def _source_verification_callout(freshness: dict) -> str | None:
@@ -1946,10 +2429,24 @@ def render_report(data: dict, options: ReportOptions, fonts: Fonts,
         ("Heimildamappa", project.get("origin") or "—"),
     ])
     analysis = data.get("analysis") or {}
+    ai = data.get("ai") or {}
     if analysis:
+        provider_state = str(ai.get("provider_state") or "")
+        if ai.get("provider_used"):
+            live_label = "já"
+        elif provider_state == "unknown":
+            live_label = "óvíst"
+        elif provider_state == "attempted_refused_locally":
+            live_label = "nei (tilraun hafnað staðbundið)"
+        elif provider_state == "scripted_local":
+            live_label = "nei (prófunarsvör)"
+        elif provider_state == "configured_not_invoked":
+            live_label = "nei (engin köllun skráð)"
+        else:
+            live_label = "nei"
         w.key_values([
             ("Greiningarlíkan", analysis.get("model") or "—"),
-            ("Líkan í beinni notkun", "já" if analysis.get("is_live") else "nei"),
+            ("Líkan í beinni notkun", live_label),
         ])
     ds = data["drawing_set"]
     w.key_values([
@@ -1963,6 +2460,22 @@ def render_report(data: dict, options: ReportOptions, fonts: Fonts,
             ("Verkfræðileg þekja", execution["coverage"]),
             ("Opinna fyrirspurna", str(len(v2_detail.get("open_questions") or []))),
         ])
+    v1_detail = execution["v1"]
+    v1_full = v1_detail.get("full_visual") or {}
+    if v1_full.get("available"):
+        w.key_values([
+            ("V1 sjónræn greining", execution["execution_label"]),
+            ("Verkfræðileg þekja", execution["coverage"]),
+            (
+                "Sjónræn verk",
+                f"{int(v1_full.get('tasks_completed') or 0)} lokið · "
+                f"{int(v1_full.get('tasks_failed') or 0)} mistókust · "
+                f"{int(v1_full.get('tasks_total') or 0)} samtals",
+            ),
+        ])
+    visual_callout = _v1_visual_callout(execution)
+    if visual_callout:
+        w.callout(visual_callout)
 
     # Teikningasafn
     if ds["files"]:
@@ -2018,6 +2531,11 @@ def render_report(data: dict, options: ReportOptions, fonts: Fonts,
             w.table(["Þáttur", "Fjöldi", "Athugasemd"], rows, [0.56, 0.14, 0.30])
         rows = []
         if comparisons.get("count"):
+            current_items = [
+                item
+                for item in comparisons.get("items") or []
+                if not item.get("machine_stale")
+            ]
             group_counts = {
                 "comparable_equal": 0,
                 "comparable_different": 0,
@@ -2026,12 +2544,12 @@ def render_report(data: dict, options: ReportOptions, fonts: Fonts,
                 "incomplete": 0,
                 "other": 0,
             }
-            for item in comparisons.get("items") or []:
+            for item in current_items:
                 group_counts[
                     _comparison_group_key(_cmp_text(item.get("comparison_state")))
                 ] += 1
             rows.extend([
-                ["Samanburðir samtals", str(comparisons.get("count", 0)), "Vistaðir"],
+                ["Núverandi samanburðir", str(len(current_items)), "Virkir fyrir núverandi heimildir"],
                 ["Samanburði lokið — gildi samsvara", str(group_counts["comparable_equal"]),
                  "Gildi samsvara"],
                 ["Mögulegur munur", str(group_counts["comparable_different"]),
@@ -2048,6 +2566,12 @@ def render_report(data: dict, options: ReportOptions, fonts: Fonts,
                     "Óskilgreind niðurstaða", str(group_counts["other"]),
                     "Sjá einstaka samanburði",
                 ])
+            stale_count = int(comparisons.get("stale_count") or 0)
+            if stale_count:
+                rows.append([
+                    "Eldri samanburðir (saga)", str(stale_count),
+                    "Varðveittir; ekki taldir með í núverandi tölum",
+                ])
         native_cmp = data.get("native_dimension_comparison") or {}
         if native_cmp:
             native_gap = cross_view_engineering_gap(native_cmp)
@@ -2061,10 +2585,18 @@ def render_report(data: dict, options: ReportOptions, fonts: Fonts,
                 and int(native_cmp.get("cross_view_pairs_refused") or 0) == 0
                 and int(native_cmp.get("cross_view_refusal_events") or 0) == 0
                 and int(native_cmp.get("cross_view_quarantined_candidates") or 0) == 0
+                and cross_revision_engineering_gap(native_cmp) is None
+                and int(
+                    native_cmp.get("cross_revision_quarantined_candidates") or 0
+                )
+                == 0
             )
             coverage_note = "Staða: " + str(native_cmp.get("status") or "óþekkt")
             if native_gap:
                 coverage_note = f"Samanburður milli sjónarhorna: {native_gap}"
+            cross_revision_gap = cross_revision_engineering_gap(native_cmp)
+            if cross_revision_gap and not native_gap:
+                coverage_note = f"Samanburður milli útgáfa: {cross_revision_gap}"
             rows.extend([
                 ["V1 gerðarstigur — pör metin",
                  str(native_cmp.get("pairs_admitted", 0)),
@@ -2079,6 +2611,18 @@ def render_report(data: dict, options: ReportOptions, fonts: Fonts,
                  ("Full" if native_complete else "Hluta"),
                  coverage_note],
             ])
+            if int(native_cmp.get("cross_revision_pairs_considered") or 0):
+                rows.extend([
+                    ["Milli útgáfa — pör metin",
+                     str(native_cmp.get("cross_revision_pairs_admitted", 0)),
+                     "Skýrt aðgreindar útgáfur sömu grunnteikningar"],
+                    ["Milli útgáfa — pör hafnuð",
+                     str(native_cmp.get("cross_revision_pairs_refused", 0)),
+                     "Óstaðfest grunnteikning, útgáfa eða samhengi"],
+                    ["Milli útgáfa — breytingar",
+                     str(native_cmp.get("cross_revision_different_comparisons", 0)),
+                     "Breyting milli útgáfa — ekki hönnunarvilla"],
+                ])
         if pc:
             rows.extend([
                 ["Tengd teikningapör", str(pc.get("candidate_pairs_total", 0)),
@@ -2345,6 +2889,7 @@ _FINDING_CATEGORY_LABELS_IS = {
     "missing_or_unresolved_target": "Tilvísun á óskráða eða óleysta markteikningu",
     "possible_discrepancy": "Mögulegt misræmi milli teikninga",
     "ambiguous_reference": "Tvíræð tilvísun",
+    "revision_dimension_change": "Breyting á málsetningu milli teikningaútgáfa",
 }
 
 
@@ -2707,16 +3252,125 @@ def _package_review_section(w: _Writer, data: dict, options: ReportOptions,
 
 
 def _ai_section(w: _Writer, data: dict) -> None:
+    """Provider provenance from persisted accounting, never from configuration.
+
+    The section distinguishes configured / attempted / used / unknown. A
+    configured provider name is not proof of use, a local refusal is not an
+    external transmission, and a scripted fixture is not a live model.
+    """
     ai = data.get("ai") or {}
     analysis = data.get("analysis") or {}
+    v2 = (data.get("analysis_mode") or {}).get("v2") or {}
+    state = str(ai.get("provider_state") or "unknown")
+    model = str(analysis.get("model") or "").strip()
+    responses = ai.get("external_provider_responses")
+    local_refusals = ai.get("local_refused_provider_responses")
+    scripted = ai.get("scripted_provider_responses")
     w.heading("Gervigreind og uppruni niðurstaðna")
-    if not ai.get("provider_live"):
+
+    if state == "external_confirmed":
+        rows = [
+            ["Greiningarhamur", "Staðbundin greining + staðfest utanaðkomandi AI"],
+            ["Líkan", model or "—"],
+        ]
+        if responses is not None:
+            rows.append(
+                ["Staðfest utanaðkomandi svör", str(int(responses))]
+            )
+            http_counts = ai.get("http_status_counts") or {}
+            if http_counts:
+                rows.append(
+                    [
+                        "HTTP-staða",
+                        ", ".join(
+                            f"{status}: {count}"
+                            for status, count in sorted(http_counts.items())
+                        ),
+                    ]
+                )
+            rows.append(
+                [
+                    "Þar af tæknilega lesin (parse)",
+                    str(int(ai.get("external_parsed_ok_responses") or 0)),
+                ]
+            )
+        else:
+            rows.append(["Lifandi beiðnir", str(int(ai.get("live_requests") or 0))])
+        if local_refusals is not None:
+            rows.append(["Staðbundin höfnun", str(int(local_refusals))])
+        if scripted is not None:
+            rows.append(["Prófunarsvör", str(int(scripted))])
+        rows.extend(
+            [
+                [
+                    "Líkansniðurstöður (utanaðkomandi)",
+                    str(ai.get("visual_findings", 0)),
+                ],
+                [
+                    "Staðbundnar OCR-studdaðar niðurstöður",
+                    str(ai.get("ocr_assisted_findings", 0)),
+                ],
+                ["Líkanathuganir", str(ai.get("model_observations", 0))],
+            ]
+        )
+        usage = ai.get("provider_usage") or {}
+        if v2:
+            rows.extend(
+                [
+                    ["Inntakstókar", str(usage.get("input_tokens", "—"))],
+                    ["Úttakstókar", str(usage.get("output_tokens", "—"))],
+                    [
+                        "Mældur kostnaður (USD)",
+                        "—"
+                        if ai.get("measured_cost_usd") is None
+                        else str(ai.get("measured_cost_usd")),
+                    ],
+                    [
+                        "Hámarksáætlun (USD)",
+                        "—"
+                        if ai.get("estimated_cost_usd") is None
+                        else str(ai.get("estimated_cost_usd")),
+                    ],
+                ]
+            )
+        if v2 and ai.get("provider_authorization"):
+            rows.append(
+                ["Heimild", "Vistuð, efnisbundin heimild fyrir þessu verkefni"]
+            )
+        rows.append(
+            [
+                "Ályktun",
+                "Staðfest samskipti við utanaðkomandi þjónustu. Það staðfestir "
+                "ekki að hvert svar hafi skilað nothæfri verkfræðiniðurstöðu og "
+                "segir ekki eitt um hvaða efni var sent.",
+            ]
+        )
+        w.table(["Þáttur", "Gildi"], rows, [0.40, 0.60])
+        if ai.get("provider_fixture"):
+            w.callout(
+                "Þessi keyrsla notaði prófunarsvör (offline fixture); engin "
+                "raunveruleg sending átti sér stað."
+            )
+        return
+
+    if state == "attempted_refused_locally":
+        refusals = int(local_refusals or 0)
         w.table(
             ["Þáttur", "Staða"],
             [
-                ["Greiningarhamur", "Staðbundin greining (engin utanaðkomandi sending)"],
-                ["DeepSeekþjónusta", "Uppsett en ekki notuð í þessari lotu"],
-                ["Líkansniðurstöður (utanaðkomandi)", str(ai.get("visual_findings", 0))],
+                [
+                    "Greiningarhamur",
+                    "Staðbundin greining; utanaðkomandi tilraun hafnað staðbundið",
+                ],
+                [
+                    "DeepSeekþjónusta",
+                    f"Uppsett; {refusals} tilraun(ir) hafnað staðbundið",
+                ],
+                ["Staðfest utanaðkomandi svör", "0"],
+                [
+                    "Líkansniðurstöður (utanaðkomandi)",
+                    str(ai.get("visual_findings", 0)),
+                ],
                 [
                     "Staðbundnar OCR-studdaðar niðurstöður",
                     str(ai.get("ocr_assisted_findings", 0)),
@@ -2724,31 +3378,164 @@ def _ai_section(w: _Writer, data: dict) -> None:
                 ["Líkanathuganir", str(ai.get("model_observations", 0))],
                 [
                     "Ályktun",
-                    "Öll greining í skýrslunni er staðbundin; staðbundin OCR "
-                    "krefst engra utanaðkomandi þjónustu.",
+                    "Ekkert utanaðkomandi svar barst; tilraunin var hafnað áður en "
+                    "sending átti sér stað. Niðurstöður í skýrslunni eru staðbundnar "
+                    "eða óstuddar tillögur.",
+                ],
+            ],
+            [0.40, 0.60],
+        )
+        if ai.get("provider_fixture"):
+            w.callout(
+                "Þessi keyrsla notaði prófunarsvör (offline fixture); engin "
+                "raunveruleg sending átti sér stað."
+            )
+        return
+
+    if state == "scripted_local":
+        w.table(
+            ["Þáttur", "Staða"],
+            [
+                ["Greiningarhamur", "Staðbundin prófun (scripted fixture)"],
+                ["DeepSeekþjónusta", "Ekki notuð"],
+                [
+                    "Prófunarsvör",
+                    str(int(scripted)) if scripted is not None else "—",
+                ],
+                ["Staðfest utanaðkomandi svör", "0"],
+                [
+                    "Líkansniðurstöður (utanaðkomandi)",
+                    str(ai.get("visual_findings", 0)),
+                ],
+                [
+                    "Staðbundnar OCR-studdaðar niðurstöður",
+                    str(ai.get("ocr_assisted_findings", 0)),
+                ],
+                ["Líkanathuganir", str(ai.get("model_observations", 0))],
+                [
+                    "Ályktun",
+                    "Engin raunveruleg sending átti sér stað; prófunarsvör eru ekki "
+                    "líkan í beinni notkun og ekki staðfesting á utanaðkomandi notkun.",
+                ],
+            ],
+            [0.40, 0.60],
+        )
+        w.callout(
+            "Þessi keyrsla notaði prófunarsvör (offline fixture); engin "
+            "raunveruleg sending átti sér stað."
+        )
+        return
+
+    if state == "configured_not_invoked":
+        w.table(
+            ["Þáttur", "Staða"],
+            [
+                ["Greiningarhamur", "Staðbundin greining"],
+                ["DeepSeekþjónusta", "Uppsett en engin köllun eða svar skráð"],
+                [
+                    "Staðfest utanaðkomandi svör",
+                    "0" if responses is not None else "—",
+                ],
+                [
+                    "Líkansniðurstöður (utanaðkomandi)",
+                    str(ai.get("visual_findings", 0)),
+                ],
+                [
+                    "Staðbundnar OCR-studdaðar niðurstöður",
+                    str(ai.get("ocr_assisted_findings", 0)),
+                ],
+                ["Líkanathuganir", str(ai.get("model_observations", 0))],
+                [
+                    "Ályktun",
+                    "Ekki er hægt að staðfesta hvort þjónustan var notuð; engin "
+                    "beiðni og ekkert svar eru skráð. Skýrslan fullyrðir ekki að "
+                    "greiningin hafi verið alfarið staðbundin.",
                 ],
             ],
             [0.40, 0.60],
         )
         return
-    usage = ai.get("provider_usage") or {}
+
+    if state == "no_visual_pass":
+        w.table(
+            ["Þáttur", "Staða"],
+            [
+                ["Greiningarhamur", "Staðbundin greining"],
+                ["DeepSeekþjónusta", "Engin sjónræn greining skráð"],
+                ["Staðfest utanaðkomandi svör", "0"],
+                [
+                    "Líkansniðurstöður (utanaðkomandi)",
+                    str(ai.get("visual_findings", 0)),
+                ],
+                [
+                    "Staðbundnar OCR-studdaðar niðurstöður",
+                    str(ai.get("ocr_assisted_findings", 0)),
+                ],
+                ["Líkanathuganir", str(ai.get("model_observations", 0))],
+                [
+                    "Ályktun",
+                    "Engin sjónræn AI-keyrsla er skráð í þessari lotu; skýrslan "
+                    "fullyrðir hvorki notkun né útilokun utanaðkomandi þjónustu.",
+                ],
+            ],
+            [0.40, 0.60],
+        )
+        return
+
+    if state == "unknown":
+        w.table(
+            ["Þáttur", "Staða"],
+            [
+                ["Greiningarhamur", "Óvíst"],
+                ["DeepSeekþjónusta", "Ekki staðfest"],
+                ["Staðfest utanaðkomandi svör", "Óþekkt"],
+                [
+                    "Líkansniðurstöður (utanaðkomandi)",
+                    str(ai.get("visual_findings", 0)),
+                ],
+                [
+                    "Staðbundnar OCR-studdaðar niðurstöður",
+                    str(ai.get("ocr_assisted_findings", 0)),
+                ],
+                ["Líkanathuganir", str(ai.get("model_observations", 0))],
+                [
+                    "Ályktun",
+                    "Ekki er hægt að staðfesta hvort utanaðkomandi þjónusta var "
+                    "notuð; bókhald um beiðnir/svör vantar eða er óljóst. Skýrslan "
+                    "fullyrðir ekki að greiningin sé staðbundin.",
+                ],
+            ],
+            [0.40, 0.60],
+        )
+        return
+
+    # offline_local: explicit local/deterministic execution with zero confirmed
+    # external provider responses.
     w.table(
-        ["Þáttur", "Gildi"],
+        ["Þáttur", "Staða"],
         [
-            ["Greiningarhamur", str(ai.get("mode") or "—")],
-            ["Líkan", str(analysis.get("model") or "deepseek-flash")],
-            ["Lifandi beiðnir", str(ai.get("live_requests", 0))],
-            ["Inntakstókar", str(usage.get("input_tokens", "—"))],
-            ["Úttakstókar", str(usage.get("output_tokens", "—"))],
-            ["Mældur kostnaður (USD)", "—" if ai.get("measured_cost_usd") is None else str(ai.get("measured_cost_usd"))],
-            ["Hámarksáætlun (USD)", "—" if ai.get("estimated_cost_usd") is None else str(ai.get("estimated_cost_usd"))],
-            ["Heimild", "Vistuð, efnisbundin heimild fyrir þessu verkefni"],
-            ["Ályktun", "Líkanstuddar athuganir eru tillögur; þær eru ekki staðfesting."],
+            ["Greiningarhamur", "Staðbundin greining (engin utanaðkomandi sending)"],
+            ["DeepSeekþjónusta", "Ekki notuð"],
+            ["Staðfest utanaðkomandi svör", "0"],
+            ["Líkansniðurstöður (utanaðkomandi)", str(ai.get("visual_findings", 0))],
+            [
+                "Staðbundnar OCR-studdaðar niðurstöður",
+                str(ai.get("ocr_assisted_findings", 0)),
+            ],
+            ["Líkanathuganir", str(ai.get("model_observations", 0))],
+            [
+                "Ályktun",
+                "Öll greining í skýrslunni er staðbundin; staðbundin OCR krefst "
+                "engra utanaðkomandi þjónustu.",
+            ],
         ],
         [0.40, 0.60],
     )
     if ai.get("provider_fixture"):
-        w.callout("Þessi keyrsla notaði prófunarsvör (offline fixture); engin raunveruleg sending átti sér stað.")
+        w.callout(
+            "Þessi keyrsla notaði prófunarsvör (offline fixture); engin "
+            "raunveruleg sending átti sér stað."
+        )
 
 
 def _input_accountability_section(w: _Writer, data: dict) -> None:
@@ -2870,7 +3657,7 @@ def _management_body(w: _Writer, data: dict, options: ReportOptions,
             ["Greiningarauðkenni", str(run.get("run_id") or data.get("run_id") or "—")],
             ["Greiningardagur", _format_date(str(run_detail.get("completed_at") or run_detail.get("created_at") or data.get("generated_at") or ""))],
             ["Vélarútgáfa", str(run_detail.get("engine_version") or "—")],
-            ["Greiningarhamur", "Staðbundin" + (" + lifandi AI" if ai.get("provider_live") else " (engin AI-sending)")],
+            ["Greiningarhamur", _provider_mode_label(ai)],
             ["Framkvæmdarstaða", execution_label],
             ["Verkfræðileg þekja", coverage],
         ],
@@ -2910,6 +3697,9 @@ def _management_body(w: _Writer, data: dict, options: ReportOptions,
             "Tölvuvinnsluþrep er ekki sama og staðfest verkfræðileg þekja.",
             size=8.8, color=MUTED, gap=4,
         )
+    visual_callout = _v1_visual_callout(execution)
+    if visual_callout:
+        w.callout(visual_callout)
     _input_accountability_section(w, data)
 
     if analysis_cov:
@@ -2946,23 +3736,58 @@ def _management_body(w: _Writer, data: dict, options: ReportOptions,
             w.text(f"Takmarkanir greiningar: {shown}.")
 
     w.heading("Niðurstöður verkfræðilegs samanburðar")
-    by_state = comparisons.get("by_state") or {}
+    by_state = comparisons.get("by_current_state") or comparisons.get("by_state") or {}
     equal = int(by_state.get("comparable_equal", 0))
     different = (
         int(by_state.get("comparable_different", 0))
         + int(by_state.get("conflicting_source_observations", 0))
         + int(by_state.get("source_conflict", 0))
     )
+    current_comparisons = [
+        item
+        for item in (comparisons.get("items") or [])
+        if not item.get("machine_stale")
+    ]
+    current_count = comparisons.get("current_count")
+    if current_count is None:
+        current_count = comparisons.get("count") or len(current_comparisons)
+    stale_count = int(comparisons.get("stale_count") or 0)
+    cross_revision_changed = sum(
+        1
+        for item in current_comparisons
+        if item.get("classification") == "revision_change"
+        and item.get("comparison_state") == "comparable_different"
+    )
+    other_different = max(0, different - cross_revision_changed)
+    revision_note = (
+        f" {cross_revision_changed} samanburður var flokkaður sem breyting milli "
+        "skýrt aðgreindra teikningaútgáfa, ekki sem mögulegur galli; hann krefst "
+        "samt mannlegrar yfirferðar."
+        if cross_revision_changed
+        else ""
+    )
+    stale_note = (
+        f" {stale_count} eldri samanburður er varðveittur sem saga og er ekki "
+        "talinn með í núverandi tölum."
+        if stale_count
+        else ""
+    )
     w.text(
-        f"Greiningin framkvæmdi {int(comparisons.get('count') or 0)} vistaða samanburði "
+        f"Greiningin framkvæmdi {int(current_count)} núverandi samanburði "
         f"á {len(subject_rows)} ólíkum verkfræðilegum viðföngum. Þar af lauk "
-        f"{equal} samanburði með samsvarandi skráðum gildum og {different} sýndi "
-        "mögulegan mun sem krefst yfirferðar verkfræðings. Niðurstaðan er "
-        "samanburður á skráðum gögnum, ekki staðfesting á hönnun; fjöldi samanburða "
-        "er ekki fjöldi staðfestra galla.",
+        f"{equal} samanburði með samsvarandi skráðum gildum og {other_different} sýndi "
+        "mögulegan mun sem krefst yfirferðar verkfræðings."
+        + revision_note
+        + stale_note
+        + " Niðurstaðan er samanburður á skráðum gögnum, ekki staðfesting á hönnun; "
+        "fjöldi samanburða er ekki fjöldi staðfestra galla.",
         size=9.2, gap=4,
     )
-    total_comparisons = int(comparisons.get("count") or 0)
+    total_comparisons = int(
+        comparisons.get("current_count")
+        if comparisons.get("current_count") is not None
+        else comparisons.get("count") or 0
+    )
     other_comparisons = total_comparisons - equal - different
     if other_comparisons > 0:
         w.text(
@@ -3277,6 +4102,103 @@ def _cross_view_evidence_block(w: _Writer, item: dict) -> bool:
     return True
 
 
+def _revision_pair_evidence_block(w: _Writer, item: dict) -> bool:
+    """Render the two explicit revisions and their exact readings.
+
+    The block never asserts which revision is newer and never turns a changed
+    value into a confirmed defect. Both revision identities, values, units,
+    drawing identity, page, coordinates and chain keys come from the persisted
+    comparison/finding projection.
+    """
+
+    pair = item.get("revision_pair") or {}
+    if not isinstance(pair, dict) or not pair:
+        return False
+    source = pair.get("source") or {}
+    target = pair.get("target") or {}
+    property_name = str(pair.get("property_name") or "")
+    property_label = _CROSS_VIEW_PROPERTY_IS.get(property_name) or property_name or "—"
+    element = str(pair.get("element_identifier") or "—")
+    base = str(pair.get("base_identifier") or "—")
+    w.ensure(44)
+    w.text(
+        "Breyting milli teikningaútgáfa (gerðarstig)",
+        size=9.2, bold=True, color=ACCENT, gap=2,
+    )
+    w.text(
+        f"Viðfang: {element} · eiginleiki: {property_label} · "
+        f"stefna: {pair.get('direction') or '—'}",
+        size=8.6, gap=2,
+    )
+    w.text(f"Grunnteikning: {base}", size=8.6, gap=2)
+    identity = pair.get("identity_evidence")
+    if isinstance(identity, dict) and identity:
+        identity_source = identity.get("source")
+        identity_target = identity.get("target")
+        if not isinstance(identity_source, dict):
+            identity_source = {}
+        if not isinstance(identity_target, dict):
+            identity_target = {}
+        left_printed = identity_source.get("printed_titleblock_identifier") or "—"
+        right_printed = identity_target.get("printed_titleblock_identifier") or "—"
+        ambiguity_checked = bool(identity.get("ambiguity_evaluated"))
+        competing = bool(identity.get("competing_titleblock_identifiers"))
+        identity_note = (
+            "engin tvíræðni í vistuðum auðkennisgögnum"
+            if ambiguity_checked and not competing
+            else "tvíræðni eða ófullnægjandi auðkennisgögn"
+        )
+        w.text(
+            "Prentað auðkenni í titilblokk: "
+            f"útgáfa 1 {left_printed} · útgáfa 2 {right_printed} · "
+            f"samþykki {identity_source.get('agreement') or '—'}/"
+            f"{identity_target.get('agreement') or '—'} · {identity_note}.",
+            size=8.6, gap=2,
+        )
+    for label, side in (("Útgáfa 1", source), ("Útgáfa 2", target)):
+        coordinates = ""
+        if side.get("pdf_x") is not None and side.get("pdf_y") is not None:
+            coordinates = (
+                f" · staðsetning {float(side['pdf_x']):.1f}, "
+                f"{float(side['pdf_y']):.1f} pt"
+            )
+        chain = side.get("chain_key")
+        w.text(
+            f"{label} {side.get('revision') or '—'}: {_reading_text(side)}"
+            f" · blaðsíða {_page_label(side.get('page_index'))}"
+            + (f" · skrá {side.get('rel_path')}" if side.get("rel_path") else "")
+            + coordinates
+            + (f" · keðja {str(chain)[:12]}" if chain else ""),
+            size=8.6, gap=2,
+        )
+    delta_value = pair.get("delta")
+    if isinstance(delta_value, (int, float)):
+        unit = str(source.get("unit") or target.get("unit") or "mm")
+        w.text(
+            f"Mismunur að stærð: {abs(float(delta_value)):g} {unit} "
+            "(formerki er ekki túlkað sem tímaröð).",
+            size=8.6, gap=2,
+        )
+    order_note = (
+        "Röð útgáfa er ekki staðfest af heimildum; hvorki er fullyrt að önnur "
+        "útgáfan sé nýrri né að breytingin sé leiðrétting."
+        if not pair.get("revision_order_known")
+        else "Röð útgáfa er studd af skráðum heimildum."
+    )
+    attribution = (
+        "Staðsetning gilda og útgáfuauðkenna var staðfest í vistuðum samanburði."
+        if pair.get("attribution_consistent")
+        else "VIÐVÖRUN: uppruni útgáfu, gildis eða keðju í þessari niðurstöðu er "
+        "ekki staðfestur; berið gildin beint saman við teikningarnar."
+    )
+    w.text(
+        order_note + " " + attribution + " Þetta er breyting milli útgáfa, ekki "
+        "staðfest hönnunarvilla, og krefst mannlegrar verkfræðilegrar yfirferðar.",
+        size=8.4, color=MUTED, gap=4,
+    )
+    return True
+
+
 def _finding_block(w: _Writer, item: dict, data: dict, options: ReportOptions,
                    renderer: _EvidenceRenderer | None, fonts: Fonts) -> None:
     w.ensure(64)
@@ -3328,6 +4250,14 @@ def _finding_block(w: _Writer, item: dict, data: dict, options: ReportOptions,
     if item.get("detail_is"):
         w.text(presentation_is.localize_finding_detail(item["detail_is"]), size=9.0, color=(0.2, 0.22, 0.26), gap=3)
     _cross_view_evidence_block(w, item)
+    _revision_pair_evidence_block(w, item)
+    if item.get("duplicate_claims"):
+        w.text(
+            "Sama vélræna niðurstaða barst einnig frá V2 á sömu síðum og með "
+            "sömu gildum. Hún er varðveitt í gagnasögunni en er ekki talin sem "
+            "sjálfstæð villa eða tvöföld niðurstaða.",
+            size=8.4, color=MUTED, gap=3,
+        )
     if item.get("uncertainty_is"):
         w.text("Óvissa: " + item["uncertainty_is"], size=8.6, color=MUTED, gap=4)
 

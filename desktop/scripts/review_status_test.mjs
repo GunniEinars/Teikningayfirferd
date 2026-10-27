@@ -109,6 +109,81 @@ const cases = [
     expected: "failed",
     terminal: false,
   },
+  {
+    name: "V1 full visual pass with failures wins over extraction completed",
+    contract: {
+      run: completedRun,
+      analysis_mode: {
+        mode: "v1",
+        v1: {
+          execution_status: "completed_with_failures",
+          full_visual: { available: true, status: "completed_with_failures" },
+        },
+      },
+    },
+    expected: "completed_with_failures",
+    terminal: true,
+  },
+  {
+    name: "V1 full visual pass failed before any task succeeded",
+    contract: {
+      run: completedRun,
+      analysis_mode: {
+        mode: "v1",
+        v1: {
+          execution_status: "failed",
+          full_visual: { available: true, status: "failed" },
+        },
+      },
+    },
+    expected: "failed",
+    terminal: false,
+  },
+  {
+    name: "V1 partial page coverage is not a fully successful execution",
+    contract: {
+      run: completedRun,
+      analysis_mode: {
+        mode: "v1",
+        v1: {
+          execution_status: "completed_with_limits",
+          full_visual: { available: true, status: "completed" },
+        },
+      },
+    },
+    expected: "completed_with_failures",
+    terminal: true,
+  },
+  {
+    name: "V1 unknown visual state is not presented as completed",
+    contract: {
+      run: completedRun,
+      analysis_mode: {
+        mode: "v1",
+        v1: {
+          execution_status: "unknown",
+          full_visual: { available: true, status: "unknown" },
+        },
+      },
+    },
+    expected: "unknown",
+    terminal: false,
+  },
+  {
+    name: "V1 run without a full visual pass keeps its completed detection status",
+    contract: {
+      run: completedRun,
+      analysis_mode: {
+        mode: "v1",
+        v1: {
+          execution_status: "not_started",
+          full_visual: { available: false, status: "not_started" },
+        },
+      },
+    },
+    expected: "completed",
+    terminal: true,
+  },
 ];
 
 for (const test of cases) {

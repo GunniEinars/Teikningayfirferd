@@ -1090,6 +1090,84 @@ function crossViewStage(): { state: StageState; detail: string } | null {
   };
 }
 
+/**
+ * CORE 3B: explicit revisions of the same base drawing are a real comparison
+ * stage even when the legacy page-relationship summary says "no relationships".
+ * A revision change is counted separately from an actionable difference, and a
+ * refused/quarantined pair keeps the stage partial.
+ */
+function nativeCrossRevisionCoverage(): NativeComparisonCoverage | null {
+  const coverage = state.contract?.native_dimension_comparison;
+  if (!coverage) return null;
+  const status = String(coverage.cross_revision_status ?? "").toLowerCase();
+  if (!status) return null;
+  if (status !== "completed" && status !== "not_applicable") return coverage;
+  if (status !== "completed") return null;
+  const admitted = Number(coverage.cross_revision_pairs_admitted ?? 0);
+  const refused = Number(coverage.cross_revision_pairs_refused ?? 0);
+  const quarantined = Number(
+    coverage.cross_revision_quarantined_candidates ?? 0,
+  );
+  const different = Number(
+    coverage.cross_revision_different_comparisons ?? 0,
+  );
+  if (admitted === 0 && refused === 0 && quarantined === 0 && different === 0) {
+    return null;
+  }
+  return coverage;
+}
+
+function crossRevisionStage(): { state: StageState; detail: string } | null {
+  const coverage = nativeCrossRevisionCoverage();
+  if (!coverage) return null;
+  const status = String(coverage.cross_revision_status ?? "").toLowerCase();
+  const reasonText = String(coverage.cross_revision_reason ?? "").trim();
+  const reason = reasonText ? `: ${reasonText}` : "";
+  if (status === "failed") {
+    return {
+      state: "failed",
+      detail: t("analysis.comparison.crossRevisionFailed", { reason }),
+    };
+  }
+  if (status && status !== "completed") {
+    return {
+      state: "partial",
+      detail: t("analysis.comparison.crossRevisionIncomplete", {
+        status,
+        reason,
+      }),
+    };
+  }
+  const admitted = Number(coverage.cross_revision_pairs_admitted ?? 0);
+  const different = Number(
+    coverage.cross_revision_different_comparisons ?? 0,
+  );
+  const refused =
+    Number(coverage.cross_revision_pairs_refused ?? 0) +
+    Number(coverage.cross_revision_quarantined_candidates ?? 0);
+  const params = {
+    admitted: formatNumber(admitted),
+    d: formatNumber(different),
+    r: formatNumber(refused),
+  };
+  if (refused > 0) {
+    return {
+      state: "partial",
+      detail: t("analysis.comparison.crossRevisionPartial", params),
+    };
+  }
+  if (different > 0) {
+    return {
+      state: "complete",
+      detail: t("analysis.comparison.crossRevisionComplete", params),
+    };
+  }
+  return {
+    state: "complete",
+    detail: t("analysis.comparison.crossRevisionEqual", params),
+  };
+}
+
 function computeStages(): Array<{ label: string; state: StageState; detail: string }> {
   const job = state.job;
   const run = state.runStatus;
@@ -1316,6 +1394,20 @@ function computeStages(): Array<{ label: string; state: StageState; detail: stri
         : xv.detail;
     }
   }
+  if (!active) {
+    const xr = crossRevisionStage();
+    if (xr) {
+      if (comparison === "pending" || comparison === "skipped") {
+        comparison = xr.state;
+        comparisonDetail = xr.detail;
+      } else {
+        comparison = worstStage(comparison, xr.state);
+        comparisonDetail = comparisonDetail
+          ? `${comparisonDetail} ${xr.detail}`
+          : xr.detail;
+      }
+    }
+  }
 
   // Consolidation — findings are persisted and the view contract is available.
   let consolidation: StageState = "pending";
@@ -1364,6 +1456,21 @@ function fmtDuration(seconds: number): string {
   if (hh > 0) return `${hh} klst ${mm} mín`;
   if (mm > 0) return `${mm} mín ${ss} sek`;
   return `${ss} sek`;
+}
+
+/** The engine step name → the same stage label shown in the progress card. */
+function stepLabel(step: string | null): string {
+  switch (step) {
+    case "extract":
+    case "index":
+      return t("analysis.stage.reading");
+    case "detect":
+      return t("analysis.stage.consolidation");
+    case "visual":
+      return t("analysis.stage.visual");
+    default:
+      return step || t("analysis.failure.unknownStep");
+  }
 }
 
 function analysisProgressCard(): HTMLElement {
@@ -1417,6 +1524,31 @@ function analysisProgressCard(): HTMLElement {
         h("span", { class: "hint", text: job.message }),
       ),
     );
+    // A genuine stage failure is actionable information, not a generic crash.
+    // The backend contract already carries the failing step and an Icelandic
+    // user-facing error; render both. Technical detail stays in the logs.
+    if (!job.active && (job.phase === "Villa" || job.failed_step)) {
+      const detail = (job.error || "").trim();
+      body.appendChild(
+        h(
+          "div",
+          { class: "callout warning stack" },
+          h(
+            "div",
+            { class: "row" },
+            icon("alert", 16),
+            h("b", { text: t("analysis.failure.title") }),
+          ),
+          h("div", {
+            class: "hint",
+            text: t("analysis.failure.step", { step: stepLabel(job.failed_step) }),
+          }),
+          detail && detail !== label
+            ? h("div", { class: "hint", text: detail })
+            : null,
+        ),
+      );
+    }
   }
 
   const stageList = h("div", { class: "stack" });

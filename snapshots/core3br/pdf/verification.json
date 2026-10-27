@@ -1,0 +1,148 @@
+{
+  "pdf_version": "1.5.3",
+  "checks": [
+    {
+      "file": "core3br-changed-detailed.pdf",
+      "bytes": 218281,
+      "pages": 8,
+      "required": [
+        "Prentað auðkenni í titilblokk",
+        "21031-TC-902-20000-1",
+        "Breyting á málsetningu",
+        "ekki staðfest hönnunarvilla",
+        "Röð útgáfa er ekki staðfest",
+        "500",
+        "550",
+        "COLUMN TYPE S2"
+      ],
+      "forbidden": [
+        "Misræmi í vídd"
+      ],
+      "missing": [],
+      "forbidden_present": [],
+      "ok": true,
+      "text_length": 19657
+    },
+    {
+      "file": "core3br-changed-management.pdf",
+      "bytes": 128905,
+      "pages": 5,
+      "required": [
+        "Breyting á málsetningu",
+        "2 breyting"
+      ],
+      "forbidden": [
+        "Misræmi í vídd"
+      ],
+      "missing": [],
+      "forbidden_present": [],
+      "ok": true,
+      "text_length": 6908
+    },
+    {
+      "file": "core3br-filenameonly-detailed.pdf",
+      "bytes": 183443,
+      "pages": 7,
+      "required": [
+        "hafnað",
+        "hafnað",
+        "2 möguleg samanburðarpör"
+      ],
+      "forbidden": [
+        "Prentað auðkenni í titilblokk",
+        "Breyting á málsetningu"
+      ],
+      "missing": [],
+      "forbidden_present": [],
+      "ok": true,
+      "text_length": 12981
+    },
+    {
+      "file": "core3br-filenameonly-management.pdf",
+      "bytes": 128211,
+      "pages": 5,
+      "required": [
+        "hafnað",
+        "2 möguleg samanburðarpör"
+      ],
+      "forbidden": [
+        "Prentað auðkenni í titilblokk",
+        "Breyting á málsetningu"
+      ],
+      "missing": [],
+      "forbidden_present": [],
+      "ok": true,
+      "text_length": 7380
+    },
+    {
+      "file": "core3br-ambiguous-detailed.pdf",
+      "bytes": 206708,
+      "pages": 8,
+      "required": [
+        "hafnað",
+        "2 möguleg samanburðarpör",
+        "vantar, óskýrt eða misræmi"
+      ],
+      "forbidden": [
+        "Prentað auðkenni í titilblokk",
+        "Breyting á málsetningu"
+      ],
+      "missing": [],
+      "forbidden_present": [],
+      "ok": true,
+      "text_length": 15773
+    },
+    {
+      "file": "core3br-ambiguous-management.pdf",
+      "bytes": 130331,
+      "pages": 5,
+      "required": [
+        "hafnað",
+        "2 möguleg samanburðarpör"
+      ],
+      "forbidden": [
+        "Prentað auðkenni í titilblokk",
+        "Breyting á málsetningu"
+      ],
+      "missing": [],
+      "forbidden_present": [],
+      "ok": true,
+      "text_length": 7581
+    },
+    {
+      "file": "core3br-equal-detailed.pdf",
+      "bytes": 184864,
+      "pages": 7,
+      "required": [
+        "21031-TC-902-20000-1"
+      ],
+      "forbidden": [
+        "Prentað auðkenni í titilblokk",
+        "Breyting á málsetningu",
+        "ekki staðfest hönnunarvilla"
+      ],
+      "missing": [],
+      "forbidden_present": [],
+      "ok": true,
+      "text_length": 13014
+    },
+    {
+      "file": "core3br-equal-management.pdf",
+      "bytes": 126036,
+      "pages": 5,
+      "required": [
+        "21031-TC-902-20000-1"
+      ],
+      "forbidden": [
+        "Prentað auðkenni í titilblokk",
+        "Breyting á málsetningu",
+        "ekki staðfest hönnunarvilla"
+      ],
+      "missing": [],
+      "forbidden_present": [],
+      "ok": true,
+      "text_length": 6636
+    }
+  ],
+  "all_ok": true
+}
