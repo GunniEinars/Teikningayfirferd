@@ -454,8 +454,9 @@ the native GUI save dialog was not automated. See
 `CORE3AF_FAILURE_PROPAGATION_CORRECTION.md`. Do not begin Core 3B or any later
 slice automatically.
 
-**CORE 3B (2026-10-27) is implemented in source, uncommitted and unreleased; it
-is not independently reviewed.** It adds exactly one bounded cross-revision V1
+**CORE 3B (2026-10-27) is implemented in source, committed locally in the Core 3B
+checkpoint and unreleased. The bounded source scope is accepted by the final
+Core 3B-P independent acceptance.** It adds exactly one bounded cross-revision V1
 native type-level comparison through the existing
 `shared_element_mark`/`skill_dimension.compare_dimension_pairs` path. A pair is
 admitted only when both pages have the same complete normalized printed drawing
@@ -482,8 +483,9 @@ GUI Save As dialog was not automated. See
 `CORE3B_CROSS_REVISION_IMPLEMENTATION.md`. Do not begin a later CORE slice
 automatically.
 
-**CORE 3B-R (2026-10-27) is implemented in source, uncommitted and unreleased;
-it is not independently reviewed.** It corrects the two independently confirmed
+**CORE 3B-R (2026-10-27) is implemented in source, committed locally in the Core
+3B checkpoint and unreleased; it is accepted as part of the final Core 3B-P
+independent acceptance.** It corrects the two independently confirmed
 Core 3B identity defects without changing the comparator, drawing parser,
 evidence store, provider/OCR path or Schema v18. Cross-revision admission now
 requires the complete, non-placeholder, unambiguous **printed title-block**
@@ -509,8 +511,9 @@ values produced none, and results/PDFs reported the same evidence. The native GU
 Save As dialog was not automated. See `CORE3BR_IDENTITY_CORRECTION.md` and
 `snapshots/core3br/`. Do not begin a later CORE slice automatically.
 
-**CORE 3B-F (2026-10-27) is implemented in source, uncommitted and unreleased;
-it is not independently reviewed.** It corrects the two confirmed Core 3B
+**CORE 3B-F (2026-10-27) is implemented in source, committed locally in the Core
+3B checkpoint and unreleased; it is accepted as part of the final Core 3B-P
+independent acceptance.** It corrects the two confirmed Core 3B
 blockers without a new comparator, provider, OCR engine, scheduler, schema or
 finding pipeline. Cross-revision admission now consults the persisted identity
 authority: OCR-only printed identity (`ocr_only_titleblock_identity` or
@@ -543,8 +546,9 @@ and project fields must each carry native per-field authority, otherwise
 `CORE3BF_IDENTITY_AND_RESUME_CORRECTION.md` and `snapshots/core3bf/`. Do not
 begin a later CORE slice automatically.
 
-**CORE 3B-P (2026-10-27) is implemented in source, uncommitted and unreleased;
-it is not independently reviewed.** It corrects the confirmed Core 3B PDF truth
+**CORE 3B-P (2026-10-27) is implemented in source, committed locally in the Core
+3B checkpoint and unreleased; it is accepted by the final Core 3B-P independent
+acceptance.** It corrects the confirmed Core 3B PDF truth
 blocker in both report kinds without changing the comparator, revision identity
 admission, OCR identity authority, scheduling, resume, provider routing,
 authorization, schema or finding persistence. The review contract now exposes
