@@ -615,8 +615,9 @@ target arch, bundler, Tauri config), `installation` (product name, application
 identifier and executable name — `main_binary_name` — the artifact installs as),
 an optional `webview2` object for `-OfflineWebView2` builds (mode, overlay,
 source installer name/version/bytes/SHA-256/signature, embedded oname), an
-optional `ocr_qualification` object for `-QualificationOcr` builds (marker
-version/path/SHA-256, manifest id/version, composite model SHA-256, engine/
+optional `ocr_qualification` object for `-QualificationOcr` or `-ReleaseOcr`
+builds (marker version/path/SHA-256, build switch, channel, manifest id/version,
+composite model SHA-256, engine/
 runtime versions, execution provider, engine executable SHA-256, model files and
 runtime binaries), an optional `native_isolation` object for a normal build
 (files, bytes, checked package names, no marker/model payload), and `toolchain` —

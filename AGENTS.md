@@ -162,6 +162,27 @@ future live-provider activation; the global ceilings remain authoritative and
 were not weakened. Rendering is now the largest stage; independent page rendering
 is the evidence-based next candidate but is not authorized or started. Do not
 begin Stage 4C-3 or any later slice automatically.
+**INSTALLER PHASE 2 (2026-10-27) is implemented in source and built as an
+internal-test candidate; it is not independently reviewed and not released.**
+The accepted Phase 1/1-R/1-S source is checkpointed locally
+(`813be4fc40d1f104b2eb2c9f22f126c6fed0caca`, tree
+`9e7a8da32799169c51e7cef9639a4dac9623c0aa`). A distinct `-ReleaseOcr` authority
+packages the same approved OCR payload for `-Channel release -Mode installed`;
+it is mutually exclusive with `-QualificationOcr` and is bound to the compiled
+model-approval record, staged executable and tree hash. The clean release build
+(`8b08898530b4cbe1b8cf90ffe0606fa23105471c`, tree
+`a02035317b657d4e8d01d0a69bb69b6f53b4a0e8`) produced a 128-file qualified
+engine (tree `ee14578…`) and the unsigned candidate
+`dist/phase6c/release/Teikningayfirferd-Setup-0.8.0-x64.exe`
+(SHA-256 `EADFA9C0…`). Frozen-engine OCR (`550`), V1, Core 3A/3B, offline V2,
+repeat deduplication and both PDF builders were verified with zero provider
+requests and zero canary connections. **Installation, installed-GUI operation
+and native Save As are NOT VERIFIED** because no disposable Windows VM/profile
+is available; the release UI's explicit live-V2 provider action remains a
+pre-distribution boundary. See
+`INSTALLER_PHASE2_WINDOWS_QUALIFICATION.md`. Do not distribute, install over
+the existing application, push or begin a later installer phase automatically.
+
 Do not enable OCR in normal analysis, do not start Stage 4B-P2–7 without a new
 authorization, and do not rebuild or replace 0.7.8/0.7.9 without a new authorized
 release. Frozen production builds fail closed unless they carry the explicit OCR

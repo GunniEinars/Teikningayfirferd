@@ -53,8 +53,11 @@ installer was built or installed; nothing was pushed, merged, tagged or released
 > the same approved OCR payload in `-Channel release -Mode installed` without
 > reusing the development qualification channel or weakening the compiled
 > approval/executable binding. The Phase 2 build record is
-> `INSTALLER_PHASE2_WINDOWS_QUALIFICATION.md`. Clean-machine installation and
-> installed-GUI claims remain separate gates.
+> `INSTALLER_PHASE2_WINDOWS_QUALIFICATION.md`. The clean release build produced
+> the unsigned internal-test installer and verified the frozen engine, offline
+> V2 and both PDF builders, but clean-machine installation and installed-GUI
+> claims are **NOT VERIFIED**: no disposable Windows VM/profile is available.
+> The explicit live-V2 provider action remains a pre-distribution boundary.
 
 **Status vocabulary used in this plan**
 

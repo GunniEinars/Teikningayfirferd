@@ -22,8 +22,17 @@ Implemented in source; not an independent review or certification.
   one authority to the other is refused by both the build-time guard and the
   runtime validator.
 - **BOUNDARIES.** No schema, comparator, OCR evidence-policy, provider-routing,
-  Tauri/Rust, installed-data or release change. Model approval constants are
-  unchanged.
+  Tauri/Rust, installed-data or release change. The approved model, runtime and
+  composite-digest constants are unchanged; only the accepted explicit build
+  switches are extended.
+- **BUILD RESULT.** A clean release-channel build produced the unsigned
+  internal-test candidate installer
+  `Teikningayfirferd-Setup-0.8.0-x64.exe` (SHA-256 `EADFA9C0…`) with the
+  128-file qualified engine (tree `ee14578…`). Frozen-engine OCR, V1, Core
+  3A/3B, offline V2 and both PDF builders passed with zero provider requests.
+  Installed-GUI and native Save As qualification are **NOT VERIFIED** (no
+  disposable Windows VM/profile); the explicit live-V2 provider action remains
+  a pre-distribution boundary. See `INSTALLER_PHASE2_WINDOWS_QUALIFICATION.md`.
 
 ## INSTALLER PHASE 1-S - frozen OCR model-directory authority (unreleased; 2026-10-27)
 
