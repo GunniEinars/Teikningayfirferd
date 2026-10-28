@@ -4,11 +4,42 @@ Factual version history. Historical benchmark outcomes and limitations are
 preserved as recorded; they are not rewritten. Where a phase produced a report,
 the report file is named.
 
+## INSTALLER 0.8.1 - real-drawing correction packaged (unreleased; 2026-10-28)
+
+Record: `INSTALLER_081_REAL_DRAWING_FIX_HANDOFF.md` (local-only; it names the
+real folder and is excluded from Git). Built from the corrected checkpoint
+`430934561ad277cb7d5e2baf0367dcd29e3cf028` (tree
+`a6c71142b01a87854f8671ee17c5d6779ed83179`) with
+
+`build_release.ps1 -Mode installed -Channel release -Version 0.8.1 -OfflineWebView2 -ReleaseOcr`.
+
+- Installer: `dist/phase6c/release/Teikningayfirferd-Setup-0.8.1-x64.exe`,
+  338,000,110 bytes, SHA-256
+  `86A50651F04930D527FA2E50D4934FDAC64689D87C7881E940763667A31C2B97`.
+- Frozen engine: 128 files, tree
+  `e9d83baad12c675f995ec516c2b2d8cdb5824a7230d8c35f290bebb3d230ac03`,
+  `bim_bridge.exe` `7AF7D13ADE938CCD7CCFF2B31C6216136E0694B55ED7D4D25858BED1990DBA2E`.
+- Bundled approved OCR payload unchanged (RapidOCR 3.10.0 / ONNX Runtime
+  1.31.0 / CPUExecutionProvider; manifest
+  `ppocrv6-small-onnx-rapidocr-3.10.0`; marker schema 1.1.0, `-ReleaseOcr`).
+- Engine-level qualification: 44/44 real identities and title blocks, 4/4
+  rotated-page OCR regions, 442 annotations/0 chains/0 V1 pairs, 1 advisory
+  `R-H1`, image-only 2/2 identities and 26/26 regions, historical Core 3A/Core
+  3B/OCR fixtures identical to their recorded 0.8.0 expectations, zero
+  provider responses.
+- The 0.8.0 installer is unchanged
+  (`EADFA9C0C1C38302232F5BF44F949529E13E35AB7744CA3F0E0427077E73B5D3`).
+- No schema, migration, comparator, provider, scheduler, bridge or installer
+  identity change. Installed-GUI operation, native Save As and the actual
+  in-place 0.8.0 -> 0.8.1 upgrade are **not verified**. No USB medium was
+  attached; the verified package is staged under
+  `dist/handoff/installer-0.8.1-upgrade-from-0.8.0/`.
+
 ## REAL DRAWING 17184 - Verkis identity/title-block/rotation correction (unreleased; 2026-10-28)
 
-Record: `REAL_DRAWING_17184_FAILURE_ANALYSIS.md`. Implemented in source;
-uncommitted, unreleased, not independently reviewed. The installed 0.8.0
-application is untouched.
+Record: `REAL_DRAWING_17184_FAILURE_ANALYSIS.md`. Implemented in source and
+committed as `430934561ad277cb7d5e2baf0367dcd29e3cf028`; unreleased and not
+independently reviewed. The installed 0.8.0 application is untouched.
 
 - **DOT-SEPARATED SHEET NUMBERS.** The shared candidate grammar now recognises
   `C50.030` / `C10.031` while excluding scales, dates and part codes. Filename
