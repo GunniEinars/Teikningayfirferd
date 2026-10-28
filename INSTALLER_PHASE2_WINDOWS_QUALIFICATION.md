@@ -220,6 +220,12 @@ external request. The live-V2 consent path was not exercised with a real
 provider and is recorded as an open pre-distribution item (§13). No real
 provider credential was used.
 
+ONNX Runtime reports both `AzureExecutionProvider` and `CPUExecutionProvider`
+as compiled providers in this build. The selected execution provider is
+`CPUExecutionProvider`; the local OCR probe made no network connection. The
+provider list is recorded here so that the presence of the optional Azure
+provider is not mistaken for cloud inference.
+
 ## 8. Installed GUI test matrix
 
 No disposable Windows VM or isolated Windows user profile is available in this
