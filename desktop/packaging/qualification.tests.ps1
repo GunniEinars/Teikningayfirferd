@@ -419,6 +419,20 @@ try {
     Assert-True ($r6.ExitCode -ne 0) 'QualificationId is refused with the release channel'
     Assert-True ($r6.Output -match 'only valid with -Channel qualification') 'the QualificationId refusal is explicit'
 
+    # F4b. OCR packaging authorities are mutually exclusive and channel-bound.
+    $r6b = Invoke-BuildScript @('-Mode', 'installed', '-Channel', 'release', '-Version', '0.9.99', '-QualificationOcr', '-ValidateOnly')
+    Assert-True ($r6b.ExitCode -ne 0) 'qualification OCR authority is refused for release'
+    Assert-True ($r6b.Output -match 'only valid with -Channel qualification') 'the qualification OCR release refusal is explicit'
+    $r6c = Invoke-BuildScript @('-Mode', 'installed', '-Channel', 'qualification', '-QualificationId', 'ok-id', '-ReleaseOcr', '-ValidateOnly')
+    Assert-True ($r6c.ExitCode -ne 0) 'release OCR authority is refused for qualification'
+    Assert-True ($r6c.Output -match 'only valid with -Channel release') 'the release OCR qualification refusal is explicit'
+    $r6d = Invoke-BuildScript @('-Mode', 'portable', '-Channel', 'release', '-Version', '0.9.99', '-ReleaseOcr', '-ValidateOnly')
+    Assert-True ($r6d.ExitCode -ne 0) 'release OCR authority is refused for portable mode'
+    Assert-True ($r6d.Output -match 'only valid with -Mode installed') 'the release OCR portable refusal is explicit'
+    $r6e = Invoke-BuildScript @('-Mode', 'installed', '-Channel', 'release', '-Version', '0.9.99', '-QualificationOcr', '-ReleaseOcr', '-ValidateOnly')
+    Assert-True ($r6e.ExitCode -ne 0) 'both OCR authorities are refused together'
+    Assert-True ($r6e.Output -match 'mutually exclusive') 'the combined OCR authority refusal is explicit'
+
     # F5. Release duplicate refusal (no overwrite of a historical release).
     # Hermetic: only meaningful when a historical release artifact is present
     # (dist/ is git-ignored, so it may be absent on a clean checkout/CI).
