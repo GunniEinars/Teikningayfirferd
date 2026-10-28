@@ -4,6 +4,55 @@ Factual version history. Historical benchmark outcomes and limitations are
 preserved as recorded; they are not rewritten. Where a phase produced a report,
 the report file is named.
 
+## REAL DRAWING 17184 - Verkis identity/title-block/rotation correction (unreleased; 2026-10-28)
+
+Record: `REAL_DRAWING_17184_FAILURE_ANALYSIS.md`. Implemented in source;
+uncommitted, unreleased, not independently reviewed. The installed 0.8.0
+application is untouched.
+
+- **DOT-SEPARATED SHEET NUMBERS.** The shared candidate grammar now recognises
+  `C50.030` / `C10.031` while excluding scales, dates and part codes. Filename
+  identity therefore resolves without a new producer-specific filename rule.
+- **VERKIS TITLE BLOCK.** A data-driven `verkis_is` profile reads
+  `VERKFANG`/`TEIKNING` inline values, newest revision rows above
+  `ÚTG`/`DAGS`/`SKÝRINGAR`/`HANNAÐ`, the unlabeled location/project/discipline/
+  drawing-title block, and the issue suffix after the drawing number. Label
+  clusters prefer labelled regions over a producer prior, and the block reader
+  rejects sheet-zone letters and revision-history rows.
+- **ROTATED PAGE FRAME.** Title-block, project-metadata and OCR planning use the
+  unrotated CropBox frame, because PyMuPDF text coordinates are unrotated while
+  `page.rect` swaps width/height for `/Rotate` 90/270. The stored display frame
+  remains unchanged for the viewer. This removes the inverted OCR region bbox
+  (`region bbox must be ordered`) that aborted OCR on the four rotated sheets.
+- **OCR-LINE LABEL TOLERANCE.** Profile detection also considers tokens of short
+  merged OCR lines (`VERKFANG 03076 TEIKNING`), and a structured producer bottom
+  strip is a last-resort title-block region when OCR merges every label. A
+  trailing issue token (`C50.101 A`) is accepted as standalone only for
+  OCR/fused evidence; native drawing stamps cannot compete with the labelled
+  identity. A scanned image block is no longer deduplicated away by an
+  overlapping title-block prior, and an OCR-only value inside a labelled/native
+  title block is preserved as raw competing evidence without becoming a second
+  admitted identity or a false conflict.
+- **FALSE-POSITIVE GUARDS.** A body reference embedded in prose is not admitted
+  as the page identity, and a concrete strength/exposure class
+  (`C30/37-25-XC3`) is neither an identity nor a reference. `resolved_self`
+  references are no longer reported as unresolved. R-H1 treats dots as
+  component separators consistently with identity extraction.
+- **EVIDENCE.** Synthetic regression `tests/test_real_drawing_verkis_regression.py`
+  (8 tests). Real folder: 44/44 sheet identities resolved (native; 4 rotated
+  sheets OCR-corroborated), both PDF reports built, project draft extracts
+  `17184`, 44 drawing numbers and reports the four mixed `03076` sheets as
+  conflicts. Two real pages rendered to image-only 200 DPI JPEG scans resolve
+  their identity from OCR alone (26/26 OCR regions). No dimension-chain
+  comparison subject exists on this set (`V1 pairs considered 0`), so the
+  reports state that limitation rather than claiming a comparison result.
+- **BOUNDARIES.** No schema, OCR model, comparator, V1/V2 policy, provider,
+  scheduler, bridge, Rust, installer, release or installed-data change. No
+  `INDEX_RULE_VERSION` bump: a new Full Review creates a new run; an existing
+  run must be re-run to pick up the corrected extraction. The folder mixes
+  project `17184` with four `03076` sheets; the draft reports the conflict
+  instead of silently choosing one.
+
 ## INSTALLER PHASE 2 - release-channel OCR authority (unreleased; 2026-10-27)
 
 Record: `INSTALLER_PHASE2_WINDOWS_QUALIFICATION.md` (Phase 2 build record).

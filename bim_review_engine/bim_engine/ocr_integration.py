@@ -39,6 +39,7 @@ from .analysis_coverage import (
 )
 from .config import Config
 from .constants import PAGE_EXTRACTED
+from .extraction import page_frame_size
 from .ocr_engine import (
     OCR_STATUS_EMPTY,
     OcrEngine,
@@ -800,7 +801,7 @@ def _source_context(db: Database, run_id: str, page_uid: str) -> dict[str, Any] 
         SELECT rp.page_index, rf.rel_path, r.source_root, p.sha256, p.width_pt,
                p.height_pt, p.rotation, p.extraction_status, p.char_count,
                p.requires_alternative, p.warnings, p.text_block_count,
-               p.image_block_count
+               p.image_block_count, p.crop_x0, p.crop_y0, p.crop_x1, p.crop_y1
         FROM run_pages rp
         JOIN run_files rf ON rf.run_file_id = rp.run_file_id
         JOIN runs r ON r.run_id = rp.run_id
@@ -945,10 +946,20 @@ def _dedupe_regions(
     regions: Sequence[tuple[str, RegionRole, tuple[float, float, float, float], str]],
 ) -> list[tuple[str, RegionRole, tuple[float, float, float, float], str]]:
     out: list[tuple[str, RegionRole, tuple[float, float, float, float], str]] = []
+
+    def family(region_id: str) -> str:
+        return "image" if region_id.startswith("image-") else "titleblock"
+
     for candidate in regions:
         bbox = candidate[2]
         duplicate = False
         for existing in out:
+            # A scanned image block and the containing title-block prior are
+            # different evidence sources. Keeping both lets the image region
+            # require OCR even when it lies inside a broad, well-read title-block
+            # region; the identity region itself is still selected separately.
+            if family(candidate[0]) != family(existing[0]):
+                continue
             other = existing[2]
             if _intersection_area(bbox, other) / max(min(_area(bbox), _area(other)), 1.0) >= 0.60:
                 duplicate = True
@@ -981,8 +992,7 @@ def _page_signals(
     lookup: dict[str, str],
     vector_geometry: Sequence[Any] | None = None,
 ) -> tuple[PageSignals, tuple[dict[str, Any], ...], tuple[dict[str, float], ...]]:
-    page_width = float(source["width_pt"] or 0.0)
-    page_height = float(source["height_pt"] or 0.0)
+    page_width, page_height = page_frame_size(source)
     image_blocks = _image_blocks(db, page_uid)
     warnings = _page_warnings(source)
     rotation = float(source["rotation"] or 0.0)
@@ -2458,12 +2468,13 @@ def integrate_page_ocr(
     )
 
     if observations:
+        fusion_page_width, fusion_page_height = page_frame_size(source)
         fusion = fuse_native_and_ocr(
             native_spans,
             observations,
             profile=profile,
-            page_width=float(source["width_pt"] or 0.0),
-            page_height=float(source["height_pt"] or 0.0),
+            page_width=fusion_page_width,
+            page_height=fusion_page_height,
             collection_hints=collection_hints,
             native_runs=native_runs,
         )

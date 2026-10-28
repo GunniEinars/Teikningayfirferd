@@ -787,7 +787,7 @@ def build_coverage_summary(
     unresolved_references = sum(
         count
         for state, count in resolution.items()
-        if state not in ("resolved_unique", "resolved_in_collection")
+        if state not in ("resolved_unique", "resolved_in_collection", "resolved_self")
     )
     if unresolved_references:
         limitations.append(

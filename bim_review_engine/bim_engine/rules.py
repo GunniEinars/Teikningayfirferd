@@ -24,6 +24,7 @@ uncertainty outcome instead of manufacturing a finding.
 from __future__ import annotations
 
 import collections
+import re
 
 from .constants import (
     AMBIGUOUS,
@@ -71,7 +72,12 @@ _RESOLVED = (RESOLVED_UNIQUE, RESOLVED_SELF)
 
 
 def _parts(identifier: str) -> tuple[str, ...]:
-    return tuple(p for p in norm_identifier(identifier).split("-") if p)
+    # Both dash-separated (77031-TC-902) and dot-separated (C50.030) sheet
+    # numbers are structured identifiers. A dot is a component separator for
+    # convention purposes, not part of one opaque token.
+    return tuple(
+        part for part in re.split(r"[-.]", norm_identifier(identifier)) if part
+    )
 
 
 def _series(identifier: str) -> str:

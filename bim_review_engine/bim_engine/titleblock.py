@@ -262,7 +262,12 @@ def _dedupe(
     hypotheses: Sequence[RegionHypothesis],
 ) -> list[RegionHypothesis]:
     out: list[RegionHypothesis] = []
-    for hypothesis in sorted(hypotheses, key=lambda h: (-h.score, h.kind)):
+    kind_rank = {"labeled": 0, "spatial": 1, "fallback": 2}
+    # Label evidence outranks a producer prior even when the prior has a higher
+    # numeric score: the labelled region is the authoritative title block.
+    for hypothesis in sorted(
+        hypotheses, key=lambda h: (kind_rank.get(h.kind, 3), -h.score, h.kind)
+    ):
         duplicate = False
         for existing in out:
             a = hypothesis.region
@@ -278,6 +283,54 @@ def _dedupe(
         if not duplicate:
             out.append(hypothesis)
     return out
+
+
+def _cluster_label_boxes(
+    boxes: Sequence[tuple[float, float, float, float]],
+    page_width: float,
+    page_height: float,
+) -> list[tuple[float, float, float, float]]:
+    """Return the densest spatial cluster of label boxes.
+
+    A label word can also occur in the drawing body (for example a ``SKÝRINGAR``
+    notes heading). Unioning every observation balloons the title-block region
+    across the sheet and admits body identifiers as competing sheet numbers.
+    Only structured (profile-declared) layouts use this filter; the historical
+    union-all behaviour is unchanged for general-purpose pages.
+    """
+    if not boxes:
+        return []
+    span = 360.0
+    parent = list(range(len(boxes)))
+
+    def find(i: int) -> int:
+        while parent[i] != i:
+            parent[i] = parent[parent[i]]
+            i = parent[i]
+        return i
+
+    for i, a in enumerate(boxes):
+        for j in range(i + 1, len(boxes)):
+            b = boxes[j]
+            if (
+                abs((a[0] + a[2]) / 2.0 - (b[0] + b[2]) / 2.0) <= span
+                and abs((a[1] + a[3]) / 2.0 - (b[1] + b[3]) / 2.0) <= span
+            ):
+                parent[find(j)] = find(i)
+    groups: dict[int, list[int]] = {}
+    for i in range(len(boxes)):
+        groups.setdefault(find(i), []).append(i)
+    if len(groups) == 1:
+        return list(boxes)
+
+    def priority(indices: list[int]) -> tuple:
+        members = [boxes[i] for i in indices]
+        right = max(b[2] for b in members) / max(page_width, 1.0)
+        bottom = max(b[3] for b in members) / max(page_height, 1.0)
+        return (len(indices), right + bottom)
+
+    best = max(groups.values(), key=priority)
+    return [boxes[i] for i in best]
 
 
 def discover_titleblock_hypotheses(
@@ -298,6 +351,8 @@ def discover_titleblock_hypotheses(
     labels = label_runs(runs, lookup)
     if labels:
         boxes = [(run.x0, run.y0, run.x1, run.y1) for run, _key in labels]
+        if profile.titleblock_layout:
+            boxes = _cluster_label_boxes(boxes, page_width, page_height)
         x0 = max(0.0, min(b[0] for b in boxes) - 16.0)
         y0 = max(0.0, min(b[1] for b in boxes) - 16.0)
         max_x1 = max(b[2] for b in boxes)
@@ -329,6 +384,35 @@ def discover_titleblock_hypotheses(
             )
         )
     hypotheses.extend(_spatial_hypotheses(runs, page_width, page_height, profile))
+    if profile.titleblock_layout:
+        # Producer-specific structured layouts (Verkis) place the title block
+        # in the bottom-right corner even when OCR merges adjacent labels and
+        # no label run is recognised. The strip is narrow enough to exclude
+        # body references above the block, and a labelled region still wins.
+        strip = (
+            page_width * 0.72,
+            page_height * 0.84,
+            page_width,
+            page_height,
+        )
+        in_strip = [
+            run
+            for run in runs
+            if run.x1 >= strip[0]
+            and run.y1 >= strip[1]
+            and run.x0 <= strip[2]
+            and run.y0 <= strip[3]
+        ]
+        if in_strip:
+            hypotheses.append(
+                RegionHypothesis(
+                    region=strip,
+                    kind="spatial",
+                    score=0.97,
+                    reason="structured producer bottom title-block prior",
+                    run_addresses=tuple(run.members[0].address for run in in_strip if run.members),
+                )
+            )
     hypotheses.append(
         RegionHypothesis(
             region=(

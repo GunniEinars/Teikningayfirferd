@@ -1759,13 +1759,19 @@ changed.
 | Module | Responsibility |
 |---|---|
 | `bim_engine/titleblock.py` | Shared spatial title-block discovery. Recognises label clues, discovers structured regions from page geometry, returns multiple ranked hypotheses, and exposes the direction-aware geometry used by field association. Right/bottom placement is a prior, never a hard requirement. |
-| `bim_engine/profiles.py` | Versioned profile registry, multilingual generic label lexicon, adaptive identifier grammar (`tekla`, `structured`, `short`), collection hints and evidence-based `detect_profile`. `get_profile("auto")` now resolves to the general-purpose profile, never Tekla by default. |
+| `bim_engine/profiles.py` | Versioned profile registry, multilingual generic label lexicon, adaptive identifier grammar (`tekla`, `structured`, `dotted`, `short`), collection hints and evidence-based `detect_profile`. `get_profile("auto")` now resolves to the general-purpose profile, never Tekla by default. The `verkis_is` profile models the dot-separated Verkis sheet number and its title-block value slots; it is selected only by positive label evidence. |
 | `bim_engine/textgroups.py` | Deterministic direction-aware reconstruction of text runs. Spans are grouped in their own reading frame (0/90/180/270) and are never merged across orientations. Preserves original spans, bboxes and direction metadata. |
 | `bim_engine/drawing_identity.py` | Canonical identity assembly. Preserves labelled and spatial observations, raw text, page/source identity, bbox, grammar, parsed parts, normalisation steps, evidence origin, score, ambiguity and rejection reason. Still writes the existing `drawing_identities` / `titleblock_fields` rows. |
 | `bim_engine/references.py` | Uses the same adaptive candidate grammar, with short body identifiers admitted only by a drawing-reference cue, callout geometry or collection membership. |
 | `bim_engine/indexing.py` | Computes collection hints once per run, selects a profile from positive label evidence, passes the same hints/evidence into identity and reference interpretation, and records `INDEX_RULE_VERSION` 2.6.0. |
 
 ### 21.2 Identity interpretation pipeline
+
+Native text coordinates are stored in the page's **unrotated** frame. The viewer
+keeps the displayed `width_pt`/`height_pt` and `/Rotate`, but title-block
+discovery, project metadata and OCR region planning compare against the
+unrotated CropBox frame (`extraction.page_frame_size`) so `/Rotate` 90/270 does
+not invert a region or shift the title block.
 
 ```text
 native text spans (preserved)

@@ -33,6 +33,7 @@ from .drawing_identity import (
     build_identity,
     classify_identity_applicability,
 )
+from .extraction import page_frame_size
 from .index_store import IndexStore, stable_hash
 from .profiles import (
     CollectionIdentityHints,
@@ -241,8 +242,7 @@ class IndexingController:
         spans = spans_from_rows(rows)
         native_runs = group_text_runs(spans)
         runs = native_runs
-        page_w = float(page["width_pt"] or 0.0)
-        page_h = float(page["height_pt"] or 0.0)
+        page_w, page_h = page_frame_size(page)
         rel_path = self.store.page_rel_path(run_id, page_uid) or page_uid
         if collection_hints is None:
             cached = getattr(self, "_active_collection_hints", None)

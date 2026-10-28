@@ -115,10 +115,45 @@ _SHORT_RE = re.compile(
     r"(?![0-9A-Za-z_.\-])",
     re.IGNORECASE,
 )
+# Dot-separated discipline sheet number used by several Icelandic producers:
+# C50.030, C10.031. A leading alphabetic prefix and at least two digits after
+# the dot keep scales (1.5), dates (2024.05.10) and part codes (M16.5) out. The
+# observation is still only a *candidate*; admission needs title-block,
+# filename or collection context (see ``drawing_identity``).
+_DOTTED_RE = re.compile(
+    r"(?<![0-9A-Za-z_.\-])"
+    r"(?P<id>[A-Z]{1,3}[0-9]{2,3}\.[0-9]{2,4})"
+    r"(?![0-9A-Za-z_.\-])",
+    re.IGNORECASE,
+)
 _DATE_RE = re.compile(r"^[0-9]{4}-[0-9]{1,2}-[0-9]{1,2}$")
 _REVISION_ONLY_RE = re.compile(r"^(?:REV|R)-?[0-9]{1,3}$")
 _SCALE_RE = re.compile(r"^[0-9]+:[0-9]+$")
 _EXPLICIT_REVISION_SUFFIX_RE = re.compile(r"^(?:REV|R)[0-9]{1,3}$")
+# Concrete strength/exposure class (e.g. C30/37-25-XC3). The structural suffix
+# is identifier-shaped but is a material specification, never a drawing number.
+_CONCRETE_GRADE_RE = re.compile(
+    r"C\s*[0-9]{2}\s*/\s*[0-9]{2}\s*-\s*[0-9]{2}\s*-\s*XC\s*[0-9]",
+    re.IGNORECASE,
+)
+
+
+def in_concrete_grade(text: str | None, start: int, end: int) -> bool:
+    """True when ``text[start:end]`` lies inside a concrete grade token."""
+    if not text:
+        return False
+    # PDF text layers sometimes expose soft/non-breaking hyphens. Normalising
+    # them one-for-one keeps the candidate offsets valid.
+    canonical = (
+        text.replace("\u00ad", "-")
+        .replace("\u2010", "-")
+        .replace("\u2011", "-")
+        .replace("\xa0", " ")
+    )
+    for match in _CONCRETE_GRADE_RE.finditer(canonical):
+        if start >= match.start() and end <= match.end():
+            return True
+    return False
 
 
 @dataclass(frozen=True)
@@ -171,6 +206,15 @@ def _candidate_from_match(
     if grammar == "short":
         if len(parts) != 2 or not (
             1 <= len(parts[0]) <= 3 and 1 <= len(parts[1]) <= 5
+        ):
+            return None
+    elif grammar == "dotted":
+        # A single dot-separated sheet token: the dot is part of the value, not
+        # a dash-separated group. Require both a letter prefix and digits.
+        if len(parts) != 1 or "." not in value:
+            return None
+        if not any(ch.isalpha() for ch in normalized) or not any(
+            ch.isdigit() for ch in normalized
         ):
             return None
     else:
@@ -227,6 +271,10 @@ def find_identifier_candidates(
             found.append(candidate)
     for match in _STRUCTURED_RE.finditer(match_text):
         candidate = _candidate_from_match(match, "structured", text)
+        if candidate is not None:
+            found.append(candidate)
+    for match in _DOTTED_RE.finditer(match_text):
+        candidate = _candidate_from_match(match, "dotted", text)
         if candidate is not None:
             found.append(candidate)
     if include_short:
@@ -372,6 +420,20 @@ class ExtractionProfile:
     # Value slot tolerances for label->value association (PDF points).
     label_value_dx: float = 80.0
     label_value_dy: float = 60.0
+    # Where a value may sit relative to its title-block label, in the label's
+    # own reading frame:
+    #   ``below``        - the historical default (next row down);
+    #   ``inline_right`` - same row, immediately after the label;
+    #   ``above_top``    - topmost row of the label's column above it (revision
+    #                      history tables list the newest issue at the top).
+    # A profile-scoped list keeps producers that rely on the historical
+    # behaviour unchanged.
+    label_value_slots: tuple[str, ...] = ("below",)
+    # Optional structured title-block layout. ``verkis_standard`` recognises the
+    # Verkis layout where the project number and drawing number are inline after
+    # ``VERKFANG``/``TEIKNING`` and the unlabeled project/discipline/title block
+    # sits directly above that row.
+    titleblock_layout: str | None = None
     # Spatial tolerances for marker/target and callout grouping.
     marker_dx: float = 175.0
     marker_dy: float = 32.0
@@ -443,6 +505,41 @@ TEKLA_IS = ExtractionProfile(
     ),
 )
 
+# Verkis standard title block (observed on the 17184 structural set). The row
+# is: ``VERKFANG 17184 TEIKNING C50.030 A`` and the revision table above it uses
+# labels ``ÚTG``/``DAGS``/``SKÝRINGAR``/``HANNAÐ`` with newest issue on top. The
+# unlabeled block above carries location, project name, discipline and drawing
+# title. Everything below is evidence, never a mandatory template: a sheet that
+# does not show these labels never selects this profile.
+VERKIS_IS = ExtractionProfile(
+    name="verkis_is",
+    # e.g. C50.030, C10.031
+    drawing_number_pattern=(
+        r"(?<![0-9A-Za-z_.\-])"
+        r"(?P<id>[A-Z]{1,3}[0-9]{2,3}\.[0-9]{2,4})"
+        r"(?![0-9A-Za-z_.\-])"
+    ),
+    marker_pattern=r"^(?:SNI[ÐD]|DEILI|DEIL|SECT(?:ION)?|DETAIL|ELEV(?:ATION)?|S?[A-Z]?\d{1,3}(?:[-.]\d{1,3})?)$",
+    titleblock_labels={
+        "project_number": ("VERKFANG",),
+        "drawing_number": ("TEIKNING",),
+        "date": ("DAGS", "DAGSETNING"),
+        "designer": ("HANNAÐ", "HANNAÐUR", "HÖNNUÐUR", "HANNAD"),
+        "revision_note": ("SKÝRINGAR", "SKYRINGAR"),
+        "issue_number": ("ÚTG", "ÚTGÁFA", "UTG"),
+        "project": ("VERKHEITI", "VERKEFNI"),
+    },
+    notes_glyphs=("almennar skýringar", "skýringar", "skyr"),
+    scale_pattern=r"\b1\s*:\s*\d{1,4}\b",
+    titleblock_fallback_x_frac=0.78,
+    titleblock_fallback_y_frac=0.55,
+    label_value_dx=140.0,
+    label_value_dy=90.0,
+    label_value_slots=("inline_right", "above_top"),
+    titleblock_layout="verkis_standard",
+    distinctive_labels=("VERKFANG",),
+)
+
 # Generic fallback. The regex still recognises the established four-part
 # conventions, but *identity admission* uses the adaptive candidate grammar
 # above so short sheet numbers are not silently excluded. The legacy
@@ -459,6 +556,7 @@ DEFAULT = ExtractionProfile(
 
 PROFILES: dict[str, ExtractionProfile] = {
     TEKLA_IS.name: TEKLA_IS,
+    VERKIS_IS.name: VERKIS_IS,
     DEFAULT.name: DEFAULT,
 }
 
@@ -611,6 +709,14 @@ def detect_profile(label_texts: Sequence[str]) -> str:
     evidence returns ``default``; it never means Tekla by default.
     """
     observed = {norm_label(t) for t in label_texts}
+    # OCR lines often merge adjacent title-block cells into one run
+    # (``VERKFANG 03076 TEIKNING``). A short line's tokens are therefore also
+    # label evidence; long prose lines are not tokenised, so a note that
+    # happens to contain a label word cannot select a producer profile.
+    for text in label_texts:
+        parts = [p for p in re.split(r"\s+", (text or "").strip()) if p]
+        if 0 < len(parts) <= 6:
+            observed.update(norm_label(p) for p in parts)
     best_name = DEFAULT.name
     best_hits = 0
     best_hint_hits = 0
@@ -632,10 +738,11 @@ def detect_profile(label_texts: Sequence[str]) -> str:
     # Two generic words (for example ``Project`` and ``Scale``) are not enough
     # evidence for a specific profile. A profile with declared distinctive
     # labels also needs at least one of them; ambiguity resolves to the
-    # general-purpose path, never to Tekla by default.
+    # general-purpose path, never to a specific producer by default.
     if best_hits < 2:
         return DEFAULT.name
-    if best_name == TEKLA_IS.name and best_hint_hits < 1:
+    selected = PROFILES.get(best_name)
+    if selected is not None and selected.distinctive_labels and best_hint_hits < 1:
         return DEFAULT.name
     return best_name
 

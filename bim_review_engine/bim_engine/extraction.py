@@ -129,6 +129,33 @@ def _rect_tuple(rect: "fitz.Rect") -> tuple[float, float, float, float]:
     return (float(rect.x0), float(rect.y0), float(rect.x1), float(rect.y1))
 
 
+def page_frame_size(page_row: object) -> tuple[float, float]:
+    """Return the unrotated page frame used by stored text coordinates.
+
+    ``page.get_text`` reports coordinates in the page's *unrotated* frame while
+    ``page.rect`` swaps width/height when ``/Rotate`` is 90 or 270. Stored
+    ``width_pt``/``height_pt`` are the display frame (needed by the viewer), so
+    geometry consumers that compare against stored spans must use the CropBox
+    frame instead. Falls back to the stored rect size when no CropBox is
+    recorded.
+    """
+    def value(key: str) -> float | None:
+        try:
+            raw = page_row[key]
+        except Exception:
+            return None
+        return float(raw) if raw is not None else None
+
+    cx0, cy0 = value("crop_x0"), value("crop_y0")
+    cx1, cy1 = value("crop_x1"), value("crop_y1")
+    if None not in (cx0, cy0, cx1, cy1) and cx1 > cx0 and cy1 > cy0:
+        return (float(cx1 - cx0), float(cy1 - cy0))
+    width, height = value("width_pt"), value("height_pt")
+    if width and height:
+        return (float(width), float(height))
+    return (0.0, 0.0)
+
+
 def open_document(path: str) -> "fitz.Document":
     """Open a PDF or raise :class:`PdfOpenError` with a precise reason."""
     try:

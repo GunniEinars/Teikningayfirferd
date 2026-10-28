@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import collections
 import json
+import re
 import time
 import traceback
 import uuid
@@ -156,7 +157,7 @@ class DetectionController:
             full = ident["full_identifier"]
             if not full:
                 continue
-            parts = full.split("-")
+            parts = [p for p in re.split(r"[-.]", full) if p]
             prefixes.add(parts[0])
             arities[len(parts)] += 1
         canonical_arity = arities.most_common(1)[0][0] if arities else 0

@@ -26,6 +26,7 @@ from .profiles import (
     CollectionIdentityHints,
     ExtractionProfile,
     find_identifier_candidates,
+    in_concrete_grade,
     norm_identifier,
 )
 from .textgroups import SpanRef, TextRun, in_bbox
@@ -232,6 +233,10 @@ def extract_markers_and_references(
         for candidate in find_identifier_candidates(profile, run.text):
             start, end = candidate.start, candidate.end
             value = candidate.value
+            if in_concrete_grade(run.text, start, end):
+                # ``C30/37-25-XC3`` is a concrete specification, not a sheet
+                # reference; the exposure-class suffix is identifier-shaped.
+                continue
             spans = run.spans_for_range(start, end)
             if not spans:
                 continue

@@ -877,6 +877,32 @@ the intended second computer. The development host has WebView2, so its local
 install test exercises the setup and the application but not the absent-runtime
 branch.
 
+### 1.0m Real-drawing 17184 / Verkis regression (2026-10-28)
+
+`tests/test_real_drawing_verkis_regression.py` reproduces the confirmed
+real-drawing failure characteristics without copying client content:
+
+- a dot-separated Verkis sheet number (`C50.030`) is recognised by the shared
+  filename grammar while scales (`1.5`), dates (`2024.05.10`) and part codes
+  (`M16.5`) are not;
+- a synthetic Verkis title block (project number and drawing number inline
+  after `VERKFANG`/`TEIKNING`; newest revision on top; unlabeled project,
+  discipline and drawing-title rows) yields `project_number`, `drawing_number`,
+  `issue`, `date`, `project`, `discipline` and `drawing_title`, and agrees with
+  the filename;
+- the same block on a `/Rotate 90` page is read in the unrotated CropBox frame,
+  and its title-block region is ordered and inside the page;
+- an embedded body reference (`sjá teikningu C50.101`) and a concrete grade
+  (`C30/37-25-XC3`) in the title-block region do not compete with the labelled
+  identity; the concrete grade is not extracted as a drawing reference;
+- `build_project_draft` extracts the Verkis fields from two synthetic sheets;
+- dotted identifiers are two-part components for R-H1 convention evaluation.
+
+The real-folder proof is recorded in `REAL_DRAWING_17184_FAILURE_ANALYSIS.md`
+(raw evidence outside Git). It includes 44 native sheets (44/44 identities
+resolved), two real pages rendered to image-only JPEG scans (OCR identity
+resolved with no filename support), and the installed 0.8.0 failure baseline.
+
 ## 2. Synthetic drawing fixtures and ground truth
 
 Synthetic drawings are built in code (no PDF rendering needed) by driving the

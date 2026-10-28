@@ -287,7 +287,13 @@ def extract_titleblock_fields(
             if detected != profile.name:
                 profile = get_profile(detected)
                 runs = group_text_runs(spans, profile)
-        tb = extract_titleblock(runs, profile, page.rect.width, page.rect.height)
+        # ``page.get_text`` coordinates are in the unrotated frame; ``page.rect``
+        # swaps width/height for /Rotate 90/270. Use the CropBox frame so the
+        # title-block region is computed in the same coordinates as the spans.
+        crop = page.cropbox
+        frame_w = float(crop.width) or float(page.rect.width)
+        frame_h = float(crop.height) or float(page.rect.height)
+        tb = extract_titleblock(runs, profile, frame_w, frame_h)
         out: dict[str, FieldValue] = {}
         for key, fv in tb.fields.items():
             if key not in INTERESTING_FIELDS:
