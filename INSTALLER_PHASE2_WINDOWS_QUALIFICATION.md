@@ -91,6 +91,10 @@ Focused guards added:
   qualification markers are distinct; a release marker is refused for
   qualification, a relabelled marker is refused, and a development marker is
   refused for release.
+- `desktop/packaging/qualification.tests.ps1` Scenario F4b: qualification OCR
+  authority is refused for release; release OCR authority is refused for the
+  qualification channel and for portable mode; the two authorities are refused
+  together.
 - `bim_review_engine/tests/test_installer_phase1r_qualification.py`:
   `test_release_ocr_build_switch_is_accepted`.
 - Existing marker, model, executable-binding, path-escape and tree checks were
