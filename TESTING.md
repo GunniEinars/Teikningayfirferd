@@ -44,6 +44,30 @@ Current results (this repository state):
 The 6 skips are environmental/opt-in only (live provider tests that require
 authorization, a symlink-privilege test, and fixture-absent offline tests).
 
+### 1.0a Native/OCR integration correction (2026-10-28)
+
+`tests/test_real_drawing_verkis_regression.py`, `tests/test_ocr_fusion.py` and
+`tests/test_profiles.py` cover the OCR metadata/identity correction:
+
+- a merged OCR row (`VERKFANG 17184`, `VERKFANG17184TEIKNING`) still anchors the
+  Verkis project block and yields the attached project number;
+- a rotated OCR read whose row direction is mirrored still finds the same
+  project/discipline/title rows;
+- an intact native project block is used instead of OCR duplicate rows, without
+  concatenation;
+- a truncated prefix/suffix of a complete title-block identifier is rejected as
+  a fragment (same region or overlapping tile), while a complete different
+  identifier remains an explicit conflict;
+- an unspaced low-resolution title-block row selects the Verkis profile, but
+  prose cannot.
+
+The local real-world suite (outside Git) records the measured outcomes in
+`NATIVE_OCR_INTEGRATION_CORRECTION_RESULT.md`: 116/116 historical identities,
+3,269 annotations, 330 V2 + 4 V1 comparisons and 38 findings preserved; 17184
+44/44 identities/title blocks; image-only ambiguity 3/5 -> 0/5; 0 admitted
+comparisons on the OCR/mixed cases. The full Python suite is 2,466 passed,
+18 skipped.
+
 ### 1.0b Element-bound dimension chain acceptance
 
 `tests/test_tagged_dimension_chains.py` is the regression gate for the native

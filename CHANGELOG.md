@@ -4,6 +4,44 @@ Factual version history. Historical benchmark outcomes and limitations are
 preserved as recorded; they are not rewritten. Where a phase produced a report,
 the report file is named.
 
+## NATIVE/OCR INTEGRATION CORRECTION - metadata and identity precedence (unreleased; 2026-10-28)
+
+Record: `NATIVE_OCR_INTEGRATION_CORRECTION_RESULT.md`. Implemented in source and
+committed as `d04e67fca467507dfd7d91f32e16e20ffa137eeb` (tree
+`ac073ce0d2a5a22b71be3b2a8fa8cc384a7bc197`); unreleased, not pushed, not
+independently reviewed. The installed 0.8.0, packaged 0.8.1 and frozen engine
+are untouched.
+
+- **SCANNED VERKIS METADATA.** A merged OCR project label (`VERKFANG 17184`,
+  `VERKFANG17184TEIKNING`) now anchors the structured project block and yields
+  the attached project number. A mirrored row frame handles rotated OCR that
+  reports the opposite reading direction, the sheet-zone filter checks all page
+  edges, and truncated tile fragments are collapsed within a row. On the five
+  17184 scans, project number moved from 0/5 to 5/5; project and discipline moved
+  from 0/5 to 5/5 diacritic-insensitive (0/5 and 2/5 exact because OCR loses
+  `Ð`/`Æ`). The 150 DPI page now selects the Verkis profile.
+- **OCR IDENTITY FRAGMENTS.** A prefix/suffix fragment of a complete title-block
+  identifier is recorded as rejected evidence, not a competing admitted
+  identity. The 116 image-only false ambiguity fell from 3/5 to 0/5 and
+  `MIX-L03` is no longer ambiguous. Complete but different identifiers remain an
+  explicit conflict (`A-101` vs `A-201` tests still pass). Same-region duplicate
+  observations are collapsed only when the boxes describe the same visual token.
+- **NATIVE PRECEDENCE.** An intact native Verkis project block is used for the
+  positional project/discipline/title rows; OCR duplicates are evidence but are
+  not concatenated into the field. `MIX-R02` and `MIX-R03` now report the exact
+  native project and discipline with native origin; `MIX-R01` recovers its OCR
+  project number.
+- **REGRESSIONS.** Historical 116 suite: 116/116 identities, 3,269 annotations,
+  330 V2 + 4 V1 native comparisons, 38 findings (20 `R-B1`, 18 `R-D1`). 17184
+  native: 44/44 identities/title blocks, 442 annotations, 0 comparisons, 1
+  advisory `R-H1`; rotated 4/4. The five scanned 17184 pages keep 0 admitted
+  comparisons and 12 truthful advisories (5 filename `R-A1`, 7 missing-reference
+  `R-D1`). Full Python suite: 2,466 passed, 18 skipped.
+- No schema, migration, comparator, provider, scheduler, bridge, installer or
+  frozen-engine change. `INDEX_RULE_VERSION` 2.6.0 and schema v18 are unchanged.
+  A new immutable 0.8.2 build is recommended after independent review; do not
+  build or install it without authorization.
+
 ## INSTALLER 0.8.1 - real-drawing correction packaged (unreleased; 2026-10-28)
 
 Record: `INSTALLER_081_REAL_DRAWING_FIX_HANDOFF.md` (local-only; it names the
