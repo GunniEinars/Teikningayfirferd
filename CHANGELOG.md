@@ -4,6 +4,49 @@ Factual version history. Historical benchmark outcomes and limitations are
 preserved as recorded; they are not rewritten. Where a phase produced a report,
 the report file is named.
 
+## INSTALLER 0.8.2 - native/OCR correction packaged (unreleased; 2026-10-28)
+
+Record: `INSTALLER_082_REAL_DRAWING_HANDOFF.md` (local-only; excluded from Git
+because it refers to the local real-world suite). Built under explicit owner
+authorization from the clean checkpoint
+`cd5177a3d71e7c7a4553115108f70fd1bbd8b657` (tree
+`ea916109ecc63eb6ad7adc77ac14d3157745e6c5`), which contains the correction
+commit `d04e67fca467507dfd7d91f32e16e20ffa137eeb` (tree
+`ac073ce0d2a5a22b71be3b2a8fa8cc384a7bc197`), with
+
+`build_release.ps1 -Mode installed -Channel release -Version 0.8.2 -OfflineWebView2 -ReleaseOcr`.
+
+- Installer: `dist/phase6c/release/Teikningayfirferd-Setup-0.8.2-x64.exe`,
+  337,998,843 bytes, SHA-256
+  `3EFD228332DDA2B1A3BC6460773660AAA268C98F90F41F889C9FDE72B1B09D7B`.
+- Frozen engine: 128 files, tree
+  `d7dc5af6def2e0cb49d5a2d2932f7b81b7744c732965eb36511559ec3223d058`,
+  `bim_bridge.exe` `ED6C8450F0A8D129890D90D483241F63E98168ED3BB2B716668ED4B770CD54D0`.
+  The same payload was extracted from the installer and exercised directly.
+- Bundled approved OCR payload unchanged (RapidOCR 3.10.0 / ONNX Runtime
+  1.31.0 / CPUExecutionProvider; manifest
+  `ppocrv6-small-onnx-rapidocr-3.10.0`; marker schema 1.1.0, `-ReleaseOcr`,
+  bound to the 0.8.2 executable and source commit).
+- Source and extracted-engine regression: full 116 native **116/116**
+  identities, 3,269 annotations, **330 V2 + 4 V1** comparisons, **38**
+  findings (20 `R-B1`, 18 `R-D1`); 17184 native **44/44** identities/title
+  blocks, 442 annotations, 4/4 rotated OCR regions, 1 advisory `R-H1`, 0
+  comparisons; 17184 image-only **5/5** identities with **0** false ambiguity
+  and **5/5** exact project numbers; mixed `MIX-R02`/`MIX-R03` project and
+  discipline `native`; `MIX-L03` native B41 identity without false ambiguity;
+  zero external provider requests in every run.
+- The 4 V1 rows are the existing `COLUMN TYPE S2` cross-section width/depth
+  equality stage (500/500), reported separately; they are not part of the
+  historical 0.7.2 V2 baseline and create no finding.
+- No schema, migration, comparator, provider, scheduler, bridge or installer
+  identity change. `INDEX_RULE_VERSION` 2.6.0 and schema v18 are unchanged.
+  The installed 0.8.0, packaged 0.8.1 and 0.8.0/0.8.1 installers are untouched.
+- Upgrade package: `dist/handoff/installer-0.8.2-upgrade-from-0.8.0/` with
+  the 0.8.2 installer, 0.8.1/0.8.0 rollback installers, synthetic fixtures,
+  backup/verify/check scripts and `SHA256SUMS.txt` (23/23 PASS). Installed-GUI
+  operation, native Save As and the actual in-place upgrade remain **not
+  verified**; no USB medium was assumed or written.
+
 ## NATIVE/OCR INTEGRATION CORRECTION - metadata and identity precedence (unreleased; 2026-10-28)
 
 Record: `NATIVE_OCR_INTEGRATION_CORRECTION_RESULT.md`. Implemented in source and
