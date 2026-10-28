@@ -57,3 +57,11 @@ def test_detect_profile_from_labels():
     assert detect_profile(labels) == "tekla_is"
     assert detect_profile(["Drawing No", "Scale"]) == "default"
     assert detect_profile([]) == "default"
+
+
+def test_detect_profile_from_unspaced_ocr_titleblock_row():
+    # Low-resolution OCR can remove every separator in the Verkis number row.
+    assert detect_profile(["VERKFANG17184TEIKNING"]) == "verkis_is"
+    assert detect_profile(["VERKFANG 03076 TEIKNING"]) == "verkis_is"
+    # Prose that happens to mention a label word must not select a producer.
+    assert detect_profile(["Sjá teikningu C50.101"]) == "default"

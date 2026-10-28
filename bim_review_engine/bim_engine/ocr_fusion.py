@@ -397,11 +397,6 @@ def dedupe_ocr_observations(
         truncated_handled = False
         for existing_index in candidates:
             existing = kept[existing_index]
-            # Truncation is a cross-region/tile artifact. Inside one region, a
-            # prefix/suffix may be a real separate value; keep both and let the
-            # conflict/ambiguity path review it.
-            if existing.region_id == observation.region_id:
-                continue
             if int(existing.orientation) != int(observation.orientation):
                 continue
             if not _line_overlap(existing.bbox, observation.bbox):
@@ -410,6 +405,17 @@ def dedupe_ocr_observations(
                 continue
             pair = _truncated_pair(existing, observation)
             if pair is None:
+                continue
+            # Truncation is normally a cross-region/tile artifact. Inside one
+            # region a prefix/suffix can be a real separate value, so require
+            # the two boxes to describe the same visual token (high overlap)
+            # before treating one as a fragment. This closes the case where
+            # overlapping tiles are attributed to the same planned region and
+            # an OCR line is stored twice, once with its leading digit lost.
+            if (
+                existing.region_id == observation.region_id
+                and bbox_iou(existing.bbox, observation.bbox) < 0.50
+            ):
                 continue
             shorter, longer = pair
             if shorter is observation:

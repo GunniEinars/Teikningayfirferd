@@ -714,9 +714,31 @@ def detect_profile(label_texts: Sequence[str]) -> str:
     # label evidence; long prose lines are not tokenised, so a note that
     # happens to contain a label word cannot select a producer profile.
     for text in label_texts:
-        parts = [p for p in re.split(r"\s+", (text or "").strip()) if p]
+        stripped = (text or "").strip()
+        parts = [p for p in re.split(r"\s+", stripped) if p]
         if 0 < len(parts) <= 6:
             observed.update(norm_label(p) for p in parts)
+    # A lower-resolution OCR pass can drop every space in a title-block row
+    # (``VERKFANG17184TEIKNING``). For short, stamp-like lines only, accept
+    # known label words as substrings as well; this restores the producer
+    # profile without letting prose select one.
+    known_labels = {
+        norm_label(variant)
+        for profile in PROFILES.values()
+        for variants in profile.titleblock_labels.values()
+        for variant in variants
+        if len(norm_label(variant)) >= 6
+    }
+    for text in label_texts:
+        stripped = (text or "").strip()
+        if not stripped or len(stripped) > 80:
+            continue
+        if not (stripped.isupper() or any(character.isdigit() for character in stripped)):
+            continue
+        normalized = norm_label(stripped)
+        observed.update(
+            label for label in known_labels if label and label in normalized
+        )
     best_name = DEFAULT.name
     best_hits = 0
     best_hint_hits = 0

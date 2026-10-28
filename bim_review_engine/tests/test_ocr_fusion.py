@@ -15,6 +15,7 @@ from bim_engine.ocr_fusion import (
     AGREEMENT,
     CONFLICT,
     OCR_ONLY,
+    dedupe_ocr_observations,
     dedupe_references,
     fuse_native_and_ocr,
     observation_to_span,
@@ -290,3 +291,68 @@ def test_truncated_tile_fragment_is_replaced_by_complete_line():
     assert len(result.duplicates) == 1
     assert result.duplicates[0]["reason"].startswith("truncated OCR fragment")
     assert result.duplicates[0]["kept_observation_id"] == complete.observation_id
+
+
+def test_same_region_truncated_suffix_is_suppressed_when_boxes_overlap():
+    # Two OCR passes can be attributed to the same planned region; one drops
+    # the leading digit of the drawing stamp. The boxes describe the same
+    # visual token, so the complete value supersedes the fragment.
+    fragment = _obs(
+        "1031-TC-902-20000-1-00-A41",
+        (2052.0, 1564.2, 2211.5, 1576.1),
+        region_id="ocrr-478C",
+        region_key="ocrr-478C",
+    )
+    complete = _obs(
+        "21031-TC-902-20000-1-00-A41",
+        (2042.5, 1564.2, 2212.7, 1577.3),
+        region_id="ocrr-478C",
+        region_key="ocrr-478C",
+    )
+    kept, duplicates = dedupe_ocr_observations([fragment, complete])
+    assert [observation.raw_text for observation in kept] == [
+        "21031-TC-902-20000-1-00-A41"
+    ]
+    assert len(duplicates) == 1
+
+
+def test_native_labelled_drawing_number_suppresses_ocr_truncated_copy():
+    native = [
+        _span("Drawing No.", 2040, 1200, 2160, 1212, block=1),
+        _span("21031-TC-902-20000-1-00-B41", 2040, 1214, 2250, 1226, block=1, line=1),
+    ]
+    ocr = [
+        _obs("Drawing No.", (2040, 1200, 2160, 1212), line_index=0),
+        _obs("1031-TC-902-20000-1-00-B41", (2040, 1214, 2250, 1226), line_index=1),
+    ]
+    result = fuse_native_and_ocr(native, ocr, page_width=2384, page_height=1684)
+    identity = build_identity(
+        PAGE, "scan.pdf", result.runs, get_profile("default"), 2384, 1684
+    )
+    assert identity.full_identifier == "21031-TC-902-20000-1-00-B41"
+    assert identity.evidence["ambiguity"] is None
+    admitted = {
+        hypothesis["normalized"]
+        for hypothesis in identity.identifier_hypotheses
+        if hypothesis.get("admitted")
+    }
+    assert admitted == {"21031-TC-902-20000-1-00-B41"}
+
+
+def test_same_region_prefix_at_separate_positions_is_preserved():
+    # A short prefix elsewhere in the same region can be a real separate value.
+    short = _obs(
+        "A-101",
+        (100.0, 200.0, 160.0, 212.0),
+        region_id="ocrr-same",
+        region_key="ocrr-same",
+    )
+    longer = _obs(
+        "A-101-A",
+        (400.0, 200.0, 480.0, 212.0),
+        region_id="ocrr-same",
+        region_key="ocrr-same",
+    )
+    kept, duplicates = dedupe_ocr_observations([short, longer])
+    assert {observation.raw_text for observation in kept} == {"A-101", "A-101-A"}
+    assert duplicates == ()

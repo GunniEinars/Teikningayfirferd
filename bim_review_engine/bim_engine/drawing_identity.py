@@ -37,6 +37,7 @@ from .profiles import (
     find_identifier_candidates,
     in_concrete_grade,
     norm_identifier,
+    norm_label,
     normalize_for_matching,
     titleblock_label_lookup,
 )
@@ -640,13 +641,54 @@ def _field_candidates(
     out: list[tuple[IdentifierCandidate, SpanRef | None]] = []
     for line in field.lines:
         for candidate in find_identifier_candidates(profile, line):
-            span = None
-            # Best-effort mapping to the exact member span that contains the
-            # candidate text; the field bbox remains the fallback evidence.
-            for role, member in field.anchors:
-                if role == "value" and candidate.value in member.text:
-                    span = member
-                    break
+            values = [
+                member
+                for role, member in field.anchors
+                if role == "value"
+            ]
+            # Exact member text wins. This matters when one candidate is a
+            # substring of another (``1031-…`` inside ``21031-…``); a substring
+            # match must not borrow the other value's native origin.
+            exact = [
+                member
+                for member in values
+                if member.text.strip().casefold()
+                == candidate.value.strip().casefold()
+            ]
+            if exact:
+                span = sorted(
+                    exact,
+                    key=lambda member: (
+                        0
+                        if str(
+                            getattr(member, "evidence_origin", "native")
+                            or "native"
+                        )
+                        != "ocr"
+                        else 1
+                    ),
+                )[0]
+            else:
+                containing = [
+                    member for member in values if candidate.value in member.text
+                ]
+                span = (
+                    min(
+                        containing,
+                        key=lambda member: (
+                            len(member.text),
+                            0
+                            if str(
+                                getattr(member, "evidence_origin", "native")
+                                or "native"
+                            )
+                            != "ocr"
+                            else 1,
+                        ),
+                    )
+                    if containing
+                    else None
+                )
             out.append((candidate, span))
     return out
 
@@ -829,6 +871,54 @@ def _spatial_identity_field(
                 rejected.append(hypothesis)
     if not admitted:
         return (None, hypotheses, rejected, None)
+    # A truncated fragment of a complete value is one visual stamp read twice,
+    # not a competing identity. Suppress it only when the boxes overlap enough
+    # to describe the same token; a complete but different identifier at
+    # another position (a genuine conflict) is preserved.
+    def _overlap_ratio(a: Sequence[float], b: Sequence[float]) -> float:
+        ix = max(0.0, min(float(a[2]), float(b[2])) - max(float(a[0]), float(b[0])))
+        iy = max(0.0, min(float(a[3]), float(b[3])) - max(float(a[1]), float(b[1])))
+        intersection = ix * iy
+        if intersection <= 0.0:
+            return 0.0
+        smaller = min(
+            max(0.0, float(a[2]) - float(a[0]))
+            * max(0.0, float(a[3]) - float(a[1])),
+            max(0.0, float(b[2]) - float(b[0]))
+            * max(0.0, float(b[3]) - float(b[1])),
+        )
+        return intersection / smaller if smaller > 0 else 0.0
+
+    if len(admitted) > 1:
+        complete = list(admitted)
+        kept_admitted: list[dict] = []
+        for hypothesis in admitted:
+            value = hypothesis["normalized"]
+            fragment = False
+            for other in complete:
+                if other is hypothesis:
+                    continue
+                other_value = other["normalized"]
+                if len(other_value) <= len(value):
+                    continue
+                if not (
+                    other_value.startswith(value) or other_value.endswith(value)
+                ):
+                    continue
+                if _overlap_ratio(hypothesis["bbox"], other["bbox"]) >= 0.50:
+                    fragment = True
+                    break
+            if fragment:
+                hypothesis["admitted"] = False
+                hypothesis["rejection_reason"] = (
+                    "truncated fragment of a complete title-block identifier"
+                )
+                rejected.append(hypothesis)
+            else:
+                kept_admitted.append(hypothesis)
+        admitted = kept_admitted
+    if not admitted:
+        return (None, hypotheses, rejected, None)
     # Prefer exact filename correlation, then score, then lower-right position.
     admitted.sort(
         key=lambda h: (
@@ -911,6 +1001,136 @@ def _verkis_normalize_date(
                 observation.raw_text = _match.group(0)
 
 
+def _verkis_label_text(lookup: dict[str, str], key: str) -> str | None:
+    return next((label for label, value in lookup.items() if value == key), None)
+
+
+def _verkis_label_regex(label: str) -> str:
+    """Match a label token tolerantly across OCR spacing/punctuation."""
+    return r"[\s\W_]*".join(re.escape(character) for character in label)
+
+
+def _verkis_merged_label_run(
+    runs: Sequence[TextRun], lookup: dict[str, str], key: str
+) -> TextRun | None:
+    """Find an OCR line that merged a known label and its inline value.
+
+    Example real OCR lines are ``VERKFANG 17184`` and
+    ``VERKFANG17184TEIKNING``. ``label_key`` deliberately requires the whole
+    run to be a label, so these runs are not label runs; the merge is still
+    explicit title-block evidence and must not hide the project block.
+    """
+    label = _verkis_label_text(lookup, key)
+    if not label:
+        return None
+    for run in runs:
+        if _run_is_label(run, lookup):
+            continue
+        text = run.text.strip()
+        if not text or len(text) > 80:
+            continue
+        normalized = norm_label(text)
+        if not normalized.startswith(label) or len(normalized) <= len(label):
+            continue
+        remainder = normalized[len(label) :]
+        # A merged label is only credible when the rest of the same token looks
+        # like the field value. ``TEIKNINGUM ...`` is prose, not ``TEIKNING``
+        # plus a drawing number.
+        if not remainder[0].isdigit():
+            continue
+        return run
+    return None
+
+
+def _verkis_inline_project_number(
+    verf: TextRun | None,
+    label_box: tuple[float, float, float, float] | None,
+    orientation: int,
+    runs: Sequence[TextRun],
+    lookup: dict[str, str],
+) -> tuple[str, TextRun] | None:
+    """Read the project number from the label row without guessing.
+
+    OCR frequently merges ``VERKFANG 17184`` into one line, or merges the value
+    with the next label (``03076 TEIKNING``). Only a short digit token that is
+    textually attached to the project label, or on the same visual row, is
+    admitted.
+    """
+    label = _verkis_label_text(lookup, "project_number")
+    if verf is None or not label:
+        return None
+    label_pattern = re.compile(
+        r"(?i)" + _verkis_label_regex(label) + r"[\s\W_]*(\d{2,10})"
+    )
+    match = label_pattern.search(verf.text)
+    if match:
+        return match.group(1), verf
+    if label_box is None:
+        return None
+    lu0, lu1, ld0, ld1 = label_box
+    label_dc = (ld0 + ld1) / 2.0
+    best: tuple[float, str, TextRun] | None = None
+    for run in runs:
+        if run is verf or not _same_orientation(verf, run):
+            continue
+        if _run_is_label(run, lookup):
+            continue
+        if norm_label(run.text).startswith(label):
+            continue
+        ou0, ou1, od0, od1 = oriented_bounds(
+            (run.x0, run.y0, run.x1, run.y1), orientation
+        )
+        if abs((od0 + od1) / 2.0 - label_dc) > 6.0:
+            continue
+        value = re.match(r"^\s*(\d{2,10})", run.text)
+        if not value:
+            continue
+        gap = max(0.0, ou0 - lu1) if ou0 >= lu1 else max(0.0, lu0 - ou1)
+        if best is None or gap < best[0]:
+            best = (gap, value.group(1), run)
+    if best is None:
+        return None
+    return best[1], best[2]
+
+
+def _collapse_row_runs(runs: Sequence[TextRun]) -> list[TextRun]:
+    """Drop OCR tile fragments that duplicate a longer run on the same row."""
+
+    def overlaps(a: TextRun, b: TextRun) -> float:
+        overlap = max(0.0, min(a.x1, b.x1) - max(a.x0, b.x0))
+        return overlap / max(min(a.x1 - a.x0, b.x1 - b.x0), 1.0)
+
+    def fragment_of(short: str, long: str) -> bool:
+        if len(short) < 3 or len(long) <= len(short):
+            return False
+        common = os.path.commonprefix([short, long])
+        # OCR tile crops often lose or misread the tail of one word
+        # (``VERSI`` for ``VERSLUNAR``). Require most of the short token to
+        # agree before treating it as the same visual text.
+        return len(common) >= max(3, int(len(short) * 0.75))
+
+    out: list[TextRun] = []
+    for run in runs:
+        key = norm_label(run.text)
+        if not key:
+            continue
+        duplicate = False
+        for other in runs:
+            if other is run:
+                continue
+            other_key = norm_label(other.text)
+            if len(other_key) <= len(key):
+                continue
+            if not (fragment_of(key, other_key) or fragment_of(key[::-1], other_key[::-1])):
+                continue
+            if overlaps(run, other) >= 0.5:
+                duplicate = True
+                break
+        if not duplicate:
+            out.append(run)
+    return out
+
+
 def _verkis_layout_fields(
     label_runs: Sequence[tuple[TextRun, str]],
     runs: Sequence[TextRun],
@@ -920,6 +1140,7 @@ def _verkis_layout_fields(
     observations: list[FieldValue],
     *,
     page_width: float,
+    page_height: float = 0.0,
 ) -> None:
     """Read the unlabeled Verkis project/discipline/title block.
 
@@ -927,202 +1148,340 @@ def _verkis_layout_fields(
     one contiguous run of rows directly above the ``VERKFANG … TEIKNING`` row;
     row order is positional evidence, not a guess about arbitrary text. No field
     is produced when the expected contiguous block is not present.
+
+    Native title-block runs take precedence over OCR duplicates. A rotated OCR
+    title block can report the opposite reading direction from the native
+    drawing; for OCR-only anchors the mirrored row frame is tried without
+    changing the underlying observations.
     """
-    verf = next((run for run, key in label_runs if key == "project_number"), None)
-    teik = next((run for run, key in label_runs if key == "drawing_number"), None)
+
+    def origin(run: TextRun) -> str:
+        return str(getattr(run, "evidence_origin", "native") or "native")
+
+    def native_first(
+        items: Sequence[tuple[TextRun, str]]
+    ) -> list[tuple[TextRun, str]]:
+        return sorted(
+            items,
+            key=lambda item: (0 if origin(item[0]) in ("native", "fused") else 1),
+        )
+
+    project_labels = native_first(
+        [(run, key) for run, key in label_runs if key == "project_number"]
+    )
+    drawing_labels = native_first(
+        [(run, key) for run, key in label_runs if key == "drawing_number"]
+    )
+    verf = (
+        project_labels[0][0]
+        if project_labels
+        else _verkis_merged_label_run(runs, lookup, "project_number")
+    )
+    teik = drawing_labels[0][0] if drawing_labels else None
     anchor = teik or verf
     if anchor is None:
         return
-    orientation = orientation_key(anchor.direction_x, anchor.direction_y)
-    label_bounds = [
-        oriented_bounds((run.x0, run.y0, run.x1, run.y1), orientation)
-        for run, key in label_runs
-        if key in ("project_number", "drawing_number")
-        and _same_orientation(anchor, run)
-    ]
-    if not label_bounds:
-        return
-    label_u0 = min(b[0] for b in label_bounds)
-    label_d0 = min(b[2] for b in label_bounds)
+    frame_orientation = orientation_key(anchor.direction_x, anchor.direction_y)
+    orientations = [frame_orientation]
+    if origin(anchor) == "ocr" and frame_orientation in (90, 270):
+        mirrored = (frame_orientation + 180) % 360
+        if mirrored not in orientations:
+            orientations.append(mirrored)
+    native_runs = [run for run in runs if origin(run) in ("native", "fused")]
 
-    # The current issue sits at the right end of the number row; it is stronger
-    # evidence than a revision-column top row.
-    number_field = fields.get("drawing_number")
-    if number_field is not None:
-        number_run = None
-        number_best = None
-        for run in runs:
-            if not _same_orientation(anchor, run) or _run_is_label(run, lookup):
+    def build_cluster(
+        orientation: int, candidate_runs: Sequence[TextRun]
+    ) -> dict | None:
+        # The physical rows keep their actual reading direction; only the row
+        # coordinate frame can be mirrored for a rotated OCR read.
+        frame_labels = [
+            (run, key)
+            for run, key in label_runs
+            if key in ("project_number", "drawing_number")
+            and orientation_key(run.direction_x, run.direction_y) == frame_orientation
+        ]
+        if verf is not None and orientation_key(verf.direction_x, verf.direction_y) == frame_orientation:
+            frame_labels.append((verf, "project_number"))
+        if teik is not None and orientation_key(teik.direction_x, teik.direction_y) == frame_orientation:
+            frame_labels.append((teik, "drawing_number"))
+        label_bounds = [
+            oriented_bounds((run.x0, run.y0, run.x1, run.y1), orientation)
+            for run, _key in frame_labels
+        ]
+        if not label_bounds:
+            return None
+        label_u0 = min(b[0] for b in label_bounds)
+        label_u1 = max(b[1] for b in label_bounds)
+        label_d0 = min(b[2] for b in label_bounds)
+
+        # The current issue sits at the right end of the number row; it is
+        # stronger evidence than a revision-column top row.
+        number_field = fields.get("drawing_number")
+        issue_field: FieldValue | None = None
+        if number_field is not None:
+            number_run = None
+            number_best = None
+            for run in candidate_runs:
+                if (
+                    orientation_key(run.direction_x, run.direction_y)
+                    != frame_orientation
+                    or _run_is_label(run, lookup)
+                ):
+                    continue
+                if number_field.value not in run.text:
+                    continue
+                ou0, ou1, od0, od1 = oriented_bounds(
+                    (run.x0, run.y0, run.x1, run.y1), orientation
+                )
+                distance = abs((od0 + od1) / 2.0 - (label_d0 + 8.0))
+                if number_best is None or distance < number_best:
+                    number_best = distance
+                    number_run = (run, ou0, ou1, od0, od1)
+            if number_run is not None:
+                run, _nu0, nu1, _nd0, nd1 = number_run
+                suffix_best = None
+                for other in candidate_runs:
+                    if other is run or orientation_key(
+                        other.direction_x, other.direction_y
+                    ) != frame_orientation:
+                        continue
+                    if _run_is_label(other, lookup):
+                        continue
+                    _ou0, _ou1, od0, od1 = oriented_bounds(
+                        (other.x0, other.y0, other.x1, other.y1), orientation
+                    )
+                    # Same visual row: vertical ranges must overlap.
+                    if od0 > nd1 + 4.0 or od1 < _nd0 - 4.0:
+                        continue
+                    ou0, _ou1b, _od0, _od1 = oriented_bounds(
+                        (other.x0, other.y0, other.x1, other.y1), orientation
+                    )
+                    if ou0 < nu1 - 2.0 or ou0 > nu1 + 60.0:
+                        continue
+                    if not re.fullmatch(
+                        r"[A-Z0-9]{1,3}", other.text.strip().upper()
+                    ):
+                        continue
+                    if suffix_best is None or ou0 < suffix_best[1]:
+                        suffix_best = (other, ou0)
+                if suffix_best is not None:
+                    suffix_run = suffix_best[0]
+                    issue_field = FieldValue(
+                        key="issue",
+                        value=suffix_run.text.strip().upper(),
+                        lines=[suffix_run.text.strip().upper()],
+                        label_text="TEIKNING",
+                        x0=suffix_run.x0,
+                        y0=suffix_run.y0,
+                        x1=suffix_run.x1,
+                        y1=suffix_run.y1,
+                        method="titleblock_issue_suffix",
+                        confidence=0.9,
+                        anchors=[("value", s) for s in suffix_run.members],
+                        raw_text=suffix_run.text.strip(),
+                        evidence={
+                            "pattern": "issue_suffix_after_drawing_number",
+                            "evidence_origin": origin(suffix_run),
+                        },
+                    )
+
+        # Rows above the revision-label band belong to the revision history.
+        revision_keys = {
+            "issue_number",
+            "date",
+            "revision_note",
+            "designer",
+            "approved_by",
+        }
+        revision_floor: float | None = None
+        for run, key in label_runs:
+            if key not in revision_keys or orientation_key(
+                run.direction_x, run.direction_y
+            ) != frame_orientation:
                 continue
-            if number_field.value not in run.text:
+            _u0, _u1, _d0, d1 = oriented_bounds(
+                (run.x0, run.y0, run.x1, run.y1), orientation
+            )
+            if revision_floor is None or d1 > revision_floor:
+                revision_floor = d1
+
+        candidates: list[tuple[float, float, float, TextRun]] = []
+        for run in candidate_runs:
+            if orientation_key(
+                run.direction_x, run.direction_y
+            ) != frame_orientation or _run_is_label(run, lookup):
+                continue
+            text = run.text.strip()
+            # Sheet-zone letters/numbers sit in the border strip, not in the
+            # title block. They are single characters near a page edge; the
+            # edge can be on either axis for a rotated page.
+            if (
+                re.fullmatch(r"[A-H]|\d{1,2}", text)
+                and (
+                    (page_width > 0 and (run.x0 >= page_width - 60.0 or run.x1 <= 60.0))
+                    or (page_height > 0 and (run.y0 >= page_height - 60.0 or run.y1 <= 60.0))
+                )
+            ):
                 continue
             ou0, ou1, od0, od1 = oriented_bounds(
                 (run.x0, run.y0, run.x1, run.y1), orientation
             )
-            distance = abs((od0 + od1) / 2.0 - (label_d0 + 8.0))
-            if number_best is None or distance < number_best:
-                number_best = distance
-                number_run = (run, ou0, ou1, od0, od1)
-        if number_run is not None:
-            run, _nu0, nu1, _nd0, nd1 = number_run
-            suffix_best = None
-            for other in runs:
-                if other is run or not _same_orientation(anchor, other):
-                    continue
-                if _run_is_label(other, lookup):
-                    continue
-                _ou0, _ou1, od0, od1 = oriented_bounds(
-                    (other.x0, other.y0, other.x1, other.y1), orientation
-                )
-                # Same visual row: vertical ranges must overlap.
-                if od0 > nd1 + 4.0 or od1 < _nd0 - 4.0:
-                    continue
-                ou0, _ou1b, _od0, _od1 = oriented_bounds(
-                    (other.x0, other.y0, other.x1, other.y1), orientation
-                )
-                if ou0 < nu1 - 2.0 or ou0 > nu1 + 60.0:
-                    continue
-                if not re.fullmatch(r"[A-Z0-9]{1,3}", other.text.strip().upper()):
-                    continue
-                if suffix_best is None or ou0 < suffix_best[1]:
-                    suffix_best = (other, ou0)
-            if suffix_best is not None:
-                suffix_run = suffix_best[0]
-                issue = FieldValue(
-                    key="issue",
-                    value=suffix_run.text.strip().upper(),
-                    lines=[suffix_run.text.strip().upper()],
-                    label_text="TEIKNING",
-                    x0=suffix_run.x0,
-                    y0=suffix_run.y0,
-                    x1=suffix_run.x1,
-                    y1=suffix_run.y1,
-                    method="titleblock_issue_suffix",
-                    confidence=0.9,
-                    anchors=[("value", s) for s in suffix_run.members],
-                    raw_text=suffix_run.text.strip(),
-                    evidence={
-                        "pattern": "issue_suffix_after_drawing_number",
-                        "evidence_origin": str(
-                            getattr(suffix_run, "evidence_origin", "native")
-                            or "native"
-                        ),
-                    },
-                )
-                observations.append(issue)
-                # The inline suffix is authoritative over a revision-column
-                # label value for the current issue.
-                fields["issue"] = issue
-                methods["issue"] = issue.method
-
-    # Rows above the revision-label band belong to the revision history, not to
-    # the project block. The band's lower edge is explicit label evidence.
-    revision_keys = {
-        "issue_number",
-        "date",
-        "revision_note",
-        "designer",
-        "approved_by",
-    }
-    revision_floor: float | None = None
-    for run, key in label_runs:
-        if key not in revision_keys or not _same_orientation(anchor, run):
-            continue
-        _u0, _u1, _d0, d1 = oriented_bounds(
-            (run.x0, run.y0, run.x1, run.y1), orientation
-        )
-        if revision_floor is None or d1 > revision_floor:
-            revision_floor = d1
-
-    # Contiguous rows directly above the number row. A gap larger than this is
-    # a different table (revision history or notes), not the project block.
-    candidates: list[tuple[float, float, float, TextRun]] = []
-    for run in runs:
-        if not _same_orientation(anchor, run) or _run_is_label(run, lookup):
-            continue
-        # Sheet-zone letters/numbers sit in the border strip, not in the title
-        # block. They are single characters near the right frame edge.
-        text = run.text.strip()
-        if (
-            page_width > 0
-            and run.x0 >= page_width - 60.0
-            and re.fullmatch(r"[A-H]|\d{1,2}", text)
+            if od1 > label_d0 - 4.0 or od0 < label_d0 - 320.0:
+                continue
+            if revision_floor is not None and od0 <= revision_floor + 2.0:
+                continue
+            if ou0 < label_u0 - 45.0:
+                continue
+            candidates.append((od0, od1, ou0, run))
+        if not candidates:
+            return None
+        rows: list[dict] = []
+        for od0, od1, ou0, run in sorted(
+            candidates, key=lambda item: (item[0], item[2])
         ):
-            continue
-        ou0, ou1, od0, od1 = oriented_bounds(
-            (run.x0, run.y0, run.x1, run.y1), orientation
-        )
-        if od1 > label_d0 - 4.0 or od0 < label_d0 - 320.0:
-            continue
-        if revision_floor is not None and od0 <= revision_floor + 2.0:
-            continue
-        if ou0 < label_u0 - 45.0:
-            continue
-        candidates.append((od0, od1, ou0, run))
-    if not candidates:
-        return
-    # Group runs into rows, then keep the contiguous cluster nearest the label.
-    rows: list[dict] = []
-    for od0, od1, ou0, run in sorted(candidates, key=lambda item: (item[0], item[2])):
-        placed = None
-        for row in rows:
-            if abs(od0 - row["d0"]) <= 4.0:
-                placed = row
+            placed = None
+            for row in rows:
+                if abs(od0 - row["d0"]) <= 4.0:
+                    placed = row
+                    break
+            if placed is None:
+                placed = {"d0": od0, "d1": od1, "runs": []}
+                rows.append(placed)
+            placed["runs"].append((ou0, run))
+            placed["d0"] = min(placed["d0"], od0)
+            placed["d1"] = max(placed["d1"], od1)
+        rows.sort(key=lambda row: row["d0"])
+        cluster: list[dict] = []
+        cursor = label_d0
+        for row in reversed(rows):
+            if cursor - row["d1"] > 60.0:
                 break
-        if placed is None:
-            placed = {"d0": od0, "d1": od1, "runs": []}
-            rows.append(placed)
-        placed["runs"].append((ou0, run))
-        placed["d0"] = min(placed["d0"], od0)
-        placed["d1"] = max(placed["d1"], od1)
-    rows.sort(key=lambda row: row["d0"])
-    cluster: list[dict] = []
-    cursor = label_d0
-    for row in reversed(rows):
-        if cursor - row["d1"] > 60.0:
+            cluster.append(row)
+            cursor = row["d0"]
+        cluster.reverse()
+        if len(cluster) < 3:
+            return None
+        lines: list[str] = []
+        boxes: list[tuple[float, float, float, float]] = []
+        row_anchors: list[list[tuple[str, SpanRef]]] = []
+        for row in cluster:
+            ordered = _collapse_row_runs(
+                [run for _u, run in sorted(row["runs"], key=lambda item: item[0])]
+            )
+            text = " ".join(run.text.strip() for run in ordered).strip()
+            if not text:
+                continue
+            lines.append(text)
+            boxes.extend((run.x0, run.y0, run.x1, run.y1) for run in ordered)
+            row_anchors.append(
+                [("value", span) for run in ordered for span in run.members]
+            )
+        if len(lines) < 3:
+            return None
+        return {
+            "lines": lines,
+            "boxes": boxes,
+            "row_anchors": row_anchors,
+            "issue": issue_field,
+            "label_box": (label_u0, label_u1, label_d0, label_d0),
+        }
+
+    result = None
+    used_orientation = frame_orientation
+    for orientation in orientations:
+        pools: list[Sequence[TextRun]] = []
+        if native_runs:
+            pools.append(native_runs)
+        pools.append(runs)
+        for pool in pools:
+            result = build_cluster(orientation, pool)
+            if result is not None:
+                used_orientation = orientation
+                break
+        if result is not None:
             break
-        cluster.append(row)
-        cursor = row["d0"]
-    cluster.reverse()
-    if len(cluster) < 3:
+    if result is None:
         return
-    lines: list[str] = []
-    boxes: list[tuple[float, float, float, float]] = []
-    row_anchors: list[list[tuple[str, SpanRef]]] = []
-    for row in cluster:
-        ordered = [run for _u, run in sorted(row["runs"], key=lambda item: item[0])]
-        text = " ".join(run.text.strip() for run in ordered).strip()
-        if not text:
-            continue
-        lines.append(text)
-        boxes.extend((run.x0, run.y0, run.x1, run.y1) for run in ordered)
-        row_anchors.append(
-            [("value", span) for run in ordered for span in run.members]
-        )
-    if len(lines) < 3:
-        return
-    project_text = f"{lines[0]} — {lines[1]}" if len(lines) >= 2 else lines[0]
-    discipline_text = lines[2]
-    title_text = " ".join(lines[3:]) if len(lines) > 3 else None
+
+    labels = result["lines"]
+    boxes = result["boxes"]
+    row_anchors = result["row_anchors"]
+    project_text = f"{labels[0]} — {labels[1]}" if len(labels) >= 2 else labels[0]
+    discipline_text = labels[2]
+    title_text = " ".join(labels[3:]) if len(labels) > 3 else None
     x0 = min(box[0] for box in boxes)
     y0 = min(box[1] for box in boxes)
     x1 = max(box[2] for box in boxes)
     y1 = max(box[3] for box in boxes)
+    row_origins = {
+        str(getattr(span, "evidence_origin", "native") or "native")
+        for row in row_anchors
+        for _role, span in row
+    }
     evidence_origin = "native"
-    if any(getattr(run, "evidence_origin", "native") == "ocr" for row in cluster for _u, run in row["runs"]):
+    if "ocr" in row_origins:
         evidence_origin = "ocr"
-    elif any(getattr(run, "evidence_origin", "native") == "fused" for row in cluster for _u, run in row["runs"]):
+    elif "fused" in row_origins:
         evidence_origin = "fused"
+
+    if result["issue"] is not None:
+        issue = result["issue"]
+        observations.append(issue)
+        # The inline suffix is authoritative over a revision-column label value
+        # for the current issue.
+        fields["issue"] = issue
+        methods["issue"] = issue.method
+
+    # The project number can still be read from the label row even when a
+    # contiguous three-row project block is not available.
+    label_box = (
+        oriented_bounds((verf.x0, verf.y0, verf.x1, verf.y1), used_orientation)
+        if verf is not None
+        else None
+    )
+    inline_project = _verkis_inline_project_number(
+        verf, label_box, used_orientation, runs, lookup
+    )
+    if inline_project is not None:
+        value, source_run = inline_project
+        current = fields.get("project_number")
+        if current is None or current.value.strip() != value:
+            project_number_field = FieldValue(
+                key="project_number",
+                value=value,
+                lines=[value],
+                label_text=_verkis_label_text(lookup, "project_number"),
+                x0=source_run.x0,
+                y0=source_run.y0,
+                x1=source_run.x1,
+                y1=source_run.y1,
+                method="verkis_inline_project_number",
+                confidence=0.85,
+                anchors=[("value", span) for span in source_run.members],
+                raw_text=source_run.text.strip(),
+                evidence={
+                    "layout": "verkis_standard",
+                    "pattern": "project_number_on_label_row",
+                    "evidence_origin": origin(source_run),
+                },
+            )
+            observations.append(project_number_field)
+            fields["project_number"] = project_number_field
+            methods["project_number"] = project_number_field.method
+
     for key, value, anchors in (
         ("project", project_text, row_anchors[0] + row_anchors[1]),
         ("discipline", discipline_text, row_anchors[2]),
         ("drawing_title", title_text, [a for group in row_anchors[3:] for a in group]),
     ):
-        if not value or key in fields:
+        if not value:
+            continue
+        existing = fields.get(key)
+        if existing is not None and existing.method != "verkis_block_positional":
             continue
         field_lines = (
-            [lines[0], lines[1]]
-            if key == "project" and len(lines) >= 2
+            [labels[0], labels[1]]
+            if key == "project" and len(labels) >= 2
             else [value]
         )
         field = FieldValue(
@@ -1141,7 +1500,7 @@ def _verkis_layout_fields(
             evidence={
                 "layout": "verkis_standard",
                 "row_index": 0 if key == "project" else (2 if key == "discipline" else 3),
-                "row_count": len(lines),
+                "row_count": len(labels),
                 "evidence_origin": evidence_origin,
             },
         )
@@ -1199,10 +1558,21 @@ def extract_titleblock(
         and filename_id.upper() in run.text.upper()
         for run in runs
     )
+    def _field_has_native_evidence(field_value: FieldValue) -> bool:
+        anchor_origins = [
+            str(getattr(span, "evidence_origin", "native") or "native")
+            for role, span in field_value.anchors
+            if role == "value"
+        ]
+        if anchor_origins:
+            return any(origin != "ocr" for origin in anchor_origins)
+        return (
+            str((field_value.evidence or {}).get("evidence_origin", "native"))
+            != "ocr"
+        )
+
     native_drawing_number = any(
-        key == "drawing_number"
-        and str((field_value.evidence or {}).get("evidence_origin", "native"))
-        != "ocr"
+        key == "drawing_number" and _field_has_native_evidence(field_value)
         for key, field_value in fields.items()
     )
     excluded_addresses = {
@@ -1251,6 +1621,7 @@ def extract_titleblock(
             methods,
             field_observations,
             page_width=page_width,
+            page_height=page_height,
         )
 
     return TitleBlock(
@@ -1344,10 +1715,48 @@ def build_identity(
         if observation.key == "drawing_number"
         and observation.method.startswith("titleblock_label_slot")
     ]
+
+    def _member_origin(member: SpanRef | None) -> str | None:
+        if member is None:
+            return None
+        return str(getattr(member, "evidence_origin", "native") or "native")
+
+    prepared_label_fields: list[
+        tuple[FieldValue, list[tuple[IdentifierCandidate, SpanRef | None, str]]]
+    ] = []
+    for label_field in label_fields:
+        field_origin = str(
+            label_field.evidence.get("evidence_origin", "native") or "native"
+        )
+        entries: list[tuple[IdentifierCandidate, SpanRef | None, str]] = []
+        for candidate, member in _field_candidates(label_field, profile):
+            candidate_origin = _member_origin(member) or field_origin
+            entries.append((candidate, member, candidate_origin))
+        prepared_label_fields.append((label_field, entries))
+
+    all_label_values = {
+        candidate.normalized
+        for _label_field, entries in prepared_label_fields
+        for candidate, _member, _candidate_origin in entries
+    }
+
+    def _truncated_label_value(value: str, complete_value: str) -> bool:
+        """True only for a fragment of a complete title-block value.
+
+        A complete but different identifier is a real conflict and stays
+        admitted; a shorter prefix/suffix of another value is the truncated
+        body/tile artifact this correction exists to suppress. This applies to
+        native and OCR observations alike: the same visual stamp read twice is
+        one identity, not two.
+        """
+        if len(value) >= len(complete_value):
+            return False
+        return complete_value.startswith(value) or complete_value.endswith(value)
+
     label_candidates: list[dict] = []
     seen_label_candidates: set[tuple[str, float, float]] = set()
-    for label_field in label_fields:
-        for candidate, member in _field_candidates(label_field, profile):
+    for label_field, entries in prepared_label_fields:
+        for candidate, member, candidate_origin in entries:
             dedupe_key = (
                 candidate.normalized,
                 round(label_field.x0, 1),
@@ -1356,6 +1765,15 @@ def build_identity(
             if dedupe_key in seen_label_candidates:
                 continue
             seen_label_candidates.add(dedupe_key)
+            # A truncated fragment of a complete value (for example ``1031-…``
+            # beside ``21031-…``) remains recorded evidence but must not become
+            # a competing admitted identity. A complete but different
+            # identifier is preserved as an explicit conflict.
+            suppressed = any(
+                _truncated_label_value(candidate.normalized, complete_value)
+                for complete_value in all_label_values
+                if complete_value != candidate.normalized
+            )
             evidence = {
                 "field_key": "drawing_number",
                 "label_text": label_field.label_text,
@@ -1378,25 +1796,28 @@ def build_identity(
                     direction_y=0.0,
                     members=[member] if member is not None else [],
                     char_map=[],
-                    evidence_origin=str(
-                        label_field.evidence.get("evidence_origin", "native")
-                    ),
+                    evidence_origin=candidate_origin,
                     ocr_confidence=label_field.evidence.get("ocr_confidence"),
                 ),
                 candidate,
                 source="titleblock_label",
                 method="titleblock_label_candidate",
                 score=0.95 if not candidate.short else 0.92,
-                admitted=True,
-                rejection_reason=None,
+                admitted=not suppressed,
+                rejection_reason=(
+                    "truncated fragment of a complete title-block drawing number"
+                    if suppressed
+                    else None
+                ),
                 evidence=evidence,
                 page_uid=page_uid,
                 source_sha256=source_sha256,
                 page_index=page_index,
                 label_text=label_field.label_text,
             )
-            label_candidates.append(hypothesis)
             identifier_hypotheses.append(hypothesis)
+            if not suppressed:
+                label_candidates.append(hypothesis)
 
     spatial_candidates = [
         h for h in tb.spatial_candidates if h.get("admitted")

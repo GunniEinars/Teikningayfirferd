@@ -17,6 +17,8 @@ import fitz
 
 from bim_engine.drawing_identity import build_identity, filename_identifier
 from bim_engine.extraction import extract_page, page_frame_size
+from bim_engine.ocr_evidence import OcrObservation
+from bim_engine.ocr_fusion import fuse_native_and_ocr
 from bim_engine.profiles import detect_profile, get_profile
 from bim_engine.project_metadata import build_project_draft
 from bim_engine.references import extract_markers_and_references
@@ -280,4 +282,177 @@ def test_page_frame_size_falls_back_without_cropbox():
         "crop_y1": 100.0,
     }
     assert page_frame_size(row) == (50.0, 100.0)
+
+
+def _ocr_span(
+    text: str,
+    x0: float,
+    y0: float,
+    x1: float,
+    y1: float,
+    *,
+    block: int,
+    dx: float = 1.0,
+    dy: float = 0.0,
+) -> SpanRef:
+    return SpanRef(
+        block_no=block,
+        line_no=0,
+        span_no=0,
+        text=text,
+        x0=x0,
+        y0=y0,
+        x1=x1,
+        y1=y1,
+        direction_x=dx,
+        direction_y=dy,
+        evidence_origin="ocr",
+        confidence=0.9,
+    )
+
+
+def _ocr_observation(
+    text: str,
+    bbox: tuple[float, float, float, float],
+    *,
+    index: int,
+) -> OcrObservation:
+    return OcrObservation(
+        observation_id=f"obs-{index}",
+        source_file_sha256="a" * 64,
+        page_uid="p" * 64,
+        page_index=0,
+        region_id="ocrr-titleblock",
+        region_key="ocrr-titleblock",
+        role="title_block",
+        raw_text=text,
+        normalized_text=text,
+        polygon=(
+            (bbox[0], bbox[1]),
+            (bbox[2], bbox[1]),
+            (bbox[2], bbox[3]),
+            (bbox[0], bbox[3]),
+        ),
+        bbox=bbox,
+        pixel_polygon=(),
+        confidence=0.9,
+        engine="fake",
+        engine_version="1.0",
+        model_id="fake",
+        model_sha256="0" * 64,
+        manifest_id="fake",
+        preprocessing="none",
+        preprocessing_version="1.0",
+        render_id="render",
+        line_index=index,
+        orientation=0,
+    )
+
+
+def test_merged_ocr_verkis_label_recovers_project_metadata():
+    """OCR merged ``VERKFANG 17184``; field assignment must still find it."""
+    spans = [
+        _ocr_span("ADALGATA 64, REYKJANESBAE", 2052, 1507, 2278, 1522, block=1),
+        _ocr_span(
+            "VERSLUNAR- OG SKRIFSTOFUBYGGING", 2052, 1528, 2289, 1541, block=2
+        ),
+        _ocr_span("BURDARVIRKI", 2052, 1546, 2136, 1559, block=3),
+        _ocr_span("Almennar skýringar", 2051, 1562, 2159, 1579, block=4),
+        _ocr_span("VERKFANG 17184", 2050, 1606, 2149, 1621, block=5),
+        _ocr_span("TEIKNING", 2141, 1608, 2190, 1620, block=6),
+        _ocr_span("C50.030", 2245, 1606, 2303, 1621, block=7),
+        _ocr_span("A", 2308, 1607, 2322, 1620, block=8),
+    ]
+    profile = get_profile("verkis_is")
+    runs = group_text_runs(spans, profile)
+    identity = build_identity(
+        "p" * 64, "scan.pdf", runs, profile, FRAME_W, FRAME_H
+    )
+    assert identity.full_identifier == "C50.030"
+    assert identity.project_number == "17184"
+    assert _spaces(identity.project) == (
+        "ADALGATA 64, REYKJANESBAE — VERSLUNAR- OG SKRIFSTOFUBYGGING"
+    )
+    assert _spaces(identity.discipline) == "BURDARVIRKI"
+    assert _spaces(identity.drawing_title) == "Almennar skýringar"
+
+
+def test_rotated_ocr_verkis_rows_use_mirrored_reading_frame():
+    """A 90-degree OCR read mirrors the project block; labels still resolve."""
+    spans = [
+        _ocr_span("VERKFANG", 61.6, 2052.0, 70.8, 2096.9, block=1, dx=0.0, dy=-1.0),
+        _ocr_span("03076", 60.6, 2101.0, 74.5, 2145.3, block=2, dx=0.0, dy=-1.0),
+        _ocr_span("C50.001", 60.6, 2248.9, 74.5, 2301.3, block=3, dx=0.0, dy=-1.0),
+        _ocr_span("A", 60.6, 2308.0, 74.5, 2318.0, block=4, dx=0.0, dy=-1.0),
+        _ocr_span(
+            "FUNAFOLD 44, REYKJAVÍK", 158.3, 2053.3, 173.3, 2246.4, block=5, dx=0.0, dy=-1.0
+        ),
+        _ocr_span(
+            "SKÓGARBYGGING - LEIKSKÓLI", 139.5, 2053.3, 151.4, 2230.9, block=6, dx=0.0, dy=-1.0
+        ),
+        _ocr_span("Burðarvirki", 122.1, 2053.3, 134.0, 2110.0, block=7, dx=0.0, dy=-1.0),
+        _ocr_span(
+            "Undirstöður og botnplata", 105.0, 2053.3, 117.0, 2180.0, block=8, dx=0.0, dy=-1.0
+        ),
+        _ocr_span(
+            "Grunnmynd og snið", 90.0, 2053.3, 102.0, 2160.0, block=9, dx=0.0, dy=-1.0
+        ),
+    ]
+    profile = get_profile("verkis_is")
+    runs = group_text_runs(spans, profile)
+    identity = build_identity(
+        "p" * 64, "C50.001.pdf", runs, profile, 1684.0, 2384.0
+    )
+    assert identity.full_identifier == "C50.001"
+    assert identity.project_number == "03076"
+    assert _spaces(identity.project) == (
+        "FUNAFOLD 44, REYKJAVÍK — SKÓGARBYGGING - LEIKSKÓLI"
+    )
+    assert _spaces(identity.discipline) == "Burðarvirki"
+    assert _spaces(identity.drawing_title) == (
+        "Undirstöður og botnplata Grunnmynd og snið"
+    )
+
+
+def test_native_verkis_project_block_beats_ocr_duplicate_rows():
+    """An intact native block must not be duplicated or downgraded by OCR."""
+    native = [
+        SpanRef(1, 0, 0, "AÐALGATA 64, REYKJANESBÆ", 2052, 1507, 2278, 1522),
+        SpanRef(2, 0, 0, "VERSLUNAR- OG SKRIFSTOFUBYGGING", 2052, 1528, 2289, 1541),
+        SpanRef(3, 0, 0, "BURÐARVIRKI", 2052, 1546, 2136, 1559),
+        SpanRef(4, 0, 0, "Undirstöður og botnplata", 2052, 1562, 2243, 1577),
+        SpanRef(5, 0, 0, "VERKFANG", 2052, 1606, 2110, 1620),
+        SpanRef(6, 0, 0, "17184", 2114, 1606, 2160, 1620),
+        SpanRef(7, 0, 0, "TEIKNING", 2141, 1608, 2190, 1620),
+        SpanRef(8, 0, 0, "C50.131", 2245, 1606, 2303, 1621),
+        SpanRef(9, 0, 0, "A", 2308, 1607, 2322, 1620),
+    ]
+    ocr_rows = [
+        ("ADALGATA 64, REYKJANESBAE", (2052, 1507, 2278, 1522)),
+        ("VERSLUNAR- OG SKRIFSTOFUBYGGING", (2052, 1528, 2289, 1541)),
+        ("BURDARVIRKI", (2052, 1546, 2136, 1559)),
+        ("Undirstoður og botnplata", (2052, 1562, 2243, 1577)),
+    ]
+    observations = [
+        _ocr_observation(text, bbox, index=index)
+        for index, (text, bbox) in enumerate(ocr_rows)
+    ]
+    profile = get_profile("verkis_is")
+    fused = fuse_native_and_ocr(
+        native,
+        observations,
+        profile=profile,
+        page_width=FRAME_W,
+        page_height=FRAME_H,
+    )
+    identity = build_identity(
+        "p" * 64, "scan.pdf", fused.runs, profile, FRAME_W, FRAME_H
+    )
+    assert _spaces(identity.project) == (
+        "AÐALGATA 64, REYKJANESBÆ — VERSLUNAR- OG SKRIFSTOFUBYGGING"
+    )
+    assert _spaces(identity.discipline) == "BURÐARVIRKI"
+    fields = identity.titleblock.fields
+    assert fields["project"].evidence["evidence_origin"] == "native"
+    assert fields["discipline"].evidence["evidence_origin"] == "native"
 
