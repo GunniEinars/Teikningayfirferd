@@ -216,7 +216,7 @@ Location:
 
 `dist\handoff\installer-0.8.3-upgrade-from-0.8.2\`
 
-Contents (25 checksum entries, **25 PASS, 0 FAIL** via `VERIFY_PACKAGE.ps1`):
+Contents (26 checksum entries, **26 PASS, 0 FAIL** via `VERIFY_PACKAGE.ps1`):
 
 - `Teikningayfirferd-Setup-0.8.3-x64.exe`;
 - 0.8.2, 0.8.1 and 0.8.0 rollback installers;
