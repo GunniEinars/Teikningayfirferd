@@ -9,13 +9,19 @@ so the tests run in the base environment.
 
 from __future__ import annotations
 
+import json
 import tempfile
 from pathlib import Path
 
 import pytest
 
-from bim_engine.analysis_coverage import build_coverage_summary
+from bim_engine.analysis_coverage import (
+    APPLICABILITY_APPLICABLE,
+    IDENTITY_RESOLVED,
+    build_coverage_summary,
+)
 from bim_engine.config import Config
+from bim_engine.index_store import IndexStore
 from bim_engine.indexing import IndexingController
 from bim_engine.ocr_evidence import (
     IDENTITY_INSUFFICIENT,
@@ -133,6 +139,173 @@ def test_same_run_failed_page_reindex_does_not_inherit_full(tmp_path):
             "SELECT status FROM index_states WHERE run_id = ? AND page_uid = ?",
             (run_id, puid),
         ).fetchone()["status"] == "failed"
+
+
+def test_incremental_completed_pass_keeps_unchanged_page_coverage(tmp_path):
+    """A completed revalidation subset must not hide unchanged page coverage.
+
+    The final acceptance re-index pass re-extracted only four geometry-cleanup
+    pages. Selecting only that pass reported "4 of 44 pages assessed" even
+    though all 44 pages had a completed result in the preceding same-policy
+    pass. The run-level projection merges the newest completed pass row per
+    page; an explicit pass request stays strict.
+    """
+    pdf_a = build_native_titleblock(tmp_path / "a.pdf", number="A-101")
+    pdf_b = build_native_titleblock(tmp_path / "b.pdf", number="A-102")
+    with Database(_config(tmp_path / "data").db_path) as db:
+        db.init_schema()
+        run_id, p1 = seed_pdf_run(db, pdf_a, run_id="run-incremental")
+        p2 = append_pdf_run(db, run_id, pdf_b)
+        shas = {
+            str(row["page_uid"]): str(row["sha256"])
+            for row in db.conn.execute(
+                "SELECT page_uid, sha256 FROM pages WHERE page_uid IN (?, ?)",
+                (p1, p2),
+            )
+        }
+        store = IndexStore(db)
+        first = _record_coverage_pass(
+            store,
+            run_id,
+            pages=[(p1, shas[p1], "A-101"), (p2, shas[p2], "A-102")],
+            policy_version="index:2.7.0",
+        )
+        assert build_coverage_summary(db, run_id).status == "fully_analyzed"
+
+        second = _record_coverage_pass(
+            store,
+            run_id,
+            pages=[(p1, shas[p1], "A-101")],
+            policy_version="index:2.7.0",
+        )
+        summary = build_coverage_summary(db, run_id)
+        assert summary.pages_evaluated == 2
+        assert summary.status == "fully_analyzed"
+        assert summary.pass_id == second
+        # An explicit pass request keeps the strict single-pass history.
+        strict = build_coverage_summary(db, run_id, pass_id=second)
+        assert strict.pages_evaluated == 1
+        assert strict.pass_id == second
+        # The first pass remains immutable and auditable.
+        assert _completeness_rows(db, run_id, first)[0]["page_status"] == (
+            "fully_analyzed"
+        )
+
+
+def test_incremental_pass_does_not_merge_past_changed_source_or_disabled(tmp_path):
+    """Carried-forward rows fail closed on a changed source and a disabled pass."""
+    pdf_a = build_native_titleblock(tmp_path / "a.pdf", number="A-101")
+    pdf_b = build_native_titleblock(tmp_path / "b.pdf", number="A-102")
+    with Database(_config(tmp_path / "data").db_path) as db:
+        db.init_schema()
+        run_id, p1 = seed_pdf_run(db, pdf_a, run_id="run-incremental-fail")
+        p2 = append_pdf_run(db, run_id, pdf_b)
+        shas = {
+            str(row["page_uid"]): str(row["sha256"])
+            for row in db.conn.execute(
+                "SELECT page_uid, sha256 FROM pages WHERE page_uid IN (?, ?)",
+                (p1, p2),
+            )
+        }
+        store = IndexStore(db)
+        _record_coverage_pass(
+            store,
+            run_id,
+            pages=[(p1, shas[p1], "A-101"), (p2, shas[p2], "A-102")],
+            policy_version="index:2.7.0",
+        )
+        # The source bytes changed after the full pass; p2's old row is no
+        # longer current and must not be carried forward.
+        db.conn.execute(
+            "UPDATE analysis_run_pass_completeness "
+            "SET source_file_sha256 = ? "
+            "WHERE analysis_run_id = ? AND page_uid = ?",
+            ("deadbeef" * 8, run_id, p2),
+        )
+        db.conn.commit()
+        _record_coverage_pass(
+            store,
+            run_id,
+            pages=[(p1, shas[p1], "A-101")],
+            policy_version="index:2.7.0",
+        )
+        summary = build_coverage_summary(db, run_id)
+        assert summary.pages_evaluated == 1
+        assert summary.status != "fully_analyzed"
+
+        # A completed but OCR-feature-disabled pass cannot inherit the earlier
+        # enabled pass's full coverage.
+        _record_coverage_pass(
+            store,
+            run_id,
+            pages=[(p1, shas[p1], "A-101")],
+            policy_version="index:2.7.0",
+            feature_enabled=False,
+            page_status="unread",
+            identity_status="not_evaluated",
+            identity_applicability="not_evaluated",
+        )
+        disabled = build_coverage_summary(db, run_id)
+        assert disabled.pages_evaluated == 1
+        assert disabled.status != "fully_analyzed"
+
+
+def _record_coverage_pass(
+    store: IndexStore,
+    run_id: str,
+    *,
+    pages,
+    policy_version: str,
+    feature_enabled: bool = True,
+    page_status: str = "fully_analyzed",
+    identity_status: str = IDENTITY_RESOLVED,
+    identity_applicability: str = APPLICABILITY_APPLICABLE,
+) -> str:
+    pass_id = store.start_coverage_pass(
+        run_id, feature_enabled=feature_enabled, policy_version=policy_version
+    )
+    for page_uid, source_sha256, identifier in pages:
+        snapshot = (
+            {
+                "coverage_pass_id": pass_id,
+                "full_identifier": identifier,
+                "titleblock_identifier": identifier,
+                "filename_identifier": identifier,
+                "normalized_identifier": identifier,
+                "identifier_source": "titleblock",
+                "agreement": "agree",
+                "confidence": 1.0,
+                "source_sha256": source_sha256,
+                "evidence_json": json.dumps(
+                    {
+                        "coverage_pass_id": pass_id,
+                        "identifier_hypotheses": [],
+                        "ocr_only_titleblock_identity": False,
+                        "source_sha256": source_sha256,
+                        "titleblock_evidence_origin": "native",
+                    },
+                    sort_keys=True,
+                ),
+            }
+            if identity_status == IDENTITY_RESOLVED
+            else {}
+        )
+        store.record_page_coverage(
+            run_id=run_id,
+            pass_id=pass_id,
+            page_uid=page_uid,
+            source_sha256=source_sha256,
+            native_complete=page_status != "unread",
+            ocr_required=False,
+            ocr_complete=False,
+            page_status=page_status,
+            reasons=["test coverage row"],
+            identity_status=identity_status,
+            identity_applicability=identity_applicability,
+            identity_snapshot=snapshot,
+        )
+    store.finish_coverage_pass(pass_id, status="completed")
+    return pass_id
 
 
 def test_cached_rerun_creates_a_new_pass_with_current_provenance(tmp_path):

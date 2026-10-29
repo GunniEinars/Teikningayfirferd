@@ -100,7 +100,12 @@ SCHEMA_VERSION = 18
 # Stage 2 native generalisation changes drawing-identity, title-block-region and
 # reference-candidate interpretation. Existing pages indexed under 2.5.0 become
 # pending so a Phase 21/Stage 1 index is never presented as Stage 2 evidence.
-INDEX_RULE_VERSION = "2.6.0"
+# v2.7.0 corrects the native stroke cut-off (0.283 pt production dimension
+# chains are now preserved) and the general printed-dimension annotation
+# producer (2.3.0: view-title mark context, callout/profile exclusion). Existing
+# indexes must be re-queued or a user keeps rows produced by the old geometry and
+# old annotation rules under an unchanged rule version.
+INDEX_RULE_VERSION = "2.7.0"
 
 # Semantic version of the Phase 3 discrepancy rule-set. Findings are considered
 # stale when the rule-set version changes; the audit trail of what was evaluated
@@ -917,7 +922,11 @@ DIM_BASIS_MODEL_LOCALIZED = "model_localized_crop"
 # 2.0.0: indexed spatial geometry, solid/dashed footprints, arbitrary-length
 #        printed chains, leader/edge disambiguation, nested-footprint refusal,
 #        printed column-note element-class evidence and candidate audit.
-TAGGED_DIMENSION_EXTRACTOR_VERSION = "2.0.0"
+# 2.1.0: the minimum retained solid stroke is 0.2 pt instead of 0.3 pt. Reference
+#        production drawings print their dimension chains at exactly 0.283 pt;
+#        the old cut-off discarded the real dimension line and left only the
+#        heavier element edge as a candidate.
+TAGGED_DIMENSION_EXTRACTOR_VERSION = "2.1.0"
 
 # Geometry captured by these older extractors is a *valid subset* of the current
 # format (dashed strokes and extension ticks). It can still reproduce the S2

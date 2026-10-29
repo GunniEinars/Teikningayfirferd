@@ -832,6 +832,34 @@ def _non_comparable_questions(
     for drawing in collection.drawings:
         if not drawing.dimensions:
             continue
+        drawing_label = (
+            drawing.identity.full_identifier
+            if drawing.identity and drawing.identity.full_identifier
+            else drawing.page_uid
+        )
+        page_label = (
+            f"blaðsíða {int(drawing.page_index) + 1}"
+            if isinstance(drawing.page_index, int)
+            else f"blað {drawing.page_uid[:12]}"
+        )
+        unresolved_locations = [
+            d
+            for d in drawing.dimensions
+            if (
+                d.validation_status == VALID_QUARANTINED
+                or not d.comparable
+                or not d.element_identifier
+            )
+            and d.pdf_x is not None
+            and d.pdf_y is not None
+        ]
+        location_text = ""
+        if unresolved_locations:
+            shown = ", ".join(
+                f"({float(d.pdf_x):.0f}, {float(d.pdf_y):.0f}) pt"
+                for d in unresolved_locations[:3]
+            )
+            location_text = f" nálægt {shown}"
         has_quarantined = any(
             d.validation_status == VALID_QUARANTINED for d in drawing.dimensions
         )
@@ -866,7 +894,8 @@ def _non_comparable_questions(
             if unbound_measurements and has_chain:
                 statement = (
                     f"do the remaining {len(unbound_measurements)} printed dimension "
-                    f"annotations on page {drawing.page_uid} have a defensible "
+                    f"annotations on drawing {drawing_label} ({page_label})"
+                    f"{location_text} have a defensible "
                     "element/property binding? some element-bound chains were resolved, "
                     "but not all printed dimensions are bound"
                 )
@@ -881,8 +910,9 @@ def _non_comparable_questions(
                 )
             else:
                 statement = (
-                    f"do the quarantined dimension readings on page "
-                    f"{drawing.page_uid} have a defensible unit/element binding?"
+                    f"do the quarantined dimension readings on drawing "
+                    f"{drawing_label} ({page_label}){location_text} have a "
+                    "defensible unit/element binding?"
                 )
                 why = (
                     "at least one printed dimension reading was quarantined"
@@ -898,15 +928,18 @@ def _non_comparable_questions(
                 )
         else:
             statement = (
-                f"are the dimension annotations on page {drawing.page_uid} "
-                "comparable? none could be individually resolved"
+                f"are the dimension annotations on drawing {drawing_label} "
+                f"({page_label}){location_text} comparable? none could be "
+                "individually resolved"
             )
             why = (
                 "every printed dimension token was ambiguous or combined and was "
                 "quarantined for investigation"
             )
             resolution = (
-                "a higher-resolution read, or a corrected/cleaned annotation"
+                "a defensible element/property binding for the remaining printed "
+                "dimension annotations (for example a printed element mark whose "
+                "dimension line and measured span are geometrically attached)"
             )
         out.append(
             {
@@ -916,7 +949,19 @@ def _non_comparable_questions(
                 "statement": statement,
                 "origin": "dimensions_not_comparable",
                 "status": QUESTION_OPEN,
-                "existing_evidence": [f"page:{drawing.page_uid}"],
+                "existing_evidence": [
+                    f"drawing:{drawing_label}",
+                    f"page:{drawing.page_uid}",
+                    *(
+                        [
+                            "location:"
+                            f"{float(unresolved_locations[0].pdf_x):.1f},"
+                            f"{float(unresolved_locations[0].pdf_y):.1f}"
+                        ]
+                        if unresolved_locations
+                        else []
+                    ),
+                ],
                 "why_insufficient": why,
                 "resolution_requirement": resolution,
                 "missing_kind": "insufficient_evidence",

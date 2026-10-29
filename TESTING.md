@@ -172,6 +172,34 @@ or reads persisted rows, reports aggregate counts and per-page timing, and can
 render source-coordinate overlays for manual review. Overlay PNGs contain
 drawing content and must stay outside Git.
 
+**Engineering subject association (2026-10-29).**
+`tests/test_engineering_subject_association.py` pins the corrected rules:
+
+- a 0.283 pt production dimension chain survives extraction; a zero-width hair
+  stroke still does not;
+- a mark is associated only inside the same closed footprint; a mark near a long
+  grid dimension is rejected;
+- a view title requires a real element mark (`U1 SNIÐ`), not an ordinal
+  (`1 SNIÐ`) or a profile size (`HEB260`);
+- a callout mark (`U1` over `C50.141`) is not a plan element label;
+- sibling plan parts that call out the same section/detail sheet are a bounded
+  shared context; a different discipline is refused;
+- an old `INDEX_RULE_VERSION` re-queues a previously indexed page;
+- an existing run with older persisted geometry re-extracts it and rebuilds its
+  index evidence on a normal processing pass (no new discovery), while a page
+  with no persisted vector geometry is not re-extracted repeatedly.
+
+The real 44-sheet 17184 run produces 9 equal type-level comparisons across
+`C50.131`/`C50.132`/`C50.133`/`C50.134` (U1 2000 mm, U2 1500 mm), both-sided
+native evidence and 0 findings. The plan-to-section U1/U2 comparison is refused
+because the C50.141 overall span is 2.01% off its declared 1:20 scale; this is a
+source limitation, not a test failure. `ENGINEERING_SUBJECT_ASSOCIATION_FINAL_RESULT.md`
+is the full record. The actual Tauri/WebView2 source workflow (project creation,
+Full Review, Results, both evidence panes, review decision, restart persistence,
+automatic re-index, repeated Full Review and both PDFs) is recorded in
+`ENGINEERING_FINAL_FUNCTIONAL_ACCEPTANCE.md`; its remaining limitations are
+listed there.
+
 ### 1.0e Printed view-to-view reference acceptance (Phase 20)
 
 `tests/test_view_references.py` is the regression gate for
@@ -2976,3 +3004,16 @@ The full suite, bridge CLI, desktop typecheck and any affected Rust checks are
 recorded in the final verification table of
 `PHASE47_STAGE4C2_WORKER_PILOT_2026-10-25.md`; the Stage 4C-2A targeted results
 are in `PHASE48_STAGE4C2A_CORRECTION_2026-10-25.md`.
+
+### 1.0i Final functional acceptance closeout (2026-10-29)
+
+`tests/test_stage3_closure_2026_10_23.py` adds two production-projection
+regressions: a completed incremental revalidation pass merged with a preceding
+same-policy full pass reports 2/2 pages and 2 identities (while an explicit
+`pass_id` request remains 1 page), and a changed source SHA-256 or a completed
+disabled pass does not inherit the older full coverage.
+`tests/test_controller.py::test_new_run_reuses_extraction` is the regression for
+reusing pages without persisted vector geometry. The focused controller batch
+(124 tests), the coverage-related batch (88 tests) and the complete batched
+Python suite are recorded in `ENGINEERING_FINAL_FUNCTIONAL_ACCEPTANCE.md` and
+`snapshots/final_functional_acceptance/summary.json`.

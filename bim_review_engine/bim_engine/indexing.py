@@ -605,6 +605,7 @@ class IndexingController:
             scale=getattr(identity, "scale", None),
             geometry_version=geometry_version,
             admitted_chains=detection.chains,
+            drawing_title=getattr(identity, "drawing_title", None),
         )
         if ocr_span_rows:
             from .ocr_engineering_evidence import (

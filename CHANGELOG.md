@@ -4,6 +4,146 @@ Factual version history. Historical benchmark outcomes and limitations are
 preserved as recorded; they are not rewritten. Where a phase produced a report,
 the report file is named.
 
+## FINAL FUNCTIONAL ACCEPTANCE — GUI COMPARISON WORKFLOW (unreleased; 2026-10-29)
+
+Record: `ENGINEERING_FINAL_FUNCTIONAL_ACCEPTANCE.md`. The Tauri/WebView2 source
+desktop app was driven against isolated disposable roots with the local pinned
+OCR and no provider. The 17184 project produced **9 equal type-level
+comparisons**, both-sided U1/U2 evidence, an accepted review decision, restart
+persistence, stable repeated Full Review and both PDFs (management 6 pages,
+detailed 45 pages). A real re-index defect was found in the GUI path and fixed:
+an existing, unchanged project kept geometry 2.0.0 because the existing-run
+processing path never revalidated it; `ProcessingController.process()` now
+re-queues stale-geometry pages and invalidates their index evidence. The 116
+backend run preserved 330 V2 + 4 V1 comparisons and 38 findings. Image-only and
+mixed OCR remained advisory (74 / 64 annotations, 0 comparisons). V2 coverage:
+all **44/44 pages** executed their enabled local requirements with 0 failures and
+0 provider requests; **43 open mandatory native-binding questions** remain and
+the job truthfully reports `Lokið með annmörkum` / `Hlutaþekja`. Cross-drawing
+OCR comparison is an explicit functional limitation. The installed app and GUI
+runs for 116/OCR remain **NOT VERIFIED**; see the record for exact blockers.
+
+**Closeout corrections (same record).** (1) A newly reproduced controller
+regression treated an absent persisted geometry version as stale during new-run
+discovery, re-extracting text/image-only pages instead of reusing them; an absent
+version is now current, consistent with the processing path. (2) The incremental
+four-page geometry-cleanup pass was projected as the whole run, displaying
+`4 of 44 pages assessed`; the default run-level coverage projection now merges
+the newest completed, enabled, same-policy row per page (strict single-pass
+history remains for an explicit pass request; a non-completed/disabled pass,
+changed source, or pre-v17 row without a snapshot never merges). The real 17184
+database now reports 44/44 pages and 44 resolved identities while V2 engineering
+coverage remains partial. (3) Results now states completed local analysis,
+optional AI not used, the native-binding limitation (not a processing failure)
+and keeps actual failures in the reconciliation panel; no coverage value was
+relaxed. The final batched Python suite is **2486 passed, 18 skipped, 0 failed**.
+See `ENGINEERING_FINAL_FUNCTIONAL_ACCEPTANCE.md`.
+
+## ENGINEERING SUBJECT ASSOCIATION — FINAL (unreleased; 2026-10-29)
+
+Record: `ENGINEERING_SUBJECT_ASSOCIATION_FINAL_RESULT.md`. Implemented in
+source; unreleased, not pushed and not independently reviewed.
+
+- **Thin dimension chains recovered.** The production 17184 sheets print their
+  dimension chains at exactly **0.283 pt**. The extractor's former 0.3 pt solid
+  stroke cut-off discarded the real dimension line and left only the heavier
+  element edge as a candidate. `MIN_SOLID_STROKE_WIDTH` is now 0.2 pt (zero-width
+  hair strokes are still excluded). `TAGGED_DIMENSION_EXTRACTOR_VERSION` **2.1.0**.
+- **Footprint-bound mark association.** A printed type mark now becomes a
+  subject only when it lies inside the same **closed footprint** whose extent the
+  admitted dimension measures. A mark merely near a long grid dimension line is
+  never associated. Section/detail title marks (`U1 SNIÐ`) own only the overall
+  admitted dimension in their own printed column; component dimensions are not
+  promoted. Callout labels (`U1` over `C50.141`) and profile/rebar sizes
+  (`HEB260`, `K12`) are classified and excluded. Same-value horizontal/vertical
+  readings of one pad remain separate observations; different values are
+  ambiguous. `DIMENSION_ANNOTATION_VERSION` **2.3.0**.
+- **Bounded sibling plan context.** The four real foundation-plan parts
+  `C50.131`..`C50.134` are not directly related to each other, but each calls
+  out the same section/detail sheets `C50.141`/`C50.142`. Two plan parts with
+  current source/identity, the same project/discipline and the same printed
+  mark/property/direction/unit/scale may therefore enter the **existing**
+  comparator. A different sheet number's issue letter is not a revision claim;
+  same-sheet revision pairs keep the full CORE 3B proof. `NATIVE_DIMENSION_
+  COMPARISON_VERSION` **1.10.1**.
+- **Real result.** The 44-sheet 17184 set now produces **9 equal type-level
+  comparisons** (U1 2000 mm horizontal and vertical, U2 1500 mm horizontal;
+  source anchor `C50.131`, targets `C50.132`/`C50.133`/`C50.134`), with **0
+  different** and **0 findings** from this adapter. Both sides carry native
+  coordinates, mark bbox, dimension line, text bbox, scale error and view key.
+  The previous recorded result was **0** real cross-drawing comparisons.
+  The plan-to-section U1/U2 comparison is **not** admitted: the section's
+  measured overall span is 2.01% off its declared 1:20 scale (800 spans 2.51%;
+  the U2 1500 text is not recovered). That is a source drafting/scale limitation,
+  not a subject-association failure; the engine fails closed.
+- **Re-index correctness.** `INDEX_RULE_VERSION` **2.7.0**. The processing
+  controller now revalidates persisted geometry at the start of every processing
+  pass, including a deliberate Full Review of an unchanged existing project
+  (which does not re-run discovery). It re-queues pages whose stored geometry is
+  older than `TAGGED_DIMENSION_EXTRACTOR_VERSION`, invalidates their index
+  evidence and rebuilds annotations/chains without manually clearing application
+  data. Pages with no persisted vector geometry are not re-extracted repeatedly.
+  The first desktop acceptance attempt exposed the gap: index/annotations had
+  advanced but geometry stayed 2.0.0 and the comparison list was empty; after the
+  correction the same GUI Full Review produced geometry 2.1.0 and the 9
+  comparisons, and a third pass extracted 0 pages.
+- **Versions.** `CONTRACT_VERSION` **1.26.0**, PDF report **1.5.7**, V1 native
+  comparison **1.10.1**, annotation producer **2.3.0**, geometry extractor
+  **2.1.0**, `INDEX_RULE_VERSION` **2.7.0**; schema v18, V2 policy, OCR engine,
+  provider path and installed shell unchanged.
+- **Post-review corrections.** View-title parsing now rejects a drawing number
+  (`C50.101` cannot become `C50`) and generic `V1`/`V2` labels, and requires a
+  real `SNIÐ`/`DEILI` title word. A same-run recovery with stale geometry
+  explicitly re-queues the shared `run_pages` row and no longer reports
+  `shared identical-content evidence`; genuine duplicate-content occurrences
+  and current-geometry reuses keep their accounting. Fresh/current/stale/
+  same-run cases are tested.
+- **Regression.** Legacy 116 native: **116/116** identities, **330 V2 + 4 V1**
+  comparisons and **38** findings (20 `conflicting_marker_target`, 18
+  `missing_or_unresolved_target`) preserved. 17184 identity set is unchanged
+  (44/44). Image-only 17184: 5/5 OCR pages, 74 advisory OCR annotations, 0 mark
+  associations/comparisons. Mixed 17184: 3 native + 3 OCR pages, 20 supported
+  and 42 advisory annotations, 0 mark associations/comparisons, honest
+  limitations. Desktop 115/115 layout checks, Rust 171 passed/1 ignored,
+  packaging guards and the full Python suite tail passed with no failures.
+
+## ENGINEERING ASSOCIATION AND CROSS-DRAWING COMPARISON (unreleased; 2026-10-29)
+
+Record: `ENGINEERING_ASSOCIATION_AND_COMPARISON_RESULT.md`. Implemented in
+source; unreleased, not pushed and not independently reviewed.
+
+- **Native annotation band corrected.** The hard-coded `4.0 <= size < 10.0`
+  gate excluded the production set's 10.0/10.001 pt upright annotations. The
+  named band is now `NATIVE_ANNOTATION_MIN_SIZE_PT`/`_MAX_SIZE_PT` = 4.0/14.0.
+  Geometry, termination and declared-scale checks are unchanged. On the real
+  44-sheet 17184 set this raises located native values from 442 to **2,982**
+  (2,010 observed, 554 ambiguous, 278 refused, 131 supported, 9 partial).
+- **General annotation→subject adapter.** An admitted annotation
+  (`status=supported`, agreeing declared scale) with a conservative standalone
+  printed element-mark association is projected into the **existing**
+  `skill_dimension.compare_dimension_pairs` contract as an advisory type-level
+  subject. Marks that are part of a rebar designation, equally close competing
+  marks, and more than one admitted dimension against one mark are refused or
+  marked ambiguous. Schedule/notes sheets keep their values but never associate.
+- **Truthful no-comparable-subject coverage.** When the existing relationship
+  graph has candidate page pairs but no comparable subject at all, engineering
+  coverage is partial and the reason is `no_comparable_subjects`; a sheet set
+  with no related pairs is not falsely degraded. On 17184: 108 related page
+  pairs, 0 comparable subjects, 0 comparisons, partial engineering coverage.
+  The 43 mandatory V2 questions now carry the drawing identifier, page and
+  recorded source locations instead of only a page UID.
+- **Two-sided evidence.** The detailed and management PDFs now render both
+  comparison sides, and a V1/V2 comparison finding's target evidence anchor is
+  built from the recorded target page/coordinates instead of a sheet-only
+  reference. `CONTRACT_VERSION` **1.25.0**, PDF report **1.5.6**, V1 native
+  comparison **1.9.0**, annotation extractor **2.2.0**. No schema, migration,
+  provider, OCR engine, scheduler or installed-shell change.
+- **Regression.** Legacy 116 native: **116/116** identities, **330 V2 + 4 V1**
+  comparisons and **38** findings preserved. A controlled derivative of real
+  sheets C50.135/C50.137 produced one deliberate 2000→2100 type-level candidate
+  with both source locations and both PDF evidence sides; it is test-only and
+  does not modify the originals. Full Python suite: **2503 passed, 30 skipped**.
+
 ## INSTALLER 0.8.2 - native/OCR correction packaged (unreleased; 2026-10-28)
 
 Record: `INSTALLER_082_REAL_DRAWING_HANDOFF.md` (local-only; excluded from Git

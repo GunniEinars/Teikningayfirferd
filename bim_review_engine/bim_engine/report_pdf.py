@@ -63,7 +63,7 @@ from .review_contract import build_review_contract
 from .storage import Database
 
 REPORT_TYPE = "bim_review_engine.engineering_review_report"
-REPORT_VERSION = "1.5.5"
+REPORT_VERSION = "1.5.7"
 
 #: Two deliberately different reporting experiences over the *same* persisted
 #: evidence. ``management`` is a concise executive overview; ``detailed`` keeps
@@ -3947,7 +3947,8 @@ def _management_body(w: _Writer, data: dict, options: ReportOptions,
                                caption, max_h=200.0)
                 _draw_anchor(w, rendered, rect, info)
                 emitted += 1
-                break
+                # Render both sides of an admitted comparison: a one-sided image
+                # cannot support the user's two-sided evidence review.
         if emitted < 4 and review.get("available"):
             groups = review.get("groups") or []
             if groups:

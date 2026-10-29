@@ -731,6 +731,7 @@ def _visual_observation_side(db, index, obs_row, identities=None) -> dict | None
 def _comparison_anchor_side(
     *, role: str, page_uid: str | None, anchor: dict,
     drawing_identifier: str | None, meta: dict | None,
+    origin: str = "v2_dimension_comparison_anchor",
 ) -> dict:
     """A V2 dimension-comparison anchor (point + source-grounded provenance).
 
@@ -775,7 +776,7 @@ def _comparison_anchor_side(
             reason=reason,
             point=point,
             provenance={
-                "origin": "v2_dimension_comparison_anchor",
+                "origin": origin,
                 "basis": basis or None,
                 "unit_basis": anchor.get("unit_basis"),
                 "datum": anchor.get("datum"),
@@ -967,6 +968,58 @@ def build_visual_finding_evidence(
     target_references: list[dict] = []
     targets = _loads(store_row["target_page_uids_json"]) or []
     target_ids = _loads(store_row["target_identifiers_json"]) or []
+    # A V1/V2 comparison record carries the exact anchor point and page for both
+    # sides. Use it instead of a sheet-only fallback so the report and the
+    # Results two-sided evidence view can render both drawings at the readings.
+    comparison = _loads(store_row["comparison_json"]) or {}
+    comparison_source = comparison.get("source") or {}
+    comparison_target = comparison.get("target") or {}
+    anchor_origin = (
+        "v1_general_annotation_anchor"
+        if comparison.get("pipeline") == "v1_general_annotation"
+        else "v2_dimension_comparison_anchor"
+    )
+    if (
+        comparison_source.get("pdf_x") is not None
+        and comparison_source.get("pdf_y") is not None
+        and comparison_source.get("page_uid")
+    ):
+        source_locations = [
+            _comparison_anchor_side(
+                role="source",
+                page_uid=comparison_source.get("page_uid"),
+                anchor=comparison_source,
+                drawing_identifier=(
+                    _page_drawing_identifier(
+                        identities, comparison_source.get("page_uid"), None
+                    )
+                    or comparison_source.get("source_identifier")
+                    or store_row["source_identifier"]
+                ),
+                meta=index.get(comparison_source.get("page_uid")),
+                origin=anchor_origin,
+            )
+        ]
+    if (
+        comparison_target.get("pdf_x") is not None
+        and comparison_target.get("pdf_y") is not None
+        and comparison_target.get("page_uid")
+    ):
+        target_locations.append(
+            _comparison_anchor_side(
+                role="target",
+                page_uid=comparison_target.get("page_uid"),
+                anchor=comparison_target,
+                drawing_identifier=(
+                    _page_drawing_identifier(
+                        identities, comparison_target.get("page_uid"), None
+                    )
+                    or comparison_target.get("source_identifier")
+                ),
+                meta=index.get(comparison_target.get("page_uid")),
+                origin=anchor_origin,
+            )
+        )
     for i, tp in enumerate(targets):
         ident = target_ids[i] if i < len(target_ids) else None
         meta = index.get(tp)

@@ -429,6 +429,8 @@ def test_inapplicable_cross_view_does_not_fail_the_review(tmp_path):
         report = latest_native_dimension_comparison(db, run_id)
         assert report["status"] == "completed"
         assert report["cross_view_status"] == "not_applicable"
+        # There is no related page pair at all, so there is nothing to compare;
+        # absence of a comparison is not an engineering gap here.
         assert report["engineering_complete"] is True
         assert cross_view_engineering_gap(report) is None
 

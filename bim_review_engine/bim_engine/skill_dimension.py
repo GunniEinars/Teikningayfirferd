@@ -132,8 +132,15 @@ NATIVE_DIMENSION_EXTRACTOR_VERSION = "1.7.0"
 #: comparison family, an old durable V2 plan must not be resumable.
 V2_DIMENSION_COMPARISON_SKILL_VERSION = "1.6.0"
 
+#: A reading projected from the deterministic general printed-dimension
+#: annotation layer with a conservative printed element-mark association. It is
+#: native text + native line geometry, but the mark association itself is an
+#: inference, so comparisons using it are advisory type-level candidates.
+DIM_BASIS_NATIVE_GENERAL_ANNOTATION = "native_text_general_annotation"
+
 __all__ = [
     "NATIVE_DIMENSION_EXTRACTOR_VERSION",
+    "DIM_BASIS_NATIVE_GENERAL_ANNOTATION",
     "DimensionObservation",
     "DimensionConflict",
     "DimensionAnalysis",
@@ -1663,6 +1670,157 @@ _LOCALIZED_RENDER_KIND = "region"
 direction_for_element = _direction_for_element
 
 
+def general_annotation_dimensions(
+    db: Any,
+    run_id: str,
+    page_uid: str,
+    source_identifier: str | None = None,
+) -> tuple[DimensionObservation, ...]:
+    """Project admitted general printed-dimension annotations into observations.
+
+    This is a *value adapter* over persisted deterministic evidence, not a second
+    extractor and not a second comparator. Only a row that is:
+
+    * ``status == "supported"`` (real line + termination geometry + an agreeing
+      declared scale),
+    * on an ordinary drawing sheet (never a schedule/notes sheet), and
+    * associated with a standalone printed element mark by
+      :mod:`bim_engine.dimension_annotations`
+
+    becomes comparable. The mark association is a deterministic geometric
+    inference, not proof that the dimension is a property of a physical instance;
+    the resulting comparison is deliberately type-level and advisory.
+    """
+    import json
+
+    try:
+        rows = db.conn.execute(
+            "SELECT * FROM dimension_annotations WHERE run_id = ? AND page_uid = ? "
+            "ORDER BY orientation, text_bbox_json, annotation_key",
+            (run_id, page_uid),
+        ).fetchall()
+    except Exception:  # pre-v12 database: no general annotation layer
+        return ()
+    out: list[DimensionObservation] = []
+    for row in rows:
+        try:
+            if str(row["status"] or "") != "supported":
+                continue
+            if not int(row["scale_agreement"] or 0):
+                continue
+            evidence = json.loads(row["evidence_json"] or "{}")
+        except (KeyError, TypeError, ValueError, json.JSONDecodeError):
+            continue
+        if not isinstance(evidence, dict):
+            continue
+        if str(evidence.get("page_role") or "drawing") != "drawing":
+            continue
+        mark_association = evidence.get("mark_association")
+        if not isinstance(mark_association, dict):
+            continue
+        if str(mark_association.get("status") or "") != "associated":
+            continue
+        mark = str(mark_association.get("mark") or "").strip().upper()
+        subject_identifier = str(
+            mark_association.get("subject_identifier") or ""
+        ).strip()
+        if not mark or not subject_identifier:
+            continue
+        orientation = str(row["orientation"] or "").upper()
+        if orientation not in ("H", "V"):
+            continue
+        try:
+            text_bbox = [float(value) for value in json.loads(row["text_bbox_json"])]
+            dimension_line = float(row["dimension_line"])
+            boundary0 = float(row["boundary0"])
+            boundary1 = float(row["boundary1"])
+            value = float(row["printed_value"])
+            span_pt = float(row["span_pt"]) if row["span_pt"] is not None else None
+            scale = (
+                int(row["declared_scale_denominator"])
+                if row["declared_scale_denominator"] is not None
+                else None
+            )
+            scale_error = (
+                float(row["scale_error"]) if row["scale_error"] is not None else None
+            )
+        except (KeyError, TypeError, ValueError, json.JSONDecodeError):
+            continue
+        if not (20.0 <= value <= 20000.0):
+            continue
+        if orientation == "H":
+            direction = DIM_DIRECTION_HORIZONTAL
+            pdf_x = (boundary0 + boundary1) / 2.0
+            pdf_y = dimension_line
+        else:
+            direction = DIM_DIRECTION_VERTICAL
+            pdf_x = dimension_line
+            pdf_y = (boundary0 + boundary1) / 2.0
+        printed_unit = str(row["printed_unit"] or "").strip().lower()
+        unit_status = str(row["unit_status"] or "")
+        unit = (
+            "mm"
+            if printed_unit == "mm"
+            or unit_status == "inferred_construction_mm_convention"
+            else ""
+        )
+        family = "length" if unit else "unitless"
+        property_name = str(
+            mark_association.get("property_name") or "marked_element_extent"
+        )
+        mark_bbox = mark_association.get("mark_bbox")
+        out.append(
+            DimensionObservation(
+                page_uid=page_uid,
+                source_identifier=source_identifier,
+                raw_value=str(row["printed_text"] or "").strip(),
+                value=value,
+                unit=unit,
+                family=family,
+                direction=direction,
+                element_identifier=f"TYPELEVEL:{mark}",
+                property_name=property_name,
+                pdf_x=pdf_x,
+                pdf_y=pdf_y,
+                evidence_text=(
+                    f"{str(row['printed_text'] or '').strip()} at "
+                    f"({pdf_x:.1f}, {pdf_y:.1f}) pt, printed mark {mark} "
+                    f"(annotation {str(row['annotation_key'] or '')[:12]})"
+                ),
+                basis=DIM_BASIS_NATIVE_GENERAL_ANNOTATION,
+                unit_basis=f"annotation_{str(row['unit_status'] or 'unresolved')}",
+                element_type="marked_element",
+                evidence_geometry={
+                    "kind": "general_dimension_annotation",
+                    "annotation_key": str(row["annotation_key"] or ""),
+                    "annotation_extractor_version": str(
+                        row["extractor_version"] or ""
+                    ),
+                    "text_bbox": text_bbox,
+                    "dimension_line": dimension_line,
+                    "boundaries": [boundary0, boundary1],
+                    "span_pt": span_pt,
+                    "declared_scale": scale,
+                    "scale_error": scale_error,
+                    "view_key": row["view_key"],
+                    "mark": mark,
+                    "mark_bbox": mark_bbox,
+                    "association_distance_pt": mark_association.get(
+                        "distance_pt"
+                    ),
+                    "association_tolerance_pt": mark_association.get(
+                        "tolerance_pt"
+                    ),
+                    "association_kind": mark_association.get("kind"),
+                },
+                matching_basis=(
+                    "printed_element_mark+dimension_line_association"
+                ),
+            )
+        )
+    return tuple(out)
+
+
 def _obs_field(obs: Any, name: str, default: Any = None) -> Any:
     """Read a canonical-observation field from an object or a mapping."""
     if isinstance(obs, Mapping):
@@ -2551,6 +2709,10 @@ def build_dimension_candidate(
         s.basis == DIM_BASIS_OCR_CORROBORATED_CHAIN
         or t.basis == DIM_BASIS_OCR_CORROBORATED_CHAIN
     )
+    annotation_involved = (
+        s.basis == DIM_BASIS_NATIVE_GENERAL_ANNOTATION
+        or t.basis == DIM_BASIS_NATIVE_GENERAL_ANNOTATION
+    )
     # A scalar element-class specification is not a measured span; its conflict
     # text must not tell the reviewer to look for an axis/size dimension line.
     specification = (
@@ -2561,6 +2723,7 @@ def build_dimension_candidate(
         "cross_section_width": "breidd",
         "cross_section_depth": "dýpt",
         "cross_section_area": "flatarmál",
+        "marked_element_extent": "málsett lengd við prentað merki",
     }.get(conflict.property_name, conflict.property_name)
     summary = (
         f"Mögulegt ósamræmi í málsetningu ({property_label}): {element} er "
@@ -2578,8 +2741,15 @@ def build_dimension_candidate(
             "ekki staðfest frumtextalesning."
             if ocr_involved
             else (
-                "Heimild: deterministic samanburður á frumtexta teikninganna "
-                "(enga túlkun þarf til að lesa tölurnar)."
+                "Heimild: annar eða báðir hlutar eru almenn málsetningarskráning "
+                "sem var tengd prentuðu gerðarmerki með rúmfræði "
+                "málsetningarlínunnar. Tengingin er ályktuð og aðeins vísbending; "
+                "staðfesta þarf hvort merkið eigi við sama byggingarhluta."
+                if annotation_involved
+                else (
+                    "Heimild: deterministic samanburður á frumtexta teikninganna "
+                    "(enga túlkun þarf til að lesa tölurnar)."
+                )
             )
         )
     )
@@ -2618,7 +2788,7 @@ def build_dimension_candidate(
             f"{evidence_line}"
         )
         reviewer_action = (
-            "Opnaðu báðar teikningarnar, staðfestu hvort ása-/stærðarmerkingin á við sama "
+            "Opnaðu báðar teikningarnar, staðfestu ása-/stærðarmerkinguna á við sama "
             "byggingarhluta og ákvarðaðu hvort tölurnar eigi að vera þær sömu."
             + (
                 " Athugaðu sérstaklega hina sjónrænu lesninguna (staðbundið útskot)."
@@ -2627,7 +2797,13 @@ def build_dimension_candidate(
                     " Athugaðu sérstaklega OCR-lesnu töluna á móti prentaðri tölu "
                     "og rúmfræði hennar."
                     if ocr_involved
-                    else ""
+                    else (
+                        " Staðfestu að prentaða gerðarmerkið við málsetningarlínuna "
+                        "eigi við sama byggingarhlutaflokk og að málsetningin sé "
+                        "eiginleiki hans."
+                        if annotation_involved
+                        else ""
+                    )
                 )
             )
         )
@@ -2643,7 +2819,13 @@ def build_dimension_candidate(
                 "og mælikvarði studdu; OCR-lesning er samt vélræn og krefst "
                 "yfirferðar. "
                 if ocr_involved
-                else "Tölugildin eru lesin úr prentuðum texta og samanburðurinn er vélrænn. "
+                else (
+                    "Annar eða báðir hlutar eru almenn málsetningarskráning sem var "
+                    "tengd prentuðu gerðarmerki með rúmfræði málsetningarlínunnar; "
+                    "tengingin er ályktuð og krefst yfirferðar. "
+                    if annotation_involved
+                    else "Tölugildin eru lesin úr prentuðum texta og samanburðurinn er vélrænn. "
+                )
             )
         )
         + "Efnislegur munur er ekki staðfesting á villu og segir ekki til um hvort gildið "
@@ -2670,9 +2852,16 @@ def build_dimension_candidate(
             "ai_supported_candidate"
             if model_involved
             else (
-                "ocr_corroborated_candidate" if ocr_involved else "verified_native"
+                "ocr_corroborated_candidate"
+                if ocr_involved
+                else (
+                    "native_mark_association_candidate"
+                    if annotation_involved
+                    else "verified_native"
+                )
             )
         ),
+        "annotation_association_assisted": annotation_involved,
         "localized_dimension_adapter_version": DIMENSION_ADAPTER_VERSION,
         "ocr_assisted": ocr_involved,
         "ocr_corroborated_sides": sorted(

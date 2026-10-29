@@ -57,6 +57,7 @@ from .constants import (
     DIM_BASIS_OCR_CORROBORATED_CHAIN,
     DIM_DIRECTION_HORIZONTAL,
     DIM_DIRECTION_VERTICAL,
+    EDGE_DRAWING_REFERENCES,
     EDGE_SHARED_ELEMENT_MARK,
     IDENT_AGREE,
     IDENT_TITLEBLOCK_ONLY,
@@ -75,10 +76,12 @@ from .identity import page_uid as make_page_uid
 from .index_store import IndexStore, stable_hash
 from .profiles import norm_identifier
 from .skill_dimension import (
+    DIM_BASIS_NATIVE_GENERAL_ANNOTATION,
     DimensionObservation,
     build_dimension_candidate,
     compare_dimension_pairs,
     dimension_subject,
+    general_annotation_dimensions,
     native_tagged_dimension_observations,
 )
 from .storage import Database
@@ -128,7 +131,18 @@ from .visual_store import VisualStore
 #: field cannot authorize a revision pair. Native and fused title-block identity
 #: remain admitted; native required fields remain admitted. No comparator,
 #: evidence store or schema change.
-NATIVE_DIMENSION_COMPARISON_VERSION = "1.8.0"
+#: 1.9.0 adds the general printed-annotation adapter: an admitted annotation
+#: (line + terminations + agreeing scale) with a conservative printed element-mark
+#: association can enter the same comparator as an advisory type-level subject.
+#: No new comparator, evidence store, schema or provider path is introduced.
+#: 1.10.0 bounds the annotation pair admission to sibling plan sheets that call
+#: out the same section/detail sheet (the reference foundation plan is split
+#: across ``1/4``..``4/4``). The pair must share discipline/project, both pages
+#: must have current source identity, and the subject already requires the same
+#: printed mark/property/direction/unit/scale. A different sheet number's issue
+#: letter is not a revision claim; only a same-sheet revision pair keeps the
+#: CORE 3B proof requirement. The comparator is unchanged.
+NATIVE_DIMENSION_COMPARISON_VERSION = "1.10.1"
 
 # Container/event vocabulary lives with the integration module so the frozen
 # historical Phase 5H `constants.py` artifact is not rewritten by this slice.
@@ -329,6 +343,11 @@ class NativeComparisonReport:
     pairs_refused: int = 0
     pairs_suppressed_by_subject_anchor: int = 0
     subject_pages_covered: int = 0
+    #: Number of page pairs the existing relationship graph already relates.
+    #: This is the honest denominator for "no comparable subject": if it is
+    #: zero there was nothing to compare, not a missing analysis result.
+    related_page_pairs: int = 0
+    related_page_pairs_without_subject: int = 0
     pair_selection: str = "all_pairs"
     equal_comparisons: int = 0
     different_comparisons: int = 0
@@ -421,8 +440,20 @@ class NativeComparisonReport:
         explicit gap in coverage, not agreement, so it must not let the run
         present itself as fully analyzed.
         """
+        has_comparison = (
+            self.pairs_considered > 0
+            or self.cross_view_pairs_admitted > 0
+            or self.cross_revision_pairs_admitted > 0
+        )
+        # A relationship graph with candidate pairs but no comparable subject at
+        # all is a coverage gap. A sheet set with no related page pairs has
+        # nothing to compare, so that absence is not an analysis failure.
+        no_subject_gap = (
+            not has_comparison and self.related_page_pairs_without_subject > 0
+        )
         return (
             self.complete
+            and not no_subject_gap
             and self.pairs_refused == 0
             and cross_view_engineering_gap(self) is None
             and self.cross_view_pairs_refused == 0
@@ -431,6 +462,34 @@ class NativeComparisonReport:
             and cross_revision_engineering_gap(self) is None
             and not int(self.cross_revision_quarantined_candidates or 0)
         )
+
+    @property
+    def engineering_gap_reason(self) -> str | None:
+        """A deterministic reason when engineering coverage is not complete."""
+        if self.engineering_complete:
+            return None
+        if not self.complete:
+            return self.reason or f"status:{self.status}"
+        if (
+            self.related_page_pairs_without_subject > 0
+            and self.pairs_considered <= 0
+            and self.cross_view_pairs_admitted <= 0
+            and self.cross_revision_pairs_admitted <= 0
+        ):
+            return "no_comparable_subjects"
+        if self.pairs_refused:
+            return "pairs_refused"
+        if cross_view_engineering_gap(self) is not None:
+            return "cross_view_engineering_gap"
+        if self.cross_view_pairs_refused or self.cross_view_refusal_events:
+            return "cross_view_refused"
+        if self.cross_view_quarantined_candidates:
+            return "cross_view_quarantined_candidate"
+        if cross_revision_engineering_gap(self) is not None:
+            return "cross_revision_engineering_gap"
+        if self.cross_revision_quarantined_candidates:
+            return "cross_revision_quarantined_candidate"
+        return "engineering_coverage_incomplete"
 
     @property
     def cross_view_limited(self) -> bool:
@@ -464,6 +523,10 @@ class NativeComparisonReport:
                 self.pairs_suppressed_by_subject_anchor
             ),
             "subject_pages_covered": self.subject_pages_covered,
+            "related_page_pairs": self.related_page_pairs,
+            "related_page_pairs_without_subject": (
+                self.related_page_pairs_without_subject
+            ),
             "pair_selection": self.pair_selection,
             "equal_comparisons": self.equal_comparisons,
             "different_comparisons": self.different_comparisons,
@@ -565,6 +628,7 @@ class NativeComparisonReport:
             ),
             "cross_revision_limited": bool(self.cross_revision_limited),
             "engineering_complete": bool(self.engineering_complete),
+            "engineering_gap_reason": self.engineering_gap_reason,
             "duration_ms": round(float(self.duration_ms), 3),
             "reason": self.reason,
         }
@@ -590,6 +654,7 @@ class _PageContext:
     drawing_type: str | None
     drawing_category: str | None
     discipline: str | None
+    drawing_title: str | None
     scale: str | None
     revision: str | None
     revision_ambiguous: bool
@@ -1494,6 +1559,11 @@ def _contexts(db: Database, run_id: str) -> dict[str, _PageContext]:
                 if identity
                 else None
             ),
+            drawing_title=(
+                str(identity.get("drawing_title") or "").strip() or None
+                if identity
+                else None
+            ),
             scale=(
                 str(identity.get("scale") or "").strip() or None
                 if identity
@@ -1517,6 +1587,7 @@ def _admitted_observations(
     contexts: Mapping[str, _PageContext],
     *,
     include_ocr: bool,
+    include_general_annotations: bool = True,
 ) -> dict[str, DimensionObservation]:
     out: dict[str, DimensionObservation] = {}
     admitted_bases = {DIM_BASIS_NATIVE_TAGGED_CHAIN}
@@ -1566,7 +1637,165 @@ def _admitted_observations(
                 observation.unit,
                 observation.unit_basis,
             )] = observation
+    if include_general_annotations:
+        # General printed-dimension annotations are projected through the same
+        # comparison contract. Only an admitted annotation (line + terminations
+        # + agreeing declared scale) with a conservative printed-mark
+        # association is present in this adapter.
+        for puid, ctx in contexts.items():
+            for observation in general_annotation_dimensions(
+                db, run_id, puid, ctx.source_identifier
+            ):
+                out[stable_hash(
+                    "v1-native-observation",
+                    observation.page_uid,
+                    observation.element_identifier,
+                    observation.property_name,
+                    observation.direction,
+                    observation.value,
+                    observation.unit,
+                    observation.unit_basis,
+                )] = observation
     return out
+
+
+#: A printed title that identifies a sheet as a section/detail sheet. Two plan
+#: sheets that both call out the same section/detail sheet are working from the
+#: same engineering context (for example the four quadrants of one foundation
+#: plan that all point at the same section sheet). This is used only to admit
+#: general-annotation subjects that already carry the same printed mark,
+#: property, direction, unit and scale; it never invents a mark or a value.
+_SECTION_OR_DETAIL_TITLE_RE = re.compile(
+    r"(?:SNI[DÐ]|DEILI|SECTION|DETAIL)", re.IGNORECASE
+)
+
+
+def _shared_section_context_pairs(
+    graph: Any,
+    contexts: Mapping[str, "_PageContext"] | None,
+) -> tuple[set[frozenset[str]], dict[tuple[tuple, frozenset[str]], dict[str, Any]]]:
+    """Sibling plan pages that call out the same section/detail sheet.
+
+    A direct graph pair remains the primary relation. This second, bounded
+    admission covers sheets of one drawing split across several pages (the
+    reference-production foundation plan is printed as ``1/4``..``4/4``); they
+    are not directly related to one another, but each calls out the same
+    section/detail sheet. The pair must share discipline and project, both pages
+    must have current source identity, and the shared target must itself be a
+    section/detail sheet. No pair is inferred from a mere mention or a
+    title-block note.
+    """
+    if graph is None or not contexts:
+        return set(), {}
+    reference_targets: dict[str, set[str]] = {}
+    for relationship in getattr(graph, "relationships", ()):
+        if relationship.edge_type != EDGE_DRAWING_REFERENCES:
+            continue
+        if not relationship.is_resolved:
+            continue
+        src = relationship.source_page_uid
+        tgt = relationship.target_page_uid
+        if not src or not tgt or src == tgt:
+            continue
+        if src not in contexts or tgt not in contexts:
+            continue
+        reference_targets.setdefault(src, set()).add(tgt)
+    section_targets = {
+        puid
+        for puid, ctx in contexts.items()
+        if ctx.drawing_title
+        and _SECTION_OR_DETAIL_TITLE_RE.search(ctx.drawing_title)
+    }
+    if not section_targets:
+        return set(), {}
+    pairs: set[frozenset[str]] = set()
+    evidence: dict[tuple[tuple, frozenset[str]], dict[str, Any]] = {}
+    pages = sorted(reference_targets)
+    for index, first in enumerate(pages):
+        for second in pages[index + 1 :]:
+            shared = reference_targets[first] & reference_targets[second]
+            if not shared or first == second:
+                continue
+            shared_sections = shared & section_targets
+            if not shared_sections:
+                continue
+            a = contexts[first]
+            b = contexts[second]
+            if not (a.source_ok and b.source_ok and a.identity_ok and b.identity_ok):
+                continue
+            if not a.discipline or a.discipline != b.discipline:
+                continue
+            if not a.project or a.project != b.project:
+                continue
+            if a.project_ambiguous or b.project_ambiguous:
+                continue
+            pairs.add(frozenset((first, second)))
+            evidence[frozenset((first, second))] = {
+                "edge_basis": "shared_section_reference_context",
+                "shared_target_page_uids": sorted(shared_sections),
+                "shared_target_identifiers": sorted(
+                    str(contexts[puid].source_identifier or "")
+                    for puid in shared_sections
+                    if contexts.get(puid)
+                ),
+                "discipline": a.discipline,
+                "project": a.project,
+            }
+    return pairs, evidence
+
+
+def _general_annotation_subjects(
+    observations: Mapping[str, DimensionObservation],
+    graph: Any,
+    contexts: Mapping[str, "_PageContext"] | None = None,
+) -> tuple[
+    dict[tuple, set[frozenset[str]]],
+    dict[tuple[tuple, frozenset[str]], dict[str, Any]],
+]:
+    """Related page pairs that share a general-annotation type-level subject.
+
+    A pair is admitted only when both pages carry the same printed mark and the
+    same property/direction, and the existing relationship graph already joins
+    those pages, or when both pages are sibling parts of one plan that call out
+    the same section/detail sheet. No mark, value or relationship is invented
+    and no same-value shortcut is used.
+    """
+    related = graph.resolved_page_pairs() if graph is not None else frozenset()
+    shared_pairs, shared_evidence = _shared_section_context_pairs(graph, contexts)
+    if not related and not shared_pairs:
+        return {}, {}
+    pages_by_subject: dict[tuple, set[str]] = {}
+    for observation in observations.values():
+        if observation.basis != DIM_BASIS_NATIVE_GENERAL_ANNOTATION:
+            continue
+        pages_by_subject.setdefault(
+            dimension_subject(observation), set()
+        ).add(observation.page_uid)
+    out: dict[tuple, set[frozenset[str]]] = {}
+    relationship_by_pair: dict[tuple[tuple, frozenset[str]], dict[str, Any]] = {}
+    for subject, pages in pages_by_subject.items():
+        pairs = {
+            pair
+            for pair in related
+            if len(pair) == 2 and pair <= pages
+        }
+        for pair in shared_pairs:
+            if pair <= pages:
+                pairs.add(pair)
+                relationship_by_pair[(subject, pair)] = {
+                    **dict(shared_evidence.get(pair) or {}),
+                    "element_mark": _subject_mark(subject),
+                    "properties": [subject[1]] if len(subject) > 1 else [],
+                    "shared_context_basis": "same_section_or_detail_reference",
+                }
+        if pairs:
+            out[subject] = pairs
+    return out, relationship_by_pair
+
+
+def _subject_mark(subject: tuple) -> str:
+    identifier = str(subject[0] if subject else "")
+    return identifier.split(":", 1)[1] if identifier.upper().startswith("TYPELEVEL:") else identifier
 
 
 def _edge_subjects(graph: Any) -> tuple[dict[tuple, set[frozenset[str]]], dict[tuple, dict]]:
@@ -1697,6 +1926,10 @@ def _comparison_record(
         if obs is not None and obs.basis == DIM_BASIS_OCR_CORROBORATED_CHAIN
     )
     ocr_involved = bool(ocr_sides)
+    annotation_involved = any(
+        obs is not None and obs.basis == DIM_BASIS_NATIVE_GENERAL_ANNOTATION
+        for obs in (source, target)
+    )
     cross_view = bool(view_evidence)
     oriented_revision_pair = _revision_proof_for_comparator(
         revision_pair, src_page, tgt_page
@@ -1705,6 +1938,8 @@ def _comparison_record(
     pipeline = (
         "v1_ocr_assisted"
         if ocr_involved
+        else "v1_general_annotation"
+        if annotation_involved
         else "v1_cross_view"
         if cross_view
         else "v1_cross_revision"
@@ -1818,9 +2053,19 @@ def _comparison_record(
         "comparison_family": "dimension_consistency",
         "comparison_pipeline": pipeline,
         "pipeline": pipeline,
-        "evidence_class": "ocr_geometry_corroborated" if ocr_involved else "verified",
+        "evidence_class": (
+            "ocr_geometry_corroborated"
+            if ocr_involved
+            else "native_geometry_mark_association"
+            if annotation_involved
+            else "verified"
+        ),
         "provenance_class": (
-            "deterministic_ocr_corroborated" if ocr_involved else "deterministic_native"
+            "deterministic_ocr_corroborated"
+            if ocr_involved
+            else "deterministic_native_advisory"
+            if annotation_involved
+            else "deterministic_native"
         ),
         "ocr_assisted": ocr_involved,
         "ocr_corroborated_sides": ocr_sides,
@@ -1834,6 +2079,8 @@ def _comparison_record(
         "classification": (
             "revision_change"
             if cross_revision and outcome == DCMP_DIFFERENT
+            else "mark_association"
+            if annotation_involved
             else None
         ),
         "correspondence_basis": (
@@ -1841,6 +2088,8 @@ def _comparison_record(
             if cross_revision
             else CROSS_VIEW_CORRESPONDENCE
             if cross_view
+            else "printed_element_mark+dimension_line_association"
+            if annotation_involved
             else "explicit_element_mark+shared_element_mark_edge"
         ),
         "comparison_method": "skill_dimension.compare_dimension_pairs",
@@ -1914,6 +2163,8 @@ def _comparison_record(
             )
             else "ocr_corroborated_candidate"
             if ocr_involved
+            else "native_mark_association_candidate"
+            if annotation_involved
             else "verified_native"
         ),
         "relationship": relationship_payload,
@@ -2061,6 +2312,9 @@ def _enrich_candidate(candidate: Any, record: Mapping[str, Any]) -> Any:
     cross_view_scope = bool(cross_view)
     revision_pair = dict(record.get("revision_pair") or {})
     cross_revision_scope = bool(revision_pair)
+    annotation_scope = (
+        str(record.get("pipeline") or "") == "v1_general_annotation"
+    )
     comparison = dict(candidate.comparison or {})
     comparison.update(
         {
@@ -2072,12 +2326,14 @@ def _enrich_candidate(candidate: Any, record: Mapping[str, Any]) -> Any:
                 if cross_view_scope
                 else "type_level"
             ),
-            "element_type": ELEMENT_TYPE_COLUMN,
+            "element_type": record.get("element_type") or ELEMENT_TYPE_COLUMN,
             "correspondence_basis": (
                 CROSS_REVISION_CORRESPONDENCE
                 if cross_revision_scope
                 else CROSS_VIEW_CORRESPONDENCE
                 if cross_view_scope
+                else "printed_element_mark+dimension_line_association"
+                if annotation_scope
                 else "explicit_element_mark+shared_element_mark_edge"
             ),
             "comparison_method": "skill_dimension.compare_dimension_pairs",
@@ -2117,6 +2373,8 @@ def _enrich_candidate(candidate: Any, record: Mapping[str, Any]) -> Any:
                 if cross_revision_scope
                 else "advisory_type_level_cross_view"
                 if cross_view_scope
+                else "advisory_type_level_printed_mark_association"
+                if annotation_scope
                 else "advisory_type_level_type_comparison"
             ),
             "source_view_key": (
@@ -2179,6 +2437,13 @@ def _enrich_candidate(candidate: Any, record: Mapping[str, Any]) -> Any:
         "hann staðfestir ekki hönnunarvillu og er aðeins vísbending sem þarf "
         "verkfræðilega yfirferð."
     ).strip()
+    if annotation_scope:
+        uncertainty = (
+            f"{uncertainty} Annar eða báðir hlutar koma úr almennri "
+            "málsetningarskráningu sem var tengd prentuðu gerðarmerki með "
+            "rúmfræði málsetningarlínunnar; tengingin er ályktun, ekki staðfest "
+            "eign tengingar, og verður að vera yfirfarin af verkfræðingi."
+        )
     if cross_view_scope:
         uncertainty = (
             f"{uncertainty} Samanburðurinn er innan sömu teikningar milli "
@@ -2398,9 +2663,19 @@ def _enrich_candidate(candidate: Any, record: Mapping[str, Any]) -> Any:
     return replace(
         candidate,
         title_is=(
-            f"{title_prefix} milli teikninga (gerðarstig, OCR-studningur)"
+            f"{title_prefix} milli teikninga (gerðarstig, "
+            "prentað gerðarmerki)"
+            if annotation_scope
+            else f"{title_prefix} milli teikninga (gerðarstig, OCR-studningur)"
             if ocr_assisted
             else f"{title_prefix} milli teikninga (gerðarstig)"
+        ),
+        summary_is=(
+            f"{candidate.summary_is} Tengt prentuðu gerðarmerki með "
+            "rúmfræðilegri nálægð við málsetningarlínuna; tengingin er "
+            "vísbending og krefst yfirferðar."
+            if annotation_scope
+            else candidate.summary_is
         ),
         comparison=comparison,
         uncertainty_is=uncertainty,
@@ -2875,6 +3150,18 @@ def run_native_dimension_comparison(
         if graph is None:
             graph = build_cross_drawing_graph(db, run_id)
         subjects, edge_by_subject_pair = _edge_subjects(graph)
+        annotation_subjects, annotation_contexts = _general_annotation_subjects(
+            observations, graph, contexts
+        )
+        if annotation_subjects:
+            # Additive candidate subjects from the general annotation adapter.
+            # They use the same comparator, relation gate and finding lifecycle;
+            # only the subject gate is new.
+            subjects = {**subjects, **annotation_subjects}
+            edge_by_subject_pair = {
+                **edge_by_subject_pair,
+                **annotation_contexts,
+            }
         proven_revision_pairs = _proven_revision_page_pairs(contexts)
         input_digest = stable_hash(
             "v1-native-dimension-comparison-input",
@@ -3017,6 +3304,32 @@ def run_native_dimension_comparison(
                     reason = REFUSAL_OBSERVATION_MISSING
                 else:
                     reason = left.refusal_for_pair(right)
+                    if reason == REFUSAL_REVISION_MISMATCH:
+                        # A type-level printed-mark subject on two *different*
+                        # sheet numbers is not a revision of one base drawing.
+                        # The reference foundation plan is split into 1/4..4/4
+                        # and its parts carry independent issue letters; that
+                        # is not evidence of a changed U1/U2 type. Do not turn
+                        # a different-sheet issue letter into a revision claim.
+                        # The shared section/detail context and the identical
+                        # printed mark/property/direction/unit/scale still gate
+                        # the subject. Same-sheet revision pairs keep the full
+                        # CORE 3B proof requirement below.
+                        shared_context = annotation_contexts.get((subject, pair))
+                        if (
+                            isinstance(shared_context, Mapping)
+                            and shared_context.get("edge_basis")
+                            == "shared_section_reference_context"
+                            and left.source_identifier
+                            and right.source_identifier
+                            and left.source_identifier != right.source_identifier
+                        ):
+                            reason = None
+                            shared_context["source_revision"] = left.revision
+                            shared_context["target_revision"] = right.revision
+                            shared_context["revision_basis"] = (
+                                "different_sheet_numbers_type_level_no_revision_claim"
+                            )
                     if reason == REFUSAL_REVISION_MISMATCH:
                         # CORE 3B: a revision difference is normally refused.
                         # The only exception is an explicit, fully proven
@@ -3220,6 +3533,14 @@ def run_native_dimension_comparison(
         # Only subjects with an admitted shared-mark candidate can ever be
         # compared. Restricting the comparator input keeps the work bounded by
         # persisted shared subjects instead of every extracted dimension.
+        related_page_pairs = (
+            frozenset(graph.resolved_page_pairs()) if graph is not None else frozenset()
+        )
+        subject_page_pairs = (
+            set().union(*(set(pairs) for pairs in subjects.values()))
+            if subjects
+            else set()
+        )
         candidate_subjects = set(subjects)
         comparison_observations = tuple(
             observation
@@ -3520,6 +3841,10 @@ def run_native_dimension_comparison(
             pairs_refused=len(refusal_reason),
             pairs_suppressed_by_subject_anchor=pairs_suppressed,
             subject_pages_covered=len(covered_pages),
+            related_page_pairs=len(related_page_pairs),
+            related_page_pairs_without_subject=len(
+                related_page_pairs - subject_page_pairs
+            ),
             pair_selection=pair_selection,
             equal_comparisons=len(equal_pairs),
             different_comparisons=len(conflicts),

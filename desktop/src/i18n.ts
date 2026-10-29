@@ -803,6 +803,10 @@ const is: Record<string, string> = {
     "V2 verkfræðigreining: ÓLOKIÐ — {n} óleystar skylduspurningar. Þetta er ekki fullbúin verkfræðileg yfirferð.",
   "results.mode.v2.fixture":
     "DEV/gervigögn: þessi niðurstaða er byggð á stöðluðum gerviviðbrögðum (engin raunþjónusta var notuð). Niðurstöðurnar eru prófunargögn, ekki raunveruleg greining.",
+  "results.mode.v2.localOnly":
+    "Staðbundin greining lauk án valfrjálsrar gervigreindaraðstoðar; engar beiðnir voru sendar til utanaðkomandi þjónustu.",
+  "results.mode.v2.nativeGap":
+    "{n} opin skilyrðisatriði eru raunveruleg staðbundin takmörkun við bindingu prentaðra málsetninga, ekki vinnsluvilla. Gervigreindarlestur getur ekki einn og sér lokað þeim.",
   "results.review.title": "Staða yfirferðar",
   "results.review.progress": "{reviewed} af {total} athugasemdum yfirfarnar",
   "results.review.notReviewed": "Óyfirfarin",

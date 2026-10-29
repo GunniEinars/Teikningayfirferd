@@ -181,6 +181,93 @@ def _latest_pass(db: Any, run_id: str):
     return rows[0] if rows else None
 
 
+def _merged_current_completeness_rows(
+    db: Any,
+    run_id: str,
+    selected_pass: Any,
+    page_sha_by_uid: dict[str, str],
+    current_page_uids: set[str],
+) -> list:
+    """Newest completed same-policy coverage row for every page.
+
+    A deliberate Full Review can revalidate only the pages whose persisted
+    geometry is stale. That incremental pass is authoritative for the pages it
+    touched, but it must not hide the still-current coverage of unchanged pages
+    from the preceding completed pass. Selecting only the latest pass would
+    report "4 of 44 pages assessed" after a four-page geometry cleanup even
+    though all 44 pages carry a completed read-coverage result.
+
+    The merge is deliberately narrow and fail-closed:
+
+    * only completed, enabled passes under the selected pass's exact index
+      policy are considered;
+    * the newest row per page wins, so a newer partial/unread result can never
+      be replaced by an older full one;
+    * a row whose source SHA-256 no longer matches the current page is dropped;
+    * a page that is no longer extracted or is blocked by a pending/failed
+      index state is dropped;
+    * a carried-forward row with no v17 identity snapshot is dropped unless its
+      identity was explicitly not applicable, so a legacy row can never borrow
+      a live identity it did not interpret.
+
+    The caller only uses this for the default run-level projection. An explicit
+    ``pass_id`` request keeps the strict single-pass history.
+    """
+
+    if selected_pass is None:
+        return []
+    policy = str(_row_value(selected_pass, "policy_version") or "")
+    if not policy:
+        return []
+    blocked_index_pages = {
+        str(row["page_uid"])
+        for row in _rows(
+            db,
+            "SELECT page_uid FROM index_states WHERE run_id = ? AND status IN (?, ?, ?)",
+            (run_id, INDEX_PENDING, INDEX_PROCESSING, INDEX_FAILED),
+        )
+    }
+    pass_rows = _rows(
+        db,
+        "SELECT pass_id FROM analysis_run_passes WHERE analysis_run_id = ? "
+        "AND status = 'completed' AND feature_enabled = 1 "
+        "AND policy_version = ? ORDER BY started_at, rowid",
+        (run_id, policy),
+    )
+    by_page: dict[str, Any] = {}
+    for pass_row in pass_rows:
+        for row in _rows(
+            db,
+            "SELECT * FROM analysis_run_pass_completeness "
+            "WHERE analysis_run_id = ? AND pass_id = ? ORDER BY page_uid",
+            (run_id, str(pass_row["pass_id"])),
+        ):
+            page_uid = str(row["page_uid"])
+            if page_uid not in current_page_uids or page_uid in blocked_index_pages:
+                by_page.pop(page_uid, None)
+                continue
+            current_sha = str(page_sha_by_uid.get(page_uid) or "").upper()
+            row_sha = str(_row_value(row, "source_file_sha256") or "").upper()
+            if current_sha and row_sha and current_sha != row_sha:
+                # The source changed after this pass; its row is not current.
+                by_page.pop(page_uid, None)
+                continue
+            if str(pass_row["pass_id"]) != str(selected_pass["pass_id"]):
+                snapshot = _row_value(row, "identity_snapshot_json")
+                applicability = str(
+                    _row_value(row, "identity_applicability") or ""
+                )
+                if (
+                    (snapshot is None or str(snapshot) == "")
+                    and applicability not in ("not_applicable", "not_evaluated")
+                ):
+                    # A pre-v17 row cannot prove the identity it interpreted.
+                    by_page.pop(page_uid, None)
+                    continue
+            by_page[page_uid] = row
+    return [by_page[page_uid] for page_uid in sorted(by_page)]
+
+
 def _row_value(row: Any, key: str, default: Any = None) -> Any:
     """Read one column from a sqlite row without assuming a concrete row type."""
 
@@ -425,7 +512,8 @@ def build_coverage_summary(
     page_rows = _rows(
         db,
         """
-        SELECT rp.page_uid, p.extraction_status, p.requires_alternative, p.char_count
+        SELECT rp.page_uid, p.extraction_status, p.requires_alternative,
+               p.char_count, p.sha256 AS source_sha256
         FROM run_pages rp
         JOIN pages p ON p.page_uid = rp.page_uid
         WHERE rp.run_id = ?
@@ -433,6 +521,16 @@ def build_coverage_summary(
         (run_id,),
     )
     pages_total = len(page_rows)
+    page_sha_by_uid = {
+        str(row["page_uid"]): str(row["source_sha256"] or "")
+        for row in page_rows
+    }
+    current_page_uids = {
+        str(row["page_uid"])
+        for row in page_rows
+        if str(row["extraction_status"])
+        in (PAGE_EXTRACTED, PAGE_ALTERNATIVE_REQUIRED)
+    }
     extraction = {
         PAGE_EXTRACTED: 0,
         PAGE_ALTERNATIVE_REQUIRED: 0,
@@ -473,9 +571,12 @@ def build_coverage_summary(
     resolution = {str(row["resolution_status"]): int(row["n"]) for row in resolution_rows}
 
     completeness_rows: list = []
+    merged_current = False
     if selected_pass is not None:
-        # Pass-scoped coverage is authoritative for the current pass. Earlier
-        # passes remain in the history table and are never merged in.
+        # Strict single-pass scope for an explicit pass request. For the default
+        # run-level projection, a completed incremental pass is merged with the
+        # preceding completed same-policy pass so unchanged pages keep their
+        # current read coverage (see _merged_current_completeness_rows).
         completeness_rows = _rows(
             db,
             """
@@ -486,6 +587,22 @@ def build_coverage_summary(
             (run_id, str(selected_pass["pass_id"])),
         )
         feature_enabled = bool(int(selected_pass["feature_enabled"]))
+        if (
+            pass_id is None
+            and str(selected_pass["status"]) == "completed"
+            and feature_enabled
+            and str(_row_value(selected_pass, "policy_version") or "")
+        ):
+            merged = _merged_current_completeness_rows(
+                db,
+                run_id,
+                selected_pass,
+                page_sha_by_uid,
+                current_page_uids,
+            )
+            if merged:
+                completeness_rows = merged
+                merged_current = True
     elif _table_exists(db, "analysis_run_completeness"):
         # Compatibility path for a database written by the v15 remediation
         # before pass history existed. The row is still run-scoped; it is never
@@ -592,6 +709,18 @@ def build_coverage_summary(
             else APPLICABILITY_NOT_EVALUATED
         )
         live_identity = identity_by_page.get(page_uid)
+        # A merged run-level row is attributed to the pass that wrote it, not
+        # necessarily the latest incremental pass. Its own snapshot proves that
+        # attribution; the latest pass is only the display's pass metadata.
+        row_pass_id = str(_row_value(row, "pass_id") or "")
+        identity_pass_id = (
+            row_pass_id
+            or (
+                str(selected_pass["pass_id"])
+                if selected_pass is not None
+                else pass_id
+            )
+        )
         snapshot_raw = (
             _row_value(row, "identity_snapshot_json")
             if selected_pass is not None
@@ -628,7 +757,7 @@ def build_coverage_summary(
                 and source_matches
                 and pass_snapshot.get("full_identifier")
                 and str(pass_snapshot.get("coverage_pass_id") or "")
-                == str(selected_pass["pass_id"])
+                == str(identity_pass_id or "")
             )
         else:
             # Compatibility path for a v16 pass row written before identity
@@ -642,11 +771,7 @@ def build_coverage_summary(
                 db=db,
                 run_id=run_id,
                 selected_pass=selected_pass,
-                pass_id=(
-                    str(selected_pass["pass_id"])
-                    if selected_pass is not None
-                    else pass_id
-                ),
+                pass_id=identity_pass_id,
                 completeness_row=row,
             )
         selected = bool(
@@ -971,10 +1096,17 @@ def build_coverage_summary(
 
     pages_evaluated = len(completeness_rows)
     if selected_pass is not None and pages_evaluated < pages_total:
-        limitations.append(
-            f"{pages_total - pages_evaluated} page(s) were not evaluated in the "
-            "current coverage pass"
-        )
+        missing = pages_total - pages_evaluated
+        if merged_current:
+            limitations.append(
+                f"{missing} page(s) have no completed read-coverage result "
+                "under the current index policy"
+            )
+        else:
+            limitations.append(
+                f"{missing} page(s) were not evaluated in the "
+                "current coverage pass"
+            )
 
     if pages_total == 0:
         status = NOT_EVALUATED

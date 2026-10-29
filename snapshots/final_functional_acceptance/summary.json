@@ -1,0 +1,251 @@
+{
+  "record": "final functional acceptance, 2026-10-29",
+  "source_tree": {
+    "head": "b39cdd52589ffcb117004f7246549d2fcf46726b",
+    "tree": "3e20aed7a4a8fe7297478df660fdf90d4048fc19",
+    "state": "working tree contains the prior unreleased engineering slices plus the acceptance re-index correction, the closeout geometry-reuse correction, the incremental coverage-pass projection correction and the Results clarity copy; not committed or pushed"
+  },
+  "gui": {
+    "application": "Tauri/WebView2 source dev app",
+    "isolated_root": "C:/Users/goe/AppData/Local/Temp/kilo/final_acceptance/gui",
+    "project_id": "prj-accept-17184",
+    "run_id": "run-20261028-214142-3455925e",
+    "pre_existing_versions": {
+      "index_rule": "2.6.0",
+      "dimension_annotations": "2.1.0",
+      "page_geometry": "2.0.0"
+    },
+    "after_full_review": {
+      "index_rule": "2.7.0",
+      "dimension_annotations": "2.3.0 (2982 rows)",
+      "page_geometry": "2.1.0 (40 rows; 4 raster pages have no vector geometry)",
+      "contract": "1.26.0"
+    },
+    "comparisons": 9,
+    "comparison_outcomes": {
+      "equal_comparable": 9
+    },
+    "comparison_subjects": [
+      "U1 2000 mm horizontal (C50.131 -> C50.132/133/134, 3)",
+      "U1 2000 mm vertical (C50.131 -> C50.132/133/134, 3)",
+      "U2 1500 mm horizontal (C50.131 -> C50.132/133/134, 3)"
+    ],
+    "both_sides_examined": true,
+    "source_evidence_points": 9,
+    "target_evidence_points": 9,
+    "findings": 1,
+    "finding_review": {
+      "finding_id": 1,
+      "category": "drawing_set_consistency",
+      "status": "accepted",
+      "revision": 1,
+      "persisted_after_restart": true
+    },
+    "repeated_full_review": {
+      "second_pass": "geometry already 2.1.0; 4 pages without vector geometry were re-extracted before the refinement",
+      "third_pass": "pending_before=0, extracted_now=0; still 9 comparisons and 1 accepted finding",
+      "duplicate_comparisons": 0,
+      "duplicate_findings": 0
+    },
+    "read_coverage_after_closeout": {
+      "pages_evaluated": 44,
+      "pages_total": 44,
+      "identity_resolved": 44,
+      "coverage_status": "analyzed_with_findings",
+      "engineering_rules": "complete",
+      "pass_id": "covpass-b25f847e2ffe43e588a375904041cf76",
+      "strict_incremental_pass_pages": 4,
+      "note": "the run-level projection merges the newest completed same-policy row per page; the strict incremental pass remains 4 pages"
+    },
+    "reports": {
+      "management": {
+        "pages": 6,
+        "bytes": 241274,
+        "sha256": "9842B3495F296E0D5E18A94E34800FD0228DDE41AFABEC243277945888A9C19E",
+        "contains": "9 comparisons, U1/U2",
+        "note": "exported before the incremental coverage-pass projection correction; comparison/evidence/review content unchanged"
+      },
+      "detailed": {
+        "pages": 45,
+        "bytes": 1750442,
+        "sha256": "3313D8A44B69263AA4A03D860DB199F5E7FDD5DD7F1EEA26DBBD9CAC286B01CC",
+        "contains": "accepted review and reviewer note; local analysis, DeepSeek not used, 0 external responses",
+        "note": "exported before the incremental coverage-pass projection correction; any read-coverage line reflects the old 4/44 projection"
+      }
+    },
+    "created_project": {
+      "project_id": "prj-18e2fbc15c5227a8",
+      "name": "Final Acceptance New",
+      "pdf_count": 2,
+      "full_review_completed": true,
+      "comparisons": 2,
+      "equal_comparisons": 2,
+      "findings": 1
+    }
+  },
+  "v2_coverage": {
+    "pages_total": 44,
+    "requirements_completed": {
+      "dimension_consistency": 44,
+      "evidence_finding_validation": 44
+    },
+    "execution_status": "completed",
+    "engineering_complete": false,
+    "partial_coverage": true,
+    "provider_live": false,
+    "live_requests": 0,
+    "provider_fixture": null,
+    "failed_tasks": 0,
+    "open_mandatory_questions": 43,
+    "open_advisory_questions": 0,
+    "question_origin": "dimensions_not_comparable",
+    "question_classification": {
+      "require_optional_external_vision": 0,
+      "require_native_element_property_binding": 43,
+      "pages_with_local_mark_associated_subjects": 4,
+      "mark_associated_annotations": 24,
+      "resolved_local_comparisons": 9,
+      "pages_without_closed_footprint_mark_association": 39,
+      "pages_without_a_question": 1
+    },
+    "note": "the 43 questions are mandatory native-binding gaps; V2's own text-span/chain layer does not consume the V1 general-annotation subjects, so the 9 V1 comparisons do not reduce the V2 question count. No enabled local stage was skipped."
+  },
+  "ocr_limitation": {
+    "image_17184": {
+      "pages": 5,
+      "native_text_spans": 0,
+      "persisted_page_geometry_rows": 0,
+      "ocr_regions": 65,
+      "annotations": 74,
+      "engineering_level_b_advisory": 74,
+      "geometry_corroborated": 0,
+      "comparison_admitted": 0,
+      "comparisons": 0,
+      "findings_phase3": 12,
+      "missing_evidence": [
+        "native vector dimension line",
+        "termination/extension ticks",
+        "closed footprint",
+        "declared scale",
+        "printed unit",
+        "printed element mark association"
+      ]
+    },
+    "mixed_17184": {
+      "pages": 3,
+      "ocr_regions": 27,
+      "annotations": 64,
+      "native_supported_linear_dimensions": 20,
+      "native_ambiguous": 2,
+      "ocr_observed_level_b": 42,
+      "closed_footprint_mark_associations": 0,
+      "comparison_admitted": 0,
+      "comparisons": 0,
+      "findings_phase3": 8
+    },
+    "conclusion": "No existing OCR geometry, mark or dimension association can safely support a real comparable subject in these fixtures. Admission was not weakened; cross-drawing OCR comparison remains an explicit functional limitation."
+  },
+  "backend": {
+    "legacy_116": {
+      "run_id": "run-20261029-104544-b0126c76",
+      "identities": 116,
+      "v2_comparisons": 330,
+      "v1_comparisons": 4,
+      "total_comparisons": 334,
+      "findings": 38,
+      "finding_categories": {
+        "conflicting_marker_target": 20,
+        "missing_or_unresolved_target": 18
+      },
+      "preserved_read_only": true
+    },
+    "image_17184": {
+      "run_id": "run-20261029-105549-d6aa8ae3",
+      "pages": 5,
+      "ocr_regions": 65,
+      "annotations": 74,
+      "comparison_eligible_annotations": 0,
+      "annotations_as_advisory_ocr_text": 74,
+      "comparisons": 0,
+      "findings": 12,
+      "finding_categories": {
+        "conflicting_drawing_identity": 5,
+        "missing_or_unresolved_target": 7
+      },
+      "note": "one OCR attempt was interrupted; the retry completed 5/5 pages and preserved the interrupted row as history. The fail-closed run-level read-coverage projection is 2/5 because the interrupted pass is not current; this does not change the advisory-only OCR evidence conclusion."
+    },
+    "mixed_17184": {
+      "run_id": "run-20261029-105550-7afe27e4",
+      "pages": 3,
+      "ocr_regions": 27,
+      "annotations": 64,
+      "annotation_status": {
+        "supported": 20,
+        "ambiguous": 2,
+        "observed": 42
+      },
+      "comparison_eligible_annotations": 0,
+      "comparisons": 0,
+      "findings": 8,
+      "finding_categories": {
+        "conflicting_drawing_identity": 3,
+        "missing_or_unresolved_target": 4,
+        "unexpected_duplicate_identifier": 1
+      }
+    }
+  },
+  "tests": {
+    "focused_regression": "124 focused engineering tests passed before the coverage projection correction; 88 coverage-related tests passed after it",
+    "full_python": {
+      "batches": [
+        {"batch": 1, "passed": 567, "skipped": 11, "duration_s": 351.96},
+        {"batch": 2, "passed": 618, "skipped": 4, "duration_s": 445.01},
+        {"batch": 3, "passed": 612, "skipped": 0, "duration_s": 223.38},
+        {"batch": 4, "passed": 689, "skipped": 3, "duration_s": 188.44}
+      ],
+      "passed": 2486,
+      "skipped": 18,
+      "failed": 0,
+      "duration_s": 1208.79,
+      "note": "220 modules, the same files as `python -m pytest tests -q`, split into four alphabetical batches; OCR-engine/real-inference tests skipped without the isolated .venv-ocr environment"
+    },
+    "new_regression_cases": [
+      "test_existing_run_reextracts_stale_geometry_on_process",
+      "test_page_without_vector_geometry_is_not_reextracted_every_pass",
+      "test_new_run_reuses_extraction (existing; now passes)",
+      "test_incremental_completed_pass_keeps_unchanged_page_coverage",
+      "test_incremental_pass_does_not_merge_past_changed_source_or_disabled"
+    ]
+  },
+  "defect_found": {
+    "symptom": "the first GUI Full Review of the existing 17184 project advanced index 2.6.0 -> 2.7.0 and annotations 2.1.0 -> 2.3.0 but left geometry 2.0.0, producing 0 comparisons",
+    "root_cause": "the existing-run processing path did not revalidate persisted geometry; the stale-geometry requeue only ran during discovery, which a deliberate Full Review of an unchanged project does not repeat",
+    "correction": "ProcessingController.process now requeues pages with an older persisted geometry version and marks their index evidence pending; pages with no persisted vector geometry are not re-extracted repeatedly",
+    "schema_change": false,
+    "rerun": "geometry 2.1.0 and 9 equal comparisons; third repeated pass extracted 0 pages"
+  },
+  "closeout_defects": [
+    {
+      "symptom": "a new run over an unchanged collection re-extracted text/image-only pages and reported reused_pages=0",
+      "root_cause": "the new-run geometry check treated an absent persisted geometry version as stale while the processing path treats it as nothing to invalidate",
+      "correction": "an absent geometry version is current for reuse; only a persisted older version is requeued",
+      "schema_change": false,
+      "test": "tests/test_controller.py::test_new_run_reuses_extraction"
+    },
+    {
+      "symptom": "Results reported 4 of 44 pages assessed and 4 resolved identities after a four-page geometry-cleanup pass",
+      "root_cause": "the run-level coverage projection selected only the newest incremental pass instead of the newest completed same-policy row per page",
+      "correction": "merge the newest completed, enabled, same-policy row per page for the default run-level projection; keep strict single-pass history for an explicit pass request; fail closed on non-completed/disabled passes, changed source and pre-v17 rows without a snapshot",
+      "schema_change": false,
+      "result": "real 17184 database now reports 44/44 pages, 44 resolved identities and analyzed_with_findings; V2 engineering remains partial with 43 questions"
+    }
+  ],
+  "limitations": [
+    "V2 engineering coverage on the 17184 run is partial: 43 open mandatory native-binding questions; the job truthfully reports completed-with-limits, not full engineering coverage",
+    "cross-drawing OCR comparison is not supported by the available image-only/mixed evidence and was not manufactured by weakening admission",
+    "the 116 and image/mixed OCR regressions were backend/source runs, not GUI runs",
+    "the installed/frozen application and installer were not exercised from this corrected source; the existing 0.8.2 installer predates the corrections",
+    "native Save As and folder-picker dialogs were automated through Win32 messages; the real application dialogs were used",
+    "the plan-to-section U1/U2 comparison remains refused because the section span is 2.01% off its declared 1:20 scale"
+  ]
+}

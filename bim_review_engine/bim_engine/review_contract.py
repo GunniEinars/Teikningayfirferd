@@ -77,7 +77,7 @@ from .v2_comparison import V2_COMPARISON_KIND
 from .visual_store import page_file_index
 
 CONTRACT_TYPE = "bim_review_engine.drawing_review"
-CONTRACT_VERSION = "1.24.0"
+CONTRACT_VERSION = "1.26.0"
 V2_COMPARISON_PHASE = "v2_engineering_comparison"
 
 # Viewer / packaging contract. Static facts, not runtime data.
@@ -3382,11 +3382,24 @@ def _detection_coverage_projection(
     task_complete = bool(det is not None and str(det["status"]) == DET_COMPLETED)
     status = str((native_comparison or {}).get("status") or "")
     if native_comparison is not None:
+        has_comparison = (
+            int(native_comparison.get("pairs_considered") or 0) > 0
+            or int(native_comparison.get("cross_view_pairs_admitted") or 0) > 0
+            or int(native_comparison.get("cross_revision_pairs_admitted") or 0) > 0
+        )
+        no_subject_gap = (
+            not has_comparison
+            and int(
+                native_comparison.get("related_page_pairs_without_subject") or 0
+            )
+            > 0
+        )
         rules_complete = bool(
             not native_stale
             and not evidence_incompatible
             and not results_stale
             and status == "completed"
+            and not no_subject_gap
             and int(native_comparison.get("pairs_refused") or 0) == 0
             # A failed, stopped or interrupted same-sheet cross-view pass is an
             # explicit engineering gap. The page-level pass may have completed,
@@ -4006,6 +4019,24 @@ def build_review_contract(
             "engineering_complete": bool(
                 not native_stale
                 and native_comparison.get("status") == "completed"
+                and not (
+                    int(native_comparison.get("pairs_considered") or 0) <= 0
+                    and int(
+                        native_comparison.get("cross_view_pairs_admitted") or 0
+                    )
+                    <= 0
+                    and int(
+                        native_comparison.get("cross_revision_pairs_admitted") or 0
+                    )
+                    <= 0
+                    and int(
+                        native_comparison.get(
+                            "related_page_pairs_without_subject"
+                        )
+                        or 0
+                    )
+                    > 0
+                )
                 and int(native_comparison.get("pairs_refused") or 0) == 0
                 and cross_view_engineering_gap(native_comparison) is None
                 and cross_view_refused == 0
@@ -4022,6 +4053,30 @@ def build_review_contract(
             "stale_evidence": evidence_incompatible,
             "pairs_considered": int(
                 native_comparison.get("pairs_considered") or 0
+            ),
+            "engineering_gap_reason": native_comparison.get(
+                "engineering_gap_reason"
+            )
+            or (
+                "no_comparable_subjects"
+                if native_comparison.get("status") == "completed"
+                and int(native_comparison.get("pairs_considered") or 0) <= 0
+                and int(
+                    native_comparison.get("cross_view_pairs_admitted") or 0
+                )
+                <= 0
+                and int(
+                    native_comparison.get("cross_revision_pairs_admitted") or 0
+                )
+                <= 0
+                and int(
+                    native_comparison.get(
+                        "related_page_pairs_without_subject"
+                    )
+                    or 0
+                )
+                > 0
+                else None
             ),
             "pairs_admitted": int(native_comparison.get("pairs_admitted") or 0),
             "pairs_refused": int(native_comparison.get("pairs_refused") or 0),

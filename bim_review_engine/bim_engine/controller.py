@@ -29,6 +29,7 @@ from .constants import (
     PAGE_FAILED,
     PAGE_PENDING,
     PAGE_PROCESSING,
+    INDEX_PENDING,
     RUN_COMPLETED,
     RUN_CREATED,
     RUN_DISCOVERED,
@@ -37,6 +38,7 @@ from .constants import (
     STAGE_DISCOVERY,
     STAGE_OPEN,
     STAGE_PAGE,
+    TAGGED_DIMENSION_EXTRACTOR_VERSION,
 )
 from .extraction import PdfOpenError, extract_page, open_document, read_document_info
 from .identity import manifest_fingerprint, page_uid
@@ -409,22 +411,65 @@ class ProcessingController:
             self.db.ensure_page(puid, entry.sha256, index)
             existing_page = self.db.get_run_page_by_uid(run_id, puid)
             existing_global = self.db.page_status(puid)
-            if existing_global in (PAGE_EXTRACTED, PAGE_ALTERNATIVE_REQUIRED):
+            # A page extracted under an older geometry extractor must not be
+            # presented as current merely because the PDF bytes are unchanged.
+            # The extractor version is part of the evidence, not only the source
+            # hash. A stale version is re-queued here and re-extracted by the
+            # normal pending-page path. A page with no persisted vector geometry
+            # (for example a scanned page) has no stale evidence to invalidate
+            # and keeps its extraction, exactly as ``_requeue_stale_geometry``
+            # treats it.
+            geometry_version = self.db.get_page_geometry_version(puid)
+            geometry_current = existing_global in (
+                PAGE_EXTRACTED,
+                PAGE_ALTERNATIVE_REQUIRED,
+            ) and (
+                geometry_version is None
+                or str(geometry_version) == TAGGED_DIMENSION_EXTRACTOR_VERSION
+            )
+            if geometry_current:
                 run_page_id = self.db.add_run_page(
                     run_id, run_file_id, puid, index, status=existing_global, reused=True
                 )
+                if existing_page is not None:
+                    # The shared run/page row may still be pending from an
+                    # earlier stale discovery. Current geometry proves the
+                    # extracted evidence exists again, so the reused status is
+                    # authoritative for this occurrence.
+                    with self.db.transaction() as cur:
+                        cur.execute(
+                            "UPDATE run_pages SET status = ?, reused = 1 "
+                            "WHERE run_page_id = ?",
+                            (existing_global, run_page_id),
+                        )
             else:
                 run_page_id = self.db.add_run_page(
                     run_id, run_file_id, puid, index, status=PAGE_PENDING, reused=False
                 )
-            reused = existing_page is not None or (
+                if existing_page is not None:
+                    # ``add_run_page`` ignores a duplicate run/page row and
+                    # returns the existing row, whose status may still be
+                    # ``extracted``. Re-queue that shared row explicitly so a
+                    # same-run recovery with stale geometry really re-extracts.
+                    with self.db.transaction() as cur:
+                        cur.execute(
+                            "UPDATE run_pages SET status = ?, reused = 0 "
+                            "WHERE run_page_id = ?",
+                            (PAGE_PENDING, run_page_id),
+                        )
+            # ``reused`` describes a shared *occurrence* (a duplicate-content
+            # input or current geometry). A same-run recovery whose persisted
+            # geometry is stale is scheduled for re-extraction and is not
+            # counted as reused evidence. ``stale_geometry`` keeps the reason
+            # distinct from a genuine current-evidence reuse.
+            reused = geometry_current or (
+                existing_page is not None and duplicate_of is not None
+            )
+            stale_geometry = (
                 existing_global in (PAGE_EXTRACTED, PAGE_ALTERNATIVE_REQUIRED)
+                and not geometry_current
             )
-            status = (
-                existing_global
-                if existing_global in (PAGE_EXTRACTED, PAGE_ALTERNATIVE_REQUIRED)
-                else PAGE_PENDING
-            )
+            status = existing_global if geometry_current else PAGE_PENDING
             self.db.add_run_input_page(
                 input_id=input_id,
                 run_id=run_id,
@@ -434,7 +479,9 @@ class ProcessingController:
                 disposition=self._input_page_disposition(status, reused),
                 reused=reused,
                 reason=(
-                    "shared identical-content evidence"
+                    "shared page occurrence; geometry scheduled for re-extraction"
+                    if stale_geometry and reused
+                    else "shared identical-content evidence"
                     if (duplicate_of or reused)
                     else None
                 ),
@@ -794,6 +841,56 @@ class ProcessingController:
                 reason=reason,
             )
 
+    def _requeue_stale_geometry(self, run_id: str) -> int:
+        """Re-queue extracted pages whose persisted geometry is not current.
+
+        The source bytes can be unchanged while the geometry extractor gains a
+        rule that changes the admitted evidence (for example the thin dimension
+        chains added in extractor 2.1.0). A deliberate Full Review of an existing
+        project does not re-run run discovery, so without this revalidation the
+        old geometry would be reused and the new comparison would silently see
+        no chains. Only pages already extracted with an older *persisted*
+        geometry version are re-queued; pending, processing, failed and
+        no-vector-geometry pages keep their own state.
+        """
+        stale: list = []
+        for run_page in self.db.get_run_pages(run_id):
+            if run_page["status"] not in (PAGE_EXTRACTED, PAGE_ALTERNATIVE_REQUIRED):
+                continue
+            version = self.db.get_page_geometry_version(str(run_page["page_uid"]))
+            if version is None:
+                # No vector geometry was persisted for this page (for example a
+                # scanned page that had no native strokes). There is no stored
+                # geometry to invalidate, and re-extracting it on every Full
+                # Review would be repeated work with no new evidence.
+                continue
+            if str(version) == TAGGED_DIMENSION_EXTRACTOR_VERSION:
+                continue
+            stale.append(run_page)
+        if not stale:
+            return 0
+        with self.db.transaction() as cur:
+            for run_page in stale:
+                cur.execute(
+                    "UPDATE run_pages SET status = ?, claimed_at = NULL, "
+                    "completed_at = NULL, reused = 0 WHERE run_page_id = ?",
+                    (PAGE_PENDING, run_page["run_page_id"]),
+                )
+                cur.execute(
+                    "UPDATE pages SET extraction_status = ? WHERE page_uid = ?",
+                    (PAGE_PENDING, run_page["page_uid"]),
+                )
+                # Derived index evidence (annotations, chains) was computed from
+                # the old geometry. Force the normal index pass to rebuild it
+                # rather than treating the page as complete under the same rule
+                # version.
+                cur.execute(
+                    "UPDATE index_states SET status = ?, claimed_at = NULL, "
+                    "error = NULL WHERE run_id = ? AND page_uid = ?",
+                    (INDEX_PENDING, run_id, run_page["page_uid"]),
+                )
+        return len(stale)
+
     def process(self, run_id: str, limit: int | None = None) -> ProcessOutcome:
         run = self.db.get_run(run_id)
         if run is None:
@@ -806,6 +903,18 @@ class ProcessingController:
         reverted = self.db.reset_processing_run_pages(run_id)
         if reverted:
             self.db.add_event(run_id, "recovery", f"reverted {reverted} in-flight page(s)")
+
+        # Revalidate derived geometry on every processing pass. This is the
+        # existing-run path taken by a deliberate Full Review; it must not keep
+        # evidence produced by an older extractor merely because the source
+        # bytes match.
+        requeued_stale = self._requeue_stale_geometry(run_id)
+        if requeued_stale:
+            self.db.add_event(
+                run_id,
+                "geometry_revalidation",
+                f"requeued {requeued_stale} page(s) with stale geometry",
+            )
 
         if run["started_at"] is None:
             self.db.update_run(run_id, started_at=utcnow(), status=RUN_RUNNING)

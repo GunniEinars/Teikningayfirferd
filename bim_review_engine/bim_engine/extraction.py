@@ -22,6 +22,14 @@ from .constants import (
 )
 
 
+#: Smallest non-zero stroke width retained as an axis-aligned drawing line.
+#: Real production sheets draw their dimension chains at exactly 0.283 pt
+#: (0.1 mm); the former 0.3 pt cut-off silently discarded those chains and left
+#: only the heavier element edges as candidates. Zero-width ``hair`` strokes are
+#: still excluded because PDF producers use them for invisible text boxes.
+MIN_SOLID_STROKE_WIDTH = 0.2
+
+
 class PdfOpenError(Exception):
     """Raised when a PDF cannot be opened or is not a usable PDF."""
 
@@ -320,11 +328,11 @@ def _extract_vector_geometry(page: "fitz.Page") -> list[dict[str, Any]]:
             if dashed:
                 if length >= 4.0:
                     add("d", aa, bb, **kwargs)
-            elif width >= 0.3 and length >= 4.0 and (
+            elif width >= MIN_SOLID_STROKE_WIDTH and length >= 4.0 and (
                 abs(dy) < 0.6 or abs(dx) < 0.6
             ):
                 add("s", aa, bb, **kwargs)
-            elif width >= 0.3 and 8.0 <= length <= 240.0:
+            elif width >= MIN_SOLID_STROKE_WIDTH and 8.0 <= length <= 240.0:
                 # A solid callout/leader stroke. It is never a footprint edge
                 # (only axis-aligned solid strokes are), but it may connect a
                 # mark to a footprint when the drawing uses solid leaders.
@@ -334,7 +342,7 @@ def _extract_vector_geometry(page: "fitz.Page") -> list[dict[str, Any]]:
                 # footprint edge, but it can still support a chain boundary.
                 add("t", aa, bb, **kwargs)
             return
-        if not (dashed or width >= 0.3):
+        if not (dashed or width >= MIN_SOLID_STROKE_WIDTH):
             return
         if 2.0 <= length <= 1600.0:
             add(kind, aa, bb, **kwargs)
@@ -375,7 +383,7 @@ def _extract_vector_geometry(page: "fitz.Page") -> list[dict[str, Any]]:
                     x0, y0, x1, y1 = float(rect.x0), float(rect.y0), float(rect.x1), float(rect.y1)
                 else:
                     x0, y0, x1, y1 = (float(rect[0]), float(rect[1]), float(rect[2]), float(rect[3]))
-                if not (dashed or width >= 0.3):
+                if not (dashed or width >= MIN_SOLID_STROKE_WIDTH):
                     continue
                 if not (2.0 <= (x1 - x0) <= 1600.0 and 2.0 <= (y1 - y0) <= 1600.0):
                     continue
@@ -397,12 +405,12 @@ def _extract_vector_geometry(page: "fitz.Page") -> list[dict[str, Any]]:
                         points = [points[0], points[1], points[3], points[2]]
                 if len(points) != 4:
                     continue
-                if not (dashed or width >= 0.3):
+                if not (dashed or width >= MIN_SOLID_STROKE_WIDTH):
                     continue
                 for a, b in zip(points, points[1:] + points[:1]):
                     expand("line", a, b, **common)
             elif kind == "c":
-                if width < 0.3:
+                if width < MIN_SOLID_STROKE_WIDTH:
                     continue
                 start, end = point(item[1]), point(item[4]) if len(item) > 4 else point(item[1])
                 length = math.hypot(end[0] - start[0], end[1] - start[1])

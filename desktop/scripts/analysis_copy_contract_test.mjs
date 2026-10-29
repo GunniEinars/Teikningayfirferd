@@ -134,6 +134,15 @@ assert.ok(
   "analysis description must not claim universal/complete interpretation",
 );
 
+// Results must distinguish a completed local analysis with optional AI not used
+// from a genuine unsupported local comparison. The coverage values themselves
+// are unchanged; only the explanatory copy is asserted here.
+const resultsView = readFileSync(join(srcDir, "views", "nidurstodur.ts"), "utf8");
+assert.match(resultsView, /results\.mode\.v2\.localOnly/);
+assert.match(resultsView, /results\.mode\.v2\.nativeGap/);
+assert.match(value("results.mode.v2.localOnly"), /gervigreind/i);
+assert.match(value("results.mode.v2.nativeGap"), /\{n\}/);
+
 console.log(
   `Analysis copy contract OK: ${exact.length} exact strings, ` +
     `${ordinaryAnalysisKeys.length} neutral analysis labels, consent disclosure preserved.`,

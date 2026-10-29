@@ -458,6 +458,55 @@ function summarySection(contract: NonNullable<typeof state.contract>): HTMLEleme
       )
     : null;
 
+  // Distinguish the four engineering meanings a technician must not confuse:
+  // local processing completed, optional AI not used, a genuine unsupported
+  // local comparison, and an actual processing failure. This is presentation
+  // only; the coverage/accounting values are unchanged.
+  const reconciliation = contract.inventory?.reconciliation;
+  const disposition = reconciliation?.work_disposition ?? {};
+  const processingComplete = Boolean(reconciliation?.processing_complete);
+  const actualFailures =
+    Number(disposition.terminal_task_failures ?? 0) +
+    Number(disposition.failed_input_occurrences ?? 0);
+  const v2Completed =
+    Boolean(v2) && String(v2?.execution_status ?? "") === "completed";
+  const providerUsed =
+    Boolean(v2?.provider_live) || Number(v2?.live_requests ?? 0) > 0;
+  const optionalAiNotUsed =
+    v2Completed && !providerUsed && !v2?.provider_fixture;
+  const openOrigins = new Set(
+    (v2?.open_questions ?? [])
+      .map((question) => String(question.origin ?? ""))
+      .filter(Boolean),
+  );
+  const nativeOnlyGap =
+    openOrigins.size > 0 &&
+    Array.from(openOrigins).every(
+      (origin) => origin === "dimensions_not_comparable",
+    );
+  const localOnlyNote =
+    optionalAiNotUsed && processingComplete && actualFailures === 0
+      ? h(
+          "div",
+          { class: "callout info" },
+          icon("info", 16),
+          h("span", { text: t("results.mode.v2.localOnly") }),
+        )
+      : null;
+  const nativeGapNote =
+    optionalAiNotUsed && nativeOnlyGap
+      ? h(
+          "div",
+          { class: "callout warning" },
+          icon("alert", 16),
+          h("span", {
+            text: t("results.mode.v2.nativeGap", {
+              n: formatNumber(v2?.unresolved_mandatory ?? 0),
+            }),
+          }),
+        )
+      : null;
+
   return h(
     "div",
     { class: "stack" },
@@ -476,6 +525,8 @@ function summarySection(contract: NonNullable<typeof state.contract>): HTMLEleme
     notes,
     modeNote,
     fixtureNote,
+    localOnlyNote,
+    nativeGapNote,
     coverageSection(contract.analysis_coverage),
     incomplete,
   );

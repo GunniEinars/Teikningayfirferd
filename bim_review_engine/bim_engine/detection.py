@@ -402,6 +402,18 @@ class DetectionController:
                     if comparison_report is not None
                     else None
                 )
+                + (
+                    (
+                        "Engin sambærileg málsetningartengd gerð fannst milli "
+                        "tengdra teikninga; því var enginn samanburður "
+                        "framkvæmdur. Þetta er þekjuskortur, ekki staðfesting á "
+                        "því að teikningarnar séu réttar.",
+                    )
+                    if comparison_report is not None
+                    and comparison_report.engineering_gap_reason
+                    == "no_comparable_subjects"
+                    else ()
+                )
             ),
         )
         outcome.analysis_coverage = coverage.to_dict()
@@ -529,6 +541,24 @@ class DetectionController:
                 "disabled",
             ):
                 all_rules_complete = False
+            elif (
+                int(
+                    comparison_status.get("related_page_pairs_without_subject")
+                    or 0
+                )
+                > 0
+                and int(comparison_status.get("pairs_considered") or 0) <= 0
+                and int(comparison_status.get("cross_view_pairs_admitted") or 0)
+                <= 0
+                and int(
+                    comparison_status.get("cross_revision_pairs_admitted") or 0
+                )
+                <= 0
+            ):
+                # The pass ran but no comparable subject existed. Reporting
+                # "complete engineering rules" here would claim coverage that
+                # the evidence does not support.
+                all_rules_complete = False
             elif int(comparison_status.get("pairs_refused") or 0) > 0:
                 all_rules_complete = False
             elif cross_view_engineering_gap(comparison_status) is not None:
@@ -555,6 +585,22 @@ class DetectionController:
             _cross_view_coverage_limitations(comparison_status)
             + _cross_revision_coverage_limitations(comparison_status)
         )
+        if (
+            comparison_status is not None
+            and comparison_status.get("status") == "completed"
+            and int(
+                comparison_status.get("related_page_pairs_without_subject") or 0
+            )
+            > 0
+            and int(comparison_status.get("pairs_considered") or 0) <= 0
+            and int(comparison_status.get("cross_view_pairs_admitted") or 0) <= 0
+            and int(comparison_status.get("cross_revision_pairs_admitted") or 0) <= 0
+        ):
+            cross_view_limitations += (
+                "Engin sambærileg málsetningartengd gerð fannst milli tengdra "
+                "teikninga; því var enginn samanburður framkvæmdur. Þetta er "
+                "þekjuskortur, ekki staðfesting á því að teikningarnar séu réttar.",
+            )
         coverage = build_coverage_summary(
             self.db,
             run_id,

@@ -17,6 +17,28 @@ visible in Settings and in the detailed consent interaction.
 > This file is the authoritative entry point. If any other document disagrees
 > with the code, the code wins; please correct the document.
 
+**Unreleased engineering-subject-association correction (2026-10-29).** The
+native annotation band now admits the production set's 10.0/10.001 pt upright
+text (real 44-sheet 17184: 442 → 2,982 located values), and the geometry
+extractor now retains the real 0.283 pt dimension chain instead of discarding it
+at the former 0.3 pt cut-off. A printed type mark is associated only when it
+lies inside the same closed footprint the admitted dimension measures; view
+titles (`U1 SNIÐ`), callout labels (`U1` over `C50.141`) and profile/rebar
+designations are classified and never treated as plan element marks. The
+existing deterministic comparator is reused, not duplicated. On the real 17184
+set this yields **9 equal type-level comparisons** across the four sibling parts
+of the foundation plan (U1 2000 mm, U2 1500 mm; 0 different, 0 findings). The
+plan-to-section U1/U2 comparison remains refused because the section drawing's
+measured overall span is 2.01% off its declared 1:20 scale (and the U2 1500 text
+is not recovered); that limitation is explicit. `INDEX_RULE_VERSION` is 2.7.0,
+the geometry extractor 2.1.0, the annotation producer 2.3.0 and the V1 native
+comparison 1.10.1; a previously indexed project re-extracts on the next Full
+Review scan without manual data clearing. The detailed and management PDFs
+render both comparison sides. Legacy 116 native remains 116/116 identities,
+330 V2 + 4 V1 comparisons and 38 findings. No schema, provider, OCR engine or
+installed-shell change; unreleased, not pushed and not independently reviewed.
+See `ENGINEERING_SUBJECT_ASSOCIATION_FINAL_RESULT.md` and `CHANGELOG.md`.
+
 ## Project purpose
 
 Given a folder of, say, 500 engineering drawings, treat it as a **related

@@ -527,7 +527,7 @@ many workers; one worker may run many skills.
   plans (A41, A43, B41), refuses the nested `S3` composite footprint on A41 as
   ambiguous, and admits no additional subject.
 - **General printed-dimension annotations** (`bim_engine/dimension_annotations.py`,
-  extractor v2.0.0; schema v13 `dimension_annotations` + `drawing_views`) are
+    extractor v2.1.0; schema v13 `dimension_annotations` + `drawing_views`) are
   deliberately weaker than the S2 family and do not depend on it. The evidence
   stages are explicit:
   - **A — located printed value**: a standalone native integer text span with a
@@ -554,6 +554,47 @@ many workers; one worker may run many skills.
     performed by this module. It never writes a comparison table. A Stage-C
     footprint that matches an already admitted S2 chain records a provenance
     link only (`linkage = existing_admitted_chain`, `new_comparison = false`).
+
+  **Stroke width (v2.1.0).** `extraction.MIN_SOLID_STROKE_WIDTH = 0.2` pt.
+  The reference production sheets print their dimension chains at 0.283 pt; the
+  former 0.3 pt cut-off discarded the actual chain and left only the heavier
+  element edge as a footprint candidate. Zero-width hair strokes are still
+  excluded. A changed extractor version makes the persisted page geometry
+  non-reusable; the processing controller re-queues such pages at the start of
+  every processing pass (including a deliberate Full Review of an unchanged
+  project, which does not re-run discovery) and invalidates their index
+  evidence, so geometry and the derived annotations/chains rebuild without
+  manual data clearing (`INDEX_RULE_VERSION` 2.7.0). Pages with no persisted
+  vector geometry are not re-extracted on every pass.
+
+  **Incremental coverage projection (2026-10-29).** A completed revalidation
+  pass that evaluates only the re-queued subset (for example a four-page
+  geometry cleanup) does not erase the current read coverage of unchanged pages.
+  The default run-level `analysis_coverage.build_coverage_summary` selects the
+  newest completed, enabled, same-index-policy row **per page**; an explicit
+  `pass_id` request remains strict single-pass history. The merge fails closed
+  on a non-completed or disabled pass, a changed source SHA-256, an unextracted
+  page, a pending/failed index state, and a pre-v17 row without an identity
+  snapshot. V2 engineering partiality and open-question counts are unaffected.
+
+  **Printed element marks (v2.3.0).** A standalone mark is classified as an
+  element label, a view title (`U1 SNIÐ`/`SNIÐ U1`), a reference callout (`U1`
+  over `C50.141`) or a profile/rebar designation (`HEB260`, `UPN220`). Only the
+  element label may become a plan subject. It must lie inside the *same closed
+  footprint* whose extent the admitted dimension measures; a mark merely near a
+  long grid dimension line is rejected. A view title owns only the widest
+  admitted dimension in its own printed column; a component dimension cannot
+  become the title subject. Same-value horizontal/vertical readings of one pad
+  remain separate observations; different values against one mark are
+  ambiguous.
+
+  **Bounded sibling plan context.** Sibling parts of one plan that call out the
+  same section/detail sheet (the real foundation plan is printed as `1/4`..`4/4`)
+  may enter the existing comparator as a type-level subject when both pages have
+  current source/identity, the same project and discipline, and the same printed
+  mark/property/direction/unit/scale. A different sheet number's issue letter is
+  not a revision claim; a same-sheet revision pair still requires the full CORE
+  3B proof. The comparator, evidence store and schema are unchanged.
 
   **View-local scale authority (v13).** A view is a printed declaration anchor,
   not an invented rectangle. `drawing_views` stores the page identity, heading

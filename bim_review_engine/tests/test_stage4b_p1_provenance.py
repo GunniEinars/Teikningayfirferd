@@ -288,4 +288,8 @@ def test_review_contract_version_is_additive_minor_bump():
     # authority refusal to the revision-pair/revision-refusal projection.
     # CORE 3B-P adds the V1 full-visual execution/coverage projection and the
     # per-run provider accounting (configured/attempted/used/unknown).
-    assert REVIEW_CONTRACT_VERSION == "1.24.0"
+    # 1.25.0 adds the truthful no-comparable-subject coverage reason and the
+    # two-sided V1 general-annotation evidence anchors.
+    # 1.26.0 adds the bounded shared section/detail sibling context for
+    # type-level printed-mark comparisons across plan parts.
+    assert REVIEW_CONTRACT_VERSION == "1.26.0"

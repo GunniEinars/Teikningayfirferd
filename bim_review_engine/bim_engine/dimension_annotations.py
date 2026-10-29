@@ -78,9 +78,27 @@ __all__ = [
 #: an older version must not be treated as equivalent to a current one.
 #: 2.1.0 (Phase 21): printed-text placement tie-break between identical parallel
 #: candidates; competing page declarations preserved as evidence.
-DIMENSION_ANNOTATION_VERSION = "2.1.0"
+#: 2.2.0: native font band corrected for producers that emit 10.0/12.0 pt
+#: dimension text, schedule/notes page role recorded, and a conservative printed
+#: element-mark association recorded as additive evidence (no schema change).
+#: 2.3.0: printed marks are classified (element label / view title / callout)
+#: and a section/detail title can own the single overall dimension in its own
+#: printed column. Profile sizes and callout labels never become subjects.
+DIMENSION_ANNOTATION_VERSION = "2.3.0"
 
-# The native printed-text band is calibrated for vector text (typically 4-10 pt).
+# The native printed-text band. Real producers emit dimension text above the
+# former 10 pt ceiling; the reference production set uses exactly 10.0 pt for
+# upright sheets and ~9.9 pt for rotated sheets. The lower bound still excludes
+# small title/table text, and geometry (line, terminations, declared scale) is
+# still required before an annotation becomes anything more than Stage A.
+NATIVE_ANNOTATION_MIN_SIZE_PT = 4.0
+NATIVE_ANNOTATION_MAX_SIZE_PT = 14.0
+
+#: Element/view-title marks are printed one step larger than dimension values on
+#: the reference production set (exactly 14.002 pt). They are never value text;
+#: this separate band keeps the value band conservative.
+NATIVE_MARK_MAX_SIZE_PT = 14.5
+
 # A scanned drawing renders the same printed value at a different physical text
 # size, and the pinned local OCR detector is reliable only above roughly that
 # band. OCR spans are therefore admitted up to this conservative upper bound; the
@@ -88,6 +106,61 @@ DIMENSION_ANNOTATION_VERSION = "2.1.0"
 # text. Such annotations still require independent geometry/scale corroboration to
 # leave the advisory class, and they are never made comparison-eligible here.
 OCR_ANNOTATION_MAX_SIZE_PT = 20.0
+
+#: A printed element/type mark: 1-3 letters followed by a 1-3 digit suffix
+#: (for example ``U1``, ``K12``, ``S2``). A drawing number such as ``C50.131``
+#: never matches because of the decimal separator. Whether a matching token is a
+#: *type* label, a rebar designation or an unrelated note is decided from the
+#: page text below; the token itself is never assumed to be an element.
+_ELEMENT_MARK_RE = re.compile(r"^[A-Z]{1,3}[- ]?\d{1,3}$")
+_REBAR_COMPOSITE_RE = re.compile(
+    r"(?:\d+\s*[A-Z]{1,3}\d{1,3}\b)|(?:\b[A-Z]{1,3}\d{1,3}\s*c\s*\d{1,3})",
+    re.IGNORECASE,
+)
+#: A printed drawing number (``C50.141``). A mark followed by one of these is a
+#: section/detail *callout*, not an element type label on the plan.
+_DRAWING_NUMBER_RE = re.compile(r"^[A-Z]{1,3}\d{1,3}\.\d{2,4}$", re.IGNORECASE)
+_VIEW_WORD_RE = re.compile(
+    r"(?:SNI[DÐ]|DEILI|HLI[DÐ]|SECTION|DETAIL|ELEVATION|SM[ÁA]ATR)",
+    re.IGNORECASE,
+)
+#: Structural profile and reinforcement designations. ``HEB260`` and ``UPN220``
+#: are member sizes, not type marks whose plan extent may be compared.
+_PROFILE_MARK_PREFIXES = (
+    "HEB",
+    "HEA",
+    "HEM",
+    "IPE",
+    "IPN",
+    "UPN",
+    "UNP",
+    "SHS",
+    "RHS",
+    "CHS",
+)
+_SCHEDULE_ROLE_WORDS = (
+    "jarnaskra",
+    "skyring",
+    "tafla",
+    "schedule",
+    "notes",
+    "table",
+    "bill of materials",
+)
+_ACCENT_FOLD = str.maketrans(
+    {
+        "á": "a",
+        "í": "i",
+        "ý": "y",
+        "ó": "o",
+        "ú": "u",
+        "é": "e",
+        "ö": "o",
+        "æ": "ae",
+        "ð": "d",
+        "þ": "th",
+    }
+)
 
 _NUMBER_RE = re.compile(r"^\d{2,5}$")
 _SCALE_RE = re.compile(r"1\s*:\s*(\d+)")
@@ -362,6 +435,325 @@ def _in_titleblock(span: _TextSpan, page_width: float, page_height: float) -> bo
     if span.y1 < page_height * 0.035 or span.x1 < page_width * 0.035:
         return True
     return False
+
+
+def classify_page_role(drawing_title: str | None) -> str:
+    """Classify a sheet as an ordinary drawing or a schedule/notes sheet.
+
+    Schedules and general-note sheets print real numbers, but those numbers are
+    table values or note references, not plan/section dimensions attached to a
+    building element. They remain visible as located values; the role only
+    prevents them from being promoted into a comparison subject.
+    """
+    folded = (drawing_title or "").lower().translate(_ACCENT_FOLD)
+    if any(word in folded for word in _SCHEDULE_ROLE_WORDS):
+        return "schedule_or_notes"
+    return "drawing"
+
+
+def _mark_is_profile(text: str) -> bool:
+    """True for a steel-profile or reinforcement designation, not a type mark."""
+    compact = re.sub(r"\s+", "", text.upper())
+    if not re.fullmatch(r"[A-Z]{1,3}\d{1,3}", compact):
+        return False
+    return compact.startswith(_PROFILE_MARK_PREFIXES)
+
+
+def _span_gap(a: _TextSpan, b: _TextSpan) -> float:
+    dx = max(0.0, max(a.x0, b.x0) - min(a.x1, b.x1))
+    dy = max(0.0, max(a.y0, b.y0) - min(a.y1, b.y1))
+    return math.hypot(dx, dy)
+
+
+def _mark_context(
+    span: _TextSpan,
+    spans: Sequence[_TextSpan],
+    *,
+    tolerance: float = 30.0,
+) -> str:
+    """Classify a standalone mark by the text printed around it.
+
+    ``view_heading`` marks are part of a section/detail title (``U1 SNIÐ``) and
+    are consumed from the detected view declaration, not treated as a plan
+    label. ``reference_callout`` marks sit next to a target drawing number
+    (``U1`` over ``C50.141``); they locate a section, not a plan element.
+    """
+    has_view_word = False
+    has_drawing_number = False
+    for other in spans:
+        if other is span:
+            continue
+        if _span_gap(span, other) > tolerance:
+            continue
+        text = (other.text or "").strip()
+        if _VIEW_WORD_RE.search(text):
+            has_view_word = True
+        if _DRAWING_NUMBER_RE.fullmatch(text):
+            has_drawing_number = True
+        if has_view_word and has_drawing_number:
+            break
+    if has_view_word:
+        return "view_heading"
+    if has_drawing_number:
+        return "reference_callout"
+    return "element"
+
+
+def _mark_labels(
+    spans: Sequence[_TextSpan],
+    *,
+    page_width: float,
+    page_height: float,
+) -> list[_TextSpan]:
+    """Standalone printed mark labels eligible for a geometric association.
+
+    A token that is one part of a rebar designation anywhere on the page
+    (``2K12``, ``K12c150``) is excluded: in that convention it names a
+    reinforcement bar, not a type-level element whose printed extent may be
+    compared across drawings. Steel-profile sizes (``HEB260``, ``UPN220``),
+    section/detail title marks and callout labels are likewise never treated as
+    plan element labels.
+    """
+    composite_tokens: set[str] = set()
+    for span in spans:
+        for token in _REBAR_COMPOSITE_RE.findall(span.text or ""):
+            inner = re.search(r"[A-Za-z]{1,3}\s*[- ]?\s*\d{1,3}", token)
+            if inner:
+                composite_tokens.add(
+                    re.sub(r"[^A-Za-z0-9]", "", inner.group(0)).upper()
+                )
+    labels: list[_TextSpan] = []
+    for span in spans:
+        text = (span.text or "").strip().upper()
+        if not _ELEMENT_MARK_RE.fullmatch(text):
+            continue
+        if not (
+            NATIVE_ANNOTATION_MIN_SIZE_PT
+            <= span.size
+            <= NATIVE_MARK_MAX_SIZE_PT
+        ):
+            continue
+        if span.orientation is None or _in_titleblock(
+            span, page_width, page_height
+        ):
+            continue
+        if _mark_is_profile(text):
+            continue
+        compact = re.sub(r"[^A-Za-z0-9]", "", text)
+        if compact in composite_tokens:
+            continue
+        # A longer note such as ``2K12`` is a different span; its token is
+        # already in ``composite_tokens``. This guard catches a mark that is
+        # followed by a spacing suffix in the same span.
+        if _REBAR_COMPOSITE_RE.search(text):
+            continue
+        if _mark_context(span, spans) != "element":
+            continue
+        labels.append(span)
+    return labels
+
+
+def _inside_footprint(
+    cx: float,
+    cy: float,
+    footprint: Sequence[float],
+    *,
+    tolerance: float = 2.0,
+) -> bool:
+    x0, y0, x1, y1 = (float(value) for value in footprint)
+    return (
+        x0 - tolerance <= cx <= x1 + tolerance
+        and y0 - tolerance <= cy <= y1 + tolerance
+    )
+
+
+def _mark_association(
+    candidate: _LineCandidate,
+    span: _TextSpan,
+    labels: Sequence[_TextSpan],
+    *,
+    footprint: Sequence[float] | None,
+) -> dict[str, Any] | None:
+    """Printed mark inside the closed footprint this dimension measures.
+
+    A plan is crossed by long grid dimensions, and many marks sit somewhere
+    along those lines. Proximity to the line alone therefore says nothing. The
+    dimension must already be geometrically bound to a closed footprint (a real
+    measured element), and the mark must be printed *inside that same footprint*.
+    That is the difference between "the pad marked U2 is 1500 wide" and "a grid
+    bay near U2 happens to be 6980 long".
+
+    This remains an explicit advisory type-level association, not proof of a
+    physical-instance identity.
+    """
+    if not footprint:
+        return None
+    tolerance = max(12.0, 2.0 * max(span.size, 1.0))
+    boundary0, boundary1 = sorted((candidate.boundary0, candidate.boundary1))
+    ranked: list[tuple[float, _TextSpan]] = []
+    for label in labels:
+        if not _inside_footprint(label.cx, label.cy, footprint):
+            continue
+        if candidate.orientation == "H":
+            across = abs(label.cy - candidate.line)
+            along = label.cx
+            along_low = boundary0 - tolerance
+            along_high = boundary1 + tolerance
+        else:
+            across = abs(label.cx - candidate.line)
+            along = label.cy
+            along_low = boundary0 - tolerance
+            along_high = boundary1 + tolerance
+        if across > max(30.0, 3.0 * max(span.size, 1.0)):
+            continue
+        if not (along_low <= along <= along_high):
+            continue
+        ranked.append((across, label))
+    if not ranked:
+        return None
+    ranked.sort(key=lambda item: (item[0], item[1].text))
+    distance, label = ranked[0]
+    if len(ranked) > 1 and ranked[1][0] - distance < 2.0:
+        # Two printed labels are equally close to this line. Choosing one would
+        # fabricate a subject; leave the annotation unassociated.
+        return None
+    mark = re.sub(r"\s+", "", (label.text or "").strip().upper())
+    return {
+        "status": "associated",
+        "kind": "printed_element_mark",
+        "mark": mark,
+        "mark_bbox": [round(value, 3) for value in label.bbox],
+        "footprint": [round(float(value), 3) for value in footprint],
+        "distance_pt": round(distance, 3),
+        "tolerance_pt": round(tolerance, 3),
+        "subject_identifier": f"TYPELEVEL:{mark}",
+        "identity_scope": "type_level_printed_mark",
+        "property_name": "marked_element_extent",
+        "comparison_eligible": False,
+        "reason": (
+            "a standalone printed mark lies inside the closed footprint whose "
+            "extent this admitted dimension measures; this is a type-level "
+            "advisory association, not proof that the dimension is a property "
+            "of a physical instance"
+        ),
+    }
+
+
+#: A section/detail title is printed below its own view. The overall dimension
+#: normally sits immediately above the title; this bound stops a title from
+#: borrowing a dimension from a neighbouring view.
+_VIEW_HEADING_MAX_GAP_PT = 260.0
+
+
+def _view_heading_mark(heading: str | None) -> str | None:
+    """The element mark at the start of a printed view title, if present.
+
+    ``U1 SNIÐ`` and ``SNIÐ U1`` name the same view type. A bare ordinal title
+    (``1 SNIÐ``), a drawing number (``C50.101``), a generic view label (``V1``)
+    or a profile size is never a subject.
+    """
+    if not heading:
+        return None
+    for token in heading.split():
+        mark = token.strip().upper()
+        if not _ELEMENT_MARK_RE.fullmatch(mark):
+            continue
+        if _mark_is_profile(mark):
+            continue
+        # A single-letter V family is the conventional view label (V1, V2, ...),
+        # not an element type. A drawing number contains a dot and never reaches
+        # this exact-token test.
+        if len(mark) > 1 and mark[0] == "V" and mark[1:].isdigit():
+            continue
+        return mark
+    return None
+
+
+def _view_heading_contexts(views: Sequence[Any]) -> dict[str, dict[str, Any]]:
+    """View-declaration key -> printed element mark and its title geometry.
+
+    Only a heading that prints a real view word (``SNIÐ``/``DEILI``/section/
+    detail) is a title subject. A bare drawing number or generic view label is
+    not enough, even if the view detector classified the anchor as a detail or
+    section: that classification concerns the view, not the element identity.
+    """
+    out: dict[str, dict[str, Any]] = {}
+    for view in views:
+        heading = str(getattr(view, "heading", None) or "")
+        if not _VIEW_WORD_RE.search(heading):
+            continue
+        mark = _view_heading_mark(heading)
+        if not mark:
+            continue
+        heading_bbox = getattr(view, "heading_bbox", None)
+        if not heading_bbox:
+            continue
+        view_key = str(getattr(view, "view_key", "") or "")
+        out[view_key] = {
+            "mark": mark,
+            "view_key": view_key,
+            "heading": heading,
+            "heading_bbox": tuple(float(value) for value in heading_bbox),
+            "applicable_scales": tuple(getattr(view, "applicable_scales", ()) or ()),
+            "references": tuple(getattr(view, "references", ()) or ()),
+        }
+    return out
+
+
+def _view_heading_gap(
+    candidate: _LineCandidate,
+    span: _TextSpan,
+    context: Mapping[str, Any],
+) -> float | None:
+    """Distance from a dimension to its view title, or ``None`` when unrelated.
+
+    A title owns only dimensions in its own printed column. The horizontal
+    overlap/column test is what keeps one section from borrowing a neighbouring
+    section's reading; plain text proximity is not enough.
+    """
+    x0, y0, x1, y1 = context["heading_bbox"]
+    if candidate.orientation == "H":
+        if span.x1 < x0 - 60.0 or span.x0 > x1 + 60.0:
+            return None
+        point = candidate.line
+    else:
+        if candidate.line < x0 - 60.0 or candidate.line > x1 + 60.0:
+            return None
+        point = span.cy
+    if point < y0:
+        gap = y0 - point
+    elif point > y1:
+        gap = point - y1
+    else:
+        gap = 0.0
+    return gap if gap <= _VIEW_HEADING_MAX_GAP_PT else None
+
+
+def _view_heading_association(
+    mark: str,
+    context: Mapping[str, Any],
+    *,
+    gap: float,
+) -> dict[str, Any]:
+    return {
+        "status": "associated",
+        "kind": "view_heading_mark",
+        "mark": mark,
+        "mark_bbox": [round(value, 3) for value in context["heading_bbox"]],
+        "view_heading": str(context.get("heading") or ""),
+        "view_key": str(context.get("view_key") or ""),
+        "gap_pt": round(float(gap), 3),
+        "subject_identifier": f"TYPELEVEL:{mark}",
+        "identity_scope": "type_level_view_heading",
+        "property_name": "marked_element_extent",
+        "comparison_eligible": False,
+        "reason": (
+            "the printed element mark heads a bounded section/detail view on "
+            "this sheet and an admitted dimension in the same printed column is "
+            "taken as that view's overall extent; the association is affine to "
+            "the view, not proof of physical-instance identity"
+        ),
+    }
 
 
 def _read_scales(spans: Sequence[_TextSpan], fallback: str | None) -> list[int]:
@@ -1028,14 +1420,20 @@ def detect_dimension_annotations(
     scale: str | None = None,
     geometry_version: str | None = None,
     admitted_chains: Sequence[Any] = (),
+    drawing_title: str | None = None,
 ) -> DimensionAnnotationDetection:
     """Reconstruct general printed-dimension annotations on one page.
 
     ``admitted_chains`` is provenance only: a geometric annotation that matches
     an existing admitted S2 footprint is linked to that chain, never converted
     into a second comparison.
+
+    ``drawing_title`` classifies schedule/notes sheets. Such a sheet still
+    records its located values (so the reviewer can see them), but no value on it
+    is promoted into an element-mark association.
     """
     normalised = [span for span in (_text_span(item) for item in spans) if span is not None]
+    page_role = classify_page_role(drawing_title)
     geometry_items = tuple(geometry)
     index = SpatialIndex(geometry_items)
     view_detection = detect_drawing_views(
@@ -1047,6 +1445,18 @@ def detect_dimension_annotations(
         fallback_scale=scale,
     )
     notes = _size_notes(normalised)
+    mark_labels = (
+        _mark_labels(
+            normalised, page_width=page_width, page_height=page_height
+        )
+        if page_role == "drawing"
+        else []
+    )
+    view_heading_contexts = (
+        _view_heading_contexts(view_detection.views)
+        if page_role == "drawing"
+        else {}
+    )
 
     printed_values = 0
     with_line = 0
@@ -1056,7 +1466,11 @@ def detect_dimension_annotations(
     for span in normalised:
         if not _NUMBER_RE.fullmatch(span.text):
             continue
-        size_ok = 4.0 <= span.size < 10.0
+        size_ok = (
+            NATIVE_ANNOTATION_MIN_SIZE_PT
+            <= span.size
+            <= NATIVE_ANNOTATION_MAX_SIZE_PT
+        )
         if not size_ok and span.evidence_origin == "ocr":
             # Scanned/dimension text can be physically larger on the page. This
             # wider band is limited to OCR-originated spans and never relaxes the
@@ -1134,6 +1548,7 @@ def detect_dimension_annotations(
                         "notation_kind": classify_printed_notation(span.text),
                         "declared_scales": list(local_scales),
                         "view": assignment.to_evidence(),
+                        "page_role": page_role,
                         "geometry_version": geometry_version,
                         "line_segments": [],
                         "text_bbox": [round(value, 3) for value in span.bbox],
@@ -1356,6 +1771,41 @@ def detect_dimension_annotations(
             and assignment.status == "explicit"
             and not force_ambiguous_scale
         )
+        mark_association = None
+        view_heading_candidate = None
+        if (
+            status == STATUS_SUPPORTED
+            and scale_agreement_value
+            and page_role == "drawing"
+        ):
+            footprint = (
+                association.get("footprint")
+                if isinstance(association, Mapping)
+                and association.get("status") == "associated"
+                else None
+            )
+            mark_association = _mark_association(
+                best, span, mark_labels, footprint=footprint
+            )
+            if mark_association is None:
+                context = view_heading_contexts.get(
+                    str(assignment.view_key or "")
+                )
+                if context is not None:
+                    gap = _view_heading_gap(best, span, context)
+                    if gap is not None:
+                        mark_association = _view_heading_association(
+                            str(context["mark"]),
+                            context,
+                            gap=gap,
+                        )
+                        view_heading_candidate = {
+                            **mark_association,
+                            "status": "candidate",
+                        }
+        if mark_association is not None:
+            property_name = mark_association["property_name"]
+            identity_scope = mark_association["identity_scope"]
         association_status = (
             str(association.get("status"))
             if isinstance(association, Mapping)
@@ -1442,6 +1892,9 @@ def detect_dimension_annotations(
                 "notation_kind": "linear_dimension",
                 "declared_scales": list(local_scales),
                 "view": assignment.to_evidence(),
+                "page_role": page_role,
+                "mark_association": mark_association,
+                "view_heading_association": view_heading_candidate,
                 "geometry_version": geometry_version,
                 "line_segments": [segment.to_dict() for segment in best.line_segments],
                 "text_bbox": [round(value, 3) for value in span.bbox],
@@ -1687,6 +2140,173 @@ def detect_dimension_annotations(
                         updated if existing.annotation_key == current.annotation_key else existing
                         for existing in annotations
                     ]
+
+    # A section/detail title owns only its single overall dimension. Other
+    # dimensions in the same view (component widths, offsets) are real evidence
+    # but not the title subject; they must never create a second reading.
+    view_groups: dict[tuple[str, str, str], list[DimensionAnnotation]] = {}
+    for annotation in annotations:
+        payload = (
+            annotation.evidence.get("mark_association")
+            if isinstance(annotation.evidence, Mapping)
+            else None
+        )
+        if (
+            annotation.status != STATUS_SUPPORTED
+            or not isinstance(payload, Mapping)
+            or payload.get("status") != "associated"
+            or payload.get("kind") != "view_heading_mark"
+        ):
+            continue
+        view_groups.setdefault(
+            (
+                annotation.page_uid,
+                str(payload.get("mark") or ""),
+                str(payload.get("view_key") or ""),
+            ),
+            [],
+        ).append(annotation)
+    # The title subject is the view's *overall* extent, not a component offset
+    # printed near the title. If the widest printed dimension in the view is not
+    # itself admitted (for example its drawn span misses the declared scale),
+    # the title must not borrow a smaller component dimension.
+    view_max_span: dict[tuple[str, str], float] = {}
+    for annotation in annotations:
+        if annotation.view_key:
+            key = (annotation.page_uid, str(annotation.view_key))
+            view_max_span[key] = max(
+                view_max_span.get(key, 0.0), float(annotation.span_pt or 0.0)
+            )
+    for (_page, mark, view), group in list(view_groups.items()):
+        overall = view_max_span.get((_page, view), 0.0)
+        if overall <= 0.0:
+            continue
+        retained = [
+            item
+            for item in group
+            if float(item.span_pt or 0.0) >= overall * 0.9
+        ]
+        for annotation in group:
+            if annotation in retained:
+                continue
+            evidence = dict(annotation.evidence)
+            payload = dict(evidence.get("mark_association") or {})
+            payload["status"] = "not_overall"
+            payload["reason"] = (
+                "the view prints a wider overall dimension; this component "
+                "dimension is not the title subject"
+            )
+            evidence["mark_association"] = payload
+            updated = replace(
+                annotation,
+                evidence=evidence,
+                identity_scope=None,
+                property_name=None,
+                reason=(
+                    f"{annotation.reason}; this is a component dimension, not "
+                    f"the overall extent of view {mark}"
+                ),
+            )
+            annotations = [
+                updated if existing.annotation_key == annotation.annotation_key else existing
+                for existing in annotations
+            ]
+        view_groups[(_page, mark, view)] = retained
+
+    for (_page, mark, _view), group in view_groups.items():
+        if len(group) <= 1:
+            continue
+        ranked = sorted(
+            group,
+            key=lambda item: (
+                0 if item.orientation == "H" else 1,
+                float(
+                    (item.evidence.get("mark_association") or {}).get("gap_pt")
+                    or 0.0
+                ),
+                -(item.span_pt or 0.0),
+                item.annotation_key,
+            ),
+        )
+        primary = ranked[0]
+        for annotation in group:
+            if annotation.annotation_key == primary.annotation_key:
+                continue
+            evidence = dict(annotation.evidence)
+            payload = dict(evidence.get("mark_association") or {})
+            payload["status"] = "not_primary"
+            payload["reason"] = (
+                f"view {mark} prints more than one dimension; only the overall "
+                "dimension printed against the view title is used"
+            )
+            evidence["mark_association"] = payload
+            updated = replace(
+                annotation,
+                evidence=evidence,
+                identity_scope=None,
+                property_name=None,
+                reason=(
+                    f"{annotation.reason}; this dimension is not the overall "
+                    f"extent immediately above the {mark} view title"
+                ),
+            )
+            annotations = [
+                updated if existing.annotation_key == annotation.annotation_key else existing
+                for existing in annotations
+            ]
+
+    # A single printed mark must identify at most one admitted extent on this
+    # page. Two admitted lines with the *same* value (for example the width and
+    # depth of a square pad) are consistent readings of one extent and remain
+    # separate same-direction observations. Different values mean the mark does
+    # not name one extent; no comparison subject may be claimed.
+    mark_groups: dict[tuple[str, str], list[DimensionAnnotation]] = {}
+    for annotation in annotations:
+        payload = (
+            annotation.evidence.get("mark_association")
+            if isinstance(annotation.evidence, Mapping)
+            else None
+        )
+        if (
+            annotation.status == STATUS_SUPPORTED
+            and isinstance(payload, Mapping)
+            and payload.get("status") == "associated"
+        ):
+            mark_groups.setdefault(
+                (annotation.page_uid, str(payload.get("mark") or "")),
+                [],
+            ).append(annotation)
+    for (_page, mark), group in mark_groups.items():
+        if len(group) <= 1:
+            continue
+        values = {round(float(item.printed_value), 6) for item in group}
+        if len(values) == 1:
+            continue
+        for annotation in group:
+            evidence = dict(annotation.evidence)
+            payload = dict(evidence.get("mark_association") or {})
+            payload["status"] = "ambiguous"
+            payload["reason"] = (
+                f"printed mark {mark} lies against admitted dimensions with "
+                "different values on this page; no single extent subject is "
+                "claimed"
+            )
+            evidence["mark_association"] = payload
+            updated = replace(
+                annotation,
+                evidence=evidence,
+                identity_scope=None,
+                property_name=None,
+                reason=(
+                    f"{annotation.reason}; printed mark {mark} is ambiguous "
+                    "because more than one admitted dimension with a different "
+                    "value lies against it"
+                ),
+            )
+            annotations = [
+                updated if existing.annotation_key == annotation.annotation_key else existing
+                for existing in annotations
+            ]
 
     unique_annotations = {item.annotation_key: item for item in annotations}
     return DimensionAnnotationDetection(
