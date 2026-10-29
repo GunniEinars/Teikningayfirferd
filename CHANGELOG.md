@@ -4,6 +4,59 @@ Factual version history. Historical benchmark outcomes and limitations are
 preserved as recorded; they are not rewritten. Where a phase produced a report,
 the report file is named.
 
+## INSTALLER 0.8.3 - accepted functional source packaged (unreleased; 2026-10-29)
+
+Record: `INSTALLER_083_FUNCTIONAL_HANDOFF.md`. The functionally accepted source
+checkpoint `18d9c82badf93202691816985b6ee2e37e61a945` (tree
+`50ca86b5e27f09134748ecb327b247748cfc6eb8`, clean) was built with
+`build_release.ps1 -Mode installed -Channel release -Version 0.8.3
+-OfflineWebView2 -ReleaseOcr`.
+
+- Installer: `dist/phase6c/release/Teikningayfirferd-Setup-0.8.3-x64.exe`,
+  **338,214,634 bytes**, SHA-256
+  `EB3B10D0942E0ABEE3F99C48E79DFBCE09D29F8096AC4CD49B63A718ED1B935A`,
+  unsigned, FileVersion/ProductVersion 0.8.3.
+- Frozen engine: 128 files, tree
+  `ca9cc61451135a2fe7e5b8d5ecb8aa321d6c974e549d1c504715bcd64ba5c942`,
+  `bim_bridge.exe`
+  `ECA05D8B1F36094E81A486A82DC8F79567021EDF85A9DD037E02608897B60311`;
+  main executable
+  `B8CCCA9D849DA48839FA4E9C5D2B81B0E69413EB3AF9FA44DA5C4EF8C2029951`.
+  OCR is frozen, qualification-authorized and model-verified
+  (RapidOCR 3.10.0 / ONNX Runtime 1.31.0, CPUExecutionProvider), with
+  `provider_required=false`.
+- Identity and data paths are unchanged: `Teikningayfirferð`,
+  `is.bimreview.teikningar`, current-user install
+  `%LOCALAPPDATA%\Teikningayfirferð`, data root
+  `%LOCALAPPDATA%\Teikningayfirferd`, schema **18** (no migration). The 0.8.0,
+  0.8.1 and 0.8.2 installer artifacts are byte-identical to their previous
+  hashes.
+- Packaged-engine real-world verification (extracted payload, no provider):
+  historical 116 = 116/116 identities, **334** comparisons (330 V2 + 4 V1),
+  **38** findings, 0 external requests; 17184 = 44/44 identities, 2,982
+  annotations, **9 equal** type-level U1/U2 comparisons with both-sided
+  evidence, 1 `R-H1`, **44/44** pages assessed, **43** mandatory native-binding
+  V2 questions, 0 external requests. Image-only and mixed OCR remained advisory
+  with 0 admitted OCR comparisons; rotated/mixed title-block precedence was
+  preserved.
+- A real 0.8.2-indexed 17184 database (geometry 2.0.0, index 2.6.0) was
+  upgraded in place on a disposable copy: 40 stale pages were requeued
+  automatically, geometry became 2.1.0, index 2.7.0, 9 comparisons and 44/44
+  coverage were produced, schema stayed 18 and no manual database deletion was
+  required. A reproduced four-page incremental pass correctly projected
+  **44/44** run-level coverage while preserving the nine comparisons.
+- Gates: full Python **2,517 passed, 30 skipped, 0 failed**; desktop typecheck,
+  115/115 layout and analysis copy contracts; Rust **171 passed, 1 ignored**;
+  all packaging guards passed.
+- Handoff package: `dist/handoff/installer-0.8.3-upgrade-from-0.8.2/`, 26
+  checksum entries, **26 PASS, 0 FAIL**, with 0.8.2/0.8.1/0.8.0 rollback
+  installers, backup/check/verify scripts, Icelandic instructions and synthetic
+  fixtures.
+- **Installed GUI, native Save As and an actual in-place upgrade are NOT
+  VERIFIED.** No installation, uninstallation, USB copy, push or public release
+  was performed. The installer is unsigned. This is builder self-verification,
+  not independent review or certification.
+
 ## FINAL FUNCTIONAL ACCEPTANCE — GUI COMPARISON WORKFLOW (unreleased; 2026-10-29)
 
 Record: `ENGINEERING_FINAL_FUNCTIONAL_ACCEPTANCE.md`. The Tauri/WebView2 source
