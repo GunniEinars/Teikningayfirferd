@@ -1,0 +1,47 @@
+{
+  "work_package": "WP8",
+  "tests": {
+    "python_focused": {
+      "command": "pytest tests/test_v2_production_runtime.py tests/test_bridge_v2_dev.py tests/test_v2_phase7_dev_runtime.py tests/test_v2_phase7_synthetic_allowlist.py tests/test_v2_desktop_integration.py tests/test_offline_core2_full_review.py tests/test_offline_core2rf.py tests/test_stage4c2_worker_pilot.py tests/test_installer_phase1_frozen_ocr.py tests/test_installer_phase1s_frozen_authority.py",
+      "result": "passed",
+      "count": "88 passed, 22 skipped"
+    },
+    "python_broader_v2_bridge_contract": {
+      "command": "pytest tests/test_bridge_commands.py tests/test_v2_phase7_lifecycle_restart.py tests/test_v2_runtime_lifecycle_integration.py tests/test_v2_corrective_integrated_localized.py tests/test_v2_corrective_localized_contract.py tests/test_v2_corrective_findings_durability.py tests/test_v2_offline_fixture.py tests/test_offline_core2_accountability.py tests/test_core3bp_pdf_truth.py tests/test_core3bf_resume_phase.py tests/test_v2_gui_acceptance.py",
+      "result": "passed",
+      "count": 81
+    },
+    "rust": {
+      "command": "cargo test",
+      "result": "passed",
+      "count": "169 unit + 3 integration; 1 ignored"
+    },
+    "desktop": {
+      "commands": [
+        "npm run typecheck",
+        "npm run test:layout",
+        "npm run test:analysis",
+        "npm run test:analysis-copy"
+      ],
+      "result": "passed"
+    },
+    "packaging": {
+      "commands": [
+        "desktop/packaging/installer_hooks.tests.ps1",
+        "desktop/packaging/release_publish.tests.ps1",
+        "desktop/packaging/qualification.tests.ps1",
+        "desktop/packaging/toolchain.tests.ps1"
+      ],
+      "result": "passed"
+    },
+    "build": {
+      "command": "build_release.ps1 -Mode installed -Channel qualification -QualificationId wp8-2026-10-31 -QualificationOcr",
+      "result": "passed",
+      "artifact": "qualification installer produced in dist/qualification/wp8-2026-10-31"
+    },
+    "not_run": {
+      "full_single_process_python_suite": "not run in this acceptance; the known long-lived CPython access violation is unchanged and the prior WP7-R isolated coverage remains the relevant evidence",
+      "installed_0_8_3_upgrade_over_existing_install": "not run; the acceptance used a separate disposable qualification install root and did not modify the existing installation"
+    }
+  }
+}

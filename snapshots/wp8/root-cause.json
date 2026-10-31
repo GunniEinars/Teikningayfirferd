@@ -1,0 +1,26 @@
+{
+  "work_package": "WP8",
+  "root_cause": {
+    "observed_installed_identity": "installed-dev qualification build",
+    "observed_flag": "v2Available=false when launched without BIM_V2_DEV",
+    "classification": "G",
+    "classification_text": "A different, reproduced cause: the capability gate only recognized the compiled `installed` distribution or an explicit portable/DEV flag, so the isolated `installed-dev` qualification candidate never enabled the local V2 engineering runtime and the UI fell back to the legacy V1 cloud-consent/API-key path.",
+    "exact_sites": [
+      "desktop/src-tauri/src/commands.rs: v2_runtime_available() used `is_installed() || v2_dev_enabled()`",
+      "desktop/src-tauri/src/commands.rs: v2_dev_available() returned true for installed-dev if a parent BIM_V2_DEV was present",
+      "desktop/src-tauri/src/bridge.rs: child environment set BIM_V2_PRODUCTION only for `installed`; installed-dev received neither production nor DEV",
+      "bim_review_engine/bim_engine/v2_dev_runtime.py: runtime_enabled() = production_enabled() or dev_enabled(); no qualification runtime",
+      "desktop/src/views/verkefni.ts: v2Mode/heildReady required v2Available or a cloud consent, so the post-create start/resume controls were gated by the legacy cloud path"
+    ],
+    "not_the_cause": [
+      "V2 is implemented and reachable in the frozen engine",
+      "The frozen bridge exposes the pipeline/visual V2 path",
+      "No new provider or model was required"
+    ],
+    "reproduction": {
+      "build": "build_release.ps1 -Mode installed -Channel qualification -QualificationId wp8-2026-10-31 -QualificationOcr",
+      "launch_environment": "no BIM_V2_DEV, no BIM_V2_PRODUCTION, no API key, isolated BIM_APP_ROOT/BIM_ENGINE_DATA_ROOT/WEBVIEW2_USER_DATA_FOLDER under the temp root",
+      "observed_ui": "Full Review could only reach the base native read; no local V2 engineering pass; start/resume depended on the cloud path"
+    }
+  }
+}

@@ -364,6 +364,7 @@ mod tests {
             engine_dir: None,
             api_key: crate::credentials::SecretString::default(),
             v2_live_consent: None,
+            v2_qualification_root: None,
         };
         let mut child = bridge
             .spawn(&["/C", "ping", "-n", "120", "127.0.0.1"])

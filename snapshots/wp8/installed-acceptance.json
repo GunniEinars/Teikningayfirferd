@@ -1,0 +1,153 @@
+{
+  "work_package": "WP8",
+  "acceptance": {
+    "installed_ui": true,
+    "application": "isolated installed qualification candidate",
+    "root_isolation": {
+      "app_root_overridden": true,
+      "engine_data_root_overridden": true,
+      "webview2_user_data_overridden": true,
+      "existing_install_modified": false,
+      "production_user_data_modified": false
+    },
+    "test_a_new_offline_project": {
+      "created_through_real_tauri_webview2_ui": true,
+      "source_verified_in_ui": "44 PDF drawings / 44 pages",
+      "cloud_consent_required": false,
+      "api_key_required": false,
+      "network_required": false,
+      "local_execution_path_started": true,
+      "execution_status": "completed_with_limits",
+      "v1_status": "completed",
+      "v2_status": "insufficient (43 open mandatory questions; completed local execution, not full engineering coverage)",
+      "pages_evaluated": "44/44",
+      "identities_resolved": 44,
+      "identities_ambiguous": 0,
+      "identities_unresolved": 0,
+      "native_engineering_annotations": 2983,
+      "ocr_annotations_admitted": 0,
+      "ocr_required_pages": 4,
+      "ocr_completed_pages": 4,
+      "linked_drawing_pairs": 108,
+      "evaluated_pairs": 4,
+      "ineligible_pairs": 104,
+      "comparisons_total": 13,
+      "comparisons_equal": 13,
+      "comparisons_different": 0,
+      "comparisons_cross_view": 0,
+      "comparisons_cross_revision": 0,
+      "findings_total": 1,
+      "findings_kind": "deterministic phase3 drawing-set consistency inquiry",
+      "vlm_admitted_comparisons": 0,
+      "provider_requests": 0,
+      "provider_responses_recorded": 0,
+      "assistant_grounded_question_verified": "13 comparisons recorded; equal 13"
+    },
+    "test_b_stop": {
+      "stopped_during_actual_processing": true,
+      "engine_child_process_after_stop": 0,
+      "orphan_process_observed": false,
+      "ui_durable_status": "Stodvad / Greiningu var stodvad. Haegt er ad halda afram.",
+      "false_completed_status": false,
+      "already_persisted_work_preserved": true,
+      "core_run_status_immediately_after_kill": "running",
+      "note": "The interrupted run's core row stayed `running` until a later full review completed it. The UI did not present the work as complete."
+    },
+    "test_c_restart_and_resume": {
+      "application_restarted": true,
+      "projects_and_runs_discovered": true,
+      "false_completion_after_restart": false,
+      "ui_warning_after_restart": "Athugadu: greiningunni er ekki lokid - nidurstodur na ekki til allra teikninga.",
+      "legacy_v1_recorded_resume": "blocked by design; a new full review reused the same run and completed it",
+      "clean_restart_completed_same_run": true,
+      "clean_restart_comparisons_after": 13,
+      "clean_restart_findings_after": 1,
+      "durable_v2_stop": {
+        "mechanism": "engine v2-dev-control stop at a moment when the durable ledger existed (pending=88, running=0)",
+        "durable_status": "stopped",
+        "durable_stopped": true,
+        "durable_resumable": true,
+        "provider_requests": 0
+      },
+      "durable_v2_resume": {
+        "mechanism": "installed UI 'Halda greiningu afram'",
+        "durable_status_after": "insufficient",
+        "stopped_after": false,
+        "completed_tasks": "88/88",
+        "comparisons_after": 13,
+        "findings_after": 1,
+        "duplicate_comparisons_or_findings": false,
+        "provider_requests": 0
+      },
+      "limitation": "A UI Stop button race during the short visual pass was not captured on the 44-sheet workload; the durable stop was issued through the same engine control the UI stop calls, while the shell job was still active. True UI-stop-during-visual remains NOT VERIFIED."
+    },
+    "test_d_corpora": {
+      "native": {
+        "files": 44,
+        "pages": 44,
+        "comparisons": 13,
+        "findings": 1,
+        "limitations_disclosed": true
+      },
+      "image_only": {
+        "files": 2,
+        "pages": 2,
+        "comparisons": 0,
+        "findings": 0,
+        "message": "No comparable subject found from the available data; this is not a processing error.",
+        "limitations_disclosed": true,
+        "ocr_only_remains_comparison_ineligible": true
+      },
+      "mixed": {
+        "files": 2,
+        "pages": 4,
+        "comparisons": 0,
+        "findings": 2,
+        "finding_kind": "deterministic drawing-set consistency inquiries",
+        "message": "No comparable subject found from the available data; this is not a processing error.",
+        "limitations_disclosed": true
+      }
+    },
+    "test_e_review_and_reports": {
+      "comparison_evidence_visible": true,
+      "finding_navigation_visible": true,
+      "review_decision_accepted_and_persisted": true,
+      "review_decision_example": "rejected with a reviewer note; persisted in the run",
+      "assistant_answer_grounded_in_persisted_counts": true,
+      "coverage_explanations_visible": true,
+      "pdf_report_generated": true,
+      "pdf_report_pages": 6,
+      "pdf_report_bytes": 280087,
+      "pdf_report_sha256": "9F335705AE71068C7A559E9DE47EBC64CE311BCA05F6C8EA7630797779C3251F",
+      "pdf_report_contains": [
+        "run identifier",
+        "local analysis (no AI transmission) mode",
+        "44/44 read coverage",
+        "identity and OCR counts",
+        "43 open conditional items",
+        "limitations"
+      ],
+      "native_save_as_dialog_automated": true,
+      "save_as_target_was_isolated": true,
+      "pdf_report_truthfulness": "The saved report states local analysis with no external service, partial engineering coverage and 43 open conditional items."
+    },
+    "zero_cloud_dependency": {
+      "provider_requests_all_completed_runs": 0,
+      "provider_responses_table_rows": 0,
+      "external_service_requests_recorded": 0,
+      "cloud_consent_needed_for_offline_review": false,
+      "api_key_needed": false,
+      "ollama_required": false,
+      "local_vlm_invoked": false,
+      "ui_statement": "Stadbundin greining lauk an valfrjalsrar gervigreindaradstodar; engar beidnir voru sendar til utanaokomandi thjonustu."
+    },
+    "crash_stability": {
+      "candidate_full_reviews_run": 5,
+      "process_exit_class": "normal command completion or user stop; no 0xc0000005 observed in this acceptance",
+      "worker_orphans_after_stop": 0,
+      "contains_partial_work_after_kill": true,
+      "root_cause_of_native_crash_fixed": false,
+      "limitation": "This is workload evidence, not proof that the unresolved long-lived CPython access violation cannot recur. The WP7-R R1-B containment is unchanged."
+    }
+  }
+}

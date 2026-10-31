@@ -523,6 +523,7 @@ mod tests {
             engine_dir: None,
             api_key: crate::credentials::SecretString::default(),
             v2_live_consent: None,
+            v2_qualification_root: None,
         }
     }
 

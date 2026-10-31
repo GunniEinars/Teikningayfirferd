@@ -20,10 +20,14 @@ import pytest
 from bim_engine.v2_dev_runtime import (
     ENV_V2_DEV,
     ENV_V2_PRODUCTION,
+    ENV_V2_QUALIFICATION,
+    ENV_V2_QUALIFICATION_ROOT,
     V2DevError,
     authorize_live_data_dir,
     authorize_production_data_dir,
+    authorize_qualification_data_dir,
     production_enabled,
+    qualification_enabled,
     runtime_enabled,
 )
 from bim_engine.v2_live_consent import V2LiveConsentError, load_live_consent
@@ -118,3 +122,77 @@ def test_load_live_consent_is_admitted_in_production(tmp_path):
     off.pop(ENV_V2_DEV, None)
     with pytest.raises(V2DevError):
         load_live_consent(off)
+
+
+def _qualification_root(tmp_path):
+    root = tmp_path / "qual-root"
+    root.mkdir(parents=True)
+    return root
+
+
+def _qualification_env(tmp_path, root, **extra):
+    env = _env(
+        tmp_path,
+        **{
+            ENV_V2_QUALIFICATION: "1",
+            ENV_V2_QUALIFICATION_ROOT: str(root),
+        },
+    )
+    env.update(extra)
+    return env
+
+
+def test_qualification_runtime_is_inert_without_its_flag(tmp_path):
+    root = _qualification_root(tmp_path)
+    project = root / "engine" / "prj-test"
+    project.mkdir(parents=True)
+    env = _env(tmp_path, **{ENV_V2_QUALIFICATION_ROOT: str(root)})
+    assert qualification_enabled(env) is False
+    assert runtime_enabled(env) is False
+    with pytest.raises(V2DevError):
+        authorize_qualification_data_dir(project, env)
+
+
+def test_qualification_runtime_admits_only_its_authorized_root(tmp_path):
+    root = _qualification_root(tmp_path)
+    project = root / "engine" / "prj-test"
+    project.mkdir(parents=True)
+    env = _qualification_env(tmp_path, root)
+    assert qualification_enabled(env) is True
+    assert runtime_enabled(env) is True
+    assert authorize_qualification_data_dir(project, env) == project.resolve()
+
+    outside = tmp_path / "elsewhere" / "prj-test"
+    outside.mkdir(parents=True)
+    with pytest.raises(V2DevError):
+        authorize_qualification_data_dir(outside, env)
+
+    release = _release_project(tmp_path)
+    with pytest.raises(V2DevError):
+        authorize_qualification_data_dir(release, env)
+
+
+def test_qualification_runtime_requires_an_absolute_authorized_root(tmp_path):
+    project = tmp_path / "engine" / "prj-test"
+    project.mkdir(parents=True)
+    env = _env(tmp_path, **{ENV_V2_QUALIFICATION: "1"})
+    with pytest.raises(V2DevError):
+        authorize_qualification_data_dir(project, env)
+
+    env[ENV_V2_QUALIFICATION_ROOT] = "relative/root"
+    with pytest.raises(V2DevError):
+        authorize_qualification_data_dir(project, env)
+
+
+def test_qualification_runtime_refuses_a_live_consent(tmp_path):
+    root = _qualification_root(tmp_path)
+    project = root / "engine" / "prj-test"
+    project.mkdir(parents=True)
+    env = _qualification_env(tmp_path, root)
+
+    class Consent:
+        def permits_data_dir(self, path):
+            return True
+
+    with pytest.raises(V2DevError):
+        authorize_live_data_dir(project, Consent(), env)

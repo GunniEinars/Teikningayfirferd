@@ -854,6 +854,24 @@ See `WP7R_RELEASE_BLOCKER_CLOSURE_RESULT.md` and `snapshots/wp7r/`. Do not treat
 this as release acceptance, do not distribute the qualification candidate, and
 do not begin another work package automatically.
 
+**WP8 offline Full Review activation (2026-10-31) is implemented in source and
+unreleased; it is not independently reviewed.** It corrects the installed
+qualification capability gate that reported `v2Available=false`: the local V2
+engineering runtime is now also enabled for the isolated `installed-dev`
+distribution, confined to the exact shell-resolved
+`BIM_V2_QUALIFICATION_ROOT`, with live consent refused. The release production
+root and the portable DEV opt-in are unchanged. A real installed qualification
+candidate completed the 44-sheet offline Full Review through the Tauri/WebView2
+UI (44/44 pages, 2,983 annotations, 13 equal comparisons, 0 different, 1
+deterministic inquiry, 4 OCR pages, 43 open conditional items, 0 provider
+requests), and image-only/mixed corpora completed with explicit limitations.
+Durable V2 stop + resume was verified through the installed UI after an engine
+stop; a UI Stop click during the short visual pass was not captured and remains
+NOT VERIFIED. The unresolved long-lived CPython access violation is unchanged.
+See `WP8_OFFLINE_FULL_REVIEW_RELEASE_ACCEPTANCE_RESULT.md` and `snapshots/wp8/`.
+Do not distribute, install over 0.8.3, push or begin a later work package
+automatically.
+
 ## Documentation is a release gate
 
 Every change that alters behaviour, commands, architecture, versions, or

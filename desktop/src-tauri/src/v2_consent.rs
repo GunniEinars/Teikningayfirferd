@@ -275,6 +275,16 @@ pub const ENV_V2_LIVE_CONSENT: &str = "BIM_V2_LIVE_CONSENT";
 /// it is never set by the frontend or an end-user mode control.
 pub const ENV_V2_PRODUCTION: &str = "BIM_V2_PRODUCTION";
 
+/// The runtime flag the isolated qualification bridge sets on its own engine
+/// child. It enables the same deterministic/offline engineering layer against
+/// that distribution's own configured data root. It never enables a provider.
+pub const ENV_V2_QUALIFICATION: &str = "BIM_V2_QUALIFICATION";
+
+/// The exact data root the qualification bridge authorizes for its engine child.
+/// Set server-side from the compiled distribution's resolved engine root; never
+/// from frontend text or a user setting.
+pub const ENV_V2_QUALIFICATION_ROOT: &str = "BIM_V2_QUALIFICATION_ROOT";
+
 /// A non-confidential view of a record for the GUI (no source bytes).
 pub fn record_view(record: &V2LiveAuthorization) -> serde_json::Value {
     serde_json::json!({

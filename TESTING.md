@@ -74,6 +74,30 @@ normal installed application spawns one bridge process per command, but one
 `--offline-full-review` analysis job is one long-lived engine process, so the
 risk is bounded by that job lifetime, not eliminated.
 
+### 1.0c WP8 installed offline Full Review acceptance (2026-10-31)
+
+`WP8_OFFLINE_FULL_REVIEW_RELEASE_ACCEPTANCE_RESULT.md` and `snapshots/wp8/`
+record the installed qualification acceptance. The candidate was installed to a
+disposable root and launched with isolated `BIM_APP_ROOT`,
+`BIM_ENGINE_DATA_ROOT` and WebView2 user-data folder, no API key and no
+`BIM_V2_DEV`.
+
+- The 44-sheet native reference collection completed through the real
+  Tauri/WebView2 UI: 44/44 pages, 2,983 native annotations, 13 equal comparisons,
+  0 different, 1 deterministic inquiry, 4 OCR pages completed, 43 open
+  conditional items, 0 provider requests.
+- Image-only and mixed synthetic corpora completed with explicit
+  "no comparable subject" limitations and 0 comparisons.
+- A durable V2 stop was issued and resumed through the installed UI without
+  duplicate comparisons or findings.
+- Focused Python 88 passed / 22 skipped; broader V2/bridge/contract 81 passed;
+  Rust 169 unit + 3 integration with 1 ignored; desktop contracts and packaging
+  guards passed.
+- **Not covered:** a UI Stop click during the short visual pass (durable stop was
+  issued through the same engine control while the shell job was active), a
+  single-process full Python suite, and an upgrade over the existing 0.8.3
+  installation. The unresolved long-lived CPython access violation is unchanged.
+
 ### 1.0a Native/OCR integration correction (2026-10-28)
 
 `tests/test_real_drawing_verkis_regression.py`, `tests/test_ocr_fusion.py` and

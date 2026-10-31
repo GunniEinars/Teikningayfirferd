@@ -1,0 +1,43 @@
+{
+  "work_package": "WP8",
+  "engineering_regression": {
+    "reference_collection": "44-sheet native reference collection (isolated copy)",
+    "observed_before_wp8": {
+      "identities": "44/44",
+      "native_annotation_rows": 2983,
+      "equal_comparisons": 13,
+      "different_comparisons": 0,
+      "deterministic_findings": 1,
+      "vlm_admitted_comparisons": 0
+    },
+    "observed_in_wp8_source_engine": {
+      "identities": "44/44",
+      "native_annotation_rows": 2983,
+      "equal_comparisons": 13,
+      "different_comparisons": 0,
+      "deterministic_findings": 1,
+      "vlm_admitted_comparisons": 0,
+      "provider_requests": 0
+    },
+    "observed_in_installed_candidate": {
+      "identities": "44/44",
+      "native_annotation_rows": 2983,
+      "equal_comparisons": 13,
+      "different_comparisons": 0,
+      "deterministic_findings": 1,
+      "vlm_admitted_comparisons": 0,
+      "provider_requests": 0,
+      "subject_anchor_pairs_considered": 25,
+      "subject_anchor_pairs_admitted": 13,
+      "subject_anchor_pairs_suppressed": 12,
+      "subject_pages_covered": 6,
+      "related_page_pairs": 108
+    },
+    "subject_association_note": "The historical WP5 figure of 55 subject associations was produced by a different read-side metric. The current run exposes 25 considered / 13 admitted / 12 suppressed subject-anchor pairs and 189 rows with association_json. No comparison or finding was manufactured to match a historical count.",
+    "different_comparison_positive_test": "A verified differing-comparison fixture was not present in the isolated collection; the 0-different result is reported as observed, not as proof that differing comparisons can never occur. The existing deterministic comparison tests remain the positive coverage for differing/refusal semantics.",
+    "review_decisions_preserved": true,
+    "sqlite_materialization_verified": true,
+    "pdf_truthfulness_verified": true,
+    "assistant_scope_verified": true
+  }
+}

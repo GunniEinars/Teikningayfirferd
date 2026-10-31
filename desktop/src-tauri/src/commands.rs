@@ -155,10 +155,22 @@ pub struct AppState {
 impl AppState {
     pub fn bridge(&self) -> AppResult<Bridge> {
         let settings = self.settings.load()?;
-        Bridge::new(
+        Ok(Bridge::new(
             settings.python_path.as_deref(),
             settings.engine_dir.as_deref(),
-        )
+        )?
+        .with_v2_qualification_root(self.v2_qualification_root()))
+    }
+
+    /// The exact data root the isolated qualification distribution may authorize
+    /// for its local engineering runtime. The release (production root) and the
+    /// portable/development build never use this path.
+    fn v2_qualification_root(&self) -> Option<std::path::PathBuf> {
+        if crate::paths::is_installed_dev() {
+            Some(self.engine_data_root.clone())
+        } else {
+            None
+        }
     }
 
     /// A bridge that carries the resolved AI credential in the child
@@ -173,7 +185,8 @@ impl AppState {
             settings.python_path.as_deref(),
             settings.engine_dir.as_deref(),
         )?
-        .with_api_key(resolved.value))
+        .with_api_key(resolved.value)
+        .with_v2_qualification_root(self.v2_qualification_root()))
     }
 
     fn project(&self, id: &str) -> AppResult<Project> {
@@ -2094,9 +2107,11 @@ pub fn start_analysis(
             ));
         }
         // The installed release is confined to the canonical production data
-        // root. Refuse before the job starts, so extract/index/detect cannot
-        // write into an imported/relinked project outside that root before the
-        // engine's V2 authorization would run.
+        // root; the isolated qualification distribution is confined to its own
+        // resolved engine root (which may be an explicit disposable override).
+        // Refuse before the job starts, so extract/index/detect cannot write into
+        // an imported/relinked project outside that root before the engine's V2
+        // authorization would run.
         if crate::paths::is_installed() {
             let within = crate::paths::v2_allowed_root()
                 .map(|root| {
@@ -2110,6 +2125,18 @@ pub fn start_analysis(
                 return Err(AppError::Message(
                     "V2-greining má aðeins keyra í gagnarót þeirrar uppsetningar \
                      sem er í notkun. Flytja þarf verkefnið inn í hana áður en \
+                     heildaryfirferð er keyrð."
+                        .into(),
+                ));
+            }
+        } else if crate::paths::is_installed_dev() {
+            if !crate::paths::path_within(
+                Path::new(&project.engine_data_dir),
+                &state.engine_data_root,
+            ) {
+                return Err(AppError::Message(
+                    "V2-greining í prófunarútgáfunni má aðeins keyra í gagnarót \
+                     hennar sjálfrar. Flytja þarf verkefnið inn í hana áður en \
                      heildaryfirferð er keyrð."
                         .into(),
                 ));
@@ -2443,6 +2470,13 @@ pub fn set_v2_live_authorization(
     if !authorized {
         state.v2_consents.revoke(&project.id)?;
     } else {
+        if crate::paths::is_installed_dev() {
+            return Err(AppError::Message(
+                "Lifandi V2-greining er ekki í boði í prófunarútgáfunni; \
+                 heildaryfirferðin þar er aðeins staðbundin og ótengd."
+                    .into(),
+            ));
+        }
         let scope = crate::v2_consent::validate_scope(
             overview.unwrap_or(true),
             localized_crops.unwrap_or(true),
@@ -2944,13 +2978,30 @@ fn require_v2_dev() -> AppResult<()> {
     }
 }
 
+/// Pure gate: the local engineering runtime is compiled in for the installed
+/// release and for the isolated qualification distribution. A portable/DEV
+/// process still requires the explicit `BIM_V2_DEV=1` opt-in.
+pub(crate) fn v2_runtime_available_for(
+    is_installed: bool,
+    is_installed_dev: bool,
+    dev_flag: bool,
+) -> bool {
+    is_installed || is_installed_dev || dev_flag
+}
+
 /// Whether the V2 engineering runtime is available in this distribution.
 ///
 /// The installed release always enables the production runtime for its own
-/// engine child (the Rust bridge sets `BIM_V2_PRODUCTION=1`); development and
-/// qualification builds keep the explicit `BIM_V2_DEV=1` opt-in.
+/// engine child (the Rust bridge sets `BIM_V2_PRODUCTION=1`). The isolated
+/// qualification distribution enables the same local deterministic/offline
+/// runtime for its own bounded data root (`BIM_V2_QUALIFICATION=1`); a
+/// portable/development process keeps the explicit `BIM_V2_DEV=1` opt-in.
 fn v2_runtime_available() -> bool {
-    crate::paths::is_installed() || v2_dev_enabled()
+    v2_runtime_available_for(
+        crate::paths::is_installed(),
+        crate::paths::is_installed_dev(),
+        v2_dev_enabled(),
+    )
 }
 
 fn require_v2_runtime() -> AppResult<()> {
@@ -2958,8 +3009,8 @@ fn require_v2_runtime() -> AppResult<()> {
         Ok(())
     } else {
         Err(AppError::Message(
-            "V2 engineering runtime is disabled (the installed release enables it; \
-             development requires BIM_V2_DEV=1)."
+            "V2 engineering runtime is disabled (installed/qualification builds \
+             enable it; portable development requires BIM_V2_DEV=1)."
                 .into(),
         ))
     }
@@ -2973,13 +3024,13 @@ pub fn v2_available() -> bool {
 
 /// DEV-only panel availability (the separate development runtime view).
 ///
-/// The installed release is a production process even if a user or parent
-/// environment happens to define `BIM_V2_DEV`; the child strips that flag, so
-/// the parent must not present DEV controls or treat the distribution as a
-/// development runtime.
+/// The installed release and the isolated qualification distribution never
+/// present the DEV controls, even if a parent environment defines `BIM_V2_DEV`.
 #[tauri::command]
 pub fn v2_dev_available() -> bool {
-    !crate::paths::is_installed() && v2_dev_enabled()
+    !crate::paths::is_installed()
+        && !crate::paths::is_installed_dev()
+        && v2_dev_enabled()
 }
 
 /// DEV-only: run one integrated V2 analysis pass for a registered project.
@@ -3332,7 +3383,9 @@ mod migration_tests {
 
 #[cfg(test)]
 mod analysis_mode_tests {
-    use super::{normalize_analysis_mode, offline_responses_for_mode};
+    use super::{
+        normalize_analysis_mode, offline_responses_for_mode, v2_runtime_available_for,
+    };
 
     #[test]
     fn analysis_mode_defaults_to_v1_and_accepts_the_v2_spelling() {
@@ -3436,12 +3489,23 @@ mod analysis_mode_tests {
     }
 
     #[test]
-    fn installed_release_never_reports_a_dev_runtime() {
+    fn installed_distributions_never_report_a_dev_runtime() {
         let src = include_str!("commands.rs");
         assert!(
-            src.contains("!crate::paths::is_installed() && v2_dev_enabled()"),
-            "the installed release must never expose the DEV runtime controls"
+            src.contains("!crate::paths::is_installed()")
+                && src.contains("&& !crate::paths::is_installed_dev()")
+                && src.contains("&& v2_dev_enabled()"),
+            "the installed release and the isolated qualification build must never \
+             expose the DEV runtime controls"
         );
+    }
+
+    #[test]
+    fn local_engineering_runtime_is_enabled_for_both_installed_distributions() {
+        assert!(v2_runtime_available_for(true, false, false));
+        assert!(v2_runtime_available_for(false, true, false));
+        assert!(v2_runtime_available_for(false, false, true));
+        assert!(!v2_runtime_available_for(false, false, false));
     }
 
     #[test]

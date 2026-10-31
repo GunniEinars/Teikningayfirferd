@@ -61,6 +61,10 @@ pub struct Bridge {
     /// in the V2 engineering mode. It contains identities/scope, never a secret
     /// or a drawing payload.
     pub v2_live_consent: Option<String>,
+    /// The exact data root the isolated qualification distribution authorizes
+    /// for its own engine child (`BIM_V2_QUALIFICATION_ROOT`). `None` for every
+    /// other distribution.
+    pub v2_qualification_root: Option<PathBuf>,
 }
 
 impl Bridge {
@@ -83,6 +87,7 @@ impl Bridge {
                 engine_dir: None,
                 api_key: SecretString::default(),
                 v2_live_consent: None,
+                v2_qualification_root: None,
             });
         }
         // Development layout: interpreter + repository bridge script.
@@ -111,6 +116,7 @@ impl Bridge {
             engine_dir,
             api_key: SecretString::default(),
             v2_live_consent: None,
+            v2_qualification_root: None,
         })
     }
 
@@ -124,6 +130,14 @@ impl Bridge {
     /// environment. It is read by the engine only in the V2 engineering mode.
     pub fn with_v2_live_consent(mut self, consent: Option<String>) -> Self {
         self.v2_live_consent = consent.filter(|c| !c.trim().is_empty());
+        self
+    }
+
+    /// Attach the qualification distribution's own authorized engine data root.
+    /// Ignored by every other distribution; the child receives it only when the
+    /// compiled build is the isolated qualification distribution.
+    pub fn with_v2_qualification_root(mut self, root: Option<PathBuf>) -> Self {
+        self.v2_qualification_root = root;
         self
     }
 
@@ -173,6 +187,8 @@ impl Bridge {
         // DEV-only seam; every other distribution keeps the DEV/test behaviour.
         if crate::paths::is_installed() {
             cmd.env(crate::v2_consent::ENV_V2_PRODUCTION, "1");
+            cmd.env_remove(crate::v2_consent::ENV_V2_QUALIFICATION);
+            cmd.env_remove(crate::v2_consent::ENV_V2_QUALIFICATION_ROOT);
             cmd.env_remove("BIM_V2_DEV");
             cmd.env_remove("BIM_V2_OFFLINE_RESPONSES");
             cmd.env_remove("BIM_V2_SYNTHETIC_ROOTS");
@@ -180,8 +196,33 @@ impl Bridge {
             // ambient opt-in from the installed desktop process.
             cmd.env_remove("BIM_OCR_EXPERIMENTAL");
             cmd.env_remove("BIM_OCR_FUSION");
+        } else if crate::paths::is_installed_dev() {
+            // The isolated qualification distribution exercises the same local
+            // deterministic/offline engineering layer as the release, confined
+            // to its own resolved data root. The engine refuses a live consent
+            // and the provider seams in this runtime.
+            cmd.env(crate::v2_consent::ENV_V2_QUALIFICATION, "1");
+            match &self.v2_qualification_root {
+                Some(root) => {
+                    cmd.env(
+                        crate::v2_consent::ENV_V2_QUALIFICATION_ROOT,
+                        root.as_os_str(),
+                    );
+                }
+                None => {
+                    cmd.env_remove(crate::v2_consent::ENV_V2_QUALIFICATION_ROOT);
+                }
+            }
+            cmd.env_remove(crate::v2_consent::ENV_V2_PRODUCTION);
+            cmd.env_remove("BIM_V2_DEV");
+            cmd.env_remove("BIM_V2_OFFLINE_RESPONSES");
+            cmd.env_remove("BIM_V2_SYNTHETIC_ROOTS");
+            cmd.env_remove("BIM_OCR_EXPERIMENTAL");
+            cmd.env_remove("BIM_OCR_FUSION");
         } else {
             cmd.env_remove(crate::v2_consent::ENV_V2_PRODUCTION);
+            cmd.env_remove(crate::v2_consent::ENV_V2_QUALIFICATION);
+            cmd.env_remove(crate::v2_consent::ENV_V2_QUALIFICATION_ROOT);
         }
         cmd.stdin(Stdio::null())
             .stdout(Stdio::piped())
@@ -494,6 +535,7 @@ mod tests {
             engine_dir: None,
             api_key: SecretString::new(Some(key.to_string())),
             v2_live_consent: None,
+            v2_qualification_root: None,
         }
     }
 
@@ -563,6 +605,7 @@ mod tests {
             engine_dir: None,
             api_key: SecretString::default(),
             v2_live_consent: None,
+            v2_qualification_root: None,
         };
         let cmd = bridge.base_command();
         let args: Vec<String> = cmd
@@ -610,6 +653,7 @@ mod tests {
             engine_dir: None,
             api_key: SecretString::default(),
             v2_live_consent: None,
+            v2_qualification_root: None,
         };
         let started = Instant::now();
         let result = bridge.call_with_timeout(

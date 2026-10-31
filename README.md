@@ -736,6 +736,14 @@ certify engineering correctness.
   isolated and cannot write production data. A project imported or relinked
   outside that root can still be opened, but a V2 full review is refused before
   the job starts; the project must be moved into the installed root first.
+- **The isolated qualification build runs the same local V2 layer online-free.**
+  The `installed-dev` shell sets `BIM_V2_QUALIFICATION=1` and the exact
+  shell-resolved `BIM_V2_QUALIFICATION_ROOT` on its own engine child. The engine
+  admits only that root, refuses the release and portable roots, and refuses every
+  live consent. This is what lets the qualification candidate complete a real
+  offline Full Review without an API key, cloud consent or provider request; it
+  does not advertise the DEV runtime panel and does not enable the experimental
+  VLM.
 - **Historical V1 runs are readable but are not resumed as V2.** The installed
   release disables the resume action for a run recorded as V1 and explains why;
   the engine independently refuses a V2 resume of a run with no recorded V2 mode.

@@ -981,11 +981,15 @@ automatically selects the V2 layer; the ordinary user makes no native/AI or mode
 decision. The release shell sets `BIM_V2_PRODUCTION=1` on its own engine child,
 and `v2_dev_runtime.authorize_production_data_dir` admits only the canonical
 release data root (`%LOCALAPPDATA%\Teikningayfirferd`), refusing the DEV
-qualification and portable roots. A development/qualification process instead
-sets `BIM_V2_DEV=1` and remains confined to an authorized synthetic root (or, for
-a real-project trial, the DEV application root under a bound live consent). The
-two runtimes never share a writable root. The shell and engine independently
-enforce the gate; the frontend cannot set either flag.
+qualification and portable roots. The isolated `installed-dev` qualification
+distribution sets `BIM_V2_QUALIFICATION=1` plus the exact shell-resolved
+`BIM_V2_QUALIFICATION_ROOT`; the engine admits only that root, refuses the
+release and portable roots, and refuses every live consent, so the qualification
+candidate is local/offline only. A portable development process instead sets
+`BIM_V2_DEV=1` and remains confined to an authorized synthetic root (or, for a
+real-project trial, the DEV application root under a bound live consent). The
+three runtimes never share a writable root. The shell and engine independently
+enforce the gate; the frontend cannot set any of these flags.
 
 **Production live routing.** The production path constructs no provider unless a
 valid, content-bound consent is present. Without one it performs the

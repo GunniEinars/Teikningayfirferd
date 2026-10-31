@@ -165,6 +165,15 @@ ENV_V2_DEV = "BIM_V2_DEV"
 #: child process. It enables the V2 engineering layer against the canonical
 #: release data root only; it never widens the synthetic/DEV roots.
 ENV_V2_PRODUCTION = "BIM_V2_PRODUCTION"
+#: The environment flag the *isolated qualification* shell sets for its own
+#: engine child. It enables the same deterministic offline engineering layer
+#: against that distribution's own configured data root. It never enables a
+#: provider, a live consent or the synthetic/DEV fixture seams.
+ENV_V2_QUALIFICATION = "BIM_V2_QUALIFICATION"
+#: The exact data root the qualification shell authorizes for its engine child.
+#: It is set by the compiled shell (never by frontend text) and must be an
+#: absolute path. The engine refuses a qualification run without it.
+ENV_V2_QUALIFICATION_ROOT = "BIM_V2_QUALIFICATION_ROOT"
 #: An operator must explicitly authorize every directory V2 may operate on. The
 #: value is a platform path-list (``os.pathsep``-separated) of disposable
 #: *synthetic* roots. Nothing else is authorized, so installed production and
@@ -231,9 +240,25 @@ def production_enabled(env: Mapping[str, str] | None = None) -> bool:
     return str(source.get(ENV_V2_PRODUCTION, "")).strip() == "1"
 
 
+def qualification_enabled(env: Mapping[str, str] | None = None) -> bool:
+    """Whether the isolated qualification shell enabled the local V2 runtime.
+
+    Fails closed: only the literal string ``"1"`` enables it. The value is set by
+    the compiled ``installed-dev`` shell on its own engine child. It admits the
+    distribution's configured data root only (see
+    :func:`authorize_qualification_data_dir`) and never a live provider.
+    """
+    source = os.environ if env is None else env
+    return str(source.get(ENV_V2_QUALIFICATION, "")).strip() == "1"
+
+
 def runtime_enabled(env: Mapping[str, str] | None = None) -> bool:
-    """Whether either the production or the development V2 runtime is enabled."""
-    return production_enabled(env) or dev_enabled(env)
+    """Whether the production, qualification or development runtime is enabled."""
+    return (
+        production_enabled(env)
+        or qualification_enabled(env)
+        or dev_enabled(env)
+    )
 
 
 def require_runtime(env: Mapping[str, str] | None = None) -> None:
@@ -405,6 +430,10 @@ def _require_lifecycle_db(db: Database, env: Mapping[str, str] | None = None) ->
     """
     if production_enabled(env):
         return authorize_production_data_dir(Path(db.db_path).resolve().parent, env)
+    if qualification_enabled(env):
+        return authorize_qualification_data_dir(
+            Path(db.db_path).resolve().parent, env
+        )
     return _require_authorized_db(db, env)
 
 
@@ -621,6 +650,35 @@ def _release_data_roots(env: Mapping[str, str] | None = None) -> tuple[Path, ...
     return tuple({path.resolve() for path in roots})
 
 
+def _qualification_runtime_root(env: Mapping[str, str] | None = None) -> Path:
+    """The exact data root the compiled qualification shell authorized.
+
+    The shell supplies it explicitly (``BIM_V2_QUALIFICATION_ROOT``); the engine
+    never guesses a root. Fails closed when the value is absent, empty or not
+    absolute.
+    """
+    sources: list[Mapping[str, str]] = [os.environ]
+    if env is not None:
+        sources.append(env)
+    raw: str | None = None
+    for source in sources:
+        value = str(source.get(ENV_V2_QUALIFICATION_ROOT, "") or "").strip()
+        if value:
+            raw = value
+            break
+    if not raw:
+        raise V2DevError(
+            "the qualification V2 runtime has no authorized data root "
+            f"({ENV_V2_QUALIFICATION_ROOT}); refusing to run"
+        )
+    candidate = Path(raw).expanduser()
+    if not candidate.is_absolute():
+        raise V2DevError(
+            f"{ENV_V2_QUALIFICATION_ROOT} must be an absolute path; refusing to run"
+        )
+    return candidate.resolve()
+
+
 def _foreign_trial_roots(env: Mapping[str, str] | None = None) -> tuple[Path, ...]:
     """Data roots the *other* runtime must not touch.
 
@@ -689,6 +747,37 @@ def authorize_production_data_dir(
     return resolved
 
 
+def authorize_qualification_data_dir(
+    data_dir: Any, env: Mapping[str, str] | None = None
+) -> Path:
+    """Authorize a data directory for the isolated qualification V2 runtime.
+
+    Fails closed unless the qualification runtime is enabled, the shell supplied
+    an absolute authorized root, and the directory lies inside it. The canonical
+    release root and the portable/development root are refused, so a qualification
+    pass can never be widened to another distribution's data.
+    """
+    if not qualification_enabled(env):
+        raise V2DevError(
+            "qualification V2 is not enabled in this process; refusing a "
+            "non-synthetic data directory"
+        )
+    resolved = Path(data_dir).expanduser().resolve()
+    root = _qualification_runtime_root(env)
+    if not _is_within(resolved, root):
+        raise V2DevError(
+            f"path {str(resolved)!r} is not inside the qualification data root "
+            f"({str(root)!r}); refusing qualification V2"
+        )
+    for production in _protected_production_roots(env):
+        if _is_within(resolved, production) or _is_within(production, resolved):
+            raise V2DevError(
+                "refusing qualification V2 against another distribution's data "
+                f"root {str(production)!r}"
+            )
+    return resolved
+
+
 def authorize_synthetic_data_dir(
     data_dir: Any, env: Mapping[str, str] | None = None
 ) -> Path:
@@ -732,6 +821,11 @@ def authorize_live_data_dir(
     or an arbitrary operator-chosen directory. Fails closed otherwise.
     """
     require_runtime(env)
+    if qualification_enabled(env):
+        raise V2DevError(
+            "live V2 is not available in the installed qualification runtime; "
+            "the qualification review is local and offline only"
+        )
     resolved = Path(data_dir).expanduser().resolve()
     if production_enabled(env):
         # Production: the bound directory must be the project data directory the
@@ -837,6 +931,18 @@ def _authorize_run_targets(
             authorize_production_data_dir(db_dir, env)
             if data_dir is not None:
                 authorize_production_data_dir(data_dir, env)
+        return
+    if qualification_enabled(env):
+        # The isolated qualification runtime is local/offline by construction: it
+        # admits only its own shell-authorized data root and never a live consent.
+        if live_authorization is not None:
+            raise V2DevError(
+                "live V2 is not available in the installed qualification runtime; "
+                "the qualification review is local and offline only"
+            )
+        authorize_qualification_data_dir(db_dir, env)
+        if data_dir is not None:
+            authorize_qualification_data_dir(data_dir, env)
         return
     if live_authorization is not None:
         authorize_live_data_dir(db_dir, live_authorization, env)
@@ -3303,13 +3409,21 @@ __all__ = [
     "V2_DEV_RUNTIME_ENABLED",
     "ENV_V2_DEV",
     "ENV_V2_PRODUCTION",
+    "ENV_V2_QUALIFICATION",
+    "ENV_V2_QUALIFICATION_ROOT",
     "ENV_V2_SYNTHETIC_ROOTS",
     "V2DevError",
     "validate_worker_pilot",
     "dev_enabled",
+    "production_enabled",
+    "qualification_enabled",
+    "runtime_enabled",
     "require_dev",
+    "require_runtime",
     "authorized_synthetic_roots",
     "authorize_synthetic_data_dir",
+    "authorize_production_data_dir",
+    "authorize_qualification_data_dir",
     "authorize_live_data_dir",
     "authorize_synthetic_path",
     "pilot_content_fingerprint",

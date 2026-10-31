@@ -2449,6 +2449,7 @@ def _run_v2_analysis(cfg, db, run_id: str, args) -> dict:
         aggregate_run_accounting,
         authorize_live_data_dir,
         authorize_production_data_dir,
+        authorize_qualification_data_dir,
         authorize_synthetic_data_dir,
         run_v2_dev_analysis,
         validate_worker_pilot,
@@ -2488,7 +2489,19 @@ def _run_v2_analysis(cfg, db, run_id: str, args) -> dict:
     # DEV real-project trial); without one only an authorized synthetic root is.
     db_dir = _Path(db.db_path).resolve().parent
     configured_data_dir = getattr(cfg, "data_dir", None)
-    if _v2_production_enabled():
+    if _v2_qualification_enabled():
+        # The isolated qualification runtime is local/offline by construction.
+        # A live consent is refused rather than silently downgraded, so the
+        # qualification candidate can never transmit content to a provider.
+        if consent is not None:
+            raise V2DevError(
+                "live V2 is not available in the installed qualification runtime; "
+                "the qualification review is local and offline only"
+            )
+        authorize_qualification_data_dir(db_dir)
+        if configured_data_dir is not None:
+            authorize_qualification_data_dir(configured_data_dir)
+    elif _v2_production_enabled():
         # The installed release operates only on its canonical data root. A live
         # consent additionally binds the exact project directory; without one the
         # deterministic/native pass still runs on the release root.
@@ -2910,7 +2923,9 @@ def cmd_pipeline(args: argparse.Namespace) -> int:
         from bim_engine.v2_dev_runtime import (
             V2DevError,
             authorize_production_data_dir,
+            authorize_qualification_data_dir,
             production_enabled,
+            qualification_enabled,
             require_runtime,
         )
 
@@ -2918,6 +2933,8 @@ def cmd_pipeline(args: argparse.Namespace) -> int:
             require_runtime()
             if production_enabled():
                 authorize_production_data_dir(data_dir)
+            elif qualification_enabled():
+                authorize_qualification_data_dir(data_dir)
         except V2DevError as exc:
             return _fail(str(exc), 2, "v2_dev_refused")
     cfg, db = _open(data_dir, create=False, args=args)
@@ -3177,6 +3194,7 @@ def cmd_visual_control(args: argparse.Namespace) -> int:
 
 ENV_V2_DEV = "BIM_V2_DEV"
 ENV_V2_PRODUCTION = "BIM_V2_PRODUCTION"
+ENV_V2_QUALIFICATION = "BIM_V2_QUALIFICATION"
 
 
 def _v2_dev_enabled() -> bool:
@@ -3187,8 +3205,16 @@ def _v2_production_enabled() -> bool:
     return os.environ.get(ENV_V2_PRODUCTION, "").strip() == "1"
 
 
+def _v2_qualification_enabled() -> bool:
+    return os.environ.get(ENV_V2_QUALIFICATION, "").strip() == "1"
+
+
 def _v2_runtime_enabled() -> bool:
-    return _v2_dev_enabled() or _v2_production_enabled()
+    return (
+        _v2_dev_enabled()
+        or _v2_production_enabled()
+        or _v2_qualification_enabled()
+    )
 
 
 def _require_v2_lifecycle_data_dir(data_dir: Path) -> int | None:
@@ -3203,13 +3229,17 @@ def _require_v2_lifecycle_data_dir(data_dir: Path) -> int | None:
     from bim_engine.v2_dev_runtime import (
         V2DevError,
         authorize_production_data_dir,
+        authorize_qualification_data_dir,
         authorize_synthetic_data_dir,
         production_enabled,
+        qualification_enabled,
     )
 
     try:
         if production_enabled():
             authorize_production_data_dir(data_dir)
+        elif qualification_enabled():
+            authorize_qualification_data_dir(data_dir)
         else:
             authorize_synthetic_data_dir(data_dir)
     except V2DevError as exc:

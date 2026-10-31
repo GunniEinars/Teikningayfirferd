@@ -4,6 +4,44 @@ Factual version history. Historical benchmark outcomes and limitations are
 preserved as recorded; they are not rewritten. Where a phase produced a report,
 the report file is named.
 
+## WP8 - OFFLINE FULL REVIEW ACTIVATION (unreleased; 2026-10-31)
+
+Record: `WP8_OFFLINE_FULL_REVIEW_RELEASE_ACCEPTANCE_RESULT.md`,
+`snapshots/wp8/`. Source-only; unreleased, not pushed and not independently
+reviewed. No schema migration, no comparator/provider/OCR-model change, no new
+engineering capability and no installed-data change.
+
+- **Root cause of the installed `v2Available=false`.** The local engineering
+  runtime gate recognized only the compiled `installed` distribution or the
+  portable `BIM_V2_DEV=1` opt-in. The isolated `installed-dev` qualification
+  distribution therefore reported no V2 runtime, and the UI fell back to the
+  legacy V1 cloud-consent/API-key path for start/resume.
+- **Bounded correction.** `v2_runtime_available()` now includes the isolated
+  qualification distribution. Its bridge child receives
+  `BIM_V2_QUALIFICATION=1` and the exact shell-resolved
+  `BIM_V2_QUALIFICATION_ROOT`; the engine admits only that root, refuses release
+  and portable roots, and refuses every live consent. The qualification runtime
+  is local/offline by construction and is confined to its own engine data root.
+  The release production root confinement and the portable DEV opt-in are
+  unchanged.
+- **Installed acceptance.** A real installed qualification candidate completed
+  an offline Full Review of the 44-sheet reference collection through the actual
+  Tauri/WebView2 UI: 44/44 pages assessed, 2,983 native annotations, 13 equal
+  comparisons, 0 different, 1 deterministic inquiry, 4 OCR pages completed,
+  43 open conditional items disclosed, 0 provider requests. Image-only and mixed
+  synthetic corpora completed with explicit "no comparable subject" limitations
+  and 0 comparisons. A durable V2 stop was issued and resumed through the
+  installed UI without duplicate comparisons or findings.
+- **Known gaps.** A UI Stop click during the short visual pass was not captured;
+  the durable stop was issued through the same engine control the UI stop calls
+  while the shell job was still active. True UI-stop-during-visual remains NOT
+  VERIFIED. The unresolved long-lived CPython access violation is unchanged and
+  no native crash occurred in this acceptance. The native Save As dialog opened
+  at the OS default folder on the first automation attempt; the generated test
+  report was removed immediately and the regenerated report was saved only to the
+  isolated temp root. No installed 0.8.3 file or production user data was changed.
+
+
 ## WP7-R — RELEASE BLOCKER CLOSURE (unreleased; 2026-10-31)
 
 Record: `WP7R_RELEASE_BLOCKER_CLOSURE_RESULT.md`, `snapshots/wp7r/`.

@@ -1,0 +1,14 @@
+{
+  "work_package": "WP8",
+  "incidents": [
+    {
+      "id": "I-1",
+      "severity": "controlled test-hygiene incident",
+      "what_happened": "During the first native Save As automation attempt, the report dialog opened at the operating system's previously used default folder outside the isolated test root. The Save action was accepted before the filename field was redirected, so the generated test report was written to that default folder.",
+      "content": "A generated review PDF derived from the isolated synthetic/test run. No source drawing, project database or production user data was altered.",
+      "containment": "The generated file was deleted immediately after detection. The report was then regenerated and saved to the isolated temp report root; its hash and page integrity were verified there.",
+      "residual_risk": "The operating system's default Save As folder is outside this application's control. The native dialog must be treated as a user action; automation must set the filename field before invoking Save.",
+      "reported_in": "WP8_OFFLINE_FULL_REVIEW_RELEASE_ACCEPTANCE_RESULT.md"
+    }
+  ]
+}

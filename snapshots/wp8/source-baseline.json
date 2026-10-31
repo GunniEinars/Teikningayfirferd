@@ -1,0 +1,32 @@
+{
+  "work_package": "WP8",
+  "recorded_at_utc": "2026-10-31T17:58:00Z",
+  "source": {
+    "repository_root": "authoritative repository",
+    "branch_checked": "current local branch",
+    "base_commit_before_wp8": "40b0e35fffa0fa33f6ed9f35ae22b01c284d1300",
+    "working_tree_was_clean_before_wp8": true,
+    "prior_checkpoint_commit": "735cf53",
+    "changes_are_additive_and_source_only": true,
+    "pushed": false,
+    "released": false
+  },
+  "qualification_candidate": {
+    "channel": "qualification",
+    "mode": "installed",
+    "qualification_id": "wp8-2026-10-31",
+    "application_version": "0.5.3",
+    "distribution": "installed-dev",
+    "source_commit_at_build": "40b0e35fffa0fa33f6ed9f35ae22b01c284d1300",
+    "source_dirty_at_build": true,
+    "engine_bim_bridge_sha256": "39ADDE67D66F12B9F875C20090A7DDC17F93745D9855B43A42F84E3B62CACDC1",
+    "engine_tree_sha256": "b3b5e761df8056b66219ef14bebc08a454817860aeb526292e9ea3362322aeb6",
+    "engine_files": 128,
+    "installer_sha256": "8F715BC9A6FD3C3A531F5BFF22E9ED59F25F5AF8F0D2B82A2F1F3A6AF766ACDA",
+    "desktop_main_exe_sha256": "27962BD5C0133D191BF566FF53ECDD6A7AAF4F2EF7D7E945F11E076964261E67",
+    "installed_to_disposable_root": true,
+    "existing_release_install_touched": false,
+    "production_user_data_touched": false,
+    "vlm_weights_present": false
+  }
+}
