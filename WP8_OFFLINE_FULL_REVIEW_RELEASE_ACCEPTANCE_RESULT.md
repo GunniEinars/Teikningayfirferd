@@ -22,10 +22,14 @@ Primary evidence: `snapshots/wp8/`.
   `%LOCALAPPDATA%\Teikningayfirferd` production data were not modified.
 - The candidate was built from the dirty working tree on the base commit
   (manifest `source_dirty=true`); the bounded WP8 change is committed locally
-  after acceptance. The manifest, engine hash and installer hash are recorded in
-  `snapshots/wp8/source-baseline.json`.
+  as `894e5a0b20850df679fb81e58ce1b50a5bc483dc`, and a second clean candidate was
+  built from that exact commit (`source_dirty=false`). The clean frozen engine
+  reproduced the reference regression figures (sections 11 and 12). The
+  acceptance UI run used the dirty-built candidate; the clean build is the
+  traceable candidate for any later distribution decision. Manifest and hash
+  details are in `snapshots/wp8/source-baseline.json`.
 
-The candidate used:
+The acceptance candidate used:
 
 - channel `qualification`, mode `installed`, id `wp8-2026-10-31`;
 - application version `0.5.3` and DEV installation identity;
@@ -33,6 +37,12 @@ The candidate used:
 - `bim_bridge.exe` SHA-256 `39ADDE67...CACDC1`;
 - engine tree SHA-256 `b3b5e761...322aeb6`;
 - installer SHA-256 `8F715BC9...766ACDA`.
+
+The clean candidate (`wp8-2026-10-31-clean`, commit `894e5a0`) used:
+
+- `bim_bridge.exe` SHA-256 `9973F9A6...C9F897`;
+- engine tree SHA-256 `8ce8cafa...4279e8`;
+- installer SHA-256 `3B2540DD...612512`.
 
 ## 2. Exact cause of `v2Available=false`
 
@@ -229,8 +239,9 @@ temp report root and verified. See `snapshots/wp8/incidents.json`.
 
 ## 10. Crash containment and recovery
 
-- Five installed full reviews completed or were stopped without an observed
-  `0xc0000005`.
+- Nine full-review attempts across nine disposable projects completed or were
+  stopped without an observed `0xc0000005` (seven completed with limits, two
+  paused/stopped, plus one durable V2 stop/resume cycle).
 - No engine orphan remained after a UI stop.
 - Partial work survived a killed job.
 - A restart did not present the killed work as complete.
@@ -245,6 +256,10 @@ not and that no orphan remained after stop.
 
 - The installed candidate's `bim_bridge.exe` and engine tree match the build
   manifest.
+- A clean candidate was rebuilt from commit `894e5a0` with
+  `source_dirty=false` and installed to a separate disposable root; its frozen
+  engine reproduced 44/44 identities, 2,983 annotations, 13 equal comparisons,
+  0 different, 1 finding and 43 open conditional items in 22.1 s of V2 work.
 - The frozen engine exposes the local V2 path and the 17 assistant intents.
 - The qualified OCR payload is present and performed real local OCR; the UI
   reported OCR available without a network.
@@ -260,7 +275,8 @@ not and that no orphan remained after stop.
 
 ## 12. Engineering regression
 
-Current run figures (source engine and installed candidate agree):
+Current run figures (source engine, dirty acceptance candidate and clean frozen
+candidate agree):
 
 - 44/44 identities;
 - 2,983 native annotation rows;
@@ -290,7 +306,11 @@ positive coverage for differing/refusal semantics.
 - Desktop typecheck and layout/analysis/analysis-copy contracts: passed.
 - Packaging: installer hooks, release publication, qualification channel and
   toolchain provenance: passed.
-- Qualification build: passed.
+- Qualification build: passed (both the acceptance candidate and the clean
+  commit candidate).
+- Clean frozen-engine 44-sheet proof: 44/44 identities, 2,983 annotations,
+  13 equal / 0 different comparisons, 1 finding, 43 open conditional items,
+  22.1 s V2 work.
 
 Not run:
 
@@ -316,9 +336,12 @@ Not run:
    unchanged; this acceptance did not reproduce a crash.
 5. **The historical 55 subject-association figure is not directly comparable**
    with the current read-side metric.
-6. **The qualification candidate was built from a dirty tree** on the base
-   commit. The bounded change is committed locally after acceptance; a clean
-   rebuild from that commit is recommended before any distribution decision.
+6. **The acceptance UI candidate was built from a dirty tree** on the base
+   commit. The bounded change is now committed as `894e5a0`, and a clean
+   candidate was rebuilt from that commit and smoke-verified at the frozen-engine
+   level. The clean candidate's installed UI was not re-run through the full
+   acceptance matrix; the UI behaviour is identical source, but a final clean-UI
+   smoke run is still advisable before distribution.
 7. **PDF text extraction encoding.** The saved report rendered and opened
    correctly, but console-based text extraction of Icelandic glyphs produced
    replacement characters in the test harness. This was not investigated as a
@@ -335,8 +358,8 @@ results.
 
 Before controlled technician deployment:
 
-1. Rebuild a clean qualification candidate from the committed WP8 source and
-   repeat the installed smoke acceptance.
+1. Re-run the installed UI smoke acceptance on the clean `894e5a0` candidate
+   (the clean frozen-engine reference proof already passes).
 2. Close the UI-stop-during-visual verification gap (or document the supported
    stop window explicitly).
 3. Decide whether the pre-V2 `running` row after a kill should be reconciled to

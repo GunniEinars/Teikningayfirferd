@@ -90,6 +90,10 @@ disposable root and launched with isolated `BIM_APP_ROOT`,
   "no comparable subject" limitations and 0 comparisons.
 - A durable V2 stop was issued and resumed through the installed UI without
   duplicate comparisons or findings.
+- A clean candidate built from commit `894e5a0` (`source_dirty=false`) was
+  installed separately; its frozen engine reproduced 44/44 identities, 2,983
+  annotations, 13 equal / 0 different comparisons, 1 finding and 43 open
+  conditional items.
 - Focused Python 88 passed / 22 skipped; broader V2/bridge/contract 81 passed;
   Rust 169 unit + 3 integration with 1 ignored; desktop contracts and packaging
   guards passed.

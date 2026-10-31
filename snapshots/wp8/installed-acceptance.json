@@ -142,12 +142,28 @@
       "ui_statement": "Stadbundin greining lauk an valfrjalsrar gervigreindaradstodar; engar beidnir voru sendar til utanaokomandi thjonustu."
     },
     "crash_stability": {
-      "candidate_full_reviews_run": 5,
+      "candidate_full_reviews_run": "9 full-review attempts across 9 disposable projects (7 completed with limits; 2 stopped for pathological/large raster input; one durable stop/resume cycle)",
       "process_exit_class": "normal command completion or user stop; no 0xc0000005 observed in this acceptance",
       "worker_orphans_after_stop": 0,
       "contains_partial_work_after_kill": true,
       "root_cause_of_native_crash_fixed": false,
       "limitation": "This is workload evidence, not proof that the unresolved long-lived CPython access violation cannot recur. The WP7-R R1-B containment is unchanged."
+    },
+    "clean_candidate_smoke": {
+      "source_commit": "894e5a0b20850df679fb81e58ce1b50a5bc483dc",
+      "source_dirty": false,
+      "installed_to_disposable_root": true,
+      "frozen_engine_reference_proof": {
+        "pages": "44/44",
+        "identities": "44/44",
+        "native_annotations": 2983,
+        "equal_comparisons": 13,
+        "different_comparisons": 0,
+        "findings": 1,
+        "open_conditional_items": 43,
+        "visual_seconds": 22.1
+      },
+      "assistant_intents": 17
     }
   }
 }

@@ -1,17 +1,18 @@
 {
   "work_package": "WP8",
-  "recorded_at_utc": "2026-10-31T17:58:00Z",
+  "recorded_at_utc": "2026-10-31T18:20:00Z",
   "source": {
     "repository_root": "authoritative repository",
     "branch_checked": "current local branch",
     "base_commit_before_wp8": "40b0e35fffa0fa33f6ed9f35ae22b01c284d1300",
     "working_tree_was_clean_before_wp8": true,
     "prior_checkpoint_commit": "735cf53",
+    "wp8_checkpoint_commit": "894e5a0b20850df679fb81e58ce1b50a5bc483dc",
     "changes_are_additive_and_source_only": true,
     "pushed": false,
     "released": false
   },
-  "qualification_candidate": {
+  "acceptance_candidate": {
     "channel": "qualification",
     "mode": "installed",
     "qualification_id": "wp8-2026-10-31",
@@ -25,6 +26,34 @@
     "installer_sha256": "8F715BC9A6FD3C3A531F5BFF22E9ED59F25F5AF8F0D2B82A2F1F3A6AF766ACDA",
     "desktop_main_exe_sha256": "27962BD5C0133D191BF566FF53ECDD6A7AAF4F2EF7D7E945F11E076964261E67",
     "installed_to_disposable_root": true,
+    "existing_release_install_touched": false,
+    "production_user_data_touched": false,
+    "vlm_weights_present": false
+  },
+  "clean_candidate": {
+    "channel": "qualification",
+    "mode": "installed",
+    "qualification_id": "wp8-2026-10-31-clean",
+    "application_version": "0.5.3",
+    "distribution": "installed-dev",
+    "source_commit": "894e5a0b20850df679fb81e58ce1b50a5bc483dc",
+    "source_dirty": false,
+    "engine_bim_bridge_sha256": "9973F9A6C31644B6A11DE6D1C7D06F0618CFE8546F86692EF528657881C9F897",
+    "engine_tree_sha256": "8ce8cafa45a706cdce7985e08c20f099b0a19f7c7666246f09d3d02eec4279e8",
+    "engine_files": 128,
+    "installer_sha256": "3B2540DDCB9F8C0FE1C526736E029C5CDCB21D4F05A8913AE1365C20E3612512",
+    "desktop_main_exe_sha256": "3226BCFE70D47EE3F61EBE0768348F8E16AEC253AAD45AAF6384C181F2599229",
+    "installed_to_disposable_root": true,
+    "frozen_engine_reference_proof": {
+      "pages": "44/44",
+      "identities": "44/44",
+      "native_annotations": 2983,
+      "equal_comparisons": 13,
+      "different_comparisons": 0,
+      "findings": 1,
+      "open_conditional_items": 43,
+      "visual_seconds": 22.1
+    },
     "existing_release_install_touched": false,
     "production_user_data_touched": false,
     "vlm_weights_present": false

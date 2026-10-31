@@ -31,7 +31,9 @@ engineering capability and no installed-data change.
   43 open conditional items disclosed, 0 provider requests. Image-only and mixed
   synthetic corpora completed with explicit "no comparable subject" limitations
   and 0 comparisons. A durable V2 stop was issued and resumed through the
-  installed UI without duplicate comparisons or findings.
+  installed UI without duplicate comparisons or findings. A clean candidate
+  rebuilt from commit `894e5a0` reproduced the same frozen-engine reference
+  figures.
 - **Known gaps.** A UI Stop click during the short visual pass was not captured;
   the durable stop was issued through the same engine control the UI stop calls
   while the shell job was still active. True UI-stop-during-visual remains NOT
