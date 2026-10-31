@@ -348,7 +348,7 @@ the Save As harness fails closed.
 Two acceptance items remain unverified: native Save As on this exact candidate
 and a mid-pass V2 UI Stop. The historical native crash is contained, not fixed.
 
-**FINAL VERDICT: B - RUNTIME CORRECTIONS VERIFIED; SPECIFIC ACCEPTANCE GAPS
+**FINAL VERDICT: B — RUNTIME CORRECTIONS VERIFIED; SPECIFIC ACCEPTANCE GAPS
 REMAIN.**
 
 Do not distribute this qualification candidate, do not install it over 0.8.3,
