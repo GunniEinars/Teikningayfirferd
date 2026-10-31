@@ -233,6 +233,14 @@ function effectiveOutcome(): string | null {
   // must not make the whole project badge look like the analysis failed while
   // later stages are still processing.
   if (state.job?.active) return "running";
+  // The core extraction row is the durable truth for an abandoned/stopped/
+  // partially processed run. It wins over the merged reconciliation so an
+  // interrupted inventory is never presented as a completed-with-limits run.
+  const coreStatus = String(state.runStatus?.status ?? "").toLowerCase();
+  if (coreStatus === "failed") return "failed";
+  if (coreStatus === "interrupted") return "interrupted";
+  if (coreStatus === "stopped") return "stopped";
+  if (coreStatus === "partial") return "partial";
   const visual = state.visualStatus as
     | (typeof state.visualStatus & { status?: string; reconciliation?: Record<string, unknown> })
     | null;
@@ -248,6 +256,8 @@ function effectiveOutcome(): string | null {
   ).toLowerCase();
   if (raw === "failed" || raw === "error") return "failed";
   if (raw === "stopped" || raw === "cancelled") return "stopped";
+  if (raw === "interrupted") return "interrupted";
+  if (raw === "partial") return "partial";
   if (raw === "paused" || raw === "pausing") return "paused";
   if (raw === "running") return "running";
   if (raw === "insufficient") return "completed_with_failures";
@@ -260,6 +270,9 @@ function effectiveOutcome(): string | null {
   const run = state.runStatus;
   if (run) {
     if (run.status === "failed") return "failed";
+    if (run.status === "interrupted") return "interrupted";
+    if (run.status === "stopped") return "stopped";
+    if (run.status === "partial") return "partial";
     if (run.status === "running" || run.status === "queued") return "running";
     if (run.status === "completed" || run.status === "complete") return "completed";
   }
@@ -271,7 +284,7 @@ function projectCounts(project: Project): HTMLElement | null {
   const job = state.job;
   if (job && job.active) return badge(job.phase, "status-open");
   const outcome = effectiveOutcome();
-  if (outcome && ["failed", "stopped", "paused", "completed_with_failures"].includes(outcome)) {
+  if (outcome && ["failed", "stopped", "interrupted", "partial", "paused", "completed_with_failures"].includes(outcome)) {
     return runStatusBadge(outcome);
   }
   const contract = state.contract;
@@ -852,6 +865,14 @@ function analysisCard(project: Project): HTMLElement {
         ),
         h("span", { text: t("analysis.ocr.available") }),
         h("span", { class: "hint", text: t("analysis.ocr.limited") }),
+        (ocr.page_time_budget_s ?? 0) > 0
+          ? h("span", {
+              class: "hint",
+              text: t("analysis.ocr.performance", {
+                seconds: Math.round(Number(ocr.page_time_budget_s)),
+              }),
+            })
+          : null,
       );
     }
     if (ocr.state === "disabled") {

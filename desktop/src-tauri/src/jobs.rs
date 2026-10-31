@@ -348,6 +348,17 @@ impl JobManager {
             // in-flight work and persisted a `paused` status, so running
             // `visual-recover` would needlessly downgrade that honest state.
             let stopped_or_failed = matches!(&result, Ok(JobOutcome::Cancelled)) || result.is_err();
+            // R1: the *core* extraction run has its own durable status. The
+            // shell knows how this job ended; the engine checks the worker lease
+            // before changing anything, so a live worker is never stolen. A
+            // successful partial job becomes `partial`, a Stop becomes
+            // `stopped`, and an unexpected termination becomes `interrupted`.
+            let run_outcome = match &result {
+                Ok(JobOutcome::Completed) => Some("completed"),
+                Ok(JobOutcome::Cancelled) => Some("stopped"),
+                Err(_) => Some("interrupted"),
+                Ok(JobOutcome::Paused) => None,
+            };
             if is_heild && stopped_or_failed {
                 // The engine selects the recovery path from the *recorded* analysis
                 // mode; the shell asserts the mode it started so a V1 run can never
@@ -370,6 +381,18 @@ impl JobManager {
                 );
                 let refs: Vec<&str> = args.iter().map(String::as_str).collect();
                 let _ = bridge.call(&refs);
+            }
+            // R1: reconcile the durable core run after the job has ended. This
+            // is deliberately after `visual-recover`: the visual/V2 ledger and
+            // the core extraction status are independent authorities. The
+            // engine only changes a `running` row whose worker lease is not
+            // live, so this call can never steal an active worker.
+            if let Some(outcome) = run_outcome {
+                let args = run_recovery_args(&data_dir, &run_id, outcome);
+                let refs: Vec<&str> = args.iter().map(String::as_str).collect();
+                if let Err(err) = bridge.call(&refs) {
+                    eprintln!("[bim-job] run recovery ({outcome}) failed: {err}");
+                }
             }
             // Even when every step's child process exited 0, the visual stage may
             // have failed, been blocked, left work pending, or covered only some
@@ -538,6 +561,24 @@ pub(crate) fn recovery_args(
         args.push("v2_engineering".into());
     }
     args
+}
+
+/// Arguments for the durable core-run reconciliation command.
+///
+/// `outcome` is derived only from the actual shell job result (`completed`,
+/// `stopped`, `interrupted`); the engine independently checks the worker lease
+/// and never changes a live run. `probe` is used only by the startup/project-open
+/// command in `commands.rs`.
+pub(crate) fn run_recovery_args(data_dir: &str, run_id: &str, outcome: &str) -> Vec<String> {
+    vec![
+        "run-recover".into(),
+        "--data-dir".into(),
+        data_dir.into(),
+        "--run-id".into(),
+        run_id.into(),
+        "--outcome".into(),
+        outcome.into(),
+    ]
 }
 
 pub(crate) fn pipeline_args(
@@ -1780,6 +1821,21 @@ mod tests {
             .position(|a| a == "--analysis-mode")
             .expect("V2 recovery must assert its mode");
         assert_eq!(v2.get(idx + 1).map(String::as_str), Some("v2_engineering"));
+    }
+
+    #[test]
+    fn run_recovery_uses_the_shell_job_outcome() {
+        for outcome in ["completed", "stopped", "interrupted"] {
+            let args = run_recovery_args("D:/data", "run-1", outcome);
+            assert_eq!(args[0], "run-recover");
+            let idx = args
+                .iter()
+                .position(|a| a == "--outcome")
+                .expect("run recovery must pass an explicit outcome");
+            assert_eq!(args.get(idx + 1).map(String::as_str), Some(outcome));
+            assert!(args.iter().any(|a| a == "--run-id"));
+            assert!(args.iter().any(|a| a == "run-1"));
+        }
     }
 
     #[test]

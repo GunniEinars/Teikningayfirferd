@@ -771,7 +771,11 @@ class IndexingController:
                 else:
                     self.index_page(run_id, puid, cancel_check=cancel_check)
                 ocr_outcome = self._last_ocr_outcome
-                if ocr_outcome is not None and (ocr_outcome.cancelled or ocr_outcome.interrupted):
+                if ocr_outcome is not None and (
+                    ocr_outcome.cancelled
+                    or ocr_outcome.interrupted
+                    or getattr(ocr_outcome, "timed_out", False)
+                ):
                     # The page index rows are partial; keep the page pending so
                     # the durable OCR regions are resumed, not silently skipped.
                     self.store.mark_pending(

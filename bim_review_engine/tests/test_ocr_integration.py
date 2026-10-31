@@ -225,6 +225,43 @@ def test_ocr_failure_keeps_native_evidence_and_reports_partial_coverage(tmp_path
         )
 
 
+def test_page_time_budget_leaves_work_pending_and_reports_partial(tmp_path):
+    """A pathological page is bounded at a safe region boundary.
+
+    The budget is checked before the first region in this test, so no inference
+    is paid. The important contract is that the page is *not* reported as fully
+    analyzed and the remaining regions stay pending for a later pass.
+    """
+
+    pdf = build_raster_only(tmp_path / "A-101.pdf")
+    cfg = _config(tmp_path)
+    cfg.ocr_page_time_budget_s = 0.0001
+    with Database(cfg.db_path) as db:
+        db.init_schema()
+        run_id, puid = seed_pdf_run(db, pdf)
+        engine = FakeOcrEngine(number="A-101", fill_body=True)
+        runtime = OcrRuntime(db=db, config=cfg, store=OcrStore(db), engine=engine)
+        outcome = integrate_page_ocr(
+            db,
+            cfg,
+            run_id,
+            puid,
+            runtime=runtime,
+        )
+        assert outcome.timed_out is True
+        assert any("time budget" in error.lower() for error in outcome.errors)
+        assert outcome.completeness.page_status in ("partially_analyzed", "unread")
+        assert outcome.completeness.page_status != "fully_analyzed"
+        statuses = runtime.store.region_status_counts(puid)
+        assert statuses.get("pending", 0) > 0
+        run = db.conn.execute(
+            "SELECT status FROM ocr_runs WHERE page_uid = ? ORDER BY started_at DESC LIMIT 1",
+            (puid,),
+        ).fetchone()
+        assert run["status"] == OCR_RUN_INTERRUPTED
+        assert engine.calls == [], "the budget must stop work before inference"
+
+
 def test_cancellation_leaves_work_pending_and_never_completes_it(tmp_path):
     pdf = build_raster_only(tmp_path / "A-101.pdf")
     cfg = _config(tmp_path)

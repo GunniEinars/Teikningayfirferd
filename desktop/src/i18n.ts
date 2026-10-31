@@ -1073,6 +1073,7 @@ const is: Record<string, string> = {
   "runStatus.cancelled": "Stöðvað",
   "runStatus.stopped": "Stöðvað — hægt að halda áfram",
   "runStatus.interrupted": "Rofið — hægt að halda áfram",
+  "runStatus.partial": "Lokið að hluta — hægt að halda áfram",
   "runStatus.paused": "Í bið",
   "runStatus.pausing": "Bið yfirvofandi",
   "runStatus.insufficient": "Ófullnægjandi gögn",
@@ -1219,6 +1220,8 @@ const is: Record<string, string> = {
   "analysis.ocr.unknown": "Staðbundin OCR: staða ekki þekkt.",
   "analysis.ocr.limited":
     "Síður sem þurfa OCR en fá það ekki verða sýndar sem takmarkaðar, ekki fullgreindar.",
+  "analysis.ocr.performance":
+    "Stór skönnuð blöð geta tekið nokkrar mínútur. Hver síða er takmörkuð við {seconds} sekúndur; ef því er náð er afgangurinn skráður sem takmörkun, ekki sem fullur lestur.",
   "analysis.accountability.title": "Inntök og vinnsla",
   "analysis.progress.selected": "Valin inntök",
   "analysis.progress.pdfs": "PDF-inntök",

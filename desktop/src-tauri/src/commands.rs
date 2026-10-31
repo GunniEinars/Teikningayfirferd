@@ -2617,6 +2617,45 @@ pub fn analysis_job(state: State<'_, AppState>, project_id: String) -> Option<Jo
     state.jobs.status(&project_id)
 }
 
+/// Reconcile a core extraction run left `running` by a terminated worker.
+///
+/// This is the R1 startup/project-open path. It is allowed only when this shell
+/// has no active (or durably paused) job for the project. The engine
+/// independently checks the durable worker lease, so a live worker in this or
+/// another process is never marked interrupted. Only the run status and one
+/// append-only event are written; findings, comparisons, pages and human review
+/// are untouched.
+#[tauri::command]
+pub fn reconcile_interrupted_run(
+    state: State<'_, AppState>,
+    project_id: String,
+) -> AppResult<Value> {
+    let project = state.project(&project_id)?;
+    if state.jobs.status(&project_id).map(|job| job.active).unwrap_or(false) {
+        return Err(crate::error::AppError::Message(
+            "greining er enn virk í þessu forriti; ekki er hægt að endurheimta hana".into(),
+        ));
+    }
+    if state.jobs.is_paused(&project_id) {
+        return Err(crate::error::AppError::Message(
+            "greiningin er í bið; ekki er hægt að merkja hana rofna".into(),
+        ));
+    }
+    state.bridge()?.call_with_timeout(
+        &[
+            "run-recover",
+            "--data-dir",
+            &project.engine_data_dir,
+            "--run-id",
+            &project.run_id,
+            "--outcome",
+            "probe",
+        ],
+        Duration::from_secs(60),
+        "run-recover",
+    )
+}
+
 #[tauri::command]
 pub fn stop_analysis(state: State<'_, AppState>, project_id: String) -> bool {
     // Record a durable cooperative Stop *before* terminating the child. For an

@@ -296,4 +296,6 @@ def test_review_contract_version_is_additive_minor_bump():
     # add a finding or comparison; it only reports whether the bounded pass ran.
     # 1.29.0 adds the WP4B benefit-aware task classification and the additional
     # footprint-relative type-level subjects. Shape remains additive.
-    assert REVIEW_CONTRACT_VERSION == "1.29.0"
+    # 1.30.0 adds the truthful stopped/interrupted/partial core-run status
+    # vocabulary used by the durable worker-lease reconciliation (WP8-R).
+    assert REVIEW_CONTRACT_VERSION == "1.30.0"

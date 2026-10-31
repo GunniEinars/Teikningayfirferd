@@ -19,6 +19,7 @@ Usage:
     python bim_bridge.py list-folder --path <folder>
     python bim_bridge.py runs --data-dir <dir>
     python bim_bridge.py run-status --data-dir <dir> --run-id <id>
+    python bim_bridge.py run-recover --data-dir <dir> --run-id <id> [--outcome probe|completed|stopped|interrupted|failed]
     python bim_bridge.py review-contract --data-dir <dir> --run-id <id> [--visual-run-id <id>]
     python bim_bridge.py review-assistant --data-dir <dir> --run-id <id> --question <text>
     python bim_bridge.py review-assistant-info
@@ -548,6 +549,43 @@ def cmd_run_status(args: argparse.Namespace) -> int:
             return _fail(f"greining fannst ekki: {args.run_id}", 4)
         status["counts"] = _review_counts(db, args.run_id)
         return _ok(status)
+    finally:
+        db.close()
+
+
+def cmd_run_recover(args: argparse.Namespace) -> int:
+    """Reconcile a stale ``running`` core run using its durable worker lease.
+
+    This is the narrow R1 correction. The shell calls it only when it owns no
+    active job for the project; the engine additionally refuses to touch a run
+    whose worker lease is live. Only ``runs.status`` and one append-only
+    ``run_reconciled`` event are written; no page, evidence, comparison, finding
+    or human-review row is altered.
+    """
+
+    data_dir = _data_dir(args.data_dir)
+    if not _db_path(data_dir).exists():
+        return _fail(f"gagnagrunnur fannst ekki: {data_dir}", 3)
+    cfg, db = _open(data_dir, create=False)
+    if db is None:
+        return _fail(f"gagnagrunnur fannst ekki: {data_dir}", 3)
+    try:
+        from bim_engine.controller import RunNotFoundError
+        from bim_engine.run_liveness import reconcile_run_status
+
+        try:
+            result = reconcile_run_status(
+                db,
+                args.run_id,
+                data_dir=data_dir,
+                outcome=str(getattr(args, "outcome", None) or "probe"),
+                stale_after=float(getattr(args, "stale_after", None) or 90.0),
+            )
+        except RunNotFoundError:
+            return _fail(f"greining fannst ekki: {args.run_id}", 4)
+        except ValueError as exc:
+            return _fail(str(exc), 2, "invalid_recovery_request")
+        return _ok(result)
     finally:
         db.close()
 
@@ -2947,7 +2985,18 @@ def cmd_pipeline(args: argparse.Namespace) -> int:
         if db.get_run(args.run_id) is None:
             return _fail(f"greining fannst ekki: {args.run_id}", 4)
         try:
-            result = _PIPELINE_FUNCS[step](cfg, db, args.run_id, args)
+            if step == "extract":
+                # Durable liveness evidence for the extraction worker. If this
+                # process is killed, the lease heartbeat stops and the next
+                # startup/project-open reconciliation can truthfully mark the
+                # core run stopped/interrupted instead of leaving it `running`.
+                # The lease carries no engineering result.
+                from bim_engine.run_liveness import RunLease
+
+                with RunLease(data_dir, args.run_id, step=step):
+                    result = _PIPELINE_FUNCS[step](cfg, db, args.run_id, args)
+            else:
+                result = _PIPELINE_FUNCS[step](cfg, db, args.run_id, args)
         except RunNotFoundError:
             return _fail(f"greining fannst ekki: {args.run_id}", 4)
         except AnalysisModeError as exc:
@@ -3515,6 +3564,31 @@ def build_parser() -> argparse.ArgumentParser:
     p_rs.add_argument("--data-dir", dest="data_dir", required=True)
     p_rs.add_argument("--run-id", dest="run_id", required=True)
     p_rs.set_defaults(func=cmd_run_status)
+
+    p_rr = sub.add_parser(
+        "run-recover",
+        help=(
+            "Reconcile a stale running core run from its durable worker lease "
+            "(no engineering data is changed)."
+        ),
+    )
+    p_rr.add_argument("--data-dir", dest="data_dir", required=True)
+    p_rr.add_argument("--run-id", dest="run_id", required=True)
+    p_rr.add_argument(
+        "--outcome",
+        dest="outcome",
+        default="probe",
+        choices=["probe", "completed", "stopped", "interrupted", "failed"],
+        help="How the shell job ended (probe = startup/project-open check).",
+    )
+    p_rr.add_argument(
+        "--stale-after",
+        dest="stale_after",
+        type=float,
+        default=90.0,
+        help="Seconds after which a worker heartbeat is considered stale.",
+    )
+    p_rr.set_defaults(func=cmd_run_recover)
 
     p_rss = sub.add_parser(
         "run-source-status",

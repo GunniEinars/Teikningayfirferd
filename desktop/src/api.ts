@@ -167,6 +167,9 @@ export const api = {
       analysisMode,
       reason,
     }),
+  /** Reconcile a core extraction run left `running` by a terminated worker. */
+  reconcileInterruptedRun: (projectId: string) =>
+    call<Record<string, unknown>>("reconcile_interrupted_run", { projectId }),
   ocrStatus: (projectId: string) => call<OcrStatus>("ocr_status", { projectId }),
   setCloudAuthorization: (projectId: string, authorized: boolean) =>
     call<Project>("set_cloud_authorization", { projectId, authorized }),

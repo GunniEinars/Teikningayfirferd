@@ -676,6 +676,7 @@ class PageOcrOutcome:
     executed: bool
     cancelled: bool = False
     interrupted: bool = False
+    timed_out: bool = False
     truncated: bool = False
     cache_hits: int = 0
     inferences: int = 0
@@ -702,6 +703,7 @@ class PageOcrOutcome:
             "executed": self.executed,
             "cancelled": self.cancelled,
             "interrupted": self.interrupted,
+            "timed_out": self.timed_out,
             "truncated": self.truncated,
             "generation_id": self.generation_id,
             "pass_id": self.pass_id,
@@ -2041,6 +2043,7 @@ def integrate_page_ocr(
     ocr_executed = False
     cancelled = False
     interrupted = False
+    timed_out = False
     source_changed = False
     observations: tuple[OcrObservation, ...] = ()
     fusion: FusionResult | None = None
@@ -2085,6 +2088,11 @@ def integrate_page_ocr(
         entries, config.ocr_page_pixel_budget
     )
     plan_truncated = plan_truncated or budget_truncated
+    try:
+        page_time_budget = float(getattr(config, "ocr_page_time_budget_s", 0.0) or 0.0)
+    except (TypeError, ValueError):
+        page_time_budget = 0.0
+    page_deadline = started + page_time_budget if page_time_budget > 0 else None
     if not entries:
         completeness = store.recompute_completeness(
             page_uid=page_uid,
@@ -2209,10 +2217,23 @@ def integrate_page_ocr(
     dpis_before = len(runtime.render_dpis)
     try:
         page_index = int(source["page_index"])
-        for entry in entries:
+        for entry_index, entry in enumerate(entries):
             if cancel_check is not None and cancel_check():
                 cancelled = True
                 errors.append("OCR cancelled at a safe region boundary")
+                break
+            if page_deadline is not None and time.perf_counter() >= page_deadline:
+                # The page budget is a hard wall-clock ceiling, checked only at
+                # a safe region boundary. Completed regions stay persisted; the
+                # remaining planned regions stay pending so a later pass can
+                # resume them. The page must never be reported as fully read.
+                timed_out = True
+                remaining = max(0, len(entries) - entry_index)
+                errors.append(
+                    "local OCR page time budget "
+                    f"({page_time_budget:.0f} s) exceeded; {remaining} planned "
+                    "region(s) were not inspected, so coverage is partial"
+                )
                 break
             storage_key = storage_region_key(entry.region_key, generation_id)
             region_id = region_id_for(page_uid, storage_key)
@@ -2497,6 +2518,7 @@ def integrate_page_ocr(
         executed=ocr_executed,
         cancelled=cancelled,
         interrupted=interrupted,
+        timed_out=timed_out,
         truncated=plan_truncated,
         cache_hits=page_cache_hits,
         inferences=page_inferences,

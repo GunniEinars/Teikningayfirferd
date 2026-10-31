@@ -1183,6 +1183,8 @@ export interface OcrStatus {
   engine?: string;
   engine_version?: string;
   runtime?: string;
+  /** Wall-clock ceiling for one page's local OCR pass (0 = unbounded). */
+  page_time_budget_s?: number;
   [key: string]: unknown;
 }
 

@@ -603,6 +603,7 @@ export async function selectProject(projectId: string): Promise<void> {
   else {
     stopPolling();
     await reconcileAbandonedVisual(projectId);
+    await reconcileAbandonedRun(projectId);
   }
   // The individual refresh emits can land before the view for a newly selected
   // project has mounted (especially on startup). Emit once more after every
@@ -644,6 +645,39 @@ async function reconcileAbandonedVisual(projectId: string): Promise<void> {
     toast("Fyrri greining fannst rofin; hún er merkt sem hægt að halda áfram.", "info");
   } catch {
     // Recovery is best-effort and must never make a project unopenable.
+  }
+}
+
+/**
+ * Reconcile a core extraction run left `running` by a terminated worker.
+ *
+ * The shell refuses while it owns an active or paused job, and the engine
+ * independently refuses while a worker lease is live. Only an actually
+ * abandoned run is changed, and it is changed to `interrupted`/`partial` —
+ * never to `completed`.
+ */
+async function reconcileAbandonedRun(projectId: string): Promise<void> {
+  if (jobIsActive()) return;
+  const run = state.runStatus;
+  if (!run || String(run.status ?? "") !== "running") return;
+  try {
+    const result = await api.reconcileInterruptedRun(projectId);
+    if (result?.changed !== true) return;
+    await Promise.all([
+      refreshRunStatus(projectId),
+      refreshVisualStatus(projectId),
+      loadContract(projectId),
+    ]);
+    const status = String(result.status ?? "");
+    toast(
+      status === "partial"
+        ? "Fyrri lestur lauk ekki að fullu; keyrslan er merkt sem hlutaðeigandi og hægt er að halda áfram."
+        : "Fyrri lestur fannst rofinn; keyrslan er merkt sem rofin og hægt er að halda áfram.",
+      "info",
+    );
+  } catch {
+    // Best-effort: an active worker in another process must make this fail
+    // closed without affecting the project view.
   }
 }
 

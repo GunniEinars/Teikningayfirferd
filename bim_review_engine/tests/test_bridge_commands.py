@@ -113,3 +113,54 @@ def test_detect_step_transports_native_comparison_status(tmp_path, bridge_availa
     assert detected["ok"] is True
     assert "native_dimension_comparison" in detected["data"]
     assert detected["data"]["native_dimension_comparison"] is None
+
+
+def test_run_recover_marks_an_abandoned_run_and_is_idempotent(tmp_path, bridge_available):
+    """R1 bridge contract: a running row with no live worker is reconciled."""
+    import sqlite3
+
+    src = tmp_path / "src"
+    src.mkdir()
+    _make_sheet(src / "sheet.pdf")
+    data_dir = tmp_path / "data"
+
+    scanned = _run_bridge("scan", "--data-dir", str(data_dir), "--source", str(src))
+    assert scanned["ok"] is True
+    run_id = scanned["data"]["run_id"]
+
+    db_path = data_dir / "bim_review.sqlite3"
+    conn = sqlite3.connect(db_path)
+    try:
+        conn.execute("UPDATE runs SET status = 'running' WHERE run_id = ?", (run_id,))
+        conn.commit()
+    finally:
+        conn.close()
+
+    recovered = _run_bridge(
+        "run-recover",
+        "--data-dir",
+        str(data_dir),
+        "--run-id",
+        run_id,
+        "--outcome",
+        "interrupted",
+    )
+    assert recovered["ok"] is True
+    assert recovered["data"]["changed"] is True
+    assert recovered["data"]["status"] == "interrupted"
+
+    again = _run_bridge(
+        "run-recover",
+        "--data-dir",
+        str(data_dir),
+        "--run-id",
+        run_id,
+        "--outcome",
+        "interrupted",
+    )
+    assert again["ok"] is True
+    assert again["data"]["changed"] is False
+
+    status = _run_bridge("run-status", "--data-dir", str(data_dir), "--run-id", run_id)
+    assert status["ok"] is True
+    assert status["data"]["status"] == "interrupted"

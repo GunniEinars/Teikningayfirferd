@@ -84,7 +84,7 @@ CONTRACT_TYPE = "bim_review_engine.drawing_review"
 #: (deterministic-verification tasks vs advisory-only tasks) and reports the
 #: additional type-level subjects recovered by the footprint-relative
 #: element-mark binding. The contract shape is additive.
-CONTRACT_VERSION = "1.29.0"
+CONTRACT_VERSION = "1.30.0"
 V2_COMPARISON_PHASE = "v2_engineering_comparison"
 
 

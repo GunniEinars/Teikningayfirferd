@@ -117,11 +117,27 @@ RULE_SET_VERSION = "3.0.0"
 # ---------------------------------------------------------------------------
 RUN_CREATED = "created"          # row created, nothing scanned yet
 RUN_DISCOVERED = "discovered"    # manifest written, extraction not started
-RUN_RUNNING = "running"          # extraction in progress / incomplete
+RUN_RUNNING = "running"          # a worker is actively processing the run
+# The run has no live worker and did not finish. These states are intentionally
+# distinct from ``running`` so a stopped/crashed/partially processed run is
+# never presented as still active, and from ``completed`` so an interrupted
+# inventory can never be reported as a finished analysis.
+RUN_STOPPED = "stopped"          # operator stopped the job
+RUN_INTERRUPTED = "interrupted"  # worker/app terminated unexpectedly
+RUN_PARTIAL = "partial"          # job ended cleanly but work remains (limits)
 RUN_COMPLETED = "completed"      # all pages reached a terminal state, no failures
 RUN_FAILED = "failed"            # finished but with failures / invalidated input
 
 RUN_TERMINAL_STATES = (RUN_COMPLETED, RUN_FAILED)
+# States from which a deliberate Full Review may continue the same run.
+RUN_CONTINUABLE_STATES = (
+    RUN_CREATED,
+    RUN_DISCOVERED,
+    RUN_RUNNING,
+    RUN_STOPPED,
+    RUN_INTERRUPTED,
+    RUN_PARTIAL,
+)
 
 # ---------------------------------------------------------------------------
 # Per-run file states (run_files.status)

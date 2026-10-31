@@ -133,6 +133,12 @@ def ocr_status(config: Any) -> dict[str, Any]:
         "doctor": None,
         "model_dir": None,
         "model_dir_authorized": None,
+        # Truthful performance expectation: local OCR is inference-bound and a
+        # large raster page is bounded at a safe region boundary. The value is
+        # reported so the UI can state the real limitation before a long run.
+        "page_time_budget_s": float(
+            getattr(config, "ocr_page_time_budget_s", 0.0) or 0.0
+        ),
     }
     selected_model_dir, refusal = resolve_ocr_model_dir(config)
     if refusal is not None:

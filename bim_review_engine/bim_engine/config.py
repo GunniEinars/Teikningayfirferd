@@ -43,6 +43,14 @@ class Config:
     # Total rendered pixels across one page's OCR plan. This bounds aggregate
     # CPU/memory even when many individually valid regions are planned.
     ocr_page_pixel_budget: int = 128_000_000
+    # Wall-clock ceiling for one page's OCR pass. The dominant measured cost on
+    # large raster sheets is ONNX inference, not rendering or model startup; a
+    # pathological page must therefore be bounded at a safe region boundary
+    # rather than left unbounded. On expiry the remaining planned regions stay
+    # pending and the page is reported as partially analyzed (never complete).
+    # 0 disables the ceiling. The default leaves headroom over the measured
+    # 90-200 s normal cost of an A1 raster page on this hardware.
+    ocr_page_time_budget_s: float = 300.0
     ocr_min_confidence: float = 0.0
     # Offline Core 1: conservative admission of OCR observations into the
     # existing dimension-annotation evidence layer. This does not admit an OCR
