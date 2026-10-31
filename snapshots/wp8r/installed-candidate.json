@@ -1,0 +1,255 @@
+{
+  "build_id": "wp8r-2026-10-31",
+  "source_commit": "ad8ead8fda19a23121d175c001a19c3afc1388df",
+  "source_tree_note": "working tree clean at build start; build plan validated and build succeeded",
+  "installer": {
+    "name": "Teikningayfirferd-Setup-0.5.3-qual-wp8r-2026-10-31-x64.exe",
+    "bytes": 122094056,
+    "sha256": "F8040E29902039C3CB342F7E70DB399E770ED4E381476FBF002EBA2E3946DD02"
+  },
+  "installed": {
+    "TeikningayfirferdDEV.exe": "CAE63DD37EA816F7726E691EBA55E241BF7C6FC10BD3093BDBC965377ABC03CB",
+    "engine/bim_bridge.exe": "87ACC4D2C4AA8E878D49DAA205898D99800917B215E383DC3F0213E5F26C017A",
+    "engine_tree": "7d2fd7c6a7fbc38409b0fac8274b1a7b5a279ddd1d6f18813538f7a6d8f03e12",
+    "engine_files": 128
+  },
+  "versions": {
+    "engine": "0.4.0",
+    "contract": "1.30.0",
+    "schema": 18,
+    "report": "1.5.7"
+  },
+  "hash_verification": "installed files matched the build output exactly",
+  "native_full_review": {
+    "candidate": "Teikningayfirferd 0.5.3 qualification wp8r-2026-10-31",
+    "source_commit": "ad8ead8",
+    "run_id_prefix": "run-20261031-211034-4a79",
+    "run_status": "completed",
+    "contract_version": "1.30.0",
+    "coverage_version": null,
+    "engineering_rules": "complete",
+    "identities": 44,
+    "identities_with_number": 44,
+    "pages": 44,
+    "native_annotations": 2983,
+    "dimension_chains": 0,
+    "visual_comparisons": 13,
+    "visual_findings": 0,
+    "findings": 1,
+    "vlm_candidates": null,
+    "comparison_count": 13,
+    "comparison_by_outcome": {
+      "equal_comparable": 13
+    },
+    "comparison_by_kind": {
+      "v1_native_dimension_consistency": 13
+    },
+    "comparison_current_count": 13,
+    "comparison_stale_count": 0,
+    "findings_review_status": null,
+    "provider_accounting": null
+  },
+  "image_mixed": {
+    "image": {
+      "source_pages": 2,
+      "run_id": "run-20261031-211634-effd9927",
+      "steps": {
+        "extract": {
+          "ok": true,
+          "status": "completed"
+        },
+        "index": {
+          "ok": true,
+          "status": "completed"
+        },
+        "detect": {
+          "ok": true,
+          "status": "completed"
+        },
+        "visual": {
+          "ok": true,
+          "status": "insufficient"
+        }
+      },
+      "run_status": "completed",
+      "pages": 2,
+      "pages_requiring_ocr": 2,
+      "pages_ocr_completed": 2,
+      "pages_ocr_incomplete": 0,
+      "coverage_status": "analyzed_with_no_reportable_findings",
+      "engineering_rules": "complete",
+      "comparisons": 0,
+      "equal": 0,
+      "different": 0,
+      "findings": 0,
+      "limitations": [
+        "2 page(s) required an alternative read",
+        "native extraction is incomplete"
+      ]
+    },
+    "mixed": {
+      "source_pages": 2,
+      "run_id": "run-20261031-211652-2f75f824",
+      "steps": {
+        "extract": {
+          "ok": true,
+          "status": "completed"
+        },
+        "index": {
+          "ok": true,
+          "status": "completed"
+        },
+        "detect": {
+          "ok": true,
+          "status": "completed"
+        },
+        "visual": {
+          "ok": true,
+          "status": "insufficient"
+        }
+      },
+      "run_status": "completed",
+      "pages": 4,
+      "pages_requiring_ocr": 2,
+      "pages_ocr_completed": 2,
+      "pages_ocr_incomplete": 0,
+      "coverage_status": "analyzed_with_findings",
+      "engineering_rules": "complete",
+      "comparisons": 0,
+      "equal": 0,
+      "different": 0,
+      "findings": 2,
+      "limitations": [
+        "2 page(s) required an alternative read",
+        "native extraction is incomplete",
+        "native evidence is complete; OCR not required",
+        "2 reference(s) are unresolved or ambiguous"
+      ]
+    }
+  },
+  "r1_installed": {
+    "source_pages": 44,
+    "run_id_prefix": "run-20261031-211730-f7ad",
+    "counts_before": {
+      "run_pages": 44,
+      "pages": 44,
+      "findings": 1,
+      "comparisons": 0
+    },
+    "lease_observed": true,
+    "probe_while_live": {
+      "run_id": "run-20261031-211730-f7ad682e",
+      "outcome": "probe",
+      "status": "running",
+      "changed": false,
+      "reason": "an active worker owns this run",
+      "liveness": {
+        "state": "live",
+        "live": true,
+        "reason": "worker is alive and its heartbeat is current",
+        "pid": 17016,
+        "heartbeat_age_s": 0.54
+      }
+    },
+    "worker_exit_code": 1,
+    "recovery": {
+      "run_id": "run-20261031-211730-f7ad682e",
+      "outcome": "interrupted",
+      "from_status": "running",
+      "status": "interrupted",
+      "changed": true,
+      "reason": "worker or application terminated before the run finished",
+      "liveness": {
+        "state": "stale",
+        "live": false,
+        "reason": "worker process is no longer running",
+        "pid": 17016
+      }
+    },
+    "run_after_crash": {
+      "status": "interrupted",
+      "completed_at": null
+    },
+    "status_truthful": true,
+    "counts_after": {
+      "run_pages": 44,
+      "pages": 44,
+      "findings": 1,
+      "comparisons": 0
+    },
+    "no_duplicates": true,
+    "final_status": "completed"
+  },
+  "v2_resume": {
+    "pause_control": null,
+    "first_visual": {
+      "exit": 0,
+      "ok": true,
+      "status": "insufficient",
+      "paused": false
+    },
+    "paused_state": {
+      "paused": null,
+      "status": "insufficient",
+      "pending": 0,
+      "running": 0
+    },
+    "counts_before_resume": {
+      "visual_comparisons": 0,
+      "visual_findings": 0,
+      "v2_orchestration_runs": 1
+    },
+    "resume_control": {
+      "run_id": "run-20261031-212049-09f2fc0c",
+      "action": "resume",
+      "requeued": 0,
+      "completed_count": 88
+    },
+    "second_visual": {
+      "exit": 0,
+      "ok": true,
+      "status": "insufficient",
+      "paused": false
+    },
+    "after_status": "insufficient",
+    "after_pending": 0,
+    "counts_after_resume": {
+      "visual_comparisons": 0,
+      "visual_findings": 0,
+      "v2_orchestration_runs": 1
+    },
+    "no_duplicates": true
+  },
+  "ui_stop_resume": {
+    "stop_during_pre_v2": {
+      "observed": "Stöðvað — hægt að halda áfram; progress stopped; engineering incomplete",
+      "resume": "resumed from step 2/4 and completed with limits",
+      "counts_after": {
+        "drawing_identities": 44,
+        "pages": 44,
+        "dimension_annotations": 2983,
+        "visual_comparisons": 13,
+        "visual_findings": 0,
+        "findings": 1,
+        "review_events": 1
+      }
+    },
+    "v2_mid_pass_ui_stop": "NOT VERIFIED — the 44-sheet V2 pass completed before a UI stop could be captured; no artificial delay was added",
+    "pre_dispatch_v2_pause": "refused because no active V2 run existed; durable resume was idempotent"
+  },
+  "native_save_as": {
+    "automation": "NOT VERIFIED — the native Save As dialog could not be given a destination path reliably; the harness cancelled without saving",
+    "default_folder_risk": "the dialog opened in the OS default folder; no file was written there",
+    "guard": "desktop/packaging/save_as_guard.ps1 passed its isolated gate",
+    "engine_pdf_builder": "verified separately into the isolated root (45 pages, 1 finding, 12 evidence images, SHA recorded in report-checks.json)"
+  },
+  "offline_provider": {
+    "external_provider_requests": 0,
+    "external_provider_responses": 0,
+    "vlm": 0,
+    "note": "the installed full review UI states that no request was sent to an external service; the DB has no visual_model_responses"
+  },
+  "build_manifest": "dist/qualification/wp8r-2026-10-31/build-manifest-qual-wp8r-2026-10-31.json",
+  "source_dirty": false,
+  "channel": "qualification"
+}

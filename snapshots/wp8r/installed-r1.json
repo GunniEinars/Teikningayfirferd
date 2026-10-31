@@ -1,0 +1,53 @@
+{
+  "source_pages": 44,
+  "run_id_prefix": "run-20261031-211730-f7ad",
+  "counts_before": {
+    "run_pages": 44,
+    "pages": 44,
+    "findings": 1,
+    "comparisons": 0
+  },
+  "lease_observed": true,
+  "probe_while_live": {
+    "run_id": "run-20261031-211730-f7ad682e",
+    "outcome": "probe",
+    "status": "running",
+    "changed": false,
+    "reason": "an active worker owns this run",
+    "liveness": {
+      "state": "live",
+      "live": true,
+      "reason": "worker is alive and its heartbeat is current",
+      "pid": 17016,
+      "heartbeat_age_s": 0.54
+    }
+  },
+  "worker_exit_code": 1,
+  "recovery": {
+    "run_id": "run-20261031-211730-f7ad682e",
+    "outcome": "interrupted",
+    "from_status": "running",
+    "status": "interrupted",
+    "changed": true,
+    "reason": "worker or application terminated before the run finished",
+    "liveness": {
+      "state": "stale",
+      "live": false,
+      "reason": "worker process is no longer running",
+      "pid": 17016
+    }
+  },
+  "run_after_crash": {
+    "status": "interrupted",
+    "completed_at": null
+  },
+  "status_truthful": true,
+  "counts_after": {
+    "run_pages": 44,
+    "pages": 44,
+    "findings": 1,
+    "comparisons": 0
+  },
+  "no_duplicates": true,
+  "final_status": "completed"
+}

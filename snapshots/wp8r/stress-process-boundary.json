@@ -1,0 +1,317 @@
+{
+  "repetitions": 5,
+  "source_pages": 44,
+  "step_process_model": "one bridge invocation per step; the venv launcher adds one short-lived interpreter child in source runs, while the installed frozen bim_bridge.exe is one process per step",
+  "long_lived_worker_reused_across_projects": false,
+  "reviews": [
+    {
+      "rep": 1,
+      "run_id": "run-20261031-203517-2b60",
+      "steps": [
+        {
+          "label": "scan",
+          "seconds": 1.266,
+          "exit_code": 0,
+          "ok": true,
+          "max_process_count": 2,
+          "max_working_set_bytes": 76374016,
+          "max_individual_peak_bytes": 64630784,
+          "status": "discovered",
+          "stderr_tail": ""
+        },
+        {
+          "label": "extract",
+          "seconds": 7.095,
+          "exit_code": 0,
+          "ok": true,
+          "max_process_count": 2,
+          "max_working_set_bytes": 116801536,
+          "max_individual_peak_bytes": 106717184,
+          "status": "completed",
+          "stderr_tail": ""
+        },
+        {
+          "label": "index",
+          "seconds": 27.521,
+          "exit_code": 0,
+          "ok": true,
+          "max_process_count": 2,
+          "max_working_set_bytes": 349671424,
+          "max_individual_peak_bytes": 414838784,
+          "status": "completed",
+          "stderr_tail": ""
+        },
+        {
+          "label": "detect",
+          "seconds": 1.375,
+          "exit_code": 0,
+          "ok": true,
+          "max_process_count": 2,
+          "max_working_set_bytes": 108380160,
+          "max_individual_peak_bytes": 96653312,
+          "status": "completed",
+          "stderr_tail": ""
+        },
+        {
+          "label": "visual",
+          "seconds": 14.455,
+          "exit_code": 0,
+          "ok": true,
+          "max_process_count": 2,
+          "max_working_set_bytes": 152027136,
+          "max_individual_peak_bytes": 154034176,
+          "status": "insufficient",
+          "stderr_tail": ""
+        }
+      ]
+    },
+    {
+      "rep": 2,
+      "run_id": "run-20261031-203609-e8b3",
+      "steps": [
+        {
+          "label": "scan",
+          "seconds": 1.345,
+          "exit_code": 0,
+          "ok": true,
+          "max_process_count": 2,
+          "max_working_set_bytes": 76324864,
+          "max_individual_peak_bytes": 64577536,
+          "status": "discovered",
+          "stderr_tail": ""
+        },
+        {
+          "label": "extract",
+          "seconds": 7.319,
+          "exit_code": 0,
+          "ok": true,
+          "max_process_count": 2,
+          "max_working_set_bytes": 117866496,
+          "max_individual_peak_bytes": 107106304,
+          "status": "completed",
+          "stderr_tail": ""
+        },
+        {
+          "label": "index",
+          "seconds": 28.26,
+          "exit_code": 0,
+          "ok": true,
+          "max_process_count": 2,
+          "max_working_set_bytes": 333312000,
+          "max_individual_peak_bytes": 425410560,
+          "status": "completed",
+          "stderr_tail": ""
+        },
+        {
+          "label": "detect",
+          "seconds": 1.389,
+          "exit_code": 0,
+          "ok": true,
+          "max_process_count": 2,
+          "max_working_set_bytes": 107937792,
+          "max_individual_peak_bytes": 98537472,
+          "status": "completed",
+          "stderr_tail": ""
+        },
+        {
+          "label": "visual",
+          "seconds": 12.196,
+          "exit_code": 0,
+          "ok": true,
+          "max_process_count": 2,
+          "max_working_set_bytes": 143151104,
+          "max_individual_peak_bytes": 153145344,
+          "status": "insufficient",
+          "stderr_tail": ""
+        }
+      ]
+    },
+    {
+      "rep": 3,
+      "run_id": "run-20261031-203659-f898",
+      "steps": [
+        {
+          "label": "scan",
+          "seconds": 0.79,
+          "exit_code": 0,
+          "ok": true,
+          "max_process_count": 2,
+          "max_working_set_bytes": 76120064,
+          "max_individual_peak_bytes": 64385024,
+          "status": "discovered",
+          "stderr_tail": ""
+        },
+        {
+          "label": "extract",
+          "seconds": 6.138,
+          "exit_code": 0,
+          "ok": true,
+          "max_process_count": 2,
+          "max_working_set_bytes": 118710272,
+          "max_individual_peak_bytes": 107102208,
+          "status": "completed",
+          "stderr_tail": ""
+        },
+        {
+          "label": "index",
+          "seconds": 26.148,
+          "exit_code": 0,
+          "ok": true,
+          "max_process_count": 2,
+          "max_working_set_bytes": 334393344,
+          "max_individual_peak_bytes": 428716032,
+          "status": "completed",
+          "stderr_tail": ""
+        },
+        {
+          "label": "detect",
+          "seconds": 1.28,
+          "exit_code": 0,
+          "ok": true,
+          "max_process_count": 2,
+          "max_working_set_bytes": 113459200,
+          "max_individual_peak_bytes": 101724160,
+          "status": "completed",
+          "stderr_tail": ""
+        },
+        {
+          "label": "visual",
+          "seconds": 11.062,
+          "exit_code": 0,
+          "ok": true,
+          "max_process_count": 2,
+          "max_working_set_bytes": 149917696,
+          "max_individual_peak_bytes": 154558464,
+          "status": "insufficient",
+          "stderr_tail": ""
+        }
+      ]
+    },
+    {
+      "rep": 4,
+      "run_id": "run-20261031-203745-6e87",
+      "steps": [
+        {
+          "label": "scan",
+          "seconds": 1.11,
+          "exit_code": 0,
+          "ok": true,
+          "max_process_count": 2,
+          "max_working_set_bytes": 76050432,
+          "max_individual_peak_bytes": 64557056,
+          "status": "discovered",
+          "stderr_tail": ""
+        },
+        {
+          "label": "extract",
+          "seconds": 5.832,
+          "exit_code": 0,
+          "ok": true,
+          "max_process_count": 2,
+          "max_working_set_bytes": 117764096,
+          "max_individual_peak_bytes": 106508288,
+          "status": "completed",
+          "stderr_tail": ""
+        },
+        {
+          "label": "index",
+          "seconds": 26.972,
+          "exit_code": 0,
+          "ok": true,
+          "max_process_count": 2,
+          "max_working_set_bytes": 336912384,
+          "max_individual_peak_bytes": 428204032,
+          "status": "completed",
+          "stderr_tail": ""
+        },
+        {
+          "label": "detect",
+          "seconds": 1.357,
+          "exit_code": 0,
+          "ok": true,
+          "max_process_count": 2,
+          "max_working_set_bytes": 113352704,
+          "max_individual_peak_bytes": 101658624,
+          "status": "completed",
+          "stderr_tail": ""
+        },
+        {
+          "label": "visual",
+          "seconds": 12.736,
+          "exit_code": 0,
+          "ok": true,
+          "max_process_count": 2,
+          "max_working_set_bytes": 164577280,
+          "max_individual_peak_bytes": 155131904,
+          "status": "insufficient",
+          "stderr_tail": ""
+        }
+      ]
+    },
+    {
+      "rep": 5,
+      "run_id": "run-20261031-203832-292b",
+      "steps": [
+        {
+          "label": "scan",
+          "seconds": 0.783,
+          "exit_code": 0,
+          "ok": true,
+          "max_process_count": 2,
+          "max_working_set_bytes": 76050432,
+          "max_individual_peak_bytes": 64319488,
+          "status": "discovered",
+          "stderr_tail": ""
+        },
+        {
+          "label": "extract",
+          "seconds": 6.326,
+          "exit_code": 0,
+          "ok": true,
+          "max_process_count": 2,
+          "max_working_set_bytes": 116240384,
+          "max_individual_peak_bytes": 106110976,
+          "status": "completed",
+          "stderr_tail": ""
+        },
+        {
+          "label": "index",
+          "seconds": 31.795,
+          "exit_code": 0,
+          "ok": true,
+          "max_process_count": 2,
+          "max_working_set_bytes": 333963264,
+          "max_individual_peak_bytes": 415047680,
+          "status": "completed",
+          "stderr_tail": ""
+        },
+        {
+          "label": "detect",
+          "seconds": 1.554,
+          "exit_code": 0,
+          "ok": true,
+          "max_process_count": 2,
+          "max_working_set_bytes": 111316992,
+          "max_individual_peak_bytes": 99590144,
+          "status": "completed",
+          "stderr_tail": ""
+        },
+        {
+          "label": "visual",
+          "seconds": 11.692,
+          "exit_code": 0,
+          "ok": true,
+          "max_process_count": 2,
+          "max_working_set_bytes": 143650816,
+          "max_individual_peak_bytes": 153632768,
+          "status": "insufficient",
+          "stderr_tail": ""
+        }
+      ]
+    }
+  ],
+  "all_steps_ok": true,
+  "max_process_count": 2,
+  "max_working_set_bytes": 349671424,
+  "crashes": []
+}

@@ -1,0 +1,612 @@
+{
+  "pages": [
+    {
+      "file": "WP8-IMAGE-01.pdf",
+      "baseline_inferences": 24,
+      "hinted_inferences": 24,
+      "same_text": false,
+      "regions": [
+        {
+          "key": "titleblock-prior",
+          "class": "content",
+          "baseline_rot": 0,
+          "baseline_inf": 1,
+          "hinted_rot": 0,
+          "hinted_inf": 1,
+          "same_text": true,
+          "baseline_lines": 52,
+          "hinted_lines": 52
+        },
+        {
+          "key": "tile-0",
+          "class": "content",
+          "baseline_rot": 180,
+          "baseline_inf": 4,
+          "hinted_rot": 180,
+          "hinted_inf": 4,
+          "same_text": true,
+          "baseline_lines": 26,
+          "hinted_lines": 26
+        },
+        {
+          "key": "tile-1",
+          "class": "content",
+          "baseline_rot": 180,
+          "baseline_inf": 4,
+          "hinted_rot": 180,
+          "hinted_inf": 1,
+          "same_text": true,
+          "baseline_lines": 7,
+          "hinted_lines": 7
+        },
+        {
+          "key": "tile-2",
+          "class": "content",
+          "baseline_rot": 0,
+          "baseline_inf": 1,
+          "hinted_rot": 180,
+          "hinted_inf": 1,
+          "same_text": false,
+          "baseline_lines": 113,
+          "hinted_lines": 114
+        },
+        {
+          "key": "tile-3",
+          "class": "content",
+          "baseline_rot": 0,
+          "baseline_inf": 1,
+          "hinted_rot": 180,
+          "hinted_inf": 1,
+          "same_text": false,
+          "baseline_lines": 28,
+          "hinted_lines": 28
+        },
+        {
+          "key": "tile-4",
+          "class": "content",
+          "baseline_rot": 0,
+          "baseline_inf": 1,
+          "hinted_rot": 90,
+          "hinted_inf": 4,
+          "same_text": false,
+          "baseline_lines": 11,
+          "hinted_lines": 9
+        },
+        {
+          "key": "tile-5",
+          "class": "content",
+          "baseline_rot": 0,
+          "baseline_inf": 6,
+          "hinted_rot": 0,
+          "hinted_inf": 6,
+          "same_text": true,
+          "baseline_lines": 1,
+          "hinted_lines": 1
+        },
+        {
+          "key": "tile-6",
+          "class": "content",
+          "baseline_rot": 0,
+          "baseline_inf": 1,
+          "hinted_rot": 0,
+          "hinted_inf": 1,
+          "same_text": true,
+          "baseline_lines": 23,
+          "hinted_lines": 23
+        },
+        {
+          "key": "tile-7",
+          "class": "content",
+          "baseline_rot": 0,
+          "baseline_inf": 1,
+          "hinted_rot": 0,
+          "hinted_inf": 1,
+          "same_text": true,
+          "baseline_lines": 12,
+          "hinted_lines": 12
+        },
+        {
+          "key": "tile-8",
+          "class": "content",
+          "baseline_rot": 0,
+          "baseline_inf": 1,
+          "hinted_rot": 0,
+          "hinted_inf": 1,
+          "same_text": true,
+          "baseline_lines": 13,
+          "hinted_lines": 13
+        },
+        {
+          "key": "tile-9",
+          "class": "content",
+          "baseline_rot": 0,
+          "baseline_inf": 1,
+          "hinted_rot": 0,
+          "hinted_inf": 1,
+          "same_text": true,
+          "baseline_lines": 2,
+          "hinted_lines": 2
+        },
+        {
+          "key": "tile-10",
+          "class": "content",
+          "baseline_rot": 0,
+          "baseline_inf": 1,
+          "hinted_rot": 0,
+          "hinted_inf": 1,
+          "same_text": true,
+          "baseline_lines": 24,
+          "hinted_lines": 24
+        },
+        {
+          "key": "tile-11",
+          "class": "content",
+          "baseline_rot": 0,
+          "baseline_inf": 1,
+          "hinted_rot": 0,
+          "hinted_inf": 1,
+          "same_text": true,
+          "baseline_lines": 25,
+          "hinted_lines": 25
+        }
+      ]
+    },
+    {
+      "file": "WP8-IMAGE-02.pdf",
+      "baseline_inferences": 13,
+      "hinted_inferences": 13,
+      "same_text": true,
+      "regions": [
+        {
+          "key": "titleblock-prior",
+          "class": "content",
+          "baseline_rot": 0,
+          "baseline_inf": 1,
+          "hinted_rot": 0,
+          "hinted_inf": 1,
+          "same_text": true,
+          "baseline_lines": 87,
+          "hinted_lines": 87
+        },
+        {
+          "key": "tile-0",
+          "class": "content",
+          "baseline_rot": 0,
+          "baseline_inf": 1,
+          "hinted_rot": 0,
+          "hinted_inf": 1,
+          "same_text": true,
+          "baseline_lines": 71,
+          "hinted_lines": 71
+        },
+        {
+          "key": "tile-1",
+          "class": "content",
+          "baseline_rot": 0,
+          "baseline_inf": 1,
+          "hinted_rot": 0,
+          "hinted_inf": 1,
+          "same_text": true,
+          "baseline_lines": 87,
+          "hinted_lines": 87
+        },
+        {
+          "key": "tile-2",
+          "class": "content",
+          "baseline_rot": 0,
+          "baseline_inf": 1,
+          "hinted_rot": 0,
+          "hinted_inf": 1,
+          "same_text": true,
+          "baseline_lines": 109,
+          "hinted_lines": 109
+        },
+        {
+          "key": "tile-3",
+          "class": "content",
+          "baseline_rot": 0,
+          "baseline_inf": 1,
+          "hinted_rot": 0,
+          "hinted_inf": 1,
+          "same_text": true,
+          "baseline_lines": 30,
+          "hinted_lines": 30
+        },
+        {
+          "key": "tile-4",
+          "class": "content",
+          "baseline_rot": 0,
+          "baseline_inf": 1,
+          "hinted_rot": 0,
+          "hinted_inf": 1,
+          "same_text": true,
+          "baseline_lines": 80,
+          "hinted_lines": 80
+        },
+        {
+          "key": "tile-5",
+          "class": "content",
+          "baseline_rot": 0,
+          "baseline_inf": 1,
+          "hinted_rot": 0,
+          "hinted_inf": 1,
+          "same_text": true,
+          "baseline_lines": 126,
+          "hinted_lines": 126
+        },
+        {
+          "key": "tile-6",
+          "class": "content",
+          "baseline_rot": 0,
+          "baseline_inf": 1,
+          "hinted_rot": 0,
+          "hinted_inf": 1,
+          "same_text": true,
+          "baseline_lines": 52,
+          "hinted_lines": 52
+        },
+        {
+          "key": "tile-7",
+          "class": "content",
+          "baseline_rot": 0,
+          "baseline_inf": 1,
+          "hinted_rot": 0,
+          "hinted_inf": 1,
+          "same_text": true,
+          "baseline_lines": 8,
+          "hinted_lines": 8
+        },
+        {
+          "key": "tile-8",
+          "class": "content",
+          "baseline_rot": 0,
+          "baseline_inf": 1,
+          "hinted_rot": 0,
+          "hinted_inf": 1,
+          "same_text": true,
+          "baseline_lines": 10,
+          "hinted_lines": 10
+        },
+        {
+          "key": "tile-9",
+          "class": "content",
+          "baseline_rot": 0,
+          "baseline_inf": 1,
+          "hinted_rot": 0,
+          "hinted_inf": 1,
+          "same_text": true,
+          "baseline_lines": 19,
+          "hinted_lines": 19
+        },
+        {
+          "key": "tile-10",
+          "class": "content",
+          "baseline_rot": 0,
+          "baseline_inf": 1,
+          "hinted_rot": 0,
+          "hinted_inf": 1,
+          "same_text": true,
+          "baseline_lines": 22,
+          "hinted_lines": 22
+        },
+        {
+          "key": "tile-11",
+          "class": "content",
+          "baseline_rot": 0,
+          "baseline_inf": 1,
+          "hinted_rot": 0,
+          "hinted_inf": 1,
+          "same_text": true,
+          "baseline_lines": 16,
+          "hinted_lines": 16
+        }
+      ]
+    },
+    {
+      "file": "WP8-IMAGE-03.pdf",
+      "baseline_inferences": 19,
+      "hinted_inferences": 22,
+      "same_text": false,
+      "regions": [
+        {
+          "key": "titleblock-prior",
+          "class": "content",
+          "baseline_rot": 0,
+          "baseline_inf": 1,
+          "hinted_rot": 0,
+          "hinted_inf": 1,
+          "same_text": true,
+          "baseline_lines": 146,
+          "hinted_lines": 146
+        },
+        {
+          "key": "tile-0",
+          "class": "content",
+          "baseline_rot": 0,
+          "baseline_inf": 1,
+          "hinted_rot": 0,
+          "hinted_inf": 1,
+          "same_text": true,
+          "baseline_lines": 83,
+          "hinted_lines": 83
+        },
+        {
+          "key": "tile-1",
+          "class": "content",
+          "baseline_rot": 0,
+          "baseline_inf": 1,
+          "hinted_rot": 0,
+          "hinted_inf": 1,
+          "same_text": true,
+          "baseline_lines": 72,
+          "hinted_lines": 72
+        },
+        {
+          "key": "tile-2",
+          "class": "content",
+          "baseline_rot": 180,
+          "baseline_inf": 4,
+          "hinted_rot": 180,
+          "hinted_inf": 4,
+          "same_text": true,
+          "baseline_lines": 90,
+          "hinted_lines": 90
+        },
+        {
+          "key": "tile-3",
+          "class": "content",
+          "baseline_rot": 0,
+          "baseline_inf": 1,
+          "hinted_rot": 180,
+          "hinted_inf": 1,
+          "same_text": false,
+          "baseline_lines": 40,
+          "hinted_lines": 39
+        },
+        {
+          "key": "tile-4",
+          "class": "content",
+          "baseline_rot": 0,
+          "baseline_inf": 1,
+          "hinted_rot": 180,
+          "hinted_inf": 1,
+          "same_text": false,
+          "baseline_lines": 79,
+          "hinted_lines": 82
+        },
+        {
+          "key": "tile-5",
+          "class": "content",
+          "baseline_rot": 0,
+          "baseline_inf": 1,
+          "hinted_rot": 180,
+          "hinted_inf": 1,
+          "same_text": false,
+          "baseline_lines": 89,
+          "hinted_lines": 85
+        },
+        {
+          "key": "tile-6",
+          "class": "content",
+          "baseline_rot": 0,
+          "baseline_inf": 1,
+          "hinted_rot": 180,
+          "hinted_inf": 1,
+          "same_text": false,
+          "baseline_lines": 117,
+          "hinted_lines": 121
+        },
+        {
+          "key": "tile-7",
+          "class": "content",
+          "baseline_rot": 0,
+          "baseline_inf": 1,
+          "hinted_rot": 180,
+          "hinted_inf": 1,
+          "same_text": false,
+          "baseline_lines": 39,
+          "hinted_lines": 39
+        },
+        {
+          "key": "tile-8",
+          "class": "content",
+          "baseline_rot": 0,
+          "baseline_inf": 1,
+          "hinted_rot": 0,
+          "hinted_inf": 4,
+          "same_text": true,
+          "baseline_lines": 37,
+          "hinted_lines": 37
+        },
+        {
+          "key": "tile-9",
+          "class": "content",
+          "baseline_rot": 0,
+          "baseline_inf": 1,
+          "hinted_rot": 0,
+          "hinted_inf": 1,
+          "same_text": true,
+          "baseline_lines": 23,
+          "hinted_lines": 23
+        },
+        {
+          "key": "tile-10",
+          "class": "content",
+          "baseline_rot": 0,
+          "baseline_inf": 4,
+          "hinted_rot": 0,
+          "hinted_inf": 4,
+          "same_text": true,
+          "baseline_lines": 28,
+          "hinted_lines": 28
+        },
+        {
+          "key": "tile-11",
+          "class": "content",
+          "baseline_rot": 0,
+          "baseline_inf": 1,
+          "hinted_rot": 0,
+          "hinted_inf": 1,
+          "same_text": true,
+          "baseline_lines": 15,
+          "hinted_lines": 15
+        }
+      ]
+    },
+    {
+      "file": "WP8-IMAGE-04.pdf",
+      "baseline_inferences": 25,
+      "hinted_inferences": 28,
+      "same_text": false,
+      "regions": [
+        {
+          "key": "titleblock-prior",
+          "class": "content",
+          "baseline_rot": 0,
+          "baseline_inf": 1,
+          "hinted_rot": 0,
+          "hinted_inf": 1,
+          "same_text": true,
+          "baseline_lines": 63,
+          "hinted_lines": 63
+        },
+        {
+          "key": "tile-0",
+          "class": "content",
+          "baseline_rot": 180,
+          "baseline_inf": 4,
+          "hinted_rot": 180,
+          "hinted_inf": 4,
+          "same_text": true,
+          "baseline_lines": 24,
+          "hinted_lines": 24
+        },
+        {
+          "key": "tile-1",
+          "class": "content",
+          "baseline_rot": 180,
+          "baseline_inf": 4,
+          "hinted_rot": 180,
+          "hinted_inf": 4,
+          "same_text": true,
+          "baseline_lines": 30,
+          "hinted_lines": 30
+        },
+        {
+          "key": "tile-2",
+          "class": "content",
+          "baseline_rot": 0,
+          "baseline_inf": 1,
+          "hinted_rot": 180,
+          "hinted_inf": 1,
+          "same_text": false,
+          "baseline_lines": 41,
+          "hinted_lines": 43
+        },
+        {
+          "key": "tile-3",
+          "class": "content",
+          "baseline_rot": 0,
+          "baseline_inf": 1,
+          "hinted_rot": 180,
+          "hinted_inf": 1,
+          "same_text": false,
+          "baseline_lines": 30,
+          "hinted_lines": 29
+        },
+        {
+          "key": "tile-4",
+          "class": "sparse",
+          "baseline_rot": 0,
+          "baseline_inf": 1,
+          "hinted_rot": 180,
+          "hinted_inf": 1,
+          "same_text": false,
+          "baseline_lines": 24,
+          "hinted_lines": 25
+        },
+        {
+          "key": "tile-5",
+          "class": "content",
+          "baseline_rot": 0,
+          "baseline_inf": 1,
+          "hinted_rot": 180,
+          "hinted_inf": 1,
+          "same_text": false,
+          "baseline_lines": 47,
+          "hinted_lines": 46
+        },
+        {
+          "key": "tile-6",
+          "class": "sparse",
+          "baseline_rot": 0,
+          "baseline_inf": 1,
+          "hinted_rot": 0,
+          "hinted_inf": 4,
+          "same_text": true,
+          "baseline_lines": 11,
+          "hinted_lines": 11
+        },
+        {
+          "key": "tile-7",
+          "class": "content",
+          "baseline_rot": 180,
+          "baseline_inf": 4,
+          "hinted_rot": 180,
+          "hinted_inf": 4,
+          "same_text": true,
+          "baseline_lines": 6,
+          "hinted_lines": 6
+        },
+        {
+          "key": "tile-8",
+          "class": "content",
+          "baseline_rot": 180,
+          "baseline_inf": 4,
+          "hinted_rot": 180,
+          "hinted_inf": 4,
+          "same_text": true,
+          "baseline_lines": 14,
+          "hinted_lines": 14
+        },
+        {
+          "key": "tile-9",
+          "class": "content",
+          "baseline_rot": 0,
+          "baseline_inf": 1,
+          "hinted_rot": 180,
+          "hinted_inf": 1,
+          "same_text": false,
+          "baseline_lines": 13,
+          "hinted_lines": 13
+        },
+        {
+          "key": "tile-10",
+          "class": "content",
+          "baseline_rot": 0,
+          "baseline_inf": 1,
+          "hinted_rot": 180,
+          "hinted_inf": 1,
+          "same_text": false,
+          "baseline_lines": 27,
+          "hinted_lines": 26
+        },
+        {
+          "key": "tile-11",
+          "class": "content",
+          "baseline_rot": 0,
+          "baseline_inf": 1,
+          "hinted_rot": 180,
+          "hinted_inf": 1,
+          "same_text": false,
+          "baseline_lines": 15,
+          "hinted_lines": 17
+        }
+      ]
+    }
+  ],
+  "mode": "same-page quarter-turn hint",
+  "baseline_total": 81,
+  "hinted_total": 87,
+  "all_text_identical": false
+}

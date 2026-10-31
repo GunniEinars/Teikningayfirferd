@@ -1,0 +1,78 @@
+{
+  "source_pages": 104,
+  "run_id_prefix": "run-20261031-204549-5ed6",
+  "extract_initial_status": "completed",
+  "index_initial_status": "completed",
+  "detect_initial_status": "completed",
+  "finding_found": true,
+  "comparison_found": false,
+  "accepted_review_written": true,
+  "counts_after_initial": {
+    "runs": 1,
+    "run_pages": 226,
+    "pages": 226,
+    "findings": 1689,
+    "comparisons": 0,
+    "review_events": 1
+  },
+  "probe_while_live": {
+    "run_id": "run-20261031-204549-5ed62a8f",
+    "outcome": "probe",
+    "status": "running",
+    "changed": false,
+    "reason": "an active worker owns this run",
+    "liveness": {
+      "state": "live",
+      "live": true,
+      "reason": "worker is alive and its heartbeat is current",
+      "pid": 40416,
+      "heartbeat_age_s": 0.546
+    }
+  },
+  "worker_exit_code": 1,
+  "recovery_after_crash": {
+    "run_id": "run-20261031-204549-5ed62a8f",
+    "outcome": "interrupted",
+    "from_status": "running",
+    "status": "interrupted",
+    "changed": true,
+    "reason": "worker or application terminated before the run finished",
+    "liveness": {
+      "state": "stale",
+      "live": false,
+      "reason": "worker process is no longer running",
+      "pid": 40416
+    }
+  },
+  "run_after_crash": {
+    "status": "interrupted",
+    "completed_at": null
+  },
+  "review_after_crash": {
+    "review_status": "accepted",
+    "review_note": "WP8-R crash-recovery retention probe"
+  },
+  "retry_extract_status": "completed",
+  "retry_index_status": "completed",
+  "retry_detect_status": "completed",
+  "counts_after_retry": {
+    "runs": 1,
+    "run_pages": 226,
+    "pages": 226,
+    "findings": 1689,
+    "comparisons": 0,
+    "review_events": 1
+  },
+  "no_duplicate_pages": true,
+  "no_duplicate_findings": true,
+  "no_duplicate_comparisons": true,
+  "review_events_preserved": true,
+  "final_run_status": "completed",
+  "run_reconciled_events": [
+    {
+      "kind": "run_reconciled",
+      "detail": "{\"from\": \"running\", \"liveness\": {\"heartbeat_age_s\": null, \"pid\": 40416, \"reason\": \"worker process is no longer running\", \"state\": \"stale\"}, \"outcome\": \"interrupted\", \"reason\": \"worker or application terminated before the run finished\", \"to\": \"interrupted\"}"
+    }
+  ],
+  "drop_seconds_between_kill_and_probe": 0.0
+}

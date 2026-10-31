@@ -1,0 +1,248 @@
+{
+  "file_kind": "synthetic WP8 raster sheet (WP8-IMAGE-01)",
+  "dpi_200_px": "200 dpi, planned 2000-px body tiles and 4 MPx title-block prior",
+  "dpi_150_px": "150 dpi, same plan (25% fewer pixels per axis, ~44% fewer pixels total)",
+  "all_identical": false,
+  "total_chars200": 3202,
+  "total_chars150": 3170,
+  "regions_with_lost_or_changed_text": 11,
+  "regions_total": 13,
+  "critical_identifier_loss_example": "the 200 dpi title-block drawing-number pick is not recovered at 150 dpi",
+  "conclusion": "150 dpi was rejected: it changes recognised engineering text and loses identifiers. OCR text itself is intentionally not stored in this repository snapshot.",
+  "regions": [
+    {
+      "key": "titleblock-prior",
+      "px200": [
+        3179,
+        2433
+      ],
+      "px150": [
+        2385,
+        1826
+      ],
+      "class200": "content",
+      "class150": "content",
+      "lines200": 53,
+      "lines150": 51,
+      "chars200": 602,
+      "chars150": 602,
+      "identical": false
+    },
+    {
+      "key": "tile-0",
+      "px200": [
+        2000,
+        2000
+      ],
+      "px150": [
+        1500,
+        1500
+      ],
+      "class200": "content",
+      "class150": "content",
+      "lines200": 27,
+      "lines150": 21,
+      "chars200": 66,
+      "chars150": 49,
+      "identical": false
+    },
+    {
+      "key": "tile-1",
+      "px200": [
+        2000,
+        2000
+      ],
+      "px150": [
+        1500,
+        1500
+      ],
+      "class200": "content",
+      "class150": "content",
+      "lines200": 9,
+      "lines150": 9,
+      "chars200": 17,
+      "chars150": 17,
+      "identical": false
+    },
+    {
+      "key": "tile-2",
+      "px200": [
+        2000,
+        2000
+      ],
+      "px150": [
+        1500,
+        1500
+      ],
+      "class200": "content",
+      "class150": "content",
+      "lines200": 113,
+      "lines150": 111,
+      "chars200": 823,
+      "chars150": 819,
+      "identical": false
+    },
+    {
+      "key": "tile-3",
+      "px200": [
+        922,
+        2000
+      ],
+      "px150": [
+        692,
+        1500
+      ],
+      "class200": "content",
+      "class150": "content",
+      "lines200": 28,
+      "lines150": 28,
+      "chars200": 860,
+      "chars150": 859,
+      "identical": false
+    },
+    {
+      "key": "tile-4",
+      "px200": [
+        2000,
+        2001
+      ],
+      "px150": [
+        1500,
+        1501
+      ],
+      "class200": "content",
+      "class150": "content",
+      "lines200": 11,
+      "lines150": 9,
+      "chars200": 22,
+      "chars150": 19,
+      "identical": false
+    },
+    {
+      "key": "tile-5",
+      "px200": [
+        2000,
+        2001
+      ],
+      "px150": [
+        1500,
+        1501
+      ],
+      "class200": "content",
+      "class150": "content",
+      "lines200": 1,
+      "lines150": 1,
+      "chars200": 7,
+      "chars150": 7,
+      "identical": true
+    },
+    {
+      "key": "tile-6",
+      "px200": [
+        2000,
+        2001
+      ],
+      "px150": [
+        1500,
+        1501
+      ],
+      "class200": "content",
+      "class150": "content",
+      "lines200": 23,
+      "lines150": 22,
+      "chars200": 162,
+      "chars150": 163,
+      "identical": false
+    },
+    {
+      "key": "tile-7",
+      "px200": [
+        922,
+        2001
+      ],
+      "px150": [
+        692,
+        1501
+      ],
+      "class200": "content",
+      "class150": "content",
+      "lines200": 12,
+      "lines150": 10,
+      "chars200": 123,
+      "chars150": 121,
+      "identical": false
+    },
+    {
+      "key": "tile-8",
+      "px200": [
+        2000,
+        879
+      ],
+      "px150": [
+        1500,
+        660
+      ],
+      "class200": "content",
+      "class150": "content",
+      "lines200": 13,
+      "lines150": 13,
+      "chars200": 51,
+      "chars150": 50,
+      "identical": false
+    },
+    {
+      "key": "tile-9",
+      "px200": [
+        2000,
+        879
+      ],
+      "px150": [
+        1500,
+        660
+      ],
+      "class200": "content",
+      "class150": "content",
+      "lines200": 2,
+      "lines150": 2,
+      "chars200": 14,
+      "chars150": 14,
+      "identical": true
+    },
+    {
+      "key": "tile-10",
+      "px200": [
+        2000,
+        879
+      ],
+      "px150": [
+        1500,
+        660
+      ],
+      "class200": "content",
+      "class150": "content",
+      "lines200": 24,
+      "lines150": 24,
+      "chars200": 105,
+      "chars150": 102,
+      "identical": false
+    },
+    {
+      "key": "tile-11",
+      "px200": [
+        922,
+        879
+      ],
+      "px150": [
+        692,
+        660
+      ],
+      "class200": "content",
+      "class150": "content",
+      "lines200": 25,
+      "lines150": 27,
+      "chars200": 350,
+      "chars150": 348,
+      "identical": false
+    }
+  ]
+}

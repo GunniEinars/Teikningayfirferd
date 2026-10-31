@@ -29,6 +29,8 @@ correctness.
 | Qualification build channel | `powershell -NoProfile -ExecutionPolicy Bypass -File desktop\packaging\qualification.tests.ps1` | Release/qualification layout, id validation, duplicate refusal, DEV installation-identity + data-root isolation, `-ValidateOnly`; offline, no build |
 | Self-contained WebView2 packaging | `powershell -NoProfile -ExecutionPolicy Bypass -File desktop\packaging\offline_installer.tests.ps1` | Narrow overlay, refusal of skip/download/embed modes, `-ValidateOnly` provenance, accepted 0.7.6 hash unchanged; offline, no build |
 | Toolchain provenance | `powershell -NoProfile -ExecutionPolicy Bypass -File desktop\packaging\toolchain.tests.ps1` | Actual tool versions captured best-effort; offline |
+| Isolated Save As harness guard | `powershell -NoProfile -ExecutionPolicy Bypass -File desktop\packaging\save_as_guard.tests.ps1` | Accepts only a fresh file inside the disposable root; refuses outside/traversal/existing files; verifies the actual result and cleanup; offline |
+| Durable run recovery | `cd bim_review_engine; python -m pytest tests\test_run_liveness.py tests\test_bridge_commands.py -q` | Live worker is never reconciled; dead/stale worker becomes interrupted/stopped/partial; retry does not duplicate pages; accepted review survives |
 | Offline qualification | `python -m tools.phase9_qualification`; `python -m tools.phase9_ground_truth` | Emits `snapshots/*` artifacts |
 | Offline 116-document rehearsal | `python -m tools.phase116_rehearsal` | 116 distinct synthetic PDFs through the production + DEV pipeline; emits `snapshots/phase11-116/` |
 

@@ -1,0 +1,4 @@
+WP8-R isolated Python suite
+Result: 10 test files completed and passed before the bounded window ended.
+This is a partial partition, not a full-suite pass.
+Files observed: test_analysis_coverage.py, test_bridge_commands.py, test_controller.py, test_core3b*.py, test_indexing.py, test_ocr_integration.py, ...

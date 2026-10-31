@@ -1,0 +1,27 @@
+{
+  "command": "pytest (focused affected suite)",
+  "result": "232 passed, 0 failed",
+  "files": [
+    "test_run_liveness.py",
+    "test_ocr_integration.py",
+    "test_ocr_policy.py",
+    "test_indexing.py",
+    "test_controller.py",
+    "test_bridge_commands.py",
+    "test_v2_desktop_integration.py",
+    "test_v2_phase6_status_vs_coverage.py",
+    "test_offline_core2_full_review.py",
+    "test_offline_core2rf.py",
+    "test_report_export_honesty.py",
+    "test_core3bp_pdf_truth.py",
+    "test_stage4b_p1_provenance.py",
+    "test_wp6_review_assistant.py",
+    "test_migration.py",
+    "test_phase5d_report.py"
+  ],
+  "desktop": "npm run typecheck, test:layout, test:analysis, test:analysis-copy passed",
+  "rust": "cargo test passed (unit + integration; 1 ignored)",
+  "save_as_guard": "desktop/packaging/save_as_guard.tests.ps1 passed",
+  "full_isolated_suite": "STARTED but stopped after 10 files for the bounded window; 10/10 passed. This is NOT a full-suite pass.",
+  "full_isolated_suite_note": "The long single-process Python suite has a known native access-violation risk; the isolated runner was used. The bounded WP8-R window did not complete all 227 files."
+}

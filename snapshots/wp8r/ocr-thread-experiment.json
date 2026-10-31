@@ -1,0 +1,48 @@
+{
+  "tile_px": [
+    2000,
+    2000
+  ],
+  "runs": [
+    {
+      "num_threads": 2,
+      "init_s": 6.574,
+      "inference_s": 12.601,
+      "lines": 71,
+      "chars": 1362,
+      "identical_to_4": true
+    },
+    {
+      "num_threads": 4,
+      "init_s": 0.066,
+      "inference_s": 9.779,
+      "lines": 71,
+      "chars": 1362,
+      "identical_to_4": true
+    },
+    {
+      "num_threads": 6,
+      "init_s": 0.076,
+      "inference_s": 8.723,
+      "lines": 71,
+      "chars": 1362,
+      "identical_to_4": true
+    },
+    {
+      "num_threads": 8,
+      "init_s": 0.077,
+      "inference_s": 9.894,
+      "lines": 71,
+      "chars": 1362,
+      "identical_to_4": true
+    },
+    {
+      "num_threads": 12,
+      "init_s": 0.072,
+      "inference_s": 13.071,
+      "lines": 71,
+      "chars": 1362,
+      "identical_to_4": true
+    }
+  ]
+}

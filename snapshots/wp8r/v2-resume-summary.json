@@ -1,0 +1,40 @@
+{
+  "pause_control": null,
+  "first_visual": {
+    "exit": 0,
+    "ok": true,
+    "status": "insufficient",
+    "paused": false
+  },
+  "paused_state": {
+    "paused": null,
+    "status": "insufficient",
+    "pending": 0,
+    "running": 0
+  },
+  "counts_before_resume": {
+    "visual_comparisons": 0,
+    "visual_findings": 0,
+    "v2_orchestration_runs": 1
+  },
+  "resume_control": {
+    "run_id": "run-20261031-212049-09f2fc0c",
+    "action": "resume",
+    "requeued": 0,
+    "completed_count": 88
+  },
+  "second_visual": {
+    "exit": 0,
+    "ok": true,
+    "status": "insufficient",
+    "paused": false
+  },
+  "after_status": "insufficient",
+  "after_pending": 0,
+  "counts_after_resume": {
+    "visual_comparisons": 0,
+    "visual_findings": 0,
+    "v2_orchestration_runs": 1
+  },
+  "no_duplicates": true
+}

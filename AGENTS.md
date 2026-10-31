@@ -872,6 +872,34 @@ See `WP8_OFFLINE_FULL_REVIEW_RELEASE_ACCEPTANCE_RESULT.md` and `snapshots/wp8/`.
 Do not distribute, install over 0.8.3, push or begin a later work package
 automatically.
 
+**WP8-R runtime reliability, OCR performance and candidate qualification
+(2026-10-31) is implemented in source and unreleased; it is not independently
+reviewed.** Source checkpoint `ad8ead8fda19a23121d175c001a19c3afc1388df`;
+record `WP8R_RUNTIME_RELIABILITY_AND_OCR_QUALIFICATION_RESULT.md`,
+`snapshots/wp8r/`. It adds a durable extraction-worker lease and a narrow
+`run-recover` bridge/shell reconciliation: a killed worker becomes
+`stopped`/`interrupted`/`partial`, a live worker is never stolen, `completed_at`
+is cleared, and pages, findings, comparisons and accepted review are preserved.
+The shell calls it after every terminal job outcome; project selection runs the
+startup `probe`. It adds `Config.ocr_page_time_budget_s` (default 300 s) with
+truthful partial OCR coverage and a Results performance note; 150 dpi, a
+per-page orientation hint and extra ONNX threads were measured and rejected
+because they lose or change recognised text or are not repeatable. It adds
+`desktop/packaging/save_as_guard.ps1` and its test so an isolated Save As
+harness fails closed outside the disposable root. `CONTRACT_VERSION` is 1.30.0;
+schema v18, `INDEX_RULE_VERSION` 2.6.0, the comparator, provider, OCR model and
+installed data are unchanged. The clean 0.5.3 qualification candidate
+(installer SHA-256 `F8040E…`) was installed in an isolated root and completed
+the real 44-sheet installed Full Review (44/44 identities, 2,983 native
+annotations, 13 equal comparisons, 1 deterministic finding, 0 VLM) with results,
+evidence navigation, an accepted reviewer decision, the offline grounded
+assistant, UI Stop/resume, and an app-restart reconciliation. Image-only and
+mixed reviews completed at the installed-engine boundary with explicit
+limitations. **Native Save As and a mid-pass V2 UI Stop are NOT VERIFIED** on
+this exact candidate; the historical `0xc0000005` root cause is unknown and is
+contained, not fixed. Final verdict **B**. Do not distribute, install over
+0.8.3, push or begin a later work package automatically.
+
 ## Documentation is a release gate
 
 Every change that alters behaviour, commands, architecture, versions, or

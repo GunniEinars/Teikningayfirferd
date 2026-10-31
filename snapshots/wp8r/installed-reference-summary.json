@@ -1,0 +1,29 @@
+{
+  "candidate": "Teikningayfirferd 0.5.3 qualification wp8r-2026-10-31",
+  "source_commit": "ad8ead8",
+  "run_id_prefix": "run-20261031-211034-4a79",
+  "run_status": "completed",
+  "contract_version": "1.30.0",
+  "coverage_version": null,
+  "engineering_rules": "complete",
+  "identities": 44,
+  "identities_with_number": 44,
+  "pages": 44,
+  "native_annotations": 2983,
+  "dimension_chains": 0,
+  "visual_comparisons": 13,
+  "visual_findings": 0,
+  "findings": 1,
+  "vlm_candidates": null,
+  "comparison_count": 13,
+  "comparison_by_outcome": {
+    "equal_comparable": 13
+  },
+  "comparison_by_kind": {
+    "v1_native_dimension_consistency": 13
+  },
+  "comparison_current_count": 13,
+  "comparison_stale_count": 0,
+  "findings_review_status": null,
+  "provider_accounting": null
+}

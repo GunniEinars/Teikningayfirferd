@@ -1,0 +1,25 @@
+{
+  "test": "installed candidate app termination/restart with a simulated crashed extraction lease",
+  "precondition": "core run manually set to running with a durable lease whose PID was not alive (simulating a killed extraction worker)",
+  "action": "app process killed, restarted against the same isolated work root, project selected on restart",
+  "ui_observation": "project card and last-analysis status showed 'Rofið — hægt að halda áfram'",
+  "db_after": {
+    "status": "interrupted",
+    "completed_at": null
+  },
+  "event": {
+    "kind": "run_reconciled",
+    "detail": {
+      "from": "running",
+      "to": "interrupted",
+      "outcome": "probe",
+      "liveness": {
+        "state": "stale",
+        "pid": 999999,
+        "reason": "worker process is no longer running"
+      }
+    }
+  },
+  "result": "automatic startup/project-open reconciliation marked the abandoned run interrupted; it was not presented as completed and no engineering data was changed",
+  "limitation": "the simulated PID lease is a controlled crash; it is not a real process kill in this specific restart test (a real frozen-process kill is covered by installed-r1.json)"
+}

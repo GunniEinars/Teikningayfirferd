@@ -4,6 +4,23 @@ Factual version history. Historical benchmark outcomes and limitations are
 preserved as recorded; they are not rewritten. Where a phase produced a report,
 the report file is named.
 
+## WP8-R - RUNTIME RELIABILITY AND OCR QUALIFICATION (unreleased; 2026-10-31)
+
+Record: `WP8R_RUNTIME_RELIABILITY_AND_OCR_QUALIFICATION_RESULT.md`,
+`snapshots/wp8r/`. Source-only; unreleased, not pushed and not independently
+reviewed. Source checkpoint `ad8ead8fda19a23121d175c001a19c3afc1388df`.
+Adds a durable extraction-worker lease and `run-recover` reconciliation so a
+killed worker becomes `stopped`/`interrupted`/`partial` instead of remaining
+`running` (a live worker is never stolen; pages, findings, comparisons and
+human review are preserved). Adds a 300 s per-page OCR ceiling with truthful
+partial coverage, a Results performance note, and a tested Save As guard for
+isolated UI automation. `CONTRACT_VERSION` 1.30.0; schema v18 and
+`INDEX_RULE_VERSION` 2.6.0 unchanged. The clean 0.5.3 qualification candidate
+was installed in an isolated root and completed the 44-sheet installed review
+(44/44 identities, 2,983 native annotations, 13 equal comparisons, 1 finding,
+0 VLM). Native Save As and a mid-pass V2 UI Stop remain NOT VERIFIED; the
+historical `0xc0000005` root cause remains unknown. Final verdict **B**.
+
 ## WP8 - OFFLINE FULL REVIEW ACTIVATION (unreleased; 2026-10-31)
 
 Record: `WP8_OFFLINE_FULL_REVIEW_RELEASE_ACCEPTANCE_RESULT.md`,
