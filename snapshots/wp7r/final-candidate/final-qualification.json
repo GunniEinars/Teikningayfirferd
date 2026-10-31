@@ -1,0 +1,50 @@
+{
+  "work_package": "WP7-R",
+  "candidate": "wp7r-2026-10-31b",
+  "built_from": {
+    "commit": "735cf53d2e6ab2512b1be6253eae9b18b215e6f8",
+    "tree": "a66f026c3b07a074f18ac795a44b408a88777ce5",
+    "source_dirty": false,
+    "built_at_utc": "2026-10-31T16:30:30.9655120Z"
+  },
+  "artifacts": {
+    "installer": "Teikningayfirferd-Setup-0.5.3-qual-wp7r-2026-10-31b-x64.exe",
+    "installer_bytes": 121635309,
+    "installer_sha256": "12250395D1D937B2BE72B81893186693C07217C29FBFBC8D79B8287DF9FB27EB",
+    "build_manifest_sha256": "C9386614DEFB60BB0F28E79D60EA5A72CB373EC45054FAE048E096BABA80E9E7",
+    "main_exe_sha256": "791B58D775ABDF59F6FD815D823EFF052F9D3950026A8F89D9D030B53874771C",
+    "engine_exe_sha256": "5A4A4EF6B608485CD4C4D1D8B192B284EA9F2325BB96C9288F0C83589AE7B720",
+    "engine_tree_sha256": "b0ee458bc6f3fed85b41ba75a5549fbf727a2a0e0c3a6dd795059e81aecf64f0",
+    "engine_files": 128,
+    "ocr_marker_sha256": "5DFFC007A8C7B10A33F3C34BD0380ED41F7400C283CCD437DA850E582559FDFD",
+    "ocr_composite_model_sha256": "8300A3F662747D2DCE100146D5400AF50BC40FDB610B4499AF36758413F3D179",
+    "assistant_version": "1.1.1"
+  },
+  "clean_install_smoke": {
+    "target": "%LOCALAPPDATA%\\wp7r-candidate-final",
+    "installer_exit": 0,
+    "app_files": 131,
+    "engine_files": 128,
+    "main_exe_matches_manifest": true,
+    "engine_exe_matches_manifest": true,
+    "doctor": "frozen=true, PyMuPDF 1.27.2.3, Shapely 2.2.0/GEOS-3.14.1",
+    "review_assistant": "contract bim_review_engine.review_assistant 1.1.1, 17 intents, model_required=false, network_required=false",
+    "vlm_weight_files_present": false
+  },
+  "frozen_assistant_proof": {
+    "data": "isolated copy of the WP7 completed 44-sheet reference run",
+    "U2": "6 equal comparisons (items 6)",
+    "U9": "not found (items 0)",
+    "total": "13 comparisons, 13 equal",
+    "provider_or_network": false
+  },
+  "reproducibility": {
+    "first_build_engine_tree": "c88824fda30e02e181ee8d9e36d881af3201b0365178f8495cb711642c24a5f0",
+    "final_build_engine_tree": "b0ee458bc6f3fed85b41ba75a5549fbf727a2a0e0c3a6dd795059e81aecf64f0",
+    "first_build_engine_exe": "57C3F2613E08B2D675FD786FE7975C9D6976B067B35C33282A15D9485CB24939",
+    "final_build_engine_exe": "5A4A4EF6B608485CD4C4D1D8B192B284EA9F2325BB96C9288F0C83589AE7B720",
+    "identical_source": true,
+    "byte_identical": false,
+    "finding": "The frozen engine tree and bim_bridge.exe differed between two builds of byte-identical source. No commit string is embedded in the engine. Byte-reproducibility of the frozen engine was not demonstrated in WP7-R; traceability relies on the build manifest (commit/tree), installer hash and staged engine hashes."
+  }
+}

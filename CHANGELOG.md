@@ -45,9 +45,9 @@ no new engineering capability.
   post-create V1 full-review/resume controls require a cloud consent/key and were
   disabled. The native report Save As dialog opened but its file-name control
   could not be automated; this remains a manual acceptance step.
-- **Candidate.** `dist/qualification/wp7r-2026-10-31/` (installer SHA-256
-  `D3BC97E0…`, frozen engine 128 files). Installed 0.8.3 and the production data
-  root were byte-identical before and after (tree hashes unchanged). Do not treat
+- **Candidate.** `dist/qualification/wp7r-2026-10-31b/` (installer SHA-256
+  `12250395…`, frozen engine 128 files). Installed 0.8.3 and the production data
+  root were byte-identical before and after (tree hashes unchanged). The final build records `735cf53d…` with `source_dirty=false`; frozen-engine bytes were not reproducible across two builds of identical source (`snapshots/wp7r/final-candidate/`). Do not treat
   this as release acceptance or distribute the candidate.
 
 ## WP6 — ENGINEERING COVERAGE AND GROUNDED REVIEW INTELLIGENCE (unreleased; 2026-10-31)
