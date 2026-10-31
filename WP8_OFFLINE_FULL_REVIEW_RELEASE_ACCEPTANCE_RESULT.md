@@ -260,6 +260,8 @@ not and that no orphan remained after stop.
   `source_dirty=false` and installed to a separate disposable root; its frozen
   engine reproduced 44/44 identities, 2,983 annotations, 13 equal comparisons,
   0 different, 1 finding and 43 open conditional items in 22.1 s of V2 work.
+  A clean installed-UI smoke run (image-only tiny project) also completed with
+  limits, 0 comparisons and the explicit no-comparable-subject message.
 - The frozen engine exposes the local V2 path and the 17 assistant intents.
 - The qualified OCR payload is present and performed real local OCR; the UI
   reported OCR available without a network.
@@ -336,12 +338,13 @@ Not run:
    unchanged; this acceptance did not reproduce a crash.
 5. **The historical 55 subject-association figure is not directly comparable**
    with the current read-side metric.
-6. **The acceptance UI candidate was built from a dirty tree** on the base
-   commit. The bounded change is now committed as `894e5a0`, and a clean
-   candidate was rebuilt from that commit and smoke-verified at the frozen-engine
-   level. The clean candidate's installed UI was not re-run through the full
-   acceptance matrix; the UI behaviour is identical source, but a final clean-UI
-   smoke run is still advisable before distribution.
+6. **The acceptance UI matrix was run on the dirty-built candidate** on the base
+   commit. The bounded change is now committed as `894e5a0`; a clean candidate
+   was rebuilt from that commit, installed separately and smoke-tested through
+   the installed UI (an image-only project completed with limits and no
+   comparisons). The clean frozen engine also reproduced the full 44-sheet
+   reference figures. The complete stop/resume/native matrix was not repeated on
+   the clean candidate.
 7. **PDF text extraction encoding.** The saved report rendered and opened
    correctly, but console-based text extraction of Icelandic glyphs produced
    replacement characters in the test harness. This was not investigated as a
@@ -358,8 +361,9 @@ results.
 
 Before controlled technician deployment:
 
-1. Re-run the installed UI smoke acceptance on the clean `894e5a0` candidate
-   (the clean frozen-engine reference proof already passes).
+1. Repeat the complete installed stop/resume/native matrix on the clean
+   `894e5a0` candidate; its engine reference proof and a clean installed UI smoke
+   already pass.
 2. Close the UI-stop-during-visual verification gap (or document the supported
    stop window explicitly).
 3. Decide whether the pre-V2 `running` row after a kill should be reconciled to

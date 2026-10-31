@@ -153,6 +153,8 @@
       "source_commit": "894e5a0b20850df679fb81e58ce1b50a5bc483dc",
       "source_dirty": false,
       "installed_to_disposable_root": true,
+      "installed_ui_smoke": true,
+      "installed_ui_smoke_result": "image-only tiny project completed with limits; 0 comparisons; 2 open conditional items; explicit no-comparable-subject message; V1 completed; V2 completed",
       "frozen_engine_reference_proof": {
         "pages": "44/44",
         "identities": "44/44",
