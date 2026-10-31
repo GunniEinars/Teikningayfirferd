@@ -1,0 +1,98 @@
+{
+  "work_package": "WP7-R",
+  "blocker": "R1",
+  "date": "2026-10-31",
+  "verdict": "R1-B",
+  "statement": "Root cause not established. The original crash is not deterministically reproducible from the documented test-order prefix. A safe, explicitly limited qualification strategy is established: fresh-process per-file coverage plus process-boundary production containment. This is not a proven fix.",
+  "environment": {
+    "python": "3.12.10 (tags/v3.12.10:0cc8128, Apr  8 2025, 12:21:36) [MSC v.1943 64 bit (AMD64)]",
+    "python_package": "PythonSoftwareFoundation.Python.3.12_3.12.2800.0_x64__qbz5n2kfra8p0 (MSIX/Store)",
+    "python_executable": "C:/Users/goe/AppData/Local/Microsoft/WindowsApps/PythonSoftwareFoundation.Python.3.12_qbz5n2kfra8p0/python.exe",
+    "pytest": "9.1.1",
+    "pluggy": "1.6.0",
+    "numpy": "2.5.2",
+    "pymupdf": "1.27.2.3",
+    "shapely": "2.2.0 (GEOS-3.14.1)",
+    "pillow": "12.2.0",
+    "pandas": "3.0.5",
+    "os": "Windows-11-10.0.26200-SP0",
+    "note": "The frozen qualification engine uses the OCR environment instead (numpy 2.5.4, Pillow 13.0.0, rapidocr 3.10.0, onnxruntime 1.31.0, opencv-python-headless 5.0.0.93)."
+  },
+  "observed_crashes": [
+    {
+      "source": "WP7 diagnostic full-suite run",
+      "time_local": "2026-10-31T13:49:43",
+      "exit": -1073741819,
+      "exception": "0xc0000005",
+      "faulting_module": "python312.dll",
+      "faulting_offset": "0x000000000027e990",
+      "test": "tests/test_phase5e_qualification.py::test_capability_summary_and_processing_coverage",
+      "python_frame": "bim_engine/drawing_views.py in store_drawing_views (SQLite write path)",
+      "progress": "approximately 35% of the full suite"
+    },
+    {
+      "source": "WP7 partitioned run (files 81-220)",
+      "time_local": "2026-10-31T14:37:40",
+      "exception": "0xc0000005",
+      "faulting_module": "python312.dll",
+      "faulting_offset": "0x000000000027e9a3",
+      "test": "tests/test_stage3_remediation_2026_10_23.py::test_raster_rotation_candidates_are_bounded_and_selected",
+      "python_frame": "bim_engine/ocr_integration.py in _region_precheck -> integrate_page_ocr -> indexing.index_page",
+      "progress": "approximately 30% of the partition"
+    }
+  ],
+  "wer_loaded_native_modules_at_crash": [
+    "pymupdf/_extra.pyd",
+    "pymupdf/mupdfcpp64.dll",
+    "pymupdf/_mupdf.pyd",
+    "shapely/lib.cp312-win_amd64.pyd",
+    "shapely.libs/geos_c-6dd9fd915eef8a7928285416bef1e666.dll",
+    "shapely.libs/geos-bf067cd6ff74ee0ad5f3ff52c7ef08c9.dll",
+    "shapely.libs/msvcp140-0fa7eb792d3fbcf2233e4ea47e9144b9.dll",
+    "numpy/_core/_multiarray_umath.cp312-win_amd64.pyd",
+    "numpy.libs/msvcp140-a4c2229bdc2a2a630acdc095b4d86008.dll",
+    "numpy.libs/libscipy_openblas64_-327b2e0bcffce2882e0dc04cdeb4eaa6.dll",
+    "numpy/linalg/_umath_linalg.cp312-win_amd64.pyd",
+    "shapely/_geometry_helpers.cp312-win_amd64.pyd",
+    "shapely/_geos.cp312-win_amd64.pyd",
+    "PIL/_imaging.cp312-win_amd64.pyd",
+    "PIL/_imagingft.cp312-win_amd64.pyd",
+    "PIL/_imagingmath.cp312-win_amd64.pyd",
+    "Windows Defender MpOav.dll and MpDetours.dll (platform-injected)"
+  ],
+  "evidence_reading": {
+    "same_fault_function": "Both crash offsets are within 0x13 bytes of each other in python312.dll, while the Python-level call sites differ. A random heap-corruption site would be expected to vary more; a corrupted CPython object or a native-extension refcount/invalid-memory defect remains consistent with this pattern.",
+    "not_resource_exhaustion": "No MemoryError or OOM event was recorded. Sampled private bytes during the reproduction run were about 545 MB at 15%, 701 MB at 57%, about 1.21 GB at 68%, and 561 MB at completion. WP7 sampled about 1.43 GB at 52% in a different partition. Memory pressure is not established as the cause.",
+    "native_candidates": "The crash occurs in an interpreter process that has loaded MuPDF, GEOS/Shapely, numpy/OpenBLAS and Pillow, with Windows Defender detours present. No extension-specific fault frame is available because the faulting module is python312.dll."
+  },
+  "reproduction_attempts": [
+    {
+      "id": "wp7-prefix-0-80-plus-phase5e",
+      "hypothesis": "The exact documented full-suite order prefix (all files before phase5e plus phase5e) accumulates the state that triggered the first crash.",
+      "command": "python -X faulthandler -u -m pytest <files 0..80> tests/test_phase5e_qualification.py -v -p no:cacheprovider",
+      "result": "935 passed, 9 skipped, 0 failed, exit 0 in 544.76 s",
+      "conclusion": "Hypothesis not confirmed. The first crash is not deterministic from this prefix."
+    },
+    {
+      "id": "wp7-individual-and-block-runs",
+      "evidence": "Every affected file passes alone; files 0-37 + phase5e passed (423 passed, 1 skipped); files 38-80 + phase5e passed (519 passed, 8 skipped); files 134-220 ran per file in fresh processes (1,162 passed, 3 skipped, 0 failed).",
+      "conclusion": "Not a deterministic test failure and not attributable to one file."
+    }
+  ],
+  "reproduction_frequency": {
+    "long_single_process_runs_observed_by_wp7": "2 crash events",
+    "long_single_process_prefix_runs_by_wp7r": "1 run, 0 crashes",
+    "per_file_fresh_process_runs": "87 files in WP7 (0 crashes) and the WP7-R isolation runner (recorded separately)"
+  },
+  "containment": {
+    "test_qualification": "bim_review_engine/tools/run_suite_isolated.py runs every test file in its own process with faulthandler and records exit code, crash class and pytest counts. It fails on any crash, timeout or non-zero exit.",
+    "production_process_boundary": "The installed application spawns one bridge process per command (desktop/src-tauri/src/bridge.rs Bridge::call/spawn). One analysis job is one long-lived engine process, so the exposure window is a single job, not the whole application session.",
+    "long_lived_job_check": "A full 44-sheet offline full review runs in one engine process and completed without a native fault in WP7; the frozen candidate is re-exercised in WP7-R.",
+    "explicit_limitation": "Fresh-process coverage is NOT a single-process full-suite pass and does not prove long-running production analysis is free of the native crash."
+  },
+  "next_diagnostic_if_authorized": [
+    "Reproduce in a non-MSIX CPython 3.12 build with the same native wheels and compare.",
+    "Run the full suite under a native debugger or PageHeap/full-page heap to capture the first corrupting write.",
+    "Bisect collection-time imports: pytest collects and imports every test module before running, which the order-prefix reproduction does not emulate."
+  ]
+}

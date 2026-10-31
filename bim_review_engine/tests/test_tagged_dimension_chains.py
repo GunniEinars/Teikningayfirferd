@@ -77,14 +77,27 @@ def _current_chain_payload(**extra) -> str:
     return json.dumps(payload)
 
 
-def _tagged_column_pdf(path: Path, *, number: str, size: int = 500) -> Path:
-    """A real synthetic sheet carrying one fully bound S2 column chain."""
+def _tagged_column_pdf(
+    path: Path,
+    *,
+    number: str,
+    size: int = 500,
+    depth_size: int | None = None,
+) -> Path:
+    """A real synthetic sheet carrying one fully bound S2 column chain.
+
+    ``size`` is the printed width value and ``depth_size`` the printed depth
+    value. They differ only in the rotation-equivalence tests; the default keeps
+    the original single square value.
+    """
+    depth = size if depth_size is None else depth_size
     half = size / 2.0 / MM_PER_PT_1_50
+    half_depth = depth / 2.0 / MM_PER_PT_1_50
     outer = 750.0
     x1 = 400.0
     x2 = x1 + 2.0 * half
     y1 = 300.0
-    y2 = y1 + 2.0 * half
+    y2 = y1 + 2.0 * half_depth
 
     doc = fitz.open()
     page = doc.new_page(width=W, height=H)
@@ -137,7 +150,7 @@ def _tagged_column_pdf(path: Path, *, number: str, size: int = 500) -> Path:
 
     # Horizontal chain below the footprint; vertical chain to its left.
     chain("x", x1, x2, size, fixed=360.0)
-    chain("y", y1, y2, size, fixed=380.0)
+    chain("y", y1, y2, depth, fixed=380.0)
 
     doc.save(str(path))
     doc.close()
@@ -223,10 +236,11 @@ def test_stale_geometry_or_extractor_version_is_refused(tmp_path):
     assert db.get_page_geometry(page_uid) == ()
 
 
-def test_rotated_page_disables_vector_binding(tmp_path):
+def test_rotated_page_preserves_vector_geometry_in_stored_frame(tmp_path):
     doc = fitz.open()
     page = doc.new_page(width=W, height=H)
     page.insert_text((60.0, 200.0), "Allar viddir i mm nema annad se tekid fram.", fontsize=9.0)
+    page.draw_line((60.0, 220.0), (300.0, 220.0), width=0.5, color=(0, 0, 0))
     page.set_rotation(90)
     pdf = tmp_path / "rotated.pdf"
     doc.save(str(pdf))
@@ -234,7 +248,15 @@ def test_rotated_page_disables_vector_binding(tmp_path):
     doc = fitz.open(str(pdf))
     pe = extract_page(doc, 0)
     doc.close()
-    assert pe.vector_geometry == []
+    assert pe.rotation == 90
+    assert pe.vector_geometry_frame == "cropbox_unrotated"
+    assert any(
+        abs(g["x0"] - 60.0) < 0.01
+        and abs(g["x1"] - 300.0) < 0.01
+        and abs(g["y0"] - 220.0) < 0.01
+        and abs(g["y1"] - 220.0) < 0.01
+        for g in pe.vector_geometry
+    )
     assert any("rotated" in warning for warning in pe.warnings)
 
 

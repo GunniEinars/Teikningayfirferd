@@ -20,6 +20,8 @@ Usage:
     python bim_bridge.py runs --data-dir <dir>
     python bim_bridge.py run-status --data-dir <dir> --run-id <id>
     python bim_bridge.py review-contract --data-dir <dir> --run-id <id> [--visual-run-id <id>]
+    python bim_bridge.py review-assistant --data-dir <dir> --run-id <id> --question <text>
+    python bim_bridge.py review-assistant-info
     python bim_bridge.py drawing-evidence --data-dir <dir> --run-id <id> [--visual-only|--phase3-only]
     python bim_bridge.py dimension-annotations --data-dir <dir> --run-id <id> --dev-inspection [--page-uid <uid>] [--status <status>] [--limit <n>]
     python bim_bridge.py view-references --data-dir <dir> --run-id <id> --dev-inspection
@@ -202,6 +204,13 @@ def _engine_config(data_dir: Path, args: argparse.Namespace | None = None):
             native_comparison=True,
             ocr_engineering_comparison=True,
             ocr_model_dir=getattr(args, "ocr_model_dir", None) if args else None,
+            local_vlm_enabled=bool(getattr(args, "local_vlm", False)) if args else False,
+            local_vlm_manifest=(
+                getattr(args, "local_vlm_manifest", None) if args else None
+            ),
+            local_vlm_max_tasks=(
+                getattr(args, "local_vlm_max_tasks", None) if args else None
+            ),
         )
     cfg = Config(data_dir=data_dir)
     if ocr_requested:
@@ -214,6 +223,14 @@ def _engine_config(data_dir: Path, args: argparse.Namespace | None = None):
         requested = Path(args.ocr_model_dir).expanduser()
         cfg.ocr_model_dir_requested = requested
         cfg.ocr_model_dir = requested.resolve()
+    if args is not None and getattr(args, "local_vlm", False):
+        cfg.local_vlm_enabled = True
+        if getattr(args, "local_vlm_manifest", None):
+            cfg.local_vlm_manifest = (
+                Path(args.local_vlm_manifest).expanduser().resolve()
+            )
+        if getattr(args, "local_vlm_max_tasks", None) is not None:
+            cfg.local_vlm_max_tasks = int(args.local_vlm_max_tasks)
     return cfg
 
 
@@ -571,6 +588,44 @@ def cmd_review_contract(args: argparse.Namespace) -> int:
         return _fail(str(exc), 4)
     finally:
         db.close()
+
+
+def cmd_review_assistant(args: argparse.Namespace) -> int:
+    """Read-only grounded assistant over the persisted review contract.
+
+    The question is interpreted by the engine's explicit intent contract. No
+    model, provider, network, OCR inference or write is involved. The caller
+    cannot select a database or run outside the authenticated project binding.
+    """
+
+    data_dir = _data_dir(args.data_dir)
+    if not _db_path(data_dir).exists():
+        return _fail(f"gagnagrunnur fannst ekki: {data_dir}", 3)
+    _, db = _open_ro(data_dir)
+    try:
+        from bim_engine.review_assistant import answer_question
+        from bim_engine.review_contract import build_review_contract
+
+        contract = build_review_contract(db, args.run_id)
+        answer = answer_question(
+            contract,
+            args.question,
+            project_id=getattr(args, "project_id", None),
+        )
+        return _ok(answer)
+    except KeyError as exc:
+        return _fail(str(exc), 4)
+    finally:
+        db.close()
+
+
+def cmd_review_assistant_info(args: argparse.Namespace) -> int:
+    """The explicit supported-question contract (no database access)."""
+
+    _ensure_engine_on_path()
+    from bim_engine.review_assistant import assistant_info
+
+    return _ok(assistant_info())
 
 
 def cmd_drawing_evidence(args: argparse.Namespace) -> int:
@@ -1443,6 +1498,53 @@ def cmd_ocr_status(args: argparse.Namespace) -> int:
         return _fail(f"{type(exc).__name__}: {exc}", 5)
 
 
+def cmd_local_vlm_status(args: argparse.Namespace) -> int:
+    """Report local visual-assistance readiness without inference or network use."""
+
+    data_dir = _data_dir(args.data_dir) if getattr(args, "data_dir", None) else Path.cwd()
+    try:
+        cfg = _engine_config(data_dir, args)
+        from bim_engine.offline_review import local_vlm_status
+
+        return _ok(
+            local_vlm_status(
+                cfg, verify_hashes=bool(getattr(args, "verify_hashes", False))
+            )
+        )
+    except Exception as exc:  # noqa: BLE001 - report the real local limitation
+        return _fail(f"{type(exc).__name__}: {exc}", 5)
+
+
+def cmd_vlm_assist(args: argparse.Namespace) -> int:
+    """Run the bounded advisory local-VLM pass for an existing run (explicit)."""
+
+    data_dir = _data_dir(args.data_dir)
+    cfg, db = _open(data_dir, create=False, args=args)
+    if db is None:
+        return _fail(f"gagnagrunnur fannst ekki: {data_dir}", 3)
+    try:
+        from bim_engine.visual_controller import AnalysisControl
+        from bim_engine.vlm_assist import latest_report, run_vlm_assist
+
+        if db.get_run(args.run_id) is None:
+            return _fail(f"greining fannst ekki: {args.run_id}", 4)
+        control = AnalysisControl.for_run(data_dir, args.run_id)
+        report = run_vlm_assist(
+            db,
+            cfg,
+            args.run_id,
+            cancel=lambda: control.requested_action() == "stop",
+            pause_check=lambda: control.requested_action() in ("pause", "stop"),
+            max_tasks=getattr(args, "max_tasks", None),
+            use_cache=not bool(getattr(args, "no_cache", False)),
+        )
+        payload = report.to_dict()
+        payload["latest"] = latest_report(data_dir, args.run_id)
+        return _ok(payload)
+    finally:
+        db.close()
+
+
 def cmd_scan(args: argparse.Namespace) -> int:
     data_dir = _data_dir(args.data_dir)
     cfg, db = _open(data_dir, create=True, args=args)
@@ -1543,7 +1645,13 @@ def cmd_inspect_folder(args: argparse.Namespace) -> int:
 
 
 def cmd_project_metadata(args: argparse.Namespace) -> int:
-    """Build a source-grounded project-metadata draft (local, no model calls)."""
+    """Build a source-grounded project-metadata draft (local, no model calls).
+
+    ``--ocr`` selectively enables the existing pinned local OCR engine for
+    title-block fields the native text layer did not establish. It never calls a
+    provider and the build gate still fails closed for an unqualified frozen
+    build.
+    """
     _ensure_engine_on_path()
     source = Path(args.source).expanduser()
     if not source.is_dir():
@@ -1558,6 +1666,12 @@ def cmd_project_metadata(args: argparse.Namespace) -> int:
             source,
             limit=max(1, int(getattr(args, "limit", 8) or 8)),
             profile_name=getattr(args, "profile", None) or "auto",
+            ocr=bool(getattr(args, "ocr", False)),
+            ocr_model_dir=(
+                Path(args.ocr_model_dir).expanduser()
+                if getattr(args, "ocr_model_dir", None)
+                else None
+            ),
         )
     except ProjectMetadataError as exc:
         return _fail(str(exc), 4)
@@ -1592,6 +1706,12 @@ def cmd_project_metadata_ai(args: argparse.Namespace) -> int:
             source,
             limit=limit,
             profile_name=getattr(args, "profile", None) or "auto",
+            ocr=bool(getattr(args, "ocr", False)),
+            ocr_model_dir=(
+                Path(args.ocr_model_dir).expanduser()
+                if getattr(args, "ocr_model_dir", None)
+                else None
+            ),
         )
     except ProjectMetadataError as exc:
         return _fail(str(exc), 4)
@@ -1915,6 +2035,74 @@ def _run_detect(cfg, db, run_id: str, args) -> dict:
             outcome, "native_dimension_comparison", None
         ),
     }
+
+
+def _pipeline_with_local_vlm(cfg, db, args, step: str, result: dict) -> dict:
+    """Attach the bounded, advisory local-VLM pass to a full-review detect step.
+
+    The deterministic result is authoritative. A local model problem (missing
+    assets, timeout, unparseable answer) is recorded as a truthful limitation and
+    never turns the deterministic analysis into a failure. No cloud provider is
+    consulted and no comparison/finding is created by this pass.
+    """
+    if step != "detect" or not bool(getattr(cfg, "local_vlm_enabled", False)):
+        return result
+    try:
+        from bim_engine.visual_controller import AnalysisControl
+        from bim_engine.vlm_assist import run_vlm_assist
+
+        control = AnalysisControl.for_run(Path(cfg.data_dir), args.run_id)
+
+        def _pause() -> bool:
+            return control.requested_action() in ("pause", "stop")
+
+        def _cancel() -> bool:
+            return control.requested_action() == "stop"
+
+        report = run_vlm_assist(
+            db,
+            cfg,
+            args.run_id,
+            cancel=_cancel,
+            pause_check=_pause,
+            max_tasks=getattr(args, "local_vlm_max_tasks", None),
+        )
+        payload = report.to_dict()
+        payload["machine_stale"] = False
+        wrapped = dict(result)
+        wrapped["local_vlm"] = payload
+        return wrapped
+    except Exception as exc:  # noqa: BLE001 - advisory pass must not abort engineering
+        from bim_engine.vlm_assist import VLM_ASSIST_VERSION
+
+        wrapped = dict(result)
+        wrapped["local_vlm"] = {
+            "run_id": getattr(args, "run_id", None),
+            "version": VLM_ASSIST_VERSION,
+            "status": "failed",
+            "coverage": {
+                "executed": 0,
+                "engineering_admitted": 0,
+                "comparisons_created": 0,
+                "findings_created": 0,
+            },
+            "limitations": [
+                {
+                    "code": "local_vlm_pass_exception",
+                    "detail": f"{exc.__class__.__name__}: {exc}",
+                }
+            ],
+        }
+        try:
+            db.add_error(
+                args.run_id,
+                "local_vlm",
+                f"local_vlm_{exc.__class__.__name__}",
+                str(exc) or exc.__class__.__name__,
+            )
+        except Exception:  # noqa: BLE001 - diagnostics only
+            pass
+        return wrapped
 
 
 def _refresh_native_comparison(cfg, db, run_id: str) -> dict | None:
@@ -2753,7 +2941,7 @@ def cmd_pipeline(args: argparse.Namespace) -> int:
             if isinstance(exc, V2DevError):
                 return _fail(str(exc), 2, "v2_dev_refused")
             raise
-        return _ok(result)
+        return _ok(_pipeline_with_local_vlm(cfg, db, args, step, result))
     finally:
         db.close()
 
@@ -3312,6 +3500,20 @@ def build_parser() -> argparse.ArgumentParser:
     p_rc.add_argument("--visual-run-id", dest="visual_run_id", default=None)
     p_rc.set_defaults(func=cmd_review_contract)
 
+    p_ra = sub.add_parser(
+        "review-assistant", help="Grounded Icelandic question over one review."
+    )
+    p_ra.add_argument("--data-dir", dest="data_dir", required=True)
+    p_ra.add_argument("--run-id", dest="run_id", required=True)
+    p_ra.add_argument("--question", required=True)
+    p_ra.add_argument("--project-id", dest="project_id", default=None)
+    p_ra.set_defaults(func=cmd_review_assistant)
+
+    p_rai = sub.add_parser(
+        "review-assistant-info", help="Supported assistant questions (no data read)."
+    )
+    p_rai.set_defaults(func=cmd_review_assistant_info)
+
     p_de = sub.add_parser("drawing-evidence", help="Drawing Evidence Locator contract.")
     p_de.add_argument("--data-dir", dest="data_dir", required=True)
     p_de.add_argument("--run-id", dest="run_id", required=True)
@@ -3481,10 +3683,45 @@ def build_parser() -> argparse.ArgumentParser:
     p_ocs.add_argument("--ocr-model-dir", dest="ocr_model_dir", default=None)
     p_ocs.set_defaults(func=cmd_ocr_status)
 
+    p_lvs = sub.add_parser(
+        "local-vlm-status",
+        help="Report local visual-assistance readiness (no inference, no DB write).",
+    )
+    p_lvs.add_argument("--data-dir", dest="data_dir", default=None)
+    p_lvs.add_argument("--offline-full-review", dest="offline_full_review", action="store_true")
+    p_lvs.add_argument("--local-vlm", dest="local_vlm", action="store_true")
+    p_lvs.add_argument("--local-vlm-manifest", dest="local_vlm_manifest", default=None)
+    p_lvs.add_argument("--verify-hashes", dest="verify_hashes", action="store_true")
+    p_lvs.set_defaults(func=cmd_local_vlm_status)
+
+    p_lva = sub.add_parser(
+        "vlm-assist",
+        help="Run the bounded advisory local-VLM pass for an existing run.",
+    )
+    p_lva.add_argument("--data-dir", dest="data_dir", required=True)
+    p_lva.add_argument("--run-id", dest="run_id", required=True)
+    p_lva.add_argument("--offline-full-review", dest="offline_full_review", action="store_true")
+    p_lva.add_argument("--local-vlm", dest="local_vlm", action="store_true")
+    p_lva.add_argument("--local-vlm-manifest", dest="local_vlm_manifest", default=None)
+    p_lva.add_argument("--max-tasks", dest="max_tasks", type=int, default=None)
+    p_lva.add_argument("--no-cache", dest="no_cache", action="store_true")
+    p_lva.set_defaults(func=cmd_vlm_assist)
+
     p_pm = sub.add_parser("project-metadata", help="Local title-block project metadata draft.")
     p_pm.add_argument("--source", required=True)
     p_pm.add_argument("--limit", type=int, default=8)
     p_pm.add_argument("--profile", default=None)
+    p_pm.add_argument(
+        "--ocr",
+        action="store_true",
+        help="Fill missing title-block fields with the pinned local OCR engine (no provider).",
+    )
+    p_pm.add_argument(
+        "--ocr-model-dir",
+        dest="ocr_model_dir",
+        default=None,
+        help="Local pinned OCR model directory (never downloaded).",
+    )
     p_pm.add_argument("--out", default=None)
     p_pm.set_defaults(func=cmd_project_metadata)
 
@@ -3495,6 +3732,17 @@ def build_parser() -> argparse.ArgumentParser:
     p_pma.add_argument("--source", required=True)
     p_pma.add_argument("--limit", type=int, default=8)
     p_pma.add_argument("--profile", default=None)
+    p_pma.add_argument(
+        "--ocr",
+        action="store_true",
+        help="Fill missing title-block fields with the pinned local OCR engine (no provider).",
+    )
+    p_pma.add_argument(
+        "--ocr-model-dir",
+        dest="ocr_model_dir",
+        default=None,
+        help="Local pinned OCR model directory (never downloaded).",
+    )
     p_pma.add_argument("--out", default=None)
     p_pma.add_argument("--provider", default=None)
     p_pma.add_argument("--model", default=None)
@@ -3551,6 +3799,28 @@ def build_parser() -> argparse.ArgumentParser:
         dest="ocr_model_dir",
         default=None,
         help="Local pinned OCR model directory (never downloaded).",
+    )
+    p_pl.add_argument(
+        "--local-vlm",
+        dest="local_vlm",
+        action="store_true",
+        help=(
+            "Enable bounded local visual assistance (loopback llama.cpp) for "
+            "unresolved associations. Advisory only: no comparison/finding is "
+            "created and no cloud provider is used."
+        ),
+    )
+    p_pl.add_argument(
+        "--local-vlm-manifest",
+        dest="local_vlm_manifest",
+        default=None,
+        help="Verified local model manifest (development assets; never downloaded).",
+    )
+    p_pl.add_argument(
+        "--local-vlm-max-tasks",
+        dest="local_vlm_max_tasks",
+        type=int,
+        default=None,
     )
     p_pl.add_argument("--dry-run", dest="dry_run", action="store_true")
     p_pl.add_argument("--authorize", action="store_true")

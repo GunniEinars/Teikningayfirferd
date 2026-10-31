@@ -30,10 +30,13 @@ import re
 from dataclasses import dataclass, field, replace
 from typing import Any, Iterable, Mapping, Sequence
 
+from .extraction import PageCoordinateFrame, try_page_frame
 from .spatial_geometry import SpatialIndex
 
 # 1.1.0 (Phase 21): a distant dimension label is not joined into the heading.
-VIEW_DETECTION_VERSION = "1.1.0"
+# 1.2.0: title-block/scale-bar/heading layout is evaluated on the displayed
+#        sheet for /Rotate pages, while declarations keep stored coordinates.
+VIEW_DETECTION_VERSION = "1.2.0"
 
 _SCALE_RE = re.compile(r"^1\s*:\s*(\d+)$")
 _NUMERIC_RE = re.compile(r"^\d+$")
@@ -121,15 +124,26 @@ def _union(boxes: Iterable[Sequence[float]]) -> tuple[float, float, float, float
 
 
 def _in_titleblock(
-    box: Sequence[float], page_width: float, page_height: float
+    box: Sequence[float],
+    page_width: float,
+    page_height: float,
+    frame: PageCoordinateFrame | None = None,
 ) -> bool:
     """Only the actual title-block strips, not the whole bottom of the sheet.
 
     The earlier blanket ``bottom 10%`` rule also hid legitimate details in the
     lower drawing row. This rule keeps the right-hand title block and the
     narrow bottom-right title strip while leaving the drawing body visible.
+
+    The rule is a displayed-sheet convention, so it is evaluated in the display
+    frame on rotated pages. Callers keep persisted boxes in the stored frame.
     """
-    x0, y0, x1, y1 = (float(v) for v in box)
+    display_box = tuple(float(v) for v in box)
+    if frame is not None:
+        display_box = frame.to_display_box(display_box)
+        page_width = frame.display_width
+        page_height = frame.display_height
+    x0, y0, x1, y1 = display_box
     if x0 > page_width * 0.84 and y0 > page_height * 0.72:
         return True
     if x0 > page_width * 0.72 and y0 > page_height * 0.86:
@@ -408,7 +422,10 @@ def _span_size(span: Any) -> float:
 
 
 def _scale_tokens(
-    spans: Sequence[Any], page_width: float, page_height: float
+    spans: Sequence[Any],
+    page_width: float,
+    page_height: float,
+    frame: PageCoordinateFrame | None = None,
 ) -> tuple[list[dict[str, Any]], list[ScaleDeclaration]]:
     tokens: list[dict[str, Any]] = []
     excluded: list[ScaleDeclaration] = []
@@ -430,7 +447,7 @@ def _scale_tokens(
             "span": span,
             "kind": "candidate",
         }
-        if _in_titleblock(box, page_width, page_height):
+        if _in_titleblock(box, page_width, page_height, frame):
             token["kind"] = "title_block"
             excluded.append(
                 ScaleDeclaration(
@@ -448,9 +465,14 @@ def _scale_tokens(
 
 
 def _near_scale_bar_labels(
-    token: Mapping[str, Any], spans: Sequence[Any]
+    token: Mapping[str, Any],
+    spans: Sequence[Any],
+    frame: PageCoordinateFrame | None = None,
 ) -> bool:
-    cx, cy = _center(token["bbox"])
+    token_box = token["bbox"]
+    if frame is not None:
+        token_box = frame.to_display_box(token_box)
+    cx, cy = _center(token_box)
     labels = 0
     for span in spans:
         text = str(_value(span, "text", "") or "").strip()
@@ -462,6 +484,8 @@ def _near_scale_bar_labels(
         box = _bbox(span)
         if box is None:
             continue
+        if frame is not None:
+            box = frame.to_display_box(box)
         bx, by = _center(box)
         if abs(bx - cx) <= 320.0 and abs(by - cy) <= 22.0:
             labels += 1
@@ -471,7 +495,10 @@ def _near_scale_bar_labels(
 
 
 def _mark_scale_bars(
-    tokens: list[dict[str, Any]], spans: Sequence[Any], page_height: float
+    tokens: list[dict[str, Any]],
+    spans: Sequence[Any],
+    page_height: float,
+    frame: PageCoordinateFrame | None = None,
 ) -> None:
     """Mark scale-bar legends without assuming a border.
 
@@ -510,10 +537,10 @@ def _mark_scale_bars(
                 for item in group:
                     item["kind"] = "scale_bar"
                 break
-            heading, _heading_bbox = _heading_for(token, spans)
+            heading, _heading_bbox = _heading_for(token, spans, frame)
             if heading and _VIEW_KEYWORD_RE.search(heading):
                 continue
-            if _near_scale_bar_labels(token, spans):
+            if _near_scale_bar_labels(token, spans, frame):
                 for item in group:
                     item["kind"] = "scale_bar"
                 break
@@ -521,20 +548,40 @@ def _mark_scale_bars(
             continue
         # A single bottom-row scale token beside at least two bar labels is a
         # legend, unless it has its own printed view heading.
-        heading, _heading_bbox = _heading_for(token, spans)
+        heading, _heading_bbox = _heading_for(token, spans, frame)
         if heading and _VIEW_KEYWORD_RE.search(heading):
             continue
+        bottom_box = (
+            frame.to_display_box(token["bbox"]) if frame is not None else token["bbox"]
+        )
+        bottom_height = frame.display_height if frame is not None else page_height
         if (
-            token["bbox"][1] > page_height * 0.90
-            and _near_scale_bar_labels(token, spans)
+            bottom_box[1] > bottom_height * 0.90
+            and _near_scale_bar_labels(token, spans, frame)
         ):
             token["kind"] = "scale_bar"
 
 
 def _heading_for(
-    token: Mapping[str, Any], spans: Sequence[Any]
+    token: Mapping[str, Any],
+    spans: Sequence[Any],
+    frame: PageCoordinateFrame | None = None,
 ) -> tuple[str | None, tuple[float, float, float, float] | None]:
-    box = token["bbox"]
+    def _display_box(item: Any) -> tuple[float, float, float, float] | None:
+        if isinstance(item, (list, tuple)) and len(item) == 4:
+            try:
+                raw = tuple(float(v) for v in item)
+            except (TypeError, ValueError):
+                return None
+        else:
+            raw = _bbox(item)
+        if raw is None:
+            return None
+        return frame.to_display_box(raw) if frame is not None else raw
+
+    box = _display_box(token["bbox"])
+    if box is None:
+        return (None, None)
     cx, cy = _center(box)
     token_size = max(1.0, _span_size(token["span"]))
     same_line: list[tuple[float, Any]] = []
@@ -542,7 +589,7 @@ def _heading_for(
     for span in spans:
         if span is token["span"]:
             continue
-        other = _bbox(span)
+        other = _display_box(span)
         if other is None:
             continue
         text = " ".join(str(_value(span, "text", "") or "").split())
@@ -581,7 +628,7 @@ def _heading_for(
     words: list[str] = []
     if above:
         chosen = above[0][2]
-        chosen_box = _bbox(chosen)
+        chosen_box = _display_box(chosen)
         # Join a same-line marker number ("4", "3", "A") with its keyword.
         # The sibling must be a short label token printed immediately beside the
         # keyword. A distant numeric dimension label (for example "550" before
@@ -596,17 +643,20 @@ def _heading_for(
                 and all(ch.isalnum() or ch in "._-" for ch in text)
             )
 
-        siblings = [
-            span
-            for _gap, _dx, span in above
-            if _bbox(span) is not None
-            and abs(_bbox(span)[1] - chosen_box[1]) <= 4.0
-            and _bbox(span)[2] <= chosen_box[0] + 2.0
-            and 0.0 <= chosen_box[0] - _bbox(span)[2] <= 32.0
-            and _is_short_marker_label(span)
-        ]
+        siblings = []
+        for _gap, _dx, span in above:
+            sibling_box = _display_box(span)
+            if sibling_box is None or chosen_box is None:
+                continue
+            if (
+                abs(sibling_box[1] - chosen_box[1]) <= 4.0
+                and sibling_box[2] <= chosen_box[0] + 2.0
+                and 0.0 <= chosen_box[0] - sibling_box[2] <= 32.0
+                and _is_short_marker_label(span)
+            ):
+                siblings.append(span)
         group = [chosen, *siblings]
-        group.sort(key=lambda span: _bbox(span)[0])
+        group.sort(key=lambda span: (_display_box(span) or (0.0, 0.0, 0.0, 0.0))[0])
         phrase_spans = group
         words = [
             " ".join(str(_value(span, "text", "") or "").split())
@@ -614,7 +664,7 @@ def _heading_for(
         ]
     if not words and same_line:
         chosen = [span for _distance, span in same_line[:3]]
-        chosen.sort(key=lambda span: _bbox(span)[0])
+        chosen.sort(key=lambda span: (_display_box(span) or (0.0, 0.0, 0.0, 0.0))[0])
         phrase_spans = chosen
         words = [
             " ".join(str(_value(span, "text", "") or "").split())
@@ -623,6 +673,7 @@ def _heading_for(
     if not words:
         return (None, None)
     phrase = " ".join(word for word in words if word)
+    # Persist the union in the stored frame, never the display frame.
     return (phrase or None, _union(_bbox(span) for span in phrase_spans))
 
 
@@ -678,27 +729,42 @@ def _group_declarations(
     spans: Sequence[Any],
     page_width: float,
     page_height: float,
+    frame: PageCoordinateFrame | None = None,
 ) -> list[list[ScaleDeclaration]]:
+    def _display_box(
+        box: Sequence[float] | None,
+    ) -> tuple[float, float, float, float] | None:
+        if box is None:
+            return None
+        raw = tuple(float(v) for v in box)
+        return frame.to_display_box(raw) if frame is not None else raw
+
     groups: list[list[ScaleDeclaration]] = []
     for declaration in declarations:
         placed = False
         for group in groups:
             other = group[0]
+            declaration_heading = _display_box(declaration.heading_bbox)
+            other_heading = _display_box(other.heading_bbox)
             same_heading = (
                 declaration.heading is not None
                 and other.heading is not None
                 and declaration.heading.casefold() == other.heading.casefold()
-                and declaration.heading_bbox is not None
-                and other.heading_bbox is not None
-                and abs(declaration.heading_bbox[1] - other.heading_bbox[1]) <= 14.0
+                and declaration_heading is not None
+                and other_heading is not None
+                and abs(declaration_heading[1] - other_heading[1]) <= 14.0
                 and abs(
-                    _center(declaration.heading_bbox)[0]
-                    - _center(other.heading_bbox)[0]
+                    _center(declaration_heading)[0]
+                    - _center(other_heading)[0]
                 )
                 <= 80.0
             )
+            declaration_box = _display_box(declaration.bbox)
+            other_box = _display_box(other.bbox)
             close = (
-                _bbox_distance(declaration.bbox, other.bbox) <= 60.0
+                declaration_box is not None
+                and other_box is not None
+                and _bbox_distance(declaration_box, other_box) <= 60.0
                 and declaration.heading is None
                 and other.heading is None
             )
@@ -710,8 +776,20 @@ def _group_declarations(
             groups.append([declaration])
     groups.sort(
         key=lambda group: (
-            min(item.heading_bbox[1] if item.heading_bbox else item.bbox[1] for item in group),
-            min(item.bbox[0] for item in group),
+            min(
+                (
+                    _display_box(item.heading_bbox)
+                    or _display_box(item.bbox)
+                    or (0.0, 0.0, 0.0, 0.0)
+                )[1]
+                for item in group
+            ),
+            min(
+                (
+                    _display_box(item.bbox) or (0.0, 0.0, 0.0, 0.0)
+                )[0]
+                for item in group
+            ),
         )
     )
     return groups
@@ -744,14 +822,25 @@ def detect_drawing_views(
     page_width: float,
     page_height: float,
     fallback_scale: str | None = None,
+    rotation: int = 0,
 ) -> DrawingViewDetection:
     normalized = list(spans)
-    tokens, excluded = _scale_tokens(normalized, page_width, page_height)
-    _mark_scale_bars(tokens, normalized, page_height)
+    frame = try_page_frame(page_width, page_height, rotation)
+    if frame is None:
+        return DrawingViewDetection(
+            page_uid=page_uid,
+            views=(),
+            declarations=(),
+            unit_authority=UnitAuthority(None, "unresolved"),
+            page_width=page_width,
+            page_height=page_height,
+        )
+    tokens, excluded = _scale_tokens(normalized, page_width, page_height, frame)
+    _mark_scale_bars(tokens, normalized, page_height, frame)
 
     for token in tokens:
         if token["kind"] == "scale_bar":
-            heading, heading_bbox = _heading_for(token, normalized)
+            heading, heading_bbox = _heading_for(token, normalized, frame)
             excluded.append(
                 ScaleDeclaration(
                     denominator=int(token["denominator"]),
@@ -770,7 +859,7 @@ def detect_drawing_views(
     for token in tokens:
         if token["kind"] != "candidate":
             continue
-        heading, heading_bbox = _heading_for(token, normalized)
+        heading, heading_bbox = _heading_for(token, normalized, frame)
         declarations.append(_declaration_from_token(token, heading, heading_bbox))
 
     fallback_declaration: ScaleDeclaration | None = None
@@ -905,7 +994,9 @@ def detect_drawing_views(
 
     index = SpatialIndex(geometry)
     frames = _closed_view_frames(index, page_width, page_height)
-    groups = _group_declarations(declarations, normalized, page_width, page_height)
+    groups = _group_declarations(
+        declarations, normalized, page_width, page_height, frame
+    )
     views: list[DrawingView] = []
     for view_index, group in enumerate(groups):
         heading = next((item.heading for item in group if item.heading), None)

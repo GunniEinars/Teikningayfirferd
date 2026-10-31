@@ -159,6 +159,16 @@ console.log("project_requests_test: all cross-project generation checks passed")
     /if \(!ticket\.isCurrent\(\)\) return true;/,
     "a stale review save must not report success (callers advance selection)",
   );
+
+  // A start response must not share the `job` kind with `refreshJob`: a status
+  // poll that begins while start_analysis is in flight would otherwise make the
+  // newly started job's own response "stale", leaving a running backend job
+  // untracked and the UI showing an older completed run.
+  assert.match(
+    stateSource,
+    /projectRequests\.begin\("start", project\.id\)/,
+    "startAnalysis must use its own request kind",
+  );
 }
 
 console.log("state wiring contract: all guarded loaders present");

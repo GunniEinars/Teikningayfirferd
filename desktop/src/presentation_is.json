@@ -173,6 +173,7 @@
     "reinforcement_cover": "Hula járna",
     "cross_section_width": "Þverbreidd",
     "cross_section_depth": "Þverdýpt",
+    "member_transverse_extent": "Málsett þverbreidd við prentað prófílsmerki",
     "wall_thickness": "Veggþykkt",
     "slab_thickness": "Plötuþykkt",
     "column_dimension": "Súluvídd",

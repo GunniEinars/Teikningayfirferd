@@ -657,6 +657,25 @@ try {
     Write-Host "Engine: $engineFiles files, tree SHA-256 $stageTree"
     Write-Host "  bim_bridge.exe SHA-256 $EngineSha"
 
+    # The desktop shell exposes the grounded review assistant only when the
+    # paired engine contains the new bridge command. Probe the staged binary so a
+    # stale engine cannot be packaged with a UI that advertises the assistant.
+    Step "Checking the staged engine's grounded review assistant capability"
+    $assistantProbe = $null
+    try {
+        $assistantProbe = ((& (Join-Path $StageDir "bim_bridge.exe") review-assistant-info 2>$null) | Out-String) | ConvertFrom-Json
+    } catch {
+        Fail "staged engine did not answer review-assistant-info: $($_.Exception.Message)"
+    }
+    if (-not $assistantProbe.ok -or -not $assistantProbe.data.capabilities.review_assistant) {
+        Fail "staged engine does not expose the grounded review assistant capability"
+    }
+    $assistantIntents = @($assistantProbe.data.intents).Count
+    if ($assistantIntents -ne 17) {
+        Fail "staged engine assistant intent count $assistantIntents != 17"
+    }
+    Write-Host ("Grounded review assistant capability: {0} intents, version {1}" -f $assistantIntents, $assistantProbe.data.version)
+
     if ($FreezeOnly) {
         $requirementsNative = Join-Path $RepoRoot "bim_review_engine\requirements.txt"
         $requirementsOcr = Join-Path $RepoRoot "bim_review_engine\requirements-ocr.txt"
@@ -747,6 +766,26 @@ try {
             }
             if ($LASTEXITCODE -ne 0) { Fail "Tauri build failed" }
         } finally { Pop-Location }
+    }
+
+    # --- 4d. Verify the generated installer cleans a previous engine ----------
+    # Both installed channel configs set `bundle.windows.nsis.installerHooks`.
+    # The installed engine directory is application-owned, so the hook removes it
+    # before the new payload is copied. Without that, an in-place upgrade can
+    # leave files from an older engine as executable parts of the new one.
+    # Refuse to publish an installer whose generated script lost the hook.
+    if ($plan.TauriConfig) {
+        Step "Verifying the installer engine-upgrade cleanup hook"
+        $nsiPath = Join-Path $TargetDir "$Triple\release\nsis\x64\installer.nsi"
+        if (-not (Test-Path -LiteralPath $nsiPath)) {
+            Fail "generated NSIS script not found: $nsiPath"
+        }
+        $nsiText = Get-Content -LiteralPath $nsiPath -Raw
+        $hasHookFile = $nsiText -match [regex]::Escape('engine_upgrade_hooks.nsh')
+        $hasHookBody = $nsiText -match [regex]::Escape('RMDir /r "$INSTDIR\engine"')
+        if (-not ($hasHookFile -or $hasHookBody)) {
+            Fail "generated NSIS does not apply the engine upgrade cleanup hook"
+        }
     }
 
     $ReleaseBin = Join-Path $TargetDir "$Triple\release"

@@ -72,6 +72,12 @@ from .deepseek import (
     pricing_for,
 )
 
+# -- provider kinds ---------------------------------------------------------
+# WP4A: the bundled llama.cpp loopback runtime. It has no configurable remote
+# endpoint, no API key and no authorization prompt, so it is declared here rather
+# than in the frozen constants module (which is a Phase 5H integrity artifact).
+PROVIDER_LLAMA_CPP_LOCAL = "llama_cpp_local"
+
 # Environment variables that may carry configuration / secrets. None of these
 # values are ever persisted.
 ENV_PROVIDER = "BIM_VISUAL_PROVIDER"
@@ -560,6 +566,10 @@ def destination_is_local(provider: str, base_url: str | None) -> bool:
     never claim to be local and bypass collection-specific cloud authorization.
     """
     if provider in (PROVIDER_NULL, PROVIDER_SCRIPTED):
+        return True
+    if provider == PROVIDER_LLAMA_CPP_LOCAL:
+        # The bundled adapter talks only to its own loopback llama-server; it has
+        # no configurable remote endpoint and no network egress.
         return True
     if provider == PROVIDER_OLLAMA and not base_url:
         # Ollama with no explicit URL uses its documented loopback default.
@@ -1489,6 +1499,33 @@ def build_provider(config: VisionConfig) -> VisualModelProvider:
             authorized=config.authorized,
             model_version=config.params.get("model_version"),
         )
+    if config.provider == PROVIDER_LLAMA_CPP_LOCAL:
+        from .local_vlm import (
+            LocalLlamaCppProvider,
+            LocalLlamaServer,
+            load_local_vlm_assets,
+        )
+
+        manifest = config.params.get("manifest")
+        if not manifest:
+            raise VisionConfigError(
+                "llama_cpp_local provider requires a model manifest (params.manifest)"
+            )
+        assets = load_local_vlm_assets(manifest, verify_hashes=True)
+        server = LocalLlamaServer(
+            assets,
+            ctx_size=int(config.params.get("ctx_size", 8192) or 8192),
+            threads=int(config.params.get("threads", 8) or 8),
+            gpu_layers=int(config.params.get("gpu_layers", 0) or 0),
+            image_max_tokens=int(config.params.get("image_max_tokens", 1024) or 1024),
+            load_timeout_s=float(config.timeout_s or 180.0),
+        )
+        return LocalLlamaCppProvider(
+            server,
+            model=config.model or assets.model_id or None,
+            max_output_tokens=config.max_output_tokens or 512,
+            request_timeout_s=float(config.timeout_s or 180.0),
+        )
     raise VisionConfigError(f"unknown provider: {config.provider}")
 
 
@@ -1502,6 +1539,7 @@ __all__ = [
     "ENV_REASONING_EFFORT",
     "VisionConfigError",
     "ProviderNotAuthorizedError",
+    "PROVIDER_LLAMA_CPP_LOCAL",
     "ImageInput",
     "VisionRequest",
     "VisionUsage",
@@ -1515,7 +1553,6 @@ __all__ = [
     "OpenAICompatibleVisionProvider",
     "DeepSeekVisionProvider",
     "OllamaVisionProvider",
-    "effective_model_settings",
-    "build_provider",
+    "effective_model_settings",    "build_provider",
     "load_vision_config",
 ]

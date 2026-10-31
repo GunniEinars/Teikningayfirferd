@@ -4,6 +4,12 @@ import { clear, h, icon } from "../dom";
 import { t, vocab } from "../i18n";
 import { formatDecimal, formatNumber, formatPercent, stripPdfExtension } from "../format";
 import { api, errorMessage } from "../api";
+import {
+  assistantFingerprint,
+  isAnswerFresh,
+  pruneDetachedRenderers,
+  type AssistantMemoryEntry,
+} from "../assistant_state";
 import { contractExecutionStatus } from "../review_status";
 import {
   findingKey,
@@ -17,6 +23,8 @@ import {
 } from "../state";
 import type {
   AnalysisCoverage,
+  AssistantInfo,
+  AssistantItem,
   ComparisonRecord,
   DimensionAnnotationRecord,
   DimensionAnnotationResponse,
@@ -28,6 +36,7 @@ import type {
   Finding,
   ReportRequest,
   ReportResult,
+  ReviewAssistantAnswer,
   RunInventoryFile,
   ViewReferenceGroup,
   ViewReferenceLinkRecord,
@@ -79,11 +88,60 @@ import {
   reviewStatusBadge,
   runStatusBadge,
   severityBadge,
+  badge,
 } from "../components/ui";
 import { PdfPane } from "../pdf/viewer";
 
 let refreshFindings: (() => void) | null = null;
 let syncFindingSelection: (() => void) | null = null;
+
+/**
+ * Last grounded answer per project/run.
+ *
+ * The Results page is intentionally rebuilt on every contract/run-status poll.
+ * Without this small in-memory record a background refresh would erase the
+ * technician's question and answer while they are reading it. Nothing is
+ * persisted to disk and a new run gets a different key, so an older run's answer
+ * can never be shown as the current one.
+ */
+const assistantMemory = new Map<string, AssistantMemoryEntry>();
+const assistantRenderers = new Map<
+  string,
+  { host: HTMLElement; render: (answer: ReviewAssistantAnswer) => void }
+>();
+const assistantRequestSeq = new Map<string, number>();
+const ASSISTANT_MEMORY_LIMIT = 12;
+const ASSISTANT_ANSWER_CACHE_LIMIT = 24;
+/** Exact-question reuse; the key includes the review/source fingerprint. */
+const assistantAnswerCache = new Map<string, ReviewAssistantAnswer>();
+
+/**
+ * Static capability probe. Cached for the whole session so the 2-second Results
+ * poll cannot spawn a Python bridge process per render. A failed probe is kept
+ * as a failed promise and surfaces an explicit unavailable state.
+ */
+let assistantInfoPromise: Promise<AssistantInfo> | null = null;
+let assistantInfoUnavailable = false;
+function loadAssistantInfo(): Promise<AssistantInfo> {
+  if (!assistantInfoPromise) {
+    assistantInfoPromise = api.reviewAssistantInfo().catch((error) => {
+      assistantInfoUnavailable = true;
+      throw error;
+    });
+  }
+  return assistantInfoPromise;
+}
+
+const ASSISTANT_EXAMPLES: Array<{ id: string; question: string }> = [
+  { id: "overview.summary", question: "Hvað fannst í yfirferðinni?" },
+  { id: "findings.count", question: "Hversu margar athugasemdir fundust?" },
+  { id: "comparisons.count", question: "Hversu margir samanburðir voru gerðir?" },
+  { id: "findings.pending", question: "Hvað er eftir að yfirfara?" },
+  { id: "drawings.unresolved", question: "Hvaða teikningar eru með óleyst atriði?" },
+  { id: "coverage.limitations", question: "Hvað gat kerfið ekki yfirfarið?" },
+  { id: "coverage.ocr", question: "Var OCR notað?" },
+  { id: "coverage.vlm", question: "Var staðbundið VLM notað og bætti það einhverju við?" },
+];
 
 export function mountNidurstodur(container: HTMLElement): void {
   container.className = "content";
@@ -220,6 +278,7 @@ export function mountNidurstodur(container: HTMLElement): void {
     }
 
     page.appendChild(summarySection(contract));
+    page.appendChild(assistantSection(contract));
     const reconciliation = reconciliationSection(contract);
     if (reconciliation) page.appendChild(reconciliation);
     const inventory = inventorySection(contract);
@@ -280,6 +339,12 @@ function coverageStatusLabel(status: string): string {
   const key = `results.coverage.status.${status}`;
   const label = t(key);
   return label === key ? t("results.coverage.status.not_evaluated") : label;
+}
+
+function vlmStatusLabel(status: string): string {
+  const key = `results.assistant.vlmStatus.${status}`;
+  const label = t(key);
+  return label === key ? t("results.assistant.vlmStatus.unknown") : label;
 }
 
 /**
@@ -366,6 +431,537 @@ function coverageSection(coverage: AnalysisCoverage | undefined): HTMLElement | 
       ),
       ...rows.map(([label, value]) => h("div", { class: "hint", text: `${label}: ${value}` })),
       limitationList,
+    ),
+  );
+}
+
+/**
+ * "Spyrja um yfirferðina" — grounded, local questions over one completed review.
+ *
+ * The assistant never calls a model: the Tauri command reads the same persisted
+ * review contract as the rest of this page. Suggested chips come from the
+ * engine's explicit intent contract. A stale/ambiguous drawing reference is
+ * shown as a clarification, never silently replaced by an unrelated answer.
+ */
+function assistantSection(
+  contract: NonNullable<typeof state.contract>,
+): HTMLElement {
+  const projectId = state.selectedProjectId ?? "";
+  const memoryKey = `${projectId}:${contract.run.run_id}`;
+  pruneDetachedRenderers(assistantRenderers);
+  const existing = assistantMemory.get(memoryKey);
+  const existingFresh = existing ? isAnswerFresh(existing, contract) : false;
+  const hadStaleAnswer = Boolean(existing && !existingFresh);
+  if (existing && !existingFresh) assistantMemory.delete(memoryKey);
+
+  const answerHost = h("div", {
+    class: "stack",
+    attrs: { "aria-live": "polite" },
+  });
+  const chips = h("div", { class: "row wrap" });
+  const input = h("input", {
+    class: "input",
+    attrs: {
+      type: "text",
+      placeholder: t("results.assistant.placeholder"),
+      "aria-label": t("results.assistant.questionLabel"),
+      autocomplete: "off",
+    },
+  });
+  const askButton = h("button", {
+    class: "btn primary",
+    text: t("results.assistant.ask"),
+    attrs: { type: "submit" },
+  });
+  const form = h("form", { class: "row", attrs: { role: "search" } }, input, askButton);
+  const intro = h("div", {
+    class: "hint",
+    text: t("results.assistant.intro"),
+  });
+  const offline = h("div", { class: "hint" }, icon("info", 14), h("span", {
+    text: t("results.assistant.offline"),
+  }));
+
+  let capabilityReady = false;
+  const setBusy = (busy: boolean) => {
+    askButton.disabled = busy || !capabilityReady;
+    input.disabled = busy || !capabilityReady;
+    askButton.textContent = busy
+      ? t("results.assistant.thinking")
+      : t("results.assistant.ask");
+  };
+  const showUnavailable = () => {
+    capabilityReady = false;
+    askButton.disabled = true;
+    input.disabled = true;
+    clear(answerHost);
+    answerHost.appendChild(
+      h(
+        "div",
+        { class: "callout warning" },
+        icon("alert", 16),
+        h("span", { text: t("results.assistant.unavailable") }),
+      ),
+    );
+  };
+
+  const openFinding = (item: AssistantItem) => {
+    const kind = item.finding_kind;
+    const id = Number(item.finding_id ?? 0);
+    if (!kind || !Number.isFinite(id) || id <= 0) {
+      toast(t("results.assistant.evidenceUnavailable"), "error");
+      return;
+    }
+    openFindingInReview(kind, id);
+  };
+
+  const openComparison = (item: AssistantItem) => {
+    const id = Number(item.comparison_id ?? 0);
+    const record = contract.comparisons.items.find(
+      (comparison) => Number(comparison.comparison_id) === id,
+    );
+    if (!record) {
+      toast(t("results.assistant.evidenceUnavailable"), "error");
+      return;
+    }
+    openComparisonDetail(record);
+  };
+
+  const itemRow = (item: AssistantItem): HTMLElement => {
+    if (item.kind === "finding") {
+      const stale = item.machine_stale === true;
+      return h(
+        "div",
+        { class: "row", style: { alignItems: "flex-start" } },
+        h(
+          "div",
+          { class: "stack", style: { flex: "1", gap: "4px" } },
+          h(
+            "div",
+            { class: "row wrap" },
+            h("strong", { text: `#${formatNumber(Number(item.finding_id ?? 0))}` }),
+            h("span", { text: item.title_is || "" }),
+            reviewStatusBadge(item.review_status),
+            stale ? badge(t("results.assistant.stale"), "plain") : null,
+          ),
+          h("div", {
+            class: "hint",
+            text: (item.drawings ?? []).join(", "),
+          }),
+        ),
+        h("button", {
+          class: "btn sm",
+          text: t("results.assistant.openFinding"),
+          on: { click: () => openFinding(item) },
+        }),
+      );
+    }
+    if (item.kind === "comparison") {
+      const unit = item.unit ? ` ${item.unit}` : "";
+      const state = item.comparison_state
+        ? comparisonStateLabel(item.comparison_state)
+        : "";
+      return h(
+        "div",
+        { class: "row", style: { alignItems: "flex-start" } },
+        h(
+          "div",
+          { class: "stack", style: { flex: "1", gap: "4px" } },
+          h(
+            "div",
+            { class: "row wrap" },
+            h("strong", {
+              text:
+                item.element_identifier ||
+                item.source_identifier ||
+                t("results.assistant.itemComparison"),
+            }),
+            h("span", {
+              text: item.property_name ? propertyLabel(item.property_name) : "",
+            }),
+            state ? badge(state, "plain") : null,
+            item.machine_stale ? badge(t("results.assistant.stale"), "plain") : null,
+          ),
+          h("div", {
+            class: "hint",
+            text: `${item.source_value ?? "?"}${unit} → ${item.target_value ?? "?"}${unit} · ${
+              item.source_drawing ?? "?"
+            } / ${item.target_drawing ?? "?"}`,
+          }),
+        ),
+        h("button", {
+          class: "btn sm",
+          text: t("results.assistant.openComparison"),
+          on: { click: () => openComparison(item) },
+        }),
+      );
+    }
+    if (item.kind === "drawing") {
+      return h(
+        "div",
+        { class: "row wrap" },
+        h("strong", { text: item.drawing_identifier || t("results.assistant.itemDrawing") }),
+        h("span", {
+          class: "hint",
+          text: `${formatNumber(Number(item.finding_count ?? 0))} · ${formatNumber(
+            Number(item.unreviewed ?? 0),
+          )} ${t("results.assistant.statusUnreviewed")}`,
+        }),
+      );
+    }
+    if (item.kind === "coverage") {
+      const rows: Array<[string, string]> = [];
+      const push = (label: string, value: unknown) => {
+        if (value === undefined || value === null) return;
+        const text =
+          typeof value === "string"
+            ? value
+            : formatNumber(Number(value));
+        rows.push([label, text]);
+      };
+      if (item.pages_evaluated !== undefined && item.pages_total !== undefined) {
+        push(
+          t("results.coverage.pages"),
+          `${formatNumber(Number(item.pages_evaluated))} / ${formatNumber(Number(item.pages_total))}`,
+        );
+      }
+      push(t("results.coverage.ocrAnnotations"), item.ocr_annotations);
+      push(
+        t("results.coverage.ocrCorroborated"),
+        item.ocr_geometry_corroborated ?? item.geometry_corroborated,
+      );
+      push(
+        t("results.assistant.ocrAdmitted"),
+        item.ocr_comparison_admitted ?? item.comparison_admitted,
+      );
+      push(t("results.assistant.openQuestions"), item.open_questions);
+      push(t("results.assistant.pairsConsidered"), item.pairs_considered);
+      push(t("results.assistant.pairsAdmitted"), item.pairs_admitted);
+      push(t("results.assistant.pairsRefused"), item.pairs_refused);
+      push(t("results.assistant.ocrRequired"), item.required_pages);
+      push(t("results.assistant.ocrCompleted"), item.completed_pages);
+      push(t("results.assistant.ocrRegions"), item.regions_total);
+      push(t("results.assistant.ocrAnnotationsShort"), item.annotations_total);
+      push(
+        t("results.assistant.ocrCorroboratedShort"),
+        item.geometry_corroborated,
+      );
+      push(t("results.assistant.ocrAdmittedShort"), item.comparison_admitted);
+      push(t("results.assistant.vlmAdmitted"), item.engineering_admitted);
+      push(t("results.assistant.vlmComparisons"), item.comparisons_created);
+      push(t("results.assistant.vlmFindings"), item.findings_created);
+      if (item.vlm_status) {
+        rows.unshift([
+          t("results.assistant.vlmStatus"),
+          vlmStatusLabel(String(item.vlm_status)),
+        ]);
+      }
+      const coverageStatus = item.coverage_status ?? item.status;
+      if (coverageStatus) {
+        rows.unshift([
+          t("results.assistant.itemCoverage"),
+          coverageStatusLabel(String(coverageStatus)),
+        ]);
+      }
+      return h(
+        "div",
+        { class: "stack", style: { gap: "2px" } },
+        ...rows.map(([label, value]) =>
+          h("div", { class: "hint", text: `${label}: ${value}` }),
+        ),
+      );
+    }
+    // Compact count summary (overview / comparison count).
+    const metrics: Array<[string, unknown]> = [
+      [t("results.assistant.findingsCurrent"), item.findings_current],
+      [
+        t("results.assistant.comparisonsCurrent"),
+        item.comparisons_current ?? item.current,
+      ],
+      [t("results.assistant.equal"), item.equal],
+      [t("results.assistant.different"), item.different],
+      [t("results.assistant.notComparable"), item.not_comparable],
+      [t("results.assistant.unresolved"), item.unresolved],
+      [t("results.assistant.incomplete"), item.incomplete],
+      [t("results.assistant.unknown"), item.unknown],
+      [t("results.assistant.revisionChange"), item.revision_change],
+    ];
+    return h(
+      "div",
+      { class: "row wrap" },
+      ...metrics
+        .filter(([, value]) => value !== undefined && value !== null)
+        .map(([label, value]) =>
+          h("span", {
+            class: "hint",
+            text: `${label}: ${formatNumber(Number(value))}`,
+          }),
+        ),
+    );
+  };
+
+  const renderAnswer = (answer: ReviewAssistantAnswer) => {
+    clear(answerHost);
+    for (const warning of answer.warnings_is ?? []) {
+      answerHost.appendChild(
+        h("div", { class: "callout warning" }, icon("alert", 16), h("span", { text: warning })),
+      );
+    }
+    if (answer.status === "unsupported") {
+      answerHost.appendChild(
+        h(
+          "div",
+          { class: "callout warning" },
+          icon("alert", 16),
+          h("span", { text: t("results.assistant.statusUnsupported") }),
+        ),
+      );
+    } else if (answer.status === "clarification_required") {
+      answerHost.appendChild(
+        h(
+          "div",
+          { class: "callout warning" },
+          icon("alert", 16),
+          h("span", { text: t("results.assistant.statusClarification") }),
+        ),
+      );
+    } else if (answer.status === "not_found") {
+      answerHost.appendChild(
+        h(
+          "div",
+          { class: "callout warning" },
+          icon("alert", 16),
+          h("span", { text: t("results.assistant.statusNotFound") }),
+        ),
+      );
+    }
+
+    answerHost.appendChild(
+      h(
+        "div",
+        { class: "callout info" },
+        icon("info", 16),
+        h("div", { class: "stack", style: { gap: "4px" } },
+          h("strong", { text: t("results.assistant.answerLabel") }),
+          h("span", { text: answer.answer_is }),
+        ),
+      ),
+    );
+
+    const candidates = answer.clarification?.candidates ?? [];
+    const candidateQuestions = answer.clarification?.questions ?? [];
+    if (candidates.length) {
+      answerHost.appendChild(
+        h(
+          "div",
+          { class: "stack", style: { gap: "6px" } },
+          h("div", { class: "hint", text: t("results.assistant.candidates") }),
+          h(
+            "div",
+            { class: "row wrap" },
+            ...candidates.map((candidate, index) =>
+              h("button", {
+                class: "btn sm",
+                text: candidate,
+                on: {
+                  click: () => {
+                    const question =
+                      candidateQuestions[index] ??
+                      (answer.clarification?.kind === "drawing_identifier"
+                        ? `Hvaða athugasemdir tengjast teikningu ${candidate}?`
+                        : `Hvaða athugasemdir tengjast auðkenninu ${candidate}?`);
+                    input.value = question;
+                    void ask(question);
+                  },
+                },
+              }),
+            ),
+          ),
+        ),
+      );
+    }
+
+    if (answer.items.length) {
+      const list = h("div", { class: "stack", style: { gap: "8px" } });
+      answer.items.slice(0, 50).forEach((item) => list.appendChild(itemRow(item)));
+      answerHost.appendChild(list);
+      if (answer.items.length > 50) {
+        answerHost.appendChild(
+          h("div", {
+            class: "hint",
+            text: t("results.assistant.truncated", { n: formatNumber(50) }),
+          }),
+        );
+      }
+    }
+
+    const technical = Array.isArray(answer.data_layer?.technical_limitations)
+      ? (answer.data_layer.technical_limitations as unknown[]).map(String).filter(Boolean)
+      : [];
+    if (technical.length) {
+      answerHost.appendChild(
+        h(
+          "details",
+          { class: "stack" },
+          h("summary", {
+            text: t("results.assistant.technical", { n: formatNumber(technical.length) }),
+          }),
+          ...technical.slice(0, 20).map((text) => h("div", { class: "hint", text })),
+        ),
+      );
+    }
+  };
+
+  // A contract/poll rebuild may replace this section while a request is in
+  // flight. The newest section registers here, so the response is rendered into
+  // the visible DOM instead of a detached one.
+  assistantRenderers.set(memoryKey, { host: answerHost, render: renderAnswer });
+
+  const ask = async (question: string) => {
+    const value = question.trim();
+    if (!value || !projectId) return;
+    const fingerprint = assistantFingerprint(state.contract ?? contract);
+    const cacheKey = `${fingerprint}\u0000${value.toLocaleLowerCase("is")}`;
+    const cached = assistantAnswerCache.get(cacheKey);
+    if (cached) {
+      assistantMemory.set(memoryKey, { question: value, answer: cached, fingerprint });
+      const active = assistantRenderers.get(memoryKey);
+      if (active?.host.isConnected) active.render(cached);
+      else renderAnswer(cached);
+      return;
+    }
+    const ticket = (assistantRequestSeq.get(memoryKey) ?? 0) + 1;
+    assistantRequestSeq.set(memoryKey, ticket);
+    setBusy(true);
+    clear(answerHost);
+    answerHost.appendChild(
+      h("div", { class: "row" }, h("span", { class: "spinner" }), h("span", {
+        class: "hint",
+        text: t("results.assistant.thinking"),
+      })),
+    );
+    try {
+      const answer = await api.askReview(projectId, value);
+      if (ticket !== (assistantRequestSeq.get(memoryKey) ?? 0)) return;
+      if (state.selectedProjectId !== projectId) return;
+      if (state.contract?.run.run_id !== contract.run.run_id) return;
+      assistantMemory.set(memoryKey, {
+        question: value,
+        answer,
+        fingerprint,
+      });
+      assistantAnswerCache.set(cacheKey, answer);
+      while (assistantAnswerCache.size > ASSISTANT_ANSWER_CACHE_LIMIT) {
+        const oldest = assistantAnswerCache.keys().next().value;
+        if (!oldest) break;
+        assistantAnswerCache.delete(oldest);
+      }
+      while (assistantMemory.size > ASSISTANT_MEMORY_LIMIT) {
+        const oldest = assistantMemory.keys().next().value;
+        if (!oldest) break;
+        assistantMemory.delete(oldest);
+        assistantRenderers.delete(oldest);
+      }
+      const active = assistantRenderers.get(memoryKey);
+      if (active?.host.isConnected) active.render(answer);
+      else renderAnswer(answer);
+    } catch (err) {
+      if (ticket !== (assistantRequestSeq.get(memoryKey) ?? 0)) return;
+      clear(answerHost);
+      answerHost.appendChild(
+        h(
+          "div",
+          { class: "callout danger" },
+          icon("alert", 16),
+          h("span", {
+            text: t("results.assistant.failed", { msg: errorMessage(err) }),
+          }),
+        ),
+      );
+    } finally {
+      if (ticket === (assistantRequestSeq.get(memoryKey) ?? 0)) setBusy(false);
+    }
+  };
+
+  const renderChips = (examples: Array<{ id: string; question: string }>) => {
+    clear(chips);
+    const supported = new Set(examples.map((item) => item.id));
+    const curated = ASSISTANT_EXAMPLES.filter((example) => supported.has(example.id));
+    const chosen = curated.length ? curated : examples.slice(0, 8);
+    for (const example of chosen) {
+      chips.appendChild(
+        h("button", {
+          class: "btn ghost sm",
+          text: example.question,
+          title: t("results.assistant.suggestionLabel"),
+          on: {
+            click: () => {
+              input.value = example.question;
+              void ask(example.question);
+            },
+          },
+        }),
+      );
+    }
+  };
+
+  form.addEventListener("submit", (event) => {
+    event.preventDefault();
+    void ask(input.value);
+  });
+
+  // Suggested questions come from the engine's explicit contract so the UI does
+  // not advertise an intent the retrieval layer does not support. The probe is
+  // cached at module scope; a failed probe disables the form instead of leaving
+  // a control that fails on every question.
+  if (assistantInfoUnavailable) {
+    showUnavailable();
+  } else {
+    void loadAssistantInfo()
+      .then((info: AssistantInfo) => {
+        if (state.selectedProjectId !== projectId) return;
+        if (!chips.isConnected) return;
+        capabilityReady = true;
+        setBusy(false);
+        renderChips(info.intents?.length ? info.intents : info.examples);
+      })
+      .catch(() => {
+        if (!chips.isConnected) return;
+        showUnavailable();
+      });
+  }
+
+  if (existing && existingFresh) {
+    input.value = existing.question;
+    renderAnswer(existing.answer);
+  } else if (hadStaleAnswer) {
+    answerHost.appendChild(
+      h(
+        "div",
+        { class: "callout warning" },
+        icon("alert", 16),
+        h("span", { text: t("results.assistant.staleAnswer") }),
+      ),
+    );
+  }
+
+  return h(
+    "div",
+    { class: "card" },
+    h(
+      "div",
+      { class: "card-head" },
+      h("h2", { text: t("results.assistant.title") }),
+      h("div", { class: "spacer" }),
+      offline,
+    ),
+    h(
+      "div",
+      { class: "card-body stack" },
+      intro,
+      chips,
+      form,
+      answerHost,
     ),
   );
 }

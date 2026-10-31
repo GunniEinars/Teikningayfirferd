@@ -1,0 +1,2555 @@
+"""Grounded, local review assistant for a completed engineering review.
+
+The assistant has two deliberately separate layers:
+
+1. **Authoritative retrieval** — :func:`retrieve_facts` reads the same
+   :func:`bim_engine.review_contract.build_review_contract` projection that the
+   Results view, drawing workspace and PDF reports already use. It never reads a
+   second database, never recomputes an engineering comparison and never writes.
+2. **Icelandic presentation** — :func:`render_answer` converts those facts into
+   short Icelandic sentences. It may group and summarise stored facts, but it
+   cannot invent a measurement, comparison, finding, reviewer decision or source
+   identifier.
+
+The question contract is a small explicit intent table, not a general NLP
+classifier. An unsupported question is refused; an ambiguous drawing identifier
+asks for clarification instead of guessing. The returned ``data_layer`` block is
+stable and machine-readable so a future locally bundled language model can
+rephrase the same authoritative facts without changing retrieval.
+
+No network, provider, OCR inference or VLM is used here. The module is read-only.
+"""
+
+from __future__ import annotations
+
+import re
+from typing import Any, Iterable, Mapping, Sequence
+
+from .presentation_is import comparison_group_key, comparison_group_label
+
+ASSISTANT_CONTRACT = "bim_review_engine.review_assistant"
+ASSISTANT_VERSION = "1.1.1"
+ASSISTANT_CAPABILITIES = {
+    "review_assistant": True,
+    "grounded_retrieval": True,
+    "model_required": False,
+    "network_required": False,
+}
+
+#: Questions the assistant understands. This list is the public contract and is
+#: also returned to the desktop so suggested questions cannot drift from code.
+SUPPORTED_INTENTS: tuple[dict[str, str], ...] = (
+    {
+        "id": "overview.summary",
+        "question": "Hvað fannst í yfirferðinni?",
+        "description": "Yfirlit yfir athugasemdir, samanburði og þekju.",
+    },
+    {
+        "id": "findings.count",
+        "question": "Hversu margar athugasemdir fundust?",
+        "description": "Fjöldi skráðra athugasemda og stöðu þeirra.",
+    },
+    {
+        "id": "comparisons.count",
+        "question": "Hversu margir samanburðir voru gerðir?",
+        "description": "Fjöldi samanburða eftir niðurstöðu.",
+    },
+    {
+        "id": "findings.pending",
+        "question": "Hvað er eftir að yfirfara?",
+        "description": "Athugasemdir sem bíða yfirferðar.",
+    },
+    {
+        "id": "findings.rejected",
+        "question": "Hversu mörgum athugasemdum hefur verið hafnað?",
+        "description": "Hafnaðar athugasemdir og varðveitt yfirferðarsaga.",
+    },
+    {
+        "id": "findings.accepted",
+        "question": "Hvaða athugasemdir hafa verið samþykktar?",
+        "description": "Samþykktar athugasemdir.",
+    },
+    {
+        "id": "findings.for_drawing",
+        "question": "Hvaða athugasemdir tengjast teikningu C50.137?",
+        "description": "Athugasemdir fyrir tiltekna teikningu.",
+    },
+    {
+        "id": "drawings.unresolved",
+        "question": "Hvaða teikningar eru með óleyst atriði?",
+        "description": "Teikningar með athugasemdir sem ekki er lokið.",
+    },
+    {
+        "id": "comparisons.list",
+        "question": "Hvaða málsetningar voru bornar saman?",
+        "description": "Skráðir samanburðir með mæligildum.",
+    },
+    {
+        "id": "comparisons.different",
+        "question": "Fundust mismunandi málsetningar fyrir sama byggingarhluta?",
+        "description": "Samanburðir þar sem gildi víkja frá.",
+    },
+    {
+        "id": "comparisons.equal",
+        "question": "Hvaða samanburðir voru jafnir?",
+        "description": "Samanburðir þar sem gildi samsvara.",
+    },
+    {
+        "id": "coverage.limitations",
+        "question": "Hvað gat kerfið ekki yfirfarið?",
+        "description": "Þekja, takmarkanir og hvað var ekki staðfest.",
+    },
+    {
+        "id": "coverage.why_not_compared",
+        "question": "Af hverju var ekki hægt að bera saman ákveðnar teikningar?",
+        "description": "Ástæður fyrir því að samanburður var ekki gerður.",
+    },
+    {
+        "id": "coverage.ocr",
+        "question": "Var OCR notað?",
+        "description": "Staðbundið OCR og hvort það gaf verkfræðilega sönnun.",
+    },
+    {
+        "id": "coverage.vlm",
+        "question": "Var staðbundið VLM notað og bætti það einhverju við?",
+        "description": "Staðbundin myndgervigreind og áhrif hennar.",
+    },
+    {
+        "id": "findings.by_id",
+        "question": "Hvað segir athugasemd 1?",
+        "description": "Ein tiltekin athugasemd eftir númeri.",
+    },
+    {
+        "id": "findings.list",
+        "question": "Hvaða athugasemdir eru skráðar?",
+        "description": "Allar skráðar athugasemdir með stöðu.",
+    },
+)
+
+_EXAMPLE_LIMIT = 12
+
+#: Comparison states as persisted by the review contract.
+_STATE_EQUAL = "comparable_equal"
+_STATE_DIFFERENT = "comparable_different"
+_REVISION_CHANGE = "revision_change"
+
+#: Human-review states that still need a decision, and states that are closed.
+_PENDING_STATUSES = {"unreviewed", "open"}
+_CLOSED_STATUSES = {"accepted", "rejected", "resolved"}
+
+_REVIEW_STATUS_LABELS = {
+    "unreviewed": "óyfirfarið",
+    "open": "opin",
+    "accepted": "samþykkt",
+    "rejected": "hafnað",
+    "resolved": "leyst",
+    "deferred": "frestað",
+}
+
+_COVERAGE_STATUS_LABELS = {
+    "fully_analyzed": "full greining",
+    "analyzed_with_findings": "greining lokið með athugasemdum",
+    "analyzed_with_no_reportable_findings": "greining lokið án skýrsluhæfra athugasemda",
+    "partially_analyzed": "hlutaþekja — verkfræðilegri yfirferð er ekki lokið",
+    "not_analyzed": "ógreint",
+    "not_evaluated": "þekja ekki metin",
+    "not_run": "greining ekki keyrð",
+    "failed": "greining mistókst",
+    "completed": "lokið",
+    "paused": "í bið",
+    "stopped": "stöðvuð",
+    "interrupted": "rofinn",
+}
+
+_VLM_STATUS_LABELS = {
+    "not_configured": "ekki stillt",
+    "not_requested": "ekki beðið um",
+    "not_applicable": "ekki viðeigandi",
+    "not_run": "ekki keyrt",
+    "available_unused": "tiltækt en notað ekki",
+    "completed": "lokið",
+    "paused": "í bið",
+    "stopped": "stöðvuð",
+    "interrupted": "rofinn",
+    "failed": "mistókst",
+}
+
+_ACCENT_MAP = str.maketrans(
+    {
+        "á": "a",
+        "é": "e",
+        "í": "i",
+        "ó": "o",
+        "ú": "u",
+        "ý": "y",
+        "ð": "d",
+        "þ": "th",
+        "æ": "ae",
+        "ö": "o",
+        "å": "a",
+        "ø": "o",
+        "ü": "u",
+        "û": "u",
+        "ì": "i",
+        "ò": "o",
+        "ù": "u",
+        "â": "a",
+        "ê": "e",
+        "î": "i",
+        "ô": "o",
+    }
+)
+
+_TOKEN_RE = re.compile(r"[0-9a-z]+(?:[.\-][0-9a-z]+)*")
+_RAW_TOKEN_RE = re.compile(r"[0-9A-Za-zÁÉÍÓÚÝÐÞÆÖáéíóúýðþæö]+(?:[.\-][0-9A-Za-zÁÉÍÓÚÝÐÞÆÖáéíóúýðþæö]+)*")
+_FINDING_ID_RE = re.compile(
+    r"(?:#|nr\.?\s*|numer\s*|númer\s*)(\d+)"
+    r"|(?:athugasemd|funning|funn|finding)\s*(?:nr\.?\s*)?#?\s*(\d+)"
+)
+
+
+# ---------------------------------------------------------------------------
+# Text normalisation
+# ---------------------------------------------------------------------------
+
+
+def normalise(text: Any) -> str:
+    """Lowercase, fold Icelandic accents and keep identifier separators."""
+
+    value = str(text or "").strip().lower().translate(_ACCENT_MAP)
+    value = re.sub(r"[^0-9a-z.\-]+", " ", value)
+    return re.sub(r"\s+", " ", value).strip()
+
+
+def _tokens(text: Any) -> list[str]:
+    return _TOKEN_RE.findall(normalise(text))
+
+
+def _contains(text: str, *phrases: str) -> bool:
+    return all(phrase in text for phrase in phrases)
+
+
+def _contains_any(text: str, *phrases: str) -> bool:
+    return any(phrase in text for phrase in phrases)
+
+
+def _int(value: Any, default: int = 0) -> int:
+    try:
+        if isinstance(value, bool):
+            return int(value)
+        return int(value)
+    except (TypeError, ValueError):
+        return default
+
+
+def _mapping(value: Any) -> Mapping[str, Any]:
+    return value if isinstance(value, Mapping) else {}
+
+
+def _sequence(value: Any) -> Sequence[Any]:
+    if isinstance(value, (list, tuple)):
+        return value
+    return ()
+
+
+def _text(value: Any, default: str = "") -> str:
+    if value is None:
+        return default
+    text = str(value).strip()
+    return text or default
+
+
+# ---------------------------------------------------------------------------
+# Identifier resolution
+# ---------------------------------------------------------------------------
+
+
+def _drawing_index(contract: Mapping[str, Any]) -> dict[str, str]:
+    """normalised drawing identifier -> canonical printed identifier"""
+
+    drawings: dict[str, str] = {}
+    for file in _sequence(_mapping(contract.get("inventory")).get("files")):
+        identifier = _text(_mapping(file).get("drawing_identifier"))
+        if identifier:
+            drawings.setdefault(normalise(identifier).replace(" ", ""), identifier)
+    for comparison in _sequence(_mapping(contract.get("comparisons")).get("items")):
+        item = _mapping(comparison)
+        for side_key, identifier_key in (
+            ("source_side", "source_identifier"),
+            ("target_side", "target_identifier"),
+        ):
+            identifier = _text(
+                _mapping(item.get(side_key)).get("drawing_identifier")
+            ) or _text(item.get(identifier_key))
+            if identifier:
+                drawings.setdefault(normalise(identifier).replace(" ", ""), identifier)
+    for finding in _sequence(contract.get("findings")):
+        for identifier in _finding_drawings(_mapping(finding)):
+            drawings.setdefault(normalise(identifier).replace(" ", ""), identifier)
+    return drawings
+
+
+def _mark_index(contract: Mapping[str, Any]) -> dict[str, tuple[str, str]]:
+    """normalised mark -> (full element identifier, short display label)"""
+
+    marks: dict[str, tuple[str, str]] = {}
+
+    def add(mark: str) -> None:
+        mark = _text(mark)
+        if not mark:
+            return
+        marks.setdefault(normalise(mark), (mark, mark))
+        short = re.split(r"[:/|]", mark)[-1].strip()
+        if short and short != mark:
+            marks.setdefault(normalise(short), (mark, short))
+
+    for comparison in _sequence(_mapping(contract.get("comparisons")).get("items")):
+        item = _mapping(comparison)
+        for key in ("element_identifier", "subject_key"):
+            add(_text(item.get(key)))
+    # A mark may be recorded only on a finding (for example a subject that was
+    # examined but produced no comparison). Such a mark is still a known
+    # identifier in this run and must not be reported as unknown. Only the
+    # top-level field survives ``_finding_item``, so only that field can scope
+    # findings deterministically.
+    for finding in _sequence(contract.get("findings")):
+        add(_text(_mapping(finding).get("element_identifier")))
+    return marks
+
+
+def _looks_like_drawing_token(token: str) -> bool:
+    if len(token) < 4 or not any(ch.isdigit() for ch in token):
+        return False
+    return bool(re.fullmatch(r"[0-9a-z]+(?:[.\-][0-9a-z]+)+|[a-z]{1,4}[0-9]{2,}", token))
+
+
+#: Technical terms that contain a digit but are never element-mark references.
+_NON_MARK_TOKENS = frozenset({"v1", "v2", "v3", "wp6", "wp7", "wp7r"})
+
+
+def _looks_like_short_mark_token(token: str) -> bool:
+    """A short identifier such as ``U9`` that is not a drawing token.
+
+    ``_looks_like_drawing_token`` deliberately requires at least four characters
+    or two trailing digits; that made a short unknown mark disappear from the
+    reference resolver and the question was answered project-wide. This helper
+    recognises a letter-prefixed short identifier so it can be refused instead.
+    """
+
+    if token in _NON_MARK_TOKENS:
+        return False
+    if not re.fullmatch(r"[a-z]{1,3}[0-9]{1,4}(?:[.\-][0-9a-z]+)*", token):
+        return False
+    return not _looks_like_drawing_token(token)
+
+
+def _resolve_references(
+    question: str,
+    contract: Mapping[str, Any],
+) -> dict[str, Any]:
+    drawings = _drawing_index(contract)
+    marks = _mark_index(contract)
+    tokens = _tokens(question)
+    compact = [token.replace(" ", "") for token in tokens]
+
+    # An explicit short identifier that is not a known mark must never be
+    # silently dropped: dropping it turns a mark-scoped question into a
+    # project-wide answer. Resolve it to an explicit not-found/ambiguous result
+    # before any unscoped fallback.
+    raw_tokens = _RAW_TOKEN_RE.findall(str(question or ""))
+    unknown_marks: dict[str, str] = {}
+    for token in compact:
+        if token in marks or not _looks_like_short_mark_token(token):
+            continue
+        display = next(
+            (
+                raw
+                for raw in raw_tokens
+                if normalise(raw).replace(" ", "") == token
+            ),
+            token,
+        )
+        unknown_marks.setdefault(token, display)
+    if unknown_marks:
+        displays = list(dict.fromkeys(unknown_marks.values()))
+        if len(displays) > 1:
+            return {
+                "drawing_identifier": None,
+                "drawing_candidates": [],
+                "drawing_status": "absent",
+                "mark": None,
+                "mark_status": "ambiguous",
+                "mark_token": displays[0],
+                "mark_candidates": displays,
+            }
+        return {
+            "drawing_identifier": None,
+            "drawing_candidates": [],
+            "drawing_status": "absent",
+            "mark": None,
+            "mark_status": "not_found",
+            "mark_token": displays[0],
+        }
+
+    exact: list[tuple[str, str]] = []
+    for token in compact:
+        if token in drawings:
+            exact.append((token, drawings[token]))
+    if len({canonical for _, canonical in exact}) > 1:
+        return {
+            "drawing_identifier": None,
+            "drawing_candidates": [canonical for _, canonical in exact],
+            "drawing_status": "ambiguous",
+        }
+    if exact:
+        return {
+            "drawing_identifier": exact[0][1],
+            "drawing_candidates": [],
+            "drawing_status": "resolved",
+        }
+
+    # A short identifier such as "A41" or a typo-free prefix such as "C50.13".
+    prefix_matches: dict[str, list[str]] = {}
+    for token in compact:
+        if not _looks_like_drawing_token(token):
+            continue
+        matches = [
+            canonical
+            for key, canonical in drawings.items()
+            if key.startswith(token) or key.endswith("." + token) or key.endswith("-" + token)
+        ]
+        if matches:
+            prefix_matches[token] = sorted(set(matches))
+    if prefix_matches:
+        candidates = sorted(
+            {candidate for matches in prefix_matches.values() for candidate in matches}
+        )
+        if len(candidates) == 1:
+            return {
+                "drawing_identifier": candidates[0],
+                "drawing_candidates": [],
+                "drawing_status": "resolved",
+            }
+        return {
+            "drawing_identifier": None,
+            "drawing_candidates": candidates,
+            "drawing_status": "ambiguous",
+        }
+
+    unknown = [
+        token
+        for token in compact
+        if _looks_like_drawing_token(token) and token not in marks
+    ]
+    if unknown:
+        raw_tokens = _RAW_TOKEN_RE.findall(str(question or ""))
+        display = next(
+            (
+                raw
+                for raw in raw_tokens
+                if normalise(raw).replace(" ", "") == unknown[0]
+            ),
+            unknown[0],
+        )
+        # Context decides whether an unknown identifier is a drawing or an
+        # element mark. A question about "teikning" must never be answered from a
+        # different drawing; a comparison question must never silently fall back
+        # to every element.
+        if "teikning" in normalise(question):
+            return {
+                "drawing_identifier": None,
+                "drawing_candidates": [],
+                "drawing_status": "not_found",
+                "drawing_token": display,
+            }
+        return {
+            "drawing_identifier": None,
+            "drawing_candidates": [],
+            "drawing_status": "absent",
+            "mark": None,
+            "mark_status": "not_found",
+            "mark_token": display,
+        }
+
+    mark = None
+    mark_label = None
+    for token in tokens:
+        if token in marks:
+            mark, mark_label = marks[token]
+            break
+    return {
+        "drawing_identifier": None,
+        "drawing_candidates": [],
+        "drawing_status": "absent",
+        "mark": mark,
+        "mark_label": mark_label,
+    }
+
+
+def _finding_id(question: str) -> int | None:
+    for match in _FINDING_ID_RE.finditer(normalise(question)):
+        value = match.group(1) or match.group(2)
+        if value:
+            return int(value)
+    return None
+
+
+def _finding_kind_from_question(question: str) -> str | None:
+    text = normalise(question)
+    if "visual_finding" in text or "visual finding" in text or "sjónræn" in text:
+        return "visual_finding"
+    if "phase3_finding" in text or "phase3 finding" in text or "phase 3" in text:
+        return "phase3_finding"
+    return None
+
+
+# ---------------------------------------------------------------------------
+# Intent contract
+# ---------------------------------------------------------------------------
+
+
+def interpret_question(
+    question: str, contract: Mapping[str, Any]
+) -> dict[str, Any]:
+    """Classify one question into the explicit intent contract.
+
+    The rules are ordered and mutually exclusive. A question outside every rule
+    is ``unsupported``; it is never mapped to a nearby intent.
+    """
+
+    raw = _text(question)
+    text = normalise(raw)
+    if not text:
+        return {
+            "intent": "unsupported",
+            "supported": False,
+            "parameters": {},
+            "reason": "empty_question",
+        }
+
+    references = _resolve_references(raw, contract)
+    parameters = dict(references)
+    parameters["finding_id"] = _finding_id(raw)
+    parameters["finding_kind"] = _finding_kind_from_question(raw)
+
+    def result(intent: str, **extra: Any) -> dict[str, Any]:
+        payload = {
+            "intent": intent,
+            "supported": True,
+            "parameters": parameters,
+        }
+        payload.update(extra)
+        return payload
+
+    # Local visual assistance is a distinct coverage question even when the
+    # phrase also contains "notað".
+    if _contains_any(text, "vlm", "sjonlikan") or _contains(
+        text, "stadbundid", "likan"
+    ):
+        return result("coverage.vlm")
+    if "ocr" in text:
+        return result("coverage.ocr")
+    if _contains_any(text, "af hverju", "hvers vegna") and _contains_any(
+        text, "bera saman", "samanbur"
+    ):
+        return result("coverage.why_not_compared")
+    if _contains_any(text, "takmarkan", "takmork") or (
+        _contains(text, "gat", "ekki", "yfirfar")
+        or _contains(text, "ekki", "yfirfara")
+    ):
+        return result("coverage.limitations")
+
+    if parameters.get("finding_id") is not None:
+        return result("findings.by_id")
+
+    if "hafnad" in text or "hafna" in text:
+        return result("findings.rejected")
+    if _contains_any(text, "samthykkt", "sampsykkt"):
+        return result("findings.accepted")
+    if _contains_any(text, "hversu marg", "hversu morg", "fjoldi") and "athugasemd" in text:
+        return result("findings.count")
+    if _contains_any(text, "hversu marg", "hversu morg", "fjoldi") and "samanbur" in text:
+        return result("comparisons.count")
+    if (
+        _contains_any(text, "eftir", "oyfirfar", "bidur", "bidja")
+        and _contains_any(text, "yfirfar", "athugasemd")
+    ) or _contains(text, "ekki", "yfirfar"):
+        return result("findings.pending")
+    if _contains_any(text, "oleyst", "opnar spurningar", "vantar") and "teikning" in text:
+        return result("drawings.unresolved")
+    if _contains_any(text, "mismunandi", "vikja", "vikur") or _contains(
+        text, "munur", "mal"
+    ):
+        return result("comparisons.different")
+    if _contains_any(text, "jafnir", "jafn", "samsvara") and "samanbur" in text:
+        return result("comparisons.equal")
+    if _contains_any(text, "bornar saman", "bera saman", "samanburdir") and _contains_any(
+        text, "hvada", "hverjir", "hvaða"
+    ):
+        return result("comparisons.list")
+
+    if "athugasemd" in text:
+        if parameters.get("drawing_status") in {"resolved", "ambiguous", "not_found"}:
+            return result("findings.for_drawing")
+        if parameters.get("mark_status") in {"ambiguous", "not_found"}:
+            return result("findings.for_drawing")
+        if _contains_any(text, "tengjast", "tengist") and "teikning" in text:
+            return result("findings.for_drawing")
+        if _contains_any(text, "hvada", "hverjar", "hver"):
+            return result("findings.list")
+
+    if _contains_any(text, "hvad fannst", "yfirlit", "hvernig for", "nidurstadan"):
+        return result("overview.summary")
+    if _contains_any(text, "bornar saman", "samanbur"):
+        return result("comparisons.list")
+    if "athugasemd" in text:
+        return result("findings.list")
+    if _contains_any(text, "hvad er", "hversu") and "mal" in text:
+        return result("comparisons.list")
+
+    return {
+        "intent": "unsupported",
+        "supported": False,
+        "parameters": parameters,
+        "reason": "no_supported_intent",
+    }
+
+
+# ---------------------------------------------------------------------------
+# Authoritative retrieval
+# ---------------------------------------------------------------------------
+
+
+def _finding_drawings(finding: Mapping[str, Any]) -> list[str]:
+    """Every drawing identifier a finding touches (subject and references).
+
+    Mirrors ``findingDrawings`` in the Results projection: source and target
+    sides, all located sides, own ``target_references`` and any legacy
+    ``linked_drawings``.
+    """
+
+    evidence = _mapping(finding.get("evidence"))
+    found: set[str] = set()
+    for key in ("source", "target"):
+        side = _mapping(evidence.get(key))
+        identifier = _text(side.get("drawing_identifier"))
+        if identifier:
+            found.add(identifier)
+    for key in ("source_locations", "target_locations"):
+        for side in _sequence(evidence.get(key)):
+            identifier = _text(_mapping(side).get("drawing_identifier"))
+            if identifier:
+                found.add(identifier)
+    for reference in _sequence(evidence.get("target_references")):
+        identifier = _text(_mapping(reference).get("drawing_identifier"))
+        if identifier:
+            found.add(identifier)
+    for linked in _sequence(evidence.get("linked_drawings")):
+        identifier = _text(_mapping(linked).get("drawing_identifier"))
+        if identifier:
+            found.add(identifier)
+    return sorted(found)
+
+
+def _finding_subject_drawings(finding: Mapping[str, Any]) -> list[str]:
+    """Observed source drawings only (never a target reference).
+
+    Mirrors ``sourceDrawings`` in the Results projection: prefer explicit source
+    locations, then the source side, and exclude any side whose evidence was not
+    actually observed.
+    """
+
+    evidence = _mapping(finding.get("evidence"))
+    locations = _sequence(evidence.get("source_locations"))
+    sides = locations if locations else [_mapping(evidence.get("source"))]
+    found: set[str] = set()
+    for side in sides:
+        item = _mapping(side)
+        if item.get("observed_evidence") is False:
+            continue
+        identifier = _text(item.get("drawing_identifier"))
+        if identifier:
+            found.add(identifier)
+    return sorted(found)
+
+
+def _finding_marks(finding: Mapping[str, Any]) -> set[str]:
+    """Explicit element marks attached to a finding, normalised."""
+
+    marks: set[str] = set()
+
+    def add(value: Any) -> None:
+        text = _text(value)
+        if text:
+            marks.add(normalise(text))
+
+    add(finding.get("element_identifier"))
+    add(finding.get("subject_key"))
+    for key in ("provenance", "revision_pair", "cross_view"):
+        block = _mapping(finding.get(key))
+        add(block.get("element_identifier"))
+        add(block.get("subject_key"))
+    evidence = _mapping(finding.get("evidence"))
+    for key in ("source", "target"):
+        side = _mapping(evidence.get(key))
+        add(side.get("element_identifier"))
+        add(side.get("marker_label"))
+    for key in ("source_locations", "target_locations"):
+        for side in _sequence(evidence.get(key)):
+            add(_mapping(side).get("element_identifier"))
+    return marks
+
+
+def _finding_item(finding: Mapping[str, Any]) -> dict[str, Any]:
+    return {
+        "kind": "finding",
+        "finding_kind": _text(finding.get("kind")),
+        "finding_id": _int(finding.get("finding_id")),
+        "rule_id": _text(finding.get("rule_id")) or None,
+        "category": _text(finding.get("category")) or None,
+        "severity": _text(finding.get("severity")) or None,
+        "review_status": _text(finding.get("review_status"), "unreviewed"),
+        "machine_stale": bool(finding.get("machine_stale")),
+        "title_is": _text(finding.get("title_is")),
+        "summary_is": _text(finding.get("summary_is")),
+        "uncertainty_is": _text(finding.get("uncertainty_is")) or None,
+        "element_identifier": _text(finding.get("element_identifier")) or None,
+        "source_input_ids": list(
+            str(item) for item in _sequence(finding.get("source_input_ids"))
+        ),
+        "drawings": _finding_subject_drawings(finding),
+        "linked_drawings": _finding_drawings(finding),
+    }
+
+
+def _comparison_item(comparison: Mapping[str, Any]) -> dict[str, Any]:
+    source_side = _mapping(comparison.get("source_side"))
+    target_side = _mapping(comparison.get("target_side"))
+    state = _text(comparison.get("comparison_state"))
+    return {
+        "kind": "comparison",
+        "comparison_id": _int(comparison.get("comparison_id")),
+        "comparison_kind": _text(comparison.get("comparison_kind")) or None,
+        "comparison_state": state or None,
+        "outcome": _text(comparison.get("outcome")) or None,
+        "classification": _text(comparison.get("classification")) or None,
+        "machine_stale": bool(comparison.get("machine_stale")),
+        "machine_stale_reason": _text(comparison.get("machine_stale_reason"))
+        or None,
+        "element_identifier": _text(comparison.get("element_identifier")) or None,
+        "property_name": _text(comparison.get("property_name")) or None,
+        "direction": _text(comparison.get("direction")) or None,
+        "unit": _text(comparison.get("unit")) or None,
+        "source_identifier": _text(comparison.get("source_identifier")) or None,
+        "target_identifier": _text(comparison.get("target_identifier")) or None,
+        "source_drawing": _text(source_side.get("drawing_identifier"))
+        or _text(comparison.get("source_identifier"))
+        or None,
+        "target_drawing": _text(target_side.get("drawing_identifier"))
+        or _text(comparison.get("target_identifier"))
+        or None,
+        "source_value": _text(comparison.get("source_value")) or None,
+        "target_value": _text(comparison.get("target_value")) or None,
+        "delta": comparison.get("delta"),
+        "source_page_uid": _text(comparison.get("source_page_uid")) or None,
+        "target_page_uid": _text(comparison.get("target_page_uid")) or None,
+        "review_note": None,
+    }
+
+
+def _all_findings(contract: Mapping[str, Any]) -> list[dict[str, Any]]:
+    return [_finding_item(_mapping(finding)) for finding in _sequence(contract.get("findings"))]
+
+
+def _current_comparisons(contract: Mapping[str, Any]) -> list[dict[str, Any]]:
+    return [
+        _comparison_item(_mapping(item))
+        for item in _sequence(_mapping(contract.get("comparisons")).get("items"))
+        if not _mapping(item).get("machine_stale")
+    ]
+
+
+def _review_counts(findings: Iterable[Mapping[str, Any]]) -> dict[str, int]:
+    counts: dict[str, int] = {}
+    for finding in findings:
+        status = _text(finding.get("review_status"), "unreviewed")
+        counts[status] = counts.get(status, 0) + 1
+    return counts
+
+
+def _coverage_facts(contract: Mapping[str, Any]) -> dict[str, Any]:
+    coverage = _mapping(contract.get("analysis_coverage"))
+    native = _mapping(contract.get("native_dimension_comparison")) or _mapping(
+        coverage.get("native_dimension_comparison")
+    )
+    ocr = _mapping(coverage.get("ocr_engineering_evidence"))
+    identity = _mapping(coverage.get("identity_coverage"))
+    extraction = _mapping(coverage.get("extraction"))
+    questions = _mapping(contract.get("questions"))
+    inventory = _mapping(contract.get("inventory"))
+    reconciliation = _mapping(inventory.get("reconciliation"))
+    analysis_mode = _mapping(contract.get("analysis_mode"))
+    v2 = _mapping(analysis_mode.get("v2"))
+    v1 = _mapping(contract.get("v1_visual")) or _mapping(analysis_mode.get("v1"))
+    local_vlm = _mapping(contract.get("local_vlm"))
+    source_freshness = _mapping(contract.get("source_freshness"))
+
+    refusal_counts = _mapping(native.get("refusal_counts"))
+    cross_revision_refusal_counts = _mapping(native.get("cross_revision_refusal_counts"))
+
+    question_items = _sequence(questions.get("items"))
+    if questions.get("available") and question_items:
+        questions_open = sum(
+            1 for item in question_items if _text(_mapping(item).get("status")) == "open"
+        )
+    else:
+        questions_open = _int(v2.get("unresolved_mandatory")) + _int(
+            v2.get("unresolved_advisory")
+        )
+
+    native_status = _text(native.get("status")) or None
+    native_incomplete = native.get("engineering_complete") is False
+    engineering_rules = _text(coverage.get("engineering_rules"), "not_run")
+    vlm_coverage = _mapping(local_vlm.get("coverage"))
+    gap_reasons: list[str] = []
+    if _int(extraction.get("alternative_required")):
+        gap_reasons.append("alternative_read_required")
+    if _int(ocr.get("annotations_total")) and _int(ocr.get("comparison_admitted")) < _int(
+        ocr.get("annotations_total")
+    ):
+        gap_reasons.append("ocr_evidence_advisory")
+    if native_status not in {None, "completed", "not_applicable"}:
+        gap_reasons.append(f"native_{native_status}")
+    if native_incomplete:
+        gap_reasons.append("native_incomplete")
+    if native.get("cross_view_limited") or native.get("cross_revision_limited"):
+        gap_reasons.append("cross_comparison_limited")
+    if engineering_rules not in {"complete", "not_applicable"}:
+        gap_reasons.append(f"engineering_rules_{engineering_rules}")
+    if v2 and _mapping(v2).get("partial_coverage"):
+        gap_reasons.append("v2_partial_coverage")
+    engineering_complete = not gap_reasons
+
+    return {
+        "status": _text(coverage.get("overall_status"))
+        or _text(coverage.get("status"), "not_evaluated"),
+        "coverage_status": _text(coverage.get("status")),
+        "task_complete": coverage.get("task_complete"),
+        "engineering_complete": engineering_complete,
+        "engineering_gap_reasons": gap_reasons,
+        "pages_total": _int(coverage.get("pages_total")),
+        "pages_evaluated": _int(coverage.get("pages_evaluated")),
+        "extraction": {
+            "extracted": _int(extraction.get("extracted")),
+            "alternative_required": _int(extraction.get("alternative_required")),
+            "failed": _int(extraction.get("failed")),
+            "pending": _int(extraction.get("pending")),
+        },
+        "identity": {
+            "resolved": _int(identity.get("resolved_pages")),
+            "ambiguous": _int(identity.get("ambiguous_pages")),
+            "unresolved": _int(identity.get("unresolved_pages")),
+            "ocr_supported": _int(identity.get("ocr_supported_pages")),
+            "conflicting": _int(identity.get("conflicting_pages")),
+            "competing_titleblock": _int(identity.get("competing_titleblock_pages")),
+        },
+        "ocr": {
+            "required_pages": _int(coverage.get("ocr_required_pages")),
+            "completed_pages": _int(coverage.get("ocr_completed_pages")),
+            "regions_total": _int(coverage.get("ocr_regions_total")),
+            "regions_completed": _int(coverage.get("ocr_regions_completed")),
+            "regions_unread": _int(coverage.get("ocr_regions_unread")),
+            "annotations_total": _int(ocr.get("annotations_total")),
+            "annotations_current": _int(ocr.get("annotations_current")),
+            "annotations_stale": _int(ocr.get("annotations_stale")),
+            "geometry_corroborated": _int(ocr.get("geometry_corroborated")),
+            "comparison_admitted": _int(ocr.get("comparison_admitted")),
+            "advisory": _int(ocr.get("observed_advisory"))
+            + _int(ocr.get("ambiguous_advisory"))
+            + _int(ocr.get("other_advisory")),
+        },
+        "engineering_rules": engineering_rules,
+        "native": {
+            "status": native_status,
+            "engineering_complete": native.get("engineering_complete"),
+            "pairs_considered": _int(native.get("pairs_considered")),
+            "pairs_admitted": _int(native.get("pairs_admitted")),
+            "pairs_refused": _int(native.get("pairs_refused")),
+            "cross_view_status": _text(native.get("cross_view_status")) or None,
+            "cross_revision_status": _text(native.get("cross_revision_status")) or None,
+            "cross_view_limited": bool(native.get("cross_view_limited")),
+            "cross_revision_limited": bool(native.get("cross_revision_limited")),
+            "cross_view_pairs_admitted": _int(native.get("cross_view_pairs_admitted")),
+            "cross_view_refusal_events": _int(native.get("cross_view_refusal_events")),
+            "cross_revision_pairs_admitted": _int(
+                native.get("cross_revision_pairs_admitted")
+            ),
+            "cross_revision_pairs_refused": _int(
+                native.get("cross_revision_pairs_refused")
+            ),
+            "related_page_pairs_without_subject": _int(
+                native.get("related_page_pairs_without_subject")
+            ),
+            "refusal_counts": {str(k): _int(v) for k, v in refusal_counts.items()},
+            "cross_revision_refusal_counts": {
+                str(k): _int(v) for k, v in cross_revision_refusal_counts.items()
+            },
+        },
+        "comparison_pair_coverage": dict(
+            _mapping(_mapping(contract.get("comparisons")).get("pair_coverage"))
+        ),
+        "questions_total": _int(questions.get("total")),
+        "questions_open": questions_open,
+        "questions_available": bool(questions.get("available")),
+        "inventory": {
+            "total_files": _int(inventory.get("total_files")),
+            "total_pages": _int(inventory.get("total_pages")),
+            "processed_pages": _int(inventory.get("processed_pages")),
+            "incomplete_pages": _int(inventory.get("incomplete_pages")),
+            "failed_pages": _int(inventory.get("failed_pages")),
+            "alternative_required_pages": _int(
+                inventory.get("alternative_required_pages")
+            ),
+            "unsupported_inputs": _int(reconciliation.get("unsupported_inputs")),
+            "failed_inputs": _int(reconciliation.get("failed_inputs")),
+        },
+        "analysis_mode": {
+            "mode": _text(analysis_mode.get("mode"), "v1"),
+            "recorded": bool(analysis_mode.get("recorded")),
+        },
+        "v2": {
+            "execution_status": _text(v2.get("execution_status")) or None,
+            "engineering_complete": v2.get("engineering_complete"),
+            "partial_coverage": v2.get("partial_coverage"),
+            "unresolved_mandatory": _int(v2.get("unresolved_mandatory")),
+            "unresolved_advisory": _int(v2.get("unresolved_advisory")),
+        }
+        if v2
+        else None,
+        "v1": {
+            "execution_status": _text(v1.get("execution_status")) or None,
+            "provider_state": _text(v1.get("provider_state")) or None,
+        }
+        if v1
+        else None,
+        "vlm": {
+            "available": bool(local_vlm.get("available")),
+            "status": _text(local_vlm.get("status"), "not_run"),
+            "status_label": _VLM_STATUS_LABELS.get(
+                _text(local_vlm.get("status"), "not_run"),
+                _text(local_vlm.get("status"), "not_run"),
+            ),
+            "note_is": _text(local_vlm.get("note_is")) or None,
+            "engineering_admitted": _int(local_vlm.get("engineering_admitted")),
+            "comparisons_created": _int(local_vlm.get("comparisons_created")),
+            "findings_created": _int(local_vlm.get("findings_created")),
+            "advisory_only": bool(local_vlm.get("advisory_only")),
+            "planned": _int(vlm_coverage.get("planned")),
+            "model_calls": _int(
+                vlm_coverage.get("model_calls", vlm_coverage.get("calls"))
+            ),
+            "visual_candidates": _int(
+                vlm_coverage.get("visual_candidates")
+                if vlm_coverage.get("visual_candidates") is not None
+                else vlm_coverage.get("advisory_candidates")
+            ),
+            "coverage": dict(vlm_coverage),
+        },
+        "source_freshness": {
+            "current": source_freshness.get("current"),
+            "stale": bool(source_freshness.get("stale")),
+            "verification_limited": bool(
+                source_freshness.get("verification_limited")
+            ),
+            "changed_files": len(_sequence(source_freshness.get("changed_files"))),
+            "missing_files": len(_sequence(source_freshness.get("missing_files"))),
+            "unreadable_files": len(
+                _sequence(source_freshness.get("unreadable_files"))
+            ),
+        },
+        "technical_limitations": [
+            str(item)
+            for item in _sequence(coverage.get("limitations"))
+            if str(item).strip()
+        ],
+    }
+
+
+def _scope_facts(contract: Mapping[str, Any]) -> dict[str, Any]:
+    run = _mapping(contract.get("run"))
+    return {
+        "run_id": _text(run.get("run_id")),
+        "source_root": _text(run.get("source_root")),
+        "run_status": _text(run.get("status")),
+        "total_files": _int(run.get("total_files")),
+        "total_pages": _int(run.get("total_pages")),
+        "contract_version": _text(contract.get("contract_version")),
+        "generated_at": _text(contract.get("generated_at")),
+        "current": _mapping(contract.get("source_freshness")).get("current"),
+        "stale": bool(_mapping(contract.get("source_freshness")).get("stale")),
+    }
+
+
+def _findings_summary(findings: Sequence[Mapping[str, Any]]) -> dict[str, Any]:
+    current = [finding for finding in findings if not finding.get("machine_stale")]
+    stale = [finding for finding in findings if finding.get("machine_stale")]
+
+    def status_count(items: Sequence[Mapping[str, Any]], status: str) -> int:
+        return sum(
+            1
+            for finding in items
+            if _text(finding.get("review_status"), "unreviewed") == status
+        )
+
+    return {
+        "total": len(findings),
+        "current": len(current),
+        "stale": len(stale),
+        "current_by_review_status": _review_counts(current),
+        "total_by_review_status": _review_counts(findings),
+        "pending_current": sum(
+            1
+            for finding in current
+            if _text(finding.get("review_status"), "unreviewed")
+            in _PENDING_STATUSES
+        ),
+        "pending_stale": sum(
+            1
+            for finding in stale
+            if _text(finding.get("review_status"), "unreviewed")
+            in _PENDING_STATUSES
+        ),
+        "accepted": status_count(findings, "accepted"),
+        "rejected": status_count(findings, "rejected"),
+        "resolved": status_count(findings, "resolved"),
+        "accepted_current": status_count(current, "accepted"),
+        "rejected_current": status_count(current, "rejected"),
+        "resolved_current": status_count(current, "resolved"),
+    }
+
+
+def retrieve_facts(
+    contract: Mapping[str, Any], interpretation: Mapping[str, Any]
+) -> dict[str, Any]:
+    """Layer 1: authoritative facts for one interpreted question.
+
+    A resolved drawing or mark reference scopes every current finding and
+    comparison used by the answer. The assistant never drops a resolved
+    reference and answers project-wide.
+    """
+
+    intent = _text(interpretation.get("intent"), "unsupported")
+    parameters = dict(_mapping(interpretation.get("parameters")))
+    all_findings = _all_findings(contract)
+    all_comparisons = _current_comparisons(contract)
+    coverage = _coverage_facts(contract)
+
+    drawing = _text(parameters.get("drawing_identifier"))
+    drawing_scope: dict[str, Any] | None = None
+    if drawing:
+        key = normalise(drawing)
+        file_inputs = _input_ids_for_drawing(contract, drawing)
+        drawing_scope = {
+            "drawing_identifier": drawing,
+            "findings": [
+                finding
+                for finding in all_findings
+                if _finding_matches_drawing(finding, key, file_inputs)
+            ],
+            "comparisons": [
+                comparison
+                for comparison in all_comparisons
+                if normalise(comparison.get("source_drawing")) == key
+                or normalise(comparison.get("target_drawing")) == key
+            ],
+            "input_ids": sorted(file_inputs),
+        }
+
+    mark = _text(parameters.get("mark"))
+    mark_label = _text(parameters.get("mark_label")) or mark
+    mark_scope: dict[str, Any] | None = None
+    if not mark and _text(parameters.get("mark_status")) == "not_found":
+        mark_scope = {
+            "mark": _text(parameters.get("mark_token")),
+            "matched": 0,
+            "findings": [],
+            "comparisons": [],
+            "status": "not_found",
+        }
+    elif mark:
+        mark_key = normalise(mark)
+        mark_keys = {mark_key}
+        short_mark = re.split(r"[:/|]", mark)[-1].strip()
+        if short_mark:
+            mark_keys.add(normalise(short_mark))
+        scoped_findings = [
+            finding
+            for finding in all_findings
+            if mark_keys & _finding_marks(finding)
+        ]
+        scoped_comparisons = [
+            comparison
+            for comparison in all_comparisons
+            if normalise(comparison.get("element_identifier")) == mark_key
+        ]
+        mark_scope = {
+            "mark": mark_label,
+            "mark_key": mark,
+            "matched": len(scoped_comparisons),
+            "findings": scoped_findings,
+            "comparisons": scoped_comparisons,
+        }
+
+    scope_applied: dict[str, Any] | None = None
+    scoped_findings = all_findings
+    scoped_comparisons = all_comparisons
+    if drawing_scope is not None:
+        scoped_findings = list(drawing_scope["findings"])
+        scoped_comparisons = list(drawing_scope["comparisons"])
+        scope_applied = {
+            "kind": "drawing",
+            "label": drawing,
+            "findings_total": len(scoped_findings),
+            "comparisons_total": len(scoped_comparisons),
+        }
+    elif mark_scope is not None:
+        scoped_findings = list(mark_scope.get("findings") or ())
+        scoped_comparisons = list(mark_scope.get("comparisons") or ())
+        scope_applied = {
+            "kind": "mark",
+            "label": _text(mark_scope.get("mark")),
+            "findings_total": len(scoped_findings),
+            "comparisons_total": len(scoped_comparisons),
+            "status": _text(mark_scope.get("status")) or None,
+        }
+
+    facts: dict[str, Any] = {
+        "intent": intent,
+        "scope": _scope_facts(contract),
+        "parameters": parameters,
+        "scope_applied": scope_applied,
+        "mark_scope": mark_scope,
+        "findings": _findings_summary(scoped_findings),
+        "comparisons": _comparison_summary(
+            scoped_comparisons,
+            0
+            if scope_applied
+            else _int(_mapping(contract.get("comparisons")).get("stale_count")),
+        ),
+        "coverage": coverage,
+        "data": {
+            "findings": scoped_findings,
+            "current_findings": [
+                finding for finding in scoped_findings if not finding.get("machine_stale")
+            ],
+            "comparisons": scoped_comparisons,
+        },
+    }
+    if drawing_scope is not None:
+        facts["drawing_scope"] = drawing_scope
+    return facts
+
+
+def _comparison_summary(
+    comparisons: Sequence[Mapping[str, Any]], stale_count: int = 0
+) -> dict[str, Any]:
+    groups = {
+        "equal": 0,
+        "different": 0,
+        "notComparable": 0,
+        "unresolved": 0,
+        "incomplete": 0,
+        "unknown": 0,
+    }
+    by_state: dict[str, int] = {}
+    for item in comparisons:
+        state = _text(item.get("comparison_state")) or "unknown"
+        by_state[state] = by_state.get(state, 0) + 1
+        group = comparison_group_key(state)
+        groups[group] = groups.get(group, 0) + 1
+    return {
+        "current": len(comparisons),
+        "stale": stale_count,
+        "equal": groups["equal"],
+        "different": groups["different"],
+        "not_comparable": groups["notComparable"],
+        "unresolved": groups["unresolved"],
+        "incomplete": groups["incomplete"],
+        "unknown": groups["unknown"],
+        "other": groups["unresolved"] + groups["incomplete"] + groups["unknown"],
+        "by_group": groups,
+        "group_labels": {
+            key: comparison_group_label(key) for key in groups
+        },
+        "by_state": by_state,
+        "different_revision_change": sum(
+            1
+            for item in comparisons
+            if item.get("comparison_state") == _STATE_DIFFERENT
+            and item.get("classification") == _REVISION_CHANGE
+        ),
+        "by_kind": _count_by(comparisons, "comparison_kind"),
+    }
+
+
+def _count_by(items: Iterable[Mapping[str, Any]], key: str) -> dict[str, int]:
+    counts: dict[str, int] = {}
+    for item in items:
+        value = _text(item.get(key), "unknown")
+        counts[value] = counts.get(value, 0) + 1
+    return counts
+
+
+def _input_ids_for_drawing(
+    contract: Mapping[str, Any], drawing_identifier: str
+) -> set[str]:
+    key = normalise(drawing_identifier)
+    found: set[str] = set()
+    for file in _sequence(_mapping(contract.get("inventory")).get("files")):
+        item = _mapping(file)
+        if normalise(item.get("drawing_identifier")) == key:
+            identifier = _text(item.get("input_id"))
+            if identifier:
+                found.add(identifier)
+    return found
+
+
+def _finding_matches_drawing(
+    finding: Mapping[str, Any], key: str, input_ids: set[str]
+) -> bool:
+    identifiers = list(finding.get("linked_drawings") or ()) + list(
+        finding.get("drawings") or ()
+    )
+    if any(normalise(identifier) == key for identifier in identifiers):
+        return True
+    if input_ids and set(finding.get("source_input_ids") or ()) & input_ids:
+        return True
+    return False
+
+
+# ---------------------------------------------------------------------------
+# Icelandic presentation (Layer 2)
+# ---------------------------------------------------------------------------
+
+
+def _n(value: Any) -> str:
+    return f"{_int(value):,}".replace(",", ".")
+
+
+def _coverage_label(status: str) -> str:
+    return _COVERAGE_STATUS_LABELS.get(status, status)
+
+
+def _review_status_is(status: str) -> str:
+    return _REVIEW_STATUS_LABELS.get(status, status)
+
+
+def _finding_line(item: Mapping[str, Any]) -> str:
+    identifier = f"#{_int(item.get('finding_id'))}"
+    title = _text(item.get("title_is"), "Athugasemd")
+    drawings = ", ".join(item.get("drawings") or ()) or "óþekkt teikning"
+    status = _review_status_is(_text(item.get("review_status"), "unreviewed"))
+    stale = " · eldri niðurstaða" if item.get("machine_stale") else ""
+    return f"{identifier} {title} ({drawings}; {status}{stale})"
+
+
+def _comparison_line(item: Mapping[str, Any]) -> str:
+    subject = (
+        _text(item.get("element_identifier"))
+        or _text(item.get("source_identifier"))
+        or "óþekkt auðkenni"
+    )
+    property_name = _text(item.get("property_name"), "eiginleiki")
+    unit = _text(item.get("unit"))
+    source = _text(item.get("source_value"), "?")
+    target = _text(item.get("target_value"), "?")
+    return (
+        f"{subject} · {property_name}: {source}{(' ' + unit) if unit else ''} "
+        f"á móti {target}{(' ' + unit) if unit else ''} "
+        f"({_text(item.get('source_drawing'), '?')} / {_text(item.get('target_drawing'), '?')})"
+    )
+
+
+def _public_facts(facts: Mapping[str, Any]) -> dict[str, Any]:
+    """Facts safe for transport: summaries and counts, no full row lists."""
+
+    public = {
+        key: value
+        for key, value in facts.items()
+        if key not in {"data", "drawing_scope"}
+    }
+    mark_scope = _mapping(public.get("mark_scope"))
+    if mark_scope:
+        public["mark_scope"] = {
+            key: value
+            for key, value in mark_scope.items()
+            if key not in {"findings", "comparisons"}
+        }
+    return public
+
+
+def _scope_prefix(facts: Mapping[str, Any]) -> str:
+    scoped = _mapping(facts.get("scope_applied"))
+    label = _text(scoped.get("label"))
+    if not label:
+        return ""
+    if _text(scoped.get("kind")) == "drawing":
+        return f"Fyrir teikningu {label}: "
+    return f"Fyrir auðkennið {label}: "
+
+
+def _scope_warnings(facts: Mapping[str, Any]) -> list[str]:
+    scope = _mapping(facts.get("scope"))
+    coverage = _mapping(facts.get("coverage"))
+    freshness = _mapping(coverage.get("source_freshness"))
+    warnings: list[str] = []
+    if freshness.get("stale"):
+        warnings.append(
+            "ATHUGIÐ: upprunateikningar hafa breyst, horfið eða eru ekki læsilegar "
+            "eftir greininguna. Niðurstöðurnar hér eru varðveittar sögulegar "
+            "niðurstöður og staðfesta ekki núverandi skrár."
+        )
+    elif freshness.get("verification_limited"):
+        warnings.append(
+            "ATHUGIÐ: ekki tókst að sannreyna að upprunateikningar séu óbreyttar. "
+            "Vélræn staðfesting er felld niður þar til sannreyning tekst."
+        )
+    if _text(scope.get("run_status")) not in {"completed", ""}:
+        warnings.append(
+            f"Athugið: keyrslan er ekki í lokastöðu (staða: {_text(scope.get('run_status'))})."
+        )
+    return warnings
+
+
+def _comparison_breakdown_text(summary: Mapping[str, Any], *, include_zero: bool = False) -> str:
+    labels = (
+        ("equal", "jafnir"),
+        ("different", "mismunandi"),
+        ("not_comparable", "ekki sambærilegir"),
+        ("unresolved", "óleystir"),
+        ("incomplete", "ófullnægjandi gögn"),
+        ("unknown", "óskilgreindir"),
+    )
+    parts = [
+        f"{label}: {_n(summary.get(key))}"
+        for key, label in labels
+        if include_zero or _int(summary.get(key))
+    ]
+    return ", ".join(parts) if parts else "engir"
+
+
+def _engineering_gap_text(reasons: Sequence[Any]) -> str:
+    labels = {
+        "alternative_read_required": "sumar síður voru ekki lesnar úr vektorgögnum",
+        "ocr_evidence_advisory": "OCR-gögn eru ráðgefandi",
+        "native_failed": "V1 samanburður mistókst",
+        "native_stopped": "V1 samanburður stöðvaðist",
+        "native_interrupted": "V1 samanburður rofnaði",
+        "native_paused": "V1 samanburður er í bið",
+        "native_incomplete": "V1 samanburður er ófullnægjandi",
+        "cross_comparison_limited": "fjölteikningssamanburður er takmarkaður",
+        "v2_partial_coverage": "V2 þekja er hlutlæg",
+    }
+    parts: list[str] = []
+    for reason in reasons:
+        text = _text(reason)
+        if not text:
+            continue
+        if text.startswith("native_"):
+            label = labels.get(text, f"V1 staða: {text[7:]}")
+        elif text.startswith("engineering_rules_"):
+            label = "verkfræðireglur lauk ekki"
+        else:
+            label = labels.get(text, text.replace("_", " "))
+        if label not in parts:
+            parts.append(label)
+    return "; ".join(parts)
+
+
+def _overview_answer(facts: Mapping[str, Any]) -> tuple[str, list[str]]:
+    findings = _mapping(facts.get("findings"))
+    comparisons = _mapping(facts.get("comparisons"))
+    coverage = _mapping(facts.get("coverage"))
+    coverage_status = _text(coverage.get("status"))
+    total = _int(findings.get("total"))
+    current = _int(findings.get("current"))
+    stale = _int(findings.get("stale"))
+    pending = _int(findings.get("pending_current"))
+    accepted = _int(findings.get("accepted_current"))
+    rejected = _int(findings.get("rejected_current"))
+    equal = _int(comparisons.get("equal"))
+    comparison_total = _int(comparisons.get("current"))
+    scope_prefix = _scope_prefix(facts)
+
+    if total == 0:
+        first = "Engar athugasemdir eru skráðar í þessari yfirferð."
+    elif total == 1:
+        first = (
+            "Í yfirferðinni er 1 skráð athugasemd. "
+            f"Í gildandi niðurstöðu: {_n(current)}. "
+            f"Eldri/úreltar: {_n(stale)}. "
+            f"Staða í gildandi niðurstöðu: {_n(pending)} óyfirfarin, "
+            f"{_n(accepted)} samþykkt, {_n(rejected)} hafnað."
+        )
+    else:
+        first = (
+            f"Í yfirferðinni eru {_n(total)} skráðar athugasemdir. "
+            f"Í gildandi niðurstöðu: {_n(current)}. "
+            f"Eldri/úreltar: {_n(stale)}. "
+            f"Staða í gildandi niðurstöðu: {_n(pending)} óyfirfarnar, "
+            f"{_n(accepted)} samþykktar, {_n(rejected)} hafnaðar."
+        )
+
+    if comparison_total == 0:
+        second = "Engir samanburðir eru skráðir í gildandi niðurstöðu."
+    elif comparison_total == 1:
+        second = f"Skráður er 1 samanburður: {_comparison_breakdown_text(comparisons)}."
+    else:
+        second = (
+            f"Skráðir eru {_n(comparison_total)} samanburðir: "
+            f"{_comparison_breakdown_text(comparisons)}."
+        )
+
+    engineering_complete = bool(coverage.get("engineering_complete"))
+    complete = (
+        coverage_status
+        in {
+            "fully_analyzed",
+            "analyzed_with_findings",
+            "analyzed_with_no_reportable_findings",
+        }
+        and engineering_complete
+    )
+    third = (
+        f"Þekja: {_coverage_label(coverage_status)} "
+        f"({_n(coverage.get('pages_evaluated'))} af {_n(coverage.get('pages_total'))} síðum metnar)."
+    )
+    if not engineering_complete:
+        gap_text = _engineering_gap_text(
+            _sequence(coverage.get("engineering_gap_reasons"))
+        )
+        third += " Verkfræðileg þekja er ekki full"
+        if gap_text:
+            third += f": {gap_text}"
+        third += "."
+    if comparison_total == 0:
+        caveat = (
+            "Engir samanburðir voru gerðir; það er ekki staðfesting á því að "
+            "teikningasafnið sé gallalaust."
+        )
+    elif equal == 0:
+        caveat = (
+            "Engir jafnir samanburðir voru skráðir; því er ekki hægt að fullyrða "
+            "að skráð mæligildi samsvari."
+        )
+    elif complete:
+        caveat = (
+            "Jöfn gildi staðfesta samræmi þeirra mæligilda sem voru borin saman; "
+            "þau staðfesta ekki hönnunina í heild."
+        )
+    else:
+        caveat = (
+            "Þekja er ekki full. Fjarvera athugasemda er ekki sönnun þess að "
+            "teikningasafnið sé gallalaust."
+        )
+    return scope_prefix + " ".join([first, second, third, caveat]), []
+
+
+def _findings_answer(facts: Mapping[str, Any]) -> tuple[str, list[str]]:
+    findings = _mapping(facts.get("findings"))
+    total = _int(findings.get("total"))
+    current = _int(findings.get("current"))
+    stale = _int(findings.get("stale"))
+    counts = _mapping(findings.get("current_by_review_status"))
+    if total == 0:
+        text = "Engar athugasemdir eru skráðar."
+    elif total == 1:
+        text = "Samtals er 1 athugasemd skráð."
+    else:
+        text = f"Samtals eru {_n(total)} athugasemdir skráðar."
+    text += (
+        f" Í gildandi niðurstöðu: {_n(current)}. "
+        f"Eldri/úreltar: {_n(stale)}."
+    )
+    if counts:
+        parts = ", ".join(
+            f"{_review_status_is(status)}: {_n(count)}"
+            for status, count in sorted(counts.items())
+        )
+        text += f" Staða í gildandi niðurstöðu: {parts}."
+    return _scope_prefix(facts) + text, []
+
+
+def _pending_answer(facts: Mapping[str, Any]) -> tuple[str, list[str]]:
+    findings = _mapping(facts.get("findings"))
+    pending = _int(findings.get("pending_current"))
+    stale_pending = _int(findings.get("pending_stale"))
+    if pending == 0:
+        text = "Engar athugasemdir í gildandi niðurstöðu bíða yfirferðar."
+    elif pending == 1:
+        text = "1 athugasemd í gildandi niðurstöðu bíður yfirferðar."
+    else:
+        text = f"{_n(pending)} athugasemdir í gildandi niðurstöðu bíða yfirferðar."
+    if stale_pending:
+        text += (
+            f" Auk þess eru {_n(stale_pending)} eldri athugasemdir óyfirfarnar; "
+            "þær eru varðveittar sem saga en teljast ekki með í gildandi niðurstöðu."
+        )
+    return _scope_prefix(facts) + text, []
+
+
+def _review_status_answer(
+    facts: Mapping[str, Any], status: str, label: str
+) -> tuple[str, list[str]]:
+    findings = _mapping(facts.get("findings"))
+    rejected = _int(findings.get("rejected"))
+    accepted = _int(findings.get("accepted"))
+    count = rejected if status == "rejected" else accepted
+    current = (
+        _int(findings.get("rejected_current"))
+        if status == "rejected"
+        else _int(findings.get("accepted_current"))
+    )
+    if status == "rejected":
+        text = (
+            (
+                "1 athugasemd hefur verið hafnað. Hafnaðar athugasemdir "
+                if count == 1
+                else f"{_n(count)} athugasemdum hefur verið hafnað. Hafnaðar athugasemdir "
+            )
+            + "eru varðveittar í yfirferðarsögunni og eru ekki taldar með í "
+            "sjálfgefna virka listanum."
+        )
+    else:
+        text = (
+            (
+                "1 athugasemd hefur verið samþykkt. Samþykkt er "
+                if count == 1
+                else f"{_n(count)} athugasemdir hafa verið samþykktar. Samþykkt er "
+            )
+            + "mannleg ákvörðun og er aðskilin frá upprunalegri alvarleikaflokkun "
+            "vélarinnar."
+        )
+    if current != count:
+        text += (
+            f" Þar af eru {_n(current)} í gildandi niðurstöðu; "
+            f"{_n(count - current)} eru eldri eða úreltar."
+        )
+    return _scope_prefix(facts) + text, []
+
+
+def _drawing_findings_answer(facts: Mapping[str, Any]) -> tuple[str, list[str]]:
+    scoped = _mapping(facts.get("scope_applied"))
+    label = _text(scoped.get("label"))
+    kind = _text(scoped.get("kind"))
+    if kind == "mark":
+        subject = f"auðkennið {label}"
+    else:
+        subject = f"teikningu {label}"
+    data = _mapping(facts.get("data"))
+    items = list(data.get("findings") or ())
+    current = [item for item in items if not item.get("machine_stale")]
+    comparisons = list(data.get("comparisons") or ())
+    if not items:
+        text = (
+            f"Engar athugasemdir eru skráðar fyrir {subject}. "
+            "Það staðfestir ekki að hún sé rétt."
+        )
+    else:
+        if len(items) == 1:
+            text = (
+                f"Fyrir {subject} er 1 athugasemd skráð; "
+                f"{_n(len(current))} í gildandi niðurstöðu."
+            )
+        else:
+            text = (
+                f"Fyrir {subject} eru {_n(len(items))} athugasemdir skráðar; "
+                f"{_n(len(current))} þeirra eru í gildandi niðurstöðu."
+            )
+    if comparisons:
+        text += (
+            " Auk þess er 1 samanburður skráður fyrir hana."
+            if len(comparisons) == 1
+            else f" Auk þess eru {_n(len(comparisons))} samanburðir skráðir fyrir hana."
+        )
+    return text, []
+
+
+def _unresolved_answer(facts: Mapping[str, Any]) -> tuple[str, list[str]]:
+    current = list(_mapping(facts.get("data")).get("current_findings") or ())
+    open_findings = [
+        finding
+        for finding in current
+        if _text(finding.get("review_status"), "unreviewed")
+        not in _CLOSED_STATUSES
+    ]
+    grouped: dict[str, int] = {}
+    for finding in open_findings:
+        drawings = finding.get("drawings") or ["óþekkt teikning"]
+        for drawing in drawings:
+            grouped[drawing] = grouped.get(drawing, 0) + 1
+    questions = _int(_mapping(facts.get("coverage")).get("questions_open"))
+    if not grouped:
+        text = "Engar teikningar hafa opin eða óyfirfarin atriði í gildandi niðurstöðu."
+    elif len(grouped) == 1:
+        text = (
+            "1 teikning er með opin eða óyfirfarin atriði "
+            f"({_n(len(open_findings))} atriði samtals)."
+        )
+    else:
+        text = (
+            f"{_n(len(grouped))} teikningar eru með opin eða óyfirfarin atriði "
+            f"({_n(len(open_findings))} atriði samtals)."
+        )
+    if questions:
+        text += (
+            f" Auk þess eru {_n(questions)} opin greiningarspurningar skráðar; "
+            "þær eru ekki athugasemdir og eru ekki staðfesting á villu."
+        )
+    return _scope_prefix(facts) + text, []
+
+
+def _comparison_answer(
+    facts: Mapping[str, Any], mode: str
+) -> tuple[str, list[str]]:
+    comparisons = _mapping(facts.get("comparisons"))
+    total = _int(comparisons.get("current"))
+    equal = _int(comparisons.get("equal"))
+    different = _int(comparisons.get("different"))
+    revision_change = _int(comparisons.get("different_revision_change"))
+    prefix = _scope_prefix(facts)
+
+    def scope(sentence: str) -> str:
+        if not prefix:
+            return sentence
+        return f"{prefix}{sentence[0].lower()}{sentence[1:]}"
+
+    if total == 0:
+        return (
+            scope(
+                "Engir samanburðir eru skráðir í gildandi niðurstöðu. "
+                "Það staðfestir ekki að teikningasafnið sé gallalaust."
+            ),
+            [],
+        )
+    if mode == "count":
+        if total == 1:
+            sentence = (
+                "Skráður er 1 samanburður í gildandi niðurstöðu: "
+                f"{_comparison_breakdown_text(comparisons)}."
+            )
+        else:
+            sentence = (
+                f"Skráðir eru {_n(total)} samanburðir í gildandi niðurstöðu: "
+                f"{_comparison_breakdown_text(comparisons)}."
+            )
+        return scope(sentence), []
+    if mode == "equal":
+        if equal == 0:
+            sentence = "Engir jafnir samanburðir eru skráðir."
+        elif equal == 1:
+            sentence = "1 samanburður er jafn."
+        else:
+            sentence = f"{_n(equal)} samanburðir eru jafnir."
+        text = scope(sentence) + (
+            " Jafn samanburður þýðir að skráð mæligildi samsvara; hann staðfestir "
+            "ekki hönnunina í heild."
+        )
+        return text, []
+    if mode == "different":
+        if different == 0:
+            text = scope(
+                "Engir mismunandi eða ósamræmdir samanburðir eru skráðir í "
+                "gildandi niðurstöðu. Það þýðir aðeins að þau gildi sem voru borin "
+                "saman stemma, ekki að allar teikningar séu réttar."
+            )
+        else:
+            if different == 1:
+                sentence = "1 samanburður sýnir mismunandi eða ósamræmt gildi."
+            else:
+                sentence = (
+                    f"{_n(different)} samanburðir sýna mismunandi eða ósamræmd gildi."
+                )
+            text = scope(
+                sentence
+                + (
+                    " Það er vélræn ábending"
+                    if different == 1
+                    else " Þau eru vélrænar ábendingar"
+                )
+                + " sem krefst yfirferðar, ekki staðfest hönnunarvilla."
+            )
+            if revision_change:
+                text += (
+                    f" Þar af eru {_n(revision_change)} skráðar breytingar milli "
+                    "útgáfa (revision_change), sem eru venjuleg þróun teikningar "
+                    "en ekki misræmi."
+                )
+        return text, []
+    if total == 1:
+        sentence = (
+            "Skráður er 1 samanburður í gildandi niðurstöðu: "
+            f"{_comparison_breakdown_text(comparisons)}."
+        )
+    else:
+        sentence = (
+            f"Skráðir eru {_n(total)} samanburðir í gildandi niðurstöðu: "
+            f"{_comparison_breakdown_text(comparisons)}."
+        )
+    return scope(sentence), []
+
+
+def _freshness_suffix(coverage: Mapping[str, Any]) -> str:
+    freshness = _mapping(coverage.get("source_freshness"))
+    if freshness.get("stale"):
+        return (
+            " Upprunateikningar hafa breyst eftir greininguna; niðurstöðurnar "
+            "staðfesta ekki núverandi skrár."
+        )
+    if freshness.get("verification_limited"):
+        return (
+            " Ekki tókst að sannreyna óbreyttar upprunateikningar; vélræn "
+            "staðfesting er felld niður."
+        )
+    return ""
+
+
+def _coverage_answer(facts: Mapping[str, Any], mode: str) -> tuple[str, list[str]]:
+    coverage = _mapping(facts.get("coverage"))
+    status = _text(coverage.get("status"), "not_evaluated")
+    pages_evaluated = _int(coverage.get("pages_evaluated"))
+    pages_total = _int(coverage.get("pages_total"))
+    extraction = _mapping(coverage.get("extraction"))
+    identity = _mapping(coverage.get("identity"))
+    ocr = _mapping(coverage.get("ocr"))
+    native = _mapping(coverage.get("native"))
+    questions = _int(coverage.get("questions_open"))
+    vlm = _mapping(coverage.get("vlm"))
+
+    if mode == "ocr":
+        required = _int(ocr.get("required_pages"))
+        completed = _int(ocr.get("completed_pages"))
+        regions_total = _int(ocr.get("regions_total"))
+        regions_completed = _int(ocr.get("regions_completed"))
+        annotations = _int(ocr.get("annotations_total"))
+        corroborated = _int(ocr.get("geometry_corroborated"))
+        admitted = _int(ocr.get("comparison_admitted"))
+        if required == 0 and annotations == 0:
+            return (
+                "Nei, staðbundið OCR var ekki notað í þessari yfirferð "
+                "(engar síður þurftu aðra lestur og engir OCR-textar eru skráðir). "
+                "Vektorgögn PDF-skrárnar voru notuð þar sem þau voru til staðar.",
+                [],
+            )
+        if required == 0 and annotations:
+            text = (
+                "Engin síða þurfti OCR í þessari keyrslu, en OCR-textar eru "
+                "skráðir frá fyrri vinnslu. "
+            )
+        elif completed == 0:
+            text = (
+                f"OCR var nauðsynlegt á {_n(required)} síðum en engin síða var "
+                "OCR-uð. Því er ekki hægt að fullyrða að OCR hafi skilað texta."
+            )
+        else:
+            if required == 1 and completed == 1:
+                text = (
+                    "Já, staðbundið OCR var notað: 1 síða þurfti aðra lestur og "
+                    "var OCR-uð. "
+                )
+            else:
+                text = (
+                    f"Já, staðbundið OCR var notað: {_n(completed)} af {_n(required)} "
+                    "síðum sem þurftu aðra lestur voru OCR-aðar. "
+                )
+            if regions_total:
+                text += (
+                    f"OCR var unnið á {_n(regions_completed)} af "
+                    f"{_n(regions_total)} svæðum. "
+                )
+        if annotations == 0:
+            text += "Engir málsetningartextar fundust með OCR."
+        elif annotations == 1:
+            text += "1 málsetningartexti fannst með OCR."
+        else:
+            text += f"{_n(annotations)} málsetningartextar fundust með OCR."
+        if annotations:
+            corroborated_text = (
+                "1 þeirra fékk óháða sannreyningu"
+                if corroborated == 1
+                else f"{_n(corroborated)} þeirra fengu óháða sannreyningu"
+            )
+            admitted_text = (
+                "1 var notaður"
+                if admitted == 1
+                else f"{_n(admitted)} voru notaðir"
+            )
+            text += (
+                f" {corroborated_text} úr vektorrúmfræði og mælikvarða og "
+                f"{admitted_text} í verkfræðilegan samanburð. OCR-texti einn og "
+                "sér er ekki verkfræðileg sönnun."
+            )
+        return text, []
+
+    if mode == "vlm":
+        if not vlm.get("available"):
+            note = _text(vlm.get("note_is"))
+            return (
+                note
+                or "Staðbundin myndgervigreind (VLM) var ekki keyrð í þessari yfirferð.",
+                [],
+            )
+        admitted = _int(vlm.get("engineering_admitted"))
+        comparisons_created = _int(vlm.get("comparisons_created"))
+        findings_created = _int(vlm.get("findings_created"))
+        planned = _int(vlm.get("planned"))
+        calls = _int(vlm.get("model_calls"))
+        candidates = _int(vlm.get("visual_candidates"))
+        status = _text(vlm.get("status"), "not_run")
+        status_label = _text(vlm.get("status_label"), status)
+        if calls == 0:
+            if status in {"not_applicable", "not_requested", "not_configured"}:
+                text = f"Staðbundið VLM var ekki viðeigandi (staða: {status_label})."
+            elif status == "failed":
+                text = (
+                    "Staðbundið VLM var reynt en mistókst áður en líkan var kallað "
+                    f"(staða: {status_label})."
+                )
+            else:
+                text = f"Staðbundið VLM var ekki notað (staða: {status_label})."
+            if candidates:
+                text += f" {_n(candidates)} tillögur eru skráðar sem ráðgefandi."
+            return text, []
+        text = (
+            f"Já, staðbundið VLM var notað: {_n(calls)} af {_n(planned)} "
+            f"fyrirspurnum keyrðar (staða: {status_label})."
+        )
+        if status != "completed":
+            text += " Passinu lauk ekki."
+        if candidates:
+            text += f" {_n(candidates)} tillögur voru skráðar sem ráðgefandi."
+        if admitted or comparisons_created or findings_created:
+            text += (
+                f" {_n(admitted)} tillögur voru samþykktar inn í verkfræðilega "
+                f"greiningu og leiddu til {_n(comparisons_created)} samanburða og "
+                f"{_n(findings_created)} athugasemda."
+            )
+        else:
+            text += (
+                " Engin tillaga var samþykkt og VLM bætti engu við verkfræðilegar "
+                "niðurstöður. Það er ráðgefandi og hefur enga verkfræðilega heimild."
+            )
+        return text, []
+
+    if mode == "why_not_compared":
+        native_status = _text(native.get("status"))
+        native_pairs = _int(native.get("pairs_considered"))
+        refused = _int(native.get("pairs_refused"))
+        cross_view_admitted = _int(native.get("cross_view_pairs_admitted"))
+        cross_revision_admitted = _int(native.get("cross_revision_pairs_admitted"))
+        pair_coverage = _mapping(coverage.get("comparison_pair_coverage"))
+        parts = [
+            "Ástæður þess að samanburður var ekki gerður koma úr skráðri þekju, "
+            "ekki úr ágiskun."
+        ]
+        if not native_status:
+            parts.append(
+                "V1 samanburðarstaða er ekki skráð; því er ekki hægt að fullyrða "
+                "að leit hafi farið fram."
+            )
+        elif native_status != "completed":
+            parts.append(
+                f"V1 samanburði lauk ekki (staða: {native_status}); því er ekki "
+                "hægt að fullyrða að enginn samanburðarhæfur þáttur hafi fundist."
+            )
+        elif (
+            native_pairs == 0
+            and cross_view_admitted == 0
+            and cross_revision_admitted == 0
+        ):
+            parts.append(
+                "V1 samanburður lauk og fann engan samanburðarhæfan þátt "
+                "(engar samanburðarhæfar málsetningar með sama auðkenni)."
+            )
+        else:
+            parts.append(
+                f"V1 skoðaði {_n(native_pairs)} möguleg pör og hafnaði {_n(refused)}."
+            )
+        if cross_view_admitted:
+            parts.append(
+                f"Fjölteikningssamanburður (sama blað, ólíkar séðar) samþykkti "
+                f"{_n(cross_view_admitted)} pör."
+            )
+        if cross_revision_admitted:
+            parts.append(
+                f"Útgáfusamanburður samþykkti {_n(cross_revision_admitted)} pör."
+            )
+        if _int(pair_coverage.get("pairs_not_eligible")):
+            parts.append(
+                f"{_n(pair_coverage.get('pairs_not_eligible'))} pör voru ekki "
+                "gjaldgeng í samanburð."
+            )
+        if _int(ocr.get("annotations_total")):
+            parts.append(
+                f"{_n(ocr.get('annotations_total'))} OCR-textar fundust en "
+                f"aðeins {_n(ocr.get('comparison_admitted'))} þeirra voru notaðir "
+                "í samanburð; OCR-texti einn og sér er ráðgefandi."
+            )
+        refusal_counts = _mapping(native.get("refusal_counts"))
+        if refusal_counts:
+            parts.append(
+                "Skráðar höfnunarástæður: "
+                + ", ".join(
+                    f"{key} ({_n(value)})" for key, value in sorted(refusal_counts.items())
+                )
+                + "."
+            )
+        if _int(extraction.get("alternative_required")):
+            parts.append(
+                f"{_n(extraction.get('alternative_required'))} síður þurftu aðra "
+                "lestur og höfðu ekki fulla vektorrúmfræði og mælikvarða."
+            )
+        if not coverage.get("engineering_complete"):
+            gap_text = _engineering_gap_text(
+                _sequence(coverage.get("engineering_gap_reasons"))
+            )
+            if gap_text:
+                parts.append(f"Verkfræðileg þekja er ekki full: {gap_text}.")
+        return " ".join(parts) + _freshness_suffix(coverage), []
+
+    # coverage.limitations
+    parts = [
+        f"Þekja: {_coverage_label(status)} ({_n(pages_evaluated)} af "
+        f"{_n(pages_total)} síðum metnar)."
+    ]
+    if _int(extraction.get("alternative_required")):
+        alternative = _int(extraction.get("alternative_required"))
+        parts.append(
+            (
+                "1 síða þurfti aðra lestur (t.d. OCR) og var ekki lesin úr "
+                "vektorgögnum PDF-skrárinnar."
+                if alternative == 1
+                else f"{_n(alternative)} síður þurftu aðra lestur (t.d. OCR) og "
+                "voru ekki lesnar úr vektorgögnum PDF-skrárinnar."
+            )
+        )
+    if _int(extraction.get("failed")):
+        failed = _int(extraction.get("failed"))
+        parts.append(
+            "1 síða mistókst í lestri."
+            if failed == 1
+            else f"{_n(failed)} síður mistókust í lestri."
+        )
+    if _int(identity.get("ambiguous")):
+        ambiguous = _int(identity.get("ambiguous"))
+        parts.append(
+            "1 síða hefur tvíræða auðkenningu."
+            if ambiguous == 1
+            else f"{_n(ambiguous)} síður hafa tvíræða auðkenningu."
+        )
+    if _int(identity.get("unresolved")):
+        unresolved = _int(identity.get("unresolved"))
+        parts.append(
+            "1 síða hefur óleyst auðkenni."
+            if unresolved == 1
+            else f"{_n(unresolved)} síður hafa óleyst auðkenni."
+        )
+    if _int(ocr.get("required_pages")):
+        ocr_required = _int(ocr.get("required_pages"))
+        ocr_completed = _int(ocr.get("completed_pages"))
+        parts.append(
+            f"OCR: {_n(ocr_completed)} af {_n(ocr_required)} síðum voru OCR-aðar."
+        )
+    if _int(ocr.get("annotations_total")):
+        annotations = _int(ocr.get("annotations_total"))
+        corroborated = _int(ocr.get("geometry_corroborated"))
+        admitted = _int(ocr.get("comparison_admitted"))
+        parts.append(
+            (
+                "1 málsetningartexti fannst; "
+                if annotations == 1
+                else f"{_n(annotations)} málsetningartextar fundust; "
+            )
+            + (
+                "1 fékk staðfesta rúmfræði og mælikvarða"
+                if corroborated == 1
+                else f"{_n(corroborated)} fengu staðfesta rúmfræði og mælikvarða"
+            )
+            + (
+                " og 1 var notaður í samanburð."
+                if admitted == 1
+                else f" og {_n(admitted)} voru notaðir í samanburð."
+            )
+        )
+    native_status = _text(native.get("status"))
+    cross_view_admitted = _int(native.get("cross_view_pairs_admitted"))
+    cross_revision_admitted = _int(native.get("cross_revision_pairs_admitted"))
+    if native_status and native_status != "completed":
+        parts.append(f"V1 samanburður lauk ekki (staða: {native_status}).")
+    elif native_status == "completed":
+        if (
+            _int(native.get("pairs_considered")) == 0
+            and cross_view_admitted == 0
+            and cross_revision_admitted == 0
+        ):
+            parts.append(
+                "V1 samanburður fann engan samanburðarhæfan þátt; það er ekki "
+                "staðfesting á því að teikningarnar stemmi."
+            )
+        refused_pairs = _int(native.get("pairs_refused"))
+        if refused_pairs:
+            parts.append(
+                "Hafnað var 1 mögulegum samanburði."
+                if refused_pairs == 1
+                else f"Hafnað var {_n(refused_pairs)} mögulegum samanburðum."
+            )
+    if questions:
+        parts.append(
+            "1 opin greiningarspurning er skráð."
+            if questions == 1
+            else f"{_n(questions)} opnar greiningarspurningar eru skráðar."
+        )
+    if vlm.get("available") and _int(vlm.get("model_calls")) > 0:
+        parts.append(
+            f"Staðbundið VLM var notað ({_n(vlm.get('model_calls'))} líkanköll) "
+            f"en samþykkti {_n(vlm.get('engineering_admitted'))} verkfræðileg atriði."
+        )
+    else:
+        parts.append("Staðbundið VLM var ekki notað.")
+    if not coverage.get("engineering_complete"):
+        gap_text = _engineering_gap_text(
+            _sequence(coverage.get("engineering_gap_reasons"))
+        )
+        if gap_text:
+            parts.append(f"Verkfræðileg þekja er ekki full: {gap_text}.")
+    parts.append(
+        "Niðurstöður ná aðeins til þeirra samanburða sem voru gerðir; þær staðfesta "
+        "ekki hönnunina í heild."
+        if _int(_mapping(facts.get("findings")).get("total"))
+        else "Fjarvera athugasemda er ekki sönnun þess að teikningasafnið sé gallalaust."
+    )
+    return " ".join(parts) + _freshness_suffix(coverage), []
+
+
+def _by_id_answer(facts: Mapping[str, Any]) -> tuple[str, list[str]]:
+    parameters = _mapping(facts.get("parameters"))
+    identifier = _int(parameters.get("finding_id"))
+    requested_kind = _text(parameters.get("finding_kind"))
+    findings = list(_mapping(facts.get("data")).get("findings") or ())
+    match = next(
+        (
+            item
+            for item in findings
+            if _int(item.get("finding_id")) == identifier
+            and (
+                not requested_kind
+                or _text(item.get("finding_kind")) == requested_kind
+            )
+        ),
+        None,
+    )
+    if match is None:
+        return (
+            f"Ég finn enga athugasemd númer {_n(identifier)} í þessari yfirferð.",
+            [],
+        )
+    text = _finding_line(match)
+    summary = _text(match.get("summary_is"))
+    if summary:
+        text += f". {summary}"
+    uncertainty = _text(match.get("uncertainty_is"))
+    if uncertainty:
+        text += f" Óvissa: {uncertainty}"
+    return text, []
+
+
+def _unsupported_answer() -> str:
+    examples = " · ".join(
+        f"„{item['question']}“" for item in SUPPORTED_INTENTS[:_EXAMPLE_LIMIT]
+    )
+    return (
+        "Ég get ekki svarað þessari spurningu með sannreyindum gögnum úr "
+        "yfirferðinni. Stuðningsspurningar eru til dæmis: " + examples + "."
+    )
+
+
+def _clarification_answer(
+    interpretation: Mapping[str, Any],
+) -> tuple[str, list[str]]:
+    parameters = _mapping(interpretation.get("parameters"))
+    candidates = list(parameters.get("drawing_candidates") or ())
+    status = _text(parameters.get("drawing_status"))
+    if candidates:
+        return (
+            "Ég þarf að vita hvaða teikningu þú átt við. Fundust fleiri en ein "
+            "möguleg auðkenni: " + ", ".join(candidates) + ".",
+            candidates,
+        )
+    if status == "not_found":
+        token = _text(parameters.get("drawing_token"))
+        return (
+            f"Ég finn ekki teikninguna „{token}“ í þessari yfirferð. "
+            "Athugaðu auðkennið eða spurðu um aðra teikningu.",
+            [],
+        )
+    if _text(parameters.get("mark_status")) == "ambiguous":
+        mark_candidates = [str(item) for item in parameters.get("mark_candidates") or ()]
+        return (
+            "Ég þarf að vita hvaða auðkenni þú átt við. Fundust fleiri en eitt "
+            "mögulegt auðkenni: " + ", ".join(mark_candidates) + ".",
+            mark_candidates,
+        )
+    if _text(parameters.get("mark_status")) == "not_found":
+        token = _text(parameters.get("mark_token"))
+        return (
+            f"Ég finn ekki auðkennið „{token}“ í þessari yfirferð. "
+            "Athugaðu auðkennið eða spurðu um aðra teikningu.",
+            [],
+        )
+    if status == "absent":
+        return (
+            "Hvaða teikningu áttirðu við? Nefndu auðkenni teikningar, til dæmis "
+            "C50.137.",
+            [],
+        )
+    return ("Ég þarf skýrari spurningu til að svara með gögnum yfirferðarinnar.", [])
+
+
+# ---------------------------------------------------------------------------
+# Public entry points
+# ---------------------------------------------------------------------------
+
+
+def assistant_info() -> dict[str, Any]:
+    """The explicit supported-question contract (no database access)."""
+
+    return {
+        "contract": ASSISTANT_CONTRACT,
+        "version": ASSISTANT_VERSION,
+        "language": "is",
+        "capabilities": dict(ASSISTANT_CAPABILITIES),
+        "intents": [dict(item) for item in SUPPORTED_INTENTS],
+        "examples": [dict(item) for item in SUPPORTED_INTENTS[:_EXAMPLE_LIMIT]],
+        "grounding": (
+            "Svar er reiknað úr vistuðum niðurstöðum yfirferðarinnar "
+            "(review_contract). Engin net-, líkan- eða gervigreindarbeiðni er gerð."
+        ),
+    }
+
+
+def answer_question(
+    contract: Mapping[str, Any],
+    question: str,
+    *,
+    project_id: str | None = None,
+) -> dict[str, Any]:
+    """Answer one question from the authoritative review contract.
+
+    ``contract`` must be the exact :func:`build_review_contract` projection for
+    the selected project/run. No database write, provider call or model load is
+    performed.
+    """
+
+    interpretation = interpret_question(question, contract)
+    intent = _text(interpretation.get("intent"), "unsupported")
+    parameters = _mapping(interpretation.get("parameters"))
+
+    payload: dict[str, Any] = {
+        "contract": ASSISTANT_CONTRACT,
+        "version": ASSISTANT_VERSION,
+        "question": _text(question),
+        "intent": intent,
+        "supported": bool(interpretation.get("supported")),
+        "parameters": dict(parameters),
+        "scope": {
+            "project_id": project_id,
+            "run_id": _text(_mapping(contract.get("run")).get("run_id")),
+            "contract_version": _text(contract.get("contract_version")),
+            "generated_at": _text(contract.get("generated_at")),
+        },
+        "status": "answered",
+        "answer_is": "",
+        "warnings_is": [],
+        "items": [],
+        "evidence_links": [],
+        "facts": {},
+        "data_layer": {},
+    }
+
+    if not interpretation.get("supported"):
+        payload["status"] = "unsupported"
+        payload["answer_is"] = _unsupported_answer()
+        payload["data_layer"] = {
+            "supported_intents": [item["id"] for item in SUPPORTED_INTENTS],
+            "reason": _text(interpretation.get("reason")),
+        }
+        return payload
+
+    reference_problem = (
+        _text(parameters.get("drawing_status")) in {"ambiguous", "not_found"}
+        or _text(parameters.get("mark_status")) in {"ambiguous", "not_found"}
+    )
+    missing_drawing_for_intent = (
+        intent == "findings.for_drawing"
+        and not parameters.get("drawing_identifier")
+        and not parameters.get("mark")
+        and _text(parameters.get("drawing_status")) == "absent"
+    )
+    if reference_problem or missing_drawing_for_intent:
+        payload["status"] = (
+            "not_found"
+            if _text(parameters.get("drawing_status")) == "not_found"
+            or _text(parameters.get("mark_status")) == "not_found"
+            else "clarification_required"
+        )
+        text, candidates = _clarification_answer(interpretation)
+        payload["answer_is"] = text
+        payload["clarification"] = {
+            "kind": (
+                "mark"
+                if _text(parameters.get("mark_status")) in {"ambiguous", "not_found"}
+                and not parameters.get("drawing_identifier")
+                else "drawing_identifier"
+            ),
+            "candidates": candidates,
+        }
+        payload["data_layer"] = {"interpretation": interpretation}
+        return payload
+
+    facts = retrieve_facts(contract, interpretation)
+    payload["warnings_is"] = _scope_warnings(facts)
+    coverage = _mapping(facts.get("coverage"))
+
+    # A resolved reference in a run-level coverage question would be silently
+    # ignored; refuse it instead of answering a different question.
+    if (
+        intent.startswith("coverage.")
+        and (
+            parameters.get("drawing_identifier")
+            or parameters.get("mark")
+        )
+    ):
+        payload["status"] = "unsupported"
+        payload["answer_is"] = (
+            "Þekja og takmarkanir eru skráð fyrir yfirferðina í heild. "
+            "Ekki er hægt að takmarka þá spurningu við eina teikningu eða eitt "
+            "auðkenni; spurðu um alla yfirferðina."
+        )
+        payload["facts"] = _public_facts(facts)
+        payload["data_layer"] = {
+            "intent": intent,
+            "parameters": dict(parameters),
+            "technical_limitations": list(coverage.get("technical_limitations") or ()),
+        }
+        return payload
+
+    if intent == "findings.by_id":
+        identifier = _int(parameters.get("finding_id"))
+        requested_kind = _text(parameters.get("finding_kind"))
+        matches = [
+            item
+            for item in _mapping(facts.get("data")).get("findings") or ()
+            if _int(item.get("finding_id")) == identifier
+            and (not requested_kind or _text(item.get("finding_kind")) == requested_kind)
+        ]
+        if len(matches) > 1:
+            items, links = _items_for_intent(intent, facts)
+            payload["status"] = "clarification_required"
+            payload["answer_is"] = (
+                f"Ég fann {len(matches)} athugasemdir númer {_n(identifier)}: "
+                + "; ".join(
+                    f"{_text(item.get('finding_kind'))} #{_int(item.get('finding_id'))} "
+                    f"({_text(item.get('title_is'), 'án titils')})"
+                    for item in matches
+                )
+                + ". Segðu mér hvora þú átt við."
+            )
+            payload["items"] = items
+            payload["evidence_links"] = links
+            payload["clarification"] = {
+                "kind": "finding_id",
+                "candidates": [
+                    f"{_text(item.get('finding_kind'))} #{_int(item.get('finding_id'))}"
+                    for item in matches
+                ],
+                "questions": [
+                    f"Hvað segir athugasemd {_text(item.get('finding_kind'))} "
+                    f"{_int(item.get('finding_id'))}?"
+                    for item in matches
+                ],
+            }
+            payload["facts"] = _public_facts(facts)
+            payload["data_layer"] = {
+                "intent": intent,
+                "parameters": dict(parameters),
+                "technical_limitations": list(
+                    coverage.get("technical_limitations") or ()
+                ),
+            }
+            return payload
+
+    if intent == "overview.summary":
+        text, _ = _overview_answer(facts)
+    elif intent == "findings.count":
+        text, _ = _findings_answer(facts)
+    elif intent == "findings.pending":
+        text, _ = _pending_answer(facts)
+    elif intent == "findings.rejected":
+        text, _ = _review_status_answer(facts, "rejected", "hafnað")
+    elif intent == "findings.accepted":
+        text, _ = _review_status_answer(facts, "accepted", "samþykkt")
+    elif intent == "findings.for_drawing":
+        text, _ = _drawing_findings_answer(facts)
+    elif intent == "drawings.unresolved":
+        text, _ = _unresolved_answer(facts)
+    elif intent == "comparisons.count":
+        text, _ = _comparison_answer(facts, "count")
+    elif intent == "comparisons.equal":
+        text, _ = _comparison_answer(facts, "equal")
+    elif intent == "comparisons.different":
+        text, _ = _comparison_answer(facts, "different")
+    elif intent == "comparisons.list":
+        text, _ = _comparison_answer(facts, "list")
+    elif intent == "coverage.ocr":
+        text, _ = _coverage_answer(facts, "ocr")
+    elif intent == "coverage.vlm":
+        text, _ = _coverage_answer(facts, "vlm")
+    elif intent == "coverage.why_not_compared":
+        text, _ = _coverage_answer(facts, "why_not_compared")
+    elif intent == "coverage.limitations":
+        text, _ = _coverage_answer(facts, "limitations")
+    elif intent == "findings.by_id":
+        text, _ = _by_id_answer(facts)
+    elif intent == "findings.list":
+        text, _ = _findings_answer(facts)
+    else:  # pragma: no cover - table is exhaustive above
+        payload["status"] = "unsupported"
+        payload["answer_is"] = _unsupported_answer()
+        return payload
+
+    items, links = _items_for_intent(intent, facts)
+    payload["answer_is"] = text
+    payload["items"] = items
+    payload["evidence_links"] = links
+    payload["facts"] = _public_facts(facts)
+    payload["data_layer"] = {
+        "intent": intent,
+        "parameters": dict(parameters),
+        "technical_limitations": list(coverage.get("technical_limitations") or ()),
+    }
+    return payload
+
+
+def _items_for_intent(
+    intent: str, facts: Mapping[str, Any]
+) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
+    data = _mapping(facts.get("data"))
+    current = list(data.get("current_findings") or ())
+    all_findings = list(data.get("findings") or ())
+    comparisons = list(data.get("comparisons") or ())
+
+    items: list[dict[str, Any]] = []
+    if intent == "overview.summary":
+        items = [
+            {
+                "kind": "summary",
+                "findings_current": _int(_mapping(facts.get("findings")).get("current")),
+                "comparisons_current": _int(
+                    _mapping(facts.get("comparisons")).get("current")
+                ),
+            }
+        ]
+    elif intent == "findings.count":
+        # A count question returns the exact count and review-state breakdown in
+        # the answer/facts; it does not dump every finding into the transport.
+        items = []
+    elif intent == "findings.list":
+        items = sorted(
+            all_findings,
+            key=lambda item: (bool(item.get("machine_stale")), _int(item.get("finding_id"))),
+        )[:50]
+    elif intent == "findings.pending":
+        items = [
+            item
+            for item in current
+            if _text(item.get("review_status"), "unreviewed") in _PENDING_STATUSES
+        ][:50]
+    elif intent == "findings.rejected":
+        items = [item for item in all_findings if _text(item.get("review_status")) == "rejected"][:50]
+    elif intent == "findings.accepted":
+        items = [item for item in all_findings if _text(item.get("review_status")) == "accepted"][:50]
+    elif intent == "findings.for_drawing":
+        items = sorted(
+            list(_mapping(facts.get("data")).get("findings") or ()),
+            key=lambda item: (bool(item.get("machine_stale")), _int(item.get("finding_id"))),
+        )[:50]
+    elif intent == "drawings.unresolved":
+        grouped: dict[str, dict[str, Any]] = {}
+        for finding in current:
+            if _text(finding.get("review_status"), "unreviewed") in _CLOSED_STATUSES:
+                continue
+            for drawing in finding.get("drawings") or ["óþekkt teikning"]:
+                entry = grouped.setdefault(
+                    drawing,
+                    {"kind": "drawing", "drawing_identifier": drawing, "finding_count": 0,
+                     "unreviewed": 0},
+                )
+                entry["finding_count"] += 1
+                if _text(finding.get("review_status"), "unreviewed") in _PENDING_STATUSES:
+                    entry["unreviewed"] += 1
+        items = sorted(grouped.values(), key=lambda item: item["drawing_identifier"])
+    elif intent == "comparisons.count":
+        items = [
+            {"kind": "summary", **_comparison_counts(facts)}
+        ]
+    elif intent == "comparisons.equal":
+        items = [
+            item
+            for item in comparisons
+            if item.get("comparison_state") == _STATE_EQUAL
+        ][:50]
+    elif intent == "comparisons.different":
+        items = [
+            item
+            for item in comparisons
+            if comparison_group_key(item.get("comparison_state")) == "different"
+        ][:50]
+    elif intent == "comparisons.list":
+        items = comparisons[:50]
+    elif intent == "findings.by_id":
+        identifier = _int(_mapping(facts.get("parameters")).get("finding_id"))
+        requested_kind = _text(
+            _mapping(facts.get("parameters")).get("finding_kind")
+        )
+        items = [
+            item
+            for item in all_findings
+            if _int(item.get("finding_id")) == identifier
+            and (
+                not requested_kind
+                or _text(item.get("finding_kind")) == requested_kind
+            )
+        ]
+    elif intent == "coverage.limitations":
+        coverage = _mapping(facts.get("coverage"))
+        ocr = _mapping(coverage.get("ocr"))
+        items = [
+            {
+                "kind": "coverage",
+                "status": coverage.get("status"),
+                "coverage_status": coverage.get("status"),
+                "engineering_complete": coverage.get("engineering_complete"),
+                "engineering_gap_reasons": list(
+                    coverage.get("engineering_gap_reasons") or ()
+                ),
+                "pages_evaluated": coverage.get("pages_evaluated"),
+                "pages_total": coverage.get("pages_total"),
+                "ocr_annotations": ocr.get("annotations_total"),
+                "ocr_geometry_corroborated": ocr.get("geometry_corroborated"),
+                "ocr_comparison_admitted": ocr.get("comparison_admitted"),
+                "open_questions": coverage.get("questions_open"),
+            }
+        ]
+    elif intent == "coverage.why_not_compared":
+        coverage = _mapping(facts.get("coverage"))
+        items = [
+            {
+                "kind": "coverage",
+                "coverage_status": coverage.get("status"),
+                **_native_refusal_summary(coverage),
+            }
+        ]
+    elif intent in {"coverage.ocr", "coverage.vlm"}:
+        coverage = _mapping(facts.get("coverage"))
+        if intent == "coverage.ocr":
+            block = dict(_mapping(coverage.get("ocr")))
+            items = [
+                {
+                    "kind": "coverage",
+                    "status": coverage.get("status"),
+                    "coverage_status": coverage.get("status"),
+                    **block,
+                }
+            ]
+        else:
+            block = dict(_mapping(coverage.get("vlm")))
+            items = [
+                {
+                    **block,
+                    "kind": "coverage",
+                    "status": block.get("status"),
+                    "vlm_status": block.get("status"),
+                    "coverage_status": coverage.get("status"),
+                }
+            ]
+
+    links: list[dict[str, Any]] = []
+    for item in items:
+        if item.get("kind") == "finding":
+            links.append(
+                {
+                    "kind": "finding",
+                    "finding_kind": item.get("finding_kind"),
+                    "finding_id": item.get("finding_id"),
+                    "title_is": item.get("title_is"),
+                }
+            )
+        elif item.get("kind") == "comparison":
+            links.append(
+                {
+                    "kind": "comparison",
+                    "comparison_id": item.get("comparison_id"),
+                    "element_identifier": item.get("element_identifier"),
+                    "property_name": item.get("property_name"),
+                    "source_page_uid": item.get("source_page_uid"),
+                    "target_page_uid": item.get("target_page_uid"),
+                }
+            )
+    return items, links
+
+
+def _comparison_counts(facts: Mapping[str, Any]) -> dict[str, int]:
+    comparisons = _mapping(facts.get("comparisons"))
+    return {
+        "current": _int(comparisons.get("current")),
+        "comparisons_current": _int(comparisons.get("current")),
+        "equal": _int(comparisons.get("equal")),
+        "different": _int(comparisons.get("different")),
+        "not_comparable": _int(comparisons.get("not_comparable")),
+        "unresolved": _int(comparisons.get("unresolved")),
+        "incomplete": _int(comparisons.get("incomplete")),
+        "unknown": _int(comparisons.get("unknown")),
+        "other": _int(comparisons.get("other")),
+        "revision_change": _int(comparisons.get("different_revision_change")),
+    }
+
+
+def _native_refusal_summary(coverage: Mapping[str, Any]) -> dict[str, Any]:
+    native = _mapping(coverage.get("native"))
+    return {
+        "native_status": native.get("status"),
+        "native_engineering_complete": native.get("engineering_complete"),
+        "pairs_considered": _int(native.get("pairs_considered")),
+        "pairs_admitted": _int(native.get("pairs_admitted")),
+        "pairs_refused": _int(native.get("pairs_refused")),
+        "refusal_counts": dict(_mapping(native.get("refusal_counts"))),
+        "cross_view_pairs_admitted": _int(native.get("cross_view_pairs_admitted")),
+        "cross_revision_pairs_admitted": _int(
+            native.get("cross_revision_pairs_admitted")
+        ),
+        "cross_revision_pairs_refused": _int(
+            native.get("cross_revision_pairs_refused")
+        ),
+    }
+
+
+__all__ = [
+    "ASSISTANT_CONTRACT",
+    "ASSISTANT_VERSION",
+    "SUPPORTED_INTENTS",
+    "answer_question",
+    "assistant_info",
+    "interpret_question",
+    "normalise",
+    "retrieve_facts",
+]

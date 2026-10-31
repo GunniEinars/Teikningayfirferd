@@ -367,8 +367,9 @@ ok(
   /analysis_mode:\s*"v2_engineering",[\s\S]{0,120}cloud:\s*true/.test(verkefniTs),
 );
 ok(
-  "the installed release selects live AI automatically from the recorded consent",
-  /const live = v2Production \? v2LiveAuthorized : v2LiveMode;/.test(verkefniTs) &&
+  "the standard full review stays local unless AI is explicitly selected",
+  /const live = v2LiveAuthorized && v2LiveMode;/.test(verkefniTs) &&
+    /analysis\.ai\.notRequestedConsent/.test(verkefniTs) &&
     /assistancePresentation\(/.test(verkefniTs) &&
     /analysis\.ai\.skipped/.test(analysisStatusTs),
 );
@@ -622,6 +623,79 @@ ok(
     /cross_revision_status/.test(verkefniViewTs),
 );
 
+console.log("project creation and progress workflow contract");
+const wizardHelpersTs = readFileSync(join(srcDir, "wizard_helpers.ts"), "utf8");
+ok(
+  "the local metadata extraction is the default wizard choice",
+  /method: "auto" as "auto" \| "manual"/.test(verkefniViewTs) &&
+    /option\("auto", "wizard\.method\.auto", "wizard\.method\.autoDesc", true\)/.test(verkefniViewTs) &&
+    /"wizard\.method\.auto": "Sækja verkefnisupplýsingar úr teikningum"/.test(i18nTs) &&
+    /"wizard\.method\.manual": "Skrá verkefnisupplýsingar handvirkt"/.test(i18nTs) &&
+    !/Stofna með AI/.test(i18nTs),
+);
+ok(
+  "the default choice starts the existing local draft, never an AI request",
+  /api\.draftProject\(wizard\.folder\)/.test(verkefniViewTs) &&
+    /startLocalProjectReview/.test(verkefniViewTs) &&
+    /api\.draftProjectAi/.test(verkefniViewTs) &&
+    /wizard\.values = \{ name: "", number: "", description: ""/.test(verkefniViewTs) &&
+    /confirmDialog\(\{\s*\n?\s*title: t\("wizard\.ai\.authorizeTitle"\)/.test(verkefniViewTs),
+);
+ok(
+  "folder selection shows a PDF discovery preview with an expandable full list",
+  /summarizeFolder\(insp\)/.test(verkefniViewTs) &&
+    /folder-file-list/.test(verkefniViewTs) &&
+    /wizard\.folderShowAll/.test(verkefniViewTs) &&
+    /wizard\.folderDiscoveredOnly/.test(verkefniViewTs) &&
+    /wizard\.folderEmptyHelp/.test(verkefniViewTs) &&
+    /folderName/.test(wizardHelpersTs),
+);
+ok(
+  "the wizard surfaces ambiguous, missing and multi-project metadata truthfully",
+  /draftFieldState/.test(verkefniViewTs) &&
+    /wizard\.auto\.status\.ambiguous/.test(verkefniViewTs) &&
+    /wizard\.auto\.status\.missing/.test(verkefniViewTs) &&
+    /projectIdentityConflict/.test(verkefniViewTs) &&
+    /wizard\.auto\.conflictBody/.test(verkefniViewTs),
+);
+ok(
+  "progress uses four user-facing groups instead of the legacy stage list",
+  /analysis\.stage\.registrationAndReading/.test(verkefniViewTs) &&
+    /analysis\.stage\.engineering/.test(verkefniViewTs) &&
+    /analysis\.stage\.findings/.test(verkefniViewTs) &&
+    /analysis\.stage\.ready/.test(verkefniViewTs) &&
+    !/stages\[2\]|stages\[3\]/.test(verkefniViewTs),
+);
+ok(
+  "a V2 engineering run is projected from its own persisted execution state",
+  /function v2EngineeringStage\(active: boolean\)/.test(verkefniViewTs) &&
+    /mode\.mode !== "v2_engineering"/.test(verkefniViewTs) &&
+    /v2\.execution_status/.test(verkefniViewTs) &&
+    /v2\.durable_status/.test(verkefniViewTs) &&
+    /v2EngineeringStage\(active\)/.test(verkefniViewTs),
+);
+ok(
+  "zero legitimate comparisons are reported as not applicable, not unstarted",
+  /analysis\.comparison\.noneEligible/.test(verkefniViewTs) &&
+    /not_applicable/.test(verkefniViewTs) &&
+    /analysis\.stage\.state\.notApplicable/.test(i18nTs) &&
+    /analysis\.stage\.state\.optional/.test(i18nTs),
+);
+ok(
+  "comparison counts name the V1-local and V2 kinds",
+  /comparisonRecordSummary\(\)/.test(verkefniViewTs) &&
+    /v1_native_dimension_consistency/.test(verkefniViewTs) &&
+    /v2_dimension_consistency/.test(verkefniViewTs) &&
+    /analysis\.comparison\.kindLocal/.test(i18nTs) &&
+    /analysis\.comparison\.kindV2/.test(i18nTs),
+);
+ok(
+  "optional external AI is a separate expandable section",
+  /class: "stack ai-optional"/.test(verkefniViewTs) &&
+    /analysis\.ai\.section/.test(i18nTs) &&
+    /analysis\.ai\.sectionHint/.test(i18nTs),
+);
+
 console.log("review workspace state-preservation contract");
 const stateTs = readFileSync(join(srcDir, "state.ts"), "utf8");
 const noteFnStart = stateTs.indexOf("export function setReviewNote");
@@ -659,6 +733,31 @@ ok(
   "review panel restores focus to the chosen status control",
   /dataset: \{ reviewStatus: choice\.status \}/.test(reviewTs) &&
     /buttons\.find\(\(b\) => b\.dataset\.reviewStatus === focusedStatus\)\?\.focus\(\{ preventScroll: true \}\)/.test(reviewTs),
+);
+ok(
+  "default review list excludes rejected findings and the view has a compact filter",
+  /reviewListFindings\(contract\.findings,\s*state\.reviewListMode\)/.test(reviewTs) &&
+    /id: "review-list-mode"/.test(reviewTs) &&
+    /review\.list\.active/.test(i18nTs) &&
+    /review\.list\.all/.test(i18nTs) &&
+    /review\.list\.rejected/.test(i18nTs),
+);
+ok(
+  "review list rows show the saved review status separately from the finding class",
+  /reviewStatusBadge\(f\.review_status\)/.test(reviewTs) &&
+    /severityBadge\(f\.severity\)/.test(reviewTs) &&
+    /li-sep/.test(reviewTs),
+);
+ok(
+  "reviewer explanation is optional and never invented",
+  !/review\.blocked\.reasonRequired/.test(stateTs) &&
+    /draft\.note\.trim\(\) \|\| null/.test(stateTs) &&
+    !/review\.blocked\.reasonRequired/.test(i18nTs),
+);
+ok(
+  "a saved rejection leaves the active list and moves selection before re-render",
+  /nextReviewListFinding\(\s*state\.contract\.findings,\s*state\.reviewListMode,\s*savedKey,?\s*\)/.test(stateTs) &&
+    /emit\("reviewDraft", "contract", "selection"\)/.test(stateTs),
 );
 
 console.log("");

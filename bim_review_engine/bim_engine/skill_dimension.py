@@ -1355,14 +1355,25 @@ def _tagged_chain_dimensions(
                 span = (boundaries[0], boundaries[1])
             else:
                 raise ValueError("unsupported chain boundary count")
-            if direction == DIM_DIRECTION_HORIZONTAL:
-                px = (span[0] + span[1]) / 2.0
-                py = float(chain["dimension_line"])
-            elif direction == DIM_DIRECTION_VERTICAL:
-                px = float(chain["dimension_line"])
-                py = (span[0] + span[1]) / 2.0
-            else:
+            # ``direction`` is the displayed engineering orientation. The
+            # persisted boundary/dimension-line coordinates are stored-frame, so
+            # locate the anchor with the chain's stored axis. Legacy chains have
+            # no marker and predate rotation support, so their displayed and
+            # stored axes are the same.
+            if direction not in (DIM_DIRECTION_HORIZONTAL, DIM_DIRECTION_VERTICAL):
                 px = py = None
+            else:
+                stored_axis = str(chain.get("stored_orientation") or "").upper()
+                if stored_axis not in ("H", "V"):
+                    stored_axis = (
+                        "H" if direction == DIM_DIRECTION_HORIZONTAL else "V"
+                    )
+                if stored_axis == "H":
+                    px = (span[0] + span[1]) / 2.0
+                    py = float(chain["dimension_line"])
+                else:
+                    px = float(chain["dimension_line"])
+                    py = (span[0] + span[1]) / 2.0
         except (KeyError, IndexError, TypeError, ValueError):
             px = py = None
         if px is None or py is None:
@@ -1726,9 +1737,18 @@ def general_annotation_dimensions(
         ).strip()
         if not mark or not subject_identifier:
             continue
+        # ``orientation`` is the engineering orientation on the displayed
+        # sheet; ``coordinate_orientation`` (recorded with the evidence) is the
+        # stored-frame axis the coordinate columns use. Older rows have no
+        # coordinate marker and used the same value for both.
         orientation = str(row["orientation"] or "").upper()
         if orientation not in ("H", "V"):
             continue
+        coordinate_orientation = str(
+            evidence.get("coordinate_orientation") or orientation
+        ).upper()
+        if coordinate_orientation not in ("H", "V"):
+            coordinate_orientation = orientation
         try:
             text_bbox = [float(value) for value in json.loads(row["text_bbox_json"])]
             dimension_line = float(row["dimension_line"])
@@ -1748,12 +1768,15 @@ def general_annotation_dimensions(
             continue
         if not (20.0 <= value <= 20000.0):
             continue
-        if orientation == "H":
-            direction = DIM_DIRECTION_HORIZONTAL
+        direction = (
+            DIM_DIRECTION_HORIZONTAL
+            if orientation == "H"
+            else DIM_DIRECTION_VERTICAL
+        )
+        if coordinate_orientation == "H":
             pdf_x = (boundary0 + boundary1) / 2.0
             pdf_y = dimension_line
         else:
-            direction = DIM_DIRECTION_VERTICAL
             pdf_x = dimension_line
             pdf_y = (boundary0 + boundary1) / 2.0
         printed_unit = str(row["printed_unit"] or "").strip().lower()
@@ -1768,6 +1791,8 @@ def general_annotation_dimensions(
         property_name = str(
             mark_association.get("property_name") or "marked_element_extent"
         )
+        association_kind = str(mark_association.get("kind") or "")
+        member_profile = association_kind == "member_profile_designation"
         mark_bbox = mark_association.get("mark_bbox")
         out.append(
             DimensionObservation(
@@ -1789,7 +1814,9 @@ def general_annotation_dimensions(
                 ),
                 basis=DIM_BASIS_NATIVE_GENERAL_ANNOTATION,
                 unit_basis=f"annotation_{str(row['unit_status'] or 'unresolved')}",
-                element_type="marked_element",
+                element_type=(
+                    "profiled_member" if member_profile else "marked_element"
+                ),
                 evidence_geometry={
                     "kind": "general_dimension_annotation",
                     "annotation_key": str(row["annotation_key"] or ""),
@@ -1812,9 +1839,18 @@ def general_annotation_dimensions(
                         "tolerance_pt"
                     ),
                     "association_kind": mark_association.get("kind"),
+                    "association_perpendicular_offset_pt": (
+                        mark_association.get("perpendicular_offset_pt")
+                    ),
+                    "association_long_axis": mark_association.get("long_axis"),
+                    "association_footprint_aspect": mark_association.get(
+                        "footprint_aspect"
+                    ),
                 },
                 matching_basis=(
-                    "printed_element_mark+dimension_line_association"
+                    "member_profile_designation+dimension_line_association"
+                    if member_profile
+                    else "printed_element_mark+dimension_line_association"
                 ),
             )
         )
@@ -2724,6 +2760,7 @@ def build_dimension_candidate(
         "cross_section_depth": "dýpt",
         "cross_section_area": "flatarmál",
         "marked_element_extent": "málsett lengd við prentað merki",
+        "member_transverse_extent": "málsett þverbreidd við prentað prófílsmerki",
     }.get(conflict.property_name, conflict.property_name)
     summary = (
         f"Mögulegt ósamræmi í málsetningu ({property_label}): {element} er "

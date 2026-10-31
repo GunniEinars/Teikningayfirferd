@@ -482,6 +482,62 @@ def test_review_survives_reanalysis_with_unchanged_fingerprint(make_config):
         assert review_event_count(db, "r1", REVIEW_KIND_PHASE3, fid) == 1
 
 
+def test_empty_note_rejection_reactivation_survives_restart_and_reanalysis(make_config):
+    cfg = make_config()
+    with Database(cfg.db_path) as db:
+        db.init_schema()
+        db.create_run("r1", "C:/x", "t", 20)
+        _, fid = _seed_phase3(db)
+        rejected = apply_review(
+            db, run_id="r1", finding_kind=REVIEW_KIND_PHASE3, finding_id=fid,
+            new_status="rejected", note="", reviewed_by="AB", expected_revision=0,
+        )
+        assert rejected.previous_status == "unreviewed"
+        assert rejected.new_status == "rejected"
+        assert rejected.note is None
+        assert rejected.review_revision == 1
+        events = list_review_events(db, "r1", REVIEW_KIND_PHASE3, fid)
+        assert len(events) == 1
+        assert events[0]["note"] is None
+        assert events[0]["previous_note"] is None
+
+    # A fresh process must read the saved decision, not reset it to unreviewed.
+    with Database(cfg.db_path) as db:
+        db.init_schema()
+        row = FindingsStore(db).get_finding(fid)
+        assert row["review_status"] == "rejected"
+        assert row["review_note"] is None
+        assert int(row["review_revision"]) == 1
+
+        # The reviewer can change the decision later with no explanation, and
+        # the previous decision is preserved as append-only history.
+        accepted = apply_review(
+            db, run_id="r1", finding_kind=REVIEW_KIND_PHASE3, finding_id=fid,
+            new_status="accepted", note="", reviewed_by="AB", expected_revision=1,
+        )
+        assert accepted.previous_status == "rejected"
+        assert accepted.new_status == "accepted"
+        assert accepted.note is None
+        assert accepted.review_revision == 2
+        events = list_review_events(db, "r1", REVIEW_KIND_PHASE3, fid)
+        assert [e["new_status"] for e in events] == ["rejected", "accepted"]
+        assert events[0]["note"] is None
+        assert events[1]["previous_note"] is None
+        assert events[1]["note"] is None
+
+        # A repeated Full Review with the same evidence preserves the decision,
+        # revision and empty-note history.
+        store = FindingsStore(db)
+        store.create_detection("d2", "r1", "3.0.0", "t", 3, "mf", "dg")
+        fid2, created = store.upsert_finding("r1", "d2", "3.0.0", _cand())
+        assert fid2 == fid and created is False
+        row = store.get_finding(fid)
+        assert row["review_status"] == "accepted"
+        assert row["review_note"] is None
+        assert int(row["review_revision"]) == 2
+        assert review_event_count(db, "r1", REVIEW_KIND_PHASE3, fid) == 2
+
+
 def test_materially_changed_evidence_is_a_new_unreviewed_finding(make_config):
     cfg = make_config()
     with Database(cfg.db_path) as db:

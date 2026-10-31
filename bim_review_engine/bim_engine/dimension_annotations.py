@@ -53,6 +53,11 @@ from dataclasses import dataclass, replace
 from typing import Any, Iterable, Mapping, Sequence
 
 from .constants import VALID_OK
+from .extraction import (
+    COORD_FRAME_CROPBOX_UNROTATED,
+    PageCoordinateFrame,
+    try_page_frame,
+)
 from .drawing_views import (
     DrawingView,
     DrawingViewDetection,
@@ -69,6 +74,7 @@ __all__ = [
     "DIMENSION_ANNOTATION_VERSION",
     "DimensionAnnotation",
     "DimensionAnnotationDetection",
+    "classify_candidate_text",
     "detect_dimension_annotations",
     "store_dimension_annotations",
     "store_drawing_views",
@@ -84,7 +90,21 @@ __all__ = [
 #: 2.3.0: printed marks are classified (element label / view title / callout)
 #: and a section/detail title can own the single overall dimension in its own
 #: printed column. Profile sizes and callout labels never become subjects.
-DIMENSION_ANNOTATION_VERSION = "2.3.0"
+#: 2.4.0: /Rotate 90/180/270 pages are annotated from their preserved native
+#: geometry. Engineering orientation is classified on the displayed sheet and
+#: recorded separately from the stored-frame coordinate orientation.
+#: 2.5.0: a printed structural-profile designation printed alongside the long
+#: side of an already admitted elongated member footprint may become a
+#: type-level subject for the transverse extent that the dimension measures.
+#: The rule is deliberately narrower than "a profile near a line": the label
+#: must be parallel to the member, touching its long side, bounded inside its
+#: long extent, and the dimension must measure the short (transverse) side.
+#: 2.6.0 (WP4B): the element-mark cross-axis bound is footprint-relative. A mark
+#: printed inside the closed footprint on the side facing the dimension line is
+#: accepted when it lies within the near-edge band of that footprint, even when
+#: the drafting places the dimension line farther away. The former fixed 30 pt
+#: distance-to-line bound silently discarded real type marks on small pads.
+DIMENSION_ANNOTATION_VERSION = "2.6.0"
 
 # The native printed-text band. Real producers emit dimension text above the
 # former 10 pt ceiling; the reference production set uses exactly 10.0 pt for
@@ -169,6 +189,12 @@ VALUE_SOURCE_PRINTED_TEXT = "printed_text"
 PROPERTY_EXTENT = "measured_extent_along_annotation_axis"
 PROPERTY_WIDTH = "cross_section_width"
 PROPERTY_DEPTH = "cross_section_depth"
+#: The drawn transverse extent of a member that prints a structural-profile
+#: designation alongside its long side. It is intentionally a distinct property
+#: from ``marked_element_extent`` so a profile-labelled beam width can never be
+#: compared with a printed type-mark's pad/footing extent.
+PROPERTY_MEMBER_TRANSVERSE_EXTENT = "member_transverse_extent"
+ASSOCIATION_KIND_MEMBER_PROFILE = "member_profile_designation"
 
 STATUS_SUPPORTED = "supported"
 STATUS_PARTIAL = "partial"
@@ -421,18 +447,33 @@ class _SizeNote:
         return (self.bbox[0] + self.bbox[2]) / 2.0
 
 
-def _in_titleblock(span: _TextSpan, page_width: float, page_height: float) -> bool:
+def _in_titleblock(
+    span: _TextSpan,
+    page_width: float,
+    page_height: float,
+    frame: PageCoordinateFrame | None = None,
+) -> bool:
     """Reject the title block without hiding legitimate lower-row details.
 
     An older blanket ``bottom 10%`` rule removed every detail in the lower
     drawing row. The rule is now limited to the right-hand title block, the
     narrow bottom-right title strip, and the page-border margins.
+
+    The title block is a *displayed-sheet* concept. On a rotated page it can be
+    at the stored left/top edge, so the rule is evaluated in the display frame
+    while the persisted annotation boxes stay in the stored frame.
     """
-    if span.x0 > page_width * 0.84 and span.y0 > page_height * 0.72:
+    box = (span.x0, span.y0, span.x1, span.y1)
+    if frame is not None:
+        box = frame.to_display_box(box)
+        page_width = frame.display_width
+        page_height = frame.display_height
+    x0, y0, x1, y1 = box
+    if x0 > page_width * 0.84 and y0 > page_height * 0.72:
         return True
-    if span.x0 > page_width * 0.72 and span.y0 > page_height * 0.86:
+    if x0 > page_width * 0.72 and y0 > page_height * 0.86:
         return True
-    if span.y1 < page_height * 0.035 or span.x1 < page_width * 0.035:
+    if y1 < page_height * 0.035 or x1 < page_width * 0.035:
         return True
     return False
 
@@ -457,6 +498,37 @@ def _mark_is_profile(text: str) -> bool:
     if not re.fullmatch(r"[A-Z]{1,3}\d{1,3}", compact):
         return False
     return compact.startswith(_PROFILE_MARK_PREFIXES)
+
+
+def classify_candidate_text(text: str | None) -> str | None:
+    """Classify one printed token as a possible engineering subject identifier.
+
+    WP4A reuses this narrow, deterministic vocabulary to build the *candidate
+    allowlist* for a local visual model. It deliberately recognises only:
+
+    * a structural profile designation (``HEB160``, ``UPN200``);
+    * a plain element/type mark (``U1``, ``K2``).
+
+    Drawing numbers, view words, scale ratios, numeric values, sheet/date text
+    and free prose are not candidate identifiers. A model can therefore never
+    "choose" an arbitrary string: the allowlist is computed by the engine.
+    """
+    compact = re.sub(r"\s+", "", (text or "").strip().upper())
+    if not compact or len(compact) > 12:
+        return None
+    if _mark_is_profile(compact):
+        return "structural_profile"
+    if _DRAWING_NUMBER_RE.fullmatch(compact):
+        return None
+    if _VIEW_WORD_RE.fullmatch(compact):
+        return None
+    if _REBAR_COMPOSITE_RE.fullmatch(compact):
+        return None
+    if _SCALE_RE.fullmatch(compact):
+        return None
+    if _ELEMENT_MARK_RE.fullmatch(compact):
+        return "element_mark"
+    return None
 
 
 def _span_gap(a: _TextSpan, b: _TextSpan) -> float:
@@ -504,6 +576,7 @@ def _mark_labels(
     *,
     page_width: float,
     page_height: float,
+    frame: PageCoordinateFrame | None = None,
 ) -> list[_TextSpan]:
     """Standalone printed mark labels eligible for a geometric association.
 
@@ -512,7 +585,10 @@ def _mark_labels(
     reinforcement bar, not a type-level element whose printed extent may be
     compared across drawings. Steel-profile sizes (``HEB260``, ``UPN220``),
     section/detail title marks and callout labels are likewise never treated as
-    plan element labels.
+    plan element labels here. A profile designation may still become a
+    type-level *member* subject through the separate
+    :func:`_member_profile_association` rule when it is printed alongside an
+    admitted elongated member footprint.
     """
     composite_tokens: set[str] = set()
     for span in spans:
@@ -534,7 +610,7 @@ def _mark_labels(
         ):
             continue
         if span.orientation is None or _in_titleblock(
-            span, page_width, page_height
+            span, page_width, page_height, frame
         ):
             continue
         if _mark_is_profile(text):
@@ -567,6 +643,39 @@ def _inside_footprint(
     )
 
 
+#: A printed mark inside the measured footprint must also sit near the side of
+#: the element. Two independent bounds are accepted. The original rule measured
+#: only the distance to the dimension line, which is a drafting variable: on some
+#: small pads the line is drawn 24-25 pt away and the label was discarded even
+#: though it was the only mark inside the element (the reference 17184 set has
+#: such pads). The second bound uses the footprint itself: the label must lie in
+#: the near-edge band of the footprint on the side facing the line. Neither bound
+#: is a proximity-to-line admission: the label must already be inside the closed
+#: footprint and inside the measured span.
+_MARK_EDGE_MIN_PT = 12.0
+_MARK_EDGE_MAX_FRACTION = 0.25
+
+
+def _footprint_near_edge(
+    value: float,
+    low: float,
+    high: float,
+    line: float,
+) -> float:
+    """Distance from a cross-axis label position to the footprint side by the line.
+
+    When the dimension line runs outside the footprint, the side facing it is the
+    near side; a label near the far side is far from that side and is rejected by
+    the caller's bound. When the line crosses the footprint (an internal feature),
+    the nearer of the two sides is used.
+    """
+    if line < low:
+        return float(value) - float(low)
+    if line > high:
+        return float(high) - float(value)
+    return min(float(value) - float(low), float(high) - float(value))
+
+
 def _mark_association(
     candidate: _LineCandidate,
     span: _TextSpan,
@@ -583,6 +692,12 @@ def _mark_association(
     That is the difference between "the pad marked U2 is 1500 wide" and "a grid
     bay near U2 happens to be 6980 long".
 
+    Within the footprint the label must also be near the element's own boundary,
+    either near the dimension line or within the near-edge band of the footprint
+    on the line side. This admits a type mark printed in the corner of a small
+    pad whose dimension line is drafted farther away, and still rejects a label
+    floating in the middle or at the far side of a larger bay.
+
     This remains an explicit advisory type-level association, not proof of a
     physical-instance identity.
     """
@@ -590,6 +705,16 @@ def _mark_association(
         return None
     tolerance = max(12.0, 2.0 * max(span.size, 1.0))
     boundary0, boundary1 = sorted((candidate.boundary0, candidate.boundary1))
+    fx0, fy0, fx1, fy1 = (float(value) for value in footprint)
+    if candidate.orientation == "H":
+        footprint_cross_low, footprint_cross_high = fy0, fy1
+    else:
+        footprint_cross_low, footprint_cross_high = fx0, fx1
+    short_extent = abs(footprint_cross_high - footprint_cross_low)
+    near_edge_limit = max(
+        _MARK_EDGE_MIN_PT, _MARK_EDGE_MAX_FRACTION * short_extent
+    )
+    line_limit = max(30.0, 3.0 * max(span.size, 1.0))
     ranked: list[tuple[float, _TextSpan]] = []
     for label in labels:
         if not _inside_footprint(label.cx, label.cy, footprint):
@@ -599,12 +724,18 @@ def _mark_association(
             along = label.cx
             along_low = boundary0 - tolerance
             along_high = boundary1 + tolerance
+            near_edge = _footprint_near_edge(
+                label.cy, footprint_cross_low, footprint_cross_high, candidate.line
+            )
         else:
             across = abs(label.cx - candidate.line)
             along = label.cy
             along_low = boundary0 - tolerance
             along_high = boundary1 + tolerance
-        if across > max(30.0, 3.0 * max(span.size, 1.0)):
+            near_edge = _footprint_near_edge(
+                label.cx, footprint_cross_low, footprint_cross_high, candidate.line
+            )
+        if across > line_limit and not (0.0 <= near_edge <= near_edge_limit):
             continue
         if not (along_low <= along <= along_high):
             continue
@@ -618,6 +749,14 @@ def _mark_association(
         # fabricate a subject; leave the annotation unassociated.
         return None
     mark = re.sub(r"\s+", "", (label.text or "").strip().upper())
+    if candidate.orientation == "H":
+        near_edge = _footprint_near_edge(
+            label.cy, footprint_cross_low, footprint_cross_high, candidate.line
+        )
+    else:
+        near_edge = _footprint_near_edge(
+            label.cx, footprint_cross_low, footprint_cross_high, candidate.line
+        )
     return {
         "status": "associated",
         "kind": "printed_element_mark",
@@ -626,17 +765,192 @@ def _mark_association(
         "footprint": [round(float(value), 3) for value in footprint],
         "distance_pt": round(distance, 3),
         "tolerance_pt": round(tolerance, 3),
+        "near_edge_pt": round(float(near_edge), 3),
+        "near_edge_limit_pt": round(float(near_edge_limit), 3),
         "subject_identifier": f"TYPELEVEL:{mark}",
         "identity_scope": "type_level_printed_mark",
         "property_name": "marked_element_extent",
         "comparison_eligible": False,
         "reason": (
             "a standalone printed mark lies inside the closed footprint whose "
-            "extent this admitted dimension measures; this is a type-level "
-            "advisory association, not proof that the dimension is a property "
-            "of a physical instance"
+            "extent this admitted dimension measures, within the measured span "
+            "and near the element boundary; this is a type-level advisory "
+            "association, not proof that the dimension is a property of a "
+            "physical instance"
         ),
     }
+
+
+#: A member footprint is "elongated" only when its long side is at least this
+#: many times its short side. Every real production example is > 10x (a 190 mm
+#: beam drawn 2.2 m long at 1:50). The threshold rejects bays, openings and
+#: pads, where a profile printed inside or beside the rectangle names a
+#: different object than the measured area.
+_MEMBER_PROFILE_MIN_ASPECT = 3.0
+#: The designation must touch the member's long side, not merely be nearby.
+_MEMBER_PROFILE_MIN_GAP_PT = 4.0
+_MEMBER_PROFILE_MAX_GAP_FACTOR = 0.5
+#: Bounded sideways offset from the nearest long side, again scaled by the
+#: printed text size rather than a universal pixel constant.
+_MEMBER_PROFILE_MIN_OFFSET_PT = 12.0
+_MEMBER_PROFILE_MAX_OFFSET_FACTOR = 1.5
+#: The whole printed label must lie within the member's long extent.
+_MEMBER_PROFILE_LONG_TOLERANCE_PT = 2.0
+
+
+def _member_profile_association(
+    candidate: _LineCandidate,
+    span: _TextSpan,
+    spans: Sequence[_TextSpan],
+    *,
+    footprint: Sequence[float] | None,
+) -> dict[str, Any] | None:
+    """A printed profile designation alongside an admitted elongated member.
+
+    This is the second, deliberately narrow subject rule. It covers the case
+    where a framing plan prints the member size (``HEB160``) along the member
+    instead of a type mark inside it, and the admitted dimension measures the
+    member's drawn transverse width.
+
+    Proximity alone is never accepted. All of the following must hold:
+
+    * the dimension is already bound to a closed footprint whose long side is
+      at least ``_MEMBER_PROFILE_MIN_ASPECT`` times its short side;
+    * the dimension measures the *short* side (a transverse extent), not the
+      member's length;
+    * the printed label is a structural profile designation (``HEB160``,
+      ``UPN220``, ...), is native text, is parallel to the member's long side,
+      is printed outside the footprint but touching that long side, and lies
+      wholly inside the member's long extent;
+    * exactly one profile designation is found in that band. Two different
+      designations are an explicit ambiguity, never a nearest-wins choice.
+
+    A profile printed *inside* a rectangle is not accepted: on this producer a
+    bay between beams contains the neighbouring beam's profile, so an inside
+    label describes the boundary member rather than the measured area.
+    """
+    if not footprint or span.evidence_origin != "native":
+        return None
+    x0, y0, x1, y1 = (float(value) for value in footprint)
+    width, height = x1 - x0, y1 - y0
+    if width <= 0.0 or height <= 0.0:
+        return None
+    long_extent = max(width, height)
+    short_extent = min(width, height)
+    if long_extent / short_extent < _MEMBER_PROFILE_MIN_ASPECT:
+        return None
+    long_axis = "V" if height >= width else "H"
+    # The measured axis must be the short side; a length dimension alongside a
+    # member is a span, not a transverse member property.
+    if candidate.orientation == long_axis:
+        return None
+    tolerance = _MEMBER_PROFILE_LONG_TOLERANCE_PT
+    candidates: list[tuple[float, float, str, _TextSpan]] = []
+    for label in spans:
+        if label.evidence_origin != "native":
+            continue
+        if not (
+            NATIVE_ANNOTATION_MIN_SIZE_PT
+            <= label.size
+            <= NATIVE_ANNOTATION_MAX_SIZE_PT
+        ):
+            continue
+        text = re.sub(r"\s+", "", (label.text or "").strip().upper())
+        if not _mark_is_profile(text):
+            continue
+        if _inside_footprint(
+            label.cx,
+            label.cy,
+            footprint,
+            tolerance=tolerance,
+        ):
+            continue
+        bbox_gap = _bbox_gap(label.bbox, footprint)
+        if bbox_gap > max(
+            _MEMBER_PROFILE_MIN_GAP_PT,
+            _MEMBER_PROFILE_MAX_GAP_FACTOR * max(label.size, 1.0),
+        ):
+            continue
+        if long_axis == "V":
+            if label.orientation != "V":
+                continue
+            if label.y0 < y0 - tolerance or label.y1 > y1 + tolerance:
+                continue
+            offset = max(0.0, max(x0, label.cx) - min(x1, label.cx))
+        else:
+            if label.orientation != "H":
+                continue
+            if label.x0 < x0 - tolerance or label.x1 > x1 + tolerance:
+                continue
+            offset = max(0.0, max(y0, label.cy) - min(y1, label.cy))
+        if offset > max(
+            _MEMBER_PROFILE_MIN_OFFSET_PT,
+            _MEMBER_PROFILE_MAX_OFFSET_FACTOR * max(label.size, 1.0),
+        ):
+            continue
+        # A profile that is part of a view title is a heading, not a member
+        # label. A nearby drawing-number callout does not disqualify it: the
+        # designation itself still names this member.
+        if _mark_context(label, spans) not in ("element", "reference_callout"):
+            continue
+        candidates.append((round(bbox_gap, 3), round(offset, 3), text, label))
+    if not candidates:
+        return None
+    designations = {item[2] for item in candidates}
+    if len(designations) > 1:
+        return {
+            "status": "ambiguous",
+            "kind": ASSOCIATION_KIND_MEMBER_PROFILE,
+            "marks": sorted(designations),
+            "footprint": [round(value, 3) for value in footprint],
+            "reason": (
+                "more than one structural-profile designation lies along this "
+                "member's long side; no single member type is claimed"
+            ),
+        }
+    candidates.sort(key=lambda item: (item[0], item[1], item[3].text))
+    bbox_gap, offset, mark, label = candidates[0]
+    return {
+        "status": "associated",
+        "kind": ASSOCIATION_KIND_MEMBER_PROFILE,
+        "mark": mark,
+        "mark_bbox": [round(value, 3) for value in label.bbox],
+        "footprint": [round(value, 3) for value in footprint],
+        "distance_pt": round(bbox_gap, 3),
+        "tolerance_pt": round(
+            max(
+                _MEMBER_PROFILE_MIN_GAP_PT,
+                _MEMBER_PROFILE_MAX_GAP_FACTOR * max(label.size, 1.0),
+            ),
+            3,
+        ),
+        "perpendicular_offset_pt": round(offset, 3),
+        "long_axis": long_axis,
+        "footprint_aspect": round(long_extent / short_extent, 3),
+        "subject_identifier": f"TYPELEVEL:{mark}",
+        "identity_scope": "type_level_member_profile",
+        "property_name": PROPERTY_MEMBER_TRANSVERSE_EXTENT,
+        "comparison_eligible": False,
+        "reason": (
+            "a printed structural-profile designation runs parallel to the "
+            "long side of one admitted elongated member footprint, touching "
+            "that side and lying inside its long extent, while the admitted "
+            "dimension measures the member's transverse side; this is a "
+            "type-level advisory association, not proof of a physical instance"
+        ),
+    }
+
+
+def _bbox_gap(
+    bbox: Sequence[float],
+    rect: Sequence[float],
+) -> float:
+    """Euclidean distance between two axis-aligned boxes (0 when they touch)."""
+    bx0, by0, bx1, by1 = (float(value) for value in bbox)
+    rx0, ry0, rx1, ry1 = (float(value) for value in rect)
+    dx = max(0.0, max(bx0, rx0) - min(bx1, rx1))
+    dy = max(0.0, max(by0, ry0) - min(by1, ry1))
+    return math.hypot(dx, dy)
 
 
 #: A section/detail title is printed below its own view. The overall dimension
@@ -1421,6 +1735,7 @@ def detect_dimension_annotations(
     geometry_version: str | None = None,
     admitted_chains: Sequence[Any] = (),
     drawing_title: str | None = None,
+    rotation: int = 0,
 ) -> DimensionAnnotationDetection:
     """Reconstruct general printed-dimension annotations on one page.
 
@@ -1432,6 +1747,10 @@ def detect_dimension_annotations(
     records its located values (so the reviewer can see them), but no value on it
     is promoted into an element-mark association.
     """
+    frame = try_page_frame(page_width, page_height, rotation)
+    if frame is None:
+        # An unknown rotation must never be silently treated as upright.
+        return DimensionAnnotationDetection((), 0, 0, 0)
     normalised = [span for span in (_text_span(item) for item in spans) if span is not None]
     page_role = classify_page_role(drawing_title)
     geometry_items = tuple(geometry)
@@ -1443,11 +1762,15 @@ def detect_dimension_annotations(
         page_width=page_width,
         page_height=page_height,
         fallback_scale=scale,
+        rotation=frame.rotation,
     )
     notes = _size_notes(normalised)
     mark_labels = (
         _mark_labels(
-            normalised, page_width=page_width, page_height=page_height
+            normalised,
+            page_width=page_width,
+            page_height=page_height,
+            frame=frame,
         )
         if page_role == "drawing"
         else []
@@ -1478,8 +1801,14 @@ def detect_dimension_annotations(
             size_ok = 4.0 <= span.size <= OCR_ANNOTATION_MAX_SIZE_PT
         if not size_ok:
             continue
-        if span.orientation is None or _in_titleblock(span, page_width, page_height):
+        if span.orientation is None or _in_titleblock(
+            span, page_width, page_height, frame
+        ):
             continue
+        display_orientation = frame.display_orientation(span.orientation)
+        display_direction = frame.to_display_direction(
+            span.direction_x, span.direction_y
+        )
         printed_value = float(span.text)
         if not (20.0 <= printed_value <= 20000.0):
             continue
@@ -1505,7 +1834,7 @@ def detect_dimension_annotations(
                 DimensionAnnotation(
                     annotation_key=_stable_annotation_key(
                         page_uid,
-                        span.orientation,
+                        display_orientation,
                         span.text,
                         round(span.cx, 1),
                         round(span.cy, 1),
@@ -1518,7 +1847,9 @@ def detect_dimension_annotations(
                     status=STATUS_OBSERVED,
                     printed_text=span.text,
                     printed_value=printed_value,
-                    orientation=span.orientation,
+                    # Engineering orientation is seen on the displayed sheet.
+                    # Coordinates below remain stored-frame evidence anchors.
+                    orientation=display_orientation,
                     text_bbox=span.bbox,
                     dimension_line=None,
                     boundaries=None,
@@ -1556,6 +1887,14 @@ def detect_dimension_annotations(
                             round(span.direction_x, 4),
                             round(span.direction_y, 4),
                         ],
+                        "text_direction_display": [
+                            round(display_direction[0], 4),
+                            round(display_direction[1], 4),
+                        ],
+                        "coordinate_frame": COORD_FRAME_CROPBOX_UNROTATED,
+                        "coordinate_orientation": span.orientation,
+                        "engineering_orientation": display_orientation,
+                        "page_rotation": frame.rotation,
                         "page_size_pt": [round(page_width, 3), round(page_height, 3)],
                     },
                     view_key=assignment.view_key,
@@ -1772,6 +2111,7 @@ def detect_dimension_annotations(
             and not force_ambiguous_scale
         )
         mark_association = None
+        member_profile_refusal = None
         view_heading_candidate = None
         if (
             status == STATUS_SUPPORTED
@@ -1787,6 +2127,20 @@ def detect_dimension_annotations(
             mark_association = _mark_association(
                 best, span, mark_labels, footprint=footprint
             )
+            member_profile_refusal = None
+            if mark_association is None:
+                profile_association = _member_profile_association(
+                    best, span, normalised, footprint=footprint
+                )
+                if (
+                    isinstance(profile_association, Mapping)
+                    and profile_association.get("status") == "ambiguous"
+                ):
+                    # An explicit ambiguity is preserved as evidence but never
+                    # acts as a subject.
+                    member_profile_refusal = dict(profile_association)
+                else:
+                    mark_association = profile_association
             if mark_association is None:
                 context = view_heading_contexts.get(
                     str(assignment.view_key or "")
@@ -1831,7 +2185,7 @@ def detect_dimension_annotations(
         annotation = DimensionAnnotation(
             annotation_key=_stable_annotation_key(
                 page_uid,
-                span.orientation,
+                display_orientation,
                 span.text,
                 round(span.cx, 1),
                 round(span.cy, 1),
@@ -1844,7 +2198,9 @@ def detect_dimension_annotations(
             status=status,
             printed_text=span.text,
             printed_value=printed_value,
-            orientation=best.orientation,
+            # Engineering orientation is seen on the displayed sheet; the
+            # line/boundary coordinates remain stored-frame evidence anchors.
+            orientation=display_orientation,
             text_bbox=span.bbox,
             dimension_line=best.line,
             boundaries=(best.boundary0, best.boundary1),
@@ -1862,6 +2218,8 @@ def detect_dimension_annotations(
             scale_agreement=scale_agreement_value,
             termination={
                 "orientation": best.orientation,
+                "coordinate_orientation": best.orientation,
+                "engineering_orientation": display_orientation,
                 "dimension_line": round(best.line, 3),
                 "boundaries": [round(best.boundary0, 3), round(best.boundary1, 3)],
                 "ends": [
@@ -1895,10 +2253,19 @@ def detect_dimension_annotations(
                 "page_role": page_role,
                 "mark_association": mark_association,
                 "view_heading_association": view_heading_candidate,
+                "member_profile_refusal": member_profile_refusal,
                 "geometry_version": geometry_version,
                 "line_segments": [segment.to_dict() for segment in best.line_segments],
                 "text_bbox": [round(value, 3) for value in span.bbox],
                 "text_direction": [round(span.direction_x, 4), round(span.direction_y, 4)],
+                "text_direction_display": [
+                    round(display_direction[0], 4),
+                    round(display_direction[1], 4),
+                ],
+                "coordinate_frame": COORD_FRAME_CROPBOX_UNROTATED,
+                "coordinate_orientation": span.orientation,
+                "engineering_orientation": display_orientation,
+                "page_rotation": frame.rotation,
                 "page_size_pt": [round(page_width, 3), round(page_height, 3)],
             },
             view_key=assignment.view_key,

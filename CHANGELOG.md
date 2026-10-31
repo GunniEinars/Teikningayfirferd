@@ -1,8 +1,416 @@
-﻿# CHANGELOG
+# CHANGELOG
 
 Factual version history. Historical benchmark outcomes and limitations are
 preserved as recorded; they are not rewritten. Where a phase produced a report,
 the report file is named.
+
+## WP7-R — RELEASE BLOCKER CLOSURE (unreleased; 2026-10-31)
+
+Record: `WP7R_RELEASE_BLOCKER_CLOSURE_RESULT.md`, `snapshots/wp7r/`.
+Source-only; unreleased, not pushed and not independently reviewed. No schema
+migration, no comparator/provider/OCR-model change, no installed-data change and
+no new engineering capability.
+
+- **R1 native crash (R1-B containment, not fixed).** The MSIX CPython 3.12.10
+  access violation (`0xc0000005` in `python312.dll`) is not deterministically
+  reproducible: the exact full-suite order prefix (files 0–80 plus
+  `test_phase5e_qualification.py`, 935 passed / 9 skipped) completed with exit 0.
+  Both observed crashes fault at nearly the same `python312.dll` offset, so the
+  root cause remains unknown. `bim_review_engine/tools/run_suite_isolated.py`
+  adds fresh-process per-file coverage; it is **not** a single-process full-suite
+  pass and does not prove long-lived analysis safety. Production bridge commands
+  are one process per command; one full-review job is one long-lived process.
+- **R2 short unknown mark.** `review_assistant.py` (ASSISTANT_VERSION 1.1.1) now
+  refuses or clarifies a short unknown element mark (`U9`) instead of dropping the
+  mark scope and answering project-wide. Marks recorded only on findings are
+  known; `V1`/`V2` and work-package tokens are not marks. Frozen-engine and
+  installed-UI checks: `U9`/`C99.999`/`HEB200` explicit not-found, `U2` six equal
+  comparisons on the completed reference run, count/coverage unchanged.
+- **R3 confidentiality checkpoint.** Source, tests and documentation were
+  classified before staging; real-project-derived snapshots, result reports and
+  screenshots remain untracked local evidence. The WP2A real-collection test now
+  reads `BIM_REAL_17184_ROOT` instead of a hard-coded client directory path.
+- **R4 engine upgrade hygiene.** `desktop/src-tauri/nsis/engine_upgrade_hooks.nsh`
+  removes only the application-owned `$INSTDIR\engine` before the new payload is
+  copied; both installed configs reference it, the release config sets
+  `allowDowngrades=false`, `build_release.ps1` refuses a generated installer that
+  lost the hook and `desktop/packaging/installer_hooks.tests.ps1` gates it. An
+  in-place DEV upgrade with injected stale engine files converged byte-for-byte
+  on a clean install (128 engine files, identical tree hash).
+- **R5 installed UI.** A new project was created through the installed candidate
+  with the native folder picker (44 PDFs), the full review started and reported
+  truthful progress, stop persisted a partial state and left no orphan engine
+  process, and restart preserved the run. Completion/resume after restart could
+  not be exercised: the qualification UI reports `v2Available=false`, so the
+  post-create V1 full-review/resume controls require a cloud consent/key and were
+  disabled. The native report Save As dialog opened but its file-name control
+  could not be automated; this remains a manual acceptance step.
+- **Candidate.** `dist/qualification/wp7r-2026-10-31/` (installer SHA-256
+  `D3BC97E0…`, frozen engine 128 files). Installed 0.8.3 and the production data
+  root were byte-identical before and after (tree hashes unchanged). Do not treat
+  this as release acceptance or distribute the candidate.
+
+## WP6 — ENGINEERING COVERAGE AND GROUNDED REVIEW INTELLIGENCE (unreleased; 2026-10-31)
+
+Record: `WP6_ENGINEERING_COVERAGE_AND_REVIEW_ASSISTANT_RESULT.md`,
+`WP6CR_ADVERSARIAL_REVIEW_CORRECTIONS_RESULT.md`, `snapshots/wp6/`,
+`snapshots/wp6cr/`. Source-only; unreleased, not pushed and not independently
+reviewed. No schema migration, no comparator/provider/OCR-model change, no
+installer, no installed-data change, no new VLM and no DeepSeek removal.
+
+- WP6A re-ran image-only and mixed 17184 with the existing local OCR. OCR
+  recognized printed values but produced no dimension-line/termination geometry,
+  no authoritative scale and no admitted subject binding on raster drawing areas.
+  Image-only: 74 annotations, all `observed`, 0 eligible, 0 comparisons. Mixed:
+  20 native `supported` annotations but no shared-subject pair, 42 OCR
+  annotations advisory, 0 comparisons. No software defect was found and no
+  verifier was weakened. No safe deterministic improvement was identified; the
+  missing prerequisite is a deterministic raster line/termination detector with
+  independent scale evidence and verified subject binding.
+- WP6B adds `bim_engine/review_assistant.py` (`ASSISTANT_VERSION` 1.1.0): an
+  explicit Icelandic intent contract and two-layer grounded retrieval over the
+  existing `build_review_contract` projection. It supports overview/count,
+  review-status, drawing/mark-scoped, comparison, coverage/OCR/VLM and
+  finding-by-id questions; unsupported or ambiguous questions are refused or
+  clarified. No model, provider, network or OCR inference is used.
+- **WP6-C-R adversarial corrections (20 findings).** Drawing/mark scoping is
+  applied to every supported intent and unknown/ambiguous references are refused;
+  overview/equality wording is gated by engineering coverage; comparison states
+  are grouped through the shared presentation contract; VLM counters/not-
+  applicable state, open-question counts, duplicate finding ids, OCR success
+  wording, why-not-compared, and drawing ownership are corrected. Cached answers
+  are invalidated by a per-finding review/source fingerprint; the capability probe
+  is cached; `ask_review` is async via `spawn_blocking`; the answer payload is
+  bounded (findings list 31,772 → 5,654 bytes); detached renderers are pruned; and
+  an unsupported engine disables the form with an explicit message. The release
+  build now probes the staged engine's 17-intent assistant capability and refuses
+  a stale engine. See
+  `WP6CR_ADVERSARIAL_REVIEW_CORRECTIONS_RESULT.md`.
+- Desktop: a **Spyrja um yfirferðina** section in Results with curated chips,
+  asynchronous retrieval, stale-request protection, answer/warning rendering, and
+  evidence navigation through the existing review workspace and two-sided
+  comparison modal. Bridge command `review-assistant` and `review-assistant-info`
+  plus scoped Tauri commands `ask_review` / `review_assistant_info`.
+- Preserved real baseline: 44/44 identities, 2,983 annotation rows, 13 equal
+  comparisons, 1 deterministic finding. The assistant reports 13 equal, 0
+  differing and 0 not-comparable comparisons, and `U2` scoping returns 6.
+- Verified in the actual Tauri/WebView2 app on isolated roots: counts, equal/
+  differing wording, VLM not-claimed, drawing scope, comparison modal, finding
+  navigation, accepted/rejected persistence, `U2` scope, unknown-mark refusal,
+  stale-answer invalidation after a Review decision, one cached capability probe,
+  responsive UI during an ask, and an unsupported-engine unavailable state.
+- Tests: `test_wp6_review_assistant.py` 45 passed; focused 326 passed; desktop
+  contracts passed; Rust 168 unit + 3 integration (1 ignored). The complete
+  227-file Python suite did not finish in the bounded window (first attempt
+  stalled at ~2 %; second unbuffered attempt reached ~55 % and the Python process
+  exited without a traceback); `workspace_paths.tests.ps1` has one pre-existing
+  environment failure for the mojibake sibling folder. No provider request,
+  installer, release or push.
+- Verdicts: **WP6A — NO SAFE IMPROVEMENT IDENTIFIED**; **WP6B — GROUNDED REVIEW
+  ASSISTANT VERIFIED**. Do not begin WP7 or raster CV automatically.
+
+## WP5 — VISUAL UNDERSTANDING AND EVIDENCE RECOVERY (read-only; 2026-10-31)
+
+Record: `WP5_VISUAL_EVIDENCE_RECOVERY_RESULT.md`, `snapshots/wp5/`. No source
+change, no version bump, no schema migration, no comparator/provider/OCR-model
+change, no installer and no installed-data change.
+
+- Re-ran the real 44-sheet native collection in isolated temporary storage:
+  44/44 identities, 2,983 annotations (943 supported, 1,650 ambiguous, 165
+  refused, 217 observed, 8 partial), 55 subject associations, 13 equal
+  type-level comparisons, 0 visual findings, 1 deterministic finding.
+- Classified real recovery opportunities into A (deterministic), B (VLM
+  locate/classify then deterministic verify), C (advisory only) and D
+  (unsupported). Parallel same-chain dimension lines (39 ambiguous annotations
+  with a scale-agreeing two-termination alternative) share measured boundaries,
+  so a line choice adds no evidence. Widening the local line window from 2.4 to
+  12 × text size recovered 133 annotation supports and 2 mark associations but
+  **zero** comparisons; the experiment was reverted.
+- Ran one bounded Class B diagnostic: Qwen3-VL-2B selected one of the
+  application-supplied dimension-line regions on six real crops. The model chose
+  a different candidate than the engine's supported line in 6/6; 2/6 choices
+  were scale-disagreeing lines that the existing deterministic check rejects and
+  3/6 were identical-boundary same-chain equivalents. Zero bindings, comparisons
+  or findings were admitted. The model never abstained and returned 0.95
+  confidence on every crop.
+- Image-only and mixed-raster evidence (preserved real-world suite) produces OCR
+  annotations but no native geometry or grounded scale, so no engineering
+  comparison is claimed.
+- Full Python suite 2,564 passed / 19 skipped; focused 85 passed. Adversarial
+  cases (roofline `UPN200`, bay `HEB160`, nested pad 400, nearby `190`/`1810`/
+  `2000`, cover page, two-mark tie) remain refused or advisory.
+- Verdict: **C — no safe or useful VLM-guided recovery path identified.** The
+  next deterministic work is the candidate-vocabulary classifier; do not expand
+  the VLM's role or begin another WP5 slice automatically.
+
+## WP4B — EVIDENCE-COMPLETABLE LOCAL VLM ASSISTANCE (unreleased; 2026-10-31)
+
+Record: `WP4B_EVIDENCE_COMPLETABLE_VLM_RESULT.md`, `snapshots/wp4b/`.
+Source-only; unreleased, not packaged and not independently reviewed. No schema
+migration, no comparator change, no provider/OCR-model change, no installer and
+no installed-data change.
+
+- Forensic analysis of all 13 unique WP4A proposals: every eligible question was
+  an ambiguous/refused *dimension-line/scale* annotation, so no existing
+  deterministic verifier could accept a subject choice. Many candidate
+  identifiers (`A9`, `A10`, `A13`, `A14`, ...) were printed grid-axis bubbles at
+  the sheet border, not element marks. Causes: G (task not appropriate) 13/13,
+  E (candidate not an element) 6, C (dimension geometry missing) 4, H (model
+  self-contradiction) 3, A (wrong selection/relationship) 2, D 1, F 0. No
+  proposal had sufficient independent evidence for admission.
+- Corrected one over-narrow deterministic evidence rule: a native printed
+  element mark inside an admitted closed footprint is now accepted when it lies
+  in the near-edge band of the footprint on the side facing the dimension line,
+  instead of only within a fixed 30 pt distance from the line. All other guards
+  are unchanged (native text band, element-mark class, context, inside-footprint,
+  within measured span, uniqueness, tie refusal). `DIMENSION_ANNOTATION_VERSION`
+  2.6.0.
+- Real 44-sheet before/after: 2,983 annotations and status counts unchanged;
+  subject associations 47 → 55;   printed element marks 24 → 32 (all 8 new are
+  `U2`/1500 pad bindings; the pad pattern was visually checked on two rendered
+  crops); equal type-level comparisons 10 → 13
+  (3 new `TYPELEVEL:U2 marked_element_extent vertical`, 1500 = 1500 across
+  C50.131/132/133/134); 0 different, 0 new findings. Rooflight `UPN200`, bay
+  `HEB160`, and nested-pad 400 dimensions remain refused. Six-sheet corpus: +3
+  `U2` bindings, 0 new comparisons.
+- Visual-task selection is now benefit-aware and deterministic
+  (`VLM_ASSIST_VERSION`/`VLM_ASSIST_RULE_VERSION` 1.1.0): each task is classified
+  as `deterministic_admission_available` or `advisory_only_no_verifier`, then
+  scored on partial measurement geometry, candidate count, existing admitted
+  subject identifiers, element-mark stability and termination geometry, then
+  ordered. The model supplies no priority. On both corpora all 754 (44-sheet) and
+  121 (6-sheet) candidate questions are advisory-only.
+- Real after-run: 44-sheet 10 calls, 8 advisory, 2 refused, 0 admitted, 0
+  comparisons/findings, 234.9 s inference vs 296.6 s before; 6-sheet 6 calls, 5
+  advisory, 1 refused, 0 admitted, 139.0 s vs 137.4 s. Cached rerun: 0 calls,
+  `cache_hit=True` (5.0 s). Peak RSS 4,877 MB (44) / 4,177 MB (6).
+- Versions: `DIMENSION_ANNOTATION_VERSION` 2.6.0,
+  `NATIVE_DIMENSION_COMPARISON_VERSION` 1.12.0, `CONTRACT_VERSION` 1.29.0,
+  `VLM_ASSIST_VERSION`/`VLM_ASSIST_RULE_VERSION` 1.1.0. `INDEX_RULE_VERSION`
+  2.7.0, schema v18, `constants.py`, the comparator and the provider adapter are
+  unchanged.
+- Evidence: 7 new WP4B tests plus 2 priority tests; full Python 2,564 passed /
+  19 skipped; desktop typecheck, 128/128 layout, analysis/copy contracts; Rust
+  168 passed / 1 ignored; release, qualification and toolchain packaging guards.
+  One pre-existing `workspace_paths.tests.ps1` stale-sibling Unicode assertion
+  fails on this machine; no WP4B file is involved.
+- Verdict: **B — VLM INTEGRATION IMPROVED, ENGINEERING VALUE STILL UNPROVEN.**
+  The deterministic evidence correction is verified; VLM-assisted engineering
+  value is not. Do not increase automatic VLM calls to mask this.
+
+## WP4A — CONTROLLED LOCAL VLM INTEGRATION (unreleased; 2026-10-31)
+
+Record: `WP4A_CONTROLLED_LOCAL_VLM_INTEGRATION_RESULT.md`. Source-only;
+unreleased, not packaged and not independently reviewed. No schema migration, no
+new comparator, no installed-data change and no installer.
+
+- Added `local_vlm.py`: a loopback-only llama.cpp provider implementing the
+  existing `VisualModelProvider` contract (`is_local=True`,
+  `is_live=False`, `requires_authorization=False`). It verifies a manifest-bound
+  model/mmproj/runtime SHA-256 before starting `llama-server`, refuses missing or
+  hash-mismatched assets, binds to `127.0.0.1` on an ephemeral port, and stops the
+  process in a `finally` block. A frozen build refuses the path entirely because
+  no weights are packaged.
+- Added `vlm_assist.py`: deterministic eligibility (only persisted ambiguous or
+  refused dimension→subject associations with ≥2 computed candidate identifiers
+  and verified source bytes), bounded per-run/per-page caps, a tested candidate
+  allowlist prompt/schema, strict parsing (allowlist, abstain consistency,
+  confidence range, self-contradictory explanation refusal), and advisory-only
+  validation. It never writes `dimension_annotations`, `visual_comparisons` or
+  `visual_findings`.
+- The engine surface adds `--local-vlm`, `local-vlm-status` and `vlm-assist`; the
+  bridge adds the same status/run commands and attaches the bounded pass to a
+  full-review `detect` step. Content-addressed reports under
+  `<data_dir>/vlm/<run_id>/` make an unchanged repeat a zero-inference cache hit.
+- `CONTRACT_VERSION` 1.28.0 adds a read-only `local_vlm` projection (status,
+  coverage, limitations, explicitly zero engineering admissions). The Results
+  progress note says local visual assistance is advisory; it never presents a
+  model proposal as a finding.
+- Real local inference on the six-sheet WP3 evidence: 6 planned questions, 6
+  model calls, 4 advisory candidates, 2 refused (self-contradictory answer), 0
+  admitted bindings, 0 comparisons, 0 findings. `UPN200` on the C50.331 roofline
+  opening and `UPN160` near the C50.137 dimension network were refused as
+  unverified. A cover-page probe produced a false-confident claim, but the
+  production eligibility gate creates no task there, so no finding is possible.
+- Versions: local VLM adapter 1.0.0, assist contract 1.0.0, `CONTRACT_VERSION`
+  1.28.0. `INDEX_RULE_VERSION` 2.7.0, schema v18 and the Phase 5H tracked
+  `constants.py` hash are unchanged.
+
+## WP2B — NON-GRID ELEMENT-TO-DIMENSION BINDING (unreleased; 2026-10-30)
+
+Record: `WP2B_NON_GRID_BINDING_RESULT.md`. Source-only; unreleased and not
+independently reviewed. No schema, comparator, provider, OCR model, installer,
+release or installed-data change.
+
+- Added one bounded V1 general-annotation subject class: a printed structural
+  profile designation (`HEB160`) running parallel to the long side of an admitted
+  elongated member footprint, touching that side, wholly inside its long extent,
+  labelling a dimension that measures the member's transverse side. The label
+  must be native text and the only designation in the band; two designations are
+  an explicit `ambiguous` refusal.
+- Subject vocabulary: `identity_scope = type_level_member_profile`,
+  `property_name = member_transverse_extent`,
+  `matching_basis/correspondence_basis =
+  member_profile_designation+dimension_line_association`,
+  `classification = member_profile_association`. The comparison remains a
+  type-level advisory and cannot compare with `marked_element_extent` or
+  `cross_section_width`.
+- Refused by construction: a profile printed inside a bay/opening or inside the
+  measured member, a perpendicular label, a length/span dimension, a
+  material/clear note (`PL.5`, `Ljósmál`), a nested column inside a marked pad,
+  and an OCR-only label. Real 17184 bays (`2010`/`1810`, aspect 1.1) and
+  rooflight openings (`1410`, aspect 1.0 with `UPN200` inside) are the primary
+  false-association proofs.
+- Real 44-sheet 17184 result: 20 new correct type-level bindings (6 on
+  `C50.137`, 14 on `C50.138`), 44 total subjects (24 printed-mark + 20
+  member-profile), 10 equal comparisons (9 prior `U1`/`U2` + 1 new
+  `TYPELEVEL:HEB160`), 0 differing comparisons, 0 new findings, 44/44
+  identities. 135 footprint-bound annotations remain explicitly unbound.
+- Versions: `DIMENSION_ANNOTATION_VERSION` 2.5.0,
+  `NATIVE_DIMENSION_COMPARISON_VERSION` 1.11.0, `CONTRACT_VERSION` 1.27.0.
+  The Phase 5H tracked `constants.py`/`visual_controller.py` hashes are not
+  affected because neither file changed.
+- Tests: `tests/test_member_profile_binding.py` (7 tests), focused dimension /
+  Core 3A/3B / Offline Core 1R suites, full Python 2,564 passed / 30 skipped,
+  desktop typecheck + layout/analysis/analysis-copy, Rust 171 passed / 1
+  ignored and all four packaging guards.
+- The isolated rule cost is +0.116 s over 44 pages (median of three), with no
+  raster, OCR, provider or all-pairs work.
+
+## WP2A — ROTATION-AWARE NATIVE DIMENSION GEOMETRY (unreleased; 2026-10-30)
+
+Record: `WP2A_ROTATION_GEOMETRY_RESULT.md`. Source-only; unreleased and not
+independently reviewed. No schema, comparator, provider, OCR model, installer,
+release or installed-data change.
+
+- Removed the extractor's hard skip for `/Rotate` 90/180/270 pages. Native vector
+  primitives are preserved in the same unrotated CropBox frame as native text;
+  no visual rotation or coordinate rewrite is applied.
+- Added `PageCoordinateFrame` (stored↔display point/box/direction mapping and H/V
+  orientation mapping). Tagged-chain and annotation detectors classify displayed
+  orientation and title-block/scale-bar layout through it, while every persisted
+  footprint, annotation box, span box and line segment stays in the stored frame
+  expected by the viewer.
+- A displayed-horizontal width chain on a `/Rotate` 90/270 page is now compared
+  against the stored vertical axis, so an equivalent displayed drawing yields the
+  same `cross_section_width` / `cross_section_depth` readings as the upright one.
+- Legacy rotated pages extracted by 2.1.0 (no `page_geometry` row) are re-queued;
+  a rotated page with no vector work now records an explicit current empty
+  geometry row so it is not re-extracted forever.
+- Versions: `TAGGED_DIMENSION_EXTRACTOR_VERSION` 2.2.0,
+  `DIMENSION_ANNOTATION_VERSION` 2.4.0, `VIEW_DETECTION_VERSION` 1.2.0. The
+  mutable Phase 5H/5I code registry was re-baselined through its logged mechanism
+  (`snapshots/phase6d/code-registry-history.json`) and the frozen 11/16 Phase 5G
+  result is untouched.
+- Real 17184 `rotated_native` sheets now persist 15,487 native primitives and 447
+  located annotations (35 supported), with 0 S-mark chains and 0 comparisons
+  because those sheets carry no admitted comparison subject. The complete
+  44-sheet run retains the nine V1 equal type-level comparisons (`U1` 6 + `U2` 3)
+  and 44/44 identities.
+- Tests: `tests/test_wp2a_rotation_geometry.py` (21 tests), focused extraction /
+  tagged-chain / annotation / drawing-view / spatial / controller / indexing /
+  storage suites, and the full Python suite.
+
+## WP1 — LOCAL OCR IN THE PROJECT-CREATION DRAFT (unreleased; 2026-10-30)
+
+Record: `WP1_LOCAL_OCR_PROJECT_METADATA_RESULT.md`. Source-only; unreleased and
+not independently reviewed. No engineering comparison, finding, report, schema,
+provider, packaging or installed-version change.
+
+- The existing automatic project-metadata draft (`project-metadata`, and the
+  local part of `project-metadata-ai`) now accepts `--ocr`. It reuses the
+  qualifying local OCR engine, the existing rotation-neutral `render_region`, the
+  existing OCR observation adapter, and the existing `group_text_runs` /
+  `extract_titleblock` parser. There is no new OCR engine or title-block parser.
+- Native PDF text remains first. OCR runs only for required fields still missing
+  at the draft level (`project`, `project_number`, `discipline`, printed drawing
+  number) and only while the sample still needs them; later image-only sheets are
+  not OCR-ed once the metadata is established.
+- Per-field provenance distinguishes `pdf_text`/`exact_text` from
+  `ocr`/`ocr_text`; OCR confidence is capped at 0.80. Native values always outrank
+  OCR-only values, and competing OCR values remain explicit conflicts rather than
+  silently replacing native text. The wizard shows OCR values as suggestions to
+  confirm and keeps them editable.
+- An unqualified frozen build, missing OCR stack or missing model fails closed:
+  the native draft is returned with `ocr_available=false`, a reason and a truthful
+  warning. No provider, API key, network or Full Review is required.
+- Coordinate handling uses the unrotated CropBox frame shared by native spans and
+  the parser; `/Rotate` pages get a bounded display-frame fallback transformed
+  with `page.derotation_matrix`, and quarter-turn retries only when the upright
+  crop did not produce evidence.
+- Tests: `tests/test_wp1_project_metadata_ocr.py` (12) and
+  `tests/test_wp1_project_metadata_ocr_real.py` (6, pinned local models, socket
+  blocked; stored-frame and display-frame `/Rotate 270`). Actual isolated
+  Tauri/WebView2 wizard proof created a project from an image-only title block and
+  a second folder showed different metadata.
+  Full Python 2499 passed/19 skipped/0 failed; Rust 168 passed/1 ignored;
+  desktop typecheck and contracts 128/128; packaging guards passed.
+- Latency: zero OCR work on a real 44-drawing native folder (0 pages attempted);
+  1 OCR page on 5 image-only sheets (later sheets skipped); ~2.39 s marginal per
+  additional blank/unreadable page; see `snapshots/wp1/latency-2026-10-30.json`.
+
+## PROJECT CREATION, PROGRESS AND REVIEW UX — local metadata default and truthful stages (unreleased; 2026-10-30)
+
+Record: `PROJECT_CREATION_PROGRESS_AND_REVIEW_UX_RESULT.md`.
+
+- Project creation now defaults to **Sækja verkefnisupplýsingar úr teikningum**,
+  which calls the existing local `project-metadata` draft. Manual entry is the
+  secondary choice; optional DeepSeek refinement is a separate, collapsed
+  **Valfrjáls AI-aðstoð** section that still requires explicit consent. No new
+  provider or parser path.
+- The wizard shows the selected folder name/path, PDF count/size, recursive
+  subfolder behaviour, representative and full expandable PDF filenames, empty
+  and inspection-error states, and an explicit "discovered, not parsed" note.
+- The confirmation step distinguishes confirmed, ambiguous, suggested and
+  missing extracted values. Ambiguous identity values are cleared and must be
+  selected or typed; multi-project conflicts are shown before creation.
+- Creating a project with analysis now starts the existing local V2/offline full
+  review (or the base pipeline when V2 is unavailable), never an external AI
+  request.
+- Progress is regrouped into four user-facing stages built from the existing
+  backend state. V2 execution/durable status is authoritative for a V2 run, so a
+  completed or incomplete V2 pass no longer reads `Myndgreining — Ekki byrjað`.
+  Comparison counts name V1-local vs V2 kinds; zero eligible comparisons say so;
+  optional AI not requested is distinct from skipped/not applicable; a completed
+  run with insufficient engineering evidence says `Lokið með takmörkunum`.
+- `startAnalysis` uses its own request kind so a concurrent status refresh can no
+  longer discard a successfully started job (which previously left the UI showing
+  an old completed run and refused a retry with "already in progress").
+- The completed `Virkar / Allar / Hafnað` reviewer workflow is preserved and was
+  verified in the real Tauri/WebView2 shell, including empty notes, accept/reject
+  transitions, app restart and repeated Full Review preservation.
+- Verified: full Python 2487 passed/18 skipped; Rust 168 passed/1 ignored; all
+  desktop contracts and the wizard-helper test; actual isolated Tauri GUI runs on
+  the real 44-drawing folder and an image-only single drawing. No installer, no
+  installed-data change, no schema migration and no comparator change.
+
+## REVIEW FINDINGS LIST AND OPTIONAL NOTES — active review list (unreleased; 2026-10-30)
+
+Record: `REVIEW_FINDINGS_LIST_AND_OPTIONAL_NOTES_RESULT.md`. The existing review
+contract, review-event history and finding identity are unchanged; this is a
+frontend review-state correction plus one focused persistence regression test.
+
+- The Athugasemdir list is now governed by an explicit review view: **Virkar**
+  (default; every saved decision except `rejected`), **Allar**, and **Hafnað**.
+  A saved rejection leaves Virkar immediately after the write succeeds, the
+  count updates, and the next visible finding is selected; an empty view shows a
+  dedicated Icelandic empty state. Rejected findings remain stored and available
+  in Allar/Hafnað.
+- Each row shows the saved review decision separately from the original finding
+  class, e.g. `Samþykkt · Fyrirspurn` or `Óyfirfarið · Fyrirspurn`. Existing
+  `open`/`accepted`/`deferred`/`resolved` semantics are preserved.
+- `Skýring yfirferðarmanns` is optional. Empty notes are persisted as no note
+  (never replaced with invented text); the previous frontend refusal was
+  removed. Existing notes are preserved when only the decision changes.
+- The list no longer silently inherits unrelated Results filters, and
+  previous/next navigation, selection highlighting and detail stay synchronized
+  when a row leaves the current view. No schema, engine, comparator, provider,
+  OCR, report-inclusion or review-event change.
+- Tests: `desktop/scripts/review_list_test.mjs` (active/all/rejected and
+  save-following selection), extended layout/UI contracts, and a fresh-process
+  SQLite regression covering empty-note reject → accept → repeated Full Review.
+  Browser GUI workflow was exercised with the DEV demo stub; the Tauri/WebView2
+  shell was not automated in this change.
 
 ## INSTALLER 0.8.3 - accepted functional source packaged (unreleased; 2026-10-29)
 

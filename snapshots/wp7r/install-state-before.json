@@ -1,0 +1,41 @@
+﻿[
+  {
+    "path": "C:\\Users\\goe\\AppData\\Local\\Teikningayfirfer�",
+    "exists": true,
+    "files": 131,
+    "bytes": 322245188,
+    "tree_sha256": "5DAC187DA0F2DC606AD33EBFCE1B6F7F13335AF583B69CEF554EEB98CC8B3514"
+  },
+  {
+    "path": "C:\\Users\\goe\\AppData\\Local\\Teikningayfirferd",
+    "exists": true,
+    "files": 2855,
+    "bytes": 664622826,
+    "tree_sha256": "5BA09D91CC3F65895CB15EB32FD842AD452A237C3C03D00840FA2F7659F68D8A"
+  },
+  {
+    "path": "C:\\Users\\goe\\AppData\\Local\\Teikningayfirfer� DEV",
+    "exists": true,
+    "files": 156,
+    "bytes": 344236467,
+    "tree_sha256": "A542BCE2E5463F289630DCD05F385BFF5C6177C9B490732CCE7D7910735B2B63"
+  },
+  {
+    "path": "C:\\Users\\goe\\AppData\\Local\\Teikningayfirferd-DEV",
+    "exists": true,
+    "files": 17,
+    "bytes": 63999660,
+    "tree_sha256": "B369788E7332982F919A55DAA2D42B2E660EF114E2B9DB44D7BBFC725215FF49"
+  },
+  {
+    "path": "C:\\Users\\goe\\AppData\\Local\\wp7-candidate",
+    "exists": true,
+    "files": 131,
+    "bytes": 323401040,
+    "tree_sha256": "C79985A44318A4707502BA371AA4210C626DEFA9921148790D45F21DC428031F"
+  },
+  {
+    "path": "C:\\Users\\goe\\AppData\\Local\\wp7r-candidate",
+    "exists": false
+  }
+]

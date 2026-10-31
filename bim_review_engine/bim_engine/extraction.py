@@ -29,6 +29,17 @@ from .constants import (
 #: still excluded because PDF producers use them for invisible text boxes.
 MIN_SOLID_STROKE_WIDTH = 0.2
 
+#: Coordinate-frame contract for every persisted detection coordinate (text
+#: spans, vector primitives, chain footprints, annotation boxes). PyMuPDF's
+#: ``get_text`` and ``get_cdrawings`` both report in the unrotated CropBox frame
+#: with its origin at (0, 0); the desktop viewer applies CropBox and ``/Rotate``
+#: when it renders. Detectors may *interpret* layout (title-block corner,
+#: printed H/V orientation) in the displayed frame, but they must persist the
+#: stored frame so evidence anchors keep resolving to the correct PDF location.
+COORD_FRAME_CROPBOX_UNROTATED = "cropbox_unrotated"
+
+_SUPPORTED_ROTATIONS = (0, 90, 180, 270)
+
 
 class PdfOpenError(Exception):
     """Raised when a PDF cannot be opened or is not a usable PDF."""
@@ -93,6 +104,8 @@ class PageExtraction:
     cropbox: tuple[float, float, float, float]
     rect: tuple[float, float, float, float]
     rotation: int
+    #: Frame of ``vector_geometry`` and every stored text/evidence coordinate.
+    vector_geometry_frame: str = COORD_FRAME_CROPBOX_UNROTATED
     blocks: list[TextBlock] = field(default_factory=list)
     lines: list[TextLine] = field(default_factory=list)
     spans: list[TextSpan] = field(default_factory=list)
@@ -162,6 +175,131 @@ def page_frame_size(page_row: object) -> tuple[float, float]:
     if width and height:
         return (float(width), float(height))
     return (0.0, 0.0)
+
+
+@dataclass(frozen=True)
+class PageCoordinateFrame:
+    """Rigid mapping between the stored PDF frame and the displayed page.
+
+    ``width``/``height`` are the unrotated CropBox dimensions. Stored coordinates
+    (the frame of ``page.get_text`` and ``page.get_cdrawings``) have their origin
+    at the CropBox top-left. Display coordinates apply the page's intrinsic
+    ``/Rotate`` so that they describe the sheet as the reviewer sees it.
+
+    The mapping is used only to interpret layout and orientation. Persisted
+    evidence remains in the stored frame, which is the frame the viewer expects.
+    """
+
+    width: float
+    height: float
+    rotation: int = 0
+
+    def __post_init__(self) -> None:
+        try:
+            rotation = int(self.rotation or 0) % 360
+            width = float(self.width)
+            height = float(self.height)
+        except (TypeError, ValueError) as exc:
+            raise ValueError("invalid page frame") from exc
+        if rotation not in _SUPPORTED_ROTATIONS:
+            raise ValueError(f"unsupported page rotation: {rotation}")
+        if not (width > 0.0 and height > 0.0):
+            raise ValueError("page frame must have a positive size")
+        object.__setattr__(self, "rotation", rotation)
+        object.__setattr__(self, "width", width)
+        object.__setattr__(self, "height", height)
+
+    @property
+    def display_width(self) -> float:
+        return self.height if self.rotation in (90, 270) else self.width
+
+    @property
+    def display_height(self) -> float:
+        return self.width if self.rotation in (90, 270) else self.height
+
+    def to_display_point(self, x: float, y: float) -> tuple[float, float]:
+        x = float(x)
+        y = float(y)
+        if self.rotation == 90:
+            return (self.height - y, x)
+        if self.rotation == 180:
+            return (self.width - x, self.height - y)
+        if self.rotation == 270:
+            return (y, self.width - x)
+        return (x, y)
+
+    def to_stored_point(self, x: float, y: float) -> tuple[float, float]:
+        x = float(x)
+        y = float(y)
+        if self.rotation == 90:
+            return (y, self.height - x)
+        if self.rotation == 180:
+            return (self.width - x, self.height - y)
+        if self.rotation == 270:
+            return (self.width - y, x)
+        return (x, y)
+
+    def to_display_box(
+        self, box: tuple[float, float, float, float]
+    ) -> tuple[float, float, float, float]:
+        x0, y0, x1, y1 = (float(value) for value in box)
+        ax, ay = self.to_display_point(x0, y0)
+        bx, by = self.to_display_point(x1, y1)
+        return (min(ax, bx), min(ay, by), max(ax, bx), max(ay, by))
+
+    def to_stored_box(
+        self, box: tuple[float, float, float, float]
+    ) -> tuple[float, float, float, float]:
+        x0, y0, x1, y1 = (float(value) for value in box)
+        ax, ay = self.to_stored_point(x0, y0)
+        bx, by = self.to_stored_point(x1, y1)
+        return (min(ax, bx), min(ay, by), max(ax, bx), max(ay, by))
+
+    def to_display_direction(self, dx: float, dy: float) -> tuple[float, float]:
+        dx = float(dx)
+        dy = float(dy)
+        if self.rotation == 90:
+            return (-dy, dx)
+        if self.rotation == 180:
+            return (-dx, -dy)
+        if self.rotation == 270:
+            return (dy, -dx)
+        return (dx, dy)
+
+    def to_stored_direction(self, dx: float, dy: float) -> tuple[float, float]:
+        dx = float(dx)
+        dy = float(dy)
+        if self.rotation == 90:
+            return (dy, -dx)
+        if self.rotation == 180:
+            return (-dx, -dy)
+        if self.rotation == 270:
+            return (-dy, dx)
+        return (dx, dy)
+
+    def display_orientation(self, stored_orientation: str) -> str:
+        """Map a stored-frame H/V label to the displayed page's H/V label."""
+        orientation = str(stored_orientation or "").upper()
+        if self.rotation in (90, 270):
+            return "V" if orientation == "H" else "H" if orientation == "V" else orientation
+        return orientation
+
+    def stored_orientation(self, display_orientation: str) -> str:
+        """Map a displayed H/V label back to the stored frame (same swap)."""
+        return self.display_orientation(display_orientation)
+
+
+def try_page_frame(
+    width: float, height: float, rotation: int | None
+) -> PageCoordinateFrame | None:
+    """Build a frame, or ``None`` for malformed/unsupported geometry.
+
+    Callers fail closed on ``None``: an unknown rotation never becomes rotation 0.
+    """
+    try:
+        return PageCoordinateFrame(width=width, height=height, rotation=rotation or 0)
+    except (TypeError, ValueError):
+        return None
 
 
 def open_document(path: str) -> "fitz.Document":
@@ -538,16 +676,18 @@ def extract_page(
                 f"page contains {pe.image_block_count} image block(s); visual processing may be required"
             )
     try:
-        if getattr(page, "rotation", 0):
-            # The text and vector coordinates are stored in the page's native
-            # space. A rotated page is preserved but not used for geometric
-            # dimension binding, so a transform mistake can never fabricate an
-            # association.
+        # ``get_cdrawings`` reports in the same unrotated CropBox frame as
+        # ``get_text`` (verified for /Rotate 0/90/180/270 and non-zero CropBox
+        # origins). No transform is applied here: the stored frame is the only
+        # frame in which text and vector evidence can be associated safely.
+        # Detectors interpret displayed orientation separately through
+        # ``PageCoordinateFrame`` and persist these stored coordinates.
+        pe.vector_geometry = _extract_vector_geometry(page)
+        if pe.rotation:
             pe.warnings.append(
-                "rotated page; vector dimension binding is disabled for this page"
+                "rotated page; native vector geometry preserved in the stored "
+                "CropBox frame"
             )
-        else:
-            pe.vector_geometry = _extract_vector_geometry(page)
     except Exception as exc:  # geometry is supporting evidence, never fatal
         pe.warnings.append(
             f"vector geometry unavailable ({exc.__class__.__name__}: {exc})"
@@ -556,6 +696,9 @@ def extract_page(
 
 
 __all__ = [
+    "COORD_FRAME_CROPBOX_UNROTATED",
+    "MIN_SOLID_STROKE_WIDTH",
+    "PageCoordinateFrame",
     "PdfOpenError",
     "PdfInfo",
     "TextBlock",
@@ -563,6 +706,8 @@ __all__ = [
     "TextSpan",
     "PageExtraction",
     "open_document",
+    "page_frame_size",
     "read_document_info",
     "extract_page",
+    "try_page_frame",
 ]

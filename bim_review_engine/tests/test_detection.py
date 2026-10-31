@@ -297,9 +297,12 @@ def test_package_has_no_network_or_ai_imports():
         "requests", "urllib", "urllib3", "http", "httplib", "socket", "ftplib",
         "openai", "anthropic", "google", "cohere", "huggingface_hub", "transformers",
     }
-    # The only module permitted to import a network transport: the provider
-    # adapter, whose calls are gated behind explicit authorization.
-    network_adapter = {"vision.py"}
+    # The only modules permitted to import a network transport: the provider
+    # adapters. ``vision.py`` is the cloud/loopback provider contract;
+    # ``local_vlm.py`` adds the bundled llama.cpp adapter, which can only call a
+    # loopback endpoint it started itself (it refuses a non-loopback URL) and is
+    # never reachable without an explicit local-VLM opt-in.
+    network_adapter = {"vision.py", "local_vlm.py"}
     pkg = Path(__file__).resolve().parent.parent / "bim_engine"
     offenders = []
     for path in pkg.glob("*.py"):

@@ -582,6 +582,23 @@ table.data tbody tr:last-child td {
   color: var(--text-faint);
 }
 
+.list-item .li-sep {
+  color: var(--text-faint);
+  font-size: 11px;
+  line-height: 1;
+}
+
+.review-list-filter {
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--border);
+  background: var(--bg-surface-2);
+}
+
+.review-list-filter .select {
+  padding: 6px 9px;
+  font-size: 12.5px;
+}
+
 /* -- Definition list ------------------------------------------------------ */
 .dl {
   display: grid;
@@ -1075,4 +1092,25 @@ textarea.review-note {
     flex-wrap: wrap;
     align-items: center;
   }
+}
+
+.ai-optional {
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 8px 10px;
+}
+.ai-optional > summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+.ai-optional[open] > summary {
+  margin-bottom: 8px;
+}
+.folder-file-list {
+  max-height: 240px;
+  overflow: auto;
+  padding: 4px 0;
+}
+.folder-file-list .mono {
+  overflow-wrap: anywhere;
 }

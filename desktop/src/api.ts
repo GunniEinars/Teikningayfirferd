@@ -23,6 +23,8 @@ import type {
   ReportRequest,
   ReportResult,
   RunStatus,
+  ReviewAssistantAnswer,
+  AssistantInfo,
   Settings,
   VisualStatus,
   V2DevRunResult,
@@ -114,6 +116,11 @@ export const api = {
 
   readReviewContract: (projectId: string) =>
     call<ReviewContract>("read_review_contract", { projectId }),
+  /** Grounded, read-only Icelandic question over the selected project's review. */
+  askReview: (projectId: string, question: string) =>
+    call<ReviewAssistantAnswer>("ask_review", { projectId, question }),
+  /** The explicit supported-question contract (no project data is read). */
+  reviewAssistantInfo: () => call<AssistantInfo>("review_assistant_info"),
   readDrawingEvidence: (projectId: string) =>
     call<Record<string, unknown>>("read_drawing_evidence", { projectId }),
   // DEV-only: general dimension-annotation evidence. The production installed

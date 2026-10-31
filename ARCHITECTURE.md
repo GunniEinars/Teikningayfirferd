@@ -527,7 +527,7 @@ many workers; one worker may run many skills.
   plans (A41, A43, B41), refuses the nested `S3` composite footprint on A41 as
   ambiguous, and admits no additional subject.
 - **General printed-dimension annotations** (`bim_engine/dimension_annotations.py`,
-    extractor v2.1.0; schema v13 `dimension_annotations` + `drawing_views`) are
+    extractor v2.5.0; schema v13 `dimension_annotations` + `drawing_views`) are
   deliberately weaker than the S2 family and do not depend on it. The evidence
   stages are explicit:
   - **A — located printed value**: a standalone native integer text span with a
@@ -580,13 +580,47 @@ many workers; one worker may run many skills.
   **Printed element marks (v2.3.0).** A standalone mark is classified as an
   element label, a view title (`U1 SNIÐ`/`SNIÐ U1`), a reference callout (`U1`
   over `C50.141`) or a profile/rebar designation (`HEB260`, `UPN220`). Only the
-  element label may become a plan subject. It must lie inside the *same closed
-  footprint* whose extent the admitted dimension measures; a mark merely near a
-  long grid dimension line is rejected. A view title owns only the widest
-  admitted dimension in its own printed column; a component dimension cannot
-  become the title subject. Same-value horizontal/vertical readings of one pad
-  remain separate observations; different values against one mark are
-  ambiguous.
+  element label may become a plan subject under this rule. It must lie inside
+  the *same closed footprint* whose extent the admitted dimension measures; a
+  mark merely near a long grid dimension line is rejected. A view title owns
+  only the widest admitted dimension in its own printed column; a component
+  dimension cannot become the title subject. Same-value horizontal/vertical
+  readings of one pad remain separate observations; different values against
+  one mark are ambiguous.
+
+  **Footprint-relative mark proximity (WP4B, v2.6.0).** The element label must
+  also be printed near the boundary of the measured element. The original rule
+  measured only the distance to the dimension line and required ≤ 30 pt, which
+  is a drafting variable: on the reference 17184 pads some 1500 dimension lines
+  are drafted 24–25 pt away and a correct `U2` mark 8 pt inside the pad was
+  discarded. The rule now accepts either the existing line-distance bound or a
+  near-edge band measured from the footprint itself: the label must lie within
+  `max(12 pt, 25 % of the footprint's cross-axis extent)` of the footprint side
+  facing the dimension line. A label at the far side, or floating in the middle
+  of a larger bay, is still refused; a profile designation is still excluded
+  from this rule and handled only by the WP2B member-profile rule. The
+  association remains a type-level advisory subject.
+
+
+  **Printed member profiles (WP2B, v2.5.0).** A structural-profile designation
+  (`HEB160`, `UPN220`, `SHS…`) printed *alongside* an admitted member is a
+  separate, narrower subject rule; it is never treated as a plan element mark
+  by the v2.3.0 rule. All of the following must hold: the dimension is already
+  bound to a closed footprint whose long side is at least 3× its short side;
+  the dimension measures the member's short (transverse) side; the label is
+  native text, parallel to the member's long axis, outside the footprint but
+  touching that long side, wholly inside the member's long extent, and within a
+  text-size-scaled perpendicular offset; exactly one designation is present (two
+  produce an explicit `ambiguous` refusal in `member_profile_refusal`). The
+  subject is `TYPELEVEL:<PROFILE>` with
+  `identity_scope = type_level_member_profile` and the distinct property
+  `member_transverse_extent`. A profile printed inside a bay, opening or the
+  measured member, a length/span dimension, a material/clear note, a nested
+  column inside a marked pad and an OCR-only label are all refused. The
+  projected comparison is advisory
+  (`classification = member_profile_association`, `evidence_authority =
+  native_mark_association_candidate`) and is produced by the existing
+  `native_dimension_comparison` adapter; this module does not compare.
 
   **Bounded sibling plan context.** Sibling parts of one plan that call out the
   same section/detail sheet (the real foundation plan is printed as `1/4`..`4/4`)
@@ -721,6 +755,52 @@ that limitation truthfully; it does not add a comparison contract, a new
 identity schema or a relationship-resolution algorithm. Historical persisted
 evaluation rows are not rewritten, and no rule version was bumped because rule
 semantics, applicability and results are unchanged.
+
+### 12.2 Grounded review assistant (WP6B + WP6-C-R)
+
+The Results card **Spyrja um yfirferðina** is a read-only view over the same
+`build_review_contract` projection. Its transport is:
+
+```
+nidurstodur.ts → api.askReview(projectId, question)
+→ Tauri ask_review (only project id + question; run/data dir resolved from the
+  registered project)
+→ bridge review-assistant
+→ bim_engine.review_assistant.answer_question(contract, question)
+```
+
+`review_assistant.py` has two explicit layers:
+
+1. **Intent + retrieval** (`interpret_question`, `retrieve_facts`): an ordered,
+   explicit Icelandic intent table (overview, counts, review status, drawing and
+   mark scope, comparisons, coverage/OCR/VLM, finding by id). Drawing identifiers
+   are resolved only against identifiers present in the run; an ambiguous prefix
+   asks for clarification and an unknown identifier is `not_found`. A resolved
+   reference scopes every supported finding/comparison/count/overview answer;
+   run-level coverage questions refuse a reference instead of ignoring it.
+   Element marks resolve short forms (`U2` for `TYPELEVEL:U2`), unknown marks are
+   refused, and duplicate phase3/visual ids require kind qualification.
+   Unsupported questions are refused.
+2. **Icelandic rendering** (`answer_question`): deterministic templates over the
+   retrieved facts. It cannot invent values. The answer carries one compact facts
+   payload plus bounded `items`/`evidence_links`; full row lists are not
+   duplicated into `data_layer`.
+
+The command never opens a provider, network connection, OCR engine or VLM, never
+writes and never selects a run from the question. It reports current vs stale
+findings, keeps rejected history while excluding it from pending/active lists,
+labels revision changes separately from discrepancies, groups all persisted
+comparison states through the shared presentation contract, states OCR-only
+evidence as advisory, and warns when source freshness is stale or unverified.
+Evidence links reuse the existing finding/review navigation and the two-sided
+comparison modal; no second viewer exists.
+
+The Results section caches only the exact question answer under a review/source
+fingerprint (per-finding status/revision, comparison currentness, source
+freshness). A review decision in the same run invalidates the cached answer and
+shows a changed-state notice. The capability probe is module-scoped, and
+`ask_review` runs the bridge in `spawn_blocking`. An unsupported/frozen engine is
+reported explicitly and the form is disabled.
 
 ## 13. Project lifecycle: removal, deletion and orphan cleanup (Phase 10)
 
@@ -1814,6 +1894,19 @@ discovery, project metadata and OCR region planning compare against the
 unrotated CropBox frame (`extraction.page_frame_size`) so `/Rotate` 90/270 does
 not invert a region or shift the title block.
 
+The same contract applies to native vector geometry (`WP2A`). `page.get_cdrawings`
+reports in the identical unrotated CropBox frame as `page.get_text`, so the
+extractor preserves lines, ticks, curves and rectangle edges verbatim for
+`/Rotate` 0/90/180/270. Layout and engineering orientation are display concepts:
+`extraction.PageCoordinateFrame` maps points, boxes and directions between the
+stored and displayed frames without changing evidence coordinates. Tagged chains
+therefore label a displayed-horizontal width even when a `/Rotate` 90/270 page
+stores that chain on the Y axis, and title-block/scale-bar exclusions are
+evaluated on the displayed sheet. Chain footprints, annotation boxes, span boxes
+and line segments always remain in the stored frame, which is what the viewer's
+`rectToUser` + page-rotation transform expects. An unknown rotation fails closed
+rather than being treated as upright.
+
 ```text
 native text spans (preserved)
   ? direction-aware runs (0/90/180/270)
@@ -2628,3 +2721,60 @@ workers versus the accepted sequential baseline, with identical content
 fingerprints, findings, provider outcomes and durable counts. Rendering is now the
 largest stage and did not scale; independent page rendering is the next candidate,
 not part of this slice. See `PHASE47_STAGE4C2_WORKER_PILOT_2026-10-25.md`.
+
+## 25. WP4A/WP4B: controlled local VLM assistance (advisory only, not packaged)
+
+
+The local visual model is an **advisory evidence source**, not an engineering
+authority. It plugs into the existing provider-neutral contract
+(`VisionRequest` → `VisualModelProvider.analyze` → `VisionResponse`) and never
+writes `dimension_annotations`, `visual_comparisons` or `visual_findings`.
+
+1. **Runtime.** `local_vlm.LocalLlamaCppProvider` starts a bundled
+   `llama-server` on `127.0.0.1` with an ephemeral port, one request at a time.
+   A manifest binds the exact model, mmproj projector, quantization and runtime
+   build to SHA-256 digests; the adapter verifies them before loading. A frozen
+   build refuses this path because WP4A does not package weights.
+2. **Eligibility.** `vlm_assist.plan_vlm_tasks` selects only persisted
+   `ambiguous`/`refused` dimension→subject associations with at least two printed
+   candidate identifiers within a bounded crop, plus verified source bytes. A
+   page with no such association (for example a cover page) is never sent. Caps
+   are explicit per run and per page; every excluded annotation is counted.
+   Since WP4B each candidate task is also classified as
+   `deterministic_admission_available` or `advisory_only_no_verifier` and scored
+   deterministically (partial measurement geometry, candidate count, an
+   already-admitted subject identifier, element-mark stability, termination
+   geometry); tasks are ordered by that score, never by the model. The
+   classification is exposed in the coverage block so a pass cannot present
+   advisory work as engineering coverage.
+3. **Contract.** The prompt supplies a computed candidate allowlist and asks for
+   one of `candidate_A…`, `__ABSTAIN__`, a bounded confidence and a short
+   explanation. The response schema has no value, unit, coordinate or comparison
+   field. Parsing rejects an unknown candidate, contradictory abstention,
+   out-of-range confidence, and an explanation that names a different or
+   additional candidate.
+4. **Validation.** The task exists precisely because the deterministic binding is
+   ambiguous/refused, so a model choice cannot be verified by new engineering
+   evidence. The result is recorded as
+   `VISUAL CANDIDATE — NOT ENGINEERING VERIFIED` (or an abstention/refusal); it
+   cannot enter current comparison counts or PDF confirmed buckets. WP4B's
+   forensic result is that every eligible question in both real corpora is
+   advisory-only for exactly this reason; the deterministic evidence recovered
+   instead came from correcting the subject rule (see §"Footprint-relative mark
+   proximity"), not from a model answer.
+5. **Lifecycle/cache.** The pass honours the existing per-run control file between
+   tasks and stops the server in a `finally` block. A content-addressed report
+   (source digests + annotation evidence + candidate set + model/prompt/schema/rule
+   versions) makes an unchanged repeat a zero-inference cache hit. `review_contract`
+   exposes a read-only `local_vlm` block (`CONTRACT_VERSION` 1.29.0) with
+   `engineering_admitted`, `comparisons_created` and `findings_created`.
+6. **Not included.** No installer, model download, installed-shell activation, V2
+   provider-path change, schema migration, comparator or new finding pipeline.
+   The desktop shell does not yet forward `--local-vlm`; the capability is
+   reachable through the source bridge/CLI only.
+
+`INDEX_RULE_VERSION` remains 2.7.0, schema remains v18, and the Phase 5H tracked
+`constants.py` hash is unchanged (the new provider kind is declared in
+`vision.py`). See `WP4A_CONTROLLED_LOCAL_VLM_INTEGRATION_RESULT.md` and
+`WP4B_EVIDENCE_COMPLETABLE_VLM_RESULT.md`.
+

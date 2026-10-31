@@ -15,7 +15,11 @@
     "test:localization": "node scripts/localization_contract_test.mjs",
     "test:analysis": "node --experimental-strip-types scripts/analysis_status_test.mjs",
     "test:review-status": "node --experimental-strip-types scripts/review_status_test.mjs",
+    "test:review-list": "node --experimental-strip-types scripts/review_list_test.mjs",
+    "test:wizard": "node --experimental-strip-types scripts/wizard_helpers_test.mjs",
     "test:analysis-copy": "node scripts/analysis_copy_contract_test.mjs",
+    "test:assistant": "node scripts/assistant_contract_test.mjs",
+    "test:assistant-state": "node --experimental-strip-types scripts/assistant_state_test.mjs",
     "test:state": "node --experimental-strip-types scripts/project_requests_test.mjs"
   },
   "dependencies": {

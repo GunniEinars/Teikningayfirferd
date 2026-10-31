@@ -1,0 +1,168 @@
+{
+    "product":  "Teikningayfirferð DEV",
+    "mode":  "installed",
+    "version":  "0.5.3",
+    "target":  "x86_64-pc-windows-gnu",
+    "source_root":  "C:\\Users\\goe\\Build\\Formatting\\Yfirferð teikninga númera sniða",
+    "source_commit":  "2b2ebae1171d6a8e7b9248ac155237f7f50058c3",
+    "source_dirty":  true,
+    "source_override":  false,
+    "built_at_utc":  "2026-10-31T16:00:10.8122747Z",
+    "installer":  "Teikningayfirferd-Setup-0.5.3-qual-wp7r-2026-10-31-x64.exe",
+    "installer_bytes":  121648501,
+    "installer_sha256":  "D3BC97E08D0CE9251A8C0BF768933B1DF05A0A6B37484EB133593C6BB560E741",
+    "main_exe_sha256":  "81C941E67F9C74C4BFEF5E3E24B3C0D01AF06B6AF3868853D54A21F0849723A5",
+    "engine_exe":  "engine/bim_bridge.exe",
+    "engine_sha256":  "57C3F2613E08B2D675FD786FE7975C9D6976B067B35C33282A15D9485CB24939",
+    "engine_tree_sha256":  "c88824fda30e02e181ee8d9e36d881af3201b0365178f8495cb711642c24a5f0",
+    "engine_files":  128,
+    "channel":  "qualification",
+    "application_version":  "0.5.3",
+    "build_id":  "qual-wp7r-2026-10-31",
+    "qualification_id":  "wp7r-2026-10-31",
+    "target_arch":  "x64",
+    "source_canonical":  true,
+    "source_real_root":  "C:\\Users\\goe\\Build\\Formatting\\Yfirferð teikninga númera sniða",
+    "packaging_workflow_version":  "1.4.0",
+    "build_configuration":  {
+                                "mode":  "installed",
+                                "channel":  "qualification",
+                                "target":  "x86_64-pc-windows-gnu",
+                                "target_arch":  "x64",
+                                "bundler":  "nsis",
+                                "tauri_config":  "src-tauri/tauri.qualification.conf.json",
+                                "qualification_ocr":  true
+                            },
+    "ocr_qualification":  {
+                              "enabled":  true,
+                              "channel":  "qualification",
+                              "build_switch":  "-QualificationOcr",
+                              "marker_path":  "_internal/bim_engine/ocr_models/QUALIFICATION_AUTHORIZED",
+                              "marker_version":  "1.1.0",
+                              "marker_sha256":  "1EAEDF69D45E722DECBB10F9DBD7EC0729CCCBE33C026EDCCAFE7C1759A14D71",
+                              "marker":  {
+                                             "kind":  "bim-ocr-qualification-authorization",
+                                             "marker_version":  "1.1.0",
+                                             "qualification_id":  "wp7r-2026-10-31",
+                                             "build_id":  "qual-wp7r-2026-10-31",
+                                             "source_commit":  "2b2ebae1171d6a8e7b9248ac155237f7f50058c3",
+                                             "created_at_utc":  "2026-10-31T15:53:42.9442887Z",
+                                             "build_switch":  "-QualificationOcr",
+                                             "manifest_version":  "1.0.0",
+                                             "manifest_id":  "ppocrv6-small-onnx-rapidocr-3.10.0",
+                                             "composite_model_sha256":  "8300A3F662747D2DCE100146D5400AF50BC40FDB610B4499AF36758413F3D179",
+                                             "engine":  "rapidocr",
+                                             "engine_version":  "3.10.0",
+                                             "runtime":  "onnxruntime",
+                                             "runtime_version":  "1.31.0",
+                                             "execution_provider":  "CPUExecutionProvider",
+                                             "engine_executable_sha256":  "57C3F2613E08B2D675FD786FE7975C9D6976B067B35C33282A15D9485CB24939",
+                                             "models":  [
+                                                            {
+                                                                "key":  "cls",
+                                                                "model_id":  "ch_ppocr_mobile_v2.0_cls",
+                                                                "file":  "models/ch_ppocr_mobile_v2.0_cls_mobile.onnx",
+                                                                "size_bytes":  585532,
+                                                                "sha256":  "E47ACEDF663230F8863FF1AB0E64DD2D82B838FCEB5957146DAB185A89D6215C"
+                                                            },
+                                                            {
+                                                                "key":  "det",
+                                                                "model_id":  "PP-OCRv6_small_det",
+                                                                "file":  "models/PP-OCRv6_det_small.onnx",
+                                                                "size_bytes":  9929594,
+                                                                "sha256":  "090F04ABCD9D9A7498BC4EBF677E4CB9BDCE1FE4197DDB7E529F1EF44E1FF94F"
+                                                            },
+                                                            {
+                                                                "key":  "rec",
+                                                                "model_id":  "PP-OCRv6_small_rec",
+                                                                "file":  "models/PP-OCRv6_rec_small.onnx",
+                                                                "size_bytes":  21234383,
+                                                                "sha256":  "6F327246B50388F3C176AE304BD95767EA6DC0C9AE92153EF8CBE210B3C14884"
+                                                            }
+                                                        ]
+                                         },
+                              "manifest_version":  "1.0.0",
+                              "manifest_id":  "ppocrv6-small-onnx-rapidocr-3.10.0",
+                              "composite_model_sha256":  "8300A3F662747D2DCE100146D5400AF50BC40FDB610B4499AF36758413F3D179",
+                              "engine_executable_sha256":  "57C3F2613E08B2D675FD786FE7975C9D6976B067B35C33282A15D9485CB24939",
+                              "engine":  "rapidocr",
+                              "engine_version":  "3.10.0",
+                              "runtime":  "onnxruntime",
+                              "runtime_version":  "1.31.0",
+                              "execution_provider":  "CPUExecutionProvider",
+                              "model_dir":  "_internal/bim_engine/ocr_models",
+                              "models":  [
+                                             {
+                                                 "key":  "cls",
+                                                 "model_id":  "ch_ppocr_mobile_v2.0_cls",
+                                                 "file":  "models/ch_ppocr_mobile_v2.0_cls_mobile.onnx",
+                                                 "bytes":  585532,
+                                                 "sha256":  "E47ACEDF663230F8863FF1AB0E64DD2D82B838FCEB5957146DAB185A89D6215C"
+                                             },
+                                             {
+                                                 "key":  "det",
+                                                 "model_id":  "PP-OCRv6_small_det",
+                                                 "file":  "models/PP-OCRv6_det_small.onnx",
+                                                 "bytes":  9929594,
+                                                 "sha256":  "090F04ABCD9D9A7498BC4EBF677E4CB9BDCE1FE4197DDB7E529F1EF44E1FF94F"
+                                             },
+                                             {
+                                                 "key":  "rec",
+                                                 "model_id":  "PP-OCRv6_small_rec",
+                                                 "file":  "models/PP-OCRv6_rec_small.onnx",
+                                                 "bytes":  21234383,
+                                                 "sha256":  "6F327246B50388F3C176AE304BD95767EA6DC0C9AE92153EF8CBE210B3C14884"
+                                             }
+                                         ],
+                              "runtime_binaries":  [
+                                                       {
+                                                           "name":  "onnxruntime.dll",
+                                                           "bytes":  19288928,
+                                                           "sha256":  "AA7737CC5C987286F09F6F12304FA786EA697B11B4CA7AB59A027FF4CE343A9C"
+                                                       },
+                                                       {
+                                                           "name":  "onnxruntime_providers_shared.dll",
+                                                           "bytes":  21856,
+                                                           "sha256":  "029AF27204CFF24103C5837A0EB507E4A31EF269116F400C6B25C5457DDC9A32"
+                                                       },
+                                                       {
+                                                           "name":  "onnxruntime_pybind11_state.pyd",
+                                                           "bytes":  19998048,
+                                                           "sha256":  "F514D95A3095E85A3708BA051F8747EDD8E4B968FB7B86F6E3478E1DF3292D76"
+                                                       },
+                                                       {
+                                                           "name":  "cv2.pyd",
+                                                           "bytes":  85848064,
+                                                           "sha256":  "EEFEDF6EE006A84BBC7D3DF5EC66046429B8C95DBFD5F8F8F98C5772B91D6D48"
+                                                       }
+                                                   ],
+                              "pillow_extension_present":  true,
+                              "opencv_ffmpeg_present":  true
+                          },
+    "installation":  {
+                         "product_name":  "Teikningayfirferð DEV",
+                         "application_identifier":  "is.bimreview.teikningar.dev",
+                         "main_binary_name":  "TeikningayfirferdDEV.exe",
+                         "tauri_config":  "src-tauri/tauri.qualification.conf.json"
+                     },
+    "toolchain":  {
+                      "python":  "3.12.10",
+                      "python_executable":  "C:\\Users\\goe\\Build\\Formatting\\Yfirfer� teikninga n�mera sni�a\\.venv-ocr\\Scripts\\python.exe",
+                      "pyinstaller":  "6.22.3",
+                      "pyinstaller_hooks_contrib":  "2026.9",
+                      "pymupdf":  "1.27.2.3",
+                      "shapely":  "2.2.0/GEOS-3.14.1",
+                      "numpy":  "2.5.4",
+                      "rustc":  "rustc 1.97.1 (8bab26f4f 2026-07-14)",
+                      "rust_host":  "x86_64-pc-windows-gnu",
+                      "cargo":  "cargo 1.97.1 (c980f4866 2026-06-30)",
+                      "node":  "v24.12.0",
+                      "npm":  "11.6.2",
+                      "tauri_cli":  "tauri-cli 2.9.6",
+                      "nsis":  "v3.11",
+                      "nsis_path":  "C:\\Users\\goe\\AppData\\Local\\tauri\\NSIS\\makensis.exe",
+                      "mingw_gcc":  "x86_64-w64-mingw32-gcc.exe (Rev6, Built by MSYS2 project) 16.1.0",
+                      "mingw_bin":  "C:\\msys64\\mingw64\\bin",
+                      "rust_target":  "x86_64-pc-windows-gnu"
+                  }
+}

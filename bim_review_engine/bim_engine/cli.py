@@ -105,6 +105,20 @@ def _make_config(args: argparse.Namespace) -> Config:
         ocr_engineering_min_confidence=float(
             getattr(args, "ocr_engineering_min_confidence", 0.80) or 0.80
         ),
+        # WP4A: bounded advisory local visual assistance. It is a separate
+        # explicit switch and never selects a cloud provider.
+        local_vlm_enabled=bool(getattr(args, "local_vlm", False)),
+        local_vlm_manifest=getattr(args, "local_vlm_manifest", None),
+        local_vlm_max_tasks=int(
+            getattr(args, "local_vlm_max_tasks", None)
+            if getattr(args, "local_vlm_max_tasks", None) is not None
+            else 20
+        ),
+        local_vlm_per_page=int(
+            getattr(args, "local_vlm_per_page", None)
+            if getattr(args, "local_vlm_per_page", None) is not None
+            else 1
+        ),
     )
 
 
@@ -1366,6 +1380,46 @@ def cmd_visual_usage(args: argparse.Namespace) -> int:
         db.close()
 
 
+def cmd_local_vlm_status(args: argparse.Namespace) -> int:
+    from .offline_review import local_vlm_status
+
+    cfg = _make_config(args)
+    print(json.dumps(local_vlm_status(cfg), ensure_ascii=False, indent=2, default=str))
+    return 0
+
+
+def cmd_vlm_assist(args: argparse.Namespace) -> int:
+    """Run the bounded advisory local-VLM pass (never creates engineering truth)."""
+    from .vlm_assist import run_vlm_assist
+
+    cfg, db, _ = _open(args)
+    try:
+        if db.get_run(args.run_id) is None:
+            print(f"ERROR: run not found: {args.run_id}", file=sys.stderr)
+            return 1
+        report = run_vlm_assist(
+            db,
+            cfg,
+            args.run_id,
+            max_tasks=getattr(args, "max_tasks", None),
+            use_cache=not bool(getattr(args, "no_cache", False)),
+        )
+        payload = report.to_dict()
+        if getattr(args, "out", None):
+            out = Path(args.out)
+            out.parent.mkdir(parents=True, exist_ok=True)
+            out.write_text(
+                json.dumps(payload, ensure_ascii=False, indent=2, default=str),
+                encoding="utf-8",
+            )
+            print(f"Wrote local VLM assist report: {out}")
+        else:
+            print(json.dumps(payload, ensure_ascii=False, indent=2, default=str))
+        return 0
+    finally:
+        db.close()
+
+
 def cmd_deepseek_benchmark(args: argparse.Namespace) -> int:
     from datetime import datetime, timezone
 
@@ -1525,6 +1579,33 @@ def build_parser() -> argparse.ArgumentParser:
         dest="no_env_file",
         action="store_true",
         help="Do not load a local .env file (allow-listed variable names only).",
+    )
+    parser.add_argument(
+        "--local-vlm",
+        dest="local_vlm",
+        action="store_true",
+        help=(
+            "Enable bounded local visual assistance (loopback llama.cpp) for "
+            "unresolved associations. Advisory only; no cloud provider is used."
+        ),
+    )
+    parser.add_argument(
+        "--local-vlm-manifest",
+        dest="local_vlm_manifest",
+        default=None,
+        help="Verified local VLM model manifest (development assets).",
+    )
+    parser.add_argument(
+        "--local-vlm-max-tasks",
+        dest="local_vlm_max_tasks",
+        type=int,
+        default=None,
+    )
+    parser.add_argument(
+        "--local-vlm-per-page",
+        dest="local_vlm_per_page",
+        type=int,
+        default=None,
     )
     sub = parser.add_subparsers(dest="command", required=True)
 
@@ -1781,6 +1862,22 @@ def build_parser() -> argparse.ArgumentParser:
     p_vusage.add_argument("--visual-run-id", dest="visual_run_id", default=None)
     p_vusage.add_argument("--out", default=None)
     p_vusage.set_defaults(func=cmd_visual_usage)
+
+    p_lvs = sub.add_parser(
+        "local-vlm-status",
+        help="Report local visual-assistance readiness (no inference, no DB write).",
+    )
+    p_lvs.set_defaults(func=cmd_local_vlm_status)
+
+    p_lva = sub.add_parser(
+        "vlm-assist",
+        help="Run the bounded advisory local-VLM pass for an existing run.",
+    )
+    p_lva.add_argument("--run-id", required=True)
+    p_lva.add_argument("--max-tasks", dest="max_tasks", type=int, default=None)
+    p_lva.add_argument("--no-cache", dest="no_cache", action="store_true")
+    p_lva.add_argument("--out", default=None)
+    p_lva.set_defaults(func=cmd_vlm_assist)
 
     p_bench = sub.add_parser(
         "deepseek-benchmark",

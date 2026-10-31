@@ -1,0 +1,1102 @@
+﻿{
+    "generated_at_utc":  "2026-10-31T16:17:04.0077426Z",
+    "policy":  "A safe source/config; B safe docs/tests; C sensitive project-derived; D local/binary/temp; E unknown (withhold)",
+    "checkpoint_scope":  "class A and B only; C, D and E are excluded from the commit and remain local evidence",
+    "counts":  {
+                   "A":  49,
+                   "B":  21,
+                   "C":  8,
+                   "D":  0,
+                   "E":  0
+               },
+    "excluded":  [
+                     {
+                         "path":  "snapshots/wp7r/candidate-build-manifest.json",
+                         "class":  "C",
+                         "bytes":  12047,
+                         "sha256":  "59144E7641B20FA2DF4CCE485C8CB4F08665F1C6101A47B1BE307D43C8079564"
+                     },
+                     {
+                         "path":  "snapshots/wp7r/candidate-SHA256SUMS.txt",
+                         "class":  "C",
+                         "bytes":  232,
+                         "sha256":  "6E08ABCAB09754D10B1AD6613A1A729D11C40828503517F1FC72245926E15F58"
+                     },
+                     {
+                         "path":  "snapshots/wp7r/install-state-after.json",
+                         "class":  "C",
+                         "bytes":  1386,
+                         "sha256":  "B42A600D4A4385E2AC832728CA9C629F6B29A96A641C5EDA0B5A2A6E799F030C"
+                     },
+                     {
+                         "path":  "snapshots/wp7r/install-state-before.json",
+                         "class":  "C",
+                         "bytes":  1255,
+                         "sha256":  "6EB8B0C95AB3BD6352DB6B36CA567BFF39615339DFDBD8FC59B7A9F09CBB4F90"
+                     },
+                     {
+                         "path":  "snapshots/wp7r/proposed-checkpoint-files.txt",
+                         "class":  "C",
+                         "bytes":  2724,
+                         "sha256":  "840E491F2FA4AE7B848E550D15E080155B378D141D756CE7B7C677517801C30D"
+                     },
+                     {
+                         "path":  "snapshots/wp7r/r1-native-crash-investigation.json",
+                         "class":  "C",
+                         "bytes":  6617,
+                         "sha256":  "C9F0942299557FB52F6EB5504E39B4F6FE3A90090B97C2C19E5D6520C308612F"
+                     },
+                     {
+                         "path":  "snapshots/wp7r/r4-r5-evidence.json",
+                         "class":  "C",
+                         "bytes":  8718,
+                         "sha256":  "F0D8AB4DCDEC1F93AC38EF00971C54F583AB36FF425DCF3B99644B8E5E505E0F"
+                     },
+                     {
+                         "path":  "snapshots/wp7r/staging-manifest.json",
+                         "class":  "C",
+                         "bytes":  112536,
+                         "sha256":  "7EA8DC13A13C54F83FC91D7EB88BD00456BA3D6712CEC570C4D12736570FD05B"
+                     }
+                 ],
+    "included":  [
+                     {
+                         "path":  "AGENTS.md",
+                         "class":  "B",
+                         "bytes":  67444,
+                         "sha256":  "C39ED831CC41F7A18A9EAD1924AF29D92F534CD00315546C0BF92BB7B7C7B3BD",
+                         "tracked":  true
+                     },
+                     {
+                         "path":  "ARCHITECTURE.md",
+                         "class":  "B",
+                         "bytes":  179664,
+                         "sha256":  "8774D6BA0E3AABFF49703CBCD4006478823D34DA74CF2FA2466641CDABB165A8",
+                         "tracked":  true
+                     },
+                     {
+                         "path":  "bim_review_engine/bim_engine/cli.py",
+                         "class":  "A",
+                         "bytes":  81462,
+                         "sha256":  "36E46961588AE6C102D6712895C40D7A65CC15E4CB3CA6C4678457E259F6C52F",
+                         "tracked":  true
+                     },
+                     {
+                         "path":  "bim_review_engine/bim_engine/config.py",
+                         "class":  "A",
+                         "bytes":  6615,
+                         "sha256":  "43CC0F06FC628BA3C1969875CE6329C6013624EEE2C0A8BD97335660FAED93A2",
+                         "tracked":  true
+                     },
+                     {
+                         "path":  "bim_review_engine/bim_engine/constants.py",
+                         "class":  "A",
+                         "bytes":  44054,
+                         "sha256":  "E1FF8FF7213E17D2C91609411BFF952CEC58A579423496D4823FABFA589AEABF",
+                         "tracked":  true
+                     },
+                     {
+                         "path":  "bim_review_engine/bim_engine/controller.py",
+                         "class":  "A",
+                         "bytes":  51240,
+                         "sha256":  "E299B57004CC9DE2781FA23557BC1B86A7D46DEE7CEC708AA02C17B362DFF52A",
+                         "tracked":  true
+                     },
+                     {
+                         "path":  "bim_review_engine/bim_engine/dimension_annotations.py",
+                         "class":  "A",
+                         "bytes":  114207,
+                         "sha256":  "B816107B368A6530F750F507A902566D7E26B404C69AE1699E0785A366E35155",
+                         "tracked":  true
+                     },
+                     {
+                         "path":  "bim_review_engine/bim_engine/drawing_views.py",
+                         "class":  "A",
+                         "bytes":  54341,
+                         "sha256":  "C27E4FA58BDCBD49E3744122A47BEE98070B033A23D737AAB54B7E9DFE0EE57F",
+                         "tracked":  true
+                     },
+                     {
+                         "path":  "bim_review_engine/bim_engine/extraction.py",
+                         "class":  "A",
+                         "bytes":  27079,
+                         "sha256":  "DEACAB9476C1D399157D61C0F953D46F4A5D0899E8904F2CB70F98448572C76E",
+                         "tracked":  true
+                     },
+                     {
+                         "path":  "bim_review_engine/bim_engine/indexing.py",
+                         "class":  "A",
+                         "bytes":  43047,
+                         "sha256":  "76D6E81322F94C32AAFA4DC692B992649565B43E6932B107E778C246ECC6FF46",
+                         "tracked":  true
+                     },
+                     {
+                         "path":  "bim_review_engine/bim_engine/local_vlm.py",
+                         "class":  "A",
+                         "bytes":  33553,
+                         "sha256":  "371EEB4DD3B656321F5D8110DCD2D29C31916AEC40FA1F95BD3D1D48F6E3D3D0",
+                         "tracked":  false
+                     },
+                     {
+                         "path":  "bim_review_engine/bim_engine/native_dimension_comparison.py",
+                         "class":  "A",
+                         "bytes":  180421,
+                         "sha256":  "0C042FF3ABBC3980A901C7268641EB547218F20C4BBC6F0211EF00222616C4E3",
+                         "tracked":  true
+                     },
+                     {
+                         "path":  "bim_review_engine/bim_engine/offline_review.py",
+                         "class":  "A",
+                         "bytes":  8518,
+                         "sha256":  "B99C2087564C2906F4FBDB0BF0D83ED1D6228ABDF17E5D943A94E22348FB34B3",
+                         "tracked":  true
+                     },
+                     {
+                         "path":  "bim_review_engine/bim_engine/project_metadata.py",
+                         "class":  "A",
+                         "bytes":  44608,
+                         "sha256":  "1EA44FF96CF88AEB1D58CE659B01E574FB621BCDE2C4415B554C80FA314A5D11",
+                         "tracked":  true
+                     },
+                     {
+                         "path":  "bim_review_engine/bim_engine/review_assistant.py",
+                         "class":  "A",
+                         "bytes":  100435,
+                         "sha256":  "647A557D69D962D7B8618FB7A7DEC84EC8B8DE0EBAB134B32C6267828D5AC6FD",
+                         "tracked":  false
+                     },
+                     {
+                         "path":  "bim_review_engine/bim_engine/review_contract.py",
+                         "class":  "A",
+                         "bytes":  207121,
+                         "sha256":  "001A1A1B5DBB4E1251D1C9C82C3240BCC48FC284BC11A7EF7B3E0548B79B7AA0",
+                         "tracked":  true
+                     },
+                     {
+                         "path":  "bim_review_engine/bim_engine/skill_dimension.py",
+                         "class":  "A",
+                         "bytes":  133302,
+                         "sha256":  "6E8A398A13DED631D4120E0212F1F962846DEA14BC3B38485B452A56431E412F",
+                         "tracked":  true
+                     },
+                     {
+                         "path":  "bim_review_engine/bim_engine/storage.py",
+                         "class":  "A",
+                         "bytes":  120132,
+                         "sha256":  "EB3CA24415E4B3296793D75AD7263674BD367045DF23206AA710BA02DF6BC553",
+                         "tracked":  true
+                     },
+                     {
+                         "path":  "bim_review_engine/bim_engine/tagged_dimensions.py",
+                         "class":  "A",
+                         "bytes":  65793,
+                         "sha256":  "BBE26A187243A76000ABE58FA0AB94AAABFC9B81BC75073B07AA6497FBBB8887",
+                         "tracked":  true
+                     },
+                     {
+                         "path":  "bim_review_engine/bim_engine/vision.py",
+                         "class":  "A",
+                         "bytes":  61154,
+                         "sha256":  "A826DFF77679A930234CE28EF548FE871D4AB3EE8A5B356804501CC184EAE642",
+                         "tracked":  true
+                     },
+                     {
+                         "path":  "bim_review_engine/bim_engine/vlm_assist.py",
+                         "class":  "A",
+                         "bytes":  70840,
+                         "sha256":  "2174F7D85EEED70512B6DC85F9F389EE0539A0FC50211417E3059DB9CE8C9E04",
+                         "tracked":  false
+                     },
+                     {
+                         "path":  "bim_review_engine/tests/test_detection.py",
+                         "class":  "B",
+                         "bytes":  14029,
+                         "sha256":  "B5B577E4B6F29F799DF15BDDC4C72E9C794D00D6E33AAF847BD2C6D0CE87A2BE",
+                         "tracked":  true
+                     },
+                     {
+                         "path":  "bim_review_engine/tests/test_member_profile_binding.py",
+                         "class":  "B",
+                         "bytes":  11421,
+                         "sha256":  "62A7DCEEDFDEB4A75C480E56A3D4708646DE0673494C05DDB9CD79F8863E90A0",
+                         "tracked":  false
+                     },
+                     {
+                         "path":  "bim_review_engine/tests/test_phase5c_review.py",
+                         "class":  "B",
+                         "bytes":  26970,
+                         "sha256":  "D42A93EA58348A5EE4654267AE79A440E1D3E525BF76AF3F012EDF9B1BB4CF32",
+                         "tracked":  true
+                     },
+                     {
+                         "path":  "bim_review_engine/tests/test_stage4b_p1_provenance.py",
+                         "class":  "B",
+                         "bytes":  11895,
+                         "sha256":  "F30DB0692ECD8B6DD2E2FE3F365079EB5317B7C2D66463514299A3DF04FCADC7",
+                         "tracked":  true
+                     },
+                     {
+                         "path":  "bim_review_engine/tests/test_tagged_dimension_chains.py",
+                         "class":  "B",
+                         "bytes":  26116,
+                         "sha256":  "9BFBEF8A89F93D76FFA7769C73468871EDB61EC86A53071E286526369FB2319B",
+                         "tracked":  true
+                     },
+                     {
+                         "path":  "bim_review_engine/tests/test_wp1_project_metadata_ocr.py",
+                         "class":  "B",
+                         "bytes":  14080,
+                         "sha256":  "0C5E592361AB496F263E3949993188111606632D1469651BB4B19735EAE36786",
+                         "tracked":  false
+                     },
+                     {
+                         "path":  "bim_review_engine/tests/test_wp1_project_metadata_ocr_real.py",
+                         "class":  "B",
+                         "bytes":  8999,
+                         "sha256":  "3C9497A5F74608DD7DD57052657A4D753A9CD7D642E1BE7BEE919290ECF39878",
+                         "tracked":  false
+                     },
+                     {
+                         "path":  "bim_review_engine/tests/test_wp2a_rotation_geometry.py",
+                         "class":  "B",
+                         "bytes":  20343,
+                         "sha256":  "26A36795B7C43A3CFD6DC0A93B5A1D563D7AE824387B2C50D2BA93F12F6EAEB8",
+                         "tracked":  false
+                     },
+                     {
+                         "path":  "bim_review_engine/tests/test_wp4a_local_vlm.py",
+                         "class":  "B",
+                         "bytes":  23068,
+                         "sha256":  "A54DA879B19FADD2242C0C279E3AC430A75E0071DB73EA89E24243CCE99A39D3",
+                         "tracked":  false
+                     },
+                     {
+                         "path":  "bim_review_engine/tests/test_wp4b_evidence_completion.py",
+                         "class":  "B",
+                         "bytes":  9727,
+                         "sha256":  "E8CF7B06A1CD5A37D500C4382A7F4B0E1A2713E027D172048C17CF9F4579492F",
+                         "tracked":  false
+                     },
+                     {
+                         "path":  "bim_review_engine/tests/test_wp6_review_assistant.py",
+                         "class":  "B",
+                         "bytes":  42551,
+                         "sha256":  "95AA9273C427879A2F2437755135FD084D7E7E32FEB0F0C98BF9693E77512930",
+                         "tracked":  false
+                     },
+                     {
+                         "path":  "bim_review_engine/tools/run_suite_isolated.py",
+                         "class":  "A",
+                         "bytes":  7977,
+                         "sha256":  "E3E1CEBDFCD799A5C3D125C3E20001EEC976AD8397271F5AA7E505750C41D1A4",
+                         "tracked":  false
+                     },
+                     {
+                         "path":  "BUILD.md",
+                         "class":  "B",
+                         "bytes":  42088,
+                         "sha256":  "95CCFE026DDF3B2D7843CAF7138728AB1EC818BF3011022AF9435C7B8A931971",
+                         "tracked":  true
+                     },
+                     {
+                         "path":  "build_release.ps1",
+                         "class":  "A",
+                         "bytes":  56538,
+                         "sha256":  "D304232A6E2D28C889A5D524FEAFDA67C720D1A1123731E4D293E0A189CBD997",
+                         "tracked":  true
+                     },
+                     {
+                         "path":  "CHANGELOG.md",
+                         "class":  "B",
+                         "bytes":  442304,
+                         "sha256":  "1434C714648EDD4ED085FE59C2AD3D975557ACE4F11CAA8AF297CFEB07AC76D3",
+                         "tracked":  true
+                     },
+                     {
+                         "path":  "desktop/bridge/bim_bridge.py",
+                         "class":  "A",
+                         "bytes":  175973,
+                         "sha256":  "74B196A33EC05B0CBC8BD9489A4F0B8CC47FFBF33904D0E02EA470A537510412",
+                         "tracked":  true
+                     },
+                     {
+                         "path":  "desktop/package.json",
+                         "class":  "A",
+                         "bytes":  1429,
+                         "sha256":  "DEF0201ABB98DE12269604791B9AAE94D1999F911165C590DEDA4C604B37DC0B",
+                         "tracked":  true
+                     },
+                     {
+                         "path":  "desktop/packaging/installer_hooks.tests.ps1",
+                         "class":  "A",
+                         "bytes":  3706,
+                         "sha256":  "189E1F69296C142E56B8C6335C224C37F4A14361B886C4BC73810E438F0CC371",
+                         "tracked":  false
+                     },
+                     {
+                         "path":  "desktop/scripts/assistant_contract_test.mjs",
+                         "class":  "A",
+                         "bytes":  6972,
+                         "sha256":  "30AEC3C9550E214AEE1D20CA9156EBB441A3472E09CB73AE739ED2575E4AE1CB",
+                         "tracked":  false
+                     },
+                     {
+                         "path":  "desktop/scripts/assistant_state_test.mjs",
+                         "class":  "A",
+                         "bytes":  2760,
+                         "sha256":  "B0956AEA8BDCFAE689E9CE6C7D4218C51CD35532E93E7D13AC309F066CFA1B81",
+                         "tracked":  false
+                     },
+                     {
+                         "path":  "desktop/scripts/layout_contract_test.mjs",
+                         "class":  "A",
+                         "bytes":  32938,
+                         "sha256":  "AF55630F7F0F68834F176D6DA96A7326CA9609F24D7C34CEDDC56558BF6E980B",
+                         "tracked":  true
+                     },
+                     {
+                         "path":  "desktop/scripts/project_requests_test.mjs",
+                         "class":  "A",
+                         "bytes":  6205,
+                         "sha256":  "933B2B847A92C30AB14C8B718613B42FB1733255669FB743060E06BC4566B747",
+                         "tracked":  true
+                     },
+                     {
+                         "path":  "desktop/scripts/review_list_test.mjs",
+                         "class":  "A",
+                         "bytes":  3753,
+                         "sha256":  "F92EF5F8B2150641752565A390B47CBAC903820FD135A9615B3C65B1CC28AD62",
+                         "tracked":  false
+                     },
+                     {
+                         "path":  "desktop/scripts/wizard_helpers_test.mjs",
+                         "class":  "A",
+                         "bytes":  4337,
+                         "sha256":  "349FE60BD30DC37A47F27A4C89BDCD97CD7C5DEC80BC3E35BB6A87CA8942BCB1",
+                         "tracked":  false
+                     },
+                     {
+                         "path":  "desktop/src/api.ts",
+                         "class":  "A",
+                         "bytes":  10644,
+                         "sha256":  "B957A8936735DAA0D1A5FD0DA752DD765CA30747EDB447EDA0A22AECD6F08FE5",
+                         "tracked":  true
+                     },
+                     {
+                         "path":  "desktop/src/assistant_state.ts",
+                         "class":  "A",
+                         "bytes":  2116,
+                         "sha256":  "5C6C6782758EBDCA258E5A39E243E839E5028362F784909CA6F5E4E506D77A9A",
+                         "tracked":  false
+                     },
+                     {
+                         "path":  "desktop/src/demo.ts",
+                         "class":  "A",
+                         "bytes":  14955,
+                         "sha256":  "6C4470A0C9D256CF85AAA2CC83912F4E08B900E91F79EE3286AC698F2A2F1E94",
+                         "tracked":  true
+                     },
+                     {
+                         "path":  "desktop/src/findings.ts",
+                         "class":  "A",
+                         "bytes":  7419,
+                         "sha256":  "4F45C1695E93955DD8F6174DAB52E17BD738CBFE1056F73684741F364E765175",
+                         "tracked":  true
+                     },
+                     {
+                         "path":  "desktop/src/i18n.ts",
+                         "class":  "A",
+                         "bytes":  91459,
+                         "sha256":  "FD366FB722684F25EAAEDF2E350DBF517091529D927E3D030885B38F73FB3061",
+                         "tracked":  true
+                     },
+                     {
+                         "path":  "desktop/src/presentation_is.json",
+                         "class":  "A",
+                         "bytes":  24011,
+                         "sha256":  "EF45C0908848CD6D2C69DD8DD89D50492790926111EE3E2B7445CCC19D9F2667",
+                         "tracked":  true
+                     },
+                     {
+                         "path":  "desktop/src/state.ts",
+                         "class":  "A",
+                         "bytes":  32887,
+                         "sha256":  "FAAF72D28CC4DC9FF3587432D3B133A1988F55C2780382C3352BDBD88754E183",
+                         "tracked":  true
+                     },
+                     {
+                         "path":  "desktop/src/styles/components.css",
+                         "class":  "A",
+                         "bytes":  20681,
+                         "sha256":  "0557C38CE027D3FEF6CDCFCA04F39E1D80746D2C5AE8D854D70ED446529C8486",
+                         "tracked":  true
+                     },
+                     {
+                         "path":  "desktop/src/types.ts",
+                         "class":  "A",
+                         "bytes":  53221,
+                         "sha256":  "BC144FAFD02D2B57134C223EB27E2B4022D4BFC9CD097BA931F01300D07BF24C",
+                         "tracked":  true
+                     },
+                     {
+                         "path":  "desktop/src/views/nidurstodur.ts",
+                         "class":  "A",
+                         "bytes":  153031,
+                         "sha256":  "0014F0A6FC895235FD701F0FE478931418619653089B1CD00CE72FC75FCEFC45",
+                         "tracked":  true
+                     },
+                     {
+                         "path":  "desktop/src/views/teikningayfirferd.ts",
+                         "class":  "A",
+                         "bytes":  30476,
+                         "sha256":  "F48869B23AC56F077E1C66997ACAB92DA1B83399D4E70F4B12632BD452244F39",
+                         "tracked":  true
+                     },
+                     {
+                         "path":  "desktop/src/views/verkefni.ts",
+                         "class":  "A",
+                         "bytes":  119369,
+                         "sha256":  "10E91D8E159A193D04AE4867F1D3A00DFA3F79253E893E4A99BE417BEA795499",
+                         "tracked":  true
+                     },
+                     {
+                         "path":  "desktop/src/wizard_helpers.ts",
+                         "class":  "A",
+                         "bytes":  3886,
+                         "sha256":  "C8C584FC62A7215691375532B4580B457C743A29D884026C20D752A7C9AB859D",
+                         "tracked":  false
+                     },
+                     {
+                         "path":  "desktop/src-tauri/nsis/engine_upgrade_hooks.nsh",
+                         "class":  "A",
+                         "bytes":  1079,
+                         "sha256":  "61841F2903A64BFBB3344A9F9441E4349ADE2F30D4871525A5B4E91EC7DCF5FA",
+                         "tracked":  false
+                     },
+                     {
+                         "path":  "desktop/src-tauri/src/commands.rs",
+                         "class":  "A",
+                         "bytes":  139168,
+                         "sha256":  "B3BD18E42784D03677971DAC3D35C46A2FA3BFD193029FD7B22297D35CF0D6D2",
+                         "tracked":  true
+                     },
+                     {
+                         "path":  "desktop/src-tauri/src/jobs.rs",
+                         "class":  "A",
+                         "bytes":  75146,
+                         "sha256":  "564CCAD53B72257A5DDE02D4197B4465111C5580EDBA71B195D0A055397C9660",
+                         "tracked":  true
+                     },
+                     {
+                         "path":  "desktop/src-tauri/src/lib.rs",
+                         "class":  "A",
+                         "bytes":  17077,
+                         "sha256":  "2466E22669E39CBC9242A5BD7F2A35F74507C1413FC2285D568801DA8F1410F5",
+                         "tracked":  true
+                     },
+                     {
+                         "path":  "desktop/src-tauri/tauri.installer.conf.json",
+                         "class":  "A",
+                         "bytes":  1374,
+                         "sha256":  "3C3AB10F5F101EC3781DE3973F7E09D5B4C76E76EE0FFA48EDF37088C6976DCC",
+                         "tracked":  true
+                     },
+                     {
+                         "path":  "desktop/src-tauri/tauri.qualification.conf.json",
+                         "class":  "A",
+                         "bytes":  1778,
+                         "sha256":  "B96FF22674AB3B985C25B9065AC019302B7A247891E52A3DA13FB3C1D6D15E44",
+                         "tracked":  true
+                     },
+                     {
+                         "path":  "README.md",
+                         "class":  "B",
+                         "bytes":  92859,
+                         "sha256":  "F5F8ABBF359C2BE4959B862F2FA4E53E86F4B0BFA060263445A476E11ED44B10",
+                         "tracked":  true
+                     },
+                     {
+                         "path":  "SECURITY.md",
+                         "class":  "B",
+                         "bytes":  27557,
+                         "sha256":  "78FC2BA1F6CDC5A2B8540ECF523AFB78650AB3EA592BF00421CF64928315CFF8",
+                         "tracked":  true
+                     },
+                     {
+                         "path":  "snapshots/phase5h/phase5h-baseline-manifest.json",
+                         "class":  "B",
+                         "bytes":  40512,
+                         "sha256":  "B22CF393C2EFC564ED86A74D58BB039168373036F7C61BC39FDB0AAB0DA25E38",
+                         "tracked":  true
+                     },
+                     {
+                         "path":  "snapshots/phase5i/phase5i-integrity.json",
+                         "class":  "B",
+                         "bytes":  13517,
+                         "sha256":  "1203C4151ECA14916C01FF3606B9A1E7B84CE8D1372CAE3C4AC540DF606008F6",
+                         "tracked":  true
+                     },
+                     {
+                         "path":  "snapshots/phase6d/code-registry-history.json",
+                         "class":  "B",
+                         "bytes":  44108,
+                         "sha256":  "58212DD61893E88FB97C7665E83CDBBD186238E2EDB9EB3B0ABF01B5D7BE6569",
+                         "tracked":  true
+                     },
+                     {
+                         "path":  "TESTING.md",
+                         "class":  "B",
+                         "bytes":  193682,
+                         "sha256":  "9D467863ED0F7800B55A144FB52A5CEDAF5DB713786D87E72D97CF9131C6D906",
+                         "tracked":  true
+                     }
+                 ],
+    "files":  [
+                  {
+                      "path":  "AGENTS.md",
+                      "class":  "B",
+                      "bytes":  67444,
+                      "sha256":  "C39ED831CC41F7A18A9EAD1924AF29D92F534CD00315546C0BF92BB7B7C7B3BD",
+                      "tracked":  true
+                  },
+                  {
+                      "path":  "ARCHITECTURE.md",
+                      "class":  "B",
+                      "bytes":  179664,
+                      "sha256":  "8774D6BA0E3AABFF49703CBCD4006478823D34DA74CF2FA2466641CDABB165A8",
+                      "tracked":  true
+                  },
+                  {
+                      "path":  "bim_review_engine/bim_engine/cli.py",
+                      "class":  "A",
+                      "bytes":  81462,
+                      "sha256":  "36E46961588AE6C102D6712895C40D7A65CC15E4CB3CA6C4678457E259F6C52F",
+                      "tracked":  true
+                  },
+                  {
+                      "path":  "bim_review_engine/bim_engine/config.py",
+                      "class":  "A",
+                      "bytes":  6615,
+                      "sha256":  "43CC0F06FC628BA3C1969875CE6329C6013624EEE2C0A8BD97335660FAED93A2",
+                      "tracked":  true
+                  },
+                  {
+                      "path":  "bim_review_engine/bim_engine/constants.py",
+                      "class":  "A",
+                      "bytes":  44054,
+                      "sha256":  "E1FF8FF7213E17D2C91609411BFF952CEC58A579423496D4823FABFA589AEABF",
+                      "tracked":  true
+                  },
+                  {
+                      "path":  "bim_review_engine/bim_engine/controller.py",
+                      "class":  "A",
+                      "bytes":  51240,
+                      "sha256":  "E299B57004CC9DE2781FA23557BC1B86A7D46DEE7CEC708AA02C17B362DFF52A",
+                      "tracked":  true
+                  },
+                  {
+                      "path":  "bim_review_engine/bim_engine/dimension_annotations.py",
+                      "class":  "A",
+                      "bytes":  114207,
+                      "sha256":  "B816107B368A6530F750F507A902566D7E26B404C69AE1699E0785A366E35155",
+                      "tracked":  true
+                  },
+                  {
+                      "path":  "bim_review_engine/bim_engine/drawing_views.py",
+                      "class":  "A",
+                      "bytes":  54341,
+                      "sha256":  "C27E4FA58BDCBD49E3744122A47BEE98070B033A23D737AAB54B7E9DFE0EE57F",
+                      "tracked":  true
+                  },
+                  {
+                      "path":  "bim_review_engine/bim_engine/extraction.py",
+                      "class":  "A",
+                      "bytes":  27079,
+                      "sha256":  "DEACAB9476C1D399157D61C0F953D46F4A5D0899E8904F2CB70F98448572C76E",
+                      "tracked":  true
+                  },
+                  {
+                      "path":  "bim_review_engine/bim_engine/indexing.py",
+                      "class":  "A",
+                      "bytes":  43047,
+                      "sha256":  "76D6E81322F94C32AAFA4DC692B992649565B43E6932B107E778C246ECC6FF46",
+                      "tracked":  true
+                  },
+                  {
+                      "path":  "bim_review_engine/bim_engine/local_vlm.py",
+                      "class":  "A",
+                      "bytes":  33553,
+                      "sha256":  "371EEB4DD3B656321F5D8110DCD2D29C31916AEC40FA1F95BD3D1D48F6E3D3D0",
+                      "tracked":  false
+                  },
+                  {
+                      "path":  "bim_review_engine/bim_engine/native_dimension_comparison.py",
+                      "class":  "A",
+                      "bytes":  180421,
+                      "sha256":  "0C042FF3ABBC3980A901C7268641EB547218F20C4BBC6F0211EF00222616C4E3",
+                      "tracked":  true
+                  },
+                  {
+                      "path":  "bim_review_engine/bim_engine/offline_review.py",
+                      "class":  "A",
+                      "bytes":  8518,
+                      "sha256":  "B99C2087564C2906F4FBDB0BF0D83ED1D6228ABDF17E5D943A94E22348FB34B3",
+                      "tracked":  true
+                  },
+                  {
+                      "path":  "bim_review_engine/bim_engine/project_metadata.py",
+                      "class":  "A",
+                      "bytes":  44608,
+                      "sha256":  "1EA44FF96CF88AEB1D58CE659B01E574FB621BCDE2C4415B554C80FA314A5D11",
+                      "tracked":  true
+                  },
+                  {
+                      "path":  "bim_review_engine/bim_engine/review_assistant.py",
+                      "class":  "A",
+                      "bytes":  100435,
+                      "sha256":  "647A557D69D962D7B8618FB7A7DEC84EC8B8DE0EBAB134B32C6267828D5AC6FD",
+                      "tracked":  false
+                  },
+                  {
+                      "path":  "bim_review_engine/bim_engine/review_contract.py",
+                      "class":  "A",
+                      "bytes":  207121,
+                      "sha256":  "001A1A1B5DBB4E1251D1C9C82C3240BCC48FC284BC11A7EF7B3E0548B79B7AA0",
+                      "tracked":  true
+                  },
+                  {
+                      "path":  "bim_review_engine/bim_engine/skill_dimension.py",
+                      "class":  "A",
+                      "bytes":  133302,
+                      "sha256":  "6E8A398A13DED631D4120E0212F1F962846DEA14BC3B38485B452A56431E412F",
+                      "tracked":  true
+                  },
+                  {
+                      "path":  "bim_review_engine/bim_engine/storage.py",
+                      "class":  "A",
+                      "bytes":  120132,
+                      "sha256":  "EB3CA24415E4B3296793D75AD7263674BD367045DF23206AA710BA02DF6BC553",
+                      "tracked":  true
+                  },
+                  {
+                      "path":  "bim_review_engine/bim_engine/tagged_dimensions.py",
+                      "class":  "A",
+                      "bytes":  65793,
+                      "sha256":  "BBE26A187243A76000ABE58FA0AB94AAABFC9B81BC75073B07AA6497FBBB8887",
+                      "tracked":  true
+                  },
+                  {
+                      "path":  "bim_review_engine/bim_engine/vision.py",
+                      "class":  "A",
+                      "bytes":  61154,
+                      "sha256":  "A826DFF77679A930234CE28EF548FE871D4AB3EE8A5B356804501CC184EAE642",
+                      "tracked":  true
+                  },
+                  {
+                      "path":  "bim_review_engine/bim_engine/vlm_assist.py",
+                      "class":  "A",
+                      "bytes":  70840,
+                      "sha256":  "2174F7D85EEED70512B6DC85F9F389EE0539A0FC50211417E3059DB9CE8C9E04",
+                      "tracked":  false
+                  },
+                  {
+                      "path":  "bim_review_engine/tests/test_detection.py",
+                      "class":  "B",
+                      "bytes":  14029,
+                      "sha256":  "B5B577E4B6F29F799DF15BDDC4C72E9C794D00D6E33AAF847BD2C6D0CE87A2BE",
+                      "tracked":  true
+                  },
+                  {
+                      "path":  "bim_review_engine/tests/test_member_profile_binding.py",
+                      "class":  "B",
+                      "bytes":  11421,
+                      "sha256":  "62A7DCEEDFDEB4A75C480E56A3D4708646DE0673494C05DDB9CD79F8863E90A0",
+                      "tracked":  false
+                  },
+                  {
+                      "path":  "bim_review_engine/tests/test_phase5c_review.py",
+                      "class":  "B",
+                      "bytes":  26970,
+                      "sha256":  "D42A93EA58348A5EE4654267AE79A440E1D3E525BF76AF3F012EDF9B1BB4CF32",
+                      "tracked":  true
+                  },
+                  {
+                      "path":  "bim_review_engine/tests/test_stage4b_p1_provenance.py",
+                      "class":  "B",
+                      "bytes":  11895,
+                      "sha256":  "F30DB0692ECD8B6DD2E2FE3F365079EB5317B7C2D66463514299A3DF04FCADC7",
+                      "tracked":  true
+                  },
+                  {
+                      "path":  "bim_review_engine/tests/test_tagged_dimension_chains.py",
+                      "class":  "B",
+                      "bytes":  26116,
+                      "sha256":  "9BFBEF8A89F93D76FFA7769C73468871EDB61EC86A53071E286526369FB2319B",
+                      "tracked":  true
+                  },
+                  {
+                      "path":  "bim_review_engine/tests/test_wp1_project_metadata_ocr.py",
+                      "class":  "B",
+                      "bytes":  14080,
+                      "sha256":  "0C5E592361AB496F263E3949993188111606632D1469651BB4B19735EAE36786",
+                      "tracked":  false
+                  },
+                  {
+                      "path":  "bim_review_engine/tests/test_wp1_project_metadata_ocr_real.py",
+                      "class":  "B",
+                      "bytes":  8999,
+                      "sha256":  "3C9497A5F74608DD7DD57052657A4D753A9CD7D642E1BE7BEE919290ECF39878",
+                      "tracked":  false
+                  },
+                  {
+                      "path":  "bim_review_engine/tests/test_wp2a_rotation_geometry.py",
+                      "class":  "B",
+                      "bytes":  20343,
+                      "sha256":  "26A36795B7C43A3CFD6DC0A93B5A1D563D7AE824387B2C50D2BA93F12F6EAEB8",
+                      "tracked":  false
+                  },
+                  {
+                      "path":  "bim_review_engine/tests/test_wp4a_local_vlm.py",
+                      "class":  "B",
+                      "bytes":  23068,
+                      "sha256":  "A54DA879B19FADD2242C0C279E3AC430A75E0071DB73EA89E24243CCE99A39D3",
+                      "tracked":  false
+                  },
+                  {
+                      "path":  "bim_review_engine/tests/test_wp4b_evidence_completion.py",
+                      "class":  "B",
+                      "bytes":  9727,
+                      "sha256":  "E8CF7B06A1CD5A37D500C4382A7F4B0E1A2713E027D172048C17CF9F4579492F",
+                      "tracked":  false
+                  },
+                  {
+                      "path":  "bim_review_engine/tests/test_wp6_review_assistant.py",
+                      "class":  "B",
+                      "bytes":  42551,
+                      "sha256":  "95AA9273C427879A2F2437755135FD084D7E7E32FEB0F0C98BF9693E77512930",
+                      "tracked":  false
+                  },
+                  {
+                      "path":  "bim_review_engine/tools/run_suite_isolated.py",
+                      "class":  "A",
+                      "bytes":  7977,
+                      "sha256":  "E3E1CEBDFCD799A5C3D125C3E20001EEC976AD8397271F5AA7E505750C41D1A4",
+                      "tracked":  false
+                  },
+                  {
+                      "path":  "BUILD.md",
+                      "class":  "B",
+                      "bytes":  42088,
+                      "sha256":  "95CCFE026DDF3B2D7843CAF7138728AB1EC818BF3011022AF9435C7B8A931971",
+                      "tracked":  true
+                  },
+                  {
+                      "path":  "build_release.ps1",
+                      "class":  "A",
+                      "bytes":  56538,
+                      "sha256":  "D304232A6E2D28C889A5D524FEAFDA67C720D1A1123731E4D293E0A189CBD997",
+                      "tracked":  true
+                  },
+                  {
+                      "path":  "CHANGELOG.md",
+                      "class":  "B",
+                      "bytes":  442304,
+                      "sha256":  "1434C714648EDD4ED085FE59C2AD3D975557ACE4F11CAA8AF297CFEB07AC76D3",
+                      "tracked":  true
+                  },
+                  {
+                      "path":  "desktop/bridge/bim_bridge.py",
+                      "class":  "A",
+                      "bytes":  175973,
+                      "sha256":  "74B196A33EC05B0CBC8BD9489A4F0B8CC47FFBF33904D0E02EA470A537510412",
+                      "tracked":  true
+                  },
+                  {
+                      "path":  "desktop/package.json",
+                      "class":  "A",
+                      "bytes":  1429,
+                      "sha256":  "DEF0201ABB98DE12269604791B9AAE94D1999F911165C590DEDA4C604B37DC0B",
+                      "tracked":  true
+                  },
+                  {
+                      "path":  "desktop/packaging/installer_hooks.tests.ps1",
+                      "class":  "A",
+                      "bytes":  3706,
+                      "sha256":  "189E1F69296C142E56B8C6335C224C37F4A14361B886C4BC73810E438F0CC371",
+                      "tracked":  false
+                  },
+                  {
+                      "path":  "desktop/scripts/assistant_contract_test.mjs",
+                      "class":  "A",
+                      "bytes":  6972,
+                      "sha256":  "30AEC3C9550E214AEE1D20CA9156EBB441A3472E09CB73AE739ED2575E4AE1CB",
+                      "tracked":  false
+                  },
+                  {
+                      "path":  "desktop/scripts/assistant_state_test.mjs",
+                      "class":  "A",
+                      "bytes":  2760,
+                      "sha256":  "B0956AEA8BDCFAE689E9CE6C7D4218C51CD35532E93E7D13AC309F066CFA1B81",
+                      "tracked":  false
+                  },
+                  {
+                      "path":  "desktop/scripts/layout_contract_test.mjs",
+                      "class":  "A",
+                      "bytes":  32938,
+                      "sha256":  "AF55630F7F0F68834F176D6DA96A7326CA9609F24D7C34CEDDC56558BF6E980B",
+                      "tracked":  true
+                  },
+                  {
+                      "path":  "desktop/scripts/project_requests_test.mjs",
+                      "class":  "A",
+                      "bytes":  6205,
+                      "sha256":  "933B2B847A92C30AB14C8B718613B42FB1733255669FB743060E06BC4566B747",
+                      "tracked":  true
+                  },
+                  {
+                      "path":  "desktop/scripts/review_list_test.mjs",
+                      "class":  "A",
+                      "bytes":  3753,
+                      "sha256":  "F92EF5F8B2150641752565A390B47CBAC903820FD135A9615B3C65B1CC28AD62",
+                      "tracked":  false
+                  },
+                  {
+                      "path":  "desktop/scripts/wizard_helpers_test.mjs",
+                      "class":  "A",
+                      "bytes":  4337,
+                      "sha256":  "349FE60BD30DC37A47F27A4C89BDCD97CD7C5DEC80BC3E35BB6A87CA8942BCB1",
+                      "tracked":  false
+                  },
+                  {
+                      "path":  "desktop/src/api.ts",
+                      "class":  "A",
+                      "bytes":  10644,
+                      "sha256":  "B957A8936735DAA0D1A5FD0DA752DD765CA30747EDB447EDA0A22AECD6F08FE5",
+                      "tracked":  true
+                  },
+                  {
+                      "path":  "desktop/src/assistant_state.ts",
+                      "class":  "A",
+                      "bytes":  2116,
+                      "sha256":  "5C6C6782758EBDCA258E5A39E243E839E5028362F784909CA6F5E4E506D77A9A",
+                      "tracked":  false
+                  },
+                  {
+                      "path":  "desktop/src/demo.ts",
+                      "class":  "A",
+                      "bytes":  14955,
+                      "sha256":  "6C4470A0C9D256CF85AAA2CC83912F4E08B900E91F79EE3286AC698F2A2F1E94",
+                      "tracked":  true
+                  },
+                  {
+                      "path":  "desktop/src/findings.ts",
+                      "class":  "A",
+                      "bytes":  7419,
+                      "sha256":  "4F45C1695E93955DD8F6174DAB52E17BD738CBFE1056F73684741F364E765175",
+                      "tracked":  true
+                  },
+                  {
+                      "path":  "desktop/src/i18n.ts",
+                      "class":  "A",
+                      "bytes":  91459,
+                      "sha256":  "FD366FB722684F25EAAEDF2E350DBF517091529D927E3D030885B38F73FB3061",
+                      "tracked":  true
+                  },
+                  {
+                      "path":  "desktop/src/presentation_is.json",
+                      "class":  "A",
+                      "bytes":  24011,
+                      "sha256":  "EF45C0908848CD6D2C69DD8DD89D50492790926111EE3E2B7445CCC19D9F2667",
+                      "tracked":  true
+                  },
+                  {
+                      "path":  "desktop/src/state.ts",
+                      "class":  "A",
+                      "bytes":  32887,
+                      "sha256":  "FAAF72D28CC4DC9FF3587432D3B133A1988F55C2780382C3352BDBD88754E183",
+                      "tracked":  true
+                  },
+                  {
+                      "path":  "desktop/src/styles/components.css",
+                      "class":  "A",
+                      "bytes":  20681,
+                      "sha256":  "0557C38CE027D3FEF6CDCFCA04F39E1D80746D2C5AE8D854D70ED446529C8486",
+                      "tracked":  true
+                  },
+                  {
+                      "path":  "desktop/src/types.ts",
+                      "class":  "A",
+                      "bytes":  53221,
+                      "sha256":  "BC144FAFD02D2B57134C223EB27E2B4022D4BFC9CD097BA931F01300D07BF24C",
+                      "tracked":  true
+                  },
+                  {
+                      "path":  "desktop/src/views/nidurstodur.ts",
+                      "class":  "A",
+                      "bytes":  153031,
+                      "sha256":  "0014F0A6FC895235FD701F0FE478931418619653089B1CD00CE72FC75FCEFC45",
+                      "tracked":  true
+                  },
+                  {
+                      "path":  "desktop/src/views/teikningayfirferd.ts",
+                      "class":  "A",
+                      "bytes":  30476,
+                      "sha256":  "F48869B23AC56F077E1C66997ACAB92DA1B83399D4E70F4B12632BD452244F39",
+                      "tracked":  true
+                  },
+                  {
+                      "path":  "desktop/src/views/verkefni.ts",
+                      "class":  "A",
+                      "bytes":  119369,
+                      "sha256":  "10E91D8E159A193D04AE4867F1D3A00DFA3F79253E893E4A99BE417BEA795499",
+                      "tracked":  true
+                  },
+                  {
+                      "path":  "desktop/src/wizard_helpers.ts",
+                      "class":  "A",
+                      "bytes":  3886,
+                      "sha256":  "C8C584FC62A7215691375532B4580B457C743A29D884026C20D752A7C9AB859D",
+                      "tracked":  false
+                  },
+                  {
+                      "path":  "desktop/src-tauri/nsis/engine_upgrade_hooks.nsh",
+                      "class":  "A",
+                      "bytes":  1079,
+                      "sha256":  "61841F2903A64BFBB3344A9F9441E4349ADE2F30D4871525A5B4E91EC7DCF5FA",
+                      "tracked":  false
+                  },
+                  {
+                      "path":  "desktop/src-tauri/src/commands.rs",
+                      "class":  "A",
+                      "bytes":  139168,
+                      "sha256":  "B3BD18E42784D03677971DAC3D35C46A2FA3BFD193029FD7B22297D35CF0D6D2",
+                      "tracked":  true
+                  },
+                  {
+                      "path":  "desktop/src-tauri/src/jobs.rs",
+                      "class":  "A",
+                      "bytes":  75146,
+                      "sha256":  "564CCAD53B72257A5DDE02D4197B4465111C5580EDBA71B195D0A055397C9660",
+                      "tracked":  true
+                  },
+                  {
+                      "path":  "desktop/src-tauri/src/lib.rs",
+                      "class":  "A",
+                      "bytes":  17077,
+                      "sha256":  "2466E22669E39CBC9242A5BD7F2A35F74507C1413FC2285D568801DA8F1410F5",
+                      "tracked":  true
+                  },
+                  {
+                      "path":  "desktop/src-tauri/tauri.installer.conf.json",
+                      "class":  "A",
+                      "bytes":  1374,
+                      "sha256":  "3C3AB10F5F101EC3781DE3973F7E09D5B4C76E76EE0FFA48EDF37088C6976DCC",
+                      "tracked":  true
+                  },
+                  {
+                      "path":  "desktop/src-tauri/tauri.qualification.conf.json",
+                      "class":  "A",
+                      "bytes":  1778,
+                      "sha256":  "B96FF22674AB3B985C25B9065AC019302B7A247891E52A3DA13FB3C1D6D15E44",
+                      "tracked":  true
+                  },
+                  {
+                      "path":  "README.md",
+                      "class":  "B",
+                      "bytes":  92859,
+                      "sha256":  "F5F8ABBF359C2BE4959B862F2FA4E53E86F4B0BFA060263445A476E11ED44B10",
+                      "tracked":  true
+                  },
+                  {
+                      "path":  "SECURITY.md",
+                      "class":  "B",
+                      "bytes":  27557,
+                      "sha256":  "78FC2BA1F6CDC5A2B8540ECF523AFB78650AB3EA592BF00421CF64928315CFF8",
+                      "tracked":  true
+                  },
+                  {
+                      "path":  "snapshots/phase5h/phase5h-baseline-manifest.json",
+                      "class":  "B",
+                      "bytes":  40512,
+                      "sha256":  "B22CF393C2EFC564ED86A74D58BB039168373036F7C61BC39FDB0AAB0DA25E38",
+                      "tracked":  true
+                  },
+                  {
+                      "path":  "snapshots/phase5i/phase5i-integrity.json",
+                      "class":  "B",
+                      "bytes":  13517,
+                      "sha256":  "1203C4151ECA14916C01FF3606B9A1E7B84CE8D1372CAE3C4AC540DF606008F6",
+                      "tracked":  true
+                  },
+                  {
+                      "path":  "snapshots/phase6d/code-registry-history.json",
+                      "class":  "B",
+                      "bytes":  44108,
+                      "sha256":  "58212DD61893E88FB97C7665E83CDBBD186238E2EDB9EB3B0ABF01B5D7BE6569",
+                      "tracked":  true
+                  },
+                  {
+                      "path":  "snapshots/wp7r/candidate-build-manifest.json",
+                      "class":  "C",
+                      "bytes":  12047,
+                      "sha256":  "59144E7641B20FA2DF4CCE485C8CB4F08665F1C6101A47B1BE307D43C8079564",
+                      "tracked":  false
+                  },
+                  {
+                      "path":  "snapshots/wp7r/candidate-SHA256SUMS.txt",
+                      "class":  "C",
+                      "bytes":  232,
+                      "sha256":  "6E08ABCAB09754D10B1AD6613A1A729D11C40828503517F1FC72245926E15F58",
+                      "tracked":  false
+                  },
+                  {
+                      "path":  "snapshots/wp7r/install-state-after.json",
+                      "class":  "C",
+                      "bytes":  1386,
+                      "sha256":  "B42A600D4A4385E2AC832728CA9C629F6B29A96A641C5EDA0B5A2A6E799F030C",
+                      "tracked":  false
+                  },
+                  {
+                      "path":  "snapshots/wp7r/install-state-before.json",
+                      "class":  "C",
+                      "bytes":  1255,
+                      "sha256":  "6EB8B0C95AB3BD6352DB6B36CA567BFF39615339DFDBD8FC59B7A9F09CBB4F90",
+                      "tracked":  false
+                  },
+                  {
+                      "path":  "snapshots/wp7r/proposed-checkpoint-files.txt",
+                      "class":  "C",
+                      "bytes":  2724,
+                      "sha256":  "840E491F2FA4AE7B848E550D15E080155B378D141D756CE7B7C677517801C30D",
+                      "tracked":  false
+                  },
+                  {
+                      "path":  "snapshots/wp7r/r1-native-crash-investigation.json",
+                      "class":  "C",
+                      "bytes":  6617,
+                      "sha256":  "C9F0942299557FB52F6EB5504E39B4F6FE3A90090B97C2C19E5D6520C308612F",
+                      "tracked":  false
+                  },
+                  {
+                      "path":  "snapshots/wp7r/r4-r5-evidence.json",
+                      "class":  "C",
+                      "bytes":  8718,
+                      "sha256":  "F0D8AB4DCDEC1F93AC38EF00971C54F583AB36FF425DCF3B99644B8E5E505E0F",
+                      "tracked":  false
+                  },
+                  {
+                      "path":  "snapshots/wp7r/staging-manifest.json",
+                      "class":  "C",
+                      "bytes":  112536,
+                      "sha256":  "7EA8DC13A13C54F83FC91D7EB88BD00456BA3D6712CEC570C4D12736570FD05B",
+                      "tracked":  false
+                  },
+                  {
+                      "path":  "TESTING.md",
+                      "class":  "B",
+                      "bytes":  193682,
+                      "sha256":  "9D467863ED0F7800B55A144FB52A5CEDAF5DB713786D87E72D97CF9131C6D906",
+                      "tracked":  true
+                  }
+              ]
+}

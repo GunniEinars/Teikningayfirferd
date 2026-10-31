@@ -3,6 +3,58 @@
 import type { Finding } from "./types";
 import type { ResultFilters } from "./state";
 
+/**
+ * The Drawing Review list is a review-state view, not the Results filter bar.
+ * `active` is the default actionable list: every saved decision except a
+ * rejection remains visible so accepted/open/deferred work is not lost.
+ */
+export type ReviewListMode = "active" | "all" | "rejected";
+
+function reviewListKey(f: Finding): string {
+  return `${f.kind}:${f.finding_id}`;
+}
+
+/** Whether one finding belongs in the selected review-list view. */
+export function reviewListIncludes(f: Finding, mode: ReviewListMode): boolean {
+  if (mode === "all") return true;
+  if (mode === "rejected") return f.review_status === "rejected";
+  return f.review_status !== "rejected";
+}
+
+/** Findings for the selected review-list view, in contract order. */
+export function reviewListFindings(findings: Finding[], mode: ReviewListMode): Finding[] {
+  return findings.filter((f) => reviewListIncludes(f, mode));
+}
+
+/**
+ * The next finding to select after `currentKey` leaves the selected view.
+ *
+ * When the current finding is still in the list this is the following row
+ * (wrapping). When it has just been excluded, the nearest following row in
+ * contract order is chosen, otherwise the nearest preceding row. Returning null
+ * means the selected view is now empty.
+ */
+export function nextReviewListFinding(
+  findings: Finding[],
+  mode: ReviewListMode,
+  currentKey: string | null,
+): Finding | null {
+  const visible = reviewListFindings(findings, mode);
+  if (visible.length === 0) return null;
+  const visibleIndex = visible.findIndex((f) => reviewListKey(f) === currentKey);
+  if (visibleIndex >= 0) return visible[(visibleIndex + 1) % visible.length];
+  const fullIndex = findings.findIndex((f) => reviewListKey(f) === currentKey);
+  if (fullIndex >= 0) {
+    for (let i = fullIndex + 1; i < findings.length; i += 1) {
+      if (reviewListIncludes(findings[i], mode)) return findings[i];
+    }
+    for (let i = fullIndex - 1; i >= 0; i -= 1) {
+      if (reviewListIncludes(findings[i], mode)) return findings[i];
+    }
+  }
+  return visible[0];
+}
+
 export function findingDrawings(f: Finding): string[] {
   const out: string[] = [];
   const push = (id: string | null | undefined, path: string | null | undefined) => {

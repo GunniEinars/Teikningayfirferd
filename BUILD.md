@@ -58,6 +58,18 @@ PyInstaller spec collects the Shapely extension and GEOS DLLs and no longer
 excludes NumPy. Redistribution obligations are recorded in
 `THIRD_PARTY_NOTICES.md`; a release must include the applicable licence texts.
 
+### Grounded review assistant packaging gate
+
+A freeze includes `bim_engine/review_assistant.py` and the bridge
+`review-assistant`/`review-assistant-info` commands. After staging,
+`build_release.ps1` runs `bim_bridge.exe review-assistant-info` against the
+staged engine and refuses the build unless it reports
+`capabilities.review_assistant=true` and 17 intents. This prevents a stale
+engine from being packaged with a UI that advertises **Spyrja um yfirferðina**.
+The desktop probe is cached; at runtime an unsupported engine disables the
+assistant form and shows an explicit unavailable message instead of falling back
+to a provider. See `WP6CR_ADVERSARIAL_REVIEW_CORRECTIONS_RESULT.md`.
+
 ### Offline OCR packaging (qualification only; not a release)
 
 The offline OCR foundation and the native/OCR fusion path are experimental. They

@@ -2322,7 +2322,16 @@ class Database:
                     for s in spans
                 ],
             )
-            if vector_geometry:
+            # A rotated page always records the current geometry version, even
+            # when the page has no retained vector primitives. Otherwise "no
+            # geometry" cannot be distinguished from legacy extraction that
+            # deliberately skipped every rotated page, and the page would be
+            # re-queued on every run.
+            try:
+                page_rotation = int(geometry.get("rotation") or 0)
+            except (TypeError, ValueError):
+                page_rotation = 0
+            if vector_geometry or page_rotation:
                 cur.execute(
                     """
                     INSERT INTO page_geometry

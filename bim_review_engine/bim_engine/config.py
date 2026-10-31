@@ -79,6 +79,23 @@ class Config:
     # to the bridge/installed analysis surface: no installed user starts a new
     # comparison workload until a later authorized activation stage.
     native_dimension_comparison_enabled: bool = False
+    # WP4A: controlled local VLM assistance. OFF by default; no installed build
+    # ships model weights yet. When enabled it runs the *existing* visual
+    # provider interface against a loopback llama.cpp runtime and records only
+    # advisory, unverified visual candidates. It never admits a comparison or a
+    # finding and never contacts a cloud provider.
+    local_vlm_enabled: bool = False
+    local_vlm_manifest: Path | None = None
+    local_vlm_model_dir: Path | None = None
+    local_vlm_max_tasks: int = 20
+    local_vlm_per_page: int = 1
+    local_vlm_timeout_s: float = 180.0
+    local_vlm_load_timeout_s: float = 180.0
+    local_vlm_ctx: int = 8192
+    local_vlm_threads: int = 8
+    local_vlm_gpu_layers: int = 0
+    local_vlm_image_max_tokens: int = 1024
+    local_vlm_max_output_tokens: int = 512
 
     def __post_init__(self) -> None:
         self.data_dir = Path(self.data_dir).resolve()
@@ -93,6 +110,10 @@ class Config:
             if self.ocr_model_dir_requested is None:
                 self.ocr_model_dir_requested = requested
             self.ocr_model_dir = requested.resolve()
+        if self.local_vlm_manifest is not None:
+            self.local_vlm_manifest = Path(self.local_vlm_manifest).expanduser().resolve()
+        if self.local_vlm_model_dir is not None:
+            self.local_vlm_model_dir = Path(self.local_vlm_model_dir).expanduser().resolve()
 
     @property
     def reports_dir(self) -> Path:

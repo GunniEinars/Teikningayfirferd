@@ -1,4 +1,4 @@
-﻿# TESTING
+# TESTING
 
 How the project is tested, what the fixtures are, and what counts as acceptance.
 Tests are proof obligations: a mocked success is plumbing, not production
@@ -13,6 +13,14 @@ correctness.
 | Rust distribution/data-root (DEV variant) | `cd desktop/src-tauri; cargo test --features dev-qualification` | Also compiles the `installed-dev` arm so the DEV data-root selection and identifier guard are exercised (`DISTRIBUTION == "installed-dev"`); offline |
 | TypeScript typecheck | `cd desktop; npm run typecheck` | `tsc --noEmit` |
 | Frontend layout contract | `cd desktop; npm run test:layout` | CSS/DOM structural checks |
+| Review list view | `cd desktop; npm run test:review-list` | Virkar/Allar/Hafnað membership and save-following selection (production helpers) |
+| Project wizard presentation | `cd desktop; npm run test:wizard` | PDF preview limits, recursive-folder summary, confirmed/ambiguous/missing metadata and multi-project conflict (pure helpers used by the production wizard) |
+| WP1 project-metadata OCR adapter | `cd bim_review_engine; python -m pytest tests/test_wp1_project_metadata_ocr.py -q` | Native-first, OCR-only fill, provenance/confidence cap, native conflict precedence, failure/unavailable refusal, no-leak, and no repeated OCR after metadata is established (fake engine) |
+| WP1 real local OCR | `cd bim_review_engine; .venv-ocr\Scripts\python -m pytest tests/test_wp1_project_metadata_ocr_real.py -q` | Pinned-model image-only, mixed, `/Rotate 270`, missing-field and native-conflict cases; primary proof blocks the Python socket |
+| WP2A rotation geometry | `cd bim_review_engine; python -m pytest tests/test_wp2a_rotation_geometry.py -q` | 0/90/180/270 stored-frame vectors, CropBox origin, display orientation, equivalent displayed drawing, evidence/viewer mapping, legacy requeue; the opt-in real-collection test runs only when `BIM_REAL_17184_ROOT` points at a local copy |
+| Review-assistant scoping | `cd bim_review_engine; python -m pytest tests/test_wp6_review_assistant.py -q` | Unknown short element marks (`U9`) are refused/clarified, never answered project-wide; known short marks still filter; drawing/mark ambiguity, coverage and reviewer-state honesty |
+| Installer engine-upgrade hook | `powershell -NoProfile -ExecutionPolicy Bypass -File desktop\packaging\installer_hooks.tests.ps1` | Static: both installed channels apply a pre-install hook that removes only the app-owned `$INSTDIR\engine`, never user data, and refuse downgrades; offline, no build |
+| WP2B member-profile binding | `cd bim_review_engine; python -m pytest tests/test_member_profile_binding.py -q` | Production PDF path: profile alongside an elongated member strip becomes a type-level subject; one equal advisory comparison; refusals for a profile inside a bay, inside the measured member, a length/span dimension, two competing designations and an OCR-only label |
 | Cross-project state guard | `cd desktop; npm run test:state` | A→B, A→B→A, rapid switching, same-project refresh and late-failure ordering against the production request registry |
 | Icelandic presentation contract | `cd desktop; npm run test:localization` | Shared UI/PDF state, reason and dimension wording; English-leak negatives |
 | Authentic report branding | `cd bim_review_engine; python -m pytest tests/test_pdf_template.py tests/test_presentation_is.py -q` | Packaged logo digest, true aspect ratio, per-page placement, fail-closed missing asset, localized comparison detail |
@@ -43,6 +51,28 @@ Current results (this repository state):
 
 The 6 skips are environmental/opt-in only (live provider tests that require
 authorization, a symlink-privilege test, and fixture-absent offline tests).
+
+### 1.0b WP7-R fresh-process suite containment (2026-10-31)
+
+The workstation MSIX CPython 3.12.10 can terminate a long, accumulated
+single-process pytest run with a native access violation (`0xc0000005` in
+`python312.dll`) at more than one test site. Individual files, ordered blocks and
+per-file fresh processes pass; the trigger is cumulative/order-dependent and its
+root cause is not established. See `WP7R_RELEASE_BLOCKER_CLOSURE_RESULT.md`.
+
+For bounded coverage, run every test file in a fresh process:
+
+```powershell
+cd bim_review_engine
+python tools\run_suite_isolated.py --json ..\snapshots\wp7r\suite-isolated.json
+```
+
+This records the exit code and pytest counts per file and fails on any crash,
+timeout or non-zero exit. **It is not a single-process full-suite pass** and does
+not prove that a long-lived analysis process is free of the native crash. The
+normal installed application spawns one bridge process per command, but one
+`--offline-full-review` analysis job is one long-lived engine process, so the
+risk is bounded by that job lifetime, not eliminated.
 
 ### 1.0a Native/OCR integration correction (2026-10-28)
 
@@ -954,6 +984,121 @@ The real-folder proof is recorded in `REAL_DRAWING_17184_FAILURE_ANALYSIS.md`
 (raw evidence outside Git). It includes 44 native sheets (44/44 identities
 resolved), two real pages rendered to image-only JPEG scans (OCR identity
 resolved with no filename support), and the installed 0.8.0 failure baseline.
+
+### 1.0o WP2B member-profile binding (2026-10-30)
+
+`tests/test_member_profile_binding.py` drives real synthetic PDFs through the
+production extract/index/detect path:
+
+- a vertical 190 mm × 2240 mm closed beam strip at 1:50, a horizontal `190`
+  dimension across its width, and `HEB160` printed rotated alongside its long
+  side becomes a supported annotation with
+  `kind = member_profile_designation`, `property_name =
+  member_transverse_extent`, `identity_scope = type_level_member_profile`,
+  `long_axis = V`, aspect > 3, and `comparison_eligible = false`;
+- two such sheets on a real page relationship produce exactly one
+  `comparable_equal` comparison (`TYPELEVEL:HEB160`,
+  `member_transverse_extent`, horizontal, 190 = 190),
+  `classification = member_profile_association`,
+  `correspondence_basis = member_profile_designation+dimension_line_association`,
+  and no finding;
+- a square bay with `HEB160` printed inside and a width dimension across it does
+  **not** associate;
+- a profile printed inside the measured member does **not** associate;
+- a `2240` dimension along the member's long side does **not** associate;
+- `HEB160` + `UPN220` on the same member produce
+  `evidence_json.member_profile_refusal.status = "ambiguous"` and no subject;
+- an OCR-origin `HEB160` label is refused even when a native label at the same
+  geometry would be admitted.
+
+Real 44-sheet 17184 result: 20 new observations (6 on `C50.137`, 14 on
+`C50.138`), 44 total subjects (24 printed-mark + 20 member-profile), 10 equal
+V1 comparisons (9 prior `U1`/`U2` + 1 `HEB160`), 0 differing, 0 findings,
+44/44 identities. 135 footprint-bound annotations remain explicitly unbound
+(89 no text, 15 numeric-only, 15 numeric + unrelated text, 15 profile inside a
+bay/opening, 1 text-only). The isolated rule cost is +0.116 s over 44 pages
+(median of three runs). The record is `WP2B_NON_GRID_BINDING_RESULT.md`.
+
+### 1.0n WP2A rotation-aware dimension geometry (2026-10-30)
+`tests/test_wp2a_rotation_geometry.py` proves the corrected coordinate contract:
+
+- native vector primitives are preserved for `/Rotate` 0/90/180/270 and for a
+  CropBox whose origin is not `(0, 0)`;
+- `PageCoordinateFrame` round-trips points, boxes and directions and maps
+  stored H/V orientation to the displayed sheet;
+- a synthetic width-500 / depth-300 tagged column embedded under `/Rotate`
+  90/180/270 (so the displayed drawing is identical) produces the same
+  `cross_section_width=500` and `cross_section_depth=300` chains, including the
+  displayed-horizontal/stored-vertical axis swap;
+- persisted chain and annotation boxes resolve to the same displayed location
+  through the viewer's actual `rectToUser` + PDF.js viewport transform as
+  PyMuPDF's `page.rotation_matrix`;
+- a title-block number is excluded on a rotated equivalent exactly as upright;
+- a legacy rotated page with no `page_geometry` row is re-queued and re-extracted
+  in a new run and in a same-run Full Review;
+- a rotated page with no vector work stores a current empty geometry row instead
+  of being re-extracted forever;
+- the real 17184 `rotated_native` sheets (`C50.001`, `C50.101`–`103`, all
+  `/Rotate 270`) recover native geometry and supported annotations, produce no
+  S-mark chains, no mark-associated annotation and no comparison.
+
+Measured on the real 44-drawing collection: the four rotated sheets now persist
+15,487 primitives (2,927 / 5,288 / 4,782 / 2,490) and 447 located annotations
+(35 supported, 343 ambiguous, 39 observed, 28 refused, 2 partial), with 0 chains
+and 0 comparisons. The pre-change path persisted 0 primitives and 446 Stage-A
+annotations (0 supported) for those sheets. The complete 44-sheet run keeps the
+nine V1 equal type-level comparisons (`U1` 6 + `U2` 3) and 44/44 identities.
+
+### 1.0p WP6 grounded review assistant (2026-10-31; corrected by WP6-C-R)
+
+`tests/test_wp6_review_assistant.py` (45 tests) exercises the production
+`review_assistant` functions:
+
+- every published example maps to its own explicit intent; unsupported questions
+  return no rows;
+- exact counts versus the contract, with current and stale findings separated;
+- rejected findings excluded from pending/active but preserved in history;
+- accepted findings listed only from accepted decisions;
+- ambiguous drawing prefixes ask for clarification; unknown drawings/marks are
+  explicit `not_found` and never fall back to unrelated rows;
+- drawing/mark scoping applies to counts, lists, comparisons and overview;
+- drawing-scoped findings and evidence links, subject vs linked drawings, and the
+  input-occurrence fallback;
+- equal comparisons are not called discrepancies; differing comparisons are
+  verification leads; `not_comparable` is never listed as either;
+- all persisted comparison states are accounted through the shared presentation
+  grouping; revision changes are labelled separately;
+- overview completion/equality is gated by engineering coverage, native status
+  and an actual equal comparison;
+- partial coverage, OCR required/completed/admission, VLM `model_calls`/
+  `visual_candidates`/not-applicable and stale source warnings are explicit;
+- open-question counts exclude resolved questions;
+- duplicate phase3/visual finding ids require kind qualification;
+- an empty project invents nothing;
+- a real SQLite contract built through `FindingsStore`/`apply_review` is used to
+  prove persisted human review decisions flow through retrieval unchanged;
+- the module contains no model/network/provider import.
+
+Desktop wiring: `desktop/scripts/assistant_contract_test.mjs` (parses all 17
+engine intents, checks project-scoped transport, no caller-supplied run id,
+read-only bridge, existing evidence navigation, capability handshake and the
+absence of model/network imports). `desktop/scripts/assistant_state_test.mjs`
+checks that review decisions, source freshness and comparison changes invalidate
+a cached answer even when contract counts are stale, and that detached renderers
+are pruned. The actual Tauri/WebView2 app is exercised through its debug CDP port
+on isolated roots; the checks and observed output are in
+`snapshots/wp6cr/desktop_verification.json`.
+
+**Bounded-suite limitation (2026-10-31):** the complete 227-file Python suite did
+not finish in the verification window. A first clean attempt stalled at ~2 %; a
+second unbuffered attempt reached ~55 % and then the Python process exited without
+a traceback (the wrapper remained). A focused 326-test regression set (review
+contract, findings/review mutation, reporting, coverage/PDF truth, evidence
+provenance, OCR/offline cores, rotation/native generalization, WP2B, WP4, and WP6)
+passed in 211.89 s. Do not report the full suite as passing until it completes in a
+suitable environment. `desktop/packaging/workspace_paths.tests.ps1` has one
+pre-existing environment failure: the real sibling folder name is mojibake and
+does not match the pinned stale-leaf list.
 
 ## 2. Synthetic drawing fixtures and ground truth
 
@@ -3017,3 +3162,76 @@ reusing pages without persisted vector geometry. The focused controller batch
 (124 tests), the coverage-related batch (88 tests) and the complete batched
 Python suite are recorded in `ENGINEERING_FINAL_FUNCTIONAL_ACCEPTANCE.md` and
 `snapshots/final_functional_acceptance/summary.json`.
+
+## 25. WP4A controlled local VLM assistance (advisory, development assets)
+
+Focused suite:
+
+```powershell
+cd bim_review_engine
+python -m pytest tests/test_wp4a_local_vlm.py -q
+```
+
+It covers deterministic eligibility/caps, the computed candidate allowlist, the
+strict response contract (unknown candidate, contradictory abstention,
+out-of-range confidence, explanation/selection mismatch), the advisory-only
+decision, zero comparison/finding writes, abstention, malformed output, the
+pause gate, the content-addressed cache and a changed-source exclusion. It also
+checks the adapter is `is_local=True`/`is_live=False`/`requires_authorization=False`,
+uses a loopback URL and a data URI, refuses cancellation, and fails closed on a
+manifest hash mismatch or a frozen build.
+
+Real local inference is not part of the default CI because the 1.5 GB weights and
+the llama.cpp runtime live outside Git. To reproduce the recorded evidence, set
+up a manifest (see `snapshots/wp4a/model_manifest.json`) and run:
+
+```powershell
+python -m bim_engine.cli --data-dir <isolated-copy> --local-vlm `
+  --local-vlm-manifest snapshots/wp4a/model_manifest.json `
+  vlm-assist --run-id <run-id> --out <report.json>
+```
+
+The recorded run used a temporary copy of the isolated WP3 validation database
+and its source PDFs; no installed data was read or written. A second identical
+invocation returned the same report key with zero model calls. If the model
+answers with a candidate its explanation contradicts, the answer is refused
+(`explanation_selection_ambiguous`) rather than accepted.
+
+Regression expectation: `tests/test_detection.py` allows `local_vlm.py` alongside
+`vision.py` as a network-transport module because it can call only the loopback
+server it started itself and refuses a non-loopback endpoint. Every other engine
+module remains free of network imports.
+
+## 26. WP4B evidence-completable VLM assistance and footprint-relative marks
+
+Focused suites:
+
+```powershell
+cd bim_review_engine
+python -m pytest tests/test_wp4b_evidence_completion.py -q
+python -m pytest tests/test_wp4a_local_vlm.py -q
+python -m pytest tests/test_engineering_subject_association.py tests/test_member_profile_binding.py -q
+```
+
+`test_wp4b_evidence_completion.py` proves the corrected element-mark rule at both
+the function and production-pipeline level: a `U2` printed in the corner of a
+1500 mm pad binds when the dimension line is 40 pt away (the former 30 pt bound
+refused it); a mark at the far side or floating in the middle of a large bay is
+refused; a `U2` mark at the far side of the same pad is refused; and two identical
+pads produce one equal `TYPELEVEL:U2` comparison with no finding. The WP4A suite
+adds two benefit-aware selection tests: an ambiguous question outranks a refused
+one deterministically, and a candidate already admitted as a subject raises the
+score; every task is classified `advisory_only_no_verifier` and the eligibility
+block reports the ordering and score distribution.
+
+Real before/after evidence (isolated directories, read-only sources) is recorded in
+`snapshots/wp4b/before_after.json`: the 44-sheet collection went from 47 to 55
+subject associations and from 10 to 13 equal type-level comparisons (3 new
+`TYPELEVEL:U2 marked_element_extent vertical`, 1500 = 1500), with 0 different and
+0 new findings. The VLM pass itself stayed at 0 admitted in both corpora.
+
+Testing boundary: the deterministic correction applies to a fresh index pass. An
+existing project that is not re-indexed keeps its persisted annotations; a later
+release must schedule the re-index through the normal index-rule path rather than
+rewrite user data. No installed database was touched by WP4B.
+

@@ -926,7 +926,12 @@ DIM_BASIS_MODEL_LOCALIZED = "model_localized_crop"
 #        production drawings print their dimension chains at exactly 0.283 pt;
 #        the old cut-off discarded the real dimension line and left only the
 #        heavier element edge as a candidate.
-TAGGED_DIMENSION_EXTRACTOR_VERSION = "2.1.0"
+# 2.2.0: native vector geometry is preserved for /Rotate 90/180/270 pages in
+#        the same stored CropBox frame as text. Chain orientation is classified
+#        on the displayed sheet while every persisted coordinate and evidence
+#        anchor remains in the stored frame. Geometry produced by 2.1.0 never
+#        contains rotated-page chains and must be re-extracted.
+TAGGED_DIMENSION_EXTRACTOR_VERSION = "2.2.0"
 
 # Geometry captured by these older extractors is a *valid subset* of the current
 # format (dashed strokes and extension ticks). It can still reproduce the S2

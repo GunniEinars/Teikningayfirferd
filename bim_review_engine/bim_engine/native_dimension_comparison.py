@@ -142,7 +142,18 @@ from .visual_store import VisualStore
 #: printed mark/property/direction/unit/scale. A different sheet number's issue
 #: letter is not a revision claim; only a same-sheet revision pair keeps the
 #: CORE 3B proof requirement. The comparator is unchanged.
-NATIVE_DIMENSION_COMPARISON_VERSION = "1.10.1"
+#: 1.11.0 admits the WP2B member-profile subject: a printed structural-profile
+#: designation alongside an admitted elongated member footprint, with the
+#: dimension measuring the member's transverse side, is projected through the
+#: same general-annotation adapter as a type-level advisory subject. It uses a
+#: distinct ``member_transverse_extent`` property, so it can never mix with a
+#: printed type-mark's ``marked_element_extent``. No comparator, evidence store,
+#: schema or provider path changes.
+#: 1.12.0 consumes the WP4B footprint-relative element-mark binding. The
+#: comparator itself is unchanged; the annotation evidence feeding it now keeps
+#: real type marks printed in the near-edge band of a closed pad, so the same
+#: type-level comparison path sees more subject pages.
+NATIVE_DIMENSION_COMPARISON_VERSION = "1.12.0"
 
 # Container/event vocabulary lives with the integration module so the frozen
 # historical Phase 5H `constants.py` artifact is not rewritten by this slice.
@@ -1877,6 +1888,15 @@ def _comparison_anchor(observation: DimensionObservation | None) -> Mapping[str,
     }
 
 
+def _comparison_subject_phrase(observation: DimensionObservation | None) -> str:
+    """The truthful subject phrase used in the operator-facing reason text."""
+    if observation is not None and "member_profile_designation" in str(
+        getattr(observation, "matching_basis", "") or ""
+    ):
+        return "profile-designated member type/property/direction"
+    return "explicitly marked element/property/direction"
+
+
 def _comparison_type_for(observation: DimensionObservation | None) -> str | None:
     if observation is None:
         return None
@@ -1928,6 +1948,12 @@ def _comparison_record(
     ocr_involved = bool(ocr_sides)
     annotation_involved = any(
         obs is not None and obs.basis == DIM_BASIS_NATIVE_GENERAL_ANNOTATION
+        for obs in (source, target)
+    )
+    member_profile_involved = any(
+        obs is not None
+        and "member_profile_designation"
+        in str(getattr(obs, "matching_basis", "") or "")
         for obs in (source, target)
     )
     cross_view = bool(view_evidence)
@@ -2079,6 +2105,8 @@ def _comparison_record(
         "classification": (
             "revision_change"
             if cross_revision and outcome == DCMP_DIFFERENT
+            else "member_profile_association"
+            if member_profile_involved
             else "mark_association"
             if annotation_involved
             else None
@@ -2088,6 +2116,8 @@ def _comparison_record(
             if cross_revision
             else CROSS_VIEW_CORRESPONDENCE
             if cross_view
+            else "member_profile_designation+dimension_line_association"
+            if member_profile_involved
             else "printed_element_mark+dimension_line_association"
             if annotation_involved
             else "explicit_element_mark+shared_element_mark_edge"
@@ -2455,6 +2485,8 @@ def _enrich_candidate(candidate: Any, record: Mapping[str, Any]) -> Any:
         "cross_section_width": "breidd",
         "cross_section_depth": "dýpt",
         "cross_section_area": "flatarmál",
+        "member_transverse_extent": "þverbreidd við prentað prófílsmerki",
+        "marked_element_extent": "málsett lengd við prentað merki",
     }.get(str(record.get("property_name") or ""), "")
     title_prefix = (
         f"Mögulegt ósamræmi í málsetningu ({property_label})"
@@ -3564,18 +3596,19 @@ def run_native_dimension_comparison(
             pair = _pair_key(conflict.source.page_uid, conflict.target.page_uid)
             subject = dimension_subject(conflict.source)
             revision_pair = revision_proof_by_key.get((subject, pair))
+            subject_phrase = _comparison_subject_phrase(conflict.source)
             record = _comparison_record(
                 run_id=run_id,
                 outcome=DCMP_DIFFERENT,
                 comparison_state=CSTATE_COMPARABLE_DIFFERENT,
                 reason=(
                     "deterministic cross-revision type-level comparison: the same "
-                    "explicitly marked element/property/direction resolves to "
+                    f"{subject_phrase} resolves to "
                     "different values in two explicitly identified revisions of "
                     "the same base drawing"
                     if revision_pair
-                    else "deterministic type-level comparison: the same explicitly "
-                    "marked element/property/direction resolves to different "
+                    else "deterministic type-level comparison: the same "
+                    f"{subject_phrase} resolves to different "
                     "values under a compatible unit basis"
                 ),
                 source=conflict.source,
@@ -3598,6 +3631,7 @@ def run_native_dimension_comparison(
             pair = _pair_key(a.page_uid, b.page_uid)
             subject = dimension_subject(a)
             revision_pair = revision_proof_by_key.get((subject, pair))
+            subject_phrase = _comparison_subject_phrase(a)
             records.append(
                 _comparison_record(
                     run_id=run_id,
@@ -3605,12 +3639,12 @@ def run_native_dimension_comparison(
                     comparison_state=CSTATE_COMPARABLE_EQUAL,
                     reason=(
                         "deterministic cross-revision type-level comparison: the "
-                        "same explicitly marked element/property/direction "
+                        f"same {subject_phrase} "
                         "resolves to equal values in two explicitly identified "
                         "revisions of the same base drawing"
                         if revision_pair
-                        else "deterministic type-level comparison: the same explicitly "
-                        "marked element/property/direction resolves to equal values "
+                        else "deterministic type-level comparison: the same "
+                        f"{subject_phrase} resolves to equal values "
                         "under a compatible unit basis"
                     ),
                     source=a,

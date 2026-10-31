@@ -24,12 +24,14 @@
       "webviewInstallMode": {
         "type": "skip"
       },
+      "allowDowngrades": false,
       "nsis": {
         "installMode": "currentUser",
         "languages": ["Icelandic"],
         "customLanguageFiles": {
           "Icelandic": "nsis/Icelandic.nsh"
         },
+        "installerHooks": "nsis/engine_upgrade_hooks.nsh",
         "displayLanguageSelector": false,
         "installerIcon": "icons/icon.ico",
         "startMenuFolder": "Teikningayfirferð",

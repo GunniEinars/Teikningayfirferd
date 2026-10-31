@@ -33,13 +33,18 @@ def build_full_review_config(
     ocr_engineering_comparison: bool = True,
     min_native_text_chars: int | None = None,
     ocr_model_dir: str | Path | None = None,
+    local_vlm_enabled: bool = False,
+    local_vlm_manifest: str | Path | None = None,
+    local_vlm_max_tasks: int | None = None,
+    local_vlm_per_page: int | None = None,
 ) -> Any:
     """Build the explicit full-review engine configuration.
 
     The caller must pass the exact isolated data directory. OCR is requested
     through ``Config`` flags, so a frozen build without the qualification marker
     still refuses it in :mod:`bim_engine.ocr_feature`; the helper never sneaks an
-    environment variable into the process.
+    environment variable into the process. Local VLM assistance is a separate
+    explicit opt-in and never selects a cloud provider.
     """
 
     from .config import Config
@@ -52,6 +57,7 @@ def build_full_review_config(
         ),
         "ocr_experimental_enabled": bool(ocr_enabled),
         "ocr_fusion_enabled": bool(ocr_enabled),
+        "local_vlm_enabled": bool(local_vlm_enabled),
     }
     if source_root is not None:
         kwargs["source_root"] = Path(source_root)
@@ -59,6 +65,12 @@ def build_full_review_config(
         kwargs["min_native_text_chars"] = int(min_native_text_chars)
     if ocr_model_dir is not None:
         kwargs["ocr_model_dir"] = Path(ocr_model_dir)
+    if local_vlm_manifest is not None:
+        kwargs["local_vlm_manifest"] = Path(local_vlm_manifest)
+    if local_vlm_max_tasks is not None:
+        kwargs["local_vlm_max_tasks"] = int(local_vlm_max_tasks)
+    if local_vlm_per_page is not None:
+        kwargs["local_vlm_per_page"] = int(local_vlm_per_page)
     return Config(**kwargs)
 
 
@@ -70,7 +82,6 @@ def apply_full_review_config(config: Any) -> Any:
     config.ocr_experimental_enabled = True
     config.ocr_fusion_enabled = True
     return config
-
 
 def full_review_capabilities(config: Any) -> dict[str, Any]:
     from .ocr_feature import (
@@ -95,6 +106,9 @@ def full_review_capabilities(config: Any) -> dict[str, Any]:
         "frozen_build": bool(is_frozen_build()),
         "qualification_authorized": bool(qualification_build_authorized()),
         "provider_required": False,
+        "local_vlm_requested": bool(
+            getattr(config, "local_vlm_enabled", False)
+        ),
     }
 
 
@@ -180,11 +194,24 @@ def ocr_status(config: Any) -> dict[str, Any]:
     return payload
 
 
+def local_vlm_status(config: Any, *, verify_hashes: bool = False) -> dict[str, Any]:
+    """Report local visual-assistance readiness without inference or network use."""
+
+    from .local_vlm import local_vlm_status as _status
+
+    payload = _status(config, verify_hashes=verify_hashes)
+    payload["profile"] = FULL_OFFLINE_REVIEW_PROFILE
+    payload["purpose"] = "advisory_visual_candidate_selection"
+    payload["engineering_authority"] = "none"
+    return payload
+
+
 __all__ = [
     "FULL_OFFLINE_REVIEW_PROFILE",
     "FULL_OFFLINE_REVIEW_VERSION",
     "apply_full_review_config",
     "build_full_review_config",
     "full_review_capabilities",
+    "local_vlm_status",
     "ocr_status",
 ]

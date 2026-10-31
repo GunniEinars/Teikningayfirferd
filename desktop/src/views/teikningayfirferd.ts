@@ -14,16 +14,18 @@ import {
   openFindingInReview,
   saveReview,
   selectedProject,
+  setReviewListMode,
   setReviewNote,
   setView,
   state,
 } from "../state";
 import type { EvidenceSide, Finding, ReviewEvent, TargetReference } from "../types";
 import {
-  applyFilters,
+  reviewListFindings,
   sourceDrawings,
   targetReferenceLabel,
   targetReferences,
+  type ReviewListMode,
 } from "../findings";
 import { PdfPane } from "../pdf/viewer";
 import {
@@ -69,8 +71,25 @@ export function mountTeikningayfirferd(container: HTMLElement): void {
   // Findings list column
   const listCard = h("div", { class: "card", style: { display: "flex", flexDirection: "column", height: "100%", minHeight: "0" } });
   const listHead = h("div", { class: "card-head" }, h("h2", { text: t("review.findingsList") }), h("div", { class: "spacer" }), h("span", { class: "hint", id: "findings-count" }));
+  const listModeSelect = h(
+    "select",
+    {
+      class: "select",
+      id: "review-list-mode",
+      attrs: { "aria-label": t("review.list.filter") },
+      on: {
+        change: (e) =>
+          setReviewListMode((e.target as HTMLSelectElement).value as ReviewListMode),
+      },
+    },
+    h("option", { attrs: { value: "active" }, text: t("review.list.active") }),
+    h("option", { attrs: { value: "all" }, text: t("review.list.all") }),
+    h("option", { attrs: { value: "rejected" }, text: t("review.list.rejected") }),
+  );
+  const listFilter = h("div", { class: "review-list-filter" }, listModeSelect);
   const listBody = h("div", { class: "list", style: { flex: "1" } });
   listCard.appendChild(listHead);
+  listCard.appendChild(listFilter);
   listCard.appendChild(listBody);
   listCol.appendChild(listCard);
 
@@ -146,7 +165,10 @@ export function mountTeikningayfirferd(container: HTMLElement): void {
   }
 
   const renderNav = () => renderFindingNav(navBar);
-  const renderList = () => renderFindingsList(listBody, listHead);
+  const renderList = () => {
+    listModeSelect.value = state.reviewListMode;
+    renderFindingsList(listBody, listHead);
+  };
   const renderDetails = () => renderDetailsPanel(detailBody);
   const renderPanes = () => void updatePanes(sourceNav, targetNav);
 
@@ -167,6 +189,10 @@ export function mountTeikningayfirferd(container: HTMLElement): void {
   on("reviewDraft", full);
   on("reviewDirty", updateDirtyIndicator);
   on("reviewHistory", renderHistorySection);
+  on("reviewList", () => {
+    renderList();
+    renderNav();
+  });
   on("filters", () => {
     renderList();
     renderNav();
@@ -185,7 +211,9 @@ export function mountTeikningayfirferd(container: HTMLElement): void {
 function filteredFindings(): Finding[] {
   const contract = state.contract;
   if (!contract) return [];
-  return applyFilters(contract.findings, state.filters);
+  // The review list is governed by its own Virkar/Allar/Hafnað view. Unrelated
+  // Results filters must not silently shrink the list or its count.
+  return reviewListFindings(contract.findings, state.reviewListMode);
 }
 
 function renderFindingNav(navBar: HTMLElement): void {
@@ -197,7 +225,8 @@ function renderFindingNav(navBar: HTMLElement): void {
 
   const go = (delta: number) => {
     if (findings.length === 0) return;
-    const next = (index + delta + findings.length) % findings.length;
+    const base = index >= 0 ? index : delta > 0 ? -1 : 0;
+    const next = (base + delta + findings.length) % findings.length;
     openFindingInReview(findings[next].kind, findings[next].finding_id);
   };
 
@@ -210,7 +239,7 @@ function renderFindingNav(navBar: HTMLElement): void {
       t("review.backToResults"),
     ),
     h("div", { class: "spacer" }),
-    current ? h("span", { class: "progress-text", text: `${formatNumber(index + 1)} ${t("common.of")} ${formatNumber(findings.length)}` }) : null,
+    current && index >= 0 ? h("span", { class: "progress-text", text: `${formatNumber(index + 1)} ${t("common.of")} ${formatNumber(findings.length)}` }) : null,
     h(
       "button",
       { class: "btn ghost icon-only", title: t("review.prevFinding"), disabled: findings.length === 0, on: { click: () => go(-1) } },
@@ -253,11 +282,23 @@ function setMaximize(mode: "none" | "left" | "right"): void {
 
 function renderFindingsList(listBody: HTMLElement, listHead: HTMLElement): void {
   const findings = filteredFindings();
+  const total = state.contract?.findings.length ?? 0;
   const countEl = listHead.querySelector("#findings-count");
-  if (countEl) countEl.textContent = formatNumber(findings.length);
+  if (countEl) {
+    countEl.textContent = `${formatNumber(findings.length)} / ${formatNumber(total)}`;
+    countEl.setAttribute("title", t("review.list.countHint"));
+  }
   clear(listBody);
   if (findings.length === 0) {
-    listBody.appendChild(emptyState("results", t("results.empty.title"), t("results.empty.body")));
+    if (total === 0) {
+      listBody.appendChild(emptyState("results", t("results.empty.title"), t("results.empty.body")));
+    } else if (state.reviewListMode === "rejected") {
+      listBody.appendChild(emptyState("review", t("review.list.emptyRejected.title"), t("review.list.emptyRejected.body")));
+    } else if (state.reviewListMode === "active") {
+      listBody.appendChild(emptyState("review", t("review.list.emptyActive.title"), t("review.list.emptyActive.body")));
+    } else {
+      listBody.appendChild(emptyState("review", t("results.empty.title"), t("results.empty.body")));
+    }
     return;
   }
   const currentKey = state.selection.findingKey;
@@ -272,6 +313,8 @@ function renderFindingsList(listBody: HTMLElement, listHead: HTMLElement): void 
         "div",
         { class: "li-meta" },
         h("span", { class: "li-id", text: `#${f.finding_id}` }),
+        reviewStatusBadge(f.review_status),
+        h("span", { class: "li-sep", text: "·" }),
         severityBadge(f.severity),
         f.kind === "visual_finding" ? badge(t("findingKind.visual_finding"), "plain") : null,
       ),
@@ -593,6 +636,14 @@ function renderDetailsPanel(container: HTMLElement): void {
           h("span", { class: "hint", text: `${t("review.revision")}: ${formatNumber(finding.review_revision)}` }),
         ),
         finding.machine_stale ? h("div", { class: "hint", text: t("review.stale.help") }) : null,
+        finding.review_note
+          ? h(
+              "div",
+              {},
+              h("div", { class: "review-field-label", text: t("review.note") }),
+              h("div", { class: "history-note", text: finding.review_note }),
+            )
+          : null,
       ),
     ),
     reviewPanel(finding),
@@ -733,7 +784,11 @@ function reviewPanel(finding: Finding): HTMLElement {
       disabled: draft.saving,
       on: {
         click: async () => {
-          if (await saveReview()) goToNextFinding();
+          const before = state.selection.findingKey;
+          if (!(await saveReview())) return;
+          // A saved rejection can already have moved the selection to the next
+          // active finding; do not skip over it a second time.
+          if (state.selection.findingKey === before) goToNextFinding();
         },
       },
     },

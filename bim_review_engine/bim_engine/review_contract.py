@@ -77,8 +77,55 @@ from .v2_comparison import V2_COMPARISON_KIND
 from .visual_store import page_file_index
 
 CONTRACT_TYPE = "bim_review_engine.drawing_review"
-CONTRACT_VERSION = "1.26.0"
+#: 1.27.0 records the WP2B member-profile type-level subject and the distinct
+#: ``member_transverse_extent`` property alongside the existing printed-mark
+#: ``marked_element_extent``. The contract shape is unchanged.
+#: 1.29.0 (WP4B) exposes the benefit-aware local-VLM task classification
+#: (deterministic-verification tasks vs advisory-only tasks) and reports the
+#: additional type-level subjects recovered by the footprint-relative
+#: element-mark binding. The contract shape is additive.
+CONTRACT_VERSION = "1.29.0"
 V2_COMPARISON_PHASE = "v2_engineering_comparison"
+
+
+def _local_vlm_projection(db: Any, run_id: str) -> dict[str, Any]:
+    """Read-only projection of the bounded advisory local-VLM pass.
+
+    The pass creates no comparison or finding, so this block can never change the
+    engineering counts. It exists so the workspace can state truthfully whether a
+    planned local visual pass ran, was cached, was partial/paused, or was not
+    requested. It is absent for every historical database.
+    """
+    try:
+        from .vlm_assist import latest_report
+
+        payload = latest_report(Path(db.db_path).parent, run_id)
+    except Exception:  # noqa: BLE001 - a status projection may never break the contract
+        payload = None
+    if not payload:
+        return {
+            "available": False,
+            "status": "not_run",
+            "engineering_authority": "none",
+            "note_is": "Staðbundin myndgervigreind var ekki keyrð í þessari yfirferð.",
+        }
+    coverage = dict(payload.get("coverage") or {})
+    return {
+        "available": True,
+        "status": str(payload.get("status") or "unknown"),
+        "status_is": payload.get("status_is"),
+        "report_key": payload.get("report_key"),
+        "generated_at": payload.get("generated_at"),
+        "model": payload.get("model"),
+        "coverage": coverage,
+        "limitations": list(payload.get("limitations") or []),
+        "engineering_authority": "none",
+        "advisory_only": True,
+        # Explicit guard against a UI that mistakes model proposals for results.
+        "engineering_admitted": int(coverage.get("engineering_admitted") or 0),
+        "comparisons_created": int(coverage.get("comparisons_created") or 0),
+        "findings_created": int(coverage.get("findings_created") or 0),
+    }
 
 # Viewer / packaging contract. Static facts, not runtime data.
 VIEWER_CONTRACT = {
@@ -4557,6 +4604,7 @@ def build_review_contract(
         ),
         "native_dimension_comparison": native_projection,
         "native_dimension_comparison_run_ids": native_vrids,
+        "local_vlm": _local_vlm_projection(db, run_id),
         "analysis": analysis,
         "viewer": VIEWER_CONTRACT,
         "review_history": {

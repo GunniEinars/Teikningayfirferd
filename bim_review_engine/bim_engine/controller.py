@@ -411,21 +411,30 @@ class ProcessingController:
             self.db.ensure_page(puid, entry.sha256, index)
             existing_page = self.db.get_run_page_by_uid(run_id, puid)
             existing_global = self.db.page_status(puid)
+            page_row = self.db.get_page(puid)
+            try:
+                stored_rotation = int(page_row["rotation"] or 0) if page_row else 0
+            except (KeyError, IndexError, TypeError, ValueError):
+                stored_rotation = 0
             # A page extracted under an older geometry extractor must not be
             # presented as current merely because the PDF bytes are unchanged.
             # The extractor version is part of the evidence, not only the source
             # hash. A stale version is re-queued here and re-extracted by the
-            # normal pending-page path. A page with no persisted vector geometry
-            # (for example a scanned page) has no stale evidence to invalidate
-            # and keeps its extraction, exactly as ``_requeue_stale_geometry``
-            # treats it.
+            # normal pending-page path.
+            #
+            # A missing geometry row is current only for an unrotated page (for
+            # example a scanned page with no vector work). Extractor 2.1.0 wrote
+            # no geometry at all for a rotated page, so that legacy state must be
+            # re-queued even though the source bytes are unchanged. A rotated
+            # page that genuinely has no vector work keeps current state through
+            # the empty geometry row written by the current extractor.
             geometry_version = self.db.get_page_geometry_version(puid)
             geometry_current = existing_global in (
                 PAGE_EXTRACTED,
                 PAGE_ALTERNATIVE_REQUIRED,
             ) and (
-                geometry_version is None
-                or str(geometry_version) == TAGGED_DIMENSION_EXTRACTOR_VERSION
+                str(geometry_version) == TAGGED_DIMENSION_EXTRACTOR_VERSION
+                or (geometry_version is None and stored_rotation == 0)
             )
             if geometry_current:
                 run_page_id = self.db.add_run_page(
@@ -857,13 +866,20 @@ class ProcessingController:
         for run_page in self.db.get_run_pages(run_id):
             if run_page["status"] not in (PAGE_EXTRACTED, PAGE_ALTERNATIVE_REQUIRED):
                 continue
-            version = self.db.get_page_geometry_version(str(run_page["page_uid"]))
+            page_uid = str(run_page["page_uid"])
+            version = self.db.get_page_geometry_version(page_uid)
             if version is None:
-                # No vector geometry was persisted for this page (for example a
-                # scanned page that had no native strokes). There is no stored
-                # geometry to invalidate, and re-extracting it on every Full
-                # Review would be repeated work with no new evidence.
-                continue
+                # No geometry row: either a page with no native strokes or a
+                # rotated page extracted before 2.2.0, when rotation was a hard
+                # skip. Only the latter has evidence that the current extractor
+                # would add; unrotated no-vector pages keep their state.
+                page_row = self.db.get_page(page_uid)
+                try:
+                    rotation = int(page_row["rotation"] or 0) if page_row else 0
+                except (KeyError, IndexError, TypeError, ValueError):
+                    rotation = 0
+                if rotation == 0:
+                    continue
             if str(version) == TAGGED_DIMENSION_EXTRACTOR_VERSION:
                 continue
             stale.append(run_page)

@@ -265,6 +265,14 @@
       "superseded_sha256": "edd8dc068124d645e5740c6b813ad23f81d8f3409f0ee79fd3513f417c297937",
       "replacement_sha256": "b61aeecaf3f23c19ee36995fe764950419bf49d9a2589a0930fc1cdd76d55710",
       "reason": "CORE 3B-F adds an optional phase scope to VisualController.status so the desktop job can ask whether a durable phase=full visual run exists before forwarding --resume. The engine's strict resume compatibility and VisualRunNotFoundError behaviour are unchanged; only the read-side status lookup gained the existing latest_visual_run phase filter. No Phase 5F/5G frozen artifact, comparison rule, prompt semantic, human-review path, preserved run, installed application, production database or release changed. The feature remains unreleased and is not independently reviewed."
+    },
+    {
+      "phase": "WP2A rotation geometry",
+      "version": "0.8.3+wp2a-unreleased",
+      "file": "bim_engine/constants.py",
+      "superseded_sha256": "011d9229f79d8cf534719d6bce30e6bb27a2ba1ba70f2b852978094653482f9f",
+      "replacement_sha256": "e1ff8ff7213e17d2c91609411bff952cec58a579423496d4823fabfa589aeabf",
+      "reason": "WP2A rotation-aware vector geometry: the mutable Phase 5H code registry is refreshed only for constants.py because TAGGED_DIMENSION_EXTRACTOR_VERSION advanced from 2.1.0 to 2.2.0. The extractor now preserves native vector geometry for /Rotate 90/180/270 pages in the stored CropBox frame and the detectors classify displayed orientation separately; unrotated extraction, comparator admission, V2 skill policy, schema, human-review path, frozen Phase 5F/5G artifacts and the 11/16 result are unchanged. The feature is unreleased and is not independently reviewed."
     }
   ],
   "manifest_transitions": [
@@ -383,6 +391,12 @@
       "snapshots/phase5h/phase5h-baseline-manifest.json": "8889ed55479ad2485976d877520f59a3ab440c337543398ca511f87d5936ecd3",
       "superseded": "39d42ea37bdbea70439bf2d8da3dc1431c9943593a43fbfbb02d9c8ce307fc9e",
       "reason": "CORE 3B behavioural skill-version bump: the dimension_consistency V1 skill version advanced from 1.6.0 to 1.7.0 because cross-revision admission and revision-change classification are a behavioural change to that skill. This is the same mutable Phase 5H registry transition already logged for CORE 3B; no Phase 5F/5G frozen evaluation artifact, evaluation score, comparator, V2 skill policy, durable schema, human-review path, installed application, production database or release changed. The feature remains unreleased and is not independently reviewed."
+    },
+    {
+      "version": "0.8.3+wp2a-unreleased",
+      "snapshots/phase5h/phase5h-baseline-manifest.json": "b22cf393c2efc564ed86a74d58bb039168373036f7c61bc39fdb0aab0da25e38",
+      "superseded": "78ff1e64a08554e5931ff41e6b89406de818d1762f82ca2e3f83a828c3ad6de3",
+      "reason": "WP2A rotation-aware vector geometry: the mutable Phase 5H code registry is refreshed only for constants.py because TAGGED_DIMENSION_EXTRACTOR_VERSION advanced from 2.1.0 to 2.2.0. The extractor now preserves native vector geometry for /Rotate 90/180/270 pages in the stored CropBox frame and the detectors classify displayed orientation separately; unrotated extraction, comparator admission, V2 skill policy, schema, human-review path, frozen Phase 5F/5G artifacts and the 11/16 result are unchanged. The feature is unreleased and is not independently reviewed."
     }
   ],
   "archival_code_maps": {
@@ -525,6 +539,12 @@
       "snapshots/phase5h/phase5h-baseline-manifest.json": "ac7150e48ccc823d6d9e1b4aa1dd30d103aaf76cc6ef008f3b0f716de0810f20",
       "superseded": "8889ed55479ad2485976d877520f59a3ab440c337543398ca511f87d5936ecd3",
       "reason": "CORE 3B-F adds an optional phase scope to VisualController.status so the desktop job can consult the persisted phase=full visual checkpoint before deciding whether to forward --resume. Only the mutable Phase 5H code registry's tracked visual_controller.py hash changed; no frozen Phase 5F/5G artifact, evaluation score, preserved run or installed release changed."
+    },
+    {
+      "version": "0.8.3+wp2a-unreleased",
+      "snapshots/phase5h/phase5h-baseline-manifest.json": "b22cf393c2efc564ed86a74d58bb039168373036f7c61bc39fdb0aab0da25e38",
+      "superseded": "78ff1e64a08554e5931ff41e6b89406de818d1762f82ca2e3f83a828c3ad6de3",
+      "reason": "WP2A refreshed the mutable Phase 5H registry for the extractor version bump; the Phase 5I integrity artifact's entry for that mutable manifest was updated. Frozen Phase 5F/5G artifacts and the 11/16 result were not touched."
     }
   ]
 }

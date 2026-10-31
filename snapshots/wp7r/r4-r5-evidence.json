@@ -1,0 +1,134 @@
+{
+  "work_package": "WP7-R",
+  "date": "2026-10-31",
+  "build": {
+    "qualification_id": "wp7r-2026-10-31",
+    "build_id": "qual-wp7r-2026-10-31",
+    "channel": "qualification",
+    "product": "Teikningayfirferd DEV",
+    "application_version": "0.5.3",
+    "source_commit": "2b2ebae1171d6a8e7b9248ac155237f7f50058c3",
+    "source_dirty": true,
+    "installer": "Teikningayfirferd-Setup-0.5.3-qual-wp7r-2026-10-31-x64.exe",
+    "installer_bytes": 121648501,
+    "installer_sha256": "D3BC97E08D0CE9251A8C0BF768933B1DF05A0A6B37484EB133593C6BB560E741",
+    "build_manifest_sha256": "59144E7641B20FA2DF4CCE485C8CB4F08665F1C6101A47B1BE307D43C8079564",
+    "main_exe_sha256": "81C941E67F9C74C4BFEF5E3E24B3C0D01AF06B6AF3868853D54A21F0849723A5",
+    "engine_exe_sha256": "57C3F2613E08B2D675FD786FE7975C9D6976B067B35C33282A15D9485CB24939",
+    "engine_tree_sha256": "c88824fda30e02e181ee8d9e36d881af3201b0365178f8495cb711642c24a5f0",
+    "engine_files": 128,
+    "ocr_marker_sha256": "1EAEDF69D45E722DECBB10F9DBD7EC0729CCCBE33C026EDCCAFE7C1759A14D71",
+    "ocr_composite_model_sha256": "8300A3F662747D2DCE100146D5400AF50BC40FDB610B4499AF36758413F3D179",
+    "note": "Built from the pre-checkpoint worktree; a final rebuild from the checkpoint commit is required for commit traceability (see report)."
+  },
+  "r4_engine_upgrade": {
+    "status": "PASS",
+    "mechanism": "desktop/src-tauri/nsis/engine_upgrade_hooks.nsh NSIS_HOOK_PREINSTALL removes only $INSTDIR\\engine; both installed configs reference it; build_release.ps1 refuses a generated installer without it; release config sets allowDowngrades=false.",
+    "static_gate": "desktop/packaging/installer_hooks.tests.ps1 passed",
+    "build_gate": "build_release.ps1 verified the generated installer.nsi contained the hook",
+    "in_place_upgrade": {
+      "target": "%LOCALAPPDATA%\\wp7-candidate (disposable WP7 DEV candidate)",
+      "before_engine_files": 128,
+      "injected_stale_files": [
+        "engine/_internal/STALE_WP7R_PROBE.dll",
+        "engine/_internal/numpy-9.9.9.dist-info/STALE.txt"
+      ],
+      "installer_exit": 0,
+      "after_engine_files": 128,
+      "stale_files_remaining": false,
+      "installed_main_exe_sha256": "81C941E67F9C74C4BFEF5E3E24B3C0D01AF06B6AF3868853D54A21F0849723A5",
+      "installed_engine_exe_sha256": "57C3F2613E08B2D675FD786FE7975C9D6976B067B35C33282A15D9485CB24939",
+      "upgraded_tree_sha256": "0C219D165882E12B52971F895536EEB6E845D705EF42A58390AFBF6DC653390B",
+      "clean_install_tree_sha256": "0C219D165882E12B52971F895536EEB6E845D705EF42A58390AFBF6DC653390B",
+      "conclusion": "The in-place upgrade converged byte-for-byte on the clean-install tree; no old engine file survived as part of the new engine."
+    },
+    "clean_install": {
+      "target": "%LOCALAPPDATA%\\wp7r-candidate",
+      "installer_exit": 0,
+      "app_files": 131,
+      "engine_files": 128,
+      "main_exe_matches_manifest": true,
+      "engine_exe_matches_manifest": true,
+      "vlm_weight_files_present": false
+    },
+    "version_identity": {
+      "installed_release": "0.8.3",
+      "candidate": "0.5.3 DEV (is.bimreview.teikningar.dev)",
+      "finding": "0.5.3 is not an upgrade over 0.8.3. The candidate has a distinct product/identifier and a distinct install path. allowDowngrades=false is now set for the release config so an accidental 0.5.3 release install over 0.8.3 fails closed instead of silently downgrading. Final release numbering is a separate decision."
+    }
+  },
+  "r5_installed_ui": {
+    "runtime": {
+      "executable": "%LOCALAPPDATA%\\wp7r-candidate\\TeikningayfirferdDEV.exe",
+      "app_root": "%TEMP%\\kilo\\wp7r\\runtime\\app",
+      "engine_data_root": "%TEMP%\\kilo\\wp7r\\runtime\\data",
+      "webview2_root": "%TEMP%\\kilo\\wp7r\\runtime\\webview2",
+      "provider_environment": "none",
+      "v2_available_in_ui": false
+    },
+    "test_c_folder_picker": {
+      "status": "PASS",
+      "method": "actual native Windows Select Folder dialog; UI Automation navigated to the isolated folder and invoked Select Folder",
+      "selected_isolated_folder": "%TEMP%\\kilo\\wp7\\regress\\native44\\src",
+      "preview": "44 PDFs, 7.7 MB, 0 subfolders",
+      "cancel_path": "not exercised through the button; the dialog was closed with WindowPattern.Close and created no project"
+    },
+    "test_a_new_project_full_review": {
+      "status": "PARTIAL",
+      "project_created_via_ui": true,
+      "project_name": "WP7R qualification",
+      "pdf_count": 44,
+      "full_review_started_from_create_flow": true,
+      "progress_observed": ["17/44 pages (38%)", "44/44 pages read; V1 engineering in progress"],
+      "completion": "NOT VERIFIED because the job was deliberately stopped for Test B"
+    },
+    "test_b_stop_and_restart": {
+      "status": "PARTIAL",
+      "stop": "PASS — status Stodvad, 'Greiningu var stodvad. Haegt er ad halda afram.', V1 'Ad hluta' (partial), no false full completion",
+      "orphan_process": "PASS — the bim_bridge analysis process exited; none remained",
+      "restart_persistence": "PASS — project, run id and partial state survived a forced application close and relaunch",
+      "resume_after_restart": "NOT VERIFIED / BLOCKED — both 'Hefja heildaryfirferd teikninga' and 'Halda greiningu afram' were disabled after restart; the qualification UI reports v2Available=false and no cloud consent, so a V1 full review/resume requires a provider key after the create flow",
+      "no_duplicate_findings_or_corrupt_evidence": "no duplicate run/finding was created; the stopped run remained one run"
+    },
+    "test_d_save_as": {
+      "status": "NOT VERIFIED",
+      "observation": "The application opened the native Windows Save As dialog with the correct default report name ('Yfirlit-greiningar-WP7R qualification.pdf'). UI Automation could not set the file-name host pane (no ValuePattern; SetFocus unsupported) and the Save button is a legacy Pane without InvokePattern; the dialog was closed without saving. No file was written.",
+      "manual_procedure": "1. Open Results for a run. 2. Choose scope/kind/format. 3. Click 'Bua til yfirferdarskyrslu'. 4. In the native Save As dialog choose an isolated output folder and file name. 5. Save and open the PDF. 6. Verify page count, findings and coverage. 7. Repeat and press Cancel; verify no file is written."
+    },
+    "assistant_ui": {
+      "status": "PASS for the short-mark defect",
+      "run_contract": "partial run, 0 comparisons in current state",
+      "answers": {
+        "Hvada samanburdir voru jafnir fyrir U9?": "not found: 'Eg finn ekki audkennid U9 i thessari yfirferd...' (Fannst ekki), items 0",
+        "Hvada samanburdir voru jafnir fyrir U2?": "not found on this partial run (no marks recorded), items 0",
+        "Hvada athugasemdir tengjast teikningu C99.999?": "not found",
+        "Hvada samanburdir voru jafnir fyrir HEB200?": "not found",
+        "Hversu margir samanburdir voru gerdir?": "0 recorded comparisons, with explicit limitations; no fabricated total"
+      }
+    }
+  },
+  "frozen_engine_assistant_check": {
+    "data": "isolated copy of the WP7 completed 44-sheet run",
+    "answers": {
+      "Hvada samanburdir voru jafnir fyrir U2?": "6 equal comparisons (items 6)",
+      "Hvada samanburdir voru jafnir fyrir U9?": "not found, items 0",
+      "Hvada athugasemdir tengjast teikningu C50.131?": "12 comparisons, drawing-scoped, items 0 findings",
+      "Hvada athugasemdir tengjast teikningu C99.999?": "not found",
+      "Hvada samanburdir voru jafnir fyrir HEB200?": "not found",
+      "Hversu margir samanburdir voru gerdir?": "13 comparisons (13 equal)"
+    },
+    "assistant_version": "1.1.1",
+    "model_or_network_required": false
+  },
+  "safety": {
+    "release_083_install_tree_before": "5DAC187DA0F2DC606AD33EBFCE1B6F7F13335AF583B69CEF554EEB98CC8B3514",
+    "release_083_install_tree_after": "5DAC187DA0F2DC606AD33EBFCE1B6F7F13335AF583B69CEF554EEB98CC8B3514",
+    "production_data_tree_before": "5BA09D91CC3F65895CB15EB32FD842AD452A237C3C03D00840FA2F7659F68D8A",
+    "production_data_tree_after": "5BA09D91CC3F65895CB15EB32FD842AD452A237C3C03D00840FA2F7659F68D8A",
+    "dev_install_tree_before": "A542BCE2E5463F289630DCD05F385BFF5C6177C9B490732CCE7D7910735B2B63",
+    "dev_install_tree_after": "A542BCE2E5463F289630DCD05F385BFF5C6177C9B490732CCE7D7910735B2B63",
+    "dev_data_tree_before": "B369788E7332982F919A55DAA2D42B2E660EF114E2B9DB44D7BBFC725215FF49",
+    "dev_data_tree_after": "B369788E7332982F919A55DAA2D42B2E660EF114E2B9DB44D7BBFC725215FF49",
+    "conclusion": "The installed 0.8.3 application and the production data root were byte-identical before and after. Only the two disposable isolated DEV candidate directories changed."
+  }
+}

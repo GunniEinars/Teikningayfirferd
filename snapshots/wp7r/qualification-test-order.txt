@@ -1,0 +1,11 @@
+tests/test_wp6_review_assistant.py
+tests/test_wp2a_rotation_geometry.py
+tests/test_wp1_project_metadata_ocr.py
+tests/test_wp1_project_metadata_ocr_real.py
+tests/test_wp4a_local_vlm.py
+tests/test_wp4b_evidence_completion.py
+tests/test_member_profile_binding.py
+tests/test_phase5c_review.py
+tests/test_detection.py
+tests/test_tagged_dimension_chains.py
+tests/test_stage4b_p1_provenance.py

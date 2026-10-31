@@ -41,6 +41,11 @@ from .constants import (
     VALID_OK,
     VALID_QUARANTINED,
 )
+from .extraction import (
+    COORD_FRAME_CROPBOX_UNROTATED,
+    PageCoordinateFrame,
+    try_page_frame,
+)
 from .spatial_geometry import (
     Rectangle,
     Segment,
@@ -369,6 +374,11 @@ class _ChainSegment:
     dimension_line: float
     bbox: tuple[float, float, float, float]
     ticks: tuple[Segment, Segment]
+    #: ``orientation`` is the printed orientation on the *displayed* sheet.
+    #: ``stored_orientation`` is the same segment in the stored CropBox frame
+    #: (swapped for /Rotate 90 and 270). Boundary, line and tick coordinates are
+    #: always stored-frame coordinates.
+    stored_orientation: str = "H"
     evidence_origin: str = "native"
     confidence: float | None = None
     ocr_provenance: Mapping[str, Any] | None = None
@@ -376,6 +386,7 @@ class _ChainSegment:
     def to_dict(self) -> dict[str, Any]:
         return {
             "orientation": self.orientation,
+            "stored_orientation": self.stored_orientation,
             "value": self.value,
             "text": self.text,
             "boundaries": [round(v, 3) for v in self.boundaries],
@@ -398,6 +409,7 @@ def _chain_segments(
     index: SpatialIndex,
     mm_per_pt: float,
     window: tuple[float, float, float, float],
+    frame: PageCoordinateFrame,
 ) -> list[_ChainSegment]:
     """Find printed values whose extension ticks support both boundaries.
 
@@ -405,6 +417,11 @@ def _chain_segments(
     a real short extension tick or a perpendicular extension-line endpoint is
     present at *both* of its calculated segment boundaries. The nearest stroke is
     never used as a dimension line.
+
+    Orientation is classified on the *displayed* sheet. The geometry itself stays
+    in the stored CropBox frame; for /Rotate 90/270 a displayed horizontal chain
+    therefore runs along the stored Y axis. This keeps a rotated equivalent of an
+    upright drawing mapped to the same width/depth property.
     """
     def _size_ok(s: _Span) -> bool:
         # Native vector text uses the established 4-10 pt band. Local OCR of a
@@ -425,41 +442,43 @@ def _chain_segments(
     ]
     out: list[_ChainSegment] = []
     for orientation in ("H", "V"):
+        stored_axis_x = (orientation == "H") == (frame.rotation in (0, 180))
+        stored_orientation = "H" if stored_axis_x else "V"
+
+        def _direction_ok(span: _Span) -> bool:
+            dx, dy = frame.to_display_direction(span.direction_x, span.direction_y)
+            if orientation == "H":
+                return abs(abs(dx) - 1.0) < 0.2 and abs(dy) < 0.2
+            return abs(dx) < 0.2 and abs(abs(dy) - 1.0) < 0.2
+
+        def _center_of(span: _Span) -> float:
+            return span.cx if stored_axis_x else span.cy
+
+        def _line_of(span: _Span) -> float:
+            return span.cy if stored_axis_x else span.cx
+
         groups: list[list[_Span]] = []
         for span in sorted(
-            numbers,
-            key=lambda s: (
-                s.cy if orientation == "H" else s.cx,
-                s.cx if orientation == "H" else s.cy,
-            ),
+            (s for s in numbers if _direction_ok(s)),
+            key=lambda s: (_line_of(s), _center_of(s)),
         ):
-            if orientation == "H":
-                if not (abs(abs(span.direction_x) - 1.0) < 0.2 and abs(span.direction_y) < 0.2):
-                    continue
-                coord = span.cy
-            else:
-                if not (abs(span.direction_x) < 0.2 and abs(abs(span.direction_y) - 1.0) < 0.2):
-                    continue
-                coord = span.cx
+            coord = _line_of(span)
             placed = False
             for group in groups:
-                if abs((group[-1].cy if orientation == "H" else group[-1].cx) - coord) < 1.5:
+                if abs(_line_of(group[-1]) - coord) < 1.5:
                     group.append(span)
                     placed = True
                     break
             if not placed:
                 groups.append([span])
         for group in groups:
-            for span in sorted(
-                group,
-                key=lambda s: s.cx if orientation == "H" else s.cy,
-            ):
+            for span in sorted(group, key=_center_of):
                 value = float(span.text)
-                center = span.cx if orientation == "H" else span.cy
-                line = span.cy if orientation == "H" else span.cx
+                center = _center_of(span)
+                line = _line_of(span)
                 half = value / 2.0 / mm_per_pt
                 b1, b2 = center - half, center + half
-                if orientation == "H":
+                if stored_axis_x:
                     tick1 = index.find_extension_tick(
                         x=b1, y=line, orientation="H", line=line
                     )
@@ -477,12 +496,13 @@ def _chain_segments(
                     continue
                 dimension_line = (
                     (tick1.cy + tick2.cy) / 2.0
-                    if orientation == "H"
+                    if stored_axis_x
                     else (tick1.cx + tick2.cx) / 2.0
                 )
                 out.append(
                     _ChainSegment(
                         orientation=orientation,
+                        stored_orientation=stored_orientation,
                         value=value,
                         text=span.text,
                         boundaries=(b1, b2),
@@ -516,9 +536,12 @@ def _find_chain_match(
     chains: Sequence[_ChainSegment],
     orientation: str,
     mm_per_pt: float,
+    rotation: int = 0,
     max_distance: float = 160.0,
 ) -> tuple[_ChainSegment | None, list[_ChainSegment]]:
-    if orientation == "H":
+    # ``orientation`` is displayed H/V; the rectangle is stored-frame geometry.
+    stored_horizontal = (orientation == "H") == (int(rotation or 0) % 180 == 0)
+    if stored_horizontal:
         lo, hi = rect.x0, rect.x1
         size_mm = rect.width * mm_per_pt
         line_distance = lambda c: min(abs(c.dimension_line - rect.y0), abs(c.dimension_line - rect.y1))
@@ -526,10 +549,12 @@ def _find_chain_match(
         lo, hi = rect.y0, rect.y1
         size_mm = rect.height * mm_per_pt
         line_distance = lambda c: min(abs(c.dimension_line - rect.x0), abs(c.dimension_line - rect.x1))
+    stored_orientation = "H" if stored_horizontal else "V"
     candidates = [
         c
         for c in chains
         if c.orientation == orientation
+        and c.stored_orientation == stored_orientation
         and abs(c.boundaries[0] - lo) <= 2.0
         and abs(c.boundaries[1] - hi) <= 2.0
         and abs(c.value - size_mm) <= 1.0
@@ -868,6 +893,7 @@ def detect_tagged_dimension_evidence(
     scale: str | None,
     geometry_version: str | None = None,
     scale_evidence_origin: str | None = None,
+    rotation: int = 0,
 ) -> SpatialDetection:
     """Detect tagged element dimensions and preserve every refusal stage.
 
@@ -895,15 +921,34 @@ def detect_tagged_dimension_evidence(
         return SpatialDetection((), ())
     mm_per_pt = 25.4 / 72.0 * denominator
 
+    frame = try_page_frame(page_width, page_height, rotation)
+    if frame is None:
+        # An unknown rotation must never be silently treated as upright.
+        return SpatialDetection((), ())
+
     normalised = [s for s in (_span(x) for x in spans) if s is not None]
+
+    def _body_gate(span: _Span) -> bool:
+        box = frame.to_display_box((span.x0, span.y0, span.x1, span.y1))
+        return (
+            box[2] < frame.display_width * 0.80
+            and box[3] < frame.display_height * 0.87
+        )
+
+    def _titleblock_gate(span: _Span) -> bool:
+        box = frame.to_display_box((span.x0, span.y0, span.x1, span.y1))
+        return (
+            box[0] > frame.display_width * 0.75
+            and box[1] > frame.display_height * 0.82
+        )
+
     tags = [
         s
         for s in normalised
         if _TAG_RE.fullmatch(s.text)
         and s.evidence_origin in _NATIVE_CONTEXT_ORIGINS
         and s.size < 10.0
-        and s.x1 < page_width * 0.80
-        and s.y1 < page_height * 0.87
+        and _body_gate(s)
     ]
     if not tags:
         return SpatialDetection((), ())
@@ -911,9 +956,7 @@ def detect_tagged_dimension_evidence(
     mm_spans = [
         s
         for s in normalised
-        if _MM_DECLARATION_RE.fullmatch(s.text)
-        and s.x0 > page_width * 0.75
-        and s.y0 > page_height * 0.82
+        if _MM_DECLARATION_RE.fullmatch(s.text) and _titleblock_gate(s)
     ]
     native_mm = [
         s for s in mm_spans if s.evidence_origin in _NATIVE_CONTEXT_ORIGINS
@@ -1107,9 +1150,13 @@ def detect_tagged_dimension_evidence(
                 )
             )
             continue
-        chain_segments = _chain_segments(normalised, local, mm_per_pt, window)
-        h_chain, h_alternatives = _find_chain_match(rect, chain_segments, "H", mm_per_pt)
-        v_chain, v_alternatives = _find_chain_match(rect, chain_segments, "V", mm_per_pt)
+        chain_segments = _chain_segments(normalised, local, mm_per_pt, window, frame)
+        h_chain, h_alternatives = _find_chain_match(
+            rect, chain_segments, "H", mm_per_pt, rotation=frame.rotation
+        )
+        v_chain, v_alternatives = _find_chain_match(
+            rect, chain_segments, "V", mm_per_pt, rotation=frame.rotation
+        )
         missing = [
             name
             for name, value in (("horizontal", h_chain), ("vertical", v_chain))
@@ -1258,6 +1305,8 @@ def detect_tagged_dimension_evidence(
             else "unverified"
         )
         provenance = {
+            "coordinate_frame": COORD_FRAME_CROPBOX_UNROTATED,
+            "page_rotation": frame.rotation,
             "footprint_style": rect.style,
             "geometry_completeness": geometry_completeness,
             "footprint_edges": [edge.to_dict() for edge in rect.edges],
@@ -1320,7 +1369,8 @@ def detect_tagged_dimension_evidence(
             evidence_text = (
                 f"{tag.text} {property_name.replace('_', ' ')} {chain.value:g} {UNIT_MM} "
                 f"from printed value {chain.text} "
-                f"(dimension line {'y' if direction == 'horizontal' else 'x'}="
+                f"(dimension line "
+                f"{'y' if chain.stored_orientation == 'H' else 'x'}="
                 f"{chain.dimension_line:.1f} pt, supported boundaries "
                 f"{[round(v, 1) for v in chain.boundaries]}) and closed "
                 f"{rect.style} footprint ({footprint[0]:.1f}, {footprint[1]:.1f})-"
@@ -1450,6 +1500,20 @@ def detect_tagged_dimension_evidence(
             )
         results = adjusted
 
+    # Every candidate coordinate is a stored CropBox coordinate. Record the
+    # frame and rotation with the audit evidence so a refusal can be interpreted
+    # without re-opening the PDF.
+    candidates = [
+        replace(
+            candidate,
+            evidence={
+                **dict(candidate.evidence),
+                "coordinate_frame": COORD_FRAME_CROPBOX_UNROTATED,
+                "page_rotation": frame.rotation,
+            },
+        )
+        for candidate in candidates
+    ]
     unique_chains = {chain.chain_key: chain for chain in results}
     unique_candidates = {candidate.candidate_key: candidate for candidate in candidates}
     return SpatialDetection(
@@ -1477,6 +1541,7 @@ def detect_tagged_dimension_chains(
     page_height: float,
     scale: str | None,
     scale_evidence_origin: str | None = None,
+    rotation: int = 0,
 ) -> tuple[TaggedDimensionChain, ...]:
     """Backward-compatible admission-only view of the spatial detector."""
     return detect_tagged_dimension_evidence(
@@ -1487,6 +1552,7 @@ def detect_tagged_dimension_chains(
         page_height=page_height,
         scale=scale,
         scale_evidence_origin=scale_evidence_origin,
+        rotation=rotation,
     ).chains
 
 

@@ -63,7 +63,10 @@ export interface DraftSource {
   y0: number;
   x1: number;
   y1: number;
-  source_kind?: "pdf_text" | "visual" | string;
+  /** `pdf_text`, `ocr` or `visual`. */
+  source_kind?: "pdf_text" | "ocr" | "visual" | string;
+  /** `exact_text`, `ocr_text`, `native_verified` or `model_quote`. */
+  verification?: string;
 }
 
 export interface DraftField {
@@ -71,6 +74,8 @@ export interface DraftField {
   label_is: string;
   value: string | null;
   confidence: number;
+  /** Provenance of the selected value: `pdf_text`, `ocr`, or null when missing. */
+  source_kind?: "pdf_text" | "ocr" | string | null;
   sources: DraftSource[];
   conflicts: string[];
   complete: boolean;
@@ -78,6 +83,7 @@ export interface DraftField {
   visual_value?: string | null;
   visual_evidence?: string | null;
   visual_confidence?: number | null;
+  visual_status?: string | null;
 }
 
 export interface RefinementReport {
@@ -87,6 +93,22 @@ export interface RefinementReport {
   fields_suggested: string[];
   truncated: boolean;
   note_is: string;
+}
+
+export interface DraftOcrSummary {
+  requested: boolean;
+  /** `null` means OCR was not requested, so readiness was not evaluated. */
+  available: boolean | null;
+  reason?: string | null;
+  engine?: string | null;
+  engine_version?: string | null;
+  manifest_id?: string | null;
+  pages_attempted?: number;
+  pages_completed?: number;
+  pages_with_fields?: number;
+  inferences?: number;
+  filled_fields?: string[];
+  note_is?: string | null;
 }
 
 export interface ProjectDraft {
@@ -102,6 +124,9 @@ export interface ProjectDraft {
   ai_provider?: string;
   ai_authorized?: boolean;
   refinement?: RefinementReport;
+  ocr?: DraftOcrSummary;
+  ocr_requested?: boolean;
+  ocr_available?: boolean | null;
 }
 
 export interface FolderAiAuthorization {
@@ -258,9 +283,14 @@ export interface ComparisonPairCoverage {
 
 export interface ComparisonData {
   count: number;
+  /** Current claims only; preserved history is excluded. */
+  current_count?: number;
+  /** Preserved historical claims that are no longer current. */
+  stale_count?: number;
   by_outcome: Record<string, number>;
   by_state: Record<string, number>;
   by_kind: Record<string, number>;
+  by_current_kind?: Record<string, number>;
   items: ComparisonRecord[];
   pair_coverage: ComparisonPairCoverage;
 }
@@ -1232,6 +1262,23 @@ export interface AnalysisCoverage {
   [key: string]: unknown;
 }
 
+export interface LocalVlmProjection {
+  available: boolean;
+  status: string;
+  status_is?: string | null;
+  report_key?: string | null;
+  generated_at?: string | null;
+  model?: Record<string, unknown> | null;
+  coverage?: Record<string, number>;
+  limitations?: Array<{ code?: string; detail?: string | null; task_key?: string }>;
+  engineering_authority?: string;
+  advisory_only?: boolean;
+  engineering_admitted?: number;
+  comparisons_created?: number;
+  findings_created?: number;
+  note_is?: string;
+}
+
 export interface ReviewContract {
   contract: string;
   contract_version: string;
@@ -1310,6 +1357,8 @@ export interface ReviewContract {
   analysis_coverage?: AnalysisCoverage;
   /** The persisted V1 native type-level comparison report (CORE 3A additive). */
   native_dimension_comparison?: NativeComparisonCoverage | null;
+  /** Bounded advisory local visual assistance (WP4A); never engineering truth. */
+  local_vlm?: LocalVlmProjection;
   uncertainty: { available: boolean; passes?: unknown[] };
   inventory?: RunInventory;
   /** The run's explicit analysis mode and (for V2) its honest coverage. */
@@ -1323,6 +1372,150 @@ export interface AnalysisModeOpenQuestion {
   status?: string;
   page_uid?: string | null;
   statement?: string;
+}
+
+/** One supported assistant question in the explicit engine contract. */
+export interface AssistantIntent {
+  id: string;
+  question: string;
+  description: string;
+}
+
+export interface AssistantInfo {
+  contract: string;
+  version: string;
+  language: string;
+  capabilities?: {
+    review_assistant?: boolean;
+    grounded_retrieval?: boolean;
+    model_required?: boolean;
+    network_required?: boolean;
+  };
+  intents: AssistantIntent[];
+  examples: AssistantIntent[];
+  grounding: string;
+}
+
+/** One item returned by the grounded review assistant. */
+export interface AssistantItem {
+  kind: "finding" | "comparison" | "drawing" | "summary" | "coverage";
+  finding_kind?: string;
+  finding_id?: number;
+  rule_id?: string | null;
+  category?: string | null;
+  severity?: string | null;
+  review_status?: string;
+  machine_stale?: boolean;
+  title_is?: string;
+  summary_is?: string;
+  uncertainty_is?: string | null;
+  drawings?: string[];
+  linked_drawings?: string[];
+  comparison_id?: number;
+  comparison_kind?: string | null;
+  comparison_state?: string | null;
+  outcome?: string | null;
+  classification?: string | null;
+  machine_stale_reason?: string | null;
+  element_identifier?: string | null;
+  property_name?: string | null;
+  direction?: string | null;
+  unit?: string | null;
+  source_identifier?: string | null;
+  target_identifier?: string | null;
+  source_drawing?: string | null;
+  target_drawing?: string | null;
+  source_value?: string | null;
+  target_value?: string | null;
+  delta?: number | null;
+  source_page_uid?: string | null;
+  target_page_uid?: string | null;
+  drawing_identifier?: string;
+  finding_count?: number;
+  unreviewed?: number;
+  findings_current?: number;
+  comparisons_current?: number;
+  current?: number;
+  equal?: number;
+  different?: number;
+  not_comparable?: number;
+  unresolved?: number;
+  incomplete?: number;
+  unknown?: number;
+  revision_change?: number;
+  status?: string;
+  coverage_status?: string;
+  vlm_status?: string | null;
+  engineering_complete?: boolean;
+  engineering_gap_reasons?: string[];
+  geometry_corroborated?: number;
+  comparison_admitted?: number;
+  ocr_geometry_corroborated?: number;
+  ocr_comparison_admitted?: number;
+  pages_evaluated?: number;
+  pages_total?: number;
+  ocr_annotations?: number;
+  ocr_admitted?: number;
+  open_questions?: number;
+  native_status?: string | null;
+  pairs_considered?: number;
+  pairs_admitted?: number;
+  pairs_refused?: number;
+  refusal_counts?: Record<string, number>;
+  required_pages?: number;
+  completed_pages?: number;
+  regions_total?: number;
+  regions_completed?: number;
+  annotations_total?: number;
+  available?: boolean;
+  engineering_admitted?: number;
+  comparisons_created?: number;
+  findings_created?: number;
+  advisory_only?: boolean;
+}
+
+export interface AssistantEvidenceLink {
+  kind: "finding" | "comparison";
+  finding_kind?: string;
+  finding_id?: number;
+  title_is?: string;
+  comparison_id?: number;
+  element_identifier?: string | null;
+  property_name?: string | null;
+  source_page_uid?: string | null;
+  target_page_uid?: string | null;
+}
+
+/** One grounded answer. `data_layer` is the machine-readable retrieval result. */
+export interface ReviewAssistantAnswer {
+  contract: string;
+  version: string;
+  question: string;
+  intent: string;
+  supported: boolean;
+  parameters: Record<string, unknown>;
+  scope: {
+    project_id: string | null;
+    run_id: string;
+    contract_version: string;
+    generated_at: string;
+  };
+  status:
+    | "answered"
+    | "unsupported"
+    | "clarification_required"
+    | "not_found";
+  answer_is: string;
+  warnings_is: string[];
+  items: AssistantItem[];
+  evidence_links: AssistantEvidenceLink[];
+  facts: Record<string, unknown>;
+  data_layer: Record<string, unknown>;
+  clarification?: {
+    kind: string;
+    candidates: string[];
+    questions?: string[];
+  };
 }
 
 export interface V1VisualProjection {
@@ -1369,6 +1562,7 @@ export interface AnalysisModeProjection {
   v1?: V1VisualProjection | null;
   v2?: {
     execution_status?: string | null;
+    durable_status?: string | null;
     engineering_complete: boolean;
     partial_coverage: boolean;
     provider_live: boolean;
@@ -1385,6 +1579,11 @@ export interface AnalysisModeProjection {
     estimated_cost_usd?: number | null;
     unresolved_mandatory: number;
     unresolved_advisory: number;
+    task_states?: Record<string, number>;
+    pending_tasks?: number;
+    running_tasks?: number;
+    failed_tasks?: number;
+    failure_reason?: string | null;
     open_questions: AnalysisModeOpenQuestion[];
     /**
      * DEV-only offline provider fixture provenance (`null` when no fixture was

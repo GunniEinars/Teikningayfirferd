@@ -384,6 +384,8 @@ pub fn run() {
             commands::reveal_folder,
             commands::read_review_contract,
             commands::read_drawing_evidence,
+            commands::ask_review,
+            commands::review_assistant_info,
             commands::read_dimension_annotations,
             commands::read_view_references,
             commands::review_finding,

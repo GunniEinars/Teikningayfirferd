@@ -560,6 +560,7 @@ class IndexingController:
         if ocr_chain_span_rows:
             chain_span_rows = [*rows, *ocr_chain_span_rows]
         scale_evidence_origin = _scale_evidence_origin(identity)
+        page_rotation = int(page["rotation"] or 0)
         detection = detect_tagged_dimension_evidence(
             page_uid=page_uid,
             spans=chain_span_rows,
@@ -569,6 +570,7 @@ class IndexingController:
             scale=getattr(identity, "scale", None),
             geometry_version=geometry_version,
             scale_evidence_origin=scale_evidence_origin,
+            rotation=page_rotation,
         )
         if ocr_chain_span_rows:
             counts["ocr_chain_spans"] = len(ocr_chain_span_rows)
@@ -606,6 +608,7 @@ class IndexingController:
             geometry_version=geometry_version,
             admitted_chains=detection.chains,
             drawing_title=getattr(identity, "drawing_title", None),
+            rotation=page_rotation,
         )
         if ocr_span_rows:
             from .ocr_engineering_evidence import (

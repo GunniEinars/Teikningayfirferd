@@ -399,9 +399,9 @@ impl JobManager {
             match result {
                 Ok(JobOutcome::Completed) if analysis_incomplete => {
                     st.visual_incomplete = true;
-                    st.phase = "Lokið að hluta".to_string();
+                    st.phase = "Lokið með takmörkunum".to_string();
                     st.message =
-                        "Greiningu lokið að hluta: eftir eru óleyst atriði eða \
+                        "Yfirferð lokið með takmörkunum: eftir eru óleyst atriði eða \
                          skráðar takmarkanir."
                             .to_string();
                 }

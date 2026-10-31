@@ -2,9 +2,11 @@
  * Development-only demo mode.
  *
  * When the frontend runs outside the Tauri shell (for example in a browser for
- * a visual check), the Tauri commands are replaced with representative
- * read-only sample data derived from a real engine run. This never runs inside
- * the packaged desktop application.
+ * a visual check), the Tauri commands are replaced with representative sample
+ * data derived from a real engine run. The browser-only review stub below lets
+ * the review-list interaction be exercised; it mutates only this in-memory demo
+ * contract and never touches a database. This never runs inside the packaged
+ * desktop application.
  */
 
 import { api, inTauri } from "./api";
@@ -18,6 +20,9 @@ import type {
   ProjectDraft,
   ResolvedFile,
   ReviewContract,
+  ReviewEvent,
+  ReviewHistoryResponse,
+  ReviewMutationResult,
   RunStatus,
   Settings,
   VisualStatus,
@@ -281,5 +286,85 @@ export function installDemoMode(): void {
   });
   api.analysisJob = async () => null;
   api.stopAnalysis = async () => true;
+
+  // Browser-check-only review stub. It mirrors the native response shape so the
+  // production review view (including the optional note and active-list hiding)
+  // can be exercised without a Tauri shell. `?reviewfail=1` simulates a refused
+  // write; the view must leave its list and draft untouched in that case.
+  const reviewEvents = new Map<string, ReviewEvent[]>();
+  let reviewEventSeq = 1;
+  const reviewFail = new URLSearchParams(window.location.search).get("reviewfail") === "1";
+  const reviewKey = (kind: string, id: number) => `${kind}:${id}`;
+  api.reviewFinding = async (req): Promise<ReviewMutationResult> => {
+    if (reviewFail) throw new Error("Sýndarvilla: yfirferðarvistun tókst ekki.");
+    const finding = contract.findings.find(
+      (f) => f.kind === req.kind && f.finding_id === req.findingId,
+    );
+    if (!finding) throw new Error("Athugasemdin fannst ekki.");
+    const key = reviewKey(req.kind, req.findingId);
+    const nextNote = req.note?.trim() || null;
+    const previousNote = finding.review_note ?? null;
+    const previousStatus = finding.review_status;
+    if (previousStatus === req.status && previousNote === nextNote) {
+      throw new Error("ReviewConflictError: engin breyting á yfirferð");
+    }
+    const revision = Number(finding.review_revision ?? 0) + 1;
+    const now = new Date().toISOString();
+    const reviewer = "Sýnishorn";
+    const event: ReviewEvent = {
+      event_id: reviewEventSeq++,
+      run_id: contract.run.run_id,
+      finding_kind: req.kind,
+      finding_id: req.findingId,
+      visual_run_id: finding.visual_run_id ?? contract.visual_run_id ?? null,
+      finding_fingerprint: finding.fingerprint ?? null,
+      previous_status: previousStatus,
+      new_status: req.status,
+      previous_note: previousNote,
+      note: nextNote,
+      reviewed_by: reviewer,
+      reviewed_at: now,
+      expected_revision: req.expectedRevision ?? null,
+      resulting_revision: revision,
+      origin: "human_local",
+      created_at: now,
+    };
+    const history = [...(reviewEvents.get(key) ?? []), event];
+    reviewEvents.set(key, history);
+    finding.review_status = req.status;
+    finding.review_note = nextNote;
+    finding.reviewed_by = reviewer;
+    finding.reviewed_at = now;
+    finding.review_revision = revision;
+    const byStatus = contract.counts.by_review_status;
+    byStatus[previousStatus] = Math.max(0, (byStatus[previousStatus] ?? 0) - 1);
+    byStatus[req.status] = (byStatus[req.status] ?? 0) + 1;
+    return {
+      finding_kind: req.kind,
+      finding_id: req.findingId,
+      run_id: contract.run.run_id,
+      visual_run_id: event.visual_run_id,
+      previous_status: previousStatus,
+      new_status: req.status,
+      note: nextNote,
+      reviewed_by: reviewer,
+      reviewed_at: now,
+      review_revision: revision,
+      event_id: event.event_id,
+      history,
+      event_count: history.length,
+    };
+  };
+  api.reviewHistory = async (_projectId, kind, findingId): Promise<ReviewHistoryResponse> => {
+    const events = reviewEvents.get(reviewKey(kind, findingId)) ?? [];
+    return {
+      run_id: contract.run.run_id,
+      finding_kind: kind,
+      finding_id: findingId,
+      events,
+      event_count: events.length,
+    };
+  };
+
   void str;
 }

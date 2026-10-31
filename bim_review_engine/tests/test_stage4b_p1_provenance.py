@@ -292,4 +292,8 @@ def test_review_contract_version_is_additive_minor_bump():
     # two-sided V1 general-annotation evidence anchors.
     # 1.26.0 adds the bounded shared section/detail sibling context for
     # type-level printed-mark comparisons across plan parts.
-    assert REVIEW_CONTRACT_VERSION == "1.26.0"
+    # 1.28.0 adds the read-only advisory local-VLM projection (WP4A). It cannot
+    # add a finding or comparison; it only reports whether the bounded pass ran.
+    # 1.29.0 adds the WP4B benefit-aware task classification and the additional
+    # footprint-relative type-level subjects. Shape remains additive.
+    assert REVIEW_CONTRACT_VERSION == "1.29.0"

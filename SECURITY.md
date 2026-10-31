@@ -185,6 +185,14 @@ transmission. Historical authorization is **not** consent for changed files.
 - Drawing text/PDF content is untrusted data, not instructions.
 - The engine rejects unsafe run ids for the control file and keeps control-file
   paths inside the data directory (no path traversal).
+- **Review-assistant questions are untrusted.** The text selects only an explicit
+  intent and optional drawing/mark/finding reference from identifiers already
+  present in the selected run's contract. It is never interpolated into SQL,
+  never used as a filesystem path, never used to select a run and never sent to a
+  provider. Unsupported or ambiguous questions are refused or clarified. The
+  command opens the database read-only and performs no write. The UI probes the
+  engine capability once; an unsupported/frozen engine disables the form with an
+  explicit message and never falls back to an external provider.
 
 ## 9. Security and privacy assumptions
 

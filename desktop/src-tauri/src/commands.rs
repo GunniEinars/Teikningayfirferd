@@ -509,6 +509,10 @@ pub struct DraftProjectReq {
 }
 
 /// Build a local, evidence-backed project-metadata draft (no model calls).
+///
+/// `--ocr` enables only the pinned local OCR engine for missing title-block
+/// fields. It transmits nothing; a frozen build without the qualification marker
+/// still refuses OCR and returns the native draft with `ocr_available=false`.
 #[tauri::command]
 pub fn draft_project(state: State<'_, AppState>, req: DraftProjectReq) -> AppResult<Value> {
     let canonical = validate_folder(&req.folder)?;
@@ -519,6 +523,7 @@ pub fn draft_project(state: State<'_, AppState>, req: DraftProjectReq) -> AppRes
         &canonical.display().to_string(),
         "--limit",
         &limit,
+        "--ocr",
     ])
 }
 
@@ -617,6 +622,9 @@ pub fn draft_project_ai(state: State<'_, AppState>, req: DraftProjectReq) -> App
         folder_str.clone(),
         "--limit".into(),
         limit,
+        // Same local title-block OCR as the non-AI draft; optional provider
+        // refinement runs only after this local, evidence-backed result.
+        "--ocr".into(),
     ];
     if authorized {
         args.push("--authorize".into());
@@ -1494,6 +1502,49 @@ pub fn read_drawing_evidence(state: State<'_, AppState>, project_id: String) -> 
         "--run-id",
         &project.run_id,
     ])
+}
+
+/// Grounded, read-only Icelandic question over the selected project's review.
+///
+/// The question is interpreted by the engine's explicit intent contract and
+/// answered from the persisted `review_contract` projection. No model, provider,
+/// network or write is involved. The caller cannot choose a run or database.
+#[tauri::command]
+pub async fn ask_review(
+    state: State<'_, AppState>,
+    project_id: String,
+    question: String,
+) -> AppResult<Value> {
+    let project = state.project(&project_id)?;
+    let bridge = state.bridge()?;
+    let data_dir = project.engine_data_dir.clone();
+    let run_id = project.run_id.clone();
+    let project_id = project.id.clone();
+    let result = tauri::async_runtime::spawn_blocking(move || {
+        bridge.call(&[
+            "review-assistant",
+            "--data-dir",
+            &data_dir,
+            "--run-id",
+            &run_id,
+            "--question",
+            &question,
+            "--project-id",
+            &project_id,
+        ])
+    })
+    .await
+    .map_err(|e| AppError::Message(format!("spjall við greiningarvél mistókst: {e}")))??;
+    Ok(result)
+}
+
+/// The explicit supported-question contract (no project data is read).
+#[tauri::command]
+pub async fn review_assistant_info(state: State<'_, AppState>) -> AppResult<Value> {
+    let bridge = state.bridge()?;
+    tauri::async_runtime::spawn_blocking(move || bridge.call(&["review-assistant-info"]))
+        .await
+        .map_err(|e| AppError::Message(format!("spjallviðmót mistókst: {e}")))?
 }
 
 /// DEV-only general dimension-annotation evidence.
