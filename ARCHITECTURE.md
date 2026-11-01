@@ -527,18 +527,28 @@ many workers; one worker may run many skills.
   plans (A41, A43, B41), refuses the nested `S3` composite footprint on A41 as
   ambiguous, and admits no additional subject.
 - **General printed-dimension annotations** (`bim_engine/dimension_annotations.py`,
-    extractor v2.5.0; schema v13 `dimension_annotations` + `drawing_views`) are
+    extractor v2.7.0; schema v13 `dimension_annotations` + `drawing_views`) are
   deliberately weaker than the S2 family and do not depend on it. The evidence
   stages are explicit:
-  - **A — located printed value**: a standalone native integer text span with a
+  - **A â€” located printed value**: a standalone native integer text span with a
     dimension-compatible size and axis orientation;
-  - **B — located annotation geometry**: the printed text is centred on a real
+  - **B â€” located annotation geometry**: the printed text is centred on a real
     dimension line (including a line broken around the text) with real
     perpendicular extension lines or termination ticks at both boundaries, and
     the drawn span agrees with a scale declaration grounded to the annotation's
     local view. The printed value is always the value source; PDF-point length is
-    never converted into a new millimetre value;
-  - **C — local geometric association**: the two measured boundaries coincide
+    never converted into a new millimetre value. **Measured boundary (v2.7.0)**:
+    the span is the distance between the two real terminations. A
+    dimension-line stroke that runs on past both extension lines (the reference
+    producer's drafting style) no longer decides the measured extent: when the
+    stroke span disagrees with the declared scale, the located termination
+    geometry is used instead, provided it reproduces the printed value under the
+    same 2 % tolerance. A span that already agrees is never re-measured, the
+    correction can never exceed the stroke span, and a correction that still
+    disagrees is not admitted. `termination_json.boundary_basis` records
+    `dimension_line_stroke` or `dimension_line_termination` and the replaced
+    stroke span is preserved as `stroke_span_pt`;
+  - **C â€” local geometric association**: the two measured boundaries coincide
     with the opposite edges of one closed native footprint. This is a geometric
     association only; the property remains `measured_extent_along_annotation_axis`,
     not width, thickness or spacing;
@@ -550,6 +560,13 @@ many workers; one worker may run many skills.
     live in `structural_notes.py` (`discipline = structural`,
     `specialization = cast_element_size_note`); the common layer preserves them
     as a property candidate, not as a universal structural classification;
+  - **Element-mark subject classes** are explicit and are never mixed: a mark
+    inside the measured closed footprint is `marked_element_extent`, a structural
+    profile designation alongside an elongated member is
+    `member_transverse_extent`, and a mark that heads a bounded section/detail
+    view is `view_overall_extent` — the *view's* overall extent, never the
+    element's own footprint extent, so a section view can never be compared with
+    a pad (CORE-Q1);
   - **E/F** (element/property counterpart and V2 comparison admission) are not
     performed by this module. It never writes a comparison table. A Stage-C
     footprint that matches an already admitted S2 chain records a provenance
@@ -564,8 +581,8 @@ many workers; one worker may run many skills.
   every processing pass (including a deliberate Full Review of an unchanged
   project, which does not re-run discovery) and invalidates their index
   evidence, so geometry and the derived annotations/chains rebuild without
-  manual data clearing (`INDEX_RULE_VERSION` 2.7.0). Pages with no persisted
-  vector geometry are not re-extracted on every pass.
+  manual data clearing (`INDEX_RULE_VERSION` 2.7.1; the annotation rule is 2.7.0).
+  Pages with no persisted vector geometry are not re-extracted on every pass.
 
   **Incremental coverage projection (2026-10-29).** A completed revalidation
   pass that evaluates only the re-queued subset (for example a four-page

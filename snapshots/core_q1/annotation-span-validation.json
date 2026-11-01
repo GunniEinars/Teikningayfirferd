@@ -1,0 +1,31 @@
+{
+ "total_annotations": 2983,
+ "corrected": 734,
+ "corrected_supported": 714,
+ "corrected_supported_scale_agrees": 714,
+ "corrected_supported_boundary_matches_termination": 714,
+ "corrected_supported_max_abs_span_error_pt": 3.9198,
+ "corrected_not_supported": 20,
+ "uncorrected_supported": 888,
+ "uncorrected_supported_scale_agrees": 888,
+ "corrected_not_supported_reasons": {
+  "the assigned page declaration 1:50 is used for this annotation; two plausible dimension li": 11,
+  "the assigned local view declaration 1:50 is used for this annotation; two plausible dimens": 4,
+  "the assigned local view declaration 1:20 is used for this annotation; two plausible dimens": 3,
+  "the assigned local view declaration 1:20 is used for this annotation; other printed declar": 1,
+  "the local view has conflicting or co-equal scale declarations; scale-dependent validation ": 1
+ },
+ "corrected_by_scale": {
+  "10": 65,
+  "100": 4,
+  "20": 183,
+  "5": 114,
+  "50": 367,
+  "None": 1
+ },
+ "corrected_by_end_kind": {
+  "extension_line,extension_line": 351,
+  "extension_line,tick": 117,
+  "tick,tick": 266
+ }
+}

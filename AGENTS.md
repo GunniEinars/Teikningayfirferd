@@ -948,6 +948,35 @@ repack/rename the engine, and do not treat a clean scan of a different hash as
 safety. See `WP9R_DEFENDER_SECURITY_AND_PACKAGING_RESULT.md` and
 `snapshots/wp9r/`.
 
+**CORE-Q1 real engineering detection and coverage improvement (2026-11-01) is
+implemented in source, uncommitted and unreleased; it is not independently
+reviewed.** It makes exactly one bounded production correction and adds one
+companion subject-property correction, with no schema, comparator, provider, OCR
+model, VLM, desktop, installer or installed-data change. A general printed
+dimension is now measured between the real termination geometry the producer
+already locates, instead of the dimension-line stroke endpoints that the reference
+producer runs on past both extension lines. The correction applies only when the
+stroke span disagrees with the declared scale, only when the termination span
+reproduces the printed value under the same 2 % tolerance, and never wider than
+the stroke span; the basis and the replaced stroke span are persisted.
+`DIMENSION_ANNOTATION_VERSION` 2.6.0 → 2.7.0 and `INDEX_RULE_VERSION` 2.7.0 →
+2.7.1, so existing indexes re-queue. A section/detail view headed by an element
+mark now projects `view_overall_extent`, never `marked_element_extent`, so a view's
+overall extent can never be compared with a pad's footprint extent. Reference
+collection (44 sheets): supported annotations 943 → 1 602, ambiguous 1 650 → 997,
+734 recorded corrections (714 supported, all boundaries exactly the recorded
+terminations, max relative span error 1.97 %), **comparison outcome unchanged**
+(13 equal, 0 different, 1 inquiry, no refusals). Nine synthetic ground-truth cases
+through the production bridge: 8/9 → 9/9; the added case is a genuine 100 mm
+conflict drawn with the production drafting overshoot that previously produced no
+comparison at all. Subject association is now the binding constraint (1 549
+supported annotations without a subject, 1 369 of them with no closed footprint at
+all). Full isolated Python suite 2 638 passed / 4 skipped with two pre-existing
+unrelated failures; the single-process suite was not run; the blocked WP9-R
+binary was not executed. See `CORE_Q1_ENGINEERING_DETECTION_QUALITY_RESULT.md` and
+`snapshots/core_q1/`. Do not treat a synthetic discrepancy as real-project
+detection performance, and do not begin the recommended next slice automatically.
+
 ## Documentation is a release gate
 
 Every change that alters behaviour, commands, architecture, versions, or

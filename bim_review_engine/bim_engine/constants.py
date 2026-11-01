@@ -105,7 +105,12 @@ SCHEMA_VERSION = 18
 # producer (2.3.0: view-title mark context, callout/profile exclusion). Existing
 # indexes must be re-queued or a user keeps rows produced by the old geometry and
 # old annotation rules under an unchanged rule version.
-INDEX_RULE_VERSION = "2.7.0"
+# v2.7.1 (CORE-Q1) corrects the general printed-dimension measurement boundary:
+# a dimension-line stroke that runs on past both extension lines no longer
+# decides the measured span when the located termination geometry reproduces the
+# printed value at the declared scale (dimension-annotation rule 2.7.0). Existing
+# indexes must be re-queued so no page keeps a span measured from stroke ends.
+INDEX_RULE_VERSION = "2.7.1"
 
 # Semantic version of the Phase 3 discrepancy rule-set. Findings are considered
 # stale when the rule-set version changes; the audit trail of what was evaluated

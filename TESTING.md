@@ -19,6 +19,8 @@ correctness.
 | WP1 real local OCR | `cd bim_review_engine; .venv-ocr\Scripts\python -m pytest tests/test_wp1_project_metadata_ocr_real.py -q` | Pinned-model image-only, mixed, `/Rotate 270`, missing-field and native-conflict cases; primary proof blocks the Python socket |
 | WP2A rotation geometry | `cd bim_review_engine; python -m pytest tests/test_wp2a_rotation_geometry.py -q` | 0/90/180/270 stored-frame vectors, CropBox origin, display orientation, equivalent displayed drawing, evidence/viewer mapping, legacy requeue; the opt-in real-collection test runs only when `BIM_REAL_17184_ROOT` points at a local copy |
 | Review-assistant scoping | `cd bim_review_engine; python -m pytest tests/test_wp6_review_assistant.py -q` | Unknown short element marks (`U9`) are refused/clarified, never answered project-wide; known short marks still filter; drawing/mark ambiguity, coverage and reviewer-state honesty |
+| CORE-Q1 detection quality | `cd bim_review_engine; python -m pytest tests/test_core_q1_detection_quality.py -q` | 4 rule regressions (termination-corroborated span, unchanged agreeing span, contradictory value still refused, annotation version) + 5 production-pipeline ground-truth cases (equal, discrepancy, discrepancy drawn with production overshoot, distinct subjects, missing scale); the overshoot rules fail against the pre-CORE-Q1 implementation |
+| CORE-Q1 bridge measurement | `cd bim_review_engine; .venv-ocr\Scripts\python.exe tools\core_q1_measure.py --label after --work-dir $env:TEMP\core_q1_after --output snapshots\core_q1\measure-after.json` | Runs the 9 ground-truth collections through the real bridge (`scan` -> `extract` -> `index` -> `detect`, typed offline full review); the OCR case uses the pinned local engine. No provider, no network |
 | Installer engine-upgrade hook | `powershell -NoProfile -ExecutionPolicy Bypass -File desktop\packaging\installer_hooks.tests.ps1` | Static: both installed channels apply a pre-install hook that removes only the app-owned `$INSTDIR\engine`, never user data, and refuse downgrades; offline, no build |
 | WP2B member-profile binding | `cd bim_review_engine; python -m pytest tests/test_member_profile_binding.py -q` | Production PDF path: profile alongside an elongated member strip becomes a type-level subject; one equal advisory comparison; refusals for a profile inside a bay, inside the measured member, a length/span dimension, two competing designations and an OCR-only label |
 | Cross-project state guard | `cd desktop; npm run test:state` | A→B, A→B→A, rapid switching, same-project refresh and late-failure ordering against the production request registry |
@@ -36,8 +38,18 @@ correctness.
 
 Current results (this repository state):
 
-- Python: **1884 passed, 6 skipped, 0 failed** (Phase 30 architecture
-  regressions plus the Phase 25/27/29 coverage).
+- Python (CORE-Q1, isolated one-process-per-file run
+  `python tools/run_suite_isolated.py`): **2 638 passed, 4 skipped** over 229
+  files, with two **pre-existing, unrelated** failures
+  (`test_detection.py::test_package_has_no_network_or_ai_imports` - `run_liveness.py`
+  imports `socket` since WP8-R - and
+  `test_phase5i_frozen_artifacts.py::test_phase5h_code_is_unmodified_by_phase5i` -
+  `constants.py` diverged from the Phase 5H manifest before this slice).
+  `test_ocr_stage3_real.py` exceeded the runner's 900 s per-file cap and **passed
+  when run separately (23 passed in 1 188 s)**. The single-process full suite was
+  **not** run (documented long-lived-process native access violation).
+- Python (historical, single process, before CORE-Q1): **1884 passed, 6 skipped,
+  0 failed** (Phase 30 architecture regressions plus the Phase 25/27/29 coverage).
 - Rust: **157 passed, 0 failed, 1 ignored** (154 library/shell including the new
   timeout/envelope/redaction tests + 3 credential/redaction integration tests).
 - TypeScript typecheck: clean.

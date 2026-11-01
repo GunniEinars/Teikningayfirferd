@@ -104,7 +104,20 @@ __all__ = [
 #: accepted when it lies within the near-edge band of that footprint, even when
 #: the drafting places the dimension line farther away. The former fixed 30 pt
 #: distance-to-line bound silently discarded real type marks on small pads.
-DIMENSION_ANNOTATION_VERSION = "2.6.0"
+#: 2.7.0 (CORE-Q1): the measured span is taken between the real termination
+#: geometry (extension line / termination tick) when the dimension-line stroke
+#: itself disagrees with the printed value at the declared scale. Reference
+#: producers run the dimension-line stroke on past both extension lines, so the
+#: stroke endpoints are not the measured boundaries; the termination geometry the
+#: producer already locates is. The stroke span still stands whenever it agrees,
+#: and a correction is accepted only when the terminations themselves reproduce
+#: the printed value at the assigned declared scale.
+DIMENSION_ANNOTATION_VERSION = "2.7.0"
+
+#: Relative tolerance for "the drawn span agrees with the printed value at the
+#: declared scale". Used for the historical stroke-span measurement and for the
+#: termination-corroborated measurement; the correction never widens it.
+SCALE_AGREEMENT_TOLERANCE = 0.02
 
 # The native printed-text band. Real producers emit dimension text above the
 # former 10 pt ceiling; the reference production set uses exactly 10.0 pt for
@@ -194,6 +207,12 @@ PROPERTY_DEPTH = "cross_section_depth"
 #: from ``marked_element_extent`` so a profile-labelled beam width can never be
 #: compared with a printed type-mark's pad/footing extent.
 PROPERTY_MEMBER_TRANSVERSE_EXTENT = "member_transverse_extent"
+#: The overall printed extent of a bounded section/detail view, bound to the
+#: element mark that heads that view. It is a distinct property from
+#: ``marked_element_extent`` because it measures the *view* of an element, not a
+#: closed footprint of the element itself; a section view's overall height and a
+#: pad's plan extent must never be compared as one property.
+PROPERTY_VIEW_OVERALL_EXTENT = "view_overall_extent"
 ASSOCIATION_KIND_MEMBER_PROFILE = "member_profile_designation"
 
 STATUS_SUPPORTED = "supported"
@@ -205,6 +224,11 @@ STATUS_OBSERVED = "observed"
 STAGE_ANNOTATION = "dimension_annotation"
 STAGE_ASSOCIATION = "geometric_association"
 STAGE_NOTE_BOUND = "note_bound_local_detail"
+
+#: The two admissible ways a measured span can be bounded. The names are stored
+#: in the persisted evidence so a reviewer can tell which one produced a value.
+BOUNDARY_BASIS_STROKE = "dimension_line_stroke"
+BOUNDARY_BASIS_TERMINATION = "dimension_line_termination"
 
 
 @dataclass(frozen=True)
@@ -295,6 +319,13 @@ class _LineCandidate:
     terminators: tuple[_Termination | None, _Termination | None]
     line_segments: tuple[Segment, ...]
     termination_radius: float
+    #: How ``boundary0``/``boundary1`` were measured. ``dimension_line_stroke``
+    #: is the historical behaviour (the drawn stroke's own endpoints);
+    #: ``dimension_line_termination`` is the termination-corroborated correction.
+    boundary_basis: str = BOUNDARY_BASIS_STROKE
+    #: The stroke-endpoint span, kept as source evidence whenever a correction
+    #: replaced it. ``None`` when the boundaries were never corrected.
+    stroke_span_pt: float | None = None
 
     @property
     def terminations(self) -> int:
@@ -302,13 +333,22 @@ class _LineCandidate:
 
     @property
     def scale_agrees(self) -> bool:
-        return self.scale_denominator is not None and self.scale_error <= 0.02
+        return (
+            self.scale_denominator is not None
+            and self.scale_error <= SCALE_AGREEMENT_TOLERANCE
+        )
 
     def to_dict(self) -> dict[str, Any]:
         return {
             "orientation": self.orientation,
             "dimension_line": round(self.line, 3),
             "boundaries": [round(self.boundary0, 3), round(self.boundary1, 3)],
+            "boundary_basis": self.boundary_basis,
+            "stroke_span_pt": (
+                round(self.stroke_span_pt, 3)
+                if self.stroke_span_pt is not None
+                else None
+            ),
             "reconstruction": self.reconstruction,
             "span_pt": round(self.span_pt, 3),
             "declared_scale": self.scale_denominator,
@@ -1059,13 +1099,14 @@ def _view_heading_association(
         "gap_pt": round(float(gap), 3),
         "subject_identifier": f"TYPELEVEL:{mark}",
         "identity_scope": "type_level_view_heading",
-        "property_name": "marked_element_extent",
+        "property_name": PROPERTY_VIEW_OVERALL_EXTENT,
         "comparison_eligible": False,
         "reason": (
             "the printed element mark heads a bounded section/detail view on "
             "this sheet and an admitted dimension in the same printed column is "
             "taken as that view's overall extent; the association is affine to "
-            "the view, not proof of physical-instance identity"
+            "the view, not proof of physical-instance identity, and the measured "
+            "property is the view extent rather than the element's own footprint"
         ),
     }
 
@@ -1168,6 +1209,85 @@ def _termination(
         )
     )
     return candidates[0]
+
+
+def _termination_anchor(termination: _Termination, orientation: str) -> float | None:
+    """The coordinate this termination marks along the dimension line.
+
+    An extension line crosses the dimension line at its own constant coordinate.
+    A termination tick is a short stroke centred on the boundary. Both are real
+    native geometry the producer already located; neither is inferred from the
+    printed value.
+    """
+
+    segment = termination.segment
+    if termination.kind == "extension_line":
+        if orientation == "H":
+            if abs(segment.x1 - segment.x0) > 0.6:
+                return None
+            return float(segment.x0)
+        if abs(segment.y1 - segment.y0) > 0.6:
+            return None
+        return float(segment.y0)
+    return float(segment.cx) if orientation == "H" else float(segment.cy)
+
+
+def _termination_corroborated_boundaries(
+    *,
+    orientation: str,
+    boundary0: float,
+    boundary1: float,
+    span_pt: float,
+    scale_error: float,
+    terminators: tuple[_Termination | None, _Termination | None],
+    printed_value: float,
+    scales: Sequence[int],
+) -> tuple[float, float, float, float, int] | None:
+    """Re-measure between the real terminations when the stroke span fails scale.
+
+    Reference producers run the dimension-line stroke on past both extension
+    lines, so ``abs(boundary1 - boundary0)`` overstates the measured extent by a
+    fixed drafting overshoot. The same function already locates the two real
+    terminations of the dimension, so the measured extent is available without
+    any new detector.
+
+    The correction is deliberately narrow:
+
+    * it only applies when the stroke span does **not** already agree with the
+      declared scale (a currently agreeing annotation is never re-measured);
+    * both ends must carry a real termination whose own coordinate is read,
+      never a value inferred from the printed text;
+    * the corrected span must itself agree with the printed value at one of the
+      assigned declared scales, under the same tolerance;
+    * the corrected span may never exceed the stroke span, so the correction
+      cannot widen a measurement to reach a nearby scale.
+
+    Returns ``(boundary0, boundary1, span_pt, scale_error, scale_denominator)``
+    or ``None`` when the stroke measurement stands.
+    """
+
+    if scale_error <= SCALE_AGREEMENT_TOLERANCE:
+        return None
+    if not scales or span_pt <= 0:
+        return None
+    first, second = terminators
+    if first is None or second is None:
+        return None
+    anchor0 = _termination_anchor(first, orientation)
+    anchor1 = _termination_anchor(second, orientation)
+    if anchor0 is None or anchor1 is None:
+        return None
+    low, high = sorted((anchor0, anchor1))
+    corrected_span = high - low
+    if corrected_span <= 0.0 or corrected_span > span_pt + 1e-6:
+        return None
+    error, denominator = _scale_error(corrected_span, printed_value, scales)
+    if denominator is None or error > SCALE_AGREEMENT_TOLERANCE:
+        return None
+    # Keep the original side order so downstream orientation logic is unchanged.
+    if boundary0 <= boundary1:
+        return low, high, corrected_span, error, denominator
+    return high, low, corrected_span, error, denominator
 
 
 def _candidate_is_footprint_edge(
@@ -1367,6 +1487,36 @@ def _candidate_lines(
                 size=size,
             ),
         )
+        boundary_basis = BOUNDARY_BASIS_STROKE
+        stroke_span_pt: float | None = None
+        stroke_span = span_pt
+        corrected = _termination_corroborated_boundaries(
+            orientation=orientation,
+            boundary0=boundary0,
+            boundary1=boundary1,
+            span_pt=span_pt,
+            scale_error=error,
+            terminators=terminators,
+            printed_value=printed_value,
+            scales=scales,
+        )
+        if corrected is not None:
+            # Placement evidence is unchanged: the printed value still sits on
+            # this line. Only the measured extent is re-bounded.
+            alignment = abs((boundary0 + boundary1) / 2.0 - text_mid)
+            boundary0, boundary1, span_pt, error, denominator = corrected
+            boundary_basis = BOUNDARY_BASIS_TERMINATION
+            stroke_span_pt = stroke_span
+            score = (
+                (
+                    0.0
+                    if error <= SCALE_AGREEMENT_TOLERANCE
+                    else 1000.0
+                )
+                + alignment
+                + abs(coord - line_coord)
+                + (2.0 if reconstruction == "broken_line" else 0.0)
+            )
         candidates.append(
             _LineCandidate(
                 orientation=orientation,
@@ -1381,6 +1531,8 @@ def _candidate_lines(
                 terminators=terminators,
                 line_segments=used,
                 termination_radius=max(2.0, 1.0 * size),
+                boundary_basis=boundary_basis,
+                stroke_span_pt=stroke_span_pt,
             )
         )
     return candidates
@@ -2227,6 +2379,15 @@ def detect_dimension_annotations(
                     for item in best.terminators
                 ],
                 "reconstruction": best.reconstruction,
+                # Which evidence bounded the measured span (stroke endpoints or
+                # the real termination geometry), plus the stroke span when a
+                # correction replaced it.
+                "boundary_basis": best.boundary_basis,
+                "stroke_span_pt": (
+                    round(best.stroke_span_pt, 3)
+                    if best.stroke_span_pt is not None
+                    else None
+                ),
             },
             alternatives=alternatives,
             association=association,

@@ -1,0 +1,83 @@
+{
+ "counts": {
+  "supported_without_subject": 1549,
+  "no_closed_footprint": 1369,
+  "footprint_without_mark_inside": 126,
+  "mark_candidate_present": 54,
+  "geometry_unavailable": 0
+ },
+ "examples": [
+  {
+   "page": "10c2078958ea",
+   "printed_value": 1770.0,
+   "scale": 50,
+   "mark": "2070",
+   "footprint": [
+    334.54,
+    332.91,
+    434.898,
+    571.045
+   ]
+  },
+  {
+   "page": "10c2078958ea",
+   "printed_value": 4410.0,
+   "scale": 50,
+   "mark": "4710",
+   "footprint": [
+    463.247,
+    332.91,
+    713.29,
+    437.803
+   ]
+  },
+  {
+   "page": "10c2078958ea",
+   "printed_value": 2150.0,
+   "scale": 50,
+   "mark": "2150",
+   "footprint": [
+    806.87,
+    511.511,
+    928.773,
+    588.338
+   ]
+  },
+  {
+   "page": "10c2078958ea",
+   "printed_value": 1175.0,
+   "scale": 50,
+   "mark": "2975",
+   "footprint": [
+    996.501,
+    597.881,
+    1063.122,
+    766.561
+   ]
+  },
+  {
+   "page": "10c2078958ea",
+   "printed_value": 4200.0,
+   "scale": 50,
+   "mark": "2070",
+   "footprint": [
+    334.54,
+    332.91,
+    434.898,
+    571.045
+   ]
+  },
+  {
+   "page": "10c2078958ea",
+   "printed_value": 200.0,
+   "scale": 50,
+   "mark": "200",
+   "footprint": [
+    738.237,
+    173.018,
+    1059.72,
+    184.358
+   ]
+  }
+ ]
+}

@@ -4,6 +4,40 @@ Factual version history. Historical benchmark outcomes and limitations are
 preserved as recorded; they are not rewritten. Where a phase produced a report,
 the report file is named.
 
+## CORE-Q1 - REAL ENGINEERING DETECTION AND COVERAGE IMPROVEMENT (unreleased; 2026-11-01)
+
+Record: `CORE_Q1_ENGINEERING_DETECTION_QUALITY_RESULT.md`, `snapshots/core_q1/`.
+One bounded deterministic correction, no schema/comparator/provider/OCR-model/
+desktop/installer change and no installed-data access.
+
+- **Measured boundary of a general printed dimension.** The annotation producer
+  used the dimension-line *stroke endpoints* as the measured boundaries. Reference
+  producers run the stroke on past both extension lines, so the span was
+  systematically too long, the scale check failed, and the row never became
+  `supported`. It now re-measures between the real terminations the producer
+  already locates - only when the stroke span disagrees, only when the termination
+  span reproduces the printed value under the same 2 % tolerance, and never wider
+  than the stroke span. The basis (`dimension_line_stroke` /
+  `dimension_line_termination`) and the replaced stroke span are persisted.
+  `DIMENSION_ANNOTATION_VERSION` 2.6.0 -> 2.7.0, `INDEX_RULE_VERSION` 2.7.0 ->
+  2.7.1 so existing indexes re-queue.
+- **A view-heading subject is no longer the same property as a footprint
+  subject.** A section/detail view headed by an element mark now projects
+  `view_overall_extent` instead of `marked_element_extent`, so a view's overall
+  extent can never be compared with a pad's closed-footprint extent.
+- Reference collection (44 sheets): supported annotations 943 -> 1 602, ambiguous
+  1 650 -> 997, corrections recorded 734 (714 supported, all boundaries equal to
+  the recorded terminations; max relative span error 1.97 %). Comparisons, equal /
+  different counts, findings and refusals are unchanged (13 / 13 / 0, 1 inquiry).
+- Ground truth (9 synthetic cases, production pipeline): 8/9 -> 9/9. The added
+  case is a real 100 mm conflict drawn with the production drafting overshoot,
+  which previously produced no comparison at all. No false discrepancy, binding or
+  refusal regression.
+- Limitations: the only detected discrepancy is synthetic; no real-world
+  discrepancy was found; subject association is now the binding constraint; the
+  single-process full suite was not run (isolated per-file run: 2 638 passed,
+  4 skipped, plus two pre-existing unrelated failures).
+
 ## WP9-R - DEFENDER DETECTION INVESTIGATION AND TRUSTED PACKAGING (unreleased; 2026-11-01)
 
 Record: `WP9R_DEFENDER_SECURITY_AND_PACKAGING_RESULT.md`, `snapshots/wp9r/`.
