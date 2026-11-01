@@ -1,7 +1,7 @@
 # CORE-Q1 — REAL ENGINEERING DETECTION AND COVERAGE IMPROVEMENT
 
-Status: **implemented in source, uncommitted, unreleased, not independently
-reviewed.** One bounded production correction was made. Evidence:
+Status: **implemented in source, committed locally (1c1f8f5), unreleased and
+not independently reviewed.** One bounded production correction was made. Evidence:
 `snapshots/core_q1/`.
 
 Scope: deterministic PDF/OCR/geometry/subject-binding/evidence/comparison

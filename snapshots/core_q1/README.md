@@ -2,7 +2,7 @@
 
 All artifacts here were produced from the authoritative repository
 (`C:\Users\goe\Build\Formatting\Yfirferð teikninga númera sniða`) at HEAD
-`7a00022b8aa6030bd2989f56d9e59ab59bce6ab8` plus the uncommitted CORE-Q1 change.
+`7a00022b8aa6030bd2989f56d9e59ab59bce6ab8` plus local commit 1c1f8f57fe7244c3e3cab6d2fb806dab2dcae7e7 for the CORE-Q1 change itself.
 Runs wrote only to disposable directories under `%TEMP%\kilo\`; the reference
 drawing collection was read-only.
 

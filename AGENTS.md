@@ -949,8 +949,8 @@ safety. See `WP9R_DEFENDER_SECURITY_AND_PACKAGING_RESULT.md` and
 `snapshots/wp9r/`.
 
 **CORE-Q1 real engineering detection and coverage improvement (2026-11-01) is
-implemented in source, uncommitted and unreleased; it is not independently
-reviewed.** It makes exactly one bounded production correction and adds one
+implemented in source, committed locally (1c1f8f5), unreleased and not
+independently reviewed.** It makes exactly one bounded production correction and adds one
 companion subject-property correction, with no schema, comparator, provider, OCR
 model, VLM, desktop, installer or installed-data change. A general printed
 dimension is now measured between the real termination geometry the producer
