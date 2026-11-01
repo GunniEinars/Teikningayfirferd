@@ -1,0 +1,142 @@
+{
+  "captured_at_utc": "2026-11-01T02:55:00Z",
+  "capture_method": "read-only Get-MpComputerStatus, Get-MpPreference, Get-MpThreat, Get-MpThreatDetection and Get-WinEvent on 'Microsoft-Windows-Windows Defender/Operational'",
+  "host": {
+    "os": "Microsoft Windows 11 Enterprise 10.0.26200 build 26200",
+    "domain_user": "STOFA\\goe",
+    "defender_product_version": "4.18.26090.9",
+    "defender_engine_version": "1.1.26100.4",
+    "nis_engine_version": "1.1.26100.4",
+    "security_intelligence_at_detection": "1.463.63.0",
+    "security_intelligence_now": "1.463.66.0",
+    "signature_last_updated_field": "2026-10-31T18:13:49 (verbatim from Get-MpComputerStatus; the field orders earlier than the detection-time version and is treated as unreliable for ordering; the event-recorded versions are authoritative)",
+    "real_time_protection": true,
+    "on_access_protection": true,
+    "behavior_monitor": true,
+    "ioav_protection": true,
+    "network_inspection": true,
+    "cloud_protection": {
+      "MAPSReporting": 2,
+      "SubmitSamplesConsent": 3,
+      "CloudBlockLevel": 2,
+      "CloudExtendedTimeout": 50
+    },
+    "pua_protection": 1,
+    "network_protection": 1,
+    "controlled_folder_access": 2,
+    "tamper_protected": true,
+    "tamper_protection_source": "Intune",
+    "running_mode": "Normal"
+  },
+  "threat": {
+    "name": "Trojan:Win32/Bearfoos.A!ml",
+    "threat_id": 2147731250,
+    "severity_id": 5,
+    "severity": "Severe",
+    "category_id": 8,
+    "category": "Trojan",
+    "type_id": 0,
+    "type": "concrete",
+    "did_threat_execute": false,
+    "is_active": false,
+    "rollup_status": 33,
+    "remediated": true
+  },
+  "detections": [
+    {
+      "initial_detection_utc": "2026-10-31T22:39:54Z",
+      "detection_id": "AF202057-C1A3-4F20-B675-12A13F25A8FA",
+      "resource": "%TEMP%\\kilo\\wp8r\\install\\engine\\bim_bridge.exe",
+      "sha256": "87ACC4D2C4AA8E878D49DAA205898D99800917B215E383DC3F0213E5F26C017A",
+      "process_name": "%TEMP%\\kilo\\wp8r\\install\\TeikningayfirferdDEV.exe",
+      "detection_source": "Real-Time Protection",
+      "detection_origin": "Local machine",
+      "detection_type": "Concrete",
+      "action": "Quarantine",
+      "action_time_utc": "2026-10-31T22:40:33Z",
+      "action_error": "0x00000000",
+      "trigger": "the installed shell launched the engine"
+    },
+    {
+      "initial_detection_utc": "2026-10-31T22:41:54Z",
+      "detection_id": "BA579F60-2EF1-4766-81DB-ADA5B0FA13DE",
+      "resource": "%TEMP%\\kilo\\wp9\\install\\engine\\bim_bridge.exe",
+      "sha256": "87ACC4D2C4AA8E878D49DAA205898D99800917B215E383DC3F0213E5F26C017A",
+      "process_name": "dist\\qualification\\wp8r-2026-10-31\\Teikningayfirferd-Setup-0.5.3-qual-wp8r-2026-10-31-x64.exe",
+      "detection_source": "Real-Time Protection",
+      "detection_origin": "Local machine",
+      "detection_type": "FastPath",
+      "action": "Quarantine",
+      "action_time_utc": "2026-10-31T22:42:34Z",
+      "action_error": "0x00000000",
+      "trigger": "a clean reinstall wrote the engine"
+    },
+    {
+      "initial_detection_utc": "2026-10-31T22:42:02Z",
+      "detection_id": "AAEF6368-C366-482B-BFEB-438ECC4B8059",
+      "resource": "%TEMP%\\kilo\\wp9\\install\\engine\\bim_bridge.exe",
+      "sha256": "87ACC4D2C4AA8E878D49DAA205898D99800917B215E383DC3F0213E5F26C017A",
+      "process_name": "C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe",
+      "detection_source": "Real-Time Protection",
+      "detection_origin": "Local machine",
+      "detection_type": "FastPath",
+      "action": "Quarantine",
+      "action_time_utc": "2026-10-31T22:42:34Z",
+      "action_error": "0x00000000",
+      "trigger": "Get-FileHash attempted to read the reinstalled engine"
+    },
+    {
+      "initial_detection_utc": "2026-10-31T22:58:30Z",
+      "detection_id": "AAF6F4F7-AD9C-4D46-A63B-53DC4859BEF8",
+      "resource": "C:\\Users\\goe\\wp9-extract\\engine\\bim_bridge.exe",
+      "sha256": "87ACC4D2C4AA8E878D49DAA205898D99800917B215E383DC3F0213E5F26C017A",
+      "process_name": "%TEMP%\\kilo\\7zip-tool\\extracted\\Files\\7-Zip\\7z.exe",
+      "detection_source": "Real-Time Protection",
+      "detection_origin": "Local machine",
+      "detection_type": "FastPath",
+      "action": "Quarantine",
+      "action_time_utc": "2026-10-31T22:59:36Z",
+      "action_error": "0x00000000",
+      "trigger": "the installer payload was extracted outside %TEMP%"
+    }
+  ],
+  "detection_count_now": 4,
+  "detection_event_note": "six 1116 detection events reference four distinct detection IDs; detection AAEF6368 is reported three times (22:42:02Z, 22:42:22Z, 22:42:34Z) for the same re-installed engine during repeated remediation attempts",
+  "new_detections_created_by_this_investigation": 0,
+  "other_threats_recorded_on_host": "none (Get-MpThreat returns only threat 2147731250)",
+  "scan_events": {
+    "scan_start_complete_1000_1001_in_incident_window": "none between 2026-10-31T22:30Z and 2026-10-31T23:10Z (the only 1000/1001 pair in the inspected range is the scheduled quick scan at 2026-11-01T02:04:46Z–02:14:06Z)",
+    "authoritative_field": "every 1116 event names 'Detection Source: Real-Time Protection' and 'Detection Origin: Local machine'",
+    "conclusion": "all detections came from real-time protection on access (read/launch), not from a scheduled or on-demand scan"
+  },
+  "sequence": [
+    "2026-10-31T21:07:47Z build completed (installer F8040E…, engine 87ACC4D…), unsigned",
+    "2026-10-31T21:09–21:29Z the same engine was installed and executed repeatedly with no detection",
+    "2026-10-31T22:31–22:34Z Defender security intelligence 1.463.63.0 updates recorded (event 2010)",
+    "2026-10-31T22:39:43–22:39:52Z further 1.463.63.0 intelligence updates (event 2010)",
+    "2026-10-31T22:39:54Z first detection, detection type Concrete, on launch by the shell",
+    "2026-10-31T22:40:33Z quarantine succeeded; 22:40:36Z sample uploaded (event 2050)",
+    "2026-10-31T22:41:54–22:59:36Z reinstall, hash-read and out-of-%TEMP% extraction each re-detected and quarantined"
+  ],
+  "sample_disclosure_to_vendor": {
+    "occurred": true,
+    "how": "the endpoint's own cloud-protection policy (SubmitSamplesConsent=3) uploaded the file; this was not an action of this investigation",
+    "event_id": 2050,
+    "time_utc": "2026-10-31T22:40:36Z",
+    "filename": "%TEMP%\\kilo\\wp8r\\install\\engine\\bim_bridge.exe",
+    "sha256": "87acc4d2c4aa8e878d49daa205898d99800917b215e383dc3f0213e5f26c017a",
+    "sha256_matches_build_manifest": true,
+    "note": "this is defender telemetry, not a formal false-positive submission and it produced no determination"
+  },
+  "correction_to_prior_evidence": {
+    "wp9_record": "snapshots/wp9/defender-quarantine.json describes event 2010 as 'Defender used cloud protection to obtain additional security intelligence'",
+    "correct_reading": "event 2010 is 'security intelligence updated' to version 1.463.63.0 (message text and the RtSigs path field confirm it)",
+    "effect": "the cloud-lookup interpretation of event 2010 is withdrawn; the cloud-delivered nature of the verdict rests on the ML-named threat, the FastPath/Concrete detection types and the cloud configuration, not on event 2010"
+  },
+  "limitations": [
+    "the quarantined bytes cannot be read, copied, hashed or executed on this host and were not restored",
+    "the Defender quarantine store and the exclusion list require elevation and were not inspected",
+    "Microsoft's own analysis of the sample is not available; no determination exists",
+    "the file was detected under intelligence 1.463.63.0; whether 1.463.66.0 still classifies the same bytes cannot be tested without the bytes"
+  ]
+}

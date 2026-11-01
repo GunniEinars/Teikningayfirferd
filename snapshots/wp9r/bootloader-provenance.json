@@ -1,0 +1,33 @@
+{
+  "purpose": "verify that the frozen executable uses the unmodified vendor PyInstaller bootloader (not a custom, packed or renamed loader)",
+  "spec": "desktop/packaging/bim_spec reviewed: onedir COLLECT, upx=False, strip=False, runtime_hooks=[], hooksconfig={}, debug=False, codesign_identity=None, no EXE-level signing",
+  "vendor_bootloader": {
+    "source": ".venv-ocr/Lib/site-packages/PyInstaller/bootloader/Windows-64bit-intel/run.exe",
+    "pyinstaller_version": "6.22.3",
+    "bytes": 311808,
+    "sha256": "581EA23EB35CEE8F9DF8835C892E91416DF95CA629B1A6050289AEA19390E08D",
+    "record_entry": "PyInstaller/bootloader/Windows-64bit-intel/run.exe,sha256=WB6iPrNc7o-d-INciS6RQW35XKYpsaYFAomuoZOQ4I0,311808",
+    "record_digest_matches_file": true
+  },
+  "section_comparison": {
+    "method": "PE section table parsed directly from both files; SHA-256 per section",
+    "vendor": "PyInstaller run.exe 6.22.3",
+    "frozen_sample": "installer-0.8.3 extraction engine/bim_bridge.exe (same spec, same toolchain family), sha256 ECA05D8B1F36094E81A486A82DC8F79567021EDF85A9DD037E02608897B60311",
+    "sections": [
+      {"name": ".text",  "vendor_bytes": 210064, "frozen_bytes": 210064, "identical": true},
+      {"name": ".rdata", "vendor_bytes": 83854,  "frozen_bytes": 83854,  "identical": false, "reason": "PyInstaller rewrites the resource/manifest area"},
+      {"name": ".data",  "vendor_bytes": 19192,  "frozen_bytes": 19192,  "identical": true},
+      {"name": ".pdata", "vendor_bytes": 10212,  "frozen_bytes": 10212,  "identical": true},
+      {"name": ".fptable","vendor_bytes": 256,   "frozen_bytes": 256,    "identical": true},
+      {"name": ".reloc", "vendor_bytes": 1888,   "frozen_bytes": 61324,  "identical": false, "reason": "the appended PyInstaller archive is placed in the last section"}
+    ],
+    "conclusion": "the executable code, data and exception tables of the frozen engine are byte-identical to the stock vendor bootloader; only the rewritten resources and the appended archive differ"
+  },
+  "verification_scope_limitation": "the flagged build's own bytes are unavailable, so the section comparison was performed on the same-spec, same-toolchain engine build that is still readable; the bootloader is shared by all these builds",
+  "other_provenance_facts": [
+    "no UPX or other packer is used (upx=False) and no compressed/encrypted loader is present",
+    "no runtime hook script is registered by the spec",
+    "the build sets SOURCE_DATE_EPOCH to the source-commit time and PYTHONHASHSEED=0 for a reproducible freeze",
+    "the build script contains no Authenticode signing step; it only verifies the signature of the bundled Microsoft WebView2 bootstrapper when that mode is used"
+  ]
+}

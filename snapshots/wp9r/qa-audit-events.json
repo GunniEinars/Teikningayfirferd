@@ -1,0 +1,39 @@
+{
+  "purpose": "record the enterprise-policy audit events that touch this application, with client-identifying paths removed",
+  "source": "Microsoft-Windows-Windows Defender/Operational",
+  "redaction": "a client drawing folder under a OneDrive profile path is recorded as '<user profile>\\OneDrive - <organization>\\...\\<drawings>'",
+  "asr_untrusted_executable_audit": {
+    "event_id": 1122,
+    "rule_id": "01443614-CD74-433A-B99E-2ECDC07BFC25",
+    "rule_name": "Block executable files from running unless they meet a prevalence, age, or trusted list criterion",
+    "mode": "audit",
+    "first_observed_in_window": "2026-10-29T06:58:36Z",
+    "last_observed_in_window": "2026-11-01T02:58:05Z",
+    "observed_targets_of_this_application": [
+      "the installed shell TeikningayfirferdDEV.exe (qualification and WP7/WP8 candidate roots)",
+      "engine/bim_bridge.exe in every build, install and extraction root used by the project",
+      "the qualification and release installers",
+      "the staged build tree desktop/src-tauri/engine/bim_bridge.exe"
+    ],
+    "observed_targets_outside_this_application": [
+      "every cargo build-script executable and test binary produced on this host",
+      "other unsigned locally produced executables"
+    ],
+    "interpretation": "the rule audits unsigned, low-prevalence executables generically; it is not specific to this product and it is not what quarantined the engine",
+    "risk_if_enforced": "a host that enforces this rule in block mode would refuse to launch the unsigned shell and the unsigned engine"
+  },
+  "controlled_folder_access_audit": {
+    "event_id": 1124,
+    "mode": "audit",
+    "observed": [
+      {"time_utc": "2026-10-31T17:44:29Z", "path": "<user profile>\\OneDrive - <organization>\\...\\<drawings>", "process": "%LOCALAPPDATA%\\wp8-candidate\\engine\\bim_bridge.exe"},
+      {"time_utc": "2026-10-31T22:38:26Z", "path": "<user profile>\\OneDrive - <organization>\\...\\<drawings>", "process": "%TEMP%\\kilo\\wp8r\\install\\engine\\bim_bridge.exe"}
+    ],
+    "interpretation": "the engine reads a user-selected drawings folder; Controlled Folder Access is in audit mode so access was permitted and audited",
+    "relevance": "confirms the engine's document access is a normal user-initiated local file read; no write, persistence or network activity is implied"
+  },
+  "notes": [
+    "These audit events are informational and did not block or alter the application.",
+    "No client drawing content, path or metadata is stored in this evidence file."
+  ]
+}

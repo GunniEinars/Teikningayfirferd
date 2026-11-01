@@ -1,0 +1,701 @@
+{
+  "scope": "actual installed WP8-R qualification engine payload, read-only, before the exe was quarantined",
+  "engine_payload_root_relative": true,
+  "engine_executable_absent": "engine/bim_bridge.exe was quarantined by Microsoft Defender and is excluded from this inventory",
+  "inventory_files_present": 127,
+  "inventory_bytes_present": 292241773,
+  "by_extension": {
+    ".dll": 19,
+    ".pyd": 48,
+    ".md": 11,
+    ".zip": 1,
+    ".png": 1,
+    ".txt": 9,
+    "<none>": 17,
+    ".json": 2,
+    ".onnx": 3,
+    ".pem": 1,
+    ".typed": 1,
+    ".py": 11,
+    ".yaml": 3
+  },
+  "freeze_interpreter": {
+    "implementation": "CPython",
+    "version": "3.12.10"
+  },
+  "freeze_environment": ".venv-ocr",
+  "declared_toolchain": {
+    "pyinstaller": "6.22.3",
+    "pyinstaller_hooks_contrib": "2026.9",
+    "python": "3.12.10",
+    "pymupdf": "1.27.2.3",
+    "shapely": "2.2.0 / GEOS 3.14.1",
+    "numpy": "2.5.4",
+    "onnxruntime": "1.31.0",
+    "rapidocr": "3.10.0",
+    "opencv-python-headless": "5.0.0.93",
+    "pillow": "13.0.0",
+    "rustc": "1.97.1",
+    "tauri-cli": "2.9.6",
+    "nsis": "3.11"
+  },
+  "python_packages_installed_in_freeze_env": [
+    {
+      "name": "altgraph",
+      "version": "0.17.5"
+    },
+    {
+      "name": "certifi",
+      "version": "2026.10.19"
+    },
+    {
+      "name": "charset-normalizer",
+      "version": "3.5.2"
+    },
+    {
+      "name": "colorama",
+      "version": "0.4.6"
+    },
+    {
+      "name": "colorlog",
+      "version": "6.12.0"
+    },
+    {
+      "name": "flatbuffers",
+      "version": "25.12.19"
+    },
+    {
+      "name": "idna",
+      "version": "3.20"
+    },
+    {
+      "name": "iniconfig",
+      "version": "2.3.1"
+    },
+    {
+      "name": "networkx",
+      "version": "3.7"
+    },
+    {
+      "name": "numpy",
+      "version": "2.5.4"
+    },
+    {
+      "name": "omegaconf",
+      "version": "2.4.0"
+    },
+    {
+      "name": "onnxruntime",
+      "version": "1.31.0"
+    },
+    {
+      "name": "opencv-python-headless",
+      "version": "5.0.0.93"
+    },
+    {
+      "name": "packaging",
+      "version": "26.3"
+    },
+    {
+      "name": "pefile",
+      "version": "2024.8.26"
+    },
+    {
+      "name": "pillow",
+      "version": "13.0.0"
+    },
+    {
+      "name": "pip",
+      "version": "26.2.2"
+    },
+    {
+      "name": "pluggy",
+      "version": "1.7.0"
+    },
+    {
+      "name": "protobuf",
+      "version": "7.36.2"
+    },
+    {
+      "name": "pyclipper",
+      "version": "1.4.0"
+    },
+    {
+      "name": "Pygments",
+      "version": "2.21.0"
+    },
+    {
+      "name": "pyinstaller",
+      "version": "6.22.3"
+    },
+    {
+      "name": "pyinstaller-hooks-contrib",
+      "version": "2026.9"
+    },
+    {
+      "name": "PyMuPDF",
+      "version": "1.27.2.3"
+    },
+    {
+      "name": "pytest",
+      "version": "9.1.1"
+    },
+    {
+      "name": "pywin32-ctypes",
+      "version": "0.2.3"
+    },
+    {
+      "name": "PyYAML",
+      "version": "6.0.3"
+    },
+    {
+      "name": "rapidocr",
+      "version": "3.10.0"
+    },
+    {
+      "name": "requests",
+      "version": "2.34.2"
+    },
+    {
+      "name": "setuptools",
+      "version": "84.2.1"
+    },
+    {
+      "name": "shapely",
+      "version": "2.2.0"
+    },
+    {
+      "name": "six",
+      "version": "1.17.0"
+    },
+    {
+      "name": "tabulate",
+      "version": "0.10.0"
+    },
+    {
+      "name": "tqdm",
+      "version": "4.70.1"
+    },
+    {
+      "name": "urllib3",
+      "version": "2.8.0"
+    }
+  ],
+  "native_binaries": [
+    {
+      "path": "_internal/_asyncio.pyd",
+      "bytes": 74096,
+      "sha256": "C77DE90CAD749087A0C5DC5E19D78D24F6EF44E7E5AC19B8420CFC0CEA62395D",
+      "authenticode_status": "Valid",
+      "signer": "CN=Python Software Foundation, O=Python Software Foundation, L=Beaverton, S=Oregon, C=US"
+    },
+    {
+      "path": "_internal/_bz2.pyd",
+      "bytes": 86896,
+      "sha256": "65F610646D10D5BABEA080E060D244B546EC52C54012E5E937DC72DCC2E2E7BC",
+      "authenticode_status": "Valid",
+      "signer": "CN=Python Software Foundation, O=Python Software Foundation, L=Beaverton, S=Oregon, C=US"
+    },
+    {
+      "path": "_internal/_ctypes.pyd",
+      "bytes": 127480,
+      "sha256": "0E56107A891100535F2DA79D85A5AE65FF1227B4765BD108F8593AC1A1110D81",
+      "authenticode_status": "Valid",
+      "signer": "CN=Python Software Foundation, O=Python Software Foundation, L=Beaverton, S=Oregon, C=US"
+    },
+    {
+      "path": "_internal/_decimal.pyd",
+      "bytes": 262000,
+      "sha256": "AEACFEAD2BEFCC0768063A037BB64BD32109AE09CB144E5F571B04DD7965DB9D",
+      "authenticode_status": "Valid",
+      "signer": "CN=Python Software Foundation, O=Python Software Foundation, L=Beaverton, S=Oregon, C=US"
+    },
+    {
+      "path": "_internal/_elementtree.pyd",
+      "bytes": 135160,
+      "sha256": "5009A9A53C03EF8387443B5CF6CE08E5C3A79727466A0B931C5BBCA915BF89CA",
+      "authenticode_status": "Valid",
+      "signer": "CN=Python Software Foundation, O=Python Software Foundation, L=Beaverton, S=Oregon, C=US"
+    },
+    {
+      "path": "_internal/_hashlib.pyd",
+      "bytes": 68976,
+      "sha256": "03D233DBACE599168EAFFEC823DE6ED7BEEC8C2A4EBFE9B8A3D8E042A59AF3BA",
+      "authenticode_status": "Valid",
+      "signer": "CN=Python Software Foundation, O=Python Software Foundation, L=Beaverton, S=Oregon, C=US"
+    },
+    {
+      "path": "_internal/_lzma.pyd",
+      "bytes": 161136,
+      "sha256": "E3DEECC1F59A3B811C608861DECD84DE1E8DF8BAFD5E2B39188861318C5A38CF",
+      "authenticode_status": "Valid",
+      "signer": "CN=Python Software Foundation, O=Python Software Foundation, L=Beaverton, S=Oregon, C=US"
+    },
+    {
+      "path": "_internal/_multiprocessing.pyd",
+      "bytes": 37368,
+      "sha256": "2C636DF7059CB0DD7E978DD735C7C5C8DDB09CF94754CF9E232296B96C5C545A",
+      "authenticode_status": "Valid",
+      "signer": "CN=Python Software Foundation, O=Python Software Foundation, L=Beaverton, S=Oregon, C=US"
+    },
+    {
+      "path": "_internal/_overlapped.pyd",
+      "bytes": 57336,
+      "sha256": "662126FF80C3A1B4CEDF74074029C12AE4743E6D3B37376E39AC70AACB7D4D3C",
+      "authenticode_status": "Valid",
+      "signer": "CN=Python Software Foundation, O=Python Software Foundation, L=Beaverton, S=Oregon, C=US"
+    },
+    {
+      "path": "_internal/_queue.pyd",
+      "bytes": 33784,
+      "sha256": "48E76E0AD63F6932B4A77B5819F41C1E7595636CA8D9E824F0943A14B8BB5035",
+      "authenticode_status": "Valid",
+      "signer": "CN=Python Software Foundation, O=Python Software Foundation, L=Beaverton, S=Oregon, C=US"
+    },
+    {
+      "path": "_internal/_socket.pyd",
+      "bytes": 85496,
+      "sha256": "3EFA4636CF9E350856F6927D67A4C2564BF9BD2758A00BBF17D3AECE5B60016D",
+      "authenticode_status": "Valid",
+      "signer": "CN=Python Software Foundation, O=Python Software Foundation, L=Beaverton, S=Oregon, C=US"
+    },
+    {
+      "path": "_internal/_sqlite3.pyd",
+      "bytes": 126184,
+      "sha256": "64B51DF2805C58B023A875E8AE3BE7AC7F61EF664F32CA6C90F6315DA47EF0BC",
+      "authenticode_status": "Valid",
+      "signer": "CN=Python Software Foundation, O=Python Software Foundation, L=Beaverton, S=Oregon, C=US"
+    },
+    {
+      "path": "_internal/_ssl.pyd",
+      "bytes": 179432,
+      "sha256": "0BC527D2DBC50009F43B2ED5D5982C4F63F4B647647FFA9EDA612DCDA80F6040",
+      "authenticode_status": "Valid",
+      "signer": "CN=Python Software Foundation, O=Python Software Foundation, L=Beaverton, S=Oregon, C=US"
+    },
+    {
+      "path": "_internal/_uuid.pyd",
+      "bytes": 27128,
+      "sha256": "ACCE4F281D7FFB2DEC0997527FAF25B1DF62AD7BD3032C568DDCF65C90EDC867",
+      "authenticode_status": "Valid",
+      "signer": "CN=Python Software Foundation, O=Python Software Foundation, L=Beaverton, S=Oregon, C=US"
+    },
+    {
+      "path": "_internal/_wmi.pyd",
+      "bytes": 40304,
+      "sha256": "A980F1E7A29842BD946863FC2693FBEB555A9DC0F9E1630DFED9A2FCDEF3ECE2",
+      "authenticode_status": "Valid",
+      "signer": "CN=Python Software Foundation, O=Python Software Foundation, L=Beaverton, S=Oregon, C=US"
+    },
+    {
+      "path": "_internal/charset_normalizer/cd.cp312-win_amd64.pyd",
+      "bytes": 115712,
+      "sha256": "2BDBC0805F85565D76F8D6166E451BFAFA6D5490B06B36C9F423CD0102B4F149",
+      "authenticode_status": "NotSigned",
+      "signer": null
+    },
+    {
+      "path": "_internal/charset_normalizer/md.cp312-win_amd64.pyd",
+      "bytes": 208384,
+      "sha256": "B08BE5D29125F39A92E22D0ABE4B9160753F7A790FFFD07258319A8E16394AFA",
+      "authenticode_status": "NotSigned",
+      "signer": null
+    },
+    {
+      "path": "_internal/cv2/cv2.pyd",
+      "bytes": 85848064,
+      "sha256": "EEFEDF6EE006A84BBC7D3DF5EC66046429B8C95DBFD5F8F8F98C5772B91D6D48",
+      "authenticode_status": "NotSigned",
+      "signer": null
+    },
+    {
+      "path": "_internal/cv2/opencv_videoio_ffmpeg500_64.dll",
+      "bytes": 30876160,
+      "sha256": "7AABFF029D1FA47CF56EDE4DBBE05DC62DA3208F07CD16471D4C966A33F9AA31",
+      "authenticode_status": "NotSigned",
+      "signer": null
+    },
+    {
+      "path": "_internal/libcrypto-3.dll",
+      "bytes": 5231472,
+      "sha256": "CCFFFDDCD3DEFB8D899026298AF9AF43BC186130F8483D77E97C93233D5F27D7",
+      "authenticode_status": "Valid",
+      "signer": "CN=Python Software Foundation, O=Python Software Foundation, L=Beaverton, S=Oregon, C=US"
+    },
+    {
+      "path": "_internal/libffi-8.dll",
+      "bytes": 39696,
+      "sha256": "EFF52743773EB550FCC6CE3EFC37C85724502233B6B002A35496D828BD7B280A",
+      "authenticode_status": "Valid",
+      "signer": "CN=Python Software Foundation, O=Python Software Foundation, L=Beaverton, S=Oregon, C=US"
+    },
+    {
+      "path": "_internal/libssl-3.dll",
+      "bytes": 794992,
+      "sha256": "007142039F04D04E0ED607BDA53DE095E5BC6A8A10D26ECEDDE94EA7D2D7EEFE",
+      "authenticode_status": "Valid",
+      "signer": "CN=Python Software Foundation, O=Python Software Foundation, L=Beaverton, S=Oregon, C=US"
+    },
+    {
+      "path": "_internal/msvcp140.dll",
+      "bytes": 553552,
+      "sha256": "DEF46AA6A8F72F27BAFAC0C43334419486A4D1DCDB6C479A8EF7034B3E1FA4CB",
+      "authenticode_status": "Valid",
+      "signer": "CN=Microsoft Windows, O=Microsoft Corporation, L=Redmond, S=Washington, C=US"
+    },
+    {
+      "path": "_internal/MSVCP140_1.dll",
+      "bytes": 35488,
+      "sha256": "2DD670F874562FBDCA5B022DF1943D70A57BA91FDE559280E3A1DAEBE4DB2380",
+      "authenticode_status": "Valid",
+      "signer": "CN=Microsoft Windows Software Compatibility Publisher, O=Microsoft Corporation, L=Redmond, S=Washington, C=US"
+    },
+    {
+      "path": "_internal/numpy.libs/libscipy_openblas64_-ed4f167a5330424524f45258e7ca2c8d.dll",
+      "bytes": 20589056,
+      "sha256": "ED4F167A5330424524F45258E7CA2C8D7F03C0CBA1F30EE4985553AC1F88ECF8",
+      "authenticode_status": "NotSigned",
+      "signer": null
+    },
+    {
+      "path": "_internal/numpy.libs/msvcp140-a4c2229bdc2a2a630acdc095b4d86008.dll",
+      "bytes": 575056,
+      "sha256": "A4C2229BDC2A2A630ACDC095B4D86008E5C3E3BC7773174354F3DA4F5BEB9CDE",
+      "authenticode_status": "Valid",
+      "signer": "CN=Microsoft Windows Software Compatibility Publisher, O=Microsoft Corporation, L=Redmond, S=Washington, C=US"
+    },
+    {
+      "path": "_internal/numpy/_core/_multiarray_tests.cp312-win_amd64.pyd",
+      "bytes": 65536,
+      "sha256": "F09F60242EAED510E1AF6384284F53FF56AE42770A62E630BD415BC2B6854D66",
+      "authenticode_status": "NotSigned",
+      "signer": null
+    },
+    {
+      "path": "_internal/numpy/_core/_multiarray_umath.cp312-win_amd64.pyd",
+      "bytes": 3855872,
+      "sha256": "9C10617E66E992B5AC6D9F78FE7CEDD0011618E1C2F89D09A185BB63073E2C90",
+      "authenticode_status": "NotSigned",
+      "signer": null
+    },
+    {
+      "path": "_internal/numpy/fft/_pocketfft_umath.cp312-win_amd64.pyd",
+      "bytes": 276480,
+      "sha256": "4F008612D6B9E2AB3820EE17A1C758C499E45E80A36764C9DFB7BF304B066F03",
+      "authenticode_status": "NotSigned",
+      "signer": null
+    },
+    {
+      "path": "_internal/numpy/linalg/_umath_linalg.cp312-win_amd64.pyd",
+      "bytes": 112640,
+      "sha256": "03BC9DE2D6D8E2D9EA3EC781F3C16BCBC9960095CC02CA588F4229CD1560C661",
+      "authenticode_status": "NotSigned",
+      "signer": null
+    },
+    {
+      "path": "_internal/numpy/random/_bounded_integers.cp312-win_amd64.pyd",
+      "bytes": 208896,
+      "sha256": "927C1673BA698A85E6253B4D8D2223EB019B021792C54604489767C694D2AB93",
+      "authenticode_status": "NotSigned",
+      "signer": null
+    },
+    {
+      "path": "_internal/numpy/random/_common.cp312-win_amd64.pyd",
+      "bytes": 174080,
+      "sha256": "712A7BB4B2D3E56548CDF255EB4E6C1CA0737D7D81D76F09BDCCEBB0703AE572",
+      "authenticode_status": "NotSigned",
+      "signer": null
+    },
+    {
+      "path": "_internal/numpy/random/_generator.cp312-win_amd64.pyd",
+      "bytes": 624640,
+      "sha256": "0FA509DCF5AE21910CB2B3C74271977D0FAC7FAB15FFD5F32017E08B97E71DE6",
+      "authenticode_status": "NotSigned",
+      "signer": null
+    },
+    {
+      "path": "_internal/numpy/random/_mt19937.cp312-win_amd64.pyd",
+      "bytes": 92672,
+      "sha256": "E6938DF4DD3A193B7D9171D3E192702BE3A70DE2EBE866CF6FCD92F9E368349D",
+      "authenticode_status": "NotSigned",
+      "signer": null
+    },
+    {
+      "path": "_internal/numpy/random/_pcg64.cp312-win_amd64.pyd",
+      "bytes": 105984,
+      "sha256": "8EB5569B221D40884093DEF83D897376BDDD99C9279F182B9DB3145B9B897D34",
+      "authenticode_status": "NotSigned",
+      "signer": null
+    },
+    {
+      "path": "_internal/numpy/random/_philox.cp312-win_amd64.pyd",
+      "bytes": 89088,
+      "sha256": "CC0C03E2C1443E8981300DDB9CC5CEB504E7F8494323D4EC0A1AD95AE16FBF75",
+      "authenticode_status": "NotSigned",
+      "signer": null
+    },
+    {
+      "path": "_internal/numpy/random/_sfc64.cp312-win_amd64.pyd",
+      "bytes": 64000,
+      "sha256": "20C551734CD2B2BE2425C8773B795F1E92DE8826EBBE6C1103CD0FA6B5C94408",
+      "authenticode_status": "NotSigned",
+      "signer": null
+    },
+    {
+      "path": "_internal/numpy/random/bit_generator.cp312-win_amd64.pyd",
+      "bytes": 173056,
+      "sha256": "C7F637DF1FA0DB9FE4BBA6C05DAC680D89AED245401423F1FFD16D93366A35A7",
+      "authenticode_status": "NotSigned",
+      "signer": null
+    },
+    {
+      "path": "_internal/numpy/random/mtrand.cp312-win_amd64.pyd",
+      "bytes": 522752,
+      "sha256": "E8BDAF22830CEAABC596854A816D39D96D1D60E96C2E12A9A17950B624D480A1",
+      "authenticode_status": "NotSigned",
+      "signer": null
+    },
+    {
+      "path": "_internal/onnxruntime/capi/onnxruntime.dll",
+      "bytes": 19288928,
+      "sha256": "AA7737CC5C987286F09F6F12304FA786EA697B11B4CA7AB59A027FF4CE343A9C",
+      "authenticode_status": "Valid",
+      "signer": "CN=Microsoft Corporation, O=Microsoft Corporation, L=Redmond, S=Washington, C=US"
+    },
+    {
+      "path": "_internal/onnxruntime/capi/onnxruntime_providers_shared.dll",
+      "bytes": 21856,
+      "sha256": "029AF27204CFF24103C5837A0EB507E4A31EF269116F400C6B25C5457DDC9A32",
+      "authenticode_status": "Valid",
+      "signer": "CN=Microsoft Corporation, O=Microsoft Corporation, L=Redmond, S=Washington, C=US"
+    },
+    {
+      "path": "_internal/onnxruntime/capi/onnxruntime_pybind11_state.pyd",
+      "bytes": 19998048,
+      "sha256": "F514D95A3095E85A3708BA051F8747EDD8E4B968FB7B86F6E3478E1DF3292D76",
+      "authenticode_status": "Valid",
+      "signer": "CN=Microsoft Corporation, O=Microsoft Corporation, L=Redmond, S=Washington, C=US"
+    },
+    {
+      "path": "_internal/PIL/_avif.cp312-win_amd64.pyd",
+      "bytes": 7893504,
+      "sha256": "3C31D65C8B3B4C91AC2838D5C843A6B2479D775B6904FE654D60B56D41772411",
+      "authenticode_status": "NotSigned",
+      "signer": null
+    },
+    {
+      "path": "_internal/PIL/_imaging.cp312-win_amd64.pyd",
+      "bytes": 2662400,
+      "sha256": "7140F56D38DD6CD51512F8122386BCB914C5DF2A82EB5F719C973527D9213CEE",
+      "authenticode_status": "NotSigned",
+      "signer": null
+    },
+    {
+      "path": "_internal/PIL/_imagingcms.cp312-win_amd64.pyd",
+      "bytes": 275456,
+      "sha256": "2640857CACE64D69735BDCAA3987E9AD70F85168ABC1A8662079C77AC44B5301",
+      "authenticode_status": "NotSigned",
+      "signer": null
+    },
+    {
+      "path": "_internal/PIL/_imagingft.cp312-win_amd64.pyd",
+      "bytes": 2250752,
+      "sha256": "985228F6086171978ABB5D04F2F625C489FDC9D7F0A92F2077A621FF184A599E",
+      "authenticode_status": "NotSigned",
+      "signer": null
+    },
+    {
+      "path": "_internal/PIL/_imagingtk.cp312-win_amd64.pyd",
+      "bytes": 14336,
+      "sha256": "E1C87F73E96D2269395624D03B3808300F4B0F795F5FAD1ECC3D1492E5DCC7C2",
+      "authenticode_status": "NotSigned",
+      "signer": null
+    },
+    {
+      "path": "_internal/PIL/_webp.cp312-win_amd64.pyd",
+      "bytes": 415744,
+      "sha256": "BB9C64D38A6E4857BD3358E14DBE6CF3A4593B1EFCD1185FDBA1EF8931550896",
+      "authenticode_status": "NotSigned",
+      "signer": null
+    },
+    {
+      "path": "_internal/pyclipper/_pyclipper.cp312-win_amd64.pyd",
+      "bytes": 222720,
+      "sha256": "19123CDF15A7CFC6611F69BD13214C817A15D995CEDC4F3D4BC777EB39348BAA",
+      "authenticode_status": "NotSigned",
+      "signer": null
+    },
+    {
+      "path": "_internal/pyexpat.pyd",
+      "bytes": 205304,
+      "sha256": "D615E193D1AFFCDBFE504E90D3621CBDCFF94BF72B79D899126534507FD6D27A",
+      "authenticode_status": "Valid",
+      "signer": "CN=Python Software Foundation, O=Python Software Foundation, L=Beaverton, S=Oregon, C=US"
+    },
+    {
+      "path": "_internal/pymupdf/_extra.pyd",
+      "bytes": 190464,
+      "sha256": "AFB79D2467369966B3168ECEFF477AB443056657AEF2000E87E4A806246A3802",
+      "authenticode_status": "NotSigned",
+      "signer": null
+    },
+    {
+      "path": "_internal/pymupdf/_mupdf.pyd",
+      "bytes": 12301824,
+      "sha256": "D1933283D68DD9AAA683318C0EE4D548E4A8FCE44EAB0EDDBD779595D59FE79D",
+      "authenticode_status": "NotSigned",
+      "signer": null
+    },
+    {
+      "path": "_internal/pymupdf/mupdfcpp64.dll",
+      "bytes": 25651200,
+      "sha256": "11756FB3332D65025AFEFBB76F8A10C701A3E037ACFEC56F5A6F5960AAF50DE3",
+      "authenticode_status": "NotSigned",
+      "signer": null
+    },
+    {
+      "path": "_internal/python3.dll",
+      "bytes": 70376,
+      "sha256": "FB975A606E7FBF74F64260E3F60C3490B4F74A183C0926FD6ED1AC4C52AC7B1C",
+      "authenticode_status": "Valid",
+      "signer": "CN=Python Software Foundation, O=Python Software Foundation, L=Beaverton, S=Oregon, C=US"
+    },
+    {
+      "path": "_internal/python312.dll",
+      "bytes": 6945272,
+      "sha256": "9A0E3435AAA680D868150F87AB3E388AD2EEBC22F87E036155C7B4EDA8CD2120",
+      "authenticode_status": "Valid",
+      "signer": "CN=Python Software Foundation, O=Python Software Foundation, L=Beaverton, S=Oregon, C=US"
+    },
+    {
+      "path": "_internal/select.pyd",
+      "bytes": 33136,
+      "sha256": "D4D7181B11DB0BD22A6CD5CDA6F8583D1F5C77615FD0A6CA33350619D6E0438A",
+      "authenticode_status": "Valid",
+      "signer": "CN=Python Software Foundation, O=Python Software Foundation, L=Beaverton, S=Oregon, C=US"
+    },
+    {
+      "path": "_internal/shapely.libs/geos_c-6dd9fd915eef8a7928285416bef1e666.dll",
+      "bytes": 501760,
+      "sha256": "6E65985B30831761887DE3217853A720147626B18CB41668CD2BDC43D1BCDED1",
+      "authenticode_status": "NotSigned",
+      "signer": null
+    },
+    {
+      "path": "_internal/shapely.libs/geos-bf067cd6ff74ee0ad5f3ff52c7ef08c9.dll",
+      "bytes": 2627584,
+      "sha256": "0948BDB5C70B82E5055B55E9419B78D68372B1D0EC877277FA6E79276F6299B9",
+      "authenticode_status": "NotSigned",
+      "signer": null
+    },
+    {
+      "path": "_internal/shapely.libs/msvcp140-0fa7eb792d3fbcf2233e4ea47e9144b9.dll",
+      "bytes": 557416,
+      "sha256": "0FA7EB792D3FBCF2233E4EA47E9144B9B1309BA8ED5D4731A72FFFA8F4F556D6",
+      "authenticode_status": "Valid",
+      "signer": "CN=Microsoft Windows Software Compatibility Publisher, O=Microsoft Corporation, L=Redmond, S=Washington, C=US"
+    },
+    {
+      "path": "_internal/shapely/_geometry_helpers.cp312-win_amd64.pyd",
+      "bytes": 234496,
+      "sha256": "707CB47E19233D313681192F086B22268E72B98ADCC21C41E131891C51569180",
+      "authenticode_status": "NotSigned",
+      "signer": null
+    },
+    {
+      "path": "_internal/shapely/_geos.cp312-win_amd64.pyd",
+      "bytes": 51200,
+      "sha256": "5DE4FB9704E89549EAB873CC7B0E92B49E602D407F61D8EB8D2575A67EDD83CD",
+      "authenticode_status": "NotSigned",
+      "signer": null
+    },
+    {
+      "path": "_internal/shapely/lib.cp312-win_amd64.pyd",
+      "bytes": 166912,
+      "sha256": "13AA4A38ABAB3E313CD42704E258BBC40CB2A68B6820224B9508708D7863AE85",
+      "authenticode_status": "NotSigned",
+      "signer": null
+    },
+    {
+      "path": "_internal/sqlite3.dll",
+      "bytes": 1583608,
+      "sha256": "8DAA45684BF6688FCA28D956B2E8942F2FA98F656675CE68E6D61DD869848A7A",
+      "authenticode_status": "Valid",
+      "signer": "CN=Python Software Foundation, O=Python Software Foundation, L=Beaverton, S=Oregon, C=US"
+    },
+    {
+      "path": "_internal/unicodedata.pyd",
+      "bytes": 1140592,
+      "sha256": "208EE1CD3CBAD0828433CA7246B05BE2B1FF5569983D27D296C0B38888585488",
+      "authenticode_status": "Valid",
+      "signer": "CN=Python Software Foundation, O=Python Software Foundation, L=Beaverton, S=Oregon, C=US"
+    },
+    {
+      "path": "_internal/vcruntime140.dll",
+      "bytes": 123472,
+      "sha256": "184146852727A9DB4EEA06178716BEC3CDBB1015C911F6B0F915B184AD7775B2",
+      "authenticode_status": "Valid",
+      "signer": "CN=Microsoft Windows, O=Microsoft Corporation, L=Redmond, S=Washington, C=US"
+    },
+    {
+      "path": "_internal/vcruntime140_1.dll",
+      "bytes": 47264,
+      "sha256": "E6BFB3662AB4B1969A73441DBE35C96D51441B6BFF8CF1FE7430BD5B246CA605",
+      "authenticode_status": "Valid",
+      "signer": "CN=Microsoft Windows, O=Microsoft Corporation, L=Redmond, S=Washington, C=US"
+    },
+    {
+      "path": "_internal/yaml/_yaml.cp312-win_amd64.pyd",
+      "bytes": 253952,
+      "sha256": "4FD0E84F50261ED0886CFFCDD8008B055AF3352546E649C3D741B50EAE1F9B5F",
+      "authenticode_status": "NotSigned",
+      "signer": null
+    }
+  ],
+  "native_binary_summary": {
+    "total": 67,
+    "authenticode_valid": 33,
+    "authenticode_not_signed": 34,
+    "other": 0,
+    "valid_signers": [
+      "CN=Microsoft Corporation, O=Microsoft Corporation, L=Redmond, S=Washington, C=US",
+      "CN=Microsoft Windows Software Compatibility Publisher, O=Microsoft Corporation, L=Redmond, S=Washington, C=US",
+      "CN=Microsoft Windows, O=Microsoft Corporation, L=Redmond, S=Washington, C=US",
+      "CN=Python Software Foundation, O=Python Software Foundation, L=Beaverton, S=Oregon, C=US"
+    ]
+  },
+  "ocr_models": [
+    {
+      "key": "det",
+      "model_id": "PP-OCRv6_small_det",
+      "file": "models/PP-OCRv6_det_small.onnx",
+      "bytes": 9929594,
+      "sha256": "090F04ABCD9D9A7498BC4EBF677E4CB9BDCE1FE4197DDB7E529F1EF44E1FF94F",
+      "matches_manifest": true
+    },
+    {
+      "key": "rec",
+      "model_id": "PP-OCRv6_small_rec",
+      "file": "models/PP-OCRv6_rec_small.onnx",
+      "bytes": 21234383,
+      "sha256": "6F327246B50388F3C176AE304BD95767EA6DC0C9AE92153EF8CBE210B3C14884",
+      "matches_manifest": true
+    },
+    {
+      "key": "cls",
+      "model_id": "ch_ppocr_mobile_v2.0_cls",
+      "file": "models/ch_ppocr_mobile_v2.0_cls_mobile.onnx",
+      "bytes": 585532,
+      "sha256": "E47ACEDF663230F8863FF1AB0E64DD2D82B838FCEB5957146DAB185A89D6215C",
+      "matches_manifest": true
+    }
+  ],
+  "ocr_models_all_match_manifest": true,
+  "ocr_qualification_marker_present": true,
+  "notes": [
+    "No executable other than the quarantined engine binary exists in the payload.",
+    "Every native binary belongs to a declared CPython, Microsoft or PyPI component; no unexplained payload was found.",
+    "Unsigned native binaries are ordinary PyPI wheel extensions (numpy, shapely, PyMuPDF, OpenCV, Pillow, pyclipper, PyYAML, charset_normalizer).",
+    "This inventory is static: no file was executed and no Defender exclusion, quarantine restore or allow decision was made."
+  ]
+}

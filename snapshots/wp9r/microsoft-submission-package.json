@@ -1,0 +1,68 @@
+{
+  "status": "prepared_not_submitted",
+  "submitted": false,
+  "submission_id": null,
+  "microsoft_determination": null,
+  "why_not_submitted": [
+    "no recorded authorization exists in this task to transmit a first-party binary to an external party",
+    "the engine contains proprietary application logic and its upload is a data-disclosure decision that belongs to the organization",
+    "the exact bytes cannot be re-materialised on this host because Defender blocks reading and extraction; supplying the file requires a build host or a controlled export that is not authorized here"
+  ],
+  "portal": "https://www.microsoft.com/en-us/wdsi/filesubmission",
+  "path_to_use": "software developer / ISV dispute of an incorrect classification (not a malware-report submission)",
+  "note_on_prior_disclosure": "the endpoint's own cloud-protection policy already uploaded the exact bytes to Microsoft on 2026-10-31T22:40:36Z (Defender event 2050, SHA-256 87acc4d2c4aa8e878d49daa205898d99800917b215e383dc3f0213e5f26c017a). That is antivirus telemetry, not a dispute submission, and it produced no determination.",
+  "package_contents": {
+    "detection_name": "Trojan:Win32/Bearfoos.A!ml",
+    "threat_id": 2147731250,
+    "category": "Trojan",
+    "severity": "Severe",
+    "detection_type": "Concrete (first), FastPath (subsequent)",
+    "detection_source": "Real-Time Protection",
+    "first_detection_utc": "2026-10-31T22:39:54Z",
+    "engine_file_sha256": "87ACC4D2C4AA8E878D49DAA205898D99800917B215E383DC3F0213E5F26C017A",
+    "engine_file_bytes": 11449977,
+    "engine_tree_sha256": "7d2fd7c6a7fbc38409b0fac8274b1a7b5a279ddd1d6f18813538f7a6d8f03e12",
+    "installer_sha256": "F8040E29902039C3CB342F7E70DB399E770ED4E381476FBF002EBA2E3946DD02",
+    "installer_bytes": 122094056,
+    "installer_is_unsigned": true,
+    "engine_is_unsigned": true,
+    "defender_product_version": "4.18.26090.9",
+    "defender_engine_version": "1.1.26100.4",
+    "security_intelligence_at_detection": "1.463.63.0",
+    "host_os": "Windows 11 Enterprise 10.0.26200",
+    "build_toolchain": {
+      "python": "3.12.10",
+      "pyinstaller": "6.22.3",
+      "pyinstaller_hooks_contrib": "2026.9",
+      "pyinstaller_bootloader_sha256": "581EA23EB35CEE8F9DF8835C892E91416DF95CA629B1A6050289AEA19390E08D",
+      "mode": "onedir, upx disabled, no runtime hooks",
+      "reproducible": "SOURCE_DATE_EPOCH pinned to the source commit, PYTHONHASHSEED=0; repeated freezes of the same source produced byte-identical trees and executables"
+    },
+    "source_provenance": {
+      "commit": "ad8ead8fda19a23121d175c001a19c3afc1388df",
+      "worktree_clean_at_build": true,
+      "manifest_consistent": true
+    },
+    "application_purpose": "offline Windows desktop application that reads an engineer's own PDF drawings, extracts native vector/text dimension evidence and local OCR text, performs deterministic engineering consistency comparisons, and produces a management and a detailed PDF review report. No write access to the drawings, no network requirement for the review path, live AI providers are disabled unless a user explicitly consents to a separate live action.",
+    "analysis_findings": [
+      "the executable code of the frozen engine is byte-identical to the stock PyInstaller 6.22.3 bootloader",
+      "all 67 native binaries in the payload are attributable to CPython, Microsoft or declared PyPI packages; there is exactly one executable",
+      "no persistence, scheduled task, service, startup entry, script payload or unexplained process launch exists",
+      "network-capable code is limited to consent-gated provider clients and a default-off loopback VLM client",
+      "the same shell, the stock bundler and several earlier engines of the same product (including OCR-bundled builds) scan clean under the current intelligence",
+      "the product completed legitimate local engineering review on this host before the verdict"
+    ],
+    "requested_determination": "confirm whether Trojan:Win32/Bearfoos.A!ml is a correct classification of this file; if it is incorrect, correct the signature and record the outcome in the response",
+    "distinction_between_artifacts": "the installer and the shell were never classified; the verdict names only engine/bim_bridge.exe, which is a separate PyInstaller-frozen CPython application bundled as a sidecar"
+  },
+  "what_is_required_before_submission": [
+    "written authorization from the organization to submit the engine binary (and, only if Microsoft requests it, the installer)",
+    "either a controlled export of the exact engine bytes from a host where they are not blocked, or a reproducible rebuild whose tree hash equals 7d2fd7c6… on an authorized build host",
+    "a named owner to track the submission ID and the determination"
+  ],
+  "do_not_do": [
+    "do not upload drawings, project data, review databases or any client-derived content",
+    "do not substitute the installer for the detected engine unless Microsoft's form explicitly needs it",
+    "do not record a submission ID or a determination that has not actually been issued"
+  ]
+}

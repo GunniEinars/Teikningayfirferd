@@ -1,0 +1,61 @@
+{
+  "recorded_at_utc": "2026-10-31T23:00:00Z",
+  "python_focused": {
+    "command": ".venv-ocr\\Scripts\\python.exe -m pytest <16 focused files> -q",
+    "files": [
+      "tests/test_run_liveness.py",
+      "tests/test_wp6_review_assistant.py",
+      "tests/test_report_export_honesty.py",
+      "tests/test_phase5d_report.py",
+      "tests/test_reporting.py",
+      "tests/test_core3bp_pdf_truth.py",
+      "tests/test_core3b_cross_revision.py",
+      "tests/test_core3bf_resume_phase.py",
+      "tests/test_bridge_commands.py",
+      "tests/test_ocr_integration.py",
+      "tests/test_ocr_policy.py",
+      "tests/test_ocr_storage.py",
+      "tests/test_ocr_engine.py",
+      "tests/test_ocr_fusion.py",
+      "tests/test_v2_phase6_status_vs_coverage.py",
+      "tests/test_visual_run_status.py"
+    ],
+    "result": "251 passed",
+    "duration_seconds": 224.08,
+    "exit": 0,
+    "log": "snapshots/wp9/python-focused.txt"
+  },
+  "python_full_suite": {
+    "result": "NOT RUN AS A SINGLE PROCESS",
+    "claim": "no full-suite pass is claimed; the known long-lived CPython access-violation issue is unchanged",
+    "partition_rule": "only the focused partition above is claimed"
+  },
+  "rust": {
+    "command": "cargo test (PATH includes mingw64)",
+    "unit": {"passed": 170, "failed": 0, "ignored": 1},
+    "integration": {"passed": 3, "failed": 0},
+    "total_passed": 173,
+    "exit": 0,
+    "log": "snapshots/wp9/cargo-test.txt"
+  },
+  "desktop": {
+    "typecheck": "PASSED",
+    "layout_contract": "PASSED (128/128 checks)",
+    "analysis_status": "PASSED (5 states)",
+    "analysis_copy_contract": "PASSED (11 exact strings, 20 neutral labels)",
+    "assistant_contract": "PASSED (17 question families)",
+    "review_status": "PASSED (13 scenarios)"
+  },
+  "packaging": {
+    "installer_hooks": "PASSED",
+    "release_publish": "PASSED (one symlink scenario skipped: not permitted here)",
+    "qualification_channel": "PASSED",
+    "toolchain_provenance": "PASSED",
+    "save_as_guard": "PASSED"
+  },
+  "not_run": [
+    "a single-process 227-file Python suite",
+    "an installed-candidate stop/resume test after the Defender quarantine",
+    "a native Save As to an approved disposable directory (blocked by the quarantine)"
+  ]
+}

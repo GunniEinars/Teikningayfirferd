@@ -1,0 +1,107 @@
+{
+  "recorded_at_utc": "2026-10-31T23:00:00Z",
+  "severity": "release-blocker",
+  "summary": "Microsoft Defender quarantined the installed analysis engine during normal use and then blocked the freshly reinstalled engine from being read or executed.",
+  "host": {
+    "os": "Microsoft Windows 11 Enterprise 10.0.26200 build 26200",
+    "domain_user": "STOFA\\goe",
+    "defender_product_version": "4.18.26090.9",
+    "defender_engine_version": "1.1.26100.4",
+    "security_intelligence_version": "1.463.63.0",
+    "real_time_protection": true,
+    "cloud_protection": true
+  },
+  "detection": {
+    "name": "Trojan:Win32/Bearfoos.A!ml",
+    "threat_id": 2147731250,
+    "severity": "Severe",
+    "category": "Trojan",
+    "detection_type": "Concrete / FastPath",
+    "detection_source": "Real-Time Protection",
+    "initial_detection_utc": "2026-10-31T22:39:54Z"
+  },
+  "events": [
+    {
+      "time_utc": "2026-10-31T22:40:27Z",
+      "event_id": 2010,
+      "meaning": "Defender used cloud protection to obtain additional security intelligence"
+    },
+    {
+      "time_utc": "2026-10-31T22:40:33Z",
+      "event_id": 1117,
+      "meaning": "Remediation applied to the installed engine",
+      "path": "%TEMP%\\kilo\\wp8r\\install\\engine\\bim_bridge.exe",
+      "process": "TeikningayfirferdDEV.exe",
+      "action": "Quarantine",
+      "action_status": "No additional actions required",
+      "error_code": "0x00000000"
+    },
+    {
+      "time_utc": "2026-10-31T22:40:36Z",
+      "event_id": 2050,
+      "meaning": "The engine file was uploaded for further analysis",
+      "sha256": "87acc4d2c4aa8e878d49daa205898d99800917b215e383dc3f0213e5f26c017a",
+      "sha256_matches_build_manifest": true
+    },
+    {
+      "time_utc": "2026-10-31T22:41:55Z",
+      "event_id": 1116,
+      "meaning": "Detection on the freshly reinstalled engine",
+      "path": "%TEMP%\\kilo\\wp9\\install\\engine\\bim_bridge.exe",
+      "process": "Teikningayfirferd-Setup-0.5.3-qual-wp8r-2026-10-31-x64.exe"
+    },
+    {
+      "time_utc": "2026-10-31T22:42:02Z",
+      "event_id": 1116,
+      "meaning": "Detection when the harness attempted to hash the re-installed engine",
+      "path": "%TEMP%\\kilo\\wp9\\install\\engine\\bim_bridge.exe",
+      "process": "powershell.exe"
+    }
+  ],
+  "blocked_operations": [
+    {
+      "operation": "Get-FileHash on the re-installed engine",
+      "result": "ReadError: Operation did not complete successfully because the file contains a virus or potentially unwanted software"
+    },
+    {
+      "operation": "Start-Process bim_bridge.exe doctor",
+      "result": "This command cannot be run due to the error: Operation did not complete successfully because the file contains a virus or potentially unwanted software"
+    }
+  ],
+  "post_state": {
+    "wp8r_engine_file_present": false,
+    "wp8r_engine_remaining_files": 127,
+    "wp9_engine_file_present": true,
+    "wp9_engine_readable": false,
+    "wp9_engine_executable": false
+  },
+  "non_temp_path_test": {
+    "method": "the exact installer was extracted with 7-Zip to a normal user-profile directory outside %TEMP%",
+    "path": "C:\\Users\\goe\\wp9-extract",
+    "engine_file_present": true,
+    "hash_operation": "blocked with the same virus error",
+    "execution": "blocked with the same virus error",
+    "conclusion": "the block follows the engine bytes/hash, not the temporary path",
+    "cleanup": "the extracted directory was removed after the test"
+  },
+  "app_containment_observations": {
+    "native_report_generation_after_quarantine": "the second Save As returned a path but the report was not created; the UI kept the previous report path (no false success)",
+    "review_start_after_quarantine": "the UI showed a transient running state for under ~30 s with no worker process, then returned to the previously persisted completed run; no new run row was created; the exact error toast was not captured",
+    "capability_signal": "the relaunched UI reported that local OCR is unavailable because the rapidocr/onnxruntime backend is unavailable",
+    "persisted_run_unchanged": true,
+    "persisted_findings_unchanged": true
+  },
+  "root_cause_assessment": "The engine and shell are unsigned (build pipeline has no code-signing step). Windows Defender cloud-delivered an ML verdict on the exact engine hash after the candidate had already run successfully on this host. Signing alone is not a guarantee, but it enables reputation, enterprise allowlisting and a Microsoft false-positive correction.",
+  "minimal_correction": [
+    "Authenticode-sign the engine executable, the shell executable and the installer with a trusted code-signing certificate (timestamped).",
+    "Submit the flagged engine SHA-256 (87ACC4D2C4AA8E878D49DAA205898D99800917B215E383DC3F0213E5F26C017A) and the installer to Microsoft Defender false-positive review.",
+    "Obtain, if the pilot host requires it, an explicitly approved and scoped enterprise allowlist; do not rely on a user-added exclusion.",
+    "Rebuild the pilot on the release channel with a new immutable version greater than 0.8.3 and repeat installation, full-review, native Save As, stop/resume and restart acceptance on the same Defender configuration."
+  ],
+  "evidence_sources": [
+    "Get-MpThreatDetection",
+    "Get-WinEvent Microsoft-Windows-Windows Defender/Operational (events 1116, 1117, 2050, 2010)",
+    "Get-AuthenticodeSignature (installer and shell: NotSigned)",
+    "filesystem and process checks after quarantine"
+  ]
+}

@@ -1,0 +1,42 @@
+WP9 installed candidate - observed UI text (isolated roots; no client address text)
+
+Project page after the full review
+----------------------------------
+Verkefni: WP9-ACCEPT
+Verkefnalisti (1)
+WP9-ACCEPT
+44 PDF-teikningar
+Lokið með takmörkunum
+Verknúmer 17184
+Fagsvið / AD Burðarvirki
+Síðasta greining Lokið með takmörkunum
+44 síður · 44 skrár
+Skráning og lestur teikninga — 44 / 44 síður; 4 síður þurftu OCR; 4 kláruðust með nothæfum texta. Lokið
+Verkfræðileg greining og samanburður — 43 skilyrt atriði óleyst; 108 tengd teikningapör; 4 metin; 104 ekki hæf; 13 samanburðir skráðir (staðbundinn verkfræðilegur: 13). Lokið með takmörkunum
+Niðurstöður og ábendingar — 1 niðurstöður vistaðar til yfirferðar. Lokið
+Yfirferð er til skoðunar en verkfræðileg þekja er ekki full; lesið takmarkanir.
+Samanburður teikninga (V2): 108 tengd pör, 4 hæf/skipulögð, 4 metin, 104 ekki hæf, 0 hafnað, 0 óskoðuð, 13 vistaðir samanburðir
+Verkfræðileg heilleiki: Að hluta (43 óleystar skilyrtar)
+Spurningar eftir: 43 samtals · 43 skilyrtar
+VERKFRÆÐILEG VINNSLA: áætluð verk 88, lokið 88, eftir 0, mistókst 0
+
+Results view
+------------
+Yfirlit — Ákvörðunarbundnar: 1 · Myndrænar: 0
+TEIKNINGAR 44 · ATHUGASEMDIR 1 · ÞARFNAST YFIRFERÐAR 1 · YFIRFARIÐ 0 · ÓFULLNÆGJANDI GÖGN 0
+V2 verkfræðigreining: ÓLOKIÐ — 43 óleystar skylduspurningar. Þetta er ekki fullbúin verkfræðileg yfirferð.
+Staðbundin greining lauk án valfrjálsrar gervigreindaraðstoðar; engar beiðnir voru sendar til utanaðkomandi þjónustu.
+43 opin skilyrðisatriði eru raunveruleg staðbundin takmörkun við bindingu prentaðra málsetninga, ekki vinnsluvilla. Gervigreindarlestur getur ekki einn og sér lokað þeim.
+Þekja greiningar: Þekjumódel 1.6.0; metnar síður 44 / 44; síður sem þurftu OCR 4; OCR lokið 4; OCR svæði lesin 4 / 4; auðkenning leyst 44; auðkenning tvíræð 0; auðkenning óleyst 0; verkfræðileg mæligögn (önnur en OCR) 2.983; mæligögn úr staðbundnu OCR 0
+Takmarkanir greiningar (1): Athugaðu: greiningunni er ekki lokið — niðurstöður ná ekki til allra teikninga.
+Spyrja um yfirferðina — Staðbundið og án nettengingar
+Samanburðir teikninga — Vistaðir samanburðir úr V1/V2-greiningu
+13 comparison rows, each: "Samanburði lokið — gildi samsvara" with "Skoða samanburð"
+Examples: C50.137 → C50.138 TYPELEVEL:HEB160 190 (190 mm) → 190 (190 mm); C50.131 → C50.134 TYPELEVEL:U1 2000 (2000 mm) → 2000 (2000 mm)
+Athugasemdir — 1 af 1; "Ósamræmi í auðkennavenju innan safns"; class "Samræmi teikningasafns"; review "Óyfirfarið"; row action "Opna í teikningayfirferð"
+Yfirferðarskýrsla — "Búa til yfirferðarskýrslu"; after attempt 1 the UI reported "Fjöldi síðna: 6" and the OS-default path
+
+After the Defender quarantine, relaunched candidate
+---------------------------------------------------
+Staðbundin OCR er ekki tiltæk: the local OCR backend (rapidocr/onnxruntime) is unavailable
+A review start showed "Í gangi" for under ~30 s with no worker process, then returned to "Lokið með takmörkunum"; no new run row, no false completed run.

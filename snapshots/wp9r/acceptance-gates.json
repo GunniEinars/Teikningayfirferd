@@ -1,0 +1,85 @@
+{
+  "purpose": "state each WP9-R security acceptance gate with its actual evidence status",
+  "statuses": ["PASSED", "PARTIAL", "FAILED", "BLOCKED_ON_EXTERNAL", "NOT_APPLICABLE"],
+  "gates": [
+    {
+      "id": 1,
+      "gate": "trusted source checkpoint",
+      "status": "PASSED",
+      "evidence": "commit ad8ead8f, clean worktree at build, manifest source_dirty=false, all four artefact hashes recomputed and matching, OCR marker hash matching"
+    },
+    {
+      "id": 2,
+      "gate": "reviewed dependencies and frozen binary provenance",
+      "status": "PASSED",
+      "evidence": "dependency-sbom.json (35 packages, 67 native binaries, 3 models); bootloader-provenance.json; all native binaries attributable to CPython, Microsoft or declared PyPI packages"
+    },
+    {
+      "id": 3,
+      "gate": "no unexplained executable payloads",
+      "status": "PASSED",
+      "evidence": "one executable only; no scripts; no runtime hooks; no persistence; three non-functional payload observations recorded"
+    },
+    {
+      "id": 4,
+      "gate": "Defender event classification understood as far as evidence permits",
+      "status": "PARTIAL",
+      "evidence": "events, detections, actions, versions, detection types and intelligence timeline are fully captured; the vendor's reason for the classification is not available and the flagged bytes cannot be re-examined"
+    },
+    {
+      "id": 5,
+      "gate": "current Defender scanning without bypasses",
+      "status": "PARTIAL",
+      "evidence": "six targeted scans under intelligence 1.463.66.0 (bundler, shell, four earlier engines) found nothing; no settings changed, no exclusions added, no detections re-created; the detected file itself could not be rescanned"
+    },
+    {
+      "id": 6,
+      "gate": "formal vendor review or internal security disposition for unresolved detections",
+      "status": "BLOCKED_ON_EXTERNAL",
+      "evidence": "submission package prepared (microsoft-submission-package.json); not submitted because transmission authorization is not recorded; no determination exists"
+    },
+    {
+      "id": 7,
+      "gate": "proper signing approach or approved controlled-pilot exception",
+      "status": "BLOCKED_ON_EXTERNAL",
+      "evidence": "no code-signing certificate or signing service is available; insertion points, verification and gates are specified; no controlled-pilot exception has been approved"
+    },
+    {
+      "id": 8,
+      "gate": "correct application/engine version binding",
+      "status": "PASSED",
+      "evidence": "application 0.5.3, engine 0.4.0, contract 1.30.0, report 1.5.7, schema 18; installer/shell/build-manifest hashes agree; the candidate is a qualification channel build and is not a release"
+    },
+    {
+      "id": 9,
+      "gate": "no external provider activity during engineering analysis",
+      "status": "PASSED",
+      "evidence": "WP9 recorded 0 provider requests and 0 VLM responses for this candidate; this investigation made no provider call and no upload"
+    },
+    {
+      "id": 10,
+      "gate": "no unwanted persistence or network behaviour",
+      "status": "PASSED",
+      "evidence": "no registry/service/task/startup mechanism in the payload or source; network-capable modules are consent-gated provider clients and a default-off loopback VLM; Defender audit events show only local document reads"
+    },
+    {
+      "id": 11,
+      "gate": "safe install/uninstall and data isolation",
+      "status": "PARTIAL",
+      "evidence": "side-by-side DEV identity and separate data root; pre-install hook removes only $INSTDIR\\engine; silent install verified in an isolated %TEMP% root in WP9; uninstall/rollback over 0.8.3 not executed and NOT VERIFIED"
+    },
+    {
+      "id": 12,
+      "gate": "existing engineering correctness preserved",
+      "status": "PASSED",
+      "evidence": "no production source changed in WP9 or WP9-R; WP9 reproduced 44/44 identities, 2,983 annotations, 13 equal comparisons, 1 deterministic finding, 4/4 OCR pages, 0 provider/VLM; those figures are preserved evidence, not re-derived here"
+    }
+  ],
+  "summary": {
+    "passed": 7,
+    "partial": 3,
+    "blocked_on_external": 2,
+    "failed": 0
+  },
+  "decision": "no candidate can be approved: gates 4, 5 are only partial and gates 6 and 7 depend on the organization and on Microsoft. The blocked candidate must not be installed, distributed or worked around."
+}

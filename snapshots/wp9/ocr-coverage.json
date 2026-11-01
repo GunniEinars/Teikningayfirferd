@@ -1,0 +1,44 @@
+{
+  "recorded_at_utc": "2026-10-31T23:00:00Z",
+  "configuration": {
+    "ocr_page_time_budget_s": 300.0,
+    "budget_zero_disables": true,
+    "dpi": 200,
+    "engine": "rapidocr 3.10.0",
+    "runtime": "onnxruntime 1.31.0 CPUExecutionProvider",
+    "manifest_id": "ppocrv6-small-onnx-rapidocr-3.10.0",
+    "composite_model_sha256": "8300A3F662747D2DCE100146D5400AF50BC40FDB610B4499AF36758413F3D179"
+  },
+  "installed_run": {
+    "run_id": "run-20261031-223540-681da08a",
+    "pages_requiring_ocr": 4,
+    "pages_ocr_completed": 4,
+    "pages_ocr_incomplete": 0,
+    "ocr_regions_planned_and_completed": 4,
+    "ocr_lines": 63,
+    "per_page_seconds": [4.341, 2.495, 2.242, 1.928],
+    "budget_reached": false,
+    "reason_budget_not_reached": "these native pages required only one title-block OCR region each; they are not the large raster A1 pages that produced the WP8-R 151-197 s measurements",
+    "partial_processing_visible": "not applicable in this run (no partial page)",
+    "comparisons_admitted_from_ocr": 0
+  },
+  "prior_large_raster_measurements_wp8r": {
+    "model_initialization_s": 3.7,
+    "region_inference_s": "4-8 per 2000-pixel region",
+    "installed_raster_page_s": [151, 186, 197],
+    "page_time_budget_s": 300.0,
+    "note": "These are the established WP8-R measurements; WP9 did not re-measure the raster corpus and makes no new speed claim."
+  },
+  "truthfulness_checks": {
+    "completed_regions_persisted": true,
+    "pending_regions_distinguishable": true,
+    "partial_processing_reported_as_limitation": "code and tests; not exercised on this native corpus",
+    "cancellation": "not exercised in WP9; covered by the existing OCR integration tests",
+    "ocr_text_never_creates_a_comparison_without_geometry_scale_subject": true
+  },
+  "user_expectation_statement_is": "Stór skönnuð blöð geta tekið nokkrar mínútur. Hver síða er takmörkuð við 300 sekúndur; ef því er náð er afgangurinn skráður sem takmörkun, ekki sem fullur lestur.",
+  "not_verified": [
+    "a genuine 300 s budget expiry on the installed candidate",
+    "cancellation during a large raster OCR page on the installed candidate"
+  ]
+}

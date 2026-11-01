@@ -1,0 +1,66 @@
+{
+  "purpose": "separate the four Windows trust mechanisms that WP9 risked conflating",
+  "A_defender_antivirus_malware_classification": {
+    "active": true,
+    "evidence": "four 1116/1117 events, threat 2147731250 'Trojan:Win32/Bearfoos.A!ml', category Trojan, severity Severe, detection source Real-Time Protection, remediated by quarantine",
+    "this_is_the_mechanism_that_removed_the_engine": true,
+    "silent": true,
+    "user_prompt": false
+  },
+  "B_microsoft_defender_smartscreen_reputation": {
+    "policy_enable_web_content_evaluation": 1,
+    "policy_source": "HKLM\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\AppHost",
+    "meaning": "app reputation is evaluated for files that carry mark-of-the-web",
+    "observed_behaviour_is_consistent": false,
+    "why": [
+      "SmartScreen presents an interactive 'Windows protected your PC' prompt with 'Run anyway'; it does not silently delete files",
+      "the engine was created locally by the build and by the NSIS installer, so it carries no mark-of-the-web",
+      "no SmartScreen event or log evidence was found (channel Microsoft-Windows-SmartScreen/Debug is disabled)"
+    ],
+    "conclusion": "SmartScreen is not the mechanism of this incident; a reputation warning would be a separate, additional concern"
+  },
+  "C_windows_smart_app_control": {
+    "state": "Off",
+    "evidence": "Get-MpComputerStatus SmartAppControlState = Off; HKLM\\SYSTEM\\CurrentControlSet\\Control\\CI\\Policy VerifiedAndReputablePolicyState = 0",
+    "conclusion": "Smart App Control is not the mechanism and did not contribute to this block"
+  },
+  "D_enterprise_endpoint_policy": {
+    "mdm_enrolled": true,
+    "mdm_upn": "goe@verkis.is",
+    "evidence": "enrollment entries with 'Microsoft Device Management' / 'MS DM Server' providers; TamperProtectionSource = Intune",
+    "wdac_app_control": {
+      "usermode_code_integrity_policy_enforcement_status": 0,
+      "driver_code_integrity_policy_enforcement_status": 2,
+      "security_services_running": [1, 2, 3, 4],
+      "conclusion": "no user-mode WDAC/AppLocker policy blocks user applications; HVCI/VBS is running"
+    },
+    "attack_surface_reduction": {
+      "rule_in_audit_events": "01443614-CD74-433A-B99E-2ECDC07BFC25",
+      "rule_name": "'Block executable files from running unless they meet a prevalence, age, or trusted list criterion'",
+      "mode_observed": "audit (event 1122 'audited an operation that is not allowed by your IT administrator')",
+      "locally_readable_rule_list": "empty (policy is delivered by the management channel, not readable without elevation)",
+      "scope_observed": "fired for the installed shell, the engine, the installer, every locally built cargo build-script executable and other unsigned locally produced binaries",
+      "consequence_if_switched_to_block": "every unsigned build of this application would be refused at launch on such a host, independently of the antivirus verdict",
+      "relevance": "this is the second, independent reason an approved signing/trusted-publisher path is required"
+    },
+    "controlled_folder_access": {
+      "mode": 2,
+      "mode_name": "audit",
+      "evidence": "event 1124 audits for the engine reading a user-selected drawings folder"
+    }
+  },
+  "what_signing_would_and_would_not_do": {
+    "would": [
+      "give the publisher an identity that SmartScreen reputation and the ASR trusted-list criterion can use",
+      "satisfy an enterprise allowlist or publisher-trust rule",
+      "make tampering after signing detectable",
+      "support a formal vendor correction request with attributable provenance"
+    ],
+    "would_not": [
+      "by itself remove an existing antivirus malware verdict",
+      "guarantee that the next build is not classified",
+      "substitute for a Microsoft determination on the flagged bytes"
+    ],
+    "conclusion": "code signing and antivirus classification are separate qualification concerns and both remain open"
+  }
+}

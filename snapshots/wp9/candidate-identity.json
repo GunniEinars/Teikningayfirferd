@@ -1,0 +1,55 @@
+{
+  "candidate": "Teikningayfirferð DEV 0.5.3 qualification wp8r-2026-10-31",
+  "source_commit": "ad8ead8fda19a23121d175c001a19c3afc1388df",
+  "channel": "qualification",
+  "mode": "installed",
+  "verified_utc": "2026-10-31T22:20:00Z",
+  "installer": {
+    "name": "Teikningayfirferd-Setup-0.5.3-qual-wp8r-2026-10-31-x64.exe",
+    "bytes": 122094056,
+    "sha256": "F8040E29902039C3CB342F7E70DB399E770ED4E381476FBF002EBA2E3946DD02",
+    "manifest_sha256": "F8040E29902039C3CB342F7E70DB399E770ED4E381476FBF002EBA2E3946DD02",
+    "match": true
+  },
+  "main_executable": {
+    "name": "TeikningayfirferdDEV.exe",
+    "bytes": 19675648,
+    "sha256": "CAE63DD37EA816F7726E691EBA55E241BF7C6FC10BD3093BDBC965377ABC03CB",
+    "manifest_sha256": "CAE63DD37EA816F7726E691EBA55E241BF7C6FC10BD3093BDBC965377ABC03CB",
+    "match": true
+  },
+  "engine": {
+    "file": "engine/bim_bridge.exe",
+    "bytes": 11449977,
+    "sha256": "87ACC4D2C4AA8E878D49DAA205898D99800917B215E383DC3F0213E5F26C017A",
+    "manifest_sha256": "87ACC4D2C4AA8E878D49DAA205898D99800917B215E383DC3F0213E5F26C017A",
+    "match_before_quarantine": true,
+    "match_after_quarantine": "not possible: Windows Defender blocks reading the restored file"
+  },
+  "engine_tree": {
+    "sha256": "7d2fd7c6a7fbc38409b0fac8274b1a7b5a279ddd1d6f18813538f7a6d8f03e12",
+    "manifest_sha256": "7d2fd7c6a7fbc38409b0fac8274b1a7b5a279ddd1d6f18813538f7a6d8f03e12",
+    "match_recomputed": true,
+    "files": 128,
+    "recomputed_from": "wp8r isolated install engine tree before quarantine"
+  },
+  "versions": {
+    "application": "0.5.3",
+    "engine": "0.4.0",
+    "contract": "1.30.0",
+    "report": "1.5.7",
+    "schema": 18
+  },
+  "code_signing": {
+    "installer": "NotSigned",
+    "main_executable": "NotSigned",
+    "engine": "not signed by the build pipeline; file unreadable after quarantine",
+    "build_signing_step_present": false
+  },
+  "isolated_roots": {
+    "original_wp8r_install": "%TEMP%\\kilo\\wp8r\\install",
+    "wp9_reinstall": "%TEMP%\\kilo\\wp9\\install",
+    "wp9_project": "%TEMP%\\kilo\\wp9\\work",
+    "production_0_8_3_touched": false
+  }
+}

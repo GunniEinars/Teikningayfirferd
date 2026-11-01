@@ -1,0 +1,53 @@
+{
+  "recorded_at_utc": "2026-11-01T02:52:00Z",
+  "task": "WP9-R — Defender detection investigation and trusted Windows packaging",
+  "repository_root": "C:\\Users\\goe\\Build\\Formatting\\Yfirferð teikninga númera sniða",
+  "canonical_root_confirmed": true,
+  "git_head": "109927fcc59b7334fb3cd1e0918063184dd813e5",
+  "git_head_subject": "WP8-R: use the exact final verdict wording",
+  "wp8r_source_checkpoint": "ad8ead8fda19a23121d175c001a19c3afc1388df",
+  "worktree_at_wp9r_start": {
+    "modified": ["AGENTS.md", "CHANGELOG.md"],
+    "modified_state": "uncommitted WP9 documentation entries only; no production source, test or packaging file modified",
+    "untracked": ["snapshots/wp9/"],
+    "production_source_changes_in_wp9r": false
+  },
+  "versions": {
+    "application": "0.5.3",
+    "engine": "0.4.0",
+    "contract": "1.30.0",
+    "report": "1.5.7",
+    "schema": 18,
+    "index_rule": "2.6.0"
+  },
+  "toolchain": {
+    "python": "3.12.10",
+    "pyinstaller": "6.22.3",
+    "pyinstaller_hooks_contrib": "2026.9",
+    "node": "v24.12.0",
+    "rust_host": "x86_64-pc-windows-gnu",
+    "rustc": "1.97.1",
+    "tauri_cli": "2.9.6",
+    "nsis": "v3.11",
+    "freeze_environment": ".venv-ocr"
+  },
+  "prior_evidence_reused": [
+    "WP9_CONTROLLED_USER_ACCEPTANCE_RESULT.md",
+    "snapshots/wp9/defender-quarantine.json",
+    "snapshots/wp9/candidate-identity.json",
+    "snapshots/wp9/source-baseline.json",
+    "snapshots/wp8r/",
+    "dist/qualification/wp8r-2026-10-31/build-manifest-qual-wp8r-2026-10-31.json",
+    "snapshots/installer_phase1r/qualification-2026-10-27.json",
+    "snapshots/installer_phase1s/qualification-2026-10-27.json"
+  ],
+  "preservation": {
+    "quarantined_files_restored": false,
+    "defender_history_deleted": false,
+    "real_time_protection_changed": false,
+    "exclusions_added": false,
+    "allowlisted_files": false,
+    "blocked_binary_executed": false,
+    "production_0_8_3_touched": false
+  }
+}

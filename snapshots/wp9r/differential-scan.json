@@ -1,0 +1,77 @@
+{
+  "purpose": "isolate what the current security intelligence reacts to, using read-only targeted scans",
+  "method": {
+    "command": "%ProgramFiles%\\Windows Defender\\MpCmdRun.exe -Scan -ScanType 3 -File <target> -DisableRemediation -ReturnHR",
+    "why_this_is_not_a_bypass": [
+      "real-time protection, cloud protection, tamper protection, PUA protection and every other Defender setting were left unchanged",
+      "no exclusion, allowlist or restore action was configured",
+      " '-DisableRemediation' only prevents the targeted scan from modifying the scanned file; detection reporting is unchanged",
+      "the intent is detection without destroying the control sample"
+    ],
+    "intelligence_version_during_scans": "1.463.66.0 (engine 1.1.26100.4, product 4.18.26090.9)",
+    "new_detections_recorded_after_scans": 0,
+    "detection_count_still_four": true
+  },
+  "targets": [
+    {
+      "id": "vendor_pyinstaller_bootloader",
+      "path": ".venv-ocr/Lib/site-packages/PyInstaller/bootloader/Windows-64bit-intel/run.exe",
+      "bytes": 311808,
+      "sha256": "581EA23EB35CEE8F9DF8835C892E91416DF95CA629B1A6050289AEA19390E08D",
+      "significance": "stock bundler loader, the executable code of every frozen engine",
+      "result": "found no threats"
+    },
+    {
+      "id": "shell_executable_wp9_install",
+      "path": "%TEMP%\\kilo\\wp9\\install\\TeikningayfirferdDEV.exe",
+      "bytes": 19675648,
+      "sha256": "CAE63DD37EA816F7726E691EBA55E241BF7C6FC10BD3093BDBC965377ABC03CB",
+      "significance": "the unsigned Tauri/Rust host that launched the engine",
+      "result": "found no threats"
+    },
+    {
+      "id": "engine_0_8_3_release_lineage",
+      "path": "%TEMP%\\kilo\\installer-0.8.3-extract\\engine\\bim_bridge.exe",
+      "bytes": 11301449,
+      "sha256": "ECA05D8B1F36094E81A486A82DC8F79567021EDF85A9DD037E02608897B60311",
+      "significance": "an earlier frozen engine of the same product that carries the same OCR package set (cv2, onnxruntime, rapidocr, PIL, pyclipper, yaml, charset_normalizer)",
+      "result": "found no threats"
+    },
+    {
+      "id": "engine_phase1r_ocr_qualified",
+      "path": "%TEMP%\\kilo\\installer-phase1r\\engine-final-authorized-a\\bim_bridge.exe",
+      "bytes": 11248830,
+      "sha256": "4FC39ED05E9916D14ADEC0BC9232BEC766BA8DA6DF03B7B92F32F47A43835EB2",
+      "significance": "OCR-qualified engine from the same packaging slice family",
+      "result": "found no threats"
+    },
+    {
+      "id": "engine_phase1s_ocr_qualified",
+      "path": "%TEMP%\\kilo\\installer-phase1s\\engine-authorized\\bim_bridge.exe",
+      "bytes": 11254435,
+      "sha256": "89B2A02FD0D9C77A923C3526D6D27EEBCD9314DCEFC2025EF31D1E817DF29B82",
+      "significance": "OCR-qualified engine, byte-identical repeat freeze evidence exists for this build",
+      "result": "found no threats"
+    },
+    {
+      "id": "engine_phase1_ocr_qualified",
+      "path": "%TEMP%\\kilo\\installer-phase1\\engine-authorized-final\\bim_bridge.exe",
+      "bytes": 11231188,
+      "sha256": "AB4F428103EAD7A6CEBF99C5BAE9FBD231827DF6EAE355B0273C1B26BEC2AD72",
+      "significance": "first OCR-qualified engine build",
+      "result": "found no threats"
+    }
+  ],
+  "findings": {
+    "not_the_bundler": "the stock PyInstaller bootloader, which is the executable code of the frozen engine, is not detected",
+    "not_the_shell": "the unsigned Tauri/Rust host executable is not detected",
+    "not_the_ocr_package_set": "three earlier OCR-bundled engine builds with the same declared package set are not detected",
+    "specific_to_this_build": "the verdict applies to the exact WP8-R engine content (or to a vendor-side entry for that exact hash); it does not generalise to the product family under the current intelligence"
+  },
+  "limitations": [
+    "a targeted MpCmdRun scan is not identical to real-time protection with cloud lookup; a negative result here does not prove the file would never be flagged on access",
+    "the flagged bytes are not available, so the decisive control experiment (rescanning the exact detected file under 1.463.66.0) cannot be run",
+    "a rebuild was deliberately not performed: the documented reproducible freeze means the same source and toolchain reproduce the same engine hash, so a rebuild would reproduce the flagged bytes and be blocked again, while generating a new detection and dirtying the build tree",
+    "no conclusion about intent (malicious versus incorrectly classified) follows from these results alone"
+  ]
+}

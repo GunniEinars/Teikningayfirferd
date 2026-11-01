@@ -900,6 +900,54 @@ this exact candidate; the historical `0xc0000005` root cause is unknown and is
 contained, not fixed. Final verdict **B**. Do not distribute, install over
 0.8.3, push or begin a later work package automatically.
 
+**WP9 controlled user acceptance (2026-10-31) is a read-only acceptance record;
+no production source changed.** It re-verified the exact WP8-R candidate hashes
+and reproduced the 44-sheet installed figures (44/44 identities, 2,983 native
+annotations, 13 equal comparisons, 1 finding, 4/4 OCR pages, 0 provider/VLM),
+the grounded assistant on ten question families, and accept/reject/restore at
+the append-only review contract level. Native Save As to an approved disposable
+destination is **NOT VERIFIED** (one native save wrote a test report into the OS
+default folder; the artifact was removed). During acceptance, Microsoft Defender
+quarantined the unsigned engine (`Trojan:Win32/Bearfoos.A!ml`, engine SHA-256
+`87ACC4D…`) and blocked a clean reinstall from being read or executed, making the
+product unusable on the tested managed Windows 11 host. Focused Python 251
+passed, Rust 173 passed (1 ignored), desktop and packaging contracts passed; the
+single-process full Python suite was not run. **Final verdict C — NO-GO** until
+the binaries are signed, the false positive is corrected or an approved
+enterprise allowlist is in place, and a new release-channel version greater than
+0.8.3 repeats the installed acceptance including native Save As and stop/resume.
+See `WP9_CONTROLLED_USER_ACCEPTANCE_RESULT.md` and `snapshots/wp9/`. Do not
+install over 0.8.3, distribute or push.
+
+**WP9-R Defender detection investigation and packaging review (2026-11-01) is a
+read-only investigation; no production source changed.** It establishes that the
+WP9 block is a Defender Antivirus malware classification
+(`Trojan:Win32/Bearfoos.A!ml`, threat 2147731250) of the frozen engine
+`engine/bim_bridge.exe` (SHA-256 `87ACC4D…`) alone — not SmartScreen, not Smart
+App Control (off), and not a WDAC user-mode policy. Four real-time detections
+followed the same bytes through a reinstall, a hash read and an out-of-`%TEMP%`
+extraction; `DidThreatExecute` is false and no scan (1006/1007) was involved. The
+event-2010 "cloud protection" reading in `snapshots/wp9/defender-quarantine.json`
+is corrected: 2010 is a security-intelligence update. The frozen engine's
+executable code (`.text`/`.data`/`.pdata`) is byte-identical to the stock
+PyInstaller 6.22.3 bootloader; 67 native binaries are all attributable to CPython,
+Microsoft or declared PyPI packages, the three OCR models hash-match, and no
+persistence, script, extra executable or unexpected network path exists. Under
+current intelligence the stock bootloader, the unsigned shell and four earlier
+engines (including OCR-bundled builds) scan clean, so the verdict is specific to
+this build. An incorrect classification is the leading but **unproven**
+hypothesis; a rebuild cannot help because the freeze is reproducible to the same
+bytes. Microsoft submission is prepared but **not made** (no transmission
+authorization) and no determination exists; no code-signing certificate (nothing
+with the Code Signing EKU in either certificate store) and no signing step or
+Tauri signing configuration exists, and signing would not by itself clear a
+malware verdict.
+Verdict **B — INVESTIGATION COMPLETE; VENDOR OR SECURITY APPROVAL PENDING**. Do
+not install the blocked build, do not add exclusions or allowlists, do not
+repack/rename the engine, and do not treat a clean scan of a different hash as
+safety. See `WP9R_DEFENDER_SECURITY_AND_PACKAGING_RESULT.md` and
+`snapshots/wp9r/`.
+
 ## Documentation is a release gate
 
 Every change that alters behaviour, commands, architecture, versions, or

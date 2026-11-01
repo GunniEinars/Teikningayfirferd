@@ -1,0 +1,112 @@
+[
+  {
+    "question": "Hversu margar athugasemdir fundust?",
+    "exit": 0,
+    "intent": "findings.count",
+    "status": "answered",
+    "answer_is": "Samtals er 1 athugasemd skráð. Í gildandi niðurstöðu: 1. Eldri/úreltar: 0. Staða í gildandi niðurstöðu: óyfirfarið: 1.",
+    "warnings_is": [],
+    "item_count": 0,
+    "evidence_links": 0,
+    "errors": null
+  },
+  {
+    "question": "Hversu margir samanburðir voru gerðir?",
+    "exit": 0,
+    "intent": "comparisons.count",
+    "status": "answered",
+    "answer_is": "Skráðir eru 13 samanburðir í gildandi niðurstöðu: jafnir: 13.",
+    "warnings_is": [],
+    "item_count": 1,
+    "evidence_links": 0,
+    "errors": null
+  },
+  {
+    "question": "Var OCR notað?",
+    "exit": 0,
+    "intent": "coverage.ocr",
+    "status": "answered",
+    "answer_is": "Já, staðbundið OCR var notað: 4 af 4 síðum sem þurftu aðra lestur voru OCR-aðar. OCR var unnið á 4 af 4 svæðum. Engir málsetningartextar fundust með OCR.",
+    "warnings_is": [],
+    "item_count": 1,
+    "evidence_links": 0,
+    "errors": null
+  },
+  {
+    "question": "Hvað er eftir að yfirfara?",
+    "exit": 0,
+    "intent": "findings.pending",
+    "status": "answered",
+    "answer_is": "1 athugasemd í gildandi niðurstöðu bíður yfirferðar.",
+    "warnings_is": [],
+    "item_count": 1,
+    "evidence_links": 1,
+    "errors": null
+  },
+  {
+    "question": "Hvaða teikningar eru með óleyst atriði?",
+    "exit": 0,
+    "intent": "drawings.unresolved",
+    "status": "answered",
+    "answer_is": "1 teikning er með opin eða óyfirfarin atriði (1 atriði samtals). Auk þess eru 43 opin greiningarspurningar skráðar; þær eru ekki athugasemdir og eru ekki staðfesting á villu.",
+    "warnings_is": [],
+    "item_count": 1,
+    "evidence_links": 0,
+    "errors": null
+  },
+  {
+    "question": "Hvað gat kerfið ekki yfirfarið?",
+    "exit": 0,
+    "intent": "coverage.limitations",
+    "status": "answered",
+    "answer_is": "Þekja: greining lokið með athugasemdum (44 af 44 síðum metnar). OCR: 4 af 4 síðum voru OCR-aðar. 43 opnar greiningarspurningar eru skráðar. Staðbundið VLM var ekki notað. Verkfræðileg þekja er ekki full: V2 þekja er hlutlæg. Niðurstöður ná aðeins til þeirra samanburða sem voru gerðir; þær staðfesta ekki hönnunina í heild.",
+    "warnings_is": [],
+    "item_count": 1,
+    "evidence_links": 0,
+    "errors": null
+  },
+  {
+    "question": "Hvað fannst í teikningu C10.031?",
+    "exit": 0,
+    "intent": "overview.summary",
+    "status": "answered",
+    "answer_is": "Fyrir teikningu C10.031: Í yfirferðinni er 1 skráð athugasemd. Í gildandi niðurstöðu: 1. Eldri/úreltar: 0. Staða í gildandi niðurstöðu: 1 óyfirfarin, 0 samþykkt, 0 hafnað. Engir samanburðir eru skráðir í gildandi niðurstöðu. Þekja: greining lokið með athugasemdum (44 af 44 síðum metnar). Verkfræðileg þekja er ekki full: V2 þekja er hlutlæg. Engir samanburðir voru gerðir; það er ekki staðfesting á því að teikningasafnið sé gallalaust.",
+    "warnings_is": [],
+    "item_count": 1,
+    "evidence_links": 0,
+    "errors": null
+  },
+  {
+    "question": "Hvað fannst í merkingu U2?",
+    "exit": 0,
+    "intent": "overview.summary",
+    "status": "answered",
+    "answer_is": "Fyrir auðkennið U2: Engar athugasemdir eru skráðar í þessari yfirferð. Skráðir eru 6 samanburðir: jafnir: 6. Þekja: greining lokið með athugasemdum (44 af 44 síðum metnar). Verkfræðileg þekja er ekki full: V2 þekja er hlutlæg. Þekja er ekki full. Fjarvera athugasemda er ekki sönnun þess að teikningasafnið sé gallalaust.",
+    "warnings_is": [],
+    "item_count": 1,
+    "evidence_links": 0,
+    "errors": null
+  },
+  {
+    "question": "Hvað fannst í merkingu U9?",
+    "exit": 0,
+    "intent": "overview.summary",
+    "status": "not_found",
+    "answer_is": "Ég finn ekki auðkennið „U9“ í þessari yfirferð. Athugaðu auðkennið eða spurðu um aðra teikningu.",
+    "warnings_is": [],
+    "item_count": 0,
+    "evidence_links": 0,
+    "errors": null
+  },
+  {
+    "question": "Hversu margar athugasemdir voru hafnaðar?",
+    "exit": 0,
+    "intent": "findings.rejected",
+    "status": "answered",
+    "answer_is": "0 athugasemdum hefur verið hafnað. Hafnaðar athugasemdir eru varðveittar í yfirferðarsögunni og eru ekki taldar með í sjálfgefna virka listanum.",
+    "warnings_is": [],
+    "item_count": 0,
+    "evidence_links": 0,
+    "errors": null
+  }
+]

@@ -1,0 +1,70 @@
+{
+  "verified_at_utc": "2026-11-01T03:05:00Z",
+  "method": "every hash below was recomputed from the artifact on disk in this session; none is copied from a report",
+  "candidate": "Teikningayfirferð DEV 0.5.3 qualification wp8r-2026-10-31",
+  "build_manifest": {
+    "path": "dist/qualification/wp8r-2026-10-31/build-manifest-qual-wp8r-2026-10-31.json",
+    "sha256": "911A71BE59DCFDB32346B7BBCE3D001C455EE670994CEA7CCC5F224FD2428E7E",
+    "source_commit": "ad8ead8fda19a23121d175c001a19c3afc1388df",
+    "source_dirty": false,
+    "built_at_utc": "2026-10-31T21:07:47.6192838Z",
+    "channel": "qualification",
+    "mode": "installed",
+    "build_id": "qual-wp8r-2026-10-31"
+  },
+  "artifacts": [
+    {
+      "artifact": "installer",
+      "path": "dist/qualification/wp8r-2026-10-31/Teikningayfirferd-Setup-0.5.3-qual-wp8r-2026-10-31-x64.exe",
+      "bytes": 122094056,
+      "sha256": "F8040E29902039C3CB342F7E70DB399E770ED4E381476FBF002EBA2E3946DD02",
+      "manifest_sha256": "F8040E29902039C3CB342F7E70DB399E770ED4E381476FBF002EBA2E3946DD02",
+      "match": true,
+      "present_now": true,
+      "authenticode": "NotSigned"
+    },
+    {
+      "artifact": "shell executable",
+      "path": "TeikningayfirferdDEV.exe (installed root)",
+      "bytes": 19675648,
+      "sha256": "CAE63DD37EA816F7726E691EBA55E241BF7C6FC10BD3093BDBC965377ABC03CB",
+      "manifest_sha256": "CAE63DD37EA816F7726E691EBA55E241BF7C6FC10BD3093BDBC965377ABC03CB",
+      "match": true,
+      "present_now": true,
+      "authenticode": "NotSigned"
+    },
+    {
+      "artifact": "frozen engine executable",
+      "path": "engine/bim_bridge.exe (installed root)",
+      "bytes": 11449977,
+      "sha256": "87ACC4D2C4AA8E878D49DAA205898D99800917B215E383DC3F0213E5F26C017A",
+      "manifest_sha256": "87ACC4D2C4AA8E878D49DAA205898D99800917B215E383DC3F0213E5F26C017A",
+      "match_before_quarantine": true,
+      "present_now": false,
+      "present_now_note": "removed by Microsoft Defender from every known extraction on this host; the bytes are not readable or executable",
+      "authenticode": "not signed by the build pipeline; not verifiable now",
+      "cross_check": "Defender event 2050 records the same SHA-256 for the uploaded sample (snapshots/wp9r/defender-detection.json)"
+    },
+    {
+      "artifact": "engine tree",
+      "files": 128,
+      "sha256": "7d2fd7c6a7fbc38409b0fac8274b1a7b5a279ddd1d6f18813538f7a6d8f03e12",
+      "manifest_sha256": "7d2fd7c6a7fbc38409b0fac8274b1a7b5a279ddd1d6f18813538f7a6d8f03e12",
+      "match": true,
+      "files_present_now": 127,
+      "bytes_present_now": 292241773,
+      "missing_file": "engine/bim_bridge.exe"
+    }
+  ],
+  "ocr_qualification_marker": {
+    "path": "engine/_internal/bim_engine/ocr_models/QUALIFICATION_AUTHORIZED",
+    "bytes": 1954,
+    "sha256": "39F0A397AAFDF6831ADE5F799E40F2373708275E6F6626EC714E75B048890098",
+    "manifest_sha256": "39F0A397AAFDF6831ADE5F799E40F2373708275E6F6626EC714E75B048890098",
+    "match": true
+  },
+  "incident_identity": {
+    "same_artifact_as_wp9": true,
+    "conclusion": "the detection concerns this exact 0.5.3 qualification build; it is not a different rebuilt executable"
+  }
+}

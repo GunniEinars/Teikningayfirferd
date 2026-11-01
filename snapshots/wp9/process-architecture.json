@@ -1,0 +1,59 @@
+{
+  "recorded_at_utc": "2026-10-31T23:00:00Z",
+  "installed_architecture_observed": {
+    "shell_process": "TeikningayfirferdDEV.exe (Tauri/WebView2, hosts no Python)",
+    "per_step_worker": "one engine/bim_bridge.exe child per pipeline step",
+    "observed_worker_count_at_a_time": 1,
+    "observed_worker_example": {
+      "process": "bim_bridge.exe",
+      "started_at_utc": "2026-10-31T22:35:52Z",
+      "parent": "TeikningayfirferdDEV.exe"
+    },
+    "worker_lifetime": "short-lived; exits after each extract/index/detect/visual invocation",
+    "cross_project_reuse": "none observed"
+  },
+  "code_owners_inspected": {
+    "job_spawn_and_exit_detection": "desktop/src-tauri/src/jobs.rs",
+    "child_containment": "desktop/src-tauri/src/job_object.rs (JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE)",
+    "run_liveness_lease": "bim_review_engine/bim_engine/run_liveness.py",
+    "recovery_command": "desktop/bridge/bim_bridge.py run-recover",
+    "shell_reconciliation": "desktop/src-tauri/src/commands.rs reconcile_interrupted_run",
+    "startup/project-open reconciliation": "desktop/src/state.ts"
+  },
+  "failure_detection_and_status": {
+    "worker_exit": "try_wait/status.success path in the shell",
+    "core_run_states": ["running", "completed", "failed", "stopped", "interrupted", "partial"],
+    "missing_lease": "legacy path; only a run older than the stale threshold is reconciled",
+    "live_worker": "a probe never steals an active worker",
+    "completed_at_on_interruption": "cleared; an interrupted run never retains a previous completion timestamp",
+    "duplicate_protection": "extract/index/detect retried idempotently; run pages, findings and comparisons preserved"
+  },
+  "wp9_crash_and_recovery_observations": {
+    "intentional_kill_test_run_this_session": false,
+    "reason": "the installed engine was quarantined before the kill/recovery step",
+    "observed_after_quarantine": [
+      "a review start showed a transient 'Í gangi' state with no worker process",
+      "within under ~30 s the UI returned to the previously persisted completed-with-limits state",
+      "the runs table still contained only the original completed run; no false completed run was fabricated",
+      "the relaunched UI reported local OCR unavailable",
+      "the exact user-visible error toast was not captured"
+    ],
+    "prior_evidence": {
+      "source": "snapshots/wp8r/r1-crash-recovery.json and snapshots/wp8r/installed-r1.json",
+      "verified": [
+        "a live worker is not stolen",
+        "a killed worker becomes interrupted with completed_at null",
+        "app restart reconciles an abandoned run",
+        "retry is idempotent and preserves counts",
+        "accepted reviewer decisions are preserved"
+      ]
+    }
+  },
+  "historical_native_crash": {
+    "signature": "0xc0000005 in python312.dll",
+    "root_cause_status": "unknown and unresolved",
+    "wp8r_controlled_repetition": "5 full reviews, no crash",
+    "wp9": "no native access violation observed; the engine was blocked by Defender instead",
+    "claim": "contained by per-step process boundaries and job objects; not fixed"
+  }
+}

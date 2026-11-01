@@ -1,0 +1,59 @@
+{
+  "recorded_at_utc": "2026-10-31T23:00:00Z",
+  "identities": {
+    "qualification_candidate": {
+      "product_name": "Teikningayfirferð DEV",
+      "identifier": "is.bimreview.teikningar.dev",
+      "main_binary": "TeikningayfirferdDEV.exe",
+      "version": "0.5.3",
+      "data_root": "%LOCALAPPDATA%\\Teikningayfirferd-DEV",
+      "channel": "qualification",
+      "is_a_release": false
+    },
+    "installed_release": {
+      "product_name": "Teikningayfirferð",
+      "identifier": "is.bimreview.teikningar",
+      "version": "0.8.3",
+      "install_location_registry": "%LOCALAPPDATA%\\Teikningayfirferð",
+      "data_root": "%LOCALAPPDATA%\\Teikningayfirferd",
+      "touched_by_wp9": false,
+      "data_root_last_write_utc": "2026-10-29T01:14:39Z"
+    }
+  },
+  "version_ordering": {
+    "candidate_version": "0.5.3",
+    "installed_version": "0.8.3",
+    "same_identity_as_installed": false,
+    "unintended_downgrade_risk": "the DEV candidate cannot replace the release because its identifier and product name differ; a release built from the current source without -Version would be 0.5.3 and is lower than 0.8.3",
+    "allow_downgrades": false,
+    "conclusion": "A pilot release must be built on the release channel with a new immutable version greater than 0.8.3. The 0.5.3 qualification artifact must not be promoted or installed over 0.8.3."
+  },
+  "upgrade_semantics_inspected": {
+    "nsis_hook": "desktop/src-tauri/nsis/engine_upgrade_hooks.nsh",
+    "hook_action": "removes only $INSTDIR\\engine before the new payload is copied",
+    "user_data_location": "project databases, drawings and settings live under %LOCALAPPDATA%; the hook does not touch them",
+    "interrupted_install_recovery": "engine absent until the installer is re-run; documented in the hook",
+    "stale_engine_modules_after_upgrade": "prevented by the pre-install removal of the application-owned engine directory",
+    "gate_test": "desktop/packaging/installer_hooks.tests.ps1",
+    "gate_result": "PASSED (both installed channels remove the app-owned engine, preserve user data, refuse downgrades)"
+  },
+  "isolated_install_test": {
+    "installer_exit_code": 0,
+    "target": "%TEMP%\\kilo\\wp9\\install",
+    "main_executable_sha256": "CAE63DD37EA816F7726E691EBA55E241BF7C6FC10BD3093BDBC965377ABC03CB",
+    "main_executable_matches_manifest": true,
+    "engine_files_written": 128,
+    "engine_execution": "blocked by Windows Defender immediately after installation (see defender-quarantine.json)"
+  },
+  "not_verified": [
+    "an actual upgrade over the installed 0.8.3 (deliberately not performed; production must not be touched)",
+    "uninstall and rollback behaviour against a real user profile (deliberately not performed)",
+    "a release-channel build with a new version greater than 0.8.3"
+  ],
+  "data_safety": {
+    "production_data_written": false,
+    "production_data_read": "read-only directory metadata and settings paths were inspected",
+    "demo21_or_project_registry_modified": false,
+    "test_roots_are_disposable": true
+  }
+}

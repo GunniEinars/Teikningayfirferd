@@ -1,0 +1,85 @@
+{
+  "candidate": "Teikningayfirferð DEV 0.5.3 qualification wp8r-2026-10-31",
+  "session": "2026-10-31T22:33Z to 22:55Z, isolated Windows desktop session, temp roots only",
+  "project": {
+    "name": "WP9-ACCEPT",
+    "project_id": "prj-18e3be24580a7440",
+    "run_id": "run-20261031-223540-681da08a",
+    "source_pdfs": 44,
+    "source_bytes": 8093116,
+    "source_root_hash": "0907fde979d5c5a6919001ee6377c8afd9ff734a5f372f6aba1b6850de05d345",
+    "creation_path": "native New Project wizard, native Select Folder picker, manual metadata",
+    "identity_fields": {
+      "project_number": "17184",
+      "discipline": "Burðarvirki"
+    }
+  },
+  "A_create_project": {
+    "status": "VERIFIED",
+    "observations": [
+      "native folder picker selected the isolated folder",
+      "wizard reported 44 PDF-teikningar fundust",
+      "manual metadata path was used (no provider, no API key)",
+      "project card and metadata rendered with the selected folder and 44 PDFs"
+    ]
+  },
+  "B_local_full_review": {
+    "status": "VERIFIED",
+    "status_text": "Lokið með takmörkunum",
+    "observations": [
+      "V2 local mode selected by default; no DeepSeek/API key/cloud consent used",
+      "44 / 44 pages read",
+      "2983 native annotations",
+      "13 saved comparisons, all equal_comparable",
+      "1 deterministic finding, 0 visual findings",
+      "4 pages required OCR; 4/4 OCR completed",
+      "43 open conditional items honestly disclosed",
+      "0 external provider requests, 0 VLM",
+      "results persisted in the isolated project database"
+    ]
+  },
+  "C_inspect_engineering_evidence": {
+    "status": "PARTIALLY VERIFIED",
+    "verified": [
+      "Results view rendered the comparison table (13 rows) with drawing pair, property, values, page/coordinates and 'Skoða samanburð'",
+      "equal comparisons were labelled 'Samanburði lokið — gildi samsvara' and were not presented as defects",
+      "finding row rendered with class, data quality, severity and 'Opna í teikningayfirferð'",
+      "coverage card, OCR counts, open conditional items and limitations rendered"
+    ],
+    "not_exercised_this_session": [
+      "opening the two-sided comparison viewer and verifying source/target highlighting",
+      "opening the finding in the drawing review workspace"
+    ],
+    "prior_evidence": "WP8-R exercised both on the same candidate build before the Defender block"
+  },
+  "D_review_decisions": {
+    "status": "VERIFIED AT THE ENGINE CONTRACT LEVEL; UI NOT EXERCISED THIS SESSION",
+    "engine_level": {
+      "sequence": ["unreviewed -> accepted", "accepted -> rejected", "rejected -> accepted"],
+      "events": 3,
+      "append_only": true,
+      "same_finding_fingerprint_preserved": "93480cf8aa2f78a34d7190244e46d55e1d2e922c991c4986bb06d9b188f35382",
+      "reviewer_identity": "local Windows account derived by the backend",
+      "revision_counter": [1, 2, 3]
+    },
+    "ui_level": "not exercised after quarantine; WP8-R recorded an accepted finding with a note on this candidate"
+  },
+  "E_ask_about_the_review": {
+    "status": "VERIFIED AT THE ENGINE CONTRACT LEVEL; UI SECTION PRESENT",
+    "questions_answered": 10,
+    "unknown_identifier_refused": true,
+    "scoped_answers_stay_scoped": true,
+    "evidence_file": "snapshots/wp9/assistant-checks.json",
+    "note": "The Results view exposed the Spyrja um yfirferðina section and quick questions; the UI interaction itself was not repeated after the engine was quarantined."
+  },
+  "F_stop_and_recover": {
+    "status": "NOT VERIFIED THIS SESSION",
+    "reason": "the installed engine was quarantined before this step could be run",
+    "prior_evidence": "WP8-R verified durable stop/resume, restart reconciliation, no duplicate findings and preserved review on the same candidate build (snapshots/wp8r/)"
+  },
+  "provider_activity": {
+    "external_provider_requests": 0,
+    "visual_model_responses": 0,
+    "note": "no API key configured; the review ran in local offline mode"
+  }
+}

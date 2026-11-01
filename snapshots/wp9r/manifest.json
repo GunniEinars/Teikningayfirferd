@@ -1,0 +1,46 @@
+{
+  "wp9r_evidence_manifest": {
+    "report": "WP9R_DEFENDER_SECURITY_AND_PACKAGING_RESULT.md",
+    "verdict": "B - INVESTIGATION COMPLETE; VENDOR OR SECURITY APPROVAL PENDING",
+    "recorded_at_utc": "2026-11-01T03:15:00Z",
+    "deliverable_map": {
+      "1_exact_source_and_candidate_baseline": ["source-baseline.json", "artifact-identity.json"],
+      "2_defender_detection_and_event_details": ["defender-detection.json"],
+      "3_affected_file_and_hash_matrix": ["artifact-identity.json", "differential-scan.json"],
+      "4_static_binary_and_dependency_provenance": ["dependency-sbom.json", "bootloader-provenance.json", "engine-payload-inventory.json"],
+      "5_bundler_and_build_process_review": ["bootloader-provenance.json", "supply-chain-review.json"],
+      "6_approved_comparative_build_results": ["differential-scan.json"],
+      "7_malware_versus_false_positive_assessment": ["defender-mechanisms.json", "supply-chain-review.json", "differential-scan.json"],
+      "8_official_microsoft_submission_status": ["microsoft-submission-package.json"],
+      "9_signing_readiness_and_required_approval": ["signing-readiness.json"],
+      "10_release_safety_and_integrity_status": ["acceptance-gates.json", "artifact-identity.json"],
+      "11_outstanding_wp9_acceptance_items": ["../WP9R_DEFENDER_SECURITY_AND_PACKAGING_RESULT.md section 10"],
+      "12_minimal_next_step": ["../WP9R_DEFENDER_SECURITY_AND_PACKAGING_RESULT.md section 12"]
+    },
+    "supporting": ["qa-audit-events.json"],
+    "files": [
+      "acceptance-gates.json",
+      "artifact-identity.json",
+      "bootloader-provenance.json",
+      "defender-detection.json",
+      "defender-mechanisms.json",
+      "dependency-sbom.json",
+      "differential-scan.json",
+      "engine-payload-inventory.json",
+      "manifest.json",
+      "microsoft-submission-package.json",
+      "qa-audit-events.json",
+      "signing-readiness.json",
+      "source-baseline.json",
+      "supply-chain-review.json"
+    ],
+    "notes": [
+      "No production source, test, schema, comparator, provider, OCR-model, installer-policy or desktop file was modified.",
+      "No Defender setting, exclusion, allowlist or restore action was changed; Defender history was preserved.",
+      "No binary was executed from the quarantined bytes and nothing was uploaded.",
+      "Client-identifying drawing paths are redacted in all files here.",
+      "The report file matches the local .git/info/exclude rule /WP*_RESULT.md; use git add -f to commit it, as for earlier WP reports.",
+      "snapshots/wp9r/ is not ignored."
+    ]
+  }
+}

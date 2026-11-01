@@ -1,0 +1,35 @@
+{
+  "recorded_at_utc": "2026-10-31T23:00:00Z",
+  "incidents": [
+    {
+      "id": "I-1",
+      "severity": "release-blocker",
+      "summary": "Windows Defender quarantined the installed engine and then blocked the freshly reinstalled engine.",
+      "details": "See snapshots/wp9/defender-quarantine.json. Detection Trojan:Win32/Bearfoos.A!ml (ID 2147731250) on engine SHA-256 87ACC4D2C4AA8E878D49DAA205898D99800917B215E383DC3F0213E5F26C017A at 2026-10-31T22:40:33Z. A fresh install to an isolated root was detected and blocked at 22:41:55Z.",
+      "containment": "The application did not report a false successful report or a fabricated completed run. It could not execute the engine."
+    },
+    {
+      "id": "I-2",
+      "severity": "test-procedure",
+      "summary": "The first native Save As wrote a test report into the OS default OneDrive folder.",
+      "details": "The native dialog opened in the OS default folder. The harness clicked Save before a destination could be verified. The file was a 283,015-byte, 6-page management report created at 22:38:21Z. Ownership was established by creation time and name; the file was removed and the folder rechecked.",
+      "containment": "No client drawing content is included in this evidence; the client folder name is omitted from the repository artifacts."
+    },
+    {
+      "id": "I-3",
+      "severity": "observation",
+      "summary": "A review start with the quarantined engine showed a transient running state.",
+      "details": "The UI displayed 'Í gangi' for under ~30 s with no worker process, then returned to the previously persisted completed-with-limits state. No new run row was created. The exact error text was not captured.",
+      "containment": "No permanent misleading running state and no false completed run were observed."
+    }
+  ],
+  "data_safety": {
+    "production_data_modified": false,
+    "production_app_launched": false,
+    "demo21_modified": false,
+    "installed_0_8_3_overwritten": false,
+    "repository_source_modified": false,
+    "commits_created": false,
+    "pushed": false
+  }
+}

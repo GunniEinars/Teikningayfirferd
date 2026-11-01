@@ -4,6 +4,59 @@ Factual version history. Historical benchmark outcomes and limitations are
 preserved as recorded; they are not rewritten. Where a phase produced a report,
 the report file is named.
 
+## WP9-R - DEFENDER DETECTION INVESTIGATION AND TRUSTED PACKAGING (unreleased; 2026-11-01)
+
+Record: `WP9R_DEFENDER_SECURITY_AND_PACKAGING_RESULT.md`, `snapshots/wp9r/`.
+Read-only investigation; no production source, test, schema, comparator,
+provider, OCR-model, installer-policy or desktop change. Confirmed the incident is
+a Defender Antivirus malware classification (`Trojan:Win32/Bearfoos.A!ml`, threat
+2147731250, four real-time detections, `DidThreatExecute=false`) of the frozen
+engine `engine/bim_bridge.exe` (SHA-256 `87ACC4D…`) only, and separated it from
+SmartScreen (not the mechanism), Smart App Control (off), WDAC user-mode policy
+(none) and the enterprise ASR untrusted-executable rule (audit mode, fires for
+every unsigned local build). Corrected the WP9 event-2010 reading: it is a
+security-intelligence update, not a cloud lookup. Static review: the frozen
+engine's `.text`/`.data`/`.pdata` are byte-identical to the stock PyInstaller
+6.22.3 bootloader and match the wheel RECORD digest; 67 native binaries are all
+attributable to CPython, Microsoft or declared PyPI packages; three OCR models
+hash-match the pinned manifest; one executable, no scripts, no runtime hooks, no
+persistence, no unexpected network path. Read-only targeted scans under current
+intelligence found no threat for the stock bootloader, the unsigned shell or four
+earlier engines (including OCR-bundled builds), so the verdict is specific to this
+build; a rebuild was not performed because the reproducible freeze reproduces the
+same bytes. Microsoft submission package prepared but **not submitted** (no
+transmission authorization, no determination); no code-signing credential,
+configuration or build step exists, and signing would not by itself remove an
+antivirus verdict. Acceptance gates: 7 passed, 3 partial, 2 blocked on external
+approval. **Verdict B — INVESTIGATION COMPLETE; VENDOR OR SECURITY APPROVAL
+PENDING.** Do not install the blocked build, add exclusions, repack the engine or
+treat a different clean hash as safety.
+
+## WP9 - CONTROLLED USER ACCEPTANCE AND RELEASE DECISION (unreleased; 2026-10-31)
+
+Record: `WP9_CONTROLLED_USER_ACCEPTANCE_RESULT.md`, `snapshots/wp9/`.
+Read-only acceptance of the exact WP8-R candidate; no production source, schema,
+comparator, provider, OCR-model or installer-policy change. The candidate hashes
+were re-verified (installer `F8040E29…`, shell `CAE63DD…`, engine `87ACC4D…`,
+128-file tree `7d2fd7c6…`). A fresh installed 44-sheet review reproduced 44/44
+identities, 2,983 native annotations, 13 equal comparisons, 1 deterministic
+finding, 4/4 OCR pages and 0 provider/VLM activity. The grounded assistant was
+verified on ten question families (including a scoped drawing, mark `U2`, an
+unknown mark `U9` refusal and rejected findings), and accept/reject/restore was
+verified at the append-only review contract level. The Save As guard passes, but
+native Save As to an approved disposable destination is **NOT VERIFIED**. During
+acceptance Microsoft Defender quarantined the unsigned engine as
+`Trojan:Win32/Bearfoos.A!ml` (engine SHA-256 `87ACC4D…`) and subsequently blocked
+a clean reinstall from being read or executed; the product cannot run on the
+tested managed Windows 11/Defender host. The historic `0xc0000005` root cause
+remains unknown and contained only. Focused Python 251 passed, Rust 173 passed
+(1 ignored), desktop and packaging contracts passed; the single-process full
+Python suite was not run. **Final verdict C — NO-GO** until the binaries are
+signed, the false positive is corrected or an approved enterprise allowlist is
+in place, and a new release-channel version greater than 0.8.3 repeats the
+installed acceptance (including native Save As and stop/resume). Do not install
+over 0.8.3, distribute or push.
+
 ## WP8-R - RUNTIME RELIABILITY AND OCR QUALIFICATION (unreleased; 2026-10-31)
 
 Record: `WP8R_RUNTIME_RELIABILITY_AND_OCR_QUALIFICATION_RESULT.md`,

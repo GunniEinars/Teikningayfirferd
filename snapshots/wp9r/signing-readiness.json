@@ -1,0 +1,52 @@
+{
+  "purpose": "establish what signing exists, what is missing and exactly where it would be inserted",
+  "current_state": {
+    "installer_authenticode": "NotSigned",
+    "shell_authenticode": "NotSigned",
+    "engine_authenticode": "not signed by the build pipeline (build_release.ps1 contains no signing step); file not verifiable after quarantine",
+    "code_signing_certificates_current_user": "none with the Code Signing EKU (the two certificates present are a CN=localhost development certificate and a Windows Hello / login.windows.net device identity)",
+    "code_signing_certificates_local_machine": "none with the Code Signing EKU (the seven certificates present are device, client-authentication and server-authentication identities)",
+    "tauri_signing_configuration": "none of the four Tauri configurations (desktop/src-tauri/tauri.conf.json, tauri.installer.conf.json, tauri.qualification.conf.json, tauri.webview2-offline.conf.json) defines a certificate, certificateThumbprint, digestAlgorithm, timestampUrl or signCommand; bundle.windows contains only webviewInstallMode, allowDowngrades and nsis",
+    "documented_policy": "BUILD.md states the setup is unsigned unless the operator signs it and that a SmartScreen warning must not be suppressed"
+  },
+  "required_prerequisites_not_available": [
+    "an organization-approved Windows code-signing certificate or enterprise signing service that this product is permitted to use",
+    "an approved key-custody process (HSM, token or signing service) and named responsible role",
+    "approval to record the signer identity and signature status in the build manifest and release records"
+  ],
+  "artifacts_that_must_be_signed": [
+    "engine/bim_bridge.exe (the artefact that was quarantined)",
+    "TeikningayfirferdDEV.exe / Teikningayfirferd.exe (the shell that launches it)",
+    "the NSIS installer executable"
+  ],
+  "insertion_points": [
+    {
+      "step": "engine",
+      "where": "immediately after the PyInstaller freeze and before the engine is staged into desktop/src-tauri/engine",
+      "why": "the staged tree hash and the manifest engine hash must describe the signed bytes"
+    },
+    {
+      "step": "shell",
+      "where": "after the Tauri build produces the executable and before NSIS packages it (or through bundle.windows.signCommand)",
+      "why": "the installer must embed the signed shell"
+    },
+    {
+      "step": "installer",
+      "where": "after NSIS produces the setup, before SHA256SUMS.txt and the build manifest are finalised",
+      "why": "the recorded installer hash must be the hash of the signed installer"
+    }
+  ],
+  "verification_requirements": [
+    "signtool verify /pa /all on each artefact and Get-AuthenticodeSignature Status = Valid",
+    "RFC3161 timestamp authority configured so signatures outlive the certificate",
+    "signature status, signer subject, thumbprint and timestamp authority recorded in the build manifest",
+    "a build gate that fails when signing was requested but an artefact is unsigned or invalid",
+    "a pre-install verification step (or installer-time check) that refuses a tampered or unsigned engine"
+  ],
+  "explicit_non_actions": [
+    "no self-signed certificate was created or used",
+    "no certificate was purchased and no signing service was enrolled",
+    "no signing was used to alter detection behaviour"
+  ],
+  "conclusion": "production signing is not implemented because the organization-approved credential and process are not available in this environment. The technical insertion points and gates are identified and ready."
+}

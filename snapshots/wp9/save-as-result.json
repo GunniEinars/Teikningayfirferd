@@ -1,0 +1,63 @@
+{
+  "recorded_at_utc": "2026-10-31T23:00:00Z",
+  "result": "NOT VERIFIED FOR AN APPROVED DISPOSABLE DESTINATION",
+  "attempts": [
+    {
+      "attempt": 1,
+      "intent": "open the native Save As dialog and save the generated PDF",
+      "dialog": "native Windows Save As (#32770), owned by the installed candidate",
+      "default_folder": "the OS default save folder (a OneDrive path; the client folder name is deliberately omitted here)",
+      "action": "Save accepted with the suggested file name",
+      "generated_file": {
+        "kind": "management report",
+        "size_bytes": 283015,
+        "ui_page_count": 6,
+        "created_at": "2026-10-31T22:38:21Z",
+        "modified_at": "2026-10-31T22:38:27Z",
+        "destination_was_approved": false
+      },
+      "cleanup": "the test artifact was removed after ownership was established by creation time, name and the save action; the folder was rechecked and no test PDF remains",
+      "content_verification": "not performed before removal"
+    },
+    {
+      "attempt": 2,
+      "intent": "save to the disposable directory",
+      "method": "the full destination path was placed in the file-name field and the Save button was clicked",
+      "field_observed_value": "the full destination path",
+      "result": "the dialog closed, but no file was created at the destination",
+      "cause": "the engine had already been quarantined by Windows Defender at 22:40:33; the report builder could not run",
+      "destination_was_approved": true,
+      "file_created": false
+    }
+  ],
+  "positive_finding": "Attempt 1 proves the native dialog -> Tauri command -> installed engine -> PDF write path can execute on this candidate; it does not satisfy the approved-destination requirement and its content was not inspected.",
+  "guard": {
+    "script": "desktop/packaging/save_as_guard.ps1",
+    "tests": "desktop/packaging/save_as_guard.tests.ps1",
+    "status": "PASSED",
+    "properties": [
+      "inside target accepted and normalised",
+      "outside target refused",
+      "parent traversal refused",
+      "root itself refused",
+      "existing file never overwritten",
+      "actual saved path/length/SHA-256 recorded",
+      "hash mismatch fails closed",
+      "cleanup refuses an outside path"
+    ]
+  },
+  "builder_check_not_native_acceptance": {
+    "engine": "source bridge (repository), not the installed frozen engine",
+    "output": "46 pages, 1 finding, 12 evidence images, SHA-256 b06a851e2021f3a1b819ad52d393d418bf919f9cb9e722203781f0c618d23e54",
+    "truthful_content_checks": {
+      "claims_full_coverage": false,
+      "has_limitation_text": true,
+      "has_ocr_text": true,
+      "has_v2_partial_text": true,
+      "mentions_equal_comparisons": true,
+      "mentions_differences": false
+    },
+    "why_not_acceptance": "a Python/source export is not a native-dialog Save As and is not attributed to the installed candidate"
+  },
+  "required_to_close": "On a Defender-remediated candidate, open a completed review, use the native Save As dialog, select an approved disposable folder, confirm the exact path, save, verify the PDF exists only there, open it, verify page count, engineering figures, evidence and coverage statements, record the SHA-256, and remove the artifact."
+}

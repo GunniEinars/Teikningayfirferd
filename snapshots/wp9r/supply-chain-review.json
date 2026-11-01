@@ -1,0 +1,46 @@
+{
+  "purpose": "static supply-chain review of the frozen engine and installer produced from commit ad8ead8",
+  "scope": "read-only; no file executed, no network fetch of package metadata, no new dependency platform introduced",
+  "items": [
+    {"item": "python interpreter", "finding": "CPython 3.12.10 from .venv-ocr; the frozen python312.dll, python3.dll, sqlite3.dll and the stdlib extension modules carry a valid Python Software Foundation Authenticode signature"},
+    {"item": "frozen bundler", "finding": "PyInstaller 6.22.3 + hooks-contrib 2026.9; local wheel files match the wheel's own RECORD digests; bootloader code is byte-identical to the stock run.exe (snapshots/wp9r/bootloader-provenance.json)"},
+    {"item": "PDF native dependencies", "finding": "PyMuPDF 1.27.2.3 (_mupdf.pyd, mupdfcpp64.dll, _extra.pyd), unsigned PyPI wheel binaries; declared and expected"},
+    {"item": "OCR runtime", "finding": "onnxruntime 1.31.0 (onnxruntime.dll, onnxruntime_providers_shared.dll, onnxruntime_pybind11_state.pyd) all carry a valid Microsoft Corporation signature; rapidocr 3.10.0 pure Python plus config YAML"},
+    {"item": "image/geometry dependencies", "finding": "opencv-python-headless 5.0.0.93 (cv2.pyd 85,848,064 bytes, unsigned), Pillow 13.0.0, shapely 2.2.0 with GEOS 3.14.1 DLLs and pyclipper 1.4.0 - all unsigned PyPI wheel binaries, all declared"},
+    {"item": "math/IO dependencies", "finding": "numpy 2.5.4 with its OpenBLAS DLL and the Microsoft-signed MSVC runtime it ships; PyYAML, charset_normalizer, six, tqdm, certifi, idna, urllib3, requests, colorlog, networkx, tabulate, flatbuffers, protobuf, omegaconf (version pins from requirements-ocr.txt)"},
+    {"item": "runtime hooks and startup scripts", "finding": "none; the spec registers runtime_hooks=[] and no hookspath"},
+    {"item": "bundled executables", "finding": "exactly one .exe exists in the payload (engine/bim_bridge.exe). No .bat/.cmd/.ps1/.vbs/.scr payload. No other PE executable"},
+    {"item": "external downloads during preparation", "finding": "the freeze stage performs no download; models are read from the repository and hash-verified by the spec. A Microsoft WebView2 bootstrapper is downloaded only in the separate -OfflineWebView2 mode, which this candidate does not use"},
+    {"item": "persistence mechanisms", "finding": "no registry Run/RunOnce, service, scheduled task or startup-folder usage in the engine package or the bridge script; grep for winreg/schtasks/CurrentVersion\\Run/Startup returned nothing"},
+    {"item": "process launches", "finding": "the bridge script imports subprocess but does not call it; the only process-launching module is the default-off local VLM client (loopback llama.cpp), which is not enabled in this build"},
+    {"item": "network capability", "finding": "network-capable modules are the consent-gated provider clients (deepseek, vision) and the default-off loopback VLM; WP9 recorded zero provider requests and zero VLM responses for this candidate"},
+    {"item": "privileged operations", "finding": "the installer writes per-user application files and the NSIS pre-install hook removes only $INSTDIR\\engine; user data under %LOCALAPPDATA% is untouched; no elevation-requiring change was found in the reviewed scripts"},
+    {"item": "OCR model payload", "finding": "three ONNX models with manifest-pinned SHA-256 values, all re-verified on the installed payload; licence and notice files present; qualification marker present and hash-matching"}
+  ],
+  "unexpected_or_questionable_payload": [
+    {
+      "path": "_internal/cv2/opencv_videoio_ffmpeg500_64.dll",
+      "bytes": 30876160,
+      "assessment": "part of the OpenCV wheel; the engine's OCR path processes still images only, so no functional need for the ffmpeg video backend was identified",
+      "action_taken": "recorded only; not removed, because changing the frozen content would change the binary and is outside a security-investigation scope"
+    },
+    {
+      "path": "_internal/rapidocr/inference_engine/pytorch/networks/arch_config.yaml",
+      "bytes": 10904,
+      "assessment": "a configuration file collected by the rapidocr data glob; the PyTorch engine itself is not bundled",
+      "action_taken": "recorded only"
+    },
+    {
+      "path": "_internal/setuptools/_vendor/jaraco/text/Lorem ipsum.txt",
+      "bytes": 1335,
+      "assessment": "harmless vendored test data file collected by PyInstaller's setuptools handling",
+      "action_taken": "recorded only"
+    }
+  ],
+  "integrity_gaps_identified": [
+    "dependency versions are pinned but wheel/file hashes are not locked in requirements-ocr.txt, so the build cannot prove which wheel artefacts produced the payload without a separate record",
+    "the build manifest records toolchain versions, the engine tree hash and the OCR model hashes, but not per-file hashes of the Python wheels",
+    "no Authenticode signature exists on any first-party artefact (engine, shell, installer)"
+  ],
+  "verdict": "no unexplained executable, script, persistence or unexpected network path was found; the payload is fully accounted for by declared packages plus the verified OCR model bundle. This reduces but does not eliminate the possibility that the antivirus verdict reflects a genuine property of the generated executable, which only the vendor can determine."
+}

@@ -1,0 +1,26 @@
+{
+  "wp9_evidence_manifest": {
+    "report": "WP9_CONTROLLED_USER_ACCEPTANCE_RESULT.md",
+    "decision": "C - NO-GO: MATERIAL RELIABILITY, INTEGRITY OR INSTALLATION BLOCKER",
+    "deliverable_map": {
+      "1_exact_source_and_candidate_identity": ["source-baseline.json", "candidate-identity.json"],
+      "2_native_save_as_result": ["save-as-result.json"],
+      "3_installed_technician_workflow_matrix": ["installed-workflow.json", "ui-observed.txt"],
+      "4_stop_resume_and_crash_recovery": ["process-architecture.json", "incidents.json"],
+      "5_ocr_budget_and_coverage": ["ocr-coverage.json"],
+      "6_engineering_regression": ["engineering-regression.json"],
+      "7_assistant_and_evidence_navigation": ["assistant-checks.json", "ui-observed.txt"],
+      "8_installer_version_upgrade_safety": ["installer-version-safety.json"],
+      "9_test_coverage_and_unresolved_risks": ["tests.json", "python-focused.txt", "cargo-test.txt"],
+      "10_pilot_feature_and_limitation_statement": ["../WP9_CONTROLLED_USER_ACCEPTANCE_RESULT.md section 10"],
+      "11_recommended_pilot_scope": ["../WP9_CONTROLLED_USER_ACCEPTANCE_RESULT.md section 11"],
+      "12_exact_next_release_action": ["../WP9_CONTROLLED_USER_ACCEPTANCE_RESULT.md section 12"]
+    },
+    "blocker": "defender-quarantine.json",
+    "notes": [
+      "No production source was changed.",
+      "The report file is currently matched by the local .git/info/exclude rule /WP*_RESULT.md; use git add -f if the report is to be committed, as was done for earlier WP reports.",
+      "snapshots/wp9/ is not ignored."
+    ]
+  }
+}
