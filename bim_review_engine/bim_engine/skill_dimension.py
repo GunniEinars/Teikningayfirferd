@@ -1852,6 +1852,10 @@ def general_annotation_dimensions(
                     if member_profile
                     else "printed_element_mark+dimension_line_association"
                 ),
+                # The persisted view assignment is part of the reading's
+                # evidence. CORE-Q5 uses it to scope a cross-drawing subject to
+                # the referenced view; it never changes the page-level subject.
+                view_key=str(row["view_key"]) if row["view_key"] else None,
             )
         )
     return tuple(out)

@@ -1,0 +1,77 @@
+{
+ "run_id": "run-20261101-164027-9201b30b",
+ "references_by_type_status": {
+  "body_standalone/resolved_self": 106,
+  "body_standalone/resolved_unique": 48,
+  "callout_target/resolved_self": 15,
+  "callout_target/resolved_unique": 479,
+  "note_reference/resolved_unique": 52,
+  "title_block_identity/resolved_self": 44
+ },
+ "view_links": {
+  "by_status": {
+   "admitted": 13,
+   "refused": 292,
+   "self_reference": 4,
+   "unresolved": 435
+  },
+  "counts": {
+   "references_total": 744,
+   "reference_links_evaluated": 744,
+   "callout_references": 494,
+   "target_page_resolved": 744,
+   "source_view_grounded": 619,
+   "view_links_admitted": 13,
+   "view_links_ambiguous": 0,
+   "view_links_unresolved": 435,
+   "view_links_self": 4,
+   "view_links_refused": 292,
+   "distinct_source_views": 3,
+   "distinct_target_views": 10,
+   "distinct_target_drawings": 2,
+   "distinct_view_pairs": 13,
+   "view_links_with_reciprocal_view": 0,
+   "view_links_with_reciprocal_page_reference": 10,
+   "target_view_links_with_type_level_context": 0,
+   "distinct_target_engineering_subjects": 0,
+   "distinct_target_engineering_properties": 0,
+   "property_comparisons_admissible": 0,
+   "property_comparisons_written": 0,
+   "ambiguous_target_view_candidates": 0
+  },
+  "admitted_links": 13,
+  "admitted_links_with_independent_subject": 0
+ },
+ "subject_annotations": {
+  "total": 55,
+  "by_scope_property_status": [
+   {
+    "identity_scope": "type_level_printed_mark",
+    "property_name": "marked_element_extent",
+    "status": "supported",
+    "n": 32
+   },
+   {
+    "identity_scope": "type_level_member_profile",
+    "property_name": "member_transverse_extent",
+    "status": "supported",
+    "n": 22
+   },
+   {
+    "identity_scope": "type_level_view_heading",
+    "property_name": "view_overall_extent",
+    "status": "supported",
+    "n": 1
+   }
+  ]
+ },
+ "persisted_comparisons": [
+  {
+   "comparison_state": "comparable_equal",
+   "outcome": "equal_comparable",
+   "n": 13
+  }
+ ],
+ "persisted_findings": 0,
+ "note": "Sanitized aggregate inventory. Sheet identifiers and view headings are kept only in the local disposable analysis database and are not committed."
+}

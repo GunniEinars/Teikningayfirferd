@@ -84,7 +84,11 @@ CONTRACT_TYPE = "bim_review_engine.drawing_review"
 #: (deterministic-verification tasks vs advisory-only tasks) and reports the
 #: additional type-level subjects recovered by the footprint-relative
 #: element-mark binding. The contract shape is additive.
-CONTRACT_VERSION = "1.30.0"
+#: 1.31.0 (CORE-Q5) exposes the printed view-reference scope constraint: a
+#: callout can be an admitted drawing/view relationship while the subject
+#: comparison is refused (ambiguous, unresolved or outside the referenced
+#: view). The projection is additive; no existing field changes meaning.
+CONTRACT_VERSION = "1.31.0"
 V2_COMPARISON_PHASE = "v2_engineering_comparison"
 
 
@@ -3481,12 +3485,16 @@ def _detection_coverage_projection(
         from .detection import (
             _cross_revision_coverage_limitations,
             _cross_view_coverage_limitations,
+            _view_reference_coverage_limitations,
         )
     except Exception:  # pragma: no cover - defensive
         def _cross_view_coverage_limitations(_status):
             return ()
 
         def _cross_revision_coverage_limitations(_status):
+            return ()
+
+        def _view_reference_coverage_limitations(_status):
             return ()
     summary = build_coverage_summary(
         db,
@@ -3500,6 +3508,9 @@ def _detection_coverage_projection(
                 dict(native_comparison) if native_comparison is not None else None
             )
             + _cross_revision_coverage_limitations(
+                dict(native_comparison) if native_comparison is not None else None
+            )
+            + _view_reference_coverage_limitations(
                 dict(native_comparison) if native_comparison is not None else None
             )
             + tuple(str(text) for text in visual_gap_limitations if str(text).strip())
@@ -4094,6 +4105,15 @@ def build_review_contract(
                     or 0
                 )
                 == 0
+                and int(
+                    native_comparison.get(
+                        "view_reference_subject_pairs_refused"
+                    )
+                    or 0
+                )
+                == 0
+                and native_comparison.get("view_reference_status")
+                not in ("failed", "evidence_stale")
             ),
             "stale_index": native_stale_index,
             "stale_version": native_stale_version,
@@ -4248,6 +4268,42 @@ def build_review_contract(
                 or int(native_comparison.get("cross_revision_pairs_refused") or 0)
                 or int(
                     native_comparison.get("cross_revision_quarantined_candidates")
+                    or 0
+                )
+            ),
+            "view_reference_status": native_comparison.get(
+                "view_reference_status"
+            ),
+            "view_reference_version": native_comparison.get(
+                "view_reference_version"
+            ),
+            "view_reference_reason": native_comparison.get(
+                "view_reference_reason"
+            ),
+            "view_reference_subject_pairs_considered": int(
+                native_comparison.get(
+                    "view_reference_subject_pairs_considered"
+                )
+                or 0
+            ),
+            "view_reference_subject_pairs_admitted": int(
+                native_comparison.get("view_reference_subject_pairs_admitted")
+                or 0
+            ),
+            "view_reference_subject_pairs_refused": int(
+                native_comparison.get("view_reference_subject_pairs_refused")
+                or 0
+            ),
+            "view_reference_refusal_counts": dict(
+                native_comparison.get("view_reference_refusal_counts") or {}
+            ),
+            "view_reference_limited": bool(
+                native_comparison.get("view_reference_status")
+                not in ("completed", "not_applicable")
+                or int(
+                    native_comparison.get(
+                        "view_reference_subject_pairs_refused"
+                    )
                     or 0
                 )
             ),

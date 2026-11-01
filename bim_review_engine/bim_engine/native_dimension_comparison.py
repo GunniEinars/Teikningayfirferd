@@ -62,6 +62,7 @@ from .constants import (
     IDENT_AGREE,
     IDENT_TITLEBLOCK_ONLY,
     PAGE_EXTRACTED,
+    REF_CALLOUT,
     SCHEMA_VERSION,
     SEV_INQUIRY,
     SKILL_DIMENSION_CONSISTENCY,
@@ -99,6 +100,11 @@ from .cross_view_comparison import (
     CROSS_VIEW_SCOPE,
     build_cross_view_inputs,
     compare_cross_view,
+)
+from .view_references import (
+    VIEW_LINK_AMBIGUOUS,
+    VIEW_LINK_REFUSED,
+    build_view_reference_graph,
 )
 from .visual_store import VisualStore
 
@@ -153,7 +159,48 @@ from .visual_store import VisualStore
 #: comparator itself is unchanged; the annotation evidence feeding it now keeps
 #: real type marks printed in the near-edge band of a closed pad, so the same
 #: type-level comparison path sees more subject pages.
-NATIVE_DIMENSION_COMPARISON_VERSION = "1.12.0"
+#: 1.13.0 (CORE-Q5) makes an existing printed view reference a *scope constraint*
+#: on cross-drawing page-level subject binding. When a callout joins two sheets
+#: with different printed identifiers, a subject comparison is admitted only
+#: when the callout resolves to exactly one target view and both readings belong
+#: to the referenced source/target views. An ambiguous, refused or unreadable
+#: view reference refuses the subject comparison instead of falling back to the
+#: whole page. The comparator, evidence store, schema and revision rules are
+#: unchanged.
+NATIVE_DIMENSION_COMPARISON_VERSION = "1.13.0"
+
+#: Behavioural version of the CORE-Q5 view-reference scope constraint. It is
+#: recorded on every comparison it gates and included in the comparison input
+#: identity, so a change to the binding rule cannot silently refresh older rows.
+VIEW_REFERENCE_BINDING_VERSION = "1.0.0"
+
+VIEW_REFERENCE_STATUS_COMPLETED = "completed"
+VIEW_REFERENCE_STATUS_NOT_APPLICABLE = "not_applicable"
+VIEW_REFERENCE_STATUS_EVIDENCE_STALE = "evidence_stale"
+VIEW_REFERENCE_STATUS_FAILED = "failed"
+
+_VIEW_REFERENCE_NEUTRAL_STATUSES = frozenset(
+    {VIEW_REFERENCE_STATUS_COMPLETED, VIEW_REFERENCE_STATUS_NOT_APPLICABLE}
+)
+
+#: A refused view reference is a *subject-binding* refusal, distinct from a
+#: revision/project refusal. The names are persisted on the comparison record and
+#: counted in the pass report; they never become a finding.
+VIEW_REFERENCE_REFUSAL_AMBIGUOUS = "view_reference_ambiguous"
+VIEW_REFERENCE_REFUSAL_REFUSED = "view_reference_refused"
+VIEW_REFERENCE_REFUSAL_UNRESOLVED = "view_reference_unresolved"
+VIEW_REFERENCE_REFUSAL_SUBJECT_OUTSIDE_VIEW = (
+    "view_reference_subject_outside_view"
+)
+VIEW_REFERENCE_REFUSAL_EVIDENCE_UNAVAILABLE = (
+    "view_reference_evidence_unavailable"
+)
+VIEW_REFERENCE_REFUSAL_EVIDENCE_STALE = "view_reference_evidence_stale"
+
+VIEW_REFERENCE_SCOPE = "cross_drawing_view_reference"
+VIEW_REFERENCE_CORRESPONDENCE = (
+    "printed_callout+unique_target_view+explicit_element_mark"
+)
 
 # Container/event vocabulary lives with the integration module so the frozen
 # historical Phase 5H `constants.py` artifact is not rewritten by this slice.
@@ -430,6 +477,17 @@ class NativeComparisonReport:
     cross_revision_refusal_counts: Mapping[str, int] | None = None
     cross_revision_refusal_examples: tuple[dict[str, Any], ...] = ()
     cross_revision_quarantine_examples: tuple[dict[str, Any], ...] = ()
+    # CORE-Q5 printed view-reference scope constraint. It does not create a new
+    # comparison pass: it filters the existing cross-drawing page-pair candidates
+    # using the already-admitted printed callout evidence.
+    view_reference_status: str = VIEW_REFERENCE_STATUS_NOT_APPLICABLE
+    view_reference_version: str = VIEW_REFERENCE_BINDING_VERSION
+    view_reference_reason: str | None = None
+    view_reference_subject_pairs_considered: int = 0
+    view_reference_subject_pairs_admitted: int = 0
+    view_reference_subject_pairs_refused: int = 0
+    view_reference_refusal_counts: Mapping[str, int] | None = None
+    view_reference_refusal_examples: tuple[dict[str, Any], ...] = ()
     duration_ms: float = 0.0
     reason: str | None = None
 
@@ -472,6 +530,7 @@ class NativeComparisonReport:
             and not int(self.cross_view_quarantined_candidates or 0)
             and cross_revision_engineering_gap(self) is None
             and not int(self.cross_revision_quarantined_candidates or 0)
+            and not self.view_reference_limited
         )
 
     @property
@@ -488,6 +547,8 @@ class NativeComparisonReport:
             and self.cross_revision_pairs_admitted <= 0
         ):
             return "no_comparable_subjects"
+        if self.view_reference_subject_pairs_refused:
+            return "view_reference_refused"
         if self.pairs_refused:
             return "pairs_refused"
         if cross_view_engineering_gap(self) is not None:
@@ -517,6 +578,13 @@ class NativeComparisonReport:
             cross_revision_engineering_gap(self) is not None
             or self.cross_revision_pairs_refused
             or self.cross_revision_quarantined_candidates
+        )
+
+    @property
+    def view_reference_limited(self) -> bool:
+        return bool(
+            self.view_reference_status not in _VIEW_REFERENCE_NEUTRAL_STATUSES
+            or self.view_reference_subject_pairs_refused
         )
 
     def to_dict(self) -> dict[str, Any]:
@@ -638,6 +706,25 @@ class NativeComparisonReport:
                 self.cross_revision_quarantine_examples
             ),
             "cross_revision_limited": bool(self.cross_revision_limited),
+            "view_reference_status": self.view_reference_status,
+            "view_reference_version": self.view_reference_version,
+            "view_reference_reason": self.view_reference_reason,
+            "view_reference_subject_pairs_considered": int(
+                self.view_reference_subject_pairs_considered
+            ),
+            "view_reference_subject_pairs_admitted": int(
+                self.view_reference_subject_pairs_admitted
+            ),
+            "view_reference_subject_pairs_refused": int(
+                self.view_reference_subject_pairs_refused
+            ),
+            "view_reference_refusal_counts": dict(
+                self.view_reference_refusal_counts or {}
+            ),
+            "view_reference_refusal_examples": list(
+                self.view_reference_refusal_examples
+            ),
+            "view_reference_limited": bool(self.view_reference_limited),
             "engineering_complete": bool(self.engineering_complete),
             "engineering_gap_reason": self.engineering_gap_reason,
             "duration_ms": round(float(self.duration_ms), 3),
@@ -1802,6 +1889,376 @@ def _general_annotation_subjects(
         if pairs:
             out[subject] = pairs
     return out, relationship_by_pair
+
+
+def _view_reference_evidence(
+    links: tuple[Any, ...],
+    subject: tuple,
+    *,
+    admitted: bool,
+    reason: str | None = None,
+) -> dict[str, Any]:
+    """Compact, two-sided provenance for one view-reference subject binding."""
+
+    first = links[0] if links else None
+    target_view = (
+        first.target_view_resolution.target_view
+        if first is not None
+        else None
+    )
+    source_view = first.source_view if first is not None else None
+    source_page = first.source_page_uid if first is not None else None
+    target_page = first.target_page_uid if first is not None else None
+    payload: dict[str, Any] = {
+        "kind": VIEW_REFERENCE_SCOPE,
+        "version": VIEW_REFERENCE_BINDING_VERSION,
+        "binding_status": "admitted" if admitted else reason,
+        "correspondence_basis": VIEW_REFERENCE_CORRESPONDENCE,
+        "value_independent_identity": True,
+        "revision_claim": False,
+        "element_mark": subject[0] if subject else None,
+        "property_name": subject[1] if len(subject) > 1 else None,
+        "direction": subject[2] if len(subject) > 2 else None,
+        "source_page_uid": source_page,
+        "target_page_uid": target_page,
+        "source_drawing_identifier": (
+            first.source_drawing_identifier if first is not None else None
+        ),
+        "target_drawing_identifier": (
+            first.target_drawing_identifier if first is not None else None
+        ),
+        "source_view_key": source_view.view_key if source_view else None,
+        "target_view_key": target_view.view_key if target_view else None,
+        "source_view_heading": source_view.heading if source_view else None,
+        "target_view_heading": target_view.heading if target_view else None,
+        "printed_callout_labels": sorted(
+            {
+                str(link.printed_marker_label or "")
+                for link in links
+                if link.printed_marker_label
+            }
+        ),
+        "reference_ids": sorted({int(link.reference_id) for link in links}),
+        "link_keys": sorted({str(link.link_key) for link in links}),
+        "target_view_resolution_basis": (
+            first.target_view_resolution.basis if first is not None else None
+        ),
+        "evidence_bbox": (
+            list(first.evidence_bbox)
+            if first is not None and first.evidence_bbox
+            else None
+        ),
+        "marker_bbox": (
+            list(first.marker_bbox)
+            if first is not None and first.marker_bbox
+            else None
+        ),
+    }
+    if not admitted and reason:
+        payload["refusal_reason"] = reason
+    return payload
+
+
+def _view_reference_subject_gate(
+    db: Database,
+    run_id: str,
+    contexts: Mapping[str, "_PageContext"],
+    observations: Mapping[str, DimensionObservation],
+    subjects: Mapping[tuple, set[frozenset[str]]],
+    relationship_evidence: Mapping[tuple[tuple, frozenset[str]], Mapping[str, Any]],
+    graph: Any | None = None,
+) -> dict[str, Any]:
+    """Apply the printed view reference as a scope constraint on subject binding.
+
+    Only a cross-drawing pair that already carries a general-annotation subject
+    and has no independent relationship evidence is scoped here. A pair that is
+    joined *only* by printed drawing callouts may only compare readings that
+    belong to the referenced source view and the uniquely resolved target view.
+    An ambiguous, refused or unresolved callout refuses the subject comparison
+    instead of silently falling back to the whole page.
+
+    A pair that the existing graph joins by another relation (an explicit
+    drawing mention or a shared section/detail context) keeps that independent
+    relation; a callout never overrides it. This preserves the established
+    CORE-Q1..Q4 and CORE 3B admissions while closing the page-level fallback for
+    callout-only cross-drawing pairs.
+
+    This function performs no comparison and writes nothing. It returns a
+    deterministic gate map consumed by the existing page-pair loop.
+    """
+
+    independent_pairs: set[frozenset[str]] = set()
+    if graph is not None:
+        for relationship in getattr(graph, "relationships", ()):
+            if not relationship.is_resolved or not relationship.target_page_uid:
+                continue
+            if relationship.edge_type == EDGE_DRAWING_REFERENCES:
+                continue
+            if relationship.source_page_uid == relationship.target_page_uid:
+                continue
+            independent_pairs.add(
+                frozenset(
+                    (relationship.source_page_uid, relationship.target_page_uid)
+                )
+            )
+
+    scoped: list[tuple[tuple, frozenset[str]]] = []
+    for subject, pairs in subjects.items():
+        for pair in pairs:
+            if (subject, pair) in relationship_evidence:
+                # Shared-mark / shared-section context is independent evidence.
+                continue
+            if pair in independent_pairs:
+                # An explicit mention or other graph relation already joins the
+                # pages; the existing admission rule remains authoritative.
+                continue
+            pages = tuple(sorted(pair))
+            left = contexts.get(pages[0])
+            right = contexts.get(pages[1])
+            if left is None or right is None:
+                continue
+            if _same_printed_base_identifier(left, right):
+                # A revision relationship is owned by the existing CORE 3B proof.
+                continue
+            scoped.append((subject, pair))
+    if not scoped:
+        return {
+            "status": VIEW_REFERENCE_STATUS_NOT_APPLICABLE,
+            "reason": "no_cross_drawing_subject_pair",
+            "pairs": {},
+            "counts": {
+                "considered": 0,
+                "admitted": 0,
+                "refused": 0,
+                "refusal_counts": {},
+            },
+            "refusal_examples": (),
+        }
+
+    # Cheap prefilter: the view projection is only needed when a resolved
+    # printed callout actually joins one of the scoped page pairs. This keeps a
+    # large drawing set from paying the reference-resolution cost when its
+    # subject pairs are joined by mentions or shared section contexts only.
+    scoped_pairs = {pair for _subject, pair in scoped}
+    callout_pairs: set[frozenset[str]] = set()
+    for row in db.conn.execute(
+        "SELECT page_uid, resolved_target_page_uid FROM 'references' "
+        "WHERE run_id=? AND reference_type=? AND resolved_target_page_uid IS NOT NULL",
+        (run_id, REF_CALLOUT),
+    ):
+        source_page = row[0]
+        target_page = row[1]
+        if not source_page or not target_page or source_page == target_page:
+            continue
+        pair = frozenset((source_page, target_page))
+        if pair in scoped_pairs:
+            callout_pairs.add(pair)
+    if not callout_pairs:
+        return {
+            "status": VIEW_REFERENCE_STATUS_NOT_APPLICABLE,
+            "reason": "no_printed_callout_between_subject_pages",
+            "pairs": {},
+            "counts": {
+                "considered": 0,
+                "admitted": 0,
+                "refused": 0,
+                "refusal_counts": {},
+            },
+            "refusal_examples": (),
+        }
+    scoped = [(subject, pair) for subject, pair in scoped if pair in callout_pairs]
+
+    try:
+        projection = build_view_reference_graph(db, IndexStore(db), run_id)
+    except Exception as exc:  # fail closed: never claim a view-scoped binding
+        reason = VIEW_REFERENCE_REFUSAL_EVIDENCE_UNAVAILABLE
+        pairs = {
+            key: {
+                "admitted": False,
+                "reason": reason,
+                "evidence": _view_reference_evidence(
+                    (), key[0], admitted=False, reason=reason
+                ),
+            }
+            for key in scoped
+        }
+        return {
+            "status": VIEW_REFERENCE_STATUS_FAILED,
+            "reason": f"{type(exc).__name__}: {exc}",
+            "pairs": pairs,
+            "counts": {
+                "considered": len(pairs),
+                "admitted": 0,
+                "refused": len(pairs),
+                "refusal_counts": {reason: len(pairs)},
+            },
+            "refusal_examples": (),
+        }
+    if projection.stale_evidence:
+        reason = VIEW_REFERENCE_REFUSAL_EVIDENCE_STALE
+        pairs = {
+            key: {
+                "admitted": False,
+                "reason": reason,
+                "evidence": _view_reference_evidence(
+                    (), key[0], admitted=False, reason=reason
+                ),
+            }
+            for key in scoped
+        }
+        return {
+            "status": VIEW_REFERENCE_STATUS_EVIDENCE_STALE,
+            "reason": "; ".join(projection.stale_reasons) or reason,
+            "pairs": pairs,
+            "counts": {
+                "considered": len(pairs),
+                "admitted": 0,
+                "refused": len(pairs),
+                "refusal_counts": {reason: len(pairs)},
+            },
+            "refusal_examples": (),
+        }
+
+    links_by_pair: dict[frozenset[str], list[Any]] = {}
+    for link in projection.links:
+        if link.reference_type != REF_CALLOUT:
+            continue
+        source_page = link.source_page_uid
+        target_page = link.target_page_uid
+        if not source_page or not target_page or source_page == target_page:
+            continue
+        pair = frozenset((source_page, target_page))
+        if pair in scoped_pairs:
+            links_by_pair.setdefault(pair, []).append(link)
+
+    # The observation's own persisted view assignment is independent evidence of
+    # which view the reading belongs to. Only the native general-annotation
+    # adapter (the same source that formed the candidate pair) is used here; an
+    # OCR-derived or note-derived subject never authorizes this binding.
+    in_view: set[tuple[str, tuple, str]] = set()
+    for observation in observations.values():
+        if observation.basis != DIM_BASIS_NATIVE_GENERAL_ANNOTATION:
+            continue
+        if not observation.view_key:
+            continue
+        in_view.add(
+            (
+                observation.page_uid,
+                dimension_subject(observation),
+                str(observation.view_key),
+            )
+        )
+
+    gate: dict[tuple[tuple, frozenset[str]], dict[str, Any]] = {}
+    refusal_counts: dict[str, int] = {}
+    refusal_examples: list[dict[str, Any]] = []
+    for subject, pair in scoped:
+        links = tuple(links_by_pair.get(pair, ()))
+        if not links:
+            # No printed callout joins this pair; the existing relationship rule
+            # (mention, shared section context, ...) is unchanged.
+            continue
+        admitted_links: list[Any] = []
+        statuses: list[str] = []
+        for link in links:
+            if not link.admitted:
+                statuses.append(link.relationship_status)
+                continue
+            source_view = link.source_view
+            target_view = link.target_view_resolution.target_view
+            if source_view is None or target_view is None:
+                statuses.append(link.relationship_status)
+                continue
+            oriented = (
+                link.source_page_uid,
+                link.target_page_uid,
+                source_view.view_key,
+                target_view.view_key,
+            )
+            reverse = (
+                link.target_page_uid,
+                link.source_page_uid,
+                target_view.view_key,
+                source_view.view_key,
+            )
+            if (
+                (oriented[0], subject, oriented[2]) in in_view
+                and (oriented[1], subject, oriented[3]) in in_view
+            ) or (
+                (reverse[0], subject, reverse[2]) in in_view
+                and (reverse[1], subject, reverse[3]) in in_view
+            ):
+                admitted_links.append(link)
+
+        if admitted_links:
+            gate[(subject, pair)] = {
+                "admitted": True,
+                "reason": None,
+                "evidence": _view_reference_evidence(
+                    tuple(admitted_links), subject, admitted=True
+                ),
+            }
+            continue
+
+        if any(link.admitted for link in links):
+            reason = VIEW_REFERENCE_REFUSAL_SUBJECT_OUTSIDE_VIEW
+        elif VIEW_LINK_AMBIGUOUS in statuses:
+            reason = VIEW_REFERENCE_REFUSAL_AMBIGUOUS
+        elif VIEW_LINK_REFUSED in statuses:
+            reason = VIEW_REFERENCE_REFUSAL_REFUSED
+        else:
+            reason = VIEW_REFERENCE_REFUSAL_UNRESOLVED
+        gate[(subject, pair)] = {
+            "admitted": False,
+            "reason": reason,
+            "evidence": _view_reference_evidence(links, subject, admitted=False, reason=reason),
+        }
+        refusal_counts[reason] = refusal_counts.get(reason, 0) + 1
+        if len(refusal_examples) < 10:
+            pages = tuple(sorted(pair))
+            refusal_examples.append(
+                {
+                    "reason": reason,
+                    "element_mark": subject[0],
+                    "property_name": subject[1] if len(subject) > 1 else None,
+                    "direction": subject[2] if len(subject) > 2 else None,
+                    "source_page_uid": pages[0],
+                    "target_page_uid": pages[1],
+                    "target_view_resolution": sorted(
+                        {
+                            str(link.target_view_resolution.status)
+                            for link in links
+                        }
+                    ),
+                }
+            )
+
+    if not gate:
+        return {
+            "status": VIEW_REFERENCE_STATUS_NOT_APPLICABLE,
+            "reason": "no_printed_callout_between_subject_pages",
+            "pairs": {},
+            "counts": {
+                "considered": 0,
+                "admitted": 0,
+                "refused": 0,
+                "refusal_counts": {},
+            },
+            "refusal_examples": (),
+        }
+    admitted_count = sum(1 for item in gate.values() if item["admitted"])
+    return {
+        "status": VIEW_REFERENCE_STATUS_COMPLETED,
+        "reason": None,
+        "pairs": gate,
+        "counts": {
+            "considered": len(gate),
+            "admitted": admitted_count,
+            "refused": len(gate) - admitted_count,
+            "refusal_counts": refusal_counts,
+        },
+        "refusal_examples": tuple(refusal_examples),
+    }
 
 
 def _subject_mark(subject: tuple) -> str:
@@ -3185,15 +3642,32 @@ def run_native_dimension_comparison(
         annotation_subjects, annotation_contexts = _general_annotation_subjects(
             observations, graph, contexts
         )
-        if annotation_subjects:
-            # Additive candidate subjects from the general annotation adapter.
-            # They use the same comparator, relation gate and finding lifecycle;
-            # only the subject gate is new.
-            subjects = {**subjects, **annotation_subjects}
-            edge_by_subject_pair = {
-                **edge_by_subject_pair,
-                **annotation_contexts,
-            }
+        # Additive candidate subjects from the general annotation adapter. They
+        # use the same comparator, relation gate and finding lifecycle; only the
+        # subject gate is new.
+        subjects = {**subjects, **annotation_subjects}
+        edge_by_subject_pair = {
+            **edge_by_subject_pair,
+            **annotation_contexts,
+        }
+        # CORE-Q5: a printed view reference joins two *different* drawings and
+        # constrains which readings may be bound to the same type-level subject.
+        # The gate neither creates a comparison nor replaces the comparator; it
+        # only admits or refuses existing page-pair candidates.
+        view_reference = _view_reference_subject_gate(
+            db,
+            run_id,
+            contexts,
+            observations,
+            subjects,
+            edge_by_subject_pair,
+            graph,
+        )
+        view_reference_pairs = view_reference["pairs"]
+        for key, item in view_reference_pairs.items():
+            # Persist the exact binding basis on the comparison/finding record,
+            # including a refusal, so the reviewer can see what was attempted.
+            edge_by_subject_pair[key] = item["evidence"]
         proven_revision_pairs = _proven_revision_page_pairs(contexts)
         input_digest = stable_hash(
             "v1-native-dimension-comparison-input",
@@ -3201,6 +3675,7 @@ def run_native_dimension_comparison(
             SKILL_DIMENSION_CONSISTENCY_VERSION,
             CROSS_VIEW_COMPARISON_VERSION,
             CROSS_REVISION_COMPARISON_VERSION,
+            VIEW_REFERENCE_BINDING_VERSION,
             index_digest,
             # Revision/project/source comparability is part of the input
             # identity: a changed revision must create a new comparison
@@ -3258,6 +3733,19 @@ def run_native_dimension_comparison(
                         tuple(sorted(tuple(sorted(p)) for p in pairs)),
                     )
                     for subject, pairs in subjects.items()
+                )
+            ),
+            # A changed view-reference resolution changes the comparison
+            # identity even when the underlying values are unchanged.
+            tuple(
+                sorted(
+                    (
+                        repr(subject),
+                        tuple(sorted(pair)),
+                        bool(item.get("admitted")),
+                        str(item.get("reason") or ""),
+                    )
+                    for (subject, pair), item in view_reference_pairs.items()
                 )
             ),
         )
@@ -3334,6 +3822,14 @@ def run_native_dimension_comparison(
                     or (right.page_uid, subject) not in obs_by_page_subject
                 ):
                     reason = REFUSAL_OBSERVATION_MISSING
+                elif (
+                    (subject, pair) in view_reference_pairs
+                    and not view_reference_pairs[(subject, pair)]["admitted"]
+                ):
+                    # The printed view reference does not support this subject
+                    # binding. This is a scope refusal, not a revision claim, and
+                    # it is persisted like any other performed-but-refused pair.
+                    reason = str(view_reference_pairs[(subject, pair)]["reason"])
                 else:
                     reason = left.refusal_for_pair(right)
                     if reason == REFUSAL_REVISION_MISMATCH:
@@ -3953,6 +4449,26 @@ def run_native_dimension_comparison(
             ),
             cross_revision_quarantine_examples=(
                 cross_revision_quarantine_examples
+            ),
+            view_reference_status=str(
+                view_reference.get("status")
+                or VIEW_REFERENCE_STATUS_NOT_APPLICABLE
+            ),
+            view_reference_reason=view_reference.get("reason"),
+            view_reference_subject_pairs_considered=int(
+                (view_reference.get("counts") or {}).get("considered") or 0
+            ),
+            view_reference_subject_pairs_admitted=int(
+                (view_reference.get("counts") or {}).get("admitted") or 0
+            ),
+            view_reference_subject_pairs_refused=int(
+                (view_reference.get("counts") or {}).get("refused") or 0
+            ),
+            view_reference_refusal_counts=dict(
+                (view_reference.get("counts") or {}).get("refusal_counts") or {}
+            ),
+            view_reference_refusal_examples=tuple(
+                view_reference.get("refusal_examples") or ()
             ),
             duration_ms=(time.perf_counter() - started) * 1000.0,
         )

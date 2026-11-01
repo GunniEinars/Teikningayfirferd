@@ -402,6 +402,11 @@ class DetectionController:
                     if comparison_report is not None
                     else None
                 )
+                + _view_reference_coverage_limitations(
+                    comparison_report.to_dict()
+                    if comparison_report is not None
+                    else None
+                )
                 + (
                     (
                         "Engin sambærileg málsetningartengd gerð fannst milli "
@@ -575,6 +580,16 @@ class DetectionController:
                 # Same-sheet cross-view refusals/limitations are engineering
                 # gaps even though the page-pair pass completed.
                 all_rules_complete = False
+            if int(
+                comparison_status.get("view_reference_subject_pairs_refused") or 0
+            ) > 0 or str(
+                comparison_status.get("view_reference_status") or ""
+            ) in ("failed", "evidence_stale"):
+                # CORE-Q5: a printed view reference that could not bind the
+                # subject is an engineering gap, not agreement. The page-level
+                # pass may have completed, but complete coverage cannot be
+                # claimed.
+                all_rules_complete = False
             if cross_revision_engineering_gap(comparison_status) is not None:
                 all_rules_complete = False
             if int(
@@ -584,6 +599,7 @@ class DetectionController:
         cross_view_limitations = (
             _cross_view_coverage_limitations(comparison_status)
             + _cross_revision_coverage_limitations(comparison_status)
+            + _view_reference_coverage_limitations(comparison_status)
         )
         if (
             comparison_status is not None
@@ -742,6 +758,50 @@ def _cross_revision_coverage_limitations(
             "quarantined by the chain extractor; they were not compared and "
             "produced no finding, but they are not absent evidence. Engineering "
             "coverage is partial."
+        )
+    return tuple(out)
+
+
+def _view_reference_coverage_limitations(
+    comparison_status: dict | None,
+) -> tuple[str, ...]:
+    """Human-readable CORE-Q5 printed view-reference limitations for coverage.
+
+    A printed view reference is a *scope constraint*, never a comparison. When it
+    is ambiguous, refused or unreadable, the affected subject comparison is
+    refused rather than silently bound to the whole page. That refusal is an
+    engineering gap, so the run must not present complete coverage.
+    """
+
+    if not isinstance(comparison_status, dict):
+        return ()
+    out: list[str] = []
+    status = str(comparison_status.get("view_reference_status") or "").strip()
+    if status in ("failed", "evidence_stale"):
+        reason = str(comparison_status.get("view_reference_reason") or "").strip()
+        suffix = f" Reason: {reason}." if reason else ""
+        out.append(
+            "The printed view-reference subject-binding check could not use "
+            f"current evidence (status {status}), so no view-scoped cross-drawing "
+            "comparison was admitted. Engineering coverage is partial." + suffix
+        )
+    refused = int(
+        comparison_status.get("view_reference_subject_pairs_refused") or 0
+    )
+    if refused:
+        counts = comparison_status.get("view_reference_refusal_counts") or {}
+        detail = (
+            ", ".join(f"{key}={value}" for key, value in sorted(counts.items()))
+            if isinstance(counts, dict) and counts
+            else ""
+        )
+        suffix = f" Reasons: {detail}." if detail else ""
+        out.append(
+            f"{refused} cross-drawing subject comparison(s) were refused because "
+            "the printed view reference did not identify exactly one target view "
+            "that contains the same independently admitted subject on both "
+            "sides. A view reference is not subject identity and a refusal is "
+            "not agreement; engineering coverage is partial." + suffix
         )
     return tuple(out)
 

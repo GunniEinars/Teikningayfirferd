@@ -4,6 +4,43 @@ Factual version history. Historical benchmark outcomes and limitations are
 preserved as recorded; they are not rewritten. Where a phase produced a report,
 the report file is named.
 
+## CORE-Q5 - PRINTED VIEW-REFERENCE SUBJECT-BINDING SCOPE (unreleased; 2026-11-01)
+
+Record: `CORE_Q5_CROSS_DRAWING_SUBJECT_BINDING_RESULT.md`, `snapshots/core_q5/`.
+One bounded admission correction; no schema, comparator, provider, OCR-model,
+VLM, scheduler, desktop, installer or installed-data change.
+
+- **A printed view reference now constrains cross-drawing subject binding.**
+  For two pages with different printed title-block identifiers whose only graph
+  relation is printed drawing callouts, the existing page-pair path admitted a
+  same-mark subject comparison from *anywhere* on either sheet. It now requires
+  an admitted callout to resolve to exactly one target view and both readings to
+  belong to the referenced source/target views. An ambiguous, refused or
+  unresolved callout, or a reading outside the referenced view, refuses the
+  subject comparison with an explicit persisted reason. Subject identity remains
+  value-independent (explicit printed mark + property + direction); equal values
+  are never used as identity and a different value remains a visible discrepancy.
+- **Observed defect closed.** The pre-change pipeline produced a discrepancy
+  finding from an ambiguous `1 SNIÐ` target (two matching target views) and from
+  a target view carrying a different subject. Both are now refused; the valid
+  equal and different same-subject cases are unchanged. Synthetic ground truth:
+  12 production-pipeline scenes; before 5 admitted (2 incorrect bindings, 2 false
+  discrepancies), after 3 admitted (0 incorrect, 0 false), 2 true discrepancies
+  and 1 equality preserved, 9 correct refusals.
+- **Independent relations are preserved.** A pair joined by an explicit drawing
+  mention or the shared section/detail context keeps its established admission;
+  a same-printed-base revision pair remains owned by the CORE 3B proof. The
+  44-sheet reference run is row-identical: 2 983 annotations, 1 602 supported,
+  55 subjects, 13 equal comparisons, 0 different, 0 findings.
+- **Contract/evidence.** `NATIVE_DIMENSION_COMPARISON_VERSION` 1.12.0 -> 1.13.0,
+  `VIEW_REFERENCE_BINDING_VERSION` 1.0.0, `CONTRACT_VERSION` 1.30.0 -> 1.31.0.
+  The new report fields expose status, admitted/refused subject pairs and refusal
+  reasons; the comparison record carries the source/target drawing identity, view
+  keys/headings, callout label, bbox and `value_independent_identity=true`. A
+  view-reference refusal makes engineering coverage partial with an explicit
+  limitation. `general_annotation_dimensions` now carries the persisted view key
+  on the value object (it was already in `evidence_geometry`).
+
 ## CORE-Q4 - DETERMINISTIC FOOTPRINT-SIDE RECOVERY (unreleased; 2026-11-01)
 
 Record: `CORE_Q4_FOOTPRINT_SIDE_RECOVERY_RESULT.md`, `snapshots/core_q4/`.

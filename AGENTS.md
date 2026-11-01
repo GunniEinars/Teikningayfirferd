@@ -1069,6 +1069,38 @@ VLM, desktop, installer or installed-data change. See
 `CORE_Q4_FOOTPRINT_SIDE_RECOVERY_RESULT.md` and `snapshots/core_q4/`. Do not
 begin a later CORE slice automatically.
 
+**CORE-Q5 printed view-reference subject-binding scope (2026-11-01) is
+implemented in source, unreleased, not pushed and not independently reviewed.**
+It adds exactly one bounded admission correction: for two pages with different
+printed title-block identifiers whose only graph relation is printed drawing
+callouts, the existing V1 page-pair path now requires an admitted callout to
+resolve to exactly one target view and both the source and target readings to
+belong to the referenced views before it may bind the same value-independent
+`(explicit printed element mark, property, direction)` subject. An ambiguous,
+refused or unresolved callout, or a reading outside the referenced view, refuses
+the subject comparison with a persisted reason instead of falling back to the
+whole page. A pair joined by an explicit drawing mention or the shared
+section/detail context keeps that established admission; a same-printed-base
+revision pair remains owned by CORE 3B. The existing comparator, evidence store,
+`view_references` projection (still no comparison writer), schema, provider, OCR
+model, VLM, scheduler, desktop shell, installer and installed data are unchanged.
+`NATIVE_DIMENSION_COMPARISON_VERSION` 1.12.0 → 1.13.0,
+`VIEW_REFERENCE_BINDING_VERSION` 1.0.0, `CONTRACT_VERSION` 1.30.0 → 1.31.0.
+Evidence: 12 synthetic production-pipeline scenes (materialised PDFs) covering
+equal/different same-subject, two subjects in one referenced view, no shared
+subject, ambiguous target view, missing target drawing, incompatible properties,
+revision relationship, equal values on different subjects, OCR-only reference,
+repeated target identifier and a target view with a conflicting subject. Before:
+5 admitted, 2 incorrect bindings and 2 false discrepancies; after: 3 admitted,
+0 incorrect, 2 true discrepancies, 1 equality and 9 correct refusals. The real
+44-sheet reference run is row-identical (2 983 annotations, 1 602 supported,
+55 subjects, 13 equal comparisons, 0 different, 0 findings); its 13 admitted
+printed view links still have no independently admitted target subject, so the
+new constraint is correctly `not_applicable` there. I have not independently
+reviewed or certified this slice. See
+`CORE_Q5_CROSS_DRAWING_SUBJECT_BINDING_RESULT.md` and `snapshots/core_q5/`. Do
+not begin a later CORE slice automatically.
+
 ## Documentation is a release gate
 
 Every change that alters behaviour, commands, architecture, versions, or

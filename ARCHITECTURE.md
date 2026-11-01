@@ -302,6 +302,26 @@ The read-only DEV inspector (`read_view_references` → bridge `view-references`
 returns the admitted links and bounded refusal summary; the installed production
 shell refuses the command. See `PHASE20_VIEW_REFERENCES_REPORT_2026-10-18.md`.
 
+**CORE-Q5 scope constraint (2026-11-01).** The same stored links are now read
+(read-only, no new edge type or schema) by the V1 native comparison as a *scope
+constraint* on cross-drawing page-pair candidates. When two pages carry different
+printed title-block identifiers and the only graph relation between them is
+printed drawing callouts, a general-annotation subject comparison is admitted
+only if an admitted callout resolves to exactly one target view and the source
+reading belongs to the referenced source view while the target reading belongs to
+the resolved target view. Subject identity remains the value-independent
+`(explicit printed element mark, property, direction)` tuple. An ambiguous,
+refused or unresolved view reference — or a reading outside the referenced view —
+refuses the subject comparison and is persisted as a performed-but-not-comparable
+row with its reason; it is never converted into a finding. A pair joined by an
+independent relation (an explicit drawing mention or the shared section/detail
+context) keeps that established admission, and a same-printed-base revision pair
+remains owned by CORE 3B. The view-reference pass is still not a comparison
+writer: `comparison_admitted`/`comparison_record_written` on the link stay false.
+The admission distinction is: a **drawing/view relationship** (link) may be
+admitted while the **subject-property comparison** is refused. Version
+`VIEW_REFERENCE_BINDING_VERSION` 1.0.0.
+
 **Phase 21 evidence enrichment.** Each admitted link/edge also carries the exact
 source marker balloon bbox (`marker_bbox`, method/confidence) and a
 `target_heading_kind` (`section_marker_bubble`, `printed_detail_label`,
