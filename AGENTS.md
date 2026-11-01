@@ -1008,6 +1008,33 @@ per-boundary `[:12]` candidate window (15 reference rows, none with a mark). See
 `CORE_Q2_SUBJECT_ASSOCIATION_QUALITY_RESULT.md` and `snapshots/core_q2/`. Do not
 begin the recommended next slice automatically.
 
+**CORE-Q3 contextual view-label classification (2026-11-01) is implemented in
+source, committed locally in the CORE-Q3 checkpoint, unreleased, not pushed and
+not independently reviewed.** It adds exactly one bounded semantic-eligibility
+correction: a printed single-letter V identifier that is structurally part of a
+recognised view heading (a view-kind word from the existing vocabulary, including
+the Icelandic elevation words `ÁSÝND`/`ASYND`, plus a local scale declaration on
+the same title line or column) is a view label, not an engineering element mark.
+A V identifier elsewhere on the sheet, or near but not structurally part of a
+title, keeps its existing element-mark eligibility; an attached view word without
+a local scale is an explicit unresolved refusal rather than an element identity.
+The spelling alone is never a rejection rule, and the existing `U`/`K` element
+path is unchanged. Containment, the near-edge/line band, the competing-mark
+refusal, property semantics, comparison admission, revision identity, human
+review and schema v18 are unchanged. `DIMENSION_ANNOTATION_VERSION` 2.8.0 → 2.9.0
+and `INDEX_RULE_VERSION` 2.7.2 → 2.7.3, so existing indexes re-queue; the mutable
+Phase 5H/5I registry was re-baselined through the logged mechanism. The
+engineering-realistic fixture set (10 production scenes, 19 tests) reproduces the
+pre-change `TYPELEVEL:V1` admission and removes it while preserving the four
+legitimate V-element associations and the non-V controls. The 44-sheet reference
+run is **row-identical**: 2 983 annotations, 1 602 supported, 53 subjects, 13
+equal comparisons, 0 different, 0 findings, 0 row differences. The V labels on
+that collection are outside every footprint, so the real data proves zero
+regression but does not exercise the inner-footprint case. No schema, comparator,
+provider, OCR-model, VLM, desktop, installer or installed-data change. See
+`CORE_Q3_VIEW_LABEL_CLASSIFICATION_RESULT.md` and `snapshots/core_q3/`. Do not
+begin CORE-Q4 automatically.
+
 ## Documentation is a release gate
 
 Every change that alters behaviour, commands, architecture, versions, or

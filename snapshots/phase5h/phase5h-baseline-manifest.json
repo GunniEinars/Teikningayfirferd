@@ -27,7 +27,7 @@
     "snapshots/phase5f/phase5f-deterministic-results.json": "5675c7647e2ff0a0c320bef2ac74bd5721e5b93b3a9c824af86e4a2fe326ad9f"
   },
   "phase5h_changed_code_hashes": {
-    "bim_engine/constants.py": "125a30ab5870e2e0b5f86e449928ea6de3ef14b8b4a8603c9ecc1311b4cf1934",
+    "bim_engine/constants.py": "5175ff793bdf489c55be4c8aa236aa164e52dcecd92d805ea8568683b613cdc9",
     "bim_engine/visual_schema.py": "6b6d41e73f7ba42ab3011b3ec2fec19808c5e66071c85e7330d01fbbccda99b1",
     "bim_engine/visual_discovery.py": "2fad8458b5ab4ac8f0c0a52a0509de99d2594a30901d0d2aa6e0e5340939682e",
     "bim_engine/visual_controller.py": "b61aeecaf3f23c19ee36995fe764950419bf49d9a2589a0930fc1cdd76d55710",
@@ -490,5 +490,18 @@
       "bim_engine/constants.py": "125a30ab5870e2e0b5f86e449928ea6de3ef14b8b4a8603c9ecc1311b4cf1934"
     },
     "reason": "CORE-Q2 subject-association correctness: the mutable Phase 5H code registry is refreshed only for constants.py because INDEX_RULE_VERSION advanced from 2.7.1 to 2.7.2 (dimension-annotation rule 2.8.0). The printed-mark rule now refuses a measured closed footprint that admits more than one different printed element mark instead of promoting the label nearest the dimension line; containment, scale, comparator admission, V2 skill policy, schema, human-review path, frozen Phase 5F/5G artifacts and the 11/16 result are unchanged. The reference 44-sheet collection produces identical annotation and subject counts. The feature is unreleased and is not independently reviewed."
+  },
+  "code_registry_rebaselined_core_q3_view_label_role": {
+    "phase": "CORE-Q3",
+    "files": [
+      "bim_engine/constants.py"
+    ],
+    "superseded_hashes": {
+      "bim_engine/constants.py": "125a30ab5870e2e0b5f86e449928ea6de3ef14b8b4a8603c9ecc1311b4cf1934"
+    },
+    "replacement_hashes": {
+      "bim_engine/constants.py": "5175ff793bdf489c55be4c8aa236aa164e52dcecd92d805ea8568683b613cdc9"
+    },
+    "reason": "CORE-Q3 contextual view-label classification: the mutable Phase 5H code registry is refreshed only for constants.py because INDEX_RULE_VERSION advanced from 2.7.2 to 2.7.3 (dimension-annotation rule 2.9.0). A printed V-family identifier structurally inside a recognised view heading (view-kind word plus a local scale declaration) is now a view label, not an engineering element mark; a V identifier elsewhere on the sheet keeps its existing element-mark eligibility, and an unresolved heading attachment is refused. Containment, scale, the competing-mark refusal, comparator admission, V2 skill policy, schema, human-review path, frozen Phase 5F/5G artifacts and the 11/16 result are unchanged. The 44-sheet reference collection produces byte-identical annotation rows. The feature is unreleased and is not independently reviewed."
   }
 }

@@ -115,7 +115,12 @@ SCHEMA_VERSION = 18
 # closed footprint. The nearest label is no longer promoted to a subject
 # (dimension-annotation rule 2.8.0). Existing indexes must be re-queued so no page
 # keeps a subject chosen from two competing marks.
-INDEX_RULE_VERSION = "2.7.2"
+# v2.7.3 (CORE-Q3) classifies a printed V-family identifier by its evidenced
+# role: a V label structurally inside a recognised view heading (view-kind word
+# plus a local scale declaration) is a view label, never an element mark
+# (dimension-annotation rule 2.9.0). Existing indexes must be re-queued so no page
+# keeps a view identifier promoted to a type-level subject.
+INDEX_RULE_VERSION = "2.7.3"
 
 # Semantic version of the Phase 3 discrepancy rule-set. Findings are considered
 # stale when the rule-set version changes; the audit trail of what was evaluated

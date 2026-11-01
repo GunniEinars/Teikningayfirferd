@@ -4,6 +4,41 @@ Factual version history. Historical benchmark outcomes and limitations are
 preserved as recorded; they are not rewritten. Where a phase produced a report,
 the report file is named.
 
+## CORE-Q3 - CONTEXTUAL VIEW-LABEL CLASSIFICATION (unreleased; 2026-11-01)
+
+Record: `CORE_Q3_VIEW_LABEL_CLASSIFICATION_RESULT.md`, `snapshots/core_q3/`.
+One bounded semantic-eligibility correction, no schema/contract/comparator/
+provider/OCR-model/VLM/desktop/installer change and no installed-data access.
+
+- **A view identifier is classified by its evidenced role, not its spelling.**
+  `_mark_labels` admitted `V1..V6` because the printed elevation title word
+  `ÁSYND` was not in the narrow subject-heading vocabulary; a `V1` inside a
+  measured footprint was therefore claimed as `TYPELEVEL:V1`. A V identifier that
+  is structurally part of a printed title cluster with a view-kind word and a
+  local scale declaration is now a view label and is excluded from the element
+  candidates. Same-line and stacked title structure are required (32/28 pt or
+  three text sizes); proximity alone never proves membership. An attached view
+  word without a local scale is an explicit unresolved refusal. A V identifier
+  elsewhere on the sheet, and the existing `U`/`K` path, keep their eligibility.
+- **Evidence.** A `printed_view_label` refusal records role, basis, heading text
+  and box, origin and scale evidence; a real element mark in the same footprint is
+  associated normally and the excluded view label is preserved as
+  `excluded_view_labels`. `DIMENSION_ANNOTATION_VERSION` 2.8.0 -> 2.9.0,
+  `INDEX_RULE_VERSION` 2.7.2 -> 2.7.3 so existing indexes re-queue. The Phase
+  5H/5I registry was re-baselined through the logged mechanism.
+- **Ground truth.** 10 real-PDF production scenes plus rule-level tests: the
+  pre-change `TYPELEVEL:V1` admission is reproduced and removed; four legitimate
+  V-element associations and the non-V controls are preserved; a competing
+  footprint with a view label and `U1` now associates `U1` instead of refusing
+  both. The 44-sheet reference collection is row-identical: 2 983 annotations,
+  1 602 supported, 53 subjects, 13 equal comparisons, 0 findings, **0 / 2 983**
+  row differences.
+- Limitations: the reference V labels are outside every footprint, so the real
+  collection proves zero regression but does not exercise the inner-footprint
+  case; the title-cluster bounds are conservative; no human engineer review; no
+  real-world discrepancy claim. Unreleased, not pushed, not independently
+  reviewed.
+
 ## CORE-Q2 - ENGINEERING SUBJECT ASSOCIATION AND EVIDENCE RECOVERY (unreleased; 2026-11-01)
 
 Record: `CORE_Q2_SUBJECT_ASSOCIATION_QUALITY_RESULT.md`, `snapshots/core_q2/`.

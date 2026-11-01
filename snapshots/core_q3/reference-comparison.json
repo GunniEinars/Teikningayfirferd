@@ -1,0 +1,58 @@
+{
+ "collection": "44-sheet reference collection (local copy, byte-identical to the recorded baseline run)",
+ "baseline_run_id": "run-20261101-080020-9561ad47",
+ "after_run_id": "run-20261101-091855-e8ae5320",
+ "baseline_index_rule": "2.7.2",
+ "after_index_rule": "2.7.3",
+ "baseline_annotations": 2983,
+ "after_annotations": 2983,
+ "baseline_status": {
+  "ambiguous": 997,
+  "observed": 217,
+  "partial": 5,
+  "refused": 162,
+  "supported": 1602
+ },
+ "after_status": {
+  "ambiguous": 997,
+  "observed": 217,
+  "partial": 5,
+  "refused": 162,
+  "supported": 1602
+ },
+ "baseline_subjects": 53,
+ "after_subjects": 53,
+ "baseline_subjects_by_scope": {
+  "type_level_member_profile": 20,
+  "type_level_printed_mark": 32,
+  "type_level_view_heading": 1
+ },
+ "after_subjects_by_scope": {
+  "type_level_member_profile": 20,
+  "type_level_printed_mark": 32,
+  "type_level_view_heading": 1
+ },
+ "annotation_key_sets_equal": true,
+ "row_differences_excluding_run_id_extractor_version_created_at": 0,
+ "row_difference_examples": [],
+ "comparisons": {
+  "baseline_equal": 13,
+  "after_equal": 13,
+  "baseline_different": 0,
+  "after_different": 0,
+  "baseline_findings": 0,
+  "after_findings": 0
+ },
+ "source_verification": {
+  "local_copy": "wp5/src44 (temporary local copy; not versioned)",
+  "files": 44,
+  "sha256_against_baseline_run_files": "44/44 match",
+  "sha256_mismatches": 0
+ },
+ "configuration": {
+  "pages": 44,
+  "ocr_requested": true,
+  "ocr_pages_with_runs": 4,
+  "pipeline": "ProcessingController -> IndexingController -> DetectionController"
+ }
+}

@@ -119,7 +119,13 @@ __all__ = [
 #: the annotation stays unassociated with an explicit refusal, exactly as the
 #: member-profile rule already refuses two different designations. A duplicated
 #: copy of one mark still names one subject.
-DIMENSION_ANNOTATION_VERSION = "2.8.0"
+#: 2.9.0 (CORE-Q3): a printed V-family identifier that is structurally part of a
+#: recognised view heading is a view label, not an element mark. The role is
+#: decided from the printed title cluster (view-kind word plus a local scale
+#: declaration), never from the letter alone; a V identifier elsewhere on the
+#: sheet, or near but not part of a title, keeps its existing element-mark
+#: eligibility. An unresolved heading attachment is refused rather than promoted.
+DIMENSION_ANNOTATION_VERSION = "2.9.0"
 
 #: Relative tolerance for "the drawn span agrees with the printed value at the
 #: declared scale". Used for the historical stroke-span measurement and for the
@@ -160,8 +166,32 @@ _REBAR_COMPOSITE_RE = re.compile(
 #: A printed drawing number (``C50.141``). A mark followed by one of these is a
 #: section/detail *callout*, not an element type label on the plan.
 _DRAWING_NUMBER_RE = re.compile(r"^[A-Z]{1,3}\d{1,3}\.\d{2,4}$", re.IGNORECASE)
+#: Subject-heading vocabulary. Only these words let a printed title own the
+#: single overall dimension in its own printed column (``PROPERTY_VIEW_OVERALL_
+#: EXTENT``), so this set is deliberately unchanged.
 _VIEW_WORD_RE = re.compile(
     r"(?:SNI[DÐ]|DEILI|HLI[DÐ]|SECTION|DETAIL|ELEVATION|SM[ÁA]ATR)",
+    re.IGNORECASE,
+)
+#: Label-role vocabulary: words that identify a printed view heading. It is the
+#: same subject-heading vocabulary plus the common Icelandic elevation/view
+#: words. These additional words do *not* create a view-overall-extent property
+#: (that would be a new comparison surface); they only let a printed view
+#: identifier (``V1``) be classified by its evidenced role instead of its
+#: spelling. The two expressions are one classifier with two purposes, not two
+#: competing dictionaries.
+_VIEW_LABEL_WORD_RE = re.compile(
+    _VIEW_WORD_RE.pattern
+    + r"|[ÁA]S[ÝY]ND(?:IR)?|[ÚU]TS[ÝY]N(?:IR)?|GRUNNMYND(?:IR)?",
+    re.IGNORECASE,
+)
+#: A conventional single-letter view identifier (``V1``, ``V-2``). The shape
+#: alone is never a decision: the role is decided from the printed heading.
+_V_FAMILY_RE = re.compile(r"^V[- ]?\d{1,3}$")
+#: A scale ratio embedded in a printed title (``ÁSYND 1:50``). The boundary
+#: guards stop a numeric dimension or a project number from matching.
+_TITLE_SCALE_RE = re.compile(
+    r"(?<![\w.])1\s*:\s*\d+(?:[.,]\d+)?(?![\w.])",
     re.IGNORECASE,
 )
 #: Structural profile and reinforcement designations. ``HEB260`` and ``UPN220``
@@ -618,6 +648,152 @@ def _mark_context(
     return "element"
 
 
+def _title_relative(span: _TextSpan, other: _TextSpan) -> str | None:
+    """Geometric relation of two printed labels inside one title cluster.
+
+    ``same_line`` and ``stacked`` are title structure, not mere proximity: the
+    labels must share a printed line or a printed column and be separated by no
+    more than a few text heights. ``near`` is only used to *refuse* an
+    unresolved view-identifier role; it is never used to prove heading
+    membership or to admit an element mark.
+    """
+    size = max(span.size, other.size, 1.0)
+    gap = _span_gap(span, other)
+    if gap > max(60.0, 6.0 * size):
+        return None
+    orientation = span.orientation
+    if orientation is not None and orientation == other.orientation:
+        if orientation == "H":
+            along_gap = max(0.0, max(span.x0, other.x0) - min(span.x1, other.x1))
+            cross_gap = max(0.0, max(span.y0, other.y0) - min(span.y1, other.y1))
+            center_cross = abs(span.cy - other.cy)
+            center_along = abs(span.cx - other.cx)
+            span_length = span.x1 - span.x0
+            other_length = other.x1 - other.x0
+            overlap_along = min(span.x1, other.x1) - max(span.x0, other.x0)
+        else:
+            along_gap = max(0.0, max(span.y0, other.y0) - min(span.y1, other.y1))
+            cross_gap = max(0.0, max(span.x0, other.x0) - min(span.x1, other.x1))
+            center_cross = abs(span.cx - other.cx)
+            center_along = abs(span.cy - other.cy)
+            span_length = span.y1 - span.y0
+            other_length = other.y1 - other.y0
+            overlap_along = min(span.y1, other.y1) - max(span.y0, other.y0)
+        if along_gap <= max(32.0, 3.0 * size) and (
+            cross_gap == 0.0 or center_cross <= max(6.0, 0.5 * size)
+        ):
+            return "same_line"
+        if cross_gap <= max(28.0, 3.0 * size) and (
+            overlap_along >= 0.5 * max(1.0, min(span_length, other_length))
+            or center_along <= max(12.0, 1.5 * size)
+        ):
+            return "stacked"
+    if gap <= max(30.0, 3.0 * size):
+        return "near"
+    return None
+
+
+def _title_has_scale(word: _TextSpan, spans: Sequence[_TextSpan]) -> str | None:
+    """The local scale declaration of a printed title cluster, if present.
+
+    A scale printed inside the heading span itself (``ÁSYND 1:50``) or on the
+    same title line/column is the independent evidence that the word is a view
+    title rather than an unrelated note. A page-level scale elsewhere on the
+    sheet is not part of this cluster.
+    """
+    if _TITLE_SCALE_RE.search(word.text or ""):
+        return "inline"
+    for other in spans:
+        if other is word:
+            continue
+        if not (
+            NATIVE_ANNOTATION_MIN_SIZE_PT
+            <= other.size
+            <= NATIVE_ANNOTATION_MAX_SIZE_PT
+        ):
+            continue
+        if not _SCALE_RE.fullmatch((other.text or "").strip()):
+            continue
+        if _title_relative(word, other) in ("same_line", "stacked"):
+            return "adjacent"
+    return None
+
+
+def _classify_view_label_roles(
+    labels: Sequence[_TextSpan],
+    spans: Sequence[_TextSpan],
+) -> dict[_TextSpan, dict[str, Any]]:
+    """Classify a V-family printed label by its *evidenced role*.
+
+    A single-letter V identifier is the conventional drawing view label. The
+    spelling alone is never a rejection rule: the label is a view heading only
+    when it is structurally part of a printed title cluster that also contains
+    a recognised view-kind word. The cluster must additionally carry a local
+    scale declaration for the role to be *proven*; without one the role stays
+    unresolved and the association is refused (never promoted to an element
+    identity).
+
+    A V identifier elsewhere on the sheet, or one near but not structurally
+    attached to a view word, is not affected.
+    """
+    roles: dict[_TextSpan, dict[str, Any]] = {}
+    for label in labels:
+        mark = re.sub(r"\s+", "", (label.text or "").strip().upper())
+        if not _V_FAMILY_RE.fullmatch(mark):
+            continue
+        attached: list[tuple[_TextSpan, str]] = []
+        near: list[tuple[float, _TextSpan]] = []
+        for other in spans:
+            if other is label:
+                continue
+            if not other.text or not _VIEW_LABEL_WORD_RE.search(other.text):
+                continue
+            relation = _title_relative(label, other)
+            if relation in ("same_line", "stacked"):
+                attached.append((other, relation))
+            elif relation == "near":
+                near.append((_span_gap(label, other), other))
+        if not attached and not near:
+            continue
+        scale_basis: str | None = None
+        heading: _TextSpan | None = None
+        basis: str | None = None
+        for other, relation in attached:
+            scale = _title_has_scale(other, spans)
+            if scale is not None:
+                heading, basis, scale_basis = other, relation, scale
+                break
+        if heading is None and attached:
+            heading, basis = attached[0]
+        if heading is None and near:
+            near.sort(key=lambda item: (item[0], item[1].text or ""))
+            heading, basis = near[0][1], "near"
+        assert heading is not None
+        role = "view_heading" if scale_basis is not None else "possible_view_heading"
+        roles[label] = {
+            "role": role,
+            "mark": mark,
+            "basis": basis,
+            "heading_text": " ".join((heading.text or "").split()),
+            "heading_bbox": [round(value, 3) for value in heading.bbox],
+            "heading_origin": heading.evidence_origin,
+            "scale_evidence": scale_basis,
+            "reason": (
+                "the printed V identifier is structurally part of a view "
+                "heading that carries a local scale declaration; it names the "
+                "view, not an engineering element"
+                if role == "view_heading"
+                else (
+                    "the printed V identifier is attached to a view-kind word, "
+                    "but the local title cluster carries no scale declaration; "
+                    "the heading role is unresolved, so the identifier is not "
+                    "promoted to an element identity"
+                )
+            ),
+        }
+    return roles
+
+
 def _mark_labels(
     spans: Sequence[_TextSpan],
     *,
@@ -729,6 +905,7 @@ def _mark_association(
     labels: Sequence[_TextSpan],
     *,
     footprint: Sequence[float] | None,
+    view_label_roles: Mapping[_TextSpan, Mapping[str, Any]] | None = None,
 ) -> dict[str, Any] | None:
     """Printed mark inside the closed footprint this dimension measures.
 
@@ -751,11 +928,18 @@ def _mark_association(
     ``DIMENSION_ANNOTATION_VERSION`` 2.8.0). A duplicated copy of the same mark
     still names one subject.
 
+    A V-family label classified by :func:`_classify_view_label_roles` as part of
+    a printed view heading is never an element-mark candidate. When it is the
+    only admissible label the annotation carries an explicit refusal; when a real
+    element mark is also present, that mark is associated and the excluded view
+    label is preserved in the association evidence.
+
     This remains an explicit advisory type-level association, not proof of a
     physical-instance identity.
     """
     if not footprint:
         return None
+    role_map = view_label_roles or {}
     tolerance = max(12.0, 2.0 * max(span.size, 1.0))
     boundary0, boundary1 = sorted((candidate.boundary0, candidate.boundary1))
     fx0, fy0, fx1, fy1 = (float(value) for value in footprint)
@@ -769,6 +953,7 @@ def _mark_association(
     )
     line_limit = max(30.0, 3.0 * max(span.size, 1.0))
     ranked: list[tuple[float, _TextSpan]] = []
+    view_labels: list[tuple[float, _TextSpan, Mapping[str, Any]]] = []
     for label in labels:
         if not _inside_footprint(label.cx, label.cy, footprint):
             continue
@@ -792,8 +977,37 @@ def _mark_association(
             continue
         if not (along_low <= along <= along_high):
             continue
+        role = role_map.get(label)
+        if role is not None:
+            view_labels.append((across, label, role))
+            continue
         ranked.append((across, label))
     if not ranked:
+        if view_labels:
+            view_labels.sort(key=lambda item: (item[0], item[1].text))
+            return {
+                "status": "refused",
+                "kind": "printed_view_label",
+                "marks": sorted(
+                    {
+                        re.sub(r"\s+", "", (item[1].text or "").strip().upper())
+                        for item in view_labels
+                    }
+                ),
+                "mark_bboxes": [
+                    [round(value, 3) for value in item[1].bbox]
+                    for item in view_labels
+                ],
+                "view_labels": [dict(item[2]) for item in view_labels],
+                "footprint": [round(float(value), 3) for value in footprint],
+                "candidate_count": len(view_labels),
+                "reason": (
+                    "the only admissible printed label-shaped text inside this "
+                    "measured closed footprint is a V-family view identifier "
+                    "belonging to a printed view heading; it names a view, not an "
+                    "engineering element, so no subject is claimed"
+                ),
+            }
         return None
     ranked.sort(key=lambda item: (item[0], item[1].text))
     distance, label = ranked[0]
@@ -838,7 +1052,7 @@ def _mark_association(
         near_edge = _footprint_near_edge(
             label.cx, footprint_cross_low, footprint_cross_high, candidate.line
         )
-    return {
+    payload: dict[str, Any] = {
         "status": "associated",
         "kind": "printed_element_mark",
         "mark": mark,
@@ -860,6 +1074,15 @@ def _mark_association(
             "physical instance"
         ),
     }
+    if view_labels:
+        # Evidence, not identity: a real element mark was found, so the view
+        # label inside the same footprint is recorded but never ranked.
+        view_labels.sort(key=lambda item: (item[0], item[1].text))
+        payload["excluded_view_labels"] = [
+            {**dict(item[2]), "mark_bbox": [round(value, 3) for value in item[1].bbox]}
+            for item in view_labels
+        ]
+    return payload
 
 
 #: A member footprint is "elongated" only when its long side is at least this
@@ -1973,6 +2196,11 @@ def detect_dimension_annotations(
         if page_role == "drawing"
         else {}
     )
+    view_label_roles = (
+        _classify_view_label_roles(mark_labels, normalised)
+        if page_role == "drawing"
+        else {}
+    )
 
     printed_values = 0
     with_line = 0
@@ -2319,7 +2547,11 @@ def detect_dimension_annotations(
                 else None
             )
             mark_association = _mark_association(
-                best, span, mark_labels, footprint=footprint
+                best,
+                span,
+                mark_labels,
+                footprint=footprint,
+                view_label_roles=view_label_roles,
             )
             if (
                 isinstance(mark_association, Mapping)

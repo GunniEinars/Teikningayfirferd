@@ -1,0 +1,212 @@
+{
+ "baseline": {
+  "head": "052f45add3981e37535d0244cbe34ed9d4209fd1",
+  "tree": "07750c1a5e6778de06501acd912108368c2fef54",
+  "branch": "review/stage3-source-freeze-2026-10-23"
+ },
+ "scene": "view_heading_inside (V1 printed beside 'ASYND 1:50' inside a measured pad)",
+ "before": {
+  "rule": {
+   "version": "2.8.0",
+   "mark_context_v1": "element",
+   "v1_in_mark_labels": true
+  },
+  "rows": [
+   {
+    "printed_value": 1500.0,
+    "status": "supported",
+    "identity_scope": "type_level_printed_mark",
+    "property_name": "marked_element_extent",
+    "mark_association": {
+     "comparison_eligible": false,
+     "distance_pt": 23.88,
+     "footprint": [
+      200.0,
+      255.0,
+      285.039,
+      292.0
+     ],
+     "identity_scope": "type_level_printed_mark",
+     "kind": "printed_element_mark",
+     "mark": "V1",
+     "mark_bbox": [
+      212.0,
+      269.25,
+      224.23,
+      282.99
+     ],
+     "near_edge_limit_pt": 12.0,
+     "near_edge_pt": 15.88,
+     "property_name": "marked_element_extent",
+     "reason": "a standalone printed mark lies inside the closed footprint whose extent this admitted dimension measures, within the measured span and near the element boundary; this is a type-level advisory association, not proof that the dimension is a property of a physical instance",
+     "status": "associated",
+     "subject_identifier": "TYPELEVEL:V1",
+     "tolerance_pt": 20.0
+    },
+    "mark_refusal": null,
+    "excluded_view_labels": null
+   }
+  ]
+ },
+ "after": {
+  "rule": {
+   "version": "2.9.0",
+   "mark_context_v1": "element",
+   "v1_in_mark_labels": true,
+   "view_label_roles": {
+    "V1": {
+     "role": "view_heading",
+     "mark": "V1",
+     "basis": "same_line",
+     "heading_text": "ASYND 1:50",
+     "heading_bbox": [
+      242.0,
+      269.25,
+      298.69,
+      282.99
+     ],
+     "heading_origin": "native",
+     "scale_evidence": "inline",
+     "reason": "the printed V identifier is structurally part of a view heading that carries a local scale declaration; it names the view, not an engineering element"
+    }
+   }
+  },
+  "rows": [
+   {
+    "printed_value": 1500.0,
+    "status": "supported",
+    "identity_scope": null,
+    "property_name": "measured_extent_along_annotation_axis",
+    "mark_association": null,
+    "mark_refusal": {
+     "candidate_count": 1,
+     "footprint": [
+      200.0,
+      255.0,
+      285.039,
+      292.0
+     ],
+     "kind": "printed_view_label",
+     "mark_bboxes": [
+      [
+       212.0,
+       269.25,
+       224.23,
+       282.99
+      ]
+     ],
+     "marks": [
+      "V1"
+     ],
+     "reason": "the only admissible printed label-shaped text inside this measured closed footprint is a V-family view identifier belonging to a printed view heading; it names a view, not an engineering element, so no subject is claimed",
+     "status": "refused",
+     "view_labels": [
+      {
+       "basis": "same_line",
+       "heading_bbox": [
+        242.0,
+        269.25,
+        298.69,
+        282.99
+       ],
+       "heading_origin": "native",
+       "heading_text": "ASYND 1:50",
+       "mark": "V1",
+       "reason": "the printed V identifier is structurally part of a view heading that carries a local scale declaration; it names the view, not an engineering element",
+       "role": "view_heading",
+       "scale_evidence": "inline"
+      }
+     ]
+    },
+    "excluded_view_labels": null
+   }
+  ]
+ },
+ "element_control_before": {
+  "rule": {
+   "version": "2.8.0",
+   "mark_context_v1": null,
+   "v1_in_mark_labels": false
+  },
+  "rows": [
+   {
+    "printed_value": 1500.0,
+    "status": "supported",
+    "identity_scope": "type_level_printed_mark",
+    "property_name": "marked_element_extent",
+    "mark_association": {
+     "comparison_eligible": false,
+     "distance_pt": 23.88,
+     "footprint": [
+      200.0,
+      255.0,
+      285.039,
+      292.0
+     ],
+     "identity_scope": "type_level_printed_mark",
+     "kind": "printed_element_mark",
+     "mark": "V2",
+     "mark_bbox": [
+      212.0,
+      269.25,
+      224.23,
+      282.99
+     ],
+     "near_edge_limit_pt": 12.0,
+     "near_edge_pt": 15.88,
+     "property_name": "marked_element_extent",
+     "reason": "a standalone printed mark lies inside the closed footprint whose extent this admitted dimension measures, within the measured span and near the element boundary; this is a type-level advisory association, not proof that the dimension is a property of a physical instance",
+     "status": "associated",
+     "subject_identifier": "TYPELEVEL:V2",
+     "tolerance_pt": 20.0
+    },
+    "mark_refusal": null,
+    "excluded_view_labels": null
+   }
+  ]
+ },
+ "element_control_after": {
+  "rule": {
+   "version": "2.9.0",
+   "mark_context_v1": null,
+   "v1_in_mark_labels": false,
+   "view_label_roles": {}
+  },
+  "rows": [
+   {
+    "printed_value": 1500.0,
+    "status": "supported",
+    "identity_scope": "type_level_printed_mark",
+    "property_name": "marked_element_extent",
+    "mark_association": {
+     "comparison_eligible": false,
+     "distance_pt": 23.88,
+     "footprint": [
+      200.0,
+      255.0,
+      285.039,
+      292.0
+     ],
+     "identity_scope": "type_level_printed_mark",
+     "kind": "printed_element_mark",
+     "mark": "V2",
+     "mark_bbox": [
+      212.0,
+      269.25,
+      224.23,
+      282.99
+     ],
+     "near_edge_limit_pt": 12.0,
+     "near_edge_pt": 15.88,
+     "property_name": "marked_element_extent",
+     "reason": "a standalone printed mark lies inside the closed footprint whose extent this admitted dimension measures, within the measured span and near the element boundary; this is a type-level advisory association, not proof that the dimension is a property of a physical instance",
+     "status": "associated",
+     "subject_identifier": "TYPELEVEL:V2",
+     "tolerance_pt": 20.0
+    },
+    "mark_refusal": null,
+    "excluded_view_labels": null
+   }
+  ]
+ }
+}
