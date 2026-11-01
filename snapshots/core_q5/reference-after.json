@@ -1,6 +1,6 @@
 {
- "run_id": "run-20261101-164027-9201b30b",
- "data_dir": "C:\\Users\\goe\\AppData\\Local\\Temp\\kilo\\coreq5_reference_final",
+ "run_id": "run-20261101-172443-343a0a4b",
+ "data_dir": "C:\\Users\\goe\\AppData\\Local\\Temp\\kilo\\coreq5_reference_final2",
  "ocr_requested": true,
  "ocr_pages_with_runs": 4,
  "pages": 44,
@@ -24,11 +24,11 @@
  "findings": 0,
  "native_dimension_comparison": {
   "status": "completed",
-  "run_id": "run-20261101-164027-9201b30b",
+  "run_id": "run-20261101-172443-343a0a4b",
   "version": "1.13.0",
-  "index_digest": "e9521e57d40d28d3a28ecd07009e2e760a941376450c13d3321cf4be8400267c",
-  "comparison_input_digest": "acd744e6fe569dce6be72e2d1934711a79e513f54f2201c8a8ae443ce9fa059d",
-  "visual_run_id": "b0fb72104d43a83b751d7c6aaf607a169037b195fc938c7c2a3e2a552209fe4f",
+  "index_digest": "6aae01e94c821b0fceb991d96876a0f2acd2e33abd566b13dfbfa191dc605edb",
+  "comparison_input_digest": "aad9ea26b91267f9ce2143c30bddc01e5486f16154b955778e9b2eede5e820e1",
+  "visual_run_id": "c041f2587020ab4da266f8fc1cda5d299bbf5ce4cdc8dfeb8233f2424b549dc1",
   "pairs_considered": 25,
   "pairs_admitted": 13,
   "pairs_refused": 0,
@@ -104,7 +104,7 @@
   "view_reference_limited": false,
   "engineering_complete": true,
   "engineering_gap_reason": null,
-  "duration_ms": 240.737,
+  "duration_ms": 383.697,
   "reason": null
  },
  "geometry_versions": {
@@ -113,10 +113,10 @@
   "index_rule": "2.7.4"
  },
  "timing_s": {
-  "extract": 7.101,
-  "index": 18.251,
-  "detect": 0.43,
-  "total": 25.782
+  "extract": 10.8,
+  "index": 26.023,
+  "detect": 0.692,
+  "total": 37.515
  },
  "provenance": "CORE-Q5 reference-after.json: full 44-sheet re-run with native comparison 1.13.0 and the printed view-reference scope constraint. Aggregate counts only."
 }

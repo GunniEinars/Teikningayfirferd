@@ -309,8 +309,10 @@ rows.
 | Detection time, 12 scenes (sum) | 0.207 s | 0.080 s* |
 
 \*Wall-clock sums vary by process/OS load; this is not a controlled benchmark.
-On the real 44-sheet set detection was 0.486 s before and 0.430 s after; the
-gate was `not_applicable` there, so it built no projection.
+On the real 44-sheet set detection was 0.486 s before and 0.692 s after; the
+gate was `not_applicable` there, so it built no projection. The reference
+projection itself costs ~0.31–0.40 s for 744 references when it is needed; see
+Section K.
 
 Acceptance gates:
 
@@ -353,8 +355,8 @@ Full re-run with the final source (native 1.13.0, `INDEX_RULE_VERSION` 2.7.4,
 | `related_page_pairs` | 108 | 108 |
 | View-reference gate | — | `not_applicable` (`no_cross_drawing_subject_pair`) |
 | Engineering coverage | complete | complete |
-| Detection time | 0.486 s | 0.430 s |
-| Index / extract / total | 34.746 / 7.211 / 42.443 s | 18.251 / 7.101 / 25.782 s |
+| Detection time | 0.486 s | 0.692 s |
+| Index / extract / total | 34.746 / 7.211 / 42.443 s | 26.023 / 10.800 / 37.515 s |
 
 **No subject, comparison, finding or coverage change.** The 13 admitted printed
 view links still have no independent target subject, so the correct result is
@@ -377,8 +379,12 @@ timing difference is environment variance, not a claimed optimization.
 | Rust | 170 unit + 3 integration passed, 1 ignored |
 | Packaging | qualification, release-publish and toolchain suites pass; `workspace_paths.tests.ps1` has the same 2 pre-existing mojibake-sibling failures |
 
-The single-process full suite was **not** run. The Defender-flagged WP9-R binary
-was **not** executed. No provider request or network inference was made.
+The isolated suite was executed on the implementation before the final two
+bounded edits (the review-contract exposure and the callout prefilter). The
+affected suites were re-run afterwards: 124 passed / 1 skipped (contract/PDF/
+coverage) and 60 passed (CORE-Q5 + CORE-Q1 + CORE 3B). The single-process full
+suite was **not** run. The Defender-flagged WP9-R binary was **not** executed. No
+provider request or network inference was made.
 
 ---
 
@@ -423,6 +429,12 @@ was **not** executed. No provider request or network inference was made.
   This is a deliberate residual limitation, not tested against a real sheet.
 - The `view_references` projection still matches subjects by a value-including
   signature and only consumes note-bound subjects; it remains projection-only.
+- When the gate actually applies, the comparison pass re-derives the complete
+  read-only view-reference projection (~0.31–0.40 s for 744 references on this
+  machine). A cheap callout prefilter avoids that cost when no scoped subject
+  pair has a printed callout, and the real 44-sheet run never enters it. On a
+  much larger set the projection cost scales with references; a targeted
+  page-pair resolution is the obvious next optimization, not implemented here.
 
 **BLOCKED**
 
