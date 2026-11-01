@@ -4,8 +4,9 @@ Date: 2026-11-01
 Repository: `C:\Users\goe\Build\Formatting\Yfirferð teikninga númera sniða`
 Slice: CORE-Q6 (read-only projection consistency correction + bounded independent-relation audit)
 
-Status: **implemented in source, uncommitted at report time, unreleased, not pushed, not
-independently reviewed.** No installer, packaging, tag, push or distribution was performed.
+Status: **implemented in source, committed locally (implementation commit
+`b39dab1`), unreleased, not pushed, not independently reviewed.** No installer,
+packaging, tag, push or distribution was performed.
 
 ---
 

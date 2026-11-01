@@ -1102,8 +1102,8 @@ reviewed or certified this slice. See
 not begin a later CORE slice automatically.
 
 **CORE-Q6 view-reference projection consistency (2026-11-01) is implemented in
-source, uncommitted at report time, unreleased, not pushed and not independently
-reviewed.** It makes exactly one bounded read-only correction to
+source, committed locally (implementation commit `b39dab1`), unreleased, not
+pushed and not independently reviewed.** It makes exactly one bounded read-only correction to
 `bim_engine/view_references.py` and adds no comparison admission rule,
 comparator, subject heuristic, schema, provider, OCR/model, VLM, scheduler,
 desktop, installer or installed-data change. The projection now consumes the
