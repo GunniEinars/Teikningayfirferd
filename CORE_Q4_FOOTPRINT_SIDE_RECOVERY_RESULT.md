@@ -351,6 +351,23 @@ discrepancy detection. This CORE-Q4 slice does not implement either next step.
 
 ---
 
+## Local checkpoint
+
+| Item | Value |
+|---|---|
+| Starting HEAD | `476497c577cad385d9536bddca88dee4bfddf202` |
+| Starting tree | `47b6f9df952c6a4980c9eb5d92cb9a7a2b73413b` |
+| CORE-Q4 implementation commit | `287d297` |
+| Implementation tree | `500792f01c6aee496f5a08d3b87455c36c307401` |
+| Working tree after the implementation commit | clean |
+
+This document is committed as the local CORE-Q4 checkpoint commit. The final
+HEAD and tree of that checkpoint are reported in the handoff. The implementation
+commit is traceable to the starting CORE-Q3 checkpoint; no history was rewritten,
+no tag was created and nothing was pushed.
+
+---
+
 ## Limitations
 
 * 1 of the 15 diagnostic rows is not recovered (B.3); it was an endpoint/tolerance

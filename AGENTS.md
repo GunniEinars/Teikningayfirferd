@@ -1036,8 +1036,8 @@ provider, OCR-model, VLM, desktop, installer or installed-data change. See
 begin CORE-Q4 automatically.
 
 **CORE-Q4 deterministic footprint-side recovery (2026-11-01) is implemented in
-source, locally checkpointed, unreleased, not pushed and not independently
-reviewed.** It adds exactly one bounded geometry-candidate correction:
+source, locally checkpointed (implementation commit `287d297`), unreleased, not
+pushed and not independently reviewed.** It adds exactly one bounded geometry-candidate correction:
 `SpatialIndex.rectangles_with_axis_bounds` no longer keeps only the first 12
 perpendicular strokes per measured boundary in storage order. A hatched section
 could put many short strokes at a real footprint side's coordinate and hide the
