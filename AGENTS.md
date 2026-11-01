@@ -1101,6 +1101,48 @@ reviewed or certified this slice. See
 `CORE_Q5_CROSS_DRAWING_SUBJECT_BINDING_RESULT.md` and `snapshots/core_q5/`. Do
 not begin a later CORE slice automatically.
 
+**CORE-Q6 view-reference projection consistency (2026-11-01) is implemented in
+source, uncommitted at report time, unreleased, not pushed and not independently
+reviewed.** It makes exactly one bounded read-only correction to
+`bim_engine/view_references.py` and adds no comparison admission rule,
+comparator, subject heuristic, schema, provider, OCR/model, VLM, scheduler,
+desktop, installer or installed-data change. The projection now consumes the
+same already-admitted native general-annotation subjects the native comparator
+consumes (`skill_dimension.general_annotation_dimensions`), respects each
+subject's persisted `view_key`, and identifies it with the comparator's
+value-independent `(normalised element identifier, property, direction)`
+identity (`profiles.norm_identifier`, matching `dimension_subject`). The legacy
+printed-note subject signature no longer contains the compared numeric value.
+Candidates are exposed only as read-only evidence: `native_subject_status` is
+`reference_resolved` / `subject_candidate` / `subject_candidate_match` /
+`insufficient_evidence`, with per-side value/unit/view/annotation provenance and
+`native_subject_authority="projection_candidate_not_admitted"`;
+`comparison_admitted` and `comparison_record_written` stay false, and the
+projection never writes `visual_comparisons` or `visual_findings`. Subject
+binding admission (`subject_binding_admitted`) and comparison admission
+(`comparison_admitted`) remain the native comparison report's authority.
+`NATIVE_SUBJECT_EVIDENCE_VERSION` and
+`VALUE_INDEPENDENT_SUBJECT_IDENTITY_VERSION` are 1.0.0;
+`NATIVE_DIMENSION_COMPARISON_VERSION` stays 1.13.0,
+`VIEW_REFERENCE_BINDING_VERSION` 1.0.0, `CONTRACT_VERSION` 1.31.0,
+`VIEW_REFERENCE_VERSION` `view-reference/1.1.0`, `INDEX_RULE_VERSION` 2.7.4,
+schema 18. On the real 44-sheet reference run the native result is unchanged
+(2 983 annotations, 1 602 supported, 55 subjects, 13 equal comparisons, 0
+different, 0 findings); the projection now represents the 55 admitted native
+subjects (21 observations in 3 admitted source views, 1 distinct identity) as
+candidates with 0 matches in the admitted target views. The independent-relation
+audit (printed body mention, production pipeline) found no false subject binding
+or false discrepancy: the mention/shared-section exemption is page-level
+relationship evidence only, and every resulting comparison remains
+`scope=type_level`, `deterministic_native_advisory` and view/instance-free. Two
+documented limitations remain: a body mention bypasses the callout view
+restriction, and the comparison payload's `source_view_key`/`target_view_key`
+name the observation's own view even when `cross_view` is null. The isolated
+Python suite recorded 2 697 passed / 9 skipped with two pre-existing unrelated
+failures (`run_liveness.py: socket`; a stale CORE-Q5 `CONTRACT_VERSION` test
+expectation). See `CORE_Q6_VIEW_REFERENCE_PROJECTION_RESULT.md` and
+`snapshots/core_q6/`. Do not begin CORE-Q7 or a later CORE slice automatically.
+
 ## Documentation is a release gate
 
 Every change that alters behaviour, commands, architecture, versions, or

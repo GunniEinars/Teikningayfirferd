@@ -1,0 +1,508 @@
+{
+ "run_id": "run-20261101-172443-343a0a4b",
+ "source_opened": "read-only",
+ "annotation_status": {
+  "ambiguous": 997,
+  "observed": 217,
+  "partial": 5,
+  "refused": 162,
+  "supported": 1602
+ },
+ "annotations_total": 2983,
+ "supported_annotations": 1602,
+ "type_level_subject_rows": 55,
+ "persisted_comparisons_by_state_outcome": {
+  "comparable_equal/equal_comparable": 13
+ },
+ "persisted_findings": 0,
+ "persisted_native_report": {
+  "status": "completed",
+  "version": "1.13.0",
+  "pairs_considered": 25,
+  "pairs_admitted": 13,
+  "pairs_refused": 0,
+  "equal_comparisons": 13,
+  "different_comparisons": 0,
+  "incompatible_comparisons": 0,
+  "findings_inserted": 0,
+  "view_reference_status": "not_applicable",
+  "view_reference_subject_pairs_considered": 0,
+  "view_reference_subject_pairs_admitted": 0,
+  "view_reference_subject_pairs_refused": 0,
+  "ocr_comparison_enabled": true,
+  "ocr_observations": 0
+ },
+ "projection_before_core_q5": {
+  "counts": {
+   "references_total": 744,
+   "reference_links_evaluated": 744,
+   "callout_references": 494,
+   "target_page_resolved": 744,
+   "source_view_grounded": 619,
+   "view_links_admitted": 13,
+   "view_links_ambiguous": 0,
+   "view_links_unresolved": 435,
+   "view_links_self": 4,
+   "view_links_refused": 292,
+   "distinct_source_views": 3,
+   "distinct_target_views": 10,
+   "distinct_target_drawings": 2,
+   "distinct_view_pairs": 13,
+   "view_links_with_reciprocal_view": 0,
+   "view_links_with_reciprocal_page_reference": 10,
+   "target_view_links_with_type_level_context": 0,
+   "distinct_target_engineering_subjects": 0,
+   "distinct_target_engineering_properties": 0,
+   "property_comparisons_admissible": 0,
+   "property_comparisons_written": 0,
+   "ambiguous_target_view_candidates": 0
+  },
+  "by_status": {
+   "admitted": 13,
+   "refused": 292,
+   "self_reference": 4,
+   "unresolved": 435
+  },
+  "admitted_links_with_independent_subject": 0
+ },
+ "projection_after_core_q6": {
+  "by_status": {
+   "admitted": 13,
+   "refused": 292,
+   "self_reference": 4,
+   "unresolved": 435
+  },
+  "counts": {
+   "references_total": 744,
+   "reference_links_evaluated": 744,
+   "callout_references": 494,
+   "target_page_resolved": 744,
+   "source_view_grounded": 619,
+   "view_links_admitted": 13,
+   "view_links_ambiguous": 0,
+   "view_links_unresolved": 435,
+   "view_links_self": 4,
+   "view_links_refused": 292,
+   "distinct_source_views": 3,
+   "distinct_target_views": 10,
+   "distinct_target_drawings": 2,
+   "distinct_view_pairs": 13,
+   "view_links_with_reciprocal_view": 0,
+   "view_links_with_reciprocal_page_reference": 10,
+   "target_view_links_with_type_level_context": 0,
+   "distinct_target_engineering_subjects": 0,
+   "distinct_target_engineering_properties": 0,
+   "property_comparisons_admissible": 0,
+   "property_comparisons_written": 0,
+   "ambiguous_target_view_candidates": 0,
+   "source_views_with_native_subject_candidate": 3,
+   "target_views_with_native_subject_candidate": 0,
+   "native_source_subject_candidates": 21,
+   "native_target_subject_candidates": 0,
+   "distinct_native_source_subject_identities": 1,
+   "distinct_native_target_subject_identities": 0,
+   "native_subject_candidate_matches": 0,
+   "view_links_with_native_subject_candidate_match": 0,
+   "native_subject_bindings_admitted": 0,
+   "native_comparisons_admitted": 0
+  },
+  "admitted_links": [
+   {
+    "source_page_uid": "page-01",
+    "source_drawing_identifier": "drawing-01",
+    "source_view_key": "a5d016429642a164549860c9",
+    "target_page_uid": "page-02",
+    "target_drawing_identifier": "drawing-02",
+    "target_view_key": "43bca7c6f205028fe79c522f",
+    "target_view_heading": "12 SNIÐ",
+    "relationship_basis": "printed_callout_and_unique_target_view_label",
+    "note_source_subjects": 0,
+    "note_target_subjects": 0,
+    "native_source_subject_identities": [],
+    "native_target_subject_identities": [],
+    "native_subject_status": "insufficient_evidence",
+    "native_subject_matches": 0,
+    "comparison_status": "not_attempted",
+    "comparison_admitted": false,
+    "comparison_record_written": false
+   },
+   {
+    "source_page_uid": "page-01",
+    "source_drawing_identifier": "drawing-01",
+    "source_view_key": "a5d016429642a164549860c9",
+    "target_page_uid": "page-02",
+    "target_drawing_identifier": "drawing-02",
+    "target_view_key": "e85bd6c5b6c32b03d9295197",
+    "target_view_heading": "1 SNIÐ",
+    "relationship_basis": "printed_callout_and_unique_target_view_label",
+    "note_source_subjects": 0,
+    "note_target_subjects": 0,
+    "native_source_subject_identities": [],
+    "native_target_subject_identities": [],
+    "native_subject_status": "insufficient_evidence",
+    "native_subject_matches": 0,
+    "comparison_status": "not_attempted",
+    "comparison_admitted": false,
+    "comparison_record_written": false
+   },
+   {
+    "source_page_uid": "page-01",
+    "source_drawing_identifier": "drawing-01",
+    "source_view_key": "a5d016429642a164549860c9",
+    "target_page_uid": "page-02",
+    "target_drawing_identifier": "drawing-02",
+    "target_view_key": "db26ae2414f3abe2b673d426",
+    "target_view_heading": "11 SNIÐ",
+    "relationship_basis": "printed_callout_and_unique_target_view_label",
+    "note_source_subjects": 0,
+    "note_target_subjects": 0,
+    "native_source_subject_identities": [],
+    "native_target_subject_identities": [],
+    "native_subject_status": "insufficient_evidence",
+    "native_subject_matches": 0,
+    "comparison_status": "not_attempted",
+    "comparison_admitted": false,
+    "comparison_record_written": false
+   },
+   {
+    "source_page_uid": "page-01",
+    "source_drawing_identifier": "drawing-01",
+    "source_view_key": "a5d016429642a164549860c9",
+    "target_page_uid": "page-02",
+    "target_drawing_identifier": "drawing-02",
+    "target_view_key": "c8dea7eb5c92d98cabb7e070",
+    "target_view_heading": "9 SNIÐ",
+    "relationship_basis": "printed_callout_and_unique_target_view_label",
+    "note_source_subjects": 0,
+    "note_target_subjects": 0,
+    "native_source_subject_identities": [],
+    "native_target_subject_identities": [],
+    "native_subject_status": "insufficient_evidence",
+    "native_subject_matches": 0,
+    "comparison_status": "not_attempted",
+    "comparison_admitted": false,
+    "comparison_record_written": false
+   },
+   {
+    "source_page_uid": "page-01",
+    "source_drawing_identifier": "drawing-01",
+    "source_view_key": "a5d016429642a164549860c9",
+    "target_page_uid": "page-02",
+    "target_drawing_identifier": "drawing-02",
+    "target_view_key": "cc7f72ddd88c2121de6bfe69",
+    "target_view_heading": "13 SNIÐ",
+    "relationship_basis": "printed_callout_and_unique_target_view_label",
+    "note_source_subjects": 0,
+    "note_target_subjects": 0,
+    "native_source_subject_identities": [],
+    "native_target_subject_identities": [],
+    "native_subject_status": "insufficient_evidence",
+    "native_subject_matches": 0,
+    "comparison_status": "not_attempted",
+    "comparison_admitted": false,
+    "comparison_record_written": false
+   },
+   {
+    "source_page_uid": "page-01",
+    "source_drawing_identifier": "drawing-01",
+    "source_view_key": "a5d016429642a164549860c9",
+    "target_page_uid": "page-02",
+    "target_drawing_identifier": "drawing-02",
+    "target_view_key": "123b8d51ff2405eb83924716",
+    "target_view_heading": "8 SNIÐ",
+    "relationship_basis": "printed_callout_and_unique_target_view_label",
+    "note_source_subjects": 0,
+    "note_target_subjects": 0,
+    "native_source_subject_identities": [],
+    "native_target_subject_identities": [],
+    "native_subject_status": "insufficient_evidence",
+    "native_subject_matches": 0,
+    "comparison_status": "not_attempted",
+    "comparison_admitted": false,
+    "comparison_record_written": false
+   },
+   {
+    "source_page_uid": "page-01",
+    "source_drawing_identifier": "drawing-01",
+    "source_view_key": "a5d016429642a164549860c9",
+    "target_page_uid": "page-02",
+    "target_drawing_identifier": "drawing-02",
+    "target_view_key": "0b0e6def476109b039873ab7",
+    "target_view_heading": "2 SNIÐ",
+    "relationship_basis": "printed_callout_and_unique_target_view_label",
+    "note_source_subjects": 0,
+    "note_target_subjects": 0,
+    "native_source_subject_identities": [],
+    "native_target_subject_identities": [],
+    "native_subject_status": "insufficient_evidence",
+    "native_subject_matches": 0,
+    "comparison_status": "not_attempted",
+    "comparison_admitted": false,
+    "comparison_record_written": false
+   },
+   {
+    "source_page_uid": "page-01",
+    "source_drawing_identifier": "drawing-01",
+    "source_view_key": "a5d016429642a164549860c9",
+    "target_page_uid": "page-02",
+    "target_drawing_identifier": "drawing-02",
+    "target_view_key": "67ae951eb77e60ece4cb552d",
+    "target_view_heading": "14 SNIÐ",
+    "relationship_basis": "printed_callout_and_unique_target_view_label",
+    "note_source_subjects": 0,
+    "note_target_subjects": 0,
+    "native_source_subject_identities": [],
+    "native_target_subject_identities": [],
+    "native_subject_status": "insufficient_evidence",
+    "native_subject_matches": 0,
+    "comparison_status": "not_attempted",
+    "comparison_admitted": false,
+    "comparison_record_written": false
+   },
+   {
+    "source_page_uid": "page-01",
+    "source_drawing_identifier": "drawing-01",
+    "source_view_key": "a5d016429642a164549860c9",
+    "target_page_uid": "page-02",
+    "target_drawing_identifier": "drawing-02",
+    "target_view_key": "c573c024beb062a050b7e219",
+    "target_view_heading": "3 SNIÐ",
+    "relationship_basis": "printed_callout_and_unique_target_view_label",
+    "note_source_subjects": 0,
+    "note_target_subjects": 0,
+    "native_source_subject_identities": [],
+    "native_target_subject_identities": [],
+    "native_subject_status": "insufficient_evidence",
+    "native_subject_matches": 0,
+    "comparison_status": "not_attempted",
+    "comparison_admitted": false,
+    "comparison_record_written": false
+   },
+   {
+    "source_page_uid": "page-03",
+    "source_drawing_identifier": "drawing-03",
+    "source_view_key": "4b1264d279317bfa1dd73665",
+    "target_page_uid": "page-03",
+    "target_drawing_identifier": "drawing-03",
+    "target_view_key": "c852b02a6322a555f546a065",
+    "target_view_heading": "10 SNIÐ",
+    "relationship_basis": "printed_callout_and_unique_target_view_label",
+    "note_source_subjects": 0,
+    "note_target_subjects": 0,
+    "native_source_subject_identities": [],
+    "native_target_subject_identities": [],
+    "native_subject_status": "insufficient_evidence",
+    "native_subject_matches": 0,
+    "comparison_status": "not_attempted",
+    "comparison_admitted": false,
+    "comparison_record_written": false
+   },
+   {
+    "source_page_uid": "page-04",
+    "source_drawing_identifier": "drawing-04",
+    "source_view_key": "964bf161f1bc4b662ea402f7",
+    "target_page_uid": "page-02",
+    "target_drawing_identifier": "drawing-02",
+    "target_view_key": "c573c024beb062a050b7e219",
+    "target_view_heading": "3 SNIÐ",
+    "relationship_basis": "printed_callout_and_unique_target_view_label",
+    "note_source_subjects": 0,
+    "note_target_subjects": 0,
+    "native_source_subject_identities": [
+     [
+      "TYPELEVEL:HEB160",
+      "MEMBER_TRANSVERSE_EXTENT",
+      "horizontal"
+     ],
+     [
+      "TYPELEVEL:HEB160",
+      "MEMBER_TRANSVERSE_EXTENT",
+      "horizontal"
+     ],
+     [
+      "TYPELEVEL:HEB160",
+      "MEMBER_TRANSVERSE_EXTENT",
+      "horizontal"
+     ],
+     [
+      "TYPELEVEL:HEB160",
+      "MEMBER_TRANSVERSE_EXTENT",
+      "horizontal"
+     ],
+     [
+      "TYPELEVEL:HEB160",
+      "MEMBER_TRANSVERSE_EXTENT",
+      "horizontal"
+     ],
+     [
+      "TYPELEVEL:HEB160",
+      "MEMBER_TRANSVERSE_EXTENT",
+      "horizontal"
+     ],
+     [
+      "TYPELEVEL:HEB160",
+      "MEMBER_TRANSVERSE_EXTENT",
+      "horizontal"
+     ]
+    ],
+    "native_target_subject_identities": [],
+    "native_subject_status": "insufficient_evidence",
+    "native_subject_matches": 0,
+    "comparison_status": "not_attempted",
+    "comparison_admitted": false,
+    "comparison_record_written": false
+   },
+   {
+    "source_page_uid": "page-04",
+    "source_drawing_identifier": "drawing-04",
+    "source_view_key": "964bf161f1bc4b662ea402f7",
+    "target_page_uid": "page-02",
+    "target_drawing_identifier": "drawing-02",
+    "target_view_key": "0b0e6def476109b039873ab7",
+    "target_view_heading": "2 SNIÐ",
+    "relationship_basis": "printed_callout_and_unique_target_view_label",
+    "note_source_subjects": 0,
+    "note_target_subjects": 0,
+    "native_source_subject_identities": [
+     [
+      "TYPELEVEL:HEB160",
+      "MEMBER_TRANSVERSE_EXTENT",
+      "horizontal"
+     ],
+     [
+      "TYPELEVEL:HEB160",
+      "MEMBER_TRANSVERSE_EXTENT",
+      "horizontal"
+     ],
+     [
+      "TYPELEVEL:HEB160",
+      "MEMBER_TRANSVERSE_EXTENT",
+      "horizontal"
+     ],
+     [
+      "TYPELEVEL:HEB160",
+      "MEMBER_TRANSVERSE_EXTENT",
+      "horizontal"
+     ],
+     [
+      "TYPELEVEL:HEB160",
+      "MEMBER_TRANSVERSE_EXTENT",
+      "horizontal"
+     ],
+     [
+      "TYPELEVEL:HEB160",
+      "MEMBER_TRANSVERSE_EXTENT",
+      "horizontal"
+     ],
+     [
+      "TYPELEVEL:HEB160",
+      "MEMBER_TRANSVERSE_EXTENT",
+      "horizontal"
+     ]
+    ],
+    "native_target_subject_identities": [],
+    "native_subject_status": "insufficient_evidence",
+    "native_subject_matches": 0,
+    "comparison_status": "not_attempted",
+    "comparison_admitted": false,
+    "comparison_record_written": false
+   },
+   {
+    "source_page_uid": "page-04",
+    "source_drawing_identifier": "drawing-04",
+    "source_view_key": "964bf161f1bc4b662ea402f7",
+    "target_page_uid": "page-02",
+    "target_drawing_identifier": "drawing-02",
+    "target_view_key": "e85bd6c5b6c32b03d9295197",
+    "target_view_heading": "1 SNIÐ",
+    "relationship_basis": "printed_callout_and_unique_target_view_label",
+    "note_source_subjects": 0,
+    "note_target_subjects": 0,
+    "native_source_subject_identities": [
+     [
+      "TYPELEVEL:HEB160",
+      "MEMBER_TRANSVERSE_EXTENT",
+      "horizontal"
+     ],
+     [
+      "TYPELEVEL:HEB160",
+      "MEMBER_TRANSVERSE_EXTENT",
+      "horizontal"
+     ],
+     [
+      "TYPELEVEL:HEB160",
+      "MEMBER_TRANSVERSE_EXTENT",
+      "horizontal"
+     ],
+     [
+      "TYPELEVEL:HEB160",
+      "MEMBER_TRANSVERSE_EXTENT",
+      "horizontal"
+     ],
+     [
+      "TYPELEVEL:HEB160",
+      "MEMBER_TRANSVERSE_EXTENT",
+      "horizontal"
+     ],
+     [
+      "TYPELEVEL:HEB160",
+      "MEMBER_TRANSVERSE_EXTENT",
+      "horizontal"
+     ],
+     [
+      "TYPELEVEL:HEB160",
+      "MEMBER_TRANSVERSE_EXTENT",
+      "horizontal"
+     ]
+    ],
+    "native_target_subject_identities": [],
+    "native_subject_status": "insufficient_evidence",
+    "native_subject_matches": 0,
+    "comparison_status": "not_attempted",
+    "comparison_admitted": false,
+    "comparison_record_written": false
+   }
+  ]
+ },
+ "projection_stale_evidence": false,
+ "projection_evidence_versions": {
+  "index_rule": "2.7.4",
+  "view_detection": [
+   "1.2.0"
+  ],
+  "dimension_annotation": [
+   "2.10.0"
+  ],
+  "reference_rule": [
+   "2.7.4"
+  ],
+  "marker_rule": [
+   "2.7.4"
+  ],
+  "current_index_rule": "2.7.4",
+  "current_view_detection": "1.2.0",
+  "current_dimension_annotation": "2.10.0",
+  "native_subject_evidence": "1.0.0",
+  "value_independent_subject_identity": "1.0.0",
+  "native_subject_observations_supplied": 55,
+  "native_subject_observations_projected": 55,
+  "native_subject_evidence_status": "available"
+ },
+ "projection_processing_ms_median_of_3": 805.4,
+ "projection_without_native_ms_median_of_3": 608.7,
+ "native_adapter_processing_ms_median_of_3": 126.1,
+ "native_comparison_rerun_on_disposable_copy": {
+  "equal_comparisons": 13,
+  "different_comparisons": 0,
+  "incompatible_comparisons": 0,
+  "pairs_considered": 25,
+  "pairs_admitted": 13,
+  "pairs_refused": 0,
+  "findings_inserted": 0,
+  "findings_rows": 0,
+  "comparisons_by_state_outcome": {
+   "comparable_equal/equal_comparable": 13
+  },
+  "status": "completed"
+ }
+}

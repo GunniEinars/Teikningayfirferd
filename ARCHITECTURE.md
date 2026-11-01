@@ -322,6 +322,27 @@ The admission distinction is: a **drawing/view relationship** (link) may be
 admitted while the **subject-property comparison** is refused. Version
 `VIEW_REFERENCE_BINDING_VERSION` 1.0.0.
 
+**CORE-Q6 projection consistency (2026-11-01).** The read-only Phase 20
+projection now consumes the same already-admitted native general-annotation
+subjects the V1 comparator consumes (`skill_dimension.general_annotation_dimensions`),
+respects each subject's persisted `view_key`, and identifies it with the
+comparator's value-independent `(normalised element identifier, property,
+direction)` identity. The legacy printed-note subject signature no longer
+contains the compared numeric value. The projection exposes these as
+**candidate** evidence only (`native_subject_status` =
+`reference_resolved` / `subject_candidate` / `subject_candidate_match` /
+`insufficient_evidence`; `native_subject_authority =
+projection_candidate_not_admitted`); it never sets `subject_binding_admitted` or
+`comparison_admitted`, never writes `visual_comparisons` or `visual_findings`,
+and does not change the CORE-Q5 view gate or the comparator. A matching
+`(mark, property, direction)` tuple is still not proof of a physical subject
+relationship. `NATIVE_SUBJECT_EVIDENCE_VERSION` and
+`VALUE_INDEPENDENT_SUBJECT_IDENTITY_VERSION` are 1.0.0; the link/relationship
+version stays `view-reference/1.1.0`. An independent page-level relation (an
+explicit drawing mention or the shared section/detail context) still bypasses
+the callout-only view restriction by design; such comparisons remain
+`type_level` and advisory and make no view or instance claim.
+
 **Phase 21 evidence enrichment.** Each admitted link/edge also carries the exact
 source marker balloon bbox (`marker_bbox`, method/confidence) and a
 `target_heading_kind` (`section_marker_bubble`, `printed_detail_label`,

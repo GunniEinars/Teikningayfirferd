@@ -40,8 +40,21 @@ from .constants import (
 )
 from .dimension_annotations import DIMENSION_ANNOTATION_VERSION
 from .drawing_views import VIEW_DETECTION_VERSION
+from .profiles import norm_identifier
 
 VIEW_REFERENCE_VERSION = "view-reference/1.1.0"
+#: Behavioural version of the additive, read-only native-subject evidence layer
+#: (CORE-Q6). The relationship admission vocabulary is intentionally unchanged,
+#: so this version stays local to the projection and is not embedded in
+#: ``link_key``; changing relationship admission would be a different slice.
+NATIVE_SUBJECT_EVIDENCE_VERSION = "1.0.0"
+#: The value-independent identity contract: ``(element_identifier, property,
+#: direction)`` normalised exactly like
+#: :func:`bim_engine.skill_dimension.dimension_subject`.
+VALUE_INDEPENDENT_SUBJECT_IDENTITY_VERSION = "1.0.0"
+#: The production adapter writes explicit type-level printed marks with this
+#: prefix; the projection reuses the same convention and never invents it.
+TYPE_LEVEL_SUBJECT_PREFIX = "TYPELEVEL:"
 # Kept local to the Phase 20 module so the frozen Phase 5H constants hash and the
 # existing page-level comparison edge vocabulary remain unchanged.
 EDGE_VIEW_REFERENCES_VIEW = "view_references_view"
@@ -70,6 +83,19 @@ COMPARISON_NOT_ATTEMPTED = "not_attempted"
 COMPARISON_REFUSED = "refused"
 COMPARISON_ADMISSIBLE_TYPE_LEVEL = "admissible_type_level"
 COMPARISON_NOT_WRITTEN = "projection_only_not_written"
+
+# CORE-Q6 read-time vocabulary for the native-subject evidence layer. These
+# states describe *evidence*, never engineering authority. ``subject_binding_
+# admitted`` and ``comparison_admitted`` are reserved for the native comparison
+# report, which owns admission; this projection never emits them.
+REFERENCE_RESOLVED = "reference_resolved"
+SUBJECT_CANDIDATE = "subject_candidate"
+SUBJECT_CANDIDATE_MATCH = "subject_candidate_match"
+SUBJECT_BINDING_ADMITTED = "subject_binding_admitted"
+COMPARISON_ADMITTED = "comparison_admitted"
+INSUFFICIENT_EVIDENCE = "insufficient_evidence"
+NATIVE_SUBJECT_AUTHORITY = "projection_candidate_not_admitted"
+SUBJECT_EVIDENCE_UNAVAILABLE = "native_subject_evidence_unavailable"
 
 IDENTITY_VIEW = "view"
 IDENTITY_TYPE = "type_level_local_detail"
@@ -282,6 +308,14 @@ class SubjectObservation:
     basis: tuple[str, ...]
     bbox: tuple[float, float, float, float] | None
     uncertainty: tuple[str, ...] = ()
+    # CORE-Q6 additive, read-time subject semantics. A printed-note subject is
+    # identified by its printed note text; a native general-annotation subject
+    # additionally carries the engine's value-independent
+    # ``(element_identifier, property, direction)`` identity. Neither replaces
+    # the other, and neither contains the compared numeric value.
+    identity_basis: str = "printed_note_binding"
+    subject_identifier: str | None = None
+    direction: str | None = None
 
     def to_dict(self) -> dict[str, Any]:
         return {
@@ -294,6 +328,9 @@ class SubjectObservation:
             "discipline": self.discipline,
             "specialization": self.specialization,
             "identity_scope": self.identity_scope,
+            "identity_basis": self.identity_basis,
+            "subject_identifier": self.subject_identifier,
+            "direction": self.direction,
             "properties": [p.to_dict() for p in self.properties],
             "basis": list(self.basis),
             "bbox": list(self.bbox) if self.bbox else None,
@@ -380,6 +417,17 @@ class ViewReferenceLink:
     # silently treated as a formal view title.
     target_heading_kind: str = "unknown"
     target_heading_marker_bbox: tuple[float, float, float, float] | None = None
+    # CORE-Q6 additive read-only native-subject evidence. These are *candidate*
+    # facts about the resolved source/target views; they are never an admitted
+    # binding and never a comparison result. ``native_subject_status`` uses the
+    # projection vocabulary above and can never be ``subject_binding_admitted``
+    # or ``comparison_admitted``.
+    native_source_subjects: tuple[dict[str, Any], ...] = ()
+    native_target_subjects: tuple[dict[str, Any], ...] = ()
+    native_subject_matches: tuple[dict[str, Any], ...] = ()
+    native_subject_status: str = INSUFFICIENT_EVIDENCE
+    native_subject_reason: str | None = None
+    native_subject_authority: str = NATIVE_SUBJECT_AUTHORITY
 
     @property
     def admitted(self) -> bool:
@@ -433,6 +481,18 @@ class ViewReferenceLink:
             ),
             "reciprocal_view_link": self.reciprocal_view_link,
             "reciprocal_page_reference": self.reciprocal_page_reference,
+            # CORE-Q6: a candidate match is not proof that the native comparator
+            # admitted anything. ``comparison_admitted`` above stays False.
+            "native_subject_evidence_version": NATIVE_SUBJECT_EVIDENCE_VERSION,
+            "native_subject_identity_version": (
+                VALUE_INDEPENDENT_SUBJECT_IDENTITY_VERSION
+            ),
+            "native_subject_status": self.native_subject_status,
+            "native_subject_reason": self.native_subject_reason,
+            "native_subject_authority": self.native_subject_authority,
+            "native_source_subjects": list(self.native_source_subjects),
+            "native_target_subjects": list(self.native_target_subjects),
+            "native_subject_matches": list(self.native_subject_matches),
         }
 
 
@@ -828,11 +888,212 @@ def subject_observations_from_notes(
 
 
 def _subject_signature(subject: SubjectObservation) -> tuple:
+    """Value-independent printed-subject identity used by the note gate.
+
+    CORE-Q6: the compared numeric value is deliberately excluded. The production
+    comparator identifies a subject by ``(explicit printed mark, property,
+    direction)`` and never by the measured value; a projection that changed its
+    subject signature when only the value changed could not describe the same
+    engineering evidence. The printed note text remains part of a *note-bound*
+    subject's identity because it is the printed subject label, not the compared
+    value.
+    """
+
     return (
+        subject.identity_basis,
         subject.element_type,
         normalize_label(subject.note_text),
-        tuple(sorted((p.name, p.value, p.unit) for p in subject.properties)),
+        tuple(sorted((p.name, p.unit) for p in subject.properties)),
     )
+
+
+def _observation_field(observation: Any, name: str, default: Any = None) -> Any:
+    if isinstance(observation, Mapping):
+        value = observation.get(name, default)
+    else:
+        value = getattr(observation, name, default)
+    return default if value is None else value
+
+
+def _native_subject_identity(subject: SubjectObservation) -> tuple[str, str, str]:
+    """Value-independent identity, normalised like ``dimension_subject``.
+
+    ``skill_dimension.dimension_subject`` returns
+    ``(norm_identifier(element_identifier), norm_identifier(property_name),
+    direction)``. Reusing it (and the same ``norm_identifier``) is required so
+    the projection and the comparator cannot disagree about subject identity.
+    """
+
+    property_name = subject.properties[0].name if subject.properties else ""
+    return (
+        norm_identifier(str(subject.subject_identifier or "")),
+        norm_identifier(property_name),
+        str(subject.direction or ""),
+    )
+
+
+def subject_observations_from_native(
+    views_by_page: Mapping[str, Sequence[ViewIdentity]],
+    observations: Sequence[Any],
+) -> list[SubjectObservation]:
+    """Project admitted native geometry subjects into read-time evidence.
+
+    Only the *already admitted* production adapter output
+    (:func:`bim_engine.skill_dimension.general_annotation_dimensions`) is
+    accepted: an explicit ``TYPELEVEL:`` printed-mark subject with a persisted
+    ``view_key``, a property and a direction. The numeric value is carried as
+    evidence, never as identity. A subject whose persisted view is not a real
+    detected view is dropped (fail closed); no view is inferred from proximity.
+    """
+
+    from .skill_dimension import DIM_BASIS_NATIVE_GENERAL_ANNOTATION
+
+    view_lookup = {
+        (view.page_uid, view.view_key): view
+        for values in views_by_page.values()
+        for view in values
+    }
+    out: list[SubjectObservation] = []
+    for observation in observations:
+        page_uid = str(_observation_field(observation, "page_uid") or "")
+        view_key = str(_observation_field(observation, "view_key") or "")
+        if not page_uid or not view_key:
+            continue
+        view = view_lookup.get((page_uid, view_key))
+        if view is None:
+            continue
+        if str(_observation_field(observation, "basis") or "") != (
+            DIM_BASIS_NATIVE_GENERAL_ANNOTATION
+        ):
+            continue
+        element_identifier = str(
+            _observation_field(observation, "element_identifier") or ""
+        )
+        property_name = str(_observation_field(observation, "property_name") or "")
+        direction = str(_observation_field(observation, "direction") or "")
+        if not element_identifier.startswith(TYPE_LEVEL_SUBJECT_PREFIX):
+            # The view-reference projection is type-level by contract. An
+            # instance-scoped identifier is not projected as a type subject.
+            continue
+        if not property_name or not direction:
+            continue
+        try:
+            value = float(_observation_field(observation, "value"))
+        except (TypeError, ValueError):
+            continue
+        geometry = _observation_field(observation, "evidence_geometry") or {}
+        if not isinstance(geometry, Mapping):
+            geometry = {}
+        text_bbox = geometry.get("text_bbox")
+        try:
+            evidence_bbox = (
+                tuple(float(v) for v in text_bbox) if text_bbox else None
+            )
+        except (TypeError, ValueError):
+            evidence_bbox = None
+        unit = _observation_field(observation, "unit")
+        out.append(
+            SubjectObservation(
+                subject_key=stable_key(
+                    "native-subject",
+                    NATIVE_SUBJECT_EVIDENCE_VERSION,
+                    view.namespaced_key,
+                    element_identifier,
+                    property_name,
+                    direction,
+                ),
+                page_uid=page_uid,
+                view_key=view_key,
+                view_namespaced_key=view.namespaced_key,
+                element_type=str(
+                    _observation_field(observation, "element_type") or "marked_element"
+                ),
+                note_text="",
+                discipline=None,
+                specialization=None,
+                identity_scope=IDENTITY_TYPE,
+                properties=(
+                    SubjectProperty(
+                        name=property_name,
+                        value=value,
+                        unit=str(unit) if unit else None,
+                        unit_status=str(
+                            _observation_field(observation, "unit_basis") or ""
+                        ),
+                        value_source="native_general_annotation",
+                        identity_scope=IDENTITY_TYPE,
+                        evidence_bbox=evidence_bbox,
+                        annotation_key=geometry.get("annotation_key"),
+                        note_binding_supported=False,
+                    ),
+                ),
+                basis=(str(_observation_field(observation, "basis") or ""),),
+                bbox=evidence_bbox,
+                uncertainty=(),
+                identity_basis="native_general_annotation",
+                subject_identifier=element_identifier,
+                direction=direction,
+            )
+        )
+    return out
+
+
+def _native_subject_evidence(
+    subject: SubjectObservation,
+) -> dict[str, Any]:
+    identity = _native_subject_identity(subject)
+    prop = subject.properties[0] if subject.properties else None
+    return {
+        "identity_version": VALUE_INDEPENDENT_SUBJECT_IDENTITY_VERSION,
+        "subject_identity": list(identity),
+        "element_identifier": subject.subject_identifier,
+        "property_name": prop.name if prop else None,
+        "direction": subject.direction,
+        "value": prop.value if prop else None,
+        "unit": prop.unit if prop else None,
+        "unit_basis": prop.unit_status if prop else None,
+        "identity_scope": subject.identity_scope,
+        "identity_basis": subject.identity_basis,
+        "basis": list(subject.basis),
+        "page_uid": subject.page_uid,
+        "view_key": subject.view_key,
+        "view_namespaced_key": subject.view_namespaced_key,
+        "annotation_key": prop.annotation_key if prop else None,
+        "evidence_bbox": list(prop.evidence_bbox) if prop and prop.evidence_bbox else None,
+    }
+
+
+def _native_subject_match(
+    source: SubjectObservation, target: SubjectObservation
+) -> dict[str, Any]:
+    source_prop = source.properties[0] if source.properties else None
+    target_prop = target.properties[0] if target.properties else None
+    same_unit = bool(
+        source_prop is not None
+        and target_prop is not None
+        and source_prop.unit
+        and source_prop.unit == target_prop.unit
+    )
+    values_equal = (
+        abs(float(source_prop.value) - float(target_prop.value)) <= 1e-9
+        if same_unit
+        else None
+    )
+    return {
+        "identity_version": VALUE_INDEPENDENT_SUBJECT_IDENTITY_VERSION,
+        "subject_identity": list(_native_subject_identity(source)),
+        "source": _native_subject_evidence(source),
+        "target": _native_subject_evidence(target),
+        # A plain diagnostic projection of the two printed values. It is not a
+        # comparison result, not an admission and never a finding. Across
+        # different or missing units the projection does not claim equality.
+        "values_equal": values_equal,
+        "value_relation_basis": (
+            "same_explicit_unit" if same_unit else "unit_not_comparable"
+        ),
+        "authority": NATIVE_SUBJECT_AUTHORITY,
+        "is_engineering_finding": False,
+    }
 
 
 def _property_gate(
@@ -1022,6 +1283,7 @@ def build_view_reference_projection(
     identities: Sequence[Any],
     annotations: Sequence[Any] = (),
     note_observations: Sequence[Mapping[str, Any]] = (),
+    native_observations: Sequence[Any] = (),
     target_candidates: Mapping[int, Sequence[Any]] | None = None,
     markers: Sequence[Any] = (),
     index_rule_version: str | None = None,
@@ -1110,10 +1372,23 @@ def build_view_reference_projection(
         "current_index_rule": INDEX_RULE_VERSION,
         "current_view_detection": VIEW_DETECTION_VERSION,
         "current_dimension_annotation": DIMENSION_ANNOTATION_VERSION,
+        "native_subject_evidence": NATIVE_SUBJECT_EVIDENCE_VERSION,
+        "value_independent_subject_identity": (
+            VALUE_INDEPENDENT_SUBJECT_IDENTITY_VERSION
+        ),
     }
     identity_by_page = _identity_map(identities)
     annotation_subjects = subject_observations_from_annotations(views_by_page, annotations)
     note_subjects = subject_observations_from_notes(views_by_page, note_observations)
+    native_subject_pool = subject_observations_from_native(
+        views_by_page, native_observations
+    )
+    evidence_versions["native_subject_observations_supplied"] = len(
+        native_observations
+    )
+    evidence_versions["native_subject_observations_projected"] = len(
+        native_subject_pool
+    )
 
     subjects_by_view: dict[tuple[str, str], list[SubjectObservation]] = {}
     for subject in list(annotation_subjects) + list(note_subjects):
@@ -1136,6 +1411,23 @@ def build_view_reference_projection(
                 seen[sig] = subject
         deduped[key] = list(seen.values())
     subjects_by_view = deduped
+
+    # Native geometry subjects stay a separate pool: merging them into the
+    # note-binding subjects would change the legacy `comparison_status` gate and
+    # could also change target-heading classification. They are exposed as
+    # value-independent candidates only.
+    native_by_view: dict[tuple[str, str], list[SubjectObservation]] = {}
+    for subject in native_subject_pool:
+        native_by_view.setdefault((subject.page_uid, subject.view_key), []).append(
+            subject
+        )
+    for values in native_by_view.values():
+        values.sort(
+            key=lambda s: (
+                _native_subject_identity(s),
+                s.subject_key,
+            )
+        )
 
     candidates = target_candidates or {}
     links: list[ViewReferenceLink] = []
@@ -1287,9 +1579,72 @@ def build_view_reference_projection(
             relationship_basis = "printed_callout_and_unique_target_view_label"
             refusal_reason = None
 
+        native_source_pool = (
+            tuple(native_by_view.get((source_page_uid, source_view.view_key), ()))
+            if source_view
+            else ()
+        )
+        native_target_pool = (
+            tuple(native_by_view.get((str(target_page_uid), target_view.view_key), ()))
+            if target_view
+            else ()
+        )
+        native_source_subjects = tuple(
+            _native_subject_evidence(subject) for subject in native_source_pool
+        )
+        native_target_subjects = tuple(
+            _native_subject_evidence(subject) for subject in native_target_pool
+        )
+        native_matches: list[dict[str, Any]] = []
+        native_subject_reason: str | None = None
+        if relationship_status != VIEW_LINK_ADMITTED:
+            native_subject_status = INSUFFICIENT_EVIDENCE
+            native_subject_reason = (
+                "the printed view relationship itself is not admitted"
+            )
+        elif not native_source_pool:
+            native_subject_status = INSUFFICIENT_EVIDENCE
+            native_subject_reason = (
+                "no admitted native type-level subject in the resolved source view"
+            )
+        elif not native_target_pool:
+            native_subject_status = INSUFFICIENT_EVIDENCE
+            native_subject_reason = (
+                "no admitted native type-level subject in the resolved target view"
+            )
+        else:
+            target_by_identity: dict[tuple[str, str, str], list[SubjectObservation]] = {}
+            for subject in native_target_pool:
+                target_by_identity.setdefault(
+                    _native_subject_identity(subject), []
+                ).append(subject)
+            for source_subject in native_source_pool:
+                for target_subject in target_by_identity.get(
+                    _native_subject_identity(source_subject), ()
+                ):
+                    native_matches.append(
+                        _native_subject_match(source_subject, target_subject)
+                    )
+            if native_matches:
+                native_subject_status = SUBJECT_CANDIDATE_MATCH
+                native_subject_reason = (
+                    "the resolved source and target views carry the same "
+                    "value-independent type-level subject identity; this is a "
+                    "projection candidate, not an admitted comparison"
+                )
+            else:
+                native_subject_status = SUBJECT_CANDIDATE
+                native_subject_reason = (
+                    "both resolved views carry native type-level subjects, but "
+                    "no value-independent subject identity is shared"
+                )
+
         subject_link_status = (
             SUBJECT_CONTEXT_AVAILABLE
-            if any(subject.identity_scope == IDENTITY_TYPE for subject in target_subjects)
+            if any(
+                subject.identity_scope == IDENTITY_TYPE for subject in target_subjects
+            )
+            or native_target_subjects
             else SUBJECT_NONE
         )
         comparison_status, comparison_reason, missing = _property_gate(
@@ -1367,6 +1722,11 @@ def build_view_reference_projection(
                     )
                     else None
                 ),
+                native_source_subjects=native_source_subjects,
+                native_target_subjects=native_target_subjects,
+                native_subject_matches=tuple(native_matches),
+                native_subject_status=native_subject_status,
+                native_subject_reason=native_subject_reason,
             )
         )
 
@@ -1501,6 +1861,51 @@ def _counts(links: Sequence[ViewReferenceLink], references: Sequence[Any]) -> di
             for link in links
             if link.target_view_resolution.status == AMBIGUOUS
         ),
+        # CORE-Q6 native-subject evidence. These remain separate from the
+        # note-binding counts above so a projection improvement can never be
+        # read as a change in the native engineering result.
+        "source_views_with_native_subject_candidate": sum(
+            1 for link in admitted if link.native_source_subjects
+        ),
+        "target_views_with_native_subject_candidate": sum(
+            1 for link in admitted if link.native_target_subjects
+        ),
+        "native_source_subject_candidates": sum(
+            len(link.native_source_subjects) for link in admitted
+        ),
+        "native_target_subject_candidates": sum(
+            len(link.native_target_subjects) for link in admitted
+        ),
+        "distinct_native_source_subject_identities": len(
+            {
+                (
+                    link.source_view.namespaced_key if link.source_view else "",
+                    tuple(subject["subject_identity"]),
+                )
+                for link in admitted
+                for subject in link.native_source_subjects
+            }
+        ),
+        "distinct_native_target_subject_identities": len(
+            {
+                (
+                    link.target_view_resolution.target_view.namespaced_key
+                    if link.target_view_resolution.target_view
+                    else "",
+                    tuple(subject["subject_identity"]),
+                )
+                for link in admitted
+                for subject in link.native_target_subjects
+            }
+        ),
+        "native_subject_candidate_matches": sum(
+            len(link.native_subject_matches) for link in admitted
+        ),
+        "view_links_with_native_subject_candidate_match": sum(
+            1 for link in admitted if link.native_subject_matches
+        ),
+        "native_subject_bindings_admitted": 0,
+        "native_comparisons_admitted": 0,
     }
 
 
@@ -1510,6 +1915,7 @@ def build_view_reference_graph(
     run_id: str,
     *,
     note_provider: Callable[..., Sequence[Mapping[str, Any]]] | None = None,
+    include_native_subjects: bool = True,
 ) -> ViewReferenceProjection:
     """Load persisted evidence and build the Phase 20 projection (read-only)."""
 
@@ -1538,11 +1944,11 @@ def build_view_reference_graph(
     views = db.get_drawing_views(run_id)
     identities = store.iter_identities(run_id)
     annotations = db.get_dimension_annotations(run_id)
+    views_by_page = view_identities(run_id=run_id, views=views, identities=identities)
+    identity_by_page = _identity_map(identities)
 
     notes: list[Mapping[str, Any]] = []
     if note_provider is not None:
-        views_by_page = view_identities(run_id=run_id, views=views, identities=identities)
-        identity_by_page = _identity_map(identities)
         for page_uid, page_views in sorted(views_by_page.items()):
             identity = identity_by_page.get(page_uid)
             spans = db.get_spans(page_uid)
@@ -1557,6 +1963,34 @@ def build_view_reference_graph(
                 )
             )
 
+    # CORE-Q6: consume exactly the adapter the native comparator consumes, so
+    # the projection can never invent an admitted subject. This is read-only and
+    # fail-closed: an adapter failure leaves the projection without native
+    # subjects (reported below) instead of guessing them.
+    native_observations: list[Any] = []
+    native_subject_evidence_status = "available"
+    native_subject_evidence_error = None
+    if not include_native_subjects:
+        native_subject_evidence_status = "disabled"
+    else:
+        try:
+            from .skill_dimension import general_annotation_dimensions
+
+            for page_uid in sorted(views_by_page):
+                identity = identity_by_page.get(page_uid)
+                native_observations.extend(
+                    general_annotation_dimensions(
+                        db,
+                        run_id,
+                        page_uid,
+                        str(_value(identity, "full_identifier")) if identity else None,
+                    )
+                )
+        except Exception as exc:  # noqa: BLE001 - report, never guess a subject
+            native_subject_evidence_status = SUBJECT_EVIDENCE_UNAVAILABLE
+            native_observations = []
+            native_subject_evidence_error = type(exc).__name__
+
     candidates: dict[int, list[Any]] = {}
     for row in store.iter_candidates(run_id):
         candidates.setdefault(int(row["reference_id"]), []).append(row)
@@ -1569,18 +2003,27 @@ def build_view_reference_graph(
     except Exception:
         index_rule_version = None
 
-    return build_view_reference_projection(
+    projection = build_view_reference_projection(
         run_id=run_id,
         references=joined,
         views=views,
         identities=identities,
         annotations=annotations,
         note_observations=notes,
+        native_observations=native_observations,
         target_candidates=candidates,
         markers=list(markers.values()),
         index_rule_version=index_rule_version,
         require_current_versions=True,
     )
+    projection.evidence_versions["native_subject_evidence_status"] = (
+        native_subject_evidence_status
+    )
+    if native_subject_evidence_error:
+        projection.evidence_versions["native_subject_evidence_error"] = (
+            native_subject_evidence_error
+        )
+    return projection
 
 
 def store_view_reference_edges(

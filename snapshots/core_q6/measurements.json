@@ -1,0 +1,60 @@
+{
+ "scope": "CORE-Q6 read-only view-reference projection consistency correction",
+ "source_run": "run-20261101-172443-343a0a4b",
+ "source_set": "real 44-sheet reference collection (44/44 identities)",
+ "metric_definition": {
+  "before": "CORE-Q5 HEAD 622fd34 code path (value-dependent note signature; native geometry subjects not consumed by the projection)",
+  "after": "CORE-Q6 working tree (value-independent note signature; admitted native general-annotation subjects projected as value-independent candidates)"
+ },
+ "metrics": {
+  "correct_resolved_view_relationships": {"before": 13, "after": 13},
+  "candidate_native_subjects_represented": {
+   "before": 0,
+   "after": 55,
+   "after_in_admitted_link_views_observations": 21,
+   "after_in_admitted_link_views_distinct_type_level": 7
+  },
+  "value_independent_subject_signatures": {
+   "before": "no (printed-note signature included the compared numeric value)",
+   "after": "yes (native identity = norm(element_identifier), norm(property), direction; note signature excludes the numeric value)"
+  },
+  "incorrect_projected_subject_matches": {"before": 0, "after": 0},
+  "correctly_unresolved_relationships": {"before": 731, "after": 731},
+  "projection_native_admission_disagreements": {
+   "before": "projection reported 0 engineering subjects while the native adapter held 55 admitted subjects",
+   "after": 0,
+   "note": "the projection never claims an admitted comparison; it reports candidate evidence only"
+  },
+  "native_comparisons_recorded": {"before": 13, "after": 13},
+  "native_discrepancies_recorded": {"before": 0, "after": 0},
+  "incorrect_native_comparisons": {"before": 0, "after": 0},
+  "false_native_discrepancies": {"before": 0, "after": 0},
+  "projection_write_side_effects": {
+   "before": 0,
+   "after": 0,
+   "evidence": "SQL trace of build_view_reference_graph contains no INSERT/UPDATE/DELETE/REPLACE/CREATE/DROP/ALTER; comparison, finding, relationship-edge and annotation row counts unchanged"
+  },
+  "evidence_completeness": {
+   "before": "0 native subject observations projected; 55 admitted native subjects invisible to the projection",
+   "after": "55/55 admitted native subject observations projected; 21 observations in 3 admitted source views; 0 in admitted target views on the real set"
+  },
+  "projection_processing_time_ms": {
+   "before_shape_without_native_layer": 608.7,
+   "after_with_native_layer": 805.4,
+   "native_adapter_only": 126.1,
+   "measurement": "median of 3, 744 references / 44 sheets"
+  }
+ },
+ "gates": {
+  "projection_remains_non_writing": true,
+  "native_comparator_behavior_unchanged": true,
+  "core_q5_callout_only_unsafe_examples_remain_refused": true,
+  "value_differences_do_not_change_subject_identity": true,
+  "different_physical_subjects_not_promoted_by_identical_short_marks": true,
+  "no_new_false_engineering_finding": true,
+  "no_unsupported_comparison_admission": true,
+  "refusals_remain_traceable": true,
+  "existing_persisted_review_decisions_intact": true,
+  "independent_relation_safety_gate": "PASSED WITH DOCUMENTED LIMITATION (see CORE_Q6 report section G)"
+ }
+}

@@ -1,0 +1,803 @@
+{
+ "method": "production extraction -> indexing -> reference resolution -> view detection -> native comparison; only the printed body mention 'Sja C50.901' is added to the source sheet",
+ "scenarios": {
+  "callout_only_ambiguous": {
+   "edges": [
+    {
+     "edge_type": "identity_of_page",
+     "basis": "direct"
+    },
+    {
+     "edge_type": "drawing_references_drawing",
+     "basis": "confirmed"
+    },
+    {
+     "edge_type": "identity_of_page",
+     "basis": "direct"
+    },
+    {
+     "edge_type": "marker_belongs_to_drawing",
+     "basis": "direct"
+    },
+    {
+     "edge_type": "marker_points_to_drawing",
+     "basis": "direct"
+    }
+   ],
+   "native_report": {
+    "pairs_considered": 1,
+    "pairs_admitted": 0,
+    "pairs_refused": 1,
+    "equal_comparisons": 0,
+    "different_comparisons": 0,
+    "findings_inserted": 0,
+    "view_reference_status": "completed",
+    "view_reference_reason": null,
+    "view_reference_subject_pairs_considered": 1,
+    "view_reference_subject_pairs_admitted": 0,
+    "view_reference_subject_pairs_refused": 1,
+    "view_reference_refusal_counts": {
+     "view_reference_ambiguous": 1
+    }
+   },
+   "comparisons": [
+    {
+     "comparison_state": "not_comparable",
+     "element_identifier": "TYPELEVEL:U1",
+     "property_name": "marked_element_extent",
+     "direction": "horizontal",
+     "scope": "type_level",
+     "provenance_class": "deterministic_native_advisory",
+     "evidence_authority": "native_mark_association_candidate",
+     "correspondence_basis": "printed_element_mark+dimension_line_association",
+     "advisory_authority": null,
+     "relationship": {
+      "binding_status": "view_reference_ambiguous",
+      "correspondence_basis": "printed_callout+unique_target_view+explicit_element_mark",
+      "direction": "horizontal",
+      "element_mark": "TYPELEVEL:U1",
+      "evidence_bbox": [
+       440.0,
+       389.8949890136719,
+       475.53204345703125,
+       402.81060791015625
+      ],
+      "kind": "cross_drawing_view_reference",
+      "link_keys": [
+       "2a6c16132504e5422e499b36f2cb4dc0136f438258add0547f3ff1383285d817"
+      ],
+      "marker_bbox": [
+       445.0,
+       365.80999755859375,
+       452.3392028808594,
+       383.9468078613281
+      ],
+      "printed_callout_labels": [
+       "1"
+      ],
+      "property_name": "MARKED_ELEMENT_EXTENT",
+      "reference_ids": [
+       1
+      ],
+      "refusal_reason": "view_reference_ambiguous",
+      "revision_claim": false,
+      "source_drawing_identifier": "C50.900",
+      "source_page_uid": "566c009238cc95af60c3c7259f37eb415ef444cd00410cbae16f32eac06279e8",
+      "source_view_heading": "1 SNIÐ",
+      "source_view_key": "6c405a39ecc4e202ca69f52b",
+      "target_drawing_identifier": "C50.901",
+      "target_page_uid": "6e0a53f66dae5203b8c6a4622c25c186640c8914e6ec67a12e2d56ac1d729e53",
+      "target_view_heading": null,
+      "target_view_key": null,
+      "target_view_resolution_basis": "ambiguous_printed_view_label",
+      "value_independent_identity": true,
+      "version": "1.0.0"
+     },
+     "cross_view": null,
+     "revision_pair": null,
+     "source_value": 2000.0,
+     "target_value": 2100.0,
+     "source_view_key": "6c405a39ecc4e202ca69f52b",
+     "target_view_key": "4c75551d0daceb36651a3c18"
+    }
+   ],
+   "findings": [],
+   "projection": {
+    "by_status": {
+     "ambiguous": 1,
+     "unresolved": 2
+    },
+    "links": [
+     {
+      "relationship_status": "ambiguous",
+      "relationship_basis": "ambiguous_printed_view_label",
+      "relationship_refusal_reason": "printed callout label '1' equals 2 printed target view headings",
+      "native_subject_status": "insufficient_evidence",
+      "native_subject_matches": 0,
+      "comparison_status": "not_attempted",
+      "comparison_admitted": false
+     },
+     {
+      "relationship_status": "unresolved",
+      "relationship_basis": "not_a_printed_callout",
+      "relationship_refusal_reason": "only a printed callout can establish a view-to-view reference",
+      "native_subject_status": "insufficient_evidence",
+      "native_subject_matches": 0,
+      "comparison_status": "not_attempted",
+      "comparison_admitted": false
+     },
+     {
+      "relationship_status": "unresolved",
+      "relationship_basis": "not_a_printed_callout",
+      "relationship_refusal_reason": "only a printed callout can establish a view-to-view reference",
+      "native_subject_status": "insufficient_evidence",
+      "native_subject_matches": 0,
+      "comparison_status": "not_attempted",
+      "comparison_admitted": false
+     }
+    ]
+   }
+  },
+  "ambiguous_plus_printed_body_mention": {
+   "edges": [
+    {
+     "edge_type": "identity_of_page",
+     "basis": "direct"
+    },
+    {
+     "edge_type": "drawing_mentions_drawing",
+     "basis": "direct"
+    },
+    {
+     "edge_type": "drawing_references_drawing",
+     "basis": "confirmed"
+    },
+    {
+     "edge_type": "identity_of_page",
+     "basis": "direct"
+    },
+    {
+     "edge_type": "marker_belongs_to_drawing",
+     "basis": "direct"
+    },
+    {
+     "edge_type": "marker_points_to_drawing",
+     "basis": "direct"
+    }
+   ],
+   "native_report": {
+    "pairs_considered": 1,
+    "pairs_admitted": 1,
+    "pairs_refused": 0,
+    "equal_comparisons": 0,
+    "different_comparisons": 1,
+    "findings_inserted": 1,
+    "view_reference_status": "not_applicable",
+    "view_reference_reason": "no_cross_drawing_subject_pair",
+    "view_reference_subject_pairs_considered": 0,
+    "view_reference_subject_pairs_admitted": 0,
+    "view_reference_subject_pairs_refused": 0,
+    "view_reference_refusal_counts": {}
+   },
+   "comparisons": [
+    {
+     "comparison_state": "comparable_different",
+     "element_identifier": "TYPELEVEL:U1",
+     "property_name": "marked_element_extent",
+     "direction": "horizontal",
+     "scope": "type_level",
+     "provenance_class": "deterministic_native_advisory",
+     "evidence_authority": "native_mark_association_candidate",
+     "correspondence_basis": "printed_element_mark+dimension_line_association",
+     "advisory_authority": null,
+     "relationship": {},
+     "cross_view": null,
+     "revision_pair": null,
+     "source_value": 2100.0,
+     "target_value": 2000.0,
+     "source_view_key": "4c75551d0daceb36651a3c18",
+     "target_view_key": "6d8141c29a6d1fb5a754c949"
+    }
+   ],
+   "findings": [
+    {
+     "category": "conflicting_dimension",
+     "confidence": "possible_inconsistency",
+     "scope": "type_level",
+     "advisory_authority": "advisory_type_level_printed_mark_association"
+    }
+   ],
+   "projection": {
+    "by_status": {
+     "ambiguous": 1,
+     "unresolved": 3
+    },
+    "links": [
+     {
+      "relationship_status": "unresolved",
+      "relationship_basis": "not_a_printed_callout",
+      "relationship_refusal_reason": "only a printed callout can establish a view-to-view reference",
+      "native_subject_status": "insufficient_evidence",
+      "native_subject_matches": 0,
+      "comparison_status": "not_attempted",
+      "comparison_admitted": false
+     },
+     {
+      "relationship_status": "unresolved",
+      "relationship_basis": "not_a_printed_callout",
+      "relationship_refusal_reason": "only a printed callout can establish a view-to-view reference",
+      "native_subject_status": "insufficient_evidence",
+      "native_subject_matches": 0,
+      "comparison_status": "not_attempted",
+      "comparison_admitted": false
+     },
+     {
+      "relationship_status": "ambiguous",
+      "relationship_basis": "ambiguous_printed_view_label",
+      "relationship_refusal_reason": "printed callout label '1' equals 2 printed target view headings",
+      "native_subject_status": "insufficient_evidence",
+      "native_subject_matches": 0,
+      "comparison_status": "not_attempted",
+      "comparison_admitted": false
+     },
+     {
+      "relationship_status": "unresolved",
+      "relationship_basis": "not_a_printed_callout",
+      "relationship_refusal_reason": "only a printed callout can establish a view-to-view reference",
+      "native_subject_status": "insufficient_evidence",
+      "native_subject_matches": 0,
+      "comparison_status": "not_attempted",
+      "comparison_admitted": false
+     }
+    ]
+   }
+  },
+  "conflicting_view_plus_printed_body_mention": {
+   "edges": [
+    {
+     "edge_type": "identity_of_page",
+     "basis": "direct"
+    },
+    {
+     "edge_type": "drawing_references_drawing",
+     "basis": "confirmed"
+    },
+    {
+     "edge_type": "drawing_mentions_drawing",
+     "basis": "direct"
+    },
+    {
+     "edge_type": "identity_of_page",
+     "basis": "direct"
+    },
+    {
+     "edge_type": "marker_belongs_to_drawing",
+     "basis": "direct"
+    },
+    {
+     "edge_type": "marker_points_to_drawing",
+     "basis": "direct"
+    },
+    {
+     "edge_type": "view_references_view",
+     "basis": "printed_callout_and_unique_target_view_label"
+    }
+   ],
+   "native_report": {
+    "pairs_considered": 1,
+    "pairs_admitted": 1,
+    "pairs_refused": 0,
+    "equal_comparisons": 0,
+    "different_comparisons": 1,
+    "findings_inserted": 1,
+    "view_reference_status": "not_applicable",
+    "view_reference_reason": "no_cross_drawing_subject_pair",
+    "view_reference_subject_pairs_considered": 0,
+    "view_reference_subject_pairs_admitted": 0,
+    "view_reference_subject_pairs_refused": 0,
+    "view_reference_refusal_counts": {}
+   },
+   "comparisons": [
+    {
+     "comparison_state": "comparable_different",
+     "element_identifier": "TYPELEVEL:U1",
+     "property_name": "marked_element_extent",
+     "direction": "horizontal",
+     "scope": "type_level",
+     "provenance_class": "deterministic_native_advisory",
+     "evidence_authority": "native_mark_association_candidate",
+     "correspondence_basis": "printed_element_mark+dimension_line_association",
+     "advisory_authority": null,
+     "relationship": {},
+     "cross_view": null,
+     "revision_pair": null,
+     "source_value": 2000.0,
+     "target_value": 2200.0,
+     "source_view_key": "009735fe3ea6beaf203ac20d",
+     "target_view_key": "d9b3f0aedb26f220d1f36cc3"
+    }
+   ],
+   "findings": [
+    {
+     "category": "conflicting_dimension",
+     "confidence": "possible_inconsistency",
+     "scope": "type_level",
+     "advisory_authority": "advisory_type_level_printed_mark_association"
+    }
+   ],
+   "projection": {
+    "by_status": {
+     "admitted": 1,
+     "unresolved": 3
+    },
+    "links": [
+     {
+      "relationship_status": "unresolved",
+      "relationship_basis": "not_a_printed_callout",
+      "relationship_refusal_reason": "only a printed callout can establish a view-to-view reference",
+      "native_subject_status": "insufficient_evidence",
+      "native_subject_matches": 0,
+      "comparison_status": "not_attempted",
+      "comparison_admitted": false
+     },
+     {
+      "relationship_status": "admitted",
+      "relationship_basis": "printed_callout_and_unique_target_view_label",
+      "relationship_refusal_reason": null,
+      "native_subject_status": "subject_candidate",
+      "native_subject_matches": 0,
+      "comparison_status": "not_attempted",
+      "comparison_admitted": false
+     },
+     {
+      "relationship_status": "unresolved",
+      "relationship_basis": "not_a_printed_callout",
+      "relationship_refusal_reason": "only a printed callout can establish a view-to-view reference",
+      "native_subject_status": "insufficient_evidence",
+      "native_subject_matches": 0,
+      "comparison_status": "not_attempted",
+      "comparison_admitted": false
+     },
+     {
+      "relationship_status": "unresolved",
+      "relationship_basis": "not_a_printed_callout",
+      "relationship_refusal_reason": "only a printed callout can establish a view-to-view reference",
+      "native_subject_status": "insufficient_evidence",
+      "native_subject_matches": 0,
+      "comparison_status": "not_attempted",
+      "comparison_admitted": false
+     }
+    ]
+   }
+  },
+  "same_subject_plus_printed_body_mention": {
+   "edges": [
+    {
+     "edge_type": "identity_of_page",
+     "basis": "direct"
+    },
+    {
+     "edge_type": "drawing_references_drawing",
+     "basis": "confirmed"
+    },
+    {
+     "edge_type": "drawing_mentions_drawing",
+     "basis": "direct"
+    },
+    {
+     "edge_type": "identity_of_page",
+     "basis": "direct"
+    },
+    {
+     "edge_type": "marker_belongs_to_drawing",
+     "basis": "direct"
+    },
+    {
+     "edge_type": "marker_points_to_drawing",
+     "basis": "direct"
+    },
+    {
+     "edge_type": "view_references_view",
+     "basis": "printed_callout_and_unique_target_view_label"
+    }
+   ],
+   "native_report": {
+    "pairs_considered": 1,
+    "pairs_admitted": 1,
+    "pairs_refused": 0,
+    "equal_comparisons": 1,
+    "different_comparisons": 0,
+    "findings_inserted": 0,
+    "view_reference_status": "not_applicable",
+    "view_reference_reason": "no_cross_drawing_subject_pair",
+    "view_reference_subject_pairs_considered": 0,
+    "view_reference_subject_pairs_admitted": 0,
+    "view_reference_subject_pairs_refused": 0,
+    "view_reference_refusal_counts": {}
+   },
+   "comparisons": [
+    {
+     "comparison_state": "comparable_equal",
+     "element_identifier": "TYPELEVEL:U1",
+     "property_name": "marked_element_extent",
+     "direction": "horizontal",
+     "scope": "type_level",
+     "provenance_class": "deterministic_native_advisory",
+     "evidence_authority": "native_mark_association_candidate",
+     "correspondence_basis": "printed_element_mark+dimension_line_association",
+     "advisory_authority": null,
+     "relationship": {},
+     "cross_view": null,
+     "revision_pair": null,
+     "source_value": 2000.0,
+     "target_value": 2000.0,
+     "source_view_key": "677baf294c0f8d1573dade91",
+     "target_view_key": "241d6c764283551443bee307"
+    }
+   ],
+   "findings": [],
+   "projection": {
+    "by_status": {
+     "admitted": 1,
+     "unresolved": 3
+    },
+    "links": [
+     {
+      "relationship_status": "unresolved",
+      "relationship_basis": "not_a_printed_callout",
+      "relationship_refusal_reason": "only a printed callout can establish a view-to-view reference",
+      "native_subject_status": "insufficient_evidence",
+      "native_subject_matches": 0,
+      "comparison_status": "not_attempted",
+      "comparison_admitted": false
+     },
+     {
+      "relationship_status": "admitted",
+      "relationship_basis": "printed_callout_and_unique_target_view_label",
+      "relationship_refusal_reason": null,
+      "native_subject_status": "subject_candidate_match",
+      "native_subject_matches": 1,
+      "comparison_status": "not_attempted",
+      "comparison_admitted": false
+     },
+     {
+      "relationship_status": "unresolved",
+      "relationship_basis": "not_a_printed_callout",
+      "relationship_refusal_reason": "only a printed callout can establish a view-to-view reference",
+      "native_subject_status": "insufficient_evidence",
+      "native_subject_matches": 0,
+      "comparison_status": "not_attempted",
+      "comparison_admitted": false
+     },
+     {
+      "relationship_status": "unresolved",
+      "relationship_basis": "not_a_printed_callout",
+      "relationship_refusal_reason": "only a printed callout can establish a view-to-view reference",
+      "native_subject_status": "insufficient_evidence",
+      "native_subject_matches": 0,
+      "comparison_status": "not_attempted",
+      "comparison_admitted": false
+     }
+    ]
+   }
+  },
+  "different_mark_plus_printed_body_mention": {
+   "edges": [
+    {
+     "edge_type": "identity_of_page",
+     "basis": "direct"
+    },
+    {
+     "edge_type": "drawing_mentions_drawing",
+     "basis": "inferred"
+    },
+    {
+     "edge_type": "drawing_references_drawing",
+     "basis": "inferred"
+    },
+    {
+     "edge_type": "identity_of_page",
+     "basis": "direct"
+    },
+    {
+     "edge_type": "marker_belongs_to_drawing",
+     "basis": "direct"
+    }
+   ],
+   "native_report": {
+    "pairs_considered": 0,
+    "pairs_admitted": 0,
+    "pairs_refused": 0,
+    "equal_comparisons": 0,
+    "different_comparisons": 0,
+    "findings_inserted": 0,
+    "view_reference_status": "not_applicable",
+    "view_reference_reason": "no_cross_drawing_subject_pair",
+    "view_reference_subject_pairs_considered": 0,
+    "view_reference_subject_pairs_admitted": 0,
+    "view_reference_subject_pairs_refused": 0,
+    "view_reference_refusal_counts": {}
+   },
+   "comparisons": [],
+   "findings": [],
+   "projection": {
+    "by_status": {
+     "unresolved": 4
+    },
+    "links": [
+     {
+      "relationship_status": "unresolved",
+      "relationship_basis": "not_a_printed_callout",
+      "relationship_refusal_reason": "only a printed callout can establish a view-to-view reference",
+      "native_subject_status": "insufficient_evidence",
+      "native_subject_matches": 0,
+      "comparison_status": "not_attempted",
+      "comparison_admitted": false
+     },
+     {
+      "relationship_status": "unresolved",
+      "relationship_basis": "target_drawing_target_absent",
+      "relationship_refusal_reason": "the printed target drawing is not present in this collection",
+      "native_subject_status": "insufficient_evidence",
+      "native_subject_matches": 0,
+      "comparison_status": "not_attempted",
+      "comparison_admitted": false
+     },
+     {
+      "relationship_status": "unresolved",
+      "relationship_basis": "not_a_printed_callout",
+      "relationship_refusal_reason": "only a printed callout can establish a view-to-view reference",
+      "native_subject_status": "insufficient_evidence",
+      "native_subject_matches": 0,
+      "comparison_status": "not_attempted",
+      "comparison_admitted": false
+     },
+     {
+      "relationship_status": "unresolved",
+      "relationship_basis": "not_a_printed_callout",
+      "relationship_refusal_reason": "only a printed callout can establish a view-to-view reference",
+      "native_subject_status": "insufficient_evidence",
+      "native_subject_matches": 0,
+      "comparison_status": "not_attempted",
+      "comparison_admitted": false
+     }
+    ]
+   }
+  }
+ },
+ "real_reference": {
+  "run_id": "run-20261101-172443-343a0a4b",
+  "database_opened": "read-only",
+  "shared_section_comparisons": [
+   {
+    "element_identifier": "TYPELEVEL:U1",
+    "property_name": "marked_element_extent",
+    "direction": "horizontal",
+    "scope": "type_level",
+    "provenance_class": "deterministic_native_advisory",
+    "evidence_authority": "native_mark_association_candidate",
+    "correspondence_basis": "printed_element_mark+dimension_line_association",
+    "advisory_authority": null,
+    "relationship_edge_basis": "shared_section_reference_context",
+    "relationship_kind": null,
+    "revision_claim": false,
+    "source_view_key": "4626b762cd43845f4f291d32",
+    "target_view_key": "254b1c9ef8645e3636cd9367",
+    "source_value": 2000.0,
+    "target_value": 2000.0
+   },
+   {
+    "element_identifier": "TYPELEVEL:U1",
+    "property_name": "marked_element_extent",
+    "direction": "vertical",
+    "scope": "type_level",
+    "provenance_class": "deterministic_native_advisory",
+    "evidence_authority": "native_mark_association_candidate",
+    "correspondence_basis": "printed_element_mark+dimension_line_association",
+    "advisory_authority": null,
+    "relationship_edge_basis": "shared_section_reference_context",
+    "relationship_kind": null,
+    "revision_claim": false,
+    "source_view_key": "4626b762cd43845f4f291d32",
+    "target_view_key": "254b1c9ef8645e3636cd9367",
+    "source_value": 2000.0,
+    "target_value": 2000.0
+   },
+   {
+    "element_identifier": "TYPELEVEL:U2",
+    "property_name": "marked_element_extent",
+    "direction": "horizontal",
+    "scope": "type_level",
+    "provenance_class": "deterministic_native_advisory",
+    "evidence_authority": "native_mark_association_candidate",
+    "correspondence_basis": "printed_element_mark+dimension_line_association",
+    "advisory_authority": null,
+    "relationship_edge_basis": "shared_section_reference_context",
+    "relationship_kind": null,
+    "revision_claim": false,
+    "source_view_key": "4626b762cd43845f4f291d32",
+    "target_view_key": "254b1c9ef8645e3636cd9367",
+    "source_value": 1500.0,
+    "target_value": 1500.0
+   },
+   {
+    "element_identifier": "TYPELEVEL:U2",
+    "property_name": "marked_element_extent",
+    "direction": "vertical",
+    "scope": "type_level",
+    "provenance_class": "deterministic_native_advisory",
+    "evidence_authority": "native_mark_association_candidate",
+    "correspondence_basis": "printed_element_mark+dimension_line_association",
+    "advisory_authority": null,
+    "relationship_edge_basis": "shared_section_reference_context",
+    "relationship_kind": null,
+    "revision_claim": false,
+    "source_view_key": "4626b762cd43845f4f291d32",
+    "target_view_key": "254b1c9ef8645e3636cd9367",
+    "source_value": 1500.0,
+    "target_value": 1500.0
+   },
+   {
+    "element_identifier": "TYPELEVEL:U1",
+    "property_name": "marked_element_extent",
+    "direction": "horizontal",
+    "scope": "type_level",
+    "provenance_class": "deterministic_native_advisory",
+    "evidence_authority": "native_mark_association_candidate",
+    "correspondence_basis": "printed_element_mark+dimension_line_association",
+    "advisory_authority": null,
+    "relationship_edge_basis": "shared_section_reference_context",
+    "relationship_kind": null,
+    "revision_claim": false,
+    "source_view_key": "4626b762cd43845f4f291d32",
+    "target_view_key": "e8faca364cb334ca6c79b31e",
+    "source_value": 2000.0,
+    "target_value": 2000.0
+   },
+   {
+    "element_identifier": "TYPELEVEL:U1",
+    "property_name": "marked_element_extent",
+    "direction": "vertical",
+    "scope": "type_level",
+    "provenance_class": "deterministic_native_advisory",
+    "evidence_authority": "native_mark_association_candidate",
+    "correspondence_basis": "printed_element_mark+dimension_line_association",
+    "advisory_authority": null,
+    "relationship_edge_basis": "shared_section_reference_context",
+    "relationship_kind": null,
+    "revision_claim": false,
+    "source_view_key": "4626b762cd43845f4f291d32",
+    "target_view_key": "e8faca364cb334ca6c79b31e",
+    "source_value": 2000.0,
+    "target_value": 2000.0
+   },
+   {
+    "element_identifier": "TYPELEVEL:U2",
+    "property_name": "marked_element_extent",
+    "direction": "horizontal",
+    "scope": "type_level",
+    "provenance_class": "deterministic_native_advisory",
+    "evidence_authority": "native_mark_association_candidate",
+    "correspondence_basis": "printed_element_mark+dimension_line_association",
+    "advisory_authority": null,
+    "relationship_edge_basis": "shared_section_reference_context",
+    "relationship_kind": null,
+    "revision_claim": false,
+    "source_view_key": "4626b762cd43845f4f291d32",
+    "target_view_key": "e8faca364cb334ca6c79b31e",
+    "source_value": 1500.0,
+    "target_value": 1500.0
+   },
+   {
+    "element_identifier": "TYPELEVEL:U2",
+    "property_name": "marked_element_extent",
+    "direction": "vertical",
+    "scope": "type_level",
+    "provenance_class": "deterministic_native_advisory",
+    "evidence_authority": "native_mark_association_candidate",
+    "correspondence_basis": "printed_element_mark+dimension_line_association",
+    "advisory_authority": null,
+    "relationship_edge_basis": "shared_section_reference_context",
+    "relationship_kind": null,
+    "revision_claim": false,
+    "source_view_key": "4626b762cd43845f4f291d32",
+    "target_view_key": "e8faca364cb334ca6c79b31e",
+    "source_value": 1500.0,
+    "target_value": 1500.0
+   },
+   {
+    "element_identifier": "TYPELEVEL:U1",
+    "property_name": "marked_element_extent",
+    "direction": "horizontal",
+    "scope": "type_level",
+    "provenance_class": "deterministic_native_advisory",
+    "evidence_authority": "native_mark_association_candidate",
+    "correspondence_basis": "printed_element_mark+dimension_line_association",
+    "advisory_authority": null,
+    "relationship_edge_basis": "shared_section_reference_context",
+    "relationship_kind": null,
+    "revision_claim": false,
+    "source_view_key": "4626b762cd43845f4f291d32",
+    "target_view_key": "02716bf8768f91b8cbb931f4",
+    "source_value": 2000.0,
+    "target_value": 2000.0
+   },
+   {
+    "element_identifier": "TYPELEVEL:U1",
+    "property_name": "marked_element_extent",
+    "direction": "vertical",
+    "scope": "type_level",
+    "provenance_class": "deterministic_native_advisory",
+    "evidence_authority": "native_mark_association_candidate",
+    "correspondence_basis": "printed_element_mark+dimension_line_association",
+    "advisory_authority": null,
+    "relationship_edge_basis": "shared_section_reference_context",
+    "relationship_kind": null,
+    "revision_claim": false,
+    "source_view_key": "4626b762cd43845f4f291d32",
+    "target_view_key": "02716bf8768f91b8cbb931f4",
+    "source_value": 2000.0,
+    "target_value": 2000.0
+   },
+   {
+    "element_identifier": "TYPELEVEL:U2",
+    "property_name": "marked_element_extent",
+    "direction": "horizontal",
+    "scope": "type_level",
+    "provenance_class": "deterministic_native_advisory",
+    "evidence_authority": "native_mark_association_candidate",
+    "correspondence_basis": "printed_element_mark+dimension_line_association",
+    "advisory_authority": null,
+    "relationship_edge_basis": "shared_section_reference_context",
+    "relationship_kind": null,
+    "revision_claim": false,
+    "source_view_key": "4626b762cd43845f4f291d32",
+    "target_view_key": "02716bf8768f91b8cbb931f4",
+    "source_value": 1500.0,
+    "target_value": 1500.0
+   },
+   {
+    "element_identifier": "TYPELEVEL:U2",
+    "property_name": "marked_element_extent",
+    "direction": "vertical",
+    "scope": "type_level",
+    "provenance_class": "deterministic_native_advisory",
+    "evidence_authority": "native_mark_association_candidate",
+    "correspondence_basis": "printed_element_mark+dimension_line_association",
+    "advisory_authority": null,
+    "relationship_edge_basis": "shared_section_reference_context",
+    "relationship_kind": null,
+    "revision_claim": false,
+    "source_view_key": "4626b762cd43845f4f291d32",
+    "target_view_key": "02716bf8768f91b8cbb931f4",
+    "source_value": 1500.0,
+    "target_value": 1500.0
+   },
+   {
+    "element_identifier": "TYPELEVEL:HEB160",
+    "property_name": "member_transverse_extent",
+    "direction": "horizontal",
+    "scope": "type_level",
+    "provenance_class": "deterministic_native_advisory",
+    "evidence_authority": "native_mark_association_candidate",
+    "correspondence_basis": "member_profile_designation+dimension_line_association",
+    "advisory_authority": null,
+    "relationship_edge_basis": "shared_section_reference_context",
+    "relationship_kind": null,
+    "revision_claim": false,
+    "source_view_key": "964bf161f1bc4b662ea402f7",
+    "target_view_key": "1d7c4105e65f2df82644dcfa",
+    "source_value": 190.0,
+    "target_value": 190.0
+   }
+  ],
+  "count": 13,
+  "edge_basis_values": [
+   "shared_section_reference_context"
+  ],
+  "observation_view_keys_present": 13,
+  "view_reference_relationship_present": 0,
+  "all_type_level": true,
+  "instance_claims": 0
+ }
+}
