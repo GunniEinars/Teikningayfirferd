@@ -4,8 +4,9 @@
 **Scope:** one bounded evidence-truth correction to how a persisted comparison and
 the read-only review contract distinguish *where a reading was observed* from
 *which views were independently related*.
-**Status:** implemented in source, uncommitted, unreleased, not independently
-reviewed. This is a builder's self-report, not a certification.
+**Status:** implemented in source, committed locally (`1c99a91`, follow-up
+documentation commit may follow), unreleased, not independently reviewed. This
+is a builder's self-report, not a certification.
 **Artifacts:** `snapshots/core_q7/`.
 **No** schema, comparator/admission, provider, OCR-model, VLM, scheduler,
 installer, release, push or installed-data change was made. The previously
@@ -20,6 +21,8 @@ Defender-flagged WP9-R binary was not executed.
 | Repository | authoritative working tree (`git rev-parse --show-toplevel`) |
 | Starting HEAD | `967eaeb5a116ddb24227dfea8aff12bf3b3632ab` |
 | Starting tree | `18037b225933df5595a7de4de4a46a791878c3af` |
+| Ending HEAD (implementation) | `1c99a913fa884ff495b95d5b94cbca152f76f81e` |
+| Ending tree (implementation) | `5530271832f196ced5697b73dbca7edd26e9c0fd` |
 | Branch | `review/stage3-source-freeze-2026-10-23` |
 | Worktree at start | clean |
 | SQLite schema | 18 |

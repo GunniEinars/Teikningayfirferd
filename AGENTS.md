@@ -1144,7 +1144,8 @@ expectation). See `CORE_Q6_VIEW_REFERENCE_PROJECTION_RESULT.md` and
 `snapshots/core_q6/`.
 
 **CORE-Q7 comparison relationship semantics (2026-11-01) is implemented in
-source, uncommitted and unreleased; it is not independently reviewed.** It makes
+source, committed locally (`1c99a91`), unreleased, not pushed and not
+independently reviewed.** It makes
 exactly one bounded evidence-truth correction: a comparison's persisted
 `source_view_key`/`target_view_key` now mean a *validated view relationship*
 only (a same-sheet CORE 3A cross-view pair or an admitted CORE-Q5 printed view
