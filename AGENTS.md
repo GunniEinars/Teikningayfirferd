@@ -1035,6 +1035,40 @@ provider, OCR-model, VLM, desktop, installer or installed-data change. See
 `CORE_Q3_VIEW_LABEL_CLASSIFICATION_RESULT.md` and `snapshots/core_q3/`. Do not
 begin CORE-Q4 automatically.
 
+**CORE-Q4 deterministic footprint-side recovery (2026-11-01) is implemented in
+source, locally checkpointed, unreleased, not pushed and not independently
+reviewed.** It adds exactly one bounded geometry-candidate correction:
+`SpatialIndex.rectangles_with_axis_bounds` no longer keeps only the first 12
+perpendicular strokes per measured boundary in storage order. A hatched section
+could put many short strokes at a real footprint side's coordinate and hide the
+side before any four-side validation ran. Candidate selection is now geometric:
+only perpendicular strokes that reach a real closing stroke spanning the measured
+width are retained, and the candidate coordinate is that drawn closing stroke,
+not a raw endpoint within the one-point edge tolerance. Every retained closure is
+still validated by the unchanged `rectangle_at`; containment, scale, competing
+mark (CORE-Q2), view-label (CORE-Q3), property and comparison rules are
+unchanged. Sub-stroke variants of one footprint are collapsed with the existing
+`_dedupe_rectangles` rule. `SPATIAL_GEOMETRY_VERSION` 2.0.0 → 2.1.0,
+`DIMENSION_ANNOTATION_VERSION` 2.9.0 → 2.10.0, `INDEX_RULE_VERSION` 2.7.3 →
+2.7.4, so existing indexes re-queue; the mutable Phase 5H/5I registry was
+re-baselined through the logged mechanism. Evidence: 14 of the 15 CORE-Q2
+candidate-window rows now reconstruct and are re-verified by `rectangle_at`, all
+remain unassociated, and the 15th is a tolerance-blended endpoint artefact that
+is deliberately not manufactured. The 44-sheet reference run keeps 2 983
+annotations, 1 602 supported, 13 equal comparisons, 0 different, 0 findings and
+32 unchanged printed-mark subjects; 49 rows change geometry state (13 recovered,
+2 recovered as ambiguous, 17 false sub-stroke ambiguities resolved, 15 bounds
+refined, 2 member-profile subjects gained from deduplicating sub-stroke variants,
+0 subjects lost). New adversarial gate: 12 real-PDF scenes / 16 tests, including
+storage-order pair, >12 hatch strokes, dense geometry, ambiguous pairs and open
+geometry. Focused Python 274 passed; Phase 5H/5I 39 passed; isolated full suite
+2 677 passed / 9 skipped with the one pre-existing `run_liveness.py: socket`
+audit failure; the single-process suite was not run; the Defender-flagged WP9-R
+binary was not executed. No schema, comparator, contract, provider, OCR-model,
+VLM, desktop, installer or installed-data change. See
+`CORE_Q4_FOOTPRINT_SIDE_RECOVERY_RESULT.md` and `snapshots/core_q4/`. Do not
+begin a later CORE slice automatically.
+
 ## Documentation is a release gate
 
 Every change that alters behaviour, commands, architecture, versions, or

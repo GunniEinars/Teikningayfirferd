@@ -27,7 +27,7 @@
     "snapshots/phase5f/phase5f-deterministic-results.json": "5675c7647e2ff0a0c320bef2ac74bd5721e5b93b3a9c824af86e4a2fe326ad9f"
   },
   "phase5h_changed_code_hashes": {
-    "bim_engine/constants.py": "5175ff793bdf489c55be4c8aa236aa164e52dcecd92d805ea8568683b613cdc9",
+    "bim_engine/constants.py": "19d3e53e36f3e6dbf3d8fe9a16890173d0bc5ea14fe68301c37bf0038af8408c",
     "bim_engine/visual_schema.py": "6b6d41e73f7ba42ab3011b3ec2fec19808c5e66071c85e7330d01fbbccda99b1",
     "bim_engine/visual_discovery.py": "2fad8458b5ab4ac8f0c0a52a0509de99d2594a30901d0d2aa6e0e5340939682e",
     "bim_engine/visual_controller.py": "b61aeecaf3f23c19ee36995fe764950419bf49d9a2589a0930fc1cdd76d55710",
@@ -503,5 +503,18 @@
       "bim_engine/constants.py": "5175ff793bdf489c55be4c8aa236aa164e52dcecd92d805ea8568683b613cdc9"
     },
     "reason": "CORE-Q3 contextual view-label classification: the mutable Phase 5H code registry is refreshed only for constants.py because INDEX_RULE_VERSION advanced from 2.7.2 to 2.7.3 (dimension-annotation rule 2.9.0). A printed V-family identifier structurally inside a recognised view heading (view-kind word plus a local scale declaration) is now a view label, not an engineering element mark; a V identifier elsewhere on the sheet keeps its existing element-mark eligibility, and an unresolved heading attachment is refused. Containment, scale, the competing-mark refusal, comparator admission, V2 skill policy, schema, human-review path, frozen Phase 5F/5G artifacts and the 11/16 result are unchanged. The 44-sheet reference collection produces byte-identical annotation rows. The feature is unreleased and is not independently reviewed."
+  },
+  "code_registry_rebaselined_core_q4_footprint_candidates": {
+    "phase": "CORE-Q4",
+    "files": [
+      "bim_engine/constants.py"
+    ],
+    "superseded_hashes": {
+      "bim_engine/constants.py": "5175ff793bdf489c55be4c8aa236aa164e52dcecd92d805ea8568683b613cdc9"
+    },
+    "replacement_hashes": {
+      "bim_engine/constants.py": "19d3e53e36f3e6dbf3d8fe9a16890173d0bc5ea14fe68301c37bf0038af8408c"
+    },
+    "reason": "CORE-Q4 footprint-side recovery: the mutable Phase 5H code registry is refreshed only for constants.py because INDEX_RULE_VERSION advanced from 2.7.3 to 2.7.4 (dimension-annotation rule 2.10.0). SpatialIndex.rectangles_with_axis_bounds no longer keeps only the first 12 perpendicular strokes per measured boundary in storage order; candidate selection is geometric (a side must reach a real closing stroke spanning the measured width) and sub-stroke variants of one footprint are deduplicated with the existing geometry rule. rectangle_at still validates every four-side closure, containment, scale and ambiguity rules are unchanged, and a recovered footprint is not a subject. The 44-sheet reference collection keeps 2 983 annotations, 1 602 supported, 13 equal comparisons and 0 findings; footprint associations change on 49 rows, printed-mark subjects are unchanged, and two additional member-profile rows lose a false sub-stroke ambiguity. Frozen Phase 5F/5G artifacts, the 11/16 result, schema v18, provider/OCR/VLM paths, preserved runs and installed state are unchanged. The feature is unreleased and is not independently reviewed."
   }
 }

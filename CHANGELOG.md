@@ -4,6 +4,46 @@ Factual version history. Historical benchmark outcomes and limitations are
 preserved as recorded; they are not rewritten. Where a phase produced a report,
 the report file is named.
 
+## CORE-Q4 - DETERMINISTIC FOOTPRINT-SIDE RECOVERY (unreleased; 2026-11-01)
+
+Record: `CORE_Q4_FOOTPRINT_SIDE_RECOVERY_RESULT.md`, `snapshots/core_q4/`.
+One bounded geometry-candidate correction, no schema/contract/comparator/
+provider/OCR-model/VLM/desktop/installer change and no installed-data access.
+
+- **A real footprint side can no longer disappear behind storage order.**
+  `SpatialIndex.rectangles_with_axis_bounds` kept only the first 12 perpendicular
+  strokes per measured boundary. On hatched sections the short hatch strokes
+  share the footprint side's coordinate, so the genuine 13th-or-later side was
+  dropped before `rectangle_at` ran. Candidate selection is now geometric: only
+  perpendicular strokes that reach a real closing stroke spanning the measured
+  width are retained, and the candidate coordinate is the drawn closing stroke
+  that a side endpoint corroborates, not a raw endpoint within the one-point
+  tolerance. Every retained four-side closure is still validated by the
+  unchanged `rectangle_at`; containment, scale, competing-mark and view-label
+  rules are unchanged. Sub-stroke variants of one footprint are collapsed with
+  the existing `_dedupe_rectangles` rule.
+- **Versions/evidence.** `SPATIAL_GEOMETRY_VERSION` 2.0.0 -> 2.1.0,
+  `DIMENSION_ANNOTATION_VERSION` 2.9.0 -> 2.10.0, `INDEX_RULE_VERSION` 2.7.3 ->
+  2.7.4 so existing indexes re-queue. The Phase 5H/5I registry was re-baselined
+  through the logged mechanism.
+- **Ground truth.** 12 real-PDF production scenes plus 4 direct tests (16
+  passed): the pre-change hatch-first failure and the order-dependent result are
+  reproduced and removed; a dense scene does not promote a dimension-line
+  artefact; open, nested, ambiguous, outside-mark and different-property cases
+  stay unsupported. The 44-sheet reference run keeps 2 983 annotations,
+  1 602 supported, 13 equal comparisons, 0 different, 0 findings and 32
+  printed-mark subjects; 14 of the 15 CORE-Q2 candidate-window rows reconstruct
+  and are re-verified by `rectangle_at`, all remain unassociated. 49 rows change
+  geometry state: 13 recovered, 2 recovered as ambiguous, 17 false sub-stroke
+  ambiguities resolved, 15 bounds refined, 2 member-profile subjects gained,
+  0 subjects lost. The 15th diagnostic row was an endpoint/tolerance artefact
+  and is deliberately not manufactured.
+- Limitations: function-level candidate selection is ~4.5x slower per call; the
+  full detect stage is +41 ms (0.445 -> 0.486 s) on the 44-sheet run. Two newly
+  associated `HEB160` member profiles rely on the existing sub-stroke dedupe rule
+  and were not human-reviewed. No installed GUI, desktop, installer or release
+  validation; unreleased, not pushed, not independently reviewed.
+
 ## CORE-Q3 - CONTEXTUAL VIEW-LABEL CLASSIFICATION (unreleased; 2026-11-01)
 
 Record: `CORE_Q3_VIEW_LABEL_CLASSIFICATION_RESULT.md`, `snapshots/core_q3/`.

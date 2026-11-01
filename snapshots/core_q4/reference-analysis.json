@@ -1,0 +1,2058 @@
+{
+ "run_before": "run-20261101-091855-e8ae5320",
+ "run_after": "run-20261101-103546-a1bda59e",
+ "counts_before": {
+  "annotations": 2983,
+  "status": {
+   "ambiguous": 997,
+   "observed": 217,
+   "partial": 5,
+   "refused": 162,
+   "supported": 1602
+  },
+  "subjects": 53,
+  "subject_scopes": {
+   "type_level_member_profile": 20,
+   "type_level_printed_mark": 32,
+   "type_level_view_heading": 1
+  },
+  "comparisons": {
+   "comparable_equal": 13
+  },
+  "findings": 0
+ },
+ "counts_after": {
+  "annotations": 2983,
+  "status": {
+   "ambiguous": 997,
+   "observed": 217,
+   "partial": 5,
+   "refused": 162,
+   "supported": 1602
+  },
+  "subjects": 55,
+  "subject_scopes": {
+   "type_level_member_profile": 22,
+   "type_level_printed_mark": 32,
+   "type_level_view_heading": 1
+  },
+  "comparisons": {
+   "comparable_equal": 13
+  },
+  "findings": 0
+ },
+ "changed_rows": 49,
+ "change_categories": {
+  "footprint_recovered": 13,
+  "variant_ambiguity_resolved": 17,
+  "footprint_bounds_refined": 15,
+  "footprint_recovered_ambiguous": 2,
+  "subject_gained": 2
+ },
+ "changes": [
+  {
+   "category": "footprint_recovered",
+   "page": "b37dd76d389d89804180b23665a28e6d4fb02469887ece57bf415e7fa41c3538",
+   "annotation_key": "0e2f04a0d4694b33581b927ade9f1f75b7031b4420bb4b514da3812f640c85b5",
+   "value": 720.0,
+   "orientation": "V",
+   "before": {
+    "status": "supported",
+    "property_status": "none",
+    "identity_scope": null,
+    "property_name": null,
+    "footprint": null,
+    "association_status": null,
+    "mark": null
+   },
+   "after": {
+    "status": "supported",
+    "property_status": "geometric_extent_only",
+    "identity_scope": null,
+    "property_name": "measured_extent_along_annotation_axis",
+    "footprint": [
+     1059.72,
+     1498.04,
+     1100.52,
+     1538.96
+    ],
+    "association_status": "associated",
+    "mark": null
+   }
+  },
+  {
+   "category": "variant_ambiguity_resolved",
+   "page": "327c6adedf6770ec7092d75231fc7200a6af9dece2b0126d08fb540ac42ae09c",
+   "annotation_key": "0e89b099dfddd1547a2d63162e5ec593d9a547334183d966317c8b85264af991",
+   "value": 705.0,
+   "orientation": "V",
+   "before": {
+    "status": "supported",
+    "property_status": "ambiguous_geometry",
+    "identity_scope": null,
+    "property_name": null,
+    "footprint": [
+     936.088,
+     1407.394,
+     941.227,
+     1447.936
+    ],
+    "association_status": "ambiguous_geometry",
+    "mark": null
+   },
+   "after": {
+    "status": "supported",
+    "property_status": "geometric_extent_only",
+    "identity_scope": null,
+    "property_name": "measured_extent_along_annotation_axis",
+    "footprint": [
+     935.557,
+     1407.394,
+     941.227,
+     1447.936
+    ],
+    "association_status": "associated",
+    "mark": null
+   }
+  },
+  {
+   "category": "footprint_bounds_refined",
+   "page": "640b705c1a70f7c8df7b5a7082d6e0edbae933cd0c6164539715913ed52b3ed1",
+   "annotation_key": "128fa20db3b8e9c5c758a76d89a47aa6445c9ae46ca479ae603acd73bdd5a089",
+   "value": 190.0,
+   "orientation": "H",
+   "before": {
+    "status": "supported",
+    "property_status": "geometric_extent_only",
+    "identity_scope": "type_level_member_profile",
+    "property_name": "member_transverse_extent",
+    "footprint": [
+     1843.312,
+     1378.783,
+     1854.083,
+     1491.581
+    ],
+    "association_status": "associated",
+    "mark": "TYPELEVEL:HEB160"
+   },
+   "after": {
+    "status": "supported",
+    "property_status": "geometric_extent_only",
+    "identity_scope": "type_level_member_profile",
+    "property_name": "member_transverse_extent",
+    "footprint": [
+     1843.312,
+     1378.692,
+     1854.083,
+     1491.581
+    ],
+    "association_status": "associated",
+    "mark": "TYPELEVEL:HEB160"
+   }
+  },
+  {
+   "category": "variant_ambiguity_resolved",
+   "page": "961d021bfa986c48e1ffda2e5da30581153c3a4dd8dfe903a53f47e2073de304",
+   "annotation_key": "135718981c720d83742cbbafe1e30116d1d71eb97460bf57c5bd91272da82464",
+   "value": 1955.0,
+   "orientation": "H",
+   "before": {
+    "status": "supported",
+    "property_status": "ambiguous_geometry",
+    "identity_scope": null,
+    "property_name": null,
+    "footprint": [
+     241.692,
+     1384.519,
+     352.541,
+     1511.525
+    ],
+    "association_status": "ambiguous_geometry",
+    "mark": null
+   },
+   "after": {
+    "status": "supported",
+    "property_status": "geometric_extent_only",
+    "identity_scope": null,
+    "property_name": "measured_extent_along_annotation_axis",
+    "footprint": [
+     241.692,
+     1384.519,
+     352.541,
+     1511.525
+    ],
+    "association_status": "associated",
+    "mark": null
+   }
+  },
+  {
+   "category": "footprint_bounds_refined",
+   "page": "c85db2a4eaaa57587eacc7de0fa411bde7057a8e17fca38d2c3ad647d697aca2",
+   "annotation_key": "1442ac94f80003cd057534da1c18e459dce4030363fc4f924a63cb9c28d96d27",
+   "value": 180.0,
+   "orientation": "V",
+   "before": {
+    "status": "supported",
+    "property_status": "geometric_extent_only",
+    "identity_scope": null,
+    "property_name": "measured_extent_along_annotation_axis",
+    "footprint": [
+     1358.956,
+     1409.315,
+     1369.162,
+     1419.521
+    ],
+    "association_status": "associated",
+    "mark": null
+   },
+   "after": {
+    "status": "supported",
+    "property_status": "geometric_extent_only",
+    "identity_scope": null,
+    "property_name": "measured_extent_along_annotation_axis",
+    "footprint": [
+     1358.956,
+     1409.315,
+     1369.729,
+     1419.521
+    ],
+    "association_status": "associated",
+    "mark": null
+   }
+  },
+  {
+   "category": "footprint_bounds_refined",
+   "page": "c0dd638bec9ac7bb820a9e8094a563352af5580798801b9c445f5ecaa81d4faa",
+   "annotation_key": "1fceebb712c6cece314cbbd5c00e24e97177fc4021d5cf2e308cb0516770b756",
+   "value": 80.0,
+   "orientation": "H",
+   "before": {
+    "status": "supported",
+    "property_status": "geometric_extent_only",
+    "identity_scope": null,
+    "property_name": "measured_extent_along_annotation_axis",
+    "footprint": [
+     1714.876,
+     1080.19,
+     1726.216,
+     1084.443
+    ],
+    "association_status": "associated",
+    "mark": null
+   },
+   "after": {
+    "status": "supported",
+    "property_status": "geometric_extent_only",
+    "identity_scope": null,
+    "property_name": "measured_extent_along_annotation_axis",
+    "footprint": [
+     1714.876,
+     1079.198,
+     1726.216,
+     1084.159
+    ],
+    "association_status": "associated",
+    "mark": null
+   }
+  },
+  {
+   "category": "footprint_recovered",
+   "page": "b91833e1e261ceef1361dbf9525a2e0bbe4200e808b55507f68b632afa91fc78",
+   "annotation_key": "206d782b636f625dcc1b955eff64e1c0ce5eba81c4758f7f224d18ddb7cf6805",
+   "value": 1410.0,
+   "orientation": "V",
+   "before": {
+    "status": "supported",
+    "property_status": "none",
+    "identity_scope": null,
+    "property_name": null,
+    "footprint": null,
+    "association_status": null,
+    "mark": null
+   },
+   "after": {
+    "status": "supported",
+    "property_status": "geometric_extent_only",
+    "identity_scope": null,
+    "property_name": "measured_extent_along_annotation_axis",
+    "footprint": [
+     851.899,
+     202.768,
+     931.844,
+     283.853
+    ],
+    "association_status": "associated",
+    "mark": null
+   }
+  },
+  {
+   "category": "variant_ambiguity_resolved",
+   "page": "640b705c1a70f7c8df7b5a7082d6e0edbae933cd0c6164539715913ed52b3ed1",
+   "annotation_key": "2ba8a8a44cc47a2a28495a111c2f342fcb872099dcfee14b1a25da69b1d6e73f",
+   "value": 1810.0,
+   "orientation": "H",
+   "before": {
+    "status": "supported",
+    "property_status": "ambiguous_geometry",
+    "identity_scope": null,
+    "property_name": null,
+    "footprint": [
+     1740.688,
+     1378.74,
+     1843.312,
+     1491.581
+    ],
+    "association_status": "ambiguous_geometry",
+    "mark": null
+   },
+   "after": {
+    "status": "supported",
+    "property_status": "geometric_extent_only",
+    "identity_scope": null,
+    "property_name": "measured_extent_along_annotation_axis",
+    "footprint": [
+     1740.688,
+     1378.74,
+     1843.312,
+     1492.148
+    ],
+    "association_status": "associated",
+    "mark": null
+   }
+  },
+  {
+   "category": "footprint_bounds_refined",
+   "page": "b91833e1e261ceef1361dbf9525a2e0bbe4200e808b55507f68b632afa91fc78",
+   "annotation_key": "34fac0fdbb7c15fae75b2ab6ba8ddc683f3077593ab2491aba0ea0dbe00532d3",
+   "value": 1410.0,
+   "orientation": "H",
+   "before": {
+    "status": "supported",
+    "property_status": "geometric_extent_only",
+    "identity_scope": null,
+    "property_name": "measured_extent_along_annotation_axis",
+    "footprint": [
+     851.899,
+     203.621,
+     931.844,
+     282.999
+    ],
+    "association_status": "associated",
+    "mark": null
+   },
+   "after": {
+    "status": "supported",
+    "property_status": "geometric_extent_only",
+    "identity_scope": null,
+    "property_name": "measured_extent_along_annotation_axis",
+    "footprint": [
+     851.899,
+     203.052,
+     931.844,
+     282.999
+    ],
+    "association_status": "associated",
+    "mark": null
+   }
+  },
+  {
+   "category": "footprint_recovered",
+   "page": "b37dd76d389d89804180b23665a28e6d4fb02469887ece57bf415e7fa41c3538",
+   "annotation_key": "3a541de676e7c37a65a16a71caf29857935091ec8302274b68106c87283a398d",
+   "value": 255.0,
+   "orientation": "V",
+   "before": {
+    "status": "supported",
+    "property_status": "none",
+    "identity_scope": null,
+    "property_name": null,
+    "footprint": null,
+    "association_status": null,
+    "mark": null
+   },
+   "after": {
+    "status": "supported",
+    "property_status": "geometric_extent_only",
+    "identity_scope": null,
+    "property_name": "measured_extent_along_annotation_axis",
+    "footprint": [
+     974.64,
+     1633.64,
+     989.04,
+     1739.36
+    ],
+    "association_status": "associated",
+    "mark": null
+   }
+  },
+  {
+   "category": "variant_ambiguity_resolved",
+   "page": "40306752381724ff9c8594557f3ccc5f439e8e32da245e1fc70576573eccd7ee",
+   "annotation_key": "491380f07fb4e7302600a819a51dd69a56773def60d2c71a000419ecb223bca0",
+   "value": 3570.0,
+   "orientation": "V",
+   "before": {
+    "status": "supported",
+    "property_status": "ambiguous_geometry",
+    "identity_scope": null,
+    "property_name": null,
+    "footprint": [
+     1367.565,
+     268.545,
+     1372.87,
+     470.972
+    ],
+    "association_status": "ambiguous_geometry",
+    "mark": null
+   },
+   "after": {
+    "status": "supported",
+    "property_status": "geometric_extent_only",
+    "identity_scope": null,
+    "property_name": "measured_extent_along_annotation_axis",
+    "footprint": [
+     1367.2,
+     268.545,
+     1372.87,
+     470.972
+    ],
+    "association_status": "associated",
+    "mark": null
+   }
+  },
+  {
+   "category": "footprint_recovered",
+   "page": "b91833e1e261ceef1361dbf9525a2e0bbe4200e808b55507f68b632afa91fc78",
+   "annotation_key": "4b8bb8e964174088e033b37ea917d545fc216e2d1cbe1c6279499468a160d983",
+   "value": 5820.0,
+   "orientation": "H",
+   "before": {
+    "status": "supported",
+    "property_status": "none",
+    "identity_scope": null,
+    "property_name": null,
+    "footprint": null,
+    "association_status": null,
+    "mark": null
+   },
+   "after": {
+    "status": "supported",
+    "property_status": "geometric_extent_only",
+    "identity_scope": null,
+    "property_name": "measured_extent_along_annotation_axis",
+    "footprint": [
+     725.744,
+     198.801,
+     1055.732,
+     203.052
+    ],
+    "association_status": "associated",
+    "mark": null
+   }
+  },
+  {
+   "category": "variant_ambiguity_resolved",
+   "page": "327c6adedf6770ec7092d75231fc7200a6af9dece2b0126d08fb540ac42ae09c",
+   "annotation_key": "4e2e1ff95c669a783f8cedb537482cd4d8ed91e4c0e5e30bbf3c2f9d3c94d79a",
+   "value": 1060.0,
+   "orientation": "H",
+   "before": {
+    "status": "supported",
+    "property_status": "ambiguous_geometry",
+    "identity_scope": null,
+    "property_name": null,
+    "footprint": [
+     604.059,
+     426.268,
+     664.16,
+     486.366
+    ],
+    "association_status": "ambiguous_geometry",
+    "mark": null
+   },
+   "after": {
+    "status": "supported",
+    "property_status": "geometric_extent_only",
+    "identity_scope": null,
+    "property_name": "measured_extent_along_annotation_axis",
+    "footprint": [
+     604.059,
+     426.162,
+     664.16,
+     486.366
+    ],
+    "association_status": "associated",
+    "mark": null
+   }
+  },
+  {
+   "category": "footprint_bounds_refined",
+   "page": "aa1838c8ee6a83f2395190358220e1d723a4713f54bc29491d9fb9ef32e61572",
+   "annotation_key": "4ea2f2b3501a938d89112128403b6a313ec7c12e477759a677e7dd310344213b",
+   "value": 1145.0,
+   "orientation": "H",
+   "before": {
+    "status": "supported",
+    "property_status": "geometric_extent_only",
+    "identity_scope": null,
+    "property_name": "measured_extent_along_annotation_axis",
+    "footprint": [
+     338.383,
+     677.412,
+     403.303,
+     688.749
+    ],
+    "association_status": "associated",
+    "mark": null
+   },
+   "after": {
+    "status": "supported",
+    "property_status": "geometric_extent_only",
+    "identity_scope": null,
+    "property_name": "measured_extent_along_annotation_axis",
+    "footprint": [
+     338.383,
+     677.412,
+     403.303,
+     688.752
+    ],
+    "association_status": "associated",
+    "mark": null
+   }
+  },
+  {
+   "category": "footprint_recovered_ambiguous",
+   "page": "b37dd76d389d89804180b23665a28e6d4fb02469887ece57bf415e7fa41c3538",
+   "annotation_key": "52e8187eb4168b29c39d255f14a85b3be14e75bdbf28160339e0da71fcf6d5cf",
+   "value": 1910.0,
+   "orientation": "V",
+   "before": {
+    "status": "supported",
+    "property_status": "none",
+    "identity_scope": null,
+    "property_name": null,
+    "footprint": null,
+    "association_status": null,
+    "mark": null
+   },
+   "after": {
+    "status": "supported",
+    "property_status": "ambiguous_geometry",
+    "identity_scope": null,
+    "property_name": null,
+    "footprint": [
+     609.0,
+     1576.28,
+     717.24,
+     1682.0
+    ],
+    "association_status": "ambiguous_geometry",
+    "mark": null
+   }
+  },
+  {
+   "category": "footprint_recovered",
+   "page": "640b705c1a70f7c8df7b5a7082d6e0edbae933cd0c6164539715913ed52b3ed1",
+   "annotation_key": "575a765b00ee3f575ddf5fae1643d7efa7bbf7a732ff61a8517a943810fce69e",
+   "value": 700.0,
+   "orientation": "V",
+   "before": {
+    "status": "supported",
+    "property_status": "none",
+    "identity_scope": null,
+    "property_name": null,
+    "footprint": null,
+    "association_status": null,
+    "mark": null
+   },
+   "after": {
+    "status": "supported",
+    "property_status": "geometric_extent_only",
+    "identity_scope": null,
+    "property_name": "measured_extent_along_annotation_axis",
+    "footprint": [
+     1049.843,
+     1265.368,
+     1060.584,
+     1305.031
+    ],
+    "association_status": "associated",
+    "mark": null
+   }
+  },
+  {
+   "category": "footprint_bounds_refined",
+   "page": "640b705c1a70f7c8df7b5a7082d6e0edbae933cd0c6164539715913ed52b3ed1",
+   "annotation_key": "5eb7f8c2c2233b4c50bf79d3f391d459e026676a9a3a9c49a9fb71fc5420d110",
+   "value": 190.0,
+   "orientation": "H",
+   "before": {
+    "status": "supported",
+    "property_status": "geometric_extent_only",
+    "identity_scope": "type_level_member_profile",
+    "property_name": "member_transverse_extent",
+    "footprint": [
+     1608.296,
+     1378.855,
+     1619.068,
+     1505.746
+    ],
+    "association_status": "associated",
+    "mark": "TYPELEVEL:HEB160"
+   },
+   "after": {
+    "status": "supported",
+    "property_status": "geometric_extent_only",
+    "identity_scope": "type_level_member_profile",
+    "property_name": "member_transverse_extent",
+    "footprint": [
+     1608.296,
+     1378.74,
+     1619.068,
+     1505.746
+    ],
+    "association_status": "associated",
+    "mark": "TYPELEVEL:HEB160"
+   }
+  },
+  {
+   "category": "footprint_recovered",
+   "page": "b37dd76d389d89804180b23665a28e6d4fb02469887ece57bf415e7fa41c3538",
+   "annotation_key": "5f70ecac0d1d482c5ff2af627a849bfc29a9a1c1289f60ae56a6362ad5e131e8",
+   "value": 300.0,
+   "orientation": "V",
+   "before": {
+    "status": "supported",
+    "property_status": "none",
+    "identity_scope": null,
+    "property_name": null,
+    "footprint": null,
+    "association_status": null,
+    "mark": null
+   },
+   "after": {
+    "status": "supported",
+    "property_status": "geometric_extent_only",
+    "identity_scope": null,
+    "property_name": "measured_extent_along_annotation_axis",
+    "footprint": [
+     591.96,
+     1576.28,
+     609.0,
+     1682.0
+    ],
+    "association_status": "associated",
+    "mark": null
+   }
+  },
+  {
+   "category": "variant_ambiguity_resolved",
+   "page": "69b76928b37b727c0285412c03947cc41b9070e89570a796f5dfda6535f7b0f8",
+   "annotation_key": "63eb9e8a50af4b12d51218b41586ba1910e50a990c9f7a2545db3d5bb282ac5c",
+   "value": 170.0,
+   "orientation": "V",
+   "before": {
+    "status": "supported",
+    "property_status": "ambiguous_geometry",
+    "identity_scope": null,
+    "property_name": null,
+    "footprint": [
+     1203.24,
+     1769.48,
+     1299.6,
+     1779.92
+    ],
+    "association_status": "ambiguous_geometry",
+    "mark": null
+   },
+   "after": {
+    "status": "supported",
+    "property_status": "geometric_extent_only",
+    "identity_scope": null,
+    "property_name": "measured_extent_along_annotation_axis",
+    "footprint": [
+     1203.24,
+     1769.48,
+     1299.6,
+     1779.92
+    ],
+    "association_status": "associated",
+    "mark": null
+   }
+  },
+  {
+   "category": "footprint_recovered",
+   "page": "a9aa6cf43b141d63a777df1fbf9d49bf9be5d01a839ee476e31e517e21b31438",
+   "annotation_key": "64edc33ee79866f7306486ba4699d5d5a497cdeadb25f477d414d17afac974ff",
+   "value": 5820.0,
+   "orientation": "H",
+   "before": {
+    "status": "supported",
+    "property_status": "none",
+    "identity_scope": null,
+    "property_name": null,
+    "footprint": null,
+    "association_status": null,
+    "mark": null
+   },
+   "after": {
+    "status": "supported",
+    "property_status": "geometric_extent_only",
+    "identity_scope": null,
+    "property_name": "measured_extent_along_annotation_axis",
+    "footprint": [
+     439.856,
+     330.187,
+     604.85,
+     501.418
+    ],
+    "association_status": "associated",
+    "mark": null
+   }
+  },
+  {
+   "category": "footprint_recovered",
+   "page": "b37dd76d389d89804180b23665a28e6d4fb02469887ece57bf415e7fa41c3538",
+   "annotation_key": "66681e237c680211c7bdeda26359c74405769089de5801e2353100e825d0dfe6",
+   "value": 300.0,
+   "orientation": "V",
+   "before": {
+    "status": "supported",
+    "property_status": "none",
+    "identity_scope": null,
+    "property_name": null,
+    "footprint": null,
+    "association_status": null,
+    "mark": null
+   },
+   "after": {
+    "status": "supported",
+    "property_status": "geometric_extent_only",
+    "identity_scope": null,
+    "property_name": "measured_extent_along_annotation_axis",
+    "footprint": [
+     974.64,
+     1633.64,
+     991.68,
+     1739.36
+    ],
+    "association_status": "associated",
+    "mark": null
+   }
+  },
+  {
+   "category": "variant_ambiguity_resolved",
+   "page": "b91833e1e261ceef1361dbf9525a2e0bbe4200e808b55507f68b632afa91fc78",
+   "annotation_key": "69b7270f158a80358d23413ca0e1ae89a614194ca1591a75998087fdd5b1ee3f",
+   "value": 705.0,
+   "orientation": "V",
+   "before": {
+    "status": "supported",
+    "property_status": "ambiguous_geometry",
+    "identity_scope": null,
+    "property_name": null,
+    "footprint": [
+     846.229,
+     202.768,
+     851.367,
+     243.31
+    ],
+    "association_status": "ambiguous_geometry",
+    "mark": null
+   },
+   "after": {
+    "status": "supported",
+    "property_status": "geometric_extent_only",
+    "identity_scope": null,
+    "property_name": "measured_extent_along_annotation_axis",
+    "footprint": [
+     846.229,
+     202.768,
+     851.899,
+     243.31
+    ],
+    "association_status": "associated",
+    "mark": null
+   }
+  },
+  {
+   "category": "variant_ambiguity_resolved",
+   "page": "d4b110039e7cfaf2055375692b04f6d55dd86afddddb06338d8e6a8710ce0612",
+   "annotation_key": "6cbfe849b38f6ebd169e71b7cabd98c79f1380b4b36844c20dfadabf94ff6aef",
+   "value": 1045.0,
+   "orientation": "V",
+   "before": {
+    "status": "supported",
+    "property_status": "ambiguous_geometry",
+    "identity_scope": null,
+    "property_name": null,
+    "footprint": [
+     601.276,
+     289.946,
+     629.616,
+     438.072
+    ],
+    "association_status": "ambiguous_geometry",
+    "mark": null
+   },
+   "after": {
+    "status": "supported",
+    "property_status": "geometric_extent_only",
+    "identity_scope": null,
+    "property_name": "measured_extent_along_annotation_axis",
+    "footprint": [
+     601.267,
+     289.946,
+     629.616,
+     438.072
+    ],
+    "association_status": "associated",
+    "mark": null
+   }
+  },
+  {
+   "category": "variant_ambiguity_resolved",
+   "page": "10c2078958ea05b25a020a52f44e0abca553ead1536fbbe4650d809e4fe8ec94",
+   "annotation_key": "71aa6157c3a71cf0e66870b4853058fdb53322be07d9b1042dfc63b2b571f7d5",
+   "value": 1600.0,
+   "orientation": "V",
+   "before": {
+    "status": "supported",
+    "property_status": "ambiguous_geometry",
+    "identity_scope": null,
+    "property_name": null,
+    "footprint": [
+     579.484,
+     590.89,
+     721.794,
+     681.608
+    ],
+    "association_status": "ambiguous_geometry",
+    "mark": null
+   },
+   "after": {
+    "status": "supported",
+    "property_status": "geometric_extent_only",
+    "identity_scope": null,
+    "property_name": "measured_extent_along_annotation_axis",
+    "footprint": [
+     579.484,
+     590.89,
+     721.798,
+     681.608
+    ],
+    "association_status": "associated",
+    "mark": null
+   }
+  },
+  {
+   "category": "footprint_bounds_refined",
+   "page": "327c6adedf6770ec7092d75231fc7200a6af9dece2b0126d08fb540ac42ae09c",
+   "annotation_key": "73f4846c217c70227321079c8caa289435442201527e32b13662d1e791ae5249",
+   "value": 1410.0,
+   "orientation": "H",
+   "before": {
+    "status": "supported",
+    "property_status": "geometric_extent_only",
+    "identity_scope": null,
+    "property_name": "measured_extent_along_annotation_axis",
+    "footprint": [
+     855.611,
+     1408.247,
+     935.557,
+     1487.625
+    ],
+    "association_status": "associated",
+    "mark": null
+   },
+   "after": {
+    "status": "supported",
+    "property_status": "geometric_extent_only",
+    "identity_scope": null,
+    "property_name": "measured_extent_along_annotation_axis",
+    "footprint": [
+     855.611,
+     1407.678,
+     935.557,
+     1487.625
+    ],
+    "association_status": "associated",
+    "mark": null
+   }
+  },
+  {
+   "category": "subject_gained",
+   "page": "640b705c1a70f7c8df7b5a7082d6e0edbae933cd0c6164539715913ed52b3ed1",
+   "annotation_key": "7451e23b6b1b1900af0e7fcc01619a1798f895a88fd9ccf598353c128a723b97",
+   "value": 190.0,
+   "orientation": "H",
+   "before": {
+    "status": "supported",
+    "property_status": "ambiguous_geometry",
+    "identity_scope": null,
+    "property_name": null,
+    "footprint": [
+     1729.916,
+     1378.74,
+     1740.688,
+     1505.743
+    ],
+    "association_status": "ambiguous_geometry",
+    "mark": null
+   },
+   "after": {
+    "status": "supported",
+    "property_status": "geometric_extent_only",
+    "identity_scope": "type_level_member_profile",
+    "property_name": "member_transverse_extent",
+    "footprint": [
+     1729.916,
+     1378.74,
+     1740.688,
+     1505.746
+    ],
+    "association_status": "associated",
+    "mark": "TYPELEVEL:HEB160"
+   }
+  },
+  {
+   "category": "footprint_recovered_ambiguous",
+   "page": "b37dd76d389d89804180b23665a28e6d4fb02469887ece57bf415e7fa41c3538",
+   "annotation_key": "76d9404b2c251f3d01635c75ddc20b5c1ea89ac80a87373bf4259c48abaa92f7",
+   "value": 1910.0,
+   "orientation": "V",
+   "before": {
+    "status": "supported",
+    "property_status": "none",
+    "identity_scope": null,
+    "property_name": null,
+    "footprint": null,
+    "association_status": null,
+    "mark": null
+   },
+   "after": {
+    "status": "supported",
+    "property_status": "ambiguous_geometry",
+    "identity_scope": null,
+    "property_name": null,
+    "footprint": [
+     991.68,
+     1633.64,
+     1099.92,
+     1739.36
+    ],
+    "association_status": "ambiguous_geometry",
+    "mark": null
+   }
+  },
+  {
+   "category": "variant_ambiguity_resolved",
+   "page": "b91833e1e261ceef1361dbf9525a2e0bbe4200e808b55507f68b632afa91fc78",
+   "annotation_key": "7f97a74bb43b7f37008fbbc79b343e55eb92c9624bf8a946cb6f5ddedba5980e",
+   "value": 705.0,
+   "orientation": "V",
+   "before": {
+    "status": "supported",
+    "property_status": "ambiguous_geometry",
+    "identity_scope": null,
+    "property_name": null,
+    "footprint": [
+     846.229,
+     243.31,
+     851.899,
+     283.853
+    ],
+    "association_status": "ambiguous_geometry",
+    "mark": null
+   },
+   "after": {
+    "status": "supported",
+    "property_status": "geometric_extent_only",
+    "identity_scope": null,
+    "property_name": "measured_extent_along_annotation_axis",
+    "footprint": [
+     846.229,
+     243.31,
+     851.899,
+     283.853
+    ],
+    "association_status": "associated",
+    "mark": null
+   }
+  },
+  {
+   "category": "footprint_bounds_refined",
+   "page": "2f30854c8b93b2fce1ff9e15dcba0a854344aa643e3ba21a571f402d21988cdb",
+   "annotation_key": "86a7eb6fbf7231de1d689661bc3312fae8c37372a9c294c9289c83135f824043",
+   "value": 180.0,
+   "orientation": "V",
+   "before": {
+    "status": "supported",
+    "property_status": "geometric_extent_only",
+    "identity_scope": null,
+    "property_name": "measured_extent_along_annotation_axis",
+    "footprint": [
+     1357.269,
+     187.49,
+     1367.474,
+     197.696
+    ],
+    "association_status": "associated",
+    "mark": null
+   },
+   "after": {
+    "status": "supported",
+    "property_status": "geometric_extent_only",
+    "identity_scope": null,
+    "property_name": "measured_extent_along_annotation_axis",
+    "footprint": [
+     1357.269,
+     187.49,
+     1368.042,
+     197.696
+    ],
+    "association_status": "associated",
+    "mark": null
+   }
+  },
+  {
+   "category": "footprint_recovered",
+   "page": "327c6adedf6770ec7092d75231fc7200a6af9dece2b0126d08fb540ac42ae09c",
+   "annotation_key": "872de0f8321df97c0058b8962da093f19811e896819a10fcdcc2d236e50f3326",
+   "value": 1410.0,
+   "orientation": "V",
+   "before": {
+    "status": "supported",
+    "property_status": "none",
+    "identity_scope": null,
+    "property_name": null,
+    "footprint": null,
+    "association_status": null,
+    "mark": null
+   },
+   "after": {
+    "status": "supported",
+    "property_status": "geometric_extent_only",
+    "identity_scope": null,
+    "property_name": "measured_extent_along_annotation_axis",
+    "footprint": [
+     855.611,
+     1407.394,
+     935.557,
+     1488.479
+    ],
+    "association_status": "associated",
+    "mark": null
+   }
+  },
+  {
+   "category": "footprint_bounds_refined",
+   "page": "ca0bded968a342bb2194c21e376cc678db376a3ee86b003a68b0ea16721d90e7",
+   "annotation_key": "87ca51d2b92b1a84b5fe8ea48a3a7927926fc08a5404bb49c129cc09145f5b34",
+   "value": 5670.0,
+   "orientation": "H",
+   "before": {
+    "status": "supported",
+    "property_status": "geometric_extent_only",
+    "identity_scope": null,
+    "property_name": "measured_extent_along_annotation_axis",
+    "footprint": [
+     736.438,
+     1496.11,
+     1057.922,
+     1501.777
+    ],
+    "association_status": "associated",
+    "mark": null
+   },
+   "after": {
+    "status": "supported",
+    "property_status": "geometric_extent_only",
+    "identity_scope": null,
+    "property_name": "measured_extent_along_annotation_axis",
+    "footprint": [
+     736.438,
+     1496.11,
+     1057.922,
+     1501.78
+    ],
+    "association_status": "associated",
+    "mark": null
+   }
+  },
+  {
+   "category": "footprint_bounds_refined",
+   "page": "ca0bded968a342bb2194c21e376cc678db376a3ee86b003a68b0ea16721d90e7",
+   "annotation_key": "975f499c91c2283eb721e25b9ef29a29fb6c85b1625c317e6a980dd6cba85f55",
+   "value": 4570.0,
+   "orientation": "V",
+   "before": {
+    "status": "supported",
+    "property_status": "geometric_extent_only",
+    "identity_scope": null,
+    "property_name": "measured_extent_along_annotation_axis",
+    "footprint": [
+     167.18,
+     255.536,
+     172.847,
+     514.65
+    ],
+    "association_status": "associated",
+    "mark": null
+   },
+   "after": {
+    "status": "supported",
+    "property_status": "geometric_extent_only",
+    "identity_scope": null,
+    "property_name": "measured_extent_along_annotation_axis",
+    "footprint": [
+     167.18,
+     255.536,
+     172.85,
+     514.65
+    ],
+    "association_status": "associated",
+    "mark": null
+   }
+  },
+  {
+   "category": "footprint_recovered",
+   "page": "10c2078958ea05b25a020a52f44e0abca553ead1536fbbe4650d809e4fe8ec94",
+   "annotation_key": "998728d6b783fd2ca8977dcb6ab9f2dc4bca9c5a1198d84112afac68ce399327",
+   "value": 2510.0,
+   "orientation": "H",
+   "before": {
+    "status": "supported",
+    "property_status": "none",
+    "identity_scope": null,
+    "property_name": null,
+    "footprint": null,
+    "association_status": null,
+    "mark": null
+   },
+   "after": {
+    "status": "supported",
+    "property_status": "geometric_extent_only",
+    "identity_scope": null,
+    "property_name": "measured_extent_along_annotation_axis",
+    "footprint": [
+     579.484,
+     590.89,
+     721.794,
+     681.608
+    ],
+    "association_status": "associated",
+    "mark": null
+   }
+  },
+  {
+   "category": "subject_gained",
+   "page": "961d021bfa986c48e1ffda2e5da30581153c3a4dd8dfe903a53f47e2073de304",
+   "annotation_key": "9b5b98935dca38df62cd880c44b64b9628913a7b320de550f4d1ae2bd15737f6",
+   "value": 190.0,
+   "orientation": "H",
+   "before": {
+    "status": "supported",
+    "property_status": "ambiguous_geometry",
+    "identity_scope": null,
+    "property_name": null,
+    "footprint": [
+     352.541,
+     1384.519,
+     363.312,
+     1511.522
+    ],
+    "association_status": "ambiguous_geometry",
+    "mark": null
+   },
+   "after": {
+    "status": "supported",
+    "property_status": "geometric_extent_only",
+    "identity_scope": "type_level_member_profile",
+    "property_name": "member_transverse_extent",
+    "footprint": [
+     352.541,
+     1384.519,
+     363.312,
+     1511.525
+    ],
+    "association_status": "associated",
+    "mark": "TYPELEVEL:HEB160"
+   }
+  },
+  {
+   "category": "variant_ambiguity_resolved",
+   "page": "961d021bfa986c48e1ffda2e5da30581153c3a4dd8dfe903a53f47e2073de304",
+   "annotation_key": "a7e98e87932a553eb9f5222ef6bf0547507333356a9f50c3efb63ca8e7d37fdd",
+   "value": 1810.0,
+   "orientation": "H",
+   "before": {
+    "status": "supported",
+    "property_status": "ambiguous_geometry",
+    "identity_scope": null,
+    "property_name": null,
+    "footprint": [
+     476.708,
+     1384.519,
+     579.334,
+     1497.36
+    ],
+    "association_status": "ambiguous_geometry",
+    "mark": null
+   },
+   "after": {
+    "status": "supported",
+    "property_status": "geometric_extent_only",
+    "identity_scope": null,
+    "property_name": "measured_extent_along_annotation_axis",
+    "footprint": [
+     476.708,
+     1384.519,
+     579.334,
+     1497.927
+    ],
+    "association_status": "associated",
+    "mark": null
+   }
+  },
+  {
+   "category": "footprint_bounds_refined",
+   "page": "961d021bfa986c48e1ffda2e5da30581153c3a4dd8dfe903a53f47e2073de304",
+   "annotation_key": "aa2f80745d737069fc0d7f11550cca9bd3092696bbec98eacea877e4e31e5cdb",
+   "value": 190.0,
+   "orientation": "H",
+   "before": {
+    "status": "supported",
+    "property_status": "geometric_extent_only",
+    "identity_scope": "type_level_member_profile",
+    "property_name": "member_transverse_extent",
+    "footprint": [
+     230.921,
+     1384.634,
+     241.692,
+     1511.525
+    ],
+    "association_status": "associated",
+    "mark": "TYPELEVEL:HEB160"
+   },
+   "after": {
+    "status": "supported",
+    "property_status": "geometric_extent_only",
+    "identity_scope": "type_level_member_profile",
+    "property_name": "member_transverse_extent",
+    "footprint": [
+     230.921,
+     1384.519,
+     241.692,
+     1511.525
+    ],
+    "association_status": "associated",
+    "mark": "TYPELEVEL:HEB160"
+   }
+  },
+  {
+   "category": "footprint_recovered",
+   "page": "a9aa6cf43b141d63a777df1fbf9d49bf9be5d01a839ee476e31e517e21b31438",
+   "annotation_key": "ab2ea3a2d388db67bd053196871c9e656a8866a9edb5bcae128dea6f27ff81db",
+   "value": 5820.0,
+   "orientation": "H",
+   "before": {
+    "status": "supported",
+    "property_status": "none",
+    "identity_scope": null,
+    "property_name": null,
+    "footprint": null,
+    "association_status": null,
+    "mark": null
+   },
+   "after": {
+    "status": "supported",
+    "property_status": "geometric_extent_only",
+    "identity_scope": null,
+    "property_name": "measured_extent_along_annotation_axis",
+    "footprint": [
+     439.856,
+     330.187,
+     604.85,
+     501.418
+    ],
+    "association_status": "associated",
+    "mark": null
+   }
+  },
+  {
+   "category": "variant_ambiguity_resolved",
+   "page": "38dc2215a8aa4628bd809a454fa520584cc7230ff3999f3c8841c3ccabf5604f",
+   "annotation_key": "ac0f3a494ed1d30898e82d2d4933f9b9fb43fca2f951c7fb5ce73ba031870401",
+   "value": 170.0,
+   "orientation": "V",
+   "before": {
+    "status": "supported",
+    "property_status": "ambiguous_geometry",
+    "identity_scope": null,
+    "property_name": null,
+    "footprint": [
+     998.4,
+     1368.08,
+     1094.76,
+     1378.52
+    ],
+    "association_status": "ambiguous_geometry",
+    "mark": "TYPELEVEL:D2"
+   },
+   "after": {
+    "status": "supported",
+    "property_status": "geometric_extent_only",
+    "identity_scope": null,
+    "property_name": null,
+    "footprint": [
+     998.4,
+     1368.08,
+     1094.76,
+     1378.52
+    ],
+    "association_status": "associated",
+    "mark": "TYPELEVEL:D2"
+   }
+  },
+  {
+   "category": "variant_ambiguity_resolved",
+   "page": "640b705c1a70f7c8df7b5a7082d6e0edbae933cd0c6164539715913ed52b3ed1",
+   "annotation_key": "b3769112ccb6c3bdabedae58bfd8f2d2e1ed8e25e791564ebb7248ba52f4d7c5",
+   "value": 1810.0,
+   "orientation": "H",
+   "before": {
+    "status": "supported",
+    "property_status": "ambiguous_geometry",
+    "identity_scope": null,
+    "property_name": null,
+    "footprint": [
+     1854.083,
+     1378.74,
+     1956.71,
+     1491.581
+    ],
+    "association_status": "ambiguous_geometry",
+    "mark": null
+   },
+   "after": {
+    "status": "supported",
+    "property_status": "geometric_extent_only",
+    "identity_scope": null,
+    "property_name": "measured_extent_along_annotation_axis",
+    "footprint": [
+     1854.083,
+     1378.74,
+     1956.71,
+     1492.148
+    ],
+    "association_status": "associated",
+    "mark": null
+   }
+  },
+  {
+   "category": "variant_ambiguity_resolved",
+   "page": "2d6f37afc9668e2e7686a8e87f32251223b2fa995b08b2a8751d98db10bb1743",
+   "annotation_key": "d1bf25d5585d92e6321e76751d9821d8f5f1897a0d81c8fa797c13965e5fe5f5",
+   "value": 119.0,
+   "orientation": "H",
+   "before": {
+    "status": "supported",
+    "property_status": "ambiguous_geometry",
+    "identity_scope": null,
+    "property_name": null,
+    "footprint": [
+     1051.748,
+     305.72,
+     1058.552,
+     310.71
+    ],
+    "association_status": "ambiguous_geometry",
+    "mark": null
+   },
+   "after": {
+    "status": "supported",
+    "property_status": "geometric_extent_only",
+    "identity_scope": null,
+    "property_name": "measured_extent_along_annotation_axis",
+    "footprint": [
+     1051.748,
+     305.72,
+     1058.552,
+     310.71
+    ],
+    "association_status": "associated",
+    "mark": null
+   }
+  },
+  {
+   "category": "variant_ambiguity_resolved",
+   "page": "640b705c1a70f7c8df7b5a7082d6e0edbae933cd0c6164539715913ed52b3ed1",
+   "annotation_key": "d95cace90f6aeb2ea31f5d8080b92746c865c0e2776b8b689b480e5389ce380d",
+   "value": 1955.0,
+   "orientation": "H",
+   "before": {
+    "status": "supported",
+    "property_status": "ambiguous_geometry",
+    "identity_scope": null,
+    "property_name": null,
+    "footprint": [
+     1619.068,
+     1378.74,
+     1729.916,
+     1505.746
+    ],
+    "association_status": "ambiguous_geometry",
+    "mark": null
+   },
+   "after": {
+    "status": "supported",
+    "property_status": "geometric_extent_only",
+    "identity_scope": null,
+    "property_name": "measured_extent_along_annotation_axis",
+    "footprint": [
+     1619.068,
+     1378.74,
+     1729.916,
+     1505.746
+    ],
+    "association_status": "associated",
+    "mark": null
+   }
+  },
+  {
+   "category": "footprint_bounds_refined",
+   "page": "eee7b27e2c7aefebadba9b1770c59f34c83386a83fe564c1d0f0a18cb2342aae",
+   "annotation_key": "db02cf36a013651f90e3a04759e473995a6bfbdf86a828e1189454445c8ac1a9",
+   "value": 200.0,
+   "orientation": "H",
+   "before": {
+    "status": "supported",
+    "property_status": "geometric_extent_only",
+    "identity_scope": null,
+    "property_name": "measured_extent_along_annotation_axis",
+    "footprint": [
+     1366.637,
+     1386.103,
+     1377.977,
+     1395.561
+    ],
+    "association_status": "associated",
+    "mark": null
+   },
+   "after": {
+    "status": "supported",
+    "property_status": "geometric_extent_only",
+    "identity_scope": null,
+    "property_name": "measured_extent_along_annotation_axis",
+    "footprint": [
+     1366.637,
+     1386.103,
+     1377.977,
+     1394.608
+    ],
+    "association_status": "associated",
+    "mark": null
+   }
+  },
+  {
+   "category": "footprint_bounds_refined",
+   "page": "961d021bfa986c48e1ffda2e5da30581153c3a4dd8dfe903a53f47e2073de304",
+   "annotation_key": "de66c460e377ac3a3540883f9f6ec2591de8e9b2a20fe987d333025f44a5542c",
+   "value": 190.0,
+   "orientation": "H",
+   "before": {
+    "status": "supported",
+    "property_status": "geometric_extent_only",
+    "identity_scope": "type_level_member_profile",
+    "property_name": "member_transverse_extent",
+    "footprint": [
+     465.936,
+     1384.562,
+     476.708,
+     1497.36
+    ],
+    "association_status": "associated",
+    "mark": "TYPELEVEL:HEB160"
+   },
+   "after": {
+    "status": "supported",
+    "property_status": "geometric_extent_only",
+    "identity_scope": "type_level_member_profile",
+    "property_name": "member_transverse_extent",
+    "footprint": [
+     465.936,
+     1384.471,
+     476.708,
+     1497.36
+    ],
+    "association_status": "associated",
+    "mark": "TYPELEVEL:HEB160"
+   }
+  },
+  {
+   "category": "footprint_bounds_refined",
+   "page": "38dc2215a8aa4628bd809a454fa520584cc7230ff3999f3c8841c3ccabf5604f",
+   "annotation_key": "ded7fe3cbac1373ccaca5d954e658bf43a247f50116dd5943d5fd7e0b612ae1a",
+   "value": 211.0,
+   "orientation": "H",
+   "before": {
+    "status": "supported",
+    "property_status": "geometric_extent_only",
+    "identity_scope": null,
+    "property_name": "measured_extent_along_annotation_axis",
+    "footprint": [
+     1392.96,
+     1705.52,
+     1402.08,
+     1824.56
+    ],
+    "association_status": "associated",
+    "mark": null
+   },
+   "after": {
+    "status": "supported",
+    "property_status": "geometric_extent_only",
+    "identity_scope": null,
+    "property_name": "measured_extent_along_annotation_axis",
+    "footprint": [
+     1392.96,
+     1705.52,
+     1401.72,
+     1824.56
+    ],
+    "association_status": "associated",
+    "mark": null
+   }
+  },
+  {
+   "category": "footprint_bounds_refined",
+   "page": "10c2078958ea05b25a020a52f44e0abca553ead1536fbbe4650d809e4fe8ec94",
+   "annotation_key": "e12cea3fc5a2b9ee4f369d45bad1b5c661a8b1df71c2c3e0a904080823f4e61d",
+   "value": 5670.0,
+   "orientation": "H",
+   "before": {
+    "status": "supported",
+    "property_status": "geometric_extent_only",
+    "identity_scope": null,
+    "property_name": "measured_extent_along_annotation_axis",
+    "footprint": [
+     738.237,
+     167.348,
+     1059.72,
+     173.016
+    ],
+    "association_status": "associated",
+    "mark": null
+   },
+   "after": {
+    "status": "supported",
+    "property_status": "geometric_extent_only",
+    "identity_scope": null,
+    "property_name": "measured_extent_along_annotation_axis",
+    "footprint": [
+     738.237,
+     167.348,
+     1059.72,
+     173.018
+    ],
+    "association_status": "associated",
+    "mark": null
+   }
+  },
+  {
+   "category": "variant_ambiguity_resolved",
+   "page": "961d021bfa986c48e1ffda2e5da30581153c3a4dd8dfe903a53f47e2073de304",
+   "annotation_key": "f18223309cfa75a6b962bbe14bebf2c216363524dbca141848b6b8173dc93a6e",
+   "value": 1810.0,
+   "orientation": "H",
+   "before": {
+    "status": "supported",
+    "property_status": "ambiguous_geometry",
+    "identity_scope": null,
+    "property_name": null,
+    "footprint": [
+     363.312,
+     1384.519,
+     465.936,
+     1497.36
+    ],
+    "association_status": "ambiguous_geometry",
+    "mark": null
+   },
+   "after": {
+    "status": "supported",
+    "property_status": "geometric_extent_only",
+    "identity_scope": null,
+    "property_name": "measured_extent_along_annotation_axis",
+    "footprint": [
+     363.312,
+     1384.519,
+     465.936,
+     1497.927
+    ],
+    "association_status": "associated",
+    "mark": null
+   }
+  },
+  {
+   "category": "footprint_recovered",
+   "page": "b37dd76d389d89804180b23665a28e6d4fb02469887ece57bf415e7fa41c3538",
+   "annotation_key": "f3b40ca70b8c30fe420329db346df48f4627cb33ee753b4292ce9ac5bbc0c240",
+   "value": 300.0,
+   "orientation": "V",
+   "before": {
+    "status": "supported",
+    "property_status": "none",
+    "identity_scope": null,
+    "property_name": null,
+    "footprint": null,
+    "association_status": null,
+    "mark": null
+   },
+   "after": {
+    "status": "supported",
+    "property_status": "geometric_extent_only",
+    "identity_scope": null,
+    "property_name": "measured_extent_along_annotation_axis",
+    "footprint": [
+     591.96,
+     1576.28,
+     609.0,
+     1682.0
+    ],
+    "association_status": "associated",
+    "mark": null
+   }
+  },
+  {
+   "category": "footprint_recovered",
+   "page": "b37dd76d389d89804180b23665a28e6d4fb02469887ece57bf415e7fa41c3538",
+   "annotation_key": "fc6952540a678e59afba98805c43a7a7a7cc614d6e7b9f8bd0bffce624eb523d",
+   "value": 2220.0,
+   "orientation": "V",
+   "before": {
+    "status": "supported",
+    "property_status": "none",
+    "identity_scope": null,
+    "property_name": null,
+    "footprint": null,
+    "association_status": null,
+    "mark": null
+   },
+   "after": {
+    "status": "supported",
+    "property_status": "geometric_extent_only",
+    "identity_scope": null,
+    "property_name": "measured_extent_along_annotation_axis",
+    "footprint": [
+     974.64,
+     1633.64,
+     1100.52,
+     1739.36
+    ],
+    "association_status": "associated",
+    "mark": null
+   }
+  },
+  {
+   "category": "variant_ambiguity_resolved",
+   "page": "38dc2215a8aa4628bd809a454fa520584cc7230ff3999f3c8841c3ccabf5604f",
+   "annotation_key": "fe9db7124e7577d1bb3e5b66dc21b82d1b44b8be018fe4b2854683efec3421c7",
+   "value": 170.0,
+   "orientation": "V",
+   "before": {
+    "status": "supported",
+    "property_status": "ambiguous_geometry",
+    "identity_scope": null,
+    "property_name": null,
+    "footprint": [
+     998.4,
+     1720.52,
+     1094.76,
+     1730.96
+    ],
+    "association_status": "ambiguous_geometry",
+    "mark": null
+   },
+   "after": {
+    "status": "supported",
+    "property_status": "geometric_extent_only",
+    "identity_scope": null,
+    "property_name": "measured_extent_along_annotation_axis",
+    "footprint": [
+     998.4,
+     1720.52,
+     1094.76,
+     1730.96
+    ],
+    "association_status": "associated",
+    "mark": null
+   }
+  }
+ ],
+ "truncation_rows": [
+  {
+   "page": "b37dd76d389d",
+   "value": 300.0,
+   "orientation": "H",
+   "q2_expected_footprint": [
+    591.96,
+    1576.28,
+    609.0,
+    1682.0
+   ],
+   "before_property_status": "none",
+   "after_property_status": "geometric_extent_only",
+   "after_footprint": [
+    591.96,
+    1576.28,
+    609.0,
+    1682.0
+   ],
+   "after_association_status": "associated",
+   "rectangle_at_reverifies": true,
+   "subject": null,
+   "mark": null,
+   "recovered": true
+  },
+  {
+   "page": "b37dd76d389d",
+   "value": 300.0,
+   "orientation": "H",
+   "q2_expected_footprint": [
+    591.96,
+    1576.28,
+    609.0,
+    1682.0
+   ],
+   "before_property_status": "none",
+   "after_property_status": "geometric_extent_only",
+   "after_footprint": [
+    591.96,
+    1576.28,
+    609.0,
+    1682.0
+   ],
+   "after_association_status": "associated",
+   "rectangle_at_reverifies": true,
+   "subject": null,
+   "mark": null,
+   "recovered": true
+  },
+  {
+   "page": "b37dd76d389d",
+   "value": 1910.0,
+   "orientation": "H",
+   "q2_expected_footprint": [
+    609.0,
+    1576.28,
+    717.24,
+    1682.0
+   ],
+   "before_property_status": "none",
+   "after_property_status": "ambiguous_geometry",
+   "after_footprint": [
+    609.0,
+    1576.28,
+    717.24,
+    1682.0
+   ],
+   "after_association_status": "ambiguous_geometry",
+   "rectangle_at_reverifies": true,
+   "subject": null,
+   "mark": null,
+   "recovered": true
+  },
+  {
+   "page": "b37dd76d389d",
+   "value": 255.0,
+   "orientation": "H",
+   "q2_expected_footprint": [
+    974.64,
+    1633.64,
+    989.04,
+    1739.36
+   ],
+   "before_property_status": "none",
+   "after_property_status": "geometric_extent_only",
+   "after_footprint": [
+    974.64,
+    1633.64,
+    989.04,
+    1739.36
+   ],
+   "after_association_status": "associated",
+   "rectangle_at_reverifies": true,
+   "subject": null,
+   "mark": null,
+   "recovered": true
+  },
+  {
+   "page": "b37dd76d389d",
+   "value": 300.0,
+   "orientation": "H",
+   "q2_expected_footprint": [
+    974.64,
+    1633.64,
+    991.68,
+    1739.36
+   ],
+   "before_property_status": "none",
+   "after_property_status": "geometric_extent_only",
+   "after_footprint": [
+    974.64,
+    1633.64,
+    991.68,
+    1739.36
+   ],
+   "after_association_status": "associated",
+   "rectangle_at_reverifies": true,
+   "subject": null,
+   "mark": null,
+   "recovered": true
+  },
+  {
+   "page": "b37dd76d389d",
+   "value": 2220.0,
+   "orientation": "H",
+   "q2_expected_footprint": [
+    974.64,
+    1633.64,
+    1100.52,
+    1739.36
+   ],
+   "before_property_status": "none",
+   "after_property_status": "geometric_extent_only",
+   "after_footprint": [
+    974.64,
+    1633.64,
+    1100.52,
+    1739.36
+   ],
+   "after_association_status": "associated",
+   "rectangle_at_reverifies": true,
+   "subject": null,
+   "mark": null,
+   "recovered": true
+  },
+  {
+   "page": "b37dd76d389d",
+   "value": 1910.0,
+   "orientation": "H",
+   "q2_expected_footprint": [
+    991.68,
+    1633.64,
+    1099.92,
+    1739.36
+   ],
+   "before_property_status": "none",
+   "after_property_status": "ambiguous_geometry",
+   "after_footprint": [
+    991.68,
+    1633.64,
+    1099.92,
+    1739.36
+   ],
+   "after_association_status": "ambiguous_geometry",
+   "rectangle_at_reverifies": true,
+   "subject": null,
+   "mark": null,
+   "recovered": true
+  },
+  {
+   "page": "b37dd76d389d",
+   "value": 720.0,
+   "orientation": "H",
+   "q2_expected_footprint": [
+    1059.72,
+    1498.16,
+    1100.52,
+    1538.96
+   ],
+   "before_property_status": "none",
+   "after_property_status": "geometric_extent_only",
+   "after_footprint": [
+    1059.72,
+    1498.04,
+    1100.52,
+    1538.96
+   ],
+   "after_association_status": "associated",
+   "rectangle_at_reverifies": true,
+   "subject": null,
+   "mark": null,
+   "recovered": true
+  },
+  {
+   "page": "10c2078958ea",
+   "value": 2510.0,
+   "orientation": "H",
+   "q2_expected_footprint": [
+    579.484,
+    590.89,
+    721.794,
+    681.608
+   ],
+   "before_property_status": "none",
+   "after_property_status": "geometric_extent_only",
+   "after_footprint": [
+    579.484,
+    590.89,
+    721.794,
+    681.608
+   ],
+   "after_association_status": "associated",
+   "rectangle_at_reverifies": true,
+   "subject": null,
+   "mark": null,
+   "recovered": true
+  },
+  {
+   "page": "d3caf8410be4",
+   "value": 2025.0,
+   "orientation": "V",
+   "q2_expected_footprint": [
+    297.077,
+    954.325,
+    309.209,
+    1069.131
+   ],
+   "before_property_status": "none",
+   "after_property_status": "none",
+   "after_footprint": null,
+   "after_association_status": null,
+   "rectangle_at_reverifies": null,
+   "subject": null,
+   "mark": null,
+   "recovered": false
+  },
+  {
+   "page": "a9aa6cf43b14",
+   "value": 5820.0,
+   "orientation": "H",
+   "q2_expected_footprint": [
+    439.856,
+    330.187,
+    604.85,
+    501.353
+   ],
+   "before_property_status": "none",
+   "after_property_status": "geometric_extent_only",
+   "after_footprint": [
+    439.856,
+    330.187,
+    604.85,
+    501.418
+   ],
+   "after_association_status": "associated",
+   "rectangle_at_reverifies": true,
+   "subject": null,
+   "mark": null,
+   "recovered": true
+  },
+  {
+   "page": "a9aa6cf43b14",
+   "value": 5820.0,
+   "orientation": "H",
+   "q2_expected_footprint": [
+    439.856,
+    330.187,
+    604.85,
+    501.353
+   ],
+   "before_property_status": "none",
+   "after_property_status": "geometric_extent_only",
+   "after_footprint": [
+    439.856,
+    330.187,
+    604.85,
+    501.418
+   ],
+   "after_association_status": "associated",
+   "rectangle_at_reverifies": true,
+   "subject": null,
+   "mark": null,
+   "recovered": true
+  },
+  {
+   "page": "327c6adedf67",
+   "value": 1410.0,
+   "orientation": "V",
+   "q2_expected_footprint": [
+    855.611,
+    1407.394,
+    935.557,
+    1488.479
+   ],
+   "before_property_status": "none",
+   "after_property_status": "geometric_extent_only",
+   "after_footprint": [
+    855.611,
+    1407.394,
+    935.557,
+    1488.479
+   ],
+   "after_association_status": "associated",
+   "rectangle_at_reverifies": true,
+   "subject": null,
+   "mark": null,
+   "recovered": true
+  },
+  {
+   "page": "b91833e1e261",
+   "value": 5820.0,
+   "orientation": "H",
+   "q2_expected_footprint": [
+    725.744,
+    198.801,
+    1055.732,
+    203.052
+   ],
+   "before_property_status": "none",
+   "after_property_status": "geometric_extent_only",
+   "after_footprint": [
+    725.744,
+    198.801,
+    1055.732,
+    203.052
+   ],
+   "after_association_status": "associated",
+   "rectangle_at_reverifies": true,
+   "subject": null,
+   "mark": null,
+   "recovered": true
+  },
+  {
+   "page": "b91833e1e261",
+   "value": 1410.0,
+   "orientation": "V",
+   "q2_expected_footprint": [
+    851.899,
+    202.768,
+    931.844,
+    283.853
+   ],
+   "before_property_status": "none",
+   "after_property_status": "geometric_extent_only",
+   "after_footprint": [
+    851.899,
+    202.768,
+    931.844,
+    283.853
+   ],
+   "after_association_status": "associated",
+   "rectangle_at_reverifies": true,
+   "subject": null,
+   "mark": null,
+   "recovered": true
+  }
+ ],
+ "truncation_summary": {
+  "rows": 15,
+  "recovered": 14,
+  "reverified": 14,
+  "with_subject": 0,
+  "with_mark": 0
+ }
+}

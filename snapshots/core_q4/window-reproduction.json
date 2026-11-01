@@ -1,0 +1,1044 @@
+[
+ {
+  "page": "b37dd76d389d",
+  "page_uid": "b37dd76d389d89804180b23665a28e6d4fb02469887ece57bf415e7fa41c3538",
+  "annotation_key": "f3b40ca70b8c30fe420329db346df48f4627cb33ee753b4292ce9ac5bbc0c240",
+  "value": 300.0,
+  "orientation": "H",
+  "line": 1592.0,
+  "boundary_lo": 591.9599609375,
+  "boundary_hi": 609.0,
+  "candidate_count_lo": 15,
+  "candidate_count_hi": 20,
+  "candidate_window": 12,
+  "genuine_side_positions_lo": [
+   3
+  ],
+  "genuine_side_positions_hi": [
+   15,
+   18
+  ],
+  "genuine_side_inside_window": false,
+  "storage_order_drops_genuine_side": true,
+  "q2_untruncated_footprints": [
+   [
+    591.96,
+    1576.28,
+    609.0,
+    1682.0
+   ]
+  ],
+  "q2_untruncated_local_footprints": [
+   [
+    591.96,
+    1576.28,
+    609.0,
+    1682.0
+   ]
+  ],
+  "corrected_footprints": [
+   [
+    591.96,
+    1576.28,
+    609.0,
+    1682.0
+   ]
+  ],
+  "corrected_local_footprints": [
+   [
+    591.96,
+    1576.28,
+    609.0,
+    1682.0
+   ]
+  ],
+  "corrected_recovers_a_local_footprint": true
+ },
+ {
+  "page": "b37dd76d389d",
+  "page_uid": "b37dd76d389d89804180b23665a28e6d4fb02469887ece57bf415e7fa41c3538",
+  "annotation_key": "5f70ecac0d1d482c5ff2af627a849bfc29a9a1c1289f60ae56a6362ad5e131e8",
+  "value": 300.0,
+  "orientation": "H",
+  "line": 1435.4000244140625,
+  "boundary_lo": 591.9599609375,
+  "boundary_hi": 609.0,
+  "candidate_count_lo": 15,
+  "candidate_count_hi": 20,
+  "candidate_window": 12,
+  "genuine_side_positions_lo": [
+   3
+  ],
+  "genuine_side_positions_hi": [
+   15,
+   18
+  ],
+  "genuine_side_inside_window": false,
+  "storage_order_drops_genuine_side": true,
+  "q2_untruncated_footprints": [
+   [
+    591.96,
+    1576.28,
+    609.0,
+    1682.0
+   ]
+  ],
+  "q2_untruncated_local_footprints": [
+   [
+    591.96,
+    1576.28,
+    609.0,
+    1682.0
+   ]
+  ],
+  "corrected_footprints": [
+   [
+    591.96,
+    1576.28,
+    609.0,
+    1682.0
+   ]
+  ],
+  "corrected_local_footprints": [
+   [
+    591.96,
+    1576.28,
+    609.0,
+    1682.0
+   ]
+  ],
+  "corrected_recovers_a_local_footprint": true
+ },
+ {
+  "page": "b37dd76d389d",
+  "page_uid": "b37dd76d389d89804180b23665a28e6d4fb02469887ece57bf415e7fa41c3538",
+  "annotation_key": "52e8187eb4168b29c39d255f14a85b3be14e75bdbf28160339e0da71fcf6d5cf",
+  "value": 1910.0,
+  "orientation": "H",
+  "line": 1592.0,
+  "boundary_lo": 609.0,
+  "boundary_hi": 717.239990234375,
+  "candidate_count_lo": 20,
+  "candidate_count_hi": 17,
+  "candidate_window": 12,
+  "genuine_side_positions_lo": [
+   15,
+   18
+  ],
+  "genuine_side_positions_hi": [
+   1
+  ],
+  "genuine_side_inside_window": false,
+  "storage_order_drops_genuine_side": true,
+  "q2_untruncated_footprints": [
+   [
+    609.0,
+    1575.08,
+    717.24,
+    1683.08
+   ],
+   [
+    609.0,
+    1570.52,
+    717.24,
+    1575.08
+   ],
+   [
+    609.0,
+    1683.08,
+    717.24,
+    1687.64
+   ],
+   [
+    609.0,
+    1576.28,
+    717.24,
+    1682.0
+   ]
+  ],
+  "q2_untruncated_local_footprints": [
+   [
+    609.0,
+    1575.08,
+    717.24,
+    1683.08
+   ],
+   [
+    609.0,
+    1570.52,
+    717.24,
+    1575.08
+   ],
+   [
+    609.0,
+    1576.28,
+    717.24,
+    1682.0
+   ]
+  ],
+  "corrected_footprints": [
+   [
+    609.0,
+    1576.28,
+    717.24,
+    1682.0
+   ],
+   [
+    609.0,
+    1570.52,
+    717.24,
+    1575.08
+   ],
+   [
+    609.0,
+    1683.08,
+    717.24,
+    1687.64
+   ]
+  ],
+  "corrected_local_footprints": [
+   [
+    609.0,
+    1576.28,
+    717.24,
+    1682.0
+   ],
+   [
+    609.0,
+    1570.52,
+    717.24,
+    1575.08
+   ]
+  ],
+  "corrected_recovers_a_local_footprint": true
+ },
+ {
+  "page": "b37dd76d389d",
+  "page_uid": "b37dd76d389d89804180b23665a28e6d4fb02469887ece57bf415e7fa41c3538",
+  "annotation_key": "3a541de676e7c37a65a16a71caf29857935091ec8302274b68106c87283a398d",
+  "value": 255.0,
+  "orientation": "H",
+  "line": 1532.1199951171875,
+  "boundary_lo": 974.6399536132812,
+  "boundary_hi": 989.0399780273438,
+  "candidate_count_lo": 15,
+  "candidate_count_hi": 4,
+  "candidate_window": 12,
+  "genuine_side_positions_lo": [
+   13
+  ],
+  "genuine_side_positions_hi": [
+   2
+  ],
+  "genuine_side_inside_window": false,
+  "storage_order_drops_genuine_side": true,
+  "q2_untruncated_footprints": [
+   [
+    974.64,
+    1633.64,
+    989.04,
+    1739.36
+   ]
+  ],
+  "q2_untruncated_local_footprints": [
+   [
+    974.64,
+    1633.64,
+    989.04,
+    1739.36
+   ]
+  ],
+  "corrected_footprints": [
+   [
+    974.64,
+    1633.64,
+    989.04,
+    1739.36
+   ]
+  ],
+  "corrected_local_footprints": [
+   [
+    974.64,
+    1633.64,
+    989.04,
+    1739.36
+   ]
+  ],
+  "corrected_recovers_a_local_footprint": true
+ },
+ {
+  "page": "b37dd76d389d",
+  "page_uid": "b37dd76d389d89804180b23665a28e6d4fb02469887ece57bf415e7fa41c3538",
+  "annotation_key": "66681e237c680211c7bdeda26359c74405769089de5801e2353100e825d0dfe6",
+  "value": 300.0,
+  "orientation": "H",
+  "line": 1649.840087890625,
+  "boundary_lo": 974.6399536132812,
+  "boundary_hi": 991.6799926757812,
+  "candidate_count_lo": 15,
+  "candidate_count_hi": 17,
+  "candidate_window": 12,
+  "genuine_side_positions_lo": [
+   13
+  ],
+  "genuine_side_positions_hi": [
+   12,
+   15
+  ],
+  "genuine_side_inside_window": false,
+  "storage_order_drops_genuine_side": true,
+  "q2_untruncated_footprints": [
+   [
+    974.64,
+    1633.64,
+    991.68,
+    1739.36
+   ]
+  ],
+  "q2_untruncated_local_footprints": [
+   [
+    974.64,
+    1633.64,
+    991.68,
+    1739.36
+   ]
+  ],
+  "corrected_footprints": [
+   [
+    974.64,
+    1633.64,
+    991.68,
+    1739.36
+   ]
+  ],
+  "corrected_local_footprints": [
+   [
+    974.64,
+    1633.64,
+    991.68,
+    1739.36
+   ]
+  ],
+  "corrected_recovers_a_local_footprint": true
+ },
+ {
+  "page": "b37dd76d389d",
+  "page_uid": "b37dd76d389d89804180b23665a28e6d4fb02469887ece57bf415e7fa41c3538",
+  "annotation_key": "fc6952540a678e59afba98805c43a7a7a7cc614d6e7b9f8bd0bffce624eb523d",
+  "value": 2220.0,
+  "orientation": "H",
+  "line": 1412.47998046875,
+  "boundary_lo": 974.6399536132812,
+  "boundary_hi": 1100.52001953125,
+  "candidate_count_lo": 15,
+  "candidate_count_hi": 20,
+  "candidate_window": 12,
+  "genuine_side_positions_lo": [
+   13
+  ],
+  "genuine_side_positions_hi": [
+   2
+  ],
+  "genuine_side_inside_window": false,
+  "storage_order_drops_genuine_side": true,
+  "q2_untruncated_footprints": [
+   [
+    974.64,
+    1633.64,
+    1100.52,
+    1739.36
+   ]
+  ],
+  "q2_untruncated_local_footprints": [
+   [
+    974.64,
+    1633.64,
+    1100.52,
+    1739.36
+   ]
+  ],
+  "corrected_footprints": [
+   [
+    974.64,
+    1633.64,
+    1100.52,
+    1739.36
+   ]
+  ],
+  "corrected_local_footprints": [
+   [
+    974.64,
+    1633.64,
+    1100.52,
+    1739.36
+   ]
+  ],
+  "corrected_recovers_a_local_footprint": true
+ },
+ {
+  "page": "b37dd76d389d",
+  "page_uid": "b37dd76d389d89804180b23665a28e6d4fb02469887ece57bf415e7fa41c3538",
+  "annotation_key": "76d9404b2c251f3d01635c75ddc20b5c1ea89ac80a87373bf4259c48abaa92f7",
+  "value": 1910.0,
+  "orientation": "H",
+  "line": 1649.840087890625,
+  "boundary_lo": 991.6799926757812,
+  "boundary_hi": 1099.919921875,
+  "candidate_count_lo": 17,
+  "candidate_count_hi": 20,
+  "candidate_window": 12,
+  "genuine_side_positions_lo": [
+   12,
+   15
+  ],
+  "genuine_side_positions_hi": [
+   2
+  ],
+  "genuine_side_inside_window": false,
+  "storage_order_drops_genuine_side": true,
+  "q2_untruncated_footprints": [
+   [
+    991.68,
+    1632.44,
+    1099.92,
+    1740.44
+   ],
+   [
+    991.68,
+    1628.0,
+    1099.92,
+    1632.44
+   ],
+   [
+    991.68,
+    1740.44,
+    1099.92,
+    1745.0
+   ],
+   [
+    991.68,
+    1633.64,
+    1099.92,
+    1739.36
+   ]
+  ],
+  "q2_untruncated_local_footprints": [
+   [
+    991.68,
+    1632.44,
+    1099.92,
+    1740.44
+   ],
+   [
+    991.68,
+    1628.0,
+    1099.92,
+    1632.44
+   ],
+   [
+    991.68,
+    1633.64,
+    1099.92,
+    1739.36
+   ]
+  ],
+  "corrected_footprints": [
+   [
+    991.68,
+    1633.64,
+    1099.92,
+    1739.36
+   ],
+   [
+    991.68,
+    1628.0,
+    1099.92,
+    1632.44
+   ],
+   [
+    991.68,
+    1740.44,
+    1099.92,
+    1745.0
+   ]
+  ],
+  "corrected_local_footprints": [
+   [
+    991.68,
+    1633.64,
+    1099.92,
+    1739.36
+   ],
+   [
+    991.68,
+    1628.0,
+    1099.92,
+    1632.44
+   ]
+  ],
+  "corrected_recovers_a_local_footprint": true
+ },
+ {
+  "page": "b37dd76d389d",
+  "page_uid": "b37dd76d389d89804180b23665a28e6d4fb02469887ece57bf415e7fa41c3538",
+  "annotation_key": "0e2f04a0d4694b33581b927ade9f1f75b7031b4420bb4b514da3812f640c85b5",
+  "value": 720.0,
+  "orientation": "H",
+  "line": 1512.320068359375,
+  "boundary_lo": 1059.719970703125,
+  "boundary_hi": 1100.52001953125,
+  "candidate_count_lo": 4,
+  "candidate_count_hi": 20,
+  "candidate_window": 12,
+  "genuine_side_positions_lo": [
+   2
+  ],
+  "genuine_side_positions_hi": [
+   18
+  ],
+  "genuine_side_inside_window": false,
+  "storage_order_drops_genuine_side": true,
+  "q2_untruncated_footprints": [
+   [
+    1059.72,
+    1498.16,
+    1100.52,
+    1538.96
+   ]
+  ],
+  "q2_untruncated_local_footprints": [
+   [
+    1059.72,
+    1498.16,
+    1100.52,
+    1538.96
+   ]
+  ],
+  "corrected_footprints": [
+   [
+    1059.72,
+    1498.04,
+    1100.52,
+    1538.96
+   ]
+  ],
+  "corrected_local_footprints": [
+   [
+    1059.72,
+    1498.04,
+    1100.52,
+    1538.96
+   ]
+  ],
+  "corrected_recovers_a_local_footprint": true
+ },
+ {
+  "page": "10c2078958ea",
+  "page_uid": "10c2078958ea05b25a020a52f44e0abca553ead1536fbbe4650d809e4fe8ec94",
+  "annotation_key": "998728d6b783fd2ca8977dcb6ab9f2dc4bca9c5a1198d84112afac68ce399327",
+  "value": 2510.0,
+  "orientation": "H",
+  "line": 667.82861328125,
+  "boundary_lo": 579.483642578125,
+  "boundary_hi": 721.79443359375,
+  "candidate_count_lo": 1,
+  "candidate_count_hi": 13,
+  "candidate_window": 12,
+  "genuine_side_positions_lo": [
+   0
+  ],
+  "genuine_side_positions_hi": [
+   12
+  ],
+  "genuine_side_inside_window": false,
+  "storage_order_drops_genuine_side": true,
+  "q2_untruncated_footprints": [
+   [
+    579.484,
+    590.89,
+    721.794,
+    681.608
+   ]
+  ],
+  "q2_untruncated_local_footprints": [
+   [
+    579.484,
+    590.89,
+    721.794,
+    681.608
+   ]
+  ],
+  "corrected_footprints": [
+   [
+    579.484,
+    590.89,
+    721.794,
+    681.608
+   ]
+  ],
+  "corrected_local_footprints": [
+   [
+    579.484,
+    590.89,
+    721.794,
+    681.608
+   ]
+  ],
+  "corrected_recovers_a_local_footprint": true
+ },
+ {
+  "page": "d3caf8410be4",
+  "page_uid": "d3caf8410be4ceadcc9892790c758f6087814afc02fe4727e284335ec4320c6e",
+  "annotation_key": "013831518b8766b37086488281e19c6cac7c440aa001fae1fc476c8c2b5b7da1",
+  "value": 2025.0,
+  "orientation": "V",
+  "line": 297.8272705078125,
+  "boundary_lo": 954.3248291015625,
+  "boundary_hi": 1069.130859375,
+  "candidate_count_lo": 6,
+  "candidate_count_hi": 61,
+  "candidate_window": 12,
+  "genuine_side_positions_lo": [],
+  "genuine_side_positions_hi": [],
+  "genuine_side_inside_window": false,
+  "storage_order_drops_genuine_side": false,
+  "q2_untruncated_footprints": [
+   [
+    297.077,
+    954.325,
+    309.209,
+    1069.131
+   ]
+  ],
+  "q2_untruncated_local_footprints": [
+   [
+    297.077,
+    954.325,
+    309.209,
+    1069.131
+   ]
+  ],
+  "corrected_footprints": [
+   [
+    297.827,
+    954.325,
+    309.731,
+    1069.131
+   ]
+  ],
+  "corrected_local_footprints": [],
+  "corrected_recovers_a_local_footprint": false
+ },
+ {
+  "page": "a9aa6cf43b14",
+  "page_uid": "a9aa6cf43b141d63a777df1fbf9d49bf9be5d01a839ee476e31e517e21b31438",
+  "annotation_key": "64edc33ee79866f7306486ba4699d5d5a497cdeadb25f477d414d17afac974ff",
+  "value": 5820.0,
+  "orientation": "H",
+  "line": 137.28411865234375,
+  "boundary_lo": 439.85601806640625,
+  "boundary_hi": 604.85009765625,
+  "candidate_count_lo": 62,
+  "candidate_count_hi": 56,
+  "candidate_window": 12,
+  "genuine_side_positions_lo": [
+   56
+  ],
+  "genuine_side_positions_hi": [
+   2,
+   8
+  ],
+  "genuine_side_inside_window": false,
+  "storage_order_drops_genuine_side": true,
+  "q2_untruncated_footprints": [
+   [
+    439.856,
+    324.517,
+    604.85,
+    330.187
+   ],
+   [
+    439.856,
+    330.187,
+    604.85,
+    501.353
+   ],
+   [
+    439.856,
+    330.187,
+    604.85,
+    501.355
+   ],
+   [
+    439.856,
+    330.187,
+    604.85,
+    501.418
+   ]
+  ],
+  "q2_untruncated_local_footprints": [
+   [
+    439.856,
+    330.187,
+    604.85,
+    501.353
+   ],
+   [
+    439.856,
+    330.187,
+    604.85,
+    501.355
+   ],
+   [
+    439.856,
+    330.187,
+    604.85,
+    501.418
+   ]
+  ],
+  "corrected_footprints": [
+   [
+    439.856,
+    324.517,
+    604.85,
+    330.187
+   ],
+   [
+    439.856,
+    330.187,
+    604.85,
+    501.418
+   ]
+  ],
+  "corrected_local_footprints": [
+   [
+    439.856,
+    330.187,
+    604.85,
+    501.418
+   ]
+  ],
+  "corrected_recovers_a_local_footprint": true
+ },
+ {
+  "page": "a9aa6cf43b14",
+  "page_uid": "a9aa6cf43b141d63a777df1fbf9d49bf9be5d01a839ee476e31e517e21b31438",
+  "annotation_key": "ab2ea3a2d388db67bd053196871c9e656a8866a9edb5bcae128dea6f27ff81db",
+  "value": 5820.0,
+  "orientation": "H",
+  "line": 218.7861328125,
+  "boundary_lo": 439.85601806640625,
+  "boundary_hi": 604.85009765625,
+  "candidate_count_lo": 62,
+  "candidate_count_hi": 56,
+  "candidate_window": 12,
+  "genuine_side_positions_lo": [
+   56
+  ],
+  "genuine_side_positions_hi": [
+   2,
+   8
+  ],
+  "genuine_side_inside_window": false,
+  "storage_order_drops_genuine_side": true,
+  "q2_untruncated_footprints": [
+   [
+    439.856,
+    501.418,
+    604.85,
+    507.088
+   ],
+   [
+    439.856,
+    324.517,
+    604.85,
+    330.187
+   ],
+   [
+    439.856,
+    330.187,
+    604.85,
+    501.353
+   ],
+   [
+    439.856,
+    330.187,
+    604.85,
+    501.355
+   ],
+   [
+    439.856,
+    330.187,
+    604.85,
+    501.418
+   ]
+  ],
+  "q2_untruncated_local_footprints": [
+   [
+    439.856,
+    330.187,
+    604.85,
+    501.353
+   ],
+   [
+    439.856,
+    330.187,
+    604.85,
+    501.355
+   ],
+   [
+    439.856,
+    330.187,
+    604.85,
+    501.418
+   ]
+  ],
+  "corrected_footprints": [
+   [
+    439.856,
+    324.517,
+    604.85,
+    330.187
+   ],
+   [
+    439.856,
+    330.187,
+    604.85,
+    501.418
+   ],
+   [
+    439.856,
+    501.418,
+    604.85,
+    507.088
+   ]
+  ],
+  "corrected_local_footprints": [
+   [
+    439.856,
+    330.187,
+    604.85,
+    501.418
+   ]
+  ],
+  "corrected_recovers_a_local_footprint": true
+ },
+ {
+  "page": "327c6adedf67",
+  "page_uid": "327c6adedf6770ec7092d75231fc7200a6af9dece2b0126d08fb540ac42ae09c",
+  "annotation_key": "872de0f8321df97c0058b8962da093f19811e896819a10fcdcc2d236e50f3326",
+  "value": 1410.0,
+  "orientation": "V",
+  "line": 923.3173217773438,
+  "boundary_lo": 1407.393798828125,
+  "boundary_hi": 1488.478759765625,
+  "candidate_count_lo": 48,
+  "candidate_count_hi": 55,
+  "candidate_window": 12,
+  "genuine_side_positions_lo": [
+   42,
+   46,
+   47
+  ],
+  "genuine_side_positions_hi": [
+   0,
+   1,
+   19
+  ],
+  "genuine_side_inside_window": false,
+  "storage_order_drops_genuine_side": true,
+  "q2_untruncated_footprints": [
+   [
+    855.611,
+    1407.394,
+    935.557,
+    1488.479
+   ]
+  ],
+  "q2_untruncated_local_footprints": [
+   [
+    855.611,
+    1407.394,
+    935.557,
+    1488.479
+   ]
+  ],
+  "corrected_footprints": [
+   [
+    855.611,
+    1407.394,
+    935.557,
+    1488.479
+   ]
+  ],
+  "corrected_local_footprints": [
+   [
+    855.611,
+    1407.394,
+    935.557,
+    1488.479
+   ]
+  ],
+  "corrected_recovers_a_local_footprint": true
+ },
+ {
+  "page": "b91833e1e261",
+  "page_uid": "b91833e1e261ceef1361dbf9525a2e0bbe4200e808b55507f68b632afa91fc78",
+  "annotation_key": "4b8bb8e964174088e033b37ea917d545fc216e2d1cbe1c6279499468a160d983",
+  "value": 5820.0,
+  "orientation": "H",
+  "line": 133.00494384765625,
+  "boundary_lo": 725.7435302734375,
+  "boundary_hi": 1055.731689453125,
+  "candidate_count_lo": 129,
+  "candidate_count_hi": 128,
+  "candidate_window": 12,
+  "genuine_side_positions_lo": [
+   125
+  ],
+  "genuine_side_positions_hi": [
+   3
+  ],
+  "genuine_side_inside_window": false,
+  "storage_order_drops_genuine_side": true,
+  "q2_untruncated_footprints": [
+   [
+    725.744,
+    198.801,
+    1055.732,
+    203.052
+   ],
+   [
+    725.744,
+    288.228,
+    1055.732,
+    648.424
+   ],
+   [
+    725.744,
+    283.568,
+    1055.732,
+    287.819
+   ],
+   [
+    725.744,
+    287.822,
+    1055.732,
+    648.424
+   ]
+  ],
+  "q2_untruncated_local_footprints": [
+   [
+    725.744,
+    198.801,
+    1055.732,
+    203.052
+   ],
+   [
+    725.744,
+    288.228,
+    1055.732,
+    648.424
+   ],
+   [
+    725.744,
+    287.822,
+    1055.732,
+    648.424
+   ]
+  ],
+  "corrected_footprints": [
+   [
+    725.744,
+    198.801,
+    1055.732,
+    203.052
+   ],
+   [
+    725.744,
+    283.568,
+    1055.732,
+    287.819
+   ],
+   [
+    725.744,
+    287.819,
+    1055.732,
+    648.424
+   ]
+  ],
+  "corrected_local_footprints": [
+   [
+    725.744,
+    198.801,
+    1055.732,
+    203.052
+   ],
+   [
+    725.744,
+    287.819,
+    1055.732,
+    648.424
+   ]
+  ],
+  "corrected_recovers_a_local_footprint": true
+ },
+ {
+  "page": "b91833e1e261",
+  "page_uid": "b91833e1e261ceef1361dbf9525a2e0bbe4200e808b55507f68b632afa91fc78",
+  "annotation_key": "206d782b636f625dcc1b955eff64e1c0ce5eba81c4758f7f224d18ddb7cf6805",
+  "value": 1410.0,
+  "orientation": "V",
+  "line": 919.6049194335938,
+  "boundary_lo": 202.76800537109375,
+  "boundary_hi": 283.8529052734375,
+  "candidate_count_lo": 49,
+  "candidate_count_hi": 56,
+  "candidate_window": 12,
+  "genuine_side_positions_lo": [
+   42,
+   47,
+   48
+  ],
+  "genuine_side_positions_hi": [
+   0,
+   1,
+   20
+  ],
+  "genuine_side_inside_window": false,
+  "storage_order_drops_genuine_side": true,
+  "q2_untruncated_footprints": [
+   [
+    851.899,
+    202.768,
+    931.844,
+    283.853
+   ]
+  ],
+  "q2_untruncated_local_footprints": [
+   [
+    851.899,
+    202.768,
+    931.844,
+    283.853
+   ]
+  ],
+  "corrected_footprints": [
+   [
+    851.899,
+    202.768,
+    931.844,
+    283.853
+   ]
+  ],
+  "corrected_local_footprints": [
+   [
+    851.899,
+    202.768,
+    931.844,
+    283.853
+   ]
+  ],
+  "corrected_recovers_a_local_footprint": true
+ }
+]

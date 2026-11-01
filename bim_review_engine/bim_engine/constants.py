@@ -120,7 +120,15 @@ SCHEMA_VERSION = 18
 # plus a local scale declaration) is a view label, never an element mark
 # (dimension-annotation rule 2.9.0). Existing indexes must be re-queued so no page
 # keeps a view identifier promoted to a type-level subject.
-INDEX_RULE_VERSION = "2.7.3"
+# v2.7.4 (CORE-Q4) replaces the storage-order `[:12]` perpendicular candidate
+# window used by the closed-footprint reconstruction with a geometric candidate
+# rule: only strokes that reach a real closing stroke spanning the measured width
+# can be an edge of a rectangle the four-side validator would accept. A hatched
+# section can no longer hide a real footprint side (dimension-annotation rule
+# 2.10.0). Every retained candidate is still validated by rectangle_at, so no
+# containment, scale or ambiguity rule is relaxed. Existing indexes must be
+# re-queued so no page keeps a footprint lost to candidate ordering.
+INDEX_RULE_VERSION = "2.7.4"
 
 # Semantic version of the Phase 3 discrepancy rule-set. Findings are considered
 # stale when the rule-set version changes; the audit trail of what was evaluated

@@ -1,0 +1,73 @@
+{
+ "annotations": 2766,
+ "current_pairs": {
+  "n": 2766,
+  "mean": 18.51,
+  "p50": 1,
+  "p90": 63,
+  "p99": 144,
+  "max": 144
+ },
+ "full_pairs": {
+  "n": 2766,
+  "mean": 298.11,
+  "p50": 1,
+  "p90": 147,
+  "p99": 7303,
+  "max": 19836
+ },
+ "geometric_pairs": {
+  "n": 2766,
+  "mean": 9.51,
+  "p50": 0,
+  "p90": 13,
+  "p99": 175,
+  "max": 884
+ },
+ "closing_pairs": {
+  "n": 2766,
+  "mean": 34.58,
+  "p50": 0,
+  "p90": 78,
+  "p99": 528,
+  "max": 2415
+ },
+ "perpendicular_lo": {
+  "n": 2766,
+  "mean": 9.97,
+  "p50": 2,
+  "p90": 42,
+  "p99": 119,
+  "max": 174
+ },
+ "perpendicular_hi": {
+  "n": 2766,
+  "mean": 8.96,
+  "p50": 1,
+  "p90": 32,
+  "p99": 109,
+  "max": 174
+ },
+ "closing_coordinates": {
+  "n": 2766,
+  "mean": 4.29,
+  "p50": 1,
+  "p90": 13,
+  "p99": 33,
+  "max": 70
+ },
+ "relevant_sides": {
+  "n": 2766,
+  "mean": 3.14,
+  "p50": 0,
+  "p90": 9,
+  "p99": 29,
+  "max": 69
+ },
+ "pair_evaluation_totals": {
+  "current_pairs": 51208,
+  "full_pairs": 824577,
+  "geometric_pairs": 26308,
+  "closing_pairs": 95659
+ }
+}

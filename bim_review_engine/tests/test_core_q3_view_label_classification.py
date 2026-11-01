@@ -119,8 +119,8 @@ def test_scene_matches_its_evidenced_role_ground_truth(tmp_path, scene):
 
 
 def test_versions_record_the_core_q3_rule_set():
-    assert DIMENSION_ANNOTATION_VERSION == "2.9.0"
-    assert INDEX_RULE_VERSION == "2.7.3"
+    assert DIMENSION_ANNOTATION_VERSION == "2.10.0"
+    assert INDEX_RULE_VERSION == "2.7.4"
 
 
 # ---------------------------------------------------------------------------

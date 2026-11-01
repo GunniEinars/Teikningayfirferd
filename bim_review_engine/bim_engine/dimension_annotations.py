@@ -125,7 +125,14 @@ __all__ = [
 #: declaration), never from the letter alone; a V identifier elsewhere on the
 #: sheet, or near but not part of a title, keeps its existing element-mark
 #: eligibility. An unresolved heading attachment is refused rather than promoted.
-DIMENSION_ANNOTATION_VERSION = "2.9.0"
+#: 2.10.0 (CORE-Q4): the closed-footprint candidate selection no longer keeps only
+#: the first 12 perpendicular strokes in storage order. Hatched strokes at a
+#: measured boundary could displace the real side before any four-side validation
+#: ran. Candidate selection is now geometric (a side must reach a real closing
+#: stroke spanning the measured width), so storage order cannot remove a valid
+#: footprint. The rectangle validator, containment, scale and ambiguous-geometry
+#: rules are unchanged, and a recovered footprint is still not a subject.
+DIMENSION_ANNOTATION_VERSION = "2.10.0"
 
 #: Relative tolerance for "the drawn span agrees with the printed value at the
 #: declared scale". Used for the historical stroke-span measurement and for the

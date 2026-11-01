@@ -38,7 +38,7 @@ except Exception as exc:  # pragma: no cover - deployment defect path
 else:
     _IMPORT_ERROR = None
 
-SPATIAL_GEOMETRY_VERSION = "2.0.0"
+SPATIAL_GEOMETRY_VERSION = "2.1.0"
 
 __all__ = [
     "SPATIAL_GEOMETRY_VERSION",
@@ -514,12 +514,34 @@ class SpatialIndex:
 
         The caller knows the two boundaries of a supported dimension but not the
         perpendicular extent of the footprint. This method pairs real
-        perpendicular strokes at those boundaries, takes their endpoint
-        candidates and asks :meth:`rectangle_at` to verify all four sides. It
-        uses the page-level index directly; no second Shapely index is built.
+        perpendicular strokes at those boundaries, takes the closing-stroke
+        coordinates their endpoints corroborate and asks :meth:`rectangle_at` to
+        verify all four sides. It uses the page-level index directly; no second
+        Shapely index is built.
+
+        Candidate selection is geometric, not positional. A rectangle can only
+        close on a real stroke that spans the measured width, so a perpendicular
+        stroke that does not reach any such closing coordinate cannot be an edge
+        of any rectangle :meth:`rectangle_at` would accept. Those strokes are
+        pruned explicitly instead of keeping the first 12 in storage order
+        (CORE-Q4). A hatched section puts many short strokes at the footprint
+        side's coordinate; the real side is retained because it reaches the
+        closing rows, while strokes that only cross the hatch band are not. The
+        candidate coordinate itself is the drawn closing stroke, so a raw
+        endpoint cannot stand in for a different parallel line within the
+        one-point edge tolerance. Every retained four-side combination (and every
+        alternating path) is still validated by :meth:`rectangle_at`; no
+        proximity rule, edge tolerance or style rule is relaxed. Sub-stroke
+        variants of one physical footprint are collapsed with the same
+        deterministic rule used by :meth:`closed_rectangles`.
         """
         lo, hi = min(boundary0, boundary1), max(boundary0, boundary1)
         if hi - lo <= 0.0:
+            return []
+        if orientation not in {"H", "V"}:
+            return []
+        allowed = {style for style in styles if style != "hair"}
+        if not allowed:
             return []
         found: dict[tuple, Rectangle] = {}
 
@@ -537,104 +559,183 @@ class SpatialIndex:
             )
             found.setdefault(key, rectangle)
 
+        def sort_key(segment: Segment) -> tuple:
+            return (
+                round(segment.x0, 3),
+                round(segment.y0, 3),
+                round(segment.x1, 3),
+                round(segment.y1, 3),
+                segment.kind,
+                segment.style,
+                segment.path_index if segment.path_index is not None else -1,
+                segment.item_index if segment.item_index is not None else -1,
+            )
+
         if orientation == "H":
-            def vertical_at(x: float) -> list[Segment]:
+            def perpendicular_at(coord: float) -> list[Segment]:
                 return [
                     segment
-                    for segment in self._by_x(x, tolerance)
+                    for segment in self._by_x(coord, tolerance)
                     if segment.vertical
-                    and abs(segment.x0 - x) <= tolerance
-                    and abs(segment.x1 - x) <= tolerance
+                    and abs(segment.x0 - coord) <= tolerance
+                    and abs(segment.x1 - coord) <= tolerance
                     and segment.length >= 2.0
                 ]
 
-            lefts = vertical_at(lo)[:12]
-            rights = vertical_at(hi)[:12]
-            for left in lefts:
-                for right in rights:
-                    y_lo = max(min(left.y0, left.y1), min(right.y0, right.y1))
-                    y_hi = min(max(left.y0, left.y1), max(right.y0, right.y1))
-                    if y_hi - y_lo < 2.0:
-                        continue
-                    candidates = sorted(
-                        {
-                            round(value, 3)
-                            for value in (left.y0, left.y1, right.y0, right.y1)
-                            if y_lo - tolerance <= value <= y_hi + tolerance
-                        }
-                    )
-                    for index, top in enumerate(candidates):
-                        for bottom in candidates[index + 1:]:
-                            if bottom - top < 2.0:
-                                continue
-                            if (
-                                abs(top - line) > half_span
-                                and abs(bottom - line) > half_span
-                            ):
-                                continue
-                            add(
-                                self.rectangle_at(
-                                    lo,
-                                    top,
-                                    hi,
-                                    bottom,
-                                    tolerance=tolerance,
-                                    styles=styles,
-                                )
-                            )
-                        if len(found) >= limit:
-                            break
-                    if len(found) >= limit:
-                        break
-        elif orientation == "V":
-            def horizontal_at(y: float) -> list[Segment]:
+            def extent(segment: Segment) -> tuple[float, float]:
+                return min(segment.y0, segment.y1), max(segment.y0, segment.y1)
+
+            def endpoints(segment: Segment) -> tuple[float, ...]:
+                return (segment.y0, segment.y1)
+
+            def closing_strokes(
+                envelope: tuple[float, float]
+            ) -> list[float]:
+                query = (
+                    lo - tolerance,
+                    envelope[0] - tolerance,
+                    hi + tolerance,
+                    envelope[1] + tolerance,
+                )
+                return [
+                    round(segment.y0, 3)
+                    for segment in self.near_box(query, 0.0)
+                    if segment.horizontal
+                    and segment.kind in {"s", "d"}
+                    and segment.style in allowed
+                    and min(segment.x0, segment.x1) <= lo + tolerance
+                    and max(segment.x0, segment.x1) >= hi - tolerance
+                ]
+
+            def rectangle(
+                first: float, second: float
+            ) -> Rectangle | None:
+                return self.rectangle_at(
+                    lo,
+                    first,
+                    hi,
+                    second,
+                    tolerance=tolerance,
+                    styles=styles,
+                )
+        else:
+            def perpendicular_at(coord: float) -> list[Segment]:
                 return [
                     segment
-                    for segment in self._by_y(y, tolerance)
+                    for segment in self._by_y(coord, tolerance)
                     if segment.horizontal
-                    and abs(segment.y0 - y) <= tolerance
-                    and abs(segment.y1 - y) <= tolerance
+                    and abs(segment.y0 - coord) <= tolerance
+                    and abs(segment.y1 - coord) <= tolerance
                     and segment.length >= 2.0
                 ]
 
-            tops = horizontal_at(lo)[:12]
-            bottoms = horizontal_at(hi)[:12]
-            for top in tops:
-                for bottom in bottoms:
-                    x_lo = max(min(top.x0, top.x1), min(bottom.x0, bottom.x1))
-                    x_hi = min(max(top.x0, top.x1), max(bottom.x0, bottom.x1))
-                    if x_hi - x_lo < 2.0:
-                        continue
-                    candidates = sorted(
-                        {
-                            round(value, 3)
-                            for value in (top.x0, top.x1, bottom.x0, bottom.x1)
-                            if x_lo - tolerance <= value <= x_hi + tolerance
-                        }
+            def extent(segment: Segment) -> tuple[float, float]:
+                return min(segment.x0, segment.x1), max(segment.x0, segment.x1)
+
+            def endpoints(segment: Segment) -> tuple[float, ...]:
+                return (segment.x0, segment.x1)
+
+            def closing_strokes(
+                envelope: tuple[float, float]
+            ) -> list[float]:
+                query = (
+                    envelope[0] - tolerance,
+                    lo - tolerance,
+                    envelope[1] + tolerance,
+                    hi + tolerance,
+                )
+                return [
+                    round(segment.x0, 3)
+                    for segment in self.near_box(query, 0.0)
+                    if segment.vertical
+                    and segment.kind in {"s", "d"}
+                    and segment.style in allowed
+                    and min(segment.y0, segment.y1) <= lo + tolerance
+                    and max(segment.y0, segment.y1) >= hi - tolerance
+                ]
+
+            def rectangle(
+                first: float, second: float
+            ) -> Rectangle | None:
+                return self.rectangle_at(
+                    first,
+                    lo,
+                    second,
+                    hi,
+                    tolerance=tolerance,
+                    styles=styles,
+                )
+
+        first_sides = perpendicular_at(lo)
+        second_sides = perpendicular_at(hi)
+        if not first_sides or not second_sides:
+            return []
+
+        first_sides.sort(key=sort_key)
+        second_sides.sort(key=sort_key)
+
+        extents = [extent(segment) for segment in first_sides + second_sides]
+        envelope = (
+            min(item[0] for item in extents),
+            max(item[1] for item in extents),
+        )
+        closing = sorted(set(closing_strokes(envelope)))
+        if not closing:
+            return []
+
+        def reaches_closing(segment: Segment) -> bool:
+            low, high = extent(segment)
+            return any(
+                low - tolerance <= coordinate <= high + tolerance
+                for coordinate in closing
+            )
+
+        first_sides = [segment for segment in first_sides if reaches_closing(segment)]
+        second_sides = [segment for segment in second_sides if reaches_closing(segment)]
+        if not first_sides or not second_sides:
+            return []
+
+        verified: set[tuple[float, float]] = set()
+        for first in first_sides:
+            for second in second_sides:
+                span_low = max(extent(first)[0], extent(second)[0])
+                span_high = min(extent(first)[1], extent(second)[1])
+                if span_high - span_low < 2.0:
+                    continue
+                # Use the *real closing stroke coordinate* that the candidate
+                # endpoint corroborates, not the raw endpoint itself. Pairing a
+                # raw endpoint with an unrelated parallel stroke within the
+                # one-point edge tolerance could otherwise invent a rectangle
+                # between two different lines (for example a footprint edge and
+                # the dimension line). The coordinate still has to be within the
+                # paired sides' common span, so the same four-side validation
+                # and the same proximity rules apply.
+                pair_endpoints = endpoints(first) + endpoints(second)
+                values = {
+                    coordinate
+                    for coordinate in closing
+                    if span_low - tolerance <= coordinate <= span_high + tolerance
+                    and any(
+                        abs(value - coordinate) <= tolerance
+                        for value in pair_endpoints
                     )
-                    for index, left in enumerate(candidates):
-                        for right in candidates[index + 1:]:
-                            if right - left < 2.0:
-                                continue
-                            if (
-                                abs(left - line) > half_span
-                                and abs(right - line) > half_span
-                            ):
-                                continue
-                            add(
-                                self.rectangle_at(
-                                    left,
-                                    lo,
-                                    right,
-                                    hi,
-                                    tolerance=tolerance,
-                                    styles=styles,
-                                )
-                            )
-                        if len(found) >= limit:
-                            break
-                    if len(found) >= limit:
-                        break
+                }
+                ordered = sorted(values)
+                for index, top in enumerate(ordered):
+                    for bottom in ordered[index + 1:]:
+                        if bottom - top < 2.0:
+                            continue
+                        if (
+                            abs(top - line) > half_span
+                            and abs(bottom - line) > half_span
+                        ):
+                            continue
+                        pair = (top, bottom)
+                        if pair in verified:
+                            continue
+                        verified.add(pair)
+                        add(rectangle(top, bottom))
+
         result = list(found.values())
         result.sort(
             key=lambda rectangle: (
@@ -645,6 +746,13 @@ class SpatialIndex:
                 rectangle.key,
             )
         )
+        # Several collinear or sub-stroke variants of one physical footprint can
+        # close on slightly different stroke combinations (dashed edges, hatch
+        # boundaries). They are one footprint, not several. The same
+        # sub-stroke-variant rule used by closed_rectangles is applied here after
+        # the deterministic distance ordering, so the retained representative is
+        # stable and a variant cannot masquerade as an ambiguous second footprint.
+        result = self._dedupe_rectangles(result, 1.5)
         return result[:limit]
 
     @staticmethod
