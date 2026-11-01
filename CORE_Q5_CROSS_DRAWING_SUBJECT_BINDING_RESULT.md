@@ -19,6 +19,8 @@ is described*; only then may comparable properties be evaluated.
 |---|---|
 | Starting HEAD | `1223d2fb8d9eaee37c04510081ce11a0b5b1ad4b` |
 | Starting tree | `2924311a18f41fdb2adbe727e9c40b129296d5aa` |
+| Ending HEAD (implementation) | `08026c93820a8d16919390f83e4329aa429fd54e` |
+| Ending tree (implementation) | `f35bfae6002de0f0ccbe13a2aa7b8a091a38cf28` |
 | Branch | `review/stage3-source-freeze-2026-10-23` |
 | Worktree before work | clean |
 | CORE-Q4 implementation commit | `287d297` (parent state `1223d2f`) |
@@ -450,9 +452,11 @@ required.
 
 1. **Starting HEAD/tree:** `1223d2fb8d9eaee37c04510081ce11a0b5b1ad4b` /
    `2924311a18f41fdb2adbe727e9c40b129296d5aa`.
-2. **Ending HEAD/tree:** recorded with the local commit below.
-3. **Worktree/branch:** see commit section; branch
-   `review/stage3-source-freeze-2026-10-23`; no push/tag.
+2. **Ending HEAD/tree:** `08026c93820a8d16919390f83e4329aa429fd54e` /
+   `f35bfae6002de0f0ccbe13a2aa7b8a091a38cf28` (implementation commit).
+3. **Worktree/branch:** branch `review/stage3-source-freeze-2026-10-23`;
+   implementation and evidence are committed locally; the worktree is clean; no
+   push/tag.
 4. **Exact root cause:** page-level cross-drawing subject admission ignored the
    printed callout's resolved view (and the reading's persisted view assignment);
    ambiguous/contradictory view references could therefore bind and produce false
@@ -476,5 +480,6 @@ required.
 14. **Remaining limitations/security:** Section K; unresolved
     `run_liveness.py` socket audit; no frozen binary executed; no network.
 15. **Report/evidence:** this file and `snapshots/core_q5/`.
-16. **Local commit:** recorded at the end of the implementation commit (below).
+16. **Local commits:** `08026c9` (implementation + tests + evidence) and the
+    follow-up documentation-evidence commit recorded in `git log`.
 17. **Recommended next task:** Section L.
