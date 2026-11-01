@@ -370,3 +370,18 @@ window with the same fail-closed containment and mark rules, re-run the 44-sheet
 row comparison, and verify that no new subject or comparison appears unless the
 recovered footprint carries independent mark evidence. Do not start it
 automatically.
+
+## 13. Local checkpoint
+
+| Item | Value |
+|---|---|
+| Starting HEAD | `052f45add3981e37535d0244cbe34ed9d4209fd1` |
+| Starting tree | `07750c1a5e6778de06501acd912108368c2fef54` |
+| CORE-Q3 implementation commit | `3be575c33dbc8f5bd109ddea870f1797a6cb6db6` |
+| Implementation tree | `0c2d7af98b135a83d0c247c808dfe09d2661d904` |
+| Working tree after the implementation commit | clean |
+| Push / tag / package / installer / release | none |
+
+This document is committed as the local CORE-Q3 checkpoint commit. The final
+HEAD and tree of that checkpoint are reported in the handoff. The implementation
+commit is traceable to the starting CORE-Q2 checkpoint; no history was rewritten.
