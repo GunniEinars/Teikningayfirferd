@@ -1,0 +1,1018 @@
+{
+ "type": "bim_review_engine.core_q1_measurement",
+ "label": "core_q2",
+ "generated_at": "2026-11-01T08:53:15.824337+00:00",
+ "versions": {
+  "schema": 18,
+  "index_rule": "2.7.2",
+  "contract": "1.30.0"
+ },
+ "totals": {
+  "cases": 9,
+  "cases_passed": 9,
+  "comparisons": 8,
+  "equal": 3,
+  "different": 5,
+  "findings": 5,
+  "elapsed_seconds": 41.296
+ },
+ "failures": [],
+ "cases": {
+  "case1_equal": {
+   "pages": 2,
+   "identities": 2,
+   "annotation_status": {
+    "supported": 2
+   },
+   "chain_status": {},
+   "relationships": {
+    "drawing_references_drawing": 2,
+    "identity_of_page": 2,
+    "marker_belongs_to_drawing": 2,
+    "marker_points_to_drawing": 2
+   },
+   "ocr_annotations": 0,
+   "comparisons": [
+    {
+     "state": "comparable_equal",
+     "pipeline": "v1_general_annotation",
+     "scope": "type_level",
+     "element_identifier": "TYPELEVEL:Z1",
+     "property_name": "marked_element_extent",
+     "source_value": 2000.0,
+     "target_value": 2000.0,
+     "source_page": "1f38b2ff1cd7a9ca021018d761a2d00678b6922e826111e6cab86ed8c3827cb8",
+     "target_page": "e0a055eb049c5ca11539be49eab7248c49f2661148967a72e98c3706ed55b2b8",
+     "source_identifier": "21031-TC-902-20000-1-01",
+     "target_identifier": "21031-TC-902-20000-1-02",
+     "evidence_authority": "native_mark_association_candidate",
+     "delta": null
+    }
+   ],
+   "comparison_counts": {
+    "total": 1,
+    "equal": 1,
+    "different": 0,
+    "by_pipeline": {
+     "v1_general_annotation": 1
+    }
+   },
+   "findings": [],
+   "native_comparison": {
+    "status": "completed",
+    "version": "1.12.0",
+    "pairs_considered": 1,
+    "pairs_admitted": 1,
+    "pairs_refused": 0,
+    "pairs_suppressed_by_subject_anchor": 0,
+    "equal_comparisons": 1,
+    "different_comparisons": 0,
+    "findings_inserted": 0,
+    "engineering_complete": true,
+    "engineering_gap_reason": null,
+    "related_page_pairs": 1,
+    "refusal_counts": {},
+    "cross_revision_status": "not_applicable",
+    "cross_revision_pairs_considered": 0,
+    "cross_revision_pairs_admitted": 0,
+    "cross_revision_refusal_counts": {},
+    "cross_view_status": "not_applicable",
+    "cross_view_pairs_considered": 0,
+    "cross_view_pairs_admitted": 0,
+    "cross_view_refusal_counts": {},
+    "ocr_observations": 0
+   },
+   "run_id": "run-20261101-085234-f1a5a835",
+   "stage_seconds": {
+    "extract": 0.718,
+    "index": 1.361,
+    "detect": 1.19
+   },
+   "elapsed_seconds": 4.162,
+   "started_at": "2026-11-01T08:52:34.030784+00:00",
+   "verdict": {
+    "case": "case1_equal",
+    "title": "Equal dimension on the same verified type-marked subject",
+    "expected_outcome": "equal",
+    "observed_outcome": "equal",
+    "expected_values_mm": [
+     2000,
+     2000
+    ],
+    "observed_values_mm": [
+     2000.0
+    ],
+    "comparison_count": 1,
+    "finding_count": 0,
+    "expect_findings": 0,
+    "admitted_as_expected": true,
+    "values_match_ground_truth": true,
+    "finding_count_matches": true,
+    "pass": true
+   },
+   "ground_truth": {
+    "title": "Equal dimension on the same verified type-marked subject",
+    "drawings": [
+     "21031-TC-902-20000-1-01",
+     "21031-TC-902-20000-1-02"
+    ],
+    "subject": "TYPELEVEL:Z1",
+    "property": "marked_element_extent",
+    "expected_values_mm": [
+     2000,
+     2000
+    ],
+    "expect_admitted": true,
+    "expect_outcome": "equal",
+    "expect_findings": 0,
+    "independent_justification": "Both sheets print the same explicit element mark Z1 with a 2000 mm cross-sectional extent drawn at the same declared 1:50 scale, and a resolved printed reference joins the two sheets."
+   }
+  },
+  "case2_discrepancy": {
+   "pages": 2,
+   "identities": 2,
+   "annotation_status": {
+    "supported": 2
+   },
+   "chain_status": {},
+   "relationships": {
+    "drawing_references_drawing": 2,
+    "identity_of_page": 2,
+    "marker_belongs_to_drawing": 2,
+    "marker_points_to_drawing": 2
+   },
+   "ocr_annotations": 0,
+   "comparisons": [
+    {
+     "state": "comparable_different",
+     "pipeline": "v1_general_annotation",
+     "scope": "type_level",
+     "element_identifier": "TYPELEVEL:Z1",
+     "property_name": "marked_element_extent",
+     "source_value": 2000.0,
+     "target_value": 2100.0,
+     "source_page": "b511311c123c6e3590d86f40bcce9437d89d9c474472409e29bb85c88f4baa73",
+     "target_page": "f7296b2e1c8e8eb382343ea7dbaec2b66c4e566e613b3570dab51a6f6afaf97f",
+     "source_identifier": "21031-TC-902-20000-1-01",
+     "target_identifier": "21031-TC-902-20000-1-03",
+     "evidence_authority": "native_mark_association_candidate",
+     "delta": 100.0
+    }
+   ],
+   "comparison_counts": {
+    "total": 1,
+    "equal": 0,
+    "different": 1,
+    "by_pipeline": {
+     "v1_general_annotation": 1
+    }
+   },
+   "findings": [
+    {
+     "visual_finding_id": 1,
+     "category": "conflicting_dimension",
+     "severity": "inquiry",
+     "title_is": "Mögulegt ósamræmi í málsetningu (málsett lengd við prentað merki) milli teikninga (gerðarstig, prentað gerðarmerki)",
+     "review_status": "unreviewed"
+    }
+   ],
+   "native_comparison": {
+    "status": "completed",
+    "version": "1.12.0",
+    "pairs_considered": 1,
+    "pairs_admitted": 1,
+    "pairs_refused": 0,
+    "pairs_suppressed_by_subject_anchor": 0,
+    "equal_comparisons": 0,
+    "different_comparisons": 1,
+    "findings_inserted": 1,
+    "engineering_complete": true,
+    "engineering_gap_reason": null,
+    "related_page_pairs": 1,
+    "refusal_counts": {},
+    "cross_revision_status": "not_applicable",
+    "cross_revision_pairs_considered": 0,
+    "cross_revision_pairs_admitted": 0,
+    "cross_revision_refusal_counts": {},
+    "cross_view_status": "not_applicable",
+    "cross_view_pairs_considered": 0,
+    "cross_view_pairs_admitted": 0,
+    "cross_view_refusal_counts": {},
+    "ocr_observations": 0
+   },
+   "run_id": "run-20261101-085238-4609c711",
+   "stage_seconds": {
+    "extract": 0.664,
+    "index": 1.392,
+    "detect": 1.538
+   },
+   "elapsed_seconds": 4.352,
+   "started_at": "2026-11-01T08:52:38.251116+00:00",
+   "verdict": {
+    "case": "case2_discrepancy",
+    "title": "Genuine dimensional discrepancy on one verified subject",
+    "expected_outcome": "different",
+    "observed_outcome": "different",
+    "expected_values_mm": [
+     2000,
+     2100
+    ],
+    "observed_values_mm": [
+     2000.0,
+     2100.0
+    ],
+    "comparison_count": 1,
+    "finding_count": 1,
+    "expect_findings": 1,
+    "admitted_as_expected": true,
+    "values_match_ground_truth": true,
+    "finding_count_matches": true,
+    "pass": true
+   },
+   "ground_truth": {
+    "title": "Genuine dimensional discrepancy on one verified subject",
+    "drawings": [
+     "21031-TC-902-20000-1-01",
+     "21031-TC-902-20000-1-03"
+    ],
+    "subject": "TYPELEVEL:Z1",
+    "property": "marked_element_extent",
+    "expected_values_mm": [
+     2000,
+     2100
+    ],
+    "expect_admitted": true,
+    "expect_outcome": "different",
+    "expect_findings": 1,
+    "independent_justification": "Identical mark, property, direction, unit, scale and project; the printed extent differs by 100 mm. Nothing in the drawings explains the change, so the two readings cannot both be right for one type."
+   }
+  },
+  "case2b_discrepancy_overshoot": {
+   "pages": 2,
+   "identities": 2,
+   "annotation_status": {
+    "supported": 2
+   },
+   "chain_status": {},
+   "relationships": {
+    "drawing_references_drawing": 2,
+    "identity_of_page": 2,
+    "marker_belongs_to_drawing": 2,
+    "marker_points_to_drawing": 2
+   },
+   "ocr_annotations": 0,
+   "comparisons": [
+    {
+     "state": "comparable_different",
+     "pipeline": "v1_general_annotation",
+     "scope": "type_level",
+     "element_identifier": "TYPELEVEL:Z1",
+     "property_name": "marked_element_extent",
+     "source_value": 2000.0,
+     "target_value": 2100.0,
+     "source_page": "178020be1d443f0ac75b8722f4bf7749cab967985ae7b51f6390fa56f2fa8675",
+     "target_page": "aeffbad4b8dd9c1887b97115157578338b61153671b4724c25b2cbca045c1f88",
+     "source_identifier": "21031-TC-902-20000-1-01",
+     "target_identifier": "21031-TC-902-20000-1-03",
+     "evidence_authority": "native_mark_association_candidate",
+     "delta": 100.0
+    }
+   ],
+   "comparison_counts": {
+    "total": 1,
+    "equal": 0,
+    "different": 1,
+    "by_pipeline": {
+     "v1_general_annotation": 1
+    }
+   },
+   "findings": [
+    {
+     "visual_finding_id": 1,
+     "category": "conflicting_dimension",
+     "severity": "inquiry",
+     "title_is": "Mögulegt ósamræmi í málsetningu (málsett lengd við prentað merki) milli teikninga (gerðarstig, prentað gerðarmerki)",
+     "review_status": "unreviewed"
+    }
+   ],
+   "native_comparison": {
+    "status": "completed",
+    "version": "1.12.0",
+    "pairs_considered": 1,
+    "pairs_admitted": 1,
+    "pairs_refused": 0,
+    "pairs_suppressed_by_subject_anchor": 0,
+    "equal_comparisons": 0,
+    "different_comparisons": 1,
+    "findings_inserted": 1,
+    "engineering_complete": true,
+    "engineering_gap_reason": null,
+    "related_page_pairs": 1,
+    "refusal_counts": {},
+    "cross_revision_status": "not_applicable",
+    "cross_revision_pairs_considered": 0,
+    "cross_revision_pairs_admitted": 0,
+    "cross_revision_refusal_counts": {},
+    "cross_view_status": "not_applicable",
+    "cross_view_pairs_considered": 0,
+    "cross_view_pairs_admitted": 0,
+    "cross_view_refusal_counts": {},
+    "ocr_observations": 0
+   },
+   "run_id": "run-20261101-085243-28fa23b4",
+   "stage_seconds": {
+    "extract": 0.821,
+    "index": 1.376,
+    "detect": 1.195
+   },
+   "elapsed_seconds": 4.271,
+   "started_at": "2026-11-01T08:52:42.664678+00:00",
+   "verdict": {
+    "case": "case2b_discrepancy_overshoot",
+    "title": "Same discrepancy drawn with the reference drafting overshoot",
+    "expected_outcome": "different",
+    "observed_outcome": "different",
+    "expected_values_mm": [
+     2000,
+     2100
+    ],
+    "observed_values_mm": [
+     2000.0,
+     2100.0
+    ],
+    "comparison_count": 1,
+    "finding_count": 1,
+    "expect_findings": 1,
+    "admitted_as_expected": true,
+    "values_match_ground_truth": true,
+    "finding_count_matches": true,
+    "pass": true
+   },
+   "ground_truth": {
+    "title": "Same discrepancy drawn with the reference drafting overshoot",
+    "drawings": [
+     "21031-TC-902-20000-1-01",
+     "21031-TC-902-20000-1-04"
+    ],
+    "subject": "TYPELEVEL:Z1",
+    "property": "marked_element_extent",
+    "expected_values_mm": [
+     2000,
+     2100
+    ],
+    "expect_admitted": true,
+    "expect_outcome": "different",
+    "expect_findings": 1,
+    "drafting_overshoot_pt": 3.5,
+    "independent_justification": "As case 2, but both dimension lines run 3.5 pt past their extension lines. The measured boundaries are the extension lines, which are drawn exactly 2000 mm and 2100 mm apart at 1:50."
+   }
+  },
+  "case3_cross_view": {
+   "pages": 1,
+   "identities": 1,
+   "annotation_status": {
+    "observed": 12
+   },
+   "chain_status": {
+    "validated": 4
+   },
+   "relationships": {
+    "identity_of_page": 1
+   },
+   "ocr_annotations": 0,
+   "comparisons": [
+    {
+     "state": "comparable_equal",
+     "pipeline": "v1_cross_view",
+     "scope": "same_sheet_distinct_views",
+     "element_identifier": "COLUMN TYPE S2",
+     "property_name": "cross_section_depth",
+     "source_value": 500.0,
+     "target_value": 500.0,
+     "source_page": "691d92f7369d2bbfbc94f0c95bfd96190acaaf72edc2c3c53435d96ffeb884e8",
+     "target_page": "691d92f7369d2bbfbc94f0c95bfd96190acaaf72edc2c3c53435d96ffeb884e8",
+     "source_identifier": "21031-TC-902-20000-1-31",
+     "target_identifier": "21031-TC-902-20000-1-31",
+     "evidence_authority": "verified_native",
+     "delta": null
+    },
+    {
+     "state": "comparable_equal",
+     "pipeline": "v1_cross_view",
+     "scope": "same_sheet_distinct_views",
+     "element_identifier": "COLUMN TYPE S2",
+     "property_name": "cross_section_width",
+     "source_value": 500.0,
+     "target_value": 500.0,
+     "source_page": "691d92f7369d2bbfbc94f0c95bfd96190acaaf72edc2c3c53435d96ffeb884e8",
+     "target_page": "691d92f7369d2bbfbc94f0c95bfd96190acaaf72edc2c3c53435d96ffeb884e8",
+     "source_identifier": "21031-TC-902-20000-1-31",
+     "target_identifier": "21031-TC-902-20000-1-31",
+     "evidence_authority": "verified_native",
+     "delta": null
+    }
+   ],
+   "comparison_counts": {
+    "total": 2,
+    "equal": 2,
+    "different": 0,
+    "by_pipeline": {
+     "v1_cross_view": 2
+    }
+   },
+   "findings": [],
+   "native_comparison": {
+    "status": "completed",
+    "version": "1.12.0",
+    "pairs_considered": 0,
+    "pairs_admitted": 0,
+    "pairs_refused": 0,
+    "pairs_suppressed_by_subject_anchor": 0,
+    "equal_comparisons": 0,
+    "different_comparisons": 0,
+    "findings_inserted": 0,
+    "engineering_complete": true,
+    "engineering_gap_reason": null,
+    "related_page_pairs": 0,
+    "refusal_counts": {},
+    "cross_revision_status": "not_applicable",
+    "cross_revision_pairs_considered": 0,
+    "cross_revision_pairs_admitted": 0,
+    "cross_revision_refusal_counts": {},
+    "cross_view_status": "completed",
+    "cross_view_pairs_considered": 2,
+    "cross_view_pairs_admitted": 2,
+    "cross_view_refusal_counts": {},
+    "ocr_observations": 0
+   },
+   "run_id": "run-20261101-085247-c3c18df6",
+   "stage_seconds": {
+    "extract": 0.649,
+    "index": 1.212,
+    "detect": 1.23
+   },
+   "elapsed_seconds": 3.878,
+   "started_at": "2026-11-01T08:52:46.988758+00:00",
+   "verdict": {
+    "case": "case3_cross_view",
+    "title": "Same subject and property in two views of one sheet",
+    "expected_outcome": "equal",
+    "observed_outcome": "equal",
+    "expected_values_mm": [
+     500,
+     500
+    ],
+    "observed_values_mm": [
+     500.0
+    ],
+    "comparison_count": 2,
+    "finding_count": 0,
+    "expect_findings": 0,
+    "admitted_as_expected": true,
+    "values_match_ground_truth": true,
+    "finding_count_matches": true,
+    "pass": true
+   },
+   "ground_truth": {
+    "title": "Same subject and property in two views of one sheet",
+    "drawings": [
+     "21031-TC-902-20000-1-31"
+    ],
+    "subject": "COLUMN TYPE S2",
+    "property": "cross_section_width",
+    "expected_values_mm": [
+     500,
+     500
+    ],
+    "expect_admitted": true,
+    "expect_outcome": "equal",
+    "expect_findings": 0,
+    "independent_justification": "One sheet carries two closed, headed views with declared 1:50 scales and an admitted S2 chain in each; both views print the same 500 mm width for the same column type."
+   }
+  },
+  "case4_detail_to_parent": {
+   "pages": 2,
+   "identities": 2,
+   "annotation_status": {
+    "supported": 2
+   },
+   "chain_status": {},
+   "relationships": {
+    "drawing_references_drawing": 2,
+    "identity_of_page": 2,
+    "marker_belongs_to_drawing": 2,
+    "marker_points_to_drawing": 2
+   },
+   "ocr_annotations": 0,
+   "comparisons": [
+    {
+     "state": "comparable_different",
+     "pipeline": "v1_general_annotation",
+     "scope": "type_level",
+     "element_identifier": "TYPELEVEL:Z1",
+     "property_name": "marked_element_extent",
+     "source_value": 2100.0,
+     "target_value": 2000.0,
+     "source_page": "062d83d3f3254d83b4b1568c902560fda8106b168c7726a98e663635a0b36b90",
+     "target_page": "eba177916600d723a0af89d8c16de22165cd3c9546e70c6100ea7ccbe62319dd",
+     "source_identifier": "21031-TC-902-20000-1-02",
+     "target_identifier": "21031-TC-902-20000-1-01",
+     "evidence_authority": "native_mark_association_candidate",
+     "delta": 100.0
+    }
+   ],
+   "comparison_counts": {
+    "total": 1,
+    "equal": 0,
+    "different": 1,
+    "by_pipeline": {
+     "v1_general_annotation": 1
+    }
+   },
+   "findings": [
+    {
+     "visual_finding_id": 1,
+     "category": "conflicting_dimension",
+     "severity": "inquiry",
+     "title_is": "Mögulegt ósamræmi í málsetningu (málsett lengd við prentað merki) milli teikninga (gerðarstig, prentað gerðarmerki)",
+     "review_status": "unreviewed"
+    }
+   ],
+   "native_comparison": {
+    "status": "completed",
+    "version": "1.12.0",
+    "pairs_considered": 1,
+    "pairs_admitted": 1,
+    "pairs_refused": 0,
+    "pairs_suppressed_by_subject_anchor": 0,
+    "equal_comparisons": 0,
+    "different_comparisons": 1,
+    "findings_inserted": 1,
+    "engineering_complete": true,
+    "engineering_gap_reason": null,
+    "related_page_pairs": 1,
+    "refusal_counts": {},
+    "cross_revision_status": "not_applicable",
+    "cross_revision_pairs_considered": 0,
+    "cross_revision_pairs_admitted": 0,
+    "cross_revision_refusal_counts": {},
+    "cross_view_status": "not_applicable",
+    "cross_view_pairs_considered": 0,
+    "cross_view_pairs_admitted": 0,
+    "cross_view_refusal_counts": {},
+    "ocr_observations": 0
+   },
+   "run_id": "run-20261101-085251-2b47f4c3",
+   "stage_seconds": {
+    "extract": 0.707,
+    "index": 1.427,
+    "detect": 1.293
+   },
+   "elapsed_seconds": 4.354,
+   "started_at": "2026-11-01T08:52:50.931674+00:00",
+   "verdict": {
+    "case": "case4_detail_to_parent",
+    "title": "Detail sheet compared with the plan that calls it out",
+    "expected_outcome": "different",
+    "observed_outcome": "different",
+    "expected_values_mm": [
+     2000,
+     2100
+    ],
+    "observed_values_mm": [
+     2000.0,
+     2100.0
+    ],
+    "comparison_count": 1,
+    "finding_count": 1,
+    "expect_findings": 1,
+    "admitted_as_expected": true,
+    "values_match_ground_truth": true,
+    "finding_count_matches": true,
+    "pass": true
+   },
+   "ground_truth": {
+    "title": "Detail sheet compared with the plan that calls it out",
+    "drawings": [
+     "21031-TC-902-20000-1-01",
+     "21031-TC-902-20000-1-02"
+    ],
+    "subject": "TYPELEVEL:Z1",
+    "property": "marked_element_extent",
+    "expected_values_mm": [
+     2000,
+     2100
+    ],
+    "expect_admitted": true,
+    "expect_outcome": "different",
+    "expect_findings": 1,
+    "independent_justification": "The plan prints a callout to the detail sheet, and both sheets print the same element mark at the same scale with different extents. The detail-to-parent relationship is asserted only by that callout; the engine has no detail-parent property binding of its own."
+   }
+  },
+  "case5_cross_revision": {
+   "pages": 2,
+   "identities": 2,
+   "annotation_status": {
+    "observed": 12
+   },
+   "chain_status": {
+    "validated": 4
+   },
+   "relationships": {
+    "identity_of_page": 2,
+    "shared_element_mark": 1
+   },
+   "ocr_annotations": 0,
+   "comparisons": [
+    {
+     "state": "comparable_different",
+     "pipeline": "v1_cross_revision",
+     "scope": "cross_revision_type_level",
+     "element_identifier": "COLUMN TYPE S2",
+     "property_name": "cross_section_width",
+     "source_value": 500.0,
+     "target_value": 550.0,
+     "source_page": "0c9610f5c8bd607078831d6b0aedbcf7d9704983d2256848c1ad5d4f0bf101d6",
+     "target_page": "7ad5fcbfa2d33265b070f4082eae98c66e59df3e037710f7b9df0048d1e346e9",
+     "source_identifier": "21031-TC-902-20000-1-11",
+     "target_identifier": "21031-TC-902-20000-1-11",
+     "evidence_authority": "verified_native",
+     "delta": 50.0
+    },
+    {
+     "state": "comparable_different",
+     "pipeline": "v1_cross_revision",
+     "scope": "cross_revision_type_level",
+     "element_identifier": "COLUMN TYPE S2",
+     "property_name": "cross_section_depth",
+     "source_value": 500.0,
+     "target_value": 550.0,
+     "source_page": "0c9610f5c8bd607078831d6b0aedbcf7d9704983d2256848c1ad5d4f0bf101d6",
+     "target_page": "7ad5fcbfa2d33265b070f4082eae98c66e59df3e037710f7b9df0048d1e346e9",
+     "source_identifier": "21031-TC-902-20000-1-11",
+     "target_identifier": "21031-TC-902-20000-1-11",
+     "evidence_authority": "verified_native",
+     "delta": 50.0
+    }
+   ],
+   "comparison_counts": {
+    "total": 2,
+    "equal": 0,
+    "different": 2,
+    "by_pipeline": {
+     "v1_cross_revision": 2
+    }
+   },
+   "findings": [
+    {
+     "visual_finding_id": 1,
+     "category": "revision_dimension_change",
+     "severity": "inquiry",
+     "title_is": "Breyting á málsetningu milli teikningaútgáfa (breidd) — gerðarstig",
+     "review_status": "unreviewed"
+    },
+    {
+     "visual_finding_id": 2,
+     "category": "revision_dimension_change",
+     "severity": "inquiry",
+     "title_is": "Breyting á málsetningu milli teikningaútgáfa (dýpt) — gerðarstig",
+     "review_status": "unreviewed"
+    }
+   ],
+   "native_comparison": {
+    "status": "completed",
+    "version": "1.12.0",
+    "pairs_considered": 2,
+    "pairs_admitted": 2,
+    "pairs_refused": 0,
+    "pairs_suppressed_by_subject_anchor": 0,
+    "equal_comparisons": 0,
+    "different_comparisons": 2,
+    "findings_inserted": 2,
+    "engineering_complete": true,
+    "engineering_gap_reason": null,
+    "related_page_pairs": 1,
+    "refusal_counts": {},
+    "cross_revision_status": "completed",
+    "cross_revision_pairs_considered": 2,
+    "cross_revision_pairs_admitted": 2,
+    "cross_revision_refusal_counts": {},
+    "cross_view_status": "not_applicable",
+    "cross_view_pairs_considered": 0,
+    "cross_view_pairs_admitted": 0,
+    "cross_view_refusal_counts": {},
+    "ocr_observations": 0
+   },
+   "run_id": "run-20261101-085256-d60e22eb",
+   "stage_seconds": {
+    "extract": 0.623,
+    "index": 1.17,
+    "detect": 1.318
+   },
+   "elapsed_seconds": 3.868,
+   "started_at": "2026-11-01T08:52:55.342029+00:00",
+   "verdict": {
+    "case": "case5_cross_revision",
+    "title": "Changed value between two identified revisions of one drawing",
+    "expected_outcome": "different",
+    "observed_outcome": "different",
+    "expected_values_mm": [
+     500,
+     550
+    ],
+    "observed_values_mm": [
+     500.0,
+     550.0
+    ],
+    "comparison_count": 2,
+    "finding_count": 2,
+    "expect_findings": 2,
+    "admitted_as_expected": true,
+    "values_match_ground_truth": true,
+    "finding_count_matches": true,
+    "pass": true
+   },
+   "ground_truth": {
+    "title": "Changed value between two identified revisions of one drawing",
+    "drawings": [
+     "21031-TC-902-20000-1-11"
+    ],
+    "subject": "COLUMN TYPE S2",
+    "property": "cross_section_width",
+    "expected_values_mm": [
+     500,
+     550
+    ],
+    "expect_admitted": true,
+    "expect_outcome": "different",
+    "expect_findings": 2,
+    "independent_justification": "The same printed drawing number, project and element mark appear with two distinct complete issue letters; revision B prints 550 mm where revision A prints 500 mm. That is a revision difference."
+   }
+  },
+  "case6_distinct_subjects": {
+   "pages": 2,
+   "identities": 2,
+   "annotation_status": {
+    "supported": 2
+   },
+   "chain_status": {},
+   "relationships": {
+    "drawing_references_drawing": 2,
+    "identity_of_page": 2,
+    "marker_belongs_to_drawing": 2,
+    "marker_points_to_drawing": 2
+   },
+   "ocr_annotations": 0,
+   "comparisons": [],
+   "comparison_counts": {
+    "total": 0,
+    "equal": 0,
+    "different": 0,
+    "by_pipeline": {}
+   },
+   "findings": [],
+   "native_comparison": {
+    "status": "completed",
+    "version": "1.12.0",
+    "pairs_considered": 0,
+    "pairs_admitted": 0,
+    "pairs_refused": 0,
+    "pairs_suppressed_by_subject_anchor": 0,
+    "equal_comparisons": 0,
+    "different_comparisons": 0,
+    "findings_inserted": 0,
+    "engineering_complete": false,
+    "engineering_gap_reason": "no_comparable_subjects",
+    "related_page_pairs": 1,
+    "refusal_counts": {},
+    "cross_revision_status": "not_applicable",
+    "cross_revision_pairs_considered": 0,
+    "cross_revision_pairs_admitted": 0,
+    "cross_revision_refusal_counts": {},
+    "cross_view_status": "not_applicable",
+    "cross_view_pairs_considered": 0,
+    "cross_view_pairs_admitted": 0,
+    "cross_view_refusal_counts": {},
+    "ocr_observations": 0
+   },
+   "run_id": "run-20261101-085259-e5239007",
+   "stage_seconds": {
+    "extract": 0.713,
+    "index": 1.253,
+    "detect": 1.201
+   },
+   "elapsed_seconds": 3.871,
+   "started_at": "2026-11-01T08:52:59.262113+00:00",
+   "verdict": {
+    "case": "case6_distinct_subjects",
+    "title": "Similar geometry, two different physical subjects",
+    "expected_outcome": "no_subject_match",
+    "observed_outcome": "no_comparison",
+    "expected_values_mm": [
+     2000,
+     2100
+    ],
+    "observed_values_mm": [],
+    "comparison_count": 0,
+    "finding_count": 0,
+    "expect_findings": 0,
+    "admitted_as_expected": true,
+    "values_match_ground_truth": false,
+    "finding_count_matches": true,
+    "pass": true
+   },
+   "ground_truth": {
+    "title": "Similar geometry, two different physical subjects",
+    "drawings": [
+     "21031-TC-902-20000-1-01",
+     "21031-TC-902-20000-1-05"
+    ],
+    "subject": "TYPELEVEL:Z1 vs TYPELEVEL:U4",
+    "property": "marked_element_extent",
+    "expected_values_mm": [
+     2000,
+     2100
+    ],
+    "expect_admitted": false,
+    "expect_outcome": "no_subject_match",
+    "expect_findings": 0,
+    "independent_justification": "Z1 and U4 are different printed element marks and therefore different column types. Proximity and a similar drawn size do not make them one subject; comparing them would fabricate a conflict."
+   }
+  },
+  "case7_insufficient_evidence": {
+   "pages": 2,
+   "identities": 2,
+   "annotation_status": {
+    "ambiguous": 1,
+    "supported": 1
+   },
+   "chain_status": {},
+   "relationships": {
+    "drawing_references_drawing": 2,
+    "identity_of_page": 2,
+    "marker_belongs_to_drawing": 2,
+    "marker_points_to_drawing": 2
+   },
+   "ocr_annotations": 0,
+   "comparisons": [],
+   "comparison_counts": {
+    "total": 0,
+    "equal": 0,
+    "different": 0,
+    "by_pipeline": {}
+   },
+   "findings": [],
+   "native_comparison": {
+    "status": "completed",
+    "version": "1.12.0",
+    "pairs_considered": 0,
+    "pairs_admitted": 0,
+    "pairs_refused": 0,
+    "pairs_suppressed_by_subject_anchor": 0,
+    "equal_comparisons": 0,
+    "different_comparisons": 0,
+    "findings_inserted": 0,
+    "engineering_complete": false,
+    "engineering_gap_reason": "no_comparable_subjects",
+    "related_page_pairs": 1,
+    "refusal_counts": {},
+    "cross_revision_status": "not_applicable",
+    "cross_revision_pairs_considered": 0,
+    "cross_revision_pairs_admitted": 0,
+    "cross_revision_refusal_counts": {},
+    "cross_view_status": "not_applicable",
+    "cross_view_pairs_considered": 0,
+    "cross_view_pairs_admitted": 0,
+    "cross_view_refusal_counts": {},
+    "ocr_observations": 0
+   },
+   "run_id": "run-20261101-085304-e3efb60b",
+   "stage_seconds": {
+    "extract": 0.695,
+    "index": 1.235,
+    "detect": 1.089
+   },
+   "elapsed_seconds": 4.034,
+   "started_at": "2026-11-01T08:53:03.183366+00:00",
+   "verdict": {
+    "case": "case7_insufficient_evidence",
+    "title": "No declared scale authority for the drawn span",
+    "expected_outcome": "refused",
+    "observed_outcome": "no_comparison",
+    "expected_values_mm": [
+     2000,
+     2000
+    ],
+    "observed_values_mm": [],
+    "comparison_count": 0,
+    "finding_count": 0,
+    "expect_findings": 0,
+    "admitted_as_expected": true,
+    "values_match_ground_truth": false,
+    "finding_count_matches": true,
+    "pass": true
+   },
+   "ground_truth": {
+    "title": "No declared scale authority for the drawn span",
+    "drawings": [
+     "21031-TC-902-20000-1-01",
+     "21031-TC-902-20000-1-02"
+    ],
+    "subject": "TYPELEVEL:Z1",
+    "property": "marked_element_extent",
+    "expected_values_mm": [
+     2000,
+     2000
+    ],
+    "expect_admitted": false,
+    "expect_outcome": "refused",
+    "expect_findings": 0,
+    "variant": "no_scale",
+    "independent_justification": "Without a declared scale neither printed value can be checked against its drawn span, so no engineering comparison is provable."
+   }
+  },
+  "case8_ocr_only": {
+   "pages": 1,
+   "identities": 1,
+   "annotation_status": {},
+   "chain_status": {},
+   "relationships": {
+    "identity_of_page": 1
+   },
+   "ocr_annotations": 0,
+   "comparisons": [],
+   "comparison_counts": {
+    "total": 0,
+    "equal": 0,
+    "different": 0,
+    "by_pipeline": {}
+   },
+   "findings": [],
+   "native_comparison": {
+    "status": "completed",
+    "version": "1.12.0",
+    "pairs_considered": 0,
+    "pairs_admitted": 0,
+    "pairs_refused": 0,
+    "pairs_suppressed_by_subject_anchor": 0,
+    "equal_comparisons": 0,
+    "different_comparisons": 0,
+    "findings_inserted": 0,
+    "engineering_complete": true,
+    "engineering_gap_reason": null,
+    "related_page_pairs": 0,
+    "refusal_counts": {},
+    "cross_revision_status": "not_applicable",
+    "cross_revision_pairs_considered": 0,
+    "cross_revision_pairs_admitted": 0,
+    "cross_revision_refusal_counts": {},
+    "cross_view_status": "not_applicable",
+    "cross_view_pairs_considered": 0,
+    "cross_view_pairs_admitted": 0,
+    "cross_view_refusal_counts": {},
+    "ocr_observations": 0
+   },
+   "run_id": "run-20261101-085307-4b8ae940",
+   "stage_seconds": {
+    "extract": 0.614,
+    "index": 6.015,
+    "detect": 1.114
+   },
+   "elapsed_seconds": 8.506,
+   "started_at": "2026-11-01T08:53:07.271005+00:00",
+   "verdict": {
+    "case": "case8_ocr_only",
+    "title": "Raster-only printed value",
+    "expected_outcome": "refused",
+    "observed_outcome": "no_comparison",
+    "expected_values_mm": [
+     1500
+    ],
+    "observed_values_mm": [],
+    "comparison_count": 0,
+    "finding_count": 0,
+    "expect_findings": 0,
+    "admitted_as_expected": true,
+    "values_match_ground_truth": false,
+    "finding_count_matches": true,
+    "pass": true
+   },
+   "ground_truth": {
+    "title": "Raster-only printed value",
+    "drawings": [
+     "21031-TC-902-20000-1-21"
+    ],
+    "subject": "TYPELEVEL:V7",
+    "property": "marked_element_extent",
+    "expected_values_mm": [
+     1500
+    ],
+    "expect_admitted": false,
+    "expect_outcome": "refused",
+    "expect_findings": 0,
+    "requires_ocr": true,
+    "independent_justification": "The number exists only as pixels. There is no native dimension line, termination geometry or independent scale evidence, so a text read cannot establish an engineering measurement."
+   }
+  }
+ }
+}

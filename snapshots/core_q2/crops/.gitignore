@@ -1,0 +1,8 @@
+# Local rendered evidence crops of client drawings.
+#
+# These images are rendered from the confidential 17184 reference collection and
+# must never be committed or transmitted. The directory exists so a reviewer can
+# inspect them on the workstation that produced them; only the machine-readable
+# manifest (coordinates, decisions, no image bytes) is versioned.
+*
+!.gitignore

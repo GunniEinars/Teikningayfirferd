@@ -1,0 +1,334 @@
+{
+ "targets": {
+  "ambiguous_footprint_geometry": 10,
+  "mark_labels_not_inside_footprint": 14,
+  "no_eligible_mark_label_on_page": 10,
+  "view_heading_then_cleared": 2
+ },
+ "rows": [
+  {
+   "page": "10c2078958ea",
+   "annotation_key": "71aa6157c3a7",
+   "category": "ambiguous_footprint_geometry",
+   "printed_value": 1600.0,
+   "nearest_eligible_mark_distance_pt": null,
+   "mark_shaped_tokens_inside_footprint": 0,
+   "reason": "deterministic category sample"
+  },
+  {
+   "page": "2d6f37afc966",
+   "annotation_key": "d1bf25d5585d",
+   "category": "ambiguous_footprint_geometry",
+   "printed_value": 119.0,
+   "nearest_eligible_mark_distance_pt": null,
+   "mark_shaped_tokens_inside_footprint": 0,
+   "reason": "deterministic category sample"
+  },
+  {
+   "page": "327c6adedf67",
+   "annotation_key": "0e89b099dfdd",
+   "category": "ambiguous_footprint_geometry",
+   "printed_value": 705.0,
+   "nearest_eligible_mark_distance_pt": null,
+   "mark_shaped_tokens_inside_footprint": 0,
+   "reason": "deterministic category sample"
+  },
+  {
+   "page": "38dc2215a8aa",
+   "annotation_key": "ac0f3a494ed1",
+   "category": "ambiguous_footprint_geometry",
+   "printed_value": 170.0,
+   "nearest_eligible_mark_distance_pt": null,
+   "mark_shaped_tokens_inside_footprint": 0,
+   "reason": "deterministic category sample"
+  },
+  {
+   "page": "403067523817",
+   "annotation_key": "491380f07fb4",
+   "category": "ambiguous_footprint_geometry",
+   "printed_value": 3570.0,
+   "nearest_eligible_mark_distance_pt": null,
+   "mark_shaped_tokens_inside_footprint": 0,
+   "reason": "deterministic category sample"
+  },
+  {
+   "page": "640b705c1a70",
+   "annotation_key": "2ba8a8a44cc4",
+   "category": "ambiguous_footprint_geometry",
+   "printed_value": 1810.0,
+   "nearest_eligible_mark_distance_pt": null,
+   "mark_shaped_tokens_inside_footprint": 0,
+   "reason": "deterministic category sample"
+  },
+  {
+   "page": "69b76928b37b",
+   "annotation_key": "63eb9e8a50af",
+   "category": "ambiguous_footprint_geometry",
+   "printed_value": 170.0,
+   "nearest_eligible_mark_distance_pt": null,
+   "mark_shaped_tokens_inside_footprint": 0,
+   "reason": "deterministic category sample"
+  },
+  {
+   "page": "961d021bfa98",
+   "annotation_key": "135718981c72",
+   "category": "ambiguous_footprint_geometry",
+   "printed_value": 1955.0,
+   "nearest_eligible_mark_distance_pt": null,
+   "mark_shaped_tokens_inside_footprint": 0,
+   "reason": "deterministic category sample"
+  },
+  {
+   "page": "b37dd76d389d",
+   "annotation_key": "080c22016ba2",
+   "category": "ambiguous_footprint_geometry",
+   "printed_value": 825.0,
+   "nearest_eligible_mark_distance_pt": null,
+   "mark_shaped_tokens_inside_footprint": 0,
+   "reason": "deterministic category sample"
+  },
+  {
+   "page": "b91833e1e261",
+   "annotation_key": "69b7270f158a",
+   "category": "ambiguous_footprint_geometry",
+   "printed_value": 705.0,
+   "nearest_eligible_mark_distance_pt": null,
+   "mark_shaped_tokens_inside_footprint": 0,
+   "reason": "deterministic category sample"
+  },
+  {
+   "page": "10c2078958ea",
+   "annotation_key": "03d12444e04a",
+   "category": "mark_labels_not_inside_footprint",
+   "printed_value": 400.0,
+   "nearest_eligible_mark_distance_pt": 22.73,
+   "mark_shaped_tokens_inside_footprint": 0,
+   "reason": "closest eligible mark is 22.7 pt from the footprint"
+  },
+  {
+   "page": "eee7b27e2c7a",
+   "annotation_key": "24b6eceb2eb9",
+   "category": "mark_labels_not_inside_footprint",
+   "printed_value": 400.0,
+   "nearest_eligible_mark_distance_pt": 22.73,
+   "mark_shaped_tokens_inside_footprint": 0,
+   "reason": "closest eligible mark is 22.7 pt from the footprint"
+  },
+  {
+   "page": "ca0bded968a3",
+   "annotation_key": "8c05fb2d208c",
+   "category": "mark_labels_not_inside_footprint",
+   "printed_value": 400.0,
+   "nearest_eligible_mark_distance_pt": 22.73,
+   "mark_shaped_tokens_inside_footprint": 0,
+   "reason": "closest eligible mark is 22.7 pt from the footprint"
+  },
+  {
+   "page": "33ede0f1dab7",
+   "annotation_key": "dcd7a7df7f5e",
+   "category": "mark_labels_not_inside_footprint",
+   "printed_value": 400.0,
+   "nearest_eligible_mark_distance_pt": 22.73,
+   "mark_shaped_tokens_inside_footprint": 0,
+   "reason": "closest eligible mark is 22.7 pt from the footprint"
+  },
+  {
+   "page": "b37dd76d389d",
+   "annotation_key": "07a4ca4c27db",
+   "category": "mark_labels_not_inside_footprint",
+   "printed_value": 555.0,
+   "nearest_eligible_mark_distance_pt": 102.102,
+   "mark_shaped_tokens_inside_footprint": 0,
+   "reason": "closest eligible mark is 102.1 pt from the footprint"
+  },
+  {
+   "page": "2d6f37afc966",
+   "annotation_key": "5729edf0f067",
+   "category": "mark_labels_not_inside_footprint",
+   "printed_value": 1200.0,
+   "nearest_eligible_mark_distance_pt": 127.498,
+   "mark_shaped_tokens_inside_footprint": 0,
+   "reason": "closest eligible mark is 127.5 pt from the footprint"
+  },
+  {
+   "page": "961d021bfa98",
+   "annotation_key": "c19f95b1c677",
+   "category": "mark_labels_not_inside_footprint",
+   "printed_value": 1200.0,
+   "nearest_eligible_mark_distance_pt": 152.487,
+   "mark_shaped_tokens_inside_footprint": 0,
+   "reason": "closest eligible mark is 152.5 pt from the footprint"
+  },
+  {
+   "page": "c8f85d6dae68",
+   "annotation_key": "70e204f7c6b9",
+   "category": "mark_labels_not_inside_footprint",
+   "printed_value": 5670.0,
+   "nearest_eligible_mark_distance_pt": 228.195,
+   "mark_shaped_tokens_inside_footprint": 0,
+   "reason": "closest eligible mark is 228.2 pt from the footprint"
+  },
+  {
+   "page": "640b705c1a70",
+   "annotation_key": "2470ebd72e97",
+   "category": "mark_labels_not_inside_footprint",
+   "printed_value": 2010.0,
+   "nearest_eligible_mark_distance_pt": 316.151,
+   "mark_shaped_tokens_inside_footprint": 1,
+   "reason": "closest eligible mark is 316.2 pt from the footprint"
+  },
+  {
+   "page": "38dc2215a8aa",
+   "annotation_key": "6f06d6ada0ef",
+   "category": "mark_labels_not_inside_footprint",
+   "printed_value": 150.0,
+   "nearest_eligible_mark_distance_pt": 460.317,
+   "mark_shaped_tokens_inside_footprint": 0,
+   "reason": "closest eligible mark is 460.3 pt from the footprint"
+  },
+  {
+   "page": "aa1838c8ee6a",
+   "annotation_key": "4ea2f2b3501a",
+   "category": "mark_labels_not_inside_footprint",
+   "printed_value": 1145.0,
+   "nearest_eligible_mark_distance_pt": 967.451,
+   "mark_shaped_tokens_inside_footprint": 0,
+   "reason": "closest eligible mark is 967.5 pt from the footprint"
+  },
+  {
+   "page": "10c2078958ea",
+   "annotation_key": "f71553930e36",
+   "category": "mark_labels_not_inside_footprint",
+   "printed_value": 400.0,
+   "nearest_eligible_mark_distance_pt": 22.73,
+   "mark_shaped_tokens_inside_footprint": 0,
+   "reason": "closest eligible mark is 22.7 pt from the footprint"
+  },
+  {
+   "page": "ca0bded968a3",
+   "annotation_key": "2c7deec2cd93",
+   "category": "mark_labels_not_inside_footprint",
+   "printed_value": 400.0,
+   "nearest_eligible_mark_distance_pt": 22.731,
+   "mark_shaped_tokens_inside_footprint": 0,
+   "reason": "closest eligible mark is 22.7 pt from the footprint"
+  },
+  {
+   "page": "ca0bded968a3",
+   "annotation_key": "4b5df3369ab8",
+   "category": "mark_labels_not_inside_footprint",
+   "printed_value": 400.0,
+   "nearest_eligible_mark_distance_pt": 22.731,
+   "mark_shaped_tokens_inside_footprint": 0,
+   "reason": "closest eligible mark is 22.7 pt from the footprint"
+  },
+  {
+   "page": "327c6adedf67",
+   "annotation_key": "73f4846c217c",
+   "category": "no_eligible_mark_label_on_page",
+   "printed_value": 1410.0,
+   "nearest_eligible_mark_distance_pt": null,
+   "mark_shaped_tokens_inside_footprint": 2,
+   "reason": "deterministic category sample"
+  },
+  {
+   "page": "b91833e1e261",
+   "annotation_key": "34fac0fdbb7c",
+   "category": "no_eligible_mark_label_on_page",
+   "printed_value": 1410.0,
+   "nearest_eligible_mark_distance_pt": null,
+   "mark_shaped_tokens_inside_footprint": 2,
+   "reason": "deterministic category sample"
+  },
+  {
+   "page": "0fb42f3ce121",
+   "annotation_key": "03238deb106a",
+   "category": "no_eligible_mark_label_on_page",
+   "printed_value": 400.0,
+   "nearest_eligible_mark_distance_pt": null,
+   "mark_shaped_tokens_inside_footprint": 0,
+   "reason": "deterministic category sample"
+  },
+  {
+   "page": "2f30854c8b93",
+   "annotation_key": "0293cb6af5af",
+   "category": "no_eligible_mark_label_on_page",
+   "printed_value": 1200.0,
+   "nearest_eligible_mark_distance_pt": null,
+   "mark_shaped_tokens_inside_footprint": 0,
+   "reason": "deterministic category sample"
+  },
+  {
+   "page": "35190b0a9681",
+   "annotation_key": "8778cb3a8aaf",
+   "category": "no_eligible_mark_label_on_page",
+   "printed_value": 200.0,
+   "nearest_eligible_mark_distance_pt": null,
+   "mark_shaped_tokens_inside_footprint": 0,
+   "reason": "deterministic category sample"
+  },
+  {
+   "page": "5a46b900cefa",
+   "annotation_key": "13c931cfa5fc",
+   "category": "no_eligible_mark_label_on_page",
+   "printed_value": 225.0,
+   "nearest_eligible_mark_distance_pt": null,
+   "mark_shaped_tokens_inside_footprint": 0,
+   "reason": "deterministic category sample"
+  },
+  {
+   "page": "69b76928b37b",
+   "annotation_key": "09069bde80ed",
+   "category": "no_eligible_mark_label_on_page",
+   "printed_value": 150.0,
+   "nearest_eligible_mark_distance_pt": null,
+   "mark_shaped_tokens_inside_footprint": 0,
+   "reason": "deterministic category sample"
+  },
+  {
+   "page": "863b58c1857a",
+   "annotation_key": "0462bd184169",
+   "category": "no_eligible_mark_label_on_page",
+   "printed_value": 200.0,
+   "nearest_eligible_mark_distance_pt": null,
+   "mark_shaped_tokens_inside_footprint": 0,
+   "reason": "deterministic category sample"
+  },
+  {
+   "page": "8bb72c394138",
+   "annotation_key": "c17a3f984682",
+   "category": "no_eligible_mark_label_on_page",
+   "printed_value": 140.0,
+   "nearest_eligible_mark_distance_pt": null,
+   "mark_shaped_tokens_inside_footprint": 0,
+   "reason": "deterministic category sample"
+  },
+  {
+   "page": "c0dd638bec9a",
+   "annotation_key": "1fceebb712c6",
+   "category": "no_eligible_mark_label_on_page",
+   "printed_value": 80.0,
+   "nearest_eligible_mark_distance_pt": null,
+   "mark_shaped_tokens_inside_footprint": 0,
+   "reason": "deterministic category sample"
+  },
+  {
+   "page": "863b58c1857a",
+   "annotation_key": "114d94dc7949",
+   "category": "view_heading_then_cleared",
+   "printed_value": 400.0,
+   "nearest_eligible_mark_distance_pt": null,
+   "mark_shaped_tokens_inside_footprint": 0,
+   "reason": "deterministic category sample"
+  },
+  {
+   "page": "863b58c1857a",
+   "annotation_key": "a89283e7dc55",
+   "category": "view_heading_then_cleared",
+   "printed_value": 250.0,
+   "nearest_eligible_mark_distance_pt": null,
+   "mark_shaped_tokens_inside_footprint": 0,
+   "reason": "deterministic category sample"
+  }
+ ]
+}

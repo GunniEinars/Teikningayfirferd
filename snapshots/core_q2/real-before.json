@@ -1,0 +1,23 @@
+{
+ "run_id": "run-20261101-080138-03ba1911",
+ "rule": "HEAD (pre-CORE-Q2)",
+ "annotation_status": {
+  "ambiguous": 997,
+  "observed": 217,
+  "partial": 5,
+  "refused": 162,
+  "supported": 1602
+ },
+ "annotations_total": 2983,
+ "subjects": 53,
+ "comparisons_by_state": {
+  "comparable_equal": 13
+ },
+ "findings": 0,
+ "timing_s": {
+  "extract": 6.936,
+  "index": 26.001,
+  "detect": 0.404,
+  "total": 33.341
+ }
+}

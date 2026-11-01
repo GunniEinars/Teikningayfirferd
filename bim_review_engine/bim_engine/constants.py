@@ -110,7 +110,12 @@ SCHEMA_VERSION = 18
 # decides the measured span when the located termination geometry reproduces the
 # printed value at the declared scale (dimension-annotation rule 2.7.0). Existing
 # indexes must be re-queued so no page keeps a span measured from stroke ends.
-INDEX_RULE_VERSION = "2.7.1"
+# v2.7.2 (CORE-Q2) makes the printed-mark subject rule fail closed when more than
+# one *different* printed element mark is admissible inside the same measured
+# closed footprint. The nearest label is no longer promoted to a subject
+# (dimension-annotation rule 2.8.0). Existing indexes must be re-queued so no page
+# keeps a subject chosen from two competing marks.
+INDEX_RULE_VERSION = "2.7.2"
 
 # Semantic version of the Phase 3 discrepancy rule-set. Findings are considered
 # stale when the rule-set version changes; the audit trail of what was evaluated

@@ -1,0 +1,265 @@
+{
+ "counts": {
+  "no_footprint_even_untruncated": 1334,
+  "footprint_without_truncation_effect": 200,
+  "truncation_recovered_footprint": 15,
+  "truncation_recovered_footprint_only": 15
+ },
+ "rows": [
+  {
+   "page": "b37dd76d389d",
+   "annotation_key": "f3b40ca70b8c",
+   "value": 300.0,
+   "category": "no_closed_footprint",
+   "orientation": "H",
+   "footprint": [
+    591.96,
+    1576.28,
+    609.0,
+    1682.0
+   ],
+   "candidate_rectangles": 1,
+   "mark_associated": false,
+   "mark": null,
+   "mark_labels_on_page": 12
+  },
+  {
+   "page": "b37dd76d389d",
+   "annotation_key": "5f70ecac0d1d",
+   "value": 300.0,
+   "category": "no_closed_footprint",
+   "orientation": "H",
+   "footprint": [
+    591.96,
+    1576.28,
+    609.0,
+    1682.0
+   ],
+   "candidate_rectangles": 1,
+   "mark_associated": false,
+   "mark": null,
+   "mark_labels_on_page": 12
+  },
+  {
+   "page": "b37dd76d389d",
+   "annotation_key": "52e8187eb416",
+   "value": 1910.0,
+   "category": "no_closed_footprint",
+   "orientation": "H",
+   "footprint": [
+    609.0,
+    1576.28,
+    717.24,
+    1682.0
+   ],
+   "candidate_rectangles": 3,
+   "mark_associated": false,
+   "mark": null,
+   "mark_labels_on_page": 12
+  },
+  {
+   "page": "b37dd76d389d",
+   "annotation_key": "3a541de676e7",
+   "value": 255.0,
+   "category": "no_closed_footprint",
+   "orientation": "H",
+   "footprint": [
+    974.64,
+    1633.64,
+    989.04,
+    1739.36
+   ],
+   "candidate_rectangles": 1,
+   "mark_associated": false,
+   "mark": null,
+   "mark_labels_on_page": 12
+  },
+  {
+   "page": "b37dd76d389d",
+   "annotation_key": "66681e237c68",
+   "value": 300.0,
+   "category": "no_closed_footprint",
+   "orientation": "H",
+   "footprint": [
+    974.64,
+    1633.64,
+    991.68,
+    1739.36
+   ],
+   "candidate_rectangles": 1,
+   "mark_associated": false,
+   "mark": null,
+   "mark_labels_on_page": 12
+  },
+  {
+   "page": "b37dd76d389d",
+   "annotation_key": "fc6952540a67",
+   "value": 2220.0,
+   "category": "no_closed_footprint",
+   "orientation": "H",
+   "footprint": [
+    974.64,
+    1633.64,
+    1100.52,
+    1739.36
+   ],
+   "candidate_rectangles": 1,
+   "mark_associated": false,
+   "mark": null,
+   "mark_labels_on_page": 12
+  },
+  {
+   "page": "b37dd76d389d",
+   "annotation_key": "76d9404b2c25",
+   "value": 1910.0,
+   "category": "no_closed_footprint",
+   "orientation": "H",
+   "footprint": [
+    991.68,
+    1633.64,
+    1099.92,
+    1739.36
+   ],
+   "candidate_rectangles": 3,
+   "mark_associated": false,
+   "mark": null,
+   "mark_labels_on_page": 12
+  },
+  {
+   "page": "b37dd76d389d",
+   "annotation_key": "0e2f04a0d469",
+   "value": 720.0,
+   "category": "no_closed_footprint",
+   "orientation": "H",
+   "footprint": [
+    1059.72,
+    1498.16,
+    1100.52,
+    1538.96
+   ],
+   "candidate_rectangles": 1,
+   "mark_associated": false,
+   "mark": null,
+   "mark_labels_on_page": 12
+  },
+  {
+   "page": "10c2078958ea",
+   "annotation_key": "998728d6b783",
+   "value": 2510.0,
+   "category": "no_closed_footprint",
+   "orientation": "H",
+   "footprint": [
+    579.484,
+    590.89,
+    721.794,
+    681.608
+   ],
+   "candidate_rectangles": 1,
+   "mark_associated": false,
+   "mark": null,
+   "mark_labels_on_page": 10
+  },
+  {
+   "page": "d3caf8410be4",
+   "annotation_key": "013831518b87",
+   "value": 2025.0,
+   "category": "no_closed_footprint",
+   "orientation": "V",
+   "footprint": [
+    297.077,
+    954.325,
+    309.209,
+    1069.131
+   ],
+   "candidate_rectangles": 1,
+   "mark_associated": false,
+   "mark": null,
+   "mark_labels_on_page": 5
+  },
+  {
+   "page": "a9aa6cf43b14",
+   "annotation_key": "64edc33ee798",
+   "value": 5820.0,
+   "category": "no_closed_footprint",
+   "orientation": "H",
+   "footprint": [
+    439.856,
+    330.187,
+    604.85,
+    501.353
+   ],
+   "candidate_rectangles": 3,
+   "mark_associated": false,
+   "mark": null,
+   "mark_labels_on_page": 0
+  },
+  {
+   "page": "a9aa6cf43b14",
+   "annotation_key": "ab2ea3a2d388",
+   "value": 5820.0,
+   "category": "no_closed_footprint",
+   "orientation": "H",
+   "footprint": [
+    439.856,
+    330.187,
+    604.85,
+    501.353
+   ],
+   "candidate_rectangles": 3,
+   "mark_associated": false,
+   "mark": null,
+   "mark_labels_on_page": 0
+  },
+  {
+   "page": "327c6adedf67",
+   "annotation_key": "872de0f8321d",
+   "value": 1410.0,
+   "category": "no_closed_footprint",
+   "orientation": "V",
+   "footprint": [
+    855.611,
+    1407.394,
+    935.557,
+    1488.479
+   ],
+   "candidate_rectangles": 1,
+   "mark_associated": false,
+   "mark": null,
+   "mark_labels_on_page": 0
+  },
+  {
+   "page": "b91833e1e261",
+   "annotation_key": "4b8bb8e96417",
+   "value": 5820.0,
+   "category": "no_closed_footprint",
+   "orientation": "H",
+   "footprint": [
+    725.744,
+    198.801,
+    1055.732,
+    203.052
+   ],
+   "candidate_rectangles": 3,
+   "mark_associated": false,
+   "mark": null,
+   "mark_labels_on_page": 0
+  },
+  {
+   "page": "b91833e1e261",
+   "annotation_key": "206d782b636f",
+   "value": 1410.0,
+   "category": "no_closed_footprint",
+   "orientation": "V",
+   "footprint": [
+    851.899,
+    202.768,
+    931.844,
+    283.853
+   ],
+   "candidate_rectangles": 1,
+   "mark_associated": false,
+   "mark": null,
+   "mark_labels_on_page": 0
+  }
+ ]
+}

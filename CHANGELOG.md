@@ -4,6 +4,48 @@ Factual version history. Historical benchmark outcomes and limitations are
 preserved as recorded; they are not rewritten. Where a phase produced a report,
 the report file is named.
 
+## CORE-Q2 - ENGINEERING SUBJECT ASSOCIATION AND EVIDENCE RECOVERY (unreleased; 2026-11-01)
+
+Record: `CORE_Q2_SUBJECT_ASSOCIATION_QUALITY_RESULT.md`, `snapshots/core_q2/`.
+One bounded fail-closed correction, no schema/contract/comparator/provider/
+OCR-model/VLM/desktop/installer change and no installed-data access.
+
+- **Two different printed marks in one measured footprint are an ambiguity, not a
+  nearest-label subject.** The printed-mark rule ranked admissible labels by
+  distance to the dimension line and only refused an exact (< 2 pt) tie, so two
+  different marks that both passed containment and the near-edge/line bounds were
+  resolved by "nearest label". The annotation now records an explicit
+  `mark_refusal` (marks, boxes, footprint, reason), keeps its geometric extent
+  evidence and stays unassociated; a duplicated copy of one mark still names one
+  subject. `DIMENSION_ANNOTATION_VERSION` 2.7.0 -> 2.8.0,
+  `INDEX_RULE_VERSION` 2.7.1 -> 2.7.2 so existing indexes re-queue. The reference
+  collection is row-identical: 53 subjects, 13 equal comparisons, 0 findings,
+  0 of 2 983 annotation rows changed.
+- **Exact subject-gap classification.** Replaying the production detector from the
+  persisted page inputs reproduces all 2 983 rows with zero mismatches. Of the
+  1 549 supported annotations without a subject: 1 345 have no closed subject
+  geometry (1 224 no closed rectangle, 92 a rectangle 1-2 pt from the boundaries,
+  18 a page-level rectangle within 1 pt that the boundary-anchored reconstruction
+  did not admit, 15 lost to the candidate window), 74 have no mark in the eligible
+  evidence, 31 measure a different object/property (profile designations on a
+  member length, nested pad/column marks, a view's non-overall extent), 18 are
+  co-equal-footprint ambiguities, 81 remain unproven, and **0** had an extracted
+  mark incorrectly rejected. CORE-Q1's "126 + 54" was re-derived: every one of the
+  54 "candidate present" rows was non-mark text or a profile designation.
+- **Adversarial ground truth.** 11 real-PDF scenes plus 2 rule-level tests through
+  the production extraction/indexing path: safe containment, far/adjacent outside,
+  two subjects, competing marks (baseline failed, now refused), duplicate mark,
+  nested footprint, `/Rotate 90`, adjacent unmarked region, symbol enclosure and a
+  raster-only mark. CORE-Q1 ground truth re-measured through the production bridge:
+  9/9 unchanged.
+- Limitations: no real-world discrepancy; the V-family view label is still
+  admissible as a plan mark; `rectangles_with_axis_bounds` can lose a real footprint
+  side to its `[:12]` candidate window (15 rows, none with a mark); 55 crops
+  rendered and 13 visually inspected, no human engineer review; the single-process
+  full suite was not run (isolated per-file run: 2 679 passed, 4 skipped, 1
+  pre-existing `run_liveness.py: socket` audit failure). Unreleased, not pushed, not
+  independently reviewed.
+
 ## CORE-Q1 - REAL ENGINEERING DETECTION AND COVERAGE IMPROVEMENT (unreleased; 2026-11-01)
 
 Record: `CORE_Q1_ENGINEERING_DETECTION_QUALITY_RESULT.md`, `snapshots/core_q1/`.

@@ -1,0 +1,824 @@
+{
+ "rows": [
+  {
+   "page": "b37dd76d389d",
+   "value": 825.0,
+   "orientation": "H",
+   "candidate_footprints": 4,
+   "per_footprint": [
+    {
+     "footprint": [
+      1464.96,
+      687.68,
+      1511.76,
+      699.56
+     ],
+     "eligible_marks_inside": [],
+     "production_association": false,
+     "mark": null
+    },
+    {
+     "footprint": [
+      1464.96,
+      699.56,
+      1511.76,
+      959.12
+     ],
+     "eligible_marks_inside": [],
+     "production_association": false,
+     "mark": null
+    },
+    {
+     "footprint": [
+      1464.96,
+      425.12,
+      1511.76,
+      687.68
+     ],
+     "eligible_marks_inside": [],
+     "production_association": false,
+     "mark": null
+    },
+    {
+     "footprint": [
+      1464.96,
+      190.04,
+      1511.76,
+      413.24
+     ],
+     "eligible_marks_inside": [],
+     "production_association": false,
+     "mark": null
+    }
+   ]
+  },
+  {
+   "page": "38dc2215a8aa",
+   "value": 170.0,
+   "orientation": "H",
+   "candidate_footprints": 5,
+   "per_footprint": [
+    {
+     "footprint": [
+      998.4,
+      1368.08,
+      1094.76,
+      1378.52
+     ],
+     "eligible_marks_inside": [],
+     "production_association": false,
+     "mark": null
+    },
+    {
+     "footprint": [
+      998.4,
+      1367.12,
+      1094.76,
+      1378.52
+     ],
+     "eligible_marks_inside": [],
+     "production_association": false,
+     "mark": null
+    },
+    {
+     "footprint": [
+      998.4,
+      1368.08,
+      1094.76,
+      1377.68
+     ],
+     "eligible_marks_inside": [],
+     "production_association": false,
+     "mark": null
+    },
+    {
+     "footprint": [
+      998.4,
+      1367.12,
+      1094.76,
+      1377.68
+     ],
+     "eligible_marks_inside": [],
+     "production_association": false,
+     "mark": null
+    },
+    {
+     "footprint": [
+      998.4,
+      1446.68,
+      1094.76,
+      1457.12
+     ],
+     "eligible_marks_inside": [],
+     "production_association": false,
+     "mark": null
+    }
+   ]
+  },
+  {
+   "page": "38dc2215a8aa",
+   "value": 170.0,
+   "orientation": "H",
+   "candidate_footprints": 5,
+   "per_footprint": [
+    {
+     "footprint": [
+      998.4,
+      1720.52,
+      1094.76,
+      1730.96
+     ],
+     "eligible_marks_inside": [],
+     "production_association": false,
+     "mark": null
+    },
+    {
+     "footprint": [
+      998.4,
+      1719.68,
+      1094.76,
+      1730.96
+     ],
+     "eligible_marks_inside": [],
+     "production_association": false,
+     "mark": null
+    },
+    {
+     "footprint": [
+      998.4,
+      1720.52,
+      1094.76,
+      1730.12
+     ],
+     "eligible_marks_inside": [],
+     "production_association": false,
+     "mark": null
+    },
+    {
+     "footprint": [
+      998.4,
+      1719.68,
+      1094.76,
+      1730.12
+     ],
+     "eligible_marks_inside": [],
+     "production_association": false,
+     "mark": null
+    },
+    {
+     "footprint": [
+      998.4,
+      1799.12,
+      1094.76,
+      1809.56
+     ],
+     "eligible_marks_inside": [],
+     "production_association": false,
+     "mark": null
+    }
+   ]
+  },
+  {
+   "page": "69b76928b37b",
+   "value": 170.0,
+   "orientation": "H",
+   "candidate_footprints": 4,
+   "per_footprint": [
+    {
+     "footprint": [
+      1203.24,
+      1769.48,
+      1299.6,
+      1779.92
+     ],
+     "eligible_marks_inside": [],
+     "production_association": false,
+     "mark": null
+    },
+    {
+     "footprint": [
+      1203.24,
+      1768.64,
+      1299.6,
+      1779.92
+     ],
+     "eligible_marks_inside": [],
+     "production_association": false,
+     "mark": null
+    },
+    {
+     "footprint": [
+      1203.24,
+      1769.48,
+      1299.6,
+      1779.08
+     ],
+     "eligible_marks_inside": [],
+     "production_association": false,
+     "mark": null
+    },
+    {
+     "footprint": [
+      1203.24,
+      1768.64,
+      1299.6,
+      1779.08
+     ],
+     "eligible_marks_inside": [],
+     "production_association": false,
+     "mark": null
+    }
+   ]
+  },
+  {
+   "page": "10c2078958ea",
+   "value": 1600.0,
+   "orientation": "V",
+   "candidate_footprints": 2,
+   "per_footprint": [
+    {
+     "footprint": [
+      579.484,
+      590.89,
+      721.794,
+      681.608
+     ],
+     "eligible_marks_inside": [],
+     "production_association": false,
+     "mark": null
+    },
+    {
+     "footprint": [
+      579.484,
+      590.89,
+      721.798,
+      681.608
+     ],
+     "eligible_marks_inside": [],
+     "production_association": false,
+     "mark": null
+    }
+   ]
+  },
+  {
+   "page": "2d6f37afc966",
+   "value": 119.0,
+   "orientation": "H",
+   "candidate_footprints": 2,
+   "per_footprint": [
+    {
+     "footprint": [
+      1051.748,
+      305.72,
+      1058.552,
+      310.71
+     ],
+     "eligible_marks_inside": [],
+     "production_association": false,
+     "mark": null
+    },
+    {
+     "footprint": [
+      1051.748,
+      305.72,
+      1058.552,
+      311.543
+     ],
+     "eligible_marks_inside": [],
+     "production_association": false,
+     "mark": null
+    }
+   ]
+  },
+  {
+   "page": "640b705c1a70",
+   "value": 1955.0,
+   "orientation": "H",
+   "candidate_footprints": 2,
+   "per_footprint": [
+    {
+     "footprint": [
+      1619.068,
+      1378.74,
+      1729.916,
+      1505.746
+     ],
+     "eligible_marks_inside": [],
+     "production_association": false,
+     "mark": null
+    },
+    {
+     "footprint": [
+      1619.068,
+      1378.855,
+      1729.916,
+      1505.746
+     ],
+     "eligible_marks_inside": [],
+     "production_association": false,
+     "mark": null
+    }
+   ]
+  },
+  {
+   "page": "640b705c1a70",
+   "value": 190.0,
+   "orientation": "H",
+   "candidate_footprints": 2,
+   "per_footprint": [
+    {
+     "footprint": [
+      1729.916,
+      1378.74,
+      1740.688,
+      1505.743
+     ],
+     "eligible_marks_inside": [],
+     "production_association": false,
+     "mark": null
+    },
+    {
+     "footprint": [
+      1729.916,
+      1378.74,
+      1740.688,
+      1505.746
+     ],
+     "eligible_marks_inside": [],
+     "production_association": false,
+     "mark": null
+    }
+   ]
+  },
+  {
+   "page": "640b705c1a70",
+   "value": 1810.0,
+   "orientation": "H",
+   "candidate_footprints": 2,
+   "per_footprint": [
+    {
+     "footprint": [
+      1740.688,
+      1378.74,
+      1843.312,
+      1491.581
+     ],
+     "eligible_marks_inside": [],
+     "production_association": false,
+     "mark": null
+    },
+    {
+     "footprint": [
+      1740.688,
+      1378.783,
+      1843.312,
+      1491.581
+     ],
+     "eligible_marks_inside": [],
+     "production_association": false,
+     "mark": null
+    }
+   ]
+  },
+  {
+   "page": "640b705c1a70",
+   "value": 1810.0,
+   "orientation": "H",
+   "candidate_footprints": 4,
+   "per_footprint": [
+    {
+     "footprint": [
+      1854.083,
+      1378.74,
+      1956.71,
+      1491.581
+     ],
+     "eligible_marks_inside": [],
+     "production_association": false,
+     "mark": null
+    },
+    {
+     "footprint": [
+      1854.083,
+      1378.74,
+      1956.71,
+      1492.148
+     ],
+     "eligible_marks_inside": [],
+     "production_association": false,
+     "mark": null
+    },
+    {
+     "footprint": [
+      1854.083,
+      1378.783,
+      1956.71,
+      1491.581
+     ],
+     "eligible_marks_inside": [],
+     "production_association": false,
+     "mark": null
+    },
+    {
+     "footprint": [
+      1854.083,
+      1378.783,
+      1956.71,
+      1492.148
+     ],
+     "eligible_marks_inside": [],
+     "production_association": false,
+     "mark": null
+    }
+   ]
+  },
+  {
+   "page": "961d021bfa98",
+   "value": 1955.0,
+   "orientation": "H",
+   "candidate_footprints": 2,
+   "per_footprint": [
+    {
+     "footprint": [
+      241.692,
+      1384.519,
+      352.541,
+      1511.525
+     ],
+     "eligible_marks_inside": [],
+     "production_association": false,
+     "mark": null
+    },
+    {
+     "footprint": [
+      241.692,
+      1384.634,
+      352.541,
+      1511.525
+     ],
+     "eligible_marks_inside": [],
+     "production_association": false,
+     "mark": null
+    }
+   ]
+  },
+  {
+   "page": "961d021bfa98",
+   "value": 190.0,
+   "orientation": "H",
+   "candidate_footprints": 2,
+   "per_footprint": [
+    {
+     "footprint": [
+      352.541,
+      1384.519,
+      363.312,
+      1511.522
+     ],
+     "eligible_marks_inside": [],
+     "production_association": false,
+     "mark": null
+    },
+    {
+     "footprint": [
+      352.541,
+      1384.519,
+      363.312,
+      1511.525
+     ],
+     "eligible_marks_inside": [],
+     "production_association": false,
+     "mark": null
+    }
+   ]
+  },
+  {
+   "page": "961d021bfa98",
+   "value": 1810.0,
+   "orientation": "H",
+   "candidate_footprints": 2,
+   "per_footprint": [
+    {
+     "footprint": [
+      363.312,
+      1384.519,
+      465.936,
+      1497.36
+     ],
+     "eligible_marks_inside": [],
+     "production_association": false,
+     "mark": null
+    },
+    {
+     "footprint": [
+      363.312,
+      1384.562,
+      465.936,
+      1497.36
+     ],
+     "eligible_marks_inside": [],
+     "production_association": false,
+     "mark": null
+    }
+   ]
+  },
+  {
+   "page": "961d021bfa98",
+   "value": 1810.0,
+   "orientation": "H",
+   "candidate_footprints": 4,
+   "per_footprint": [
+    {
+     "footprint": [
+      476.708,
+      1384.519,
+      579.334,
+      1497.36
+     ],
+     "eligible_marks_inside": [],
+     "production_association": false,
+     "mark": null
+    },
+    {
+     "footprint": [
+      476.708,
+      1384.519,
+      579.334,
+      1497.927
+     ],
+     "eligible_marks_inside": [],
+     "production_association": false,
+     "mark": null
+    },
+    {
+     "footprint": [
+      476.708,
+      1384.562,
+      579.334,
+      1497.36
+     ],
+     "eligible_marks_inside": [],
+     "production_association": false,
+     "mark": null
+    },
+    {
+     "footprint": [
+      476.708,
+      1384.562,
+      579.334,
+      1497.927
+     ],
+     "eligible_marks_inside": [],
+     "production_association": false,
+     "mark": null
+    }
+   ]
+  },
+  {
+   "page": "d4b110039e7c",
+   "value": 1045.0,
+   "orientation": "V",
+   "candidate_footprints": 2,
+   "per_footprint": [
+    {
+     "footprint": [
+      601.276,
+      289.946,
+      629.616,
+      438.072
+     ],
+     "eligible_marks_inside": [],
+     "production_association": false,
+     "mark": null
+    },
+    {
+     "footprint": [
+      601.267,
+      289.946,
+      629.616,
+      438.072
+     ],
+     "eligible_marks_inside": [],
+     "production_association": false,
+     "mark": null
+    }
+   ]
+  },
+  {
+   "page": "327c6adedf67",
+   "value": 1060.0,
+   "orientation": "H",
+   "candidate_footprints": 2,
+   "per_footprint": [
+    {
+     "footprint": [
+      604.059,
+      426.268,
+      664.16,
+      486.366
+     ],
+     "eligible_marks_inside": [],
+     "production_association": false,
+     "mark": null
+    },
+    {
+     "footprint": [
+      604.059,
+      426.315,
+      664.16,
+      486.366
+     ],
+     "eligible_marks_inside": [],
+     "production_association": false,
+     "mark": null
+    }
+   ]
+  },
+  {
+   "page": "327c6adedf67",
+   "value": 705.0,
+   "orientation": "V",
+   "candidate_footprints": 2,
+   "per_footprint": [
+    {
+     "footprint": [
+      936.088,
+      1407.394,
+      941.227,
+      1447.936
+     ],
+     "eligible_marks_inside": [],
+     "production_association": false,
+     "mark": null
+    },
+    {
+     "footprint": [
+      936.124,
+      1407.394,
+      941.227,
+      1447.936
+     ],
+     "eligible_marks_inside": [],
+     "production_association": false,
+     "mark": null
+    }
+   ]
+  },
+  {
+   "page": "b91833e1e261",
+   "value": 705.0,
+   "orientation": "V",
+   "candidate_footprints": 4,
+   "per_footprint": [
+    {
+     "footprint": [
+      846.229,
+      202.768,
+      851.367,
+      243.31
+     ],
+     "eligible_marks_inside": [],
+     "production_association": false,
+     "mark": null
+    },
+    {
+     "footprint": [
+      846.229,
+      202.768,
+      851.332,
+      243.31
+     ],
+     "eligible_marks_inside": [],
+     "production_association": false,
+     "mark": null
+    },
+    {
+     "footprint": [
+      932.376,
+      202.768,
+      937.514,
+      243.31
+     ],
+     "eligible_marks_inside": [],
+     "production_association": false,
+     "mark": null
+    },
+    {
+     "footprint": [
+      932.411,
+      202.768,
+      937.514,
+      243.31
+     ],
+     "eligible_marks_inside": [],
+     "production_association": false,
+     "mark": null
+    }
+   ]
+  },
+  {
+   "page": "b91833e1e261",
+   "value": 705.0,
+   "orientation": "V",
+   "candidate_footprints": 4,
+   "per_footprint": [
+    {
+     "footprint": [
+      846.229,
+      243.31,
+      851.899,
+      283.853
+     ],
+     "eligible_marks_inside": [],
+     "production_association": false,
+     "mark": null
+    },
+    {
+     "footprint": [
+      846.229,
+      243.31,
+      851.332,
+      283.853
+     ],
+     "eligible_marks_inside": [],
+     "production_association": false,
+     "mark": null
+    },
+    {
+     "footprint": [
+      931.844,
+      243.31,
+      937.514,
+      283.853
+     ],
+     "eligible_marks_inside": [],
+     "production_association": false,
+     "mark": null
+    },
+    {
+     "footprint": [
+      932.411,
+      243.31,
+      937.514,
+      283.853
+     ],
+     "eligible_marks_inside": [],
+     "production_association": false,
+     "mark": null
+    }
+   ]
+  },
+  {
+   "page": "403067523817",
+   "value": 3570.0,
+   "orientation": "V",
+   "candidate_footprints": 4,
+   "per_footprint": [
+    {
+     "footprint": [
+      1367.565,
+      268.545,
+      1372.87,
+      470.972
+     ],
+     "eligible_marks_inside": [],
+     "production_association": false,
+     "mark": null
+    },
+    {
+     "footprint": [
+      1367.2,
+      268.545,
+      1372.87,
+      470.972
+     ],
+     "eligible_marks_inside": [],
+     "production_association": false,
+     "mark": null
+    },
+    {
+     "footprint": [
+      1367.565,
+      268.545,
+      1372.303,
+      470.972
+     ],
+     "eligible_marks_inside": [],
+     "production_association": false,
+     "mark": null
+    },
+    {
+     "footprint": [
+      1367.2,
+      268.545,
+      1372.303,
+      470.972
+     ],
+     "eligible_marks_inside": [],
+     "production_association": false,
+     "mark": null
+    }
+   ]
+  }
+ ]
+}

@@ -27,7 +27,7 @@
     "snapshots/phase5f/phase5f-deterministic-results.json": "5675c7647e2ff0a0c320bef2ac74bd5721e5b93b3a9c824af86e4a2fe326ad9f"
   },
   "phase5h_changed_code_hashes": {
-    "bim_engine/constants.py": "e1ff8ff7213e17d2c91609411bff952cec58a579423496d4823fabfa589aeabf",
+    "bim_engine/constants.py": "125a30ab5870e2e0b5f86e449928ea6de3ef14b8b4a8603c9ecc1311b4cf1934",
     "bim_engine/visual_schema.py": "6b6d41e73f7ba42ab3011b3ec2fec19808c5e66071c85e7330d01fbbccda99b1",
     "bim_engine/visual_discovery.py": "2fad8458b5ab4ac8f0c0a52a0509de99d2594a30901d0d2aa6e0e5340939682e",
     "bim_engine/visual_controller.py": "b61aeecaf3f23c19ee36995fe764950419bf49d9a2589a0930fc1cdd76d55710",
@@ -477,5 +477,18 @@
       "bim_engine/constants.py": "e1ff8ff7213e17d2c91609411bff952cec58a579423496d4823fabfa589aeabf"
     },
     "reason": "WP2A rotation-aware vector geometry: the mutable Phase 5H code registry is refreshed only for constants.py because TAGGED_DIMENSION_EXTRACTOR_VERSION advanced from 2.1.0 to 2.2.0. The extractor now preserves native vector geometry for /Rotate 90/180/270 pages in the stored CropBox frame and the detectors classify displayed orientation separately; unrotated extraction, comparator admission, V2 skill policy, schema, human-review path, frozen Phase 5F/5G artifacts and the 11/16 result are unchanged. The feature is unreleased and is not independently reviewed."
+  },
+  "code_registry_rebaselined_core_q2_subject_mark_ambiguity": {
+    "phase": "CORE-Q2",
+    "files": [
+      "bim_engine/constants.py"
+    ],
+    "superseded_hashes": {
+      "bim_engine/constants.py": "e1ff8ff7213e17d2c91609411bff952cec58a579423496d4823fabfa589aeabf"
+    },
+    "replacement_hashes": {
+      "bim_engine/constants.py": "125a30ab5870e2e0b5f86e449928ea6de3ef14b8b4a8603c9ecc1311b4cf1934"
+    },
+    "reason": "CORE-Q2 subject-association correctness: the mutable Phase 5H code registry is refreshed only for constants.py because INDEX_RULE_VERSION advanced from 2.7.1 to 2.7.2 (dimension-annotation rule 2.8.0). The printed-mark rule now refuses a measured closed footprint that admits more than one different printed element mark instead of promoting the label nearest the dimension line; containment, scale, comparator admission, V2 skill policy, schema, human-review path, frozen Phase 5F/5G artifacts and the 11/16 result are unchanged. The reference 44-sheet collection produces identical annotation and subject counts. The feature is unreleased and is not independently reviewed."
   }
 }

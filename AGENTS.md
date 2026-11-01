@@ -977,6 +977,37 @@ binary was not executed. See `CORE_Q1_ENGINEERING_DETECTION_QUALITY_RESULT.md` a
 `snapshots/core_q1/`. Do not treat a synthetic discrepancy as real-project
 detection performance, and do not begin the recommended next slice automatically.
 
+**CORE-Q2 engineering subject association and evidence recovery (2026-11-01) is
+implemented in source, committed locally, unreleased, not pushed and not
+independently reviewed.** It adds exactly one bounded fail-closed correction: a
+measured closed footprint that admits more than one *different* printed element
+mark no longer promotes the label nearest the dimension line to a subject; it
+records an explicit `mark_refusal` and leaves the annotation unassociated, exactly
+as the member-profile rule already refuses two different designations. Containment,
+the near-edge/line band, the measured-span bound, footprint construction, scale
+rules, the comparator, coverage, PDF, UI, schema v18, providers, OCR and VLM are
+unchanged. `DIMENSION_ANNOTATION_VERSION` 2.7.0 → 2.8.0 and `INDEX_RULE_VERSION`
+2.7.1 → 2.7.2, so existing indexes re-queue; the mutable Phase 5H/5I registry was
+re-baselined through the logged mechanism. The 1 549 unassociated supported
+annotations were classified exactly (replay reproduces all 2 983 rows with zero
+mismatches): 1 345 no closed subject geometry, 74 mark absent from eligible
+evidence, 31 different object/property, 18 ambiguous refusal, 81 unproven, and **0**
+where an extracted mark was incorrectly rejected. The CORE-Q1 “126 + 54” split was
+re-derived: all 54 candidate rows were non-mark text or profile designations, so no
+association was recoverable without weakening containment. 55 crops were rendered
+from the real PDFs (13 visually inspected); adversarially, the baseline claimed
+`TYPELEVEL:U1` from two competing marks in one footprint and the correction now
+refuses it, while the reference collection is row-identical (53 subjects, 13 equal
+comparisons, 0 findings, 0 row differences). Full isolated Python suite 2 679
+passed / 4 skipped with the one pre-existing `run_liveness.py: socket` audit
+failure; the single-process suite was not run and the blocked WP9-R binary was not
+executed. Two residual, uncorrected findings are recorded for separate slices: the
+V-family view label is still admissible as a plan mark, and
+`SpatialIndex.rectangles_with_axis_bounds` can lose a real footprint side to its
+per-boundary `[:12]` candidate window (15 reference rows, none with a mark). See
+`CORE_Q2_SUBJECT_ASSOCIATION_QUALITY_RESULT.md` and `snapshots/core_q2/`. Do not
+begin the recommended next slice automatically.
+
 ## Documentation is a release gate
 
 Every change that alters behaviour, commands, architecture, versions, or

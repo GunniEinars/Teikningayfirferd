@@ -231,7 +231,10 @@ def test_a_contradictory_printed_value_is_still_refused():
 
 
 def test_annotation_version_records_the_rule_change():
-    assert DIMENSION_ANNOTATION_VERSION == "2.7.0"
+    # 2.7.0 is the CORE-Q1 termination-boundary rule. CORE-Q2 keeps it and adds
+    # the printed-mark ambiguity rule, so the version only moves forward.
+    assert DIMENSION_ANNOTATION_VERSION >= "2.7.0"
+    assert DIMENSION_ANNOTATION_VERSION == "2.8.0"
 
 
 # ---------------------------------------------------------------------------

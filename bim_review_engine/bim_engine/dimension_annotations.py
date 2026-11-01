@@ -112,7 +112,14 @@ __all__ = [
 #: producer already locates is. The stroke span still stands whenever it agrees,
 #: and a correction is accepted only when the terminations themselves reproduce
 #: the printed value at the assigned declared scale.
-DIMENSION_ANNOTATION_VERSION = "2.7.0"
+#: 2.8.0 (CORE-Q2): a measured closed footprint that admits more than one
+#: *different* printed element mark no longer promotes the label nearest the
+#: dimension line to a subject. Both labels pass the same containment and
+#: near-edge/line bounds, so choosing one would fabricate the engineering object;
+#: the annotation stays unassociated with an explicit refusal, exactly as the
+#: member-profile rule already refuses two different designations. A duplicated
+#: copy of one mark still names one subject.
+DIMENSION_ANNOTATION_VERSION = "2.8.0"
 
 #: Relative tolerance for "the drawn span agrees with the printed value at the
 #: declared scale". Used for the historical stroke-span measurement and for the
@@ -738,6 +745,12 @@ def _mark_association(
     pad whose dimension line is drafted farther away, and still rejects a label
     floating in the middle or at the far side of a larger bay.
 
+    If more than one *different* printed mark is admissible under those bounds the
+    footprint does not name one element type, and the nearest label is not
+    promoted: an explicit ``status="ambiguous"`` refusal is returned instead (see
+    ``DIMENSION_ANNOTATION_VERSION`` 2.8.0). A duplicated copy of the same mark
+    still names one subject.
+
     This remains an explicit advisory type-level association, not proof of a
     physical-instance identity.
     """
@@ -784,6 +797,34 @@ def _mark_association(
         return None
     ranked.sort(key=lambda item: (item[0], item[1].text))
     distance, label = ranked[0]
+    # One closed footprint cannot name two different element types. The band
+    # checks already decide which labels are admissible; the remaining choice
+    # between two *different* admissible marks must not be made by distance,
+    # because the nearest label is a drafting accident, not engineering identity.
+    # This mirrors the member-profile rule, which already refuses two different
+    # designations along one member instead of choosing the nearest.
+    distinct_marks = sorted(
+        {
+            re.sub(r"\s+", "", (item[1].text or "").strip().upper())
+            for item in ranked
+        }
+    )
+    if len(distinct_marks) > 1:
+        return {
+            "status": "ambiguous",
+            "kind": "printed_element_mark",
+            "marks": distinct_marks,
+            "mark_bboxes": [
+                [round(value, 3) for value in item[1].bbox] for item in ranked
+            ],
+            "footprint": [round(float(value), 3) for value in footprint],
+            "candidate_count": len(ranked),
+            "reason": (
+                "more than one different printed element mark is admissible "
+                "inside this measured closed footprint; the label nearest the "
+                "dimension line is not promoted to engineering identity"
+            ),
+        }
     if len(ranked) > 1 and ranked[1][0] - distance < 2.0:
         # Two printed labels are equally close to this line. Choosing one would
         # fabricate a subject; leave the annotation unassociated.
@@ -2263,6 +2304,7 @@ def detect_dimension_annotations(
             and not force_ambiguous_scale
         )
         mark_association = None
+        mark_refusal = None
         member_profile_refusal = None
         view_heading_candidate = None
         if (
@@ -2279,8 +2321,18 @@ def detect_dimension_annotations(
             mark_association = _mark_association(
                 best, span, mark_labels, footprint=footprint
             )
+            if (
+                isinstance(mark_association, Mapping)
+                and mark_association.get("status") != "associated"
+            ):
+                # An explicit printed-mark ambiguity is preserved as evidence and
+                # terminates subject association for this annotation. A second
+                # subject rule (member profile or view title) must not override a
+                # footprint that already contains two different element marks.
+                mark_refusal = dict(mark_association)
+                mark_association = None
             member_profile_refusal = None
-            if mark_association is None:
+            if mark_association is None and mark_refusal is None:
                 profile_association = _member_profile_association(
                     best, span, normalised, footprint=footprint
                 )
@@ -2293,7 +2345,7 @@ def detect_dimension_annotations(
                     member_profile_refusal = dict(profile_association)
                 else:
                     mark_association = profile_association
-            if mark_association is None:
+            if mark_association is None and mark_refusal is None:
                 context = view_heading_contexts.get(
                     str(assignment.view_key or "")
                 )
@@ -2413,6 +2465,7 @@ def detect_dimension_annotations(
                 "view": assignment.to_evidence(),
                 "page_role": page_role,
                 "mark_association": mark_association,
+                "mark_refusal": mark_refusal,
                 "view_heading_association": view_heading_candidate,
                 "member_profile_refusal": member_profile_refusal,
                 "geometry_version": geometry_version,

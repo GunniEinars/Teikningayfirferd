@@ -273,6 +273,14 @@
       "superseded_sha256": "011d9229f79d8cf534719d6bce30e6bb27a2ba1ba70f2b852978094653482f9f",
       "replacement_sha256": "e1ff8ff7213e17d2c91609411bff952cec58a579423496d4823fabfa589aeabf",
       "reason": "WP2A rotation-aware vector geometry: the mutable Phase 5H code registry is refreshed only for constants.py because TAGGED_DIMENSION_EXTRACTOR_VERSION advanced from 2.1.0 to 2.2.0. The extractor now preserves native vector geometry for /Rotate 90/180/270 pages in the stored CropBox frame and the detectors classify displayed orientation separately; unrotated extraction, comparator admission, V2 skill policy, schema, human-review path, frozen Phase 5F/5G artifacts and the 11/16 result are unchanged. The feature is unreleased and is not independently reviewed."
+    },
+    {
+      "phase": "CORE-Q2 subject-association correctness",
+      "version": "0.8.3+core-q2-unreleased",
+      "file": "bim_engine/constants.py",
+      "superseded_sha256": "e1ff8ff7213e17d2c91609411bff952cec58a579423496d4823fabfa589aeabf",
+      "replacement_sha256": "125a30ab5870e2e0b5f86e449928ea6de3ef14b8b4a8603c9ecc1311b4cf1934",
+      "reason": "CORE-Q2 subject-association correctness: the mutable Phase 5H code registry is refreshed only for constants.py because INDEX_RULE_VERSION advanced from 2.7.1 to 2.7.2 (dimension-annotation rule 2.8.0). The printed-mark rule now refuses a measured closed footprint that admits more than one different printed element mark instead of promoting the label nearest the dimension line; containment, scale, comparator admission, V2 skill policy, schema, human-review path, frozen Phase 5F/5G artifacts and the 11/16 result are unchanged. The reference 44-sheet collection produces identical annotation and subject counts. The feature is unreleased and is not independently reviewed."
     }
   ],
   "manifest_transitions": [

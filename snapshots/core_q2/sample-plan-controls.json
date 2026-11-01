@@ -1,0 +1,122 @@
+{
+ "targets": {
+  "positive_subject": 11,
+  "no_closed_footprint": 8
+ },
+ "rows": [
+  {
+   "page": "10c2078958ea",
+   "annotation_key": "288327623df9",
+   "category": "positive_subject",
+   "reason": "printed_element_mark U1 marked_element_extent value 2000.0"
+  },
+  {
+   "page": "10c2078958ea",
+   "annotation_key": "757baa602561",
+   "category": "positive_subject",
+   "reason": "printed_element_mark U2 marked_element_extent value 1500.0"
+  },
+  {
+   "page": "33ede0f1dab7",
+   "annotation_key": "14dd6fd21df9",
+   "category": "positive_subject",
+   "reason": "printed_element_mark U1 marked_element_extent value 2000.0"
+  },
+  {
+   "page": "33ede0f1dab7",
+   "annotation_key": "7babb0884aa7",
+   "category": "positive_subject",
+   "reason": "printed_element_mark U2 marked_element_extent value 1500.0"
+  },
+  {
+   "page": "640b705c1a70",
+   "annotation_key": "038351268e8b",
+   "category": "positive_subject",
+   "reason": "member_profile_designation HEB160 member_transverse_extent value 190.0"
+  },
+  {
+   "page": "863b58c1857a",
+   "annotation_key": "7e7c1c008e2a",
+   "category": "positive_subject",
+   "reason": "view_heading_mark U2 view_overall_extent value 550.0"
+  },
+  {
+   "page": "961d021bfa98",
+   "annotation_key": "2023a8014c80",
+   "category": "positive_subject",
+   "reason": "member_profile_designation HEB160 member_transverse_extent value 190.0"
+  },
+  {
+   "page": "ca0bded968a3",
+   "annotation_key": "007875752804",
+   "category": "positive_subject",
+   "reason": "printed_element_mark U2 marked_element_extent value 1500.0"
+  },
+  {
+   "page": "ca0bded968a3",
+   "annotation_key": "46da891f2a07",
+   "category": "positive_subject",
+   "reason": "printed_element_mark U1 marked_element_extent value 2000.0"
+  },
+  {
+   "page": "eee7b27e2c7a",
+   "annotation_key": "07feb570c649",
+   "category": "positive_subject",
+   "reason": "printed_element_mark U2 marked_element_extent value 1500.0"
+  },
+  {
+   "page": "eee7b27e2c7a",
+   "annotation_key": "60c67806a759",
+   "category": "positive_subject",
+   "reason": "printed_element_mark U1 marked_element_extent value 2000.0"
+  },
+  {
+   "page": "e691b38654e4",
+   "annotation_key": "fcd858992c89",
+   "category": "no_closed_footprint",
+   "reason": "supported annotation with no closed footprint sharing its boundaries"
+  },
+  {
+   "page": "0fb42f3ce121",
+   "annotation_key": "a2e5784dae8f",
+   "category": "no_closed_footprint",
+   "reason": "supported annotation with no closed footprint sharing its boundaries"
+  },
+  {
+   "page": "b37dd76d389d",
+   "annotation_key": "62a0bf326727",
+   "category": "no_closed_footprint",
+   "reason": "supported annotation with no closed footprint sharing its boundaries"
+  },
+  {
+   "page": "38dc2215a8aa",
+   "annotation_key": "d79e2aa92603",
+   "category": "no_closed_footprint",
+   "reason": "supported annotation with no closed footprint sharing its boundaries"
+  },
+  {
+   "page": "69b76928b37b",
+   "annotation_key": "af6015934d2f",
+   "category": "no_closed_footprint",
+   "reason": "supported annotation with no closed footprint sharing its boundaries"
+  },
+  {
+   "page": "c8f85d6dae68",
+   "annotation_key": "72c83720a4a7",
+   "category": "no_closed_footprint",
+   "reason": "supported annotation with no closed footprint sharing its boundaries"
+  },
+  {
+   "page": "ea5cfe933397",
+   "annotation_key": "920c9cd4fccd",
+   "category": "no_closed_footprint",
+   "reason": "supported annotation with no closed footprint sharing its boundaries"
+  },
+  {
+   "page": "10c2078958ea",
+   "annotation_key": "96c8b34c3d80",
+   "category": "no_closed_footprint",
+   "reason": "supported annotation with no closed footprint sharing its boundaries"
+  }
+ ]
+}
