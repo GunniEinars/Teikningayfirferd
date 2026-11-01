@@ -125,7 +125,8 @@ A genuine 100 mm conflict between two sheets was **not reported at all**.
 Reference collection (44 sheets, `snapshots/core_q1/real-baseline.json`): 44/44
 identities, 2 983 annotations (943 supported / 1 650 ambiguous / 217 observed /
 165 refused / 8 partial), 13 equal comparisons, 0 different, 1 deterministic
-inquiry finding, 108 linked page pairs of which 104 carried no comparable subject.
+inquiry finding; the pass considered 25 subject pairs drawn from 6 subject-bearing
+pages out of the 108 linked page pairs in the relationship graph.
 
 ---
 
@@ -321,7 +322,7 @@ dirs (`snapshots/core_q1/real-baseline.json`, `real-after.json`).
 | Located printed values | 2 983 | 2 983 | unchanged |
 | Supported annotations | 943 | **1 602** | +659 rows now measured between real terminations |
 | Ambiguous annotations | 1 650 | **997** | −653 |
-| Refused / partial / observed | 165 / 8 / 217 | 162 / 5 / 217 | 3 moved to supported |
+| Refused / partial / observed | 165 / 8 / 217 | 162 / 5 / 217 | 3 refused and 3 partial rows became supported; observed rows are unchanged (no dimension line) |
 | Corrections recorded (`boundary_basis=dimension_line_termination`) | — | 734 | 714 supported, 20 still ambiguous for other reasons |
 | Subject associations | 52 | 53 | +1 view-heading, now a distinct property |
 | Subject pairs considered | 25 | 25 | unchanged |
