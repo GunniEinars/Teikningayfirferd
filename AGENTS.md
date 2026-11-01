@@ -978,7 +978,7 @@ binary was not executed. See `CORE_Q1_ENGINEERING_DETECTION_QUALITY_RESULT.md` a
 detection performance, and do not begin the recommended next slice automatically.
 
 **CORE-Q2 engineering subject association and evidence recovery (2026-11-01) is
-implemented in source, committed locally, unreleased, not pushed and not
+implemented in source, committed locally (60aa05a), unreleased, not pushed and not
 independently reviewed.** It adds exactly one bounded fail-closed correction: a
 measured closed footprint that admits more than one *different* printed element
 mark no longer promotes the label nearest the dimension line to a subject; it

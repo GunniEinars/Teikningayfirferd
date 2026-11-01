@@ -10,6 +10,8 @@ comparator, provider, OCR-model, VLM, desktop, installer or installed-data chang
 | Starting tree | `691016a1ca74d88c74d2e0c261867a4257b7d439` |
 | Branch | `review/stage3-source-freeze-2026-10-23` |
 | Starting worktree | clean |
+| CORE-Q2 checkpoint commit | `60aa05ae5d3ebebdbb3b67ad93aa39c9d59806fa` |
+| CORE-Q2 checkpoint tree | `8a3b5e5c3cd16f2831868b8fdb3b51e921d345ae` |
 | Reference collection | `…\Desktop\17184-Steypa og stál` (44 sheets, read-only) |
 | Reference run database | CORE-Q1 post-run `run-20261101-033942-62440d35` (read-only) |
 
@@ -413,10 +415,10 @@ adversarial proof that no existing footprint selection changes.
 
 ## Final reporting
 
-1. **Starting HEAD** `6072548`; **ending HEAD** the CORE-Q2 checkpoint commit
-   recorded in the final response.
-2. **Final tree/worktree**: clean after the checkpoint commit (see final response
-   for the tree hash).
+1. **Starting HEAD** `6072548`; **ending HEAD** `60aa05a` (the CORE-Q2
+   checkpoint), followed only by this identifier-recording documentation commit.
+2. **Final tree/worktree**: checkpoint tree
+   `8a3b5e5c3cd16f2831868b8fdb3b51e921d345ae`; worktree clean after the commit.
 3. **126-row investigation**: fully completed. The 126 + 54 split was re-derived
    exactly; 0 of the 54 were eligible marks; no row is unaccounted for.
 4. **Source crops independently examined**: 55 rendered, 13 visually inspected.
