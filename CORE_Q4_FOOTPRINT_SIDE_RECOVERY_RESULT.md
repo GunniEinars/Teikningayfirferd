@@ -224,7 +224,7 @@ Changed rows: **49** (of 2 983), all classified in
 
 | Category | Rows | Engineering meaning |
 |---|---|---|
-| `footprint_recovered` | 13 | `none` → one closed footprint; no subject |
+| `footprint_recovered` | 13 | `none` → one closed footprint; no subject (12 from the 15-row list plus `640b705c1a70` 700) |
 | `footprint_recovered_ambiguous` | 2 | `none` → two plausible footprints; refused, no subject |
 | `variant_ambiguity_resolved` | 17 | sub-stroke variants of one footprint collapsed; no subject |
 | `footprint_bounds_refined` | 15 | same association, bounds refined by <1 pt |
@@ -281,7 +281,7 @@ annotations and persisted page geometry, three repeats
 | p90 / p99 / max | 0.207 / 1.237 / 5.199 ms | 1.216 / 3.840 / 8.051 ms |
 | One complete pass over 2 766 annotations | 0.253 s | 1.148 s |
 | Candidate rectangles returned (total) | 478 | 499 |
-| Annotations gaining at least one candidate rectangle | — | 35 |
+| Annotations with no candidate rectangle before and at least one after | — | 35 |
 | Annotations losing a candidate rectangle | — | 0 |
 
 Candidate populations (`candidate-design-measurement.json`):
@@ -297,8 +297,8 @@ Candidate populations (`candidate-design-measurement.json`):
 | Real closing strokes per annotation | mean 4.29; p99 33; max 70 |
 
 The search is bounded by real closing strokes and by the existing page/distance
-filters; there is no unbounded combinatorial expansion. The 35 additional
-candidate rectangles are not all engineering footprints: the caller filters
+filters; there is no unbounded combinatorial expansion. The 35 annotations that
+gain a candidate rectangle are not all engineering footprints: the caller filters
 page-size, boundary mismatch and distance (including the dimension-line sharing
 rule), so only 15 rows change state and only 14 recover a real footprint.
 
