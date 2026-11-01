@@ -1141,7 +1141,31 @@ name the observation's own view even when `cross_view` is null. The isolated
 Python suite recorded 2 697 passed / 9 skipped with two pre-existing unrelated
 failures (`run_liveness.py: socket`; a stale CORE-Q5 `CONTRACT_VERSION` test
 expectation). See `CORE_Q6_VIEW_REFERENCE_PROJECTION_RESULT.md` and
-`snapshots/core_q6/`. Do not begin CORE-Q7 or a later CORE slice automatically.
+`snapshots/core_q6/`.
+
+**CORE-Q7 comparison relationship semantics (2026-11-01) is implemented in
+source, uncommitted and unreleased; it is not independently reviewed.** It makes
+exactly one bounded evidence-truth correction: a comparison's persisted
+`source_view_key`/`target_view_key` now mean a *validated view relationship*
+only (a same-sheet CORE 3A cross-view pair or an admitted CORE-Q5 printed view
+reference), while each reading's own view is recorded separately as
+`source_observation_view_key`/`target_observation_view_key`. The old payload used
+the relationship names for observation location even when `scope=type_level`,
+`relationship` was a page-level mention/shared-section relation and `cross_view`
+was null; on the real 44-sheet set all 13 comparisons had that shape. The review
+contract now projects `scope`, `correspondence_basis`, `relationship`, the
+validated relationship view keys, the observation view keys and
+`view_relationship_established`, and normalizes legacy rows on read without
+rewriting them. Comparison identity, admission, values, findings, human review,
+comparator, schema v18, `INDEX_RULE_VERSION` 2.7.4 and
+`VIEW_REFERENCE_BINDING_VERSION` 1.0.0 are unchanged. Versions:
+`NATIVE_DIMENSION_COMPARISON_VERSION` 1.14.0, `CONTRACT_VERSION` 1.32.0. The real
+44-sheet regression is unchanged (2 983 annotations, 1 602 supported, 13 current
+equal type-level comparisons, 0 different, 0 dimension findings; all 13
+comparison keys and engineering fields identical), and both PDFs plus the
+grounded assistant make no cross-view claim. See
+`CORE_Q7_COMPARISON_RELATIONSHIP_TRUTH_RESULT.md` and `snapshots/core_q7/`. Do not
+begin a later CORE slice automatically.
 
 ## Documentation is a release gate
 

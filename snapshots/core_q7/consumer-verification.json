@@ -1,0 +1,140 @@
+{
+  "scope": "CORE-Q7 consumer and contract truth verification",
+  "semantics": {
+    "observation_view": "The view or region in which one reading was observed. It proves nothing about correspondence to the other view.",
+    "drawing_relationship": "A page/drawing/view relation admitted from a printed callout, an explicit drawing mention or a shared section/detail context. It does not identify the same physical subject.",
+    "type_level_subject_relationship": "The same printed type designation, property and direction. It is not a uniquely identified physical instance.",
+    "validated_cross_view_subject_relationship": "A same-sheet CORE 3A cross-view pair or an admitted CORE-Q5 printed view reference, with the readings inside the referenced views.",
+    "comparison_authority": "The pipeline, correspondence basis, scope, relationship evidence and evidence authority that admitted the comparison.",
+    "advisory_finding": "A machine proposal whose wording states type-level identity, uncertainty and required human review; it is never a confirmed physical-instance discrepancy."
+  },
+  "scenarios": [
+    {
+      "id": "page_level_body_mention",
+      "pipeline": "production mention fixture (synthetic PDFs)",
+      "scope": "type_level",
+      "relationship_kind": null,
+      "relationship_established": false,
+      "source_view_key": null,
+      "target_view_key": null,
+      "observation_view_keys_present": true,
+      "comparison_admitted": true,
+      "finding": true,
+      "finding_cross_view": null,
+      "finding_advisory_authority": "advisory_type_level_printed_mark_association",
+      "consumer_wording_claims_cross_view": false
+    },
+    {
+      "id": "ambiguous_printed_callout_with_independent_mention",
+      "pipeline": "production mention fixture (synthetic PDFs)",
+      "scope": "type_level",
+      "relationship_kind": null,
+      "relationship_established": false,
+      "observation_view_keys_present": true,
+      "comparison_admitted": true,
+      "finding": true,
+      "note": "The independent mention keeps the page-level comparison; the ambiguous callout is never inherited as view authority."
+    },
+    {
+      "id": "ambiguous_printed_callout_only",
+      "pipeline": "CORE-Q5 production fixture (synthetic PDFs)",
+      "scope": "type_level",
+      "relationship_kind": "cross_drawing_view_reference",
+      "relationship_binding_status": "view_reference_ambiguous",
+      "relationship_established": false,
+      "source_view_key": null,
+      "target_view_key": null,
+      "observation_view_keys_present": true,
+      "comparison_state": "not_comparable",
+      "finding": false
+    },
+    {
+      "id": "admitted_printed_view_reference_equal",
+      "pipeline": "CORE-Q5 production fixture (synthetic PDFs)",
+      "scope": "type_level",
+      "relationship_kind": "cross_drawing_view_reference",
+      "relationship_binding_status": "admitted",
+      "relationship_established": true,
+      "source_view_key_equals_relationship_view": true,
+      "target_view_key_equals_relationship_view": true,
+      "comparison_state": "comparable_equal",
+      "finding": false
+    },
+    {
+      "id": "admitted_printed_view_reference_different",
+      "pipeline": "CORE-Q5 production fixture (synthetic PDFs)",
+      "scope": "type_level",
+      "relationship_binding_status": "admitted",
+      "relationship_established": true,
+      "comparison_state": "comparable_different",
+      "finding": true,
+      "finding_advisory_authority": "advisory_type_level_printed_mark_association",
+      "finding_cross_view": null,
+      "note": "A validated view reference plus a type-level subject is still advisory, not a physical-instance discrepancy."
+    },
+    {
+      "id": "conflicting_view_subject",
+      "pipeline": "CORE-Q5 production fixture (synthetic PDFs)",
+      "relationship_binding_status": "view_reference_subject_outside_view",
+      "relationship_established": false,
+      "source_view_key": null,
+      "target_view_key": null,
+      "observation_view_keys_present": true,
+      "comparison_state": "not_comparable",
+      "finding": false
+    },
+    {
+      "id": "same_sheet_cross_view",
+      "pipeline": "CORE 3A production fixture (synthetic PDFs)",
+      "scope": "same_sheet_distinct_views",
+      "relationship_established": true,
+      "source_view_key_equals_cross_view_source": true,
+      "target_view_key_equals_cross_view_target": true,
+      "finding_cross_view_present": true
+    },
+    {
+      "id": "cross_revision",
+      "pipeline": "CORE 3B production fixture (synthetic PDFs)",
+      "scope": "cross_revision_type_level",
+      "relationship_established": false,
+      "source_view_key": null,
+      "target_view_key": null,
+      "revision_pair_present": true,
+      "finding_revision_pair_present": true
+    },
+    {
+      "id": "legacy_type_level_row",
+      "pipeline": "read-side normalization (no persisted rewrite)",
+      "source_view_key": null,
+      "target_view_key": null,
+      "source_observation_view_key": "preserved from the old field",
+      "target_observation_view_key": "preserved from the old field",
+      "relationship_established": false
+    },
+    {
+      "id": "legacy_cross_view_row",
+      "pipeline": "read-side normalization (no persisted rewrite)",
+      "source_view_key": "from cross_view evidence",
+      "target_view_key": "from cross_view evidence",
+      "observation_view_keys": "preserved from the old field",
+      "relationship_established": true
+    },
+    {
+      "id": "legacy_refused_view_reference",
+      "pipeline": "read-side normalization (no persisted rewrite)",
+      "source_view_key": null,
+      "target_view_key": null,
+      "observation_view_keys": "preserved from the old field",
+      "relationship_established": false,
+      "note": "A reported/refused view reference is never promoted to a validated relationship view."
+    }
+  ],
+  "consumer_checks": {
+    "sqlite": "Comparison deterministic JSON writes the new fields; legacy rows are not rewritten.",
+    "review_contract": "Comparison items expose scope, correspondence_basis, relationship, validated relationship view keys, observation view keys and view_relationship_established.",
+    "management_pdf": "No cross-view section for type-level-only results; the summary states type-level comparisons and no design-defect claim.",
+    "detailed_pdf": "Comparison details show drawing/page/location and authority; no observation key is presented as a matched-view pair.",
+    "review_assistant": "Comparison answers use the contract counts and classification; no view relationship is asserted when none exists.",
+    "review_persistence": "Accepted review status and note survive contract rebuilding; comparison view semantics are independent of review state."
+  }
+}

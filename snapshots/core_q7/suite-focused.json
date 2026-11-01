@@ -1,0 +1,99 @@
+{
+  "scope": "CORE-Q7 focused and broader test evidence",
+  "focused_runs": [
+    {
+      "command": "python -m pytest tests/test_core_q7_comparison_relationship_truth.py -q",
+      "result": "17 passed"
+    },
+    {
+      "command": "python -m pytest tests/test_core_q5_cross_drawing_binding.py tests/test_core_q6_view_reference_consistency.py tests/test_core3a_cross_view.py tests/test_core3ar_correction.py tests/test_stage4b_p1_provenance.py tests/test_core3a_v1_v2_materialization.py -q",
+      "result": "77 passed"
+    },
+    {
+      "command": "python -m pytest tests/test_core3a_v1_v2_materialization.py tests/test_stage4b2r_remediation.py tests/test_stage4b2_native_dimension_comparison.py tests/test_general_annotation_comparison.py tests/test_member_profile_binding.py tests/test_core3bp_pdf_truth.py tests/test_wp6_review_assistant.py -q",
+      "result": "129 passed"
+    },
+    {
+      "command": "python -m pytest tests/test_v2_comparison_pipeline.py tests/test_v2_native_level_comparison.py tests/test_v2_native_specification_comparison.py tests/test_v2_phase6_status_vs_coverage.py tests/test_v2_corrective_localized_contract.py -q",
+      "result": "77 passed"
+    },
+    {
+      "command": "python -m pytest tests/test_phase4e4_contracts.py tests/test_phase4c1_comparison.py tests/test_phase6d_comparison_acceptance.py tests/test_phase5c_review.py tests/test_drawing_set_review.py -q",
+      "result": "106 passed, 1 skipped"
+    },
+    {
+      "command": "tests/test_wp2a_rotation_geometry.py with BIM_REAL_17184_ROOT",
+      "result": "21 passed"
+    },
+    {
+      "command": "desktop npm run typecheck",
+      "result": "passed"
+    },
+    {
+      "command": "desktop npm run test:layout; test:analysis; test:analysis-copy",
+      "result": "128/128 layout checks, 5 analysis states, 11 analysis-copy strings passed"
+    },
+    {
+      "command": "desktop/src-tauri cargo test",
+      "result": "170 passed, 1 ignored, 3 integration passed"
+    }
+  ],
+  "known_failures": [
+    {
+      "test": "tests/test_detection.py::test_package_has_no_network_or_ai_imports",
+      "reason": "pre-existing `run_liveness.py: socket` audit failure; security rule not weakened",
+      "related_to_core_q7": false
+    }
+  ],
+  "environment_only_skips": [
+    {
+      "test": "tests/test_installer_phase1_frozen_ocr.py",
+      "reason": "requires rapidocr/onnxruntime and BIM_FROZEN_ENGINE; ordinary source suite skips all tests (pytest exit 5)"
+    },
+    {
+      "test": "tests/test_installer_phase1s_frozen_authority.py",
+      "reason": "requires rapidocr/onnxruntime and BIM_FROZEN_ENGINE; ordinary source suite skips all tests (pytest exit 5)"
+    },
+    {
+      "test": "tests/test_ocr_stage3_real.py",
+      "reason": "requires the isolated OCR environment; ordinary source suite skips all tests (pytest exit 5)"
+    },
+    {
+      "test": "tests/test_offline_core1_real.py",
+      "reason": "requires the isolated OCR environment / external real fixture; ordinary source suite skips all tests (pytest exit 5)"
+    },
+    {
+      "test": "tests/test_offline_core2_real.py",
+      "reason": "requires the isolated OCR environment / external real fixture; ordinary source suite skips all tests (pytest exit 5)"
+    },
+    {
+      "test": "tests/test_wp1_project_metadata_ocr_real.py",
+      "reason": "requires the isolated OCR environment / external real fixture; ordinary source suite skips all tests (pytest exit 5)"
+    }
+  ],
+  "suite_isolated": {
+    "runner": "bim_review_engine/tools/run_suite_isolated.py",
+    "claim": "fresh-process per-file coverage only; not a single-process full-suite pass",
+    "files": 235,
+    "passed": 2723,
+    "skipped": 9,
+    "failed": 1,
+    "errors": 0,
+    "seconds": 2007.6,
+    "only_failure": "tests/test_detection.py::test_package_has_no_network_or_ai_imports",
+    "no_tests_environment_files": [
+      "tests/test_installer_phase1_frozen_ocr.py",
+      "tests/test_installer_phase1s_frozen_authority.py",
+      "tests/test_ocr_stage3_real.py",
+      "tests/test_offline_core1_real.py",
+      "tests/test_offline_core2_real.py",
+      "tests/test_wp1_project_metadata_ocr_real.py"
+    ],
+    "crashed_files": [],
+    "timed_out_files": []
+  },
+  "single_process_full_suite": {
+    "run": false,
+    "reason": "the established WP7-R native-access risk (0xc0000005 in a long-lived CPython process) is unchanged; the isolated per-file runner is the supported coverage mechanism"
+  }
+}

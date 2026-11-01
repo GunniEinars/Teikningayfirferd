@@ -167,7 +167,14 @@ from .visual_store import VisualStore
 #: view reference refuses the subject comparison instead of falling back to the
 #: whole page. The comparator, evidence store, schema and revision rules are
 #: unchanged.
-NATIVE_DIMENSION_COMPARISON_VERSION = "1.13.0"
+#: 1.14.0 (CORE-Q7) separates comparison-level view relationship keys from the
+#: per-reading observation view. The record always writes
+#: ``source_observation_view_key``/``target_observation_view_key``; the existing
+#: ``source_view_key``/``target_view_key`` names now carry only a validated
+#: relationship view pair (same-sheet cross-view evidence or an admitted printed
+#: view reference). This changes persisted payload semantics, never comparison
+#: admission, identity or values.
+NATIVE_DIMENSION_COMPARISON_VERSION = "1.14.0"
 
 #: Behavioural version of the CORE-Q5 view-reference scope constraint. It is
 #: recorded on every comparison it gates and included in the comparison input
@@ -2429,8 +2436,11 @@ def _comparison_record(
         if cross_revision
         else "v1_native"
     )
-    source_view_key = str((source.view_key if source else "") or "")
-    target_view_key = str((target.view_key if target else "") or "")
+    # Where each measurement was observed is per-side evidence. It is not proof
+    # that the two views correspond, so it is never stored under the comparison
+    # relationship field names.
+    source_observation_view_key = str((source.view_key if source else "") or "")
+    target_observation_view_key = str((target.view_key if target else "") or "")
     key_inputs = [
         "v2-comparison",
         SKILL_DIMENSION_CONSISTENCY_VERSION,
@@ -2456,7 +2466,9 @@ def _comparison_record(
         # Only the new same-sheet claim carries view identity. Appending empty
         # view keys to every existing page-level claim would change its durable
         # comparison identity and break V1/V2 deduplication.
-        key_inputs.extend([source_view_key, target_view_key])
+        key_inputs.extend(
+            [source_observation_view_key, target_observation_view_key]
+        )
     if cross_revision and oriented_revision_pair is not None:
         # A revision change is a different engineering context from the same
         # value on the same revision. Include the proven base and both explicit
@@ -2473,14 +2485,53 @@ def _comparison_record(
         )
     key = stable_hash(*key_inputs)
     relationship_payload = dict(relationship or {})
-    if cross_view and not relationship_payload:
-        relationship_payload = {
-            "kind": "same_sheet_cross_view_explicit_element_mark",
-            "page_uid": src_page,
-            "source_view_key": source_view_key,
-            "target_view_key": target_view_key,
-            "correspondence_basis": CROSS_VIEW_CORRESPONDENCE,
-        }
+    # Comparison-level view keys mean one thing only: a view relationship that
+    # was independently established for this pair. A same-sheet cross-view pass
+    # provides its own validated pair; a CORE-Q5 printed view reference provides
+    # one only after the gate admitted the subject binding. A page-level
+    # shared-section or body-mention relation establishes no view correspondence
+    # and therefore carries no comparison-level view keys.
+    relationship_source_view_key = ""
+    relationship_target_view_key = ""
+    if cross_view:
+        source_view = (
+            view_evidence.get("source_view")
+            if isinstance(view_evidence.get("source_view"), Mapping)
+            else {}
+        )
+        target_view = (
+            view_evidence.get("target_view")
+            if isinstance(view_evidence.get("target_view"), Mapping)
+            else {}
+        )
+        relationship_source_view_key = str(
+            source_view.get("view_key")
+            or source_observation_view_key
+            or ""
+        )
+        relationship_target_view_key = str(
+            target_view.get("view_key")
+            or target_observation_view_key
+            or ""
+        )
+        if not relationship_payload:
+            relationship_payload = {
+                "kind": "same_sheet_cross_view_explicit_element_mark",
+                "page_uid": src_page,
+                "source_view_key": relationship_source_view_key,
+                "target_view_key": relationship_target_view_key,
+                "correspondence_basis": CROSS_VIEW_CORRESPONDENCE,
+            }
+    elif (
+        str(relationship_payload.get("kind") or "") == VIEW_REFERENCE_SCOPE
+        and str(relationship_payload.get("binding_status") or "") == "admitted"
+    ):
+        relationship_source_view_key = str(
+            relationship_payload.get("source_view_key") or ""
+        )
+        relationship_target_view_key = str(
+            relationship_payload.get("target_view_key") or ""
+        )
     revision_pair_payload: dict[str, Any] | None = None
     if cross_revision and oriented_revision_pair is not None:
         revision_pair_payload = dict(oriented_revision_pair)
@@ -2590,8 +2641,13 @@ def _comparison_record(
         "run_id": run_id,
         "source_page_uid": src_page or None,
         "target_page_uid": tgt_page or None,
-        "source_view_key": source_view_key or None,
-        "target_view_key": target_view_key or None,
+        # Comparison-level view keys are validated relationship evidence only.
+        "source_view_key": relationship_source_view_key or None,
+        "target_view_key": relationship_target_view_key or None,
+        # The exact view each reading was observed in. This proves observation
+        # location, never correspondence to the other side's view.
+        "source_observation_view_key": source_observation_view_key or None,
+        "target_observation_view_key": target_observation_view_key or None,
         "skill_id": SKILL_DIMENSION_CONSISTENCY,
         "skill_version": SKILL_DIMENSION_CONSISTENCY_VERSION,
         "comparison_type": _comparison_type_for(source or target),
@@ -2777,6 +2833,12 @@ def _persist_record(
             "revision_pair_refusal": record.get("revision_pair_refusal"),
             "source_view_key": record.get("source_view_key"),
             "target_view_key": record.get("target_view_key"),
+            "source_observation_view_key": record.get(
+                "source_observation_view_key"
+            ),
+            "target_observation_view_key": record.get(
+                "target_observation_view_key"
+            ),
             "ocr_assisted": bool(record.get("ocr_assisted")),
             "ocr_corroborated_sides": list(
                 record.get("ocr_corroborated_sides") or ()
@@ -2865,14 +2927,26 @@ def _enrich_candidate(candidate: Any, record: Mapping[str, Any]) -> Any:
                 else "advisory_type_level_type_comparison"
             ),
             "source_view_key": (
-                (cross_view.get("source_view") or {}).get("view_key")
-                if cross_view_scope
-                else None
+                record.get("source_view_key")
+                or (
+                    (cross_view.get("source_view") or {}).get("view_key")
+                    if cross_view_scope
+                    else None
+                )
             ),
             "target_view_key": (
-                (cross_view.get("target_view") or {}).get("view_key")
-                if cross_view_scope
-                else None
+                record.get("target_view_key")
+                or (
+                    (cross_view.get("target_view") or {}).get("view_key")
+                    if cross_view_scope
+                    else None
+                )
+            ),
+            "source_observation_view_key": record.get(
+                "source_observation_view_key"
+            ),
+            "target_observation_view_key": record.get(
+                "target_observation_view_key"
             ),
             "evidence_class": record.get("evidence_class") or "verified",
             "provenance_class": (

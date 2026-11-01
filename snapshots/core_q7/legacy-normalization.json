@@ -1,0 +1,83 @@
+{
+  "scope": "CORE-Q7 read-side compatibility with a pre-change (legacy) comparison payload",
+  "source": "disposable read-only copy of the pre-change real reference run",
+  "persisted_rows_rewritten": false,
+  "legacy_rows": 13,
+  "before_projection": {
+    "contract_version": "1.31.0",
+    "comparison_items_with_scope": 0,
+    "comparison_items_with_relationship": 0,
+    "comparison_items_with_source_view_key": 0,
+    "raw_deterministic_records_with_observation_view_under_relationship_name": 13,
+    "raw_deterministic_records_with_validated_view_relationship": 0
+  },
+  "after_projection": {
+    "contract_version": "1.32.0",
+    "comparison_items_with_scope_type_level": 13,
+    "comparison_items_with_relationship": 13,
+    "comparison_items_with_relationship_view_keys": 0,
+    "comparison_items_with_observation_view_keys": 13,
+    "comparison_items_with_view_relationship_established": 0,
+    "current_comparisons_before_rerun": 0,
+    "stale_comparisons_before_rerun": 13,
+    "reason_for_stale": "native comparison version advanced 1.13.0 -> 1.14.0; the established freshness rule marks the old container stale until a fresh pass. Persisted history is preserved and a re-run restores current status."
+  },
+  "upgrade_rerun_on_disposable_legacy_copy": {
+    "before_rerun": {
+      "comparison_items": 13,
+      "current_count": 0,
+      "stale_count": 13,
+      "reason": "native comparison version advanced 1.13.0 -> 1.14.0"
+    },
+    "detection_report": {
+      "comparisons_inserted": 13,
+      "findings_inserted": 0
+    },
+    "after_rerun": {
+      "comparison_items": 13,
+      "current_count": 13,
+      "stale_count": 0,
+      "scope_distribution": {
+        "type_level": 13
+      },
+      "view_relationship_established": 0,
+      "relationship_view_keys": 0,
+      "observation_view_keys": 13,
+      "provenance_variants_per_item": 2,
+      "duplicate_comparison_items": 0
+    },
+    "canonical_row": "the new truthful row (higher comparison_id) is canonical; the old raw payload is preserved as a provenance variant"
+  },
+  "synthetic_legacy_cases": [
+    {
+      "case": "legacy type-level row",
+      "source_view_key": null,
+      "target_view_key": null,
+      "observation_view_keys": "preserved from the old field",
+      "view_relationship_established": false
+    },
+    {
+      "case": "legacy same-sheet cross-view row",
+      "source_view_key": "from cross_view evidence",
+      "target_view_key": "from cross_view evidence",
+      "observation_view_keys": "preserved from the old field",
+      "view_relationship_established": true
+    },
+    {
+      "case": "legacy refused view reference",
+      "source_view_key": null,
+      "target_view_key": null,
+      "observation_view_keys": "preserved from the old field",
+      "view_relationship_established": false
+    },
+    {
+      "case": "record with no view identity at all",
+      "source_view_key": null,
+      "target_view_key": null,
+      "observation_view_keys": null,
+      "view_relationship_established": false
+    }
+  ],
+  "database_writes_during_projection": 0,
+  "connection": "sqlite read-only URI (Database.open_readonly)"
+}

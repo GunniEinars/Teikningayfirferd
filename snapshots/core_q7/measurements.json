@@ -1,0 +1,106 @@
+{
+  "scope": "CORE-Q7 comparison relationship semantics and evidence truth",
+  "date": "2026-11-01",
+  "source_baseline": {
+    "head": "967eaeb5a116ddb24227dfea8aff12bf3b3632ab",
+    "tree": "18037b225933df5595a7de4de4a46a791878c3af",
+    "branch": "review/stage3-source-freeze-2026-10-23",
+    "worktree": "clean at start",
+    "schema": 18,
+    "index_rule_version": "2.7.4",
+    "contract_version_before": "1.31.0",
+    "native_dimension_comparison_version_before": "1.13.0",
+    "view_reference_binding_version": "1.0.0"
+  },
+  "versions_after": {
+    "contract_version": "1.32.0",
+    "native_dimension_comparison_version": "1.14.0",
+    "view_reference_binding_version": "1.0.0",
+    "index_rule_version": "2.7.4",
+    "schema": 18
+  },
+  "defect_reproduced": {
+    "real_44_sheet_run": "run-20261101-172443-343a0a4b (read-only disposable copy)",
+    "comparisons": 13,
+    "comparisons_with_scope_type_level": 13,
+    "comparisons_with_cross_view_null": 13,
+    "comparisons_with_populated_source_and_target_view_keys": 13,
+    "comparisons_with_validated_view_relationship": 0,
+    "relationship_basis": "shared_section_reference_context",
+    "field_name_meanings_before": [
+      "persisted comparison record: observation view location",
+      "finding projection: validated cross-view view only"
+    ]
+  },
+  "acceptance_table": [
+    {
+      "metric": "Correctly classified type-level records (explicit contract scope)",
+      "before": "0/13 (scope absent from the comparison item; present only inside the raw deterministic payload)",
+      "after": "13/13"
+    },
+    {
+      "metric": "Misleading cross-view claims",
+      "before": 0,
+      "after": 0,
+      "note": "No consumer claimed cross-view correspondence; the ambiguity was in the exposed field names and raw payload."
+    },
+    {
+      "metric": "Correct observation-view provenance",
+      "before": "0/13 explicitly labelled (13 values present under relationship names)",
+      "after": "13/13 explicit observation fields"
+    },
+    {
+      "metric": "Correct validated-view relationship metadata",
+      "before": "13/13 incorrectly shaped (no validated view relationship exists, yet relationship-named keys were populated)",
+      "after": "13/13 report no validated view relationship; 0 relationship keys"
+    },
+    {
+      "metric": "Unsupported instance-level claims",
+      "before": 0,
+      "after": 0
+    },
+    {
+      "metric": "Native comparisons recorded",
+      "before": 13,
+      "after": 13
+    },
+    {
+      "metric": "Native discrepancies recorded",
+      "before": 0,
+      "after": 0
+    },
+    {
+      "metric": "Incorrect comparison admissions",
+      "before": 0,
+      "after": 0
+    },
+    {
+      "metric": "False discrepancies",
+      "before": 0,
+      "after": 0
+    },
+    {
+      "metric": "Consumer contract mismatches (observation field exposed as relationship field)",
+      "before": 13,
+      "after": 0
+    },
+    {
+      "metric": "Existing review decisions retained",
+      "before": "not applicable on the real set (0 dimension findings)",
+      "after": "verified on the synthetic cross-view finding: accepted review and note retained"
+    }
+  ],
+  "invariants": {
+    "real_reference_comparisons_altered": false,
+    "unsupported_cross_view_relationship_created": false,
+    "incorrect_subject_identity_introduced": false,
+    "new_false_finding_introduced": false,
+    "candidate_only_relationships_remain_non_authoritative": true,
+    "two_sided_evidence_traceable": true,
+    "core_q1_to_q6_engineering_behavior_intact": true,
+    "existing_persisted_review_states_compatible": true,
+    "comparison_admission_changed": false,
+    "schema_changed": false,
+    "index_rule_version_changed": false
+  }
+}

@@ -4,6 +4,50 @@ Factual version history. Historical benchmark outcomes and limitations are
 preserved as recorded; they are not rewritten. Where a phase produced a report,
 the report file is named.
 
+## CORE-Q7 - COMPARISON RELATIONSHIP SEMANTICS (unreleased; 2026-11-01)
+
+Record: `CORE_Q7_COMPARISON_RELATIONSHIP_TRUTH_RESULT.md`, `snapshots/core_q7/`.
+One bounded evidence-truth correction; no schema, comparator/admission, provider,
+OCR-model, VLM, scheduler, installer, release or installed-data change. The
+native comparison version advances because the persisted comparison payload
+semantics changed.
+
+- **The defect.** `source_view_key`/`target_view_key` on a persisted comparison
+  were populated from each reading's own observed view even when
+  `scope=type_level`, `cross_view=null` and no view-to-view relationship had been
+  established. The same names were simultaneously used by the finding projection
+  for validated cross-view views only, so one field name carried two meanings.
+  On the real 44-sheet set all 13 comparisons had this shape: `scope=type_level`,
+  relationship `shared_section_reference_context`, 13/13 observation view keys,
+  0 validated view relationships.
+- **The correction.** Comparison-level `source_view_key`/`target_view_key` now
+  carry only independently established relationship evidence: a same-sheet
+  cross-view pair, or an admitted CORE-Q5 printed view reference. The reading's
+  own view is recorded separately as
+  `source_observation_view_key`/`target_observation_view_key`. The record always
+  writes both observation fields, so a new record is never mistaken for a legacy
+  one. Comparison identity, admission, values, findings and review decisions are
+  unchanged.
+- **Read-side legacy normalization.** The review contract now projects `scope`,
+  `correspondence_basis`, `relationship`, the validated relationship view keys
+  and the observation view keys into every comparison item. A legacy row whose
+  old field carried the observation view is normalized on read (relationship
+  keys empty, observation keys preserved); persisted evidence is never rewritten.
+  `view_relationship_established` is the single derived boolean consumers can
+  use instead of inferring correspondence from `cross_view=null`.
+- **Real regression.** The 44-sheet reference collection keeps 2,983 annotation
+  rows, 1,602 supported annotations, 13 current equal type-level comparisons,
+  0 different comparisons and 0 dimension findings. The 13 comparison keys and
+  all engineering fields are identical to the pre-change run; only the
+  presentation fields changed. Both PDFs and the grounded assistant report the
+  same type-level advisory authority and make no cross-view claim.
+- **Contract/evidence.** `CONTRACT_VERSION` 1.32.0,
+  `NATIVE_DIMENSION_COMPARISON_VERSION` 1.14.0; `VIEW_REFERENCE_BINDING_VERSION`
+  1.0.0, `INDEX_RULE_VERSION` 2.7.4, schema v18 and the comparator are unchanged.
+  Tests: 17 new CORE-Q7 tests (production pipeline and legacy read-side
+  normalization) plus the CORE-Q5/Q6, CORE 3A/3A-R, cross-revision, contract,
+  PDF-truth and assistant suites.
+
 ## CORE-Q6 - VIEW-REFERENCE PROJECTION CONSISTENCY (unreleased; 2026-11-01)
 
 Record: `CORE_Q6_VIEW_REFERENCE_PROJECTION_RESULT.md`, `snapshots/core_q6/`.

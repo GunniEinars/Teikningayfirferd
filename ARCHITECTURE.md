@@ -343,6 +343,31 @@ explicit drawing mention or the shared section/detail context) still bypasses
 the callout-only view restriction by design; such comparisons remain
 `type_level` and advisory and make no view or instance claim.
 
+**CORE-Q7 comparison relationship semantics (2026-11-01).** A comparison record
+and its review-contract projection now keep two different facts apart:
+
+- **Observation view** — the view or region in which *one reading* was observed
+  (`source_observation_view_key` / `target_observation_view_key`). It is exact
+  per-side provenance and proves nothing about correspondence to the other view.
+- **Validated view relationship** — the view pair that an independent admission
+  path established for the pair: the same-sheet CORE 3A cross-view evidence, or
+  an admitted CORE-Q5 printed view reference. Only these populate the
+  comparison-level `source_view_key` / `target_view_key` and set
+  `view_relationship_established=true`.
+
+`scope` remains the subject identity scope (`type_level`,
+`same_sheet_distinct_views`, `cross_revision_type_level`), not a relationship
+claim. A page-level body mention or shared-section relation has
+`scope=type_level`, no relationship view keys and `cross_view=null`; it is
+advisory and never a physical-instance claim. A CORE-Q5 refused or ambiguous
+callout may still have observation views but has no relationship view and no
+finding. Legacy rows that stored the observation view under the old relationship
+names are normalized on read; the persisted row is not rewritten.
+`CONTRACT_VERSION` 1.32.0, `NATIVE_DIMENSION_COMPARISON_VERSION` 1.14.0;
+`VIEW_REFERENCE_BINDING_VERSION` 1.0.0, `INDEX_RULE_VERSION` 2.7.4 and schema v18
+are unchanged.
+
+
 **Phase 21 evidence enrichment.** Each admitted link/edge also carries the exact
 source marker balloon bbox (`marker_bbox`, method/confidence) and a
 `target_heading_kind` (`section_marker_bubble`, `printed_detail_label`,

@@ -236,6 +236,21 @@ export interface ComparisonRecord {
   both_sides_examined: boolean;
   attempted: boolean;
   classification?: string | null;
+  /**
+   * CORE-Q7 evidence authority. `scope` is the subject identity scope
+   * (`type_level`, `same_sheet_distinct_views`, `cross_revision_type_level`).
+   * `source_view_key`/`target_view_key` are populated only when a view-to-view
+   * relationship was independently established; the view each reading was
+   * observed in is `source_observation_view_key`/`target_observation_view_key`.
+   */
+  scope?: string | null;
+  correspondence_basis?: string | null;
+  relationship?: Record<string, unknown> | null;
+  source_view_key?: string | null;
+  target_view_key?: string | null;
+  source_observation_view_key?: string | null;
+  target_observation_view_key?: string | null;
+  view_relationship_established?: boolean;
   revision_pair?: RevisionPairEvidence | null;
   revision_pair_refusal?: Record<string, unknown> | null;
   duplicate_comparisons?: Array<{

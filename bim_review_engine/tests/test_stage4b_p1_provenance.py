@@ -298,4 +298,7 @@ def test_review_contract_version_is_additive_minor_bump():
     # footprint-relative type-level subjects. Shape remains additive.
     # 1.30.0 adds the truthful stopped/interrupted/partial core-run status
     # vocabulary used by the durable worker-lease reconciliation (WP8-R).
-    assert REVIEW_CONTRACT_VERSION == "1.30.0"
+    # 1.31.0 adds the printed view-reference scope constraint (CORE-Q5).
+    # 1.32.0 separates comparison observation-view location from validated view
+    # relationship evidence (CORE-Q7).
+    assert REVIEW_CONTRACT_VERSION == "1.32.0"

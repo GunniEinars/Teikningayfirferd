@@ -739,7 +739,9 @@ def test_shared_section_context_is_only_page_level_relatedness():
 
 
 def test_core_q6_versions_are_recorded_and_relationship_version_is_unchanged():
-    assert NATIVE_DIMENSION_COMPARISON_VERSION == "1.13.0"
+    # CORE-Q7 advanced only the persisted comparison view-field semantics; the
+    # view-reference binding and embedded link identity versions are unchanged.
+    assert NATIVE_DIMENSION_COMPARISON_VERSION == "1.14.0"
     assert VIEW_REFERENCE_BINDING_VERSION == "1.0.0"
     # The relationship/admission vocabulary is unchanged in this slice, so the
     # embedded link identity version is not bumped.

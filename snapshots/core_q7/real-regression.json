@@ -1,0 +1,116 @@
+{
+  "scope": "CORE-Q7 real 44-sheet reference regression",
+  "source_set": "real 44-sheet reference collection (44/44 identities), read-only",
+  "isolated_data_root": "disposable temporary data directory; no installed user data",
+  "before_run": {
+    "run_id": "run-20261101-172443-343a0a4b (pre-change disposable copy)"
+  },
+  "after_run": {
+    "run_id": "run-20261101-211223-110957dc",
+    "pages": 44,
+    "annotations_total": 2983,
+    "annotations_supported": 1602,
+    "native_annotation_observations": 55,
+    "distinct_type_level_identities": 6,
+    "native_annotation_by_property": {
+      "marked_element_extent": 32,
+      "member_transverse_extent": 22,
+      "view_overall_extent": 1
+    },
+    "annotation_status": {
+      "supported": 1602,
+      "ambiguous": 997,
+      "observed": 217,
+      "partial": 5,
+      "refused": 162
+    }
+  },
+  "comparisons": {
+    "count": 13,
+    "current_count": 13,
+    "stale_count": 0,
+    "by_outcome": {
+      "equal_comparable": 13
+    },
+    "by_state": {
+      "comparable_equal": 13
+    },
+    "by_kind": {
+      "v1_native_dimension_consistency": 13
+    },
+    "scope_distribution": {
+      "type_level": 13
+    },
+    "view_relationship_established": 0,
+    "records_with_observation_view_keys": 13,
+    "records_with_relationship_view_keys": 0,
+    "relationship_basis_distribution": {
+      "shared_section_reference_context": 13
+    }
+  },
+  "findings": {
+    "contract_items_total": 1,
+    "visual_findings": 0,
+    "visual_dimension_findings": 0
+  },
+  "native_report": {
+    "status": "completed",
+    "pairs_considered": 25,
+    "pairs_admitted": 13,
+    "cross_view_status": "completed",
+    "cross_view_pairs_admitted": 0,
+    "cross_view_pairs_refused": 0,
+    "cross_view_distinct_views": 267,
+    "cross_revision_status": "not_applicable",
+    "view_reference_status": "not_applicable",
+    "view_reference_subject_pairs_considered": 0,
+    "view_reference_subject_pairs_admitted": 0,
+    "comparisons_inserted": 13,
+    "comparisons_deduplicated": 0,
+    "findings_inserted": 0,
+    "findings_refreshed": 0,
+    "related_page_pairs_without_subject": 108
+  },
+  "identity_invariance": {
+    "before_comparison_keys": 13,
+    "after_comparison_keys": 13,
+    "only_in_before": 0,
+    "only_in_after": 0,
+    "engineering_field_mismatches": 0,
+    "compared_fields": [
+      "outcome",
+      "scope",
+      "element_identifier",
+      "property_name",
+      "direction",
+      "source_value",
+      "target_value",
+      "source_page_uid",
+      "target_page_uid"
+    ]
+  },
+  "consumer_checks": {
+    "management_pdf": {
+      "pages": 5,
+      "bytes": 134258,
+      "contains_cross_view_section": false,
+      "contains_type_level_comparison_summary": true
+    },
+    "detailed_pdf": {
+      "pages": 40,
+      "bytes": 1268260,
+      "contains_cross_view_section": false,
+      "contains_cross_view_phrase": false,
+      "comparison_authority_label": "native_mark_association_candidate",
+      "coverage_label": "V1 gerðarstigur — Full"
+    },
+    "assistant": {
+      "intent": "comparisons.list",
+      "current": 13,
+      "equal": 13,
+      "different": 0,
+      "mentions_cross_view": false
+    }
+  },
+  "native_comparison_rerun_seconds": 0.4
+}

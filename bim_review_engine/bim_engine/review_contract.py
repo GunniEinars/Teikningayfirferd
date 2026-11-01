@@ -67,6 +67,7 @@ from .native_dimension_comparison import (
     NATIVE_DIMENSION_COMPARISON_PHASE,
     NATIVE_DIMENSION_COMPARISON_STATUS_COMPLETED,
     NATIVE_DIMENSION_COMPARISON_VERSION,
+    VIEW_REFERENCE_SCOPE,
     cross_revision_engineering_gap,
     cross_view_engineering_gap,
     latest_native_dimension_comparison,
@@ -88,7 +89,14 @@ CONTRACT_TYPE = "bim_review_engine.drawing_review"
 #: callout can be an admitted drawing/view relationship while the subject
 #: comparison is refused (ambiguous, unresolved or outside the referenced
 #: view). The projection is additive; no existing field changes meaning.
-CONTRACT_VERSION = "1.31.0"
+#: 1.32.0 (CORE-Q7) separates observation location from validated view
+#: relationship evidence in the comparison projection. ``source_view_key`` and
+#: ``target_view_key`` now carry only an independently established view
+#: relationship; the per-reading location is exposed as
+#: ``source_observation_view_key`` / ``target_observation_view_key``. Legacy
+#: rows that stored the observation view under the relationship names are
+#: normalized on read, never rewritten.
+CONTRACT_VERSION = "1.32.0"
 V2_COMPARISON_PHASE = "v2_engineering_comparison"
 
 
@@ -2116,6 +2124,83 @@ def _normalized_comparison_state(
     }.get(outcome, outcome)
 
 
+def _comparison_view_authority(deterministic: Mapping[str, Any]) -> dict[str, Any]:
+    """Separate a reading's observed view from a validated view relationship.
+
+    A stored ``source_view_key``/``target_view_key`` used to mean the view the
+    reading itself was observed in, even when no view-to-view relationship had
+    been established. CORE-Q7 reserves those names for validated relationship
+    evidence and stores the observation location in explicit
+    ``*_observation_view_key`` fields.
+
+    Legacy rows still carry the old meaning. They are normalized on read: when
+    the record has no explicit observation field, the old value is treated as
+    the observation location as well as any independently validated
+    relationship view (a reading may legitimately sit in the view it was
+    compared across). Persisted evidence is never rewritten.
+
+    The result is deliberately conservative. A refused or missing relationship
+    yields no relationship view keys, so ``cross_view=null`` can never be read
+    as confirmed cross-view correspondence.
+    """
+
+    scope = str(deterministic.get("scope") or "")
+    cross_view = deterministic.get("cross_view")
+    cross_view = cross_view if isinstance(cross_view, Mapping) else {}
+    relationship = deterministic.get("relationship")
+    relationship = relationship if isinstance(relationship, Mapping) else {}
+
+    stored_source = str(deterministic.get("source_view_key") or "")
+    stored_target = str(deterministic.get("target_view_key") or "")
+    observed_source = str(
+        deterministic.get("source_observation_view_key") or ""
+    )
+    observed_target = str(
+        deterministic.get("target_observation_view_key") or ""
+    )
+
+    relationship_source = ""
+    relationship_target = ""
+    if scope == CROSS_VIEW_SCOPE and cross_view:
+        source_view = cross_view.get("source_view")
+        target_view = cross_view.get("target_view")
+        relationship_source = str(
+            (source_view if isinstance(source_view, Mapping) else {}).get(
+                "view_key"
+            )
+            or ""
+        )
+        relationship_target = str(
+            (target_view if isinstance(target_view, Mapping) else {}).get(
+                "view_key"
+            )
+            or ""
+        )
+    elif (
+        str(relationship.get("kind") or "") == VIEW_REFERENCE_SCOPE
+        and str(relationship.get("binding_status") or "") == "admitted"
+    ):
+        relationship_source = str(relationship.get("source_view_key") or "")
+        relationship_target = str(relationship.get("target_view_key") or "")
+
+    if "source_observation_view_key" not in deterministic:
+        # Legacy row: the old field carried the reading's own observed view.
+        observed_source = stored_source
+    if "target_observation_view_key" not in deterministic:
+        observed_target = stored_target
+
+    return {
+        "scope": scope or None,
+        "source_view_key": relationship_source or None,
+        "target_view_key": relationship_target or None,
+        "source_observation_view_key": observed_source or None,
+        "target_observation_view_key": observed_target or None,
+        "view_relationship_established": bool(
+            relationship_source or relationship_target
+        ),
+    }
+
+
 def _comparisons(
     db: Database, run_id: str, vrids: list[str], *, index: dict[str, dict] | None = None,
     stale_native_visual_run_ids: set[str] | None = None,
@@ -2348,6 +2433,7 @@ def _comparisons(
             if not dependency_current:
                 machine_stale = True
                 stale_reason = dependency_reason
+        view_authority = _comparison_view_authority(deterministic)
         items.append(
             {
                 "comparison_id": int(row["comparison_id"]),
@@ -2386,6 +2472,27 @@ def _comparisons(
                 "provenance_class": deterministic.get("provenance_class"),
                 "comparison_pipeline": deterministic.get("pipeline"),
                 "classification": deterministic.get("classification"),
+                # CORE-Q7 evidence-authority contract. ``scope`` is the subject
+                # identity scope; the relationship block and the view fields
+                # below say whether a view-to-view correspondence was actually
+                # established. Observation location is never promoted to
+                # relationship evidence.
+                "scope": view_authority["scope"],
+                "correspondence_basis": deterministic.get(
+                    "correspondence_basis"
+                ),
+                "relationship": deterministic.get("relationship"),
+                "source_view_key": view_authority["source_view_key"],
+                "target_view_key": view_authority["target_view_key"],
+                "source_observation_view_key": view_authority[
+                    "source_observation_view_key"
+                ],
+                "target_observation_view_key": view_authority[
+                    "target_observation_view_key"
+                ],
+                "view_relationship_established": view_authority[
+                    "view_relationship_established"
+                ],
                 "revision_pair": deterministic.get("revision_pair"),
                 "revision_pair_refusal": deterministic.get("revision_pair_refusal"),
                 "ocr_assisted": bool(deterministic.get("ocr_assisted")),
