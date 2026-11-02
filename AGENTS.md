@@ -1167,6 +1167,32 @@ comparison keys and engineering fields identical), and both PDFs plus the
 grounded assistant make no cross-view claim. See
 `CORE_Q7_COMPARISON_RELATIONSHIP_TRUTH_RESULT.md` and `snapshots/core_q7/`. Do not
 begin a later CORE slice automatically.
+**CORE-Q10 canonical grid-axis geometry and classification (2026-11-02) is
+implemented in source, committed locally (`cc0ecb8`), unreleased, not pushed and
+not independently reviewed.** It adds one read-only production capability
+(`bim_engine/grid_axes.py`, `GRID_AXIS_CLASSIFICATION_VERSION` 1.0.0) and the
+additive canonical axis identity parser `canonical_axis_label` in
+`v2_element_binding` (single letters, single digits and multi-character
+`A8`/`A10`/`AB12`). The V2 declaration parser and all comparison admission are
+deliberately unchanged. A grid span is confirmed only from two distinct printed
+axes, two native grid lines, a dimension line crossing both, a declared mm scale
+and a grid-line separation matching the printed value within 0.1 %; the line
+coordinate, not the text-bbox centre, is authoritative, and the longest stroke in
+a collinear cluster wins. Shorter same-pair readings are
+`inset_or_face_dimension`; longer ones are `insufficient_scale_evidence`;
+duplicate labels, missing/competing lines, non-crossing dimensions and
+nearest-level ties are refused. The grid system is page-scoped
+(`cross_page_identity=not_established`). No `visual_comparison`, `visual_finding`,
+subject identity or review row is written; every result carries
+`authority=read_only_classification_not_admitted`. On a fresh 44-sheet native run
+the baseline is unchanged (2 983 annotations, 1 602 supported, 55 subjects, 13
+equal comparisons, 0 different, 0 findings); the four CORE-Q9 verified repeats
+are confirmed and all seven different-value secondary/inset readings are refused.
+24 synthetic production-pipeline cases and 522 related tests passed. See
+`CORE_Q10_CANONICAL_GRID_GEOMETRY_RESULT.md` and `snapshots/core_q10/`. Do not
+convert these classifications into comparisons or begin a later CORE slice
+automatically.
+
 
 ## Documentation is a release gate
 

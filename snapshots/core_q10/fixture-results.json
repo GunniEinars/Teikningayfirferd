@@ -1,0 +1,41 @@
+{
+ "scope": "CORE-Q10 synthetic production-pipeline grid-axis fixture matrix",
+ "test_file": "bim_review_engine/tests/test_core_q10_grid_axes.py",
+ "collection_exit_code": 0,
+ "run_exit_code": 0,
+ "cases": [
+  "tests/test_core_q10_grid_axes.py::test_canonical_multi_character_axis_vocabulary",
+  "tests/test_core_q10_grid_axes.py::test_v2_declared_span_parser_is_unchanged",
+  "tests/test_core_q10_grid_axes.py::test_verified_positive_spans_are_confirmed[labels0-7380.0]",
+  "tests/test_core_q10_grid_axes.py::test_verified_positive_spans_are_confirmed[labels1-5820.0]",
+  "tests/test_core_q10_grid_axes.py::test_verified_positive_spans_are_confirmed[labels2-7400.0]",
+  "tests/test_core_q10_grid_axes.py::test_verified_positive_spans_are_confirmed[labels3-7580.0]",
+  "tests/test_core_q10_grid_axes.py::test_a9_a10_inset_and_nested_chain_are_not_promoted",
+  "tests/test_core_q10_grid_axes.py::test_a14_a15_face_inset_is_not_promoted",
+  "tests/test_core_q10_grid_axes.py::test_two_grid_systems_with_identical_labels_are_refused",
+  "tests/test_core_q10_grid_axes.py::test_reversed_axis_order_the_axis_pair_is_canonical",
+  "tests/test_core_q10_grid_axes.py::test_multiple_candidate_grid_lines_are_refused",
+  "tests/test_core_q10_grid_axes.py::test_missing_axis_label_is_non_grid",
+  "tests/test_core_q10_grid_axes.py::test_label_without_native_grid_line_is_insufficient_scope",
+  "tests/test_core_q10_grid_axes.py::test_native_grid_line_without_label_is_non_grid",
+  "tests/test_core_q10_grid_axes.py::test_fragmented_grid_lines_are_recovered",
+  "tests/test_core_q10_grid_axes.py::test_rotated_page_uses_the_display_frame_or_refuses_truthfully",
+  "tests/test_core_q10_grid_axes.py::test_invalid_declared_scale_is_not_confirmed",
+  "tests/test_core_q10_grid_axes.py::test_ocr_only_axis_labels_are_refused",
+  "tests/test_core_q10_grid_axes.py::test_single_letter_and_numeric_grids_are_supported",
+  "tests/test_core_q10_grid_axes.py::test_member_dimension_is_not_reclassified_as_grid",
+  "tests/test_core_q10_grid_axes.py::test_equal_values_on_different_axis_pairs_have_distinct_identities",
+  "tests/test_core_q10_grid_axes.py::test_same_pair_different_values_keep_one_axis_identity",
+  "tests/test_core_q10_grid_axes.py::test_classification_never_writes_comparisons_or_findings",
+  "tests/test_core_q10_grid_axes.py::test_classification_is_deterministic_across_repeated_and_shuffled_storage"
+ ],
+ "case_count": 24,
+ "counts": {
+  "passed": 24,
+  "skipped": 0,
+  "failed": 0,
+  "errors": 0
+ },
+ "tail": "........................                                                 [100%]\n24 passed in 5.42s",
+ "note": "Each case writes a real PDF and runs extraction/indexing before the read-only classifier. No classification result is injected directly."
+}

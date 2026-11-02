@@ -1,0 +1,311 @@
+{
+ "scope": "CORE-Q10 read-only native grid-axis classification on a fresh 44-sheet reference run",
+ "run_id": "run-20261102-030636-e380010f",
+ "authority": "read_only_classification_not_admitted",
+ "version": "1.0.0",
+ "engine_versions": {
+  "grid_axis_classification": "1.0.0",
+  "dimension_annotation": "2.10.0",
+  "spatial_geometry": "2.1.0",
+  "index_rule": "2.7.4",
+  "schema": 18
+ },
+ "read_only": true,
+ "writes": {
+  "before": [
+   13,
+   0,
+   2983
+  ],
+  "after": [
+   13,
+   0,
+   2983
+  ],
+  "unchanged": true
+ },
+ "runtime_seconds": 10.16,
+ "summary": {
+  "pages": 44,
+  "pages_with_axes": 43,
+  "pages_with_confirmed_axis_pairs": 19,
+  "annotations_by_status": {
+   "ambiguous_axis_identity": 8,
+   "ambiguous_geometry": 10,
+   "grid_axis_span_confirmed": 108,
+   "inset_or_face_dimension": 9,
+   "insufficient_scale_evidence": 1,
+   "non_grid_dimension": 1466
+  },
+  "grid_axis_span_confirmed_observations": 108,
+  "unique_confirmed_axis_pairs": 98,
+  "visual_comparisons_created": 0,
+  "visual_findings_created": 0
+ },
+ "status_counts": {
+  "ambiguous_axis_identity": 8,
+  "ambiguous_geometry": 10,
+  "grid_axis_span_confirmed": 108,
+  "inset_or_face_dimension": 9,
+  "insufficient_scale_evidence": 1,
+  "non_grid_dimension": 1466
+ },
+ "verified_positive_cases": [
+  {
+   "sheet": "SHEET-010",
+   "orientation": "H",
+   "axis_pair": [
+    "A10",
+    "A11"
+   ],
+   "value": 7400.0,
+   "role": "primary",
+   "grid_line_span_mm": 7400.793,
+   "grid_relative_error": 0.00010715,
+   "pair_identity": "10a784d5a0911276b781eba56e67f8e1fe2fdef5efda2d789601dcf1861c78b2"
+  },
+  {
+   "sheet": "SHEET-010",
+   "orientation": "H",
+   "axis_pair": [
+    "A10",
+    "A9"
+   ],
+   "value": 5820.0,
+   "role": "duplicate",
+   "grid_line_span_mm": 5820.622,
+   "grid_relative_error": 0.00010693,
+   "pair_identity": "d755072fff696aa4a041adbe79ea3825641759e6f6b3f2e460bc0d8269ba2fb1"
+  },
+  {
+   "sheet": "SHEET-010",
+   "orientation": "H",
+   "axis_pair": [
+    "A10",
+    "A9"
+   ],
+   "value": 5820.0,
+   "role": "primary",
+   "grid_line_span_mm": 5820.622,
+   "grid_relative_error": 0.00010693,
+   "pair_identity": "d755072fff696aa4a041adbe79ea3825641759e6f6b3f2e460bc0d8269ba2fb1"
+  },
+  {
+   "sheet": "SHEET-010",
+   "orientation": "H",
+   "axis_pair": [
+    "A11",
+    "A12"
+   ],
+   "value": 7580.0,
+   "role": "primary",
+   "grid_line_span_mm": 7580.812,
+   "grid_relative_error": 0.00010713,
+   "pair_identity": "d80ede9fe833e4889990f7dbecb3676232d184fa0ec617e7beed18670d5a7ff1"
+  },
+  {
+   "sheet": "SHEET-010",
+   "orientation": "H",
+   "axis_pair": [
+    "A8",
+    "A9"
+   ],
+   "value": 7380.0,
+   "role": "primary",
+   "grid_line_span_mm": 7380.792,
+   "grid_relative_error": 0.00010731,
+   "pair_identity": "2081f2dcd552916178ed03292cc28f2a9403c6e6a8e5754d62da45e289ddefa8"
+  },
+  {
+   "sheet": "SHEET-012",
+   "orientation": "H",
+   "axis_pair": [
+    "A10",
+    "A11"
+   ],
+   "value": 7400.0,
+   "role": "primary",
+   "grid_line_span_mm": 7400.793,
+   "grid_relative_error": 0.00010715,
+   "pair_identity": "b11bc21aa1d2e990930778d9b24da148c69dd677d9384b7bce04a15391ab6f1c"
+  },
+  {
+   "sheet": "SHEET-012",
+   "orientation": "H",
+   "axis_pair": [
+    "A10",
+    "A9"
+   ],
+   "value": 5820.0,
+   "role": "duplicate",
+   "grid_line_span_mm": 5820.624,
+   "grid_relative_error": 0.0001073,
+   "pair_identity": "cf552a823b83e960e6b5d078754c8beba4d65b98ab83bbc89d6dad154af71d4a"
+  },
+  {
+   "sheet": "SHEET-012",
+   "orientation": "H",
+   "axis_pair": [
+    "A10",
+    "A9"
+   ],
+   "value": 5820.0,
+   "role": "primary",
+   "grid_line_span_mm": 5820.624,
+   "grid_relative_error": 0.0001073,
+   "pair_identity": "cf552a823b83e960e6b5d078754c8beba4d65b98ab83bbc89d6dad154af71d4a"
+  },
+  {
+   "sheet": "SHEET-012",
+   "orientation": "H",
+   "axis_pair": [
+    "A11",
+    "A12"
+   ],
+   "value": 7580.0,
+   "role": "primary",
+   "grid_line_span_mm": 7580.812,
+   "grid_relative_error": 0.00010713,
+   "pair_identity": "96517401c90851b4a413fb4ed2bc4314fa534bf6dd81a9b9c1cda076f80a94ef"
+  },
+  {
+   "sheet": "SHEET-012",
+   "orientation": "H",
+   "axis_pair": [
+    "A8",
+    "A9"
+   ],
+   "value": 7380.0,
+   "role": "primary",
+   "grid_line_span_mm": 7380.791,
+   "grid_relative_error": 0.00010716,
+   "pair_identity": "966732c6a95ee945a954ecaa6c6cbdd2d7e822081bcf7a1914801a22840984c2"
+  }
+ ],
+ "negative_reading_cases": [
+  {
+   "sheet": "SHEET-008",
+   "orientation": "H",
+   "axis_pair": [
+    "A10",
+    "A9"
+   ],
+   "value": 5520.0,
+   "status": "inset_or_face_dimension",
+   "role": "shorter_than_grid",
+   "grid_line_span_mm": 5820.624,
+   "grid_relative_error": 0.05446096
+  },
+  {
+   "sheet": "SHEET-008",
+   "orientation": "H",
+   "axis_pair": [
+    "A10",
+    "A9"
+   ],
+   "value": 5670.0,
+   "status": "inset_or_face_dimension",
+   "role": "shorter_than_grid",
+   "grid_line_span_mm": 5820.624,
+   "grid_relative_error": 0.02656517
+  },
+  {
+   "sheet": "SHEET-008",
+   "orientation": "H",
+   "axis_pair": [
+    "A10",
+    "A9"
+   ],
+   "value": 5670.0,
+   "status": "inset_or_face_dimension",
+   "role": "shorter_than_grid",
+   "grid_line_span_mm": 5820.624,
+   "grid_relative_error": 0.02656517
+  },
+  {
+   "sheet": "SHEET-010",
+   "orientation": "H",
+   "axis_pair": [],
+   "value": 5520.0,
+   "status": "non_grid_dimension",
+   "role": null,
+   "grid_line_span_mm": null,
+   "grid_relative_error": null
+  },
+  {
+   "sheet": "SHEET-010",
+   "orientation": "H",
+   "axis_pair": [],
+   "value": 5520.0,
+   "status": "non_grid_dimension",
+   "role": null,
+   "grid_line_span_mm": null,
+   "grid_relative_error": null
+  },
+  {
+   "sheet": "SHEET-010",
+   "orientation": "H",
+   "axis_pair": [
+    "A10",
+    "A9"
+   ],
+   "value": 5670.0,
+   "status": "inset_or_face_dimension",
+   "role": "shorter_than_grid",
+   "grid_line_span_mm": 5820.622,
+   "grid_relative_error": 0.02656478
+  },
+  {
+   "sheet": "SHEET-011",
+   "orientation": "H",
+   "axis_pair": [],
+   "value": 8520.0,
+   "status": "non_grid_dimension",
+   "role": null,
+   "grid_line_span_mm": null,
+   "grid_relative_error": null
+  },
+  {
+   "sheet": "SHEET-012",
+   "orientation": "H",
+   "axis_pair": [
+    "A10",
+    "A9"
+   ],
+   "value": 5670.0,
+   "status": "inset_or_face_dimension",
+   "role": "shorter_than_grid",
+   "grid_line_span_mm": 5820.624,
+   "grid_relative_error": 0.02656516
+  },
+  {
+   "sheet": "SHEET-030",
+   "orientation": "H",
+   "axis_pair": [
+    "A14",
+    "A15"
+   ],
+   "value": 8520.0,
+   "status": "inset_or_face_dimension",
+   "role": "shorter_than_grid",
+   "grid_line_span_mm": 8549.892,
+   "grid_relative_error": 0.0035084
+  },
+  {
+   "sheet": "SHEET-036",
+   "orientation": "H",
+   "axis_pair": [
+    "A14",
+    "A15"
+   ],
+   "value": 8520.0,
+   "status": "inset_or_face_dimension",
+   "role": "shorter_than_grid",
+   "grid_line_span_mm": 8549.892,
+   "grid_relative_error": 0.0035084
+  }
+ ],
+ "confirmed_primary_unique": 98,
+ "confirmed_observations": 108,
+ "note": "Rank-based sheet labels only. No source file name, drawing number, project name or crop is recorded."
+}

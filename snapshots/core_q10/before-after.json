@@ -1,0 +1,80 @@
+{
+ "scope": "CORE-Q10 canonical grid-axis geometry and grid-span classification (read-only)",
+ "baseline": {
+  "reference_pages": 44,
+  "supported_native_annotations": 1602,
+  "admitted_subject_observations": 55,
+  "equal_type_level_comparisons": 13,
+  "different_comparisons": 0,
+  "dimension_findings": 0,
+  "visual_comparisons_created_by_classifier": 0,
+  "visual_findings_created_by_classifier": 0
+ },
+ "before": {
+  "canonical_multi_character_axis_labels_recognized": 0,
+  "confirmed_label_to_line_associations": 0,
+  "confirmed_grid_span_observations": 0,
+  "correct_inset_face_exclusions": 0,
+  "incorrect_grid_span_classifications": 0,
+  "ambiguous_axis_or_geometry_cases_refused": 0,
+  "supported_native_annotations": 1602,
+  "admitted_subject_observations": 55,
+  "equal_comparisons": 13,
+  "different_comparisons": 0,
+  "false_findings": 0,
+  "classification_runtime_seconds": 0.0
+ },
+ "after": {
+  "multi_character_axis_label_observations": 232,
+  "distinct_multi_character_labels": 28,
+  "confirmed_label_to_line_associations": 158,
+  "multi_character_labels_without_native_line": 35,
+  "ambiguous_multi_character_axis_observations": 39,
+  "confirmed_grid_span_observations": 108,
+  "confirmed_unique_primary_axis_pairs": 98,
+  "duplicate_chain_level_observations": 10,
+  "inset_or_face_observations": 9,
+  "ambiguous_geometry_annotations": 10,
+  "ambiguous_axis_identity_annotations": 8,
+  "insufficient_scale_evidence_annotations": 1,
+  "incorrect_grid_span_classifications": 0,
+  "supported_native_annotations": 1602,
+  "admitted_subject_observations": 55,
+  "equal_comparisons": 13,
+  "different_comparisons": 0,
+  "false_findings": 0,
+  "classification_runtime_seconds": 10.16
+ },
+ "verified_real_positive_cases": [
+  {"sheet": "SHEET-010", "axis_pair": ["A8", "A9"], "printed_value": 7380.0, "grid_line_span_mm": 7380.792, "relative_error": 0.00010731, "status": "grid_axis_span_confirmed"},
+  {"sheet": "SHEET-010", "axis_pair": ["A9", "A10"], "printed_value": 5820.0, "grid_line_span_mm": 5820.622, "relative_error": 0.00010693, "status": "grid_axis_span_confirmed"},
+  {"sheet": "SHEET-010", "axis_pair": ["A10", "A11"], "printed_value": 7400.0, "grid_line_span_mm": 7400.793, "relative_error": 0.00010715, "status": "grid_axis_span_confirmed"},
+  {"sheet": "SHEET-010", "axis_pair": ["A11", "A12"], "printed_value": 7580.0, "grid_line_span_mm": 7580.812, "relative_error": 0.00010713, "status": "grid_axis_span_confirmed"},
+  {"sheet": "SHEET-012", "axis_pair": ["A8", "A9"], "printed_value": 7380.0, "grid_line_span_mm": 7380.791, "relative_error": 0.00010716, "status": "grid_axis_span_confirmed"},
+  {"sheet": "SHEET-012", "axis_pair": ["A9", "A10"], "printed_value": 5820.0, "grid_line_span_mm": 5820.624, "relative_error": 0.00010730, "status": "grid_axis_span_confirmed"},
+  {"sheet": "SHEET-012", "axis_pair": ["A10", "A11"], "printed_value": 7400.0, "grid_line_span_mm": 7400.793, "relative_error": 0.00010715, "status": "grid_axis_span_confirmed"},
+  {"sheet": "SHEET-012", "axis_pair": ["A11", "A12"], "printed_value": 7580.0, "grid_line_span_mm": 7580.812, "relative_error": 0.00010713, "status": "grid_axis_span_confirmed"}
+ ],
+ "negative_real_cases": [
+  {"sheet": "SHEET-008", "axis_pair": ["A9", "A10"], "printed_value": 5670.0, "grid_line_span_mm": 5820.624, "relative_error": 0.02656517, "status": "inset_or_face_dimension"},
+  {"sheet": "SHEET-008", "axis_pair": ["A9", "A10"], "printed_value": 5670.0, "grid_line_span_mm": 5820.624, "relative_error": 0.02656517, "status": "inset_or_face_dimension"},
+  {"sheet": "SHEET-008", "axis_pair": ["A9", "A10"], "printed_value": 5520.0, "grid_line_span_mm": 5820.624, "relative_error": 0.05446096, "status": "inset_or_face_dimension"},
+  {"sheet": "SHEET-010", "axis_pair": ["A9", "A10"], "printed_value": 5670.0, "grid_line_span_mm": 5820.622, "relative_error": 0.02656478, "status": "inset_or_face_dimension"},
+  {"sheet": "SHEET-012", "axis_pair": ["A9", "A10"], "printed_value": 5670.0, "grid_line_span_mm": 5820.624, "relative_error": 0.02656516, "status": "inset_or_face_dimension"},
+  {"sheet": "SHEET-030", "axis_pair": ["A14", "A15"], "printed_value": 8520.0, "grid_line_span_mm": 8549.892, "relative_error": 0.00350840, "status": "inset_or_face_dimension"},
+  {"sheet": "SHEET-036", "axis_pair": ["A14", "A15"], "printed_value": 8520.0, "grid_line_span_mm": 8549.892, "relative_error": 0.00350840, "status": "inset_or_face_dimension"}
+ ],
+ "audit_against_core_q9_inventory": {
+  "confirmed_observations": 108,
+  "confirmed_in_q9_selected_set": 108,
+  "confirmed_outside_q9_inventory": 0,
+  "confirmed_different_value_negatives": 0,
+  "q9_selected_left_unconfirmed": 10
+ },
+ "notes": [
+  "The 108 confirmed observations are 98 unique primary axis pairs plus 10 duplicate chain-level observations of the same pair; duplicates are not counted as new identities.",
+  "All seven different-value secondary/inset observations are refused as inset_or_face_dimension and none is promoted.",
+  "The 10 q9-selected readings left unconfirmed are pending-review sheets where a nearer same-pair reading or ambiguous native line prevents a truthful confirmation.",
+  "No visual_comparison or visual_finding row was created; the classification authority is read_only_classification_not_admitted."
+ ]
+}

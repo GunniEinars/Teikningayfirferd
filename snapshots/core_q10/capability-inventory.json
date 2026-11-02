@@ -1,0 +1,85 @@
+{
+ "scope": "CORE-Q10 focused capability inventory (not a broad repository audit)",
+ "items": [
+  {
+   "capability": "Native dimension extraction",
+   "owner": "bim_review_engine/bim_engine/dimension_annotations.py: detect_dimension_annotations",
+   "existing_behavior": "Reconstructs a printed dimension line, boundaries, terminations, scale agreement and view assignment from persisted native text/vector geometry.",
+   "callers": "bim_review_engine/bim_engine/indexing.py (index_run)",
+   "tests": "tests/test_dimension_annotations.py; tests/test_spatial_dimension_engine.py",
+   "status": "IMPLEMENTED / INTEGRATED / TESTED",
+   "reuse": "The classifier consumes the persisted supported annotation rows and their evidence; it does not re-extract dimensions.",
+   "risk": "none; no extractor change"
+  },
+  {
+   "capability": "Canonical axis-label identity vocabulary",
+   "owner": "bim_review_engine/bim_engine/v2_element_binding.py: canonical_axis_label (new, additive)",
+   "existing_behavior": "Single-letter (A-H) and single-digit (1-9) declaration tokens only; parse_grid_span still rejects A8-A9.",
+   "callers": "bim_engine/grid_axes.py; tests/test_core_q10_grid_axes.py",
+   "tests": "tests/test_core_q10_grid_axes.py::test_canonical_multi_character_axis_vocabulary; test_v2_* unchanged",
+   "status": "IMPLEMENTED / TESTED; V2 admission semantics unchanged",
+   "reuse": "Same module, same normalization family, new identity parser; no parallel vocabulary module.",
+   "risk": "low; existing axis_token/parse_grid_span/verify_span_binding are untouched and regression-tested."
+  },
+  {
+   "capability": "Native grid-line geometry",
+   "owner": "bim_review_engine/bim_engine/extraction.py: _extract_vector_geometry; storage.page_geometry",
+   "existing_behavior": "Persists the compact native vector subset (solid/dashed axis-aligned strokes, ticks, rectangles).",
+   "callers": "bim_engine/storage.py; bim_engine/grid_axes.py reads get_page_geometry",
+   "tests": "tests/test_spatial_dimension_engine.py; CORE-Q10 fixture tests",
+   "status": "IMPLEMENTED / INTEGRATED / TESTED",
+   "reuse": "Grid lines are merged from the existing persisted strokes through SpatialIndex; no new geometry store.",
+   "risk": "none; no extraction or schema change"
+  },
+  {
+   "capability": "Spatial queries and line grouping",
+   "owner": "bim_review_engine/bim_engine/spatial_geometry.py: SpatialIndex, Segment",
+   "existing_behavior": "Normalized segment access with horizontal/vertical/length properties and STRtree queries.",
+   "callers": "dimension_annotations, tagged_dimensions, grid_axes",
+   "tests": "tests/test_spatial_dimension_engine.py",
+   "status": "IMPLEMENTED / TESTED",
+   "reuse": "The classifier iterates normalized segments and merges collinear strokes; the longest stroke in a cluster is authoritative.",
+   "risk": "bounded; grouping tolerance reuses the producer's 0.75 pt rule"
+  },
+  {
+   "capability": "Rotation / coordinate frame",
+   "owner": "bim_review_engine/bim_engine/extraction.py: PageCoordinateFrame, try_page_frame, page_frame_size",
+   "existing_behavior": "Maps stored CropBox coordinates to the displayed sheet and back.",
+   "callers": "dimension_annotations, grid_axes",
+   "tests": "CORE-Q10 rotated fixture; WP2A tests",
+   "status": "IMPLEMENTED / TESTED",
+   "reuse": "Grid labels and line orientation are interpreted in the displayed frame while coordinates remain stored-frame.",
+   "risk": "none; existing frame owner reused"
+  },
+  {
+   "capability": "Drawing/view identity",
+   "owner": "bim_review_engine/bim_engine/dimension_annotations.py (view_key); drawing_views.py",
+   "existing_behavior": "Each supported annotation carries a persisted view assignment and scale authority.",
+   "callers": "grid_axes records view_key/provenance only",
+   "tests": "tests/test_core_q10_grid_axes.py",
+   "status": "IMPLEMENTED / INTEGRATED",
+   "reuse": "No new view identity is created; the page-scoped grid system is explicit.",
+   "risk": "cross-page grid identity is deliberately not established"
+  },
+  {
+   "capability": "Evidence/refusal contracts",
+   "owner": "dimension_annotations evidence_json; native_dimension_comparison refusal codes",
+   "existing_behavior": "Persisted evidence and machine-readable refusal reasons.",
+   "callers": "grid_axes emits its own explicit statuses and reasons",
+   "tests": "tests/test_core_q10_grid_axes.py",
+   "status": "IMPLEMENTED / TESTED",
+   "reuse": "The projection is additive and non-admitting; existing comparison/refusal contracts are untouched.",
+   "risk": "none; no comparison/finding write"
+  },
+  {
+   "capability": "Grid-span declaration parser",
+   "owner": "bim_review_engine/bim_engine/v2_element_binding.py: parse_grid_span, grid_span_declaration_state",
+   "existing_behavior": "Recognizes only single-family single-character spans; A8-A9 remains None/not_a_grid_span.",
+   "callers": "V2 localized binding; not used by the new classifier",
+   "tests": "tests/test_v2_relationship_reconciliation.py; tests/test_core_q10_grid_axes.py::test_v2_declared_span_parser_is_unchanged",
+   "status": "IMPLEMENTED / TESTED; deliberately unchanged",
+   "reuse": "No V2 admission widening; canonical multi-character identity is separate and geometry-gated.",
+   "risk": "low; explicitly regression-tested"
+  }
+ ]
+}

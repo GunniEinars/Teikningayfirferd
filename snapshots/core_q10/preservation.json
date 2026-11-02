@@ -1,0 +1,131 @@
+{
+ "scope": "CORE-Q8/Q9 untracked artifact preservation (recorded before the CORE-Q10 evidence commit)",
+ "recorded_at": "2026-11-02",
+ "files": [
+  {
+   "path": "CORE_Q8_REAL_ENGINEERING_DETECTION_QUALIFICATION.md",
+   "sha256": "628A5B0337D5FE6B417472710AEB2C09FC6C7E1182E0B9011524A9D8BBFD41AF",
+   "bytes": 32033
+  },
+  {
+   "path": "CORE_Q9_GRID_SPAN_SUBJECT_ASSOCIATION_RESULT.md",
+   "sha256": "6A44C47DEB7D27B8E8C508DD11B6152366045D39C11F4FD09A3EE77665E54DCD",
+   "bytes": 22806
+  },
+  {
+   "path": "bim_review_engine/tests/_core_q8_fixture.py",
+   "sha256": "52EAC3FA96FDB06BB6CE17FEF82AD1EAAF540D698CA7A3730148258B68825929",
+   "bytes": 11661
+  },
+  {
+   "path": "bim_review_engine/tests/test_core_q8_detection_qualification.py",
+   "sha256": "F9B2F635BADF055A70ED437146213370FE8A1F1E445FBC1B63C2E865AE6905B2",
+   "bytes": 7236
+  },
+  {
+   "path": "snapshots/core_q8/baseline.json",
+   "sha256": "548959DF3779CAB8EB3E54177D352A93D0FFCAC59AE8F7E6CB55E59827687BC7",
+   "bytes": 1231
+  },
+  {
+   "path": "snapshots/core_q8/before-after.json",
+   "sha256": "B731C9BF30DC94F05EA7C36AD58F480EBC475D09C9D9C204C9D1FC8088A23399",
+   "bytes": 3735
+  },
+  {
+   "path": "snapshots/core_q8/capability-inventory.json",
+   "sha256": "8371BC7B91F8D49BCA56AA7F106E036E60ED7758D162615255224144E79B9C1E",
+   "bytes": 9676
+  },
+  {
+   "path": "snapshots/core_q8/fixture-results.json",
+   "sha256": "5FCDE83D1C4DE7C3CE13A41040BAD663728D29BB97E5982D5F95991F5485FA7D",
+   "bytes": 13040
+  },
+  {
+   "path": "snapshots/core_q8/ground-truth.json",
+   "sha256": "0CCE788CA64D55EEFFF38ED2F89DAAE95C8C1A3533AAE01CB59E67505D074E6A",
+   "bytes": 8388
+  },
+  {
+   "path": "snapshots/core_q8/README.md",
+   "sha256": "96DCC7B04009ECFFDC334215B8764173C262F43C857389AD3EDF9C9901202058",
+   "bytes": 2937
+  },
+  {
+   "path": "snapshots/core_q8/real-funnel.json",
+   "sha256": "853744D7DA4BF5F494703C246227861A0522CC9CEB4B07347E675CE5BF89E3DC",
+   "bytes": 25435
+  },
+  {
+   "path": "snapshots/core_q8/regression.json",
+   "sha256": "EE096B1E079AB69901E294EFD0F4F30695535468870C3806F769D023B284BEF1",
+   "bytes": 8469
+  },
+  {
+   "path": "snapshots/core_q8/suite-isolated.json",
+   "sha256": "BE793CAE2EEC963D6BE8FF5B93D77BFD995918CD64313CDE27C01197DB94D557",
+   "bytes": 2396
+  },
+  {
+   "path": "snapshots/core_q8/suite-isolated.log",
+   "sha256": "B87AC9025CDC09E33AB76094AE4D1B175FDC75072342C5398B6C8C499CE5C02B",
+   "bytes": 4504
+  },
+  {
+   "path": "snapshots/core_q8/tools/fixture_matrix.py",
+   "sha256": "6AB25D3B274295813DF8681D1FA78468A3E6693549B03D8F0A3D82957FAA3101",
+   "bytes": 5463
+  },
+  {
+   "path": "snapshots/core_q8/tools/real_funnel.py",
+   "sha256": "ABB4E3F1BDE6DC046D97F54DAF118E42E26CDC1EFF73BE5792A7DC8F2953DA9D",
+   "bytes": 15356
+  },
+  {
+   "path": "snapshots/core_q8/tools/reference_run.py",
+   "sha256": "F81A34D3402A4908B49AC7E4126B8847288FB44BEC084DD9E8DBFF88DDC061E8",
+   "bytes": 8041
+  },
+  {
+   "path": "snapshots/core_q9/before-after.json",
+   "sha256": "1FFA05695786A82D665433C857EBE8F43236D3A0387AF0A739B17F8498AE33EE",
+   "bytes": 3813
+  },
+  {
+   "path": "snapshots/core_q9/fixture-results.json",
+   "sha256": "1801E9F578A6FB97A7480238F7547586D1C56E78E1FD2AF2CB0D0AA462E5F6A0",
+   "bytes": 12269
+  },
+  {
+   "path": "snapshots/core_q9/grid-span-inventory.json",
+   "sha256": "9EEEA32058FAF34C42CAFBAA3035A9C0D0B1E7E4D6B0CF0DC39086A019BAFCA0",
+   "bytes": 343848
+  },
+  {
+   "path": "snapshots/core_q9/README.md",
+   "sha256": "4A42F0881A7C340729738578720CB3164726475C58AEDBFE2CF5DD7286EB35AC",
+   "bytes": 2449
+  },
+  {
+   "path": "snapshots/core_q9/regression.json",
+   "sha256": "3B8560DACBF99020BBA349ECC4976EC85341E44BFC1A4089768F6D6492128C52",
+   "bytes": 8469
+  },
+  {
+   "path": "snapshots/core_q9/suite-isolated.json",
+   "sha256": "3319424D93ECC270D4E1BF949DF86530861B88EDEA78CCFC7F7F9BCEB61EB87B",
+   "bytes": 12009
+  },
+  {
+   "path": "snapshots/core_q9/tools/grid_fixture_matrix.py",
+   "sha256": "3CBD2CCA9F66A25146A03D59ABFCFFA6E415044DAE4AEBA6E90F761D631B5C8D",
+   "bytes": 23558
+  },
+  {
+   "path": "snapshots/core_q9/tools/grid_span_inventory.py",
+   "sha256": "3E06EA8339376E2E76AB59F6526B3DFE9596D368BAC2795D26480633B427E550",
+   "bytes": 16440
+  }
+ ]
+}
