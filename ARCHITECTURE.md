@@ -367,6 +367,38 @@ names are normalized on read; the persisted row is not rewritten.
 `VIEW_REFERENCE_BINDING_VERSION` 1.0.0, `INDEX_RULE_VERSION` 2.7.4 and schema v18
 are unchanged.
 
+**CORE-Q10 canonical grid-axis geometry and classification (2026-11-02).** A new
+read-only projection (`bim_engine/grid_axes.py`,
+`GRID_AXIS_CLASSIFICATION_VERSION` 1.0.0) classifies a supported printed
+dimension against the native structural grid:
+
+- The canonical identity vocabulary is extended **additively** in
+  `v2_element_binding.canonical_axis_label`: single letters (`A`..`H`), single
+  digits (`1`..`9`) and multi-character families (`A8`, `A10`, `AB12`). The V2
+  model-declared span parser (`parse_grid_span`, `grid_span_declaration_state`,
+  `axis_token`, `verify_span_binding`) is deliberately **unchanged**, so V2
+  admission is not widened by this slice.
+- A printed axis bubble is associated with one long native axis-aligned line in
+  the persisted `page_geometry` subset (through `SpatialIndex`). The line
+  coordinate, not the text-bbox centre, is the grid authority; the longest stroke
+  in a collinear cluster wins, so an extension tick cannot shift the axis.
+- A `grid_axis_span_confirmed` result requires two distinct axis labels of one
+  family and border, two native grid lines, a dimension line crossing both, a
+  declared millimetre scale, and a grid-line separation that reproduces the
+  printed value within 0.1 %. The nearest dimension level outside the axis band
+  is used only as a disambiguator between same-pair readings; it is never proof.
+- A shorter same-pair reading is `inset_or_face_dimension`; a longer one is
+  `insufficient_scale_evidence`; duplicate labels, a missing line, competing
+  lines, a non-crossing dimension or a tie at the nearest level are refused with
+  an explicit reason.
+- The grid system is **page-scoped** (`cross_page_identity=not_established`);
+  cross-page/cross-building axis identity is not created. No comparison,
+  finding, subject identity or review decision is written. Every result carries
+  `authority=read_only_classification_not_admitted`.
+
+`INDEX_RULE_VERSION` 2.7.4, schema v18, the comparator and all existing native
+comparison versions are unchanged.
+
 
 **Phase 21 evidence enrichment.** Each admitted link/edge also carries the exact
 source marker balloon bbox (`marker_bbox`, method/confidence) and a

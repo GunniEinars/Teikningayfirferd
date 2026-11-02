@@ -117,6 +117,102 @@ DECL_NOT_GRID = "not_a_grid_span"
 _AXIS_LETTERS = set("ABCDEFGH")
 _AXIS_DIGITS = set("123456789")
 
+#: Canonical multi-character axis-label vocabulary (CORE-Q10).
+#:
+#: The reference collection prints ``A1``..``A15``: a one/two-letter family
+#: followed by a one-to-three-digit ordinal. The V2 declaration parser below is
+#: deliberately **not** widened to this family: a multi-character span has no
+#: intrinsic direction (the same ``A8`` may label a vertical or horizontal grid
+#: line depending on the sheet border), so admitting it into the model-driven
+#: ``parse_grid_span``/``verify_span_binding`` contract would change V2
+#: admission on an unproven basis. This parser is the shared *identity*
+#: vocabulary for the read-only native grid classifier, which derives direction
+#: from the native grid-line geometry instead.
+AXIS_LABEL_SHAPE_LETTER_DIGITS = "letter_digits"
+AXIS_LABEL_SHAPE_LETTER = "letter"
+AXIS_LABEL_SHAPE_DIGIT = "digit"
+
+#: Family used for a bare numeric axis (``1``..``9``). It can never collide with
+#: a printed letter family, so a numeric grid is kept distinct from a letter
+#: family within one border.
+NUMERIC_AXIS_FAMILY = "#numeric"
+
+_AXIS_ALNUM_RE = re.compile(r"^([A-Z]{1,2})([1-9][0-9]{0,2})$")
+
+
+@dataclass(frozen=True)
+class AxisLabel:
+    """One canonical printed axis identity (value-independent).
+
+    ``label`` is the normalized identifier (``A8``, ``A`` or ``1``), ``family``
+    is the printed family (``A`` or :data:`NUMERIC_AXIS_FAMILY`), and
+    ``ordinal`` is the numeric suffix when one is printed. The original printed
+    text is retained verbatim in ``printed``.
+    """
+
+    label: str
+    family: str
+    ordinal: int | None
+    printed: str
+    shape: str
+
+    def to_dict(self) -> dict:
+        return {
+            "label": self.label,
+            "family": self.family,
+            "ordinal": self.ordinal,
+            "printed": self.printed,
+            "shape": self.shape,
+            "normalization": "uppercase; inner whitespace removed; no value",
+        }
+
+
+def canonical_axis_label(text: str | None) -> AxisLabel | None:
+    """Parse one printed axis label without assigning a direction.
+
+    Accepted forms are the existing single axis letters (``A``..``H``), single
+    axis digits (``1``..``9``) and the multi-character family used by the
+    reference drawings (one/two letters plus a one-to-three-digit ordinal,
+    ``A8``/``A10``/``AB12``). Anything else (``HEB160``, ``A-8``, ``A8-A9``,
+    prose) is refused. The function is pure and never reads a dimension value.
+
+    Direction is intentionally **not** returned: a label's family does not
+    prove whether it bounds a vertical or horizontal grid line; the caller must
+    obtain that from the native border/line geometry.
+    """
+    raw = str(text or "").strip()
+    if not raw:
+        return None
+    value = re.sub(r"\s+", "", raw).upper()
+    if not value:
+        return None
+    match = _AXIS_ALNUM_RE.match(value)
+    if match is not None:
+        return AxisLabel(
+            label=value,
+            family=match.group(1),
+            ordinal=int(match.group(2)),
+            printed=raw,
+            shape=AXIS_LABEL_SHAPE_LETTER_DIGITS,
+        )
+    if value in _AXIS_LETTERS:
+        return AxisLabel(
+            label=value,
+            family=value,
+            ordinal=None,
+            printed=raw,
+            shape=AXIS_LABEL_SHAPE_LETTER,
+        )
+    if value in _AXIS_DIGITS:
+        return AxisLabel(
+            label=value,
+            family=NUMERIC_AXIS_FAMILY,
+            ordinal=int(value),
+            printed=raw,
+            shape=AXIS_LABEL_SHAPE_DIGIT,
+        )
+    return None
+
 #: Same shape as the native extractor's grid-span recogniser. The optional
 #: ``GRID`` prefix is canonicalised; a bare ``A-B`` is accepted only when both
 #: tokens are single axis letters or single axis digits.
@@ -679,6 +775,12 @@ __all__ = [
     "DECL_ABSENT",
     "DECL_NOT_GRID",
     "GridSpan",
+    "AxisLabel",
+    "canonical_axis_label",
+    "AXIS_LABEL_SHAPE_LETTER_DIGITS",
+    "AXIS_LABEL_SHAPE_LETTER",
+    "AXIS_LABEL_SHAPE_DIGIT",
+    "NUMERIC_AXIS_FAMILY",
     "parse_grid_span",
     "direction_for_element",
     "grid_span_declaration_state",

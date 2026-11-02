@@ -4,6 +4,42 @@ Factual version history. Historical benchmark outcomes and limitations are
 preserved as recorded; they are not rewritten. Where a phase produced a report,
 the report file is named.
 
+## CORE-Q10 - CANONICAL GRID-AXIS GEOMETRY AND GRID-SPAN CLASSIFICATION (unreleased; 2026-11-02)
+
+Record: `CORE_Q10_CANONICAL_GRID_GEOMETRY_RESULT.md`, `snapshots/core_q10/`.
+One bounded, read-only production capability; no schema, comparator, comparison
+admission, provider, OCR-model, scheduler, installer, release or installed-data
+change.
+
+- **Capability.** `bim_engine/grid_axes.py` classifies a supported printed
+  dimension against the native structural grid. The canonical axis vocabulary is
+  extended additively in `v2_element_binding.canonical_axis_label` (single
+  letters, single digits and multi-character `A8`/`A10`/`AB12` families); the V2
+  declaration parser and admission path are deliberately unchanged.
+- **Authority.** A native grid line is associated with each printed axis bubble;
+  the line coordinate, not the text-bbox centre, is authoritative. A confirmed
+  grid span requires two distinct axes, two native lines, a crossing dimension
+  line, a declared millimetre scale, and a grid-line separation that reproduces
+  the printed value within 0.1 %. Proximity and "longest/outermost" are never
+  sufficient.
+- **Grid vs inset.** A shorter same-pair reading is `inset_or_face_dimension`; a
+  longer one is `insufficient_scale_evidence`; duplicate labels, missing or
+  competing lines, a non-crossing dimension or a nearest-level tie are refused.
+  The nearest chain level is only a disambiguator.
+- **Read-only.** No `visual_comparison`, `visual_finding`, subject identity or
+  review decision is written. The grid system is page-scoped
+  (`cross_page_identity=not_established`); every result carries
+  `authority=read_only_classification_not_admitted`.
+- **Evidence.** On a fresh 44-sheet native run: 44 pages, 2,983 annotations,
+  1,602 supported, 55 subject observations, 13 equal comparisons, 0 different,
+  0 findings (unchanged). The classifier confirms 108 observations (98 unique
+  primary axis pairs) and refuses all seven different-value secondary/inset
+  readings; the four independently inspected `A8`–`A12` repeats on SHEET-010/012
+  are confirmed with grid-line relative error ≤ 0.011 %. 24 synthetic
+  production-pipeline cases and 522 related tests passed.
+- **Versions.** `GRID_AXIS_CLASSIFICATION_VERSION` 1.0.0;
+  `INDEX_RULE_VERSION` 2.7.4, schema v18 and all comparison versions unchanged.
+
 ## CORE-Q7 - COMPARISON RELATIONSHIP SEMANTICS (unreleased; 2026-11-01)
 
 Record: `CORE_Q7_COMPARISON_RELATIONSHIP_TRUTH_RESULT.md`, `snapshots/core_q7/`.
