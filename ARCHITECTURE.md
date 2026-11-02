@@ -400,6 +400,58 @@ dimension against the native structural grid:
 comparison versions are unchanged.
 
 
+**CORE-Q11 grid-axis engineering-review readiness (2026-11-02).** A read-only
+evidence increment over the CORE-Q10 classifier; no production source, schema,
+comparator, comparison admission, finding, Results UI, PDF report, provider,
+OCR/VLM, installer or installed-data change. `snapshots/core_q11/tools/
+build_review_package.py` consumes the production projection, a disposable
+44-sheet run database (opened read-only) and the preserved CORE-Q9 inventory.
+It emits page observations, repeated-span families, page-pair relationship
+candidates and a readiness classification without writing to the database.
+
+- **Reconciliation.** A fresh 44-sheet native run reproduces the CORE-Q10
+  classification row-for-row: 108 confirmed observations (98 primary and 10
+  chain-level duplicates; 98 unique primary axis pairs), 13 repeated families,
+  9 inset, 10 ambiguous geometry, 8 ambiguous axis identity and 1 scale refusal.
+  Of the 108 historical CORE-Q9-selected rows, 98 are confirmed, 10 remain
+  unconfirmed and 0 are unmatched; the 10 extra confirmed rows are duplicates of
+  the same page/pair/value, not new identities.
+- **Readiness.** 391 page-pair candidates are classified. Seven relationships
+  (four on SHEET-010↔012 and three on SHEET-011↔013) are
+  `READY_FOR_ENGINEER_SIGNOFF`; 356 require more source evidence; 28 are
+  `AMBIGUOUS_OR_COMPETING_EVIDENCE` because SHEET-016 carries an unresolved
+  axis-identity observation with no resolved pair. The category describes
+  evidence readiness for a human engineer, not admission. Every candidate
+  remains page-scoped: the classifier still reports
+  `cross_page_identity=not_established`, and no engineering sign-off exists.
+- **Inspection authority.** `snapshots/core_q11/data/source-inspection.json`
+  records manual readings, page ROIs, source hashes, deterministic render
+  hashes, confirmed annotation identities and declared scale separately from the
+  classifier cross-check. A relationship is READY only when the record validates against
+  the current run; a missing, stale, conflicting or ambiguous record fails
+  closed. `tools/reconcile_runs.py` and `data/reconciliation-inputs.json` make
+  the 1,602-row reconciliation reproducible from checked-in sanitised inputs.
+- **Refusals and limitations.** The 10 unconfirmed CORE-Q9-selected rows are
+  concentrated on SHEET-016/017/036 (ambiguous axis identity or geometry) and
+  SHEET-037 (scale/precision). Two SHEET-037 readings are 0.146 % and 0.161 %
+  outside the 0.1 % value tolerance and are classified as inset/scale-refused;
+  that is a conservative refusal, but it is not proof of a true inset and must
+  be re-examined by an engineer. No tolerance was weakened.
+- **Presentation gap.** The persisted comparison shape and the review contract
+  can carry a grid-span comparison generically, but
+  `desktop/src/presentation_is.json` has no `grid_span_length` property label or
+  `grid_axis_span` element type, and no grid-axis evidence projection exists.
+  These are additive presentation changes, not a schema change.
+- **No writes.** The classification and review package create zero
+  `visual_comparisons` and zero `visual_findings`; existing 13 equal comparisons,
+  0 findings, 2,983 annotations and all accepted reviews are unchanged.
+
+`GRID_AXIS_CLASSIFICATION_VERSION` stays 1.0.0, `INDEX_RULE_VERSION` 2.7.4,
+schema v18 and the comparator are unchanged. See
+`CORE_Q11_GRID_AXIS_ENGINEERING_REVIEW_RESULT.md` and `snapshots/core_q11/`.
+The reconciliation is reproducible from `data/reconciliation-inputs.json` with
+`tools/reconcile_runs.py`.
+
 **Phase 21 evidence enrichment.** Each admitted link/edge also carries the exact
 source marker balloon bbox (`marker_bbox`, method/confidence) and a
 `target_heading_kind` (`section_marker_bubble`, `printed_detail_label`,

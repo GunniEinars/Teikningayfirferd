@@ -1,0 +1,509 @@
+{
+ "version": "1.0.0",
+ "scope": "CORE-Q11 independent visual source-inspection record for the preserved 44-sheet native collection",
+ "inspection_method": "Each page was rendered to PNG at 110 dpi in a temporary directory. The full page was inspected visually, with focused attention on the top horizontal grid band and its printed dimension chain. Manual readings were recorded below before comparison with the classifier cross-check. No rendered image is committed.",
+ "render": {
+  "engine": "PyMuPDF",
+  "engine_version": "1.27.2.3",
+  "dpi": 110,
+  "format": "PNG",
+  "image_committed": false
+ },
+ "not_engineer_approved": true,
+ "pages": {
+  "SHEET-010": {
+   "source_sha256_prefix": "d4952c160315e823",
+   "rotation": 0,
+   "render_sha256": "92e4b7e21f97a4bc4867a9a9d578188c7cae38435258327be02c7654a6bc5bb4",
+   "render_size_px": [
+    3643,
+    2573
+   ],
+   "roi_pt": [
+    200.0,
+    55.0,
+    2000.0,
+    180.0
+   ],
+   "roi_description": "top horizontal grid band and its printed dimension chain",
+   "manual_readings": [
+    {
+     "axis_pair": [
+      "A8",
+      "A9"
+     ],
+     "value_mm": 7380,
+     "visual_text": "7380",
+     "recorded_from": "full-page render at 110 dpi"
+    },
+    {
+     "axis_pair": [
+      "A9",
+      "A10"
+     ],
+     "value_mm": 5820,
+     "visual_text": "5820",
+     "recorded_from": "full-page render at 110 dpi"
+    },
+    {
+     "axis_pair": [
+      "A10",
+      "A11"
+     ],
+     "value_mm": 7400,
+     "visual_text": "7400",
+     "recorded_from": "full-page render at 110 dpi"
+    },
+    {
+     "axis_pair": [
+      "A11",
+      "A12"
+     ],
+     "value_mm": 7580,
+     "visual_text": "7580",
+     "recorded_from": "full-page render at 110 dpi"
+    }
+   ],
+   "classifier_cross_check": [
+    {
+     "axis_pair": [
+      "A10",
+      "A11"
+     ],
+     "value_mm": 7400.0,
+     "annotation_key": "f68e5496dd4e3199b3f7a8d906c96867bdf7fb217e0719d58b9df11bb33e922b",
+     "view_key": "4626b762cd43845f4f291d32",
+     "scale_denominator": 50,
+     "match": true
+    },
+    {
+     "axis_pair": [
+      "A10",
+      "A9"
+     ],
+     "value_mm": 5820.0,
+     "annotation_key": "3679e47760fb2a44a5b6cd749995275e3466f10d503a698b407170b2e3056ea5",
+     "view_key": "4626b762cd43845f4f291d32",
+     "scale_denominator": 50,
+     "match": true
+    },
+    {
+     "axis_pair": [
+      "A11",
+      "A12"
+     ],
+     "value_mm": 7580.0,
+     "annotation_key": "c45c85f1c6af1eb7872c3892a3d98f9f25fbd85561e8ebe38253bed3daec3228",
+     "view_key": "4626b762cd43845f4f291d32",
+     "scale_denominator": 50,
+     "match": true
+    },
+    {
+     "axis_pair": [
+      "A8",
+      "A9"
+     ],
+     "value_mm": 7380.0,
+     "annotation_key": "e67c636130daab6abdf9d54b564c1fd6f3c325ded67b00b8e9e469dc09cc1a3b",
+     "view_key": "4626b762cd43845f4f291d32",
+     "scale_denominator": 50,
+     "match": true
+    }
+   ]
+  },
+  "SHEET-011": {
+   "source_sha256_prefix": "5f04020a14c202cd",
+   "rotation": 0,
+   "render_sha256": "2d4af6c545771c94badc018d5e5026be39898fa2aacd827dd5e22199d8b31e0c",
+   "render_size_px": [
+    3643,
+    2573
+   ],
+   "roi_pt": [
+    450.0,
+    55.0,
+    2000.0,
+    180.0
+   ],
+   "roi_description": "top horizontal grid band and its printed dimension chain",
+   "manual_readings": [
+    {
+     "axis_pair": [
+      "A12",
+      "A13"
+     ],
+     "value_mm": 7580,
+     "visual_text": "7580",
+     "recorded_from": "full-page render at 110 dpi"
+    },
+    {
+     "axis_pair": [
+      "A13",
+      "A14"
+     ],
+     "value_mm": 7400,
+     "visual_text": "7400",
+     "recorded_from": "full-page render at 110 dpi"
+    },
+    {
+     "axis_pair": [
+      "A14",
+      "A15"
+     ],
+     "value_mm": 8549,
+     "visual_text": "8549",
+     "recorded_from": "full-page render at 110 dpi"
+    }
+   ],
+   "classifier_cross_check": [
+    {
+     "axis_pair": [
+      "A12",
+      "A13"
+     ],
+     "value_mm": 7580.0,
+     "annotation_key": "29cd1ced74039c17c9d371b33b2c915054ab1b83fb2e0e87bb774cc469fcc594",
+     "view_key": "02716bf8768f91b8cbb931f4",
+     "scale_denominator": 50,
+     "match": true
+    },
+    {
+     "axis_pair": [
+      "A13",
+      "A14"
+     ],
+     "value_mm": 7400.0,
+     "annotation_key": "23a6734a5f7d2f5a1a93b06b62b1ae11517c248c2f545d1a726dd89abe1397c0",
+     "view_key": "02716bf8768f91b8cbb931f4",
+     "scale_denominator": 50,
+     "match": true
+    },
+    {
+     "axis_pair": [
+      "A14",
+      "A15"
+     ],
+     "value_mm": 8549.0,
+     "annotation_key": "1b698c242390cfac283bca8d59e4661a66c7051e7c78e3dd79515f080e836e00",
+     "view_key": "02716bf8768f91b8cbb931f4",
+     "scale_denominator": 50,
+     "match": true
+    }
+   ]
+  },
+  "SHEET-012": {
+   "source_sha256_prefix": "f30ad10ead58bd3f",
+   "rotation": 0,
+   "render_sha256": "5d2553bb28d556f6065abdae46fa993c641e8cc7eeb2e168d5b4b53fad250181",
+   "render_size_px": [
+    3643,
+    2573
+   ],
+   "roi_pt": [
+    200.0,
+    55.0,
+    2000.0,
+    180.0
+   ],
+   "roi_description": "top horizontal grid band and its printed dimension chain",
+   "manual_readings": [
+    {
+     "axis_pair": [
+      "A8",
+      "A9"
+     ],
+     "value_mm": 7380,
+     "visual_text": "7380",
+     "recorded_from": "full-page render at 110 dpi"
+    },
+    {
+     "axis_pair": [
+      "A9",
+      "A10"
+     ],
+     "value_mm": 5820,
+     "visual_text": "5820",
+     "recorded_from": "full-page render at 110 dpi"
+    },
+    {
+     "axis_pair": [
+      "A10",
+      "A11"
+     ],
+     "value_mm": 7400,
+     "visual_text": "7400",
+     "recorded_from": "full-page render at 110 dpi"
+    },
+    {
+     "axis_pair": [
+      "A11",
+      "A12"
+     ],
+     "value_mm": 7580,
+     "visual_text": "7580",
+     "recorded_from": "full-page render at 110 dpi"
+    }
+   ],
+   "classifier_cross_check": [
+    {
+     "axis_pair": [
+      "A10",
+      "A11"
+     ],
+     "value_mm": 7400.0,
+     "annotation_key": "9768a997cc787875eef541e61b38012046a783ebd1de51fd3c4d14a6eae3bc19",
+     "view_key": "e8faca364cb334ca6c79b31e",
+     "scale_denominator": 50,
+     "match": true
+    },
+    {
+     "axis_pair": [
+      "A10",
+      "A9"
+     ],
+     "value_mm": 5820.0,
+     "annotation_key": "1310a17f576539f2373d8d1f8a2438c08f0e17fbb198eacdbcdf267e870a3c49",
+     "view_key": "e8faca364cb334ca6c79b31e",
+     "scale_denominator": 50,
+     "match": true
+    },
+    {
+     "axis_pair": [
+      "A11",
+      "A12"
+     ],
+     "value_mm": 7580.0,
+     "annotation_key": "96e72525dc58f5c0005613e073a9b9556e1c2a1ff52453d84926b9b27ddd9a3f",
+     "view_key": "e8faca364cb334ca6c79b31e",
+     "scale_denominator": 50,
+     "match": true
+    },
+    {
+     "axis_pair": [
+      "A8",
+      "A9"
+     ],
+     "value_mm": 7380.0,
+     "annotation_key": "251ed8bc779e1a448c9eed865f76cc38441db193a638765de738aedda523ee4c",
+     "view_key": "e8faca364cb334ca6c79b31e",
+     "scale_denominator": 50,
+     "match": true
+    }
+   ]
+  },
+  "SHEET-013": {
+   "source_sha256_prefix": "ebeb0c13304fb6ae",
+   "rotation": 0,
+   "render_sha256": "c8c0eee87b9a38c2c3591a119bd2c23e88bc9b5aeda19725e8db69f1df8bf5a1",
+   "render_size_px": [
+    3643,
+    2573
+   ],
+   "roi_pt": [
+    450.0,
+    55.0,
+    2000.0,
+    180.0
+   ],
+   "roi_description": "top horizontal grid band and its printed dimension chain",
+   "manual_readings": [
+    {
+     "axis_pair": [
+      "A12",
+      "A13"
+     ],
+     "value_mm": 7580,
+     "visual_text": "7580",
+     "recorded_from": "full-page render at 110 dpi"
+    },
+    {
+     "axis_pair": [
+      "A13",
+      "A14"
+     ],
+     "value_mm": 7400,
+     "visual_text": "7400",
+     "recorded_from": "full-page render at 110 dpi"
+    },
+    {
+     "axis_pair": [
+      "A14",
+      "A15"
+     ],
+     "value_mm": 8549,
+     "visual_text": "8549",
+     "recorded_from": "full-page render at 110 dpi"
+    }
+   ],
+   "classifier_cross_check": [
+    {
+     "axis_pair": [
+      "A12",
+      "A13"
+     ],
+     "value_mm": 7580.0,
+     "annotation_key": "fe70b5423df59ee550742fcea8f14269a6ae40bb2aa8a1410b7e80f761aaee7d",
+     "view_key": "254b1c9ef8645e3636cd9367",
+     "scale_denominator": 50,
+     "match": true
+    },
+    {
+     "axis_pair": [
+      "A13",
+      "A14"
+     ],
+     "value_mm": 7400.0,
+     "annotation_key": "b2563579d9d6f547a9ce45b34f5d8a16bda57f479ebe2b67e81a15fbef965dac",
+     "view_key": "254b1c9ef8645e3636cd9367",
+     "scale_denominator": 50,
+     "match": true
+    },
+    {
+     "axis_pair": [
+      "A14",
+      "A15"
+     ],
+     "value_mm": 8549.0,
+     "annotation_key": "f8ba14f4a183006e1b51d4a0b658f3341d0af60decddada30b962b2c23c710a1",
+     "view_key": "254b1c9ef8645e3636cd9367",
+     "scale_denominator": 50,
+     "match": true
+    }
+   ]
+  }
+ },
+ "inspected_relationships": [
+  {
+   "source_page": "SHEET-010",
+   "target_page": "SHEET-012",
+   "axis_pair": [
+    "A8",
+    "A9"
+   ],
+   "orientation": "H",
+   "edge": "top",
+   "value_mm": 7380,
+   "source_annotation_key": "e67c636130daab6abdf9d54b564c1fd6f3c325ded67b00b8e9e469dc09cc1a3b",
+   "target_annotation_key": "251ed8bc779e1a448c9eed865f76cc38441db193a638765de738aedda523ee4c",
+   "relationship_basis": "shared_section_reference_context",
+   "shared_context_group": "SHARED-CONTEXT-02",
+   "source_manual_reading": "top band, printed dimension chain",
+   "target_manual_reading": "top band, printed dimension chain",
+   "scale_denominator": 50
+  },
+  {
+   "source_page": "SHEET-010",
+   "target_page": "SHEET-012",
+   "axis_pair": [
+    "A9",
+    "A10"
+   ],
+   "orientation": "H",
+   "edge": "top",
+   "value_mm": 5820,
+   "source_annotation_key": "3679e47760fb2a44a5b6cd749995275e3466f10d503a698b407170b2e3056ea5",
+   "target_annotation_key": "1310a17f576539f2373d8d1f8a2438c08f0e17fbb198eacdbcdf267e870a3c49",
+   "relationship_basis": "shared_section_reference_context",
+   "shared_context_group": "SHARED-CONTEXT-02",
+   "source_manual_reading": "top band, printed dimension chain",
+   "target_manual_reading": "top band, printed dimension chain",
+   "scale_denominator": 50
+  },
+  {
+   "source_page": "SHEET-010",
+   "target_page": "SHEET-012",
+   "axis_pair": [
+    "A10",
+    "A11"
+   ],
+   "orientation": "H",
+   "edge": "top",
+   "value_mm": 7400,
+   "source_annotation_key": "f68e5496dd4e3199b3f7a8d906c96867bdf7fb217e0719d58b9df11bb33e922b",
+   "target_annotation_key": "9768a997cc787875eef541e61b38012046a783ebd1de51fd3c4d14a6eae3bc19",
+   "relationship_basis": "shared_section_reference_context",
+   "shared_context_group": "SHARED-CONTEXT-02",
+   "source_manual_reading": "top band, printed dimension chain",
+   "target_manual_reading": "top band, printed dimension chain",
+   "scale_denominator": 50
+  },
+  {
+   "source_page": "SHEET-010",
+   "target_page": "SHEET-012",
+   "axis_pair": [
+    "A11",
+    "A12"
+   ],
+   "orientation": "H",
+   "edge": "top",
+   "value_mm": 7580,
+   "source_annotation_key": "c45c85f1c6af1eb7872c3892a3d98f9f25fbd85561e8ebe38253bed3daec3228",
+   "target_annotation_key": "96e72525dc58f5c0005613e073a9b9556e1c2a1ff52453d84926b9b27ddd9a3f",
+   "relationship_basis": "shared_section_reference_context",
+   "shared_context_group": "SHARED-CONTEXT-02",
+   "source_manual_reading": "top band, printed dimension chain",
+   "target_manual_reading": "top band, printed dimension chain",
+   "scale_denominator": 50
+  },
+  {
+   "source_page": "SHEET-011",
+   "target_page": "SHEET-013",
+   "axis_pair": [
+    "A12",
+    "A13"
+   ],
+   "orientation": "H",
+   "edge": "top",
+   "value_mm": 7580,
+   "source_annotation_key": "29cd1ced74039c17c9d371b33b2c915054ab1b83fb2e0e87bb774cc469fcc594",
+   "target_annotation_key": "fe70b5423df59ee550742fcea8f14269a6ae40bb2aa8a1410b7e80f761aaee7d",
+   "relationship_basis": "shared_section_reference_context",
+   "shared_context_group": "SHARED-CONTEXT-02",
+   "source_manual_reading": "top band, printed dimension chain",
+   "target_manual_reading": "top band, printed dimension chain",
+   "scale_denominator": 50
+  },
+  {
+   "source_page": "SHEET-011",
+   "target_page": "SHEET-013",
+   "axis_pair": [
+    "A13",
+    "A14"
+   ],
+   "orientation": "H",
+   "edge": "top",
+   "value_mm": 7400,
+   "source_annotation_key": "23a6734a5f7d2f5a1a93b06b62b1ae11517c248c2f545d1a726dd89abe1397c0",
+   "target_annotation_key": "b2563579d9d6f547a9ce45b34f5d8a16bda57f479ebe2b67e81a15fbef965dac",
+   "relationship_basis": "shared_section_reference_context",
+   "shared_context_group": "SHARED-CONTEXT-02",
+   "source_manual_reading": "top band, printed dimension chain",
+   "target_manual_reading": "top band, printed dimension chain",
+   "scale_denominator": 50
+  },
+  {
+   "source_page": "SHEET-011",
+   "target_page": "SHEET-013",
+   "axis_pair": [
+    "A14",
+    "A15"
+   ],
+   "orientation": "H",
+   "edge": "top",
+   "value_mm": 8549,
+   "source_annotation_key": "1b698c242390cfac283bca8d59e4661a66c7051e7c78e3dd79515f080e836e00",
+   "target_annotation_key": "f8ba14f4a183006e1b51d4a0b658f3341d0af60decddada30b962b2c23c710a1",
+   "relationship_basis": "shared_section_reference_context",
+   "shared_context_group": "SHARED-CONTEXT-02",
+   "source_manual_reading": "top band, printed dimension chain",
+   "target_manual_reading": "top band, printed dimension chain",
+   "scale_denominator": 50
+  }
+ ],
+ "limitations": [
+  "Visual inspection is not professional engineering approval and does not establish cross-page grid-system identity.",
+  "Only the top horizontal grid band and its dimension chain were inspected; no other page region is claimed.",
+  "The render hash proves the exact rendered bytes used for the inspection; it does not prove the drawing is correct.",
+  "Manual readings are visual readings of the printed values, not a survey or independent measurement."
+ ]
+}

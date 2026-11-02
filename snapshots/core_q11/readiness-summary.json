@@ -1,0 +1,61 @@
+{
+ "scope": "CORE-Q11 read-only grid-axis engineering-review package",
+ "classification_version": "1.0.0",
+ "authority": "read_only_classification_not_admitted",
+ "run_id_sha_prefix": "211a83a95647a7d2",
+ "engine_versions": {
+  "grid_axis_classification": "1.0.0",
+  "dimension_annotation": "2.10.0",
+  "spatial_geometry": "2.1.0",
+  "index_rule": "2.7.4",
+  "schema": 18
+ },
+ "grid_system_scope": "page",
+ "cross_page_identity": "not_established",
+ "source": {
+  "source_file_count": 44,
+  "source_manifest_digest": "286a464a0a366e710e2edd19ad644960"
+ },
+ "pages": 44,
+ "annotation_status": {
+  "ambiguous_axis_identity": 8,
+  "ambiguous_geometry": 10,
+  "grid_axis_span_confirmed": 108,
+  "inset_or_face_dimension": 9,
+  "insufficient_scale_evidence": 1,
+  "non_grid_dimension": 1466
+ },
+ "confirmed_observations": 108,
+ "confirmed_primary": 98,
+ "confirmed_duplicates": 10,
+ "unique_primary_axis_pairs": 98,
+ "repeated_family_count": 13,
+ "relationship_candidate_count": 391,
+ "relationship_readiness": {
+  "AMBIGUOUS_OR_COMPETING_EVIDENCE": 28,
+  "READY_FOR_ENGINEER_SIGNOFF": 7,
+  "REQUIRES_MORE_SOURCE_EVIDENCE": 356
+ },
+ "refusal_observation_count": 28,
+ "refusal_readiness": {
+  "AMBIGUOUS_OR_COMPETING_EVIDENCE": 18,
+  "REQUIRES_MORE_SOURCE_EVIDENCE": 1,
+  "UNSUPPORTED": 9
+ },
+ "q9_selected_rows": 108,
+ "q9_confirmed_current": 98,
+ "q9_unconfirmed_current": 10,
+ "q9_unmatched_current": 0,
+ "page_ambiguous_sheets": [
+  "SHEET-016",
+  "SHEET-017"
+ ],
+ "inspection_record": {
+  "supplied": true,
+  "valid_relationship_count": 7,
+  "errors": []
+ },
+ "visual_comparisons_created": 0,
+ "visual_findings_created": 0,
+ "note": "A classification is not an admitted comparison subject. No page-level grid system identity is established across pages, and no engineering sign-off exists for any candidate in this package."
+}

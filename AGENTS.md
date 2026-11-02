@@ -1193,6 +1193,35 @@ are confirmed and all seven different-value secondary/inset readings are refused
 convert these classifications into comparisons or begin a later CORE slice
 automatically.
 
+**CORE-Q11 grid-axis engineering-review readiness (2026-11-02) is a read-only
+evidence increment and is not independently reviewed; no production source,
+schema, comparator, comparison admission, finding, Results UI, PDF report,
+provider, OCR/VLM, installer or installed-data change was made.** It reproduces CORE-Q10 on a fresh 44-sheet
+native run: 108 confirmed observations (98 primary and 10 chain-level duplicates;
+98 unique primary axis pairs), 13 repeated families, 9 inset, 10 ambiguous
+geometry, 8 ambiguous axis identity and 1 scale refusal. The package classifies
+391 page-pair candidates: 7 relationships (4 on SHEET-010↔012 and 3 on
+SHEET-011↔013) are `READY_FOR_ENGINEER_SIGNOFF`; 356 require more source
+evidence; 28 are blocked because SHEET-016 carries an unresolved axis-identity
+observation with no resolved pair; 10 historical CORE-Q9-selected rows remain
+unconfirmed. Readiness is fail-closed: a relationship is READY only when an
+independent inspection record matches the current source hash, render hash, ROI,
+manual reading, confirmed annotation identity, declared scale and shared-context
+relationship;
+a missing or stale record yields no READY status for the affected relationship. No candidate is an admitted
+comparison subject: cross-page grid identity is still `not_established` and no
+engineer sign-off exists. An observed limitation remains: two SHEET-037 readings
+fall just outside the 0.1 % value tolerance (0.146 % and 0.161 %) and are
+classified as inset/scale-refused, so their status must be re-examined rather
+than treated as a true inset. Results/PDF can carry the generic comparison shape
+but lack a `grid_span_length` presentation label and a grid-axis evidence
+projection; no schema change is needed. See
+`CORE_Q11_GRID_AXIS_ENGINEERING_REVIEW_RESULT.md` and `snapshots/core_q11/`.
+The reconciliation is reproducible from
+`snapshots/core_q11/data/reconciliation-inputs.json` with
+`snapshots/core_q11/tools/reconcile_runs.py`. Do not convert classifications into
+comparisons automatically and do not begin CORE-Q12 automatically.
+
 
 ## Documentation is a release gate
 

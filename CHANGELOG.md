@@ -4,6 +4,57 @@ Factual version history. Historical benchmark outcomes and limitations are
 preserved as recorded; they are not rewritten. Where a phase produced a report,
 the report file is named.
 
+## CORE-Q11 - GRID-AXIS ENGINEERING-REVIEW READINESS (read-only; 2026-11-02)
+
+Record: `CORE_Q11_GRID_AXIS_ENGINEERING_REVIEW_RESULT.md`,
+`snapshots/core_q11/`. A read-only evidence and qualification increment; no
+production source, schema, comparator, comparison admission, finding, Results UI,
+PDF report, provider, OCR/VLM, installer or installed-data change.
+
+- **Fresh reproduction.** A fresh 44-sheet native run reproduces the CORE-Q10
+  classification row-for-row: 108 confirmed observations (98 primary and 10
+  chain-level duplicates; 98 unique primary axis pairs), 13 repeated families,
+  9 inset, 10 ambiguous geometry, 8 ambiguous axis identity and 1 scale refusal.
+  Existing 13 equal comparisons, 0 findings and 2,983 annotations are unchanged;
+  the classification writes no comparison or finding.
+- **CORE-Q9 reconciliation.** Of the 108 historical CORE-Q9-selected rows, 98
+  are confirmed, 10 remain unconfirmed and 0 are unmatched. The 10 extra
+  confirmed rows are duplicate observations on the same page/pair/value, not new
+  identities. The unconfirmed rows are on SHEET-016/017/036 (ambiguous axis
+  identity or geometry) and SHEET-037 (scale/precision).
+- **Readiness, not admission.** The package classifies 391 page-pair candidates.
+  Seven relationships (four on SHEET-010↔012 and three on SHEET-011↔013) are
+  `READY_FOR_ENGINEER_SIGNOFF`; 356 require more source evidence; 28 are
+  `AMBIGUOUS_OR_COMPETING_EVIDENCE` because SHEET-016 carries an unresolved
+  axis-identity observation with no resolved pair. No candidate is an admitted
+  comparison subject: `cross_page_identity` remains `not_established`, and no
+  engineer sign-off exists. Ten refusal observations are
+  `AMBIGUOUS_OR_COMPETING_EVIDENCE`, nine are `UNSUPPORTED` as grid spans and one
+  requires more source evidence.
+- **Inspection provenance.** `data/source-inspection.json` keeps independent
+  manual readings, page ROIs, source hashes, deterministic render hashes,
+  confirmed annotation identities and declared scale separate from the
+  classifier cross-check. A
+  relationship becomes READY only when that record validates against the current
+  run; a stale hash, missing render/ROI/annotation, conflicting manual value or
+  page-wide unresolved axis identity fails closed. `tools/reconcile_runs.py` and
+  `data/reconciliation-inputs.json` reproduce the 1,602-row comparison from
+  checked-in sanitised inputs.
+- **Observed limitation.** Two SHEET-037 readings are only 0.146 % and 0.161 %
+  outside the 0.1 % value tolerance and are classified as inset/longer. That is a
+  conservative refusal, but it is not proof of a true inset; an engineer must
+  re-examine it. No tolerance was weakened.
+- **Compatibility.** Results/PDF and the review contract can carry the generic
+  comparison shape, but there is no `grid_span_length` property label,
+  `grid_axis_span` element type or grid-axis evidence projection. Those are
+  additive presentation changes, not a schema change.
+- **Evidence.** 24 CORE-Q10 tests, 164 neighbouring engineering tests, 7
+  report-consistency tests and 17 CORE-Q11 package tests passed; the source
+  manifest is unchanged between the preserved CORE-Q9 database and the fresh run
+  (44 files, identical SHA-256 set, 1,602/1,602 equal rows).
+  `GRID_AXIS_CLASSIFICATION_VERSION` 1.0.0, `INDEX_RULE_VERSION` 2.7.4, schema
+  v18 and the comparator are unchanged.
+
 ## CORE-Q10 - CANONICAL GRID-AXIS GEOMETRY AND GRID-SPAN CLASSIFICATION (unreleased; 2026-11-02)
 
 Record: `CORE_Q10_CANONICAL_GRID_GEOMETRY_RESULT.md`, `snapshots/core_q10/`.
