@@ -191,9 +191,24 @@ Installed bytes were recomputed and match the build manifest.
 
 ## 11. USB handoff and final readiness
 
-The USB handoff is performed only after this accepted artifact is final. The intended removable drive is identified by
-its actual Windows identity (drive letter, volume label, filesystem, capacity), not assumed. The copy is byte-verified
-by recomputing SHA-256 from the USB file, and the USB record is in `snapshots/final_pilot/usb-handoff.json`.
+The USB handoff was performed only after this accepted artifact was final. Exactly one removable drive was present:
+`D:` (no volume label, FAT32, 15,713,239,040 bytes). The other volumes on the host are fixed/local or an M-Files provider,
+not removable. The copy target was a new folder, `D:\Teikningayfirferd-Pilot-2026-11-03`; no unrelated USB content was
+modified.
+
+Copied and verified:
+
+| File | SHA-256 |
+|---|---|
+| `Teikningayfirferd-Setup-0.5.3-qual-finalpilot1-x64.exe` | `FD96C978E15669C9D7B641A0547570EB828ACE84A34F9B5745EEF249B654B702` |
+| `SHA256SUMS.txt` | `076D5EA8046DC7797B003AE88BD9FE6B24BB7A721EACC3A562F0801CA6768E46` |
+| `TECHNICAL_DRAFTER_HANDOFF_IS.md` | `716DE83DD92DBDA07D6EEDE9FD9D19A2D7B37F025B20C304D34BB5803F4FC4D0` |
+| `FINAL_TECHNICAL_DRAFTER_PILOT_DECISION.md` | `C69AE6B0398152B1FA6CECE1C791C9D0FF48F9D2AC60C9C78ED951F8B9067E0F` |
+| `build-manifest-qual-finalpilot1.json` | `99F925DFF973AEF7F9C54791E06CEFBC11F9D1BD3B420776E2D70313D7219C08` |
+
+The installer SHA-256 and byte count recomputed from the USB copy are identical to the accepted local artifact
+(`49,568,551` bytes). The USB was flushed with `Write-VolumeCache` and ejected with the supported Windows shell verb; it is
+no longer accessible. The detailed record is `snapshots/final_pilot/usb-handoff.json`.
 
 **Verdict: READY FOR CONTROLLED TECHNICAL-DRAFTER PILOT.**
 

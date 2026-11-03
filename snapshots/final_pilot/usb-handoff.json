@@ -1,0 +1,68 @@
+{
+  "record": "FINAL PILOT USB HANDOFF",
+  "recorded_at_utc": "2026-11-03T14:05:00Z",
+  "source_commit": "91dabe1eea562c6c68a54c7bd1a13b6baf81b265",
+  "documentation_commit": "36b3af2",
+  "drive": {
+    "device_id": "D:",
+    "drive_type": "removable",
+    "volume_label": "",
+    "filesystem": "FAT32",
+    "size_bytes": 15713239040,
+    "free_bytes_at_copy": 15379808256,
+    "removable_drive_count": 1,
+    "identity_unambiguous": true
+  },
+  "target_folder": "D:\\Teikningayfirferd-Pilot-2026-11-03",
+  "files": [
+    {
+      "name": "FINAL_TECHNICAL_DRAFTER_PILOT_DECISION.md",
+      "bytes": 12128,
+      "sha256": "C69AE6B0398152B1FA6CECE1C791C9D0FF48F9D2AC60C9C78ED951F8B9067E0F"
+    },
+    {
+      "name": "SHA256SUMS.txt",
+      "bytes": 224,
+      "sha256": "076D5EA8046DC7797B003AE88BD9FE6B24BB7A721EACC3A562F0801CA6768E46"
+    },
+    {
+      "name": "TECHNICAL_DRAFTER_HANDOFF_IS.md",
+      "bytes": 8004,
+      "sha256": "716DE83DD92DBDA07D6EEDE9FD9D19A2D7B37F025B20C304D34BB5803F4FC4D0"
+    },
+    {
+      "name": "Teikningayfirferd-Setup-0.5.3-qual-finalpilot1-x64.exe",
+      "bytes": 49568551,
+      "sha256": "FD96C978E15669C9D7B641A0547570EB828ACE84A34F9B5745EEF249B654B702"
+    },
+    {
+      "name": "build-manifest-qual-finalpilot1.json",
+      "bytes": 5428,
+      "sha256": "99F925DFF973AEF7F9C54791E06CEFBC11F9D1BD3B420776E2D70313D7219C08"
+    }
+  ],
+  "installer": {
+    "local_sha256": "FD96C978E15669C9D7B641A0547570EB828ACE84A34F9B5745EEF249B654B702",
+    "usb_sha256": "FD96C978E15669C9D7B641A0547570EB828ACE84A34F9B5745EEF249B654B702",
+    "local_bytes": 49568551,
+    "usb_bytes": 49568551,
+    "byte_identical": true
+  },
+  "checksum_file": {
+    "name": "SHA256SUMS.txt",
+    "installer_line_matches": true,
+    "manifest_line_matches": true
+  },
+  "policy": {
+    "distribution_authorized_by_task": true,
+    "endpoint_controls_bypassed": false,
+    "unsigned_installer_disclosed": true,
+    "main_installation_modified": false
+  },
+  "eject": {
+    "attempted": true,
+    "result": "ejected",
+    "drive_accessible_after": "false",
+    "method": "Write-VolumeCache then Shell.Application InvokeVerb(Eject)"
+  }
+}
