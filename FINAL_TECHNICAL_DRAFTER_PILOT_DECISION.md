@@ -12,7 +12,7 @@
 
 | Item | Value |
 |---|---|
-| Branch | `main` |
+| Branch | `review/stage3-source-freeze-2026-10-23` |
 | Source commit | `91dabe1eea562c6c68a54c7bd1a13b6baf81b265` |
 | Source tree | `504c0b1704fcbc4902eed05eceb795e8efa51be7` |
 | Version | `0.5.3` |
