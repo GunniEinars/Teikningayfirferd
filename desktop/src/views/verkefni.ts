@@ -2,6 +2,14 @@
 
 import { api, errorMessage } from "../api";
 import { assistancePresentation } from "../analysis_status";
+import {
+  isRecordedV1,
+  ocrPlaceholder,
+  progressPlaceholder,
+  resumeNotice,
+  selectReconciliation,
+  v2ResumeModeRefused,
+} from "../analysis_view_state";
 import { clear, h, icon, mount } from "../dom";
 import { t, vocab } from "../i18n";
 import { formatBytes, formatDateTime, formatNumber, shortenPath } from "../format";
@@ -181,6 +189,7 @@ export function mountVerkefni(container: HTMLElement): void {
   on("job", renderBody);
   on("runStatus", renderBody);
   on("visualStatus", renderBody);
+  on("ocrStatus", renderBody);
   on("contract", renderBody);
 }
 
@@ -245,10 +254,13 @@ function effectiveOutcome(): string | null {
     | (typeof state.visualStatus & { status?: string; reconciliation?: Record<string, unknown> })
     | null;
   const contractV2 = state.contract?.analysis_mode?.v2;
-  const recon =
-    (visual?.reconciliation as Record<string, unknown> | undefined) ??
-    (state.runStatus?.reconciliation as Record<string, unknown> | undefined) ??
-    state.contract?.inventory?.reconciliation;
+  // The core run-status reconciliation is occurrence accountability only; it has
+  // no V2 projection. Never let it shadow the merged visual/contract sources.
+  const recon = selectReconciliation({
+    visual: visual?.reconciliation,
+    contract: state.contract?.inventory?.reconciliation,
+    run: state.runStatus?.reconciliation,
+  });
   const raw = String(
     (contractV2 as { execution_status?: string } | undefined)?.execution_status ??
       visual?.status ??
@@ -725,14 +737,11 @@ function analysisCard(project: Project): HTMLElement {
   // refuses that mismatch by design, so the installed UI disables the action and
   // explains it rather than starting a doomed job. A new full review still uses
   // the integrated V2 workflow.
-  const recordedMode = state.contract?.analysis_mode;
   // Historical V1 runs often carry `mode: "v1"` with `recorded: false` (the
   // legacy pipeline never wrote a mode row). Treat any contract that is not
   // explicitly V2 as V1 for the resume decision; an absent contract is left to
   // the existing readiness logic.
-  const recordedV1 = Boolean(
-    state.contract && recordedMode?.mode !== "v2_engineering",
-  );
+  const recordedV1 = isRecordedV1(state.contract);
   const resumeBlocked = v2Production && recordedV1;
 
   const startFullReview = (resume: boolean) => {
@@ -846,11 +855,18 @@ function analysisCard(project: Project): HTMLElement {
     }
     const ocr = state.ocrStatus;
     if (!ocr) {
+      const placeholder = ocrPlaceholder(state.statusLoading, false);
       return h(
         "div",
         { class: "callout info" },
         icon("info", 16),
-        h("span", { text: t("analysis.ocr.unknown") }),
+        h("span", {
+          text: t(
+            placeholder === "loading"
+              ? "analysis.ocr.loading"
+              : "analysis.ocr.unknown",
+          ),
+        }),
       );
     }
     if (ocr.available) {
@@ -1717,8 +1733,11 @@ function computeStages(): Array<{ label: string; state: StageState; detail: stri
 
   const readingDetailParts: string[] = [];
   if (readingDetail) readingDetailParts.push(readingDetail);
-  const reconciliation =
-    state.visualStatus?.reconciliation ?? state.runStatus?.reconciliation;
+  const reconciliation = selectReconciliation({
+    visual: state.visualStatus?.reconciliation,
+    contract: state.contract?.inventory?.reconciliation,
+    run: state.runStatus?.reconciliation,
+  });
   if (reconciliation) {
     const required = Number(reconciliation.pages_requiring_ocr ?? 0);
     if (required > 0) {
@@ -1799,7 +1818,19 @@ function analysisProgressCard(): HTMLElement {
   const body = h("div", { class: "card-body stack" });
 
   if (!run && !job) {
-    body.appendChild(emptyState("layers", t("analysis.progress.notStarted"), ""));
+    const placeholder = progressPlaceholder({
+      loading: state.statusLoading,
+      hasRun: false,
+      hasJob: false,
+      hasContract: Boolean(state.contract),
+    });
+    const text =
+      placeholder === "loading"
+        ? t("analysis.progress.loading")
+        : placeholder === "unavailable"
+          ? t("analysis.progress.unavailable")
+          : t("analysis.progress.notStarted");
+    body.appendChild(emptyState("layers", text, ""));
     return h("div", { class: "card" }, h("div", { class: "card-head" }, h("h2", { text: t("analysis.progress.title") })), body);
   }
 
@@ -1845,8 +1876,11 @@ function analysisProgressCard(): HTMLElement {
     );
     // A genuine stage failure is actionable information, not a generic crash.
     // The backend contract already carries the failing step and an Icelandic
-    // user-facing error; render both. Technical detail stays in the logs.
+    // user-facing error; render both. Technical detail stays in the logs. A
+    // fail-closed V2-on-a-historical-run refusal is not an unexplained error:
+    // it has one valid next action, so show that instead of the engine prose.
     if (!job.active && (job.phase === "Villa" || job.failed_step)) {
+      const modeRefused = v2ResumeModeRefused(job);
       const detail = (job.error || "").trim();
       body.appendChild(
         h(
@@ -1860,9 +1894,11 @@ function analysisProgressCard(): HTMLElement {
           ),
           h("div", {
             class: "hint",
-            text: t("analysis.failure.step", { step: stepLabel(job.failed_step) }),
+            text: modeRefused
+              ? t("analysis.resume.v2FreshRequired")
+              : t("analysis.failure.step", { step: stepLabel(job.failed_step) }),
           }),
-          detail && detail !== label
+          !modeRefused && detail && detail !== label
             ? h("div", { class: "hint", text: detail })
             : null,
         ),
@@ -1953,8 +1989,11 @@ function analysisProgressCard(): HTMLElement {
   // Core 2 occurrence-level accountability. The counts come from the engine's
   // persisted reconciliation, not a client-side estimate. "Processed" and
   // "understood" remain separate: OCR-required pages are shown explicitly.
-  const reconciliation =
-    state.visualStatus?.reconciliation ?? state.runStatus?.reconciliation;
+  const reconciliation = selectReconciliation({
+    visual: state.visualStatus?.reconciliation,
+    contract: state.contract?.inventory?.reconciliation,
+    run: state.runStatus?.reconciliation,
+  });
   if (reconciliation) {
     const occurrence = (value: unknown) => formatNumber(Number(value ?? 0));
     const statusLabel = (complete: unknown, pending: unknown) =>
@@ -1964,7 +2003,8 @@ function analysisProgressCard(): HTMLElement {
           ? t("analysis.progress.complete")
           : t("analysis.progress.notStarted");
     const disposition = (reconciliation.work_disposition ?? {}) as Record<string, unknown>;
-    const v2Raw = String(reconciliation.v2?.status ?? "").toLowerCase();
+    const v2Detail = (reconciliation.v2 ?? {}) as Record<string, unknown>;
+    const v2Raw = String(v2Detail.status ?? "").toLowerCase();
     const v2Label =
       v2Raw === "failed" || v2Raw === "error"
         ? t("analysis.progress.failedShort")
@@ -1978,7 +2018,7 @@ function analysisProgressCard(): HTMLElement {
                 ? t("analysis.progress.partial")
                 : v2Raw === "completed" && !reconciliation.v2_complete
                   ? t("analysis.progress.partial")
-                  : statusLabel(reconciliation.v2_complete, reconciliation.v2?.pending_tasks);
+                  : statusLabel(reconciliation.v2_complete, v2Detail.pending_tasks);
     // V1 work can be complete while the native comparison is partial (refused
     // pairs). That is "að hluta", never "ekki byrjað" merely because the pending
     // counter is zero.
@@ -2093,7 +2133,26 @@ function analysisProgressCard(): HTMLElement {
   if (uncertain > 0) {
     body.appendChild(h("div", { class: "callout warning" }, icon("alert", 16), h("span", { text: t("analysis.uncertainNotice") })));
   }
-  if (!active && !paused && (remaining > 0 || (vp?.resumable ?? false))) {
+  const resumeStatus = resumeNotice({
+    production: state.v2Available && !state.v2DevAvailable,
+    recordedV1: isRecordedV1(state.contract),
+    active,
+    paused,
+    remaining,
+    resumable: vp?.resumable ?? false,
+  });
+  if (resumeStatus === "fresh_required") {
+    // A historical run cannot be resumed as the integrated V2 review; the
+    // engine guard stays intact, but the card must state the correct action.
+    body.appendChild(
+      h(
+        "div",
+        { class: "callout warning" },
+        icon("alert", 16),
+        h("span", { text: t("analysis.resume.v2FreshRequired") }),
+      ),
+    );
+  } else if (resumeStatus === "resume_available") {
     body.appendChild(h("div", { class: "callout warning" }, icon("alert", 16), h("span", { text: t("analysis.resumeAvailable") })));
   }
   if (run && run.status && run.status !== "completed" && !active) {

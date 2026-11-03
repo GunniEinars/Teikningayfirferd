@@ -4,6 +4,38 @@ Factual version history. Historical benchmark outcomes and limitations are
 preserved as recorded; they are not rewritten. Where a phase produced a report,
 the report file is named.
 
+## FINAL UI TRUTH AND PILOT POLISH (2026-11-03)
+
+Record: `FINAL_UI_TRUTH_AND_PILOT_POLISH_2026-11-03.md`; sanitized evidence:
+`snapshots/final_ui_truth/`.
+
+- **V2/OCR display mismatch (corrected).** The stored 44-sheet V2 result was
+  correct. The project status card asserted `Greining hefur ekki verið keyrð.`
+  and `Staðbundin OCR: staða ekki þekkt.` while the project-scoped status reads
+  were still in flight; the core `run-status` reconciliation also carries no V2
+  projection and could shadow the merged contract when the visual status was
+  unavailable. Installed-0.9.0 reproduction: 23 of 100 samples (about 4.5 s)
+  showed both false labels before the correct state. The card now shows an
+  explicit loading placeholder, prefers the merged visual/contract reconciliation
+  over the V2-less run-status fallback, and treats `unavailable` separately from
+  `not started`; OCR status is subscribed and re-read after a run.
+- **Stop/resume communication (corrected).** The engine's fail-closed refusal to
+  resume a non-V2 run as V2 is unchanged. A historical-V1 run now shows the
+  fresh-full-review guidance instead of `Hægt er að halda greiningu áfram`; a
+  structured `analysis_mode_refused` failure kind produces the same guidance
+  instead of engine prose, and a resume request no longer shows a premature
+  success toast.
+- **Detailed PDF native Save As (verified).** The installed 0.9.0 app wrote a
+  valid 47-page detailed report through the native Windows Save As dialog
+  (1,763,055 bytes, SHA-256 `587D29AF…`); the artifact was relocated from the
+  dialog's default drawing folder to isolated evidence. No source PDF was
+  modified and no application defect was reproduced.
+- **Regression evidence.** New `npm run test:analysis-view` unit coverage, new
+  layout-contract wiring checks, desktop typecheck, 144/144 layout checks and
+  Rust 170 unit + 3 integration tests (1 ignored). The remaining candidate
+  identity and installed/USB status are recorded below after the rebuilt release
+  installer is verified.
+
 ## OWNER 0.9.0 INSTALL AND CONTROLLED-PILOT USB HANDOFF (2026-11-03)
 
 Record: `FINAL_090_OWNER_INSTALL_AND_USB_HANDOFF.md`. This is an owner-authorized

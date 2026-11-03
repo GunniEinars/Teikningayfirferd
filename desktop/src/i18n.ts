@@ -264,6 +264,8 @@ const is: Record<string, string> = {
   "analysis.resume": "Halda greiningu áfram",
   "analysis.resume.v1Unsupported":
     "Þetta verkefni er með eldri keyrslu. Sjálfvirk endurupptaka í núverandi heildaryfirferð er ekki studd; opnaðu niðurstöðurnar eða byrjaðu nýja heildaryfirferð.",
+  "analysis.resume.v2FreshRequired":
+    "Þessi keyrsla var ekki stofnuð sem heildaryfirferð með V2-verkfræði, svo ekki er hægt að halda henni áfram í V2. Byrjaðu nýja heildaryfirferð; hún endurnýtir þann lestur sem þegar er til.",
   "analysis.pause": "Setja í bið",
   "analysis.pause.v2Unsupported":
     "Bið í heildaryfirferð er útfærð en er ekki virkjuð í þessari uppsettu útgáfu fyrr en óháð yfirferð hefur staðfest hana; notaðu Stöðva greiningu til að enda keyrsluna.",
@@ -305,6 +307,9 @@ const is: Record<string, string> = {
   "analysis.progress.reused": "Endurnýtt",
   "analysis.progress.errors": "Villur",
   "analysis.progress.notStarted": "Greining hefur ekki verið keyrð.",
+  "analysis.progress.loading": "Sæki stöðu greiningar…",
+  "analysis.progress.unavailable":
+    "Staða greiningar er ekki tiltæk í augnablikinu; reyndu að opna verkefnið aftur.",
   "analysis.failure.title": "Greining mistókst",
   "analysis.failure.step": "Skref sem mistókst: {step}",
   "analysis.failure.unknownStep": "óþekkt skref",
@@ -1230,6 +1235,7 @@ const is: Record<string, string> = {
   "analysis.ocr.disabled": "Staðbundin OCR er ekki virk í þessari yfirferð.",
   "analysis.ocr.unavailable": "Staðbundin OCR er ekki tiltæk: {reason}",
   "analysis.ocr.unknown": "Staðbundin OCR: staða ekki þekkt.",
+  "analysis.ocr.loading": "Staðbundin OCR: sæki stöðu…",
   "analysis.ocr.limited":
     "Síður sem þurfa OCR en fá það ekki verða sýndar sem takmarkaðar, ekki fullgreindar.",
   "analysis.ocr.performance":

@@ -495,6 +495,8 @@ export interface JobState {
   started_at: string;
   finished_at: string | null;
   error: string | null;
+  /** Machine-readable bridge refusal kind for the failed step, if any. */
+  failure_kind?: string | null;
   completed_steps: string[];
   failed_step: string | null;
   visual_incomplete: boolean;

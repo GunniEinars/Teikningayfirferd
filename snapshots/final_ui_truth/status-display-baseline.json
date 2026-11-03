@@ -1,0 +1,26 @@
+﻿{
+  "record": "FINAL UI TRUTH - installed 0.9.0 status display baseline",
+  "date": "2026-11-03",
+  "environment": "installed Teikningayfirferd 0.9.0, isolated copy of the preserved 44-sheet V2 run, CDP target http://tauri.localhost/",
+  "observed": {
+    "samples": 100,
+    "samples_with_false_not_started": 23,
+    "samples_with_false_ocr_unknown": 23,
+    "samples_with_both_false_labels": 23,
+    "samples_with_loading_placeholder": 0,
+    "first_false_label_ms": 4,
+    "last_false_label_ms": 4530,
+    "first_correct_state_ms": 4754,
+    "correct_state": "V2 = Að hluta (43 unresolved), OCR = available"
+  },
+  "source_shapes": {
+    "run_status_reconciliation_has_v2": false,
+    "visual_status_reconciliation_has_v2": true,
+    "visual_status_v2_status": "insufficient",
+    "visual_status_v2_complete": false,
+    "visual_status_unresolved_mandatory": 43,
+    "contract_comparisons_current": 13
+  },
+  "classification": "loading/placeholder projection: the card asserted 'not run'/'OCR unknown' while project-scoped status reads were still in flight; stored analysis and the contract were correct",
+  "correction": "statusLoading flag + loading/unavailable placeholders; merged contract/visual reconciliation priority; OCR status refresh and subscription"
+}

@@ -1,0 +1,29 @@
+{
+  "record": "FINAL UI TRUTH - detailed PDF native Save As",
+  "date": "2026-11-03",
+  "environment": "installed Teikningayfirferd 0.9.0, isolated copy of the preserved 44-sheet V2 run",
+  "automation_target": "http://tauri.localhost/",
+  "report_kind": "detailed",
+  "native_dialog": {
+    "title": "Save As",
+    "class": "#32770",
+    "owner_process": "Teikningayfirferd.exe",
+    "result": "accepted",
+    "initial_default_folder": "registered drawing folder (Windows dialog default)"
+  },
+  "artifact": {
+    "pages": 47,
+    "bytes": 1763055,
+    "sha256": "587D29AF589159C2416D5103263C83802570669D2F20AA321CBF0CD2EBBDC207",
+    "detailed_title_present": true,
+    "relocated_to_isolated_evidence_folder": true,
+    "source_pdf_modified": false
+  },
+  "review_state": {
+    "project": "preserved 44-sheet V2 run",
+    "current_comparisons": 13,
+    "findings": 1
+  },
+  "defect": "none reproduced; the application generated and saved a valid detailed report",
+  "limitation": "the native dialog was accepted at its default folder and the artifact was relocated afterwards; arbitrary destination selection was not automated"
+}

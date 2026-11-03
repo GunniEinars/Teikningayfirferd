@@ -70,6 +70,12 @@ export interface AppModel {
   selectedProjectId: string | null;
   contract: ReviewContract | null;
   contractLoading: boolean;
+  /**
+   * True while the project-scoped run/visual/OCR status requests are in
+   * flight. The status card must show a loading state instead of asserting
+   * "not run" or "unknown" before those authoritative reads settle.
+   */
+  statusLoading: boolean;
   contractError: string | null;
   runStatus: RunStatus | null;
   visualStatus: VisualStatus | null;
@@ -107,6 +113,7 @@ export const state: AppModel = {
   selectedProjectId: null,
   contract: null,
   contractLoading: false,
+  statusLoading: false,
   contractError: null,
   runStatus: null,
   visualStatus: null,
@@ -141,6 +148,10 @@ const listeners = new Map<string, Set<Listener>>();
  * starting a newer refresh) can never be overwritten by an older response.
  */
 const projectRequests = new ProjectRequestRegistry(() => state.selectedProjectId);
+
+// Only the newest project selection may clear the shared status-loading flag;
+// a rapid A -> B switch must not let A's slower refresh reveal B as loaded.
+let statusLoadSequence = 0;
 
 export function on(key: string, fn: Listener): () => void {
   let set = listeners.get(key);
@@ -569,6 +580,8 @@ export async function selectProject(projectId: string): Promise<void> {
   // project while the first refresh is in flight.
   state.job = null;
   state.contractLoading = true;
+  state.statusLoading = true;
+  const statusSeq = ++statusLoadSequence;
   state.runStatus = null;
   state.visualStatus = null;
   state.ocrStatus = null;
@@ -589,13 +602,22 @@ export async function selectProject(projectId: string): Promise<void> {
     "reviewList",
     "job",
   );
-  await Promise.all([
-    loadContract(projectId),
-    refreshRunStatus(projectId),
-    refreshVisualStatus(projectId),
-    refreshOcrStatus(projectId),
-    refreshJob(projectId),
-  ]);
+  try {
+    await Promise.all([
+      loadContract(projectId),
+      refreshRunStatus(projectId),
+      refreshVisualStatus(projectId),
+      refreshOcrStatus(projectId),
+      refreshJob(projectId),
+    ]);
+  } finally {
+    if (statusSeq === statusLoadSequence) {
+      state.statusLoading = false;
+      // The status card is subscribed to `project`; emit so it replaces its
+      // loading placeholder with the settled projection.
+      emit("project");
+    }
+  }
   // Restore a live view when the backend reports an active job (e.g. after a
   // project switch). The persisted progress itself is already restored by the
   // refreshes above and does not depend on polling.
@@ -858,7 +880,12 @@ export async function startAnalysis(
     // shell. Reload the registry projection now so the selected project (and
     // every subsequent run-status/contract request) names the new run.
     await loadProjects();
-    toast(opts?.resume ? "Greiningu haldið áfram." : "Greining hafin.", "info");
+    // A resume request is accepted asynchronously by the job runner; do not
+    // claim the analysis continued before the engine has actually agreed.
+    toast(
+      opts?.resume ? "Beiðni um að halda greiningu áfram send." : "Greining hafin.",
+      "info",
+    );
     ensurePolling();
   } catch (err) {
     toast(errorMessage(err), "error");
@@ -932,6 +959,10 @@ async function pollOnce(): Promise<void> {
     await refreshRunStatus();
     await refreshVisualStatus();
     if (generationBefore === projectRequests.generation() && !state.job?.active) {
+      // A finished run is the point at which the OCR capability probe has to be
+      // re-read: an earlier failed probe must not leave the card saying
+      // "unknown" after OCR actually completed.
+      await refreshOcrStatus();
       stopPolling();
       await loadContract();
       await loadProjects();

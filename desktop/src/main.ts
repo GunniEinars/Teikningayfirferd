@@ -12,6 +12,7 @@ import {
   loadProjects,
   on,
   refreshJob,
+  refreshOcrStatus,
   refreshRunStatus,
   refreshVisualStatus,
   saveSettings,
@@ -359,7 +360,17 @@ async function bootstrap(): Promise<void> {
   if (!state.selectedProjectId && state.projects.length > 0) {
     await selectProject(state.projects[0].id);
   } else if (state.selectedProjectId) {
-    await Promise.all([refreshRunStatus(), refreshVisualStatus(), refreshJob()]);
+    state.statusLoading = true;
+    try {
+      await Promise.all([
+        refreshRunStatus(),
+        refreshVisualStatus(),
+        refreshOcrStatus(),
+        refreshJob(),
+      ]);
+    } finally {
+      state.statusLoading = false;
+    }
   }
   if (!inTauri()) {
     // Demo mode: keep the review workspace populated for inspection.

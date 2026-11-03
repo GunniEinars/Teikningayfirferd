@@ -46,6 +46,10 @@ pub struct JobState {
     pub started_at: String,
     pub finished_at: Option<String>,
     pub error: Option<String>,
+    /// The bridge's machine-readable refusal kind for the failed step, when the
+    /// engine emitted one (for example `analysis_mode_refused`). It lets the UI
+    /// explain a fail-closed refusal without matching engine prose.
+    pub failure_kind: Option<String>,
     /// Honest per-step completion facts (never invented).
     pub completed_steps: Vec<String>,
     pub failed_step: Option<String>,
@@ -317,6 +321,7 @@ impl JobManager {
                 started_at: now_iso(),
                 finished_at: None,
                 error: None,
+                failure_kind: None,
                 completed_steps: Vec::new(),
                 failed_step: None,
                 visual_incomplete: false,
@@ -830,9 +835,11 @@ fn run_steps(
         }
         if !status.success() {
             let reason = bridge_error_reason(&output);
+            let kind = bridge_error_kind(&output);
             {
                 let mut st = handle.state.lock().unwrap();
                 st.failed_step = Some((*step).to_string());
+                st.failure_kind = kind;
             }
             return Err(AppError::Detailed {
                 message: format!(
@@ -869,7 +876,14 @@ fn run_steps(
                 .error
                 .clone()
                 .unwrap_or_else(|| "óþekkt villa í brúnni".to_string());
-            handle.state.lock().unwrap().failed_step = Some((*step).to_string());
+            {
+                let mut st = handle.state.lock().unwrap();
+                st.failed_step = Some((*step).to_string());
+                st.failure_kind = envelope
+                    .error_kind
+                    .clone()
+                    .filter(|kind| !kind.trim().is_empty());
+            }
             return Err(AppError::Detailed {
                 message: format!(
                     "Skrefið „{}“ mistókst.",
@@ -1046,6 +1060,14 @@ fn classify_visual_incomplete(status: &serde_json::Value) -> bool {
 }
 
 /// Extract the bridge's own error text from its JSON envelope, if present.
+/// The bridge's machine-readable refusal kind, when the failed step emitted one.
+fn bridge_error_kind(output: &str) -> Option<String> {
+    BridgeEnvelope::parse_last_line(output)
+        .and_then(|envelope| envelope.error_kind)
+        .map(|kind| kind.trim().to_string())
+        .filter(|kind| !kind.is_empty())
+}
+
 fn bridge_error_reason(output: &str) -> String {
     // Use the shared envelope reader rather than a fourth ad-hoc parser: a
     // multi-line failed reply yields the same `error` field the synchronous
@@ -1098,6 +1120,7 @@ mod tests {
                 started_at: now_iso(),
                 finished_at: None,
                 error: None,
+                failure_kind: None,
                 completed_steps: Vec::new(),
                 failed_step: None,
                 visual_incomplete: false,
@@ -1588,6 +1611,14 @@ mod tests {
     fn failed_multi_line_reply_uses_the_shared_envelope_error() {
         let output = "progress\n{\"ok\": false, \"bridge_version\": \"1.0.0\", \"error\": \"villa í skrefi\"}\n";
         assert_eq!(bridge_error_reason(output), "villa í skrefi");
+        assert_eq!(bridge_error_kind(output), None);
+        // A fail-closed analysis-mode refusal carries a stable machine kind the
+        // UI can use to offer the fresh full review instead of engine prose.
+        let refused = "progress\n{\"ok\": false, \"bridge_version\": \"1.0.0\", \"error\": \"refusing to select the V2 engineering mode on a resume of a run that was not created as a V2 run\", \"error_kind\": \"analysis_mode_refused\"}\n";
+        assert_eq!(
+            bridge_error_kind(refused).as_deref(),
+            Some("analysis_mode_refused")
+        );
         // A non-envelope failure still yields a redacted diagnostic, never a
         // silent success or an empty reason.
         let raw = bridge_error_reason("plain failure");
@@ -1784,6 +1815,7 @@ mod tests {
                 started_at: now_iso(),
                 finished_at: Some(now_iso()),
                 error: None,
+                failure_kind: None,
                 completed_steps: Vec::new(),
                 failed_step: None,
                 visual_incomplete: false,

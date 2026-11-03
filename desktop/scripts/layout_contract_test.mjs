@@ -382,9 +382,30 @@ ok(
 );
 ok(
   "the installed release refuses to resume a recorded V1 run as V2",
-  /const recordedV1 = Boolean\(/.test(verkefniTs) &&
+  /const recordedV1 = isRecordedV1\(state\.contract\);/.test(verkefniTs) &&
     /const resumeBlocked = v2Production && recordedV1;/.test(verkefniTs) &&
     /if \(resume && resumeBlocked\)/.test(verkefniTs),
+);
+ok(
+  "the status card shows loading/unavailable instead of a false 'not run'",
+  /progressPlaceholder\(/.test(verkefniTs) &&
+    /analysis\.progress\.loading/.test(verkefniTs) &&
+    /analysis\.progress\.unavailable/.test(verkefniTs) &&
+    /selectReconciliation\(/.test(verkefniTs),
+);
+ok(
+  "the OCR card distinguishes a loading probe from an unknown state",
+  /ocrPlaceholder\(state\.statusLoading, false\)/.test(verkefniTs) &&
+    /analysis\.ocr\.loading/.test(verkefniTs),
+);
+ok(
+  "a V2-on-V1 resume refusal offers a fresh full review, not engine prose",
+  /v2ResumeModeRefused\(job\)/.test(verkefniTs) &&
+    /analysis\.resume\.v2FreshRequired/.test(verkefniTs),
+);
+ok(
+  "a resume success toast is not shown before the engine accepts it",
+  /Beiðni um að halda greiningu áfram send/.test(stateTsNav),
 );
 ok(
   "analysis start and resume controls remain wired to the same execution path",
