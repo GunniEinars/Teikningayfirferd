@@ -1,0 +1,91 @@
+{
+ "scope": "CORE-Q8 before/after engineering detection measurements",
+ "change_status": "NO PRODUCTION CHANGE — the application's engineering behaviour is identical before and after this qualification slice",
+ "why_identical": "The qualification established no independently justified safely admissible missed comparison. The apparent plan/section opportunities cross deliberate CORE-Q1/CORE-Q5 property and view-scope boundaries and remain PENDING_ENGINEER_REVIEW.",
+ "real_collection": {
+  "labels": "44-sheet real reference collection, native-only, no provider",
+  "before": {
+   "verified_comparable_relationships": 13,
+   "correct_comparisons_admitted": 13,
+   "valid_comparisons_missed": 0,
+   "correct_equality_confirmations": 13,
+   "true_discrepancies_detected": 0,
+   "false_discrepancies": 0,
+   "incorrect_subject_bindings": 0,
+   "incorrect_property_comparisons": 0,
+   "correct_refusals": 3,
+   "incorrect_refusals": 0,
+   "findings_with_complete_two_sided_evidence": 0,
+   "processing_time_total_s": 30.06,
+   "processing_time_extract_s": 9.12,
+   "processing_time_index_s": 20.36,
+   "processing_time_detect_s": 0.58
+  },
+  "after": {
+   "verified_comparable_relationships": 13,
+   "correct_comparisons_admitted": 13,
+   "valid_comparisons_missed": 0,
+   "correct_equality_confirmations": 13,
+   "true_discrepancies_detected": 0,
+   "false_discrepancies": 0,
+   "incorrect_subject_bindings": 0,
+   "incorrect_property_comparisons": 0,
+   "correct_refusals": 3,
+   "incorrect_refusals": 0,
+   "findings_with_complete_two_sided_evidence": 0,
+   "processing_time_total_s": 30.06,
+   "processing_time_extract_s": 9.12,
+   "processing_time_index_s": 20.36,
+   "processing_time_detect_s": 0.58
+  },
+  "comparison_identity": {
+   "before_keys": 13,
+   "after_keys": 13,
+   "only_before": 0,
+   "only_after": 0,
+   "engineering_field_mismatches": 0
+  },
+  "candidate_opportunities_not_counted_as_missed": [
+   {
+    "id": "REAL-04",
+    "reason": "section view_overall_extent is deliberately not comparable with marked_element_extent; requires engineer review and a separately authorized property-admission rule",
+    "status": "PENDING_ENGINEER_REVIEW"
+   },
+   {
+    "id": "REAL-05",
+    "reason": "the printed section overall 1500 is not an admitted measurement (drawn span 1541 mm at 1:20, 2.7% error)",
+    "status": "PENDING_ENGINEER_REVIEW"
+   }
+  ]
+ },
+ "synthetic_fixtures": {
+  "labels": "15 production-pipeline PDF fixtures; synthetic only",
+  "before": {
+   "fixture_cases": 15,
+   "cases_passing_expected_outcome": 15,
+   "correct_admissions": 4,
+   "correct_refusals": 11,
+   "true_discrepancies_detected": 1,
+   "false_discrepancies": 0,
+   "incorrect_subject_bindings": 0,
+   "incorrect_property_comparisons": 0,
+   "findings_with_complete_two_sided_evidence": 1
+  },
+  "after": {
+   "fixture_cases": 15,
+   "cases_passing_expected_outcome": 15,
+   "correct_admissions": 4,
+   "correct_refusals": 11,
+   "true_discrepancies_detected": 1,
+   "false_discrepancies": 0,
+   "incorrect_subject_bindings": 0,
+   "incorrect_property_comparisons": 0,
+   "findings_with_complete_two_sided_evidence": 1
+  },
+  "permitted_claim": "The synthetic value-change pair proves identity is value-independent: the same subject/property/direction yields equality at 2000/2000 and one advisory discrepancy at 2000/2100. This is fixture behaviour, not real-project accuracy."
+ },
+ "metrics_not_computed": [
+  "No precision or recall is computed for real discrepancy detection: the real labelled population contains zero confirmed discrepancies and only 13 confirmed equal comparisons. Any ratio would be misleading.",
+  "Synthetic and real metrics are reported separately and are never combined into one accuracy percentage."
+ ]
+}

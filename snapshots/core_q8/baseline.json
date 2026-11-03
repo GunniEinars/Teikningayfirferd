@@ -1,0 +1,39 @@
+{
+ "scope": "CORE-Q8 verified repository and environment baseline",
+ "repository": {
+  "root": "C:\\Users\\goe\\Build\\Formatting\\Yfirferð teikninga númera sniða",
+  "head": "1c97bcaf32f6941db0ac4c910c550b2c9243eecf",
+  "tree": "bb48f495ca609e9733cbe33d3947d6ce1a0a8e62",
+  "branch": "review/stage3-source-freeze-2026-10-23",
+  "worktree": "clean",
+  "matches_task_report": true
+ },
+ "versions": {
+  "sqlite_schema": 18,
+  "index_rule": "2.7.4",
+  "native_dimension_comparison": "1.14.0",
+  "review_contract": "1.32.0",
+  "view_reference_binding": "1.0.0",
+  "view_reference_projection": "view-reference/1.1.0",
+  "dimension_annotation": "2.10.0",
+  "spatial_geometry": "2.1.0",
+  "native_subject_evidence": "1.0.0",
+  "value_independent_subject_identity": "1.0.0"
+ },
+ "environment": {
+  "python": "3.12.10",
+  "pymupdf": "1.27.2.3",
+  "platform": "win32",
+  "analysis_mode": "native-only",
+  "ocr_enabled": false,
+  "provider_selected": false,
+  "network_used": false
+ },
+ "reference_collection": {
+  "description": "real 44-sheet reference collection (path withheld; read only)",
+  "recognized_sheets": 44,
+  "drawing_identities": 44,
+  "installed_user_data_touched": false,
+  "defender_flagged_binary_executed": false
+ }
+}

@@ -1,0 +1,55 @@
+{
+ "scope": "CORE-Q8 isolated Python suite — partial bounded run (WP7-R fresh-process runner)",
+ "status": "incomplete",
+ "reason": "The complete 236-file run was not finished in the bounded qualification window. The run was stopped after 47 files. All completed files passed except the documented run_liveness.py socket audit and two environment-gated installer modules.",
+ "command": "cd bim_review_engine; python tools/run_suite_isolated.py --json ..\\snapshots\\core_q8\\suite-isolated.json",
+ "files_total": 236,
+ "files_completed": 47,
+ "files_passed": 44,
+ "known_failures": [
+  {
+   "file": "tests/test_detection.py",
+   "exit_code": 1,
+   "failure": "test_package_has_no_network_or_ai_imports",
+   "reason": "known run_liveness.py: socket import audit failure; offline-security rules were not weakened",
+   "related_to_core_q8": false
+  }
+ ],
+ "environment_gated_not_run": [
+  {
+   "file": "tests/test_installer_phase1_frozen_ocr.py",
+   "runner_exit_code": 5,
+   "direct_run": "1 skipped",
+   "reason": "requires the frozen qualification build environment"
+  },
+  {
+   "file": "tests/test_installer_phase1s_frozen_authority.py",
+   "runner_exit_code": 5,
+   "direct_run": "1 skipped",
+   "reason": "requires the frozen qualification build environment"
+  }
+ ],
+ "relevant_files_that_passed": [
+  "tests/test_core3a_cross_view.py",
+  "tests/test_core3a_v1_v2_materialization.py",
+  "tests/test_core3af_failure_propagation.py",
+  "tests/test_core3ar_correction.py",
+  "tests/test_core3b_cross_revision.py",
+  "tests/test_core3bf_resume_phase.py",
+  "tests/test_core3bp_pdf_truth.py",
+  "tests/test_core_q1_detection_quality.py",
+  "tests/test_core_q2_subject_identity.py",
+  "tests/test_core_q3_view_label_classification.py",
+  "tests/test_core_q4_footprint_recovery.py",
+  "tests/test_core_q5_cross_drawing_binding.py",
+  "tests/test_core_q6_view_reference_consistency.py",
+  "tests/test_core_q7_comparison_relationship_truth.py",
+  "tests/test_core_q8_detection_qualification.py",
+  "tests/test_dimension_annotations.py",
+  "tests/test_drawing_views.py",
+  "tests/test_engineering_subject_association.py",
+  "tests/test_general_annotation_comparison.py",
+  "tests/test_member_profile_binding.py"
+ ],
+ "note": "This is not a single-process full-suite pass. The unresolved long-lived CPython access-violation risk is unchanged. The same 17 CORE-Q8 tests also pass in the focused run."
+}

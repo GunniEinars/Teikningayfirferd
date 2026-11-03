@@ -1,0 +1,208 @@
+{
+ "scope": "CORE-Q8 focused engineering capability inventory (present HEAD)",
+ "status_legend": [
+  "IMPLEMENTED",
+  "INTEGRATED",
+  "TESTED",
+  "INCOMPLETE",
+  "MISSING"
+ ],
+ "capabilities": [
+  {
+   "id": 1,
+   "name": "Sheet and revision identity",
+   "status": ["IMPLEMENTED", "INTEGRATED", "TESTED"],
+   "evidence": [
+    "bim_engine/drawing_identity.py:1649 build_identity",
+    "bim_engine/drawing_identity.py:1517 extract_titleblock",
+    "bim_engine/drawing_identity.py:2152 classify_identity_applicability",
+    "bim_engine/native_dimension_comparison.py:1040 _revision_proof_side",
+    "tests/test_core3b_cross_revision.py"
+   ],
+   "real_collection": "44/44 pages carry an identity; distinct printed issues on some sheets are preserved without inventing revision chronology."
+  },
+  {
+   "id": 2,
+   "name": "Native dimension extraction",
+   "status": ["IMPLEMENTED", "INTEGRATED", "TESTED"],
+   "evidence": [
+    "bim_engine/dimension_annotations.py:2150 detect_dimension_annotations",
+    "bim_engine/dimension_annotations.py:1893 _local_rectangles",
+    "bim_engine/dimension_annotations.py:1949 _associate_geometry",
+    "bim_engine/constants.py:131 INDEX_RULE_VERSION 2.7.4",
+    "tests/test_core_q1_detection_quality.py",
+    "tests/test_core_q4_footprint_recovery.py"
+   ],
+   "real_collection": "2,983 annotations; 1,602 supported; 997 ambiguous; 217 observed; 162 refused; 5 partial."
+  },
+  {
+   "id": 3,
+   "name": "General annotation subject association",
+   "status": ["IMPLEMENTED", "INTEGRATED", "TESTED"],
+   "evidence": [
+    "bim_engine/dimension_annotations.py:909 _mark_association",
+    "bim_engine/dimension_annotations.py:1112 _member_profile_association",
+    "bim_engine/dimension_annotations.py:1357 _view_heading_association",
+    "bim_engine/skill_dimension.py:1684 general_annotation_dimensions"
+   ],
+   "real_collection": "55 observations receive an identity scope; 1,547 supported annotations have no subject; 210 of those have a measured footprint but no admitted mark, 1,334 have no closed footprint, 3 are ambiguous geometry."
+  },
+  {
+   "id": 4,
+   "name": "Grid and member mark association",
+   "status": ["IMPLEMENTED", "INCOMPLETE"],
+   "evidence": [
+    "bim_engine/v2_element_binding.py:144 parse_grid_span",
+    "bim_engine/v2_element_binding.py:278 verify_span_binding",
+    "bim_engine/dimension_annotations.py:1112 _member_profile_association"
+   ],
+   "real_collection": "Member-profile association is active (HEB160, 22 observations, 1 comparison). Grid-span identity exists only in the V2 element-binding path; the V1 general-annotation path does not associate printed grid-axis spans, so grid dimensions remain unassociated."
+  },
+  {
+   "id": 5,
+   "name": "View-region identification",
+   "status": ["IMPLEMENTED", "INTEGRATED", "TESTED"],
+   "evidence": [
+    "bim_engine/drawing_views.py:817 detect_drawing_views",
+    "bim_engine/drawing_views.py:706 _closed_view_frames",
+    "bim_engine/drawing_views.py:680 _scope_kind",
+    "bim_engine/drawing_views.py:1386 store_drawing_views",
+    "tests/test_core3a_cross_view_fixture.py"
+   ],
+   "real_collection": "293 persisted views; cross-view pass sees 267 distinct views but 0 admitted view pairs because the collection contains 0 tagged dimension chains."
+  },
+  {
+   "id": 6,
+   "name": "Section/detail callout extraction",
+   "status": ["IMPLEMENTED", "INCOMPLETE"],
+   "evidence": [
+    "bim_engine/references.py:211 extract_markers_and_references",
+    "bim_engine/references.py:98 _glyph_kind",
+    "bim_engine/references.py:121 _find_marker_above"
+   ],
+   "real_collection": "744 references evaluated; 494 callouts; 13 view links admitted; 435 unresolved; 292 refused; 4 self. Numeric callouts resolve; letter detail markers remain marker_kind=unknown and do not become callout references."
+  },
+  {
+   "id": 7,
+   "name": "Source-to-target view resolution",
+   "status": ["IMPLEMENTED", "INTEGRATED", "TESTED"],
+   "evidence": [
+    "bim_engine/view_references.py:664 resolve_target_view",
+    "bim_engine/view_references.py:1912 build_view_reference_graph",
+    "bim_engine/view_references.py:1278 build_view_reference_projection",
+    "bim_engine/native_dimension_comparison.py:1969 _view_reference_subject_gate"
+   ],
+   "real_collection": "13 admitted links, 10 distinct target views, 2 target drawings; 0 distinct target engineering subjects."
+  },
+  {
+   "id": 8,
+   "name": "Cross-drawing reference relationships",
+   "status": ["IMPLEMENTED", "INTEGRATED", "TESTED"],
+   "evidence": [
+    "bim_engine/cross_drawing.py:392 build_cross_drawing_graph",
+    "bim_engine/cross_drawing.py:133 classify_view_kinds",
+    "bim_engine/native_dimension_comparison.py:1778 _shared_section_context_pairs"
+   ],
+   "real_collection": "108 graph-resolved page pairs (0 with a shared printed subject) plus 25 subject-bearing sibling pairs that share a section/detail reference context; all 25 admitted; 13 kept and 12 redundant pairs suppressed by subject anchoring."
+  },
+  {
+   "id": 9,
+   "name": "Cross-view physical subject association",
+   "status": ["IMPLEMENTED", "INCOMPLETE"],
+   "evidence": [
+    "bim_engine/cross_view_comparison.py:1018 compare_cross_view",
+    "bim_engine/cross_view_comparison.py:592 build_cross_view_inputs",
+    "bim_engine/native_dimension_comparison.py:3282 _run_cross_view_pass"
+   ],
+   "real_collection": "Requires admitted tagged S-mark chains; the collection has 0 dimension chains, so the pass is complete with 0 pairs and 0 comparisons. This is a prerequisite gap, not a false refusal."
+  },
+  {
+   "id": 10,
+   "name": "Type-level comparison",
+   "status": ["IMPLEMENTED", "INTEGRATED", "TESTED"],
+   "evidence": [
+    "bim_engine/skill_dimension.py:2327 compare_dimension_pairs",
+    "bim_engine/skill_dimension.py:2281 dimension_subject",
+    "bim_engine/native_dimension_comparison.py:3602 run_native_dimension_comparison",
+    "bim_engine/visual_comparison.py:640 compare_observations",
+    "tests/test_core_q5_cross_drawing_binding.py",
+    "tests/test_core_q8_detection_qualification.py"
+   ],
+   "real_collection": "13 admitted type-level comparisons; all equal; 0 different; 0 findings."
+  },
+  {
+   "id": 11,
+   "name": "Instance-level comparison",
+   "status": ["MISSING"],
+   "evidence": [
+    "bim_engine/native_dimension_comparison.py:2374 _comparison_record (scope/type_level authority)",
+    "bim_engine/dimension_annotations.py:1075 association comparison_eligible=False"
+   ],
+   "real_collection": "No instance-level claim is made. The persisted authority is deterministic_native_advisory and scope=type_level; a shared printed mark is explicitly not proof of one physical instance."
+  },
+  {
+   "id": 12,
+   "name": "Cross-revision comparison",
+   "status": ["IMPLEMENTED", "INTEGRATED", "TESTED"],
+   "evidence": [
+    "bim_engine/native_dimension_comparison.py:1069 _revision_pair_proof",
+    "bim_engine/native_dimension_comparison.py:1228 _proven_revision_page_pairs",
+    "bim_engine/native_dimension_comparison.py:1300 _cross_revision_quarantine_analysis",
+    "tests/test_core3b_cross_revision.py",
+    "CORE3B_CROSS_REVISION_IMPLEMENTATION.md"
+   ],
+   "real_collection": "not_applicable: the comparison pairs are different printed sheet numbers, not revisions of one base; no revision claim is made."
+  },
+  {
+   "id": 13,
+   "name": "Property compatibility",
+   "status": ["IMPLEMENTED", "INTEGRATED", "TESTED"],
+   "evidence": [
+    "bim_engine/skill_dimension.py:2281 dimension_subject (identifier, property, direction)",
+    "bim_engine/visual_comparison.py:519 assess_compatibility",
+    "bim_engine/visual_comparison.py:640 compare_observations (unit/family/direction)",
+    "bim_engine/view_references.py:1099 _property_gate"
+   ],
+   "real_collection": "U1/U2 marked_element_extent, HEB160 member_transverse_extent and one U2 view_overall_extent remain distinct; no cross-property pairing occurs."
+  },
+  {
+   "id": 14,
+   "name": "Evidence admission and refusal",
+   "status": ["IMPLEMENTED", "INTEGRATED", "TESTED"],
+   "evidence": [
+    "bim_engine/skill_dimension.py:1917 _admit_dimension",
+    "bim_engine/native_dimension_comparison.py:1969 _view_reference_subject_gate",
+    "bim_engine/native_dimension_comparison.py:1689 _admitted_observations",
+    "tests/test_core_q2_subject_identity.py",
+    "tests/test_core_q5_cross_drawing_binding.py",
+    "tests/test_core_q8_detection_qualification.py"
+   ],
+   "real_collection": "0 refused pairs among 25 subject-bearing pairs; refusals occur earlier, at subject association and at view scoping."
+  },
+  {
+   "id": 15,
+   "name": "Comparison materialization",
+   "status": ["IMPLEMENTED", "INTEGRATED", "TESTED"],
+   "evidence": [
+    "bim_engine/native_dimension_comparison.py:2782 _persist_record",
+    "bim_engine/native_dimension_comparison.py:2735 _ensure_visual_run",
+    "bim_engine/visual_store.py",
+    "snapshots/core_q7/real-regression.json (13 current, 0 stale)"
+   ],
+   "real_collection": "13 current comparison rows; 0 stale; 0 deduplicated; both sides carry coordinates, scale, unit and geometry."
+  },
+  {
+   "id": 16,
+   "name": "Discrepancy classification",
+   "status": ["IMPLEMENTED", "INTEGRATED", "TESTED"],
+   "evidence": [
+    "bim_engine/skill_dimension.py:2947 DimensionConsistencySkill",
+    "bim_engine/native_dimension_comparison.py:2727 _comparison_state",
+    "bim_engine/finding_provenance.py:442 merge_producer_finding",
+    "bim_engine/findings.py",
+    "CORE3B_CROSS_REVISION_IMPLEMENTATION.md"
+   ],
+   "real_collection": "0 dimension findings. A numeric difference is an advisory inquiry (never a confirmed defect); the CORE 3B revision-change category is not applicable here."
+  }
+ ]
+}
