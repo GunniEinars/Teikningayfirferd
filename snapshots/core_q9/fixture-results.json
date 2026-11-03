@@ -1,0 +1,476 @@
+{
+ "scope": "CORE-Q9 synthetic production-pipeline grid-span characterization",
+ "cases": 15,
+ "admission_cases_expected": 4,
+ "admission_cases_currently_met": 0,
+ "refusal_controls_currently_met": 10,
+ "refusal_controls": 10,
+ "records": [
+  {
+   "case": "01_same_pair_equal",
+   "engineering_expectation": {
+    "expect": "ADMIT_EQUAL",
+    "subject": "GRID:A8-A9",
+    "property": "grid_span_length",
+    "direction": "horizontal",
+    "refusal": null,
+    "why": "Two related sheets print the same two axes and the same span."
+   },
+   "observed": {
+    "annotation_statuses": {
+     "supported": 2
+    },
+    "mark_associated_annotations": 0,
+    "comparisons": [],
+    "grid_comparisons": [],
+    "member_comparisons": [],
+    "findings": 0,
+    "pairs_considered": 0,
+    "pairs_admitted": 0,
+    "refusal_counts": {},
+    "page_rotation": [
+     0,
+     0
+    ]
+   },
+   "current_behavior_matches_engineering_expectation": false,
+   "capability_gap": true
+  },
+  {
+   "case": "02_same_pair_different",
+   "engineering_expectation": {
+    "expect": "ADMIT_DIFFERENT",
+    "subject": "GRID:A8-A9",
+    "property": "grid_span_length",
+    "direction": "horizontal",
+    "refusal": null,
+    "why": "Same axes, 520 mm different span; must be a true discrepancy."
+   },
+   "observed": {
+    "annotation_statuses": {
+     "supported": 2
+    },
+    "mark_associated_annotations": 0,
+    "comparisons": [],
+    "grid_comparisons": [],
+    "member_comparisons": [],
+    "findings": 0,
+    "pairs_considered": 0,
+    "pairs_admitted": 0,
+    "refusal_counts": {},
+    "page_rotation": [
+     0,
+     0
+    ]
+   },
+   "current_behavior_matches_engineering_expectation": false,
+   "capability_gap": true
+  },
+  {
+   "case": "03_different_pairs_equal_value",
+   "engineering_expectation": {
+    "expect": "REFUSE",
+    "subject": null,
+    "property": null,
+    "direction": null,
+    "refusal": "different_axis_pair",
+    "why": "Equal numbers on different axis pairs are not the same subject."
+   },
+   "observed": {
+    "annotation_statuses": {
+     "supported": 2
+    },
+    "mark_associated_annotations": 0,
+    "comparisons": [],
+    "grid_comparisons": [],
+    "member_comparisons": [],
+    "findings": 0,
+    "pairs_considered": 0,
+    "pairs_admitted": 0,
+    "refusal_counts": {},
+    "page_rotation": [
+     0,
+     0
+    ]
+   },
+   "current_behavior_matches_engineering_expectation": true,
+   "capability_gap": false
+  },
+  {
+   "case": "04_same_labels_different_systems",
+   "engineering_expectation": {
+    "expect": "REFUSE",
+    "subject": null,
+    "property": null,
+    "direction": null,
+    "refusal": "different_grid_system",
+    "why": "Identical short labels in unrelated projects must not converge."
+   },
+   "observed": {
+    "annotation_statuses": {
+     "supported": 2
+    },
+    "mark_associated_annotations": 0,
+    "comparisons": [],
+    "grid_comparisons": [],
+    "member_comparisons": [],
+    "findings": 0,
+    "pairs_considered": 0,
+    "pairs_admitted": 0,
+    "refusal_counts": {},
+    "page_rotation": [
+     0,
+     0
+    ]
+   },
+   "current_behavior_matches_engineering_expectation": true,
+   "capability_gap": false
+  },
+  {
+   "case": "05_missing_axis_label",
+   "engineering_expectation": {
+    "expect": "REFUSE",
+    "subject": null,
+    "property": null,
+    "direction": null,
+    "refusal": "missing_axis",
+    "why": "A span cannot be named from one axis label."
+   },
+   "observed": {
+    "annotation_statuses": {
+     "supported": 1
+    },
+    "mark_associated_annotations": 0,
+    "comparisons": [],
+    "grid_comparisons": [],
+    "member_comparisons": [],
+    "findings": 0,
+    "pairs_considered": 0,
+    "pairs_admitted": 0,
+    "refusal_counts": {},
+    "page_rotation": [
+     0
+    ]
+   },
+   "current_behavior_matches_engineering_expectation": true,
+   "capability_gap": false
+  },
+  {
+   "case": "06_competing_axis_labels",
+   "engineering_expectation": {
+    "expect": "REFUSE",
+    "subject": null,
+    "property": null,
+    "direction": null,
+    "refusal": "competing_axis_labels",
+    "why": "Two different labels at one endpoint do not establish a unique axis."
+   },
+   "observed": {
+    "annotation_statuses": {
+     "supported": 1
+    },
+    "mark_associated_annotations": 0,
+    "comparisons": [],
+    "grid_comparisons": [],
+    "member_comparisons": [],
+    "findings": 0,
+    "pairs_considered": 0,
+    "pairs_admitted": 0,
+    "refusal_counts": {},
+    "page_rotation": [
+     0
+    ]
+   },
+   "current_behavior_matches_engineering_expectation": true,
+   "capability_gap": false
+  },
+  {
+   "case": "07_grid_line_not_endpoint",
+   "engineering_expectation": {
+    "expect": "REFUSE",
+    "subject": null,
+    "property": null,
+    "direction": null,
+    "refusal": "endpoint_not_on_axis",
+    "why": "A dimension near a grid line is not the span between the axes."
+   },
+   "observed": {
+    "annotation_statuses": {
+     "supported": 1
+    },
+    "mark_associated_annotations": 0,
+    "comparisons": [],
+    "grid_comparisons": [],
+    "member_comparisons": [],
+    "findings": 0,
+    "pairs_considered": 0,
+    "pairs_admitted": 0,
+    "refusal_counts": {},
+    "page_rotation": [
+     0
+    ]
+   },
+   "current_behavior_matches_engineering_expectation": true,
+   "capability_gap": false
+  },
+  {
+   "case": "08_broken_ambiguous_grid",
+   "engineering_expectation": {
+    "expect": "REFUSE",
+    "subject": null,
+    "property": null,
+    "direction": null,
+    "refusal": "ambiguous_intersection",
+    "why": "Duplicate/overlapping axis labels make the pair ambiguous."
+   },
+   "observed": {
+    "annotation_statuses": {
+     "supported": 1
+    },
+    "mark_associated_annotations": 0,
+    "comparisons": [],
+    "grid_comparisons": [],
+    "member_comparisons": [],
+    "findings": 0,
+    "pairs_considered": 0,
+    "pairs_admitted": 0,
+    "refusal_counts": {},
+    "page_rotation": [
+     0
+    ]
+   },
+   "current_behavior_matches_engineering_expectation": true,
+   "capability_gap": false
+  },
+  {
+   "case": "09_rotated_page",
+   "engineering_expectation": {
+    "expect": "ADMIT_EQUAL",
+    "subject": "GRID:A8-A9",
+    "property": "grid_span_length",
+    "direction": "horizontal",
+    "refusal": null,
+    "why": "A rotated sheet must use the displayed coordinate frame."
+   },
+   "observed": {
+    "annotation_statuses": {
+     "supported": 2
+    },
+    "mark_associated_annotations": 0,
+    "comparisons": [],
+    "grid_comparisons": [],
+    "member_comparisons": [],
+    "findings": 0,
+    "pairs_considered": 0,
+    "pairs_admitted": 0,
+    "refusal_counts": {},
+    "page_rotation": [
+     90,
+     90
+    ]
+   },
+   "current_behavior_matches_engineering_expectation": false,
+   "capability_gap": true
+  },
+  {
+   "case": "10_reversed_axis_order",
+   "engineering_expectation": {
+    "expect": "ADMIT_EQUAL",
+    "subject": "GRID:A8-A9",
+    "property": "grid_span_length",
+    "direction": "horizontal",
+    "refusal": null,
+    "why": "Axis order is irrelevant to a symmetric length; canonical sort."
+   },
+   "observed": {
+    "annotation_statuses": {
+     "supported": 2
+    },
+    "mark_associated_annotations": 0,
+    "comparisons": [],
+    "grid_comparisons": [],
+    "member_comparisons": [],
+    "findings": 0,
+    "pairs_considered": 0,
+    "pairs_admitted": 0,
+    "refusal_counts": {},
+    "page_rotation": [
+     0,
+     0
+    ]
+   },
+   "current_behavior_matches_engineering_expectation": false,
+   "capability_gap": true
+  },
+  {
+   "case": "11_incompatible_direction",
+   "engineering_expectation": {
+    "expect": "REFUSE",
+    "subject": null,
+    "property": null,
+    "direction": null,
+    "refusal": "direction_mismatch",
+    "why": "The same label pair bounding a vertical span is a different property."
+   },
+   "observed": {
+    "annotation_statuses": {
+     "observed": 1,
+     "supported": 1
+    },
+    "mark_associated_annotations": 0,
+    "comparisons": [],
+    "grid_comparisons": [],
+    "member_comparisons": [],
+    "findings": 0,
+    "pairs_considered": 0,
+    "pairs_admitted": 0,
+    "refusal_counts": {},
+    "page_rotation": [
+     0,
+     0
+    ]
+   },
+   "current_behavior_matches_engineering_expectation": true,
+   "capability_gap": false
+  },
+  {
+   "case": "12_invalid_scale",
+   "engineering_expectation": {
+    "expect": "REFUSE",
+    "subject": null,
+    "property": null,
+    "direction": null,
+    "refusal": "scale_disagreement",
+    "why": "A drawn span that contradicts the declared scale is not admitted."
+   },
+   "observed": {
+    "annotation_statuses": {
+     "ambiguous": 1
+    },
+    "mark_associated_annotations": 0,
+    "comparisons": [],
+    "grid_comparisons": [],
+    "member_comparisons": [],
+    "findings": 0,
+    "pairs_considered": 0,
+    "pairs_admitted": 0,
+    "refusal_counts": {},
+    "page_rotation": [
+     0
+    ]
+   },
+   "current_behavior_matches_engineering_expectation": true,
+   "capability_gap": false
+  },
+  {
+   "case": "13_ocr_only_axes",
+   "engineering_expectation": {
+    "expect": "REFUSE",
+    "subject": null,
+    "property": null,
+    "direction": null,
+    "refusal": "ocr_only_axis",
+    "why": "Raster-only axis labels lack native authority."
+   },
+   "observed": {
+    "annotation_statuses": {
+     "supported": 1
+    },
+    "mark_associated_annotations": 0,
+    "comparisons": [],
+    "grid_comparisons": [],
+    "member_comparisons": [],
+    "findings": 0,
+    "pairs_considered": 0,
+    "pairs_admitted": 0,
+    "refusal_counts": {},
+    "page_rotation": [
+     0
+    ]
+   },
+   "current_behavior_matches_engineering_expectation": true,
+   "capability_gap": false
+  },
+  {
+   "case": "14_member_adjacent_to_grid",
+   "engineering_expectation": {
+    "expect": "MEMBER_ONLY",
+    "subject": "TYPELEVEL:Z1",
+    "property": "marked_element_extent",
+    "direction": "horizontal",
+    "refusal": "grid_must_not_replace_member",
+    "why": "A marked member dimension near grid geometry stays a member subject."
+   },
+   "observed": {
+    "annotation_statuses": {
+     "supported": 2
+    },
+    "mark_associated_annotations": 2,
+    "comparisons": [
+     {
+      "state": "comparable_equal",
+      "element_identifier": "TYPELEVEL:Z1",
+      "property_name": "marked_element_extent",
+      "direction": "horizontal",
+      "source_value": "2000.0",
+      "target_value": "2000.0",
+      "pipeline": "v1_general_annotation"
+     }
+    ],
+    "grid_comparisons": [],
+    "member_comparisons": [
+     {
+      "state": "comparable_equal",
+      "element_identifier": "TYPELEVEL:Z1",
+      "property_name": "marked_element_extent",
+      "direction": "horizontal",
+      "source_value": "2000.0",
+      "target_value": "2000.0",
+      "pipeline": "v1_general_annotation"
+     }
+    ],
+    "findings": 0,
+    "pairs_considered": 1,
+    "pairs_admitted": 1,
+    "refusal_counts": {},
+    "page_rotation": [
+     0,
+     0
+    ]
+   },
+   "current_behavior_matches_engineering_expectation": true,
+   "capability_gap": false
+  },
+  {
+   "case": "15_no_relationship",
+   "engineering_expectation": {
+    "expect": "REFUSE",
+    "subject": null,
+    "property": null,
+    "direction": null,
+    "refusal": "no_established_relationship",
+    "why": "No relation, no comparison, even for a matching span."
+   },
+   "observed": {
+    "annotation_statuses": {
+     "supported": 2
+    },
+    "mark_associated_annotations": 0,
+    "comparisons": [],
+    "grid_comparisons": [],
+    "member_comparisons": [],
+    "findings": 0,
+    "pairs_considered": 0,
+    "pairs_admitted": 0,
+    "refusal_counts": {},
+    "page_rotation": [
+     0,
+     0
+    ]
+   },
+   "current_behavior_matches_engineering_expectation": true,
+   "capability_gap": false
+  }
+ ],
+ "note": "Synthetic fixtures characterize current production behaviour. They do not establish real-project engineering accuracy and are not a reason to add a production binding."
+}

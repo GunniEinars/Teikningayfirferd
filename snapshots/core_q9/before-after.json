@@ -1,0 +1,138 @@
+{
+ "scope": "CORE-Q9 before/after evidence summary",
+ "production_change": "none (NO-CHANGE)",
+ "real_reference_collection": {
+  "pages": 44,
+  "drawing_identities": 44,
+  "annotation_status": {
+   "supported": 1602,
+   "ambiguous": 997,
+   "observed": 217,
+   "partial": 5,
+   "refused": 162
+  },
+  "subject_observations": 55,
+  "distinct_subject_identities": 6,
+  "comparisons": {
+   "count": 13,
+   "by_state": {
+    "comparable_equal": 13
+   },
+   "different": 0,
+   "findings": 0,
+   "engineering_complete": true,
+   "identical_to_core_q8": true
+  },
+  "timing_seconds": {
+   "extract": 8.24,
+   "index": 15.26,
+   "detect": 0.48,
+   "total": 23.98
+  },
+  "production_grid_comparisons": 0,
+  "inventory": {
+   "pages_with_multi_character_axis_labels": 37,
+   "pages_with_confirmed_endpoint_matches": 20,
+   "confirmed_endpoint_matches": 127,
+   "outermost_selected_grid_spans": 108,
+   "excluded_secondary_or_inset": 19,
+   "excluded_different_value": 7,
+   "excluded_duplicate_value": 12,
+   "refused_endpoint_candidates": 475,
+   "repeat_groups": 13,
+   "repeat_groups_horizontal": 7,
+   "repeat_groups_vertical": 6,
+   "independently_verified_repeat_relationships": 4
+  },
+  "canonical_model_probe": {
+   "parse_grid_span_GRID_A8_A9": null,
+   "declaration_state_GRID_A8_A9": "not_a_grid_span",
+   "parse_grid_span_GRID_A_B": "GRID A-B horizontal",
+   "axis_labels_on_SHEET_010": {
+    "vertical_axes": 0,
+    "horizontal_axes": 0
+   },
+   "axis_labels_on_SHEET_012": {
+    "vertical_axes": 1,
+    "horizontal_axes": 0,
+    "note": "the single hit is a view heading glyph, not a grid axis"
+   }
+  }
+ },
+ "synthetic_fixture_matrix": {
+  "cases": 15,
+  "cases_with_supported_annotations": 14,
+  "cases_with_ambiguous_annotation_only": 1,
+  "admission_expected": 4,
+  "admission_met": 0,
+  "refusal_controls": 10,
+  "refusal_controls_met": 10,
+  "member_control": {
+   "cases": 1,
+   "met": 1,
+   "subject": "TYPELEVEL:Z1",
+   "state": "comparable_equal",
+   "grid_admitted": 0
+  },
+  "false_grid_admissions": 0,
+  "known_missed_synthetic_discrepancy": 1,
+  "note": "Synthetic fixtures characterize current behaviour; they are not real-project accuracy evidence."
+ },
+ "metric_table": [
+  {
+   "metric": "Confirmed grid-span observations",
+   "before": "0 production (108 read-only inventory candidates)",
+   "after": "0 production (NO-CHANGE)"
+  },
+  {
+   "metric": "Independently verified repeat-span pairs",
+   "before": "0 production (4 verified in the read-only inventory)",
+   "after": "0 production (NO-CHANGE)"
+  },
+  {
+   "metric": "Correct subject bindings",
+   "before": "0 grid",
+   "after": "0 grid"
+  },
+  {
+   "metric": "Incorrect subject bindings",
+   "before": "0",
+   "after": "0"
+  },
+  {
+   "metric": "Equal comparisons",
+   "before": "13",
+   "after": "13"
+  },
+  {
+   "metric": "True discrepancies detected",
+   "before": "0 real known; 1 synthetic planted",
+   "after": "0 real known; 1 synthetic planted (still missed)"
+  },
+  {
+   "metric": "False discrepancies",
+   "before": "0",
+   "after": "0"
+  },
+  {
+   "metric": "Correct refusals",
+   "before": "10/10 synthetic controls; 475 endpoint candidates; 7 different-value secondary/inset readings",
+   "after": "10/10 synthetic controls; 475 endpoint candidates; 7 different-value secondary/inset readings"
+  },
+  {
+   "metric": "Invalid comparison admissions",
+   "before": "0",
+   "after": "0"
+  },
+  {
+   "metric": "Two-sided evidence completeness",
+   "before": "13/13 existing comparisons",
+   "after": "13/13 existing comparisons"
+  },
+  {
+   "metric": "Processing time",
+   "before": "23.98 s total (44-sheet disposable run)",
+   "after": "23.98 s total (no production change)"
+  }
+ ]
+}

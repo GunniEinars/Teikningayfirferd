@@ -390,8 +390,11 @@ native comparison, finding or subject identity in CORE-Q11.
 3. **Worktree:** implementation committed at
    `cc0ecb891a6a5f0fba3d2c792089d44ffe1e7352` (tree
    `0ea4ee8322ece695712e6af802fc94eba266c9cb`); evidence/report commit adds this
-   file and `snapshots/core_q10/`; CORE-Q8/Q9 artifacts remain untracked and are
-   hash-recorded in `preservation.json`.
+   file and `snapshots/core_q10/`; the CORE-Q8/Q9 artifacts were untracked at the
+   time of this record and were later preserved in local checkpoints (see
+   `CORE_Q8_REAL_ENGINEERING_DETECTION_QUALIFICATION.md` and
+   `CORE_Q9_GRID_SPAN_SUBJECT_ASSOCIATION_RESULT.md`). The historical hash roster
+   in `preservation.json` is unchanged.
 4. **Reused functionality:** native dimension annotations, `page_geometry`,
    `SpatialIndex`, `PageCoordinateFrame`, view/scale evidence, persisted
    annotation evidence and refusal structures. No extractor, comparator,
