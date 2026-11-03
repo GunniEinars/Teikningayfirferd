@@ -1,0 +1,2373 @@
+{
+  "probe": "CORE-REPORTS-1",
+  "generated_at": "2026-11-02T20:30:00+00:00",
+  "report_version": "1.5.8",
+  "work_root": "C:\\Users\\goe\\AppData\\Local\\Temp\\kilo\\core_results_9\\core_reports_1_probe",
+  "out_root": "C:\\Users\\goe\\Build\\Formatting\\Yfirferð teikninga númera sniða\\snapshots\\core_reports_1",
+  "fixture_source": "snapshots/core_results_9/tools/build_fixture.py (preserved)",
+  "requests": [
+    {
+      "name": "A_management_verkis_all_evidence",
+      "variant": "base",
+      "options": {
+        "report_kind": "management",
+        "template": "verkis",
+        "scope": "all",
+        "include_evidence": true,
+        "include_history": false
+      },
+      "contract": {
+        "contract_version": "1.32.1",
+        "counts": {
+          "total": 2,
+          "phase3": 0,
+          "visual": 2,
+          "native_dimension_comparison_findings": 2,
+          "revision_change_findings": 0,
+          "v2_deterministic_comparison_findings": 0,
+          "ocr_assisted_findings": 0,
+          "deterministic_dimension_findings": 2,
+          "provider_visual_findings": 0,
+          "comparisons": 2,
+          "observations": 0,
+          "declared_questions": 0,
+          "by_review_status": {
+            "accepted": 1,
+            "unreviewed": 1
+          },
+          "by_severity": {
+            "inquiry": 2
+          },
+          "current": 2,
+          "stale": 0,
+          "current_by_review_status": {
+            "accepted": 1,
+            "unreviewed": 1
+          },
+          "confirmed_current": 1,
+          "verification_limited": 0
+        },
+        "comparisons": {
+          "count": 2,
+          "current_count": 2,
+          "stale_count": 0,
+          "by_current_state": {
+            "comparable_different": 2
+          }
+        },
+        "analysis_coverage": "analyzed_with_findings",
+        "source_freshness": {
+          "status": "current",
+          "current": true,
+          "stale": false,
+          "verification_limited": false,
+          "source_root_available": true
+        }
+      },
+      "result": {
+        "output_path": "C:\\Users\\goe\\AppData\\Local\\Temp\\kilo\\core_results_9\\core_reports_1_probe\\base\\_reports\\A_management_verkis_all_evidence.pdf",
+        "page_count": 6,
+        "included_findings": 2,
+        "excluded_findings": 0,
+        "evidence_images": 4,
+        "evidence_unavailable": 0,
+        "sha256": "dcef86fdb0169ec8258122950fa68333b6b234522230d6df270a3540d6a1496a",
+        "size_bytes": 161787,
+        "generated_at": "2026-11-02T20:30:00+00:00",
+        "buckets": {
+          "confirmed": 1,
+          "investigation": 0,
+          "unreviewed": 1,
+          "rejected": 0,
+          "stale": 0
+        },
+        "warnings": [],
+        "report_type": "bim_review_engine.engineering_review_report",
+        "report_version": "1.5.8",
+        "template": "verkis",
+        "report_kind": "management"
+      },
+      "pdf": "reports/A_management_verkis_all_evidence.pdf",
+      "pdf_sha256": "dcef86fdb0169ec8258122950fa68333b6b234522230d6df270a3540d6a1496a",
+      "page_count": 6,
+      "checks": {
+        "pages": {
+          "ok": true,
+          "detail": 6
+        },
+        "report_version": {
+          "ok": true,
+          "detail": "1.5.8"
+        },
+        "sha256": {
+          "ok": true,
+          "detail": "dcef86fdb0169ec8258122950fa68333b6b234522230d6df270a3540d6a1496a"
+        },
+        "icelandic": {
+          "ok": true,
+          "detail": null
+        },
+        "no_mojibake": {
+          "ok": true,
+          "detail": null
+        },
+        "page_numbers": {
+          "ok": true,
+          "detail": 6
+        },
+        "finding_count": {
+          "ok": true,
+          "detail": null
+        },
+        "evidence_images": {
+          "ok": true,
+          "detail": 4
+        },
+        "evidence_caption": {
+          "ok": true,
+          "detail": null
+        },
+        "finding_count_expected": {
+          "ok": true,
+          "detail": 2
+        },
+        "two_current_comparisons": {
+          "ok": true,
+          "detail": null
+        },
+        "accepted_group": {
+          "ok": true,
+          "detail": null
+        },
+        "unreviewed_group": {
+          "ok": true,
+          "detail": null
+        },
+        "different_state": {
+          "ok": true,
+          "detail": null
+        },
+        "management_coverage": {
+          "ok": true,
+          "detail": null
+        },
+        "management_comparison_summary": {
+          "ok": true,
+          "detail": null
+        }
+      },
+      "failed_checks": [],
+      "rendered": [
+        {
+          "page": 1,
+          "png": "rendered/A_management_verkis_all_evidence/page-01.png",
+          "width": 794,
+          "height": 1123,
+          "bytes": 54185
+        },
+        {
+          "page": 3,
+          "png": "rendered/A_management_verkis_all_evidence/page-03.png",
+          "width": 794,
+          "height": 1123,
+          "bytes": 158417
+        },
+        {
+          "page": 4,
+          "png": "rendered/A_management_verkis_all_evidence/page-04.png",
+          "width": 794,
+          "height": 1123,
+          "bytes": 67298
+        },
+        {
+          "page": 6,
+          "png": "rendered/A_management_verkis_all_evidence/page-06.png",
+          "width": 794,
+          "height": 1123,
+          "bytes": 80652
+        }
+      ]
+    },
+    {
+      "name": "A_management_default_all_evidence",
+      "variant": "base",
+      "options": {
+        "report_kind": "management",
+        "template": "default",
+        "scope": "all",
+        "include_evidence": true,
+        "include_history": false
+      },
+      "contract": {
+        "contract_version": "1.32.1",
+        "counts": {
+          "total": 2,
+          "phase3": 0,
+          "visual": 2,
+          "native_dimension_comparison_findings": 2,
+          "revision_change_findings": 0,
+          "v2_deterministic_comparison_findings": 0,
+          "ocr_assisted_findings": 0,
+          "deterministic_dimension_findings": 2,
+          "provider_visual_findings": 0,
+          "comparisons": 2,
+          "observations": 0,
+          "declared_questions": 0,
+          "by_review_status": {
+            "accepted": 1,
+            "unreviewed": 1
+          },
+          "by_severity": {
+            "inquiry": 2
+          },
+          "current": 2,
+          "stale": 0,
+          "current_by_review_status": {
+            "accepted": 1,
+            "unreviewed": 1
+          },
+          "confirmed_current": 1,
+          "verification_limited": 0
+        },
+        "comparisons": {
+          "count": 2,
+          "current_count": 2,
+          "stale_count": 0,
+          "by_current_state": {
+            "comparable_different": 2
+          }
+        },
+        "analysis_coverage": "analyzed_with_findings",
+        "source_freshness": {
+          "status": "current",
+          "current": true,
+          "stale": false,
+          "verification_limited": false,
+          "source_root_available": true
+        }
+      },
+      "result": {
+        "output_path": "C:\\Users\\goe\\AppData\\Local\\Temp\\kilo\\core_results_9\\core_reports_1_probe\\base\\_reports\\A_management_default_all_evidence.pdf",
+        "page_count": 6,
+        "included_findings": 2,
+        "excluded_findings": 0,
+        "evidence_images": 4,
+        "evidence_unavailable": 0,
+        "sha256": "c5967448595dbec7afca2ff7ce249cd9d151cc02a094c8c03f05109b2da8f625",
+        "size_bytes": 155233,
+        "generated_at": "2026-11-02T20:30:00+00:00",
+        "buckets": {
+          "confirmed": 1,
+          "investigation": 0,
+          "unreviewed": 1,
+          "rejected": 0,
+          "stale": 0
+        },
+        "warnings": [],
+        "report_type": "bim_review_engine.engineering_review_report",
+        "report_version": "1.5.8",
+        "template": "default",
+        "report_kind": "management"
+      },
+      "pdf": "reports/A_management_default_all_evidence.pdf",
+      "pdf_sha256": "c5967448595dbec7afca2ff7ce249cd9d151cc02a094c8c03f05109b2da8f625",
+      "page_count": 6,
+      "checks": {
+        "pages": {
+          "ok": true,
+          "detail": 6
+        },
+        "report_version": {
+          "ok": true,
+          "detail": "1.5.8"
+        },
+        "sha256": {
+          "ok": true,
+          "detail": "c5967448595dbec7afca2ff7ce249cd9d151cc02a094c8c03f05109b2da8f625"
+        },
+        "icelandic": {
+          "ok": true,
+          "detail": null
+        },
+        "no_mojibake": {
+          "ok": true,
+          "detail": null
+        },
+        "page_numbers": {
+          "ok": true,
+          "detail": 6
+        },
+        "finding_count": {
+          "ok": true,
+          "detail": null
+        },
+        "evidence_images": {
+          "ok": true,
+          "detail": 4
+        },
+        "evidence_caption": {
+          "ok": true,
+          "detail": null
+        },
+        "finding_count_expected": {
+          "ok": true,
+          "detail": 2
+        },
+        "two_current_comparisons": {
+          "ok": true,
+          "detail": null
+        },
+        "accepted_group": {
+          "ok": true,
+          "detail": null
+        },
+        "unreviewed_group": {
+          "ok": true,
+          "detail": null
+        },
+        "different_state": {
+          "ok": true,
+          "detail": null
+        },
+        "management_coverage": {
+          "ok": true,
+          "detail": null
+        },
+        "management_comparison_summary": {
+          "ok": true,
+          "detail": null
+        }
+      },
+      "failed_checks": [],
+      "rendered": [
+        {
+          "page": 1,
+          "png": "rendered/A_management_default_all_evidence/page-01.png",
+          "width": 794,
+          "height": 1123,
+          "bytes": 50864
+        },
+        {
+          "page": 3,
+          "png": "rendered/A_management_default_all_evidence/page-03.png",
+          "width": 794,
+          "height": 1123,
+          "bytes": 157008
+        },
+        {
+          "page": 4,
+          "png": "rendered/A_management_default_all_evidence/page-04.png",
+          "width": 794,
+          "height": 1123,
+          "bytes": 45585
+        },
+        {
+          "page": 6,
+          "png": "rendered/A_management_default_all_evidence/page-06.png",
+          "width": 794,
+          "height": 1123,
+          "bytes": 69112
+        }
+      ]
+    },
+    {
+      "name": "A_detailed_verkis_all_evidence_history",
+      "variant": "base",
+      "options": {
+        "report_kind": "detailed",
+        "template": "verkis",
+        "scope": "all",
+        "include_evidence": true,
+        "include_history": true
+      },
+      "contract": {
+        "contract_version": "1.32.1",
+        "counts": {
+          "total": 2,
+          "phase3": 0,
+          "visual": 2,
+          "native_dimension_comparison_findings": 2,
+          "revision_change_findings": 0,
+          "v2_deterministic_comparison_findings": 0,
+          "ocr_assisted_findings": 0,
+          "deterministic_dimension_findings": 2,
+          "provider_visual_findings": 0,
+          "comparisons": 2,
+          "observations": 0,
+          "declared_questions": 0,
+          "by_review_status": {
+            "accepted": 1,
+            "unreviewed": 1
+          },
+          "by_severity": {
+            "inquiry": 2
+          },
+          "current": 2,
+          "stale": 0,
+          "current_by_review_status": {
+            "accepted": 1,
+            "unreviewed": 1
+          },
+          "confirmed_current": 1,
+          "verification_limited": 0
+        },
+        "comparisons": {
+          "count": 2,
+          "current_count": 2,
+          "stale_count": 0,
+          "by_current_state": {
+            "comparable_different": 2
+          }
+        },
+        "analysis_coverage": "analyzed_with_findings",
+        "source_freshness": {
+          "status": "current",
+          "current": true,
+          "stale": false,
+          "verification_limited": false,
+          "source_root_available": true
+        }
+      },
+      "result": {
+        "output_path": "C:\\Users\\goe\\AppData\\Local\\Temp\\kilo\\core_results_9\\core_reports_1_probe\\base\\_reports\\A_detailed_verkis_all_evidence_history.pdf",
+        "page_count": 11,
+        "included_findings": 2,
+        "excluded_findings": 0,
+        "evidence_images": 4,
+        "evidence_unavailable": 0,
+        "sha256": "ccd265354d5b99db734a37d6050b3988686d4cb84aefc41233c804c0542d0679",
+        "size_bytes": 249029,
+        "generated_at": "2026-11-02T20:30:00+00:00",
+        "buckets": {
+          "confirmed": 1,
+          "investigation": 0,
+          "unreviewed": 1,
+          "rejected": 0,
+          "stale": 0
+        },
+        "warnings": [],
+        "report_type": "bim_review_engine.engineering_review_report",
+        "report_version": "1.5.8",
+        "template": "verkis",
+        "report_kind": "detailed"
+      },
+      "pdf": "reports/A_detailed_verkis_all_evidence_history.pdf",
+      "pdf_sha256": "ccd265354d5b99db734a37d6050b3988686d4cb84aefc41233c804c0542d0679",
+      "page_count": 11,
+      "checks": {
+        "pages": {
+          "ok": true,
+          "detail": 11
+        },
+        "report_version": {
+          "ok": true,
+          "detail": "1.5.8"
+        },
+        "sha256": {
+          "ok": true,
+          "detail": "ccd265354d5b99db734a37d6050b3988686d4cb84aefc41233c804c0542d0679"
+        },
+        "icelandic": {
+          "ok": true,
+          "detail": null
+        },
+        "no_mojibake": {
+          "ok": true,
+          "detail": null
+        },
+        "page_numbers": {
+          "ok": true,
+          "detail": 11
+        },
+        "finding_count": {
+          "ok": true,
+          "detail": null
+        },
+        "evidence_images": {
+          "ok": true,
+          "detail": 4
+        },
+        "evidence_caption": {
+          "ok": true,
+          "detail": null
+        },
+        "finding_count_expected": {
+          "ok": true,
+          "detail": 2
+        },
+        "two_current_comparisons": {
+          "ok": true,
+          "detail": null
+        },
+        "accepted_group": {
+          "ok": true,
+          "detail": null
+        },
+        "unreviewed_group": {
+          "ok": true,
+          "detail": null
+        },
+        "different_state": {
+          "ok": true,
+          "detail": null
+        },
+        "detailed_scope": {
+          "ok": true,
+          "detail": null
+        },
+        "detailed_limitations": {
+          "ok": true,
+          "detail": null
+        }
+      },
+      "failed_checks": [],
+      "rendered": [
+        {
+          "page": 1,
+          "png": "rendered/A_detailed_verkis_all_evidence_history/page-01.png",
+          "width": 794,
+          "height": 1123,
+          "bytes": 54639
+        },
+        {
+          "page": 3,
+          "png": "rendered/A_detailed_verkis_all_evidence_history/page-03.png",
+          "width": 794,
+          "height": 1123,
+          "bytes": 126296
+        },
+        {
+          "page": 4,
+          "png": "rendered/A_detailed_verkis_all_evidence_history/page-04.png",
+          "width": 794,
+          "height": 1123,
+          "bytes": 155108
+        },
+        {
+          "page": 5,
+          "png": "rendered/A_detailed_verkis_all_evidence_history/page-05.png",
+          "width": 794,
+          "height": 1123,
+          "bytes": 185867
+        },
+        {
+          "page": 6,
+          "png": "rendered/A_detailed_verkis_all_evidence_history/page-06.png",
+          "width": 794,
+          "height": 1123,
+          "bytes": 167669
+        },
+        {
+          "page": 8,
+          "png": "rendered/A_detailed_verkis_all_evidence_history/page-08.png",
+          "width": 794,
+          "height": 1123,
+          "bytes": 101768
+        }
+      ]
+    },
+    {
+      "name": "A_detailed_default_all_evidence",
+      "variant": "base",
+      "options": {
+        "report_kind": "detailed",
+        "template": "default",
+        "scope": "all",
+        "include_evidence": true,
+        "include_history": false
+      },
+      "contract": {
+        "contract_version": "1.32.1",
+        "counts": {
+          "total": 2,
+          "phase3": 0,
+          "visual": 2,
+          "native_dimension_comparison_findings": 2,
+          "revision_change_findings": 0,
+          "v2_deterministic_comparison_findings": 0,
+          "ocr_assisted_findings": 0,
+          "deterministic_dimension_findings": 2,
+          "provider_visual_findings": 0,
+          "comparisons": 2,
+          "observations": 0,
+          "declared_questions": 0,
+          "by_review_status": {
+            "accepted": 1,
+            "unreviewed": 1
+          },
+          "by_severity": {
+            "inquiry": 2
+          },
+          "current": 2,
+          "stale": 0,
+          "current_by_review_status": {
+            "accepted": 1,
+            "unreviewed": 1
+          },
+          "confirmed_current": 1,
+          "verification_limited": 0
+        },
+        "comparisons": {
+          "count": 2,
+          "current_count": 2,
+          "stale_count": 0,
+          "by_current_state": {
+            "comparable_different": 2
+          }
+        },
+        "analysis_coverage": "analyzed_with_findings",
+        "source_freshness": {
+          "status": "current",
+          "current": true,
+          "stale": false,
+          "verification_limited": false,
+          "source_root_available": true
+        }
+      },
+      "result": {
+        "output_path": "C:\\Users\\goe\\AppData\\Local\\Temp\\kilo\\core_results_9\\core_reports_1_probe\\base\\_reports\\A_detailed_default_all_evidence.pdf",
+        "page_count": 10,
+        "included_findings": 2,
+        "excluded_findings": 0,
+        "evidence_images": 4,
+        "evidence_unavailable": 0,
+        "sha256": "b371f35a9489fa4289cb6d01dee91ce8ba03eb313cb3d6539009db7389ff1bd6",
+        "size_bytes": 239593,
+        "generated_at": "2026-11-02T20:30:00+00:00",
+        "buckets": {
+          "confirmed": 1,
+          "investigation": 0,
+          "unreviewed": 1,
+          "rejected": 0,
+          "stale": 0
+        },
+        "warnings": [],
+        "report_type": "bim_review_engine.engineering_review_report",
+        "report_version": "1.5.8",
+        "template": "default",
+        "report_kind": "detailed"
+      },
+      "pdf": "reports/A_detailed_default_all_evidence.pdf",
+      "pdf_sha256": "b371f35a9489fa4289cb6d01dee91ce8ba03eb313cb3d6539009db7389ff1bd6",
+      "page_count": 10,
+      "checks": {
+        "pages": {
+          "ok": true,
+          "detail": 10
+        },
+        "report_version": {
+          "ok": true,
+          "detail": "1.5.8"
+        },
+        "sha256": {
+          "ok": true,
+          "detail": "b371f35a9489fa4289cb6d01dee91ce8ba03eb313cb3d6539009db7389ff1bd6"
+        },
+        "icelandic": {
+          "ok": true,
+          "detail": null
+        },
+        "no_mojibake": {
+          "ok": true,
+          "detail": null
+        },
+        "page_numbers": {
+          "ok": true,
+          "detail": 10
+        },
+        "finding_count": {
+          "ok": true,
+          "detail": null
+        },
+        "evidence_images": {
+          "ok": true,
+          "detail": 4
+        },
+        "evidence_caption": {
+          "ok": true,
+          "detail": null
+        },
+        "finding_count_expected": {
+          "ok": true,
+          "detail": 2
+        },
+        "two_current_comparisons": {
+          "ok": true,
+          "detail": null
+        },
+        "accepted_group": {
+          "ok": true,
+          "detail": null
+        },
+        "unreviewed_group": {
+          "ok": true,
+          "detail": null
+        },
+        "different_state": {
+          "ok": true,
+          "detail": null
+        },
+        "detailed_scope": {
+          "ok": true,
+          "detail": null
+        },
+        "detailed_limitations": {
+          "ok": true,
+          "detail": null
+        }
+      },
+      "failed_checks": [],
+      "rendered": [
+        {
+          "page": 1,
+          "png": "rendered/A_detailed_default_all_evidence/page-01.png",
+          "width": 794,
+          "height": 1123,
+          "bytes": 51586
+        },
+        {
+          "page": 3,
+          "png": "rendered/A_detailed_default_all_evidence/page-03.png",
+          "width": 794,
+          "height": 1123,
+          "bytes": 122358
+        },
+        {
+          "page": 4,
+          "png": "rendered/A_detailed_default_all_evidence/page-04.png",
+          "width": 794,
+          "height": 1123,
+          "bytes": 165613
+        },
+        {
+          "page": 5,
+          "png": "rendered/A_detailed_default_all_evidence/page-05.png",
+          "width": 794,
+          "height": 1123,
+          "bytes": 165464
+        },
+        {
+          "page": 6,
+          "png": "rendered/A_detailed_default_all_evidence/page-06.png",
+          "width": 794,
+          "height": 1123,
+          "bytes": 166268
+        },
+        {
+          "page": 7,
+          "png": "rendered/A_detailed_default_all_evidence/page-07.png",
+          "width": 794,
+          "height": 1123,
+          "bytes": 37611
+        }
+      ]
+    },
+    {
+      "name": "B_detailed_verkis_all_evidence",
+      "variant": "base",
+      "options": {
+        "report_kind": "detailed",
+        "template": "verkis",
+        "scope": "all",
+        "include_evidence": true,
+        "include_history": false
+      },
+      "contract": {
+        "contract_version": "1.32.1",
+        "counts": {
+          "total": 1,
+          "phase3": 0,
+          "visual": 1,
+          "native_dimension_comparison_findings": 1,
+          "revision_change_findings": 0,
+          "v2_deterministic_comparison_findings": 0,
+          "ocr_assisted_findings": 0,
+          "deterministic_dimension_findings": 1,
+          "provider_visual_findings": 0,
+          "comparisons": 1,
+          "observations": 0,
+          "declared_questions": 0,
+          "by_review_status": {
+            "unreviewed": 1
+          },
+          "by_severity": {
+            "inquiry": 1
+          },
+          "current": 1,
+          "stale": 0,
+          "current_by_review_status": {
+            "unreviewed": 1
+          },
+          "confirmed_current": 0,
+          "verification_limited": 0
+        },
+        "comparisons": {
+          "count": 1,
+          "current_count": 1,
+          "stale_count": 0,
+          "by_current_state": {
+            "comparable_different": 1
+          }
+        },
+        "analysis_coverage": "analyzed_with_findings",
+        "source_freshness": {
+          "status": "current",
+          "current": true,
+          "stale": false,
+          "verification_limited": false,
+          "source_root_available": true
+        }
+      },
+      "result": {
+        "output_path": "C:\\Users\\goe\\AppData\\Local\\Temp\\kilo\\core_results_9\\core_reports_1_probe\\base\\_reports\\B_detailed_verkis_all_evidence.pdf",
+        "page_count": 8,
+        "included_findings": 1,
+        "excluded_findings": 0,
+        "evidence_images": 2,
+        "evidence_unavailable": 0,
+        "sha256": "684e646046ae3c018695b8a0271f13a252329e7cd57ee9362c9b753e307a03f3",
+        "size_bytes": 207686,
+        "generated_at": "2026-11-02T20:30:00+00:00",
+        "buckets": {
+          "confirmed": 0,
+          "investigation": 0,
+          "unreviewed": 1,
+          "rejected": 0,
+          "stale": 0
+        },
+        "warnings": [],
+        "report_type": "bim_review_engine.engineering_review_report",
+        "report_version": "1.5.8",
+        "template": "verkis",
+        "report_kind": "detailed"
+      },
+      "pdf": "reports/B_detailed_verkis_all_evidence.pdf",
+      "pdf_sha256": "684e646046ae3c018695b8a0271f13a252329e7cd57ee9362c9b753e307a03f3",
+      "page_count": 8,
+      "checks": {
+        "pages": {
+          "ok": true,
+          "detail": 8
+        },
+        "report_version": {
+          "ok": true,
+          "detail": "1.5.8"
+        },
+        "sha256": {
+          "ok": true,
+          "detail": "684e646046ae3c018695b8a0271f13a252329e7cd57ee9362c9b753e307a03f3"
+        },
+        "icelandic": {
+          "ok": true,
+          "detail": null
+        },
+        "no_mojibake": {
+          "ok": true,
+          "detail": null
+        },
+        "page_numbers": {
+          "ok": true,
+          "detail": 8
+        },
+        "finding_count": {
+          "ok": true,
+          "detail": null
+        },
+        "evidence_images": {
+          "ok": true,
+          "detail": 2
+        },
+        "evidence_caption": {
+          "ok": true,
+          "detail": null
+        },
+        "detailed_scope": {
+          "ok": true,
+          "detail": null
+        },
+        "detailed_limitations": {
+          "ok": true,
+          "detail": null
+        }
+      },
+      "failed_checks": [],
+      "rendered": [
+        {
+          "page": 1,
+          "png": "rendered/B_detailed_verkis_all_evidence/page-01.png",
+          "width": 794,
+          "height": 1123,
+          "bytes": 54681
+        },
+        {
+          "page": 3,
+          "png": "rendered/B_detailed_verkis_all_evidence/page-03.png",
+          "width": 794,
+          "height": 1123,
+          "bytes": 127357
+        },
+        {
+          "page": 4,
+          "png": "rendered/B_detailed_verkis_all_evidence/page-04.png",
+          "width": 794,
+          "height": 1123,
+          "bytes": 170105
+        },
+        {
+          "page": 6,
+          "png": "rendered/B_detailed_verkis_all_evidence/page-06.png",
+          "width": 794,
+          "height": 1123,
+          "bytes": 155174
+        },
+        {
+          "page": 7,
+          "png": "rendered/B_detailed_verkis_all_evidence/page-07.png",
+          "width": 794,
+          "height": 1123,
+          "bytes": 46494
+        },
+        {
+          "page": 8,
+          "png": "rendered/B_detailed_verkis_all_evidence/page-08.png",
+          "width": 794,
+          "height": 1123,
+          "bytes": 90395
+        }
+      ]
+    },
+    {
+      "name": "A_detailed_verkis_confirmed_evidence",
+      "variant": "base",
+      "options": {
+        "report_kind": "detailed",
+        "template": "verkis",
+        "scope": "confirmed",
+        "include_evidence": true,
+        "include_history": false
+      },
+      "contract": {
+        "contract_version": "1.32.1",
+        "counts": {
+          "total": 2,
+          "phase3": 0,
+          "visual": 2,
+          "native_dimension_comparison_findings": 2,
+          "revision_change_findings": 0,
+          "v2_deterministic_comparison_findings": 0,
+          "ocr_assisted_findings": 0,
+          "deterministic_dimension_findings": 2,
+          "provider_visual_findings": 0,
+          "comparisons": 2,
+          "observations": 0,
+          "declared_questions": 0,
+          "by_review_status": {
+            "accepted": 1,
+            "unreviewed": 1
+          },
+          "by_severity": {
+            "inquiry": 2
+          },
+          "current": 2,
+          "stale": 0,
+          "current_by_review_status": {
+            "accepted": 1,
+            "unreviewed": 1
+          },
+          "confirmed_current": 1,
+          "verification_limited": 0
+        },
+        "comparisons": {
+          "count": 2,
+          "current_count": 2,
+          "stale_count": 0,
+          "by_current_state": {
+            "comparable_different": 2
+          }
+        },
+        "analysis_coverage": "analyzed_with_findings",
+        "source_freshness": {
+          "status": "current",
+          "current": true,
+          "stale": false,
+          "verification_limited": false,
+          "source_root_available": true
+        }
+      },
+      "result": {
+        "output_path": "C:\\Users\\goe\\AppData\\Local\\Temp\\kilo\\core_results_9\\core_reports_1_probe\\base\\_reports\\A_detailed_verkis_confirmed_evidence.pdf",
+        "page_count": 8,
+        "included_findings": 1,
+        "excluded_findings": 1,
+        "evidence_images": 2,
+        "evidence_unavailable": 0,
+        "sha256": "04cafebde3b2146c9106ee17f52d514ffb5a2844936c0eb0722cc4ca1d21175e",
+        "size_bytes": 214670,
+        "generated_at": "2026-11-02T20:30:00+00:00",
+        "buckets": {
+          "confirmed": 1,
+          "investigation": 0,
+          "unreviewed": 1,
+          "rejected": 0,
+          "stale": 0
+        },
+        "warnings": [],
+        "report_type": "bim_review_engine.engineering_review_report",
+        "report_version": "1.5.8",
+        "template": "verkis",
+        "report_kind": "detailed"
+      },
+      "pdf": "reports/A_detailed_verkis_confirmed_evidence.pdf",
+      "pdf_sha256": "04cafebde3b2146c9106ee17f52d514ffb5a2844936c0eb0722cc4ca1d21175e",
+      "page_count": 8,
+      "checks": {
+        "pages": {
+          "ok": true,
+          "detail": 8
+        },
+        "report_version": {
+          "ok": true,
+          "detail": "1.5.8"
+        },
+        "sha256": {
+          "ok": true,
+          "detail": "04cafebde3b2146c9106ee17f52d514ffb5a2844936c0eb0722cc4ca1d21175e"
+        },
+        "icelandic": {
+          "ok": true,
+          "detail": null
+        },
+        "no_mojibake": {
+          "ok": true,
+          "detail": null
+        },
+        "page_numbers": {
+          "ok": true,
+          "detail": 8
+        },
+        "finding_count": {
+          "ok": true,
+          "detail": null
+        },
+        "evidence_images": {
+          "ok": true,
+          "detail": 2
+        },
+        "evidence_caption": {
+          "ok": true,
+          "detail": null
+        },
+        "finding_count_expected": {
+          "ok": true,
+          "detail": 1
+        },
+        "two_current_comparisons": {
+          "ok": true,
+          "detail": null
+        },
+        "accepted_group": {
+          "ok": true,
+          "detail": null
+        },
+        "unreviewed_group": {
+          "ok": true,
+          "detail": null
+        },
+        "different_state": {
+          "ok": true,
+          "detail": null
+        },
+        "detailed_scope": {
+          "ok": true,
+          "detail": null
+        },
+        "detailed_limitations": {
+          "ok": true,
+          "detail": null
+        }
+      },
+      "failed_checks": [],
+      "rendered": [
+        {
+          "page": 1,
+          "png": "rendered/A_detailed_verkis_confirmed_evidence/page-01.png",
+          "width": 794,
+          "height": 1123,
+          "bytes": 54721
+        },
+        {
+          "page": 3,
+          "png": "rendered/A_detailed_verkis_confirmed_evidence/page-03.png",
+          "width": 794,
+          "height": 1123,
+          "bytes": 126992
+        },
+        {
+          "page": 4,
+          "png": "rendered/A_detailed_verkis_confirmed_evidence/page-04.png",
+          "width": 794,
+          "height": 1123,
+          "bytes": 155187
+        },
+        {
+          "page": 5,
+          "png": "rendered/A_detailed_verkis_confirmed_evidence/page-05.png",
+          "width": 794,
+          "height": 1123,
+          "bytes": 185945
+        },
+        {
+          "page": 6,
+          "png": "rendered/A_detailed_verkis_confirmed_evidence/page-06.png",
+          "width": 794,
+          "height": 1123,
+          "bytes": 167751
+        },
+        {
+          "page": 8,
+          "png": "rendered/A_detailed_verkis_confirmed_evidence/page-08.png",
+          "width": 794,
+          "height": 1123,
+          "bytes": 83655
+        }
+      ]
+    },
+    {
+      "name": "A_detailed_verkis_all_noevidence",
+      "variant": "base",
+      "options": {
+        "report_kind": "detailed",
+        "template": "verkis",
+        "scope": "all",
+        "include_evidence": false,
+        "include_history": false
+      },
+      "contract": {
+        "contract_version": "1.32.1",
+        "counts": {
+          "total": 2,
+          "phase3": 0,
+          "visual": 2,
+          "native_dimension_comparison_findings": 2,
+          "revision_change_findings": 0,
+          "v2_deterministic_comparison_findings": 0,
+          "ocr_assisted_findings": 0,
+          "deterministic_dimension_findings": 2,
+          "provider_visual_findings": 0,
+          "comparisons": 2,
+          "observations": 0,
+          "declared_questions": 0,
+          "by_review_status": {
+            "accepted": 1,
+            "unreviewed": 1
+          },
+          "by_severity": {
+            "inquiry": 2
+          },
+          "current": 2,
+          "stale": 0,
+          "current_by_review_status": {
+            "accepted": 1,
+            "unreviewed": 1
+          },
+          "confirmed_current": 1,
+          "verification_limited": 0
+        },
+        "comparisons": {
+          "count": 2,
+          "current_count": 2,
+          "stale_count": 0,
+          "by_current_state": {
+            "comparable_different": 2
+          }
+        },
+        "analysis_coverage": "analyzed_with_findings",
+        "source_freshness": {
+          "status": "current",
+          "current": true,
+          "stale": false,
+          "verification_limited": false,
+          "source_root_available": true
+        }
+      },
+      "result": {
+        "output_path": "C:\\Users\\goe\\AppData\\Local\\Temp\\kilo\\core_results_9\\core_reports_1_probe\\base\\_reports\\A_detailed_verkis_all_noevidence.pdf",
+        "page_count": 8,
+        "included_findings": 2,
+        "excluded_findings": 0,
+        "evidence_images": 0,
+        "evidence_unavailable": 0,
+        "sha256": "22ecd1b75b7ab3264b6b56f8b383c81ee24f982dcabd337e15cd395547a2709a",
+        "size_bytes": 221639,
+        "generated_at": "2026-11-02T20:30:00+00:00",
+        "buckets": {
+          "confirmed": 1,
+          "investigation": 0,
+          "unreviewed": 1,
+          "rejected": 0,
+          "stale": 0
+        },
+        "warnings": [],
+        "report_type": "bim_review_engine.engineering_review_report",
+        "report_version": "1.5.8",
+        "template": "verkis",
+        "report_kind": "detailed"
+      },
+      "pdf": "reports/A_detailed_verkis_all_noevidence.pdf",
+      "pdf_sha256": "22ecd1b75b7ab3264b6b56f8b383c81ee24f982dcabd337e15cd395547a2709a",
+      "page_count": 8,
+      "checks": {
+        "pages": {
+          "ok": true,
+          "detail": 8
+        },
+        "report_version": {
+          "ok": true,
+          "detail": "1.5.8"
+        },
+        "sha256": {
+          "ok": true,
+          "detail": "22ecd1b75b7ab3264b6b56f8b383c81ee24f982dcabd337e15cd395547a2709a"
+        },
+        "icelandic": {
+          "ok": true,
+          "detail": null
+        },
+        "no_mojibake": {
+          "ok": true,
+          "detail": null
+        },
+        "page_numbers": {
+          "ok": true,
+          "detail": 8
+        },
+        "finding_count": {
+          "ok": true,
+          "detail": null
+        },
+        "evidence_images": {
+          "ok": true,
+          "detail": 0
+        },
+        "evidence_caption_absent": {
+          "ok": true,
+          "detail": null
+        },
+        "finding_count_expected": {
+          "ok": true,
+          "detail": 2
+        },
+        "two_current_comparisons": {
+          "ok": true,
+          "detail": null
+        },
+        "accepted_group": {
+          "ok": true,
+          "detail": null
+        },
+        "unreviewed_group": {
+          "ok": true,
+          "detail": null
+        },
+        "different_state": {
+          "ok": true,
+          "detail": null
+        },
+        "detailed_scope": {
+          "ok": true,
+          "detail": null
+        },
+        "detailed_limitations": {
+          "ok": true,
+          "detail": null
+        }
+      },
+      "failed_checks": [],
+      "rendered": [
+        {
+          "page": 1,
+          "png": "rendered/A_detailed_verkis_all_noevidence/page-01.png",
+          "width": 794,
+          "height": 1123,
+          "bytes": 54761
+        },
+        {
+          "page": 3,
+          "png": "rendered/A_detailed_verkis_all_noevidence/page-03.png",
+          "width": 794,
+          "height": 1123,
+          "bytes": 126539
+        },
+        {
+          "page": 4,
+          "png": "rendered/A_detailed_verkis_all_noevidence/page-04.png",
+          "width": 794,
+          "height": 1123,
+          "bytes": 155187
+        },
+        {
+          "page": 5,
+          "png": "rendered/A_detailed_verkis_all_noevidence/page-05.png",
+          "width": 794,
+          "height": 1123,
+          "bytes": 185945
+        },
+        {
+          "page": 6,
+          "png": "rendered/A_detailed_verkis_all_noevidence/page-06.png",
+          "width": 794,
+          "height": 1123,
+          "bytes": 167751
+        },
+        {
+          "page": 8,
+          "png": "rendered/A_detailed_verkis_all_noevidence/page-08.png",
+          "width": 794,
+          "height": 1123,
+          "bytes": 110499
+        }
+      ]
+    },
+    {
+      "name": "stale_A_management_verkis_all_evidence",
+      "variant": "stale",
+      "options": {
+        "report_kind": "management",
+        "template": "verkis",
+        "scope": "all",
+        "include_evidence": true,
+        "include_history": false
+      },
+      "contract": {
+        "contract_version": "1.32.1",
+        "counts": {
+          "total": 2,
+          "phase3": 0,
+          "visual": 2,
+          "native_dimension_comparison_findings": 2,
+          "revision_change_findings": 0,
+          "v2_deterministic_comparison_findings": 0,
+          "ocr_assisted_findings": 0,
+          "deterministic_dimension_findings": 2,
+          "provider_visual_findings": 0,
+          "comparisons": 2,
+          "observations": 0,
+          "declared_questions": 0,
+          "by_review_status": {
+            "accepted": 1,
+            "unreviewed": 1
+          },
+          "by_severity": {
+            "inquiry": 2
+          },
+          "current": 1,
+          "stale": 1,
+          "current_by_review_status": {
+            "unreviewed": 1
+          },
+          "confirmed_current": 0,
+          "verification_limited": 0
+        },
+        "comparisons": {
+          "count": 2,
+          "current_count": 0,
+          "stale_count": 2,
+          "by_current_state": {}
+        },
+        "analysis_coverage": "partially_analyzed",
+        "source_freshness": {
+          "status": "changed",
+          "current": false,
+          "stale": true,
+          "verification_limited": false,
+          "source_root_available": true
+        }
+      },
+      "result": {
+        "output_path": "C:\\Users\\goe\\AppData\\Local\\Temp\\kilo\\core_results_9\\core_reports_1_probe\\stale\\_reports\\stale_A_management_verkis_all_evidence.pdf",
+        "page_count": 5,
+        "included_findings": 2,
+        "excluded_findings": 0,
+        "evidence_images": 0,
+        "evidence_unavailable": 0,
+        "sha256": "f34118d17735182d09f1e19f857e813f2465d11a19ae3c09ab028289b2b275b6",
+        "size_bytes": 132514,
+        "generated_at": "2026-11-02T20:30:00+00:00",
+        "buckets": {
+          "confirmed": 0,
+          "investigation": 0,
+          "unreviewed": 1,
+          "rejected": 0,
+          "stale": 1
+        },
+        "warnings": [
+          "Upprunateikningar hafa breyst eða horfið; niðurstöður eru sögulegar og ekki staðfestar fyrir núverandi skrár."
+        ],
+        "report_type": "bim_review_engine.engineering_review_report",
+        "report_version": "1.5.8",
+        "template": "verkis",
+        "report_kind": "management"
+      },
+      "pdf": "reports/stale_A_management_verkis_all_evidence.pdf",
+      "pdf_sha256": "f34118d17735182d09f1e19f857e813f2465d11a19ae3c09ab028289b2b275b6",
+      "page_count": 5,
+      "checks": {
+        "pages": {
+          "ok": true,
+          "detail": 5
+        },
+        "report_version": {
+          "ok": true,
+          "detail": "1.5.8"
+        },
+        "sha256": {
+          "ok": true,
+          "detail": "f34118d17735182d09f1e19f857e813f2465d11a19ae3c09ab028289b2b275b6"
+        },
+        "icelandic": {
+          "ok": true,
+          "detail": null
+        },
+        "no_mojibake": {
+          "ok": true,
+          "detail": null
+        },
+        "page_numbers": {
+          "ok": true,
+          "detail": 5
+        },
+        "finding_count": {
+          "ok": true,
+          "detail": null
+        },
+        "evidence_images": {
+          "ok": true,
+          "detail": 0
+        },
+        "evidence_caption_absent": {
+          "ok": true,
+          "detail": null
+        },
+        "management_coverage": {
+          "ok": true,
+          "detail": null
+        },
+        "management_comparison_summary": {
+          "ok": true,
+          "detail": null
+        },
+        "stale_buckets": {
+          "ok": true,
+          "detail": {
+            "confirmed": 0,
+            "investigation": 0,
+            "unreviewed": 1,
+            "rejected": 0,
+            "stale": 1
+          }
+        },
+        "stale_no_current_claim": {
+          "ok": true,
+          "detail": null
+        },
+        "stale_not_two_current": {
+          "ok": true,
+          "detail": null
+        },
+        "stale_warning": {
+          "ok": true,
+          "detail": null
+        }
+      },
+      "failed_checks": [],
+      "rendered": [
+        {
+          "page": 1,
+          "png": "rendered/stale_A_management_verkis_all_evidence/page-01.png",
+          "width": 794,
+          "height": 1123,
+          "bytes": 54613
+        },
+        {
+          "page": 3,
+          "png": "rendered/stale_A_management_verkis_all_evidence/page-03.png",
+          "width": 794,
+          "height": 1123,
+          "bytes": 169233
+        },
+        {
+          "page": 5,
+          "png": "rendered/stale_A_management_verkis_all_evidence/page-05.png",
+          "width": 794,
+          "height": 1123,
+          "bytes": 103620
+        }
+      ]
+    },
+    {
+      "name": "stale_A_detailed_verkis_all_evidence",
+      "variant": "stale",
+      "options": {
+        "report_kind": "detailed",
+        "template": "verkis",
+        "scope": "all",
+        "include_evidence": true,
+        "include_history": false
+      },
+      "contract": {
+        "contract_version": "1.32.1",
+        "counts": {
+          "total": 2,
+          "phase3": 0,
+          "visual": 2,
+          "native_dimension_comparison_findings": 2,
+          "revision_change_findings": 0,
+          "v2_deterministic_comparison_findings": 0,
+          "ocr_assisted_findings": 0,
+          "deterministic_dimension_findings": 2,
+          "provider_visual_findings": 0,
+          "comparisons": 2,
+          "observations": 0,
+          "declared_questions": 0,
+          "by_review_status": {
+            "accepted": 1,
+            "unreviewed": 1
+          },
+          "by_severity": {
+            "inquiry": 2
+          },
+          "current": 1,
+          "stale": 1,
+          "current_by_review_status": {
+            "unreviewed": 1
+          },
+          "confirmed_current": 0,
+          "verification_limited": 0
+        },
+        "comparisons": {
+          "count": 2,
+          "current_count": 0,
+          "stale_count": 2,
+          "by_current_state": {}
+        },
+        "analysis_coverage": "partially_analyzed",
+        "source_freshness": {
+          "status": "changed",
+          "current": false,
+          "stale": true,
+          "verification_limited": false,
+          "source_root_available": true
+        }
+      },
+      "result": {
+        "output_path": "C:\\Users\\goe\\AppData\\Local\\Temp\\kilo\\core_results_9\\core_reports_1_probe\\stale\\_reports\\stale_A_detailed_verkis_all_evidence.pdf",
+        "page_count": 10,
+        "included_findings": 2,
+        "excluded_findings": 0,
+        "evidence_images": 3,
+        "evidence_unavailable": 1,
+        "sha256": "3fb105f7ed2bfcd46d6e7d3f617c35f9b1738b2b2c6f8991edb98b4ab1d6fc95",
+        "size_bytes": 246001,
+        "generated_at": "2026-11-02T20:30:00+00:00",
+        "buckets": {
+          "confirmed": 0,
+          "investigation": 0,
+          "unreviewed": 1,
+          "rejected": 0,
+          "stale": 1
+        },
+        "warnings": [
+          "Upprunateikningar hafa breyst eða horfið; niðurstöður eru sögulegar og ekki staðfestar fyrir núverandi skrár."
+        ],
+        "report_type": "bim_review_engine.engineering_review_report",
+        "report_version": "1.5.8",
+        "template": "verkis",
+        "report_kind": "detailed"
+      },
+      "pdf": "reports/stale_A_detailed_verkis_all_evidence.pdf",
+      "pdf_sha256": "3fb105f7ed2bfcd46d6e7d3f617c35f9b1738b2b2c6f8991edb98b4ab1d6fc95",
+      "page_count": 10,
+      "checks": {
+        "pages": {
+          "ok": true,
+          "detail": 10
+        },
+        "report_version": {
+          "ok": true,
+          "detail": "1.5.8"
+        },
+        "sha256": {
+          "ok": true,
+          "detail": "3fb105f7ed2bfcd46d6e7d3f617c35f9b1738b2b2c6f8991edb98b4ab1d6fc95"
+        },
+        "icelandic": {
+          "ok": true,
+          "detail": null
+        },
+        "no_mojibake": {
+          "ok": true,
+          "detail": null
+        },
+        "page_numbers": {
+          "ok": true,
+          "detail": 10
+        },
+        "finding_count": {
+          "ok": true,
+          "detail": null
+        },
+        "evidence_images": {
+          "ok": true,
+          "detail": 3
+        },
+        "evidence_caption": {
+          "ok": true,
+          "detail": null
+        },
+        "detailed_scope": {
+          "ok": true,
+          "detail": null
+        },
+        "detailed_limitations": {
+          "ok": true,
+          "detail": null
+        },
+        "stale_buckets": {
+          "ok": true,
+          "detail": {
+            "confirmed": 0,
+            "investigation": 0,
+            "unreviewed": 1,
+            "rejected": 0,
+            "stale": 1
+          }
+        },
+        "stale_section": {
+          "ok": true,
+          "detail": null
+        },
+        "stale_marker": {
+          "ok": true,
+          "detail": null
+        },
+        "stale_warning": {
+          "ok": true,
+          "detail": null
+        }
+      },
+      "failed_checks": [],
+      "rendered": [
+        {
+          "page": 1,
+          "png": "rendered/stale_A_detailed_verkis_all_evidence/page-01.png",
+          "width": 794,
+          "height": 1123,
+          "bytes": 55296
+        },
+        {
+          "page": 4,
+          "png": "rendered/stale_A_detailed_verkis_all_evidence/page-04.png",
+          "width": 794,
+          "height": 1123,
+          "bytes": 165598
+        },
+        {
+          "page": 5,
+          "png": "rendered/stale_A_detailed_verkis_all_evidence/page-05.png",
+          "width": 794,
+          "height": 1123,
+          "bytes": 203184
+        },
+        {
+          "page": 7,
+          "png": "rendered/stale_A_detailed_verkis_all_evidence/page-07.png",
+          "width": 794,
+          "height": 1123,
+          "bytes": 124542
+        },
+        {
+          "page": 8,
+          "png": "rendered/stale_A_detailed_verkis_all_evidence/page-08.png",
+          "width": 794,
+          "height": 1123,
+          "bytes": 118411
+        },
+        {
+          "page": 9,
+          "png": "rendered/stale_A_detailed_verkis_all_evidence/page-09.png",
+          "width": 794,
+          "height": 1123,
+          "bytes": 114668
+        }
+      ]
+    },
+    {
+      "name": "missing_A_management_verkis_all_evidence",
+      "variant": "missing",
+      "options": {
+        "report_kind": "management",
+        "template": "verkis",
+        "scope": "all",
+        "include_evidence": true,
+        "include_history": false
+      },
+      "contract": {
+        "contract_version": "1.32.1",
+        "counts": {
+          "total": 2,
+          "phase3": 0,
+          "visual": 2,
+          "native_dimension_comparison_findings": 2,
+          "revision_change_findings": 0,
+          "v2_deterministic_comparison_findings": 0,
+          "ocr_assisted_findings": 0,
+          "deterministic_dimension_findings": 2,
+          "provider_visual_findings": 0,
+          "comparisons": 2,
+          "observations": 0,
+          "declared_questions": 0,
+          "by_review_status": {
+            "accepted": 1,
+            "unreviewed": 1
+          },
+          "by_severity": {
+            "inquiry": 2
+          },
+          "current": 2,
+          "stale": 0,
+          "current_by_review_status": {
+            "accepted": 1,
+            "unreviewed": 1
+          },
+          "confirmed_current": 0,
+          "verification_limited": 2
+        },
+        "comparisons": {
+          "count": 2,
+          "current_count": 2,
+          "stale_count": 0,
+          "by_current_state": {
+            "comparable_different": 2
+          }
+        },
+        "analysis_coverage": "analyzed_with_findings",
+        "source_freshness": {
+          "status": "unavailable",
+          "current": false,
+          "stale": false,
+          "verification_limited": true,
+          "source_root_available": false
+        }
+      },
+      "result": {
+        "output_path": "C:\\Users\\goe\\AppData\\Local\\Temp\\kilo\\core_results_9\\core_reports_1_probe\\missing\\_reports\\missing_A_management_verkis_all_evidence.pdf",
+        "page_count": 5,
+        "included_findings": 2,
+        "excluded_findings": 0,
+        "evidence_images": 0,
+        "evidence_unavailable": 4,
+        "sha256": "a81da9be12085d9446e69ce40b3ccc941d944751043a2f9b94d403f7faa0f5ef",
+        "size_bytes": 137564,
+        "generated_at": "2026-11-02T20:30:00+00:00",
+        "buckets": {
+          "confirmed": 1,
+          "investigation": 0,
+          "unreviewed": 1,
+          "rejected": 0,
+          "stale": 0
+        },
+        "warnings": [
+          "Ekki tókst að sannreyna upprunateikningar (t.d. upprunamappa er ekki aðgengileg). Núverandi vélræn staðfesting er felld niður; þetta er ekki fullyrðing um að skrárnar hafi breyst."
+        ],
+        "report_type": "bim_review_engine.engineering_review_report",
+        "report_version": "1.5.8",
+        "template": "verkis",
+        "report_kind": "management"
+      },
+      "pdf": "reports/missing_A_management_verkis_all_evidence.pdf",
+      "pdf_sha256": "a81da9be12085d9446e69ce40b3ccc941d944751043a2f9b94d403f7faa0f5ef",
+      "page_count": 5,
+      "checks": {
+        "pages": {
+          "ok": true,
+          "detail": 5
+        },
+        "report_version": {
+          "ok": true,
+          "detail": "1.5.8"
+        },
+        "sha256": {
+          "ok": true,
+          "detail": "a81da9be12085d9446e69ce40b3ccc941d944751043a2f9b94d403f7faa0f5ef"
+        },
+        "icelandic": {
+          "ok": true,
+          "detail": null
+        },
+        "no_mojibake": {
+          "ok": true,
+          "detail": null
+        },
+        "page_numbers": {
+          "ok": true,
+          "detail": 5
+        },
+        "finding_count": {
+          "ok": true,
+          "detail": null
+        },
+        "evidence_images": {
+          "ok": true,
+          "detail": 0
+        },
+        "evidence_caption_absent": {
+          "ok": true,
+          "detail": null
+        },
+        "management_coverage": {
+          "ok": true,
+          "detail": null
+        },
+        "management_comparison_summary": {
+          "ok": true,
+          "detail": null
+        },
+        "missing_warning": {
+          "ok": true,
+          "detail": null
+        },
+        "missing_no_fake_evidence": {
+          "ok": true,
+          "detail": null
+        },
+        "missing_no_empty_examples": {
+          "ok": true,
+          "detail": null
+        }
+      },
+      "failed_checks": [],
+      "rendered": [
+        {
+          "page": 1,
+          "png": "rendered/missing_A_management_verkis_all_evidence/page-01.png",
+          "width": 794,
+          "height": 1123,
+          "bytes": 55145
+        },
+        {
+          "page": 3,
+          "png": "rendered/missing_A_management_verkis_all_evidence/page-03.png",
+          "width": 794,
+          "height": 1123,
+          "bytes": 160530
+        },
+        {
+          "page": 5,
+          "png": "rendered/missing_A_management_verkis_all_evidence/page-05.png",
+          "width": 794,
+          "height": 1123,
+          "bytes": 101492
+        }
+      ]
+    },
+    {
+      "name": "missing_A_detailed_verkis_all_evidence",
+      "variant": "missing",
+      "options": {
+        "report_kind": "detailed",
+        "template": "verkis",
+        "scope": "all",
+        "include_evidence": true,
+        "include_history": false
+      },
+      "contract": {
+        "contract_version": "1.32.1",
+        "counts": {
+          "total": 2,
+          "phase3": 0,
+          "visual": 2,
+          "native_dimension_comparison_findings": 2,
+          "revision_change_findings": 0,
+          "v2_deterministic_comparison_findings": 0,
+          "ocr_assisted_findings": 0,
+          "deterministic_dimension_findings": 2,
+          "provider_visual_findings": 0,
+          "comparisons": 2,
+          "observations": 0,
+          "declared_questions": 0,
+          "by_review_status": {
+            "accepted": 1,
+            "unreviewed": 1
+          },
+          "by_severity": {
+            "inquiry": 2
+          },
+          "current": 2,
+          "stale": 0,
+          "current_by_review_status": {
+            "accepted": 1,
+            "unreviewed": 1
+          },
+          "confirmed_current": 0,
+          "verification_limited": 2
+        },
+        "comparisons": {
+          "count": 2,
+          "current_count": 2,
+          "stale_count": 0,
+          "by_current_state": {
+            "comparable_different": 2
+          }
+        },
+        "analysis_coverage": "analyzed_with_findings",
+        "source_freshness": {
+          "status": "unavailable",
+          "current": false,
+          "stale": false,
+          "verification_limited": true,
+          "source_root_available": false
+        }
+      },
+      "result": {
+        "output_path": "C:\\Users\\goe\\AppData\\Local\\Temp\\kilo\\core_results_9\\core_reports_1_probe\\missing\\_reports\\missing_A_detailed_verkis_all_evidence.pdf",
+        "page_count": 8,
+        "included_findings": 2,
+        "excluded_findings": 0,
+        "evidence_images": 0,
+        "evidence_unavailable": 4,
+        "sha256": "ce975d2a21e73a57341aa1dadc125888b35164ce3b114c533ec3ce23da717a95",
+        "size_bytes": 226172,
+        "generated_at": "2026-11-02T20:30:00+00:00",
+        "buckets": {
+          "confirmed": 1,
+          "investigation": 0,
+          "unreviewed": 1,
+          "rejected": 0,
+          "stale": 0
+        },
+        "warnings": [
+          "Ekki tókst að sannreyna upprunateikningar (t.d. upprunamappa er ekki aðgengileg). Núverandi vélræn staðfesting er felld niður; þetta er ekki fullyrðing um að skrárnar hafi breyst."
+        ],
+        "report_type": "bim_review_engine.engineering_review_report",
+        "report_version": "1.5.8",
+        "template": "verkis",
+        "report_kind": "detailed"
+      },
+      "pdf": "reports/missing_A_detailed_verkis_all_evidence.pdf",
+      "pdf_sha256": "ce975d2a21e73a57341aa1dadc125888b35164ce3b114c533ec3ce23da717a95",
+      "page_count": 8,
+      "checks": {
+        "pages": {
+          "ok": true,
+          "detail": 8
+        },
+        "report_version": {
+          "ok": true,
+          "detail": "1.5.8"
+        },
+        "sha256": {
+          "ok": true,
+          "detail": "ce975d2a21e73a57341aa1dadc125888b35164ce3b114c533ec3ce23da717a95"
+        },
+        "icelandic": {
+          "ok": true,
+          "detail": null
+        },
+        "no_mojibake": {
+          "ok": true,
+          "detail": null
+        },
+        "page_numbers": {
+          "ok": true,
+          "detail": 8
+        },
+        "finding_count": {
+          "ok": true,
+          "detail": null
+        },
+        "evidence_images": {
+          "ok": true,
+          "detail": 0
+        },
+        "evidence_caption_absent": {
+          "ok": true,
+          "detail": null
+        },
+        "detailed_scope": {
+          "ok": true,
+          "detail": null
+        },
+        "detailed_limitations": {
+          "ok": true,
+          "detail": null
+        },
+        "missing_warning": {
+          "ok": true,
+          "detail": null
+        },
+        "missing_no_fake_evidence": {
+          "ok": true,
+          "detail": null
+        }
+      },
+      "failed_checks": [],
+      "rendered": [
+        {
+          "page": 1,
+          "png": "rendered/missing_A_detailed_verkis_all_evidence/page-01.png",
+          "width": 794,
+          "height": 1123,
+          "bytes": 55961
+        },
+        {
+          "page": 4,
+          "png": "rendered/missing_A_detailed_verkis_all_evidence/page-04.png",
+          "width": 794,
+          "height": 1123,
+          "bytes": 158867
+        },
+        {
+          "page": 5,
+          "png": "rendered/missing_A_detailed_verkis_all_evidence/page-05.png",
+          "width": 794,
+          "height": 1123,
+          "bytes": 194210
+        },
+        {
+          "page": 6,
+          "png": "rendered/missing_A_detailed_verkis_all_evidence/page-06.png",
+          "width": 794,
+          "height": 1123,
+          "bytes": 166897
+        },
+        {
+          "page": 8,
+          "png": "rendered/missing_A_detailed_verkis_all_evidence/page-08.png",
+          "width": 794,
+          "height": 1123,
+          "bytes": 137581
+        }
+      ]
+    },
+    {
+      "name": "empty_detailed_verkis_all_evidence",
+      "variant": "empty",
+      "options": {
+        "report_kind": "detailed",
+        "template": "verkis",
+        "scope": "all",
+        "include_evidence": true,
+        "include_history": false
+      },
+      "contract": {
+        "contract_version": "1.32.1",
+        "counts": {
+          "total": 0,
+          "phase3": 0,
+          "visual": 0,
+          "native_dimension_comparison_findings": 0,
+          "revision_change_findings": 0,
+          "v2_deterministic_comparison_findings": 0,
+          "ocr_assisted_findings": 0,
+          "deterministic_dimension_findings": 0,
+          "provider_visual_findings": 0,
+          "comparisons": 0,
+          "observations": 0,
+          "declared_questions": 0,
+          "by_review_status": {},
+          "by_severity": {},
+          "current": 0,
+          "stale": 0,
+          "current_by_review_status": {},
+          "confirmed_current": 0,
+          "verification_limited": 0
+        },
+        "comparisons": {
+          "count": 0,
+          "current_count": 0,
+          "stale_count": 0,
+          "by_current_state": {}
+        },
+        "analysis_coverage": "partially_analyzed",
+        "source_freshness": {
+          "status": "current",
+          "current": true,
+          "stale": false,
+          "verification_limited": false,
+          "source_root_available": true
+        }
+      },
+      "result": {
+        "output_path": "C:\\Users\\goe\\AppData\\Local\\Temp\\kilo\\core_results_9\\core_reports_1_probe\\empty\\_reports\\empty_detailed_verkis_all_evidence.pdf",
+        "page_count": 5,
+        "included_findings": 0,
+        "excluded_findings": 0,
+        "evidence_images": 0,
+        "evidence_unavailable": 0,
+        "sha256": "020945622c32f1712ddf0cc77f282918da050ad091f5e88d463b8cb79678a81c",
+        "size_bytes": 151398,
+        "generated_at": "2026-11-02T20:30:00+00:00",
+        "buckets": {
+          "confirmed": 0,
+          "investigation": 0,
+          "unreviewed": 0,
+          "rejected": 0,
+          "stale": 0
+        },
+        "warnings": [],
+        "report_type": "bim_review_engine.engineering_review_report",
+        "report_version": "1.5.8",
+        "template": "verkis",
+        "report_kind": "detailed"
+      },
+      "pdf": "reports/empty_detailed_verkis_all_evidence.pdf",
+      "pdf_sha256": "020945622c32f1712ddf0cc77f282918da050ad091f5e88d463b8cb79678a81c",
+      "page_count": 5,
+      "checks": {
+        "pages": {
+          "ok": true,
+          "detail": 5
+        },
+        "report_version": {
+          "ok": true,
+          "detail": "1.5.8"
+        },
+        "sha256": {
+          "ok": true,
+          "detail": "020945622c32f1712ddf0cc77f282918da050ad091f5e88d463b8cb79678a81c"
+        },
+        "icelandic": {
+          "ok": true,
+          "detail": null
+        },
+        "no_mojibake": {
+          "ok": true,
+          "detail": null
+        },
+        "page_numbers": {
+          "ok": true,
+          "detail": 5
+        },
+        "finding_count": {
+          "ok": true,
+          "detail": null
+        },
+        "evidence_images": {
+          "ok": true,
+          "detail": 0
+        },
+        "evidence_caption_absent": {
+          "ok": true,
+          "detail": null
+        },
+        "detailed_scope": {
+          "ok": true,
+          "detail": null
+        },
+        "detailed_limitations": {
+          "ok": true,
+          "detail": null
+        },
+        "empty_no_findings": {
+          "ok": true,
+          "detail": null
+        },
+        "empty_no_comparisons": {
+          "ok": true,
+          "detail": null
+        },
+        "empty_coverage_partial": {
+          "ok": true,
+          "detail": null
+        },
+        "empty_no_full_claim": {
+          "ok": true,
+          "detail": null
+        },
+        "empty_explicit": {
+          "ok": true,
+          "detail": null
+        }
+      },
+      "failed_checks": [],
+      "rendered": [
+        {
+          "page": 1,
+          "png": "rendered/empty_detailed_verkis_all_evidence/page-01.png",
+          "width": 794,
+          "height": 1123,
+          "bytes": 56247
+        },
+        {
+          "page": 5,
+          "png": "rendered/empty_detailed_verkis_all_evidence/page-05.png",
+          "width": 794,
+          "height": 1123,
+          "bytes": 106508
+        }
+      ]
+    },
+    {
+      "name": "empty_management_verkis_all_evidence",
+      "variant": "empty",
+      "options": {
+        "report_kind": "management",
+        "template": "verkis",
+        "scope": "all",
+        "include_evidence": true,
+        "include_history": false
+      },
+      "contract": {
+        "contract_version": "1.32.1",
+        "counts": {
+          "total": 0,
+          "phase3": 0,
+          "visual": 0,
+          "native_dimension_comparison_findings": 0,
+          "revision_change_findings": 0,
+          "v2_deterministic_comparison_findings": 0,
+          "ocr_assisted_findings": 0,
+          "deterministic_dimension_findings": 0,
+          "provider_visual_findings": 0,
+          "comparisons": 0,
+          "observations": 0,
+          "declared_questions": 0,
+          "by_review_status": {},
+          "by_severity": {},
+          "current": 0,
+          "stale": 0,
+          "current_by_review_status": {},
+          "confirmed_current": 0,
+          "verification_limited": 0
+        },
+        "comparisons": {
+          "count": 0,
+          "current_count": 0,
+          "stale_count": 0,
+          "by_current_state": {}
+        },
+        "analysis_coverage": "partially_analyzed",
+        "source_freshness": {
+          "status": "current",
+          "current": true,
+          "stale": false,
+          "verification_limited": false,
+          "source_root_available": true
+        }
+      },
+      "result": {
+        "output_path": "C:\\Users\\goe\\AppData\\Local\\Temp\\kilo\\core_results_9\\core_reports_1_probe\\empty\\_reports\\empty_management_verkis_all_evidence.pdf",
+        "page_count": 4,
+        "included_findings": 0,
+        "excluded_findings": 0,
+        "evidence_images": 0,
+        "evidence_unavailable": 0,
+        "sha256": "e25e1060e4eb0cb890cc25607846d960bc6e6f29cddb9bf8eb079af695d67283",
+        "size_bytes": 124676,
+        "generated_at": "2026-11-02T20:30:00+00:00",
+        "buckets": {
+          "confirmed": 0,
+          "investigation": 0,
+          "unreviewed": 0,
+          "rejected": 0,
+          "stale": 0
+        },
+        "warnings": [],
+        "report_type": "bim_review_engine.engineering_review_report",
+        "report_version": "1.5.8",
+        "template": "verkis",
+        "report_kind": "management"
+      },
+      "pdf": "reports/empty_management_verkis_all_evidence.pdf",
+      "pdf_sha256": "e25e1060e4eb0cb890cc25607846d960bc6e6f29cddb9bf8eb079af695d67283",
+      "page_count": 4,
+      "checks": {
+        "pages": {
+          "ok": true,
+          "detail": 4
+        },
+        "report_version": {
+          "ok": true,
+          "detail": "1.5.8"
+        },
+        "sha256": {
+          "ok": true,
+          "detail": "e25e1060e4eb0cb890cc25607846d960bc6e6f29cddb9bf8eb079af695d67283"
+        },
+        "icelandic": {
+          "ok": true,
+          "detail": null
+        },
+        "no_mojibake": {
+          "ok": true,
+          "detail": null
+        },
+        "page_numbers": {
+          "ok": true,
+          "detail": 4
+        },
+        "finding_count": {
+          "ok": true,
+          "detail": null
+        },
+        "evidence_images": {
+          "ok": true,
+          "detail": 0
+        },
+        "evidence_caption_absent": {
+          "ok": true,
+          "detail": null
+        },
+        "management_coverage": {
+          "ok": true,
+          "detail": null
+        },
+        "management_comparison_summary": {
+          "ok": true,
+          "detail": null
+        },
+        "empty_no_findings": {
+          "ok": true,
+          "detail": null
+        },
+        "empty_no_comparisons": {
+          "ok": true,
+          "detail": null
+        },
+        "empty_coverage_partial": {
+          "ok": true,
+          "detail": null
+        },
+        "empty_no_full_claim": {
+          "ok": true,
+          "detail": null
+        }
+      },
+      "failed_checks": [],
+      "rendered": [
+        {
+          "page": 1,
+          "png": "rendered/empty_management_verkis_all_evidence/page-01.png",
+          "width": 794,
+          "height": 1123,
+          "bytes": 55358
+        },
+        {
+          "page": 3,
+          "png": "rendered/empty_management_verkis_all_evidence/page-03.png",
+          "width": 794,
+          "height": 1123,
+          "bytes": 163255
+        },
+        {
+          "page": 4,
+          "png": "rendered/empty_management_verkis_all_evidence/page-04.png",
+          "width": 794,
+          "height": 1123,
+          "bytes": 84251
+        }
+      ]
+    }
+  ],
+  "failed_checks": 0
+}

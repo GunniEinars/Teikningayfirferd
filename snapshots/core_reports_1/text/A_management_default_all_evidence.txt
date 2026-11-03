@@ -1,0 +1,250 @@
+TEIKNINGAYFIRFERÐ — YFIRLIT GREININGAR
+Stjórnendayfirlit yfir staðbundna greiningu teikningasafns
+Umfang: allar niðurstöður
+CORE-REPORTS-1 A
+Verknúmer: CORE-RP
+Skýrslueiginleiki
+Gildi
+Skýrsluútgáfa
+01
+Skýrsludagur
+02.11.2026 20:30
+Greiningarauðkenni (keyrsla)
+run-20261102-214359-dcdec45e
+Tilkynnt af
+CORE-REPORTS-1 synthetic acceptance
+Fjöldi teikniskráa
+4
+Fjöldi blaðsíðna
+4
+Niðurstöður í skýrslu
+2
+Þessi skýrsla er vinnugagn sem byggir á skráðum greiningargögnum og mannlegri yfirferð. Hún er ekki formleg verkfræðileg
+samþykkt, vottun eða hönnunaryfirlýsing.
+Greining: run-20261102-214359-dcdec45e · Útgáfa 01
+Bls. 1 af 6
+02.11.2026 20:30
+
+
+Yfirlit greiningar
+Þessi skýrsla er vinnugagn sem byggir á skráðum greiningargögnum og mannlegri yfirferð. Hún er ekki formleg verkfræðileg
+samþykkt, vottun eða hönnunaryfirlýsing.
+Þáttur
+Niðurstaða
+Verkefni
+CORE-REPORTS-1 A
+Verknúmer
+CORE-RP
+Fagsvið
+—
+Teikningar
+4 PDF · 4 blaðsíður
+Greiningarauðkenni
+run-20261102-214359-dcdec45e
+Greiningardagur
+02.11.2026 21:43
+Vélarútgáfa
+0.4.0
+Greiningarhamur
+Staðbundin greining; engin sjónræn AI-keyrsla skráð
+Framkvæmdarstaða
+Lokið
+Verkfræðileg þekja
+Full verkfræðileg þekja; niðurstöður til yfirferðar
+Inntök og ábyrgð
+Talning hér aðskilur valin inntök, skráðar síður og einstakar sönnunarsíður. Endurtekið efni getur búið til fleiri inntök en eina
+einstaka sönnunarsíðu; það er ekki villa í talningunni.
+Þáttur
+Fjöldi
+Valin inntök
+4
+PDF-inntök
+4
+Óstudd inntök
+0
+Fullunnin inntök
+4
+Inntök sem mistókust
+0
+Gölluð, ólæsileg eða dulrituð
+0
+Í bið eða frestað
+0
+Fundnar PDF-síður (tilvik)
+4
+Skráðar síður (tilvik)
+4
+Einstakar sönnunarsíður
+4
+Endurnýtt sönnun (síðutilvik)
+0
+Endurtekið efni (inntök)
+0
+Einstakar takmarkaðar síður
+0
+Takmörkunartilvik
+0
+Verk í bið sem má keyra
+0
+Verk í vinnslu
+0
+Verk sem mistókust (endanlegt)
+0
+Óviss utanaðkomandi beiðni
+0
+Opin skilyrðisatriði
+0
+Teikningayfirferð — Yfirlit greiningar · CORE-REPORTS-1 A · Verknr. CORE-RP
+Greining: run-20261102-214359-dcdec45e · Útgáfa 01
+Bls. 2 af 6
+02.11.2026 20:30
+
+
+Þáttur
+Fjöldi
+Opin ráðgefandi atriði
+0
+Lesþekja: 4 af 4 blaðsíðum metnar. Auðkenning: 4 leyst, 0 tvíræð, 0 óleyst. Staðbundin OCR: 0 síður þurftu
+OCR og 0 luku OCR með nothæfum texta. Mæligögn úr staðbundnu OCR: 0 skráð, þar af 0 með gildandi
+inntökuskilyrði og 0 úrelt. 0 gildra gagna eru studd af staðbundinni rúmfræði og mælikvarða. 0 gildra gagna voru
+einnig studd skýrri einingu og skráðri gerðartengingu og gengu í deterministic V1 samanburð sem ráðgefandi
+vísbending. OCR-gildi eru ráðgefandi þar til sjálfstæð rúmfræði staðfestir þau; þau eru ekki staðfestir gallar. 0
+úrelt OCR-gögn eru ekki talin með í gildum verkfræðigögnum og bíða endurvakningar; þau gengu ekki í gildan
+núverandi samanburð.
+Takmarkanir greiningar: experimental OCR fusion is disabled for this run; native evidence is complete; OCR not
+required.
+Niðurstöður verkfræðilegs samanburðar
+Greiningin framkvæmdi 2 núverandi samanburði á 2 ólíkum verkfræðilegum viðföngum. Þar af lauk 0 samanburði með
+samsvarandi skráðum gildum og 2 sýndi mögulegan mun sem krefst yfirferðar verkfræðings. Niðurstaðan er samanburður
+á skráðum gögnum, ekki staðfesting á hönnun; fjöldi samanburða er ekki fjöldi staðfestra galla.
+Enginn núverandi samanburður leiddi til samsvarandi skráðra gilda; skýrslan staðfestir ekki samræmi í núverandi gögnum.
+Í teikningasafninu voru metin 6 tilvísanatilvik og myndaðir 0 hópar sem þarfnast skoðunar (0 tilvik). 0 markauðkenni
+fundust ekki í pakkanum og bera 0 tilvísanir í 0 upprunateikningum; það er pakkaathugun, ekki staðfesting á að skjali vanti.
+2 niðurstöður eru í þessari skýrslu: 1 bíður mannlegrar yfirferðar, 1 er staðfest af manni, 0 hafnað eða leystar og 0 úreltar.
+Samanburðir eftir viðfangi
+Viðfang
+Samanburðir
+Pör
+Gildi
+samsvara
+Mögulegur
+munur
+Ekki
+sambærilegt
+Óleyst/vantar
+gögn
+TYPELEVEL:U1 (lárétt)
+1
+1
+0
+1
+0
+0
+TYPELEVEL:U7 (lárétt)
+1
+1
+0
+1
+0
+0
+Fyrirspurnir sem þarfnast skoðunar
+Flokkur
+Niðurstöður
+Óyfirfarnar
+Til
+rannsóknar
+Dæmi
+Mögulegt ósamræmi í málsetningu
+(málsett lengd við prentað merki) milli
+teikninga (gerðarstig, prentað
+gerðarmerki)
+2
+1
+0
+Mögulegt ósamræmi í málsetningu (málsett
+lengd við prentað merki): TYP
+Teikningasafn og pakkaþekja
+Þáttur í teikningasafni
+Fjöldi
+Athugasemd
+Skráðar teikningar í safni
+4
+Grunnur yfirferðar
+Metin tilvísanaskrá
+6
+Prentuð auðkenni og sýnir
+Þarf að skoða - hópar
+0
+Einn hópur á hvert auðkenni/vandamál
+Þarf að skoða - tilvik
+0
+Staðsetningar í upprunateikningum
+Markteikning ekki í pakka
+0
+Auðkenni, ekki staðfest skilyrt skjal
+Tilvísanir í óskráð auðkenni
+0
+Staðsetningar í upprunateikningum
+Þar af auðkennisafbrigði
+0
+Mögulegt sama skjal - krefst staðfestingar
+Ófullnægjandi auðkenni
+0
+Ekki er valið mark án sönnunar
+Teikningayfirferð — Yfirlit greiningar · CORE-REPORTS-1 A · Verknr. CORE-RP
+Greining: run-20261102-214359-dcdec45e · Útgáfa 01
+Bls. 3 af 6
+02.11.2026 20:30
+
+
+Þáttur í teikningasafni
+Fjöldi
+Athugasemd
+Marksýn fannst ekki
+0
+Markteikning er til; sýn óstaðfest
+Upprunasýn óstaðfest
+0
+Ekki hægt að staðsetja upprunasýn
+Samtals geymd tilvik
+6
+Reikningsskil án taps
+Dæmi með upprunasönnunargögnum
+TYPELEVEL:U1 (lárétt) · C50.900 → C50.901
+Mögulegur munur — krefst yfirferðar
+Uppruni: C50.900 · blaðsíða 1
+Viðmið: C50.901 · blaðsíða 1
+TYPELEVEL:U7 (lárétt) · C50.903 → C50.902
+Mögulegur munur — krefst yfirferðar
+Teikningayfirferð — Yfirlit greiningar · CORE-REPORTS-1 A · Verknr. CORE-RP
+Greining: run-20261102-214359-dcdec45e · Útgáfa 01
+Bls. 4 af 6
+02.11.2026 20:30
+
+
+Uppruni: C50.903 · blaðsíða 1
+Viðmið: C50.902 · blaðsíða 1
+Teikningayfirferð — Yfirlit greiningar · CORE-REPORTS-1 A · Verknr. CORE-RP
+Greining: run-20261102-214359-dcdec45e · Útgáfa 01
+Bls. 5 af 6
+02.11.2026 20:30
+
+
+Það sem greiningin gat ekki staðfest
+- Skýrslan endurspeglar eingöngu það sem skráð er í gagnagrunni verkefnisins; hún er ekki óháð endurskoðun teikninganna.
+- Gervigreindarniðurstöður eru tillögur byggðar á sjónrænni greiningu; þær verða aðeins staðfestar mótsagnir eftir mannlega
+yfirferð.
+- Þekja greiningarinnar er ekki jöfn því að finna allar mögulegar mótsagnir.
+- Staðsetning sönnunargagna er „nákvæm“ aðeins þegar hún kemur úr textalagi PDF; aðrar staðsetningar eru merktar
+„áætlaðar“ og eru ekki nákvæmar.
+- V1 samanburður á skilgreindri gerð er vélrænn og byggir á prentuðum texta og skráðum samböndum; hann staðfestir ekki
+einstaka líkamlega einingu og munur er aðeins vísbending.
+- Teikningasafnsyfirferð sýnir prentaðar tilvísanir og hvort markteikning finnist í því safni sem var lagt fram. Hún fullyrðir ekki að
+tilvísun sé skilyrt afhending, hönnunarvilla eða að útdráttur hafi mistekist.
+- Engin sjónræn gervigreindarkeyrsla er skráð í þessari lotu; skýrslan fullyrðir hvorki notkun né útilokun utanaðkomandi þjónustu.
+Verkfræðingur verður að yfirfara hverja niðurstöðu sem er merkt óyfirfarin, opin eða til rannsóknar. Skýrslan er vinnugagn, ekki
+samþykki, vottun eða hönnunaryfirlýsing.
+Teikningayfirferð — Yfirlit greiningar · CORE-REPORTS-1 A · Verknr. CORE-RP
+Greining: run-20261102-214359-dcdec45e · Útgáfa 01
+Bls. 6 af 6
+02.11.2026 20:30

@@ -1,0 +1,39 @@
+{
+  "claim": "Fresh-process per-file coverage only. This is not a single-process full-suite pass and does not prove long-lived native-process safety.",
+  "executable": "C:\\Users\\goe\\AppData\\Local\\Microsoft\\WindowsApps\\PythonSoftwareFoundation.Python.3.12_qbz5n2kfra8p0\\python.exe",
+  "files": [
+    {
+      "crashed": false,
+      "errors": 0,
+      "exit_code": 0,
+      "failed": 0,
+      "file": "tests/test_phase23_release_integration.py",
+      "index": 78,
+      "no_tests": false,
+      "passed": 3,
+      "seconds": 7.6,
+      "skipped": 0,
+      "tail": "...                                                                      [100%]\n3 passed in 5.74s",
+      "timed_out": false
+    }
+  ],
+  "python": "3.12.10 (tags/v3.12.10:0cc8128, Apr  8 2025, 12:21:36) [MSC v.1943 64 bit (AMD64)]",
+  "runner": "bim_review_engine.tools.run_suite_isolated",
+  "scope": {
+    "end": 78,
+    "order": "sorted test_*.py",
+    "start": 78
+  },
+  "totals": {
+    "crashed_files": [],
+    "errors": 0,
+    "failed": 0,
+    "files": 1,
+    "nonzero_files": [],
+    "passed": 3,
+    "seconds": 7.6,
+    "skipped": 0,
+    "timed_out_files": []
+  },
+  "version": "1.0.1"
+}

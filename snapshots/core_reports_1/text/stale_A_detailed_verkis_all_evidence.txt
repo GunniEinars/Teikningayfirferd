@@ -1,0 +1,656 @@
+CORE-REPORTS-1 stale
+Verknúmer: CORE-RP
+Skýrslueiginleiki
+Gildi
+Skýrsluútgáfa
+01
+Skýrsludagur
+02.11.2026 20:30
+Greiningarauðkenni (keyrsla)
+run-20261102-214359-dcdec45e
+Tilkynnt af
+CORE-REPORTS-1 synthetic acceptance
+Fjöldi teikniskráa
+4
+Fjöldi blaðsíðna
+4
+Niðurstöður í skýrslu
+2
+Þessi skýrsla er vinnugagn sem byggir á skráðum greiningargögnum og mannlegri yfirferð. Hún er ekki formleg verkfræðileg
+samþykkt, vottun eða hönnunaryfirlýsing.
+Skýrsla nr.: 01
+Verkefni nr.: CORE-RP
+Dagsetning: 02.11.2026 20:30
+Teikningayfirferð — Ítarleg greinargerð
+Verkfræðileg greinargerð með sönnunargögnum úr PDF-teikningum
+Verkís hf. · Teikningayfirferð — Ítarleg greinargerð
+Bls. 1 af 10
+CORE-RP · Útgáfa 01 · 02.11.2026 20:30
+
+
+Samantekt
+Þessi skýrsla er vinnugagn sem byggir á skráðum greiningargögnum og mannlegri yfirferð. Hún er ekki formleg verkfræðileg
+samþykkt, vottun eða hönnunaryfirlýsing.
+VIÐVÖRUN — UPPRUNAGÖGN BREYTT: Upprunateikningar hafa breyst, horfið eða eru ekki læsilegar eftir að greiningin
+var gerð. Niðurstöður í þessari skýrslu eru sögulegar og ekki staðfestar fyrir núverandi skrár. Keyra þarf nýja greiningu á
+breyttum skrám.
+Flokkur
+Fjöldi
+Athugasemd
+Staðfestar - samþykktar
+0
+Yfirfarnar af manni
+Þarfnast frekari rannsóknar
+0
+Opin/frestuð
+Óyfirfarnar niðurstöður
+1
+Engin mannleg ákvörðun
+Hafnaðar eða leystar
+0
+Hafnað/leyst
+Úreltar - ekki staðfestar
+1
+Ekki staðfest í nýjustu greiningu
+Samtals í skýrslu
+2
+Valið umfang
+Allar skráðar niðurstöður
+2
+Gagnagrunnur
+Eftirfarandi töflur sýna niðurstöður eftir yfirferðarstöðu. Óyfirfarnar niðurstöður - hvort sem þær koma úr vélrænum reglum eða
+gervigreind - eru aðeins vísbendingar og eru ekki staðfestar.
+Inntök og ábyrgð
+Talning hér aðskilur valin inntök, skráðar síður og einstakar sönnunarsíður. Endurtekið efni getur búið til fleiri inntök en eina
+einstaka sönnunarsíðu; það er ekki villa í talningunni.
+Þáttur
+Fjöldi
+Valin inntök
+4
+PDF-inntök
+4
+Óstudd inntök
+0
+Fullunnin inntök
+4
+Inntök sem mistókust
+0
+Gölluð, ólæsileg eða dulrituð
+0
+Í bið eða frestað
+0
+Fundnar PDF-síður (tilvik)
+4
+Skráðar síður (tilvik)
+4
+Einstakar sönnunarsíður
+4
+Endurnýtt sönnun (síðutilvik)
+0
+Endurtekið efni (inntök)
+0
+Einstakar takmarkaðar síður
+0
+Takmörkunartilvik
+0
+Verk í bið sem má keyra
+0
+Verk í vinnslu
+0
+Verk sem mistókust (endanlegt)
+0
+Skýrsla nr.: 01
+Verkefni nr.: CORE-RP
+Dagsetning: 02.11.2026 20:30
+Teikningayfirferð — Ítarleg greinargerð
+Verkfræðileg greinargerð með sönnunargögnum úr PDF-teikningum
+Verkís hf. · Teikningayfirferð — Ítarleg greinargerð
+Bls. 2 af 10
+CORE-RP · Útgáfa 01 · 02.11.2026 20:30
+
+
+Þáttur
+Fjöldi
+Óviss utanaðkomandi beiðni
+0
+Opin skilyrðisatriði
+0
+Opin ráðgefandi atriði
+0
+Skýrslugerð og afmörkun
+Þáttur
+Innifalið
+Staðfestar niðurstöður
+Já
+Niðurstöður til frekari rannsóknar
+Já
+Óyfirfarnar niðurstöður greiningarvélarinnar
+Já
+Hafnaðar/leystar niðurstöður
+Já
+Úreltar niðurstöður
+Já
+Söguskrá yfirferðar - review history
+Nei
+Myndræn sönnunargögn - úrklippur
+Já
+Umfang: allar niðurstöður. Þessi skýrsla er vinnugagn sem byggir á skráðum greiningargögnum og mannlegri yfirferð. Hún er ekki
+formleg verkfræðileg samþykkt, vottun eða hönnunaryfirlýsing.
+Verkefni og greining
+Verkefni
+CORE-REPORTS-1 stale
+Verknúmer
+CORE-RP
+Fagsvið
+—
+Verkkaupi
+—
+Verkefnastig
+—
+Verkhluti
+—
+Skýrsluútgáfa
+01
+Skýrsludagur
+02.11.2026 20:30
+Skýrslugerðaraðili
+CORE-REPORTS-1 synthetic acceptance
+Greiningarauðkenni (keyrsla)
+run-20261102-214359-dcdec45e
+Greiningarstaða
+Lokið
+Vélarútgáfa
+0.4.0
+Heimildamappa
+C:\Users\goe\AppData\Local\Temp\kilo\core_results_9\core_reports_1_probe\stale\engi
+ne\prj-coreresults9a01\src
+Fjöldi skráa
+4
+Fjöldi blaðsíðna
+4
+Teikningasafn og endurskoðanir
+Skrá
+Teikning (auðkenni)
+Útgáfa
+Mælikvarði
+Staða
+Síður
+alpha-source.pdf
+C50.900
+A
+1:50
+Útdráttur lokið
+1
+alpha-target.pdf
+C50.901
+A
+1:50
+Útdráttur lokið
+1
+beta-source.pdf
+C50.902
+A
+1:50
+Útdráttur lokið
+1
+beta-target.pdf
+C50.903
+A
+1:50
+Útdráttur lokið
+1
+Skýrsla nr.: 01
+Verkefni nr.: CORE-RP
+Dagsetning: 02.11.2026 20:30
+Teikningayfirferð — Ítarleg greinargerð
+Verkfræðileg greinargerð með sönnunargögnum úr PDF-teikningum
+Verkís hf. · Teikningayfirferð — Ítarleg greinargerð
+Bls. 3 af 10
+CORE-RP · Útgáfa 01 · 02.11.2026 20:30
+
+
+Samanburðir og sjónræn sönnunargögn
+Samanburðir eru aðskildir frá niðurstöðum: „Samanburði lokið — gildi samsvara“ þýðir að skráð gildi samsvara samkvæmt staðfestum
+samanburðarforsendum, en ekki að hönnunin í heild sé rétt. Munur er tillaga sem krefst yfirferðar verkfræðings, og óleyst eða
+ófullnægjandi mat er aldrei jákvæð staðfesting. Sjónrænar lesningar eru ekki sjálfkrafa staðfesting.
+Samanburður
+Fjöldi
+Staða
+Núverandi samanburðir
+0
+Virkir fyrir núverandi heimildir
+Samanburði lokið — gildi samsvara
+0
+Gildi samsvara
+Mögulegur munur
+0
+Tillaga — ekki staðfesting
+Ekki sambærilegt
+0
+Hafnað vegna skilyrða
+Óleyst
+0
+Nauðsynleg tenging eða gögn liggja ekki
+fyrir
+Ófullnægjandi gögn
+0
+Mat ekki lokið
+Eldri samanburðir (saga)
+2
+Varðveittir; ekki taldir með í núverandi
+tölum
+V1 gerðarstigur — pör metin
+2
+Samanburði lokið eða vísað
+V1 gerðarstigur — pör hafnuð
+0
+Skilyrði uppfyllt ekki — ekki samþykki
+V1 gerðarstigur — viðfangsheild
+4
+Blaðsíður með sameiginlegt skilgreint
+viðfang
+V1 gerðarstigur — þekja
+Full
+Staða: completed
+Tengd teikningapör
+2
+Framboð úr sambandsgrafi
+Pör áætluð
+2
+Hefðu sameiginlegt viðfang
+Pör metin
+2
+Samanburði lokið
+Pör hafnað
+0
+Ekki sambærileg með ástæðu
+Pör óskoðuð
+0
+Áætluð en engin niðurstaða
+Pör ekki hæf
+0
+Ekkert sameiginlegt viðfang
+Allir 2 vistaðir samanburðir eru hluti af gagnagrunninum. 0 eru núverandi og 0 þeirra eru lýstir hér með hráum og stöðluðum gildum,
+einingu, grundvelli/viðmiði og staðsetningu á báðum teikningum. 2 þeirra eru úreltir og eru aðeins sýndir í sérstökum sögukafla; þeir
+eru ekki taldir með í núverandi tölum.
+Úreltir samanburðir — ekki staðfestir í núverandi greiningu (2)
+Þessi gögn eru varðveitt saga. Upprunateikningar hafa breyst, horfið eða eru ekki læsilegar eftir greininguna, eða aðrar gagnaskilyrður
+eru ekki lengur uppfylltar. Þau staðfesta ekki núverandi skrár og eru ekki talin með í núverandi tölum.
+Samanburður
+C50.900 → C50.901
+Eining / þáttur
+TYPELEVEL:U1 (lárétt)
+Gildi
+hrá 2000 · staðlað 2000 mm → hrá 2100 · staðlað 2100 mm
+Grundvöllur og viðmið
+Frá: native_text_general_annotation · eining:
+annotation_inferred_construction_mm_convention · viðmið: ekki skráð · Til:
+native_text_general_annotation · eining:
+annotation_inferred_construction_mm_convention · viðmið: ekki skráð
+Staðsetning frá
+C50.900 · alpha-source.pdf · bls. 1 · (256.7, 560.0) pt · staðsetning: áætluð
+Staðsetning til
+C50.901 · alpha-target.pdf · bls. 1 · (259.5, 560.0) pt · staðsetning: áætluð
+Niðurstaða og heimild
+Mögulegur munur — krefst yfirferðar · Mögulegur munur · heimild:
+native_mark_association_candidate
+Staða gagnanna
+ÚRELDT — ekki staðfest í núverandi greiningu (source_content_changed)
+Skýrsla nr.: 01
+Verkefni nr.: CORE-RP
+Dagsetning: 02.11.2026 20:30
+Teikningayfirferð — Ítarleg greinargerð
+Verkfræðileg greinargerð með sönnunargögnum úr PDF-teikningum
+Verkís hf. · Teikningayfirferð — Ítarleg greinargerð
+Bls. 4 af 10
+CORE-RP · Útgáfa 01 · 02.11.2026 20:30
+
+
+Vélræn skýring
+Gildin eru ekki eins innan sambærilegs grunns; tillaga að misræmi.
+Skráð skýring
+Nánari vélræn skýring er varðveitt í tæknilegri skráningu verkefnisins.
+Takmarkanir og yfirferð verkfræðings
+Mæligildin víkja frá hvoru öðru samkvæmt skráðum samanburðarforsendum.
+Þetta er vélræn ábending um mögulegt misræmi, ekki staðfest verkfræðileg
+villa, og krefst yfirferðar verkfræðings.
+Tæknileg skráning
+property_name=marked_element_extent ·
+comparison_type=numeric_measurement ·
+comparison_state=comparable_different · outcome=different_comparable ·
+evidence_authority=native_mark_association_candidate · reason=deterministic
+type-level comparison: the same explicitly marked element/property/direction
+resolves to different values under a compatible unit basis
+Samanburður
+C50.903 → C50.902
+Eining / þáttur
+TYPELEVEL:U7 (lárétt)
+Gildi
+hrá 3120 · staðlað 3120 mm → hrá 3000 · staðlað 3000 mm
+Grundvöllur og viðmið
+Frá: native_text_general_annotation · eining:
+annotation_inferred_construction_mm_convention · viðmið: ekki skráð · Til:
+native_text_general_annotation · eining:
+annotation_inferred_construction_mm_convention · viðmið: ekki skráð
+Staðsetning frá
+C50.903 · beta-target.pdf · bls. 1 · (288.4, 560.0) pt · staðsetning: áætluð
+Staðsetning til
+C50.902 · beta-source.pdf · bls. 1 · (285.0, 560.0) pt · staðsetning: áætluð
+Niðurstaða og heimild
+Mögulegur munur — krefst yfirferðar · Mögulegur munur · heimild:
+native_mark_association_candidate
+Staða gagnanna
+ÚRELDT — ekki staðfest í núverandi greiningu (source_content_changed)
+Vélræn skýring
+Gildin eru ekki eins innan sambærilegs grunns; tillaga að misræmi.
+Skráð skýring
+Nánari vélræn skýring er varðveitt í tæknilegri skráningu verkefnisins.
+Takmarkanir og yfirferð verkfræðings
+Mæligildin víkja frá hvoru öðru samkvæmt skráðum samanburðarforsendum.
+Þetta er vélræn ábending um mögulegt misræmi, ekki staðfest verkfræðileg
+villa, og krefst yfirferðar verkfræðings.
+Tæknileg skráning
+property_name=marked_element_extent ·
+comparison_type=numeric_measurement ·
+comparison_state=comparable_different · outcome=different_comparable ·
+evidence_authority=native_mark_association_candidate · reason=deterministic
+type-level comparison: the same explicitly marked element/property/direction
+resolves to different values under a compatible unit basis
+Teikningasafn og tilvísanir
+Þessi hluti sýnir prentaðar tilvísanir í teikningunum og hvort markteikning finnist í því safni sem var lagt fram. Hann fullyrðir hvorki
+að tilvísun sé skilyrt afhending né að hönnun sé röng. Greiningin les auðkenni og staðsetningar úr PDF-myndinni; hún býr ekki til
+verkfræðilegan samanburð.
+Þáttur í teikningasafni
+Fjöldi
+Athugasemd
+Skráðar teikningar í safni
+4
+Grunnur yfirferðar
+Metin tilvísanaskrá
+6
+Prentuð auðkenni og sýnir
+Þarf að skoða - hópar
+0
+Einn hópur á hvert auðkenni/vandamál
+Þarf að skoða - tilvik
+0
+Staðsetningar í upprunateikningum
+Markteikning ekki í pakka
+0
+Auðkenni, ekki staðfest skilyrt skjal
+Tilvísanir í óskráð auðkenni
+0
+Staðsetningar í upprunateikningum
+Þar af auðkennisafbrigði
+0
+Mögulegt sama skjal - krefst staðfestingar
+Ófullnægjandi auðkenni
+0
+Ekki er valið mark án sönnunar
+Skýrsla nr.: 01
+Verkefni nr.: CORE-RP
+Dagsetning: 02.11.2026 20:30
+Teikningayfirferð — Ítarleg greinargerð
+Verkfræðileg greinargerð með sönnunargögnum úr PDF-teikningum
+Verkís hf. · Teikningayfirferð — Ítarleg greinargerð
+Bls. 5 af 10
+CORE-RP · Útgáfa 01 · 02.11.2026 20:30
+
+
+Þáttur í teikningasafni
+Fjöldi
+Athugasemd
+Marksýn fannst ekki
+0
+Markteikning er til; sýn óstaðfest
+Upprunasýn óstaðfest
+0
+Ekki hægt að staðsetja upprunasýn
+Samtals geymd tilvik
+6
+Reikningsskil án taps
+Prentuð tilvísunarskrá
+2
+Þar af kallmerki
+2
+Aðrir prentaðir textar
+0
+Tilvísanir leystar í safni
+2
+Aðgangsheimild sýna
+2
+Aðrar faggreinar
+Óstaðfestar í þessum pakka
+Engir tilvísunarhópar þurfa skoðun í þessu safni.
+Gervigreind og uppruni niðurstaðna
+Þáttur
+Staða
+Greiningarhamur
+Staðbundin greining
+DeepSeekþjónusta
+Engin sjónræn greining skráð
+Staðfest utanaðkomandi svör
+0
+Líkansniðurstöður (utanaðkomandi)
+0
+Staðbundnar OCR-studdaðar niðurstöður
+0
+Líkanathuganir
+0
+Ályktun
+Engin sjónræn AI-keyrsla er skráð í þessari lotu; skýrslan fullyrðir hvorki
+notkun né útilokun utanaðkomandi þjónustu.
+Staðfestar niðurstöður - yfirfarnar af manni
+Niðurstöður sem yfirferðarmaður hefur samþykkt sem raunverulegar.
+Engar niðurstöður í þessum flokki.
+Niðurstöður sem þarfnast frekari rannsóknar
+Niðurstöður sem yfirferðarmaður hefur merkt opin eða frestað.
+Engar niðurstöður í þessum flokki.
+Óyfirfarnar niðurstöður greiningarvélarinnar
+Niðurstöður greiningarvélarinnar - vélrænar reglur og gervigreindar tillögur - sem engin mannleg ákvörðun liggur fyrir um. Þær eru
+EKKI staðfestar staðreyndir.
+#2 · Vélræn samanburður - V1 skilgreind gerð · —
+Flokkur - vélræn
+Misræmi í vídd
+Alvarleiki - vélræn
+Fyrirspurn
+Gæði sönnunargagna - vélræn
+Mögulegt ósamræmi
+Yfirferðarstaða - mannleg
+Óyfirfarin
+Mögulegt ósamræmi í málsetningu (málsett lengd við prentað merki) milli teikninga (gerðarstig,
+prentað gerðarmerki)
+Skýrsla nr.: 01
+Verkefni nr.: CORE-RP
+Dagsetning: 02.11.2026 20:30
+Teikningayfirferð — Ítarleg greinargerð
+Verkfræðileg greinargerð með sönnunargögnum úr PDF-teikningum
+Verkís hf. · Teikningayfirferð — Ítarleg greinargerð
+Bls. 6 af 10
+CORE-RP · Útgáfa 01 · 02.11.2026 20:30
+
+
+Mögulegt ósamræmi í málsetningu (málsett lengd við prentað merki): TYPELEVEL:U7 er 3120 á C50.903 en 3000 á
+C50.902. Tengt prentuðu gerðarmerki með rúmfræðilegri nálægð við málsetningarlínuna; tengingin er vísbending og krefst
+yfirferðar.
+Hvað fannst: stærðin „TYPELEVEL:U7“ (marked_element_extent) mælist 3120 á C50.903 en 3000 á C50.902 (horizontal).
+Munur: 120 mm.
+Hvaða teikningar eiga í hlut: C50.903 og C50.902.
+Hvar upplýsingarnar eru staðsettar: (3120 at (288.4, 560.0) pt, printed mark U7 (annotation 5b1005dfb083); 3000 at (285.0,
+560.0) pt, printed mark U7 (annotation 35de3cfb3fbd)).
+Heimild: annar eða báðir hlutar eru almenn málsetningarskráning sem var tengd prentuðu gerðarmerki með rúmfræði
+málsetningarlínunnar. Tengingin er ályktuð og aðeins vísbending; staðfesta þarf hvort merkið eigi við sama byggingarhluta.
+Óvissa: Annar eða báðir hlutar eru almenn málsetningarskráning sem var tengd prentuðu gerðarmerki með rúmfræði
+málsetningarlínunnar; tengingin er ályktuð og krefst yfirferðar. Efnislegur munur er ekki staðfesting á villu og segir ekki til um hvort
+gildið er rétt; staðfesta þarf hvort um sama byggingarhluta er að ræða. Samanburðurinn er á skilgreindri gerð, ekki einstakri
+einingu; hann staðfestir ekki hönnunarvillu og er aðeins vísbending sem þarf verkfræðilega yfirferð. Annar eða báðir hlutar koma úr
+almennri málsetningarskráningu sem var tengd prentuðu gerðarmerki með rúmfræði málsetningarlínunnar; tengingin er ályktun,
+ekki staðfest eign tengingar, og verður að vera yfirfarin af verkfræðingi.
+Sönnunargögn (staðsetningar og tilvísanir)
+Hlutverk
+Tegund
+Teikning
+Skrá
+Síða
+Staða
+Texti
+Heimild
+samanburður
+C50.903
+beta-target.pdf
+1
+Áætluð staðsetning -
+ekki nákvæm
+3120
+Viðmið
+samanburður
+C50.902
+beta-source.pdf
+1
+Áætluð staðsetning -
+ekki nákvæm
+3000
+Tilvísun
+tilvísun (aðeins
+samhengi)
+C50.902
+beta-source.pdf
+1
+Leyst í markteikningu í
+safninu
+C50.902
+Athugið: „Tilvísun“ er auðkenning markteikningar sem vísað er til. Hún er ekki staðfest sönnunargagn á markteikningunni; PDF-ið er opnað sem
+samhengi og engar hnit eru fundnar upp. Ef PDF vantar er það sérstaklega tekið fram.
+Heimild: C50.903 · blaðsíða 1 · Áætluð staðsetning - ekki nákvæm · skrá beta-target.pdf
+Skýrsla nr.: 01
+Verkefni nr.: CORE-RP
+Dagsetning: 02.11.2026 20:30
+Teikningayfirferð — Ítarleg greinargerð
+Verkfræðileg greinargerð með sönnunargögnum úr PDF-teikningum
+Verkís hf. · Teikningayfirferð — Ítarleg greinargerð
+Bls. 7 af 10
+CORE-RP · Útgáfa 01 · 02.11.2026 20:30
+
+
+Viðmið: C50.902 · blaðsíða 1 · Áætluð staðsetning - ekki nákvæm · skrá beta-source.pdf
+Hafnaðar eða leystar niðurstöður
+Niðurstöður sem yfirferðarmaður hefur hafnað eða merkt leystar.
+Engar niðurstöður í þessum flokki.
+Úreltar niðurstöður - ekki staðfestar í nýjustu greiningu
+Niðurstöður sem nýjasta greiningin staðfesti ekki. Söguleg yfirferð er varðveitt en á ekki við núverandi gögn.
+#1 · Vélræn samanburður - V1 skilgreind gerð · —
+Flokkur - vélræn
+Misræmi í vídd
+Alvarleiki - vélræn
+Fyrirspurn
+Gæði sönnunargagna - vélræn
+Mögulegt ósamræmi
+Yfirferðarstaða - mannleg
+Staðfest
+Mögulegt ósamræmi í málsetningu (málsett lengd við prentað merki) milli teikninga (gerðarstig,
+prentað gerðarmerki)
+Mögulegt ósamræmi í málsetningu (málsett lengd við prentað merki): TYPELEVEL:U1 er 2000 á C50.900 en 2100 á
+C50.901. Tengt prentuðu gerðarmerki með rúmfræðilegri nálægð við málsetningarlínuna; tengingin er vísbending og krefst
+yfirferðar.
+Hvað fannst: stærðin „TYPELEVEL:U1“ (marked_element_extent) mælist 2000 á C50.900 en 2100 á C50.901 (horizontal).
+Munur: 100 mm.
+Hvaða teikningar eiga í hlut: C50.900 og C50.901.
+Hvar upplýsingarnar eru staðsettar: (2000 at (256.7, 560.0) pt, printed mark U1 (annotation e6da2ddacd18); 2100 at (259.5,
+560.0) pt, printed mark U1 (annotation 6900c2ff1308)).
+Heimild: annar eða báðir hlutar eru almenn málsetningarskráning sem var tengd prentuðu gerðarmerki með rúmfræði
+málsetningarlínunnar. Tengingin er ályktuð og aðeins vísbending; staðfesta þarf hvort merkið eigi við sama byggingarhluta.
+Óvissa: Annar eða báðir hlutar eru almenn málsetningarskráning sem var tengd prentuðu gerðarmerki með rúmfræði
+Skýrsla nr.: 01
+Verkefni nr.: CORE-RP
+Dagsetning: 02.11.2026 20:30
+Teikningayfirferð — Ítarleg greinargerð
+Verkfræðileg greinargerð með sönnunargögnum úr PDF-teikningum
+Verkís hf. · Teikningayfirferð — Ítarleg greinargerð
+Bls. 8 af 10
+CORE-RP · Útgáfa 01 · 02.11.2026 20:30
+
+
+málsetningarlínunnar; tengingin er ályktuð og krefst yfirferðar. Efnislegur munur er ekki staðfesting á villu og segir ekki til um hvort
+gildið er rétt; staðfesta þarf hvort um sama byggingarhluta er að ræða. Samanburðurinn er á skilgreindri gerð, ekki einstakri
+einingu; hann staðfestir ekki hönnunarvillu og er aðeins vísbending sem þarf verkfræðilega yfirferð. Annar eða báðir hlutar koma úr
+almennri málsetningarskráningu sem var tengd prentuðu gerðarmerki með rúmfræði málsetningarlínunnar; tengingin er ályktun,
+ekki staðfest eign tengingar, og verður að vera yfirfarin af verkfræðingi.
+Mannleg yfirferð
+Yfirferðarmaður
+CORE-RESULTS-9 synthetic fixture
+Tími síðustu yfirferðar
+02.11.2026 21:43
+Skýring: Synthetic CORE-RESULTS-9 acceptance review decision.
+Sönnunargögn (staðsetningar og tilvísanir)
+Hlutverk
+Tegund
+Teikning
+Skrá
+Síða
+Staða
+Texti
+Heimild
+samanburður
+C50.900
+alpha-source.pdf
+1
+Áætluð staðsetning -
+ekki nákvæm
+2000
+Viðmið
+samanburður
+C50.901
+alpha-target.pdf
+1
+Áætluð staðsetning -
+ekki nákvæm
+2100
+Tilvísun
+tilvísun (aðeins
+samhengi)
+C50.901
+alpha-target.pdf
+1
+Leyst í markteikningu í
+safninu
+C50.901
+Athugið: „Tilvísun“ er auðkenning markteikningar sem vísað er til. Hún er ekki staðfest sönnunargagn á markteikningunni; PDF-ið er opnað sem
+samhengi og engar hnit eru fundnar upp. Ef PDF vantar er það sérstaklega tekið fram.
+Viðmið: C50.901 · blaðsíða 1 · Áætluð staðsetning - ekki nákvæm · skrá alpha-target.pdf
+Takmarkanir og fyrirvarar
+- Skýrslan endurspeglar eingöngu það sem skráð er í gagnagrunni verkefnisins; hún er ekki óháð endurskoðun teikninganna.
+- Gervigreindarniðurstöður eru tillögur byggðar á sjónrænni greiningu; þær verða aðeins staðfestar mótsagnir eftir mannlega
+yfirferð.
+- Þekja greiningarinnar er ekki jöfn því að finna allar mögulegar mótsagnir.
+- Staðsetning sönnunargagna er „nákvæm“ aðeins þegar hún kemur úr textalagi PDF; aðrar staðsetningar eru merktar „áætlaðar“
+og eru ekki nákvæmar.
+Skýrsla nr.: 01
+Verkefni nr.: CORE-RP
+Dagsetning: 02.11.2026 20:30
+Teikningayfirferð — Ítarleg greinargerð
+Verkfræðileg greinargerð með sönnunargögnum úr PDF-teikningum
+Verkís hf. · Teikningayfirferð — Ítarleg greinargerð
+Bls. 9 af 10
+CORE-RP · Útgáfa 01 · 02.11.2026 20:30
+
+
+- V1 samanburður á skilgreindri gerð er vélrænn og byggir á prentuðum texta og skráðum samböndum; hann staðfestir ekki
+einstaka líkamlega einingu og munur er aðeins vísbending.
+- Heildarþekja greiningarinnar er ekki full eftir þessa lotu; fjarvera niðurstaðna er ekki sönnun um hreina teikningu.
+- VIÐVÖRUN: Upprunateikningar hafa breyst eftir greiningu (1 breyttar, 0 horfnar, 0 ólæsilegar). Niðurstöður sem byggja á þeim eru
+ekki staðfestar fyrir núverandi skrár og eru sýndar sem úreltar. Mannleg yfirferð er varðveitt sem söguleg ákvörðun; ný greining þarf
+að staðfesta núverandi gildi.
+- 1 upprunateikning(ar) hafa breyst á diski eftir greiningu; núverandi niðurstöður úr þeim eru ekki staðfestar fyrir breytta skrá.
+- Teikningasafnsyfirferð sýnir prentaðar tilvísanir og hvort markteikning finnist í því safni sem var lagt fram. Hún fullyrðir ekki að
+tilvísun sé skilyrt afhending, hönnunarvilla eða að útdráttur hafi mistekist.
+- Engin sjónræn gervigreindarkeyrsla er skráð í þessari lotu; skýrslan fullyrðir hvorki notkun né útilokun utanaðkomandi þjónustu.
+Þessi skýrsla er vinnugagn sem byggir á skráðum greiningargögnum og mannlegri yfirferð. Hún er ekki formleg verkfræðileg
+samþykkt, vottun eða hönnunaryfirlýsing.
+Skýrsla nr.: 01
+Verkefni nr.: CORE-RP
+Dagsetning: 02.11.2026 20:30
+Teikningayfirferð — Ítarleg greinargerð
+Verkfræðileg greinargerð með sönnunargögnum úr PDF-teikningum
+Verkís hf. · Teikningayfirferð — Ítarleg greinargerð
+Bls. 10 af 10
+CORE-RP · Útgáfa 01 · 02.11.2026 20:30

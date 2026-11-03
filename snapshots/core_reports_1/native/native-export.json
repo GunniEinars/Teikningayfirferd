@@ -1,0 +1,113 @@
+{
+  "task": "CORE-REPORTS-1 native PDF export acceptance",
+  "environment": "actual Tauri/WebView2 debug source app, isolated BIM_APP_ROOT/BIM_ENGINE_DATA_ROOT, CDP + Windows UI Automation",
+  "out_dir": "C:\\Users\\goe\\AppData\\Local\\Temp\\kilo\\core_reports_1\\ui_final",
+  "exports": [
+    {
+      "filename": "ui-management-final.pdf",
+      "options": {
+        "scope": "all",
+        "kind": "management",
+        "template": "verkis",
+        "include_evidence": true
+      },
+      "dialog": "saved",
+      "saved": true,
+      "bytes": 162727,
+      "sha256": "6f964e490c80fa502d84824b18832c64cc9373d860c45e5301732ee238377e6b",
+      "ui_page_count": 6,
+      "ui_status": "irferðarskýrslu\nFjöldi síðna: 6 · C:\\Users\\goe\\AppData\\Local\\Temp\\kilo\\core_reports_1\\ui_final\\ui-management-final.pdf\nOpna skýrslu\nSkýrslan er byggð úr skráðum gögnum verkefnisins á þessari tölvu. Ekkert er sent utanaðkomandi og frumteikningum er ekki breytt.",
+      "pdf": {
+        "pages": 6,
+        "footers": true,
+        "icelandic": true,
+        "mojibake": false,
+        "findings_singular": false,
+        "management": true,
+        "detailed": false,
+        "evidence": true
+      },
+      "ok": true
+    },
+    {
+      "filename": "ui-detailed-final.pdf",
+      "options": {
+        "scope": "all",
+        "kind": "detailed",
+        "template": "verkis",
+        "include_evidence": true
+      },
+      "dialog": "saved",
+      "saved": true,
+      "bytes": 245716,
+      "sha256": "ffff4a0b4936a738aa6698f0aa4e0693d8c548ffefd8e7d4af29b787f0479ea3",
+      "ui_page_count": 10,
+      "ui_status": "firferðarskýrslu\nFjöldi síðna: 10 · C:\\Users\\goe\\AppData\\Local\\Temp\\kilo\\core_reports_1\\ui_final\\ui-detailed-final.pdf\nOpna skýrslu\nSkýrslan er byggð úr skráðum gögnum verkefnisins á þessari tölvu. Ekkert er sent utanaðkomandi og frumteikningum er ekki breytt.",
+      "pdf": {
+        "pages": 10,
+        "footers": true,
+        "icelandic": true,
+        "mojibake": false,
+        "findings_singular": false,
+        "management": false,
+        "detailed": true,
+        "evidence": true
+      },
+      "ok": true
+    },
+    {
+      "filename": "ui-confirmed-default-final.pdf",
+      "options": {
+        "scope": "confirmed",
+        "kind": "management",
+        "template": "default",
+        "include_evidence": false
+      },
+      "dialog": "saved",
+      "saved": true,
+      "bytes": 126008,
+      "sha256": "c2246f9ec4bb0d79191564a9443f9599c3a848243e9f81ba17c35fcd4bf36fd1",
+      "ui_page_count": 5,
+      "ui_status": "rskýrslu\nFjöldi síðna: 5 · C:\\Users\\goe\\AppData\\Local\\Temp\\kilo\\core_reports_1\\ui_final\\ui-confirmed-default-final.pdf\nOpna skýrslu\nSkýrslan er byggð úr skráðum gögnum verkefnisins á þessari tölvu. Ekkert er sent utanaðkomandi og frumteikningum er ekki breytt.",
+      "pdf": {
+        "pages": 5,
+        "footers": true,
+        "icelandic": true,
+        "mojibake": false,
+        "findings_singular": true,
+        "management": true,
+        "detailed": false,
+        "evidence": false
+      },
+      "ok": true
+    }
+  ],
+  "cancel": {
+    "dialog": "cancelled",
+    "notice": true
+  },
+  "open_action": {
+    "clicked": true,
+    "viewer_title_seen": true,
+    "titles": [
+      "ui-confirmed-default-final.pdf - Work - Microsoft​ Edge"
+    ]
+  },
+  "diagnostics": {
+    "console": [],
+    "pageErrors": [],
+    "requestFailures": []
+  },
+  "summary": {
+    "exports": 3,
+    "ok": 3,
+    "cancel": {
+      "dialog": "cancelled",
+      "notice": true
+    },
+    "open_action": true,
+    "console_errors": 0,
+    "page_errors": 0,
+    "request_failures": 0
+  }
+}

@@ -1,0 +1,41 @@
+{
+  "claim": "Fresh-process per-file coverage only. This is not a single-process full-suite pass and does not prove long-lived native-process safety.",
+  "executable": "C:\\Users\\goe\\AppData\\Local\\Microsoft\\WindowsApps\\PythonSoftwareFoundation.Python.3.12_qbz5n2kfra8p0\\python.exe",
+  "files": [
+    {
+      "crashed": false,
+      "errors": 0,
+      "exit_code": 1,
+      "failed": 1,
+      "file": "tests/test_detection.py",
+      "index": 29,
+      "no_tests": false,
+      "passed": 0,
+      "seconds": 6.6,
+      "skipped": 0,
+      "tail": "E         Use -v to get more diff\n\ntests\\test_detection.py:322: AssertionError\n=========================== short test summary info ===========================\nFAILED tests/test_detection.py::test_package_has_no_network_or_ai_imports - A...\n1 failed, 14 passed in 5.17s",
+      "timed_out": false
+    }
+  ],
+  "python": "3.12.10 (tags/v3.12.10:0cc8128, Apr  8 2025, 12:21:36) [MSC v.1943 64 bit (AMD64)]",
+  "runner": "bim_review_engine.tools.run_suite_isolated",
+  "scope": {
+    "end": 29,
+    "order": "sorted test_*.py",
+    "start": 29
+  },
+  "totals": {
+    "crashed_files": [],
+    "errors": 0,
+    "failed": 1,
+    "files": 1,
+    "nonzero_files": [
+      "tests/test_detection.py"
+    ],
+    "passed": 0,
+    "seconds": 6.6,
+    "skipped": 0,
+    "timed_out_files": []
+  },
+  "version": "1.0.1"
+}
