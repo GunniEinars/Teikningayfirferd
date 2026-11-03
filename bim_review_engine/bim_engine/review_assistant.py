@@ -33,7 +33,7 @@ from .presentation_is import (
 )
 
 ASSISTANT_CONTRACT = "bim_review_engine.review_assistant"
-ASSISTANT_VERSION = "1.2.0"
+ASSISTANT_VERSION = "1.3.0"
 #: Version of the optional selected-record context contract. It is separate from
 #: the published question-intent contract so existing callers stay compatible.
 ASSISTANT_CONTEXT_VERSION = "1.0.0"
@@ -41,6 +41,8 @@ ASSISTANT_CAPABILITIES = {
     "review_assistant": True,
     "grounded_retrieval": True,
     "selected_record_context": True,
+    "english_question_variants": True,
+    "short_selected_record_followups": True,
     "model_required": False,
     "network_required": False,
 }
@@ -134,6 +136,29 @@ SUPPORTED_INTENTS: tuple[dict[str, str], ...] = (
         "description": "Allar skráðar athugasemdir með stöðu.",
     },
 )
+
+#: English wording for each published intent. The assistant answers in Icelandic
+#: (the application language) but recognises these question variants. Kept as a
+#: separate map so the public Icelandic question list stays stable.
+_ENGLISH_QUESTIONS: dict[str, str] = {
+    "overview.summary": "What did the review find?",
+    "findings.count": "How many findings were found?",
+    "comparisons.count": "How many comparisons were made?",
+    "findings.pending": "What is left to review?",
+    "findings.rejected": "How many findings were rejected?",
+    "findings.accepted": "Which findings were accepted?",
+    "findings.for_drawing": "Which findings relate to drawing C50.137?",
+    "drawings.unresolved": "Which drawings have unresolved items?",
+    "comparisons.list": "Which dimensions were compared?",
+    "comparisons.different": "Were different dimensions found for the same element?",
+    "comparisons.equal": "Which comparisons were equal?",
+    "coverage.limitations": "What could the system not review?",
+    "coverage.why_not_compared": "Why could the drawings not be compared?",
+    "coverage.ocr": "Was OCR used?",
+    "coverage.vlm": "Was the local VLM used and did it add anything?",
+    "findings.by_id": "What does finding 1 say?",
+    "findings.list": "Which findings are recorded?",
+}
 
 _EXAMPLE_LIMIT = 12
 
@@ -507,10 +532,10 @@ def _resolve_references(
             unknown[0],
         )
         # Context decides whether an unknown identifier is a drawing or an
-        # element mark. A question about "teikning" must never be answered from a
-        # different drawing; a comparison question must never silently fall back
-        # to every element.
-        if "teikning" in normalise(question):
+        # element mark. A question about "teikning"/"drawing" must never be
+        # answered from a different drawing; a comparison question must never
+        # silently fall back to every element.
+        if _contains_any(normalise(question), "teikning", "drawing"):
             return {
                 "drawing_identifier": None,
                 "drawing_candidates": [],
@@ -761,6 +786,77 @@ def _context_mode_from_question(text: str, target: str) -> str:
     return "explain"
 
 
+def _short_context_followup(text: str) -> str | None:
+    """Map a short, clearly record-relative follow-up to a context mode.
+
+    This is deliberately a closed vocabulary, not a general conversation model.
+    The engine only applies it when the caller supplied an already validated
+    selected-record context; without one it remains unsupported rather than
+    guessing which record the user meant. Longer questions keep the normal
+    explicit-intent path.
+    """
+
+    if not text or len(text.split()) > 6:
+        return None
+    # A genuine comparison/coverage question keeps its explicit intent even when
+    # a record happens to be selected.
+    if _contains_any(
+        text,
+        "bera saman",
+        "samanbur",
+        "compare",
+        "comparison",
+        "takmarkan",
+        "takmork",
+        "limitation",
+        "coverage",
+        "ocr",
+        "vlm",
+        "spurning",
+        "question",
+    ):
+        return None
+    if _contains_any(
+        text, "hvada gogn", "hvada sonnun", "what evidence", "show evidence", "evidence"
+    ):
+        return "evidence"
+    if _contains_any(
+        text,
+        "opna",
+        "opnadu",
+        "syndu",
+        "syna",
+        "open",
+        "show",
+        "open it",
+        "show it",
+        "open this",
+        "show this",
+    ):
+        return "open"
+    if _contains_any(
+        text,
+        "hvad er stad",
+        "hver er stad",
+        "stadan",
+        "what is the status",
+        "status",
+    ):
+        return "status"
+    if _contains_any(
+        text,
+        "af hverju",
+        "hvers vegna",
+        "why",
+        "hvad segir",
+        "what does it say",
+        "explain",
+        "utskyring",
+    ):
+        return "explain"
+    return None
+
+
 def _context_requested(text: str, parameters: Mapping[str, Any]) -> bool:
     """True only for a clearly record-relative question.
 
@@ -794,7 +890,14 @@ def _context_requested(text: str, parameters: Mapping[str, Any]) -> bool:
     ):
         return False
     has_record_noun = _contains_any(
-        text, "athugasemd", "funning", "finding", "samanbur", "comparison"
+        text,
+        "athugasemd",
+        "funning",
+        "funn",
+        "finding",
+        "observation",
+        "samanbur",
+        "comparison",
     )
     coverage_like = _contains_any(
         text,
@@ -810,14 +913,19 @@ def _context_requested(text: str, parameters: Mapping[str, Any]) -> bool:
 
 
 def interpret_question(
-    question: str, contract: Mapping[str, Any]
+    question: str,
+    contract: Mapping[str, Any],
+    *,
+    context_available: bool = False,
 ) -> dict[str, Any]:
     """Classify one question into the explicit intent contract.
 
     The rules are ordered and mutually exclusive. A question outside every rule
     is ``unsupported``; it is never mapped to a nearby intent. Record-relative
     wording is recognised separately; it is only answerable when the caller also
-    supplies a validated selected-record context.
+    supplies a validated selected-record context. ``context_available`` enables
+    the closed set of short follow-ups (for example "af hverju?" / "why?") that
+    are meaningless without a selected finding or comparison.
     """
 
     raw = _text(question)
@@ -852,68 +960,125 @@ def interpret_question(
 
     # Local visual assistance is a distinct coverage question even when the
     # phrase also contains "notað".
-    if _contains_any(text, "vlm", "sjonlikan") or _contains(
+    if _contains_any(text, "vlm", "sjonlikan", "vision model", "visual model") or _contains(
         text, "stadbundid", "likan"
     ):
         return result("coverage.vlm")
     if "ocr" in text:
         return result("coverage.ocr")
-    if _contains_any(text, "af hverju", "hvers vegna") and _contains_any(
-        text, "bera saman", "samanbur"
+    if _contains_any(text, "af hverju", "hvers vegna", "why") and _contains_any(
+        text, "bera saman", "samanbur", "compare", "comparison", "compared"
     ):
         return result("coverage.why_not_compared")
-    if _contains_any(text, "takmarkan", "takmork") or (
+    if _contains_any(text, "takmarkan", "takmork", "limitation") or (
         _contains(text, "gat", "ekki", "yfirfar")
         or _contains(text, "ekki", "yfirfara")
+        or _contains(text, "could", "not", "review")
     ):
         return result("coverage.limitations")
+
+    # A short follow-up such as "af hverju?" / "why?" is answerable only from an
+    # explicitly selected record. It never falls back to a project-wide answer.
+    if (
+        context_available
+        and parameters.get("finding_id") is None
+        and not parameters.get("drawing_identifier")
+        and not parameters.get("mark")
+        and _text(parameters.get("drawing_status")) not in {"resolved", "ambiguous", "not_found"}
+        and _text(parameters.get("mark_status")) not in {"ambiguous", "not_found"}
+    ):
+        followup_mode = _short_context_followup(text)
+        if followup_mode:
+            parameters["context_target"] = ""
+            parameters["context_mode"] = followup_mode
+            return result("context.record")
 
     if parameters.get("finding_id") is not None:
         return result("findings.by_id")
 
-    if "hafnad" in text or "hafna" in text:
+    if (
+        "hafnad" in text
+        or "hafna" in text
+        or _contains_any(text, "rejected", "reject")
+    ):
         return result("findings.rejected")
-    if _contains_any(text, "samthykkt", "sampsykkt"):
+    if _contains_any(text, "samthykkt", "sampsykkt", "accepted", "approved"):
         return result("findings.accepted")
-    if _contains_any(text, "hversu marg", "hversu morg", "fjoldi") and "athugasemd" in text:
+    if _contains_any(text, "hversu marg", "hversu morg", "fjoldi", "how many") and _contains_any(
+        text, "athugasemd", "finding", "observation"
+    ):
         return result("findings.count")
-    if _contains_any(text, "hversu marg", "hversu morg", "fjoldi") and "samanbur" in text:
+    if _contains_any(text, "hversu marg", "hversu morg", "fjoldi", "how many") and _contains_any(
+        text, "samanbur", "comparison"
+    ):
         return result("comparisons.count")
     if (
         _contains_any(text, "eftir", "oyfirfar", "bidur", "bidja")
         and _contains_any(text, "yfirfar", "athugasemd")
-    ) or _contains(text, "ekki", "yfirfar"):
+    ) or _contains(text, "ekki", "yfirfar") or _contains_any(
+        text,
+        "left to review",
+        "remain to review",
+        "remaining to review",
+        "pending",
+        "unreviewed",
+        "not yet reviewed",
+    ):
         return result("findings.pending")
-    if _contains_any(text, "oleyst", "opnar spurningar", "vantar") and "teikning" in text:
+    if _contains_any(
+        text, "oleyst", "opnar spurningar", "vantar", "unresolved", "open questions"
+    ) and _contains_any(text, "teikning", "drawing"):
         return result("drawings.unresolved")
-    if _contains_any(text, "mismunandi", "vikja", "vikur") or _contains(
-        text, "munur", "mal"
-    ):
+    if _contains_any(
+        text, "mismunandi", "vikja", "vikur", "different", "differ", "mismatch"
+    ) or _contains(text, "munur", "mal"):
         return result("comparisons.different")
-    if _contains_any(text, "jafnir", "jafn", "samsvara") and "samanbur" in text:
-        return result("comparisons.equal")
-    if _contains_any(text, "bornar saman", "bera saman", "samanburdir") and _contains_any(
-        text, "hvada", "hverjir", "hvaða"
+    if _contains_any(text, "jafnir", "jafn", "samsvara", "equal", "match") and _contains_any(
+        text, "samanbur", "comparison"
     ):
+        return result("comparisons.equal")
+    if _contains_any(
+        text, "bornar saman", "bera saman", "samanburdir", "compared", "comparisons"
+    ) and _contains_any(text, "hvada", "hverjir", "hvaða", "which", "what", "list"):
         return result("comparisons.list")
 
-    if "athugasemd" in text:
+    if _contains_any(text, "athugasemd", "finding", "observation"):
         if parameters.get("drawing_status") in {"resolved", "ambiguous", "not_found"}:
             return result("findings.for_drawing")
         if parameters.get("mark_status") in {"ambiguous", "not_found"}:
             return result("findings.for_drawing")
-        if _contains_any(text, "tengjast", "tengist") and "teikning" in text:
+        if _contains_any(
+            text, "tengjast", "tengist", "relate", "related", "for drawing", "on drawing"
+        ) and _contains_any(text, "teikning", "drawing"):
             return result("findings.for_drawing")
-        if _contains_any(text, "hvada", "hverjar", "hver"):
+        if _contains_any(
+            text, "hvada", "hverjar", "hver", "which", "what", "list"
+        ):
             return result("findings.list")
 
-    if _contains_any(text, "hvad fannst", "yfirlit", "hvernig for", "nidurstadan"):
+    if _contains_any(
+        text,
+        "hvad fannst",
+        "yfirlit",
+        "hvernig for",
+        "nidurstadan",
+        "what did the review find",
+        "what was found",
+        "overview",
+        "summary",
+        "how did the review go",
+        "review result",
+    ):
         return result("overview.summary")
-    if _contains_any(text, "bornar saman", "samanbur"):
+    if _contains_any(
+        text, "bornar saman", "samanbur", "comparison", "compared"
+    ):
         return result("comparisons.list")
-    if "athugasemd" in text:
+    if _contains_any(text, "athugasemd", "finding", "observation"):
         return result("findings.list")
-    if _contains_any(text, "hvad er", "hversu") and "mal" in text:
+    if (
+        _contains_any(text, "hvad er", "hversu") and "mal" in text
+    ) or _contains_any(text, "which dimensions", "what dimensions"):
         return result("comparisons.list")
 
     return {
@@ -2794,13 +2959,22 @@ def _clarification_answer(
 def assistant_info() -> dict[str, Any]:
     """The explicit supported-question contract (no database access)."""
 
+    def _published(item: Mapping[str, str]) -> dict[str, Any]:
+        published: dict[str, Any] = dict(item)
+        english = _ENGLISH_QUESTIONS.get(str(item.get("id") or ""))
+        if english:
+            published["question_en"] = english
+        return published
+
     return {
         "contract": ASSISTANT_CONTRACT,
         "version": ASSISTANT_VERSION,
         "language": "is",
+        "answer_language": "is",
+        "question_languages": ["is", "en"],
         "capabilities": dict(ASSISTANT_CAPABILITIES),
-        "intents": [dict(item) for item in SUPPORTED_INTENTS],
-        "examples": [dict(item) for item in SUPPORTED_INTENTS[:_EXAMPLE_LIMIT]],
+        "intents": [_published(item) for item in SUPPORTED_INTENTS],
+        "examples": [_published(item) for item in SUPPORTED_INTENTS[:_EXAMPLE_LIMIT]],
         "context": {
             "version": ASSISTANT_CONTEXT_VERSION,
             "kinds": ["finding", "comparison"],
@@ -2836,10 +3010,14 @@ def answer_question(
     performed.
     """
 
-    interpretation = interpret_question(question, contract)
+    context_resolution = validate_context(contract, context, project_id=project_id)
+    interpretation = interpret_question(
+        question,
+        contract,
+        context_available=context_resolution.get("status") == "resolved",
+    )
     intent = _text(interpretation.get("intent"), "unsupported")
     parameters = _mapping(interpretation.get("parameters"))
-    context_resolution = validate_context(contract, context, project_id=project_id)
     context_mode = _text(parameters.get("context_mode"), "explain")
     context_target = _text(parameters.get("context_target"))
 

@@ -63,7 +63,7 @@ from .review_contract import build_review_contract
 from .storage import Database
 
 REPORT_TYPE = "bim_review_engine.engineering_review_report"
-REPORT_VERSION = "1.5.8"
+REPORT_VERSION = "1.5.9"
 
 #: Two deliberately different reporting experiences over the *same* persisted
 #: evidence. ``management`` is a concise executive overview; ``detailed`` keeps
@@ -186,9 +186,9 @@ GROUP_TITLES_IS = {
 GROUP_NOTE_IS = {
     "confirmed": "Niðurstöður sem yfirferðarmaður hefur samþykkt sem raunverulegar.",
     "investigation": "Niðurstöður sem yfirferðarmaður hefur merkt opin eða frestað.",
-    "unreviewed": "Niðurstöður greiningarvélarinnar - vélrænar reglur og gervigreindar "
-                  "tillögur - sem engin mannleg ákvörðun liggur fyrir um. "
-                  "Þær eru EKKI staðfestar staðreyndir.",
+    "unreviewed": "Niðurstöður greiningarvélarinnar sem engin mannleg ákvörðun "
+                  "liggur fyrir um. Þær eru EKKI staðfestar staðreyndir. Uppruni "
+                  "einstakra niðurstaðna kemur fram í upprunahluta skýrslunnar.",
     "rejected": "Niðurstöður sem yfirferðarmaður hefur hafnað eða merkt leystar.",
     "stale": "Niðurstöður sem nýjasta greiningin staðfesti ekki. Söguleg yfirferð er varðveitt "
              "en á ekki við núverandi gögn.",
@@ -794,11 +794,31 @@ def _provider_limitation_lines(data: dict) -> list[str]:
 
 
 def _limitations(data: dict) -> list[str]:
+    ai = data.get("ai") or {}
+    provider_origin = bool(ai.get("provider_used")) or int(
+        ai.get("visual_findings") or 0
+    ) > 0
+    if provider_origin:
+        # A provider-origin finding is a recorded model proposal, not a local
+        # dimension calculation. Say both, and point to the origin section; do
+        # not flatten every finding into one origin.
+        origin_line = (
+            "Niðurstöður greiningarvélarinnar eru tillögur byggðar á staðbundnum "
+            "málsetningargögnum, skráðum samböndum og skráðum líkantillögum þar "
+            "sem utanaðkomandi þjónusta var notuð; uppruni hverrar niðurstöðu "
+            "kemur fram í upprunahluta skýrslunnar. Þær verða aðeins staðfestar "
+            "mótsagnir eftir mannlega yfirferð."
+        )
+    else:
+        origin_line = (
+            "Niðurstöður greiningarvélarinnar eru tillögur byggðar á staðbundnum "
+            "málsetningargögnum og skráðum samböndum; þær verða aðeins staðfestar "
+            "mótsagnir eftir mannlega yfirferð."
+        )
     out: list[str] = [
         "Skýrslan endurspeglar eingöngu það sem skráð er í gagnagrunni verkefnisins; hún er "
         "ekki óháð endurskoðun teikninganna.",
-        "Gervigreindarniðurstöður eru tillögur byggðar á sjónrænni greiningu; þær verða aðeins "
-        "staðfestar mótsagnir eftir mannlega yfirferð.",
+        origin_line,
         "Þekja greiningarinnar er ekki jöfn því að finna allar mögulegar mótsagnir.",
         "Staðsetning sönnunargagna er „nákvæm“ aðeins þegar hún kemur úr textalagi PDF; "
         "aðrar staðsetningar eru merktar „áætlaðar“ og eru ekki nákvæmar.",
@@ -2424,8 +2444,8 @@ def render_report(data: dict, options: ReportOptions, fonts: Fonts,
     w.table(["Flokkur", "Fjöldi", "Athugasemd"], summary_rows, [0.42, 0.12, 0.46])
     w.text(
         "Eftirfarandi töflur sýna niðurstöður eftir yfirferðarstöðu. "
-        "Óyfirfarnar niðurstöður - hvort sem þær koma úr vélrænum reglum eða "
-        "gervigreind - eru aðeins vísbendingar og eru ekki staðfestar.",
+        "Óyfirfarnar niðurstöður eru aðeins vísbendingar og eru ekki staðfestar; "
+        "uppruni þeirra kemur fram í upprunahluta skýrslunnar.",
         size=8.6, color=MUTED, gap=6,
     )
     _input_accountability_section(w, data)
@@ -3363,7 +3383,7 @@ def _ai_section(w: _Writer, data: dict) -> None:
     responses = ai.get("external_provider_responses")
     local_refusals = ai.get("local_refused_provider_responses")
     scripted = ai.get("scripted_provider_responses")
-    w.heading("Gervigreind og uppruni niðurstaðna")
+    w.heading("Uppruni niðurstaðna")
 
     if state == "external_confirmed":
         rows = [

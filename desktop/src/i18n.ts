@@ -357,7 +357,8 @@ const is: Record<string, string> = {
   "results.sum.stada": "Greiningarstaða",
   "results.sum.total": "Athugasemdir samtals",
   "results.sum.phase3": "Ákvörðunarbundnar",
-  "results.sum.visual": "Myndrænar",
+  "results.sum.visual": "Málsetningaratriði",
+  "results.sum.visual.provider": "Sjónræn atriði",
   "results.findings": "Athugasemdir",
   "results.findingsCount": "{n} athugasemdir",
   "results.findingsFiltered": "{shown} af {total}",
@@ -771,6 +772,7 @@ const is: Record<string, string> = {
   "results.covered": "Yfirferð náði til {done} af {total} síðum",
   "results.coverageUnavailable": "Yfirferð upplýsingar ekki tiltækar",
   "results.coverage.title": "Þekja greiningar",
+  "results.coverage.details": "Sundurliðun þekju",
   "results.coverage.version": "Þekjumódel {v}",
   "results.coverage.summary": "{done} af {total} síðum metnar",
   "results.coverage.pages": "Metnar síður",
@@ -862,7 +864,9 @@ const is: Record<string, string> = {
     "Þetta er eldri keyrsla án tilviksskráningar; upptalningin byggir á eldri skrám.",
   "results.reconciliation.limitations": "Takmarkanir inntaka ({n})",
   "results.trustNote":
-    "Myndrænar athugasemdir eru vélrænar ályktanir, ekki staðfesting sérfræðings. Ekkert er merkt sem staðfest villa.",
+    "Athugasemdir eru reiknaðar úr staðbundnum málsetningargögnum; þær eru ekki staðfesting sérfræðings og ekkert er merkt sem staðfest villa.",
+  "results.trustNote.provider":
+    "Sumar athugasemdir eru tillögur skráðra líkana; aðrar eru reiknaðar úr staðbundnum málsetningargögnum. Þær eru ekki staðfesting sérfræðings og ekkert er merkt sem staðfest villa.",
   "results.coverageNotComplete":
     "Athugaðu: greiningunni er ekki lokið — niðurstöður ná ekki til allra teikninga.",
   "results.sourceChanged.banner":
@@ -870,25 +874,25 @@ const is: Record<string, string> = {
   "results.sourceUnavailable.banner":
     "VIÐVÖRUN: Ekki tókst að sannreyna að upprunateikningar séu óbreyttar (t.d. vegna þess að upprunamappa er ekki aðgengileg). Núverandi vélræn staðfesting er felld niður þar til sannreyning tekst. Þetta þýðir ekki að skrárnar hafi breyst; mannleg yfirferð og sögulegar niðurstöður eru varðveittar.",
   "results.mode.v2.failed":
-    "V2 verkfræðigreining MISTÓKST. Greiningin er ekki fullbúin verkfræðileg yfirferð; sjá ástæðu í stöðu keyrslunnar.",
+    "Verkfræðileg samanburðargreining MISTÓKST. Greiningin er ekki fullbúin verkfræðileg yfirferð; sjá ástæðu í stöðu keyrslunnar.",
   "results.mode.v2.stopped":
-    "V2 verkfræðigreining var stöðvuð. Hægt er að halda henni áfram; niðurstöður eru ekki fullbúin yfirferð.",
+    "Verkfræðileg samanburðargreining var stöðvuð. Hægt er að halda henni áfram; niðurstöður eru ekki fullbúin yfirferð.",
   "results.mode.v2.interrupted":
-    "V2 verkfræðigreining rofnaði. Hægt er að halda henni áfram; niðurstöður eru ekki fullbúin yfirferð.",
+    "Verkfræðileg samanburðargreining rofnaði. Hægt er að halda henni áfram; niðurstöður eru ekki fullbúin yfirferð.",
   "results.mode.v2.paused":
-    "V2 verkfræðigreining er í bið. Hægt er að halda henni áfram; niðurstöður eru ekki fullbúin yfirferð.",
+    "Verkfræðileg samanburðargreining er í bið. Hægt er að halda henni áfram; niðurstöður eru ekki fullbúin yfirferð.",
   "results.mode.v2.running":
-    "V2 verkfræðigreining er í vinnslu; niðurstöður eru ekki endanlegar.",
+    "Verkfræðileg samanburðargreining er í vinnslu; niðurstöður eru ekki endanlegar.",
   "results.mode.v2.complete":
-    "V2 verkfræðigreining: lokið að því er greiningarlagið getur staðfest.",
+    "Verkfræðileg samanburðargreining: lokið að því er greiningarlagið getur staðfest.",
   "results.mode.v2.partial":
-    "V2 verkfræðigreining: ÓLOKIÐ — {n} óleystar skylduspurningar. Þetta er ekki fullbúin verkfræðileg yfirferð.",
+    "Verkfræðileg samanburðargreining: ÓLOKIÐ — {n} óleystar spurningar. Þetta er ekki fullbúin verkfræðileg yfirferð.",
   "results.mode.v2.fixture":
     "DEV/gervigögn: þessi niðurstaða er byggð á stöðluðum gerviviðbrögðum (engin raunþjónusta var notuð). Niðurstöðurnar eru prófunargögn, ekki raunveruleg greining.",
   "results.mode.v2.localOnly":
-    "Staðbundin greining lauk án valfrjálsrar gervigreindaraðstoðar; engar beiðnir voru sendar til utanaðkomandi þjónustu.",
+    "Staðbundin greining lauk án utanaðkomandi gervigreindar; engar beiðnir voru sendar.",
   "results.mode.v2.nativeGap":
-    "{n} opin skilyrðisatriði eru raunveruleg staðbundin takmörkun við bindingu prentaðra málsetninga, ekki vinnsluvilla. Gervigreindarlestur getur ekki einn og sér lokað þeim.",
+    "Þessi atriði stafa af staðbundinni bindingu prentaðra málsetninga, ekki vinnsluvillu; þau þurfa skýrari málsetningargögn eða mannlega yfirferð.",
   "results.review.title": "Staða yfirferðar",
   "results.review.progress": "{reviewed} af {total} athugasemdum yfirfarnar",
   "results.review.notReviewed": "Óyfirfarin",
@@ -1434,7 +1438,7 @@ const is: Record<string, string> = {
   "report.scope.reviewedInclStale": "Yfirfarnar niðurstöður, þ.m.t. úreltar",
   "report.scope.all": "Allar niðurstöður (þ.m.t. óyfirfarnar niðurstöður)",
   "report.scope.excludesUnreviewed":
-    "Umfangið sem valið er felur ekki {n} óyfirfarinn/-ar niðurstöðu/-ur (gervigreindar eða vélrænar). Veldu umfang sem felur þær inn (t.d. „Allar niðurstöður“) svo þær glatist ekki í skýrslunni.",
+    "Umfangið sem valið er felur ekki {n} óyfirfarinn/-ar niðurstöðu/-ur. Veldu umfang sem felur þær inn (t.d. „Allar niðurstöður“) svo þær glatist ekki í skýrslunni.",
   "report.kind": "Tegund skýrslu",
   "report.kind.management": "Stjórnendayfirlit — Yfirlit greiningar",
   "report.kind.detailed": "Verkfræðileg greinargerð — Ítarleg",
@@ -1442,7 +1446,7 @@ const is: Record<string, string> = {
   "report.template.default": "Hlutlaus (sjálfgefið)",
   "report.template.verkis": "Verkís",
   "report.include.investigation": "Niðurstöður sem þarfnast frekari rannsóknar",
-  "report.include.unreviewed": "Óyfirfarnar niðurstöður (gervigreind eða vélræn)",
+  "report.include.unreviewed": "Óyfirfarnar niðurstöður",
   "report.include.rejected": "Hafnaðar eða leystar niðurstöður",
   "report.include.stale": "Úreltar niðurstöður",
   "report.include.history": "Söguskrá yfirferðar",

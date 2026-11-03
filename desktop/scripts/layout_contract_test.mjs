@@ -808,6 +808,68 @@ ok(
     /emit\("reviewDraft", "contract", "selection"\)/.test(stateTs),
 );
 
+console.log("deterministic terminology contract");
+const reportPdfSource = readFileSync(
+  join(here, "..", "..", "bim_review_engine", "bim_engine", "report_pdf.py"),
+  "utf8",
+);
+ok(
+  "the findings trust note describes deterministic geometry, not AI inference",
+  /"results\.trustNote":/.test(i18nTs) &&
+    /staðbundnum málsetningargögnum/.test(i18nTs) &&
+    !/vélrænar ályktanir/.test(i18nTs) &&
+    !/Myndrænar athugasemdir eru/.test(i18nTs),
+);
+ok(
+  "the open-question note does not attribute the gap to AI reading",
+  /"results\.mode\.v2\.nativeGap":/.test(i18nTs) &&
+    /staðbundinni bindingu/.test(i18nTs) &&
+    !/Gervigreindarlestur/.test(i18nTs),
+);
+ok(
+  "the Results summary names the deterministic dimension items plainly",
+  /"results\.sum\.visual": "Málsetningaratriði"/.test(i18nTs),
+);
+ok(
+  "a provider-origin run is not labelled as local dimension evidence",
+  /"results\.trustNote\.provider":/.test(i18nTs) &&
+    /líkana/.test(i18nTs) &&
+    /"results\.sum\.visual\.provider": "Sjónræn atriði"/.test(i18nTs) &&
+    /providerVisualCount > 0/.test(nidurstodurTs),
+);
+ok(
+  "user-facing comparison status avoids the internal V2 pipeline name",
+  /"results\.mode\.v2\.partial":/.test(i18nTs) &&
+    /Verkfræðileg samanburðargreining/.test(i18nTs) &&
+    !/"results\.mode\.v2\.partial":\s*\n?\s*"V2 verkfræðigreining/.test(i18nTs),
+);
+ok(
+  "coverage detail rows are secondary (inside a details disclosure)",
+  /results\.coverage\.details/.test(i18nTs) &&
+    /h\(\s*"details",\s*\{ class: "stack" \},\s*h\("summary", \{ text: t\("results\.coverage\.details"\) \}\)/.test(
+      nidurstodurTs,
+    ),
+);
+ok(
+  "the PDF unreviewed group note is origin-neutral",
+  /"unreviewed": "Niðurstöður greiningarvélarinnar sem engin mannleg/.test(
+    reportPdfSource,
+  ) &&
+    !/"unreviewed": "Niðurstöður greiningarvélarinnar - vélrænar reglur og gervigreindar/.test(
+      reportPdfSource,
+    ),
+);
+ok(
+  "the PDF limitations distinguish provider-origin findings from local evidence",
+  /líkantillögum/.test(reportPdfSource) &&
+    /provider_origin/.test(reportPdfSource),
+);
+ok(
+  "the PDF origin section is neutral and still discloses external AI when present",
+  /w\.heading\("Uppruni niðurstaðna"\)/.test(reportPdfSource) &&
+    !/w\.heading\("Gervigreind og uppruni niðurstaðna"\)/.test(reportPdfSource),
+);
+
 console.log("");
 console.log(`${checks - failures}/${checks} checks passed`);
 if (failures > 0) {

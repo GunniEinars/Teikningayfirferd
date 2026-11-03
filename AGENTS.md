@@ -1479,6 +1479,27 @@ is **NOT RELEASE READY FOR DISTRIBUTION** until native Save As, stop/resume,
 restart, a genuine upgrade and a clean source build are verified. Do not
 distribute, install over MAIN, push or tag from this program automatically.
 
+**RELEASE-P4 (2026-11-03) is implemented in source, uncommitted and not
+independently reviewed.** It keeps the product deterministic-first and adds no
+model, VLM, speech or new engineering feature. The presentation layer no longer
+attributes deterministic geometry findings to AI inference: the Results trust
+note, open-question note, user-facing comparison status, summary label and PDF
+unreviewed-group/limitations/origin wording were corrected, and coverage detail
+rows are secondary. The qualification candidate `releasep5` (installer SHA-256
+`32B956BC62B63A708B7FEF38CC96EF42D030CE040F73D1BF8C662CE6FED9F021`,
+unsigned) was installed and exercised through the frozen app: native management
+and detailed Save As, cancel, import wizard, stop/resume, restart, accepted
+review, contextual assistant isolation, PDF.js readiness (harmless ~1.5 s loader
+delay), a no-key offline full review with zero provider requests and uninstall
+data retention. Verdict: **READY FOR CONTROLLED TECHNICAL-DRAFTER PILOT**
+(unsigned, policy-permitted local use), **NOT READY FOR GENERAL SIGNED
+DISTRIBUTION**. Genuine previous-version upgrade, the app shell-open button under
+a safe handler, multi-page evidence navigation, a P4 cross-project assistant
+re-run, full Python/Rust suites and clean committed release provenance remain
+unverified. See `RELEASE_P4_FINAL_INSTALLED_ACCEPTANCE.md`,
+`TECHNICAL_DRAFTER_HANDOFF_IS.md` and `snapshots/release_p4/`. Do not distribute,
+install over MAIN, push, tag or begin a later feature slice automatically.
+
 ## Documentation is a release gate
 
 Every change that alters behaviour, commands, architecture, versions, or
@@ -1519,6 +1540,29 @@ Build only from the authoritative repository
 (including a legitimate clone). An explicitly authorized alternate build (CI,
 relocation, another developer) requires the deliberate
 `-AllowNonCanonicalSource` switch; see `BUILD.md` → "Canonical workspace layout".
+
+## Browser and UI automation safety (non-negotiable)
+
+Automated browser, DevTools, CDP and UI interaction must never touch a human's
+browser session or an unrelated website.
+
+- **Always launch a new, dedicated browser window/session for automated
+  testing.** Never reuse or drive whichever tab/window happens to be active or
+  focused, and never use an existing user browser tab.
+- Use an isolated browser context/profile with a unique temporary user-data
+  directory. Keep automation windows separate from the normal browser session,
+  and close only automation-owned windows/contexts afterwards.
+- Before any click, typing, keyboard shortcut or form submission, explicitly
+  identify and verify the target URL, window and page. If the expected
+  application target cannot be identified unambiguously, **stop** rather than
+  guess. Never type into or submit content on ChatGPT, Kilo, personal tabs or
+  any unrelated website.
+- For native Tauri/WebView2 testing, attach only to the explicitly identified
+  application WebView2 debugging target (verify the expected application URL,
+  e.g. `http://tauri.localhost/`), never to an arbitrary Chrome/Edge tab. Launch
+  the installed or source application with an isolated
+  `BIM_APP_ROOT`/`BIM_ENGINE_DATA_ROOT`/`WEBVIEW2_USER_DATA_FOLDER` and record
+  the verified automation target and isolation method in the test evidence.
 
 ## Safety rules (non-negotiable)
 

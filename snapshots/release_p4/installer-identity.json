@@ -1,0 +1,77 @@
+{
+  "record": "RELEASE-P4 final installed acceptance",
+  "recorded_at_utc": "2026-11-03T13:20:00Z",
+  "candidate": {
+    "channel": "qualification",
+    "mode": "installed",
+    "qualification_id": "releasep5",
+    "product_name": "Teikningayfirferð DEV",
+    "application_identifier": "is.bimreview.teikningar.dev",
+    "application_version": "0.5.3",
+    "target": "x86_64-pc-windows-gnu",
+    "installer": "dist/qualification/releasep5/Teikningayfirferd-Setup-0.5.3-qual-releasep5-x64.exe",
+    "installer_bytes": 49619207,
+    "installer_sha256": "32B956BC62B63A708B7FEF38CC96EF42D030CE040F73D1BF8C662CE6FED9F021",
+    "manifest": "dist/qualification/releasep5/build-manifest-qual-releasep5.json",
+    "manifest_sha256": "1BEB948ECE8880936F35FA49562DE4533E078CABD4B3E44575FACBE5AC16550B",
+    "main_exe_sha256": "9E7DA733B02191E9D0F2B285204B9B868A1EFF98C829A68240401F2F6CB8AC72",
+    "engine_exe": "engine/bim_bridge.exe",
+    "engine_sha256": "EA3588087B1995BD9FDC4FCC24D882358E1E4CAE595EBEE3C9984F88C453A944",
+    "engine_tree_sha256": "2360e25775a8e400970313cdf1a8c2ac0d67f0354b89667e4791ff51ad74e6c6",
+    "engine_files": 78,
+    "ocr_packaged": false,
+    "signed": false,
+    "signature_status": "NotSigned"
+  },
+  "source": {
+    "head": "93f0ca3293784e633d3913ae21febb1a56beab95",
+    "head_short": "93f0ca3",
+    "branch": "review/stage3-source-freeze-2026-10-23",
+    "source_dirty_at_build": true,
+    "source_canonical": true,
+    "untracked_evidence_not_build_inputs": [
+      "CORE_AI_2_*.md",
+      "CORE_AI_3_*.md",
+      "snapshots/core_ai_2/**",
+      "snapshots/core_ai_3/**"
+    ],
+    "build_input_source_hashes": {
+      "desktop/src/i18n.ts": "5CBDD0CFDED4D44371AC76F756CFF89758109819D0345DDC27E71D5D3E49A4AE",
+      "desktop/src/views/nidurstodur.ts": "F88CFEDA696E934A0B9AE5EA0D2A63780945FA681810DC422217D45157DB15B9",
+      "bim_review_engine/bim_engine/report_pdf.py": "5B5195539EC8E80F8321D0E6CD72749C36BA58A584BBC8AC2631DE9524707254",
+      "bim_review_engine/tests/test_report_export_honesty.py": "761AD79CD41F32C47D87CEC7A9464391C184869B3095D82860395F238FE2FA14",
+      "bim_review_engine/tests/test_report_terminology.py": "017368708DF53B8000C5D9AE2BE8BDF7CB39CDD4B4870CCD795F05A25A691017",
+      "desktop/scripts/layout_contract_test.mjs": "D064D17CECE6FBBE31619536E1558A815078CF675193D296C73AC5ACF61AC2D5"
+    },
+    "documentation_updated_after_build": {
+      "note": "Documentation and evidence are not PyInstaller/Tauri build inputs. These hashes describe the final P4 record content.",
+      "AGENTS.md": "68AB76D4D58EC56E88A60A21DFF84FC5A6DB6AE36891643D4468DA3D1704F1E2",
+      "TESTING.md": "5090657A75414E008C3877ED23E7435822D29F4BF15F04B4A2FC9DB8BAF7F7AF",
+      "README.md": "9EA9C0C7EFC43043A466FC65293E721619BF8FB209CD138EE2C9CE699C408BF7",
+      "CHANGELOG.md": "E706B0D1ABCE4FBF49FA0D390C389C5089B1B1BA4E7B3873A3A9F2C94EAFE5D6",
+      "RELEASE_P4_FINAL_INSTALLED_ACCEPTANCE.md": "343A830548787188C636D7A3573772D832454498964964A467541C1F6568DE58",
+      "TECHNICAL_DRAFTER_HANDOFF_IS.md": "A1DD0D5055AA6CCE461A88D375B30BF0EFB865B0EA8EBFF06ECFD7AD57E103D3",
+      "snapshots/release_p4/README.md": "A663CD72D109553E64000CF4D3164257743B86E90B67E8FCD810CCD64BF20192",
+      "snapshots/release_p4/acceptance-results.json": "5695C05AAA2515D156D17DB406F244674D69CC4CC0C9D85F1097513E10CC1FB9",
+      "snapshots/release_p4/security-packaging.md": "9451A5CD03CC4B69B4C81B23FAA1BCB4919B9C82CD6B6CE42CC05A312FFB8BEF"
+    },
+    "commit_created": false,
+    "commit_note": "The task did not authorize a commit. The installer was built from HEAD plus the recorded working-tree changes; every build-input source file hash is listed above."
+  },
+  "toolchain": {
+    "python": "3.12.10",
+    "pyinstaller": "6.22.3",
+    "pyinstaller_hooks_contrib": "2026.8",
+    "pymupdf": "1.27.2.3",
+    "rustc": "1.97.1",
+    "node": "24.12.0",
+    "tauri_cli": "2.9.6",
+    "nsis": "3.11"
+  },
+  "host_security": {
+    "defender_detection_for_this_candidate": false,
+    "defender_detection_scope": "Realtime scan observations during install and execution on this host; not a vendor certification or a general malware-clearance claim.",
+    "signing_certificate_available": false,
+    "distribution_classification": "controlled, policy-permitted local pilot only; unsigned and not a general public release"
+  }
+}

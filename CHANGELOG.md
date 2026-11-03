@@ -4,6 +4,48 @@ Factual version history. Historical benchmark outcomes and limitations are
 preserved as recorded; they are not rewritten. Where a phase produced a report,
 the report file is named.
 
+## RELEASE-P4 - FINAL INSTALLED ACCEPTANCE AND DETERMINISTIC TERMINOLOGY (2026-11-03)
+
+Record: `RELEASE_P4_FINAL_INSTALLED_ACCEPTANCE.md`; evidence under
+`snapshots/release_p4/`; drafter guide `TECHNICAL_DRAFTER_HANDOFF_IS.md`.
+
+- **Deterministic-first presentation correction.** The Results trust note no
+  longer calls deterministic geometry findings "visual/mechanical AI-like
+  inferences"; the open-question note no longer says AI reading cannot close the
+  gap; user-facing comparison status uses "Verkfræðileg samanburðargreining"
+  instead of the internal V2 pipeline name; the summary names
+  "Málsetningaratriði"; coverage detail rows are behind a "Sundurliðun þekju"
+  disclosure; the trust note is informational and the native-gap explanation is
+  a secondary hint. The PDF unreviewed-group note, limitations and origin
+  heading no longer attribute deterministic findings to AI proposals, while
+  external-provider disclosure remains where a provider actually processed data.
+- **No engineering logic change.** No comparator, extraction, subject admission,
+  schema, provider, OCR-model, scheduler or installer-structure change.
+- **Rebuilt installed acceptance.** Qualification candidate `releasep5`
+  (installer SHA-256
+  `32B956BC62B63A708B7FEF38CC96EF42D030CE040F73D1BF8C662CE6FED9F021`,
+  unsigned) was installed and exercised through the frozen app: 32/32
+  identities, 16 deterministic comparisons (8 equal, 8 different), 8 findings,
+  native management (8-page) and detailed (30-page) Save As, cancel, import
+  wizard, stop/resume with no duplicate findings, restart persistence, accepted
+  review, contextual assistant and finding isolation, and a no-key offline full
+  review with 0 provider requests/tokens/model-response rows.
+- **Uninstall/data safety.** Uninstall removed only the DEV install and its
+  registry key; isolated project data and the DEV user-data root survived; MAIN
+  (0.8.3, 131 files) was byte-identical before and after.
+- **PDF.js readiness.** First-finding page/markers became ready at ~1.56 s with a
+  visible loader; finding switches keep the previous drawing under the loader
+  for ~1.5 s and then settle to the correct panes. Classified as a harmless
+  readiness delay, not a wrong-page defect; no correction made.
+- **Verdict.** **READY FOR CONTROLLED TECHNICAL-DRAFTER PILOT**, limited to a
+  policy-permitted unsigned local pilot. **NOT READY FOR GENERAL SIGNED
+  DISTRIBUTION.** Unverified: genuine previous-version upgrade (no lower DEV
+  candidate; MAIN identity not used), app shell-open under a safe handler,
+  multi-page evidence navigation, P4 cross-project assistant re-run, full
+  Python/Rust suites, and clean committed release-channel provenance. The source
+  is uncommitted; installer provenance is HEAD `93f0ca3` plus the recorded
+  changed-file hashes. No push, tag, publication or distribution.
+
 ## RELEASE DELIVERY PROGRAM - SOURCE, EXTRACTION, TEXT LLM AND INSTALLER (2026-11-03)
 
 Records: `RELEASE_P0_SOURCE_BASELINE.md`,

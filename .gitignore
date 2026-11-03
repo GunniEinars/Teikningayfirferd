@@ -58,6 +58,13 @@ bim-target/
 .kilo/*.log
 .kilocode/
 
+# Confidential CORE-AI-2/CORE-AI-3 evaluation evidence. Preserved locally but
+# intentionally excluded from source control and release provenance.
+CORE_AI_2_*
+CORE_AI_3_*
+snapshots/core_ai_2/
+snapshots/core_ai_3/
+
 # Generated installers, archives and release bundles (never ordinary source)
 dist/
 *.zip

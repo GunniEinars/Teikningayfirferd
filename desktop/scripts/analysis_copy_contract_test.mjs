@@ -141,7 +141,13 @@ const resultsView = readFileSync(join(srcDir, "views", "nidurstodur.ts"), "utf8"
 assert.match(resultsView, /results\.mode\.v2\.localOnly/);
 assert.match(resultsView, /results\.mode\.v2\.nativeGap/);
 assert.match(value("results.mode.v2.localOnly"), /gervigreind/i);
-assert.match(value("results.mode.v2.nativeGap"), /\{n\}/);
+const nativeGap = value("results.mode.v2.nativeGap");
+assert.match(nativeGap, /staðbundinni bindingu/);
+assert.match(nativeGap, /mannlega yfirferð/);
+assert.ok(
+  !/Gervigreindarlestur|gervigreindarlestur/.test(nativeGap),
+  "the native-gap note must not imply AI reading is the closing path",
+);
 
 console.log(
   `Analysis copy contract OK: ${exact.length} exact strings, ` +

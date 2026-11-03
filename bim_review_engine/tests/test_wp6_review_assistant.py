@@ -1144,11 +1144,94 @@ def test_f13_all_known_statuses_have_icelandic_labels():
 
 def test_f19_assistant_info_declares_capability_and_exact_intent_count():
     info = ra.assistant_info()
-    assert info["version"] == "1.2.0"
+    assert info["version"] == "1.3.0"
     assert info["capabilities"]["review_assistant"] is True
     assert info["capabilities"]["model_required"] is False
+    assert info["capabilities"]["english_question_variants"] is True
+    assert info["capabilities"]["short_selected_record_followups"] is True
+    assert info["question_languages"] == ["is", "en"]
     assert len(info["intents"]) == 17
     assert {item["id"] for item in info["intents"]} == {
         item["id"] for item in ra.SUPPORTED_INTENTS
     }
+    assert all(item.get("question_en") for item in info["intents"])
+
+
+def test_english_question_variants_map_to_their_published_intent():
+    contract = _contract(
+        findings=[_finding(1)],
+        comparisons=[_comparison(1, state="comparable_equal")],
+    )
+    for item in ra.SUPPORTED_INTENTS:
+        english = ra._ENGLISH_QUESTIONS[item["id"]]
+        interpretation = ra.interpret_question(english, contract)
+        assert interpretation["intent"] == item["id"], (
+            english,
+            interpretation,
+        )
+
+
+def _finding_context(finding_id: int = 1, *, kind: str = "phase3_finding") -> dict:
+    return {
+        "kind": "finding",
+        "project_id": "prj-test",
+        "run_id": "run-test",
+        "finding_kind": kind,
+        "finding_id": finding_id,
+    }
+
+
+def test_short_followups_require_and_use_a_validated_selected_record():
+    contract = _contract(findings=[_finding(1)])
+    context = _finding_context()
+
+    without_context = ra.answer_question(
+        contract, "Af hverju?", project_id="prj-test"
+    )
+    assert without_context["status"] == "unsupported"
+    assert without_context["items"] == []
+
+    explanation = ra.answer_question(
+        contract, "Af hverju?", project_id="prj-test", context=context
+    )
+    assert explanation["intent"] == "context.record"
+    assert explanation["status"] == "answered"
+    assert explanation["context"]["status"] == "resolved"
+    assert "#1" in explanation["answer_is"]
+    assert "athugasemd" in explanation["answer_is"].lower()
+
+    evidence = ra.answer_question(
+        contract, "Hvaða gögn?", project_id="prj-test", context=context
+    )
+    assert evidence["intent"] == "context.record"
+    assert evidence["context"]["mode"] == "evidence"
+    assert "sönnunargögn" in evidence["answer_is"].lower()
+
+    english = ra.answer_question(
+        contract, "Why?", project_id="prj-test", context=context
+    )
+    assert english["intent"] == "context.record"
+    assert english["context"]["mode"] == "explain"
+
+
+def test_short_followup_does_not_override_an_explicit_question():
+    contract = _contract(
+        findings=[_finding(1)],
+        comparisons=[_comparison(1, state="comparable_equal")],
+    )
+    context = _finding_context()
+    coverage = ra.answer_question(
+        contract,
+        "Why could the drawings not be compared?",
+        project_id="prj-test",
+        context=context,
+    )
+    assert coverage["intent"] == "coverage.why_not_compared"
+    explicit = ra.answer_question(
+        contract,
+        "What does finding 1 say?",
+        project_id="prj-test",
+        context=context,
+    )
+    assert explicit["intent"] == "findings.by_id"
 

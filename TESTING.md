@@ -4,6 +4,26 @@ How the project is tested, what the fixtures are, and what counts as acceptance.
 Tests are proof obligations: a mocked success is plumbing, not production
 correctness.
 
+### Browser and UI automation safety (non-negotiable)
+
+- Always launch a **new, dedicated browser window/session** for automated
+  testing; never reuse or drive whichever browser tab/window happens to be
+  active or focused, and never use an existing user browser tab.
+- Use an isolated browser context/profile with a unique temporary user-data
+  directory; keep automation windows separate from the normal browser session
+  and close only automation-owned windows/contexts afterwards.
+- Explicitly identify and verify the target URL, window and page before any
+  click, typing, keyboard shortcut or form submission. If the expected target
+  cannot be identified unambiguously, **stop** instead of guessing. Never type
+  into or submit content on ChatGPT, Kilo, personal tabs or any unrelated
+  website.
+- For native Tauri/WebView2 acceptance, attach only to the explicitly identified
+  application WebView2 debugging target after verifying the expected application
+  URL (for example `http://tauri.localhost/`), never to an arbitrary Chrome/Edge
+  tab. Launch the installed or source application with isolated
+  `BIM_APP_ROOT`, `BIM_ENGINE_DATA_ROOT` and `WEBVIEW2_USER_DATA_FOLDER`, and
+  record the verified target and isolation method in the evidence.
+
 ## 1. Test layers
 
 | Layer | Command | Notes |
@@ -25,6 +45,7 @@ correctness.
 | CORE-AI-8 projection cache/run identity + bridge concurrency | `cd desktop; npm run build; node ..\snapshots\core_ai_8\cache_safety_probe.mjs --out ..\snapshots\core_ai_8\cache-safety.json`; `python ..\snapshots\core_ai_8\bridge_concurrency_probe.py --rounds 5 --out ..\snapshots\core_ai_8\perf-concurrency.json`; `python ..\snapshots\core_ai_8\engine_time_probe.py`; isolated Tauri/WebView2 run | Eight cache/invalidation cases plus a reproduced run-identity mix (new run's evidence under the old run) now refused with an explicit notice; six read-only bridge children concurrent with identical facts (2.51× wall speed-up), 417 writer commits interleaved with 0 read/writer errors, locked/corrupt/missing database and killed-child paths fail truthfully; native Results/contextual/finding/comparison journeys with 0 console/page/request errors; no async conversion |
 | CORE-RESULTS-9 finding-evidence native acceptance | `python snapshots\core_results_9\tools\build_fixture.py --force`; isolated Tauri/WebView2 debug app on `%TEMP%\kilo\core_results_9\gui`; `node snapshots\core_results_9\tools\native_evidence_probe.mjs --fixture ... --out ...` | 8/8 native journeys: Results initialization, accepted finding with two-sided PDFs and recorded point markers, fresh contextual evidence answer from persisted facts, existing finding navigation, finding switch, project switch, project-B answer, and contract refresh; drawing/path/page/uid/status agreement and no cross-finding/project/run leakage; 0 console/page/request errors; one real `review-assistant --context-json` bridge child observed. No production source change |
 | CORE-REPORTS-1 PDF reporting acceptance | `cd bim_review_engine; python -m pytest tests/test_core_reports_1_consistency.py tests/test_phase5d_report.py tests/test_reporting.py tests/test_report_export_honesty.py tests/test_pdf_template.py tests/test_phase27_pdf_localization.py tests/test_core3bp_pdf_truth.py tests/test_core_q7_comparison_relationship_truth.py -q`; `python snapshots\core_reports_1\tools\report_probe.py --force`; isolated Tauri/WebView2 app + `node snapshots\core_reports_1\tools\native_export_probe.mjs --out <isolated core_reports_1 dir>` | 13 production-builder variants (both kinds/templates, all/confirmed scope, evidence on/off, changed source, unavailable source, empty run) with rendered-page inspection and 0 failed assertions; native management/detailed/confirmed-default-no-evidence exports saved, page-counted and opened, cancel notice verified; stale comparisons never current, no mojibake, no empty evidence heading. Installed/frozen GUI export remains NOT VERIFIED |
+| RELEASE-P4 deterministic terminology contract | `cd desktop; npm run test:layout`; `cd ..\bim_review_engine; python -m pytest tests/test_report_terminology.py tests/test_report_export_honesty.py -q` | Trust/open-question/report wording no longer attributes deterministic findings to AI inference; the coverage detail rows are secondary; the PDF origin heading is neutral and external-AI disclosure is preserved only where a provider actually processed data. Presentation-only; no comparator/schema/provider change |
 | CORE-Q1 detection quality | `cd bim_review_engine; python -m pytest tests/test_core_q1_detection_quality.py -q` | 4 rule regressions (termination-corroborated span, unchanged agreeing span, contradictory value still refused, annotation version) + 5 production-pipeline ground-truth cases (equal, discrepancy, discrepancy drawn with production overshoot, distinct subjects, missing scale); the overshoot rules fail against the pre-CORE-Q1 implementation |
 | CORE-Q1 bridge measurement | `cd bim_review_engine; .venv-ocr\Scripts\python.exe tools\core_q1_measure.py --label after --work-dir $env:TEMP\core_q1_after --output snapshots\core_q1\measure-after.json` | Runs the 9 ground-truth collections through the real bridge (`scan` -> `extract` -> `index` -> `detect`, typed offline full review); the OCR case uses the pinned local engine. No provider, no network |
 | CORE-Q11 grid-axis review package | `python -m pytest snapshots\core_q11\tests -q`; `python snapshots\core_q11\tools\verify_package.py ...`; `python snapshots\core_q11\tools\reconcile_runs.py --inputs snapshots\core_q11\data\reconciliation-inputs.json --out <result>` | Validated-inspection readiness, stale source/hash/ROI/annotation/manual-reading/scale refusals, page-wide ambiguity blocking, exact-pair blocking, missing/shared-context downgrade, 1,602-row reconciliation; no production database or comparison/finding write |

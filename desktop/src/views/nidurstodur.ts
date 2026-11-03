@@ -598,7 +598,12 @@ function coverageSection(coverage: AnalysisCoverage | undefined): HTMLElement | 
         icon(completeStatus ? "info" : "alert", 16),
         h("span", { text: coverageStatusLabel(status) }),
       ),
-      ...rows.map(([label, value]) => h("div", { class: "hint", text: `${label}: ${value}` })),
+      h(
+        "details",
+        { class: "stack" },
+        h("summary", { text: t("results.coverage.details") }),
+        ...rows.map(([label, value]) => h("div", { class: "hint", text: `${label}: ${value}` })),
+      ),
       limitationList,
     ),
   );
@@ -1252,8 +1257,20 @@ function summarySection(contract: NonNullable<typeof state.contract>): HTMLEleme
     ),
   );
 
+  const providerVisualCount = Number(contract.counts.provider_visual_findings ?? 0);
   const notes = contract.findings.some((f) => f.kind === "visual_finding")
-    ? h("div", { class: "callout warning" }, icon("alert", 16), h("span", { text: t("results.trustNote") }))
+    ? h(
+        "div",
+        { class: "callout info" },
+        icon("info", 16),
+        h("span", {
+          text: t(
+            providerVisualCount > 0
+              ? "results.trustNote.provider"
+              : "results.trustNote",
+          ),
+        }),
+      )
     : null;
 
   const incomplete = reviewStatus !== "completed" && reviewStatus !== "failed"
@@ -1338,18 +1355,11 @@ function summarySection(contract: NonNullable<typeof state.contract>): HTMLEleme
           h("span", { text: t("results.mode.v2.localOnly") }),
         )
       : null;
+  // A limitation explanation, not a second error banner. The headline above
+  // already states the incomplete status; this sentence adds the cause once.
   const nativeGapNote =
     optionalAiNotUsed && nativeOnlyGap
-      ? h(
-          "div",
-          { class: "callout warning" },
-          icon("alert", 16),
-          h("span", {
-            text: t("results.mode.v2.nativeGap", {
-              n: formatNumber(v2?.unresolved_mandatory ?? 0),
-            }),
-          }),
-        )
+      ? h("div", { class: "hint", style: { marginTop: "-4px" }, text: t("results.mode.v2.nativeGap") })
       : null;
 
   return h(
@@ -1363,7 +1373,14 @@ function summarySection(contract: NonNullable<typeof state.contract>): HTMLEleme
         { class: "card-head" },
         h("h2", { text: t("results.summary") }),
         h("div", { class: "spacer" }),
-        h("span", { class: "hint", text: `${t("results.sum.phase3")}: ${formatNumber(contract.counts.phase3)} · ${t("results.sum.visual")}: ${formatNumber(contract.counts.visual)}` }),
+        h("span", {
+          class: "hint",
+          text: `${t("results.sum.phase3")}: ${formatNumber(contract.counts.phase3)} · ${t(
+            providerVisualCount > 0
+              ? "results.sum.visual.provider"
+              : "results.sum.visual",
+          )}: ${formatNumber(contract.counts.visual)}`,
+        }),
       ),
       h("div", { class: "card-body" }, grid),
     ),

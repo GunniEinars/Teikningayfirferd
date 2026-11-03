@@ -1338,6 +1338,8 @@ export interface ReviewContract {
     comparisons: number;
     observations?: number;
     declared_questions?: number;
+    provider_visual_findings?: number;
+    ocr_assisted_findings?: number;
     by_review_status: Record<string, number>;
     by_severity: Record<string, number>;
     current?: number;

@@ -1,0 +1,243 @@
+{
+  "record": "RELEASE-P4 installed-app acceptance matrix",
+  "automation_target": {
+    "application": "installed Teikningayfirferð DEV (releasep5)",
+    "executable": "%LOCALAPPDATA%/Teikningayfirferð DEV/TeikningayfirferdDEV.exe",
+    "target_url_verified": "http://tauri.localhost/",
+    "isolation": {
+      "BIM_APP_ROOT": "<ISOLATED_APP_ROOT>",
+      "BIM_ENGINE_DATA_ROOT": "<ISOLATED_ENGINE_ROOT>",
+      "WEBVIEW2_USER_DATA_FOLDER": "<ISOLATED_WEBVIEW2_PROFILE>",
+      "webview2_remote_debugging": "127.0.0.1:9345/9346/9348",
+      "single_instance_verified": true,
+      "taint_check": "One Tauri window and one DEV process before each journey; no Save dialog owned by another process.",
+      "viewer": "Dedicated Edge user-data-dir <ISOLATED_PDF_VIEWER_PROFILE> with explicit file:/// report URL; user's Edge profile not used."
+    }
+  },
+  "fixture": {
+    "kind": "synthetic production-path PDFs",
+    "builder": "repository _core_q5_fixture production builders",
+    "pdfs": 32,
+    "pairs": 16,
+    "pages": 32,
+    "client_content_used": false,
+    "project_name": "P4 Installed Acceptance",
+    "project_id": "prj-18e4881ceac5f7b0",
+    "run_id": "run-20261103-121650-3afc5c44"
+  },
+  "A_native_save_as": {
+    "management": {
+      "result": "PASS",
+      "pages": 8,
+      "bytes": 221782,
+      "ui_toast": "Skýrsla vistuð: <SYNTHETIC_FIXTURE>/reports/Yfirlit-greiningar-P4 Installed Acceptance.pdf",
+      "opened_in_isolated_viewer": true,
+      "viewer_content_type": "application/pdf"
+    },
+    "detailed": {
+      "result": "PASS",
+      "pages": 30,
+      "bytes": 528851,
+      "ui_toast": "Skýrsla vistuð: <SYNTHETIC_FIXTURE>/reports/Itarleg-greinargerd-P4 Installed Acceptance.pdf",
+      "opened_in_isolated_viewer": true,
+      "viewer_content_type": "application/pdf"
+    },
+    "cancel": {
+      "result": "PASS",
+      "ui_toast": "Skýrslugerð var hætt; engin skrá var búin til.",
+      "file_created": false,
+      "button_returned_idle": true
+    },
+    "overwrite_confirmation": {
+      "observed": true,
+      "behaviour": "Windows showed 'Confirm Save As' because an identical filename existed. The Save dialog was disabled until the confirmation was answered. This was normal modal behaviour; an earlier automation pass misclassified it as an application hang.",
+      "resolved": "confirmed overwrite once; subsequent clean runs used an empty destination"
+    },
+    "app_shell_open_button": {
+      "result": "NOT EXERCISED",
+      "reason": "The OS default PDF handler is the user's Edge profile. Invoking the app's shell-open would reuse/bring up the user's browser session, which the browser-automation safety rule forbids. The saved artifacts were opened and rendered in a dedicated isolated viewer instead."
+    }
+  },
+  "B_import_wizard": {
+    "result": "PASS",
+    "native_folder_picker": "navigated with COM/MSAA to the synthetic fixture; explicit single Save/Select target",
+    "discovered_pdfs": 32,
+    "discovered_bytes": 139000,
+    "deterministic_titleblock_draft": {
+      "project_number": "77031",
+      "issue": "A",
+      "name_left_blank": true,
+      "ocr": "unavailable in this native-only frozen build; explicit limitation shown"
+    },
+    "created_and_analysed": true,
+    "analysis_result": {
+      "files": 32,
+      "pages": 32,
+      "identities_resolved": 32,
+      "identities_ambiguous": 0,
+      "identities_unresolved": 0,
+      "comparisons": 16,
+      "equal_comparisons": 8,
+      "different_comparisons": 8,
+      "findings": 8,
+      "current_comparisons": 16,
+      "provider_visual_findings": 0
+    },
+    "coverage": {
+      "overall_status": "partially_analyzed",
+      "pages_evaluated": 32,
+      "pages_total": 32,
+      "ocr_required_pages": 32,
+      "ocr_completed_pages": 0,
+      "limitations": 3,
+      "v2_execution_status": "completed",
+      "v2_engineering_complete": false,
+      "v2_unresolved_mandatory": 32
+    }
+  },
+  "C_analysis_lifecycle": {
+    "start": "PASS",
+    "stop_while_in_progress": {
+      "result": "PASS",
+      "caught_phase": "Lestur og greining",
+      "caught_step": "extract",
+      "completed_steps_at_stop": ["extract"],
+      "persisted_phase": "Stöðvað",
+      "message": "Greiningu var stöðvað. Hægt er að halda áfram.",
+      "toasts": ["Greining hafin.", "Beðið um stöðvun."]
+    },
+    "resume": {
+      "result": "PASS",
+      "final_phase": "Lokið með takmörkunum",
+      "completed_steps": ["extract", "index", "detect", "visual"],
+      "findings_before": 8,
+      "findings_after": 8,
+      "duplicate_findings": 0,
+      "same_finding_identities": true,
+      "accepted_review_preserved": true
+    }
+  },
+  "D_restart_and_assistant": {
+    "graceful_close_reopen": "PASS",
+    "project_and_run_persisted": true,
+    "findings_persisted": 8,
+    "accepted_review_persisted": {
+      "finding_id": 1,
+      "status": "accepted",
+      "revision": 1,
+      "note": "P4 installed acceptance review decision"
+    },
+    "reports_on_disk_persisted": true,
+    "assistant_finding_context": {
+      "finding_1": "answer identified #1, C50.909/C50.959 and the accepted review; no finding-2 drawings",
+      "finding_2": "answer identified #2, C50.911/C50.961 and unreviewed status; previous answer cleared on selection change",
+      "result": "PASS (finding-to-finding isolation)"
+    },
+    "assistant_cross_project_isolation": {
+      "result": "NOT RE-RUN IN P4",
+      "note": "P3 recorded a two-project installed run with no cross-project leakage. P4 did not create a second project."
+    }
+  },
+  "E_pdfjs_evidence": {
+    "first_finding_fresh_session": {
+      "page_inputs_ready_ms": 1557,
+      "evidence_markers_ready_ms": 1557,
+      "visible_loader_while_waiting": true,
+      "final_page_inputs": ["1", "1"],
+      "final_evidence_markers": 2,
+      "blank_or_missing_after_readiness": false
+    },
+    "finding_switch": {
+      "loader_visible_ms": 1505,
+      "stale_previous_pane_visible_while_loading": true,
+      "final_panes": ["C50.963.pdf", "C50.913.pdf"],
+      "final_page_inputs": ["1", "1"],
+      "final_evidence_markers": 2
+    },
+    "classification": "harmless readiness delay with a visible loader; no wrong-page or missing-evidence state. The viewer deliberately keeps the previous drawing visible while a new document loads. No correction made.",
+    "multi_page_navigation": "NOT EXERCISED: every fixture PDF is one page. Page-selection beyond page 1 is unverified."
+  },
+  "F_offline": {
+    "provider_key_present": false,
+    "key_present_but_unauthorized_control": {
+      "observed": true,
+      "settings_source": "env",
+      "ui_message": "API key configured, authorization missing",
+      "provider_usage_with_key_present": {
+        "external_requests": 0,
+        "confirmed_responses": 0,
+        "total_tokens": 0
+      },
+      "conclusion": "an API key alone did not activate inference; explicit content-bound authorization was still required"
+    },
+    "full_review_without_key": "PASS",
+    "findings_after_full_review": 8,
+    "provider_usage": {
+      "external_requests": 0,
+      "confirmed_responses": 0,
+      "images": 0,
+      "total_tokens": 0,
+      "provider_live": false,
+      "live_requests": 0
+    },
+    "visual_model_responses_rows": 0,
+    "non_loopback_bridge_connections": 0,
+    "deterministic_assistant_without_key": "PASS",
+    "silent_inference_fallback": "none observed"
+  },
+  "upgrade_and_data_safety": {
+    "performed": "releasep3 -> releasep4 -> releasep5 installs over the same DEV identity",
+    "result": "PASS for reinstall/upgrade mechanism",
+    "data_preserved": {
+      "project_and_run": true,
+      "findings": 8,
+      "accepted_review": true,
+      "reports_on_disk": true
+    },
+    "genuine_previous_version_upgrade": {
+      "result": "NOT VERIFIED",
+      "blocker": "No lower-version DEV qualification candidate exists in this identity line. The only genuine previous-version installers are the MAIN production identity (0.8.x); installing one would target the real user profile and is forbidden."
+    },
+    "uninstall_data_retention": {
+      "result": "PASS",
+      "dev_install_removed": true,
+      "dev_registry_key_removed": true,
+      "isolated_app_and_engine_data_preserved": true,
+      "dev_user_data_root_preserved": true,
+      "main_installation_untouched": true,
+      "main_file_count_before_after": [131, 131],
+      "main_exe_sha256_before_after": "B8CCCA9D849DA48839FA4E9C5D2B81B0E69413EB3AF9FA44DA5C4EF8C2029951"
+    }
+  },
+  "regression": {
+    "desktop_typecheck": "PASS",
+    "desktop_layout_and_terminology_contract": "138/138 PASS",
+    "python_report_suites": "27 passed; terminology 2 passed; honesty 11 passed",
+    "rust": "not re-tested (no Rust source change); release build compiled successfully",
+    "full_python_suite": "NOT RUN in P4 (focused release gate only)",
+    "provider_or_network_requests": 0
+  },
+  "incidents": [
+    {
+      "incident": "The native folder picker opened at a client MRU folder on first use. The wizard preview showed three PDF filenames/sizes. The selection was cancelled without reading file contents, creating a project, or writing client data.",
+      "severity": "privacy-sensitive, contained",
+      "remediation": "The picker was navigated explicitly to the synthetic fixture for the actual import; no client path or identifier is included in this evidence."
+    },
+    {
+      "incident": "A stale second DEV instance with its own Save dialog was present during an early Save As attempt; automation targeted the wrong modal and the overwrite confirmation was mistaken for an application hang.",
+      "severity": "test-harness defect",
+      "remediation": "All DEV instances were enumerated and terminated; one verified target was used thereafter. The app itself saved correctly once the overwrite confirmation was answered."
+    }
+  ],
+  "limitations": [
+    "Unsigned qualification build; no code-signing certificate or general distribution approval.",
+    "OCR is not packaged/qualified in this native-only build; 32 pages require OCR and 0 were OCR-completed.",
+    "V2 engineering coverage is incomplete (32 unresolved mandatory questions); V1 deterministic comparisons and findings are complete.",
+    "Multi-page PDF evidence navigation was not exercised because every fixture PDF is one page.",
+    "The app's shell-open button was not exercised under the browser-safety rule; the artifacts were opened in an isolated viewer.",
+    "A genuine previous-version upgrade was not verified; only same-identity reinstall/upgrade and uninstall data retention were verified.",
+    "Cross-project assistant isolation was not re-run in P4 (P3 evidence remains).",
+    "No real 44-sheet re-run was performed in P4; the changes are presentation-only and do not alter the engineering comparator, extraction or admission rules.",
+    "No time-saving or universal-coverage claim is made."
+  ]
+}

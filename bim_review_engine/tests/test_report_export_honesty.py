@@ -142,7 +142,11 @@ def test_gui_unreviewed_scope_wording_is_provenance_neutral():
     source = (BRIDGE.parent.parent / "src" / "i18n.ts").read_text(encoding="utf-8")
     assert "tillögur gervigreindar" not in source
     assert "tillögu/-ur gervigreindar" not in source
-    assert 'Óyfirfarnar niðurstöður (gervigreind eða vélræn)' in source
+    # A deterministic-only run must not label the unreviewed bucket as AI work.
+    # Per-finding provenance is disclosed in Results and in the report origin
+    # section, so the scope control itself can stay neutral.
+    assert '"report.include.unreviewed": "Óyfirfarnar niðurstöður"' in source
+    assert 'Óyfirfarnar niðurstöður (gervigreind' not in source
 
 
 def test_deterministic_finding_not_labelled_ai(tmp_path):

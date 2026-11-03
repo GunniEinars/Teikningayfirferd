@@ -79,7 +79,15 @@ for (const id of [
 }
 assert.ok(engine.includes("capabilities"), "engine capability contract");
 assert.ok(engine.includes('"review_assistant": True'), "review-assistant capability");
-assert.ok(engine.includes("ASSISTANT_VERSION = \"1.2.0\""), "assistant version");
+assert.ok(engine.includes("ASSISTANT_VERSION = \"1.3.0\""), "assistant version");
+assert.ok(
+  engine.includes('"english_question_variants": True'),
+  "English question variants capability",
+);
+assert.ok(
+  engine.includes('"short_selected_record_followups": True'),
+  "short selected-record follow-up capability",
+);
 assert.ok(engine.includes('"selected_record_context": True'), "selected-record context capability");
 assert.ok(engine.includes("ASSISTANT_CONTEXT_VERSION = \"1.0.0\""), "context contract version");
 assert.ok(engine.includes("def validate_context("), "engine context validator");
