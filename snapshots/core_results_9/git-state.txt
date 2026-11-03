@@ -1,0 +1,11 @@
+﻿Authoritative root: C:\Users\goe\Build\Formatting\Yfirferð teikninga númera sniða
+Task: CORE-RESULTS-9 finding evidence native acceptance
+Date: 2026-11-02
+Branch: review/stage3-source-freeze-2026-10-23
+HEAD: 6a6af04ba2c57e95b5e8406fbf81eb3c27acf472
+Tree: b8b0dd90e8b37ae667f472a9f799f1996a96db0a
+Tracked modifications at final capture: 21 (all pre-existed; this task edited four already-modified documentation files)
+Untracked entries at final capture: 190, of which 13 are this task's report/snapshot evidence; 177 pre-existed
+Production data (%LOCALAPPDATA%\Teikningayfirferd) was not accessed.
+No pre-existing report, snapshot, fixture or source was deleted or rewritten.
+No commit, reset, clean, stash, checkout, tag or push was performed by this task.

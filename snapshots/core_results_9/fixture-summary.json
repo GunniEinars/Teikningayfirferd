@@ -1,0 +1,90 @@
+{
+  "fixture": "CORE-RESULTS-9 isolated synthetic production-pipeline fixture",
+  "date": "2026-11-02",
+  "generator": "snapshots/core_results_9/tools/build_fixture.py",
+  "isolation": "disposable %TEMP% root; no installed or production data",
+  "pdf_generation": "PyMuPDF synthetic sheets via tests._core_q5_fixture builders",
+  "pipeline": [
+    "ProcessingController.start_run",
+    "IndexingController.index_run",
+    "DetectionController.detect with Config.native_dimension_comparison_enabled = true"
+  ],
+  "review_write": "bim_engine.review_mutation.apply_review (visual_finding, accepted)",
+  "project_count": 2,
+  "project_a": {
+    "findings": 2,
+    "reviewed_findings": 1,
+    "cross_project_isolation_target": false,
+    "all_findings": [
+      {
+        "ordinal": 1,
+        "review_status": "accepted",
+        "review_revision": 1,
+        "review_note_present": true,
+        "reviewed_by_present": true,
+        "machine_stale": false,
+        "source_pdf_available": true,
+        "target_pdf_available": true,
+        "source_location_status": "approximate",
+        "target_location_status": "approximate",
+        "source_has_point": true,
+        "target_has_point": true,
+        "source_has_rect": false,
+        "target_has_rect": false,
+        "source_locations": 1,
+        "target_locations": 2,
+        "target_references": 1
+      },
+      {
+        "ordinal": 2,
+        "review_status": "unreviewed",
+        "review_revision": 0,
+        "review_note_present": false,
+        "reviewed_by_present": false,
+        "machine_stale": false,
+        "source_pdf_available": true,
+        "target_pdf_available": true,
+        "source_location_status": "approximate",
+        "target_location_status": "approximate",
+        "source_has_point": true,
+        "target_has_point": true,
+        "source_has_rect": false,
+        "target_has_rect": false,
+        "source_locations": 1,
+        "target_locations": 2,
+        "target_references": 1
+      }
+    ]
+  },
+  "project_b": {
+    "findings": 1,
+    "reviewed_findings": 0,
+    "cross_project_isolation_target": true,
+    "all_findings": [
+      {
+        "ordinal": 1,
+        "review_status": "unreviewed",
+        "review_revision": 0,
+        "review_note_present": false,
+        "reviewed_by_present": false,
+        "machine_stale": false,
+        "source_pdf_available": true,
+        "target_pdf_available": true,
+        "source_location_status": "approximate",
+        "target_location_status": "approximate",
+        "source_has_point": true,
+        "target_has_point": true,
+        "source_has_rect": false,
+        "target_has_rect": false,
+        "source_locations": 1,
+        "target_locations": 2,
+        "target_references": 1
+      }
+    ]
+  },
+  "notes": [
+    "Every finding was produced by the production comparison/detection path; no finding row was hand-seeded.",
+    "The contract exposes native point anchors, not verified bounding boxes, for these V1 native findings.",
+    "No OCR, VLM, provider, model, network or installed-data path was used."
+  ]
+}

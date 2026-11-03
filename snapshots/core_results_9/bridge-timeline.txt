@@ -1,0 +1,31 @@
+﻿CORE-RESULTS-9 native bridge timeline (sanitized)
+Date: 2026-11-02
+Environment: actual Tauri/WebView2 source development app (debug), isolated synthetic fixture
+
+Observed assistant bridge child:
+  process name:      python3.12.exe
+  parent name:       bim-teikningar.exe
+  parent path:       <bim-target debug build>
+  command kind:      review-assistant
+  data dir:          <project-A engine data dir>
+  run id:            <project-A run>
+  question:          <redacted>
+  project id:        <project-A>
+  context-json:      {kind:"finding", finding_kind:"visual_finding", finding_id:1,
+                      project_id:<project-A>, run_id:<project-A run>}
+  observed lifetime: within the 1.44 s UI ask->answer window
+
+This proves the native shell spawned the Python bridge with the exact
+selected-finding context; the answer content was produced by the engine
+contract, not by the WebView.
+
+The read-only projections (review-contract, run-status, visual-status,
+ocr-status, view-references) and resolve-file/read-source-pdf were exercised by
+the same UI run, as shown by the populated Results contract, run pill, evidence
+navigation and painted PDF panes. This sampler captured only the assistant child
+by timing; the other children are short-lived and were not individually logged.
+
+No process command line, project id, drawing identifier, answer text or drawing
+content is stored above. The host could not assign bridge children to the
+crash-cleanup job object (Win32 Access is denied, os error 5); the children ran
+normally and this is an environment limitation recorded by earlier slices.

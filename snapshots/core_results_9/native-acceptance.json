@@ -1,0 +1,199 @@
+{
+  "task": "CORE-RESULTS-9 finding evidence native acceptance",
+  "environment": "actual Tauri/WebView2 source development app (debug), CDP via Playwright",
+  "fixture": {
+    "project_count": 2,
+    "project_a_findings": 2,
+    "project_b_findings": 1,
+    "evidence_geometry": "native point anchors (no verified bounding boxes)"
+  },
+  "journeys": {
+    "results-initialization": {
+      "pass": true,
+      "findings": 2,
+      "comparisons": 2,
+      "expectedFindings": 2,
+      "runPillMatches": true,
+      "activeNav": "Niðurstöður"
+    },
+    "finding-a1-accepted-marked-evidence": {
+      "pass": true,
+      "row": {
+        "statusCell": "<synthetic-status>",
+        "sourceCell": "<synthetic-drawing>",
+        "targetCell": "<synthetic-drawing>",
+        "runPillMatches": true
+      },
+      "panes": [
+        {
+          "canvasW": 242,
+          "canvasH": 171,
+          "markers": 1,
+          "markersInsideStage": true,
+          "pageInput": "1",
+          "navLabelsCount": 2,
+          "locationBadge": "badge loc-approximate"
+        },
+        {
+          "canvasW": 242,
+          "canvasH": 171,
+          "markers": 1,
+          "markersInsideStage": true,
+          "pageInput": "1",
+          "navLabelsCount": 2,
+          "locationBadge": "badge loc-approximate"
+        }
+      ],
+      "labels": {
+        "sourceDrawing": true,
+        "targetDrawing": true,
+        "sourceRelPath": true,
+        "targetRelPath": true,
+        "sourcePage": true,
+        "targetPage": true
+      },
+      "detail": {
+        "detailTitle": "<synthetic-finding-title>",
+        "activeItemId": "#1",
+        "activeItemKeyPresent": true,
+        "statusAccepted": true,
+        "statusUnreviewed": false,
+        "reviewerLine": true,
+        "revisionLine": true,
+        "noteLine": true,
+        "provenanceOrigin": true,
+        "sourcePageUidShown": true,
+        "detailChars": 2937
+      }
+    },
+    "contextual-evidence-question": {
+      "pass": true,
+      "selectedRow": true,
+      "answerMs": 1451,
+      "answerChars": 1628,
+      "chip": "Samhengi: athugasemd #1",
+      "openFindingLink": true,
+      "mentionsRecordedSource": true,
+      "mentionsRecordedTarget": true,
+      "mentionsSourcePage": true,
+      "mentionsTargetPage": true,
+      "mentionsRecordedEvidenceNotice": true,
+      "mentionsOtherFindingDrawing": false
+    },
+    "assistant-open-finding": {
+      "pass": true,
+      "clicked": true,
+      "activeItemId": "#1",
+      "detailTitleMatchesRow": true
+    },
+    "switch-finding-a2": {
+      "pass": true,
+      "statusUnreviewed": true,
+      "reviewerLine": false,
+      "noteLine": false,
+      "sourcePageUidShown": true,
+      "labels": {
+        "sourceDrawing": true,
+        "targetDrawing": true,
+        "sourceRelPath": true,
+        "targetRelPath": true,
+        "sourcePage": true,
+        "targetPage": true
+      },
+      "previousFindingDrawingAbsent": true,
+      "panes": [
+        {
+          "canvasW": 242,
+          "canvasH": 171,
+          "markers": 1
+        },
+        {
+          "canvasW": 242,
+          "canvasH": 171,
+          "markers": 1
+        }
+      ]
+    },
+    "switch-project-b-isolation": {
+      "pass": true,
+      "row": {
+        "statusCell": "<synthetic-status>",
+        "sourceCell": "<synthetic-drawing>",
+        "runPillMatches": true
+      },
+      "labels": {
+        "sourceDrawing": true,
+        "targetDrawing": true,
+        "sourceRelPath": true,
+        "targetRelPath": true,
+        "sourcePage": true,
+        "targetPage": true
+      },
+      "sourcePageUidShown": true,
+      "projectADrawingAbsent": true,
+      "panes": [
+        {
+          "canvasW": 242,
+          "canvasH": 171,
+          "markers": 1
+        },
+        {
+          "canvasW": 242,
+          "canvasH": 171,
+          "markers": 1
+        }
+      ]
+    },
+    "contextual-question-project-b": {
+      "pass": true,
+      "selectedRow": true,
+      "answerMs": 1337,
+      "answerChars": 1630,
+      "chip": "Samhengi: athugasemd #1",
+      "mentionsRecordedSource": true,
+      "mentionsRecordedTarget": true,
+      "mentionsSourcePage": true,
+      "mentionsTargetPage": true,
+      "projectADrawingAbsent": true
+    },
+    "contract-refresh-and-return": {
+      "pass": true,
+      "row": {
+        "statusCell": "<synthetic-status>",
+        "runPillMatches": true
+      },
+      "labels": {
+        "sourceDrawing": true,
+        "targetDrawing": true,
+        "sourceRelPath": true,
+        "targetRelPath": true,
+        "sourcePage": true,
+        "targetPage": true
+      },
+      "projectBDrawingAbsent": true,
+      "detail": {
+        "detailTitle": "<synthetic-finding-title>",
+        "activeItemId": "#1",
+        "activeItemKeyPresent": true,
+        "statusAccepted": true,
+        "statusUnreviewed": false,
+        "reviewerLine": true,
+        "revisionLine": true,
+        "noteLine": true,
+        "provenanceOrigin": true,
+        "sourcePageUidShown": true,
+        "detailChars": 2937
+      }
+    }
+  },
+  "diagnostics": {
+    "console": [],
+    "pageErrors": [],
+    "requestFailures": [],
+    "counts": {
+      "console": 0,
+      "pageErrors": 0,
+      "requestFailures": 0
+    }
+  }
+}
