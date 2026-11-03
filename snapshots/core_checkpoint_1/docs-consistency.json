@@ -1,0 +1,122 @@
+{
+  "increment": "CORE-CHECKPOINT-1",
+  "generated_at_utc": "2026-11-03T08:10:00Z",
+  "scope": "Documentation consistency review of the working tree and the committed CORE-Q11/Q12 state",
+  "issues": [
+    {
+      "id": "DOC-1",
+      "severity": "high",
+      "status": "confirmed-defect",
+      "file": "CHANGELOG.md",
+      "line": 491,
+      "current": "On the real 44-sheet set all 13 comparisons had this shape: ... 15/15 observation view keys",
+      "evidence": "HEAD records 13/13; CORE_Q7_COMPARISON_RELATIONSHIP_TRUTH_RESULT.md records 13 comparisons and 13 observation view keys; CORE-Q10/Q11/Q12 all reproduce 13 equal type-level comparisons.",
+      "correction": "Restore `13/13 observation view keys` in the CORE-Q7 entry."
+    },
+    {
+      "id": "DOC-2",
+      "severity": "high",
+      "status": "confirmed-defect",
+      "file": "CHANGELOG.md",
+      "line": 1012,
+      "current": "Causes: G (task not appropriate) 15/15",
+      "evidence": "The same WP4B entry says the forensic analysis covered all 13 unique WP4A proposals; HEAD records 13/13.",
+      "correction": "Restore `13/13`."
+    },
+    {
+      "id": "DOC-3",
+      "severity": "medium",
+      "status": "confirmed-unintended-encoding",
+      "file": "README.md, TESTING.md, CHANGELOG.md",
+      "line": 1,
+      "current": "UTF-8 BOM present at the first byte of each file",
+      "evidence": "HEAD begins with `# Teikningayfirferð`, `# TESTING` and `# CHANGELOG` without BOM; the uncommitted diff changes only line 1 to an invisible BOM plus the same text.",
+      "correction": "Remove the BOM from all three files before the documentation checkpoint. Do not stage the line-1 BOM hunks as part of an increment."
+    },
+    {
+      "id": "DOC-4",
+      "severity": "low",
+      "status": "confirmed-unintended-whitespace",
+      "file": "ARCHITECTURE.md and CHANGELOG.md",
+      "line": "ARCHITECTURE.md ~455 and ~549; CHANGELOG.md ~123",
+      "current": "One or two extra blank lines around the committed CORE-Q11/Q12 sections",
+      "evidence": "Whitespace-only hunks with no owning report; HEAD has the sections contiguous.",
+      "correction": "Drop these whitespace-only hunks or fold them into the documentation-truth commit. They must not be staged as feature documentation."
+    },
+    {
+      "id": "DOC-5",
+      "severity": "medium",
+      "status": "will-become-stale-on-Q8-Q9-checkpoint",
+      "file": "CORE_Q10_CANONICAL_GRID_GEOMETRY_RESULT.md",
+      "line": 393,
+      "current": "CORE-Q8/Q9 artifacts remain untracked and are ...",
+      "evidence": "This is a current-state claim. After the proposed CORE-Q8 and CORE-Q9 checkpoints it is false.",
+      "correction": "Change to state that the CORE-Q8/Q9 artifacts are preserved in their local evidence checkpoints; keep the historical fact that they were untracked at the time of CORE-Q10."
+    },
+    {
+      "id": "DOC-6",
+      "severity": "medium",
+      "status": "documentation-map-gap",
+      "file": "README.md",
+      "line": "documentation map (~344-390)",
+      "current": "The map links CORE-AI-4..8 and CORE-RESULTS-9 but not CORE-AI-1/2/3, CORE-Q8/Q9 or the committed CORE-Q10/Q11/Q12 records.",
+      "evidence": "The reports exist in the working tree (AI-1..3, Q8/Q9) or are committed (Q10/Q11/Q12), but the entry-point map is incomplete.",
+      "correction": "Add concise map entries when the corresponding checkpoint is committed. Do not add them before the files exist in Git."
+    },
+    {
+      "id": "DOC-7",
+      "severity": "medium",
+      "status": "documentation-gate-gap",
+      "file": "AGENTS.md, CHANGELOG.md, TESTING.md",
+      "line": "AGENTS.md CORE record section; CHANGELOG top; TESTING.md evidence table",
+      "current": "No CORE-AI-1..4 and no CORE-Q8/Q9 status entries or test rows; CORE-AI-5..8 and CORE-RESULTS-9/CORE-REPORTS-1 are present only as uncommitted additions.",
+      "evidence": "The repository documentation gate requires a current record for behavioural/version changes. AI-1..4 and Q8/Q9 are read-only/evaluation evidence, but their reports and tests are still unreachable from the canonical indexes.",
+      "correction": "Add evidence-only entries and the Q8 test command/row in a bounded documentation checkpoint. Do not represent them as production behaviour changes."
+    },
+    {
+      "id": "DOC-8",
+      "severity": "blocker-for-AI-2-AI-3",
+      "status": "confidentiality-review-required",
+      "file": "snapshots/core_ai_2/benchmark_manifest.json, snapshots/core_ai_2/task_selection_analysis.json",
+      "line": "whole files",
+      "current": "The CORE-AI-2 report explicitly says these files contain local-only evaluation rows that may include drawing-derived identifiers and says: Do not commit or push client drawing content.",
+      "evidence": "CORE_AI_2_NEXT_GENERATION_LOCAL_MODEL_QUALIFICATION.md line 590; both files contain local absolute crop paths and real-looking sheet identifiers such as c50137.",
+      "correction": "Do not commit these two files as-is. Sanitize them to stable aliases and remove local paths, or record an explicit owner decision to keep them outside Git. The CORE-AI-2 checkpoint is blocked until this is resolved."
+    },
+    {
+      "id": "DOC-9",
+      "severity": "high",
+      "status": "sanitization-inconsistency",
+      "file": "snapshots/core_ai_3/README.md and snapshots/core_ai_3/wp3_qwen35_*.json, classification_qwen35_*.json",
+      "line": "README lines 5-8; case_id fields",
+      "current": "The snapshot README says client drawing identifiers are replaced by DWG-xxx aliases and absolute paths by placeholders, but the README still contains `C:\\Users\\goe\\...` and several case_id values contain `c50137`.",
+      "evidence": "Direct source scan of the named files.",
+      "correction": "Reconcile the sanitization claim with the files: either apply the DWG/placeholder transformation to the remaining case_id and path fields or qualify the claim. The CORE-AI-3 checkpoint should not be committed until this is resolved."
+    },
+    {
+      "id": "DOC-10",
+      "severity": "low",
+      "status": "historical-inconsistency",
+      "file": "CORE_AI_4_RESULTS_CHAT_INTEGRATION_BASELINE.md",
+      "line": 58,
+      "current": "Tracked diff: none",
+      "evidence": "CORE-AI-5 records that the actual AI-5 start state already had the CORE-AI-4 ARCHITECTURE/README documentation corrections. This is a historical snapshot statement, not a current source claim.",
+      "correction": "No source change required. If the report is committed, preserve it as the historical record; the AI-5 report already documents the discrepancy."
+    },
+    {
+      "id": "DOC-11",
+      "severity": "low",
+      "status": "historical-version-note",
+      "file": "CORE_Q7_COMPARISON_RELATIONSHIP_TRUTH_RESULT.md, CORE_Q8_..., CORE_Q9_...",
+      "line": "version sections",
+      "current": "These records say CONTRACT_VERSION 1.32.0; the working tree is 1.32.1 (CORE-REPORTS-1).",
+      "evidence": "Historical records correctly describe the version at the time of their slice. Canonical ARCHITECTURE/AGENTS/README now state 1.32.1.",
+      "correction": "Do not rewrite historical records. Ensure the canonical current-state documents carry 1.32.1 and the Q7 test update is committed with CORE-REPORTS-1."
+    }
+  ],
+  "clean_checks": [
+    "No stale CORE-Q11/Q12 behavioural claim was found in the canonical current-state documentation.",
+    "No uncommitted change touches a CORE-Q11/Q12 production module (grid_axes.py or grid_correspondence.py).",
+    "The committed CORE-Q11/Q12 tests still pass with the working tree."
+  ]
+}

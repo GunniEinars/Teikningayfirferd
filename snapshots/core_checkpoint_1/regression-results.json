@@ -1,0 +1,108 @@
+{
+  "increment": "CORE-CHECKPOINT-1",
+  "generated_at_utc": "2026-11-03T08:10:00Z",
+  "scope": "Focused integration regression on the combined uncommitted CORE-AI / Results / CORE-REPORTS working tree at HEAD 49645247f4a4726968fff167f484dff89c61cfbf",
+  "environment": {
+    "python": "3.12.10",
+    "pytest": "9.1.1",
+    "node": "v24.12.0",
+    "npm": "11.6.2",
+    "cargo": "1.97.1 (c980f4866 2026-06-30)",
+    "network_or_provider": "none",
+    "installed_data": "not read or written",
+    "fixtures": "tmp_path / isolated synthetic roots only"
+  },
+  "commands": [
+    {
+      "id": "python-focused",
+      "cwd": "bim_review_engine",
+      "command": "python -m pytest tests/test_core_ai_6_context_assistant.py tests/test_core_reports_1_consistency.py tests/test_core_q8_detection_qualification.py tests/test_wp6_review_assistant.py tests/test_core_q7_comparison_relationship_truth.py tests/test_stage4b_p1_provenance.py tests/test_phase23_release_integration.py tests/test_core_q10_grid_axes.py tests/test_core_q12_grid_correspondence.py tests/test_core_q12_reconciliation.py tests/test_phase5d_report.py tests/test_reporting.py tests/test_report_export_honesty.py tests/test_pdf_template.py tests/test_phase27_pdf_localization.py tests/test_core3bp_pdf_truth.py -q",
+      "outcome": "passed",
+      "observed": "292 passed in 176.85s",
+      "covers": [
+        "CORE-AI-6 deterministic selected-record context and real bridge subprocess",
+        "CORE-REPORTS-1 report truth and current/stale separation",
+        "CORE-Q8 synthetic detection/refusal matrix",
+        "WP6 assistant regression",
+        "CORE-Q7 relationship truth with CONTRACT_VERSION 1.32.1",
+        "CORE-Q10 grid classification",
+        "CORE-Q12 correspondence and reconciliation",
+        "reporting, PDF template, localization and CORE 3B-P PDF truth"
+      ]
+    },
+    {
+      "id": "python-q11-package",
+      "cwd": "repository root",
+      "command": "python -m pytest snapshots/core_q11/tests -q",
+      "outcome": "passed",
+      "observed": "17 passed in 0.19s",
+      "covers": [
+        "committed CORE-Q11 readiness package remains compatible with the working tree"
+      ]
+    },
+    {
+      "id": "desktop-contracts",
+      "cwd": "desktop",
+      "command": "npm run typecheck; npm run test:layout; npm run test:assistant; npm run test:assistant-context; npm run test:assistant-state; npm run test:analysis; npm run test:analysis-copy; npm run test:localization; npm run test:review-status; npm run test:review-list; npm run test:wizard; npm run test:state",
+      "outcome": "passed",
+      "observed": "typecheck passed; 131/131 layout checks; all assistant/context/state/analysis/localization/review/wizard contract scripts passed",
+      "covers": [
+        "TypeScript compilation of the combined frontend",
+        "CORE-AI-6/AI-7/AI-8 Results contract assertions",
+        "selected-record navigation contract",
+        "existing Results/review/analysis contracts"
+      ]
+    },
+    {
+      "id": "desktop-browser",
+      "cwd": "desktop",
+      "command": "npm run build; npm run test:layout:browser",
+      "outcome": "failed-known-baseline",
+      "observed": "25 passed / 3 failed; all four navigation-restore cases passed; the three failures are the pre-existing `verkefni` closed-details audit cases at 1600x900, 1366x768 and 1180x720; 1920x1080 verkefni passed",
+      "covers": [
+        "rendered Results navigation, project, review and assistant state",
+        "CORE-AI-6R navigation-restore correction",
+        "CORE-AI-7/AI-8 Results interactions"
+      ],
+      "notes": [
+        "The three failures match the limitation recorded by CORE-AI-6R, CORE-AI-7 and CORE-AI-8.",
+        "The HEAD-baseline reproduction of these three harness failures was not independently rerun in this increment; the earlier reports record it.",
+        "They are test-harness visibility defects for controls inside closed <details>, not an application regression introduced by the uncommitted work."
+      ]
+    },
+    {
+      "id": "rust",
+      "cwd": "desktop/src-tauri",
+      "command": "$env:PATH=\"C:\\msys64\\mingw64\\bin;$env:PATH\"; cargo test",
+      "outcome": "passed",
+      "observed": "170 unit passed, 1 ignored; 3 integration passed; 0 failed",
+      "covers": [
+        "ask_review optional context transport and project/run refusal",
+        "existing Tauri command, authorization, job, path and lifecycle contracts"
+      ]
+    }
+  ],
+  "summary": {
+    "focused_python_passed": 292,
+    "q11_package_passed": 17,
+    "rust_unit_passed": 170,
+    "rust_integration_passed": 3,
+    "rust_ignored": 1,
+    "desktop_typecheck": "passed",
+    "desktop_layout_checks": "131/131",
+    "browser_cases_passed": 25,
+    "browser_cases_failed_known_baseline": 3,
+    "production_source_changed_by_this_increment": false
+  },
+  "not_run": [
+    "complete single-process Python suite (the unresolved long-lived CPython access violation is unchanged)",
+    "installed / frozen GUI",
+    "native Save As in the installed application",
+    "new Tauri/WebView2 CDP journey in this increment",
+    "provider, OCR model, VLM, installer, release or production-data path"
+  ],
+  "interpretation": {
+    "proven": "The combined working tree passes the focused Python, Q11 package, desktop contract and Rust suites; the three browser failures are the previously documented harness limitation.",
+    "not_proven": "This is not a full-suite pass, not an independent review and not an installed-release acceptance."
+  }
+}

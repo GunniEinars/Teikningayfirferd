@@ -1,0 +1,344 @@
+{
+  "increment": "CORE-CHECKPOINT-1",
+  "generated_at_utc": "2026-11-03T08:10:00Z",
+  "principle": "Smallest dependency-correct local checkpoints. No checkpoint is created in this increment.",
+  "shared_file_rules": [
+    "Stage shared Markdown files by hunk, never by whole file.",
+    "README/TESTING/CHANGELOG/AGENTS/ARCHITECTURE currently carry several increments in one working-tree file. Use `git add -p` and split the displayed hunk when a single hunk mixes increments.",
+    "Do not stage the line-1 BOM hunks, the stray whitespace-only hunks, or the two erroneous 15/15 CHANGELOG edits as part of any feature checkpoint.",
+    "Run the checkpoint's relevant tests from a clean checkout of the staged tree before committing. The full combined tree has been tested, but an intermediate commit tree has not been executed in this read-only increment."
+  ],
+  "checkpoints": [
+    {
+      "id": "C0",
+      "title": "docs: restore historical counts and remove unintended encoding/whitespace edits",
+      "type": "documentation-truth",
+      "status": "ready",
+      "depends_on": [],
+      "owns": [],
+      "shared_hunks": [
+        "CHANGELOG.md: restore 13/13 at the two current 15/15 lines (DOC-1, DOC-2)",
+        "CHANGELOG.md/README.md/TESTING.md: remove the line-1 BOM (DOC-3)",
+        "ARCHITECTURE.md/CHANGELOG.md: drop the extra blank-line hunks (DOC-4)"
+      ],
+      "exclude": [
+        "all increment documentation blocks and links",
+        "all production source and tests"
+      ],
+      "verification": [
+        "git diff --cached shows only the six documented correction hunks",
+        "no source file is staged"
+      ]
+    },
+    {
+      "id": "C1",
+      "title": "CORE-Q8: record real engineering detection qualification",
+      "type": "evidence-and-test",
+      "status": "ready",
+      "depends_on": [],
+      "owner_sets": ["CORE-Q8"],
+      "path_count": 15,
+      "explicit_paths": [
+        "CORE_Q8_REAL_ENGINEERING_DETECTION_QUALIFICATION.md",
+        "bim_review_engine/tests/test_core_q8_detection_qualification.py",
+        "bim_review_engine/tests/_core_q8_fixture.py",
+        "snapshots/core_q8/**"
+      ],
+      "shared_hunks": [],
+      "verification": [
+        "python -m pytest tests/test_core_q8_detection_qualification.py -q",
+        "No production source is staged; HEAD tree is unchanged by this commit"
+      ]
+    },
+    {
+      "id": "C2",
+      "title": "CORE-Q9: record verified grid-span subject association; update Q10 current-state wording",
+      "type": "evidence",
+      "status": "ready",
+      "depends_on": ["C1"],
+      "owner_sets": ["CORE-Q9"],
+      "path_count": 9,
+      "explicit_paths": [
+        "CORE_Q9_GRID_SPAN_SUBJECT_ASSOCIATION_RESULT.md",
+        "snapshots/core_q9/**"
+      ],
+      "shared_hunks": [
+        "CORE_Q10_CANONICAL_GRID_GEOMETRY_RESULT.md line 393: change the current-state 'remain untracked' claim to the preserved-evidence wording (DOC-5)"
+      ],
+      "verification": [
+        "No tests are added by Q9; the committed CORE-Q10/Q11/Q12 tests remain the regression guard"
+      ]
+    },
+    {
+      "id": "C3",
+      "title": "CORE-AI-1: record local VLM value assessment",
+      "type": "evaluation-evidence",
+      "status": "ready",
+      "depends_on": ["C1"],
+      "owner_sets": ["CORE-AI-1"],
+      "path_count": 24,
+      "explicit_paths": [
+        "CORE_AI_1_LOCAL_VLM_VALUE_ASSESSMENT.md",
+        "snapshots/core_ai_1/**"
+      ],
+      "shared_hunks": [],
+      "confidentiality_check": "AI-1 reports its sanitization transformation; the snapshot scan found no drawing-derived identifiers.",
+      "verification": [
+        "No production source or test is added",
+        "The CI-1 references to the Q8 synthetic matrix resolve because C1 is already committed"
+      ]
+    },
+    {
+      "id": "C4",
+      "title": "CORE-AI-6 + CORE-AI-6R: selected-record Results context and browser/navigation correction",
+      "type": "production",
+      "status": "ready",
+      "depends_on": ["C3"],
+      "owner_sets": ["CORE-AI-6", "CORE-AI-6R"],
+      "path_count": 33,
+      "non_shared_paths": [
+        "CORE_AI_6_CONTEXT_AWARE_RESULTS_ASSISTANT_RESULT.md",
+        "CORE_AI_6R_BROWSER_NAVIGATION_ACCEPTANCE.md",
+        "snapshots/core_ai_6/**",
+        "snapshots/core_ai_6r/**",
+        "bim_review_engine/bim_engine/review_assistant.py",
+        "bim_review_engine/tests/test_core_ai_6_context_assistant.py",
+        "bim_review_engine/tests/test_wp6_review_assistant.py",
+        "desktop/bridge/bim_bridge.py",
+        "desktop/src-tauri/src/commands.rs",
+        "desktop/src/api.ts",
+        "desktop/src/assistant_context.ts",
+        "desktop/src/assistant_state.ts",
+        "desktop/src/types.ts",
+        "desktop/src/styles/components.css",
+        "desktop/package.json",
+        "desktop/scripts/assistant_contract_test.mjs",
+        "desktop/scripts/assistant_context_test.mjs",
+        "desktop/scripts/assistant_state_test.mjs",
+        "build_release.ps1",
+        "BUILD.md"
+      ],
+      "shared_hunks": [
+        "AGENTS.md: CORE-AI-6 and CORE-AI-6R paragraphs only",
+        "ARCHITECTURE.md: section 12.2 heading, selected-record-context paragraph, CORE-AI-6R paragraph, and the 'no model/provider/network' paragraph (the latter mentions AI-5 evidence but is the AI-6 architecture statement)",
+        "README.md: AI-6 and AI-6R documentation-map links only; do not stage the combined assistant product row yet",
+        "TESTING.md: AI-6 and AI-6R table rows and section 1.0q only",
+        "CHANGELOG.md: CORE-AI-6 and CORE-AI-6R sections only",
+        "desktop/src/i18n.ts: assistant context strings only (not loadPrompt or runChanged)",
+        "desktop/src/views/nidurstodur.ts: context state, selection handler, renderContext, comparison selected state and openComparisonDetail context only; exclude WeakMap/projectionRunIsCurrent/explicit-load and AI-8 guards",
+        "desktop/scripts/layout_contract_test.mjs: the selection-handler regex hunk only; exclude AI-7 and AI-8 test blocks"
+      ],
+      "verification": [
+        "python -m pytest tests/test_core_ai_6_context_assistant.py tests/test_wp6_review_assistant.py -q",
+        "cd desktop; npm run typecheck; npm run test:assistant; npm run test:assistant-context; npm run test:assistant-state; npm run test:layout",
+        "cargo test",
+        "The AI-6R browser correction is included in the same checkpoint because it fixes a confirmed AI-6 navigation-restore regression; the combined state is the tested state"
+      ]
+    },
+    {
+      "id": "C5",
+      "title": "CORE-AI-7: reuse evidence projections and make the DEV dimension inspector explicit-load",
+      "type": "production",
+      "status": "ready",
+      "depends_on": ["C4"],
+      "owner_sets": ["CORE-AI-7"],
+      "path_count": 13,
+      "non_shared_paths": [
+        "CORE_AI_7_RESULTS_BRIDGE_RESPONSIVENESS_RESULT.md",
+        "snapshots/core_ai_7/**"
+      ],
+      "shared_hunks": [
+        "desktop/src/views/nidurstodur.ts: inspectorSectionsByContract WeakMap, inspectorSectionsFor, mountNidurstodur section reuse, dimensionEvidenceSection(contract) and viewReferenceSection(contract) signatures, and the explicit-load replacement only",
+        "desktop/src/i18n.ts: results.dimension.loadPrompt only",
+        "desktop/scripts/layout_contract_test.mjs: the CORE-AI-7 reuse and explicit-load checks only",
+        "AGENTS.md: CORE-AI-7 paragraph",
+        "ARCHITECTURE.md: CORE-AI-7 paragraph",
+        "README.md: CORE-AI-7 documentation-map link",
+        "TESTING.md: CORE-AI-7 table row and section 1.0r",
+        "CHANGELOG.md: CORE-AI-7 section"
+      ],
+      "exclude": [
+        "projectionRunIsCurrent function and its guards (C6/AI-8)",
+        "results.projection.runChanged (C6/AI-8)"
+      ],
+      "verification": [
+        "cd desktop; npm run typecheck; npm run test:layout; npm run test:layout:browser",
+        "python -m pytest tests/test_core_ai_6_context_assistant.py -q"
+      ]
+    },
+    {
+      "id": "C6",
+      "title": "CORE-AI-8: bind evidence projections to the contract run and qualify concurrency",
+      "type": "production-and-qualification",
+      "status": "ready",
+      "depends_on": ["C5"],
+      "owner_sets": ["CORE-AI-8"],
+      "path_count": 16,
+      "non_shared_paths": [
+        "CORE_AI_8_RESULTS_BRIDGE_CONCURRENCY_QUALIFICATION.md",
+        "snapshots/core_ai_8/**"
+      ],
+      "shared_hunks": [
+        "desktop/src/views/nidurstodur.ts: projectionRunIsCurrent plus the pre-call and post-response guards in both evidence sections only",
+        "desktop/src/i18n.ts: results.projection.runChanged only",
+        "desktop/scripts/layout_contract_test.mjs: the CORE-AI-8 guard block only",
+        "AGENTS.md: CORE-AI-8 paragraph",
+        "ARCHITECTURE.md: CORE-AI-8 paragraph",
+        "README.md: CORE-AI-8 documentation-map link",
+        "TESTING.md: CORE-AI-8 table row and section 1.0s",
+        "CHANGELOG.md: CORE-AI-8 section"
+      ],
+      "verification": [
+        "node snapshots/core_ai_8/cache_safety_probe.mjs --out <tmp>",
+        "python snapshots/core_ai_8/bridge_concurrency_probe.py --rounds 5 --out <tmp>",
+        "desktop typecheck/layout and Rust tests"
+      ]
+    },
+    {
+      "id": "C7",
+      "title": "CORE-RESULTS-9: record finding-evidence native acceptance",
+      "type": "verification-evidence",
+      "status": "ready",
+      "depends_on": ["C4", "C6"],
+      "owner_sets": ["CORE-RESULTS-9"],
+      "path_count": 13,
+      "non_shared_paths": [
+        "CORE_RESULTS_9_FINDING_EVIDENCE_NATIVE_ACCEPTANCE.md",
+        "snapshots/core_results_9/**"
+      ],
+      "shared_hunks": [
+        "AGENTS.md: CORE-RESULTS-9 paragraph",
+        "README.md: CORE-RESULTS-9 documentation-map link and the combined assistant product row (now safe because AI-6/6R/7/8 are committed)",
+        "TESTING.md: CORE-RESULTS-9 table row and section 1.0t",
+        "CHANGELOG.md: CORE-RESULTS-9 section"
+      ],
+      "verification": [
+        "No production source is staged",
+        "The report's native journeys are evidence from the prior acceptance; they are not rerun in this checkpoint"
+      ]
+    },
+    {
+      "id": "C8",
+      "title": "CORE-REPORTS-1: PDF reporting truth corrections and native export acceptance",
+      "type": "production",
+      "status": "ready",
+      "depends_on": ["C7"],
+      "owner_sets": ["CORE-REPORTS-1"],
+      "path_count": 89,
+      "shared_hunks": [
+        "AGENTS.md: CORE-REPORTS-1 paragraph",
+        "ARCHITECTURE.md: new section 26 and the report-pipeline/contract-version correction hunks",
+        "README.md: PDF reporting product row",
+        "TESTING.md: CORE-REPORTS-1 table row and section 1.0u",
+        "CHANGELOG.md: CORE-REPORTS-1 section"
+      ],
+      "explicit_paths": [
+        "CORE_REPORTS_1_PDF_REPORTING_ACCEPTANCE.md",
+        "snapshots/core_reports_1/**",
+        "bim_review_engine/bim_engine/report_pdf.py",
+        "bim_review_engine/bim_engine/review_contract.py",
+        "bim_review_engine/tests/test_core_reports_1_consistency.py",
+        "bim_review_engine/tests/test_core_q7_comparison_relationship_truth.py",
+        "bim_review_engine/tests/test_phase23_release_integration.py",
+        "bim_review_engine/tests/test_stage4b_p1_provenance.py"
+      ],
+      "verification": [
+        "python -m pytest tests/test_core_reports_1_consistency.py tests/test_phase5d_report.py tests/test_reporting.py tests/test_report_export_honesty.py tests/test_pdf_template.py tests/test_phase27_pdf_localization.py tests/test_core3bp_pdf_truth.py tests/test_core_q7_comparison_relationship_truth.py -q",
+        "desktop contracts and Rust tests"
+      ],
+      "notes": [
+        "This checkpoint carries the 1.32.1 contract bump. It must precede the deferred CORE-AI-4 ARCHITECTURE contract-version hunk so that document is consistent.",
+        "The Q7 report remains historical at 1.32.0; only the current-state canonical documents and the Q7 test assertion move to 1.32.1."
+      ]
+    },
+    {
+      "id": "C9",
+      "title": "CORE-AI-2: next-generation local model qualification",
+      "type": "evaluation-evidence",
+      "status": "blocked",
+      "depends_on": ["C3"],
+      "owner_sets": ["CORE-AI-2"],
+      "path_count": 27,
+      "blocker": "DOC-8: snapshots/core_ai_2/benchmark_manifest.json and task_selection_analysis.json carry local crop paths and drawing-derived identifiers, and the report explicitly says do not commit them as-is.",
+      "required_action": "Sanitize to aliases/placeholders and rerun the snapshot consistency check, or record an explicit owner decision to keep those two files outside Git.",
+      "verification_after_unblock": [
+        "No client drawing identifier or local absolute path remains",
+        "The report's evidence index matches the committed file set"
+      ]
+    },
+    {
+      "id": "C10",
+      "title": "CORE-AI-3: Qwen3.5 local qualification",
+      "type": "evaluation-evidence",
+      "status": "blocked",
+      "depends_on": ["C9"],
+      "owner_sets": ["CORE-AI-3"],
+      "path_count": 30,
+      "blocker": "DOC-9: the snapshot README claims DWG-xxx/placeholder sanitization, but remaining case_id values contain c50137 and the README contains local absolute paths.",
+      "required_action": "Apply the claimed alias/placeholder transformation or qualify the claim; then verify the four files with drawing-derived identifiers.",
+      "verification_after_unblock": [
+        "Source scan finds no C50[0-9]{3} or local absolute path",
+        "The report's evidence index matches the committed file set"
+      ]
+    },
+    {
+      "id": "C11",
+      "title": "CORE-AI-4: Results/evidence/chat integration baseline",
+      "type": "evaluation-baseline",
+      "status": "blocked-by-C9-C10",
+      "depends_on": ["C3", "C8", "C10"],
+      "owner_sets": ["CORE-AI-4"],
+      "path_count": 7,
+      "shared_hunks": [
+        "README.md: CORE-AI-4 documentation-map link",
+        "ARCHITECTURE.md: the current contract-version/report-version correction (1.32.1 / 1.5.8) and the inventory-introduced-at-1.15.0 note"
+      ],
+      "notes": [
+        "C8 must be committed first so the ARCHITECTURE version is consistent.",
+        "The AI-4 report's historical 'Tracked diff: none' statement is preserved as a historical snapshot; the AI-5 report records the actual start state."
+      ]
+    },
+    {
+      "id": "C12",
+      "title": "CORE-AI-5: tool-augmented Results Q&A qualification",
+      "type": "evaluation-evidence",
+      "status": "blocked-by-C11",
+      "depends_on": ["C11"],
+      "owner_sets": ["CORE-AI-5"],
+      "path_count": 16,
+      "shared_hunks": [
+        "AGENTS.md: CORE-AI-5 paragraph",
+        "README.md: CORE-AI-5 documentation-map link",
+        "TESTING.md: the WP6 test-count correction (45 -> 50) that AI-5 records",
+        "CHANGELOG.md: CORE-AI-5 section"
+      ],
+      "notes": [
+        "The ARCHITECTURE no-model paragraph is staged in C4 because it is also the AI-6 architecture statement; do not duplicate it here."
+      ]
+    },
+    {
+      "id": "C13",
+      "title": "docs: complete the CORE-AI/Q evidence index",
+      "type": "documentation",
+      "status": "ready-after-C1-C12",
+      "depends_on": ["C1", "C2", "C3", "C9", "C10", "C11", "C12"],
+      "new_text_required": true,
+      "scope": [
+        "README.md: add CORE-AI-1/2/3, CORE-Q8/Q9 and CORE-Q10/Q11/Q12 map entries (DOC-6)",
+        "AGENTS.md/CHANGELOG.md: add short evidence-only records for CORE-AI-1..4 and CORE-Q8/Q9 (DOC-7)",
+        "TESTING.md: add the CORE-Q8 test command and the CORE-Q9 evidence-only note (DOC-7)",
+        "Confirm no BOM, stray whitespace or 15/15 count remains (DOC-1..DOC-4)"
+      ],
+      "notes": [
+        "This is a bounded documentation-only checkpoint. It must not change production source, tests or evidence."
+      ]
+    }
+  ],
+  "blocked_summary": [
+    "C9 CORE-AI-2 is blocked on evidence sanitization.",
+    "C10 CORE-AI-3 is blocked on evidence sanitization.",
+    "C11 CORE-AI-4 and C12 CORE-AI-5 follow the blocked evaluation evidence.",
+    "The production checkpoints C1-C8 are independent of those evidence blockers and can be reviewed first."
+  ]
+}
+

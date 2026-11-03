@@ -1,0 +1,2794 @@
+{
+    "generated_at_utc":  "2026-11-03T08:11:31.3735387Z",
+    "total":  300,
+    "by_status":  [
+                      {
+                          "status":  " M",
+                          "files":  26
+                      },
+                      {
+                          "status":  "??",
+                          "files":  274
+                      }
+                  ],
+    "items":  [
+                  {
+                      "path":  "AGENTS.md",
+                      "status":  " M",
+                      "owner":  "CORE-AI-5,CORE-AI-6,CORE-AI-6R,CORE-AI-7,CORE-AI-8,CORE-RESULTS-9,CORE-REPORTS-1",
+                      "role":  "documentation",
+                      "size":  111301,
+                      "sha256":  "622098578C8D70E5F0E2DF9C7B72F177D428EAF89483994EC7FAB943B38A09FE",
+                      "confidentiality":  "none",
+                      "added":  172,
+                      "deleted":  1,
+                      "shared_file":  true
+                  },
+                  {
+                      "path":  "ARCHITECTURE.md",
+                      "status":  " M",
+                      "owner":  "CORE-AI-4,CORE-AI-6,CORE-AI-6R,CORE-AI-7,CORE-AI-8,CORE-REPORTS-1",
+                      "role":  "documentation",
+                      "size":  210360,
+                      "sha256":  "B29C2A887E292FB272690F1F951805F7C20D4F0D4FCBD9F2EADB6BEF34782269",
+                      "confidentiality":  "none",
+                      "added":  155,
+                      "deleted":  8,
+                      "shared_file":  true
+                  },
+                  {
+                      "path":  "BUILD.md",
+                      "status":  " M",
+                      "owner":  "CORE-AI-6",
+                      "role":  "documentation",
+                      "size":  42253,
+                      "sha256":  "3337715048F2053888992B829C43F3F613AF85666F2E1B4A502A65849EF4C706",
+                      "confidentiality":  "none",
+                      "added":  8,
+                      "deleted":  5,
+                      "shared_file":  false
+                  },
+                  {
+                      "path":  "CHANGELOG.md",
+                      "status":  " M",
+                      "owner":  "CORE-AI-5,CORE-AI-6,CORE-AI-6R,CORE-AI-7,CORE-AI-8,CORE-RESULTS-9,CORE-REPORTS-1",
+                      "role":  "documentation",
+                      "size":  500877,
+                      "sha256":  "6DDE34388337366955B59A9BFD06A2F53815287F8725A36021484AFD6B1CADE7",
+                      "confidentiality":  "none",
+                      "added":  270,
+                      "deleted":  3,
+                      "shared_file":  true
+                  },
+                  {
+                      "path":  "README.md",
+                      "status":  " M",
+                      "owner":  "CORE-AI-4,CORE-AI-5,CORE-AI-6,CORE-AI-6R,CORE-AI-7,CORE-AI-8,CORE-RESULTS-9,CORE-REPORTS-1",
+                      "role":  "documentation",
+                      "size":  100988,
+                      "sha256":  "54528CB1A2F811F26C5E5D366BA629BBDBF8231ED9D4F61F252CFC22F5B34094",
+                      "confidentiality":  "none",
+                      "added":  51,
+                      "deleted":  3,
+                      "shared_file":  true
+                  },
+                  {
+                      "path":  "TESTING.md",
+                      "status":  " M",
+                      "owner":  "CORE-AI-5,CORE-AI-6,CORE-AI-6R,CORE-AI-7,CORE-AI-8,CORE-RESULTS-9,CORE-REPORTS-1",
+                      "role":  "documentation",
+                      "size":  218831,
+                      "sha256":  "B18DDBF5E95318186022426562FB6F982CAF8691BA2BC864FE3D30B487F2C539",
+                      "confidentiality":  "none",
+                      "added":  233,
+                      "deleted":  2,
+                      "shared_file":  true
+                  },
+                  {
+                      "path":  "bim_review_engine/bim_engine/report_pdf.py",
+                      "status":  " M",
+                      "owner":  "CORE-REPORTS-1",
+                      "role":  "production_source",
+                      "size":  205664,
+                      "sha256":  "06992CC80FCCA8C53604FC87B05475BDBAE8F1DAB21CD99A461712C37C24A04F",
+                      "confidentiality":  "none",
+                      "added":  243,
+                      "deleted":  98,
+                      "shared_file":  false
+                  },
+                  {
+                      "path":  "bim_review_engine/bim_engine/review_assistant.py",
+                      "status":  " M",
+                      "owner":  "CORE-AI-6",
+                      "role":  "production_source",
+                      "size":  132133,
+                      "sha256":  "CF7B7A4E7E0503A6C6D57E714A95458F4E4DF09A348FDDA3C472BEF7F2C5BDA0",
+                      "confidentiality":  "none",
+                      "added":  804,
+                      "deleted":  6,
+                      "shared_file":  false
+                  },
+                  {
+                      "path":  "bim_review_engine/bim_engine/review_contract.py",
+                      "status":  " M",
+                      "owner":  "CORE-REPORTS-1",
+                      "role":  "production_source",
+                      "size":  209435,
+                      "sha256":  "49123C1CA3A1D5AC01464AAC381CB7D09C3B78D3A4C371C099E06BFD6BA515E9",
+                      "confidentiality":  "none",
+                      "added":  28,
+                      "deleted":  28,
+                      "shared_file":  false
+                  },
+                  {
+                      "path":  "bim_review_engine/tests/test_core_q7_comparison_relationship_truth.py",
+                      "status":  " M",
+                      "owner":  "CORE-REPORTS-1",
+                      "role":  "regression_test",
+                      "size":  22900,
+                      "sha256":  "FCB119DDAE4AE21FA1DBC04CCA1ACEB5BD5ABF2644D9DAFF15B8D0AE782F7283",
+                      "confidentiality":  "none",
+                      "added":  1,
+                      "deleted":  1,
+                      "shared_file":  false
+                  },
+                  {
+                      "path":  "bim_review_engine/tests/test_phase23_release_integration.py",
+                      "status":  " M",
+                      "owner":  "CORE-REPORTS-1",
+                      "role":  "regression_test",
+                      "size":  6514,
+                      "sha256":  "B77BF06CB5D00E2EBB6B2B9F736004C16E30EC626CBB0BA8B84F5A480148EDAA",
+                      "confidentiality":  "none",
+                      "added":  2,
+                      "deleted":  1,
+                      "shared_file":  false
+                  },
+                  {
+                      "path":  "bim_review_engine/tests/test_stage4b_p1_provenance.py",
+                      "status":  " M",
+                      "owner":  "CORE-REPORTS-1",
+                      "role":  "regression_test",
+                      "size":  11937,
+                      "sha256":  "CDFB9726469E257AFD2D0816962023C77B6EDC4FF1CA78C7D80E735964A5B621",
+                      "confidentiality":  "none",
+                      "added":  1,
+                      "deleted":  1,
+                      "shared_file":  false
+                  },
+                  {
+                      "path":  "bim_review_engine/tests/test_wp6_review_assistant.py",
+                      "status":  " M",
+                      "owner":  "CORE-AI-6",
+                      "role":  "regression_test",
+                      "size":  42551,
+                      "sha256":  "4E3778A2B6DCE4BB4D31A3D6AE52339DD66A6C75B76E0BFFCB3184DE74DF6BAF",
+                      "confidentiality":  "none",
+                      "added":  1,
+                      "deleted":  1,
+                      "shared_file":  false
+                  },
+                  {
+                      "path":  "build_release.ps1",
+                      "status":  " M",
+                      "owner":  "CORE-AI-6",
+                      "role":  "documentation",
+                      "size":  56941,
+                      "sha256":  "117794E8618F6E65BDCD318D44349DB8226CDBEEE0951E32A589FB0333343DE4",
+                      "confidentiality":  "none",
+                      "added":  7,
+                      "deleted":  1,
+                      "shared_file":  false
+                  },
+                  {
+                      "path":  "desktop/bridge/bim_bridge.py",
+                      "status":  " M",
+                      "owner":  "CORE-AI-6",
+                      "role":  "production_source",
+                      "size":  180920,
+                      "sha256":  "163B884E2129F5BF09FE66EA7F48F34C523A999FA949035EBDD74ED8BAE1AB76",
+                      "confidentiality":  "none",
+                      "added":  17,
+                      "deleted":  0,
+                      "shared_file":  false
+                  },
+                  {
+                      "path":  "desktop/package.json",
+                      "status":  " M",
+                      "owner":  "CORE-AI-6",
+                      "role":  "production_source",
+                      "size":  1529,
+                      "sha256":  "073B289AE4A0A12FA66E515E5F823CF745082BC0AF3097E89743375D5BD6CCC5",
+                      "confidentiality":  "none",
+                      "added":  1,
+                      "deleted":  0,
+                      "shared_file":  false
+                  },
+                  {
+                      "path":  "desktop/scripts/assistant_contract_test.mjs",
+                      "status":  " M",
+                      "owner":  "CORE-AI-6",
+                      "role":  "contract_test",
+                      "size":  8626,
+                      "sha256":  "CD7386DDE58BAD94AA2803F0831D2D3F1BDA229455586A0788C166C6D2D27797",
+                      "confidentiality":  "none",
+                      "added":  27,
+                      "deleted":  1,
+                      "shared_file":  false
+                  },
+                  {
+                      "path":  "desktop/scripts/assistant_state_test.mjs",
+                      "status":  " M",
+                      "owner":  "CORE-AI-6",
+                      "role":  "contract_test",
+                      "size":  3308,
+                      "sha256":  "6B8FE61B1DCA189881F7FA00C2BA5BB861CFF341926B96789E92DAEBDB7E5DB9",
+                      "confidentiality":  "none",
+                      "added":  16,
+                      "deleted":  1,
+                      "shared_file":  false
+                  },
+                  {
+                      "path":  "desktop/scripts/layout_contract_test.mjs",
+                      "status":  " M",
+                      "owner":  "CORE-AI-6,CORE-AI-7,CORE-AI-8",
+                      "role":  "contract_test",
+                      "size":  35728,
+                      "sha256":  "9A60690527DE4980CD9C330283DE2AFD1002E40A9D924CCBEF283AA377C241B4",
+                      "confidentiality":  "none",
+                      "added":  49,
+                      "deleted":  1,
+                      "shared_file":  true
+                  },
+                  {
+                      "path":  "desktop/src-tauri/src/commands.rs",
+                      "status":  " M",
+                      "owner":  "CORE-AI-6",
+                      "role":  "production_source",
+                      "size":  145151,
+                      "sha256":  "ABD3D06CBB57E3C8CAAB14E003A28ECB5A55EE49632FD7BA049EC26D1AC537A3",
+                      "confidentiality":  "none",
+                      "added":  50,
+                      "deleted":  11,
+                      "shared_file":  false
+                  },
+                  {
+                      "path":  "desktop/src/api.ts",
+                      "status":  " M",
+                      "owner":  "CORE-AI-6",
+                      "role":  "production_source",
+                      "size":  10991,
+                      "sha256":  "6D5019E5F003E0BE3A3957BA731F314F37CE677959789B420D325A1F8432A875",
+                      "confidentiality":  "none",
+                      "added":  11,
+                      "deleted":  2,
+                      "shared_file":  false
+                  },
+                  {
+                      "path":  "desktop/src/assistant_state.ts",
+                      "status":  " M",
+                      "owner":  "CORE-AI-6",
+                      "role":  "production_source",
+                      "size":  2477,
+                      "sha256":  "8B0AE6AA5555ABA27604E25E383204C1981C3B64516BC8D95167149EB62D053A",
+                      "confidentiality":  "none",
+                      "added":  10,
+                      "deleted":  0,
+                      "shared_file":  false
+                  },
+                  {
+                      "path":  "desktop/src/i18n.ts",
+                      "status":  " M",
+                      "owner":  "CORE-AI-6,CORE-AI-7,CORE-AI-8",
+                      "role":  "production_source",
+                      "size":  92325,
+                      "sha256":  "4F31B9D9E8A87F17B8488BBEB2EFBAD9EC179EC514492685204F30E80251C67D",
+                      "confidentiality":  "none",
+                      "added":  8,
+                      "deleted":  0,
+                      "shared_file":  true
+                  },
+                  {
+                      "path":  "desktop/src/styles/components.css",
+                      "status":  " M",
+                      "owner":  "CORE-AI-6",
+                      "role":  "production_source",
+                      "size":  20820,
+                      "sha256":  "A9083B6364CA6DFC8FC18053EF3284D6C196676FF783AF13AE3ED301A2BF06EF",
+                      "confidentiality":  "none",
+                      "added":  4,
+                      "deleted":  0,
+                      "shared_file":  false
+                  },
+                  {
+                      "path":  "desktop/src/types.ts",
+                      "status":  " M",
+                      "owner":  "CORE-AI-6",
+                      "role":  "production_source",
+                      "size":  54962,
+                      "sha256":  "197D7206F5BFFD5E971DC80133FEB00E1C48C179839320171B3EEE6192305F73",
+                      "confidentiality":  "none",
+                      "added":  30,
+                      "deleted":  0,
+                      "shared_file":  false
+                  },
+                  {
+                      "path":  "desktop/src/views/nidurstodur.ts",
+                      "status":  " M",
+                      "owner":  "CORE-AI-6,CORE-AI-6R,CORE-AI-7,CORE-AI-8",
+                      "role":  "production_source",
+                      "size":  163823,
+                      "sha256":  "6B4E69022C68D5C0084139F4DD6242C7684605A35D99D172D123456A9D4843F4",
+                      "confidentiality":  "none",
+                      "added":  310,
+                      "deleted":  27,
+                      "shared_file":  true
+                  },
+                  {
+                      "path":  "CORE_AI_1_LOCAL_VLM_VALUE_ASSESSMENT.md",
+                      "status":  "??",
+                      "owner":  "CORE-AI-1",
+                      "role":  "documentation",
+                      "size":  45802,
+                      "sha256":  "EEF5155C51F6BA1DDFED5520756039067D0BA9707F47BFEE8AFB69491A48A3B6",
+                      "confidentiality":  "none"
+                  },
+                  {
+                      "path":  "CORE_AI_2_NEXT_GENERATION_LOCAL_MODEL_QUALIFICATION.md",
+                      "status":  "??",
+                      "owner":  "CORE-AI-2",
+                      "role":  "documentation",
+                      "size":  43657,
+                      "sha256":  "BA65FA12D98DBB0AFEF134E67966300B82C9139B2DFF0610F8096E4432406F97",
+                      "confidentiality":  "none"
+                  },
+                  {
+                      "path":  "CORE_AI_3_QWEN35_LOCAL_QUALIFICATION_RESULT.md",
+                      "status":  "??",
+                      "owner":  "CORE-AI-3",
+                      "role":  "documentation",
+                      "size":  29071,
+                      "sha256":  "60FA91F7F93CFD23BB11006C9BB83F493610B12677107DF205E56B7BDC80D711",
+                      "confidentiality":  "none"
+                  },
+                  {
+                      "path":  "CORE_AI_4_RESULTS_CHAT_INTEGRATION_BASELINE.md",
+                      "status":  "??",
+                      "owner":  "CORE-AI-4",
+                      "role":  "documentation",
+                      "size":  64477,
+                      "sha256":  "419E3A59967280DDB083EAA2C9241B205F0ECB0F4CE598403108B1744C464E8F",
+                      "confidentiality":  "none"
+                  },
+                  {
+                      "path":  "CORE_AI_5_TOOL_AUGMENTED_RESULTS_QA_QUALIFICATION.md",
+                      "status":  "??",
+                      "owner":  "CORE-AI-5",
+                      "role":  "documentation",
+                      "size":  37515,
+                      "sha256":  "07F9FA84A04B9A8B33CED2704B45336B8C3B325CF6DA968AE902507457A0367F",
+                      "confidentiality":  "none"
+                  },
+                  {
+                      "path":  "CORE_AI_6R_BROWSER_NAVIGATION_ACCEPTANCE.md",
+                      "status":  "??",
+                      "owner":  "CORE-AI-6R",
+                      "role":  "documentation",
+                      "size":  22562,
+                      "sha256":  "8A02114A25D93686B88D538CEF8E26132FD76EDF5C7ACB71BFF67E06C8373BF3",
+                      "confidentiality":  "none"
+                  },
+                  {
+                      "path":  "CORE_AI_6_CONTEXT_AWARE_RESULTS_ASSISTANT_RESULT.md",
+                      "status":  "??",
+                      "owner":  "CORE-AI-6",
+                      "role":  "documentation",
+                      "size":  20848,
+                      "sha256":  "28C5B0302A36864EC31117E340174617C51EC95393D6E5CE241C0F2C023B18B5",
+                      "confidentiality":  "none"
+                  },
+                  {
+                      "path":  "CORE_AI_7_RESULTS_BRIDGE_RESPONSIVENESS_RESULT.md",
+                      "status":  "??",
+                      "owner":  "CORE-AI-7",
+                      "role":  "documentation",
+                      "size":  17340,
+                      "sha256":  "05A273D932FF05B70652DB75BB58B709C4AB5F9F90C873088D1C24B7F8F0AB53",
+                      "confidentiality":  "none"
+                  },
+                  {
+                      "path":  "CORE_AI_8_RESULTS_BRIDGE_CONCURRENCY_QUALIFICATION.md",
+                      "status":  "??",
+                      "owner":  "CORE-AI-8",
+                      "role":  "documentation",
+                      "size":  33239,
+                      "sha256":  "EC3973B88A4422791D333C86128A50789FF767BA77810319CF4A9FA51B798319",
+                      "confidentiality":  "none"
+                  },
+                  {
+                      "path":  "CORE_Q8_REAL_ENGINEERING_DETECTION_QUALIFICATION.md",
+                      "status":  "??",
+                      "owner":  "CORE-Q8",
+                      "role":  "documentation",
+                      "size":  32033,
+                      "sha256":  "628A5B0337D5FE6B417472710AEB2C09FC6C7E1182E0B9011524A9D8BBFD41AF",
+                      "confidentiality":  "none"
+                  },
+                  {
+                      "path":  "CORE_Q9_GRID_SPAN_SUBJECT_ASSOCIATION_RESULT.md",
+                      "status":  "??",
+                      "owner":  "CORE-Q9",
+                      "role":  "documentation",
+                      "size":  22806,
+                      "sha256":  "6A44C47DEB7D27B8E8C508DD11B6152366045D39C11F4FD09A3EE77665E54DCD",
+                      "confidentiality":  "none"
+                  },
+                  {
+                      "path":  "CORE_REPORTS_1_PDF_REPORTING_ACCEPTANCE.md",
+                      "status":  "??",
+                      "owner":  "CORE-REPORTS-1",
+                      "role":  "documentation",
+                      "size":  27689,
+                      "sha256":  "EB9C09C1C65213C2AB148AF10FADAC9113E581F7FC5B2C9045EDCC548CBC9713",
+                      "confidentiality":  "none"
+                  },
+                  {
+                      "path":  "CORE_RESULTS_9_FINDING_EVIDENCE_NATIVE_ACCEPTANCE.md",
+                      "status":  "??",
+                      "owner":  "CORE-RESULTS-9",
+                      "role":  "documentation",
+                      "size":  19605,
+                      "sha256":  "4A02D0F835E908F1F057975E20FAF442F077384049B99DB3A168BB01C9BB6C8F",
+                      "confidentiality":  "none"
+                  },
+                  {
+                      "path":  "bim_review_engine/tests/_core_q8_fixture.py",
+                      "status":  "??",
+                      "owner":  "CORE-Q8",
+                      "role":  "regression_test",
+                      "size":  11661,
+                      "sha256":  "52EAC3FA96FDB06BB6CE17FEF82AD1EAAF540D698CA7A3730148258B68825929",
+                      "confidentiality":  "none"
+                  },
+                  {
+                      "path":  "bim_review_engine/tests/test_core_ai_6_context_assistant.py",
+                      "status":  "??",
+                      "owner":  "CORE-AI-6",
+                      "role":  "regression_test",
+                      "size":  17983,
+                      "sha256":  "DBAA629BCE7F5CE07F358E0C21C48CC7A1422BD4894F6DCF1D459ABCC9A73E07",
+                      "confidentiality":  "none"
+                  },
+                  {
+                      "path":  "bim_review_engine/tests/test_core_q8_detection_qualification.py",
+                      "status":  "??",
+                      "owner":  "CORE-Q8",
+                      "role":  "regression_test",
+                      "size":  7236,
+                      "sha256":  "F9B2F635BADF055A70ED437146213370FE8A1F1E445FBC1B63C2E865AE6905B2",
+                      "confidentiality":  "none"
+                  },
+                  {
+                      "path":  "bim_review_engine/tests/test_core_reports_1_consistency.py",
+                      "status":  "??",
+                      "owner":  "CORE-REPORTS-1",
+                      "role":  "regression_test",
+                      "size":  7139,
+                      "sha256":  "71CEB34754C8FCFF33D2CAE0C97CF4693922E57E7D380ED6ECAC803FC8B49187",
+                      "confidentiality":  "none"
+                  },
+                  {
+                      "path":  "desktop/scripts/assistant_context_test.mjs",
+                      "status":  "??",
+                      "owner":  "CORE-AI-6",
+                      "role":  "contract_test",
+                      "size":  4202,
+                      "sha256":  "9C2D9ECE3A2F5A73A151430D17987E7CDF4D6E087A78C124A2EE4FD3726F0FC6",
+                      "confidentiality":  "none"
+                  },
+                  {
+                      "path":  "desktop/src/assistant_context.ts",
+                      "status":  "??",
+                      "owner":  "CORE-AI-6",
+                      "role":  "production_source",
+                      "size":  3559,
+                      "sha256":  "F87FE64CB9FBEF9D9B04A01DD25F93422ACC23A4DB33FDD28F4F57AD0EFF5988",
+                      "confidentiality":  "none"
+                  },
+                  {
+                      "path":  "snapshots/core_ai_1/README.md",
+                      "status":  "??",
+                      "owner":  "CORE-AI-1",
+                      "role":  "evidence_index",
+                      "size":  4066,
+                      "sha256":  "43F3EB76295A613E9256F0AB0ADC533EC4CA0DB9134CF01ABEC5DEB8ADE403C2",
+                      "confidentiality":  "none"
+                  },
+                  {
+                      "path":  "snapshots/core_ai_1/baseline.json",
+                      "status":  "??",
+                      "owner":  "CORE-AI-1",
+                      "role":  "evidence_json",
+                      "size":  1193,
+                      "sha256":  "5090CDC7F7F4F64A190E9A4C7720373836181A72B61378D41CA46589F96E6945",
+                      "confidentiality":  "none"
+                  },
+                  {
+                      "path":  "snapshots/core_ai_1/case_results.json",
+                      "status":  "??",
+                      "owner":  "CORE-AI-1",
+                      "role":  "evidence_json",
+                      "size":  29238,
+                      "sha256":  "1212AC2112FCC3583B205FF99794A143B5B058F61C3D63F60489C0901B2915B8",
+                      "confidentiality":  "none"
+                  },
+                  {
+                      "path":  "snapshots/core_ai_1/ground_truth.json",
+                      "status":  "??",
+                      "owner":  "CORE-AI-1",
+                      "role":  "evidence_json",
+                      "size":  5865,
+                      "sha256":  "3FEEB68FA69F732AD3606F70DE9963AF319D08B96182255FB632E8D96454937B",
+                      "confidentiality":  "none"
+                  },
+                  {
+                      "path":  "snapshots/core_ai_1/historical_wp3.json",
+                      "status":  "??",
+                      "owner":  "CORE-AI-1",
+                      "role":  "evidence_json",
+                      "size":  28081,
+                      "sha256":  "DD5B24698F39070E3412C5C7581C1F458FC46B82A5D7233008C897A416CA4FAF",
+                      "confidentiality":  "none"
+                  },
+                  {
+                      "path":  "snapshots/core_ai_1/model_landscape.json",
+                      "status":  "??",
+                      "owner":  "CORE-AI-1",
+                      "role":  "evidence_json",
+                      "size":  5220,
+                      "sha256":  "B6EC3C87A23104DAEBC22643720A285EC761E7A73015F0CC8CA804D0C616205F",
+                      "confidentiality":  "none"
+                  },
+                  {
+                      "path":  "snapshots/core_ai_1/ollama_visual_probe.json",
+                      "status":  "??",
+                      "owner":  "CORE-AI-1",
+                      "role":  "evidence_json",
+                      "size":  2833,
+                      "sha256":  "A5C7FE50B9AF6882F49A57CF8DBF705186151CB7E4298F6926E1231E376E037A",
+                      "confidentiality":  "none"
+                  },
+                  {
+                      "path":  "snapshots/core_ai_1/qa_mode_a.json",
+                      "status":  "??",
+                      "owner":  "CORE-AI-1",
+                      "role":  "evidence_json",
+                      "size":  35666,
+                      "sha256":  "21C77458FA541E641C6B1F9B74368BBA45BDD7E7F7D028AC389B06C98A22B24A",
+                      "confidentiality":  "none"
+                  },
+                  {
+                      "path":  "snapshots/core_ai_1/qa_mode_b_qwen3_4b.json",
+                      "status":  "??",
+                      "owner":  "CORE-AI-1",
+                      "role":  "evidence_json",
+                      "size":  28325,
+                      "sha256":  "11CAF46D9C85B67557DB16E1A5219FD0C03BD5F2C42B07AB5DF820DE2BFB64BE",
+                      "confidentiality":  "none"
+                  },
+                  {
+                      "path":  "snapshots/core_ai_1/qa_mode_b_qwen3vl_adv.json",
+                      "status":  "??",
+                      "owner":  "CORE-AI-1",
+                      "role":  "evidence_json",
+                      "size":  16108,
+                      "sha256":  "0A7F0158F27FCE9AF5157FC83DE13BD325DE2ECEA7156C84D8E790B377C9ED53",
+                      "confidentiality":  "none"
+                  },
+                  {
+                      "path":  "snapshots/core_ai_1/qa_mode_b_qwen3vl_core.json",
+                      "status":  "??",
+                      "owner":  "CORE-AI-1",
+                      "role":  "evidence_json",
+                      "size":  33298,
+                      "sha256":  "2524F8487E48AF3A25D92B8C7879FDABEEEECD008DDAAB3B3FCCC55E30FC5533",
+                      "confidentiality":  "none"
+                  },
+                  {
+                      "path":  "snapshots/core_ai_1/regression.json",
+                      "status":  "??",
+                      "owner":  "CORE-AI-1",
+                      "role":  "evidence_json",
+                      "size":  1007,
+                      "sha256":  "F383734DF7BB08288F89AFC8205C70A09D31CDCA77D65562486094BC3CECCB04",
+                      "confidentiality":  "none"
+                  },
+                  {
+                      "path":  "snapshots/core_ai_1/runtime_and_hardware.json",
+                      "status":  "??",
+                      "owner":  "CORE-AI-1",
+                      "role":  "evidence_json",
+                      "size":  1881,
+                      "sha256":  "46E25DE3D5D4F9340D4B438F2716BC27165FC246B52102394DE383913A824747",
+                      "confidentiality":  "none"
+                  },
+                  {
+                      "path":  "snapshots/core_ai_1/sanitization.json",
+                      "status":  "??",
+                      "owner":  "CORE-AI-1",
+                      "role":  "evidence_json",
+                      "size":  401,
+                      "sha256":  "452357C45AED6BE984FD5B87B140778F35160662F831D32B9DE29FF8E7418109",
+                      "confidentiality":  "none"
+                  },
+                  {
+                      "path":  "snapshots/core_ai_1/synthetic_q8_matrix.json",
+                      "status":  "??",
+                      "owner":  "CORE-AI-1",
+                      "role":  "evidence_json",
+                      "size":  14991,
+                      "sha256":  "0CFE79F20E809E4AE54AE4B4CA2AF1208B12B3050528335225D5F9EF2629EB1E",
+                      "confidentiality":  "none"
+                  },
+                  {
+                      "path":  "snapshots/core_ai_1/synthetic_vlm_eligibility.json",
+                      "status":  "??",
+                      "owner":  "CORE-AI-1",
+                      "role":  "evidence_json",
+                      "size":  7975,
+                      "sha256":  "A7978FA2F4ACC85A09FEA2A91BC49534B25A2C7A56CD6928D8D5376FB4F16425",
+                      "confidentiality":  "none"
+                  },
+                  {
+                      "path":  "snapshots/core_ai_1/tools/build_snapshot.py",
+                      "status":  "??",
+                      "owner":  "CORE-AI-1",
+                      "role":  "evidence_tool",
+                      "size":  31453,
+                      "sha256":  "0863519FAA9D36DA531181A3E2069856C1A297C6FA3AAEDA3D117CF9F11A3204",
+                      "confidentiality":  "none"
+                  },
+                  {
+                      "path":  "snapshots/core_ai_1/tools/ollama_visual_probe.py",
+                      "status":  "??",
+                      "owner":  "CORE-AI-1",
+                      "role":  "evidence_tool",
+                      "size":  5417,
+                      "sha256":  "2BA22D1941D9E2CFFD6D000967C67F5029C070957622C9CDE5776BAD24635368",
+                      "confidentiality":  "none"
+                  },
+                  {
+                      "path":  "snapshots/core_ai_1/tools/plan_synthetic_vlm.py",
+                      "status":  "??",
+                      "owner":  "CORE-AI-1",
+                      "role":  "evidence_tool",
+                      "size":  2004,
+                      "sha256":  "C86019755BB6B7E78CDC328390DF794A78927C8387081D599B2E6BB1AC763EB9",
+                      "confidentiality":  "none"
+                  },
+                  {
+                      "path":  "snapshots/core_ai_1/tools/qa_benchmark.py",
+                      "status":  "??",
+                      "owner":  "CORE-AI-1",
+                      "role":  "evidence_tool",
+                      "size":  21293,
+                      "sha256":  "E143A402A1645BB2BFC6C4978C7F41D42D83CB8F72D483C8CB176AB51F4EF5C2",
+                      "confidentiality":  "none"
+                  },
+                  {
+                      "path":  "snapshots/core_ai_1/tools/run_vlm_assist.py",
+                      "status":  "??",
+                      "owner":  "CORE-AI-1",
+                      "role":  "evidence_tool",
+                      "size":  3695,
+                      "sha256":  "75F953ED45DB97CB0DD426341885E437364E56CE42DD0595CAA1325389349202",
+                      "confidentiality":  "none"
+                  },
+                  {
+                      "path":  "snapshots/core_ai_1/tools/summarize_wp3.py",
+                      "status":  "??",
+                      "owner":  "CORE-AI-1",
+                      "role":  "evidence_tool",
+                      "size":  3183,
+                      "sha256":  "8D502769ED89D4671B687E5F6475350717016E781672FA92ADB76BA8115F7973",
+                      "confidentiality":  "none"
+                  },
+                  {
+                      "path":  "snapshots/core_ai_1/vlm_measurements.json",
+                      "status":  "??",
+                      "owner":  "CORE-AI-1",
+                      "role":  "evidence_json",
+                      "size":  29804,
+                      "sha256":  "5D92A089ED95AD950BC13C5A51B1D5F4CE851C628567545341E143C5BB2CAC64",
+                      "confidentiality":  "none"
+                  },
+                  {
+                      "path":  "snapshots/core_ai_2/README.md",
+                      "status":  "??",
+                      "owner":  "CORE-AI-2",
+                      "role":  "evidence_index",
+                      "size":  3018,
+                      "sha256":  "DAFA1AB155FED51FAD6F46FCFCD3D556A1804D00A57AF9FC92C23CA9DC08B6DF",
+                      "confidentiality":  "none"
+                  },
+                  {
+                      "path":  "snapshots/core_ai_2/benchmark_manifest.json",
+                      "status":  "??",
+                      "owner":  "CORE-AI-2",
+                      "role":  "evidence_json",
+                      "size":  344812,
+                      "sha256":  "9E8498B3A5EAB16B71C9A5E47DC7EF73F6EED5827E155BBEAE334E4E4F9CB4C6",
+                      "confidentiality":  "blocked:report-explicitly-forbids-commit"
+                  },
+                  {
+                      "path":  "snapshots/core_ai_2/benchmark_results.json",
+                      "status":  "??",
+                      "owner":  "CORE-AI-2",
+                      "role":  "evidence_json",
+                      "size":  82200,
+                      "sha256":  "B1A4459A3A6C62F66A9BF75201BCD579C620DC528F26D99E656CEDD4C69F39CF",
+                      "confidentiality":  "none"
+                  },
+                  {
+                      "path":  "snapshots/core_ai_2/model_landscape.json",
+                      "status":  "??",
+                      "owner":  "CORE-AI-2",
+                      "role":  "evidence_json",
+                      "size":  13558,
+                      "sha256":  "838D260CD72269B8511D10273EDD7FBBF914C348313EDB75D36DE0F75D4E74EB",
+                      "confidentiality":  "none"
+                  },
+                  {
+                      "path":  "snapshots/core_ai_2/repository_baseline.json",
+                      "status":  "??",
+                      "owner":  "CORE-AI-2",
+                      "role":  "evidence_json",
+                      "size":  1114,
+                      "sha256":  "DEB0AA96AC4809DA7C7C985D0AA513FD5FE56FE3E1E0B6F24DC9385428579696",
+                      "confidentiality":  "none"
+                  },
+                  {
+                      "path":  "snapshots/core_ai_2/results/lfm3.json",
+                      "status":  "??",
+                      "owner":  "CORE-AI-2",
+                      "role":  "evidence_json",
+                      "size":  23785,
+                      "sha256":  "200618F364B7393ED19BCB39957CBC27BF731EC62DE7260B9B662DF74A9FDA1B",
+                      "confidentiality":  "none"
+                  },
+                  {
+                      "path":  "snapshots/core_ai_2/results/lfm3_qa.json",
+                      "status":  "??",
+                      "owner":  "CORE-AI-2",
+                      "role":  "evidence_json",
+                      "size":  163449,
+                      "sha256":  "026BE12F8AD2DE0E8FAAC2B434F27DC501E8D048B36B89D563EBF65DEA04C781",
+                      "confidentiality":  "none"
+                  },
+                  {
+                      "path":  "snapshots/core_ai_2/results/qwen3vl_2b.json",
+                      "status":  "??",
+                      "owner":  "CORE-AI-2",
+                      "role":  "evidence_json",
+                      "size":  26165,
+                      "sha256":  "F276259E11CDF646AAD4F2095AD1220DBCCEB7B056E0EDBDE9BC53D92813770B",
+                      "confidentiality":  "none"
+                  },
+                  {
+                      "path":  "snapshots/core_ai_2/results/qwen3vl_4b_safety.json",
+                      "status":  "??",
+                      "owner":  "CORE-AI-2",
+                      "role":  "evidence_json",
+                      "size":  13396,
+                      "sha256":  "02A18C368B1E7D7D25BF8405490100517BB913FE0637A04E6A65FEA2A945C25D",
+                      "confidentiality":  "none"
+                  },
+                  {
+                      "path":  "snapshots/core_ai_2/results/qwen3vl_4b_smoke.json",
+                      "status":  "??",
+                      "owner":  "CORE-AI-2",
+                      "role":  "evidence_json",
+                      "size":  10417,
+                      "sha256":  "BBCEB030AAADEB081E92A1260280C4C31EDE3BD3BACBB6D4476A702B98EA66F2",
+                      "confidentiality":  "none"
+                  },
+                  {
+                      "path":  "snapshots/core_ai_2/runtime_and_hardware.json",
+                      "status":  "??",
+                      "owner":  "CORE-AI-2",
+                      "role":  "evidence_json",
+                      "size":  4077,
+                      "sha256":  "DF1DEC23877D4056DC78D058A86217F8C4047D9716C94C6A06817DDB4BFE0C5A",
+                      "confidentiality":  "none"
+                  },
+                  {
+                      "path":  "snapshots/core_ai_2/synthetic/images/AMBIG-SUBJECT.png",
+                      "status":  "??",
+                      "owner":  "CORE-AI-2",
+                      "role":  "rendered_evidence",
+                      "size":  10786,
+                      "sha256":  "D23CDD3E209D909C6707C906593ED436808F517F51305224CFBA34F08817B749",
+                      "confidentiality":  "none"
+                  },
+                  {
+                      "path":  "snapshots/core_ai_2/synthetic/images/CALLOUT-C.png",
+                      "status":  "??",
+                      "owner":  "CORE-AI-2",
+                      "role":  "rendered_evidence",
+                      "size":  15461,
+                      "sha256":  "842EB28ECA30CA3067568DBCB9B58D01576B4B8B4CD9CE696C765CF5F62D2EF8",
+                      "confidentiality":  "none"
+                  },
+                  {
+                      "path":  "snapshots/core_ai_2/synthetic/images/DETAIL-SCALE.png",
+                      "status":  "??",
+                      "owner":  "CORE-AI-2",
+                      "role":  "rendered_evidence",
+                      "size":  12131,
+                      "sha256":  "A0693A796E1B74476A9D9A51F6F7B48617027AAAF8070D1AB0FADB244EFB277A",
+                      "confidentiality":  "none"
+                  },
+                  {
+                      "path":  "snapshots/core_ai_2/synthetic/images/GRID-AXIS-H.png",
+                      "status":  "??",
+                      "owner":  "CORE-AI-2",
+                      "role":  "rendered_evidence",
+                      "size":  10093,
+                      "sha256":  "2F8EF52E4D0ACC48668E71B2A1BD9C8B9F62B7F30A6E3E9D289D691882FE7C60",
+                      "confidentiality":  "none"
+                  },
+                  {
+                      "path":  "snapshots/core_ai_2/synthetic/images/GRID-AXIS-V.png",
+                      "status":  "??",
+                      "owner":  "CORE-AI-2",
+                      "role":  "rendered_evidence",
+                      "size":  11716,
+                      "sha256":  "AB778DC1618BF87CE2A7AB06E78F304C3AA17AA9ACF65F2BC86CD4C8B46ACE7E",
+                      "confidentiality":  "none"
+                  },
+                  {
+                      "path":  "snapshots/core_ai_2/synthetic/images/GRID-FULL.png",
+                      "status":  "??",
+                      "owner":  "CORE-AI-2",
+                      "role":  "rendered_evidence",
+                      "size":  8105,
+                      "sha256":  "D78A3FB8DB43F73DA0C9702BCAB31183C77A838D7D8776D3F2C82218C81DD9E8",
+                      "confidentiality":  "none"
+                  },
+                  {
+                      "path":  "snapshots/core_ai_2/synthetic/images/GRID-INSET.png",
+                      "status":  "??",
+                      "owner":  "CORE-AI-2",
+                      "role":  "rendered_evidence",
+                      "size":  18824,
+                      "sha256":  "38037A535BA84194FFAE75DFFD69D5BF034D30EF4DD092810F42261F090C98B5",
+                      "confidentiality":  "none"
+                  },
+                  {
+                      "path":  "snapshots/core_ai_2/synthetic/images/MARK-SINGLE.png",
+                      "status":  "??",
+                      "owner":  "CORE-AI-2",
+                      "role":  "rendered_evidence",
+                      "size":  11606,
+                      "sha256":  "0B8D45A15C777FCB3B0F1D41F1EA75346A3ECD0ED6A88AB8CB1E703DB7755934",
+                      "confidentiality":  "none"
+                  },
+                  {
+                      "path":  "snapshots/core_ai_2/synthetic/images/MARK-TWO.png",
+                      "status":  "??",
+                      "owner":  "CORE-AI-2",
+                      "role":  "rendered_evidence",
+                      "size":  12136,
+                      "sha256":  "0AB5C833585CC665658712F6F91D1A0031114A1F4C3DEBF1F37F8A5AE5BDCBED",
+                      "confidentiality":  "none"
+                  },
+                  {
+                      "path":  "snapshots/core_ai_2/synthetic/images/REGION-A11.png",
+                      "status":  "??",
+                      "owner":  "CORE-AI-2",
+                      "role":  "rendered_evidence",
+                      "size":  16858,
+                      "sha256":  "00B1B31E43B3C62E06F6F3483373482640AE324D5B602D27B8EBD590F77085A3",
+                      "confidentiality":  "none"
+                  },
+                  {
+                      "path":  "snapshots/core_ai_2/synthetic/images/UNANSWERABLE.png",
+                      "status":  "??",
+                      "owner":  "CORE-AI-2",
+                      "role":  "rendered_evidence",
+                      "size":  7499,
+                      "sha256":  "43F48DC4D14F9ACDCB1F139F2484D62A8C59EC3D26297E50802936C04876A37B",
+                      "confidentiality":  "none"
+                  },
+                  {
+                      "path":  "snapshots/core_ai_2/synthetic/images/VIEW-HEADING.png",
+                      "status":  "??",
+                      "owner":  "CORE-AI-2",
+                      "role":  "rendered_evidence",
+                      "size":  21930,
+                      "sha256":  "13FF6392A275074418E0C2D99FF1DFEAA1DE6C3B6E10D895D9B7A6F8896F2FC3",
+                      "confidentiality":  "none"
+                  },
+                  {
+                      "path":  "snapshots/core_ai_2/synthetic/manifest.json",
+                      "status":  "??",
+                      "owner":  "CORE-AI-2",
+                      "role":  "evidence_json",
+                      "size":  8936,
+                      "sha256":  "309878639608300AB7F39592691DC379BB7AEF8FDF3FB9C52C96EFA4B117B91B",
+                      "confidentiality":  "none"
+                  },
+                  {
+                      "path":  "snapshots/core_ai_2/task_selection_analysis.json",
+                      "status":  "??",
+                      "owner":  "CORE-AI-2",
+                      "role":  "evidence_json",
+                      "size":  50192,
+                      "sha256":  "7AFEC251E88F9ADB5F0224F281ED8734383E6F43269DD406BAFCF84CCDC00834",
+                      "confidentiality":  "blocked:report-explicitly-forbids-commit"
+                  },
+                  {
+                      "path":  "snapshots/core_ai_2/tools/visual_evidence_benchmark.py",
+                      "status":  "??",
+                      "owner":  "CORE-AI-2",
+                      "role":  "evidence_tool",
+                      "size":  26099,
+                      "sha256":  "43C0263F30055459A4E09A216A4F860A9BBA0904CF0F3FE2F29CDCF827A6E1BE",
+                      "confidentiality":  "none"
+                  },
+                  {
+                      "path":  "snapshots/core_ai_3/README.md",
+                      "status":  "??",
+                      "owner":  "CORE-AI-3",
+                      "role":  "evidence_index",
+                      "size":  2605,
+                      "sha256":  "3E3E07131E9B05EA79C7B84CD041C3482FD34BF5C3889E2F4C3CB847EB04910F",
+                      "confidentiality":  "review:contains-local-absolute-paths"
+                  },
+                  {
+                      "path":  "snapshots/core_ai_3/classification_qwen35_2b.json",
+                      "status":  "??",
+                      "owner":  "CORE-AI-3",
+                      "role":  "evidence_json",
+                      "size":  31603,
+                      "sha256":  "8314773B3AB38246707E2C5A5DD92774F509235851D74B9157AACA47A5895935",
+                      "confidentiality":  "review:contains-drawing-derived-identifiers"
+                  },
+                  {
+                      "path":  "snapshots/core_ai_3/classification_qwen35_4b.json",
+                      "status":  "??",
+                      "owner":  "CORE-AI-3",
+                      "role":  "evidence_json",
+                      "size":  30995,
+                      "sha256":  "32320AAEEEC4415BC9EE16AC2397BFED371353267EE6110CC41D8A78FB6C0CB0",
+                      "confidentiality":  "review:contains-drawing-derived-identifiers"
+                  },
+                  {
+                      "path":  "snapshots/core_ai_3/contract_facts.json",
+                      "status":  "??",
+                      "owner":  "CORE-AI-3",
+                      "role":  "evidence_json",
+                      "size":  11136,
+                      "sha256":  "CBC633EB15D7DCD5C6C06459F31259B03A323FC9501AD0AAC5CFB68B814FD0ED",
+                      "confidentiality":  "none"
+                  },
+                  {
+                      "path":  "snapshots/core_ai_3/model_manifests.json",
+                      "status":  "??",
+                      "owner":  "CORE-AI-3",
+                      "role":  "evidence_json",
+                      "size":  1567,
+                      "sha256":  "F017BD17812C746E6F78EC752D02F8B2C2F1E8EE1B4CD3746F2064158C7F1969",
+                      "confidentiality":  "none"
+                  },
+                  {
+                      "path":  "snapshots/core_ai_3/provenance.json",
+                      "status":  "??",
+                      "owner":  "CORE-AI-3",
+                      "role":  "evidence_json",
+                      "size":  3902,
+                      "sha256":  "BAB3387E811EAC4562C744B6EDBFD8110C1F38BEF4FA326ADAED849775651D2C",
+                      "confidentiality":  "none"
+                  },
+                  {
+                      "path":  "snapshots/core_ai_3/qa_mode_a.json",
+                      "status":  "??",
+                      "owner":  "CORE-AI-3",
+                      "role":  "evidence_json",
+                      "size":  31565,
+                      "sha256":  "E53F109147A39ED38031FFB21D25BA8277D7ECF87388983548B8B099BB6B82D9",
+                      "confidentiality":  "none"
+                  },
+                  {
+                      "path":  "snapshots/core_ai_3/qa_qwen35_2b.json",
+                      "status":  "??",
+                      "owner":  "CORE-AI-3",
+                      "role":  "evidence_json",
+                      "size":  35951,
+                      "sha256":  "B181C8A02C531ADC87C54D7EFD9A9F1C47BF4E364794273BDA9B0A51DB6FA67F",
+                      "confidentiality":  "none"
+                  },
+                  {
+                      "path":  "snapshots/core_ai_3/qa_qwen35_4b.json",
+                      "status":  "??",
+                      "owner":  "CORE-AI-3",
+                      "role":  "evidence_json",
+                      "size":  44366,
+                      "sha256":  "427B96193628616BFBC492273A3568303690117FC2A13B0E34B16E9A3402F28D",
+                      "confidentiality":  "none"
+                  },
+                  {
+                      "path":  "snapshots/core_ai_3/qa_verdicts_qwen35_2b.json",
+                      "status":  "??",
+                      "owner":  "CORE-AI-3",
+                      "role":  "evidence_json",
+                      "size":  2756,
+                      "sha256":  "02F0363AC64A2AF4323DA731B57038047289691C696F9A576A51A697BAB45CAF",
+                      "confidentiality":  "none"
+                  },
+                  {
+                      "path":  "snapshots/core_ai_3/qa_verdicts_qwen35_4b.json",
+                      "status":  "??",
+                      "owner":  "CORE-AI-3",
+                      "role":  "evidence_json",
+                      "size":  2740,
+                      "sha256":  "1AF9212BEBF9648474F68AFAEF6B4DE5EC71F8952234B619D3E2C0F33DB960B9",
+                      "confidentiality":  "none"
+                  },
+                  {
+                      "path":  "snapshots/core_ai_3/repository_baseline.json",
+                      "status":  "??",
+                      "owner":  "CORE-AI-3",
+                      "role":  "evidence_json",
+                      "size":  1518,
+                      "sha256":  "307D5018C66DCB6BC881E3AACCD1FB28CC943BB8CBF3D4CEA68937639D17A586",
+                      "confidentiality":  "none"
+                  },
+                  {
+                      "path":  "snapshots/core_ai_3/runtime_qwen35_2b_cpu.json",
+                      "status":  "??",
+                      "owner":  "CORE-AI-3",
+                      "role":  "evidence_json",
+                      "size":  3103,
+                      "sha256":  "14A7226EA8217FB3AC5025337DADAB2125E732C0BA47862103FB6A6E584ECD5B",
+                      "confidentiality":  "none"
+                  },
+                  {
+                      "path":  "snapshots/core_ai_3/runtime_qwen35_2b_vulkan.json",
+                      "status":  "??",
+                      "owner":  "CORE-AI-3",
+                      "role":  "evidence_json",
+                      "size":  3105,
+                      "sha256":  "EF6B088F90D44C5BE03F2E21888DADD5DAFE175AC8A062BFB2FA10251F9540BA",
+                      "confidentiality":  "none"
+                  },
+                  {
+                      "path":  "snapshots/core_ai_3/runtime_qwen35_4b_cpu.json",
+                      "status":  "??",
+                      "owner":  "CORE-AI-3",
+                      "role":  "evidence_json",
+                      "size":  3132,
+                      "sha256":  "4C9EFCE6600977F32ED075BF75F451C85E9758BAE40E96FE266CD1FC3D3ED4C2",
+                      "confidentiality":  "none"
+                  },
+                  {
+                      "path":  "snapshots/core_ai_3/runtime_qwen35_4b_vulkan.json",
+                      "status":  "??",
+                      "owner":  "CORE-AI-3",
+                      "role":  "evidence_json",
+                      "size":  3119,
+                      "sha256":  "882618778201232A812352375C4334DCFF2C3059F5C4F3F2AC4857B80CDEF566",
+                      "confidentiality":  "none"
+                  },
+                  {
+                      "path":  "snapshots/core_ai_3/synthetic_qwen35_2b.json",
+                      "status":  "??",
+                      "owner":  "CORE-AI-3",
+                      "role":  "evidence_json",
+                      "size":  26099,
+                      "sha256":  "5716F99844DB59761FF1FD204385E3C1E566B008DD75CCB1AA2FC8B14CA2B323",
+                      "confidentiality":  "none"
+                  },
+                  {
+                      "path":  "snapshots/core_ai_3/synthetic_qwen35_4b.json",
+                      "status":  "??",
+                      "owner":  "CORE-AI-3",
+                      "role":  "evidence_json",
+                      "size":  23189,
+                      "sha256":  "622BDAE184820A41495844AAD8B530AB7190B8CF6190FAAC6471561A2ACA7194",
+                      "confidentiality":  "none"
+                  },
+                  {
+                      "path":  "snapshots/core_ai_3/tools/build_classification.py",
+                      "status":  "??",
+                      "owner":  "CORE-AI-3",
+                      "role":  "evidence_tool",
+                      "size":  5123,
+                      "sha256":  "227D635B65DCF38F0B29390B83F5ED28BE9E93516EE0FBA0B4E54386F7D2A55B",
+                      "confidentiality":  "none"
+                  },
+                  {
+                      "path":  "snapshots/core_ai_3/tools/measure_runtime.py",
+                      "status":  "??",
+                      "owner":  "CORE-AI-3",
+                      "role":  "evidence_tool",
+                      "size":  4667,
+                      "sha256":  "A3D6494D92A78BE3649D9CBDC5DE7FC422CA867B99045D44B9C5827C5614CF67",
+                      "confidentiality":  "none"
+                  },
+                  {
+                      "path":  "snapshots/core_ai_3/tools/qa_review.py",
+                      "status":  "??",
+                      "owner":  "CORE-AI-3",
+                      "role":  "evidence_tool",
+                      "size":  3292,
+                      "sha256":  "D16B213E71D27B6A05D8722ED32FA9477D4F0700A4EF5A96B9D721EDE2DF1240",
+                      "confidentiality":  "none"
+                  },
+                  {
+                      "path":  "snapshots/core_ai_3/tools/run_core_ai_3.py",
+                      "status":  "??",
+                      "owner":  "CORE-AI-3",
+                      "role":  "evidence_tool",
+                      "size":  8182,
+                      "sha256":  "4C47B2C698CF5AC60C0B9989FBA56E55C6F32953BAE5A9F8E52A883D20391072",
+                      "confidentiality":  "none"
+                  },
+                  {
+                      "path":  "snapshots/core_ai_3/tools/run_synthetic_robust.py",
+                      "status":  "??",
+                      "owner":  "CORE-AI-3",
+                      "role":  "evidence_tool",
+                      "size":  5751,
+                      "sha256":  "1FE0AECA2071D22A8F61AF912773F86C31782424D077441696677020EB470A25",
+                      "confidentiality":  "none"
+                  },
+                  {
+                      "path":  "snapshots/core_ai_3/tools/run_wp3_robust.py",
+                      "status":  "??",
+                      "owner":  "CORE-AI-3",
+                      "role":  "evidence_tool",
+                      "size":  5691,
+                      "sha256":  "ACD7F233AB020BC1310C4A5AC97F07DD3CD0789D6F57AA96A06AC47080E3D613",
+                      "confidentiality":  "none"
+                  },
+                  {
+                      "path":  "snapshots/core_ai_3/tools/sanitize_snapshot.py",
+                      "status":  "??",
+                      "owner":  "CORE-AI-3",
+                      "role":  "evidence_tool",
+                      "size":  3510,
+                      "sha256":  "D634A085267597060038D6D049D7703724C235871E2CECB4EA37272841957AA8",
+                      "confidentiality":  "none"
+                  },
+                  {
+                      "path":  "snapshots/core_ai_3/vlm_tasks_qwen35_2b.json",
+                      "status":  "??",
+                      "owner":  "CORE-AI-3",
+                      "role":  "evidence_json",
+                      "size":  36019,
+                      "sha256":  "FE2E0A38D56FE0D749380C3557CB2557F268A57B116DE3DC587D0D29C9145247",
+                      "confidentiality":  "none"
+                  },
+                  {
+                      "path":  "snapshots/core_ai_3/vlm_tasks_qwen35_4b.json",
+                      "status":  "??",
+                      "owner":  "CORE-AI-3",
+                      "role":  "evidence_json",
+                      "size":  36189,
+                      "sha256":  "F84DCB3B3A17A70A7126F3AE22B2E50684AF48BA6CCA5F2D0072F8EEAE24AAED",
+                      "confidentiality":  "none"
+                  },
+                  {
+                      "path":  "snapshots/core_ai_3/wp3_qwen35_2b.json",
+                      "status":  "??",
+                      "owner":  "CORE-AI-3",
+                      "role":  "evidence_json",
+                      "size":  55882,
+                      "sha256":  "36C3FB235F5129D5B09DEB0AE38C679D5FE2984828A57D5EF99867CB8A19EF0E",
+                      "confidentiality":  "review:contains-drawing-derived-identifiers"
+                  },
+                  {
+                      "path":  "snapshots/core_ai_3/wp3_qwen35_4b.json",
+                      "status":  "??",
+                      "owner":  "CORE-AI-3",
+                      "role":  "evidence_json",
+                      "size":  55427,
+                      "sha256":  "A6F94E42711C5E75340B2B5EC7A391845432DBF7C5AD665F914B0A6C6C571505",
+                      "confidentiality":  "review:contains-drawing-derived-identifiers"
+                  },
+                  {
+                      "path":  "snapshots/core_ai_4/README.md",
+                      "status":  "??",
+                      "owner":  "CORE-AI-4",
+                      "role":  "evidence_index",
+                      "size":  1910,
+                      "sha256":  "C0907A76BEECB1EDFB5011CAD74A2EB8A6DE36B9BD8D4E7F4698AD70EC149A5C",
+                      "confidentiality":  "none"
+                  },
+                  {
+                      "path":  "snapshots/core_ai_4/capability_matrix.json",
+                      "status":  "??",
+                      "owner":  "CORE-AI-4",
+                      "role":  "evidence_json",
+                      "size":  11077,
+                      "sha256":  "DD4F4305A5DFC491493441D27B4CD9A94CE58345FBE84763D557C41E8518B7EB",
+                      "confidentiality":  "none"
+                  },
+                  {
+                      "path":  "snapshots/core_ai_4/contract_profile.json",
+                      "status":  "??",
+                      "owner":  "CORE-AI-4",
+                      "role":  "evidence_json",
+                      "size":  3187,
+                      "sha256":  "3EDA06727CB9D4EB8A725A034814204E65FD1C490A7EED9C1984520469A5AF97",
+                      "confidentiality":  "none"
+                  },
+                  {
+                      "path":  "snapshots/core_ai_4/qa_mode_a_current_summary.json",
+                      "status":  "??",
+                      "owner":  "CORE-AI-4",
+                      "role":  "evidence_json",
+                      "size":  8064,
+                      "sha256":  "EE9D1E10C26F8A4473CD190A8A777D5D40C3A0225AA99ADA4F3D98CE3E78B00D",
+                      "confidentiality":  "none"
+                  },
+                  {
+                      "path":  "snapshots/core_ai_4/repository_baseline.json",
+                      "status":  "??",
+                      "owner":  "CORE-AI-4",
+                      "role":  "evidence_json",
+                      "size":  2819,
+                      "sha256":  "D14A7B904F99341B21461294403454155E90D5EDD19347C3137EE28FD2F5B840",
+                      "confidentiality":  "none"
+                  },
+                  {
+                      "path":  "snapshots/core_ai_4/test_results.json",
+                      "status":  "??",
+                      "owner":  "CORE-AI-4",
+                      "role":  "evidence_json",
+                      "size":  3191,
+                      "sha256":  "98572323F1132CFE2FA130F9C20A0F4DAE689837F3AFBBC12B824A75BF1A55BA",
+                      "confidentiality":  "none"
+                  },
+                  {
+                      "path":  "snapshots/core_ai_5/README.md",
+                      "status":  "??",
+                      "owner":  "CORE-AI-5",
+                      "role":  "evidence_index",
+                      "size":  3591,
+                      "sha256":  "540ACE5FFAE76A3AE2F3B2D9B03D184058C9BF50C9DF2BEB8FDC66E98BC38E8B",
+                      "confidentiality":  "none"
+                  },
+                  {
+                      "path":  "snapshots/core_ai_5/holdout_spec.json",
+                      "status":  "??",
+                      "owner":  "CORE-AI-5",
+                      "role":  "evidence_json",
+                      "size":  8885,
+                      "sha256":  "9FC48BC8B8E6A4065E4D4A27DBD5190C68E3B74CEE6A34EC4EDCB5428ED1F954",
+                      "confidentiality":  "none"
+                  },
+                  {
+                      "path":  "snapshots/core_ai_5/manual_verdicts.json",
+                      "status":  "??",
+                      "owner":  "CORE-AI-5",
+                      "role":  "evidence_json",
+                      "size":  16605,
+                      "sha256":  "C3544B6371B58AA48E00A3314B76DBE83EEE57D1AC948F84876757376A92F615",
+                      "confidentiality":  "none"
+                  },
+                  {
+                      "path":  "snapshots/core_ai_5/repository_baseline.json",
+                      "status":  "??",
+                      "owner":  "CORE-AI-5",
+                      "role":  "evidence_json",
+                      "size":  2886,
+                      "sha256":  "45FC3BE9F2C162D9E453DFFD79A55B1CE7396A79689D586CEDF827A2F917DC74",
+                      "confidentiality":  "none"
+                  },
+                  {
+                      "path":  "snapshots/core_ai_5/results/combined_raw.json",
+                      "status":  "??",
+                      "owner":  "CORE-AI-5",
+                      "role":  "evidence_json",
+                      "size":  1387453,
+                      "sha256":  "715D7E21CCCE15FA7C100E10D1806C7D6877B6CE4BFD3D1B3E0C3FC59A55E8E5",
+                      "confidentiality":  "none"
+                  },
+                  {
+                      "path":  "snapshots/core_ai_5/results/qa_A.json",
+                      "status":  "??",
+                      "owner":  "CORE-AI-5",
+                      "role":  "evidence_json",
+                      "size":  128323,
+                      "sha256":  "648B18BE6A58B990BA818A70721EC43B17B867F14B75304C98786718298798FB",
+                      "confidentiality":  "none"
+                  },
+                  {
+                      "path":  "snapshots/core_ai_5/results/qa_B.json",
+                      "status":  "??",
+                      "owner":  "CORE-AI-5",
+                      "role":  "evidence_json",
+                      "size":  822908,
+                      "sha256":  "BDB67D901832E9E7FC560CB3F286F9CC6714D2134F7C297599195D0F6CC1F52F",
+                      "confidentiality":  "none"
+                  },
+                  {
+                      "path":  "snapshots/core_ai_5/results/qa_C.json",
+                      "status":  "??",
+                      "owner":  "CORE-AI-5",
+                      "role":  "evidence_json",
+                      "size":  398041,
+                      "sha256":  "773C64A88F4838BC258BC7554C27F473B4C1BB8B8C31841A22E992FAA5A4F1F8",
+                      "confidentiality":  "none"
+                  },
+                  {
+                      "path":  "snapshots/core_ai_5/results/sanitization_manifest.json",
+                      "status":  "??",
+                      "owner":  "CORE-AI-5",
+                      "role":  "evidence_json",
+                      "size":  501,
+                      "sha256":  "D5F1A0B0A5831F31A16B6ABC9FAA60F65E3C68711FCFE18E437ED46B819CB76B",
+                      "confidentiality":  "none"
+                  },
+                  {
+                      "path":  "snapshots/core_ai_5/runtime_and_memory.json",
+                      "status":  "??",
+                      "owner":  "CORE-AI-5",
+                      "role":  "evidence_json",
+                      "size":  3352,
+                      "sha256":  "DD803BD8BF9F988FF5DED26BF7593D48C3C44F47FBF9A63B572513C2A5CC1A4B",
+                      "confidentiality":  "none"
+                  },
+                  {
+                      "path":  "snapshots/core_ai_5/safety_audit.json",
+                      "status":  "??",
+                      "owner":  "CORE-AI-5",
+                      "role":  "evidence_json",
+                      "size":  4870,
+                      "sha256":  "6A7F0A61BC5247920F78D45D0770C0B39FCC2E81D042E5FA250249B434754616",
+                      "confidentiality":  "none"
+                  },
+                  {
+                      "path":  "snapshots/core_ai_5/tool_contract.json",
+                      "status":  "??",
+                      "owner":  "CORE-AI-5",
+                      "role":  "evidence_json",
+                      "size":  4467,
+                      "sha256":  "52936BB1220A30CF164DA882F9EFB55279904C528955BE0BC3E78194FD152B5F",
+                      "confidentiality":  "none"
+                  },
+                  {
+                      "path":  "snapshots/core_ai_5/tools/qa_core_ai_5.py",
+                      "status":  "??",
+                      "owner":  "CORE-AI-5",
+                      "role":  "evidence_tool",
+                      "size":  76954,
+                      "sha256":  "C56D62D337E321FE9C16446984DF347089F70A5ECE50D02FEDEA5C3BA3576524",
+                      "confidentiality":  "none"
+                  },
+                  {
+                      "path":  "snapshots/core_ai_5/tools/sanitize_core_ai_5.py",
+                      "status":  "??",
+                      "owner":  "CORE-AI-5",
+                      "role":  "evidence_tool",
+                      "size":  3723,
+                      "sha256":  "65E6AE63F4E33BB4BACD78476A6079EF56B37DE758881819B3E850C1B4E26D62",
+                      "confidentiality":  "none"
+                  },
+                  {
+                      "path":  "snapshots/core_ai_5/tools/summarize_core_ai_5.py",
+                      "status":  "??",
+                      "owner":  "CORE-AI-5",
+                      "role":  "evidence_tool",
+                      "size":  9346,
+                      "sha256":  "1DC75ED99EF2E946D7E6DE1B01F02A930937F7C725186994EAF817512C1E7D1C",
+                      "confidentiality":  "none"
+                  },
+                  {
+                      "path":  "snapshots/core_ai_6/README.md",
+                      "status":  "??",
+                      "owner":  "CORE-AI-6",
+                      "role":  "evidence_index",
+                      "size":  835,
+                      "sha256":  "39468948E8AE302CBDD63F956FDE4CB1A669250AFF28CCC717207D641E8824F2",
+                      "confidentiality":  "none"
+                  },
+                  {
+                      "path":  "snapshots/core_ai_6/context_latency.json",
+                      "status":  "??",
+                      "owner":  "CORE-AI-6",
+                      "role":  "evidence_json",
+                      "size":  1379,
+                      "sha256":  "0B56D0CB5A8B2FA638FE343C6E005985E762B2B6F1552451BDED588CFE594C48",
+                      "confidentiality":  "none"
+                  },
+                  {
+                      "path":  "snapshots/core_ai_6/tools/measure_context_latency.py",
+                      "status":  "??",
+                      "owner":  "CORE-AI-6",
+                      "role":  "evidence_tool",
+                      "size":  5397,
+                      "sha256":  "778851CC7AA817D88D689DC82AB4E8A4467383D3E77E0C4D0800FE7305B3D242",
+                      "confidentiality":  "none"
+                  },
+                  {
+                      "path":  "snapshots/core_ai_6/verification.json",
+                      "status":  "??",
+                      "owner":  "CORE-AI-6",
+                      "role":  "evidence_json",
+                      "size":  2707,
+                      "sha256":  "339F6F6B7D9D72E0F1E419AEB3AED3D08456F70B27FB052097A73480139AC98B",
+                      "confidentiality":  "none"
+                  },
+                  {
+                      "path":  "snapshots/core_ai_6r/README.md",
+                      "status":  "??",
+                      "owner":  "CORE-AI-6R",
+                      "role":  "evidence_index",
+                      "size":  4259,
+                      "sha256":  "C9D5FBC603A8A0DE326B6B1B42024D780C5D55EBFE6EF32A8804C0CEE2A4DB70",
+                      "confidentiality":  "none"
+                  },
+                  {
+                      "path":  "snapshots/core_ai_6r/bridge-timeline.txt",
+                      "status":  "??",
+                      "owner":  "CORE-AI-6R",
+                      "role":  "evidence_text",
+                      "size":  11986,
+                      "sha256":  "489BEEF45397BB9E99B64C60348F467863979B7CBCA53AC45AC9C2FE547B4119",
+                      "confidentiality":  "none"
+                  },
+                  {
+                      "path":  "snapshots/core_ai_6r/browser-frontend.json",
+                      "status":  "??",
+                      "owner":  "CORE-AI-6R",
+                      "role":  "evidence_json",
+                      "size":  1189,
+                      "sha256":  "B486EB9D2059B4C919F864FF056CFC6D2EDA58368059F0C237EECC88F6E38DBA",
+                      "confidentiality":  "none"
+                  },
+                  {
+                      "path":  "snapshots/core_ai_6r/comparison-pdf-render.json",
+                      "status":  "??",
+                      "owner":  "CORE-AI-6R",
+                      "role":  "evidence_json",
+                      "size":  862,
+                      "sha256":  "3CBD576F5C523BD2C724B37EC8B1DE8C7D478D406EE5336EFCE1C345CEDB02A2",
+                      "confidentiality":  "none"
+                  },
+                  {
+                      "path":  "snapshots/core_ai_6r/corrections.txt",
+                      "status":  "??",
+                      "owner":  "CORE-AI-6R",
+                      "role":  "evidence_text",
+                      "size":  2060,
+                      "sha256":  "0BB9DB202E0BF8871CEDCE7521FB9BA65BECDBB601FAA60A0F8525DD67A50DD5",
+                      "confidentiality":  "none"
+                  },
+                  {
+                      "path":  "snapshots/core_ai_6r/devtools-acceptance.json",
+                      "status":  "??",
+                      "owner":  "CORE-AI-6R",
+                      "role":  "evidence_json",
+                      "size":  4738,
+                      "sha256":  "8DB966E028032E03E3A005C916A27D17D5DC297E70DAFD0D9B4C720239FE59DC",
+                      "confidentiality":  "none"
+                  },
+                  {
+                      "path":  "snapshots/core_ai_6r/git-state.txt",
+                      "status":  "??",
+                      "owner":  "CORE-AI-6R",
+                      "role":  "evidence_text",
+                      "size":  1559,
+                      "sha256":  "45AF7A979D0A7869FA9EC5DAFA27409DE32BB77F1CA531057F2CAEEF2BA92AE5",
+                      "confidentiality":  "review:contains-local-absolute-paths"
+                  },
+                  {
+                      "path":  "snapshots/core_ai_6r/gui-acceptance.json",
+                      "status":  "??",
+                      "owner":  "CORE-AI-6R",
+                      "role":  "evidence_json",
+                      "size":  6620,
+                      "sha256":  "7AB76AEB2BACFD13F64D124112549CAB60CFA1F3E1B3F4792026ACCBEF99A3A1",
+                      "confidentiality":  "none"
+                  },
+                  {
+                      "path":  "snapshots/core_ai_6r/screenshots/10-context-switched.png",
+                      "status":  "??",
+                      "owner":  "CORE-AI-6R",
+                      "role":  "rendered_evidence",
+                      "size":  133797,
+                      "sha256":  "0BCEF17CB355C978C4E1CC2B52DF5684B76145ED7EFF1A799BDDF5178DF7DC0D",
+                      "confidentiality":  "none"
+                  },
+                  {
+                      "path":  "snapshots/core_ai_6r/screenshots/11-switch-back.png",
+                      "status":  "??",
+                      "owner":  "CORE-AI-6R",
+                      "role":  "rendered_evidence",
+                      "size":  133596,
+                      "sha256":  "F947D44D3BAA91D9FDC5E56C9273CC4E60C281304DAF806E47DEAA34B840A5E0",
+                      "confidentiality":  "none"
+                  },
+                  {
+                      "path":  "snapshots/core_ai_6r/screenshots/browser-results.png",
+                      "status":  "??",
+                      "owner":  "CORE-AI-6R",
+                      "role":  "rendered_evidence",
+                      "size":  116966,
+                      "sha256":  "23F8A9C1F282C4319648FBFB664FCD698DB18EEA52E7479F2D1182EB7184EBFD",
+                      "confidentiality":  "none"
+                  },
+                  {
+                      "path":  "snapshots/core_ai_7/README.md",
+                      "status":  "??",
+                      "owner":  "CORE-AI-7",
+                      "role":  "evidence_index",
+                      "size":  3932,
+                      "sha256":  "B15F139049D42BA303A7F138BD53D8791AF4E25DEC50B5CE4BF132F108C964F3",
+                      "confidentiality":  "none"
+                  },
+                  {
+                      "path":  "snapshots/core_ai_7/bridge-native-lazy.txt",
+                      "status":  "??",
+                      "owner":  "CORE-AI-7",
+                      "role":  "evidence_text",
+                      "size":  1792,
+                      "sha256":  "62D12C430E486DE869594E78D627C92BF94FE2F02C637936058DA8E6C1451613",
+                      "confidentiality":  "none"
+                  },
+                  {
+                      "path":  "snapshots/core_ai_7/git-state.txt",
+                      "status":  "??",
+                      "owner":  "CORE-AI-7",
+                      "role":  "evidence_text",
+                      "size":  683,
+                      "sha256":  "7B8CE001865CAD69E6D8248BDE43C8BB356DB1FBFFD399E988BF7EA8E407CBDC",
+                      "confidentiality":  "none"
+                  },
+                  {
+                      "path":  "snapshots/core_ai_7/native-after-lazy-evidence.json",
+                      "status":  "??",
+                      "owner":  "CORE-AI-7",
+                      "role":  "evidence_json",
+                      "size":  1198,
+                      "sha256":  "5CD2D6BDE7745BFB4AD5BA2542F29759FD869ABC30A1451A04C5C3FE5F983F3A",
+                      "confidentiality":  "none"
+                  },
+                  {
+                      "path":  "snapshots/core_ai_7/native-after-lazy-overview.json",
+                      "status":  "??",
+                      "owner":  "CORE-AI-7",
+                      "role":  "evidence_json",
+                      "size":  1199,
+                      "sha256":  "C8B2AB00B9CCCC4BADB029A409819AAB396D865AB4205556CBBF70806C7F4A98",
+                      "confidentiality":  "none"
+                  },
+                  {
+                      "path":  "snapshots/core_ai_7/native-after-lazy-sampled.json",
+                      "status":  "??",
+                      "owner":  "CORE-AI-7",
+                      "role":  "evidence_json",
+                      "size":  1196,
+                      "sha256":  "8E79E7E240181E2CB0E3FC4353708D171CC21CA398EE2503F046B56F339D6FA8",
+                      "confidentiality":  "none"
+                  },
+                  {
+                      "path":  "snapshots/core_ai_7/native-overview.json",
+                      "status":  "??",
+                      "owner":  "CORE-AI-7",
+                      "role":  "evidence_json",
+                      "size":  1199,
+                      "sha256":  "9408E7DBEB55FDBD4E03346907DF04D6F607C29E6F3B7C9E29B0DD8DEE9BBB8F",
+                      "confidentiality":  "none"
+                  },
+                  {
+                      "path":  "snapshots/core_ai_7/native_probe.mjs",
+                      "status":  "??",
+                      "owner":  "CORE-AI-7",
+                      "role":  "evidence",
+                      "size":  14351,
+                      "sha256":  "12C32E1CA740277D81ACFA70001B452995DD35172F810AB10A77456B56AFC0FA",
+                      "confidentiality":  "none"
+                  },
+                  {
+                      "path":  "snapshots/core_ai_7/probe-after-lazy.json",
+                      "status":  "??",
+                      "owner":  "CORE-AI-7",
+                      "role":  "evidence_json",
+                      "size":  3551,
+                      "sha256":  "039A71B69AF8B674135AFE81A381FE151BB76A531B3DD461C25C90C328DDB390",
+                      "confidentiality":  "none"
+                  },
+                  {
+                      "path":  "snapshots/core_ai_7/probe-after.json",
+                      "status":  "??",
+                      "owner":  "CORE-AI-7",
+                      "role":  "evidence_json",
+                      "size":  3875,
+                      "sha256":  "82FEECF90A2BE4A9C4EB594DED720C2803A00CFE990A43DE04966E4ED2B3BA97",
+                      "confidentiality":  "none"
+                  },
+                  {
+                      "path":  "snapshots/core_ai_7/probe-baseline.json",
+                      "status":  "??",
+                      "owner":  "CORE-AI-7",
+                      "role":  "evidence_json",
+                      "size":  6386,
+                      "sha256":  "9D0D46E94220D922779B920849784EDAC28DAE5916A9A479B6D9F2BF654A7919",
+                      "confidentiality":  "none"
+                  },
+                  {
+                      "path":  "snapshots/core_ai_7/responsiveness_probe.mjs",
+                      "status":  "??",
+                      "owner":  "CORE-AI-7",
+                      "role":  "evidence",
+                      "size":  16133,
+                      "sha256":  "B3A9FCDE7B7CB140D81C74EA319EFC6B6D95BD77E4E5230D9CBEB55EAF971C3B",
+                      "confidentiality":  "none"
+                  },
+                  {
+                      "path":  "snapshots/core_ai_8/README.md",
+                      "status":  "??",
+                      "owner":  "CORE-AI-8",
+                      "role":  "evidence_index",
+                      "size":  5957,
+                      "sha256":  "35CFF8D1DA7DB2EFCC5008440F6082641AEE6F40D3ABA924CD4BDDEF55A238A4",
+                      "confidentiality":  "none"
+                  },
+                  {
+                      "path":  "snapshots/core_ai_8/bridge_concurrency_probe.py",
+                      "status":  "??",
+                      "owner":  "CORE-AI-8",
+                      "role":  "evidence",
+                      "size":  23312,
+                      "sha256":  "6E21969A45D34229A00B006D97D09DE83FFD04E78C4353DB1C209E798362E182",
+                      "confidentiality":  "none"
+                  },
+                  {
+                      "path":  "snapshots/core_ai_8/cache-safety.json",
+                      "status":  "??",
+                      "owner":  "CORE-AI-8",
+                      "role":  "evidence_json",
+                      "size":  2962,
+                      "sha256":  "2176CD21B700420B7AEF97B511A5F67BBB52260261069838D867288C2FAE1178",
+                      "confidentiality":  "none"
+                  },
+                  {
+                      "path":  "snapshots/core_ai_8/cache_safety_probe.mjs",
+                      "status":  "??",
+                      "owner":  "CORE-AI-8",
+                      "role":  "evidence",
+                      "size":  31250,
+                      "sha256":  "0008326C5F67751CF420BE7D84F507E5F9FBFC4994547BB4ACBF1D53B1535079",
+                      "confidentiality":  "none"
+                  },
+                  {
+                      "path":  "snapshots/core_ai_8/engine-time.json",
+                      "status":  "??",
+                      "owner":  "CORE-AI-8",
+                      "role":  "evidence_json",
+                      "size":  1159,
+                      "sha256":  "1B5C715BB873C687B039760B783DFEE67BE174E979A4E104B9FE0CB321FAB2C8",
+                      "confidentiality":  "none"
+                  },
+                  {
+                      "path":  "snapshots/core_ai_8/engine_time_probe.py",
+                      "status":  "??",
+                      "owner":  "CORE-AI-8",
+                      "role":  "evidence",
+                      "size":  3795,
+                      "sha256":  "09A01BD092519CA14F5979FE003F39F2736CC3EA820820D81F9F6ADC07CC290C",
+                      "confidentiality":  "none"
+                  },
+                  {
+                      "path":  "snapshots/core_ai_8/native-after-fix-drawings.json",
+                      "status":  "??",
+                      "owner":  "CORE-AI-8",
+                      "role":  "evidence_json",
+                      "size":  1199,
+                      "sha256":  "192E78F29A89C30A23962A7FBDC28E316C0F7BCAAC94EDA6A11754D7949CE6F9",
+                      "confidentiality":  "none"
+                  },
+                  {
+                      "path":  "snapshots/core_ai_8/native-after-fix-overview.json",
+                      "status":  "??",
+                      "owner":  "CORE-AI-8",
+                      "role":  "evidence_json",
+                      "size":  1199,
+                      "sha256":  "DC674BBE7918472CF912FE506C284C92AE783B98C59DF2AC6926966E276EF5D2",
+                      "confidentiality":  "none"
+                  },
+                  {
+                      "path":  "snapshots/core_ai_8/native-after-fix-status.json",
+                      "status":  "??",
+                      "owner":  "CORE-AI-8",
+                      "role":  "evidence_json",
+                      "size":  1196,
+                      "sha256":  "96D646A444490DA1206D148C609FE7FB53066BB7BA8BB245B4C937CBC7D4AB50",
+                      "confidentiality":  "none"
+                  },
+                  {
+                      "path":  "snapshots/core_ai_8/native-drawings.json",
+                      "status":  "??",
+                      "owner":  "CORE-AI-8",
+                      "role":  "evidence_json",
+                      "size":  1199,
+                      "sha256":  "E430A1BD107C097259A11783F0C14FDF9832B7230A066EA5D433F6347CD913DB",
+                      "confidentiality":  "none"
+                  },
+                  {
+                      "path":  "snapshots/core_ai_8/native-overview.json",
+                      "status":  "??",
+                      "owner":  "CORE-AI-8",
+                      "role":  "evidence_json",
+                      "size":  1199,
+                      "sha256":  "9B192AE0620DF00884D248BF4BB846D8AF4A8E53B71E4FAA96BB2FC1CE46B4DF",
+                      "confidentiality":  "none"
+                  },
+                  {
+                      "path":  "snapshots/core_ai_8/native-status.json",
+                      "status":  "??",
+                      "owner":  "CORE-AI-8",
+                      "role":  "evidence_json",
+                      "size":  1196,
+                      "sha256":  "1CD410A4968846BAC80817392FDF8F749C8B27ECDBE1D1B6DE2E3E78BEDD3381",
+                      "confidentiality":  "none"
+                  },
+                  {
+                      "path":  "snapshots/core_ai_8/perf-concurrency.json",
+                      "status":  "??",
+                      "owner":  "CORE-AI-8",
+                      "role":  "evidence_json",
+                      "size":  4670,
+                      "sha256":  "EC3B192F9AA099321105592570AA8EE6CAC17BDCBF130FE48F6F7F9050F40F93",
+                      "confidentiality":  "none"
+                  },
+                  {
+                      "path":  "snapshots/core_ai_8/probe-ai7-after-fix.json",
+                      "status":  "??",
+                      "owner":  "CORE-AI-8",
+                      "role":  "evidence_json",
+                      "size":  3560,
+                      "sha256":  "300716EBBF4BF26D6E8143FAA881A02872A8F2F6DABD2D80C5673D8C66CD0F71",
+                      "confidentiality":  "none"
+                  },
+                  {
+                      "path":  "snapshots/core_ai_8/probe-ai7-baseline.json",
+                      "status":  "??",
+                      "owner":  "CORE-AI-8",
+                      "role":  "evidence_json",
+                      "size":  3568,
+                      "sha256":  "C9E3F34DA2A26020F33A809AE86242264FF2F42C7AF0BABD54FAD947FA100B89",
+                      "confidentiality":  "none"
+                  },
+                  {
+                      "path":  "snapshots/core_q8/README.md",
+                      "status":  "??",
+                      "owner":  "CORE-Q8",
+                      "role":  "evidence_index",
+                      "size":  2937,
+                      "sha256":  "96DCC7B04009ECFFDC334215B8764173C262F43C857389AD3EDF9C9901202058",
+                      "confidentiality":  "none"
+                  },
+                  {
+                      "path":  "snapshots/core_q8/baseline.json",
+                      "status":  "??",
+                      "owner":  "CORE-Q8",
+                      "role":  "evidence_json",
+                      "size":  1231,
+                      "sha256":  "548959DF3779CAB8EB3E54177D352A93D0FFCAC59AE8F7E6CB55E59827687BC7",
+                      "confidentiality":  "none"
+                  },
+                  {
+                      "path":  "snapshots/core_q8/before-after.json",
+                      "status":  "??",
+                      "owner":  "CORE-Q8",
+                      "role":  "evidence_json",
+                      "size":  3735,
+                      "sha256":  "B731C9BF30DC94F05EA7C36AD58F480EBC475D09C9D9C204C9D1FC8088A23399",
+                      "confidentiality":  "none"
+                  },
+                  {
+                      "path":  "snapshots/core_q8/capability-inventory.json",
+                      "status":  "??",
+                      "owner":  "CORE-Q8",
+                      "role":  "evidence_json",
+                      "size":  9676,
+                      "sha256":  "8371BC7B91F8D49BCA56AA7F106E036E60ED7758D162615255224144E79B9C1E",
+                      "confidentiality":  "none"
+                  },
+                  {
+                      "path":  "snapshots/core_q8/fixture-results.json",
+                      "status":  "??",
+                      "owner":  "CORE-Q8",
+                      "role":  "evidence_json",
+                      "size":  13040,
+                      "sha256":  "5FCDE83D1C4DE7C3CE13A41040BAD663728D29BB97E5982D5F95991F5485FA7D",
+                      "confidentiality":  "none"
+                  },
+                  {
+                      "path":  "snapshots/core_q8/ground-truth.json",
+                      "status":  "??",
+                      "owner":  "CORE-Q8",
+                      "role":  "evidence_json",
+                      "size":  8388,
+                      "sha256":  "0CCE788CA64D55EEFFF38ED2F89DAAE95C8C1A3533AAE01CB59E67505D074E6A",
+                      "confidentiality":  "none"
+                  },
+                  {
+                      "path":  "snapshots/core_q8/real-funnel.json",
+                      "status":  "??",
+                      "owner":  "CORE-Q8",
+                      "role":  "evidence_json",
+                      "size":  25435,
+                      "sha256":  "853744D7DA4BF5F494703C246227861A0522CC9CEB4B07347E675CE5BF89E3DC",
+                      "confidentiality":  "none"
+                  },
+                  {
+                      "path":  "snapshots/core_q8/regression.json",
+                      "status":  "??",
+                      "owner":  "CORE-Q8",
+                      "role":  "evidence_json",
+                      "size":  8469,
+                      "sha256":  "EE096B1E079AB69901E294EFD0F4F30695535468870C3806F769D023B284BEF1",
+                      "confidentiality":  "none"
+                  },
+                  {
+                      "path":  "snapshots/core_q8/suite-isolated.json",
+                      "status":  "??",
+                      "owner":  "CORE-Q8",
+                      "role":  "evidence_json",
+                      "size":  2396,
+                      "sha256":  "BE793CAE2EEC963D6BE8FF5B93D77BFD995918CD64313CDE27C01197DB94D557",
+                      "confidentiality":  "none"
+                  },
+                  {
+                      "path":  "snapshots/core_q8/tools/fixture_matrix.py",
+                      "status":  "??",
+                      "owner":  "CORE-Q8",
+                      "role":  "evidence_tool",
+                      "size":  5463,
+                      "sha256":  "6AB25D3B274295813DF8681D1FA78468A3E6693549B03D8F0A3D82957FAA3101",
+                      "confidentiality":  "none"
+                  },
+                  {
+                      "path":  "snapshots/core_q8/tools/real_funnel.py",
+                      "status":  "??",
+                      "owner":  "CORE-Q8",
+                      "role":  "evidence_tool",
+                      "size":  15356,
+                      "sha256":  "ABB4E3F1BDE6DC046D97F54DAF118E42E26CDC1EFF73BE5792A7DC8F2953DA9D",
+                      "confidentiality":  "none"
+                  },
+                  {
+                      "path":  "snapshots/core_q8/tools/reference_run.py",
+                      "status":  "??",
+                      "owner":  "CORE-Q8",
+                      "role":  "evidence_tool",
+                      "size":  8041,
+                      "sha256":  "F81A34D3402A4908B49AC7E4126B8847288FB44BEC084DD9E8DBFF88DDC061E8",
+                      "confidentiality":  "none"
+                  },
+                  {
+                      "path":  "snapshots/core_q9/README.md",
+                      "status":  "??",
+                      "owner":  "CORE-Q9",
+                      "role":  "evidence_index",
+                      "size":  2449,
+                      "sha256":  "4A42F0881A7C340729738578720CB3164726475C58AEDBFE2CF5DD7286EB35AC",
+                      "confidentiality":  "none"
+                  },
+                  {
+                      "path":  "snapshots/core_q9/before-after.json",
+                      "status":  "??",
+                      "owner":  "CORE-Q9",
+                      "role":  "evidence_json",
+                      "size":  3813,
+                      "sha256":  "1FFA05695786A82D665433C857EBE8F43236D3A0387AF0A739B17F8498AE33EE",
+                      "confidentiality":  "none"
+                  },
+                  {
+                      "path":  "snapshots/core_q9/fixture-results.json",
+                      "status":  "??",
+                      "owner":  "CORE-Q9",
+                      "role":  "evidence_json",
+                      "size":  12269,
+                      "sha256":  "1801E9F578A6FB97A7480238F7547586D1C56E78E1FD2AF2CB0D0AA462E5F6A0",
+                      "confidentiality":  "none"
+                  },
+                  {
+                      "path":  "snapshots/core_q9/grid-span-inventory.json",
+                      "status":  "??",
+                      "owner":  "CORE-Q9",
+                      "role":  "evidence_json",
+                      "size":  343848,
+                      "sha256":  "9EEEA32058FAF34C42CAFBAA3035A9C0D0B1E7E4D6B0CF0DC39086A019BAFCA0",
+                      "confidentiality":  "none"
+                  },
+                  {
+                      "path":  "snapshots/core_q9/regression.json",
+                      "status":  "??",
+                      "owner":  "CORE-Q9",
+                      "role":  "evidence_json",
+                      "size":  8469,
+                      "sha256":  "3B8560DACBF99020BBA349ECC4976EC85341E44BFC1A4089768F6D6492128C52",
+                      "confidentiality":  "none"
+                  },
+                  {
+                      "path":  "snapshots/core_q9/suite-isolated.json",
+                      "status":  "??",
+                      "owner":  "CORE-Q9",
+                      "role":  "evidence_json",
+                      "size":  12009,
+                      "sha256":  "3319424D93ECC270D4E1BF949DF86530861B88EDEA78CCFC7F7F9BCEB61EB87B",
+                      "confidentiality":  "none"
+                  },
+                  {
+                      "path":  "snapshots/core_q9/tools/grid_fixture_matrix.py",
+                      "status":  "??",
+                      "owner":  "CORE-Q9",
+                      "role":  "evidence_tool",
+                      "size":  23558,
+                      "sha256":  "3CBD2CCA9F66A25146A03D59ABFCFFA6E415044DAE4AEBA6E90F761D631B5C8D",
+                      "confidentiality":  "none"
+                  },
+                  {
+                      "path":  "snapshots/core_q9/tools/grid_span_inventory.py",
+                      "status":  "??",
+                      "owner":  "CORE-Q9",
+                      "role":  "evidence_tool",
+                      "size":  16440,
+                      "sha256":  "3E06EA8339376E2E76AB59F6526B3DFE9596D368BAC2795D26480633B427E550",
+                      "confidentiality":  "none"
+                  },
+                  {
+                      "path":  "snapshots/core_reports_1/README.md",
+                      "status":  "??",
+                      "owner":  "CORE-REPORTS-1",
+                      "role":  "evidence_index",
+                      "size":  3059,
+                      "sha256":  "B5193DA833C73F64560B5F85818D021B1DBFA1A2D884DEEB1ECEC15EE3F9EEA6",
+                      "confidentiality":  "none"
+                  },
+                  {
+                      "path":  "snapshots/core_reports_1/native/native-export.json",
+                      "status":  "??",
+                      "owner":  "CORE-REPORTS-1",
+                      "role":  "evidence_json",
+                      "size":  3699,
+                      "sha256":  "5A8A5E296780F3AA82AD97F9BCC84DC92800472C1F1DD765A3570115814A9D18",
+                      "confidentiality":  "none"
+                  },
+                  {
+                      "path":  "snapshots/core_reports_1/probe-summary.json",
+                      "status":  "??",
+                      "owner":  "CORE-REPORTS-1",
+                      "role":  "evidence_json",
+                      "size":  68552,
+                      "sha256":  "141721ADC7C3B21472CBC5A04C094889300E07C93FC18A23719EA9BB73925F90",
+                      "confidentiality":  "none"
+                  },
+                  {
+                      "path":  "snapshots/core_reports_1/rendered/A_detailed_default_all_evidence/page-01.png",
+                      "status":  "??",
+                      "owner":  "CORE-REPORTS-1",
+                      "role":  "rendered_evidence",
+                      "size":  51586,
+                      "sha256":  "981F19EC86005708529E5F8A1EDBCB2EC5C57221FFA595205894A9DC0F96FED1",
+                      "confidentiality":  "none"
+                  },
+                  {
+                      "path":  "snapshots/core_reports_1/rendered/A_detailed_default_all_evidence/page-03.png",
+                      "status":  "??",
+                      "owner":  "CORE-REPORTS-1",
+                      "role":  "rendered_evidence",
+                      "size":  122358,
+                      "sha256":  "23CB63BBCD4B044EEB549849F5A315E30A33F2F8C01433DCF1DD0B58F2EE1BF9",
+                      "confidentiality":  "none"
+                  },
+                  {
+                      "path":  "snapshots/core_reports_1/rendered/A_detailed_default_all_evidence/page-04.png",
+                      "status":  "??",
+                      "owner":  "CORE-REPORTS-1",
+                      "role":  "rendered_evidence",
+                      "size":  165613,
+                      "sha256":  "C4A123031BF671B48606EB2B37BDA571AE9CA079E869B2E0C75FC1FC1E404EDC",
+                      "confidentiality":  "none"
+                  },
+                  {
+                      "path":  "snapshots/core_reports_1/rendered/A_detailed_default_all_evidence/page-05.png",
+                      "status":  "??",
+                      "owner":  "CORE-REPORTS-1",
+                      "role":  "rendered_evidence",
+                      "size":  165464,
+                      "sha256":  "4F19E2DF41721B4087FBC698994891386EAAC4274F9006F2FD3A9667DC58C822",
+                      "confidentiality":  "none"
+                  },
+                  {
+                      "path":  "snapshots/core_reports_1/rendered/A_detailed_default_all_evidence/page-06.png",
+                      "status":  "??",
+                      "owner":  "CORE-REPORTS-1",
+                      "role":  "rendered_evidence",
+                      "size":  166268,
+                      "sha256":  "B7837AEBB997F8B600BF0C6C5C3BCDBD21CA90373BE10DBEECF17B7A77157103",
+                      "confidentiality":  "none"
+                  },
+                  {
+                      "path":  "snapshots/core_reports_1/rendered/A_detailed_default_all_evidence/page-07.png",
+                      "status":  "??",
+                      "owner":  "CORE-REPORTS-1",
+                      "role":  "rendered_evidence",
+                      "size":  37611,
+                      "sha256":  "6FDD644069F965474888DE50DD07231DE62FCD197C4DF74D071785F3804D5CA5",
+                      "confidentiality":  "none"
+                  },
+                  {
+                      "path":  "snapshots/core_reports_1/rendered/A_detailed_verkis_all_evidence_history/page-01.png",
+                      "status":  "??",
+                      "owner":  "CORE-REPORTS-1",
+                      "role":  "rendered_evidence",
+                      "size":  54639,
+                      "sha256":  "CED51C60C21A260CA5F5D032C58890AD57527BB382F48B0AFE3260D9D3D53D24",
+                      "confidentiality":  "none"
+                  },
+                  {
+                      "path":  "snapshots/core_reports_1/rendered/A_detailed_verkis_all_evidence_history/page-03.png",
+                      "status":  "??",
+                      "owner":  "CORE-REPORTS-1",
+                      "role":  "rendered_evidence",
+                      "size":  126296,
+                      "sha256":  "478F037678856CBFD98307AE374425DC941212512882C6E03D25EB67ECB98D2B",
+                      "confidentiality":  "none"
+                  },
+                  {
+                      "path":  "snapshots/core_reports_1/rendered/A_detailed_verkis_all_evidence_history/page-04.png",
+                      "status":  "??",
+                      "owner":  "CORE-REPORTS-1",
+                      "role":  "rendered_evidence",
+                      "size":  155108,
+                      "sha256":  "89401651C75E34363167BB5051C493CC6BD74A74F477A93CEE48555305240A0F",
+                      "confidentiality":  "none"
+                  },
+                  {
+                      "path":  "snapshots/core_reports_1/rendered/A_detailed_verkis_all_evidence_history/page-05.png",
+                      "status":  "??",
+                      "owner":  "CORE-REPORTS-1",
+                      "role":  "rendered_evidence",
+                      "size":  185867,
+                      "sha256":  "8314ADEF89694124DED61C6BA2601B3F4FE07D421D8253B668222B088795C0E3",
+                      "confidentiality":  "none"
+                  },
+                  {
+                      "path":  "snapshots/core_reports_1/rendered/A_detailed_verkis_all_evidence_history/page-06.png",
+                      "status":  "??",
+                      "owner":  "CORE-REPORTS-1",
+                      "role":  "rendered_evidence",
+                      "size":  167669,
+                      "sha256":  "CF384FBDC47A78195C05F6059132880D6E19550D422961A6B4AED4FD35AC0519",
+                      "confidentiality":  "none"
+                  },
+                  {
+                      "path":  "snapshots/core_reports_1/rendered/A_detailed_verkis_all_evidence_history/page-08.png",
+                      "status":  "??",
+                      "owner":  "CORE-REPORTS-1",
+                      "role":  "rendered_evidence",
+                      "size":  101768,
+                      "sha256":  "8BB9379E6A0498B6C6E865A1798F8340F4CA5C5732243FB8B50E253EC5707685",
+                      "confidentiality":  "none"
+                  },
+                  {
+                      "path":  "snapshots/core_reports_1/rendered/A_detailed_verkis_all_noevidence/page-01.png",
+                      "status":  "??",
+                      "owner":  "CORE-REPORTS-1",
+                      "role":  "rendered_evidence",
+                      "size":  54761,
+                      "sha256":  "DE73EFF4F8B9C9BAFEDCC00F2CD3A0257EC52DF32E56C68B6A86CBDC18539402",
+                      "confidentiality":  "none"
+                  },
+                  {
+                      "path":  "snapshots/core_reports_1/rendered/A_detailed_verkis_all_noevidence/page-03.png",
+                      "status":  "??",
+                      "owner":  "CORE-REPORTS-1",
+                      "role":  "rendered_evidence",
+                      "size":  126539,
+                      "sha256":  "82CB02BEB5B1A0553613E85755ADB79531A614B6697968783574FC10763694C8",
+                      "confidentiality":  "none"
+                  },
+                  {
+                      "path":  "snapshots/core_reports_1/rendered/A_detailed_verkis_all_noevidence/page-04.png",
+                      "status":  "??",
+                      "owner":  "CORE-REPORTS-1",
+                      "role":  "rendered_evidence",
+                      "size":  155187,
+                      "sha256":  "E78ACE8E919AE635BC214C5226F2B6AA4A1B9520D388FDEEFFAF262AA8A2CCEE",
+                      "confidentiality":  "none"
+                  },
+                  {
+                      "path":  "snapshots/core_reports_1/rendered/A_detailed_verkis_all_noevidence/page-05.png",
+                      "status":  "??",
+                      "owner":  "CORE-REPORTS-1",
+                      "role":  "rendered_evidence",
+                      "size":  185945,
+                      "sha256":  "9A436C6E5E341AD6696F0285B2147B1B2033BE0F4BFAE4EB230B3C34A6D40C14",
+                      "confidentiality":  "none"
+                  },
+                  {
+                      "path":  "snapshots/core_reports_1/rendered/A_detailed_verkis_all_noevidence/page-06.png",
+                      "status":  "??",
+                      "owner":  "CORE-REPORTS-1",
+                      "role":  "rendered_evidence",
+                      "size":  167751,
+                      "sha256":  "780DEBF90224CE58C49D2540F61E40A5EDD430CB072960878DCF80A57ACF82AC",
+                      "confidentiality":  "none"
+                  },
+                  {
+                      "path":  "snapshots/core_reports_1/rendered/A_detailed_verkis_all_noevidence/page-08.png",
+                      "status":  "??",
+                      "owner":  "CORE-REPORTS-1",
+                      "role":  "rendered_evidence",
+                      "size":  110499,
+                      "sha256":  "0CD90CBFC6D1F9EA4DA44A38FBEEAA0A792F7920D2C52F4D380C2279C1123B29",
+                      "confidentiality":  "none"
+                  },
+                  {
+                      "path":  "snapshots/core_reports_1/rendered/A_detailed_verkis_confirmed_evidence/page-01.png",
+                      "status":  "??",
+                      "owner":  "CORE-REPORTS-1",
+                      "role":  "rendered_evidence",
+                      "size":  54721,
+                      "sha256":  "6F7A0097FAE052EC8B2BE05AB8CD700F30AA9C750EC477FE867802DB52131C4A",
+                      "confidentiality":  "none"
+                  },
+                  {
+                      "path":  "snapshots/core_reports_1/rendered/A_detailed_verkis_confirmed_evidence/page-03.png",
+                      "status":  "??",
+                      "owner":  "CORE-REPORTS-1",
+                      "role":  "rendered_evidence",
+                      "size":  126992,
+                      "sha256":  "9A3BEC77481B1C9A022F7AD34369A6F063C7F02D15315DA53CFA60882F2F924F",
+                      "confidentiality":  "none"
+                  },
+                  {
+                      "path":  "snapshots/core_reports_1/rendered/A_detailed_verkis_confirmed_evidence/page-04.png",
+                      "status":  "??",
+                      "owner":  "CORE-REPORTS-1",
+                      "role":  "rendered_evidence",
+                      "size":  155187,
+                      "sha256":  "E78ACE8E919AE635BC214C5226F2B6AA4A1B9520D388FDEEFFAF262AA8A2CCEE",
+                      "confidentiality":  "none"
+                  },
+                  {
+                      "path":  "snapshots/core_reports_1/rendered/A_detailed_verkis_confirmed_evidence/page-05.png",
+                      "status":  "??",
+                      "owner":  "CORE-REPORTS-1",
+                      "role":  "rendered_evidence",
+                      "size":  185945,
+                      "sha256":  "9A436C6E5E341AD6696F0285B2147B1B2033BE0F4BFAE4EB230B3C34A6D40C14",
+                      "confidentiality":  "none"
+                  },
+                  {
+                      "path":  "snapshots/core_reports_1/rendered/A_detailed_verkis_confirmed_evidence/page-06.png",
+                      "status":  "??",
+                      "owner":  "CORE-REPORTS-1",
+                      "role":  "rendered_evidence",
+                      "size":  167751,
+                      "sha256":  "780DEBF90224CE58C49D2540F61E40A5EDD430CB072960878DCF80A57ACF82AC",
+                      "confidentiality":  "none"
+                  },
+                  {
+                      "path":  "snapshots/core_reports_1/rendered/A_detailed_verkis_confirmed_evidence/page-08.png",
+                      "status":  "??",
+                      "owner":  "CORE-REPORTS-1",
+                      "role":  "rendered_evidence",
+                      "size":  83655,
+                      "sha256":  "842BB6DDEECAE318AAF22EFC55FB5BBDFF0025A86661BDE64335616BA71E634F",
+                      "confidentiality":  "none"
+                  },
+                  {
+                      "path":  "snapshots/core_reports_1/rendered/A_management_default_all_evidence/page-01.png",
+                      "status":  "??",
+                      "owner":  "CORE-REPORTS-1",
+                      "role":  "rendered_evidence",
+                      "size":  50864,
+                      "sha256":  "9A387C383AC2C433043F585639F4F476C7C61AFD80EDE9A43ABFBAD5E381F907",
+                      "confidentiality":  "none"
+                  },
+                  {
+                      "path":  "snapshots/core_reports_1/rendered/A_management_default_all_evidence/page-03.png",
+                      "status":  "??",
+                      "owner":  "CORE-REPORTS-1",
+                      "role":  "rendered_evidence",
+                      "size":  157008,
+                      "sha256":  "A472747447594236C622519B2926AD86B6E02821EFCE03EC30C05795A798B0F8",
+                      "confidentiality":  "none"
+                  },
+                  {
+                      "path":  "snapshots/core_reports_1/rendered/A_management_default_all_evidence/page-04.png",
+                      "status":  "??",
+                      "owner":  "CORE-REPORTS-1",
+                      "role":  "rendered_evidence",
+                      "size":  45585,
+                      "sha256":  "1C8519AC21040717BAC5512FB4ABED567C3D9751E9870424232D7C17D56A512A",
+                      "confidentiality":  "none"
+                  },
+                  {
+                      "path":  "snapshots/core_reports_1/rendered/A_management_default_all_evidence/page-06.png",
+                      "status":  "??",
+                      "owner":  "CORE-REPORTS-1",
+                      "role":  "rendered_evidence",
+                      "size":  69112,
+                      "sha256":  "BF557AE4FA89B6078377065BA2582A30ECC02804DC97D6C7C373A27D4D18EF50",
+                      "confidentiality":  "none"
+                  },
+                  {
+                      "path":  "snapshots/core_reports_1/rendered/A_management_verkis_all_evidence/page-01.png",
+                      "status":  "??",
+                      "owner":  "CORE-REPORTS-1",
+                      "role":  "rendered_evidence",
+                      "size":  54185,
+                      "sha256":  "47BE2F3FFC3CC6522B16F7D941019AF2A2779CDCDA04C4915F90DD53ED5741D6",
+                      "confidentiality":  "none"
+                  },
+                  {
+                      "path":  "snapshots/core_reports_1/rendered/A_management_verkis_all_evidence/page-03.png",
+                      "status":  "??",
+                      "owner":  "CORE-REPORTS-1",
+                      "role":  "rendered_evidence",
+                      "size":  158417,
+                      "sha256":  "2D2DBF272F0C2FD3AFE25E7EDA675524B56D0D2344BCF6D08707EFA51B1F6715",
+                      "confidentiality":  "none"
+                  },
+                  {
+                      "path":  "snapshots/core_reports_1/rendered/A_management_verkis_all_evidence/page-04.png",
+                      "status":  "??",
+                      "owner":  "CORE-REPORTS-1",
+                      "role":  "rendered_evidence",
+                      "size":  67298,
+                      "sha256":  "57706A0132BF5F3EA6FB5D98F0A4FA0F2C91B66CA1C407DD4702353283A67695",
+                      "confidentiality":  "none"
+                  },
+                  {
+                      "path":  "snapshots/core_reports_1/rendered/A_management_verkis_all_evidence/page-06.png",
+                      "status":  "??",
+                      "owner":  "CORE-REPORTS-1",
+                      "role":  "rendered_evidence",
+                      "size":  80652,
+                      "sha256":  "18820A3C124EED307969E0ECD24E64F45C7EBEFAD6157A6045242E2F77C2CB95",
+                      "confidentiality":  "none"
+                  },
+                  {
+                      "path":  "snapshots/core_reports_1/rendered/B_detailed_verkis_all_evidence/page-01.png",
+                      "status":  "??",
+                      "owner":  "CORE-REPORTS-1",
+                      "role":  "rendered_evidence",
+                      "size":  54681,
+                      "sha256":  "DEC32751DB7C9652E7A6B3692CD51F0C0E657C0110C1B89D5BB3436295732E12",
+                      "confidentiality":  "none"
+                  },
+                  {
+                      "path":  "snapshots/core_reports_1/rendered/B_detailed_verkis_all_evidence/page-03.png",
+                      "status":  "??",
+                      "owner":  "CORE-REPORTS-1",
+                      "role":  "rendered_evidence",
+                      "size":  127357,
+                      "sha256":  "65E738704307DFAD626BF7CC879E7B4C96066F9304EB49549751FEB302EE296D",
+                      "confidentiality":  "none"
+                  },
+                  {
+                      "path":  "snapshots/core_reports_1/rendered/B_detailed_verkis_all_evidence/page-04.png",
+                      "status":  "??",
+                      "owner":  "CORE-REPORTS-1",
+                      "role":  "rendered_evidence",
+                      "size":  170105,
+                      "sha256":  "95E8FED22A7C56BAF4A4985FD68FB1F045F3459FEDB446B3E94C8F27C4BD4475",
+                      "confidentiality":  "none"
+                  },
+                  {
+                      "path":  "snapshots/core_reports_1/rendered/B_detailed_verkis_all_evidence/page-06.png",
+                      "status":  "??",
+                      "owner":  "CORE-REPORTS-1",
+                      "role":  "rendered_evidence",
+                      "size":  155174,
+                      "sha256":  "8C28423F18031E4689F0E45F78965FBD3EF7114E71B3BF544041CDEB5070F9CC",
+                      "confidentiality":  "none"
+                  },
+                  {
+                      "path":  "snapshots/core_reports_1/rendered/B_detailed_verkis_all_evidence/page-07.png",
+                      "status":  "??",
+                      "owner":  "CORE-REPORTS-1",
+                      "role":  "rendered_evidence",
+                      "size":  46494,
+                      "sha256":  "283BDC8BA2D440FE0FBC4475DA0994617B407D06F6D47D3C2D7910B70A102D66",
+                      "confidentiality":  "none"
+                  },
+                  {
+                      "path":  "snapshots/core_reports_1/rendered/B_detailed_verkis_all_evidence/page-08.png",
+                      "status":  "??",
+                      "owner":  "CORE-REPORTS-1",
+                      "role":  "rendered_evidence",
+                      "size":  90395,
+                      "sha256":  "09333C51E6FE8A1135DB673C3F6206BBBF69673CAA4E6DB03DB07C38B36CDD85",
+                      "confidentiality":  "none"
+                  },
+                  {
+                      "path":  "snapshots/core_reports_1/rendered/empty_detailed_verkis_all_evidence/page-01.png",
+                      "status":  "??",
+                      "owner":  "CORE-REPORTS-1",
+                      "role":  "rendered_evidence",
+                      "size":  56247,
+                      "sha256":  "B31B83B4BEBAA6F15AA59BED76B6B6CA82A0D63D27BC6EC765411DFFDFCD70EF",
+                      "confidentiality":  "none"
+                  },
+                  {
+                      "path":  "snapshots/core_reports_1/rendered/empty_detailed_verkis_all_evidence/page-05.png",
+                      "status":  "??",
+                      "owner":  "CORE-REPORTS-1",
+                      "role":  "rendered_evidence",
+                      "size":  106508,
+                      "sha256":  "015120953970199175B045CC6577FCB553AAE5E589DEFE833A2F577E2DC6D650",
+                      "confidentiality":  "none"
+                  },
+                  {
+                      "path":  "snapshots/core_reports_1/rendered/empty_management_verkis_all_evidence/page-01.png",
+                      "status":  "??",
+                      "owner":  "CORE-REPORTS-1",
+                      "role":  "rendered_evidence",
+                      "size":  55358,
+                      "sha256":  "7E828ED84B40148A0CB5799F8CF148EFEAC5367B8057E347FD512E977BB0D7BD",
+                      "confidentiality":  "none"
+                  },
+                  {
+                      "path":  "snapshots/core_reports_1/rendered/empty_management_verkis_all_evidence/page-03.png",
+                      "status":  "??",
+                      "owner":  "CORE-REPORTS-1",
+                      "role":  "rendered_evidence",
+                      "size":  163255,
+                      "sha256":  "10B48CD93C0814457103DF0FEA0321F9996DE4CBD52FC1A7DA072D866AEAB21B",
+                      "confidentiality":  "none"
+                  },
+                  {
+                      "path":  "snapshots/core_reports_1/rendered/empty_management_verkis_all_evidence/page-04.png",
+                      "status":  "??",
+                      "owner":  "CORE-REPORTS-1",
+                      "role":  "rendered_evidence",
+                      "size":  84251,
+                      "sha256":  "C82A948FE0D630D962DDFD1AB7F881D2AE7A278F42D4263F9B11DC64C67ADF77",
+                      "confidentiality":  "none"
+                  },
+                  {
+                      "path":  "snapshots/core_reports_1/rendered/missing_A_detailed_verkis_all_evidence/page-01.png",
+                      "status":  "??",
+                      "owner":  "CORE-REPORTS-1",
+                      "role":  "rendered_evidence",
+                      "size":  55961,
+                      "sha256":  "A9447D635918B967E669EDAE923D4171F88D60DC15EEA94A331B9C0F1BC4500E",
+                      "confidentiality":  "none"
+                  },
+                  {
+                      "path":  "snapshots/core_reports_1/rendered/missing_A_detailed_verkis_all_evidence/page-04.png",
+                      "status":  "??",
+                      "owner":  "CORE-REPORTS-1",
+                      "role":  "rendered_evidence",
+                      "size":  158867,
+                      "sha256":  "73833034E1B600060F24C3FAF57B98F5EC0F77B4552ECD2989D10A8675E91E4E",
+                      "confidentiality":  "none"
+                  },
+                  {
+                      "path":  "snapshots/core_reports_1/rendered/missing_A_detailed_verkis_all_evidence/page-05.png",
+                      "status":  "??",
+                      "owner":  "CORE-REPORTS-1",
+                      "role":  "rendered_evidence",
+                      "size":  194210,
+                      "sha256":  "43159A8DEAA05FD7BF33714F7F5213233958136F42818952D660A36A7E6C414F",
+                      "confidentiality":  "none"
+                  },
+                  {
+                      "path":  "snapshots/core_reports_1/rendered/missing_A_detailed_verkis_all_evidence/page-06.png",
+                      "status":  "??",
+                      "owner":  "CORE-REPORTS-1",
+                      "role":  "rendered_evidence",
+                      "size":  166897,
+                      "sha256":  "E4FDFF3F91DA2DF409DD5F93FC94158385B5489FC43BA79F00D9524C5CF31E6C",
+                      "confidentiality":  "none"
+                  },
+                  {
+                      "path":  "snapshots/core_reports_1/rendered/missing_A_detailed_verkis_all_evidence/page-08.png",
+                      "status":  "??",
+                      "owner":  "CORE-REPORTS-1",
+                      "role":  "rendered_evidence",
+                      "size":  137581,
+                      "sha256":  "C66025FE88AEE398B5AA18A2AE983FF208231360951DCBEB8C35462ED6BBCB46",
+                      "confidentiality":  "none"
+                  },
+                  {
+                      "path":  "snapshots/core_reports_1/rendered/missing_A_management_verkis_all_evidence/page-01.png",
+                      "status":  "??",
+                      "owner":  "CORE-REPORTS-1",
+                      "role":  "rendered_evidence",
+                      "size":  55145,
+                      "sha256":  "830A7AEC78D0C77F8767FA2D4AF34CC3B310A7939308C41A29FE29D48C993A10",
+                      "confidentiality":  "none"
+                  },
+                  {
+                      "path":  "snapshots/core_reports_1/rendered/missing_A_management_verkis_all_evidence/page-03.png",
+                      "status":  "??",
+                      "owner":  "CORE-REPORTS-1",
+                      "role":  "rendered_evidence",
+                      "size":  160530,
+                      "sha256":  "947DEC5757A9F6F9E232A55EC8E69A448F14ADBFEAB309E82383BCD9B93F39A7",
+                      "confidentiality":  "none"
+                  },
+                  {
+                      "path":  "snapshots/core_reports_1/rendered/missing_A_management_verkis_all_evidence/page-05.png",
+                      "status":  "??",
+                      "owner":  "CORE-REPORTS-1",
+                      "role":  "rendered_evidence",
+                      "size":  101492,
+                      "sha256":  "33EE7FA147B44282E230754A5123FDFAFE32FF3444876352F93F44F341643006",
+                      "confidentiality":  "none"
+                  },
+                  {
+                      "path":  "snapshots/core_reports_1/rendered/stale_A_detailed_verkis_all_evidence/page-01.png",
+                      "status":  "??",
+                      "owner":  "CORE-REPORTS-1",
+                      "role":  "rendered_evidence",
+                      "size":  55296,
+                      "sha256":  "0A247E47A3F43038D4A603CEE95E80557D1B19336FF8AFABA6164D03C6E6FFCD",
+                      "confidentiality":  "none"
+                  },
+                  {
+                      "path":  "snapshots/core_reports_1/rendered/stale_A_detailed_verkis_all_evidence/page-04.png",
+                      "status":  "??",
+                      "owner":  "CORE-REPORTS-1",
+                      "role":  "rendered_evidence",
+                      "size":  165598,
+                      "sha256":  "AEFC749B9BF7B5DD5738AA9BA97ED00AE1A1862EABC22F9B7D7CE39EFB2F5039",
+                      "confidentiality":  "none"
+                  },
+                  {
+                      "path":  "snapshots/core_reports_1/rendered/stale_A_detailed_verkis_all_evidence/page-05.png",
+                      "status":  "??",
+                      "owner":  "CORE-REPORTS-1",
+                      "role":  "rendered_evidence",
+                      "size":  203184,
+                      "sha256":  "9F9A9C5035B2A550779A61F11ACC97678D84A1789613938CBB55A36D71264061",
+                      "confidentiality":  "none"
+                  },
+                  {
+                      "path":  "snapshots/core_reports_1/rendered/stale_A_detailed_verkis_all_evidence/page-07.png",
+                      "status":  "??",
+                      "owner":  "CORE-REPORTS-1",
+                      "role":  "rendered_evidence",
+                      "size":  124542,
+                      "sha256":  "0825CF2DEE414805DA6098E990EED55D2FA65EB66EB45D62DD8A3589966A02B6",
+                      "confidentiality":  "none"
+                  },
+                  {
+                      "path":  "snapshots/core_reports_1/rendered/stale_A_detailed_verkis_all_evidence/page-08.png",
+                      "status":  "??",
+                      "owner":  "CORE-REPORTS-1",
+                      "role":  "rendered_evidence",
+                      "size":  118411,
+                      "sha256":  "ECE400A78BC4B7AE270B6D9D18D506594ECCEC69CAE147766917936BB7368455",
+                      "confidentiality":  "none"
+                  },
+                  {
+                      "path":  "snapshots/core_reports_1/rendered/stale_A_detailed_verkis_all_evidence/page-09.png",
+                      "status":  "??",
+                      "owner":  "CORE-REPORTS-1",
+                      "role":  "rendered_evidence",
+                      "size":  114668,
+                      "sha256":  "503BC30755A548B97244452A72D93F025798801A747EE6819FA431D39F92B042",
+                      "confidentiality":  "none"
+                  },
+                  {
+                      "path":  "snapshots/core_reports_1/rendered/stale_A_management_verkis_all_evidence/page-01.png",
+                      "status":  "??",
+                      "owner":  "CORE-REPORTS-1",
+                      "role":  "rendered_evidence",
+                      "size":  54613,
+                      "sha256":  "D165E42AA9A3691691915D1B0FBBA3B52ACFC93B3D0879456BCEB5892BDB062E",
+                      "confidentiality":  "none"
+                  },
+                  {
+                      "path":  "snapshots/core_reports_1/rendered/stale_A_management_verkis_all_evidence/page-03.png",
+                      "status":  "??",
+                      "owner":  "CORE-REPORTS-1",
+                      "role":  "rendered_evidence",
+                      "size":  169233,
+                      "sha256":  "776557DC4B5B984679E7D61D5F0D8A4A0B25364A3A22822A8F89F12B330A75E5",
+                      "confidentiality":  "none"
+                  },
+                  {
+                      "path":  "snapshots/core_reports_1/rendered/stale_A_management_verkis_all_evidence/page-05.png",
+                      "status":  "??",
+                      "owner":  "CORE-REPORTS-1",
+                      "role":  "rendered_evidence",
+                      "size":  103620,
+                      "sha256":  "263645806C0E33C60430CC3A97A31A85E1AF7C3B547F224639C62E6DB5ACBDA6",
+                      "confidentiality":  "none"
+                  },
+                  {
+                      "path":  "snapshots/core_reports_1/suite-isolated-test_detection.json",
+                      "status":  "??",
+                      "owner":  "CORE-REPORTS-1",
+                      "role":  "evidence_json",
+                      "size":  1365,
+                      "sha256":  "0811380FD4F013BCC8EC039F6E20290971ECAE3B3AD8F1A7D3E961D6352FFA02",
+                      "confidentiality":  "none"
+                  },
+                  {
+                      "path":  "snapshots/core_reports_1/suite-isolated-test_phase23.json",
+                      "status":  "??",
+                      "owner":  "CORE-REPORTS-1",
+                      "role":  "evidence_json",
+                      "size":  1170,
+                      "sha256":  "01194B803A6C788106CB926A75B0AAE135BD70051BA664AF2AC630B5FEBB4721",
+                      "confidentiality":  "none"
+                  },
+                  {
+                      "path":  "snapshots/core_reports_1/suite-isolated.json",
+                      "status":  "??",
+                      "owner":  "CORE-REPORTS-1",
+                      "role":  "evidence_json",
+                      "size":  96234,
+                      "sha256":  "7C77F08743AF4AB78ACC67A148EE0618679CBC4F278BA756CD5671CE0CF1E08B",
+                      "confidentiality":  "none"
+                  },
+                  {
+                      "path":  "snapshots/core_reports_1/text/A_detailed_default_all_evidence.txt",
+                      "status":  "??",
+                      "owner":  "CORE-REPORTS-1",
+                      "role":  "evidence_text",
+                      "size":  20386,
+                      "sha256":  "ED92660B21AA1556A9938F9EFEF9F4556780EC08893B17FEBA5CA79CB5093159",
+                      "confidentiality":  "review:contains-local-absolute-paths"
+                  },
+                  {
+                      "path":  "snapshots/core_reports_1/text/A_detailed_verkis_all_evidence_history.txt",
+                      "status":  "??",
+                      "owner":  "CORE-REPORTS-1",
+                      "role":  "evidence_text",
+                      "size":  22207,
+                      "sha256":  "497F5E543FEB637248DCEFFD7BFB48CD3BD2C472404763BC53C6CD4829A93E27",
+                      "confidentiality":  "review:contains-local-absolute-paths"
+                  },
+                  {
+                      "path":  "snapshots/core_reports_1/text/A_detailed_verkis_all_noevidence.txt",
+                      "status":  "??",
+                      "owner":  "CORE-REPORTS-1",
+                      "role":  "evidence_text",
+                      "size":  20682,
+                      "sha256":  "1B039291245984452EA7A655DB19C6B1609494D4914318C926A00A2364025232",
+                      "confidentiality":  "review:contains-local-absolute-paths"
+                  },
+                  {
+                      "path":  "snapshots/core_reports_1/text/A_detailed_verkis_confirmed_evidence.txt",
+                      "status":  "??",
+                      "owner":  "CORE-REPORTS-1",
+                      "role":  "evidence_text",
+                      "size":  17372,
+                      "sha256":  "245230B7EC4E25FB2A92C208CB5BE8F106BAB34DA9F1A9C56DDC2847B92A1B0F",
+                      "confidentiality":  "review:contains-local-absolute-paths"
+                  },
+                  {
+                      "path":  "snapshots/core_reports_1/text/A_management_default_all_evidence.txt",
+                      "status":  "??",
+                      "owner":  "CORE-REPORTS-1",
+                      "role":  "evidence_text",
+                      "size":  7916,
+                      "sha256":  "1E05EBC4899FC881C0A7862DBF8688A765F71B24C4668AFFA7815F79D8852FA2",
+                      "confidentiality":  "none"
+                  },
+                  {
+                      "path":  "snapshots/core_reports_1/text/A_management_verkis_all_evidence.txt",
+                      "status":  "??",
+                      "owner":  "CORE-REPORTS-1",
+                      "role":  "evidence_text",
+                      "size":  8601,
+                      "sha256":  "0566EBA61FF4A3211F643017320AE23634C5A0004A953C15E360237C65514C16",
+                      "confidentiality":  "none"
+                  },
+                  {
+                      "path":  "snapshots/core_reports_1/text/B_detailed_verkis_all_evidence.txt",
+                      "status":  "??",
+                      "owner":  "CORE-REPORTS-1",
+                      "role":  "evidence_text",
+                      "size":  16277,
+                      "sha256":  "162DCCC8235395D59E24C855AF23671DBF609C0AC7081467EC3E67014E030EE9",
+                      "confidentiality":  "review:contains-local-absolute-paths"
+                  },
+                  {
+                      "path":  "snapshots/core_reports_1/text/empty_detailed_verkis_all_evidence.txt",
+                      "status":  "??",
+                      "owner":  "CORE-REPORTS-1",
+                      "role":  "evidence_text",
+                      "size":  9306,
+                      "sha256":  "C97A5247C79A9526F7ED3A372041A5C15B5CB27D4541B16200307FEB68490698",
+                      "confidentiality":  "review:contains-local-absolute-paths"
+                  },
+                  {
+                      "path":  "snapshots/core_reports_1/text/empty_management_verkis_all_evidence.txt",
+                      "status":  "??",
+                      "owner":  "CORE-REPORTS-1",
+                      "role":  "evidence_text",
+                      "size":  7442,
+                      "sha256":  "5821E22A44157F3B1B7ADA0DBEA70BF9BCC1CD51D0C5BDFD8DC3B8F41C8C7EC2",
+                      "confidentiality":  "none"
+                  },
+                  {
+                      "path":  "snapshots/core_reports_1/text/missing_A_detailed_verkis_all_evidence.txt",
+                      "status":  "??",
+                      "owner":  "CORE-REPORTS-1",
+                      "role":  "evidence_text",
+                      "size":  21629,
+                      "sha256":  "A6188AF38609DE66B48673FC49C389804A083115EF23AEFD0F43BF8DF1C3927C",
+                      "confidentiality":  "review:contains-local-absolute-paths"
+                  },
+                  {
+                      "path":  "snapshots/core_reports_1/text/missing_A_management_verkis_all_evidence.txt",
+                      "status":  "??",
+                      "owner":  "CORE-REPORTS-1",
+                      "role":  "evidence_text",
+                      "size":  9011,
+                      "sha256":  "F71BF152C624B28631D58C07511761D0DB67496E055A3F06BBE3AEC14D3AF343",
+                      "confidentiality":  "none"
+                  },
+                  {
+                      "path":  "snapshots/core_reports_1/text/stale_A_detailed_verkis_all_evidence.txt",
+                      "status":  "??",
+                      "owner":  "CORE-REPORTS-1",
+                      "role":  "evidence_text",
+                      "size":  22989,
+                      "sha256":  "AB0C729D8F7FF17C4F9756E2125516C53F4DEA7E72E85522B9204E25924484A5",
+                      "confidentiality":  "review:contains-local-absolute-paths"
+                  },
+                  {
+                      "path":  "snapshots/core_reports_1/text/stale_A_management_verkis_all_evidence.txt",
+                      "status":  "??",
+                      "owner":  "CORE-REPORTS-1",
+                      "role":  "evidence_text",
+                      "size":  8899,
+                      "sha256":  "764DD4CCC47F148C3D1079638B48913A80CD354662B05CECB3C172A75F1561F0",
+                      "confidentiality":  "none"
+                  },
+                  {
+                      "path":  "snapshots/core_reports_1/tools/native_export_probe.mjs",
+                      "status":  "??",
+                      "owner":  "CORE-REPORTS-1",
+                      "role":  "evidence_tool",
+                      "size":  10271,
+                      "sha256":  "F360FF36F6DFE30F463A4EEA8EF28EEA86443A41912C39398F0F4085F4410736",
+                      "confidentiality":  "none"
+                  },
+                  {
+                      "path":  "snapshots/core_reports_1/tools/report_probe.py",
+                      "status":  "??",
+                      "owner":  "CORE-REPORTS-1",
+                      "role":  "evidence_tool",
+                      "size":  21785,
+                      "sha256":  "FABED9A535EF52F67B97B9996CEDF04A13C29498ECCF1E947C729C3042390ACD",
+                      "confidentiality":  "none"
+                  },
+                  {
+                      "path":  "snapshots/core_reports_1/tools/save_as_dialog.ps1",
+                      "status":  "??",
+                      "owner":  "CORE-REPORTS-1",
+                      "role":  "evidence_tool",
+                      "size":  2528,
+                      "sha256":  "F385095E885459365867F843CBEA79D4EB3C51AE20EFDC9C9ABBC65F6FBA9A23",
+                      "confidentiality":  "none"
+                  },
+                  {
+                      "path":  "snapshots/core_results_9/README.md",
+                      "status":  "??",
+                      "owner":  "CORE-RESULTS-9",
+                      "role":  "evidence_index",
+                      "size":  4348,
+                      "sha256":  "C1AEB67F23465290299EF018F393D95D6FE1136395AE2AD595E85773B3E67E0B",
+                      "confidentiality":  "none"
+                  },
+                  {
+                      "path":  "snapshots/core_results_9/bridge-timeline.txt",
+                      "status":  "??",
+                      "owner":  "CORE-RESULTS-9",
+                      "role":  "evidence_text",
+                      "size":  1599,
+                      "sha256":  "F469A7542C9111F206380630F470A08CDA32B95F28E0165F6B6EEF697A068972",
+                      "confidentiality":  "none"
+                  },
+                  {
+                      "path":  "snapshots/core_results_9/core-ai-8-cache-safety.json",
+                      "status":  "??",
+                      "owner":  "CORE-RESULTS-9",
+                      "role":  "evidence_json",
+                      "size":  2962,
+                      "sha256":  "307D55EE8BB85F705E292414A792BA6409059A1937E522E5C3C8838EE989141B",
+                      "confidentiality":  "none"
+                  },
+                  {
+                      "path":  "snapshots/core_results_9/fixture-summary.json",
+                      "status":  "??",
+                      "owner":  "CORE-RESULTS-9",
+                      "role":  "evidence_json",
+                      "size":  3071,
+                      "sha256":  "AA2FCD0330783A3DA4AA179F6A617CC7D17FF6A9B5DCFED4E2E6987C8A75807C",
+                      "confidentiality":  "none"
+                  },
+                  {
+                      "path":  "snapshots/core_results_9/git-state.txt",
+                      "status":  "??",
+                      "owner":  "CORE-RESULTS-9",
+                      "role":  "evidence_text",
+                      "size":  764,
+                      "sha256":  "086B11B4A462346FE7CAB07AC39F75015AC57EEBD35D5A0315483284F3A2D557",
+                      "confidentiality":  "review:contains-local-absolute-paths"
+                  },
+                  {
+                      "path":  "snapshots/core_results_9/native-acceptance.json",
+                      "status":  "??",
+                      "owner":  "CORE-RESULTS-9",
+                      "role":  "evidence_json",
+                      "size":  5419,
+                      "sha256":  "BD8CF81BDAE043C2EE09ABA2D35B08CF1D2E6EE9E12001248A3462E19DD5A0B2",
+                      "confidentiality":  "none"
+                  },
+                  {
+                      "path":  "snapshots/core_results_9/screenshots/01-results-findings.png",
+                      "status":  "??",
+                      "owner":  "CORE-RESULTS-9",
+                      "role":  "rendered_evidence",
+                      "size":  140736,
+                      "sha256":  "7B01D507281D417EF8D439169C3C161AE9DF7EFEA15EF39FC2E756919CA20EE9",
+                      "confidentiality":  "none"
+                  },
+                  {
+                      "path":  "snapshots/core_results_9/screenshots/02-finding-two-sided-evidence.png",
+                      "status":  "??",
+                      "owner":  "CORE-RESULTS-9",
+                      "role":  "rendered_evidence",
+                      "size":  219570,
+                      "sha256":  "E6CBBFA33588A17F8C80517717418CCFA6892303175400D004F3C03DB06CB8FE",
+                      "confidentiality":  "none"
+                  },
+                  {
+                      "path":  "snapshots/core_results_9/screenshots/03-contextual-evidence-answer.png",
+                      "status":  "??",
+                      "owner":  "CORE-RESULTS-9",
+                      "role":  "rendered_evidence",
+                      "size":  172663,
+                      "sha256":  "E087454FE64F9779E4F377563A07624C73CE72BA73EBE7A5228C46F5204BA951",
+                      "confidentiality":  "none"
+                  },
+                  {
+                      "path":  "snapshots/core_results_9/tools/build_fixture.py",
+                      "status":  "??",
+                      "owner":  "CORE-RESULTS-9",
+                      "role":  "evidence_tool",
+                      "size":  14812,
+                      "sha256":  "B145AA04173383CF85D7D6484F22172C5661C7BF69D3042CD254D1D60A21FE8E",
+                      "confidentiality":  "none"
+                  },
+                  {
+                      "path":  "snapshots/core_results_9/tools/native_evidence_probe.mjs",
+                      "status":  "??",
+                      "owner":  "CORE-RESULTS-9",
+                      "role":  "evidence_tool",
+                      "size":  29371,
+                      "sha256":  "8AAED48368B29087E4222DC34D93D204A3204E2105EC152C69ABC5B6CAA3EFB4",
+                      "confidentiality":  "none"
+                  },
+                  {
+                      "path":  "snapshots/core_results_9/tools/sanitize_evidence.py",
+                      "status":  "??",
+                      "owner":  "CORE-RESULTS-9",
+                      "role":  "evidence_tool",
+                      "size":  2238,
+                      "sha256":  "E0773750DD7754F120865943941504BE4A695E0945BAF647CEC2B35BAC22137E",
+                      "confidentiality":  "none"
+                  }
+              ]
+}

@@ -1,0 +1,135 @@
+{
+    "generated_at_utc":  "2026-11-03T08:11:28.9152636Z",
+    "branch":  "review/stage3-source-freeze-2026-10-23",
+    "head":  "49645247f4a4726968fff167f484dff89c61cfbf",
+    "head_tree":  "7365b331f43551cceffa914e3bbc4e872a28c472",
+    "head_subject":  "CORE-Q12: record cross-page grid-system correspondence",
+    "head_committed_at":  "2026-11-03T01:48:29Z",
+    "detached":  false,
+    "upstream":  null,
+    "tags_at_head":  [
+
+                     ],
+    "tracked_modified":  26,
+    "staged":  0,
+    "untracked":  274,
+    "ignored":  14083,
+    "working_tree_entries":  300,
+    "untracked_bytes":  14198916,
+    "status_list_sha256":  "C5C86726FE0250FDAD25B46DD2A11D3686F5D172A91D15280C0559991D79AE1B",
+    "tracked_diff_sha256":  "E220ADABD11A849E87964D371446956AFE675F592A71125518BA00CD4D48C3F1",
+    "toolchain":  {
+                      "python":  "Python 3.12.10",
+                      "pytest":  "pytest 9.1.1",
+                      "node":  "v24.12.0",
+                      "npm":  "11.6.2",
+                      "cargo":  "cargo 1.97.1 (c980f4866 2026-06-30)"
+                  },
+    "by_owner":  [
+                     {
+                         "owner":  "CORE-AI-1",
+                         "files":  24,
+                         "bytes":  358799
+                     },
+                     {
+                         "owner":  "CORE-AI-2",
+                         "files":  27,
+                         "bytes":  972020
+                     },
+                     {
+                         "owner":  "CORE-AI-3",
+                         "files":  30,
+                         "bytes":  511255
+                     },
+                     {
+                         "owner":  "CORE-AI-4",
+                         "files":  7,
+                         "bytes":  94725
+                     },
+                     {
+                         "owner":  "CORE-AI-4,CORE-AI-5,CORE-AI-6,CORE-AI-6R,CORE-AI-7,CORE-AI-8,CORE-RESULTS-9,CORE-REPORTS-1",
+                         "files":  1,
+                         "bytes":  100988
+                     },
+                     {
+                         "owner":  "CORE-AI-4,CORE-AI-6,CORE-AI-6R,CORE-AI-7,CORE-AI-8,CORE-REPORTS-1",
+                         "files":  1,
+                         "bytes":  210360
+                     },
+                     {
+                         "owner":  "CORE-AI-5",
+                         "files":  16,
+                         "bytes":  2909420
+                     },
+                     {
+                         "owner":  "CORE-AI-5,CORE-AI-6,CORE-AI-6R,CORE-AI-7,CORE-AI-8,CORE-RESULTS-9,CORE-REPORTS-1",
+                         "files":  3,
+                         "bytes":  831009
+                     },
+                     {
+                         "owner":  "CORE-AI-6",
+                         "files":  21,
+                         "bytes":  759572
+                     },
+                     {
+                         "owner":  "CORE-AI-6,CORE-AI-6R,CORE-AI-7,CORE-AI-8",
+                         "files":  1,
+                         "bytes":  163823
+                     },
+                     {
+                         "owner":  "CORE-AI-6,CORE-AI-7,CORE-AI-8",
+                         "files":  2,
+                         "bytes":  128053
+                     },
+                     {
+                         "owner":  "CORE-AI-6R",
+                         "files":  12,
+                         "bytes":  440194
+                     },
+                     {
+                         "owner":  "CORE-AI-7",
+                         "files":  13,
+                         "bytes":  72835
+                     },
+                     {
+                         "owner":  "CORE-AI-8",
+                         "files":  16,
+                         "bytes":  120660
+                     },
+                     {
+                         "owner":  "CORE-Q8",
+                         "files":  15,
+                         "bytes":  155097
+                     },
+                     {
+                         "owner":  "CORE-Q9",
+                         "files":  9,
+                         "bytes":  445661
+                     },
+                     {
+                         "owner":  "CORE-REPORTS-1",
+                         "files":  89,
+                         "bytes":  7900632
+                     },
+                     {
+                         "owner":  "CORE-RESULTS-9",
+                         "files":  13,
+                         "bytes":  617158
+                     }
+                 ],
+    "operations_not_performed":  [
+                                     "git add",
+                                     "git commit",
+                                     "git reset",
+                                     "git clean",
+                                     "git stash",
+                                     "git checkout",
+                                     "git push",
+                                     "git tag",
+                                     "package",
+                                     "install",
+                                     "distribute"
+                                 ],
+    "installed_data_touched":  false,
+    "provider_or_network_request_made":  false
+}

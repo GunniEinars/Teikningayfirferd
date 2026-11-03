@@ -1,0 +1,355 @@
+{
+    "generated_at_utc":  "2026-11-03T08:12:13.6522236Z",
+    "total":  14083,
+    "note":  "Ignored build/toolchain outputs and generated evidence. No ignored file is a source candidate; generated report PDFs and browser logs under snapshots must not be git-cleaned.",
+    "top_level":  [
+                      {
+                          "name":  ".venv-ocr",
+                          "files":  9925
+                      },
+                      {
+                          "name":  "desktop",
+                          "files":  2238
+                      },
+                      {
+                          "name":  "bim_review_engine",
+                          "files":  1075
+                      },
+                      {
+                          "name":  "snapshots",
+                          "files":  320
+                      },
+                      {
+                          "name":  ".kilo",
+                          "files":  289
+                      },
+                      {
+                          "name":  "dist",
+                          "files":  209
+                      },
+                      {
+                          "name":  ".pytest_cache",
+                          "files":  5
+                      },
+                      {
+                          "name":  "WP5_VISUAL_EVIDENCE_RECOVERY_RESULT.md",
+                          "files":  1
+                      },
+                      {
+                          "name":  "WP6CR_ADVERSARIAL_REVIEW_CORRECTIONS_RESULT.md",
+                          "files":  1
+                      },
+                      {
+                          "name":  "WP4B_EVIDENCE_COMPLETABLE_VLM_RESULT.md",
+                          "files":  1
+                      },
+                      {
+                          "name":  "WP3_LOCAL_VLM_ENGINEERING_BENCHMARK_RESULT.md",
+                          "files":  1
+                      },
+                      {
+                          "name":  "WP4A_CONTROLLED_LOCAL_VLM_INTEGRATION_RESULT.md",
+                          "files":  1
+                      },
+                      {
+                          "name":  "INSTALLER_080_CLEAN_WINDOWS_TEST_HANDOFF.md",
+                          "files":  1
+                      },
+                      {
+                          "name":  "WP1_LOCAL_OCR_PROJECT_METADATA_RESULT.md",
+                          "files":  1
+                      },
+                      {
+                          "name":  "WP7_INTEGRATED_RELEASE_QUALIFICATION_RESULT.md",
+                          "files":  1
+                      },
+                      {
+                          "name":  "WP6_ENGINEERING_COVERAGE_AND_REVIEW_ASSISTANT_RESULT.md",
+                          "files":  1
+                      },
+                      {
+                          "name":  "WP7R_RELEASE_BLOCKER_CLOSURE_RESULT.md",
+                          "files":  1
+                      },
+                      {
+                          "name":  "LOCAL_VLM_FULL_CODEBASE_AUDIT_AND_IMPLEMENTATION_BLUEPRINT.md",
+                          "files":  1
+                      },
+                      {
+                          "name":  "LOCAL_VLM_IMPLEMENTATION_ROADMAP.md",
+                          "files":  1
+                      },
+                      {
+                          "name":  "PROJECT_CREATION_PROGRESS_AND_REVIEW_UX_RESULT.md",
+                          "files":  1
+                      },
+                      {
+                          "name":  "INSTALLER_080_USB_AND_LOCAL_UPGRADE_RESULT.md",
+                          "files":  1
+                      },
+                      {
+                          "name":  "INSTALLER_081_REAL_DRAWING_FIX_HANDOFF.md",
+                          "files":  1
+                      },
+                      {
+                          "name":  "INSTALLER_082_REAL_DRAWING_HANDOFF.md",
+                          "files":  1
+                      },
+                      {
+                          "name":  "INSTALLER_080_UPGRADE_FROM_079_HANDOFF.md",
+                          "files":  1
+                      },
+                      {
+                          "name":  "WP2A_ROTATION_GEOMETRY_RESULT.md",
+                          "files":  1
+                      },
+                      {
+                          "name":  "WP2B_NON_GRID_BINDING_RESULT.md",
+                          "files":  1
+                      },
+                      {
+                          "name":  "REAL_DRAWING_17184_FAILURE_ANALYSIS.md",
+                          "files":  1
+                      },
+                      {
+                          "name":  "REAL_WORLD_DRAWING_INTEGRATION_TEST_REPORT.md",
+                          "files":  1
+                      },
+                      {
+                          "name":  "REVIEW_FINDINGS_LIST_AND_OPTIONAL_NOTES_RESULT.md",
+                          "files":  1
+                      }
+                  ],
+    "snapshots_by_increment":  [
+                                   {
+                                       "name":  "wp7",
+                                       "files":  146
+                                   },
+                                   {
+                                       "name":  "core_q2",
+                                       "files":  56
+                                   },
+                                   {
+                                       "name":  "core_reports_1",
+                                       "files":  16
+                                   },
+                                   {
+                                       "name":  "core_ai_2",
+                                       "files":  13
+                                   },
+                                   {
+                                       "name":  "wp3",
+                                       "files":  10
+                                   },
+                                   {
+                                       "name":  "core_ai_4",
+                                       "files":  9
+                                   },
+                                   {
+                                       "name":  "wp4b",
+                                       "files":  8
+                                   },
+                                   {
+                                       "name":  "core2rf",
+                                       "files":  7
+                                   },
+                                   {
+                                       "name":  "wp4a",
+                                       "files":  6
+                                   },
+                                   {
+                                       "name":  "wp5",
+                                       "files":  6
+                                   },
+                                   {
+                                       "name":  "wp6",
+                                       "files":  6
+                                   },
+                                   {
+                                       "name":  "wp6cr",
+                                       "files":  6
+                                   },
+                                   {
+                                       "name":  "wp1",
+                                       "files":  6
+                                   },
+                                   {
+                                       "name":  "core_q12",
+                                       "files":  5
+                                   },
+                                   {
+                                       "name":  "core_ai_6r",
+                                       "files":  4
+                                   },
+                                   {
+                                       "name":  "core_q11",
+                                       "files":  3
+                                   },
+                                   {
+                                       "name":  "core2r",
+                                       "files":  2
+                                   },
+                                   {
+                                       "name":  "core_results_9",
+                                       "files":  2
+                                   },
+                                   {
+                                       "name":  "core_ai_7",
+                                       "files":  2
+                                   },
+                                   {
+                                       "name":  "core_ai_1",
+                                       "files":  1
+                                   },
+                                   {
+                                       "name":  "core_q8",
+                                       "files":  1
+                                   },
+                                   {
+                                       "name":  "final_functional_acceptance",
+                                       "files":  1
+                                   },
+                                   {
+                                       "name":  "wp2b",
+                                       "files":  1
+                                   },
+                                   {
+                                       "name":  "wp2a",
+                                       "files":  1
+                                   },
+                                   {
+                                       "name":  "phase5d-baseline-20261009-172352.zip",
+                                       "files":  1
+                                   },
+                                   {
+                                       "name":  "phase5e",
+                                       "files":  1
+                                   }
+                               ],
+    "relevant_ignored_evidence":  [
+                                      {
+                                          "path":  "snapshots/core_ai_4/cargo_test.log",
+                                          "reason":  "local log; *.log ignore rule"
+                                      },
+                                      {
+                                          "path":  "snapshots/core_ai_4/npm_test_assistant.log",
+                                          "reason":  "local log; *.log ignore rule"
+                                      },
+                                      {
+                                          "path":  "snapshots/core_ai_4/npm_test_assistant_state.log",
+                                          "reason":  "local log; *.log ignore rule"
+                                      },
+                                      {
+                                          "path":  "snapshots/core_ai_4/npm_test_layout.log",
+                                          "reason":  "local log; *.log ignore rule"
+                                      },
+                                      {
+                                          "path":  "snapshots/core_ai_4/npm_test_localization.log",
+                                          "reason":  "local log; *.log ignore rule"
+                                      },
+                                      {
+                                          "path":  "snapshots/core_ai_4/npm_test_review_list.log",
+                                          "reason":  "local log; *.log ignore rule"
+                                      },
+                                      {
+                                          "path":  "snapshots/core_ai_4/npm_typecheck.log",
+                                          "reason":  "local log; *.log ignore rule"
+                                      },
+                                      {
+                                          "path":  "snapshots/core_ai_4/pytest_review_contract_evidence.log",
+                                          "reason":  "local log; *.log ignore rule"
+                                      },
+                                      {
+                                          "path":  "snapshots/core_ai_4/pytest_wp6_review_assistant.log",
+                                          "reason":  "local log; *.log ignore rule"
+                                      },
+                                      {
+                                          "path":  "snapshots/core_ai_6r/browser-after-first-fix.log",
+                                          "reason":  "local log; *.log ignore rule"
+                                      },
+                                      {
+                                          "path":  "snapshots/core_ai_6r/browser-after-fixes.log",
+                                          "reason":  "local log; *.log ignore rule"
+                                      },
+                                      {
+                                          "path":  "snapshots/core_ai_6r/browser-baseline-head.log",
+                                          "reason":  "local log; *.log ignore rule"
+                                      },
+                                      {
+                                          "path":  "snapshots/core_ai_6r/browser-working-tree-before-fix.log",
+                                          "reason":  "local log; *.log ignore rule"
+                                      },
+                                      {
+                                          "path":  "snapshots/core_ai_7/browser-after-lazy.log",
+                                          "reason":  "local log; *.log ignore rule"
+                                      },
+                                      {
+                                          "path":  "snapshots/core_ai_7/browser-after.log",
+                                          "reason":  "local log; *.log ignore rule"
+                                      },
+                                      {
+                                          "path":  "snapshots/core_reports_1/native/ui-confirmed-default-final.pdf",
+                                          "reason":  "generated PDF; *.pdf ignore rule"
+                                      },
+                                      {
+                                          "path":  "snapshots/core_reports_1/native/ui-detailed-final.pdf",
+                                          "reason":  "generated PDF; *.pdf ignore rule"
+                                      },
+                                      {
+                                          "path":  "snapshots/core_reports_1/native/ui-management-final.pdf",
+                                          "reason":  "generated PDF; *.pdf ignore rule"
+                                      },
+                                      {
+                                          "path":  "snapshots/core_reports_1/reports/A_detailed_default_all_evidence.pdf",
+                                          "reason":  "generated PDF; *.pdf ignore rule"
+                                      },
+                                      {
+                                          "path":  "snapshots/core_reports_1/reports/A_detailed_verkis_all_evidence_history.pdf",
+                                          "reason":  "generated PDF; *.pdf ignore rule"
+                                      },
+                                      {
+                                          "path":  "snapshots/core_reports_1/reports/A_detailed_verkis_all_noevidence.pdf",
+                                          "reason":  "generated PDF; *.pdf ignore rule"
+                                      },
+                                      {
+                                          "path":  "snapshots/core_reports_1/reports/A_detailed_verkis_confirmed_evidence.pdf",
+                                          "reason":  "generated PDF; *.pdf ignore rule"
+                                      },
+                                      {
+                                          "path":  "snapshots/core_reports_1/reports/A_management_default_all_evidence.pdf",
+                                          "reason":  "generated PDF; *.pdf ignore rule"
+                                      },
+                                      {
+                                          "path":  "snapshots/core_reports_1/reports/A_management_verkis_all_evidence.pdf",
+                                          "reason":  "generated PDF; *.pdf ignore rule"
+                                      },
+                                      {
+                                          "path":  "snapshots/core_reports_1/reports/B_detailed_verkis_all_evidence.pdf",
+                                          "reason":  "generated PDF; *.pdf ignore rule"
+                                      },
+                                      {
+                                          "path":  "snapshots/core_reports_1/reports/empty_detailed_verkis_all_evidence.pdf",
+                                          "reason":  "generated PDF; *.pdf ignore rule"
+                                      },
+                                      {
+                                          "path":  "snapshots/core_reports_1/reports/empty_management_verkis_all_evidence.pdf",
+                                          "reason":  "generated PDF; *.pdf ignore rule"
+                                      },
+                                      {
+                                          "path":  "snapshots/core_reports_1/reports/missing_A_detailed_verkis_all_evidence.pdf",
+                                          "reason":  "generated PDF; *.pdf ignore rule"
+                                      },
+                                      {
+                                          "path":  "snapshots/core_reports_1/reports/missing_A_management_verkis_all_evidence.pdf",
+                                          "reason":  "generated PDF; *.pdf ignore rule"
+                                      },
+                                      {
+                                          "path":  "snapshots/core_reports_1/reports/stale_A_detailed_verkis_all_evidence.pdf",
+                                          "reason":  "generated PDF; *.pdf ignore rule"
+                                      },
+                                      {
+                                          "path":  "snapshots/core_reports_1/reports/stale_A_management_verkis_all_evidence.pdf",
+                                          "reason":  "generated PDF; *.pdf ignore rule"
+                                      }
+                                  ]
+}
