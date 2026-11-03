@@ -464,3 +464,57 @@ sole reason question 8 is answered “not established”.
 Until B-1, B-2 and (for distribution) B-3 close, the candidate must not be
 represented as a supported 0.8.3 replacement, distributed, pushed, tagged,
 published or handed off on the USB.
+
+---
+
+## 13. Addendum — 2026-11-03 final release gate
+
+`TEIKNINGAYFIRFERD_090_FINAL_RELEASE_GATE.md` records the final gate. No production
+source, build configuration or installer changed.
+
+- **Artifact re-verified.** Installer SHA-256 remains
+  `64F57DF4670ED7A5ACB4EFFAF245B2D0221A5AF43D8F75169874764B8BB0A203`; the build
+  manifest, version resource and the documentation successor are consistent. The
+  installer is still unsigned.
+- **Isolation re-assessed.** Windows Sandbox is disabled, Hyper-V management is
+  absent, WSL/VirtualBox/VMware/Docker are absent, and the only interactive profile
+  contains live MAIN 0.8.3. No safe disposable environment exists, so the
+  release-identity install/upgrade was not executed. B-1 remains open; the exact
+  requirement is recorded in the gate document.
+- **Security re-checked.** Defender scanned the installer again on 2026-11-03 with
+  no threats and no exclusions; this still does not authorize distribution. B-3
+  remains open.
+- **Focused regressions re-run.** Installer hooks, release publication,
+  qualification, toolchain, OCR packaging and Save As guard pass. The frozen-artifact
+  guard passes. `offline_installer.tests.ps1` has one pre-existing stale
+  workflow-version assertion (`1.3.0` vs the current `1.4.0`); `workspace_paths.tests.ps1`
+  retains its three pre-existing stale-sibling environment failures. Neither is a
+  release-candidate behaviour defect.
+- **Independent review package prepared** at
+  `RELEASE_090_INDEPENDENT_REVIEW_PACKAGE.md`. No external reviewer has been
+  engaged; the earlier internal fresh-context review is not external certification.
+  B-2 remains open.
+- **Decision unchanged: NO-GO.** The package does not establish a supported
+  0.8.3 → 0.9.0 replacement. See
+  `snapshots/release_090_gate/` for the gate evidence.
+
+---
+
+## 14. Addendum - owner-authorized local install and USB pilot handoff (2026-11-03)
+
+The project owner explicitly authorized local development, installation, upgrade
+and preparation of the connected USB for a controlled technical-drafter pilot.
+Under that authorization, MAIN was upgraded 0.8.3 -> 0.9.0 after a complete
+verified backup, using the exact installer
+`64F57DF4670ED7A5ACB4EFFAF245B2D0221A5AF43D8F75169874764B8BB0A203` and standard
+per-user permissions. The installed payload matched the 0.9.0 manifest, the 16
+original projects and accepted reviews remained available, and the MAIN data was
+byte-identical to the backup after the upgrade and all disposable-project tests.
+
+Evidence: `FINAL_090_OWNER_INSTALL_AND_USB_HANDOFF.md`.
+
+This addendum records the owner-authorized local/pilot action only. It does not
+close B-1 (isolated rehearsal), B-2 (independent review) or B-3 (signing/vendor
+determination), and it does not authorize general signed distribution. The
+installation, results, USB copy and checksums were verified; the remaining
+limitations are listed in the handoff report.

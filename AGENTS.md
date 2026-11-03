@@ -1543,6 +1543,20 @@ independent review was not obtained. Record:
 `snapshots/full_integration/`. Do not distribute, install over MAIN, push, tag or
 modify the USB until the release-identity upgrade and independent review close.
 
+**RELEASE 0.9.0 FINAL GATE (2026-11-03) re-confirmed NO-GO.** No safe disposable
+Windows environment exists on this host (Windows Sandbox disabled, Hyper-V
+management absent, no WSL/VirtualBox/VMware/Docker, only the live MAIN profile), so
+the release-identity install and genuine 0.8.3 → 0.9.0 upgrade were not executed.
+The installer hash and build manifest were re-verified, the installer was rescanned
+clean with no exclusion, a prepared independent-review package now exists, and the
+release-path packaging gates were re-run (two pre-existing test-environment defects
+remain recorded). External independent review, signing/vendor determination and the
+release-identity upgrade remain open blockers. Record:
+`TEIKNINGAYFIRFERD_090_FINAL_RELEASE_GATE.md`; package index:
+`RELEASE_090_INDEPENDENT_REVIEW_PACKAGE.md`; gate evidence:
+`snapshots/release_090_gate/`. Do not install over MAIN, distribute, push, tag or
+alter the USB.
+
 ## Documentation is a release gate
 
 Every change that alters behaviour, commands, architecture, versions, or

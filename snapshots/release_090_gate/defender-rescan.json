@@ -1,0 +1,14 @@
+{
+  "record": "release-0.9.0-defender-rescan",
+  "generated_at": "2026-11-03T19:13:55Z",
+  "tool": "C:\\Program Files\\Windows Defender\\MpCmdRun.exe",
+  "command": "-Scan -ScanType 3 -File <release installer> -DisableRemediation",
+  "artifact": "dist/phase6c/release/Teikningayfirferd-Setup-0.9.0-x64.exe",
+  "sha256": "64F57DF4670ED7A5ACB4EFFAF245B2D0221A5AF43D8F75169874764B8BB0A203",
+  "exit_code": 0,
+  "threats": [],
+  "output": "Scan finished. ... found no threats.",
+  "exclusions_added": false,
+  "endpoint_controls_modified": false,
+  "interpretation": "A clean static scan of this candidate does not authorize distribution, does not establish Authenticode signing, and does not resolve the historical Defender classification of a different engine hash. No suppression, allowlist or security-control change was made."
+}

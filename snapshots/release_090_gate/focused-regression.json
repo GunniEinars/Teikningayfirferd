@@ -1,0 +1,86 @@
+{
+  "record": "release-0.9.0-focused-regression",
+  "generated_at": "2026-11-03T19:13:55Z",
+  "scope": "Release-path packaging and frozen-artifact gates only. No production source changed after the build commit, so the full Python, desktop and Rust suites were not re-run; their build-commit results remain recorded in snapshots/full_integration/suite-isolated.json and FULL_INTEGRATION_RELEASE_ACCEPTANCE.md.",
+  "tests": [
+    {
+      "name": "installer_hooks.tests.ps1",
+      "exit_code": 0,
+      "result": "PASS",
+      "covers": "Both installed channels include the pre-install engine-directory hook, preserve user data, map the engine to an application-owned directory, keep offline WebView2, and refuse downgrades."
+    },
+    {
+      "name": "release_publish.tests.ps1",
+      "exit_code": 0,
+      "result": "PASS (one symlink scenario skipped because symlink creation is not permitted in this environment)",
+      "covers": "Atomic release publication and recovery; path traversal, junction and mismatched-pair refusals."
+    },
+    {
+      "name": "qualification.tests.ps1",
+      "exit_code": 0,
+      "result": "PASS",
+      "covers": "Release/qualification namespace separation, DEV identity isolation, validate-only plans, duplicate refusal, OCR authority and canonical-source refusal."
+    },
+    {
+      "name": "toolchain.tests.ps1",
+      "exit_code": 0,
+      "result": "PASS",
+      "covers": "Recorded toolchain and the frozen-build toolchain assertions."
+    },
+    {
+      "name": "offline_installer.tests.ps1",
+      "exit_code": 1,
+      "result": "1 assertion FAILED, all other assertions passed",
+      "failed_assertion": "offline manifest records the bumped packaging workflow version (got '1.4.0', expected '1.3.0')",
+      "interpretation": "Pre-existing stale test expectation. desktop/packaging/qualification.ps1 has set PackagingWorkflowVersion = '1.4.0' since commit 813be4f, and qualification.tests.ps1 asserts the manifest matches that value. The offline manifest correctly records 1.4.0. The same failure exists at the build commit 7663f92; it is a test-data defect, not a release-candidate behaviour defect. It was not changed because the accepted candidate is preserved."
+    },
+    {
+      "name": "save_as_guard.tests.ps1",
+      "exit_code": 0,
+      "result": "PASS",
+      "covers": "Disposable-root Save As guard: in-root acceptance, traversal/outside refusal, no overwrite, hash verification and cleanup."
+    },
+    {
+      "name": "ocr_packaging.tests.ps1",
+      "exit_code": 0,
+      "result": "PASS",
+      "covers": "Synthetic frozen OCR payload verification, qualification marker scope, missing/corrupt/tampered model refusal, native-only surface, and distinct release/qualification authorities."
+    },
+    {
+      "name": "workspace_paths.tests.ps1",
+      "exit_code": 1,
+      "result": "3 assertions FAILED, all other assertions passed",
+      "failed_assertions": [
+        "pinned stale list matches real sibling 'YfirferÃ° teikninga nÃºmera sniÃ°a'",
+        "pinned stale list matches real sibling 'Yfirferð teikninga númera snída'",
+        "pinned stale list matches real sibling 'Yfirferð teikninga númera snýða'"
+      ],
+      "interpretation": "Pre-existing environment failure caused by stale accented sibling directories present on this host. The refusal behaviour itself passes: every stale sibling is refused, and the canonical root is accepted. Recorded in previous acceptance records."
+    },
+    {
+      "name": "tests/test_phase5i_frozen_artifacts.py",
+      "command": "python -m pytest tests/test_phase5i_frozen_artifacts.py -q",
+      "exit_code": 0,
+      "result": "4 passed",
+      "covers": "Frozen-artifact registry guard."
+    }
+  ],
+  "defender_rescan": {
+    "artifact": "dist/phase6c/release/Teikningayfirferd-Setup-0.9.0-x64.exe",
+    "sha256": "64F57DF4670ED7A5ACB4EFFAF245B2D0221A5AF43D8F75169874764B8BB0A203",
+    "exit_code": 0,
+    "threats": [],
+    "exclusions_added": false,
+    "endpoint_controls_modified": false
+  },
+  "not_run": [
+    {
+      "gate": "Release-identity clean install and installed 0.8.3 -> 0.9.0 upgrade",
+      "reason": "No safe disposable Windows environment is available; see environment-isolation-assessment.json."
+    },
+    {
+      "gate": "Full Python/desktop/Rust suites",
+      "reason": "No production source changed after the build commit; build-commit results are preserved. The single-process Python suite is not supported because of the documented long-lived CPython access-violation risk."
+    }
+  ]
+}

@@ -1,0 +1,152 @@
+{
+  "record": "release-0.9.0-isolation-assessment",
+  "generated_at": "2026-11-03T19:13:55Z",
+  "purpose": "Determine whether a safe, disposable Windows environment exists for installing the genuine 0.8.3 release and then upgrading it with the exact 0.9.0 release installer, without touching MAIN.",
+  "host": {
+    "os_name": "Microsoft Windows 11 Enterprise",
+    "os_version": "10.0.26200",
+    "os_build": "26200",
+    "virtualization_based_security": "Running",
+    "hypervisor_detected": true,
+    "note": "A running VBS hypervisor does not by itself provide Hyper-V VM management or a disposable desktop."
+  },
+  "checks": [
+    {
+      "method": "Win32_OptionalFeature",
+      "feature": "Containers-DisposableClientVM",
+      "install_state": 2,
+      "meaning": "Disabled (Windows Sandbox not enabled)"
+    },
+    {
+      "method": "filesystem",
+      "path": "C:\\Windows\\System32\\WindowsSandbox.exe",
+      "present": false
+    },
+    {
+      "method": "Win32_OptionalFeature",
+      "feature": "Microsoft-Hyper-V-All",
+      "install_state": 2,
+      "meaning": "Disabled"
+    },
+    {
+      "method": "Win32_OptionalFeature",
+      "feature": "Microsoft-Hyper-V",
+      "install_state": 2,
+      "meaning": "Disabled"
+    },
+    {
+      "method": "Win32_OptionalFeature",
+      "feature": "Microsoft-Hyper-V-Tools-All",
+      "install_state": 2,
+      "meaning": "Disabled"
+    },
+    {
+      "method": "Win32_OptionalFeature",
+      "feature": "Microsoft-Hyper-V-Management-PowerShell",
+      "install_state": 2,
+      "meaning": "Disabled"
+    },
+    {
+      "method": "Win32_OptionalFeature",
+      "feature": "VirtualMachinePlatform",
+      "install_state": 1,
+      "meaning": "Enabled; this is the WSL2 platform and does not provide VM management without WSL/Hyper-V"
+    },
+    {
+      "method": "Win32_OptionalFeature",
+      "feature": "Containers",
+      "install_state": 2,
+      "meaning": "Disabled"
+    },
+    {
+      "method": "service",
+      "name": "vmms",
+      "present": false
+    },
+    {
+      "method": "command",
+      "name": "Get-VM",
+      "present": false
+    },
+    {
+      "method": "command",
+      "name": "VBoxManage",
+      "present": false
+    },
+    {
+      "method": "command",
+      "name": "vmrun",
+      "present": false
+    },
+    {
+      "method": "command",
+      "name": "docker",
+      "present": false
+    },
+    {
+      "method": "command",
+      "name": "wsl",
+      "present": false,
+      "detail": "Windows Subsystem for Linux is not installed"
+    },
+    {
+      "method": "directory",
+      "path": "C:\\ProgramData\\Microsoft\\Windows\\Hyper-V",
+      "present": false
+    },
+    {
+      "method": "directory",
+      "path": "C:\\Users\\Public\\Documents\\Hyper-V",
+      "present": false
+    },
+    {
+      "method": "local_user",
+      "name": "Administrator",
+      "enabled": true,
+      "usable_for_test": false,
+      "reason": "Privileged built-in account. Using or creating a session under it is a privileged environment change, no credentials/authorization are available, and it is not a disposable environment."
+    },
+    {
+      "method": "local_user",
+      "name": "DefaultAccount",
+      "enabled": false
+    },
+    {
+      "method": "local_user",
+      "name": "Guest",
+      "enabled": false
+    },
+    {
+      "method": "local_user",
+      "name": "WDAGUtilityAccount",
+      "enabled": false,
+      "detail": "Windows Sandbox utility account; not available because Windows Sandbox is disabled"
+    },
+    {
+      "method": "local_user",
+      "name": "WsiAccount",
+      "enabled": false,
+      "detail": "System-managed Web Sign-in account; disabled and not an interactive test profile"
+    }
+  ],
+  "existing_install": {
+    "identity": "is.bimreview.teikningar",
+    "display_name": "Teikningayfirferð",
+    "display_version": "0.8.3",
+    "install_location": "C:\\Users\\goe\\AppData\\Local\\Teikningayfirferð",
+    "uninstall_registry_key": "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\Teikningayfirferð",
+    "data_root": "C:\\Users\\goe\\AppData\\Local\\Teikningayfirferd",
+    "installed_engine_sha256": "ECA05D8B1F36094E81A486A82DC8F79567021EDF85A9DD037E02608897B60311",
+    "role": "Live MAIN production installation and its production data root. Repository and task policy prohibit installing the release identity over MAIN."
+  },
+  "conclusion": {
+    "safe_isolation_available": false,
+    "upgrade_test_executed": false,
+    "reason": "No disposable Windows VM, Windows Sandbox, WSL/desktop container target, Hyper-V installation, or authorized second Windows machine or profile exists on or from this host. The only interactive profile contains the live MAIN 0.8.3 installation. Enabling an optional Windows feature, creating a privileged environment, creating users, or installing the release identity over MAIN is prohibited by the task and repository policy.",
+    "exact_requirement": [
+      "An authorized disposable Windows 11 virtual machine, a separate authorized Windows test machine, or an authorized disposable Windows profile/OS image with independent installation and data roots.",
+      "Authorization to install the verified genuine 0.8.3 release and then the exact 0.9.0 release installer in that environment.",
+      "Permission to populate disposable test projects and to exercise native/OCR review, Results, grounded assistant, PDF reports, stop/resume, restart, in-place upgrade and uninstall there."
+    ]
+  }
+}

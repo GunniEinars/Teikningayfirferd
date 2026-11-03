@@ -4,6 +4,64 @@ Factual version history. Historical benchmark outcomes and limitations are
 preserved as recorded; they are not rewritten. Where a phase produced a report,
 the report file is named.
 
+## OWNER 0.9.0 INSTALL AND CONTROLLED-PILOT USB HANDOFF (2026-11-03)
+
+Record: `FINAL_090_OWNER_INSTALL_AND_USB_HANDOFF.md`. This is an owner-authorized
+local development/pilot action, not general distribution acceptance.
+
+- MAIN was upgraded 0.8.3 -> 0.9.0 with the verified release installer
+  (`64F57DF4670ED7A5ACB4EFFAF245B2D0221A5AF43D8F75169874764B8BB0A203`) under
+  standard-user permissions. The install payload matched the 0.9.0 manifest
+  (main `4FAE7B4C...`, engine `3E9986A6...`, 128 files, three OCR models and
+  marker verified).
+- Complete pre-upgrade backup was verified and retained at
+  `C:\Users\goe\Teikningayfirferd-backups\0.8.3-pre-0.9.0-20261103-192742`;
+  2,855 data files and 18 SQLite databases passed integrity checks, and the
+  MAIN data remained byte-identical after the upgrade and all tests.
+- Installed-app evidence: 16 original projects and accepted reviews preserved;
+  a disposable 44-sheet offline V2 run produced 44/44 identities, 2,983 native
+  annotations, 4/4 OCR pages, 13 current equal comparisons and 1 finding with
+  0 external provider requests; a mixed fixture reported its OCR limitation
+  truthfully. Icelandic and English assistant questions returned the same
+  grounded Icelandic answer. Management native Save As and both engine-generated
+  report kinds were verified; detailed native Save As, mid-visual stop/resume and
+  the V2/OCR UI label discrepancies remain recorded limitations.
+- The exact installer, `SHA256SUMS.txt`, `LEIDBEININGAR_IS.md` and
+  `THAKMARKANIR_IS.md` were copied to the discovered removable USB
+  (`D:\Teikningayferd-0.9.0`), re-hashed from the USB and ejected.
+- Verdict: local install and controlled technical-drafter USB handoff complete;
+  still unsigned and **NOT READY FOR GENERAL SIGNED DISTRIBUTION**. The earlier
+  final-gate B-1/B-2/B-3 items for general release remain open.
+
+## RELEASE 0.9.0 FINAL GATE - NO-GO (2026-11-03)
+
+Record: `TEIKNINGAYFIRFERD_090_FINAL_RELEASE_GATE.md`; review index
+`RELEASE_090_INDEPENDENT_REVIEW_PACKAGE.md`; gate evidence
+`snapshots/release_090_gate/`.
+
+- **Artifact identity re-verified.** Source `7663f920…` (documentation successor
+  `12d9aca` changed no production source), installer
+  `64F57DF4670ED7A5ACB4EFFAF245B2D0221A5AF43D8F75169874764B8BB0A203`,
+  341,966,782 bytes, version resource 0.9.0, unsigned. The manifest, engine, OCR
+  models and offline WebView2 values are unchanged.
+- **No safe isolation environment.** Windows Sandbox (`Containers-DisposableClientVM`)
+  is disabled, Hyper-V management is absent, WSL/VirtualBox/VMware/Docker are absent,
+  and the only interactive profile contains live MAIN 0.8.3. The genuine 0.8.3 →
+  0.9.0 release-identity install/upgrade was not executed; B-1 remains open with the
+  exact VM/profile requirement recorded.
+- **Security re-checked.** Defender rescan of the exact installer exited 0 with no
+  threats and no exclusion; the artifact remains unsigned with no vendor
+  determination. Distribution is not authorized; B-3 remains open.
+- **Focused regressions.** Installer hooks, release publication, qualification,
+  toolchain, OCR packaging, Save As guard and the frozen-artifact guard pass. Two
+  pre-existing test-environment defects remain recorded (stale offline workflow
+  version assertion; stale-sibling workspace-path assertions); neither is a
+  candidate behaviour defect.
+- **Independent review package prepared** and no longer missing, but no external
+  reviewer has been engaged. B-2 remains open.
+- **Verdict unchanged: NO-GO — controlled 0.8.3 → 0.9.0 upgrade not established.**
+  Do not install on MAIN, alter the USB, distribute, publish, tag or push.
+
 ## FULL INTEGRATION RELEASE CANDIDATE 0.9.0 - NO-GO (2026-11-03)
 
 Record: `FULL_INTEGRATION_RELEASE_ACCEPTANCE.md`; sanitized evidence under
