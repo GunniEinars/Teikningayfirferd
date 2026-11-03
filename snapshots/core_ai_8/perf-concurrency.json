@@ -1,0 +1,193 @@
+{
+  "probe": "core_ai_8.bridge_concurrency",
+  "generated_at": "2026-11-02T19:32:20Z",
+  "fixture_root": "C:\\Users\\goe\\AppData\\Local\\Temp\\kilo\\coreai6r\\gui",
+  "project_id": "prj-a16a000000000001",
+  "run_id": "run-20261102-034757-30db723f",
+  "source_db_read_only": true,
+  "cpu_count": 14,
+  "python": "3.12.10",
+  "bridge": "desktop\\bridge\\bim_bridge.py",
+  "commands": [
+    "read_review_contract",
+    "read_dimension_annotations",
+    "read_view_references",
+    "run_status",
+    "visual_status",
+    "ocr_status"
+  ],
+  "rounds": 5,
+  "disposable_copy": "C:\\Users\\goe\\AppData\\Local\\Temp\\kilo\\coreai_8\\work-30388",
+  "warmup_all_ok": true,
+  "warmup": {
+    "read_review_contract": {
+      "ok": true,
+      "elapsed_ms": 1187.5
+    },
+    "read_dimension_annotations": {
+      "ok": true,
+      "elapsed_ms": 2013.3
+    },
+    "read_view_references": {
+      "ok": true,
+      "elapsed_ms": 1697.1
+    },
+    "run_status": {
+      "ok": true,
+      "elapsed_ms": 798.9
+    },
+    "visual_status": {
+      "ok": true,
+      "elapsed_ms": 1173.4
+    },
+    "ocr_status": {
+      "ok": true,
+      "elapsed_ms": 581.3
+    }
+  },
+  "sequential": {
+    "read_review_contract": {
+      "n": 5,
+      "p50_ms": 1131.1,
+      "p95_ms": 1179.8,
+      "max_ms": 1180.8,
+      "min_ms": 823.0,
+      "failures": 0,
+      "facts_match_baseline": true
+    },
+    "read_dimension_annotations": {
+      "n": 5,
+      "p50_ms": 989.1,
+      "p95_ms": 1217.4,
+      "max_ms": 1257.1,
+      "min_ms": 710.8,
+      "failures": 0,
+      "facts_match_baseline": true
+    },
+    "read_view_references": {
+      "n": 5,
+      "p50_ms": 1432.2,
+      "p95_ms": 2306.8,
+      "max_ms": 2521.1,
+      "min_ms": 1237.6,
+      "failures": 0,
+      "facts_match_baseline": true
+    },
+    "run_status": {
+      "n": 5,
+      "p50_ms": 424.7,
+      "p95_ms": 516.9,
+      "max_ms": 525.5,
+      "min_ms": 322.7,
+      "failures": 0,
+      "facts_match_baseline": true
+    },
+    "visual_status": {
+      "n": 5,
+      "p50_ms": 523.4,
+      "p95_ms": 928.0,
+      "max_ms": 1012.0,
+      "min_ms": 471.5,
+      "failures": 0,
+      "facts_match_baseline": true
+    },
+    "ocr_status": {
+      "n": 5,
+      "p50_ms": 344.7,
+      "p95_ms": 397.8,
+      "max_ms": 403.0,
+      "min_ms": 264.6,
+      "failures": 0,
+      "facts_match_baseline": true
+    }
+  },
+  "sequential_total_ms": 4845.2,
+  "concurrent_no_writer": {
+    "wall": {
+      "n": 5,
+      "p50_ms": 1933.6,
+      "p95_ms": 2000.1,
+      "max_ms": 2007.6,
+      "min_ms": 1832.2
+    },
+    "child": {
+      "n": 30,
+      "p50_ms": 1607.9,
+      "p95_ms": 1780.3,
+      "max_ms": 1801.8,
+      "min_ms": 1237.5
+    },
+    "failed_batches": 0,
+    "facts_match_sequential": true,
+    "speedup_vs_sequential_p50": 2.51
+  },
+  "concurrent_with_reviewer_writer": {
+    "batches": [
+      {
+        "wall_ms": 1784.4,
+        "all_ok": true,
+        "failed": [],
+        "contract_counts_match_findings": true,
+        "observed_review_status": {
+          "accepted": 1
+        }
+      },
+      {
+        "wall_ms": 1951.1,
+        "all_ok": true,
+        "failed": [],
+        "contract_counts_match_findings": true,
+        "observed_review_status": {
+          "rejected": 1
+        }
+      },
+      {
+        "wall_ms": 1939.6,
+        "all_ok": true,
+        "failed": [],
+        "contract_counts_match_findings": true,
+        "observed_review_status": {
+          "deferred": 1
+        }
+      }
+    ],
+    "writer_commits": 417,
+    "writer_errors": [],
+    "writer_error_count": 0,
+    "all_reads_ok": true,
+    "all_contract_counts_consistent": true
+  },
+  "exclusive_lock_read": {
+    "ok": false,
+    "elapsed_ms": 8156.9,
+    "error_kind": null,
+    "error": "OperationalError: database is locked",
+    "truthful_failure": true
+  },
+  "missing_database": {
+    "command": "run_status",
+    "result": {
+      "command": "run_status",
+      "ok": false,
+      "elapsed_ms": 204.7,
+      "returncode": 3,
+      "stdout_bytes": 153,
+      "parse_error": null,
+      "error": "gagnagrunnur fannst ekki: C:\\Users\\goe\\AppData\\Local\\Temp\\kilo\\coreai_8\\work-30388\\missing",
+      "error_kind": null,
+      "keys": null,
+      "data": null,
+      "stderr_tail": ""
+    }
+  },
+  "corrupt_database": {
+    "ok": false,
+    "error_kind": null,
+    "error": "DatabaseError: file is not a database",
+    "truthful_failure": true
+  },
+  "killed_child": {
+    "returncode": 1,
+    "subsequent_read_ok": true
+  }
+}

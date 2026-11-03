@@ -1,0 +1,124 @@
+{
+  "label": "core-ai-8-cache",
+  "base": "http://127.0.0.1:60928/",
+  "cases": {
+    "openProject": {
+      "counts": {
+        "v2_available": 1,
+        "v2_dev_available": 1,
+        "get_settings": 1,
+        "diagnostics": 1,
+        "list_projects": 1,
+        "get_ai_settings": 1,
+        "v2_live_authorization": 1,
+        "read_review_contract": 1,
+        "run_status": 1,
+        "visual_status": 1,
+        "ocr_status": 1,
+        "analysis_job": 1,
+        "review_assistant_info": 1,
+        "read_view_references": 1
+      },
+      "visibleMarker": true,
+      "dimensionsAutoLoaded": false
+    },
+    "switchProject": {
+      "counts": {
+        "v2_live_authorization": 1,
+        "read_review_contract": 1,
+        "run_status": 1,
+        "visual_status": 1,
+        "ocr_status": 1,
+        "analysis_job": 1,
+        "read_view_references": 1
+      },
+      "visibleB": true,
+      "visibleA": false,
+      "contractRunB": true
+    },
+    "newAnalysisContract": {
+      "startedB2": true,
+      "counts": {
+        "read_review_contract": 1,
+        "run_status": 2,
+        "visual_status": 2,
+        "ocr_status": 1,
+        "analysis_job": 2,
+        "read_view_references": 1
+      },
+      "visibleNewMarker": true,
+      "visibleOldMarker": false,
+      "runB2": true
+    },
+    "analysisCompletion": {
+      "startedB3": true,
+      "counts": {
+        "read_review_contract": 2,
+        "run_status": 2,
+        "visual_status": 2,
+        "ocr_status": 1,
+        "analysis_job": 2,
+        "read_view_references": 2,
+        "list_projects": 1
+      },
+      "completionReloaded": true,
+      "visibleMarker": true,
+      "runB3": true
+    },
+    "reviewerDecision": {
+      "rowClicked": true,
+      "accepted": {
+        "ok": true
+      },
+      "saved": {
+        "ok": true
+      },
+      "backToResults": true,
+      "counts": {
+        "read_source_pdf": 14,
+        "review_history": 1,
+        "review_finding": 1
+      },
+      "projectionReloaded": false,
+      "acceptedVisible": true
+    },
+    "manualRefresh": {
+      "reloaded": true,
+      "counts": {
+        "read_view_references": 1
+      },
+      "visibleMarker": true
+    },
+    "outdatedResponse": {
+      "visibleB": true,
+      "visibleLateA": false,
+      "runB": true,
+      "runLateA": false
+    },
+    "navigateAwayBack": {
+      "navigatedAway": true,
+      "navigatedBack": true,
+      "counts": {},
+      "projectionReloaded": false,
+      "markerStillVisible": true
+    },
+    "analysisRunIdentityChange": {
+      "startClicked": true,
+      "reloadAfterRunChange": true,
+      "oldRunStillShown": true,
+      "oldMarkerBeforeReload": true,
+      "newRunMarkerAfterReload": false,
+      "newRunIdShown": false,
+      "runChangedNotice": true,
+      "mixedRunDisplayed": false
+    }
+  },
+  "consoleErrors": [],
+  "pageErrors": [],
+  "failedRequests": [],
+  "summary": {
+    "consoleErrors": 0,
+    "pageErrors": 0,
+    "failedRequests": 0
+  }
+}

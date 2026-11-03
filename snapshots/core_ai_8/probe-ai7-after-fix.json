@@ -1,0 +1,185 @@
+{
+  "label": "core-ai-8-after-fix",
+  "base": "http://127.0.0.1:51657/",
+  "steps": {
+    "gotoMs": 62,
+    "burstStart": 1793648654788,
+    "ask": {
+      "ok": true
+    }
+  },
+  "bootstrap": {
+    "counts": {
+      "v2_available": 1,
+      "v2_dev_available": 1,
+      "get_settings": 1,
+      "diagnostics": 1,
+      "list_projects": 1,
+      "get_ai_settings": 1,
+      "v2_live_authorization": 1,
+      "read_review_contract": 1,
+      "run_status": 1,
+      "visual_status": 1,
+      "ocr_status": 1,
+      "analysis_job": 1,
+      "review_assistant_info": 1,
+      "read_view_references": 1
+    },
+    "calls": [
+      {
+        "cmd": "v2_available",
+        "enq": 59,
+        "start": 59,
+        "end": 64
+      },
+      {
+        "cmd": "v2_dev_available",
+        "enq": 65,
+        "start": 65,
+        "end": 72
+      },
+      {
+        "cmd": "get_settings",
+        "enq": 75,
+        "start": 75,
+        "end": 103
+      },
+      {
+        "cmd": "diagnostics",
+        "enq": 104,
+        "start": 104,
+        "end": 110
+      },
+      {
+        "cmd": "list_projects",
+        "enq": 111,
+        "start": 111,
+        "end": 117
+      },
+      {
+        "cmd": "get_ai_settings",
+        "enq": 133,
+        "start": 168,
+        "end": 174
+      },
+      {
+        "cmd": "v2_live_authorization",
+        "enq": 133,
+        "start": 174,
+        "end": 181
+      },
+      {
+        "cmd": "read_review_contract",
+        "enq": 168,
+        "start": 181,
+        "end": 640
+      },
+      {
+        "cmd": "run_status",
+        "enq": 168,
+        "start": 640,
+        "end": 661
+      },
+      {
+        "cmd": "visual_status",
+        "enq": 168,
+        "start": 661,
+        "end": 682
+      },
+      {
+        "cmd": "ocr_status",
+        "enq": 168,
+        "start": 682,
+        "end": 703
+      },
+      {
+        "cmd": "analysis_job",
+        "enq": 168,
+        "start": 703,
+        "end": 708
+      },
+      {
+        "cmd": "review_assistant_info",
+        "enq": 642,
+        "start": 708,
+        "end": 738
+      },
+      {
+        "cmd": "read_view_references",
+        "enq": 643,
+        "start": 708,
+        "end": 1911
+      }
+    ]
+  },
+  "burst": {
+    "counts": {
+      "v2_live_authorization": 1,
+      "read_review_contract": 1,
+      "run_status": 1,
+      "visual_status": 1,
+      "ocr_status": 1,
+      "analysis_job": 1,
+      "read_view_references": 1,
+      "ask_review": 1
+    },
+    "pendingAtAsk": 1,
+    "askStart": 3066,
+    "askDispatch": 4108,
+    "askEnd": 4561,
+    "queueWaitMs": 1042,
+    "processingMs": 453,
+    "totalMs": 1494,
+    "calls": [
+      {
+        "cmd": "v2_live_authorization",
+        "enq": 2353,
+        "start": 2359,
+        "end": 2365
+      },
+      {
+        "cmd": "read_review_contract",
+        "enq": 2359,
+        "start": 2365,
+        "end": 2829
+      },
+      {
+        "cmd": "run_status",
+        "enq": 2359,
+        "start": 2829,
+        "end": 2850
+      },
+      {
+        "cmd": "visual_status",
+        "enq": 2359,
+        "start": 2850,
+        "end": 2871
+      },
+      {
+        "cmd": "ocr_status",
+        "enq": 2359,
+        "start": 2871,
+        "end": 2891
+      },
+      {
+        "cmd": "analysis_job",
+        "enq": 2359,
+        "start": 2891,
+        "end": 2897
+      },
+      {
+        "cmd": "read_view_references",
+        "enq": 2832,
+        "start": 2897,
+        "end": 4108
+      },
+      {
+        "cmd": "ask_review",
+        "enq": 3067,
+        "start": 4108,
+        "end": 4561
+      }
+    ]
+  },
+  "errors": []
+}

@@ -1,0 +1,56 @@
+{
+  "environment": "actual Tauri/WebView2 source app (debug), CDP via Playwright",
+  "urlKind": "dev-server",
+  "journeys": {
+    "results-initialization": {
+      "pass": true,
+      "findings": 2,
+      "comparisons": 13,
+      "activeNav": "Niðurstöður"
+    },
+    "fresh-project-open": {
+      "pass": true,
+      "changeDispatchMs": 15,
+      "toUsableResultsMs": 3939
+    },
+    "finding-selection-detail": {
+      "pass": true,
+      "openMs": 26,
+      "canvases": 2,
+      "backControl": true
+    },
+    "contextual-ask": {
+      "pass": true,
+      "questionKind": "status",
+      "contextChip": "Samhengi: athugasemd #1",
+      "answer": {
+        "chars": 407,
+        "openFindingLink": true
+      },
+      "timing": {
+        "dispatchMs": 3,
+        "toAnswerMs": 3331
+      }
+    },
+    "assistant-open-finding": {
+      "pass": true,
+      "reviewLayout": true
+    },
+    "comparison-detail": {
+      "pass": true,
+      "panes": 2,
+      "canvases": 2,
+      "paintedCanvases": 2
+    }
+  },
+  "diagnostics": {
+    "console": [],
+    "pageErrors": [],
+    "requestFailures": [],
+    "counts": {
+      "console": 0,
+      "pageErrors": 0,
+      "requestFailures": 0
+    }
+  }
+}
