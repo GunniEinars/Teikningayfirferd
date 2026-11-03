@@ -1,0 +1,20 @@
+﻿CORE-AI-7 repository state (sanitized)
+captured_utc=2026-11-02T19:21:49.6771904Z
+branch=review/stage3-source-freeze-2026-10-23
+head=6a6af04ba2c57e95b5e8406fbf81eb3c27acf472
+tree=cc0ecb891a6a5f0fba3d2c792089d44ffe1e7352
+
+CORE-AI-7 changed/new paths:
+ M AGENTS.md
+ M ARCHITECTURE.md
+ M CHANGELOG.md
+ M README.md
+ M TESTING.md
+ M desktop/scripts/layout_contract_test.mjs
+ M desktop/src/i18n.ts
+ M desktop/src/views/nidurstodur.ts
+?? CORE_AI_6R_BROWSER_NAVIGATION_ACCEPTANCE.md
+?? CORE_AI_7_RESULTS_BRIDGE_RESPONSIVENESS_RESULT.md
+?? snapshots/core_ai_7/
+
+Pre-existing CORE-AI-6/6R tracked modifications remain; no Rust/Python/schema change was made in CORE-AI-7.
