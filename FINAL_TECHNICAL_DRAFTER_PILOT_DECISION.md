@@ -20,7 +20,7 @@
 | Source dirty at build | `false` |
 | Source override | `false` |
 | Canonical source | `true` |
-| Documentation/evidence successor | `e3b5e56` (no build input changed) |
+| Documentation/evidence successors | post-`91dabe1` commits (no build input changed) |
 
 The source checkpoint contains only intended application, test and documentation changes. Confidential
 `CORE_AI_2`/`CORE_AI_3` evaluation evidence remains preserved locally and is intentionally excluded from source control
