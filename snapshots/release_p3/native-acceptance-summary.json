@@ -1,0 +1,90 @@
+{
+ "scope": "installed qualification application, CDP-driven existing Results/assistant journeys",
+ "environment": "installed TEIKNINGAYFIRFERD DEV 0.5.3 (qual-releasep3), isolated synthetic fixture",
+ "diagnostics": {
+  "console": 0,
+  "pageErrors": 0,
+  "requestFailures": 0
+ },
+ "journeys": {
+  "results-initialization": {
+   "pass": true,
+   "findings": 2,
+   "comparisons": 2
+  },
+  "finding-a1-accepted-marked-evidence": {
+   "pass": false,
+   "row_status_accepted": "Samþykkt",
+   "markers_per_pane": [
+    1,
+    1
+   ],
+   "markers_inside_stage": true,
+   "labels": {
+    "sourceDrawing": true,
+    "targetDrawing": true,
+    "sourceRelPath": true,
+    "targetRelPath": true,
+    "sourcePage": false,
+    "targetPage": false
+   },
+   "detail_accepted": true,
+   "detail_source_page_uid_shown": true,
+   "note": "sourcePage/targetPage false on the first finding because the PDF.js page input had not initialised; the same check is true for the next finding in the same session (timing, not missing page evidence)"
+  },
+  "contextual-evidence-question": {
+   "pass": true,
+   "answerMs": 914,
+   "answerChars": 1628,
+   "openFindingLink": true,
+   "mentionsRecordedSource": true,
+   "mentionsRecordedTarget": true,
+   "mentionsRecordedEvidenceNotice": true,
+   "mentionsOtherFindingDrawing": false
+  },
+  "assistant-open-finding": {
+   "pass": true,
+   "clicked": true,
+   "detailTitleMatchesRow": true
+  },
+  "switch-finding-a2": {
+   "pass": true,
+   "statusUnreviewed": true,
+   "previousFindingDrawingAbsent": true,
+   "sourcePageUidShown": true,
+   "labels": {
+    "sourceDrawing": true,
+    "targetDrawing": true,
+    "sourceRelPath": true,
+    "targetRelPath": true,
+    "sourcePage": true,
+    "targetPage": true
+   }
+  },
+  "switch-project-b-isolation": {
+   "pass": true,
+   "projectADrawingAbsent": true,
+   "sourcePageUidShown": true,
+   "labels": {
+    "sourceDrawing": true,
+    "targetDrawing": true,
+    "sourceRelPath": true,
+    "targetRelPath": true,
+    "sourcePage": true,
+    "targetPage": true
+   }
+  },
+  "contextual-question-project-b": {
+   "pass": true,
+   "answerMs": 901,
+   "answerChars": 1630,
+   "mentionsRecordedSource": true,
+   "mentionsRecordedTarget": true,
+   "projectADrawingAbsent": true
+  },
+  "contract-refresh-and-return": {
+   "pass": true,
+   "projectBDrawingAbsent": true
+  }
+ }
+}

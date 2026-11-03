@@ -1,0 +1,30 @@
+{
+ "python_focused": {
+  "passed": 141,
+  "failed": 0
+ },
+ "desktop": {
+  "typecheck": "passed",
+  "layout_contract": "131/131",
+  "assistant": "passed",
+  "assistant_context": "passed",
+  "analysis": "passed"
+ },
+ "rust": {
+  "unit_passed": 170,
+  "integration_passed": 3,
+  "ignored": 1,
+  "failed": 0
+ },
+ "packaging": {
+  "release_publish": "all scenarios passed",
+  "qualification": "all scenarios passed",
+  "toolchain": "all scenarios passed",
+  "workspace_paths": "2 assertions failed: the pinned stale-sibling name list is compared through a legacy mojibake literal; the functional checks that refuse every real sibling passed. Pre-existing environment/test-harness encoding defect, documented by WP6/WP7-R."
+ },
+ "known_pre_existing": [
+  "test:layout:browser 3 verkefni closed-details harness failures (not rerun in this gate)",
+  "run_liveness.py socket audit failure (not rerun in this gate)",
+  "workspace_paths stale-sibling name encoding comparison"
+ ]
+}

@@ -1,0 +1,46 @@
+{
+ "scope": "qualification-channel NSIS installer, side-by-side DEV identity",
+ "installer": {
+  "file": "Teikningayfirferd-Setup-0.5.3-qual-releasep3-x64.exe",
+  "bytes": 49076247,
+  "sha256": "2568C6D7ECF25A19188312646729670546CDFB893EE47141F15F51CAF40CB12E"
+ },
+ "expected": {
+  "main_exe_sha256": "7C0C64940E81DED9A2B67576AF64EF1E5B68B025E76C1039A598593106C676E6",
+  "engine_sha256": "92CA127FCC31F7452950FD830317DC1706CAEED1AF924FD984703B1EDDB561C4"
+ },
+ "observed": {
+  "installed_main_exe_sha256": "7C0C64940E81DED9A2B67576AF64EF1E5B68B025E76C1039A598593106C676E6",
+  "installed_engine_sha256": "92CA127FCC31F7452950FD830317DC1706CAEED1AF924FD984703B1EDDB561C4",
+  "installed_main_exe_bytes": 21507584
+ },
+ "installation": {
+  "silent_exit_code": 0,
+  "product": "Teikningayfirferð DEV",
+  "identifier": "is.bimreview.teikningar.dev",
+  "side_by_side_with_main": true,
+  "stale_prior_dev_registration_cleanup": "A stale DEV registration pointed at a disposable %TEMP%\\kilo\\wp9\\install path; its registry keys were exported to %TEMP%\\kilo\\dev_reg_backup and removed before the install. No production key or data was touched."
+ },
+ "uninstallation": {
+  "silent_exit_code": 0,
+  "install_dir_removed": true,
+  "registry_key_removed": true,
+  "dev_data_root_preserved": true,
+  "dev_data_files_before_after": [
+   17,
+   17
+  ],
+  "dev_data_projects_json_preserved": true
+ },
+ "production_isolation": {
+  "main_file_count_before_after": [
+   131,
+   131
+  ],
+  "main_exe_sha_before_after": [
+   "B8CCCA9D849DA48839FA4E9C5D2B81B0E69413EB3AF9FA44DA5C4EF8C2029951",
+   "B8CCCA9D849DA48839FA4E9C5D2B81B0E69413EB3AF9FA44DA5C4EF8C2029951"
+  ],
+  "main_last_write": "2026-10-28T08:53:30"
+ }
+}

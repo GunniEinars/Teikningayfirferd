@@ -1393,6 +1393,25 @@ assessment is evaluation-only). Their records are
 `CORE_AI_1_LOCAL_VLM_VALUE_ASSESSMENT.md`, with evidence under
 `snapshots/core_q8/`, `snapshots/core_q9/` and `snapshots/core_ai_1/`.
 
+### 1.0w Release delivery program (2026-11-03)
+
+```powershell
+cd bim_review_engine
+python -m pytest tests/test_core_ai_6_context_assistant.py tests/test_wp6_review_assistant.py `
+  tests/test_core_reports_1_consistency.py tests/test_core_q8_detection_qualification.py `
+  tests/test_core_q7_comparison_relationship_truth.py tests/test_core3bp_pdf_truth.py `
+  tests/test_phase23_release_integration.py tests/test_stage4b_p1_provenance.py -q
+```
+
+Release gate recorded 141 passed. Desktop typecheck, 131/131 layout and the
+assistant/context/analysis contracts passed; Rust recorded 170 unit + 3
+integration passed with 1 ignored. The qualification installer built from
+`6c8fe10` was installed, exercised through the installed frozen engine and eight
+CDP UI journeys, and uninstalled without touching MAIN. Packaging guards passed
+except the known pre-existing `workspace_paths.tests.ps1` stale-sibling encoding
+comparison. Native Save As, installed stop/resume, restart and genuine upgrade
+were **not** verified; see `RELEASE_P3_INSTALLER_ACCEPTANCE.md`.
+
 ## 2. Synthetic drawing fixtures and ground truth
 
 Synthetic drawings are built in code (no PDF rendering needed) by driving the

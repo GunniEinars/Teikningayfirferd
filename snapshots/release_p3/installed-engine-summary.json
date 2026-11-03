@@ -1,0 +1,73 @@
+{
+ "scope": "installed frozen engine, fresh 4-page synthetic production run",
+ "engine": {
+  "bridge_version": "1.0.0",
+  "frozen": true,
+  "pymupdf": "1.27.2.3",
+  "shapely_geos": "2.2.0/GEOS-3.14.1"
+ },
+ "run": {
+  "status": "completed",
+  "files": 4,
+  "pages": 4
+ },
+ "contract_version": "1.32.1",
+ "counts": {
+  "findings": 2,
+  "comparisons": 2,
+  "provider_visual_findings": 0,
+  "by_review_status": {
+   "unreviewed": 2
+  },
+  "by_severity": {
+   "inquiry": 2
+  },
+  "current": 2,
+  "stale": 0
+ },
+ "coverage": {
+  "status": "partially_analyzed",
+  "task_complete": true,
+  "extraction": {
+   "extracted": 4,
+   "failed": 0,
+   "pending": 0
+  },
+  "indexing_states": {
+   "indexed": 4
+  },
+  "engineering_rules": "complete"
+ },
+ "provider_accounting": {
+  "configured": false,
+  "attempted_external": false,
+  "used_external": false,
+  "external_provider_responses": 0,
+  "total_provider_responses": 0
+ },
+ "assistant": {
+  "status": "answered",
+  "intent": "findings.count",
+  "version": "1.2.0",
+  "evidence_links": 0
+ },
+ "database": {
+  "visual_model_responses": 0,
+  "visual_runs": 1,
+  "comparisons": 2,
+  "annotation_rows": 4,
+  "processing_errors": 0
+ },
+ "reports": {
+  "management_pdf": {
+   "pages": 6,
+   "bytes": 161347
+  },
+  "detailed_pdf": {
+   "pages": 6,
+   "bytes": 185358
+  },
+  "icelandic_first_page": true,
+  "run_id_rendered": true
+ }
+}

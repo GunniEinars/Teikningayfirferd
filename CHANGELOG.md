@@ -4,6 +4,36 @@ Factual version history. Historical benchmark outcomes and limitations are
 preserved as recorded; they are not rewritten. Where a phase produced a report,
 the report file is named.
 
+## RELEASE DELIVERY PROGRAM - SOURCE, EXTRACTION, TEXT LLM AND INSTALLER (2026-11-03)
+
+Records: `RELEASE_P0_SOURCE_BASELINE.md`,
+`RELEASE_P1_PDF_EXTRACTION_ACCEPTANCE.md`,
+`RELEASE_P2_TEXT_LLM_QUALIFICATION.md`,
+`RELEASE_P3_INSTALLER_ACCEPTANCE.md`; evidence under
+`snapshots/release_p1/`, `snapshots/release_p2/`, `snapshots/release_p3/`.
+
+- **P0 preservation.** CORE-Q8/Q9, CORE-AI-1, CORE-AI-6/6R/7/8,
+  CORE-RESULTS-9 and CORE-REPORTS-1 source/evidence were checkpointed locally
+  on top of CORE-Q11/Q12. CORE-AI-2/AI-3 remain intentionally untracked because
+  their evidence sanitization is unresolved. No push or tag.
+- **P1 extraction.** A fresh 44-sheet production run separated A–F layers:
+  138,976 persisted span characters plus 13,987 line terminators equal the
+  152,963 raw native characters exactly; 0 encoding or fragmentation defects;
+  44/44 identities; 2,983 annotation rows; 1,602 supported; 55 subject
+  observations; 13 equal comparisons. No production change was justified.
+- **P2 text LLM.** Qwen3.5-4B and Qwen3-4B were qualified locally through
+  llama.cpp. Warm intent routing repaired rephrased/English cases but offered
+  only a narrow benefit at 2.4–4.2 s warm latency, >10 s cold prefill and
+  5.0–6.2 GB RSS; free-form rendering took 5.8–9.9 s with 42–58 % timeouts.
+  Verdict: TEXT-LLM NO-GO; the deterministic assistant is unchanged.
+- **P3 installer.** A qualification NSIS candidate was built, installed
+  byte-identically, exercised through the installed frozen engine and the
+  installed UI (8 CDP journeys, 0 console/page/request errors), and uninstalled
+  without touching MAIN. Installed engine: 4/4 pages, 2 findings, 2 comparisons,
+  0 provider responses, both PDF reports 6 pages. Verdict: **NOT RELEASE READY
+  FOR DISTRIBUTION**; native Save As, stop/resume, restart, genuine upgrade and
+  a clean source state remain unverified.
+
 ## CORE-Q12 / CORE-Q12R - CROSS-PAGE GRID-SYSTEM CORRESPONDENCE (read-only; 2026-11-02)
 
 Record: `CORE_Q12_CROSS_PAGE_GRID_CORRESPONDENCE_RESULT.md`,

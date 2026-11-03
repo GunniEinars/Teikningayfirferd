@@ -1463,6 +1463,22 @@ release remain NOT VERIFIED. See
 engine as a follow-up.
 
 
+## Release delivery program (2026-11-03)
+
+`RELEASE_P0_SOURCE_BASELINE.md`, `RELEASE_P1_PDF_EXTRACTION_ACCEPTANCE.md`,
+`RELEASE_P2_TEXT_LLM_QUALIFICATION.md` and `RELEASE_P3_INSTALLER_ACCEPTANCE.md`
+record a bounded delivery program. The source baseline is preserved; CORE-AI-2
+and CORE-AI-3 remain intentionally untracked because their evidence has not been
+sanitized. Extraction was measured on the real 44-sheet collection with no
+production change (native text reconciliation is exact; the remaining gap is
+subject association, not extraction). The small text-only LLM qualification
+returned **TEXT-LLM NO-GO** and no model was integrated. A qualification NSIS
+candidate installed, ran the installed frozen engine and eight installed-UI
+journeys, and uninstalled without touching MAIN, but the release classification
+is **NOT RELEASE READY FOR DISTRIBUTION** until native Save As, stop/resume,
+restart, a genuine upgrade and a clean source build are verified. Do not
+distribute, install over MAIN, push or tag from this program automatically.
+
 ## Documentation is a release gate
 
 Every change that alters behaviour, commands, architecture, versions, or

@@ -344,6 +344,15 @@ cargo test
   - CORE 3B-R printed-titleblock identity authority, filename-only and
     competing-titleblock refusals, exact page-pair provenance, coverage
     reconciliation, focused tests and isolated Tauri/WebView2/PDF evidence.
+- [`RELEASE_P0_SOURCE_BASELINE.md`](RELEASE_P0_SOURCE_BASELINE.md),
+  [`RELEASE_P1_PDF_EXTRACTION_ACCEPTANCE.md`](RELEASE_P1_PDF_EXTRACTION_ACCEPTANCE.md),
+  [`RELEASE_P2_TEXT_LLM_QUALIFICATION.md`](RELEASE_P2_TEXT_LLM_QUALIFICATION.md),
+  [`RELEASE_P3_INSTALLER_ACCEPTANCE.md`](RELEASE_P3_INSTALLER_ACCEPTANCE.md)
+  - the 2026-11-03 delivery program: preserved source baseline, measured A–F
+    extraction layers with no production change, a TEXT-LLM no-go, and a
+    qualification installer that installs, runs and uninstalls safely but is
+    **not release ready for distribution** (native Save As, stop/resume,
+    restart, genuine upgrade and a clean source state remain unverified).
 - [`CORE_Q8_REAL_ENGINEERING_DETECTION_QUALIFICATION.md`](CORE_Q8_REAL_ENGINEERING_DETECTION_QUALIFICATION.md)
   - real 44-sheet qualification of the cross-drawing comparison funnel: 55 of
     1,602 supported native dimensions acquire a subject, resolving to 6
