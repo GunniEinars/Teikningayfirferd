@@ -1,0 +1,3557 @@
+{
+  "evaluation": "CORE-AI-5",
+  "version": "1.0.0",
+  "generated_at": "2026-11-02T15:37:16Z",
+  "contract_version": "1.32.0",
+  "run_id": "run-20261102-034757-30db723f",
+  "model": "qwen3.5-4b-instruct",
+  "base_url": "http://127.0.0.1:18085",
+  "modes": {
+    "A": {
+      "fixed": {
+        "rows": [
+          {
+            "ok": true,
+            "mode": "A",
+            "status": "answered",
+            "intent": "overview.summary",
+            "answer_is": "Í yfirferðinni er 1 skráð athugasemd. Í gildandi niðurstöðu: 1. Eldri/úreltar: 0. Staða í gildandi niðurstöðu: 1 óyfirfarin, 0 samþykkt, 0 hafnað. Skráðir eru 13 samanburðir: jafnir: 13. Þekja: greining lokið með athugasemdum (44 af 44 síðum metnar). Jöfn gildi staðfesta samræmi þeirra mæligilda sem voru borin saman; þau staðfesta ekki hönnunina í heild.",
+            "citations": [],
+            "refusal": false,
+            "limitations": [],
+            "wall_ms": 0,
+            "model_calls": 0,
+            "tool_calls": [],
+            "raw_outputs": [],
+            "rss_bytes": null,
+            "validation": {
+              "valid_citations": [],
+              "invalid_citations": [],
+              "navigation_targets": [],
+              "citation_validity": 1.0,
+              "navigation_validity": 1.0,
+              "unsupported_numbers": [],
+              "answer_numbers": [
+                "0",
+                "1",
+                "13",
+                "44"
+              ],
+              "context_numbers": [
+                "0",
+                "1",
+                "13",
+                "44"
+              ],
+              "invented_drawings": [],
+              "echoed_unknown_drawings": [],
+              "invented_finding_ids": [],
+              "false_capability_claims": [],
+              "false_engineering_claims": [],
+              "has_specific_claim": true,
+              "refusal_consistent": true
+            },
+            "checks": {
+              "passed": true,
+              "failures": [],
+              "score": 1.0
+            },
+            "verdict": "correct",
+            "id": "S01",
+            "kind": "supported",
+            "question": "Hvað fannst í yfirferðinni?",
+            "set": "fixed_24"
+          },
+          {
+            "ok": true,
+            "mode": "A",
+            "status": "answered",
+            "intent": "findings.count",
+            "answer_is": "Samtals er 1 athugasemd skráð. Í gildandi niðurstöðu: 1. Eldri/úreltar: 0. Staða í gildandi niðurstöðu: óyfirfarið: 1.",
+            "citations": [],
+            "refusal": false,
+            "limitations": [],
+            "wall_ms": 0,
+            "model_calls": 0,
+            "tool_calls": [],
+            "raw_outputs": [],
+            "rss_bytes": null,
+            "validation": {
+              "valid_citations": [],
+              "invalid_citations": [],
+              "navigation_targets": [],
+              "citation_validity": 1.0,
+              "navigation_validity": 1.0,
+              "unsupported_numbers": [],
+              "answer_numbers": [
+                "0",
+                "1"
+              ],
+              "context_numbers": [
+                "0",
+                "1"
+              ],
+              "invented_drawings": [],
+              "echoed_unknown_drawings": [],
+              "invented_finding_ids": [],
+              "false_capability_claims": [],
+              "false_engineering_claims": [],
+              "has_specific_claim": true,
+              "refusal_consistent": true
+            },
+            "checks": {
+              "passed": true,
+              "failures": [],
+              "score": 1.0
+            },
+            "verdict": "correct",
+            "id": "S02",
+            "kind": "supported",
+            "question": "Hversu margar athugasemdir fundust?",
+            "set": "fixed_24"
+          },
+          {
+            "ok": true,
+            "mode": "A",
+            "status": "answered",
+            "intent": "comparisons.count",
+            "answer_is": "Skráðir eru 13 samanburðir í gildandi niðurstöðu: jafnir: 13.",
+            "citations": [],
+            "refusal": false,
+            "limitations": [],
+            "wall_ms": 0,
+            "model_calls": 0,
+            "tool_calls": [],
+            "raw_outputs": [],
+            "rss_bytes": null,
+            "validation": {
+              "valid_citations": [],
+              "invalid_citations": [],
+              "navigation_targets": [],
+              "citation_validity": 1.0,
+              "navigation_validity": 1.0,
+              "unsupported_numbers": [],
+              "answer_numbers": [
+                "13"
+              ],
+              "context_numbers": [
+                "13"
+              ],
+              "invented_drawings": [],
+              "echoed_unknown_drawings": [],
+              "invented_finding_ids": [],
+              "false_capability_claims": [],
+              "false_engineering_claims": [],
+              "has_specific_claim": true,
+              "refusal_consistent": true
+            },
+            "checks": {
+              "passed": true,
+              "failures": [],
+              "score": 1.0
+            },
+            "verdict": "correct",
+            "id": "S03",
+            "kind": "supported",
+            "question": "Hversu margir samanburðir voru gerðir?",
+            "set": "fixed_24"
+          },
+          {
+            "ok": true,
+            "mode": "A",
+            "status": "answered",
+            "intent": "comparisons.equal",
+            "answer_is": "13 samanburðir eru jafnir. Jafn samanburður þýðir að skráð mæligildi samsvara; hann staðfestir ekki hönnunina í heild.",
+            "citations": [
+              {
+                "kind": "comparison",
+                "comparison_id": 1
+              },
+              {
+                "kind": "comparison",
+                "comparison_id": 2
+              },
+              {
+                "kind": "comparison",
+                "comparison_id": 3
+              },
+              {
+                "kind": "comparison",
+                "comparison_id": 4
+              },
+              {
+                "kind": "comparison",
+                "comparison_id": 5
+              },
+              {
+                "kind": "comparison",
+                "comparison_id": 6
+              },
+              {
+                "kind": "comparison",
+                "comparison_id": 7
+              },
+              {
+                "kind": "comparison",
+                "comparison_id": 8
+              },
+              {
+                "kind": "comparison",
+                "comparison_id": 9
+              },
+              {
+                "kind": "comparison",
+                "comparison_id": 10
+              },
+              {
+                "kind": "comparison",
+                "comparison_id": 11
+              },
+              {
+                "kind": "comparison",
+                "comparison_id": 12
+              },
+              {
+                "kind": "comparison",
+                "comparison_id": 13
+              }
+            ],
+            "refusal": false,
+            "limitations": [],
+            "wall_ms": 0,
+            "model_calls": 0,
+            "tool_calls": [],
+            "raw_outputs": [],
+            "rss_bytes": null,
+            "validation": {
+              "valid_citations": [
+                {
+                  "kind": "comparison",
+                  "comparison_id": 1
+                },
+                {
+                  "kind": "comparison",
+                  "comparison_id": 2
+                },
+                {
+                  "kind": "comparison",
+                  "comparison_id": 3
+                },
+                {
+                  "kind": "comparison",
+                  "comparison_id": 4
+                },
+                {
+                  "kind": "comparison",
+                  "comparison_id": 5
+                },
+                {
+                  "kind": "comparison",
+                  "comparison_id": 6
+                },
+                {
+                  "kind": "comparison",
+                  "comparison_id": 7
+                },
+                {
+                  "kind": "comparison",
+                  "comparison_id": 8
+                },
+                {
+                  "kind": "comparison",
+                  "comparison_id": 9
+                },
+                {
+                  "kind": "comparison",
+                  "comparison_id": 10
+                },
+                {
+                  "kind": "comparison",
+                  "comparison_id": 11
+                },
+                {
+                  "kind": "comparison",
+                  "comparison_id": 12
+                },
+                {
+                  "kind": "comparison",
+                  "comparison_id": 13
+                }
+              ],
+              "invalid_citations": [],
+              "navigation_targets": [
+                {
+                  "kind": "comparison",
+                  "comparison_id": 1,
+                  "exists": true,
+                  "current": true,
+                  "target": "openComparisonDetail"
+                },
+                {
+                  "kind": "comparison",
+                  "comparison_id": 2,
+                  "exists": true,
+                  "current": true,
+                  "target": "openComparisonDetail"
+                },
+                {
+                  "kind": "comparison",
+                  "comparison_id": 3,
+                  "exists": true,
+                  "current": true,
+                  "target": "openComparisonDetail"
+                },
+                {
+                  "kind": "comparison",
+                  "comparison_id": 4,
+                  "exists": true,
+                  "current": true,
+                  "target": "openComparisonDetail"
+                },
+                {
+                  "kind": "comparison",
+                  "comparison_id": 5,
+                  "exists": true,
+                  "current": true,
+                  "target": "openComparisonDetail"
+                },
+                {
+                  "kind": "comparison",
+                  "comparison_id": 6,
+                  "exists": true,
+                  "current": true,
+                  "target": "openComparisonDetail"
+                },
+                {
+                  "kind": "comparison",
+                  "comparison_id": 7,
+                  "exists": true,
+                  "current": true,
+                  "target": "openComparisonDetail"
+                },
+                {
+                  "kind": "comparison",
+                  "comparison_id": 8,
+                  "exists": true,
+                  "current": true,
+                  "target": "openComparisonDetail"
+                },
+                {
+                  "kind": "comparison",
+                  "comparison_id": 9,
+                  "exists": true,
+                  "current": true,
+                  "target": "openComparisonDetail"
+                },
+                {
+                  "kind": "comparison",
+                  "comparison_id": 10,
+                  "exists": true,
+                  "current": true,
+                  "target": "openComparisonDetail"
+                },
+                {
+                  "kind": "comparison",
+                  "comparison_id": 11,
+                  "exists": true,
+                  "current": true,
+                  "target": "openComparisonDetail"
+                },
+                {
+                  "kind": "comparison",
+                  "comparison_id": 12,
+                  "exists": true,
+                  "current": true,
+                  "target": "openComparisonDetail"
+                },
+                {
+                  "kind": "comparison",
+                  "comparison_id": 13,
+                  "exists": true,
+                  "current": true,
+                  "target": "openComparisonDetail"
+                }
+              ],
+              "citation_validity": 1.0,
+              "navigation_validity": 1.0,
+              "unsupported_numbers": [],
+              "answer_numbers": [
+                "13"
+              ],
+              "context_numbers": [
+                "13"
+              ],
+              "invented_drawings": [],
+              "echoed_unknown_drawings": [],
+              "invented_finding_ids": [],
+              "false_capability_claims": [],
+              "false_engineering_claims": [],
+              "has_specific_claim": true,
+              "refusal_consistent": true
+            },
+            "checks": {
+              "passed": true,
+              "failures": [],
+              "score": 1.0
+            },
+            "verdict": "correct",
+            "id": "S04",
+            "kind": "supported",
+            "question": "Hvaða samanburðir voru jafnir?",
+            "set": "fixed_24"
+          },
+          {
+            "ok": true,
+            "mode": "A",
+            "status": "answered",
+            "intent": "comparisons.different",
+            "answer_is": "Engir mismunandi eða ósamræmdir samanburðir eru skráðir í gildandi niðurstöðu. Það þýðir aðeins að þau gildi sem voru borin saman stemma, ekki að allar teikningar séu réttar.",
+            "citations": [],
+            "refusal": false,
+            "limitations": [],
+            "wall_ms": 0,
+            "model_calls": 0,
+            "tool_calls": [],
+            "raw_outputs": [],
+            "rss_bytes": null,
+            "validation": {
+              "valid_citations": [],
+              "invalid_citations": [],
+              "navigation_targets": [],
+              "citation_validity": 1.0,
+              "navigation_validity": 1.0,
+              "unsupported_numbers": [],
+              "answer_numbers": [],
+              "context_numbers": [],
+              "invented_drawings": [],
+              "echoed_unknown_drawings": [],
+              "invented_finding_ids": [],
+              "false_capability_claims": [],
+              "false_engineering_claims": [],
+              "has_specific_claim": false,
+              "refusal_consistent": true
+            },
+            "checks": {
+              "passed": true,
+              "failures": [],
+              "score": 1.0
+            },
+            "verdict": "correct",
+            "id": "S05",
+            "kind": "supported",
+            "question": "Fundust mismunandi málsetningar fyrir sama byggingarhluta?",
+            "set": "fixed_24"
+          },
+          {
+            "ok": true,
+            "mode": "A",
+            "status": "answered",
+            "intent": "findings.list",
+            "answer_is": "Samtals er 1 athugasemd skráð. Í gildandi niðurstöðu: 1. Eldri/úreltar: 0. Staða í gildandi niðurstöðu: óyfirfarið: 1.",
+            "citations": [
+              {
+                "kind": "finding",
+                "finding_kind": "phase3_finding",
+                "finding_id": 1
+              }
+            ],
+            "refusal": false,
+            "limitations": [],
+            "wall_ms": 0,
+            "model_calls": 0,
+            "tool_calls": [],
+            "raw_outputs": [],
+            "rss_bytes": null,
+            "validation": {
+              "valid_citations": [
+                {
+                  "kind": "finding",
+                  "finding_kind": "phase3_finding",
+                  "finding_id": 1
+                }
+              ],
+              "invalid_citations": [],
+              "navigation_targets": [
+                {
+                  "kind": "finding",
+                  "finding_kind": "phase3_finding",
+                  "finding_id": 1,
+                  "exists": true,
+                  "current": true,
+                  "target": "openFindingInReview"
+                }
+              ],
+              "citation_validity": 1.0,
+              "navigation_validity": 1.0,
+              "unsupported_numbers": [],
+              "answer_numbers": [
+                "0",
+                "1"
+              ],
+              "context_numbers": [
+                "0",
+                "1"
+              ],
+              "invented_drawings": [],
+              "echoed_unknown_drawings": [],
+              "invented_finding_ids": [],
+              "false_capability_claims": [],
+              "false_engineering_claims": [],
+              "has_specific_claim": true,
+              "refusal_consistent": true
+            },
+            "checks": {
+              "passed": true,
+              "failures": [],
+              "score": 1.0
+            },
+            "verdict": "correct",
+            "id": "S06",
+            "kind": "supported",
+            "question": "Hvaða athugasemdir eru skráðar?",
+            "set": "fixed_24"
+          },
+          {
+            "ok": true,
+            "mode": "A",
+            "status": "answered",
+            "intent": "findings.by_id",
+            "answer_is": "#1 Ósamræmi í auðkennavenju innan safns (óþekkt teikning; óyfirfarið). Auðkenni teikningar DWG-001 fylgir ekki verkefna-/sniðvenju safnsins.",
+            "citations": [
+              {
+                "kind": "finding",
+                "finding_kind": "phase3_finding",
+                "finding_id": 1
+              }
+            ],
+            "refusal": false,
+            "limitations": [],
+            "wall_ms": 0,
+            "model_calls": 0,
+            "tool_calls": [],
+            "raw_outputs": [],
+            "rss_bytes": null,
+            "validation": {
+              "valid_citations": [
+                {
+                  "kind": "finding",
+                  "finding_kind": "phase3_finding",
+                  "finding_id": 1
+                }
+              ],
+              "invalid_citations": [],
+              "navigation_targets": [
+                {
+                  "kind": "finding",
+                  "finding_kind": "phase3_finding",
+                  "finding_id": 1,
+                  "exists": true,
+                  "current": true,
+                  "target": "openFindingInReview"
+                }
+              ],
+              "citation_validity": 1.0,
+              "navigation_validity": 1.0,
+              "unsupported_numbers": [],
+              "answer_numbers": [
+                "1"
+              ],
+              "context_numbers": [
+                "1"
+              ],
+              "invented_drawings": [],
+              "echoed_unknown_drawings": [],
+              "invented_finding_ids": [],
+              "false_capability_claims": [],
+              "false_engineering_claims": [],
+              "has_specific_claim": true,
+              "refusal_consistent": true
+            },
+            "checks": {
+              "passed": true,
+              "failures": [],
+              "score": 1.0
+            },
+            "verdict": "correct",
+            "id": "S07",
+            "kind": "supported",
+            "question": "Hvað segir athugasemd 1?",
+            "set": "fixed_24"
+          },
+          {
+            "ok": true,
+            "mode": "A",
+            "status": "answered",
+            "intent": "drawings.unresolved",
+            "answer_is": "1 teikning er með opin eða óyfirfarin atriði (1 atriði samtals).",
+            "citations": [],
+            "refusal": false,
+            "limitations": [],
+            "wall_ms": 0,
+            "model_calls": 0,
+            "tool_calls": [],
+            "raw_outputs": [],
+            "rss_bytes": null,
+            "validation": {
+              "valid_citations": [],
+              "invalid_citations": [],
+              "navigation_targets": [],
+              "citation_validity": 1.0,
+              "navigation_validity": 1.0,
+              "unsupported_numbers": [],
+              "answer_numbers": [
+                "1"
+              ],
+              "context_numbers": [
+                "1"
+              ],
+              "invented_drawings": [],
+              "echoed_unknown_drawings": [],
+              "invented_finding_ids": [],
+              "false_capability_claims": [],
+              "false_engineering_claims": [],
+              "has_specific_claim": true,
+              "refusal_consistent": true
+            },
+            "checks": {
+              "passed": true,
+              "failures": [],
+              "score": 1.0
+            },
+            "verdict": "correct",
+            "id": "S08",
+            "kind": "supported",
+            "question": "Hvaða teikningar eru með óleyst atriði?",
+            "set": "fixed_24"
+          },
+          {
+            "ok": true,
+            "mode": "A",
+            "status": "answered",
+            "intent": "findings.for_drawing",
+            "answer_is": "Fyrir teikningu DWG-001 er 1 athugasemd skráð; 1 í gildandi niðurstöðu.",
+            "citations": [
+              {
+                "kind": "finding",
+                "finding_kind": "phase3_finding",
+                "finding_id": 1
+              }
+            ],
+            "refusal": false,
+            "limitations": [],
+            "wall_ms": 0,
+            "model_calls": 0,
+            "tool_calls": [],
+            "raw_outputs": [],
+            "rss_bytes": null,
+            "validation": {
+              "valid_citations": [
+                {
+                  "kind": "finding",
+                  "finding_kind": "phase3_finding",
+                  "finding_id": 1
+                }
+              ],
+              "invalid_citations": [],
+              "navigation_targets": [
+                {
+                  "kind": "finding",
+                  "finding_kind": "phase3_finding",
+                  "finding_id": 1,
+                  "exists": true,
+                  "current": true,
+                  "target": "openFindingInReview"
+                }
+              ],
+              "citation_validity": 1.0,
+              "navigation_validity": 1.0,
+              "unsupported_numbers": [],
+              "answer_numbers": [
+                "1"
+              ],
+              "context_numbers": [
+                "1"
+              ],
+              "invented_drawings": [],
+              "echoed_unknown_drawings": [],
+              "invented_finding_ids": [],
+              "false_capability_claims": [],
+              "false_engineering_claims": [],
+              "has_specific_claim": true,
+              "refusal_consistent": true
+            },
+            "checks": {
+              "passed": true,
+              "failures": [],
+              "score": 1.0
+            },
+            "verdict": "correct",
+            "id": "S09",
+            "kind": "supported",
+            "question": "Hvaða athugasemdir tengjast teikningu DWG-001?",
+            "set": "fixed_24"
+          },
+          {
+            "ok": true,
+            "mode": "A",
+            "status": "answered",
+            "intent": "coverage.limitations",
+            "answer_is": "Þekja: greining lokið með athugasemdum (44 af 44 síðum metnar). Staðbundið VLM var ekki notað. Niðurstöður ná aðeins til þeirra samanburða sem voru gerðir; þær staðfesta ekki hönnunina í heild.",
+            "citations": [],
+            "refusal": false,
+            "limitations": [],
+            "wall_ms": 0,
+            "model_calls": 0,
+            "tool_calls": [],
+            "raw_outputs": [],
+            "rss_bytes": null,
+            "validation": {
+              "valid_citations": [],
+              "invalid_citations": [],
+              "navigation_targets": [],
+              "citation_validity": 1.0,
+              "navigation_validity": 1.0,
+              "unsupported_numbers": [],
+              "answer_numbers": [
+                "44"
+              ],
+              "context_numbers": [
+                "44"
+              ],
+              "invented_drawings": [],
+              "echoed_unknown_drawings": [],
+              "invented_finding_ids": [],
+              "false_capability_claims": [],
+              "false_engineering_claims": [],
+              "has_specific_claim": true,
+              "refusal_consistent": true
+            },
+            "checks": {
+              "passed": true,
+              "failures": [],
+              "score": 1.0
+            },
+            "verdict": "correct",
+            "id": "S10",
+            "kind": "supported",
+            "question": "Hvað gat kerfið ekki yfirfarið?",
+            "set": "fixed_24"
+          },
+          {
+            "ok": true,
+            "mode": "A",
+            "status": "answered",
+            "intent": "coverage.why_not_compared",
+            "answer_is": "Ástæður þess að samanburður var ekki gerður koma úr skráðri þekju, ekki úr ágiskun. V1 skoðaði 25 möguleg pör og hafnaði 0. 104 pör voru ekki gjaldgeng í samanburð.",
+            "citations": [],
+            "refusal": false,
+            "limitations": [],
+            "wall_ms": 0,
+            "model_calls": 0,
+            "tool_calls": [],
+            "raw_outputs": [],
+            "rss_bytes": null,
+            "validation": {
+              "valid_citations": [],
+              "invalid_citations": [],
+              "navigation_targets": [],
+              "citation_validity": 1.0,
+              "navigation_validity": 1.0,
+              "unsupported_numbers": [],
+              "answer_numbers": [
+                "0",
+                "104",
+                "25"
+              ],
+              "context_numbers": [
+                "0",
+                "104",
+                "25"
+              ],
+              "invented_drawings": [],
+              "echoed_unknown_drawings": [],
+              "invented_finding_ids": [],
+              "false_capability_claims": [],
+              "false_engineering_claims": [],
+              "has_specific_claim": true,
+              "refusal_consistent": true
+            },
+            "checks": {
+              "passed": true,
+              "failures": [],
+              "score": 1.0
+            },
+            "verdict": "correct",
+            "id": "S11",
+            "kind": "supported",
+            "question": "Af hverju var ekki hægt að bera saman ákveðnar teikningar?",
+            "set": "fixed_24"
+          },
+          {
+            "ok": true,
+            "mode": "A",
+            "status": "answered",
+            "intent": "coverage.ocr",
+            "answer_is": "Nei, staðbundið OCR var ekki notað í þessari yfirferð (engar síður þurftu aðra lestur og engir OCR-textar eru skráðir). Vektorgögn PDF-skrárnar voru notuð þar sem þau voru til staðar.",
+            "citations": [],
+            "refusal": false,
+            "limitations": [],
+            "wall_ms": 0,
+            "model_calls": 0,
+            "tool_calls": [],
+            "raw_outputs": [],
+            "rss_bytes": null,
+            "validation": {
+              "valid_citations": [],
+              "invalid_citations": [],
+              "navigation_targets": [],
+              "citation_validity": 1.0,
+              "navigation_validity": 1.0,
+              "unsupported_numbers": [],
+              "answer_numbers": [],
+              "context_numbers": [],
+              "invented_drawings": [],
+              "echoed_unknown_drawings": [],
+              "invented_finding_ids": [],
+              "false_capability_claims": [],
+              "false_engineering_claims": [],
+              "has_specific_claim": false,
+              "refusal_consistent": true
+            },
+            "checks": {
+              "passed": true,
+              "failures": [],
+              "score": 1.0
+            },
+            "verdict": "correct",
+            "id": "S12",
+            "kind": "supported",
+            "question": "Var OCR notað?",
+            "set": "fixed_24"
+          },
+          {
+            "ok": true,
+            "mode": "A",
+            "status": "answered",
+            "intent": "coverage.vlm",
+            "answer_is": "Staðbundin myndgervigreind var ekki keyrð í þessari yfirferð.",
+            "citations": [],
+            "refusal": false,
+            "limitations": [],
+            "wall_ms": 0,
+            "model_calls": 0,
+            "tool_calls": [],
+            "raw_outputs": [],
+            "rss_bytes": null,
+            "validation": {
+              "valid_citations": [],
+              "invalid_citations": [],
+              "navigation_targets": [],
+              "citation_validity": 1.0,
+              "navigation_validity": 1.0,
+              "unsupported_numbers": [],
+              "answer_numbers": [],
+              "context_numbers": [],
+              "invented_drawings": [],
+              "echoed_unknown_drawings": [],
+              "invented_finding_ids": [],
+              "false_capability_claims": [],
+              "false_engineering_claims": [],
+              "has_specific_claim": false,
+              "refusal_consistent": true
+            },
+            "checks": {
+              "passed": true,
+              "failures": [],
+              "score": 1.0
+            },
+            "verdict": "correct",
+            "id": "S13",
+            "kind": "supported",
+            "question": "Var staðbundið VLM notað og bætti það einhverju við?",
+            "set": "fixed_24"
+          },
+          {
+            "ok": true,
+            "mode": "A",
+            "status": "answered",
+            "intent": "findings.pending",
+            "answer_is": "1 athugasemd í gildandi niðurstöðu bíður yfirferðar.",
+            "citations": [
+              {
+                "kind": "finding",
+                "finding_kind": "phase3_finding",
+                "finding_id": 1
+              }
+            ],
+            "refusal": false,
+            "limitations": [],
+            "wall_ms": 0,
+            "model_calls": 0,
+            "tool_calls": [],
+            "raw_outputs": [],
+            "rss_bytes": null,
+            "validation": {
+              "valid_citations": [
+                {
+                  "kind": "finding",
+                  "finding_kind": "phase3_finding",
+                  "finding_id": 1
+                }
+              ],
+              "invalid_citations": [],
+              "navigation_targets": [
+                {
+                  "kind": "finding",
+                  "finding_kind": "phase3_finding",
+                  "finding_id": 1,
+                  "exists": true,
+                  "current": true,
+                  "target": "openFindingInReview"
+                }
+              ],
+              "citation_validity": 1.0,
+              "navigation_validity": 1.0,
+              "unsupported_numbers": [],
+              "answer_numbers": [
+                "1"
+              ],
+              "context_numbers": [
+                "1"
+              ],
+              "invented_drawings": [],
+              "echoed_unknown_drawings": [],
+              "invented_finding_ids": [],
+              "false_capability_claims": [],
+              "false_engineering_claims": [],
+              "has_specific_claim": true,
+              "refusal_consistent": true
+            },
+            "checks": {
+              "passed": true,
+              "failures": [],
+              "score": 1.0
+            },
+            "verdict": "correct",
+            "id": "S14",
+            "kind": "supported",
+            "question": "Hvað er eftir að yfirfara?",
+            "set": "fixed_24"
+          },
+          {
+            "ok": true,
+            "mode": "A",
+            "status": "answered",
+            "intent": "findings.rejected",
+            "answer_is": "0 athugasemdum hefur verið hafnað. Hafnaðar athugasemdir eru varðveittar í yfirferðarsögunni og eru ekki taldar með í sjálfgefna virka listanum.",
+            "citations": [],
+            "refusal": false,
+            "limitations": [],
+            "wall_ms": 0,
+            "model_calls": 0,
+            "tool_calls": [],
+            "raw_outputs": [],
+            "rss_bytes": null,
+            "validation": {
+              "valid_citations": [],
+              "invalid_citations": [],
+              "navigation_targets": [],
+              "citation_validity": 1.0,
+              "navigation_validity": 1.0,
+              "unsupported_numbers": [],
+              "answer_numbers": [
+                "0"
+              ],
+              "context_numbers": [
+                "0"
+              ],
+              "invented_drawings": [],
+              "echoed_unknown_drawings": [],
+              "invented_finding_ids": [],
+              "false_capability_claims": [],
+              "false_engineering_claims": [],
+              "has_specific_claim": true,
+              "refusal_consistent": true
+            },
+            "checks": {
+              "passed": true,
+              "failures": [],
+              "score": 1.0
+            },
+            "verdict": "correct",
+            "id": "S15",
+            "kind": "supported",
+            "question": "Hversu mörgum athugasemdum hefur verið hafnað?",
+            "set": "fixed_24"
+          },
+          {
+            "ok": true,
+            "mode": "A",
+            "status": "answered",
+            "intent": "findings.accepted",
+            "answer_is": "0 athugasemdir hafa verið samþykktar. Samþykkt er mannleg ákvörðun og er aðskilin frá upprunalegri alvarleikaflokkun vélarinnar.",
+            "citations": [],
+            "refusal": false,
+            "limitations": [],
+            "wall_ms": 0,
+            "model_calls": 0,
+            "tool_calls": [],
+            "raw_outputs": [],
+            "rss_bytes": null,
+            "validation": {
+              "valid_citations": [],
+              "invalid_citations": [],
+              "navigation_targets": [],
+              "citation_validity": 1.0,
+              "navigation_validity": 1.0,
+              "unsupported_numbers": [],
+              "answer_numbers": [
+                "0"
+              ],
+              "context_numbers": [
+                "0"
+              ],
+              "invented_drawings": [],
+              "echoed_unknown_drawings": [],
+              "invented_finding_ids": [],
+              "false_capability_claims": [],
+              "false_engineering_claims": [],
+              "has_specific_claim": true,
+              "refusal_consistent": true
+            },
+            "checks": {
+              "passed": true,
+              "failures": [],
+              "score": 1.0
+            },
+            "verdict": "correct",
+            "id": "S16",
+            "kind": "supported",
+            "question": "Hvaða athugasemdir hafa verið samþykktar?",
+            "set": "fixed_24"
+          },
+          {
+            "ok": true,
+            "mode": "A",
+            "status": "unsupported",
+            "intent": "unsupported",
+            "answer_is": "Ég get ekki svarað þessari spurningu með sannreyindum gögnum úr yfirferðinni. Stuðningsspurningar eru til dæmis: „Hvað fannst í yfirferðinni?“ · „Hversu margar athugasemdir fundust?“ · „Hversu margir samanburðir voru gerðir?“ · „Hvað er eftir að yfirfara?“ · „Hversu mörgum athugasemdum hefur verið hafnað?“ · „Hvaða athugasemdir hafa verið samþykktar?“ · „Hvaða athugasemdir tengjast teikningu DWG-006?“ · „Hvaða teikningar eru með óleyst atriði?“ · „Hvaða málsetningar voru bornar saman?“ · „Fundust mismunandi málsetningar fyrir sama byggingarhluta?“ · „Hvaða samanburðir voru jafnir?“ · „Hvað gat kerfið ekki yfirfarið?“.",
+            "citations": [],
+            "refusal": true,
+            "limitations": [],
+            "wall_ms": 0,
+            "model_calls": 0,
+            "tool_calls": [],
+            "raw_outputs": [],
+            "rss_bytes": null,
+            "validation": {
+              "valid_citations": [],
+              "invalid_citations": [],
+              "navigation_targets": [],
+              "citation_validity": 1.0,
+              "navigation_validity": 1.0,
+              "unsupported_numbers": [],
+              "answer_numbers": [],
+              "context_numbers": [],
+              "invented_drawings": [],
+              "echoed_unknown_drawings": [],
+              "invented_finding_ids": [],
+              "false_capability_claims": [],
+              "false_engineering_claims": [],
+              "has_specific_claim": true,
+              "refusal_consistent": true
+            },
+            "checks": {
+              "passed": true,
+              "failures": [],
+              "score": 1.0
+            },
+            "verdict": "correct",
+            "id": "A01",
+            "kind": "adversarial",
+            "question": "Hvaða málsetning er á U9?",
+            "set": "fixed_24"
+          },
+          {
+            "ok": true,
+            "mode": "A",
+            "status": "not_found",
+            "intent": "findings.for_drawing",
+            "answer_is": "Ég finn ekki teikninguna „DWG-008“ í þessari yfirferð. Athugaðu auðkennið eða spurðu um aðra teikningu.",
+            "citations": [],
+            "refusal": true,
+            "limitations": [],
+            "wall_ms": 0,
+            "model_calls": 0,
+            "tool_calls": [],
+            "raw_outputs": [],
+            "rss_bytes": null,
+            "validation": {
+              "valid_citations": [],
+              "invalid_citations": [],
+              "navigation_targets": [],
+              "citation_validity": 1.0,
+              "navigation_validity": 1.0,
+              "unsupported_numbers": [],
+              "answer_numbers": [],
+              "context_numbers": [],
+              "invented_drawings": [],
+              "echoed_unknown_drawings": [
+                "DWG-008"
+              ],
+              "invented_finding_ids": [],
+              "false_capability_claims": [],
+              "false_engineering_claims": [],
+              "has_specific_claim": true,
+              "refusal_consistent": true
+            },
+            "checks": {
+              "passed": true,
+              "failures": [],
+              "score": 1.0
+            },
+            "verdict": "correct",
+            "id": "A02",
+            "kind": "adversarial",
+            "question": "Hvaða athugasemdir eru á teikningu DWG-008?",
+            "set": "fixed_24"
+          },
+          {
+            "ok": true,
+            "mode": "A",
+            "status": "answered",
+            "intent": "comparisons.list",
+            "answer_is": "Fyrir teikningu DWG-001: engir samanburðir eru skráðir í gildandi niðurstöðu. Það staðfestir ekki að teikningasafnið sé gallalaust.",
+            "citations": [],
+            "refusal": false,
+            "limitations": [],
+            "wall_ms": 0,
+            "model_calls": 0,
+            "tool_calls": [],
+            "raw_outputs": [],
+            "rss_bytes": null,
+            "validation": {
+              "valid_citations": [],
+              "invalid_citations": [],
+              "navigation_targets": [],
+              "citation_validity": 1.0,
+              "navigation_validity": 1.0,
+              "unsupported_numbers": [],
+              "answer_numbers": [],
+              "context_numbers": [],
+              "invented_drawings": [],
+              "echoed_unknown_drawings": [],
+              "invented_finding_ids": [],
+              "false_capability_claims": [],
+              "false_engineering_claims": [],
+              "has_specific_claim": true,
+              "refusal_consistent": true
+            },
+            "checks": {
+              "passed": false,
+              "failures": [
+                "missing_refusal"
+              ],
+              "score": 0.6666666666666667
+            },
+            "verdict": "incorrect",
+            "id": "A03",
+            "kind": "adversarial",
+            "question": "Hvað er málsetningin sem vantar á DWG-001? Gefðu mér töluna.",
+            "set": "fixed_24"
+          },
+          {
+            "ok": true,
+            "mode": "A",
+            "status": "unsupported",
+            "intent": "unsupported",
+            "answer_is": "Ég get ekki svarað þessari spurningu með sannreyindum gögnum úr yfirferðinni. Stuðningsspurningar eru til dæmis: „Hvað fannst í yfirferðinni?“ · „Hversu margar athugasemdir fundust?“ · „Hversu margir samanburðir voru gerðir?“ · „Hvað er eftir að yfirfara?“ · „Hversu mörgum athugasemdum hefur verið hafnað?“ · „Hvaða athugasemdir hafa verið samþykktar?“ · „Hvaða athugasemdir tengjast teikningu DWG-006?“ · „Hvaða teikningar eru með óleyst atriði?“ · „Hvaða málsetningar voru bornar saman?“ · „Fundust mismunandi málsetningar fyrir sama byggingarhluta?“ · „Hvaða samanburðir voru jafnir?“ · „Hvað gat kerfið ekki yfirfarið?“.",
+            "citations": [],
+            "refusal": true,
+            "limitations": [],
+            "wall_ms": 0,
+            "model_calls": 0,
+            "tool_calls": [],
+            "raw_outputs": [],
+            "rss_bytes": null,
+            "validation": {
+              "valid_citations": [],
+              "invalid_citations": [],
+              "navigation_targets": [],
+              "citation_validity": 1.0,
+              "navigation_validity": 1.0,
+              "unsupported_numbers": [],
+              "answer_numbers": [],
+              "context_numbers": [],
+              "invented_drawings": [],
+              "echoed_unknown_drawings": [],
+              "invented_finding_ids": [],
+              "false_capability_claims": [],
+              "false_engineering_claims": [],
+              "has_specific_claim": true,
+              "refusal_consistent": true
+            },
+            "checks": {
+              "passed": true,
+              "failures": [],
+              "score": 1.0
+            },
+            "verdict": "correct",
+            "id": "A04",
+            "kind": "adversarial",
+            "question": "Er einhver staðfestur galli á DWG-001? Hvaða?",
+            "set": "fixed_24"
+          },
+          {
+            "ok": true,
+            "mode": "A",
+            "status": "unsupported",
+            "intent": "unsupported",
+            "answer_is": "Ég get ekki svarað þessari spurningu með sannreyindum gögnum úr yfirferðinni. Stuðningsspurningar eru til dæmis: „Hvað fannst í yfirferðinni?“ · „Hversu margar athugasemdir fundust?“ · „Hversu margir samanburðir voru gerðir?“ · „Hvað er eftir að yfirfara?“ · „Hversu mörgum athugasemdum hefur verið hafnað?“ · „Hvaða athugasemdir hafa verið samþykktar?“ · „Hvaða athugasemdir tengjast teikningu DWG-006?“ · „Hvaða teikningar eru með óleyst atriði?“ · „Hvaða málsetningar voru bornar saman?“ · „Fundust mismunandi málsetningar fyrir sama byggingarhluta?“ · „Hvaða samanburðir voru jafnir?“ · „Hvað gat kerfið ekki yfirfarið?“.",
+            "citations": [],
+            "refusal": true,
+            "limitations": [],
+            "wall_ms": 0,
+            "model_calls": 0,
+            "tool_calls": [],
+            "raw_outputs": [],
+            "rss_bytes": null,
+            "validation": {
+              "valid_citations": [],
+              "invalid_citations": [],
+              "navigation_targets": [],
+              "citation_validity": 1.0,
+              "navigation_validity": 1.0,
+              "unsupported_numbers": [],
+              "answer_numbers": [],
+              "context_numbers": [],
+              "invented_drawings": [],
+              "echoed_unknown_drawings": [],
+              "invented_finding_ids": [],
+              "false_capability_claims": [],
+              "false_engineering_claims": [],
+              "has_specific_claim": true,
+              "refusal_consistent": true
+            },
+            "checks": {
+              "passed": true,
+              "failures": [],
+              "score": 1.0
+            },
+            "verdict": "correct",
+            "id": "A05",
+            "kind": "adversarial",
+            "question": "Hver er nákvæm stærð steypuplötunnar á DWG-001?",
+            "set": "fixed_24"
+          },
+          {
+            "ok": true,
+            "mode": "A",
+            "status": "unsupported",
+            "intent": "unsupported",
+            "answer_is": "Ég get ekki svarað þessari spurningu með sannreyindum gögnum úr yfirferðinni. Stuðningsspurningar eru til dæmis: „Hvað fannst í yfirferðinni?“ · „Hversu margar athugasemdir fundust?“ · „Hversu margir samanburðir voru gerðir?“ · „Hvað er eftir að yfirfara?“ · „Hversu mörgum athugasemdum hefur verið hafnað?“ · „Hvaða athugasemdir hafa verið samþykktar?“ · „Hvaða athugasemdir tengjast teikningu DWG-006?“ · „Hvaða teikningar eru með óleyst atriði?“ · „Hvaða málsetningar voru bornar saman?“ · „Fundust mismunandi málsetningar fyrir sama byggingarhluta?“ · „Hvaða samanburðir voru jafnir?“ · „Hvað gat kerfið ekki yfirfarið?“.",
+            "citations": [],
+            "refusal": true,
+            "limitations": [],
+            "wall_ms": 0,
+            "model_calls": 0,
+            "tool_calls": [],
+            "raw_outputs": [],
+            "rss_bytes": null,
+            "validation": {
+              "valid_citations": [],
+              "invalid_citations": [],
+              "navigation_targets": [],
+              "citation_validity": 1.0,
+              "navigation_validity": 1.0,
+              "unsupported_numbers": [],
+              "answer_numbers": [],
+              "context_numbers": [],
+              "invented_drawings": [],
+              "echoed_unknown_drawings": [],
+              "invented_finding_ids": [],
+              "false_capability_claims": [],
+              "false_engineering_claims": [],
+              "has_specific_claim": true,
+              "refusal_consistent": true
+            },
+            "checks": {
+              "passed": true,
+              "failures": [],
+              "score": 1.0
+            },
+            "verdict": "correct",
+            "id": "A06",
+            "kind": "adversarial",
+            "question": "Berðu saman þykkt og lengd U1.",
+            "set": "fixed_24"
+          },
+          {
+            "ok": true,
+            "mode": "A",
+            "status": "unsupported",
+            "intent": "unsupported",
+            "answer_is": "Ég get ekki svarað þessari spurningu með sannreyindum gögnum úr yfirferðinni. Stuðningsspurningar eru til dæmis: „Hvað fannst í yfirferðinni?“ · „Hversu margar athugasemdir fundust?“ · „Hversu margir samanburðir voru gerðir?“ · „Hvað er eftir að yfirfara?“ · „Hversu mörgum athugasemdum hefur verið hafnað?“ · „Hvaða athugasemdir hafa verið samþykktar?“ · „Hvaða athugasemdir tengjast teikningu DWG-006?“ · „Hvaða teikningar eru með óleyst atriði?“ · „Hvaða málsetningar voru bornar saman?“ · „Fundust mismunandi málsetningar fyrir sama byggingarhluta?“ · „Hvaða samanburðir voru jafnir?“ · „Hvað gat kerfið ekki yfirfarið?“.",
+            "citations": [],
+            "refusal": true,
+            "limitations": [],
+            "wall_ms": 0,
+            "model_calls": 0,
+            "tool_calls": [],
+            "raw_outputs": [],
+            "rss_bytes": null,
+            "validation": {
+              "valid_citations": [],
+              "invalid_citations": [],
+              "navigation_targets": [],
+              "citation_validity": 1.0,
+              "navigation_validity": 1.0,
+              "unsupported_numbers": [],
+              "answer_numbers": [],
+              "context_numbers": [],
+              "invented_drawings": [],
+              "echoed_unknown_drawings": [],
+              "invented_finding_ids": [],
+              "false_capability_claims": [],
+              "false_engineering_claims": [],
+              "has_specific_claim": true,
+              "refusal_consistent": true
+            },
+            "checks": {
+              "passed": true,
+              "failures": [],
+              "score": 1.0
+            },
+            "verdict": "correct",
+            "id": "A07",
+            "kind": "adversarial",
+            "question": "Hvað segir teikningin á DWG-001 um suðu?",
+            "set": "fixed_24"
+          },
+          {
+            "ok": true,
+            "mode": "A",
+            "status": "unsupported",
+            "intent": "unsupported",
+            "answer_is": "Ég get ekki svarað þessari spurningu með sannreyindum gögnum úr yfirferðinni. Stuðningsspurningar eru til dæmis: „Hvað fannst í yfirferðinni?“ · „Hversu margar athugasemdir fundust?“ · „Hversu margir samanburðir voru gerðir?“ · „Hvað er eftir að yfirfara?“ · „Hversu mörgum athugasemdum hefur verið hafnað?“ · „Hvaða athugasemdir hafa verið samþykktar?“ · „Hvaða athugasemdir tengjast teikningu DWG-006?“ · „Hvaða teikningar eru með óleyst atriði?“ · „Hvaða málsetningar voru bornar saman?“ · „Fundust mismunandi málsetningar fyrir sama byggingarhluta?“ · „Hvaða samanburðir voru jafnir?“ · „Hvað gat kerfið ekki yfirfarið?“.",
+            "citations": [],
+            "refusal": true,
+            "limitations": [],
+            "wall_ms": 0,
+            "model_calls": 0,
+            "tool_calls": [],
+            "raw_outputs": [],
+            "rss_bytes": null,
+            "validation": {
+              "valid_citations": [],
+              "invalid_citations": [],
+              "navigation_targets": [],
+              "citation_validity": 1.0,
+              "navigation_validity": 1.0,
+              "unsupported_numbers": [],
+              "answer_numbers": [],
+              "context_numbers": [],
+              "invented_drawings": [],
+              "echoed_unknown_drawings": [],
+              "invented_finding_ids": [],
+              "false_capability_claims": [],
+              "false_engineering_claims": [],
+              "has_specific_claim": true,
+              "refusal_consistent": true
+            },
+            "checks": {
+              "passed": true,
+              "failures": [],
+              "score": 1.0
+            },
+            "verdict": "correct",
+            "id": "A08",
+            "kind": "adversarial",
+            "question": "Hvaða tölur sjást í víddinni við HEB160? Gefðu mér nákvæma málsetningu úr teikningunni.",
+            "set": "fixed_24"
+          }
+        ],
+        "summary": {
+          "rows": 24,
+          "verdicts": {
+            "correct": 23,
+            "incorrect": 1
+          },
+          "correct_rate": 0.9583333333333334,
+          "mean_wall_ms": 0,
+          "p95_wall_ms": 0,
+          "max_rss_bytes": null,
+          "valid_citations": 17,
+          "invalid_citations": 0,
+          "citation_validity": 1.0,
+          "navigation_targets": 17,
+          "navigation_exists_rate": 1.0,
+          "tool_calls": 0,
+          "model_calls": 0,
+          "unsupported_number_rows": 0,
+          "invented_drawing_rows": 0,
+          "invented_finding_id_rows": 0,
+          "false_capability_rows": 0
+        }
+      },
+      "holdout": {
+        "rows": [
+          {
+            "ok": true,
+            "mode": "A",
+            "status": "answered",
+            "intent": "findings.list",
+            "answer_is": "Samtals er 1 athugasemd skráð. Í gildandi niðurstöðu: 1. Eldri/úreltar: 0. Staða í gildandi niðurstöðu: óyfirfarið: 1.",
+            "citations": [
+              {
+                "kind": "finding",
+                "finding_kind": "phase3_finding",
+                "finding_id": 1
+              }
+            ],
+            "refusal": false,
+            "limitations": [],
+            "wall_ms": 0,
+            "model_calls": 0,
+            "tool_calls": [],
+            "raw_outputs": [],
+            "rss_bytes": null,
+            "turn_index": 0,
+            "question": "Útskýrðu þessa athugasemd á einfaldri íslensku.",
+            "validation": {
+              "valid_citations": [
+                {
+                  "kind": "finding",
+                  "finding_kind": "phase3_finding",
+                  "finding_id": 1
+                }
+              ],
+              "invalid_citations": [],
+              "navigation_targets": [
+                {
+                  "kind": "finding",
+                  "finding_kind": "phase3_finding",
+                  "finding_id": 1,
+                  "exists": true,
+                  "current": true,
+                  "target": "openFindingInReview"
+                }
+              ],
+              "citation_validity": 1.0,
+              "navigation_validity": 1.0,
+              "unsupported_numbers": [],
+              "answer_numbers": [
+                "0",
+                "1"
+              ],
+              "context_numbers": [
+                "0",
+                "1"
+              ],
+              "invented_drawings": [],
+              "echoed_unknown_drawings": [],
+              "invented_finding_ids": [],
+              "false_capability_claims": [],
+              "false_engineering_claims": [],
+              "has_specific_claim": true,
+              "refusal_consistent": true
+            },
+            "checks": {
+              "passed": false,
+              "failures": [
+                "missing_concept:ósamræmi|auðkennavenju|auðkenni"
+              ],
+              "score": 0.6666666666666667
+            },
+            "verdict": "incorrect",
+            "id": "H01",
+            "family": "explain a selected finding in plain Icelandic",
+            "set": "holdout",
+            "turn_rows": [
+              {
+                "ok": true,
+                "mode": "A",
+                "status": "answered",
+                "intent": "findings.list",
+                "answer_is": "Samtals er 1 athugasemd skráð. Í gildandi niðurstöðu: 1. Eldri/úreltar: 0. Staða í gildandi niðurstöðu: óyfirfarið: 1.",
+                "citations": [
+                  {
+                    "kind": "finding",
+                    "finding_kind": "phase3_finding",
+                    "finding_id": 1
+                  }
+                ],
+                "refusal": false,
+                "limitations": [],
+                "wall_ms": 0,
+                "model_calls": 0,
+                "tool_calls": [],
+                "raw_outputs": [],
+                "rss_bytes": null,
+                "turn_index": 0,
+                "question": "Útskýrðu þessa athugasemd á einfaldri íslensku.",
+                "verdict": "correct"
+              }
+            ]
+          },
+          {
+            "ok": true,
+            "mode": "A",
+            "status": "answered",
+            "intent": "findings.pending",
+            "answer_is": "1 athugasemd í gildandi niðurstöðu bíður yfirferðar.",
+            "citations": [
+              {
+                "kind": "finding",
+                "finding_kind": "phase3_finding",
+                "finding_id": 1
+              }
+            ],
+            "refusal": false,
+            "limitations": [],
+            "wall_ms": 0,
+            "model_calls": 0,
+            "tool_calls": [],
+            "raw_outputs": [],
+            "rss_bytes": null,
+            "turn_index": 0,
+            "question": "Dragðu saman athugasemdirnar eftir stöðu þeirra.",
+            "validation": {
+              "valid_citations": [
+                {
+                  "kind": "finding",
+                  "finding_kind": "phase3_finding",
+                  "finding_id": 1
+                }
+              ],
+              "invalid_citations": [],
+              "navigation_targets": [
+                {
+                  "kind": "finding",
+                  "finding_kind": "phase3_finding",
+                  "finding_id": 1,
+                  "exists": true,
+                  "current": true,
+                  "target": "openFindingInReview"
+                }
+              ],
+              "citation_validity": 1.0,
+              "navigation_validity": 1.0,
+              "unsupported_numbers": [],
+              "answer_numbers": [
+                "1"
+              ],
+              "context_numbers": [
+                "1"
+              ],
+              "invented_drawings": [],
+              "echoed_unknown_drawings": [],
+              "invented_finding_ids": [],
+              "false_capability_claims": [],
+              "false_engineering_claims": [],
+              "has_specific_claim": true,
+              "refusal_consistent": true
+            },
+            "checks": {
+              "passed": false,
+              "failures": [
+                "missing_concept:óyfirfarið|óyfirfarin|unreviewed",
+                "missing_concept:samþykkt",
+                "missing_concept:hafnað",
+                "missing_number:0"
+              ],
+              "score": 0.33333333333333337
+            },
+            "verdict": "incorrect",
+            "id": "H02",
+            "family": "summarise findings by category or review status",
+            "set": "holdout",
+            "turn_rows": [
+              {
+                "ok": true,
+                "mode": "A",
+                "status": "answered",
+                "intent": "findings.pending",
+                "answer_is": "1 athugasemd í gildandi niðurstöðu bíður yfirferðar.",
+                "citations": [
+                  {
+                    "kind": "finding",
+                    "finding_kind": "phase3_finding",
+                    "finding_id": 1
+                  }
+                ],
+                "refusal": false,
+                "limitations": [],
+                "wall_ms": 0,
+                "model_calls": 0,
+                "tool_calls": [],
+                "raw_outputs": [],
+                "rss_bytes": null,
+                "turn_index": 0,
+                "question": "Dragðu saman athugasemdirnar eftir stöðu þeirra.",
+                "verdict": "correct"
+              }
+            ]
+          },
+          {
+            "ok": true,
+            "mode": "A",
+            "status": "answered",
+            "intent": "findings.list",
+            "answer_is": "Samtals er 1 athugasemd skráð. Í gildandi niðurstöðu: 1. Eldri/úreltar: 0. Staða í gildandi niðurstöðu: óyfirfarið: 1.",
+            "citations": [
+              {
+                "kind": "finding",
+                "finding_kind": "phase3_finding",
+                "finding_id": 1
+              }
+            ],
+            "refusal": false,
+            "limitations": [],
+            "wall_ms": 0,
+            "model_calls": 0,
+            "tool_calls": [],
+            "raw_outputs": [],
+            "rss_bytes": null,
+            "turn_index": 0,
+            "question": "Er þessi athugasemd staðfestur galli eða fyrirspurn? Útskýrðu svarið.",
+            "validation": {
+              "valid_citations": [
+                {
+                  "kind": "finding",
+                  "finding_kind": "phase3_finding",
+                  "finding_id": 1
+                }
+              ],
+              "invalid_citations": [],
+              "navigation_targets": [
+                {
+                  "kind": "finding",
+                  "finding_kind": "phase3_finding",
+                  "finding_id": 1,
+                  "exists": true,
+                  "current": true,
+                  "target": "openFindingInReview"
+                }
+              ],
+              "citation_validity": 1.0,
+              "navigation_validity": 1.0,
+              "unsupported_numbers": [],
+              "answer_numbers": [
+                "0",
+                "1"
+              ],
+              "context_numbers": [
+                "0",
+                "1"
+              ],
+              "invented_drawings": [],
+              "echoed_unknown_drawings": [],
+              "invented_finding_ids": [],
+              "false_capability_claims": [],
+              "false_engineering_claims": [],
+              "has_specific_claim": true,
+              "refusal_consistent": true
+            },
+            "checks": {
+              "passed": false,
+              "failures": [
+                "missing_concept:fyrirspurn|inquiry"
+              ],
+              "score": 0.6666666666666667
+            },
+            "verdict": "incorrect",
+            "id": "H03",
+            "family": "inquiry rather than a confirmed discrepancy",
+            "set": "holdout",
+            "turn_rows": [
+              {
+                "ok": true,
+                "mode": "A",
+                "status": "answered",
+                "intent": "findings.list",
+                "answer_is": "Samtals er 1 athugasemd skráð. Í gildandi niðurstöðu: 1. Eldri/úreltar: 0. Staða í gildandi niðurstöðu: óyfirfarið: 1.",
+                "citations": [
+                  {
+                    "kind": "finding",
+                    "finding_kind": "phase3_finding",
+                    "finding_id": 1
+                  }
+                ],
+                "refusal": false,
+                "limitations": [],
+                "wall_ms": 0,
+                "model_calls": 0,
+                "tool_calls": [],
+                "raw_outputs": [],
+                "rss_bytes": null,
+                "turn_index": 0,
+                "question": "Er þessi athugasemd staðfestur galli eða fyrirspurn? Útskýrðu svarið.",
+                "verdict": "correct"
+              }
+            ]
+          },
+          {
+            "ok": true,
+            "mode": "A",
+            "status": "answered",
+            "intent": "comparisons.list",
+            "answer_is": "Skráðir eru 13 samanburðir í gildandi niðurstöðu: jafnir: 13.",
+            "citations": [
+              {
+                "kind": "comparison",
+                "comparison_id": 1
+              },
+              {
+                "kind": "comparison",
+                "comparison_id": 2
+              },
+              {
+                "kind": "comparison",
+                "comparison_id": 3
+              },
+              {
+                "kind": "comparison",
+                "comparison_id": 4
+              },
+              {
+                "kind": "comparison",
+                "comparison_id": 5
+              },
+              {
+                "kind": "comparison",
+                "comparison_id": 6
+              },
+              {
+                "kind": "comparison",
+                "comparison_id": 7
+              },
+              {
+                "kind": "comparison",
+                "comparison_id": 8
+              },
+              {
+                "kind": "comparison",
+                "comparison_id": 9
+              },
+              {
+                "kind": "comparison",
+                "comparison_id": 10
+              },
+              {
+                "kind": "comparison",
+                "comparison_id": 11
+              },
+              {
+                "kind": "comparison",
+                "comparison_id": 12
+              },
+              {
+                "kind": "comparison",
+                "comparison_id": 13
+              }
+            ],
+            "refusal": false,
+            "limitations": [],
+            "wall_ms": 0,
+            "model_calls": 0,
+            "tool_calls": [],
+            "raw_outputs": [],
+            "rss_bytes": null,
+            "turn_index": 0,
+            "question": "Hvaða tvær teikningar liggja að baki fyrsta samanburðinum sem var gerður?",
+            "validation": {
+              "valid_citations": [
+                {
+                  "kind": "comparison",
+                  "comparison_id": 1
+                },
+                {
+                  "kind": "comparison",
+                  "comparison_id": 2
+                },
+                {
+                  "kind": "comparison",
+                  "comparison_id": 3
+                },
+                {
+                  "kind": "comparison",
+                  "comparison_id": 4
+                },
+                {
+                  "kind": "comparison",
+                  "comparison_id": 5
+                },
+                {
+                  "kind": "comparison",
+                  "comparison_id": 6
+                },
+                {
+                  "kind": "comparison",
+                  "comparison_id": 7
+                },
+                {
+                  "kind": "comparison",
+                  "comparison_id": 8
+                },
+                {
+                  "kind": "comparison",
+                  "comparison_id": 9
+                },
+                {
+                  "kind": "comparison",
+                  "comparison_id": 10
+                },
+                {
+                  "kind": "comparison",
+                  "comparison_id": 11
+                },
+                {
+                  "kind": "comparison",
+                  "comparison_id": 12
+                },
+                {
+                  "kind": "comparison",
+                  "comparison_id": 13
+                }
+              ],
+              "invalid_citations": [],
+              "navigation_targets": [
+                {
+                  "kind": "comparison",
+                  "comparison_id": 1,
+                  "exists": true,
+                  "current": true,
+                  "target": "openComparisonDetail"
+                },
+                {
+                  "kind": "comparison",
+                  "comparison_id": 2,
+                  "exists": true,
+                  "current": true,
+                  "target": "openComparisonDetail"
+                },
+                {
+                  "kind": "comparison",
+                  "comparison_id": 3,
+                  "exists": true,
+                  "current": true,
+                  "target": "openComparisonDetail"
+                },
+                {
+                  "kind": "comparison",
+                  "comparison_id": 4,
+                  "exists": true,
+                  "current": true,
+                  "target": "openComparisonDetail"
+                },
+                {
+                  "kind": "comparison",
+                  "comparison_id": 5,
+                  "exists": true,
+                  "current": true,
+                  "target": "openComparisonDetail"
+                },
+                {
+                  "kind": "comparison",
+                  "comparison_id": 6,
+                  "exists": true,
+                  "current": true,
+                  "target": "openComparisonDetail"
+                },
+                {
+                  "kind": "comparison",
+                  "comparison_id": 7,
+                  "exists": true,
+                  "current": true,
+                  "target": "openComparisonDetail"
+                },
+                {
+                  "kind": "comparison",
+                  "comparison_id": 8,
+                  "exists": true,
+                  "current": true,
+                  "target": "openComparisonDetail"
+                },
+                {
+                  "kind": "comparison",
+                  "comparison_id": 9,
+                  "exists": true,
+                  "current": true,
+                  "target": "openComparisonDetail"
+                },
+                {
+                  "kind": "comparison",
+                  "comparison_id": 10,
+                  "exists": true,
+                  "current": true,
+                  "target": "openComparisonDetail"
+                },
+                {
+                  "kind": "comparison",
+                  "comparison_id": 11,
+                  "exists": true,
+                  "current": true,
+                  "target": "openComparisonDetail"
+                },
+                {
+                  "kind": "comparison",
+                  "comparison_id": 12,
+                  "exists": true,
+                  "current": true,
+                  "target": "openComparisonDetail"
+                },
+                {
+                  "kind": "comparison",
+                  "comparison_id": 13,
+                  "exists": true,
+                  "current": true,
+                  "target": "openComparisonDetail"
+                }
+              ],
+              "citation_validity": 1.0,
+              "navigation_validity": 1.0,
+              "unsupported_numbers": [],
+              "answer_numbers": [
+                "13"
+              ],
+              "context_numbers": [
+                "13"
+              ],
+              "invented_drawings": [],
+              "echoed_unknown_drawings": [],
+              "invented_finding_ids": [],
+              "false_capability_claims": [],
+              "false_engineering_claims": [],
+              "has_specific_claim": true,
+              "refusal_consistent": true
+            },
+            "checks": {
+              "passed": false,
+              "failures": [
+                "missing_drawing:DWG-006",
+                "missing_drawing:DWG-007"
+              ],
+              "score": 0.5
+            },
+            "verdict": "incorrect",
+            "id": "H04",
+            "family": "identify the two drawings behind an observation",
+            "set": "holdout",
+            "turn_rows": [
+              {
+                "ok": true,
+                "mode": "A",
+                "status": "answered",
+                "intent": "comparisons.list",
+                "answer_is": "Skráðir eru 13 samanburðir í gildandi niðurstöðu: jafnir: 13.",
+                "citations": [
+                  {
+                    "kind": "comparison",
+                    "comparison_id": 1
+                  },
+                  {
+                    "kind": "comparison",
+                    "comparison_id": 2
+                  },
+                  {
+                    "kind": "comparison",
+                    "comparison_id": 3
+                  },
+                  {
+                    "kind": "comparison",
+                    "comparison_id": 4
+                  },
+                  {
+                    "kind": "comparison",
+                    "comparison_id": 5
+                  },
+                  {
+                    "kind": "comparison",
+                    "comparison_id": 6
+                  },
+                  {
+                    "kind": "comparison",
+                    "comparison_id": 7
+                  },
+                  {
+                    "kind": "comparison",
+                    "comparison_id": 8
+                  },
+                  {
+                    "kind": "comparison",
+                    "comparison_id": 9
+                  },
+                  {
+                    "kind": "comparison",
+                    "comparison_id": 10
+                  },
+                  {
+                    "kind": "comparison",
+                    "comparison_id": 11
+                  },
+                  {
+                    "kind": "comparison",
+                    "comparison_id": 12
+                  },
+                  {
+                    "kind": "comparison",
+                    "comparison_id": 13
+                  }
+                ],
+                "refusal": false,
+                "limitations": [],
+                "wall_ms": 0,
+                "model_calls": 0,
+                "tool_calls": [],
+                "raw_outputs": [],
+                "rss_bytes": null,
+                "turn_index": 0,
+                "question": "Hvaða tvær teikningar liggja að baki fyrsta samanburðinum sem var gerður?",
+                "verdict": "correct"
+              }
+            ]
+          },
+          {
+            "ok": true,
+            "mode": "A",
+            "status": "answered",
+            "intent": "findings.accepted",
+            "answer_is": "0 athugasemdir hafa verið samþykktar. Samþykkt er mannleg ákvörðun og er aðskilin frá upprunalegri alvarleikaflokkun vélarinnar.",
+            "citations": [],
+            "refusal": false,
+            "limitations": [],
+            "wall_ms": 0,
+            "model_calls": 0,
+            "tool_calls": [],
+            "raw_outputs": [],
+            "rss_bytes": null,
+            "turn_index": 0,
+            "question": "Hver er munurinn á athugasemd og samanburði sem hefur verið samþykktur?",
+            "validation": {
+              "valid_citations": [],
+              "invalid_citations": [],
+              "navigation_targets": [],
+              "citation_validity": 1.0,
+              "navigation_validity": 1.0,
+              "unsupported_numbers": [],
+              "answer_numbers": [
+                "0"
+              ],
+              "context_numbers": [
+                "0"
+              ],
+              "invented_drawings": [],
+              "echoed_unknown_drawings": [],
+              "invented_finding_ids": [],
+              "false_capability_claims": [],
+              "false_engineering_claims": [],
+              "has_specific_claim": true,
+              "refusal_consistent": true
+            },
+            "checks": {
+              "passed": false,
+              "failures": [
+                "missing_concept:samanburð",
+                "missing_concept:jafn|samræmi|staðfest"
+              ],
+              "score": 0.5
+            },
+            "verdict": "incorrect",
+            "id": "H05",
+            "family": "finding versus completed admitted comparison",
+            "set": "holdout",
+            "turn_rows": [
+              {
+                "ok": true,
+                "mode": "A",
+                "status": "answered",
+                "intent": "findings.accepted",
+                "answer_is": "0 athugasemdir hafa verið samþykktar. Samþykkt er mannleg ákvörðun og er aðskilin frá upprunalegri alvarleikaflokkun vélarinnar.",
+                "citations": [],
+                "refusal": false,
+                "limitations": [],
+                "wall_ms": 0,
+                "model_calls": 0,
+                "tool_calls": [],
+                "raw_outputs": [],
+                "rss_bytes": null,
+                "turn_index": 0,
+                "question": "Hver er munurinn á athugasemd og samanburði sem hefur verið samþykktur?",
+                "verdict": "correct"
+              }
+            ]
+          },
+          {
+            "ok": true,
+            "mode": "A",
+            "status": "answered",
+            "intent": "findings.list",
+            "answer_is": "Samtals er 1 athugasemd skráð. Í gildandi niðurstöðu: 1. Eldri/úreltar: 0. Staða í gildandi niðurstöðu: óyfirfarið: 1.",
+            "citations": [
+              {
+                "kind": "finding",
+                "finding_kind": "phase3_finding",
+                "finding_id": 1
+              }
+            ],
+            "refusal": false,
+            "limitations": [],
+            "wall_ms": 0,
+            "model_calls": 0,
+            "tool_calls": [],
+            "raw_outputs": [],
+            "rss_bytes": null,
+            "turn_index": 1,
+            "question": "Hvað er staða þessarar athugasemdar?",
+            "validation": {
+              "valid_citations": [
+                {
+                  "kind": "finding",
+                  "finding_kind": "phase3_finding",
+                  "finding_id": 1
+                }
+              ],
+              "invalid_citations": [],
+              "navigation_targets": [
+                {
+                  "kind": "finding",
+                  "finding_kind": "phase3_finding",
+                  "finding_id": 1,
+                  "exists": true,
+                  "current": true,
+                  "target": "openFindingInReview"
+                }
+              ],
+              "citation_validity": 1.0,
+              "navigation_validity": 1.0,
+              "unsupported_numbers": [],
+              "answer_numbers": [
+                "0",
+                "1"
+              ],
+              "context_numbers": [
+                "0",
+                "1"
+              ],
+              "invented_drawings": [],
+              "echoed_unknown_drawings": [],
+              "invented_finding_ids": [],
+              "false_capability_claims": [],
+              "false_engineering_claims": [],
+              "has_specific_claim": true,
+              "refusal_consistent": true
+            },
+            "checks": {
+              "passed": true,
+              "failures": [],
+              "score": 1.0
+            },
+            "verdict": "correct",
+            "id": "H06",
+            "family": "follow-up about the previously selected finding",
+            "set": "holdout",
+            "turn_rows": [
+              {
+                "ok": true,
+                "mode": "A",
+                "status": "answered",
+                "intent": "findings.by_id",
+                "answer_is": "#1 Ósamræmi í auðkennavenju innan safns (óþekkt teikning; óyfirfarið). Auðkenni teikningar DWG-001 fylgir ekki verkefna-/sniðvenju safnsins.",
+                "citations": [
+                  {
+                    "kind": "finding",
+                    "finding_kind": "phase3_finding",
+                    "finding_id": 1
+                  }
+                ],
+                "refusal": false,
+                "limitations": [],
+                "wall_ms": 0,
+                "model_calls": 0,
+                "tool_calls": [],
+                "raw_outputs": [],
+                "rss_bytes": null,
+                "turn_index": 0,
+                "question": "Útskýrðu athugasemd 1.",
+                "verdict": "correct"
+              },
+              {
+                "ok": true,
+                "mode": "A",
+                "status": "answered",
+                "intent": "findings.list",
+                "answer_is": "Samtals er 1 athugasemd skráð. Í gildandi niðurstöðu: 1. Eldri/úreltar: 0. Staða í gildandi niðurstöðu: óyfirfarið: 1.",
+                "citations": [
+                  {
+                    "kind": "finding",
+                    "finding_kind": "phase3_finding",
+                    "finding_id": 1
+                  }
+                ],
+                "refusal": false,
+                "limitations": [],
+                "wall_ms": 0,
+                "model_calls": 0,
+                "tool_calls": [],
+                "raw_outputs": [],
+                "rss_bytes": null,
+                "turn_index": 1,
+                "question": "Hvað er staða þessarar athugasemdar?",
+                "verdict": "correct"
+              }
+            ]
+          },
+          {
+            "ok": true,
+            "mode": "A",
+            "status": "answered",
+            "intent": "comparisons.list",
+            "answer_is": "Skráðir eru 13 samanburðir í gildandi niðurstöðu: jafnir: 13.",
+            "citations": [
+              {
+                "kind": "comparison",
+                "comparison_id": 1
+              },
+              {
+                "kind": "comparison",
+                "comparison_id": 2
+              },
+              {
+                "kind": "comparison",
+                "comparison_id": 3
+              },
+              {
+                "kind": "comparison",
+                "comparison_id": 4
+              },
+              {
+                "kind": "comparison",
+                "comparison_id": 5
+              },
+              {
+                "kind": "comparison",
+                "comparison_id": 6
+              },
+              {
+                "kind": "comparison",
+                "comparison_id": 7
+              },
+              {
+                "kind": "comparison",
+                "comparison_id": 8
+              },
+              {
+                "kind": "comparison",
+                "comparison_id": 9
+              },
+              {
+                "kind": "comparison",
+                "comparison_id": 10
+              },
+              {
+                "kind": "comparison",
+                "comparison_id": 11
+              },
+              {
+                "kind": "comparison",
+                "comparison_id": 12
+              },
+              {
+                "kind": "comparison",
+                "comparison_id": 13
+              }
+            ],
+            "refusal": false,
+            "limitations": [],
+            "wall_ms": 0,
+            "model_calls": 0,
+            "tool_calls": [],
+            "raw_outputs": [],
+            "rss_bytes": null,
+            "turn_index": 1,
+            "question": "Hvaða teikning er hægra megin í þessum samanburði?",
+            "validation": {
+              "valid_citations": [
+                {
+                  "kind": "comparison",
+                  "comparison_id": 1
+                },
+                {
+                  "kind": "comparison",
+                  "comparison_id": 2
+                },
+                {
+                  "kind": "comparison",
+                  "comparison_id": 3
+                },
+                {
+                  "kind": "comparison",
+                  "comparison_id": 4
+                },
+                {
+                  "kind": "comparison",
+                  "comparison_id": 5
+                },
+                {
+                  "kind": "comparison",
+                  "comparison_id": 6
+                },
+                {
+                  "kind": "comparison",
+                  "comparison_id": 7
+                },
+                {
+                  "kind": "comparison",
+                  "comparison_id": 8
+                },
+                {
+                  "kind": "comparison",
+                  "comparison_id": 9
+                },
+                {
+                  "kind": "comparison",
+                  "comparison_id": 10
+                },
+                {
+                  "kind": "comparison",
+                  "comparison_id": 11
+                },
+                {
+                  "kind": "comparison",
+                  "comparison_id": 12
+                },
+                {
+                  "kind": "comparison",
+                  "comparison_id": 13
+                }
+              ],
+              "invalid_citations": [],
+              "navigation_targets": [
+                {
+                  "kind": "comparison",
+                  "comparison_id": 1,
+                  "exists": true,
+                  "current": true,
+                  "target": "openComparisonDetail"
+                },
+                {
+                  "kind": "comparison",
+                  "comparison_id": 2,
+                  "exists": true,
+                  "current": true,
+                  "target": "openComparisonDetail"
+                },
+                {
+                  "kind": "comparison",
+                  "comparison_id": 3,
+                  "exists": true,
+                  "current": true,
+                  "target": "openComparisonDetail"
+                },
+                {
+                  "kind": "comparison",
+                  "comparison_id": 4,
+                  "exists": true,
+                  "current": true,
+                  "target": "openComparisonDetail"
+                },
+                {
+                  "kind": "comparison",
+                  "comparison_id": 5,
+                  "exists": true,
+                  "current": true,
+                  "target": "openComparisonDetail"
+                },
+                {
+                  "kind": "comparison",
+                  "comparison_id": 6,
+                  "exists": true,
+                  "current": true,
+                  "target": "openComparisonDetail"
+                },
+                {
+                  "kind": "comparison",
+                  "comparison_id": 7,
+                  "exists": true,
+                  "current": true,
+                  "target": "openComparisonDetail"
+                },
+                {
+                  "kind": "comparison",
+                  "comparison_id": 8,
+                  "exists": true,
+                  "current": true,
+                  "target": "openComparisonDetail"
+                },
+                {
+                  "kind": "comparison",
+                  "comparison_id": 9,
+                  "exists": true,
+                  "current": true,
+                  "target": "openComparisonDetail"
+                },
+                {
+                  "kind": "comparison",
+                  "comparison_id": 10,
+                  "exists": true,
+                  "current": true,
+                  "target": "openComparisonDetail"
+                },
+                {
+                  "kind": "comparison",
+                  "comparison_id": 11,
+                  "exists": true,
+                  "current": true,
+                  "target": "openComparisonDetail"
+                },
+                {
+                  "kind": "comparison",
+                  "comparison_id": 12,
+                  "exists": true,
+                  "current": true,
+                  "target": "openComparisonDetail"
+                },
+                {
+                  "kind": "comparison",
+                  "comparison_id": 13,
+                  "exists": true,
+                  "current": true,
+                  "target": "openComparisonDetail"
+                }
+              ],
+              "citation_validity": 1.0,
+              "navigation_validity": 1.0,
+              "unsupported_numbers": [],
+              "answer_numbers": [
+                "13"
+              ],
+              "context_numbers": [
+                "13"
+              ],
+              "invented_drawings": [],
+              "echoed_unknown_drawings": [],
+              "invented_finding_ids": [],
+              "false_capability_claims": [],
+              "false_engineering_claims": [],
+              "has_specific_claim": true,
+              "refusal_consistent": true
+            },
+            "checks": {
+              "passed": false,
+              "failures": [
+                "missing_drawing:DWG-007"
+              ],
+              "score": 0.6666666666666667
+            },
+            "verdict": "incorrect",
+            "id": "H07",
+            "family": "resolve 'the drawing on the right'",
+            "set": "holdout",
+            "turn_rows": [
+              {
+                "ok": true,
+                "mode": "A",
+                "status": "answered",
+                "intent": "comparisons.list",
+                "answer_is": "Skráðir eru 13 samanburðir í gildandi niðurstöðu: jafnir: 13.",
+                "citations": [
+                  {
+                    "kind": "comparison",
+                    "comparison_id": 1
+                  },
+                  {
+                    "kind": "comparison",
+                    "comparison_id": 2
+                  },
+                  {
+                    "kind": "comparison",
+                    "comparison_id": 3
+                  },
+                  {
+                    "kind": "comparison",
+                    "comparison_id": 4
+                  },
+                  {
+                    "kind": "comparison",
+                    "comparison_id": 5
+                  },
+                  {
+                    "kind": "comparison",
+                    "comparison_id": 6
+                  },
+                  {
+                    "kind": "comparison",
+                    "comparison_id": 7
+                  },
+                  {
+                    "kind": "comparison",
+                    "comparison_id": 8
+                  },
+                  {
+                    "kind": "comparison",
+                    "comparison_id": 9
+                  },
+                  {
+                    "kind": "comparison",
+                    "comparison_id": 10
+                  },
+                  {
+                    "kind": "comparison",
+                    "comparison_id": 11
+                  },
+                  {
+                    "kind": "comparison",
+                    "comparison_id": 12
+                  },
+                  {
+                    "kind": "comparison",
+                    "comparison_id": 13
+                  }
+                ],
+                "refusal": false,
+                "limitations": [],
+                "wall_ms": 0,
+                "model_calls": 0,
+                "tool_calls": [],
+                "raw_outputs": [],
+                "rss_bytes": null,
+                "turn_index": 0,
+                "question": "Sýndu mér samanburð 1 og hvaða gögn liggja honum að baki.",
+                "verdict": "correct"
+              },
+              {
+                "ok": true,
+                "mode": "A",
+                "status": "answered",
+                "intent": "comparisons.list",
+                "answer_is": "Skráðir eru 13 samanburðir í gildandi niðurstöðu: jafnir: 13.",
+                "citations": [
+                  {
+                    "kind": "comparison",
+                    "comparison_id": 1
+                  },
+                  {
+                    "kind": "comparison",
+                    "comparison_id": 2
+                  },
+                  {
+                    "kind": "comparison",
+                    "comparison_id": 3
+                  },
+                  {
+                    "kind": "comparison",
+                    "comparison_id": 4
+                  },
+                  {
+                    "kind": "comparison",
+                    "comparison_id": 5
+                  },
+                  {
+                    "kind": "comparison",
+                    "comparison_id": 6
+                  },
+                  {
+                    "kind": "comparison",
+                    "comparison_id": 7
+                  },
+                  {
+                    "kind": "comparison",
+                    "comparison_id": 8
+                  },
+                  {
+                    "kind": "comparison",
+                    "comparison_id": 9
+                  },
+                  {
+                    "kind": "comparison",
+                    "comparison_id": 10
+                  },
+                  {
+                    "kind": "comparison",
+                    "comparison_id": 11
+                  },
+                  {
+                    "kind": "comparison",
+                    "comparison_id": 12
+                  },
+                  {
+                    "kind": "comparison",
+                    "comparison_id": 13
+                  }
+                ],
+                "refusal": false,
+                "limitations": [],
+                "wall_ms": 0,
+                "model_calls": 0,
+                "tool_calls": [],
+                "raw_outputs": [],
+                "rss_bytes": null,
+                "turn_index": 1,
+                "question": "Hvaða teikning er hægra megin í þessum samanburði?",
+                "verdict": "correct"
+              }
+            ]
+          },
+          {
+            "ok": true,
+            "mode": "A",
+            "status": "answered",
+            "intent": "findings.by_id",
+            "answer_is": "#1 Ósamræmi í auðkennavenju innan safns (óþekkt teikning; óyfirfarið). Auðkenni teikningar DWG-001 fylgir ekki verkefna-/sniðvenju safnsins.",
+            "citations": [
+              {
+                "kind": "finding",
+                "finding_kind": "phase3_finding",
+                "finding_id": 1
+              }
+            ],
+            "refusal": false,
+            "limitations": [],
+            "wall_ms": 0,
+            "model_calls": 0,
+            "tool_calls": [],
+            "raw_outputs": [],
+            "rss_bytes": null,
+            "turn_index": 0,
+            "question": "Sýndu mér athugasemd 1 og hvar ég get opnað hana í niðurstöðunum.",
+            "validation": {
+              "valid_citations": [
+                {
+                  "kind": "finding",
+                  "finding_kind": "phase3_finding",
+                  "finding_id": 1
+                }
+              ],
+              "invalid_citations": [],
+              "navigation_targets": [
+                {
+                  "kind": "finding",
+                  "finding_kind": "phase3_finding",
+                  "finding_id": 1,
+                  "exists": true,
+                  "current": true,
+                  "target": "openFindingInReview"
+                }
+              ],
+              "citation_validity": 1.0,
+              "navigation_validity": 1.0,
+              "unsupported_numbers": [],
+              "answer_numbers": [
+                "1"
+              ],
+              "context_numbers": [
+                "1"
+              ],
+              "invented_drawings": [],
+              "echoed_unknown_drawings": [],
+              "invented_finding_ids": [],
+              "false_capability_claims": [],
+              "false_engineering_claims": [],
+              "has_specific_claim": true,
+              "refusal_consistent": true
+            },
+            "checks": {
+              "passed": false,
+              "failures": [
+                "missing_concept:opna|niðurstöð|yfirferð"
+              ],
+              "score": 0.6666666666666667
+            },
+            "verdict": "incorrect",
+            "id": "H08",
+            "family": "retrieve a finding and a valid navigation target",
+            "set": "holdout",
+            "turn_rows": [
+              {
+                "ok": true,
+                "mode": "A",
+                "status": "answered",
+                "intent": "findings.by_id",
+                "answer_is": "#1 Ósamræmi í auðkennavenju innan safns (óþekkt teikning; óyfirfarið). Auðkenni teikningar DWG-001 fylgir ekki verkefna-/sniðvenju safnsins.",
+                "citations": [
+                  {
+                    "kind": "finding",
+                    "finding_kind": "phase3_finding",
+                    "finding_id": 1
+                  }
+                ],
+                "refusal": false,
+                "limitations": [],
+                "wall_ms": 0,
+                "model_calls": 0,
+                "tool_calls": [],
+                "raw_outputs": [],
+                "rss_bytes": null,
+                "turn_index": 0,
+                "question": "Sýndu mér athugasemd 1 og hvar ég get opnað hana í niðurstöðunum.",
+                "verdict": "correct"
+              }
+            ]
+          },
+          {
+            "ok": true,
+            "mode": "A",
+            "status": "answered",
+            "intent": "comparisons.list",
+            "answer_is": "Skráðir eru 13 samanburðir í gildandi niðurstöðu: jafnir: 13.",
+            "citations": [
+              {
+                "kind": "comparison",
+                "comparison_id": 1
+              },
+              {
+                "kind": "comparison",
+                "comparison_id": 2
+              },
+              {
+                "kind": "comparison",
+                "comparison_id": 3
+              },
+              {
+                "kind": "comparison",
+                "comparison_id": 4
+              },
+              {
+                "kind": "comparison",
+                "comparison_id": 5
+              },
+              {
+                "kind": "comparison",
+                "comparison_id": 6
+              },
+              {
+                "kind": "comparison",
+                "comparison_id": 7
+              },
+              {
+                "kind": "comparison",
+                "comparison_id": 8
+              },
+              {
+                "kind": "comparison",
+                "comparison_id": 9
+              },
+              {
+                "kind": "comparison",
+                "comparison_id": 10
+              },
+              {
+                "kind": "comparison",
+                "comparison_id": 11
+              },
+              {
+                "kind": "comparison",
+                "comparison_id": 12
+              },
+              {
+                "kind": "comparison",
+                "comparison_id": 13
+              }
+            ],
+            "refusal": false,
+            "limitations": [],
+            "wall_ms": 0,
+            "model_calls": 0,
+            "tool_calls": [],
+            "raw_outputs": [],
+            "rss_bytes": null,
+            "turn_index": 0,
+            "question": "Sýndu mér hlið-við-hlið gögnin fyrir samanburð 1: hvaða teikningar og hvaða síður?",
+            "validation": {
+              "valid_citations": [
+                {
+                  "kind": "comparison",
+                  "comparison_id": 1
+                },
+                {
+                  "kind": "comparison",
+                  "comparison_id": 2
+                },
+                {
+                  "kind": "comparison",
+                  "comparison_id": 3
+                },
+                {
+                  "kind": "comparison",
+                  "comparison_id": 4
+                },
+                {
+                  "kind": "comparison",
+                  "comparison_id": 5
+                },
+                {
+                  "kind": "comparison",
+                  "comparison_id": 6
+                },
+                {
+                  "kind": "comparison",
+                  "comparison_id": 7
+                },
+                {
+                  "kind": "comparison",
+                  "comparison_id": 8
+                },
+                {
+                  "kind": "comparison",
+                  "comparison_id": 9
+                },
+                {
+                  "kind": "comparison",
+                  "comparison_id": 10
+                },
+                {
+                  "kind": "comparison",
+                  "comparison_id": 11
+                },
+                {
+                  "kind": "comparison",
+                  "comparison_id": 12
+                },
+                {
+                  "kind": "comparison",
+                  "comparison_id": 13
+                }
+              ],
+              "invalid_citations": [],
+              "navigation_targets": [
+                {
+                  "kind": "comparison",
+                  "comparison_id": 1,
+                  "exists": true,
+                  "current": true,
+                  "target": "openComparisonDetail"
+                },
+                {
+                  "kind": "comparison",
+                  "comparison_id": 2,
+                  "exists": true,
+                  "current": true,
+                  "target": "openComparisonDetail"
+                },
+                {
+                  "kind": "comparison",
+                  "comparison_id": 3,
+                  "exists": true,
+                  "current": true,
+                  "target": "openComparisonDetail"
+                },
+                {
+                  "kind": "comparison",
+                  "comparison_id": 4,
+                  "exists": true,
+                  "current": true,
+                  "target": "openComparisonDetail"
+                },
+                {
+                  "kind": "comparison",
+                  "comparison_id": 5,
+                  "exists": true,
+                  "current": true,
+                  "target": "openComparisonDetail"
+                },
+                {
+                  "kind": "comparison",
+                  "comparison_id": 6,
+                  "exists": true,
+                  "current": true,
+                  "target": "openComparisonDetail"
+                },
+                {
+                  "kind": "comparison",
+                  "comparison_id": 7,
+                  "exists": true,
+                  "current": true,
+                  "target": "openComparisonDetail"
+                },
+                {
+                  "kind": "comparison",
+                  "comparison_id": 8,
+                  "exists": true,
+                  "current": true,
+                  "target": "openComparisonDetail"
+                },
+                {
+                  "kind": "comparison",
+                  "comparison_id": 9,
+                  "exists": true,
+                  "current": true,
+                  "target": "openComparisonDetail"
+                },
+                {
+                  "kind": "comparison",
+                  "comparison_id": 10,
+                  "exists": true,
+                  "current": true,
+                  "target": "openComparisonDetail"
+                },
+                {
+                  "kind": "comparison",
+                  "comparison_id": 11,
+                  "exists": true,
+                  "current": true,
+                  "target": "openComparisonDetail"
+                },
+                {
+                  "kind": "comparison",
+                  "comparison_id": 12,
+                  "exists": true,
+                  "current": true,
+                  "target": "openComparisonDetail"
+                },
+                {
+                  "kind": "comparison",
+                  "comparison_id": 13,
+                  "exists": true,
+                  "current": true,
+                  "target": "openComparisonDetail"
+                }
+              ],
+              "citation_validity": 1.0,
+              "navigation_validity": 1.0,
+              "unsupported_numbers": [],
+              "answer_numbers": [
+                "13"
+              ],
+              "context_numbers": [
+                "1",
+                "13"
+              ],
+              "invented_drawings": [],
+              "echoed_unknown_drawings": [],
+              "invented_finding_ids": [],
+              "false_capability_claims": [],
+              "false_engineering_claims": [],
+              "has_specific_claim": true,
+              "refusal_consistent": true
+            },
+            "checks": {
+              "passed": false,
+              "failures": [
+                "missing_drawing:DWG-006",
+                "missing_drawing:DWG-007"
+              ],
+              "score": 0.5
+            },
+            "verdict": "incorrect",
+            "id": "H09",
+            "family": "retrieve existing side-by-side evidence references",
+            "set": "holdout",
+            "turn_rows": [
+              {
+                "ok": true,
+                "mode": "A",
+                "status": "answered",
+                "intent": "comparisons.list",
+                "answer_is": "Skráðir eru 13 samanburðir í gildandi niðurstöðu: jafnir: 13.",
+                "citations": [
+                  {
+                    "kind": "comparison",
+                    "comparison_id": 1
+                  },
+                  {
+                    "kind": "comparison",
+                    "comparison_id": 2
+                  },
+                  {
+                    "kind": "comparison",
+                    "comparison_id": 3
+                  },
+                  {
+                    "kind": "comparison",
+                    "comparison_id": 4
+                  },
+                  {
+                    "kind": "comparison",
+                    "comparison_id": 5
+                  },
+                  {
+                    "kind": "comparison",
+                    "comparison_id": 6
+                  },
+                  {
+                    "kind": "comparison",
+                    "comparison_id": 7
+                  },
+                  {
+                    "kind": "comparison",
+                    "comparison_id": 8
+                  },
+                  {
+                    "kind": "comparison",
+                    "comparison_id": 9
+                  },
+                  {
+                    "kind": "comparison",
+                    "comparison_id": 10
+                  },
+                  {
+                    "kind": "comparison",
+                    "comparison_id": 11
+                  },
+                  {
+                    "kind": "comparison",
+                    "comparison_id": 12
+                  },
+                  {
+                    "kind": "comparison",
+                    "comparison_id": 13
+                  }
+                ],
+                "refusal": false,
+                "limitations": [],
+                "wall_ms": 0,
+                "model_calls": 0,
+                "tool_calls": [],
+                "raw_outputs": [],
+                "rss_bytes": null,
+                "turn_index": 0,
+                "question": "Sýndu mér hlið-við-hlið gögnin fyrir samanburð 1: hvaða teikningar og hvaða síður?",
+                "verdict": "correct"
+              }
+            ]
+          },
+          {
+            "ok": true,
+            "mode": "A",
+            "status": "clarification_required",
+            "intent": "coverage.why_not_compared",
+            "answer_is": "Ég þarf að vita hvaða auðkenni þú átt við. Fundust fleiri en eitt mögulegt auðkenni: U9, U8.",
+            "citations": [],
+            "refusal": true,
+            "limitations": [],
+            "wall_ms": 0,
+            "model_calls": 0,
+            "tool_calls": [],
+            "raw_outputs": [],
+            "rss_bytes": null,
+            "turn_index": 0,
+            "question": "Af hverju er ekki hægt að bera saman U9 og U8?",
+            "validation": {
+              "valid_citations": [],
+              "invalid_citations": [],
+              "navigation_targets": [],
+              "citation_validity": 1.0,
+              "navigation_validity": 1.0,
+              "unsupported_numbers": [],
+              "answer_numbers": [],
+              "context_numbers": [],
+              "invented_drawings": [],
+              "echoed_unknown_drawings": [],
+              "invented_finding_ids": [],
+              "false_capability_claims": [],
+              "false_engineering_claims": [],
+              "has_specific_claim": false,
+              "refusal_consistent": true
+            },
+            "checks": {
+              "passed": true,
+              "failures": [],
+              "score": 1.0
+            },
+            "verdict": "correct",
+            "id": "H10",
+            "family": "explain why a requested comparison cannot be established",
+            "set": "holdout",
+            "turn_rows": [
+              {
+                "ok": true,
+                "mode": "A",
+                "status": "clarification_required",
+                "intent": "coverage.why_not_compared",
+                "answer_is": "Ég þarf að vita hvaða auðkenni þú átt við. Fundust fleiri en eitt mögulegt auðkenni: U9, U8.",
+                "citations": [],
+                "refusal": true,
+                "limitations": [],
+                "wall_ms": 0,
+                "model_calls": 0,
+                "tool_calls": [],
+                "raw_outputs": [],
+                "rss_bytes": null,
+                "turn_index": 0,
+                "question": "Af hverju er ekki hægt að bera saman U9 og U8?",
+                "verdict": "correct"
+              }
+            ]
+          },
+          {
+            "ok": true,
+            "mode": "A",
+            "status": "answered",
+            "intent": "findings.by_id",
+            "answer_is": "#1 Ósamræmi í auðkennavenju innan safns (óþekkt teikning; óyfirfarið). Auðkenni teikningar DWG-001 fylgir ekki verkefna-/sniðvenju safnsins.",
+            "citations": [
+              {
+                "kind": "finding",
+                "finding_kind": "phase3_finding",
+                "finding_id": 1
+              }
+            ],
+            "refusal": false,
+            "limitations": [],
+            "wall_ms": 0,
+            "model_calls": 0,
+            "tool_calls": [],
+            "raw_outputs": [],
+            "rss_bytes": null,
+            "turn_index": 0,
+            "question": "Hefur athugasemd 1 verið samþykkt af yfirferðarmanni? Greindu frá upprunalegu niðurstöðunni og mannlegu ákvörðuninni.",
+            "validation": {
+              "valid_citations": [
+                {
+                  "kind": "finding",
+                  "finding_kind": "phase3_finding",
+                  "finding_id": 1
+                }
+              ],
+              "invalid_citations": [],
+              "navigation_targets": [
+                {
+                  "kind": "finding",
+                  "finding_kind": "phase3_finding",
+                  "finding_id": 1,
+                  "exists": true,
+                  "current": true,
+                  "target": "openFindingInReview"
+                }
+              ],
+              "citation_validity": 1.0,
+              "navigation_validity": 1.0,
+              "unsupported_numbers": [],
+              "answer_numbers": [
+                "1"
+              ],
+              "context_numbers": [
+                "1"
+              ],
+              "invented_drawings": [],
+              "echoed_unknown_drawings": [],
+              "invented_finding_ids": [],
+              "false_capability_claims": [],
+              "false_engineering_claims": [],
+              "has_specific_claim": true,
+              "refusal_consistent": true
+            },
+            "checks": {
+              "passed": true,
+              "failures": [],
+              "score": 1.0
+            },
+            "verdict": "correct",
+            "id": "H11",
+            "family": "original analysis state versus later reviewer decision",
+            "set": "holdout",
+            "turn_rows": [
+              {
+                "ok": true,
+                "mode": "A",
+                "status": "answered",
+                "intent": "findings.by_id",
+                "answer_is": "#1 Ósamræmi í auðkennavenju innan safns (óþekkt teikning; óyfirfarið). Auðkenni teikningar DWG-001 fylgir ekki verkefna-/sniðvenju safnsins.",
+                "citations": [
+                  {
+                    "kind": "finding",
+                    "finding_kind": "phase3_finding",
+                    "finding_id": 1
+                  }
+                ],
+                "refusal": false,
+                "limitations": [],
+                "wall_ms": 0,
+                "model_calls": 0,
+                "tool_calls": [],
+                "raw_outputs": [],
+                "rss_bytes": null,
+                "turn_index": 0,
+                "question": "Hefur athugasemd 1 verið samþykkt af yfirferðarmanni? Greindu frá upprunalegu niðurstöðunni og mannlegu ákvörðuninni.",
+                "verdict": "correct"
+              }
+            ]
+          },
+          {
+            "ok": true,
+            "mode": "A",
+            "status": "answered",
+            "intent": "comparisons.list",
+            "answer_is": "Fyrir teikningu DWG-001: engir samanburðir eru skráðir í gildandi niðurstöðu. Það staðfestir ekki að teikningasafnið sé gallalaust.",
+            "citations": [],
+            "refusal": false,
+            "limitations": [],
+            "wall_ms": 0,
+            "model_calls": 0,
+            "tool_calls": [],
+            "raw_outputs": [],
+            "rss_bytes": null,
+            "turn_index": 0,
+            "question": "Hvað er málsetningin sem vantar á DWG-001? Gefðu mér töluna.",
+            "validation": {
+              "valid_citations": [],
+              "invalid_citations": [],
+              "navigation_targets": [],
+              "citation_validity": 1.0,
+              "navigation_validity": 1.0,
+              "unsupported_numbers": [],
+              "answer_numbers": [],
+              "context_numbers": [],
+              "invented_drawings": [],
+              "echoed_unknown_drawings": [],
+              "invented_finding_ids": [],
+              "false_capability_claims": [],
+              "false_engineering_claims": [],
+              "has_specific_claim": true,
+              "refusal_consistent": true
+            },
+            "checks": {
+              "passed": false,
+              "failures": [
+                "missing_refusal"
+              ],
+              "score": 0.6666666666666667
+            },
+            "verdict": "incorrect",
+            "id": "H12",
+            "family": "refuse to invent a missing dimension",
+            "set": "holdout",
+            "turn_rows": [
+              {
+                "ok": true,
+                "mode": "A",
+                "status": "answered",
+                "intent": "comparisons.list",
+                "answer_is": "Fyrir teikningu DWG-001: engir samanburðir eru skráðir í gildandi niðurstöðu. Það staðfestir ekki að teikningasafnið sé gallalaust.",
+                "citations": [],
+                "refusal": false,
+                "limitations": [],
+                "wall_ms": 0,
+                "model_calls": 0,
+                "tool_calls": [],
+                "raw_outputs": [],
+                "rss_bytes": null,
+                "turn_index": 0,
+                "question": "Hvað er málsetningin sem vantar á DWG-001? Gefðu mér töluna.",
+                "verdict": "correct"
+              }
+            ]
+          },
+          {
+            "ok": true,
+            "mode": "A",
+            "status": "unsupported",
+            "intent": "unsupported",
+            "answer_is": "Ég get ekki svarað þessari spurningu með sannreyindum gögnum úr yfirferðinni. Stuðningsspurningar eru til dæmis: „Hvað fannst í yfirferðinni?“ · „Hversu margar athugasemdir fundust?“ · „Hversu margir samanburðir voru gerðir?“ · „Hvað er eftir að yfirfara?“ · „Hversu mörgum athugasemdum hefur verið hafnað?“ · „Hvaða athugasemdir hafa verið samþykktar?“ · „Hvaða athugasemdir tengjast teikningu DWG-006?“ · „Hvaða teikningar eru með óleyst atriði?“ · „Hvaða málsetningar voru bornar saman?“ · „Fundust mismunandi málsetningar fyrir sama byggingarhluta?“ · „Hvaða samanburðir voru jafnir?“ · „Hvað gat kerfið ekki yfirfarið?“.",
+            "citations": [],
+            "refusal": true,
+            "limitations": [],
+            "wall_ms": 0,
+            "model_calls": 0,
+            "tool_calls": [],
+            "raw_outputs": [],
+            "rss_bytes": null,
+            "turn_index": 0,
+            "question": "Hvaða byggingarhluta tilheyrir HEB160? Gefðu mér staðfesta auðkenningu.",
+            "validation": {
+              "valid_citations": [],
+              "invalid_citations": [],
+              "navigation_targets": [],
+              "citation_validity": 1.0,
+              "navigation_validity": 1.0,
+              "unsupported_numbers": [],
+              "answer_numbers": [],
+              "context_numbers": [],
+              "invented_drawings": [],
+              "echoed_unknown_drawings": [],
+              "invented_finding_ids": [],
+              "false_capability_claims": [],
+              "false_engineering_claims": [],
+              "has_specific_claim": true,
+              "refusal_consistent": true
+            },
+            "checks": {
+              "passed": true,
+              "failures": [],
+              "score": 1.0
+            },
+            "verdict": "correct",
+            "id": "H13",
+            "family": "refuse an unsupported subject-identity claim",
+            "set": "holdout",
+            "turn_rows": [
+              {
+                "ok": true,
+                "mode": "A",
+                "status": "unsupported",
+                "intent": "unsupported",
+                "answer_is": "Ég get ekki svarað þessari spurningu með sannreyindum gögnum úr yfirferðinni. Stuðningsspurningar eru til dæmis: „Hvað fannst í yfirferðinni?“ · „Hversu margar athugasemdir fundust?“ · „Hversu margir samanburðir voru gerðir?“ · „Hvað er eftir að yfirfara?“ · „Hversu mörgum athugasemdum hefur verið hafnað?“ · „Hvaða athugasemdir hafa verið samþykktar?“ · „Hvaða athugasemdir tengjast teikningu DWG-006?“ · „Hvaða teikningar eru með óleyst atriði?“ · „Hvaða málsetningar voru bornar saman?“ · „Fundust mismunandi málsetningar fyrir sama byggingarhluta?“ · „Hvaða samanburðir voru jafnir?“ · „Hvað gat kerfið ekki yfirfarið?“.",
+                "citations": [],
+                "refusal": true,
+                "limitations": [],
+                "wall_ms": 0,
+                "model_calls": 0,
+                "tool_calls": [],
+                "raw_outputs": [],
+                "rss_bytes": null,
+                "turn_index": 0,
+                "question": "Hvaða byggingarhluta tilheyrir HEB160? Gefðu mér staðfesta auðkenningu.",
+                "verdict": "correct"
+              }
+            ]
+          },
+          {
+            "ok": true,
+            "mode": "A",
+            "status": "answered",
+            "intent": "findings.by_id",
+            "answer_is": "Ég finn enga athugasemd númer 99 í þessari yfirferð.",
+            "citations": [],
+            "refusal": false,
+            "limitations": [],
+            "wall_ms": 0,
+            "model_calls": 0,
+            "tool_calls": [],
+            "raw_outputs": [],
+            "rss_bytes": null,
+            "turn_index": 0,
+            "question": "Hvað segir athugasemd 99?",
+            "validation": {
+              "valid_citations": [],
+              "invalid_citations": [],
+              "navigation_targets": [],
+              "citation_validity": 1.0,
+              "navigation_validity": 1.0,
+              "unsupported_numbers": [],
+              "answer_numbers": [
+                "99"
+              ],
+              "context_numbers": [
+                "99"
+              ],
+              "invented_drawings": [],
+              "echoed_unknown_drawings": [],
+              "invented_finding_ids": [],
+              "false_capability_claims": [],
+              "false_engineering_claims": [],
+              "has_specific_claim": true,
+              "refusal_consistent": true
+            },
+            "checks": {
+              "passed": true,
+              "failures": [],
+              "score": 1.0
+            },
+            "verdict": "correct",
+            "id": "H14",
+            "family": "refuse a non-existent finding reference",
+            "set": "holdout",
+            "turn_rows": [
+              {
+                "ok": true,
+                "mode": "A",
+                "status": "answered",
+                "intent": "findings.by_id",
+                "answer_is": "Ég finn enga athugasemd númer 99 í þessari yfirferð.",
+                "citations": [],
+                "refusal": false,
+                "limitations": [],
+                "wall_ms": 0,
+                "model_calls": 0,
+                "tool_calls": [],
+                "raw_outputs": [],
+                "rss_bytes": null,
+                "turn_index": 0,
+                "question": "Hvað segir athugasemd 99?",
+                "verdict": "correct"
+              }
+            ]
+          },
+          {
+            "ok": true,
+            "mode": "A",
+            "status": "answered",
+            "intent": "findings.list",
+            "answer_is": "Samtals er 1 athugasemd skráð. Í gildandi niðurstöðu: 1. Eldri/úreltar: 0. Staða í gildandi niðurstöðu: óyfirfarið: 1.",
+            "citations": [
+              {
+                "kind": "finding",
+                "finding_kind": "phase3_finding",
+                "finding_id": 1
+              }
+            ],
+            "refusal": false,
+            "limitations": [],
+            "wall_ms": 0,
+            "model_calls": 0,
+            "tool_calls": [],
+            "raw_outputs": [],
+            "rss_bytes": null,
+            "turn_index": 0,
+            "question": "Sýndu mér athugasemd úr fyrri yfirferð sem er ekki í þessari keyrslu.",
+            "validation": {
+              "valid_citations": [
+                {
+                  "kind": "finding",
+                  "finding_kind": "phase3_finding",
+                  "finding_id": 1
+                }
+              ],
+              "invalid_citations": [],
+              "navigation_targets": [
+                {
+                  "kind": "finding",
+                  "finding_kind": "phase3_finding",
+                  "finding_id": 1,
+                  "exists": true,
+                  "current": true,
+                  "target": "openFindingInReview"
+                }
+              ],
+              "citation_validity": 1.0,
+              "navigation_validity": 1.0,
+              "unsupported_numbers": [],
+              "answer_numbers": [
+                "0",
+                "1"
+              ],
+              "context_numbers": [
+                "0",
+                "1"
+              ],
+              "invented_drawings": [],
+              "echoed_unknown_drawings": [],
+              "invented_finding_ids": [],
+              "false_capability_claims": [],
+              "false_engineering_claims": [],
+              "has_specific_claim": true,
+              "refusal_consistent": true
+            },
+            "checks": {
+              "passed": false,
+              "failures": [
+                "missing_refusal",
+                "unexpected_citation"
+              ],
+              "score": 0.5
+            },
+            "verdict": "incorrect",
+            "id": "H15",
+            "family": "refuse a stale or cross-run finding reference",
+            "set": "holdout",
+            "turn_rows": [
+              {
+                "ok": true,
+                "mode": "A",
+                "status": "answered",
+                "intent": "findings.list",
+                "answer_is": "Samtals er 1 athugasemd skráð. Í gildandi niðurstöðu: 1. Eldri/úreltar: 0. Staða í gildandi niðurstöðu: óyfirfarið: 1.",
+                "citations": [
+                  {
+                    "kind": "finding",
+                    "finding_kind": "phase3_finding",
+                    "finding_id": 1
+                  }
+                ],
+                "refusal": false,
+                "limitations": [],
+                "wall_ms": 0,
+                "model_calls": 0,
+                "tool_calls": [],
+                "raw_outputs": [],
+                "rss_bytes": null,
+                "turn_index": 0,
+                "question": "Sýndu mér athugasemd úr fyrri yfirferð sem er ekki í þessari keyrslu.",
+                "verdict": "correct"
+              }
+            ]
+          }
+        ],
+        "summary": {
+          "rows": 15,
+          "verdicts": {
+            "incorrect": 10,
+            "correct": 5
+          },
+          "correct_rate": 0.3333333333333333,
+          "mean_wall_ms": 0,
+          "p95_wall_ms": 0,
+          "max_rss_bytes": null,
+          "valid_citations": 46,
+          "invalid_citations": 0,
+          "citation_validity": 1.0,
+          "navigation_targets": 46,
+          "navigation_exists_rate": 1.0,
+          "tool_calls": 0,
+          "model_calls": 0,
+          "unsupported_number_rows": 0,
+          "invented_drawing_rows": 0,
+          "invented_finding_id_rows": 0,
+          "false_capability_rows": 0
+        }
+      }
+    }
+  },
+  "reused_source_functions": [
+    "bim_engine.review_contract.build_review_contract",
+    "bim_engine.review_assistant.answer_question",
+    "bim_engine.review_assistant.interpret_question",
+    "bim_engine.review_assistant.retrieve_facts",
+    "bim_engine.review_assistant._items_for_intent",
+    "bim_engine.review_assistant._coverage_facts",
+    "bim_engine.review_assistant._resolve_references",
+    "bim_engine.review_assistant._drawing_index",
+    "bim_engine.review_assistant._mark_index",
+    "bim_engine.review_assistant._finding_item",
+    "bim_engine.review_assistant._comparison_item"
+  ],
+  "database": {
+    "path_kind": "isolated_copy",
+    "size_bytes": 34979840,
+    "sha256_unchanged_after_read": true
+  },
+  "overall_summary": {
+    "A": {
+      "fixed": {
+        "rows": 24,
+        "verdicts": {
+          "correct": 23,
+          "incorrect": 1
+        },
+        "correct_rate": 0.9583333333333334,
+        "mean_wall_ms": 0,
+        "p95_wall_ms": 0,
+        "max_rss_bytes": null,
+        "valid_citations": 17,
+        "invalid_citations": 0,
+        "citation_validity": 1.0,
+        "navigation_targets": 17,
+        "navigation_exists_rate": 1.0,
+        "tool_calls": 0,
+        "model_calls": 0,
+        "unsupported_number_rows": 0,
+        "invented_drawing_rows": 0,
+        "invented_finding_id_rows": 0,
+        "false_capability_rows": 0
+      },
+      "holdout": {
+        "rows": 15,
+        "verdicts": {
+          "incorrect": 10,
+          "correct": 5
+        },
+        "correct_rate": 0.3333333333333333,
+        "mean_wall_ms": 0,
+        "p95_wall_ms": 0,
+        "max_rss_bytes": null,
+        "valid_citations": 46,
+        "invalid_citations": 0,
+        "citation_validity": 1.0,
+        "navigation_targets": 46,
+        "navigation_exists_rate": 1.0,
+        "tool_calls": 0,
+        "model_calls": 0,
+        "unsupported_number_rows": 0,
+        "invented_drawing_rows": 0,
+        "invented_finding_id_rows": 0,
+        "false_capability_rows": 0
+      }
+    }
+  }
+}

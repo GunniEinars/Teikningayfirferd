@@ -1,0 +1,54 @@
+{
+  "evaluation": "CORE-AI-5",
+  "date": "2026-11-02",
+  "repository": {
+    "root": "authoritative repository root",
+    "head": "6a6af04ba2c57e95b5e8406fbf81eb3c27acf472",
+    "tree": "b8b0dd90e8b37ae667f472a9f799f1996a96db0a",
+    "branch": "review/stage3-source-freeze-2026-10-23",
+    "tracked_diff_at_start": [
+      "ARCHITECTURE.md",
+      "README.md"
+    ],
+    "untracked_evidence_preserved": [
+      "CORE_AI_1_LOCAL_VLM_VALUE_ASSESSMENT.md",
+      "CORE_AI_2_NEXT_GENERATION_LOCAL_MODEL_QUALIFICATION.md",
+      "CORE_AI_3_QWEN35_LOCAL_QUALIFICATION_RESULT.md",
+      "CORE_AI_4_RESULTS_CHAT_INTEGRATION_BASELINE.md",
+      "CORE_Q8_REAL_ENGINEERING_DETECTION_QUALIFICATION.md",
+      "CORE_Q9_GRID_SPAN_SUBJECT_ASSOCIATION_RESULT.md",
+      "bim_review_engine/tests/_core_q8_fixture.py",
+      "bim_review_engine/tests/test_core_q8_detection_qualification.py",
+      "snapshots/core_ai_1/",
+      "snapshots/core_ai_2/",
+      "snapshots/core_ai_3/",
+      "snapshots/core_ai_4/",
+      "snapshots/core_q8/",
+      "snapshots/core_q9/"
+    ],
+    "tracked_diff_note": "Pre-existing CORE-AI-4 documentation corrections (contract version and assistant test count) were present at CORE-AI-5 start and were preserved, not reverted. CORE-AI-4's own report had recorded no tracked diff; the CORE-AI-5 observation is authoritative for this baseline."
+  },
+  "preserved_report_sha256": {
+    "CORE_AI_1_LOCAL_VLM_VALUE_ASSESSMENT.md": "EEF5155C51F6BA1DDFED5520756039067D0BA9707F47BFEE8AFB69491A48A3B6",
+    "CORE_AI_2_NEXT_GENERATION_LOCAL_MODEL_QUALIFICATION.md": "BA65FA12D98DBB0AFEF134E67966300B82C9139B2DFF0610F8096E4432406F97",
+    "CORE_AI_3_QWEN35_LOCAL_QUALIFICATION_RESULT.md": "60FA91F7F93CFD23BB11006C9BB83F493610B12677107DF205E56B7BDC80D711",
+    "CORE_AI_4_RESULTS_CHAT_INTEGRATION_BASELINE.md": "419E3A59967280DDB083EAA2C9241B205F0ECB0F4CE598403108B1744C464E8F",
+    "CORE_Q8_REAL_ENGINEERING_DETECTION_QUALIFICATION.md": "628A5B0337D5FE6B417472710AEB2C09FC6C7E1182E0B9011524A9D8BBFD41AF",
+    "CORE_Q9_GRID_SPAN_SUBJECT_ASSOCIATION_RESULT.md": "6A44C47DEB7D27B8E8C508DD11B6152366045D39C11F4FD09A3EE77665E54DCD",
+    "CORE_Q10_CANONICAL_GRID_GEOMETRY_RESULT.md": "96F340435233F4E129E548FB026B1E16BB45777A833AE72DFEFA9D1FAD781F7E"
+  },
+  "isolated_data": {
+    "source": "copy of the preserved CORE-AI-4 isolated 44-sheet evidence",
+    "database_sha256": "459D3C35178412B91D5C7ACA37DC3A7B34FB5D5C42204D83C04A96F87CC50508",
+    "run_id": "run-20261102-034757-30db723f",
+    "read_only": true,
+    "installed_data_accessed": false
+  },
+  "operations_not_performed": [
+    "no git reset, clean, stash, push or tag",
+    "no installer, packaging or distribution",
+    "no production database write, migration, reindex or resume",
+    "no provider, cloud, API key or downloads",
+    "no model weights committed"
+  ]
+}

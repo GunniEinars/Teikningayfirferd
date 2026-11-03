@@ -1,0 +1,10 @@
+{
+  "note": "Drawing identifiers are replaced by stable DWG-xxx aliases. The real identifier-to-alias map is retained only in the isolated evaluation root outside Git and is not committed.",
+  "drawing_alias_count": 8,
+  "files": [
+    {"raw_name": "qa_A.json", "sanitized_name": "qa_A.json"},
+    {"raw_name": "qa_B.json", "sanitized_name": "qa_B.json"},
+    {"raw_name": "qa_C.json", "sanitized_name": "qa_C.json"},
+    {"raw_name": "combined_raw.json", "sanitized_name": "combined_raw.json"}
+  ]
+}

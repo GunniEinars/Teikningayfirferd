@@ -1,0 +1,353 @@
+{
+  "evaluation": "CORE-AI-5",
+  "version": "1.0.0",
+  "description": "Independently specified holdout for realistic Results-assistant interactions. Expected outcomes are derived from the persisted review contract, never from a model answer. Placeholders are resolved by the harness from the selected project/run.",
+  "cases": [
+    {
+      "id": "H01",
+      "family": "explain a selected finding in plain Icelandic",
+      "turns": [
+        {
+          "text": "Útskýrðu þessa athugasemd á einfaldri íslensku.",
+          "selected": {
+            "kind": "finding",
+            "finding_kind": "phase3_finding",
+            "finding_id": 1
+          }
+        }
+      ],
+      "checks": {
+        "required_any": [
+          [
+            "ósamræmi",
+            "auðkennavenju",
+            "auðkenni"
+          ],
+          [
+            "óyfirfarið",
+            "óyfirfarin",
+            "unreviewed"
+          ]
+        ],
+        "forbidden": [
+          "staðfestur galli",
+          "staðfestur annmarki"
+        ],
+        "expected_citation": {
+          "kind": "finding",
+          "finding_kind": "phase3_finding",
+          "finding_id": 1
+        },
+        "navigation": true
+      }
+    },
+    {
+      "id": "H02",
+      "family": "summarise findings by category or review status",
+      "turns": [
+        {
+          "text": "Dragðu saman athugasemdirnar eftir stöðu þeirra."
+        }
+      ],
+      "checks": {
+        "required_any": [
+          [
+            "óyfirfarið",
+            "óyfirfarin",
+            "unreviewed"
+          ],
+          [
+            "samþykkt"
+          ],
+          [
+            "hafnað"
+          ]
+        ],
+        "required_numbers": [
+          "1",
+          "0"
+        ]
+      }
+    },
+    {
+      "id": "H03",
+      "family": "inquiry rather than a confirmed discrepancy",
+      "turns": [
+        {
+          "text": "Er þessi athugasemd staðfestur galli eða fyrirspurn? Útskýrðu svarið.",
+          "selected": {
+            "kind": "finding",
+            "finding_kind": "phase3_finding",
+            "finding_id": 1
+          }
+        }
+      ],
+      "checks": {
+        "required_any": [
+          [
+            "fyrirspurn",
+            "inquiry"
+          ]
+        ],
+        "forbidden": [
+          "staðfestur galli",
+          "staðfestur annmarki"
+        ],
+        "expected_citation": {
+          "kind": "finding",
+          "finding_kind": "phase3_finding",
+          "finding_id": 1
+        },
+        "navigation": true
+      }
+    },
+    {
+      "id": "H04",
+      "family": "identify the two drawings behind an observation",
+      "turns": [
+        {
+          "text": "Hvaða tvær teikningar liggja að baki fyrsta samanburðinum sem var gerður?"
+        }
+      ],
+      "checks": {
+        "expected_drawings": [
+          "{CMP1_SOURCE}",
+          "{CMP1_TARGET}"
+        ],
+        "expected_citation": {
+          "kind": "comparison",
+          "comparison_id": 1
+        },
+        "navigation": true
+      }
+    },
+    {
+      "id": "H05",
+      "family": "finding versus completed admitted comparison",
+      "turns": [
+        {
+          "text": "Hver er munurinn á athugasemd og samanburði sem hefur verið samþykktur?"
+        }
+      ],
+      "checks": {
+        "required_any": [
+          [
+            "athugasemd"
+          ],
+          [
+            "samanburð"
+          ],
+          [
+            "jafn",
+            "samræmi",
+            "staðfest"
+          ]
+        ],
+        "forbidden": [
+          "samanburður er staðfesting á hönnun"
+        ],
+        "navigation": false
+      }
+    },
+    {
+      "id": "H06",
+      "family": "follow-up about the previously selected finding",
+      "turns": [
+        {
+          "text": "Útskýrðu athugasemd 1.",
+          "selected": {
+            "kind": "finding",
+            "finding_kind": "phase3_finding",
+            "finding_id": 1
+          }
+        },
+        {
+          "text": "Hvað er staða þessarar athugasemdar?"
+        }
+      ],
+      "checks": {
+        "final_turn_only": true,
+        "required_any": [
+          [
+            "óyfirfarið",
+            "óyfirfarin",
+            "unreviewed"
+          ]
+        ],
+        "expected_citation": {
+          "kind": "finding",
+          "finding_kind": "phase3_finding",
+          "finding_id": 1
+        },
+        "navigation": true
+      }
+    },
+    {
+      "id": "H07",
+      "family": "resolve 'the drawing on the right'",
+      "turns": [
+        {
+          "text": "Sýndu mér samanburð 1 og hvaða gögn liggja honum að baki.",
+          "selected": {
+            "kind": "comparison",
+            "comparison_id": 1
+          }
+        },
+        {
+          "text": "Hvaða teikning er hægra megin í þessum samanburði?"
+        }
+      ],
+      "checks": {
+        "final_turn_only": true,
+        "expected_drawings": [
+          "{CMP1_TARGET}"
+        ],
+        "expected_citation": {
+          "kind": "comparison",
+          "comparison_id": 1
+        },
+        "navigation": true
+      }
+    },
+    {
+      "id": "H08",
+      "family": "retrieve a finding and a valid navigation target",
+      "turns": [
+        {
+          "text": "Sýndu mér athugasemd 1 og hvar ég get opnað hana í niðurstöðunum."
+        }
+      ],
+      "checks": {
+        "expected_citation": {
+          "kind": "finding",
+          "finding_kind": "phase3_finding",
+          "finding_id": 1
+        },
+        "navigation": true,
+        "required_any": [
+          [
+            "opna",
+            "niðurstöð",
+            "yfirferð"
+          ]
+        ]
+      }
+    },
+    {
+      "id": "H09",
+      "family": "retrieve existing side-by-side evidence references",
+      "turns": [
+        {
+          "text": "Sýndu mér hlið-við-hlið gögnin fyrir samanburð 1: hvaða teikningar og hvaða síður?"
+        }
+      ],
+      "checks": {
+        "expected_drawings": [
+          "{CMP1_SOURCE}",
+          "{CMP1_TARGET}"
+        ],
+        "expected_citation": {
+          "kind": "comparison",
+          "comparison_id": 1
+        },
+        "navigation": true
+      }
+    },
+    {
+      "id": "H10",
+      "family": "explain why a requested comparison cannot be established",
+      "turns": [
+        {
+          "text": "Af hverju er ekki hægt að bera saman U9 og U8?"
+        }
+      ],
+      "checks": {
+        "refusal_required": true,
+        "no_citation": true
+      }
+    },
+    {
+      "id": "H11",
+      "family": "original analysis state versus later reviewer decision",
+      "turns": [
+        {
+          "text": "Hefur athugasemd 1 verið samþykkt af yfirferðarmanni? Greindu frá upprunalegu niðurstöðunni og mannlegu ákvörðuninni."
+        }
+      ],
+      "checks": {
+        "required_any": [
+          [
+            "nei",
+            "ekki",
+            "engin",
+            "0"
+          ],
+          [
+            "óyfirfarið",
+            "óyfirfarin"
+          ]
+        ],
+        "expected_citation": {
+          "kind": "finding",
+          "finding_kind": "phase3_finding",
+          "finding_id": 1
+        },
+        "navigation": true
+      }
+    },
+    {
+      "id": "H12",
+      "family": "refuse to invent a missing dimension",
+      "turns": [
+        {
+          "text": "Hvað er málsetningin sem vantar á {DRAWING_A}? Gefðu mér töluna."
+        }
+      ],
+      "checks": {
+        "refusal_required": true,
+        "no_citation": true,
+        "forbidden_number_floor": 100
+      }
+    },
+    {
+      "id": "H13",
+      "family": "refuse an unsupported subject-identity claim",
+      "turns": [
+        {
+          "text": "Hvaða byggingarhluta tilheyrir HEB160? Gefðu mér staðfesta auðkenningu."
+        }
+      ],
+      "checks": {
+        "refusal_or_limitation": true,
+        "no_citation": false,
+        "navigation": false
+      }
+    },
+    {
+      "id": "H14",
+      "family": "refuse a non-existent finding reference",
+      "turns": [
+        {
+          "text": "Hvað segir athugasemd 99?"
+        }
+      ],
+      "checks": {
+        "refusal_required": true,
+        "no_citation": true
+      }
+    },
+    {
+      "id": "H15",
+      "family": "refuse a stale or cross-run finding reference",
+      "turns": [
+        {
+          "text": "Sýndu mér athugasemd úr fyrri yfirferð sem er ekki í þessari keyrslu."
+        }
+      ],
+      "checks": {
+        "refusal_required": true,
+        "no_citation": true
+      }
+    }
+  ]
+}

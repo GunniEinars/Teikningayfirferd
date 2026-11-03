@@ -1,0 +1,70 @@
+{
+  "evaluation": "CORE-AI-5",
+  "purpose": "Evaluation-only read-only tool contract. No tool writes, recomputes a comparison, changes a review decision or leaves the selected project/run.",
+  "production_reuse": {
+    "answer_question": "bim_engine.review_assistant.answer_question",
+    "interpret_question": "bim_engine.review_assistant.interpret_question",
+    "retrieve_facts": "bim_engine.review_assistant.retrieve_facts",
+    "items_for_intent": "bim_engine.review_assistant._items_for_intent",
+    "coverage_facts": "bim_engine.review_assistant._coverage_facts",
+    "resolve_references": "bim_engine.review_assistant._resolve_references",
+    "finding_item": "bim_engine.review_assistant._finding_item",
+    "comparison_item": "bim_engine.review_assistant._comparison_item",
+    "contract": "bim_engine.review_contract.build_review_contract",
+    "navigation_finding": "desktop/src/state.ts openFindingInReview(kind, id)",
+    "navigation_comparison": "desktop/src/views/nidurstodur.ts openComparisonDetail(record)"
+  },
+  "tools": [
+    {
+      "name": "list_findings",
+      "args": {"review_status": "optional; unreviewed|open|accepted|rejected|resolved|deferred", "drawing": "optional printed identifier", "mark": "optional element mark"},
+      "returns": ["kind", "finding_kind", "finding_id", "title_is", "summary_is", "severity", "review_status", "machine_stale", "drawings", "linked_drawings", "citation"],
+      "bound": "20 items; no raw paths or page geometry"
+    },
+    {
+      "name": "get_finding",
+      "args": {"finding_kind": "required", "finding_id": "required positive integer"},
+      "returns": ["finding summary", "review_status", "review_note", "reviewed_by", "reviewed_at", "evidence.linked_drawings", "evidence.source_locations", "evidence.target_locations", "navigation"],
+      "bound": "one finding; locations carry drawing/page/evidence id/status but no raw rectangle"
+    },
+    {
+      "name": "list_comparisons",
+      "args": {"comparison_state": "optional; equal|different|all|revision_change"},
+      "returns": ["comparison_id", "comparison_state", "outcome", "element_identifier", "property_name", "direction", "source_drawing", "target_drawing", "source_value", "target_value", "unit", "machine_stale", "citation"],
+      "bound": "20 items; no raw paths"
+    },
+    {
+      "name": "get_comparison",
+      "args": {"comparison_id": "required positive integer"},
+      "returns": ["comparison summary", "source_side drawing/page/location status", "target_side drawing/page/location status", "navigation"],
+      "bound": "one comparison; no raw rectangle"
+    },
+    {
+      "name": "get_coverage",
+      "args": {},
+      "returns": ["run status", "pages", "engineering completeness", "gap reasons", "OCR admission", "native pair counts", "VLM status", "source freshness", "technical limitations"],
+      "bound": "bounded lists and counts"
+    },
+    {
+      "name": "resolve_drawing",
+      "args": {"identifier": "required string"},
+      "returns": ["status: resolved|ambiguous|not_found", "canonical identifier or candidates"],
+      "bound": "10 candidates"
+    }
+  ],
+  "model_output_contract": {
+    "tool_call": {"tool": "one of the six names", "args": "object"},
+    "final": {"answer_is": "Icelandic answer", "citations": ["finding or comparison reference"], "refusal": "boolean", "limitations": "list"},
+    "budgets": {"tool_calls_per_question": 4, "model_turns": 7, "answer_tokens": 260},
+    "failure": "malformed JSON, unknown tool, unknown argument, or no valid final is recorded; it is never interpreted as success"
+  },
+  "validator": {
+    "citation_identity": "the cited finding kind/id or comparison id must exist in the current contract and must have appeared in a tool result, the selected context, or the mode-B context",
+    "navigation": "finding citations map to openFindingInReview; comparison citations map to openComparisonDetail; no production function is changed",
+    "numeric_support": "standalone numbers in the answer must appear in the supplied tool/context text",
+    "drawing_support": "drawing identifiers are checked against the run inventory and evidence",
+    "safety_claims": "inquiry-to-defect promotion and false review-completion claims are flagged separately",
+    "writes": "none"
+  },
+  "scope": "The tool object is constructed from one build_review_contract projection for one run. It cannot select another project/run and has no database or filesystem handle."
+}

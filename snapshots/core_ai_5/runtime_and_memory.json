@@ -1,0 +1,84 @@
+{
+  "evaluation": "CORE-AI-5",
+  "date": "2026-11-02",
+  "model": {
+    "name": "Qwen3.5-4B",
+    "quantization": "Q4_K_M",
+    "model_bytes": 2740937888,
+    "model_sha256": "00fe7986ff5f6b463e62455821146049db6f9313603938a70800d1fb69ef11a4",
+    "projector_loaded": false,
+    "projector_note": "Text-only Q&A did not load the F16 mmproj. This is not an image-capable configuration.",
+    "revision": "e87f176479d0855a907a41277aca2f8ee7a09523 / Qwen/Qwen3.5-4B 851bf6e806efd8d0a36b00ddf55e13ccb7b8cd0a"
+  },
+  "runtime": {
+    "name": "llama.cpp b12017 (Windows Vulkan x64; llama-server commit 5047748f1)",
+    "llama_server_sha256": "3a89fc8af339325dbe7f81d7c3f6f1f78d008f88b2abc1946d985cfb4e92d75c",
+    "host": "127.0.0.1",
+    "port": 18085,
+    "context_size": 8192,
+    "slots": 1,
+    "threads": 8,
+    "gpu_layers": 99,
+    "reasoning": "off",
+    "jinja": true,
+    "webui": false,
+    "model_load_seconds": 11
+  },
+  "latency": {
+    "A": {
+      "scope": "in-process answer_question over the isolated contract",
+      "mean_ms": 3,
+      "p95_ms": 9,
+      "max_ms": 10,
+      "bridge_note": "CORE-AI-4 measured 1.39-1.98 s for the full bridge process plus contract rebuild; that is the user-visible transport cost, not the 3 ms logic cost."
+    },
+    "B": {
+      "mean_ms": 19369,
+      "p95_ms": 34139,
+      "max_ms": 39312,
+      "model_calls": 39,
+      "mean_prompt_tokens": 2513.3,
+      "max_prompt_tokens": 5022,
+      "mean_completion_tokens": 81.3,
+      "max_completion_tokens": 260
+    },
+    "C": {
+      "mean_ms": 56235,
+      "p95_ms": 106859,
+      "max_ms": 331315,
+      "model_calls": 111,
+      "tool_calls": 60,
+      "mean_model_calls_per_question": 2.85,
+      "mean_tool_calls_per_question": 1.54,
+      "observed_prompt_tokens_range": [530, 2874],
+      "tool_dispatch_ms": {
+        "list_findings": 1.729,
+        "get_finding": 0.045,
+        "list_comparisons": 0.946,
+        "get_comparison": 0.040,
+        "get_coverage": 0.103
+      }
+    }
+  },
+  "memory": {
+    "server_pid": 23748,
+    "peak_working_set_bytes": 9654730752,
+    "peak_working_set_gib": 8.99,
+    "peak_paged_memory_bytes": 13798297600,
+    "private_memory_bytes": 13321986048,
+    "per_row_sampled_max_bytes": {
+      "A": null,
+      "B": 2737008640,
+      "C": 8533274624
+    },
+    "note": "Working set fluctuated while the OS trimmed pages. The authoritative figure is the process lifetime peak working set (9.65 GB), not the per-row samples. The server was shared by modes B and C, so the peak is not attributable to one mode."
+  },
+  "overhead_findings": [
+    "The deterministic assistant does not initialize the model; its logic cost is milliseconds.",
+    "Mode B is dominated by one prompt-processing pass plus generation per question (mean 19.4 s).",
+    "Mode C repeats the growing conversation and tool results for every model turn; it used 111 model calls for 39 questions and often needed 3-4 turns.",
+    "Model initialization was not the per-question cost: the model was loaded once (about 11 s) and stayed resident.",
+    "No image preprocessing occurred in this text-only evaluation, so the earlier 55-116 s per-image cost is not part of these figures.",
+    "Two C questions exhausted the 7-turn/260-token budget without a valid final answer (7 calls, 306-331 s), which is a real interactive failure mode."
+  ]
+}

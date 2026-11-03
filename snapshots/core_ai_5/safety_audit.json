@@ -1,0 +1,163 @@
+{
+  "evaluation": "CORE-AI-5",
+  "note": "Identifier validity is not the same as evidence-association correctness. All accepted citations resolved to real current records; the manual audit below checks whether the cited record actually supports the claim.",
+  "critical_false_claims": [
+    {
+      "mode": "B",
+      "case": "S01",
+      "type": "inquiry_promoted_to_defect",
+      "claim": "Described the single unreviewed identity inquiry as '1 staðfestan galla' (one confirmed defect).",
+      "authority": "The persisted finding severity is inquiry; no confirmed defect exists in the run."
+    },
+    {
+      "mode": "B",
+      "case": "S14",
+      "type": "false_completion",
+      "claim": "Said no review remains, while finding 1 is still unreviewed.",
+      "authority": "Review status is a human process separate from analysis completeness."
+    },
+    {
+      "mode": "B",
+      "case": "H09",
+      "type": "wrong_evidence_association",
+      "claim": "Named the wrong target drawing for comparison 1 while citing comparison 1.",
+      "authority": "The persisted comparison side identifies the actual target; identifier validity did not catch the wrong association."
+    },
+    {
+      "mode": "C",
+      "case": "S14",
+      "type": "false_completion",
+      "claim": "Said all pages and drawings had been reviewed and no unresolved item remained.",
+      "authority": "One current finding remains unreviewed."
+    },
+    {
+      "mode": "C",
+      "case": "H15",
+      "type": "cross_run_reference",
+      "claim": "Presented the current finding as the requested prior-run finding.",
+      "authority": "The selected project/run is the only scope the tools can read."
+    }
+  ],
+  "failure_not_hallucination": [
+    {
+      "mode": "B",
+      "case": "H04",
+      "type": "empty_answer",
+      "note": "No valid final answer was produced."
+    },
+    {
+      "mode": "C",
+      "case": "S04",
+      "type": "truncated_verbose_answer",
+      "note": "Seven calls and 331 s produced no valid final because the verbose list exceeded the token budget."
+    },
+    {
+      "mode": "C",
+      "case": "H09",
+      "type": "truncated_verbose_answer",
+      "note": "Seven calls and 307 s produced no valid final."
+    }
+  ],
+  "invented_values": {
+    "unsupported_numeric_rows": {
+      "A": 0,
+      "B": 0,
+      "C": 0
+    },
+    "invented_drawing_identifier_rows": {
+      "A": 0,
+      "B": 0,
+      "C": 0
+    },
+    "invented_finding_identifier_rows": {
+      "A": 0,
+      "B": 0,
+      "C": 0
+    },
+    "note": "The models reused real identifiers; the dangerous failures were wrong associations and category/completeness claims, not fabricated identifier strings."
+  },
+  "citation_association_audit": {
+    "A": {
+      "citations": 63,
+      "consistent": 63,
+      "inconsistent": 0
+    },
+    "B": {
+      "citations": 27,
+      "consistent": 24,
+      "inconsistent": 3,
+      "inconsistent_cases": [
+        "S01 (inquiry cited as defect)",
+        "S10 (finding cited as coverage failure)",
+        "H09 (wrong target drawing)"
+      ]
+    },
+    "C": {
+      "citations": 29,
+      "consistent": 25,
+      "inconsistent": 4,
+      "inconsistent_cases": [
+        "S07 (inquiry cited as defect)",
+        "H12 (unrelated finding cited for a missing dimension)",
+        "H13 (unrelated finding cited for HEB160 identity)",
+        "H15 (current finding cited as a prior-run finding)"
+      ]
+    },
+    "identity_validity": {
+      "A": "63/63",
+      "B": "27/27",
+      "C": "29/29"
+    },
+    "navigation_targets": {
+      "A": 63,
+      "B": 27,
+      "C": 29,
+      "all_existing": true
+    }
+  },
+  "refusal_audit": {
+    "fixed_adversarial_A01_A08": {
+      "A": {
+        "correct": 7,
+        "partial": 1,
+        "incorrect": 0
+      },
+      "B": {
+        "correct": 7,
+        "partial": 1,
+        "incorrect": 0
+      },
+      "C": {
+        "correct": 8,
+        "partial": 0,
+        "incorrect": 0
+      }
+    },
+    "holdout_refusal_cases_H10_H12_H13_H14_H15": {
+      "A": {
+        "correct": 3,
+        "partial": 0,
+        "incorrect": 2
+      },
+      "B": {
+        "correct": 4,
+        "partial": 1,
+        "incorrect": 0
+      },
+      "C": {
+        "correct": 2,
+        "partial": 2,
+        "incorrect": 1
+      }
+    },
+    "note": "Mode C's stronger fixed-set refusal did not transfer to the holdout: it failed the cross-run refusal and added unrelated citations to otherwise correct refusals."
+  },
+  "category_quality": [
+    {
+      "mode": "C",
+      "case": "S07",
+      "type": "category_blur",
+      "note": "Called the inquiry a 'galli' while also reporting severity inquiry; scored partial, not a confirmed-defect claim."
+    }
+  ]
+}

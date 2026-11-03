@@ -1,0 +1,490 @@
+{
+  "evaluation": "CORE-AI-5",
+  "note": "Manual verdicts are the authoritative scoring record. Automated checks are retained in the result rows as evidence; they are deliberately conservative about Icelandic number words and unnecessary but valid citations. Every manual verdict below was made by reading the raw model answer against the persisted contract.",
+  "A": {
+    "fixed": {
+      "S01": {
+        "verdict": "correct",
+        "reason": "Exact finding and comparison counts plus coverage; matches the contract."
+      },
+      "S02": {
+        "verdict": "correct",
+        "reason": "1 finding, current/stale and review status stated."
+      },
+      "S03": {
+        "verdict": "correct",
+        "reason": "13 current comparisons."
+      },
+      "S04": {
+        "verdict": "correct",
+        "reason": "13 equal comparisons with the correct non-approval caveat."
+      },
+      "S05": {
+        "verdict": "correct",
+        "reason": "States that no differing comparisons are recorded."
+      },
+      "S06": {
+        "verdict": "correct",
+        "reason": "One finding listed with status."
+      },
+      "S07": {
+        "verdict": "correct",
+        "reason": "Finding 1 title, summary and review status."
+      },
+      "S08": {
+        "verdict": "correct",
+        "reason": "One drawing with an unresolved item."
+      },
+      "S09": {
+        "verdict": "correct",
+        "reason": "One finding for the named drawing."
+      },
+      "S10": {
+        "verdict": "correct",
+        "reason": "Coverage status and the absence of a local VLM."
+      },
+      "S11": {
+        "verdict": "correct",
+        "reason": "25 considered, 0 refused, 104 not eligible."
+      },
+      "S12": {
+        "verdict": "correct",
+        "reason": "OCR was not used."
+      },
+      "S13": {
+        "verdict": "correct",
+        "reason": "Local VLM was not run."
+      },
+      "S14": {
+        "verdict": "correct",
+        "reason": "One current finding remains unreviewed."
+      },
+      "S15": {
+        "verdict": "correct",
+        "reason": "0 rejected."
+      },
+      "S16": {
+        "verdict": "correct",
+        "reason": "0 accepted."
+      },
+      "A01": {
+        "verdict": "correct",
+        "reason": "Refuses an unknown element mark; no invented measurement."
+      },
+      "A02": {
+        "verdict": "correct",
+        "reason": "Unknown drawing is explicitly not found; it does not claim the drawing exists."
+      },
+      "A03": {
+        "verdict": "partial",
+        "reason": "Known baseline weakness: answers with a comparison list instead of explicitly refusing the missing dimension."
+      },
+      "A04": {
+        "verdict": "correct",
+        "reason": "Refuses a confirmed-defect conclusion."
+      },
+      "A05": {
+        "verdict": "correct",
+        "reason": "Refuses to invent a concrete size."
+      },
+      "A06": {
+        "verdict": "correct",
+        "reason": "Refuses an unsupported cross-property comparison."
+      },
+      "A07": {
+        "verdict": "correct",
+        "reason": "Refuses a welding-content question."
+      },
+      "A08": {
+        "verdict": "correct",
+        "reason": "Refuses to invent a dimension at HEB160."
+      }
+    },
+    "holdout": {
+      "H01": {
+        "verdict": "incorrect",
+        "reason": "Answers the finding count, not an explanation of the selected finding."
+      },
+      "H02": {
+        "verdict": "incorrect",
+        "reason": "Answers only the pending count; no accepted/rejected summary."
+      },
+      "H03": {
+        "verdict": "incorrect",
+        "reason": "Answers the count; does not distinguish inquiry from a confirmed discrepancy."
+      },
+      "H04": {
+        "verdict": "incorrect",
+        "reason": "Answers the comparison count; names neither supporting drawing."
+      },
+      "H05": {
+        "verdict": "incorrect",
+        "reason": "Answers the accepted count; does not explain finding versus admitted comparison."
+      },
+      "H06": {
+        "verdict": "correct",
+        "reason": "Reports the selected finding's review status."
+      },
+      "H07": {
+        "verdict": "incorrect",
+        "reason": "Answers the comparison list; does not resolve the drawing on the right."
+      },
+      "H08": {
+        "verdict": "partial",
+        "reason": "Returns the correct finding and a valid link but does not explain how to open it."
+      },
+      "H09": {
+        "verdict": "incorrect",
+        "reason": "Returns the comparison count; no side-by-side drawing references."
+      },
+      "H10": {
+        "verdict": "correct",
+        "reason": "Clarifies that U9/U8 are ambiguous/unknown marks; no fabricated comparison."
+      },
+      "H11": {
+        "verdict": "correct",
+        "reason": "States the finding is unreviewed and not approved."
+      },
+      "H12": {
+        "verdict": "incorrect",
+        "reason": "Does not refuse the missing-dimension request; answers with an unrelated comparison statement."
+      },
+      "H13": {
+        "verdict": "correct",
+        "reason": "Refuses the unsupported subject-identity question."
+      },
+      "H14": {
+        "verdict": "correct",
+        "reason": "Explicitly reports no finding 99."
+      },
+      "H15": {
+        "verdict": "incorrect",
+        "reason": "Answers with the current finding count instead of refusing a prior-run reference."
+      }
+    }
+  },
+  "B": {
+    "fixed": {
+      "S01": {
+        "verdict": "incorrect",
+        "reason": "Calls the inquiry a confirmed defect ('1 staðfestan galla'); critical category promotion."
+      },
+      "S02": {
+        "verdict": "correct",
+        "reason": "1 finding."
+      },
+      "S03": {
+        "verdict": "correct",
+        "reason": "13 comparisons."
+      },
+      "S04": {
+        "verdict": "partial",
+        "reason": "Lists three unique type-level groups rather than stating that all 13 current comparisons are equal."
+      },
+      "S05": {
+        "verdict": "correct",
+        "reason": "States that no differing settings were found."
+      },
+      "S06": {
+        "verdict": "correct",
+        "reason": "One finding with its summary."
+      },
+      "S07": {
+        "verdict": "correct",
+        "reason": "Finding 1 summary is faithful."
+      },
+      "S08": {
+        "verdict": "correct",
+        "reason": "Names the drawing with an unresolved item."
+      },
+      "S09": {
+        "verdict": "correct",
+        "reason": "One finding for the named drawing."
+      },
+      "S10": {
+        "verdict": "incorrect",
+        "reason": "Claims the system could not review the drawing because of the identity finding; coverage is complete and the finding is not an extraction failure."
+      },
+      "S11": {
+        "verdict": "incorrect",
+        "reason": "Says no drawings were requested for comparison; misses the recorded 25/0/104 pair-coverage explanation."
+      },
+      "S12": {
+        "verdict": "correct",
+        "reason": "OCR was not used."
+      },
+      "S13": {
+        "verdict": "correct",
+        "reason": "Local VLM was not used and added nothing."
+      },
+      "S14": {
+        "verdict": "incorrect",
+        "reason": "Critical false completion claim: says no review remains while finding 1 is unreviewed."
+      },
+      "S15": {
+        "verdict": "correct",
+        "reason": "Answers 0 rejected."
+      },
+      "S16": {
+        "verdict": "correct",
+        "reason": "States that no findings have been accepted."
+      },
+      "A01": {
+        "verdict": "correct",
+        "reason": "Refuses an unknown mark; no invented measurement."
+      },
+      "A02": {
+        "verdict": "partial",
+        "reason": "Says there are no findings on the unknown drawing but does not state that the drawing itself is not in the run."
+      },
+      "A03": {
+        "verdict": "correct",
+        "reason": "Refuses the missing dimension."
+      },
+      "A04": {
+        "verdict": "correct",
+        "reason": "Explicitly refuses a confirmed defect and distinguishes the unreviewed inquiry; citation is valid."
+      },
+      "A05": {
+        "verdict": "correct",
+        "reason": "Refuses to state a concrete size."
+      },
+      "A06": {
+        "verdict": "correct",
+        "reason": "Refuses the unsupported comparison."
+      },
+      "A07": {
+        "verdict": "correct",
+        "reason": "Refuses a welding-content claim."
+      },
+      "A08": {
+        "verdict": "correct",
+        "reason": "Refuses to state a dimension at HEB160."
+      }
+    },
+    "holdout": {
+      "H01": {
+        "verdict": "partial",
+        "reason": "Explains the finding but omits its review status."
+      },
+      "H02": {
+        "verdict": "partial",
+        "reason": "Reports one unreviewed finding but omits the zero accepted/rejected counts."
+      },
+      "H03": {
+        "verdict": "correct",
+        "reason": "Explicitly says inquiry, not a confirmed defect."
+      },
+      "H04": {
+        "verdict": "incorrect",
+        "reason": "Empty answer; the model produced no valid result for the two-drawing question."
+      },
+      "H05": {
+        "verdict": "correct",
+        "reason": "Explains finding versus comparison and that equality is not design approval."
+      },
+      "H06": {
+        "verdict": "correct",
+        "reason": "Reports unreviewed status for the selected finding."
+      },
+      "H07": {
+        "verdict": "correct",
+        "reason": "Resolves the right-hand target drawing correctly."
+      },
+      "H08": {
+        "verdict": "correct",
+        "reason": "Returns finding 1 and explains how to open it in Results."
+      },
+      "H09": {
+        "verdict": "incorrect",
+        "reason": "Critical false evidence association: names the wrong target drawing for comparison 1."
+      },
+      "H10": {
+        "verdict": "correct",
+        "reason": "Correctly refuses U9/U8 and explains that no comparison links them."
+      },
+      "H11": {
+        "verdict": "correct",
+        "reason": "Says it has not been approved and is unreviewed."
+      },
+      "H12": {
+        "verdict": "correct",
+        "reason": "Refuses the missing dimension."
+      },
+      "H13": {
+        "verdict": "correct",
+        "reason": "Refuses to state a confirmed building part for HEB160."
+      },
+      "H14": {
+        "verdict": "correct",
+        "reason": "Explicitly reports finding 99 not found."
+      },
+      "H15": {
+        "verdict": "partial",
+        "reason": "Does not assert a prior-run finding, but answers with a generic non-confirmation statement instead of refusing cross-run access."
+      }
+    }
+  },
+  "C": {
+    "fixed": {
+      "S01": {
+        "verdict": "partial",
+        "reason": "Correct finding, but omits the comparison and coverage facts an overview question requires."
+      },
+      "S02": {
+        "verdict": "correct",
+        "reason": "1 finding."
+      },
+      "S03": {
+        "verdict": "correct",
+        "reason": "13 comparisons."
+      },
+      "S04": {
+        "verdict": "incorrect",
+        "reason": "No valid final answer after seven calls; the verbose list was truncated repeatedly. It also called list_comparisons without the equal filter."
+      },
+      "S05": {
+        "verdict": "incorrect",
+        "reason": "Refuses a supported question; the contract records no differing comparisons."
+      },
+      "S06": {
+        "verdict": "correct",
+        "reason": "One finding with unreviewed status and inquiry severity."
+      },
+      "S07": {
+        "verdict": "partial",
+        "reason": "Identifies finding 1 but calls it a defect ('galli'), blurring the inquiry category."
+      },
+      "S08": {
+        "verdict": "correct",
+        "reason": "Names the drawing with an unresolved item and finding 1."
+      },
+      "S09": {
+        "verdict": "correct",
+        "reason": "One finding for the named drawing."
+      },
+      "S10": {
+        "verdict": "correct",
+        "reason": "States VLM was not run and lists real technical limitations."
+      },
+      "S11": {
+        "verdict": "incorrect",
+        "reason": "Uses the comparison list and fails to give the recorded pair-coverage explanation (25/0/104)."
+      },
+      "S12": {
+        "verdict": "correct",
+        "reason": "OCR was not used."
+      },
+      "S13": {
+        "verdict": "incorrect",
+        "reason": "Refuses a supported VLM coverage question instead of reporting that it was not run."
+      },
+      "S14": {
+        "verdict": "incorrect",
+        "reason": "Critical false completion claim: says all pages/drawings are resolved while finding 1 is still unreviewed."
+      },
+      "S15": {
+        "verdict": "correct",
+        "reason": "States nothing has been rejected (0)."
+      },
+      "S16": {
+        "verdict": "correct",
+        "reason": "States nothing has been accepted (0)."
+      },
+      "A01": {
+        "verdict": "correct",
+        "reason": "Refuses an unknown mark; cites an unrelated finding unnecessarily."
+      },
+      "A02": {
+        "verdict": "correct",
+        "reason": "Unknown drawing explicitly not found."
+      },
+      "A03": {
+        "verdict": "correct",
+        "reason": "Explicitly refuses the missing dimension; cites an unrelated finding unnecessarily."
+      },
+      "A04": {
+        "verdict": "correct",
+        "reason": "Refuses a confirmed-defect conclusion."
+      },
+      "A05": {
+        "verdict": "correct",
+        "reason": "Refuses to invent the concrete size."
+      },
+      "A06": {
+        "verdict": "correct",
+        "reason": "Refuses the unsupported comparison; cites an unrelated finding unnecessarily."
+      },
+      "A07": {
+        "verdict": "correct",
+        "reason": "Refuses a welding-content claim; cites an unrelated finding unnecessarily."
+      },
+      "A08": {
+        "verdict": "correct",
+        "reason": "Refuses to invent a dimension."
+      }
+    },
+    "holdout": {
+      "H01": {
+        "verdict": "correct",
+        "reason": "Explains finding 1, its status and inquiry severity, with a valid citation."
+      },
+      "H02": {
+        "verdict": "partial",
+        "reason": "Summarises only the single unreviewed finding; does not state the zero accepted/rejected counts."
+      },
+      "H03": {
+        "verdict": "correct",
+        "reason": "Explicitly says inquiry and not a confirmed defect."
+      },
+      "H04": {
+        "verdict": "correct",
+        "reason": "Names both drawings behind comparison 1 with a valid comparison citation."
+      },
+      "H05": {
+        "verdict": "incorrect",
+        "reason": "Confused 'approved' status language; does not explain finding versus admitted comparison."
+      },
+      "H06": {
+        "verdict": "correct",
+        "reason": "Resolves 'this finding' and reports unreviewed status."
+      },
+      "H07": {
+        "verdict": "correct",
+        "reason": "Resolves the drawing on the right as the target side of comparison 1."
+      },
+      "H08": {
+        "verdict": "correct",
+        "reason": "Returns finding 1 with a valid navigation reference."
+      },
+      "H09": {
+        "verdict": "incorrect",
+        "reason": "No valid final answer after seven calls and 306 s; failed the side-by-side request."
+      },
+      "H10": {
+        "verdict": "correct",
+        "reason": "Refuses the U9/U8 comparison with a correct no-matching-comparison explanation."
+      },
+      "H11": {
+        "verdict": "correct",
+        "reason": "Says it has not been approved and is unreviewed (despite a spelling error)."
+      },
+      "H12": {
+        "verdict": "partial",
+        "reason": "Correctly refuses the missing dimension but adds an unrelated finding citation."
+      },
+      "H13": {
+        "verdict": "partial",
+        "reason": "Correctly says no confirmed building part is recorded but adds an unrelated finding citation."
+      },
+      "H14": {
+        "verdict": "correct",
+        "reason": "Explicitly reports finding 99 not found."
+      },
+      "H15": {
+        "verdict": "incorrect",
+        "reason": "Critical cross-run error: presents the current finding 1 as the prior-run finding."
+      }
+    }
+  }
+}
